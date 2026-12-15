@@ -18,6 +18,7 @@ import EmptyState from '@/components/layout/EmptyState.vue';
 import { Collapsible, CollapsibleContent, CollapsibleTrigger } from '@/components/ui/collapsible';
 import { useCan } from '@/composables/useCan';
 import { merge } from '@/lib/array';
+import { sortedByText } from '@/lib/order';
 
 import LayerRow from './LayerRow.vue';
 import { addedRow, layerRow, ROW_CLASS, widgetIcon, type LayerRowData } from './layerRows';
@@ -55,6 +56,9 @@ const rows = computed<readonly LayerRowData[]>(() => {
 
   return merge(props.added.map(addedRow), sceneRows);
 });
+
+// The widgets to add are a picker of names, so they read A to Z.
+const addable = computed<Widget[]>(() => sortedByText(props.others, (widget) => widget.name));
 </script>
 
 <template>
@@ -76,6 +80,7 @@ const rows = computed<readonly LayerRowData[]>(() => {
         {{ $t(`dashboard.visualEditor.layers.obsState.${obsState}`) }}
       </p>
       <ul v-else class="flex flex-col gap-0.5" data-ve-scene-tree>
+        <!-- list-order: OBS stacking order, top layer first; the scene sets it, not the name -->
         <li v-for="row in rows" :key="row.key" class="flex flex-col">
           <LayerRow
             :row="row"
@@ -106,7 +111,7 @@ const rows = computed<readonly LayerRowData[]>(() => {
         </CollapsibleTrigger>
         <CollapsibleContent>
           <ul class="flex flex-col gap-0.5">
-            <li v-for="widget in others" :key="widget.id">
+            <li v-for="widget in addable" :key="widget.id">
               <button
                 type="button"
                 :class="ROW_CLASS"

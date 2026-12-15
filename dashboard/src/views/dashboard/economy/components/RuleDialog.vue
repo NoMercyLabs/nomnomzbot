@@ -26,6 +26,7 @@ import {
 } from '@/components/ui/select';
 import { useCurrentChannel } from '@/composables/useCurrentChannel';
 import { errorText, fieldErrorLines } from '@/lib/errors';
+import { sortedByText } from '@/lib/order';
 
 const sources = [
   'ChatMessage',
@@ -46,7 +47,11 @@ const { channelId } = useCurrentChannel();
 const save = useSaveEarningRule(channelId);
 
 const freeSources = computed<string[]>(() =>
-  sources.filter((source: string): boolean => !props.usedSources.includes(source)),
+  sortedByText(
+    sources.filter((source: string): boolean => !props.usedSources.includes(source)),
+    (source) =>
+      t(`dashboard.economy.sources.${source}`),
+  ),
 );
 
 const source = ref('');

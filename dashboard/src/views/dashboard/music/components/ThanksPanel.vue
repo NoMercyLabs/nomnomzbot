@@ -21,6 +21,7 @@ import PanelCard from '@/components/layout/PanelCard.vue';
 import UserName from '@/components/layout/UserName.vue';
 import { useCurrentChannel } from '@/composables/useCurrentChannel';
 import { usePanelState } from '@/composables/usePanelState';
+import { compareText, highestFirst } from '@/lib/order';
 
 const { channelId } = useCurrentChannel();
 
@@ -29,7 +30,15 @@ const state = usePanelState(
   query,
   (rows: TopRequester[]): boolean => rows.length === 0,
 );
-const leader = computed<number>(() => Number(query.data.value?.[0]?.count ?? 1));
+// A leaderboard: the most requests first, equal counts by name A to Z.
+const ranked = computed<TopRequester[]>(() =>
+  [...(query.data.value ?? [])].sort(
+    (left, right) =>
+      highestFirst<TopRequester>((item) => Number(item.count))(left, right) ||
+      compareText(left.displayName, right.displayName),
+  ),
+);
+const leader = computed<number>(() => Number(ranked.value[0]?.count ?? 1));
 
 function share(count: number | string): string {
   return `${Math.round((Number(count) / leader.value) * 100)}%`;
@@ -52,7 +61,7 @@ function songs(count: number | string): number {
   >
     <ul class="flex flex-col gap-3">
       <li
-        v-for="(item, index) in query.data.value"
+        v-for="(item, index) in ranked"
         :key="item.userId"
         data-top-requester
         class="flex items-center gap-3 text-sm"

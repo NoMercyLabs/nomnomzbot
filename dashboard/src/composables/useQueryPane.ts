@@ -14,6 +14,7 @@ import { computed, type ComputedRef } from 'vue';
 import { useRoute, useRouter, type LocationQuery } from 'vue-router';
 
 import { merge } from '@/lib/array';
+import { compareText } from '@/lib/order';
 
 // A detail pane that lives in the route query (?user=) opens with one history step and closes by popping it,
 // as in a native app. Stoney 2026-11-03: "i want EVERYTHING to have a history state, and a close is a history pop".
@@ -48,7 +49,7 @@ function omit(query: LocationQuery, keys: readonly string[]): LocationQuery {
 }
 
 function signature(query: LocationQuery): string {
-  const entries = Object.entries(query).sort(([a], [b]) => a.localeCompare(b));
+  const entries = Object.entries(query).sort(([a], [b]) => compareText(a, b));
 
   return JSON.stringify(entries);
 }

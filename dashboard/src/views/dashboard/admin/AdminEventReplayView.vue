@@ -42,6 +42,7 @@ import { Button } from '@/components/ui/button';
 import { Field, FieldLabel } from '@/components/ui/field';
 import { Input } from '@/components/ui/input';
 import { merge } from '@/lib/array';
+import { newestFirst } from '@/lib/order';
 import { usePanelState } from '@/composables/usePanelState';
 import { usePlatformCan } from '@/composables/usePlatformCan';
 
@@ -74,6 +75,10 @@ const channels = computed(() =>
       ? []
       : [channel]));
 const history = useReplayHistory();
+// The newest replay first.
+const historyRows = computed(() =>
+  [...(history.data.value ?? [])].sort(newestFirst((row) =>
+    row.occurredAt)));
 const previewing = useReplayPreview();
 const replaying = useReplayExecute();
 
@@ -322,7 +327,7 @@ async function submit(): Promise<void> {
     >
       <RowGroup>
         <SummaryRow
-          v-for="row in history.data.value ?? []"
+          v-for="row in historyRows"
           :key="String(row.id)"
           data-replay-row
           :title="row.targetResource ?? ''"

@@ -30,6 +30,7 @@ import {
 import { Kbd } from '@/components/ui/kbd';
 import { useLocalizedText } from '@/composables/useLocalizedText';
 import { useShortcut } from '@/composables/useShortcut';
+import { sortedByText } from '@/lib/order';
 
 import { ADDABLE_BLOCKS, type AddableBlock } from './newSteps';
 import { actionGroups } from './stepGroups';
@@ -52,13 +53,17 @@ const { t, te } = useI18n();
 const text = useLocalizedText();
 const page = 'dashboard.pipelines.workbench';
 
+// The blocks by their shown name, so a person finds one by reading down.
 const blocks = computed(() =>
-  ADDABLE_BLOCKS.map((kind) =>
-    ({
-      kind,
-      title: t(`${page}.block.${kind}`),
-      icon: blockIcon(kind),
-    })));
+  sortedByText(
+    ADDABLE_BLOCKS.map((kind) =>
+      ({
+        kind,
+        title: t(`${page}.block.${kind}`),
+        icon: blockIcon(kind),
+      })),
+    (block) => block.title,
+  ));
 
 const groups = computed(() =>
   actionGroups(props.actions, {

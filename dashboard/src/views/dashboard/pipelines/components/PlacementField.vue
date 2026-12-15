@@ -230,6 +230,7 @@ function handleStyle(handle: Handle): Record<string, string> {
         @pointercancel="gesture.end"
         @keydown="nudge"
       >
+        <!-- list-order: fixed set of eight resize handles around the box, placed by position -->
         <span
           v-for="handle in HANDLES"
           :key="handle"
@@ -245,6 +246,7 @@ function handleStyle(handle: Handle): Record<string, string> {
       </div>
     </div>
     <div class="grid grid-cols-4 gap-2">
+      <!-- list-order: fixed form sequence (x, y, width, height) in the order the schema reads -->
       <Field v-for="row in rows" :key="row.name" :data-step-field="row.name" class="min-w-0 gap-1">
         <FieldLabel :for="`${id}-${row.name}`" class="text-xs text-muted-foreground">
           {{ row.label }}

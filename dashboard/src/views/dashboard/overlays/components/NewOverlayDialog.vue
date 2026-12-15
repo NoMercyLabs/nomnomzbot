@@ -23,6 +23,7 @@ import { Input } from '@/components/ui/input';
 import { RadioGroup, RadioGroupItem } from '@/components/ui/radio-group';
 import { useCurrentChannel } from '@/composables/useCurrentChannel';
 import { errorText, fieldErrorLines } from '@/lib/errors';
+import { sortedByText } from '@/lib/order';
 
 const FRAMEWORKS = ['vue', 'vanilla'] as const;
 
@@ -54,9 +55,11 @@ const shown = computed(() => {
   const term = search.value.trim().toLowerCase();
   const items = gallery.data.value ?? [];
 
-  return term === ''
+  const matches = term === ''
     ? items
     : items.filter((item) => `${item.name} ${item.description ?? ''}`.toLowerCase().includes(term));
+
+  return sortedByText(matches, (item) => item.name);
 });
 
 function leaveCatalog(): void {
@@ -186,6 +189,7 @@ async function submitBlank(): Promise<void> {
     <Field v-if="isBlank">
       <FieldTitle>{{ $t("dashboard.overlays.create.framework") }}</FieldTitle>
       <RadioGroup v-model="framework" class="grid gap-2">
+        <!-- list-order: FRAMEWORKS is the fixed choice order, the default first -->
         <div v-for="value in FRAMEWORKS" :key="value" class="flex items-center gap-2">
           <RadioGroupItem :id="`new-overlay-${value}`" :value="value" />
           <FieldLabel :for="`new-overlay-${value}`" class="font-normal">

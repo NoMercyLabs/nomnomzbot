@@ -12,6 +12,8 @@
 import { computed, type ComputedRef } from 'vue';
 import { useRoute, useRouter } from 'vue-router';
 
+import { compareText } from '@/lib/order';
+
 export type SortDirection = 'asc' | 'desc';
 
 export type TableSort<Column extends string> = {
@@ -85,7 +87,7 @@ export function useTableSort<const Column extends string>(
       if (typeof left === 'number' && typeof right === 'number')
         return sign * (left - right);
 
-      return sign * String(left).localeCompare(String(right));
+      return sign * compareText(String(left), String(right));
     });
   }
 

@@ -10,6 +10,7 @@
 // -----------------------------------------------------------------------------
 
 import { voiceFamily, voiceFamilyOrder, type TtsVoice } from '@/api/tts';
+import { compareText } from '@/lib/order';
 
 export type GroupableVoice = { id: string; locale: string };
 
@@ -51,7 +52,7 @@ function localeOrder(a: string, b: string): number {
   if (b === FIRST_LOCALE)
     return 1;
 
-  return a.localeCompare(b);
+  return compareText(a, b);
 }
 
 // Voices grouped by locale: language families in the chip order, the United States first, then by locale.

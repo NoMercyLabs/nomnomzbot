@@ -10,6 +10,7 @@
 -->
 <script setup lang="ts">
 // Who entered the open giveaway, with the tickets each viewer holds.
+import { computed } from 'vue';
 import { useI18n } from 'vue-i18n';
 
 import { useGiveawayEntries, type GiveawayEntry } from '@/api/giveaways';
@@ -18,6 +19,7 @@ import RowGroup from '@/components/layout/RowGroup.vue';
 import SummaryRow from '@/components/layout/SummaryRow.vue';
 import { useCurrentChannel } from '@/composables/useCurrentChannel';
 import { usePanelState } from '@/composables/usePanelState';
+import { sortedByText } from '@/lib/order';
 
 const props = defineProps<{ giveawayId: string }>();
 
@@ -26,6 +28,8 @@ const { channelId } = useCurrentChannel();
 const entries = useGiveawayEntries(channelId, () => props.giveawayId);
 const state = usePanelState(entries, (rows) =>
   rows.length === 0);
+const sortedEntries = computed(() =>
+  sortedByText(entries.data.value ?? [], (entry) => entry.viewerDisplayName));
 
 function ticketsOf(entry: GiveawayEntry): string {
   const count = Number(entry.ticketCount);
@@ -45,7 +49,7 @@ function ticketsOf(entry: GiveawayEntry): string {
   >
     <RowGroup>
       <SummaryRow
-        v-for="entry in entries.data.value"
+        v-for="entry in sortedEntries"
         :key="entry.id"
         data-entry-row
         :title="entry.viewerDisplayName"

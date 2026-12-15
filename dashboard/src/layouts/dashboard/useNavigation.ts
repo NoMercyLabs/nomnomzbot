@@ -18,6 +18,8 @@ import { useClientFlags } from '@/api/clientFlags';
 import { useCurrentChannel } from '@/composables/useCurrentChannel';
 import { usePlatformCan } from '@/composables/usePlatformCan';
 import { useSaasInstance } from '@/composables/useSaasInstance';
+import { i18n } from '@/i18n';
+import { byText } from '@/lib/order';
 import { isChannelPage, pageLocation, pageName, routeChannel } from '@/router/channelRoutes';
 import { adminPageKey } from '@/views/dashboard/admin/adminKeys';
 
@@ -58,6 +60,20 @@ export type Navigation = {
   linkTo: (entry: NavEntry) => RouteLocationRaw;
   toggle: (group: VisibleGroup) => void;
 };
+
+// The words an entry shows, in the active language.
+function labelOf(entry: NavEntry): string {
+  return i18n.global.t(`frame.nav.${entry.label}`);
+}
+
+// The entries of a group in the order a person reads them: a way back stays first, the rest follow in label
+// order of the active language, so Dutch sorts in Dutch (owner 2026-12-15).
+export function inLabelOrder(entries: readonly NavEntry[]): NavEntry[] {
+  const byLabel = byText(labelOf);
+
+  return [...entries].sort((left, right) =>
+    Number(right.back === true) - Number(left.back === true) || byLabel(left, right));
+}
 
 // Which groups are open: group key to true (open) or false (folded). It outlives a reload. Every group starts open,
 // so a person sees every page they can go to; only the person folds a group. The old 'nnz.nav.folds' key started
@@ -166,9 +182,9 @@ export function useNavigation() {
   const groups = computed<VisibleGroup[]>(() =>
     navByMode[mode.value]
       .map((group) => {
-        const entries = group.entries.filter(
+        const entries = inLabelOrder(group.entries.filter(
           (entry) => router.hasRoute(entry.route) && readable(entry),
-        );
+        ));
         const holdsOpenPage = entries.some(isCurrent);
 
         return {

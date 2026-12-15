@@ -26,6 +26,7 @@ import {
 import ConfirmDialog from '@/components/layout/ConfirmDialog.vue';
 import InlineNotice from '@/components/layout/InlineNotice.vue';
 import PanelCard from '@/components/layout/PanelCard.vue';
+import { compareText } from '@/lib/order';
 import RowEditDelete from '@/components/layout/RowEditDelete.vue';
 import RowGroup from '@/components/layout/RowGroup.vue';
 import SummaryRow from '@/components/layout/SummaryRow.vue';
@@ -53,7 +54,12 @@ const picked = ref<ViewerOption | null>(null);
 const capability = ref<string | undefined>(undefined);
 const error = ref<string | undefined>(undefined);
 
-const rows = computed(() => (grants.data.value ?? []).filter(isAllowedGrant));
+// The people read A to Z, so one person's grants sit together.
+const rows = computed(() => (grants.data.value ?? [])
+  .filter(isAllowedGrant)
+  .sort((left, right) =>
+    compareText(left.subjectName ?? left.subjectId, right.subjectName ?? right.subjectId) ||
+    compareText(nameOf(left.resourceId ?? ''), nameOf(right.resourceId ?? ''))));
 
 const knownText = (key: string, part: string): string =>
   t(`dashboard.settings.permissions.grants.known.${namedGrantSlug(key)}.${part}`);
@@ -79,7 +85,7 @@ const options = computed<Option[]>(() =>
       group: areaLabel(areaOf(row.actionKey)),
     }))
     .sort((left, right) =>
-      left.group.localeCompare(right.group) || left.label.localeCompare(right.label)),
+      compareText(left.group, right.group) || compareText(left.label, right.label)),
 );
 
 // The picked capability, when it is one that carries a consequence text.

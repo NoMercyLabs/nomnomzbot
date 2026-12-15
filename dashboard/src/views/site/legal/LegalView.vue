@@ -84,6 +84,7 @@ const sections = computed<Section[]>(() =>
         </p>
       </div>
 
+      <!-- list-order: numbered sections of a legal document, read in the order it is written -->
       <section
         v-for="(section, index) in sections"
         :key="section.title"
@@ -91,8 +92,10 @@ const sections = computed<Section[]>(() =>
         class="flex flex-col gap-3"
       >
         <h2 class="text-lg font-semibold">{{ `${index + 1}. ${section.title}` }}</h2>
+        <!-- list-order: paragraphs of a legal document, read in the order it is written -->
         <p v-for="line in section.p" :key="line" class="text-base/relaxed">{{ line }}</p>
         <ul v-if="section.list?.length" class="flex list-disc flex-col gap-2 pl-6 text-base/relaxed">
+          <!-- list-order: bullet points of a legal document, read in the order it is written -->
           <li v-for="item in section.list" :key="item">{{ item }}</li>
         </ul>
       </section>

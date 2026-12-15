@@ -11,6 +11,7 @@
 
 import type { ChatEmoteEntry } from '@/api/chat';
 import { emoteFrames, smallestUrl } from '@/lib/assetCards';
+import { compareText } from '@/lib/order';
 
 import type { EmojiEntry } from './emojiCatalog';
 import { slashCommands } from './slashCommands';
@@ -69,7 +70,7 @@ function rankBy(query: string): (a: string, b: string) => number {
     Number(word.toLowerCase().startsWith(lower));
 
   return (a, b) =>
-    starts(b) - starts(a) || a.length - b.length || a.toLowerCase().localeCompare(b.toLowerCase());
+    starts(b) - starts(a) || a.length - b.length || compareText(a, b);
 }
 
 function holds(word: string, query: string): boolean {

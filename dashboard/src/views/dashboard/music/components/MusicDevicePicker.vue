@@ -20,13 +20,14 @@ import {
   DropdownMenuItem,
   DropdownMenuTrigger,
 } from '@/components/ui/dropdown-menu';
+import { sortedByText } from '@/lib/order';
 
 // startPlaying: nothing plays on any device, so choosing one must start the music there.
 const props = defineProps<{ channelId: string | null; startPlaying: boolean }>();
 
 const devices = useMusicDevices(() => props.channelId);
 const transfer = useTransferMusicDevice(() => props.channelId);
-const rows = computed(() => devices.data.value ?? []);
+const rows = computed(() => sortedByText(devices.data.value ?? [], (row) => row.name));
 const active = computed(() => rows.value.find((row) => row.isActive));
 const hasChoice = computed(() => rows.value.some((row) => !row.isActive));
 

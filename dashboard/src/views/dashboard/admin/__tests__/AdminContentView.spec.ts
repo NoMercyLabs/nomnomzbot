@@ -623,6 +623,20 @@ describe('AdminContentView', () => {
     expect(lists.at(-1)!.options?.params?.query?.kind).toBe('timer');
   });
 
+  it('lists the versions of the picked definition with the newest first', async () => {
+    await open();
+
+    first('[data-definition-row]').click();
+    await settle();
+
+    const titles = [...document.body.querySelectorAll('[data-version-row] [data-slot="summary-row-title"]')]
+      .map((title) => title.textContent);
+
+    expect(titles).toHaveLength(2);
+    expect(titles[0]).toContain('2');
+    expect(titles[1]).toContain('1');
+  });
+
   it('lists definitions and versions as SummaryRows inside RowGroups, each with its title', async () => {
     await open();
 

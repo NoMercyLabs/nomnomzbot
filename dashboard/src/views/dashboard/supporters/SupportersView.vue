@@ -32,6 +32,7 @@ import { usePanelState } from '@/composables/usePanelState';
 import { useShowMore } from '@/composables/useShowMore';
 import { useTime } from '@/composables/useTime';
 import { centsAsMoney } from '@/lib/number';
+import { newestFirst } from '@/lib/order';
 
 import Diamond from '~icons/nnz/diamond';
 import GiftCard from '~icons/nnz/gift-card';
@@ -57,10 +58,16 @@ const stats = useHomeStats(channelId);
 const activity = useSupporterActivity(channelId);
 const events = useSupporterEvents(channelId);
 
+// Newest first, so the latest support is at the top.
 const subscriptions = computed<SubscriptionRow[]>(() =>
-  subscriptionRows(activity.data.value ?? []),
+  subscriptionRows(activity.data.value ?? []).sort(newestFirst((row) => row.timestamp)),
 );
-const cheers = computed<CheerRow[]>(() => cheerRows(activity.data.value ?? []));
+const cheers = computed<CheerRow[]>(() =>
+  cheerRows(activity.data.value ?? []).sort(newestFirst((row) => row.timestamp)),
+);
+const newestEvents = computed<SupporterEvent[]>(() =>
+  [...(events.data.value ?? [])].sort(newestFirst((event) => event.receivedAt)),
+);
 const cheerers = computed(() => topCheerers(cheers.value));
 const gifters = computed(() => topGifters(subscriptions.value));
 const subscriberCount = computed<number>(() => Number(stats.data.value?.subscriberCount ?? 0));
@@ -82,7 +89,7 @@ const hasYouTubeTiles = computed<boolean>(
 
 const shownSubscriptions = useShowMore(subscriptions);
 const shownCheers = useShowMore(cheers);
-const shownEvents = useShowMore(() => events.data.value ?? []);
+const shownEvents = useShowMore(newestEvents);
 
 const subscriptionsState = usePanelState(activity, () =>
   subscriptions.value.length === 0);
@@ -294,6 +301,7 @@ function isNamed(person: Person): person is Person & { userId: string; name: str
           {{ t("dashboard.supporters.top.cheerers") }}
         </h3>
         <RowGroup v-if="cheerers.length > 0">
+          <!-- list-order: a ranking, the most bits first (topCheerers) -->
           <SummaryRow
             v-for="entry in cheerers"
             :key="`bits-${entry.key}`"
@@ -314,6 +322,7 @@ function isNamed(person: Person): person is Person & { userId: string; name: str
           {{ t("dashboard.supporters.top.gifters") }}
         </h3>
         <RowGroup v-if="gifters.length > 0">
+          <!-- list-order: a ranking, the most gifted subs first (topGifters) -->
           <SummaryRow
             v-for="entry in gifters"
             :key="`gift-${entry.key}`"

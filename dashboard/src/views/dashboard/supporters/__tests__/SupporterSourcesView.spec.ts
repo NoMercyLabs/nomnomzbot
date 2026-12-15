@@ -16,6 +16,8 @@ import { afterEach, beforeEach, describe, expect, it, vi } from 'vitest';
 import { ref } from 'vue';
 
 import { i18n } from '@/i18n';
+import { keysOf, oneOf } from '@/lib/array';
+import { compareText } from '@/lib/order';
 
 import en from '../i18n/en.json';
 import { dashboardSettingsRoutes } from '../../settings/route';
@@ -190,6 +192,21 @@ describe('supporter sources list', () => {
     expect(row('kofi').textContent).toContain(en.dashboard.supporters.sources.state.connected);
     expect(row('streamlabs').textContent).toContain(en.dashboard.supporters.sources.state.paused);
     expect(row('pally').textContent).toContain(en.dashboard.supporters.sources.state.none);
+  });
+
+  it('lists the sources A to Z by the name shown', async () => {
+    await open();
+
+    const sources = en.dashboard.supporters.connections.sources;
+    const keys = [...document.body.querySelectorAll('[data-source]')]
+      .map((item) => oneOf(keysOf(sources), item.getAttribute('data-source') ?? undefined));
+    const names = keys.map((key) =>
+      key
+        ? sources[key]
+        : '');
+
+    expect(keys).not.toContain(undefined);
+    expect(names).toEqual([...names].sort((left, right) => compareText(left, right, 'en')));
   });
 
   it('puts no form and no secret box on the page itself', async () => {

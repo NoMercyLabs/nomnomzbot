@@ -89,6 +89,7 @@ function take(): void {
             <SelectValue :placeholder="$t('dashboard.obs.screenshot.source')" />
           </SelectTrigger>
           <SelectContent position="popper">
+            <!-- list-order: groups keep the fixed order of meaning in groupScreenshotSources; names inside are sorted there -->
             <SelectGroup v-for="entry in groups" :key="entry.group">
               <SelectLabel>{{ $t(`dashboard.obs.screenshot.groups.${entry.group}`) }}</SelectLabel>
               <SelectItem v-for="name in entry.names" :key="name" :value="name">

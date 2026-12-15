@@ -63,6 +63,7 @@ const open = ref(false);
         </Button>
       </DrawerHeader>
       <ItemGroup class="overflow-y-auto px-2 pb-4">
+        <!-- list-order: the rest of the viewer pages, in the same fixed navigation order as the bar -->
         <Item
           v-for="entry in entries"
           :key="entry.route"

@@ -12,17 +12,22 @@
 // The info button of a key that has the listen scope: it opens the public events that key can stream, each
 // with its description, so a tool maker knows what to listen for. The list is read once for all keys.
 import InfoCircle from '~icons/nnz/info-circle';
+import { computed } from 'vue';
 
 import { useAutomationEvents } from '@/api/automationTokens';
 import InlineNotice from '@/components/layout/InlineNotice.vue';
 import { Button } from '@/components/ui/button';
 import { Popover, PopoverContent, PopoverTrigger } from '@/components/ui/popover';
 import { useCurrentChannel } from '@/composables/useCurrentChannel';
+import { sortedByText } from '@/lib/order';
 
 defineProps<{ name: string }>();
 
 const { channelId } = useCurrentChannel();
 const events = useAutomationEvents(channelId);
+// The events by their public name, so a tool maker finds one by reading down.
+const ordered = computed(() =>
+  sortedByText(events.data.value ?? [], (item) => item.publicName));
 </script>
 
 <template>
@@ -51,7 +56,7 @@ const events = useAutomationEvents(channelId);
         {{ $t('dashboard.settings.apiDevices.events.empty') }}
       </p>
       <ul class="mt-2 grid max-h-72 gap-2 overflow-y-auto">
-        <li v-for="item in events.data.value" :key="item.publicName" data-event-row class="grid gap-0.5">
+        <li v-for="item in ordered" :key="item.publicName" data-event-row class="grid gap-0.5">
           <code class="font-mono text-sm">{{ item.publicName }}</code>
           <span class="text-sm text-muted-foreground">{{ item.description }}</span>
         </li>

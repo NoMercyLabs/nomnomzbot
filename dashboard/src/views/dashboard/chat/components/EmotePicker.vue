@@ -386,6 +386,7 @@ function closeTones(isOpen: boolean): void {
             phone:flex-1 phone:flex-row phone:overflow-x-auto phone:overflow-y-hidden"
             :aria-label="$t('dashboard.chat.picker.jump')"
           >
+            <!-- list-order: the rail follows the picker's fixed section order (favorites, recent, channel, others, global, emoji groups), set by pickerSections -->
             <button
               v-for="section in browse"
               :key="section.id"
@@ -428,6 +429,7 @@ function closeTones(isOpen: boolean): void {
           <p v-if="shownSections.length === 0" class="p-4 text-center text-sm text-muted-foreground">
             {{ $t('dashboard.chat.picker.none') }}
           </p>
+          <!-- list-order: sections follow the picker's fixed order, set by pickerSections -->
           <section
             v-for="section in shownSections"
             :id="`picker-${section.id}`"
@@ -460,6 +462,7 @@ function closeTones(isOpen: boolean): void {
               role="group"
               :aria-label="title(section)"
             >
+              <!-- list-order: favorites keep the order they were starred, recent picks newest first, a search best match first, the rest the catalogue order -->
               <button
                 v-for="item in section.items"
                 :key="item.kind + item.insert"
@@ -502,6 +505,7 @@ function closeTones(isOpen: boolean): void {
           class="w-auto flex-row gap-0.5 p-1"
           :aria-label="$t('dashboard.chat.picker.tones')"
         >
+          <!-- list-order: the emoji as it is, then its skin tones light to dark -->
           <button
             v-for="glyph in toneOptions"
             :key="glyph"

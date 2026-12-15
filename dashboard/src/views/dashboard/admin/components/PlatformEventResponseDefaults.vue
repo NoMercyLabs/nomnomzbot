@@ -31,6 +31,7 @@ import SummaryRow from '@/components/layout/SummaryRow.vue';
 import TemplateField from '@/components/layout/TemplateField.vue';
 import { Button } from '@/components/ui/button';
 import { usePanelState } from '@/composables/usePanelState';
+import { sortedByText } from '@/lib/order';
 import { usePlatformCan } from '@/composables/usePlatformCan';
 import { usePlatformDefaultListError } from '@/composables/usePlatformDefaultListError';
 import { usePlatformDefaultPreview } from '@/composables/usePlatformDefaultPreview';
@@ -55,6 +56,8 @@ const draft = ref<EventResponseDefaultChange>({
 const preview = usePlatformDefaultPreview(() =>
   previewEventResponseDefault(editing.value?.eventType ?? '', { ...draft.value }),
 );
+
+const orderedEvents = computed(() => sortedByText(events.data.value ?? [], (row) => row.eventType));
 
 const panelState = usePanelState(events, (list: EventResponseDefault[]) =>
   list.length === 0);
@@ -133,7 +136,7 @@ function apply(): void {
     @retry="events.refetch()"
   >
     <RowGroup>
-      <div v-for="row in events.data.value ?? []" :key="row.eventType" :data-event="row.eventType">
+      <div v-for="row in orderedEvents" :key="row.eventType" :data-event="row.eventType">
         <SummaryRow :title="row.eventType">
           <template #title>
             <code class="text-xs">{{ row.eventType }}</code>

@@ -39,6 +39,7 @@ import { Toggle } from '@/components/ui/toggle';
 import { Tooltip, TooltipContent, TooltipTrigger } from '@/components/ui/tooltip';
 import { useCurrentChannel } from '@/composables/useCurrentChannel';
 import { usePanelState } from '@/composables/usePanelState';
+import { byText } from '@/lib/order';
 import { agoText } from '@/lib/time';
 
 const allRewards = 'all';
@@ -97,7 +98,9 @@ const filters = computed<Filter[]>(() => {
   const waiting = (rewards.data.value ?? [])
     .map(perReward)
     .filter((entry) =>
-      entry.count > 0 || entry.id === chosen.value);
+      entry.count > 0 || entry.id === chosen.value)
+    .sort(byText((entry) =>
+      entry.title));
 
   return [everything, ...waiting];
 });
@@ -269,6 +272,7 @@ function rejectOpen(open: boolean): void {
           </span>
         </div>
 
+        <!-- list-order: the fulfilment queue keeps the order the server holds it in, first redeemed first -->
         <ul v-if="visible.length > 0" class="flex min-h-0 flex-1 flex-col overflow-y-auto">
           <li
             v-for="row in visible"

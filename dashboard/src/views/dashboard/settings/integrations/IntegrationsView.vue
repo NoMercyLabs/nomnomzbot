@@ -76,6 +76,7 @@ const twitchOpen = ref(false);
 const rows = computed(() => integrations.data.value ?? []);
 const twitchConnected = computed(() => rows.value.some((row) => row.id === 'twitch' && row.connected));
 
+// In use first, then the ones to add; inside a group the chosen sort applies.
 type IntegrationSort = 'name' | 'category';
 
 const sort = useListSortControl<IntegrationSort>('settings-integrations', () => [

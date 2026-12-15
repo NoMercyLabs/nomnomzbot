@@ -36,6 +36,7 @@ import {
 import { useCurrentChannel } from '@/composables/useCurrentChannel';
 import { useLocalizedText } from '@/composables/useLocalizedText';
 import type { JsonValue } from '@/lib/json';
+import { sortedByText } from '@/lib/order';
 import StepField from '@/views/dashboard/pipelines/components/StepField.vue';
 import { newAction } from '@/views/dashboard/pipelines/components/newSteps';
 import {
@@ -90,6 +91,8 @@ const devices = useMusicDevices(() =>
   props.button.actionType === 'music_transfer_device'
     ? channelId.value
     : null);
+const deviceChoices = computed(() =>
+  sortedByText(devices.data.value ?? [], (device) => device.name));
 const deviceRow = computed(() =>
   (devices.data.value?.length ?? 0) > 0
     ? rows.value.find((row) =>
@@ -149,6 +152,7 @@ function setting(row: FieldRow, value: JsonValue | undefined): void {
             </Button>
           </PopoverTrigger>
           <PopoverContent align="start" class="grid w-auto grid-cols-7 gap-1 p-2">
+            <!-- list-order: icons show with no text, so they stay in the order the icon set is drawn -->
             <Button
               v-for="key in PLAYER_ICON_KEYS"
               :key="key"
@@ -185,12 +189,13 @@ function setting(row: FieldRow, value: JsonValue | undefined): void {
           <SelectValue :placeholder="$t(`${page}.devicePlaceholder`)" />
         </SelectTrigger>
         <SelectContent>
-          <SelectItem v-for="device in devices.data.value" :key="device.id" :value="device.id">
+          <SelectItem v-for="device in deviceChoices" :key="device.id" :value="device.id">
             {{ device.name }}
           </SelectItem>
         </SelectContent>
       </Select>
     </Field>
+    <!-- list-order: the settings of one action keep the order of the bot's action catalog, as in the pipeline editor -->
     <StepField
       v-for="row in plainRows"
       :key="`${button.key}:${button.actionType}:${row.name}`"

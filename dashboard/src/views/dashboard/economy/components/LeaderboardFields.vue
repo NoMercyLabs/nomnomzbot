@@ -11,7 +11,8 @@
 <script setup lang="ts">
 // The fields of a leaderboard: what it ranks, over which set (the whole channel or one jar), for which period and
 // how many places it shows.
-import { useId } from 'vue';
+import { computed, useId } from 'vue';
+import { useI18n } from 'vue-i18n';
 
 import { useSavingsJars } from '@/api/economy';
 import { Field, FieldLabel } from '@/components/ui/field';
@@ -24,18 +25,29 @@ import {
   SelectValue,
 } from '@/components/ui/select';
 import { useCurrentChannel } from '@/composables/useCurrentChannel';
+import { sortedByText } from '@/lib/order';
 
 import type { LeaderboardForm } from '../economyForms';
 
-const metrics = ['balance', 'earned', 'spent'] as const;
-const scopes = ['channel', 'jar'] as const;
+const metricKeys = ['balance', 'earned', 'spent'] as const;
+const scopeKeys = ['channel', 'jar'] as const;
 const periods = ['alltime', 'daily', 'weekly', 'monthly'] as const;
 
 const form = defineModel<LeaderboardForm>('form', { required: true });
 const id = useId();
+const { t } = useI18n();
+
+const metrics = computed<string[]>(() =>
+  sortedByText(metricKeys, (item) =>
+    t(`dashboard.economy.leaderboards.metrics.${item}`)));
+const scopes = computed<string[]>(() =>
+  sortedByText(scopeKeys, (item) =>
+    t(`dashboard.economy.leaderboards.scopes.${item}`)));
 
 const { channelId } = useCurrentChannel();
 const jars = useSavingsJars(channelId);
+const sortedJars = computed(() =>
+  sortedByText(jars.data.value ?? [], (jar) => jar.name));
 </script>
 
 <template>
@@ -60,6 +72,7 @@ const jars = useSavingsJars(channelId);
           <SelectValue />
         </SelectTrigger>
         <SelectContent>
+          <!-- list-order: periods run from all time down to the shortest span, as the board reads -->
           <SelectItem v-for="item in periods" :key="item" :value="item">
             {{ $t(`dashboard.economy.leaderboards.periods.${item}`) }}
           </SelectItem>
@@ -99,7 +112,7 @@ const jars = useSavingsJars(channelId);
         <SelectValue />
       </SelectTrigger>
       <SelectContent>
-        <SelectItem v-for="item in jars.data.value ?? []" :key="item.id" :value="item.id">
+        <SelectItem v-for="item in sortedJars" :key="item.id" :value="item.id">
           {{ item.name }}
         </SelectItem>
       </SelectContent>

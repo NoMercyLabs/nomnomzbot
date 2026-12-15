@@ -27,13 +27,15 @@ import {
   TableRow,
 } from '@/components/ui/table';
 import { usePanelState } from '@/composables/usePanelState';
+import { newestFirst } from '@/lib/order';
 
 const props = defineProps<{ channelId: string }>();
 
 const { t } = useI18n();
 
 const diagnostics = useChannelDiagnostics(() => props.channelId, ['dispatch']);
-const rows = computed<ChannelDispatch[]>(() => diagnostics.data.value?.dispatch ?? []);
+const rows = computed<ChannelDispatch[]>(() =>
+  [...(diagnostics.data.value?.dispatch ?? [])].sort(newestFirst((row) => row.dispatchedAt)));
 const state = usePanelState(diagnostics, (data) =>
   (data?.dispatch?.length ?? 0) === 0);
 </script>

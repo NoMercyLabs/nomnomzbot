@@ -23,6 +23,7 @@ import { Button } from '@/components/ui/button';
 import { useCurrentChannel } from '@/composables/useCurrentChannel';
 import { useListSortControl } from '@/composables/useListSort';
 import type { PanelState } from '@/composables/usePanelState';
+import { newestFirst } from '@/lib/order';
 
 import VoiceLabel from './VoiceLabel.vue';
 
@@ -33,7 +34,9 @@ const { channelId } = useCurrentChannel();
 const history = useTtsHistory(channelId);
 
 const entries = computed<TtsHistoryEntry[]>(() =>
-  (history.data.value?.pages ?? []).flatMap((page) => page.items));
+  (history.data.value?.pages ?? [])
+    .flatMap((page) => page.items)
+    .sort(newestFirst((entry) => entry.occurredAt)));
 
 type HistorySort = 'created' | 'name' | 'requester';
 

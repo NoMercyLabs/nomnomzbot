@@ -11,7 +11,7 @@
 <script setup lang="ts">
 // Invite another channel into a savings jar, with the role it gets and the caps on what it may put in
 // and take out. The other channel has to accept before it counts.
-import { ref, watch } from 'vue';
+import { computed, ref, watch } from 'vue';
 import { useI18n } from 'vue-i18n';
 
 import { useInviteJarChannel, type SavingsJar } from '@/api/economy';
@@ -27,6 +27,7 @@ import {
 } from '@/components/ui/select';
 import { useCurrentChannel } from '@/composables/useCurrentChannel';
 import { errorText, fieldErrorLines } from '@/lib/errors';
+import { sortedByText } from '@/lib/order';
 
 const roles = ['Partner', 'Viewer'] as const;
 
@@ -36,6 +37,10 @@ const open = defineModel<boolean>('open', { required: true });
 const { t } = useI18n();
 const { channelId } = useCurrentChannel();
 const invite = useInviteJarChannel(channelId);
+
+const sortedRoles = computed<string[]>(() =>
+  sortedByText(roles, (item) =>
+    t(`dashboard.economy.jars.invite.roles.${item}`)));
 
 const target = ref('');
 const role = ref<string>('Partner');
@@ -121,7 +126,7 @@ async function submit(): Promise<void> {
           <SelectValue />
         </SelectTrigger>
         <SelectContent>
-          <SelectItem v-for="item in roles" :key="item" :value="item">
+          <SelectItem v-for="item in sortedRoles" :key="item" :value="item">
             {{ $t(`dashboard.economy.jars.invite.roles.${item}`) }}
           </SelectItem>
         </SelectContent>

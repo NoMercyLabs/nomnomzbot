@@ -22,6 +22,7 @@ import { Field, FieldError, FieldInfo, FieldLabel } from '@/components/ui/field'
 import { Input } from '@/components/ui/input';
 import { Textarea } from '@/components/ui/textarea';
 import { useCurrentChannel } from '@/composables/useCurrentChannel';
+import { sortedByText } from '@/lib/order';
 
 import { badHeaderLine, type OutboundForm } from '../outboundForm';
 
@@ -42,7 +43,8 @@ function wordOf(key: string | undefined, plain: string | undefined): string {
   return plain ?? '';
 }
 
-// The catalog is long, so the events sit under their category heading, in the order the catalog lists them.
+// The catalog is long, so the events sit under their category heading. The headings read A to Z, and so do the
+// events under each one.
 const groups = computed(() => {
   const byCategory = new Map<string, WebhookEventEntry[]>();
 
@@ -54,14 +56,20 @@ const groups = computed(() => {
     byCategory.set(category, entries);
   }
 
-  return Array.from(byCategory, ([category, entries]) => ({
-    category,
-    heading: wordOf(entries[0]?.categoryKey, entries[0]?.category),
-    entries: entries.map((entry) => ({
-      eventType: entry.eventType,
-      text: wordOf(entry.labelKey, entry.label) || entry.eventType,
+  return sortedByText(
+    Array.from(byCategory, ([category, entries]) => ({
+      category,
+      heading: wordOf(entries[0]?.categoryKey, entries[0]?.category),
+      entries: sortedByText(
+        entries.map((entry) => ({
+          eventType: entry.eventType,
+          text: wordOf(entry.labelKey, entry.label) || entry.eventType,
+        })),
+        (entry) => entry.text,
+      ),
     })),
-  }));
+    (group) => group.heading,
+  );
 });
 
 const badLine = computed(() => badHeaderLine(form.value));

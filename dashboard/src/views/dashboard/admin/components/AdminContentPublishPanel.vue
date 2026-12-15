@@ -115,6 +115,7 @@ function confirm(): void {
     <Field>
       <FieldTitle>{{ $t("dashboard.admin.content.publish.mode") }}</FieldTitle>
       <RadioGroup v-model="mode" class="grid gap-2">
+        <!-- list-order: the publish modes run from the gentlest to the forcing one -->
         <div v-for="value in modes" :key="value" class="flex items-start gap-2">
           <RadioGroupItem
             :id="`content-publish-${value}`"
@@ -190,6 +191,7 @@ function confirm(): void {
         }}
       </p>
       <p v-if="shownJob.failureReason" class="m-0 text-destructive">{{ shownJob.failureReason }}</p>
+      <!-- list-order: the failed copies follow the publish order (widgets, pipelines, scripts, templates) -->
       <p
         v-for="row in failedCopies"
         :key="row.kind"

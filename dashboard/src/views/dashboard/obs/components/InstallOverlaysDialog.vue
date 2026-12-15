@@ -14,6 +14,7 @@
 // adds no name prefix. An overlay not yet open in OBS starts ticked; one already loaded starts unticked.
 // After the call the dialog lists each overlay with its result, and the primary button becomes Done.
 import { computed, ref, watch } from 'vue';
+import { useI18n } from 'vue-i18n';
 
 import { useObsInstallOverlays, type ObsOverlayInstallResult, type ObsScene } from '@/api/obs';
 import type { RequiredOverlay } from '@/api/widgets';
@@ -24,6 +25,7 @@ import { Checkbox } from '@/components/ui/checkbox';
 import { Field, FieldLabel } from '@/components/ui/field';
 import { Input } from '@/components/ui/input';
 import { useCurrentChannel } from '@/composables/useCurrentChannel';
+import { sortedByText } from '@/lib/order';
 
 import { toastObsError } from '../obsToast';
 import ObsStreamWarning from './ObsStreamWarning.vue';
@@ -35,6 +37,7 @@ const props = defineProps<{
 
 const open = defineModel<boolean>('open', { required: true });
 
+const { t } = useI18n();
 const { channelId } = useCurrentChannel();
 const install = useObsInstallOverlays(channelId);
 
@@ -52,10 +55,20 @@ const warnedSource = computed<string | null>(() =>
   null);
 
 const choices = computed(() =>
-  (props.scenes ?? []).map((item) => ({
+  sortedByText(props.scenes ?? [], (item) => item.name).map((item) => ({
     value: item.name,
     label: item.name,
   })));
+
+function surfaceName(key: string): string {
+  return t(`dashboard.obs.required.surfaces.${key}.name`);
+}
+
+// Overlays are listed A to Z by the name the person reads, in the pick list and in the result.
+const listed = computed(() => sortedByText(props.overlays ?? [], (overlay) =>
+  surfaceName(overlay.key)));
+const listedResults = computed(() => sortedByText(result.value?.overlays ?? [], (entry) =>
+  surfaceName(entry.key)));
 
 // Each opening starts again: the on-air scene, the overlays not yet in OBS ticked, no result from an earlier run.
 watch(
@@ -99,7 +112,7 @@ const canSend = computed<boolean>(() =>
 
 // The overlays go out in the order they are listed, not the order they were ticked.
 const keysToSend = computed<string[]>(() =>
-  (props.overlays ?? [])
+  listed.value
     .map((overlay) => overlay.key)
     .filter((key) => ticked.value.includes(key)));
 
@@ -145,7 +158,7 @@ function submit(): void {
     <template v-if="result">
       <ul class="grid gap-2" :aria-label="$t('dashboard.obs.install.results')">
         <li
-          v-for="entry in result.overlays"
+          v-for="entry in listedResults"
           :key="entry.key"
           :data-install-result="entry.key"
           class="grid gap-1 text-sm"
@@ -183,7 +196,7 @@ function submit(): void {
       <fieldset class="grid gap-3">
         <legend class="mb-1 text-sm font-medium">{{ $t('dashboard.obs.install.overlays') }}</legend>
         <div
-          v-for="overlay in overlays"
+          v-for="overlay in listed"
           :key="overlay.key"
           :data-install-row="overlay.key"
           class="grid gap-2"

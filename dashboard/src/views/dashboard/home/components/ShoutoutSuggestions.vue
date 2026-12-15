@@ -25,6 +25,7 @@ import SummaryRow from '@/components/layout/SummaryRow.vue';
 import UserName from '@/components/layout/UserName.vue';
 import { Avatar, AvatarFallback, AvatarImage } from '@/components/ui/avatar';
 import { Button } from '@/components/ui/button';
+import { compareText, highestFirst } from '@/lib/order';
 
 const props = defineProps<{ channelId: string | null }>();
 
@@ -37,7 +38,14 @@ const dismiss = useDismissShoutoutSuggestion(() => props.channelId);
 const sent = ref<Set<string>>(new Set());
 const refused = ref<Set<string>>(new Set());
 
-const suggestions = computed<ShoutoutSuggestion[]>(() => suggestionsQuery.data.value ?? []);
+// Ranked by how often they streamed lately; equal counts fall back to the name A to Z.
+const suggestions = computed<ShoutoutSuggestion[]>(() =>
+  [...(suggestionsQuery.data.value ?? [])].sort(
+    (left, right) =>
+      highestFirst<ShoutoutSuggestion>((entry) => Number(entry.streamsLast30Days))(left, right) ||
+      compareText(left.displayName, right.displayName),
+  ),
+);
 const waiting = computed(
   () => suggestions.value.filter((entry) => !sent.value.has(entry.twitchUserId)).length,
 );

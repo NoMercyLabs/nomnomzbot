@@ -9,6 +9,8 @@
 //  SPDX-License-Identifier: PolyForm-Noncommercial-1.0.0
 // -----------------------------------------------------------------------------
 
+import { compareText } from '@/lib/order';
+
 // The Explorer's tree: the project's flat file paths as nested folder and file rows, the way an IDE shows them.
 // Each row keeps its full path; the Explorer shows only the name, indented by depth.
 
@@ -63,8 +65,7 @@ function buildTree(paths: readonly string[]): Folder {
   return root;
 }
 
-const byName = (a: string, b: string): number =>
-  a.localeCompare(b, undefined, { sensitivity: 'base' });
+const byName = (a: string, b: string): number => compareText(a, b);
 
 function joinPath(parent: string, name: string): string {
   return parent === ''

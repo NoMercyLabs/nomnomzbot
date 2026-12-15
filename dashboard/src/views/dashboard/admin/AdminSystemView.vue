@@ -40,6 +40,7 @@ import { Field, FieldLabel } from '@/components/ui/field';
 import { Input } from '@/components/ui/input';
 import { usePanelState } from '@/composables/usePanelState';
 import { usePlatformCan } from '@/composables/usePlatformCan';
+import { byText, sortedByText } from '@/lib/order';
 import UpdateCard from './components/UpdateCard.vue';
 
 const SECONDS_PER_MINUTE: number = 60;
@@ -146,6 +147,14 @@ function checkName(service: ServiceHealth): string {
     : service.name;
 }
 
+// The checks A to Z by the name shown.
+const serviceRows = computed(() =>
+  [...(system.value?.services ?? [])].sort(byText(checkName)));
+
+// The failed keys A to Z by the reason shown.
+const failureRows = computed(() =>
+  sortedByText(outcome.value?.failures ?? [], (row) => row.reason));
+
 function checkMeaning(service: ServiceHealth): string | null {
   return te(`dashboard.admin.system.checks.${service.name}.meaning`)
     ? t(`dashboard.admin.system.checks.${service.name}.meaning`)
@@ -207,7 +216,7 @@ async function submit(): Promise<void> {
         </div>
         <RowGroup>
           <SummaryRow
-            v-for="service in system?.services ?? []"
+            v-for="service in serviceRows"
             :key="service.name"
             data-service-row
             :title="checkName(service)"
@@ -299,7 +308,7 @@ async function submit(): Promise<void> {
           }}</span>
           <RowGroup class="mt-2">
             <SummaryRow
-              v-for="row in outcome.failures"
+              v-for="row in failureRows"
               :key="String(row.cryptoKeyId)"
               data-rotation-failure
               :title="row.reason"

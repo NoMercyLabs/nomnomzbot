@@ -28,6 +28,7 @@ import SegmentedControl from '@/components/layout/SegmentedControl.vue';
 import StatusBadge from '@/components/layout/StatusBadge.vue';
 import SummaryRow from '@/components/layout/SummaryRow.vue';
 import { usePanelState } from '@/composables/usePanelState';
+import { newestFirst, sortedByText } from '@/lib/order';
 
 const props = defineProps<{ personId: string; justification: string }>();
 
@@ -37,7 +38,8 @@ const history = useSupportHistory(
   () => props.personId,
   () => props.justification,
 );
-const historyRows = computed(() => history.data.value?.data ?? []);
+const historyRows = computed(() =>
+  [...(history.data.value?.data ?? [])].sort(newestFirst((row) => row.occurredAt)));
 const historyState = usePanelState(history, (page) =>
   (page.data?.length ?? 0) === 0);
 
@@ -54,7 +56,8 @@ const channelId = computed<string | null>(
 );
 
 const channelChoices = computed(() =>
-  connections.value.map((row) => ({ value: row.broadcasterId, label: row.channelName })));
+  sortedByText(connections.value, (row) => row.channelName)
+    .map((row) => ({ value: row.broadcasterId, label: row.channelName })));
 
 const commands = useSupportTenantItems('commands', channelId, () => props.justification);
 const pipelines = useSupportTenantItems('pipelines', channelId, () => props.justification);
@@ -62,7 +65,9 @@ const itemQuery = computed(() =>
   kind.value === 'commands'
     ? commands
     : pipelines);
-const items = computed(() => itemQuery.value.data.value?.data ?? []);
+const itemRows = computed(() => itemQuery.value.data.value?.data ?? []);
+const items = computed(() =>
+  sortedByText<(typeof itemRows.value)[number]>(itemRows.value, (row) => row.name));
 const itemState = usePanelState(
   {
     data: computed(() => itemQuery.value.data.value),

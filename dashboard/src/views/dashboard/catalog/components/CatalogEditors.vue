@@ -111,6 +111,7 @@ const retries = ref(0);
     </div>
 
     <div class="grid grid-cols-3 gap-4 max-md:grid-cols-1">
+      <!-- list-order: a catalog shows the panel states in their life order (loading, empty, error) -->
       <ListPanel
         v-for="state in LIST_STATES"
         :key="state"

@@ -24,6 +24,7 @@ import SummaryRow from '@/components/layout/SummaryRow.vue';
 import { Button } from '@/components/ui/button';
 import { useCurrentChannel } from '@/composables/useCurrentChannel';
 import { usePanelState } from '@/composables/usePanelState';
+import { sortedByText } from '@/lib/order';
 
 import { SHRINK_WHEN_EMPTY } from './shrinkWhenEmpty';
 
@@ -38,14 +39,17 @@ const attentionState = usePanelState(
 );
 
 const attention = computed(() =>
-  (attentionQuery.data.value ?? []).map((item) => ({
-    id: item.id,
-    ...attentionWords(item, {
-      t,
-      te,
-      locale,
-    }),
-  })),
+  sortedByText(
+    (attentionQuery.data.value ?? []).map((item) => ({
+      id: item.id,
+      ...attentionWords(item, {
+        t,
+        te,
+        locale,
+      }),
+    })),
+    (item) => item.title,
+  ),
 );
 </script>
 

@@ -39,6 +39,7 @@ function edit(index: number, part: keyof FieldRow, value: string | number): void
 
 <template>
   <div data-field-map class="grid gap-2">
+    <!-- list-order: the streamer's own typing order of the fields, edited by position -->
     <div
       v-for="(row, index) in rows"
       :key="index"

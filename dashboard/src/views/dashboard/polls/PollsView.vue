@@ -34,6 +34,7 @@ import { Button } from '@/components/ui/button';
 import { useCurrentChannel } from '@/composables/useCurrentChannel';
 import { useCan } from '@/composables/useCan';
 import { usePanelState } from '@/composables/usePanelState';
+import { newestFirst } from '@/lib/order';
 import PollDialog from '@/views/dashboard/home/components/PollDialog.vue';
 import PredictionDialog from '@/views/dashboard/home/components/PredictionDialog.vue';
 
@@ -88,9 +89,9 @@ const kindOptions = computed(() =>
 const finished = computed<PollHistoryItem[]>(() => {
   const runningIds = [runningPoll.value?.id, runningPrediction.value?.id];
 
-  return filterByKind(history.data.value ?? [], kind.value).filter(
-    (item) => !runningIds.includes(item.id),
-  );
+  return filterByKind(history.data.value ?? [], kind.value)
+    .filter((item) => !runningIds.includes(item.id))
+    .sort(newestFirst((item) => item.startedAt));
 });
 const split = computed(() => splitByVotes(finished.value));
 const state = usePanelState(history, () =>

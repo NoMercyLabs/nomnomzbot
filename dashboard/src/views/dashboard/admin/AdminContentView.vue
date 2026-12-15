@@ -37,6 +37,7 @@ import RowGroup from '@/components/layout/RowGroup.vue';
 import SummaryRow from '@/components/layout/SummaryRow.vue';
 import { usePanelState } from '@/composables/usePanelState';
 import { usePlatformCan } from '@/composables/usePlatformCan';
+import { byText, compareText, highestFirst } from '@/lib/order';
 import StatusBadge from '@/components/layout/StatusBadge.vue';
 import { Badge } from '@/components/ui/badge';
 import { Button } from '@/components/ui/button';
@@ -110,16 +111,26 @@ const filterChoices = computed(() => [
   ...kindChoices.value,
 ]);
 
-// One group per kind, in the catalog order, so a long list reads by kind.
+// One group per kind, the groups A to Z by their shown kind name and the definitions A to Z inside each group.
 const kindGroups = computed(() =>
   CONTENT_KINDS
     .map((value) => ({
       kind: value,
-      rows: (definitions.data.value ?? []).filter((row) =>
-        row.kind === value),
+      rows: (definitions.data.value ?? [])
+        .filter((row) =>
+          row.kind === value)
+        .sort(byText((row) =>
+          row.displayName)),
     }))
     .filter((group) =>
-      group.rows.length > 0));
+      group.rows.length > 0)
+    .sort((left, right) =>
+      compareText(kindName(left.kind), kindName(right.kind))));
+
+// The newest version first, so the one in use is at the top.
+const versionRows = computed(() =>
+  [...(picked.value?.versions ?? [])].sort(highestFirst((row) =>
+    Number(row.version))));
 
 function kindName(value: string): string {
   return t(`dashboard.admin.content.kinds.${value}`);
@@ -347,7 +358,7 @@ async function submit(): Promise<void> {
       </p>
       <RowGroup>
         <SummaryRow
-          v-for="row in picked?.versions ?? []"
+          v-for="row in versionRows"
           :key="row.id"
           data-version-row
           pick

@@ -43,6 +43,7 @@ import PanelCard from '@/components/layout/PanelCard.vue';
 import RowGroup from '@/components/layout/RowGroup.vue';
 import { usePanelState } from '@/composables/usePanelState';
 import { usePlatformCan } from '@/composables/usePlatformCan';
+import { newestFirst } from '@/lib/order';
 import type { SupportPerson } from '@/api/adminSupport';
 import { Button } from '@/components/ui/button';
 import { Field, FieldError, FieldInfo, FieldLabel } from '@/components/ui/field';
@@ -79,7 +80,16 @@ watch(justification, () => {
 });
 
 const signals = useCrossTenantSignals(justification, canReview);
+// The signal seen in the most channels first, then the one with the most detections.
+const signalRows = computed(() =>
+  [...(signals.data.value ?? [])].sort((left, right) =>
+    Number(right.tenantCount) - Number(left.tenantCount) ||
+    Number(right.detectionCount) - Number(left.detectionCount)));
 const blocks = useNetworkBlocks(justification, canManageBlocks);
+// The newest block first.
+const blockRows = computed(() =>
+  [...(blocks.data.value ?? [])].sort(newestFirst((row) =>
+    row.appliedAt)));
 const preview = useBlockPreview(previewParams);
 
 // A preview only counts for the exact target and reason it was run with; an edit afterwards drops it.
@@ -269,6 +279,7 @@ function run(current: Step): Promise<void> {
         @retry="queue.refetch()"
       >
         <RowGroup>
+          <!-- list-order: the server pages the review queue in the order cases need review -->
           <TrustReviewRow
             v-for="item in queueRows"
             :key="item.detectionId"
@@ -304,7 +315,7 @@ function run(current: Step): Promise<void> {
         >
           <RowGroup>
             <TrustSignalRow
-              v-for="signal in signals.data.value ?? []"
+              v-for="signal in signalRows"
               :key="signal.provider + signal.subjectPlatformUserId"
               :signal="signal"
             />
@@ -326,7 +337,7 @@ function run(current: Step): Promise<void> {
         >
           <RowGroup>
             <TrustBlockRow
-              v-for="block in blocks.data.value ?? []"
+              v-for="block in blockRows"
               :key="block.id"
               :block="block"
               :can-lift="canManageBlocks"

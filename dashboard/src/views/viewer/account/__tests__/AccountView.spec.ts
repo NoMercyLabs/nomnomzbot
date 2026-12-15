@@ -282,6 +282,18 @@ describe('the viewer account page', () => {
     expect(rows[0]!.find('[data-unlink]').exists()).toBe(false);
   });
 
+  it('lists the main sign-in first, then the other accounts by provider name', async () => {
+    identities = [identity('i-3', 'youtube', false), identity('i-2', 'kick', false), identity('i-1', 'twitch', true)];
+    const wrapper = await mountPage();
+    const rows = wrapper.findAll('[data-viewer-account-row]');
+
+    expect(rows.map((item) => item.get('[data-slot="connection-account"]').text())).toEqual([
+      expect.stringContaining('twitch name'),
+      expect.stringContaining('kick name'),
+      expect.stringContaining('youtube name'),
+    ]);
+  });
+
   it('offers no unlink on the main sign-in or on a row the bot sends without an id', async () => {
     identities = [identity('i-1', 'twitch', true), identity(undefined, 'kick', false)];
     const wrapper = await mountPage();

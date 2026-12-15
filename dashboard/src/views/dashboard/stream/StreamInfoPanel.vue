@@ -39,6 +39,7 @@ import { useCan } from '@/composables/useCan';
 import { useCurrentChannel } from '@/composables/useCurrentChannel';
 import { usePanelState } from '@/composables/usePanelState';
 import { merge } from '@/lib/array';
+import { byText } from '@/lib/order';
 
 import CategoryPicker from './CategoryPicker.vue';
 import TagInput from './TagInput.vue';
@@ -167,7 +168,7 @@ const languageChoices = computed<Choice[]>(() => {
 
   return codes
     .map((code) => ({ value: code, label: languageName(code) }))
-    .sort((a, b) => a.label.localeCompare(b.label, locale.value));
+    .sort(byText((option) => option.label, locale.value));
 });
 
 function setTitle(value: string | number): void {

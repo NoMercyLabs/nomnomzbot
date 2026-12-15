@@ -17,6 +17,7 @@ import { useI18n } from 'vue-i18n';
 import type { StreamRecap } from '@/api/streamRecaps';
 import { useTime } from '@/composables/useTime';
 import { numberOrNull } from '@/lib/number';
+import { highestFirst, sortedByText } from '@/lib/order';
 
 const props = defineProps<{ recap: StreamRecap }>();
 
@@ -44,12 +45,16 @@ function count(value: number | string | null | undefined): string {
     : n(known);
 }
 
+// A leaderboard: the highest count first.
 function counted(items: Counted[] | null | undefined): Entry[] {
-  return (items ?? []).map((item) => ({ name: item.name, value: count(item.count) }));
+  return [...(items ?? [])]
+    .sort(highestFirst((item: Counted) => numberOrNull(item.count) ?? 0))
+    .map((item) => ({ name: item.name, value: count(item.count) }));
 }
 
+// A plain list of names, A to Z.
 function names(items: string[] | null | undefined): Entry[] {
-  return (items ?? []).map((name) => ({ name, value: '' }));
+  return sortedByText(items ?? [], (name) => name).map((name) => ({ name, value: '' }));
 }
 
 function group(heading: string, entries: Entry[]) {
@@ -67,7 +72,9 @@ function ranked(key: string, list: Ranked | null | undefined): Section {
 const sections = computed<Section[]>(() => {
   const stats = props.recap.stats;
   const raids = stats.raidsIn ?? [];
-  const raidEntries = raids.map((raid) => ({ name: raid.name, value: count(raid.viewers) }));
+  const raidEntries = [...raids]
+    .sort(highestFirst((raid) => numberOrNull(raid.viewers) ?? 0))
+    .map((raid) => ({ name: raid.name, value: count(raid.viewers) }));
   const subGroups = [
     group(t(`${page}.gifted`), counted(stats.gifters)),
     group(t(`${page}.subscribed`), names(stats.selfSubs)),
@@ -123,6 +130,7 @@ function isEmpty(section: Section): boolean {
 
 <template>
   <div data-recap-details class="grid max-h-[60vh] gap-3 overflow-y-auto sm:grid-cols-2">
+    <!-- list-order: the sections follow the order of a stream (the stream, who paid, who came, who took part) -->
     <section
       v-for="section in sections"
       :key="section.key"
@@ -136,10 +144,12 @@ function isEmpty(section: Section): boolean {
       <p v-if="isEmpty(section)" class="text-sm text-muted-foreground">
         {{ t(`${page}.none`) }}
       </p>
+      <!-- list-order: the groups keep the meaning order set in the section (gifted before subscribed) -->
       <template v-for="one in section.groups" :key="one.heading">
         <template v-if="one.entries.length">
           <p v-if="one.heading" class="pt-1 text-xs font-medium text-muted-foreground">{{ one.heading }}</p>
           <ul class="flex flex-col gap-1 text-sm">
+            <!-- list-order: entries come ordered by the section (leaderboards by count, names A to Z, the stream facts in a fixed order) -->
             <li
               v-for="(entry, index) in one.entries"
               :key="index"

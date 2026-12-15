@@ -163,6 +163,7 @@ function confirmRemove(): void {
         :error-text="$t('dashboard.mediaShare.queue.error')"
         @retry="queueQuery.refetch()"
       >
+        <!-- list-order: the sections follow the life of a request (playing, waiting, done), set by groupQueue -->
         <MediaShareQueueSection
           v-for="section in sections"
           :key="section.key"
@@ -170,6 +171,7 @@ function confirmRemove(): void {
           :title="$t(`dashboard.mediaShare.queue.section.${section.key}`)"
           :count="section.rows.length"
         >
+          <!-- list-order: the play queue; its order is the play order the person can move up and down -->
           <MediaShareQueueRow
             v-for="row in section.rows"
             :key="row.id"

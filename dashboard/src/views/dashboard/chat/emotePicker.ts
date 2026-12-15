@@ -12,6 +12,7 @@
 import type { ChatEmoteEntry } from '@/api/chat';
 import { emoteProviders, type EmoteProvider } from '@/api/vocabulary';
 import { merge } from '@/lib/array';
+import { byText } from '@/lib/order';
 
 import {
   emojiSuggestion,
@@ -129,8 +130,7 @@ function ownerSections(
   const others = [...groups.values()]
     .filter((section) =>
       section.id.startsWith('owner-'))
-    .sort((a, b) =>
-      (a.name ?? a.id).localeCompare(b.name ?? b.id));
+    .sort(byText((section) => section.name ?? section.id));
 
   const fixed = (ids: readonly string[]): PickerSection[] =>
     ids.flatMap((id) => {

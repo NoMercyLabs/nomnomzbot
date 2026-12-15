@@ -11,9 +11,11 @@
 <script setup lang="ts">
 // One titled group of limits. A limit is a meter; a per-message cap is a plain value, because there is
 // nothing to use up. The name of a known limit is a plain word; an unknown one shows the name the bot gave it.
+import { computed } from 'vue';
 import { useI18n } from 'vue-i18n';
 
 import RowGroup from '@/components/layout/RowGroup.vue';
+import { sortedByText } from '@/lib/order';
 
 import type { LimitRow } from '../limitRows';
 import { formatAmount } from '../limitUnits';
@@ -21,7 +23,7 @@ import { formatAmount } from '../limitUnits';
 import LimitMeter from './LimitMeter.vue';
 import LimitValue from './LimitValue.vue';
 
-defineProps<{
+const props = defineProps<{
   group: string;
   title: string;
   description: string;
@@ -31,6 +33,9 @@ defineProps<{
 }>();
 
 const { locale, t, te } = useI18n();
+
+// The limits of a group read A to Z by the name shown.
+const byLabel = computed(() => sortedByText(props.rows, labelOf));
 
 function labelOf(row: LimitRow): string {
   const path = `dashboard.settings.resourceLimits.limits.names.${row.key}`;
@@ -64,7 +69,7 @@ function baselineOf(row: LimitRow): string {
     <h3 class="text-sm font-medium">{{ title }}</h3>
     <p class="text-sm text-muted-foreground">{{ description }}</p>
     <RowGroup>
-      <template v-for="row in rows" :key="row.key">
+      <template v-for="row in byLabel" :key="row.key">
         <LimitValue v-if="perMessage" :label="labelOf(row)" :value="capOf(row)" />
         <LimitMeter
           v-else

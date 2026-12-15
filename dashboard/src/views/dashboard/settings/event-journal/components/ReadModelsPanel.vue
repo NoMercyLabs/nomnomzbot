@@ -13,7 +13,7 @@
 // fills them again, so it asks first.
 import Database from '~icons/nnz/data-base-refresh';
 import Replay from '~icons/nnz/rotate-right';
-import { ref } from 'vue';
+import { computed, ref } from 'vue';
 import { useI18n } from 'vue-i18n';
 
 import {
@@ -29,6 +29,7 @@ import { Button } from '@/components/ui/button';
 import { useCan } from '@/composables/useCan';
 import { useCurrentChannel } from '@/composables/useCurrentChannel';
 import { errorText } from '@/lib/errors';
+import { sortedByText } from '@/lib/order';
 
 const { t } = useI18n();
 const { can } = useCan();
@@ -40,6 +41,8 @@ const replayed = ref<number | null>(null);
 const rebuilt = ref<ProjectionRebuild[] | null>(null);
 const failure = ref<string | undefined>(undefined);
 const confirmOpen = ref(false);
+const rebuiltByName = computed(() =>
+  sortedByText(rebuilt.value ?? [], (row) => row.projectionName));
 
 async function runReplay(): Promise<void> {
   failure.value = undefined;
@@ -104,7 +107,7 @@ async function runRebuild(): Promise<void> {
       {{ $t('dashboard.settings.eventJournal.readModels.replayed', { count: replayed }) }}
     </p>
     <ul v-if="rebuilt" data-rebuild-result class="p-3 text-sm text-muted-foreground">
-      <li v-for="row in rebuilt" :key="row.projectionName">
+      <li v-for="row in rebuiltByName" :key="row.projectionName">
         {{
           $t('dashboard.settings.eventJournal.readModels.rebuilt', {
             name: row.projectionName,

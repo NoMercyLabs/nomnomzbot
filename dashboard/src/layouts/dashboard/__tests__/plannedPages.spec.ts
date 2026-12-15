@@ -197,12 +197,15 @@ describe('every planned page is reachable from its sidebar', () => {
           wanted.map(() => true),
         );
 
-        // Entry by entry, in order: the label, an icon, and the sidebar the page opens in.
+        // Entry by entry: the label sits in its mockup group, an icon, and the sidebar the page opens in. The
+        // entries of a group show in label order (owner 2026-12-15), so the mockup order no longer applies inside it.
         const entries = shown.flatMap((group) => group.entries);
-        const expectedEntries = planned[mode].flatMap((group) => group.entries);
+        const inMockupGroup = shown.flatMap((group, at) =>
+          group.entries.map((entry) =>
+            planned[mode][at]?.entries.some((expected) =>
+              same(words(`frame.nav.${entry.label}`), expected.label)) === true));
 
-        expect(entries.map((entry) => words(`frame.nav.${entry.label}`)).map((text, at) =>
-          same(text, expectedEntries[at]?.label ?? ''))).toEqual(entries.map(() => true));
+        expect(inMockupGroup).toEqual(entries.map(() => true));
 
         expect(entries.map((entry) => entry.icon !== undefined)).toEqual(entries.map(() => true));
 
@@ -228,15 +231,17 @@ describe('the moderation group', () => {
       .flatMap((item) => item.entries)
       .map((entry) => entry.route);
 
+    // In label order: AutoMod filters, Banned people, Blocked terms, Chat filters, Escalation, Spam defense,
+    // Unban requests, Viewer reports.
     expect(group?.entries.map((entry) => entry.route)).toEqual([
-      'dashboard-settings-spam-defense',
       'dashboard-settings-automod',
-      'dashboard-settings-chat-filters',
-      'dashboard-settings-blocked-terms',
       'dashboard-settings-banned',
+      'dashboard-settings-blocked-terms',
+      'dashboard-settings-chat-filters',
+      'dashboard-settings-escalation',
+      'dashboard-settings-spam-defense',
       'dashboard-settings-unban-requests',
       'dashboard-settings-reports',
-      'dashboard-settings-escalation',
     ]);
 
     expect(group?.entries.map((entry) => router.resolve({ name: entry.route }).meta.navMode ?? 'dashboard'))

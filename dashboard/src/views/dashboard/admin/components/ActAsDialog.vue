@@ -34,6 +34,7 @@ import {
 } from '@/components/ui/select';
 import { useActAs } from '@/composables/useActAs';
 import { errorText } from '@/lib/errors';
+import { byText } from '@/lib/order';
 
 export type ActAsChannel = { id: string; name: string };
 
@@ -76,10 +77,15 @@ const tenants = useAdminTenants(channelParams);
 
 // Only a streamer has a channel to act in; the list asks for streamers, and a row without a channel is skipped.
 const channelOptions = computed<StreamerRow[]>(() =>
-  (tenants.data.value?.data ?? []).filter(hasChannel));
+  (tenants.data.value?.data ?? [])
+    .filter(hasChannel)
+    .sort(byText((row) =>
+      row.channel.name)));
 const channelId = computed<string | null>(() => picked.value?.id ?? null);
 const members = useTenantMembers(channelId, personTyped);
-const people = computed<TenantMember[]>(() => members.data.value?.data ?? []);
+const people = computed<TenantMember[]>(() =>
+  [...(members.data.value?.data ?? [])].sort(byText((row) =>
+    row.displayName)));
 
 const lengthOptions = computed(() =>
   lengths.map((value) => ({ value, label: t(`dashboard.admin.actAs.lengths.${value}`) })));

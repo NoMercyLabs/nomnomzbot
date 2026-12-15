@@ -73,6 +73,7 @@ function place(written: Record<string, JsonValue | undefined>): void {
 </script>
 
 <template>
+  <!-- list-order: the action's own field sequence from its descriptor, the order the action reads its inputs -->
   <StepField
     v-for="row in plain"
     :key="`${keyPrefix}:${row.name}`"
@@ -94,6 +95,7 @@ function place(written: Record<string, JsonValue | undefined>): void {
   >
     <div class="@container">
       <div class="grid grid-cols-1 gap-x-4 gap-y-3 @sm:grid-cols-2">
+        <!-- list-order: the action's own field sequence from its descriptor, the order the action reads its inputs -->
         <StepField
           v-for="row in more"
           :key="`${keyPrefix}:${row.name}`"

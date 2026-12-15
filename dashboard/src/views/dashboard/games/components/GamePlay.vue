@@ -34,6 +34,7 @@ import { Button } from '@/components/ui/button';
 import { useCan } from '@/composables/useCan';
 import { useCurrentChannel } from '@/composables/useCurrentChannel';
 import { usePanelState } from '@/composables/usePanelState';
+import { newestFirst, sortedByText } from '@/lib/order';
 
 import { gameName, sessionTone, statusKey } from '../gameStatus';
 
@@ -58,7 +59,13 @@ const historyState = usePanelState(history, (rows) =>
 const confirming = ref(false);
 const runningGame = computed(() => active.data.value ?? null);
 const finished = computed(() =>
-  (history.data.value ?? []).filter((row) => row.id !== runningGame.value?.id));
+  (history.data.value ?? [])
+    .filter((row) => row.id !== runningGame.value?.id)
+    .sort(newestFirst((row) =>
+      row.startedAt)));
+
+const games = computed(() =>
+  sortedByText(catalog.data.value ?? [], (entry) => entry.displayName));
 
 function catalogDetail(entry: GameCatalogEntry): string {
   const parts = [
@@ -133,7 +140,7 @@ async function cancelRunning(): Promise<void> {
     >
       <ul class="divide-y">
         <li
-          v-for="entry in catalog.data.value"
+          v-for="entry in games"
           :key="entry.gameKey"
           class="flex flex-wrap items-center gap-3 py-3 first:pt-0 last:pb-0"
         >
