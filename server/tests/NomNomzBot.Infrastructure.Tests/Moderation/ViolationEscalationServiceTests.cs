@@ -182,6 +182,29 @@ public sealed class ViolationEscalationServiceTests : IDisposable
         );
     }
 
+    private async Task<bool> RecordManualAsync()
+    {
+        using AppDbContext db = NewDbContext();
+        ModerationEscalationService escalation = new(
+            db,
+            new FakeTimeProvider(new DateTimeOffset(2026, 10, 8, 12, 0, 0, TimeSpan.Zero))
+        );
+        ViolationEscalationService sut = new(
+            escalation,
+            _users,
+            _moderation,
+            new ActingModeratorResolverService(db, _readers),
+            NullLogger<ViolationEscalationService>.Instance
+        );
+        return await sut.RecordManualOffenseAsync(
+            Channel,
+            "viewer-1",
+            "viewer",
+            "Viewer",
+            CancellationToken.None
+        );
+    }
+
     private int OffenseRows()
     {
         using AppDbContext db = NewDbContext();
@@ -259,6 +282,40 @@ public sealed class ViolationEscalationServiceTests : IDisposable
                 Arg.Any<string?>(),
                 Arg.Any<CancellationToken>()
             );
+    }
+
+    [Fact]
+    public async Task ManualTimeout_SettingOn_RecordsOneOffenseAndPunishesNothing()
+    {
+        SeedPolicy(enabled: true, countAutoMod: true, Ladder());
+
+        bool recorded = await RecordManualAsync();
+
+        recorded.Should().BeTrue();
+        StoredOffenseCount().Should().Be(1);
+        _moderation.ReceivedCalls().Should().BeEmpty();
+    }
+
+    [Fact]
+    public async Task ManualTimeout_SettingOff_RecordsNothing()
+    {
+        SeedPolicy(enabled: true, countAutoMod: false, Ladder());
+
+        bool recorded = await RecordManualAsync();
+
+        recorded.Should().BeFalse();
+        OffenseRows().Should().Be(0);
+    }
+
+    [Fact]
+    public async Task ManualTimeout_LadderDisabled_RecordsNothing()
+    {
+        SeedPolicy(enabled: false, countAutoMod: true, Ladder());
+
+        bool recorded = await RecordManualAsync();
+
+        recorded.Should().BeFalse();
+        OffenseRows().Should().Be(0);
     }
 
     [Fact]

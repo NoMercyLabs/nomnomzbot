@@ -31,6 +31,44 @@ public sealed class ViolationEscalationService(
     /// <summary>Only reached for a timeout step the escalation service left without seconds.</summary>
     private const int DefaultTimeoutSeconds = EscalationPolicyDefaults.DefaultTimeoutSeconds;
 
+    public async Task<bool> RecordManualOffenseAsync(
+        Guid broadcasterId,
+        string platformUserId,
+        string login,
+        string displayName,
+        CancellationToken ct = default
+    )
+    {
+        if (!await CountsViolationsAsync(broadcasterId, ct))
+            return false;
+
+        Result<UserDto> user = await users.GetOrCreateAsync(
+            platformUserId,
+            login,
+            displayName,
+            cancellationToken: ct
+        );
+        if (user.IsFailure || !Guid.TryParse(user.Value.Id, out Guid subjectUserId))
+            return false;
+
+        Result<EscalationDecision> decision = await escalation.ResolveAndRecordAsync(
+            broadcasterId,
+            subjectUserId,
+            platformUserId,
+            ct
+        );
+        return decision.IsSuccess;
+    }
+
+    private async Task<bool> CountsViolationsAsync(Guid broadcasterId, CancellationToken ct)
+    {
+        Result<ModerationEscalationPolicyDto> policy = await escalation.GetPolicyAsync(
+            broadcasterId,
+            ct
+        );
+        return policy is { IsSuccess: true, Value: { IsEnabled: true, CountAutoModViolations: true } };
+    }
+
     public async Task<ViolationEscalationOutcome> TryEscalateAsync(
         Guid broadcasterId,
         string platformUserId,
@@ -40,14 +78,7 @@ public sealed class ViolationEscalationService(
         CancellationToken ct = default
     )
     {
-        Result<ModerationEscalationPolicyDto> policy = await escalation.GetPolicyAsync(
-            broadcasterId,
-            ct
-        );
-        if (
-            policy.IsFailure
-            || policy.Value is not { IsEnabled: true, CountAutoModViolations: true }
-        )
+        if (!await CountsViolationsAsync(broadcasterId, ct))
             return ViolationEscalationOutcome.NotHandled;
 
         // Signed as the channel owner when the channel is onboarded, otherwise as whichever signed-in

@@ -22,6 +22,12 @@ public interface IBotModerationMarks
 
     /// <summary>True once for a marked action; the mark is used up so a later manual action stays quiet.</summary>
     bool Consume(string targetUserId, string action);
+
+    /// <summary>
+    /// True while the bot's own action is still fresh, even after <see cref="Consume"/> used the mark up,
+    /// so a second handler of the same notice can still tell a bot action from a moderator's.
+    /// </summary>
+    bool WasIssuedByBot(string targetUserId, string action);
 }
 
 public static class BotModerationActions

@@ -42,4 +42,17 @@ public interface IViolationEscalationService
         string reason,
         CancellationToken ct = default
     );
+
+    /// <summary>
+    /// Counts a moderator's manual timeout as one ladder offense: records it and applies nothing, so the
+    /// viewer is not punished a second time. Follows the same gate as <see cref="TryEscalateAsync"/> (ladder
+    /// enabled AND <c>CountAutoModViolations</c> on). True when one offense was recorded.
+    /// </summary>
+    Task<bool> RecordManualOffenseAsync(
+        Guid broadcasterId,
+        string platformUserId,
+        string login,
+        string displayName,
+        CancellationToken ct = default
+    );
 }

@@ -24,15 +24,26 @@ public sealed class BotModerationMarks(TimeProvider clock) : IBotModerationMarks
 
     private readonly ConcurrentDictionary<string, DateTimeOffset> _marks = new();
 
+    private readonly ConcurrentDictionary<string, DateTimeOffset> _issued = new();
+
     public void Mark(string targetUserId, string action)
     {
         DateTimeOffset now = clock.GetUtcNow();
         foreach (KeyValuePair<string, DateTimeOffset> mark in _marks)
             if (mark.Value <= now)
                 _marks.TryRemove(mark.Key, out _);
+        foreach (KeyValuePair<string, DateTimeOffset> issued in _issued)
+            if (issued.Value <= now)
+                _issued.TryRemove(issued.Key, out _);
 
-        _marks[KeyOf(targetUserId, action)] = now + Lifetime;
+        string key = KeyOf(targetUserId, action);
+        _marks[key] = now + Lifetime;
+        _issued[key] = now + Lifetime;
     }
+
+    public bool WasIssuedByBot(string targetUserId, string action) =>
+        _issued.TryGetValue(KeyOf(targetUserId, action), out DateTimeOffset expires)
+        && expires > clock.GetUtcNow();
 
     public bool Consume(string targetUserId, string action) =>
         _marks.TryRemove(KeyOf(targetUserId, action), out DateTimeOffset expires)
