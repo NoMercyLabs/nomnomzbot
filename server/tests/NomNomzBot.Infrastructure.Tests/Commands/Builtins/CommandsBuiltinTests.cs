@@ -58,7 +58,8 @@ public sealed class CommandsBuiltinTests
         string minPermissionLevel = "Everyone",
         string prefixMode = "Default",
         string? customPrefix = null,
-        string matchMode = "StartsWith"
+        string matchMode = "StartsWith",
+        long useCount = 0
     ) =>
         new(
             Guid.CreateVersion7(),
@@ -74,7 +75,7 @@ public sealed class CommandsBuiltinTests
             0,
             null,
             [],
-            0,
+            useCount,
             DateTime.UtcNow,
             "hi",
             null,
@@ -276,7 +277,33 @@ public sealed class CommandsBuiltinTests
         viewer.Value.Should().Be("!lurk, !uptime — Use !help <command> for details.");
         moderator
             .Value.Should()
-            .Be("!followage, !lurk, !raid, !title, !uptime — Use !help <command> for details.");
+            .Be("!lurk, !raid, !followage, !title, !uptime — Use !help <command> for details.");
+    }
+
+    [Fact]
+    public async Task The_listing_holds_the_eight_most_used_commands_the_viewer_can_run_in_use_order()
+    {
+        List<CommandListItem> custom =
+        [
+            FakeCommand("c0", isEnabled: true, useCount: 5),
+            FakeCommand("c1", isEnabled: true, useCount: 90),
+            FakeCommand("c2", isEnabled: true, useCount: 40),
+            FakeCommand("c3", isEnabled: true, useCount: 70),
+            FakeCommand("c4", isEnabled: true, useCount: 10),
+            FakeCommand("c5", isEnabled: true, useCount: 60),
+            FakeCommand("c6", isEnabled: true, useCount: 20),
+            FakeCommand("c7", isEnabled: true, useCount: 80),
+            FakeCommand("c8", isEnabled: true, useCount: 30),
+            FakeCommand("c9", isEnabled: true, useCount: 50),
+            FakeCommand("modonly", isEnabled: true, minPermissionLevel: "Moderator", useCount: 999),
+        ];
+        CommandsBuiltin builtin = BuiltinOver(custom, [Dto("uptime", enabled: true, cooldown: 5)]);
+
+        Result<string> viewer = await builtin.ExecuteAsync(Context(roleLevel: 0));
+
+        viewer
+            .Value.Should()
+            .Be("!c1, !c7, !c3, !c5, !c9, !c2, !c8, !c6 — Use !help <command> for details.");
     }
 
     [Fact]
