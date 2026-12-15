@@ -55,7 +55,7 @@ public sealed class SongRequestBuiltin : IBuiltinCommand
     {
         // A trailing play range ("1:20-3:05") is not part of the link or the search phrase. Playing only that
         // part needs queue storage the track does not carry yet, so the range is stripped and not applied.
-        string query = SongRequestRange.Split(context.Args.Trim()).Rest;
+        string query = SongRequestRange.Split(context.Args.Trim()).Query;
         if (string.IsNullOrWhiteSpace(query))
             return Result.Success(
                 await ComposeAsync(
