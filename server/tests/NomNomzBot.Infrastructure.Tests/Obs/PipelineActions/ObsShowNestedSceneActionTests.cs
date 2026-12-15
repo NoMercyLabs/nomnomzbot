@@ -45,8 +45,25 @@ public sealed class ObsShowNestedSceneActionTests
         string ProgramScene = "Control",
         string ControlSceneItems = ControlItems,
         bool StudioMode = false,
-        string PreviewScene = "Next"
+        string PreviewScene = "Next",
+        string GroupSceneItems = OverlaysGroupItems
     );
+
+    // Control holds two layers of Ending (ids 9 and 12).
+    private const string TwiceItems =
+        """[{"sceneItemId":7,"sourceName":"Webcam","sceneItemEnabled":true},{"sceneItemId":9,"sourceName":"Ending","sceneItemEnabled":false},{"sceneItemId":12,"sourceName":"Ending","sceneItemEnabled":false}]""";
+
+    // Control holds the group Overlays; Ending sits inside that group (item id 31).
+    private const string GroupedItems =
+        """[{"sceneItemId":7,"sourceName":"Webcam","sceneItemEnabled":true},{"sceneItemId":20,"sourceName":"Overlays","isGroup":true,"sceneItemEnabled":true}]""";
+    private const string OverlaysGroupItems =
+        """[{"sceneItemId":31,"sourceName":"Ending","sceneItemEnabled":false}]""";
+
+    private static IEnumerable<string> Writes(List<ObsRequest> sent) =>
+        sent.Where(r => r.RequestType == "SetSceneItemEnabled")
+            .Select(r =>
+                $"{r.RequestData!["sceneName"]}#{r.RequestData["sceneItemId"]}={r.RequestData["sceneItemEnabled"]}"
+            );
 
     private static (ObsControlService Control, List<ObsRequest> Sent) Build(Setup setup)
     {
@@ -82,6 +99,7 @@ public sealed class ObsShowNestedSceneActionTests
             {
                 ["sceneItems"] = scene == "Control" ? setup.ControlSceneItems : NextItems,
             },
+            "GetGroupSceneItemList" => new() { ["sceneItems"] = setup.GroupSceneItems },
             "GetStudioModeEnabled" => new() { ["studioModeEnabled"] = setup.StudioMode },
             "GetCurrentPreviewScene" => new() { ["currentPreviewSceneName"] = setup.PreviewScene },
             "GetSceneItemId" => new() { ["sceneItemId"] = scene == "Control" ? 9 : 4 },
@@ -253,6 +271,129 @@ public sealed class ObsShowNestedSceneActionTests
 
         result.Succeeded.Should().BeFalse();
         sent.Should().BeEmpty();
+    }
+
+    [Fact]
+    public async Task A_scene_that_is_a_layer_twice_flips_both_items_by_id()
+    {
+        (ObsControlService control, List<ObsRequest> sent) = Build(
+            new Setup(ControlSceneItems: TwiceItems)
+        );
+
+        ActionResult result = await new ObsShowNestedSceneAction(control).ExecuteAsync(
+            Context(),
+            Definition("""{"scene":"Ending"}""")
+        );
+
+        result.Succeeded.Should().BeTrue(result.ErrorMessage);
+        Writes(sent).Should().Equal("Control#9=True", "Control#12=True");
+        sent.Select(r => r.RequestType).Should().NotContain("GetSceneItemId");
+    }
+
+    [Fact]
+    public async Task A_scene_inside_a_group_of_the_host_scene_is_flipped_in_its_group()
+    {
+        (ObsControlService control, List<ObsRequest> sent) = Build(
+            new Setup(ControlSceneItems: GroupedItems)
+        );
+
+        ActionResult result = await new ObsShowNestedSceneAction(control).ExecuteAsync(
+            Context(),
+            Definition("""{"scene":"Ending","visible":false}""")
+        );
+
+        result.Succeeded.Should().BeTrue(result.ErrorMessage);
+        Writes(sent).Should().Equal("Overlays#31=False");
+    }
+
+    [Theory]
+    [InlineData("""{"scene":"Ending","visible":"flase"}""")]
+    [InlineData("""{"scene":"Ending","visible":"{missing}"}""")]
+    [InlineData("""{"scene":"Ending","visible":""}""")]
+    public async Task A_visible_value_that_is_not_clearly_true_or_false_fails_before_any_write(
+        string json
+    )
+    {
+        (ObsControlService control, List<ObsRequest> sent) = Build(new Setup());
+        PipelineExecutionContext ctx = Context();
+
+        ActionResult result = await new ObsShowNestedSceneAction(control).ExecuteAsync(
+            ctx,
+            Definition(json)
+        );
+
+        result.Succeeded.Should().BeFalse();
+        result.ErrorMessage.Should().Contain("visible").And.Contain("true or false");
+        ctx.Variables["obs.last_error"].Should().Be(result.ErrorMessage);
+        sent.Should().BeEmpty();
+    }
+
+    [Fact]
+    public async Task A_visible_variable_is_resolved_like_the_other_params()
+    {
+        (ObsControlService control, List<ObsRequest> sent) = Build(new Setup());
+        PipelineExecutionContext ctx = Context();
+        ctx.Variables["flag"] = "false";
+
+        ActionResult result = await new ObsShowNestedSceneAction(control).ExecuteAsync(
+            ctx,
+            Definition("""{"scene":"Ending","visible":"{flag}"}""")
+        );
+
+        result.Succeeded.Should().BeTrue(result.ErrorMessage);
+        Writes(sent).Should().Equal("Control#9=False");
+    }
+
+    [Fact]
+    public async Task The_set_source_action_also_fails_on_an_unclear_visible_value_and_sends_nothing()
+    {
+        (ObsControlService control, List<ObsRequest> sent) = Build(new Setup());
+
+        ActionResult result = await new ObsSetSourceAction(control).ExecuteAsync(
+            Context(),
+            new ActionDefinition
+            {
+                Type = "obs_set_source",
+                Parameters = JsonSerializer.Deserialize<Dictionary<string, JsonElement>>(
+                    """{"scene":"Control","source":"Ending","visible":"flase"}"""
+                ),
+            }
+        );
+
+        result.Succeeded.Should().BeFalse();
+        result.ErrorMessage.Should().Contain("visible");
+        sent.Should().BeEmpty();
+    }
+
+    [Fact]
+    public async Task The_preview_choice_refuses_when_the_preview_is_the_scene_on_air_and_changes_nothing()
+    {
+        (ObsControlService control, List<ObsRequest> sent) = Build(
+            new Setup(StudioMode: true, PreviewScene: "Control")
+        );
+
+        ActionResult result = await new ObsShowNestedSceneAction(control).ExecuteAsync(
+            Context(),
+            Definition("""{"scene":"Ending","target":"preview"}""")
+        );
+
+        result.Succeeded.Should().BeFalse();
+        result.ErrorMessage.Should().Contain("Control").And.Contain("on air");
+        sent.Select(r => r.RequestType).Should().NotContain(r => r.StartsWith("Set"));
+    }
+
+    [Fact]
+    public async Task The_write_uses_the_item_ids_read_so_no_name_is_looked_up_again()
+    {
+        (ObsControlService control, List<ObsRequest> sent) = Build(new Setup());
+
+        await new ObsShowNestedSceneAction(control).ExecuteAsync(
+            Context(),
+            Definition("""{"scene":"Ending"}""")
+        );
+
+        sent.Select(r => r.RequestType).Should().NotContain("GetSceneItemId");
+        Writes(sent).Should().Equal("Control#9=True");
     }
 
     [Fact]

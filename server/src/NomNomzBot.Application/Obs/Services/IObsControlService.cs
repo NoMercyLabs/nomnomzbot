@@ -211,6 +211,14 @@ public interface IObsControlService
         CancellationToken ct = default
     );
 
+    /// <summary>One scene with its items, each group carrying its children one level deep. Reads only that scene and
+    /// its groups, so a scene item can be written by id from what this read.</summary>
+    Task<Result<ObsLayoutSceneDto>> GetSceneItemTreeAsync(
+        Guid broadcasterId,
+        string sceneName,
+        CancellationToken ct = default
+    );
+
     /// <summary>Every scene with its items placed (transforms, groups with their children) and the canvas size —
     /// everything a canvas editor needs to draw the scenes as OBS does. Changes nothing in OBS.</summary>
     Task<Result<ObsSceneLayoutDto>> GetSceneLayoutAsync(

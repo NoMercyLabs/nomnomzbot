@@ -19,8 +19,8 @@ namespace NomNomzBot.Infrastructure.Obs.Pipeline;
 
 /// <summary>
 /// Supplies the nested scenes of the channel's connected OBS for the <c>obs_nested_scene</c> picker kind: the scenes
-/// the scene layout shows as a layer inside another scene. A plain source, a group and a scene that stands alone are
-/// not listed. The secondary text names the scene that holds the layer. With OBS not connected the list is
+/// the scene layout shows as a layer inside another scene, directly or inside a group of it. A plain source, a group
+/// and a scene that stands alone are not listed. The secondary text names every scene that holds the layer. With OBS not connected the list is
 /// unavailable, with the reason OBS gave.
 /// </summary>
 internal sealed class ObsNestedSceneOptionProvider : IPipelineOptionProvider
@@ -46,13 +46,15 @@ internal sealed class ObsNestedSceneOptionProvider : IPipelineOptionProvider
 
         HashSet<string> sceneNames = [.. layout.Value.Scenes.Select(s => s.Name)];
         IEnumerable<PipelineOption> options = layout
-            .Value.Scenes.SelectMany(host =>
-                host.Items.Where(i => !i.IsGroup && i.InputKind is null)
-                    .Where(i => sceneNames.Contains(i.SourceName))
-                    .Select(i => (Nested: i.SourceName, Host: host.Name))
-            )
+            .Value.Scenes.SelectMany(ObsNestedSceneLayers.In)
+            .Where(layer => sceneNames.Contains(layer.Nested))
             .GroupBy(layer => layer.Nested)
-            .Select(g => ObsOptionPage.Named(g.Key, $"in {g.First().Host}"));
+            .Select(g =>
+                ObsOptionPage.Named(
+                    g.Key,
+                    $"in {string.Join(", ", g.Select(l => l.Host).Distinct())}"
+                )
+            );
 
         return ObsOptionPage.Of(options, request);
     }

@@ -890,6 +890,65 @@ public class ObsControlService : IObsControlService
         ]);
     }
 
+    public async Task<Result<ObsLayoutSceneDto>> GetSceneItemTreeAsync(
+        Guid broadcasterId,
+        string sceneName,
+        CancellationToken ct = default
+    )
+    {
+        Result<List<ObsLayoutItemDto>> items = await ReadItemsAsync(
+            broadcasterId,
+            "GetSceneItemList",
+            sceneName,
+            ct
+        );
+        if (items.IsFailure)
+            return Result.Failure<ObsLayoutSceneDto>(items.ErrorMessage!, items.ErrorCode!);
+
+        Dictionary<string, List<ObsLayoutItemDto>> children = [];
+        foreach (
+            string group in items.Value.Where(i => i.IsGroup).Select(i => i.SourceName).Distinct()
+        )
+        {
+            Result<List<ObsLayoutItemDto>> inGroup = await ReadItemsAsync(
+                broadcasterId,
+                "GetGroupSceneItemList",
+                group,
+                ct
+            );
+            if (inGroup.IsFailure)
+                return Result.Failure<ObsLayoutSceneDto>(inGroup.ErrorMessage!, inGroup.ErrorCode!);
+            children[group] = inGroup.Value;
+        }
+
+        return Result.Success(
+            new ObsLayoutSceneDto(
+                sceneName,
+                [.. items.Value.Select(i => WithChildren(i, children))]
+            )
+        );
+    }
+
+    private async Task<Result<List<ObsLayoutItemDto>>> ReadItemsAsync(
+        Guid broadcasterId,
+        string requestType,
+        string sceneName,
+        CancellationToken ct
+    )
+    {
+        Result<ObsResponse> response = await _transport.SendAsync(
+            broadcasterId,
+            Guid.CreateVersion7(),
+            new(requestType, new Dictionary<string, object?> { ["sceneName"] = sceneName }),
+            ct
+        );
+        Result status = ToStatus(response);
+        if (status.IsFailure)
+            return Result.Failure<List<ObsLayoutItemDto>>(status.ErrorMessage!, status.ErrorCode!);
+
+        return Result.Success(LayoutItemsOf(response.Value));
+    }
+
     // GetSceneItemList and GetGroupSceneItemList answer the same "sceneItems" shape.
     private static List<ObsLayoutItemDto> LayoutItemsOf(ObsResponse response) =>
         response.ResponseData?.GetValueOrDefault("sceneItems") switch

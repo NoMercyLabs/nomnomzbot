@@ -92,6 +92,40 @@ public sealed class ObsNestedSceneOptionProviderTests
     }
 
     [Fact]
+    public async Task A_scene_in_several_hosts_names_every_host()
+    {
+        IObsControlService obs = WithLayout(
+            Scene("Control", Item("Ending", null)),
+            Scene("Next", Item("Ending", null)),
+            Scene("Ending")
+        );
+
+        Result<PipelineOptionListResult> result = await new ObsNestedSceneOptionProvider(
+            obs
+        ).GetOptionsAsync(Broadcaster, Ask());
+
+        result.Value.Items.Select(i => i.Value).Should().Equal("Ending");
+        result.Value.Items.Single().SecondaryText.Should().Be("in Control, Next");
+    }
+
+    [Fact]
+    public async Task A_scene_inside_a_group_is_listed_with_the_host_scene_of_the_group()
+    {
+        ObsLayoutItemDto group = Item("Overlays", null, isGroup: true) with
+        {
+            Children = [Item("Ending", null)],
+        };
+        IObsControlService obs = WithLayout(Scene("Control", group), Scene("Ending"));
+
+        Result<PipelineOptionListResult> result = await new ObsNestedSceneOptionProvider(
+            obs
+        ).GetOptionsAsync(Broadcaster, Ask());
+
+        result.Value.Items.Select(i => i.Value).Should().Equal("Ending");
+        result.Value.Items.Single().SecondaryText.Should().Be("in Control");
+    }
+
+    [Fact]
     public async Task A_layer_that_names_no_scene_is_not_listed()
     {
         IObsControlService obs = WithLayout(Scene("Control", Item("Ghost", null)), Scene("Ending"));

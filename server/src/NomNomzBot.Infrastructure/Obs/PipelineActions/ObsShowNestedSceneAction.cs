@@ -14,6 +14,7 @@ using NomNomzBot.Application.Abstractions.Pipeline;
 using NomNomzBot.Application.Common.Models;
 using NomNomzBot.Application.Obs.Dtos;
 using NomNomzBot.Application.Obs.Services;
+using NomNomzBot.Infrastructure.Obs.Pipeline;
 
 namespace NomNomzBot.Infrastructure.Obs.PipelineActions;
 
@@ -67,6 +68,9 @@ public sealed class ObsShowNestedSceneAction(IObsControlService obs) : ObsAction
         if (target is not (ProgramTarget or PreviewTarget))
             return Fail(ctx, $"'target' must be '{ProgramTarget}' or '{PreviewTarget}'.");
 
+        if (!TryReadVisible(ctx, action, out bool visible, out ActionResult visibleFailure))
+            return visibleFailure;
+
         Result<IReadOnlyList<ObsSceneDto>> scenes = await Obs.GetScenesAsync(
             ctx.BroadcasterId,
             ctx.CancellationToken
@@ -80,22 +84,22 @@ public sealed class ObsShowNestedSceneAction(IObsControlService obs) : ObsAction
         if (host.IsFailure)
             return FailFrom(ctx, host, "OBS request failed");
 
-        Result<IReadOnlyList<ObsSceneItemDto>> layers = await Obs.GetSceneItemListAsync(
+        Result<ObsLayoutSceneDto> tree = await Obs.GetSceneItemTreeAsync(
             ctx.BroadcasterId,
             host.Value,
             ctx.CancellationToken
         );
-        if (layers.IsFailure)
-            return FailFrom(ctx, layers, "OBS request failed");
-        if (layers.Value.All(i => i.SourceName != nested))
+        if (tree.IsFailure)
+            return FailFrom(ctx, tree, "OBS request failed");
+
+        List<ObsNestedSceneLayer> layers =
+        [
+            .. ObsNestedSceneLayers.In(tree.Value).Where(layer => layer.Nested == nested),
+        ];
+        if (layers.Count == 0)
             return Fail(ctx, $"Scene '{nested}' is not a layer of scene '{host.Value}'.");
 
-        return await SetSourceVisibleAsync(
-            ctx,
-            host.Value,
-            nested,
-            GetBool(action, "visible", defaultValue: true)
-        );
+        return await SetLayersVisibleAsync(ctx, nested, layers, visible);
     }
 
     // The program choice is the scene on air; the preview choice needs Studio Mode, and never falls back to program.
@@ -124,7 +128,21 @@ public sealed class ObsShowNestedSceneAction(IObsControlService obs) : ObsAction
                 "OBS_STUDIO_MODE_OFF"
             );
 
-        return await Obs.GetPreviewSceneAsync(ctx.BroadcasterId, ctx.CancellationToken);
+        Result<string> preview = await Obs.GetPreviewSceneAsync(
+            ctx.BroadcasterId,
+            ctx.CancellationToken
+        );
+        if (preview.IsFailure)
+            return preview;
+
+        // Studio Mode can show the same scene in both places; changing it would change the live picture.
+        if (scenes.Any(s => s.IsCurrent && s.Name == preview.Value))
+            return Result.Failure<string>(
+                $"The preview scene '{preview.Value}' is also the scene on air, so changing it would change the live picture.",
+                "OBS_PREVIEW_IS_PROGRAM"
+            );
+
+        return preview;
     }
 
     private static ActionResult Fail(PipelineExecutionContext ctx, string message) =>
