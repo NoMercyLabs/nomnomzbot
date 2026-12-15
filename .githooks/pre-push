@@ -24,8 +24,10 @@ zero=0000000000000000000000000000000000000000
 touched=""
 pushed=""
 
-while read -r _local_ref local_sha _remote_ref remote_sha; do
+while read -r _local_ref local_sha remote_ref remote_sha; do
   [ "$local_sha" = "$zero" ] && continue
+  # A ci/<lane> push is a remote check: CI runs the full dashboard gate itself (Stoney, 2026-12-15).
+  case "$remote_ref" in refs/heads/ci/*) continue ;; esac
   if [ "$remote_sha" = "$zero" ]; then
     range="$local_sha"
   else
