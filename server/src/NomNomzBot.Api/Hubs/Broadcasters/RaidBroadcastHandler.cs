@@ -12,6 +12,7 @@
 using NomNomzBot.Api.Hubs.Dtos;
 using NomNomzBot.Application.Abstractions.Persistence;
 using NomNomzBot.Application.Alerts.Services;
+using NomNomzBot.Application.Moderation.Services;
 using NomNomzBot.Application.Widgets.Services;
 using NomNomzBot.Domain.Identity.Enums;
 using NomNomzBot.Domain.Platform.Interfaces;
@@ -27,15 +28,20 @@ public sealed class RaidBroadcastHandler : IEventHandler<RaidEvent>
     private readonly IWidgetNotifier _widgets;
     private readonly IAlertQueueService _alertQueue;
     private readonly IWidgetService _widgetService;
+    private readonly IHeldTextService? _heldText;
+
+    private const string HeldNamePlaceholder = "A raiding channel";
 
     public RaidBroadcastHandler(
         IDashboardNotifier notifier,
         IApplicationDbContext db,
         IWidgetNotifier widgets,
         IAlertQueueService alertQueue,
-        IWidgetService widgetService
+        IWidgetService widgetService,
+        IHeldTextService? heldText = null
     )
     {
+        _heldText = heldText;
         _notifier = notifier;
         _db = db;
         _widgets = widgets;
@@ -48,10 +54,13 @@ public sealed class RaidBroadcastHandler : IEventHandler<RaidEvent>
         if (@event.BroadcasterId == Guid.Empty)
             return;
 
+        bool nameHeld = await IsNameHeldAsync(@event, ct);
+        string displayName = nameHeld ? HeldNamePlaceholder : @event.FromDisplayName;
+
         RaidAlertDto dto = new(
             @event.FromUserId,
-            @event.FromDisplayName,
-            @event.FromLogin,
+            displayName,
+            nameHeld ? string.Empty : @event.FromLogin,
             @event.ViewerCount
         );
 
@@ -61,8 +70,11 @@ public sealed class RaidBroadcastHandler : IEventHandler<RaidEvent>
             dto,
             ct,
             userId: @event.FromUserId,
-            userDisplayName: @event.FromDisplayName
+            userDisplayName: displayName
         );
+
+        if (nameHeld)
+            return;
 
         await OverlayAlertBroadcast.ToOverlaysAsync(
             _db,
@@ -76,5 +88,28 @@ public sealed class RaidBroadcastHandler : IEventHandler<RaidEvent>
             @event.EventId.ToString(),
             ct
         );
+    }
+
+    private async Task<bool> IsNameHeldAsync(RaidEvent @event, CancellationToken ct)
+    {
+        if (_heldText is null)
+            return false;
+
+        foreach (string name in new[] { @event.FromDisplayName, @event.FromLogin })
+        {
+            if (
+                !string.IsNullOrWhiteSpace(name)
+                && await _heldText.IsTextHeldAsync(
+                    @event.BroadcasterId,
+                    @event.FromUserId,
+                    name,
+                    ct,
+                    @event.OccurredAt
+                )
+            )
+                return true;
+        }
+
+        return false;
     }
 }

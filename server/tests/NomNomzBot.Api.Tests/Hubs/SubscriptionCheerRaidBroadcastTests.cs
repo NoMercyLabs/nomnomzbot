@@ -188,6 +188,70 @@ public sealed class SubscriptionCheerRaidBroadcastTests
             );
     }
 
+    [Theory]
+    [InlineData(true)]
+    [InlineData(false)]
+    public async Task Raid_alert_with_a_held_name_skips_the_overlay_and_shows_a_neutral_label(
+        bool held
+    )
+    {
+        (IDashboardNotifier notifier, IWidgetNotifier widgets, WidgetTestDbContext db) = Build();
+        await using WidgetTestDbContext _ = db;
+        Guid channel = Guid.CreateVersion7();
+        IHeldTextService heldText = Substitute.For<IHeldTextService>();
+        heldText
+            .IsTextHeldAsync(
+                channel,
+                "r1",
+                "BadRaider",
+                Arg.Any<CancellationToken>(),
+                Arg.Any<DateTimeOffset?>()
+            )
+            .Returns(held);
+        RaidBroadcastHandler handler = new(
+            notifier,
+            db,
+            widgets,
+            Substitute.For<IAlertQueueService>(),
+            Substitute.For<IWidgetService>(),
+            heldText
+        );
+
+        await handler.HandleAsync(
+            new()
+            {
+                BroadcasterId = channel,
+                FromUserId = "r1",
+                FromDisplayName = "BadRaider",
+                FromLogin = "badraider",
+                ViewerCount = 42,
+            }
+        );
+
+        await notifier
+            .Received(1)
+            .NotifyChannelAsync(
+                channel.ToString(),
+                "raid",
+                Arg.Is<object>(data =>
+                    data is RaidAlertDto
+                    && (((RaidAlertDto)data).FromDisplayName == "BadRaider") == !held
+                    && ((RaidAlertDto)data).FromLogin == (held ? "" : "badraider")
+                    && ((RaidAlertDto)data).ViewerCount == 42
+                ),
+                Arg.Any<CancellationToken>(),
+                userId: "r1",
+                userDisplayName: Arg.Is<string?>(name => (name == "BadRaider") == !held)
+            );
+        await widgets
+            .Received(held ? 0 : 1)
+            .BroadcastOverlayEventAsync(
+                channel.ToString(),
+                Arg.Any<OverlayEventDto>(),
+                Arg.Any<CancellationToken>()
+            );
+    }
+
     private static (
         IDashboardNotifier Notifier,
         IWidgetNotifier Widgets,
