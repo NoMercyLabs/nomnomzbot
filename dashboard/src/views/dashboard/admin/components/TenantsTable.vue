@@ -10,7 +10,7 @@
 -->
 <script setup lang="ts">
 // The tenants of the registry, one row each: a person who joined, a streamer with a channel or a viewer who
-// signed in. The bot sorts the list (newest first), so the heads do not sort. A streamer's name is the one
+// signed in. The sort control reorders the open page (newest first by default). A streamer's name is the one
 // link of the row (the channel console); a viewer has no console, so the name is the one button (the detail).
 // A click anywhere else in the row does the same. A viewer leaves the channel cells empty.
 import { computed, ref } from 'vue';
@@ -21,6 +21,7 @@ import type { AdminTenant } from '@/api/admin';
 import { useBillingTiers } from '@/api/adminBilling';
 import { tierNameOf } from '@/api/billing';
 import DateTime from '@/components/layout/DateTime.vue';
+import ListSort from '@/components/layout/ListSort.vue';
 import StatusBadge from '@/components/layout/StatusBadge.vue';
 import { Button } from '@/components/ui/button';
 import {
@@ -31,6 +32,7 @@ import {
   TableHeader,
   TableRow,
 } from '@/components/ui/table';
+import { useListSortControl } from '@/composables/useListSort';
 import { usePlatformCan } from '@/composables/usePlatformCan';
 
 import ActAsDialog, { type ActAsChannel } from './ActAsDialog.vue';
@@ -38,12 +40,41 @@ import { statusTone } from './channelDisplay';
 import TenantIdentity from './TenantIdentity.vue';
 import { platformLine } from './tenantDisplay';
 
-defineProps<{ rows: readonly AdminTenant[]; selectedId: string }>();
+const props = defineProps<{ rows: readonly AdminTenant[]; selectedId: string }>();
 defineEmits<{ open: [row: AdminTenant] }>();
 
 const { t } = useI18n();
 const { can } = usePlatformCan();
 const tiers = useBillingTiers();
+
+type TenantSort = 'created' | 'person' | 'lastActive';
+
+const sort = useListSortControl<TenantSort>('admin-tenants', () => [
+  {
+    value: 'created',
+    label: t('dashboard.admin.tenants.columns.created'),
+    newestFirst: true,
+  },
+  { value: 'person', label: t('dashboard.admin.tenants.columns.person') },
+  {
+    value: 'lastActive',
+    label: t('dashboard.admin.tenants.columns.lastActive'),
+    newestFirst: true,
+  },
+]);
+const sortedRows = computed<AdminTenant[]>(() =>
+  sort.sorted(props.rows, (row, key) => {
+    switch (key) {
+      case 'person':
+        return row.displayName;
+      case 'lastActive':
+        return row.lastActive
+          ? Date.parse(row.lastActive)
+          : 0;
+      case 'created':
+        return Date.parse(row.createdAt);
+    }
+  }));
 
 // Acting as someone opens a support session first, so it takes both keys.
 const canActAs = computed<boolean>(() => can('tenant:access') && can('user:impersonate'));
@@ -73,6 +104,9 @@ function startActAs({ channel }: AdminTenant): void {
 </script>
 
 <template>
+  <div class="flex justify-end pb-2">
+    <ListSort v-bind="sort.control.value" />
+  </div>
   <Table stacked>
     <TableHeader>
       <TableRow class="hover:bg-transparent">
@@ -88,7 +122,7 @@ function startActAs({ channel }: AdminTenant): void {
     </TableHeader>
     <TableBody>
       <TableRow
-        v-for="row in rows"
+        v-for="row in sortedRows"
         :key="row.userId"
         data-tenant-row
         :data-state="row.userId === selectedId ? 'selected' : undefined"

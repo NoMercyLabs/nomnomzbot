@@ -14,9 +14,11 @@ import { refDebounced } from '@vueuse/core';
 import { computed, ref } from 'vue';
 import { useI18n } from 'vue-i18n';
 
-import { useTenantMembers } from '@/api/adminTenants';
+import { type TenantMember, useTenantMembers } from '@/api/adminTenants';
 import ListPanel from '@/components/layout/ListPanel.vue';
+import ListSort from '@/components/layout/ListSort.vue';
 import SummaryRow from '@/components/layout/SummaryRow.vue';
+import { useListSortControl } from '@/composables/useListSort';
 import { usePanelState } from '@/composables/usePanelState';
 
 const props = defineProps<{ tenantId: string }>();
@@ -26,7 +28,21 @@ const { t } = useI18n();
 const search = ref('');
 const typed = refDebounced(search, 300);
 const members = useTenantMembers(() => props.tenantId, typed);
-const rows = computed(() => members.data.value?.data ?? []);
+type MemberSort = 'name' | 'relation';
+
+const sort = useListSortControl<MemberSort>('admin-tenant-members', () => [
+  { value: 'name', label: t('listSort.keys.name') },
+  { value: 'relation', label: t('dashboard.admin.tenants.members.sort.relation') },
+]);
+const rows = computed<TenantMember[]>(() =>
+  sort.sorted(members.data.value?.data ?? [], (row, key) => {
+    switch (key) {
+      case 'name':
+        return row.displayName;
+      case 'relation':
+        return row.relation;
+    }
+  }));
 const state = usePanelState(members, (page) =>
   (page.data?.length ?? 0) === 0);
 </script>
@@ -41,6 +57,9 @@ const state = usePanelState(members, (page) =>
     :error-text="t('dashboard.admin.tenants.members.error')"
     @retry="members.refetch()"
   >
+    <template #actions>
+      <ListSort v-bind="sort.control.value" />
+    </template>
     <SummaryRow
       v-for="row in rows"
       :key="row.userId"

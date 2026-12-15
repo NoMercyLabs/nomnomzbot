@@ -376,6 +376,9 @@
           "search": "Search members",
           "empty": "No member matches.",
           "error": "The members could not load.",
+          "sort": {
+            "relation": "Role"
+          },
           "relation": {
             "owner": "Owner",
             "moderator": "Moderator",
@@ -1119,6 +1122,9 @@
           "description": "Sound files no channel owns. Templates name them. mp3, ogg or wav, up to 10 MB and 3 minutes.",
           "empty": "No audio files yet.",
           "error": "The audio library could not load.",
+          "sort": {
+            "size": "Largest"
+          },
           "upload": "Upload audio",
           "usedBy": "Used by {count} template | Used by {count} templates",
           "delete": {
