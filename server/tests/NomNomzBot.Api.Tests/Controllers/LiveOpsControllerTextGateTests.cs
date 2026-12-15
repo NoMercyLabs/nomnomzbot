@@ -100,7 +100,7 @@ public sealed class LiveOpsControllerTextGateTests
         );
 
         AssertRefused(result);
-        await schedule.DidNotReceiveWithAnyArgs().CreateSegmentAsync(default, default!, default);
+        await schedule.DidNotReceiveWithAnyArgs().CreateSegmentAsync(default, default!);
     }
 
     [Fact]
@@ -136,9 +136,7 @@ public sealed class LiveOpsControllerTextGateTests
         );
 
         AssertRefused(result);
-        await schedule
-            .DidNotReceiveWithAnyArgs()
-            .UpdateSegmentAsync(default, default!, default!, default);
+        await schedule.DidNotReceiveWithAnyArgs().UpdateSegmentAsync(default, default!, default!);
     }
 
     [Fact]
@@ -175,7 +173,7 @@ public sealed class LiveOpsControllerTextGateTests
         );
 
         AssertRefused(result);
-        await streams.DidNotReceiveWithAnyArgs().CreateStreamMarkerAsync(default, default, default);
+        await streams.DidNotReceiveWithAnyArgs().CreateStreamMarkerAsync(default);
     }
 
     [Fact]

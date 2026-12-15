@@ -74,7 +74,7 @@ public sealed class LiveOpsTextGateTests
 
         IActionResult result = await controller.CreatePoll(
             Channel.ToString(),
-            new LiveOpsController.CreatePollDto("What a shit game", ["Yes", "No"], 60, false, 0),
+            new LiveOpsController.CreatePollDto("What a shit game", ["Yes", "No"], 60),
             default
         );
 
@@ -84,7 +84,7 @@ public sealed class LiveOpsTextGateTests
             .BeOfType<StatusResponseDto<object>>()
             .Subject;
         body.Code.Should().Be("TEXT_FLAGGED");
-        await polls.DidNotReceiveWithAnyArgs().CreatePollAsync(default, default!, default);
+        await polls.DidNotReceiveWithAnyArgs().CreatePollAsync(default, default!);
     }
 
     [Fact]
@@ -94,7 +94,7 @@ public sealed class LiveOpsTextGateTests
 
         await controller.CreatePoll(
             Channel.ToString(),
-            new LiveOpsController.CreatePollDto("Which game next", ["Yes", "No"], 60, false, 0),
+            new LiveOpsController.CreatePollDto("Which game next", ["Yes", "No"], 60),
             default
         );
 
@@ -125,8 +125,6 @@ public sealed class LiveOpsTextGateTests
         );
 
         result.Should().BeOfType<BadRequestObjectResult>();
-        await predictions
-            .DidNotReceiveWithAnyArgs()
-            .CreatePredictionAsync(default, default!, default);
+        await predictions.DidNotReceiveWithAnyArgs().CreatePredictionAsync(default, default!);
     }
 }
