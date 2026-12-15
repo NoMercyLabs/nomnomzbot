@@ -64,7 +64,8 @@ internal sealed class StreamStatsHelpers()
             "stream.raiders",
             "OtherStreamer, ThirdStreamer",
             "raidsIn",
-            (s, _) => s.RaidsIn is { } raiders ? string.Join(", ", raiders.Select(r => r.Name)) : null
+            (s, _) =>
+                s.RaidsIn is { } raiders ? string.Join(", ", raiders.Select(r => r.Name)) : null
         ),
         Count("stream.raiders.count", "2", "raidsIn", s => s.RaidsIn?.Count),
         Count("stream.hypetrains", "1", "hypeTrain", s => s.HypeTrain?.Trains),

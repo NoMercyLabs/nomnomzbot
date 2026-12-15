@@ -19,7 +19,8 @@ namespace NomNomzBot.Infrastructure.Tts;
 /// </summary>
 public sealed class TtsClipCache(int capacity)
 {
-    private readonly Dictionary<string, LinkedListNode<KeyValuePair<string, byte[]>>> _nodes = new();
+    private readonly Dictionary<string, LinkedListNode<KeyValuePair<string, byte[]>>> _nodes =
+        new();
     private readonly LinkedList<KeyValuePair<string, byte[]>> _order = new();
 
     public int Count => _nodes.Count;

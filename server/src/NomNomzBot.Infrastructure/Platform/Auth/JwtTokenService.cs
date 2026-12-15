@@ -135,7 +135,9 @@ public sealed class JwtTokenService : IJwtTokenService
             SigningCredentials = _signingCredentials,
         };
 
-        return new Microsoft.IdentityModel.JsonWebTokens.JsonWebTokenHandler().CreateToken(descriptor);
+        return new Microsoft.IdentityModel.JsonWebTokens.JsonWebTokenHandler().CreateToken(
+            descriptor
+        );
     }
 
     // JsonWebTokenHandler writes claim types verbatim; the old JwtSecurityTokenHandler shortened the
