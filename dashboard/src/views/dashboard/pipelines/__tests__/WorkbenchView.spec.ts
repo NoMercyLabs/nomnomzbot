@@ -423,6 +423,13 @@ vi.mock('@/api/pipelineRuns', () => ({
   }),
 }));
 
+const sonner = vi.hoisted(() => ({
+  success: vi.fn<(message: string, options?: { action?: { label: string; onClick: () => void } }) => void>(),
+  error: vi.fn<(message: string) => void>(),
+}));
+
+vi.mock('vue-sonner', () => ({ toast: Object.assign(vi.fn(), sonner) }));
+
 vi.mock('@/api/access', () => ({
   useChannelAccess: () => ({
     known: computed(() => true),
@@ -923,6 +930,25 @@ describe('changing the steps', () => {
     expect(document.body.querySelector('[data-step-inspector]')).toBeNull();
 
     await press('[data-workbench-undo]');
+
+    expect(numbers()).toEqual(['1', '1.1', '2']);
+  });
+
+  it('offers Undo in the removed toast, and its button brings the step back', async () => {
+    sonner.success.mockClear();
+    await open();
+    await press('[data-step-id="pause"] button');
+    await press('[data-step-remove]');
+
+    expect(document.body.querySelector('[data-step-id="pause"]')).toBeNull();
+    expect(sonner.success).toHaveBeenCalledTimes(1);
+
+    const options = sonner.success.mock.calls[0]?.[1];
+
+    expect(options?.action?.label).toBe('Undo');
+
+    options?.action?.onClick();
+    await flushPromises();
 
     expect(numbers()).toEqual(['1', '1.1', '2']);
   });

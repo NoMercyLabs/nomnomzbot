@@ -24,6 +24,7 @@ import { computed, nextTick, ref, shallowRef, useTemplateRef, watch } from 'vue'
 import { useI18n } from 'vue-i18n';
 import { onBeforeRouteLeave, useRoute, useRouter } from 'vue-router';
 
+import { toastWithUndo } from '@/composables/useActionToast';
 import { useChannelAccess } from '@/api/access';
 import { ApiError } from '@/api/errors';
 import {
@@ -261,7 +262,7 @@ function remove(): void {
 
   pane.close();
   draft.remove(step.id);
-  toast(t(`${page}.removed`), { action: { label: t(`${page}.undo`), onClick: draft.undo } });
+  toastWithUndo(t(`${page}.removed`), draft.undo);
 }
 
 const paletteOpen = ref(false);
