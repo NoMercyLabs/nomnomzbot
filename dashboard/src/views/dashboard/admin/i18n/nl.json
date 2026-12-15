@@ -414,7 +414,7 @@
           "title": "Beoordelingswachtrij",
           "description": "Automatische accountacties die op een menselijk besluit wachten.",
           "empty": "Niets te beoordelen.",
-          "confirm": "Bevestigen",
+          "confirm": "Actie behouden",
           "overturn": "Terugdraaien",
           "confidence": {
             "Zero": "Geen zekerheid",
@@ -767,7 +767,7 @@
           "error": "De niveaus konden niet laden.",
           "new": "Nieuw niveau",
           "edit": "Bewerken",
-          "continue": "Doorgaan",
+          "continue": "Wijzigingen bekijken",
           "key": "Sleutel",
           "name": "Naam",
           "priceCents": "Prijs in centen",
@@ -836,7 +836,7 @@
           "founderTitle": "Founders-badge toekennen aan {channel}?",
           "tierTitle": "{channel} het niveau {tier} geven?",
           "changed": "{count} limieten veranderen.",
-          "confirm": "Bevestigen"
+          "confirm": "Toekenning toepassen"
         },
         "units": {
           "title": "Geprijsde eenheden",

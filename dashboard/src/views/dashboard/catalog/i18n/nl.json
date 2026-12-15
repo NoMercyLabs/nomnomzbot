@@ -150,7 +150,7 @@
         "task": "PublicTaskShell met TaskActions en WizardActions",
         "brand": "NomNomzBot",
         "taskTitle": "Inloggen",
-        "taskPrimary": "Doorgaan",
+        "taskPrimary": "Inloggen",
         "taskSecondary": "Annuleren",
         "wizardTitle": "Wizardstap",
         "back": "Terug",

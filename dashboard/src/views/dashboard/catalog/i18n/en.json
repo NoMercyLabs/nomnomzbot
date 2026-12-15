@@ -150,7 +150,7 @@
         "task": "PublicTaskShell with TaskActions and WizardActions",
         "brand": "NomNomzBot",
         "taskTitle": "Sign in",
-        "taskPrimary": "Continue",
+        "taskPrimary": "Sign in",
         "taskSecondary": "Cancel",
         "wizardTitle": "Wizard step",
         "back": "Back",
