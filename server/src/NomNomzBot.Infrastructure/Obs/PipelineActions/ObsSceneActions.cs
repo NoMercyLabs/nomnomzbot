@@ -115,7 +115,16 @@ public sealed class ObsSetSourceAction(IObsControlService obs) : ObsActionBase(o
             return sceneFailure;
         if (!TryRequire(ctx, action, "source", out string source, out ActionResult sourceFailure))
             return sourceFailure;
-        if (!TryReadVisible(ctx, action, out bool visible, out ActionResult visibleFailure))
+        string? visibleText = Param(ctx, action, "visible");
+        if (
+            !TryReadVisible(
+                ctx,
+                action,
+                visibleText,
+                out bool visible,
+                out ActionResult visibleFailure
+            )
+        )
             return visibleFailure;
         return await SetSourceVisibleAsync(ctx, scene, source, visible);
     }

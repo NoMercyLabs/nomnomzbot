@@ -107,12 +107,14 @@ public abstract class ObsActionBase : ICommandAction
 
     /// <summary>
     /// The one reading of <c>visible</c> for every action that shows or hides a scene item. An absent value means
-    /// shown; a present value (a whole-value <c>{variable}</c> is resolved first) must be a clear true or false.
+    /// shown; a present value must be a clear true or false. The caller reads the param itself
+    /// (<c>Param(ctx, action, "visible")</c>, which resolves a whole-value <c>{variable}</c>) and passes it in.
     /// Anything else fails closed, before any write, so a typo never shows a layer on the live stream.
     /// </summary>
     protected static bool TryReadVisible(
         PipelineExecutionContext ctx,
         ActionDefinition action,
+        string? resolved,
         out bool visible,
         out ActionResult failure
     )
@@ -126,8 +128,7 @@ public abstract class ObsActionBase : ICommandAction
         if (absent)
             return true;
 
-        string? raw = Param(ctx, action, "visible")?.Trim();
-        if (bool.TryParse(raw, out visible))
+        if (bool.TryParse(resolved?.Trim(), out visible))
             return true;
 
         string message =

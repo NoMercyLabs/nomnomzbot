@@ -68,7 +68,16 @@ public sealed class ObsShowNestedSceneAction(IObsControlService obs) : ObsAction
         if (target is not (ProgramTarget or PreviewTarget))
             return Fail(ctx, $"'target' must be '{ProgramTarget}' or '{PreviewTarget}'.");
 
-        if (!TryReadVisible(ctx, action, out bool visible, out ActionResult visibleFailure))
+        string? visibleText = Param(ctx, action, "visible");
+        if (
+            !TryReadVisible(
+                ctx,
+                action,
+                visibleText,
+                out bool visible,
+                out ActionResult visibleFailure
+            )
+        )
             return visibleFailure;
 
         Result<IReadOnlyList<ObsSceneDto>> scenes = await Obs.GetScenesAsync(
