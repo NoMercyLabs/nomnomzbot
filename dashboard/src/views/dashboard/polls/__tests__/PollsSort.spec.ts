@@ -52,7 +52,9 @@ vi.mock('@/api/client', () => ({
   client: {
     use: () => undefined,
     GET: async (path: string): Promise<unknown> => ({
-      data: { data: path.endsWith('/history') ? history : [] },
+      data: { data: path.endsWith('/history')
+        ? history
+        : [] },
       response: { status: 200, ok: true },
     }),
   },
@@ -71,18 +73,23 @@ vi.mock('@/api/access', () => ({
 
 let mounted: VueWrapper | null = null;
 
+function noRetryClient(): QueryClient {
+  return new QueryClient({ defaultOptions: { queries: { retry: false } } });
+}
+
 async function order(sort: object | null): Promise<string[]> {
   localStorage.clear();
 
-  if (sort !== null)
+  if (sort !== null) {
     localStorage.setItem('nnz.polls-history.sort', JSON.stringify(sort));
+  }
 
   mounted = mount(PollsView, {
     attachTo: document.body,
     global: {
       plugins: [
         i18n,
-        [VueQueryPlugin, { queryClient: new QueryClient({ defaultOptions: { queries: { retry: false } } }) }],
+        [VueQueryPlugin, { queryClient: noRetryClient() }],
       ],
     },
   });
@@ -91,7 +98,7 @@ async function order(sort: object | null): Promise<string[]> {
 
   const text = document.body.textContent ?? '';
 
-  return ['Apple?', 'Banana?', 'Cherry?'].toSorted((a, b) => text.indexOf(a) - text.indexOf(b));
+  return ['Apple?', 'Banana?', 'Cherry?'].sort((a, b) => text.indexOf(a) - text.indexOf(b));
 }
 
 beforeEach(() => {

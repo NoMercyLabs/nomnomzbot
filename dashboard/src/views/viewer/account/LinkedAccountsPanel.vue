@@ -65,7 +65,7 @@ const chosen = computed<LinkedIdentity[]>(() =>
 
 // The main sign-in stays first in either order; the sort keeps its order inside each part.
 const rows = computed<LinkedIdentity[]>(() =>
-  chosen.value.toSorted((left, right) => Number(right.isPrimary) - Number(left.isPrimary)));
+  [...chosen.value].sort((left, right) => Number(right.isPrimary) - Number(left.isPrimary)));
 
 function confirmUnlink(): void {
   const id = target.value?.id;

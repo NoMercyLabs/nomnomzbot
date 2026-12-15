@@ -26,17 +26,20 @@ import { adminPageKey } from '@/views/dashboard/admin/adminKeys';
 import { navByMode } from './navModes';
 import { landingOrder, type NavEntry, type NavMode } from './navigation';
 
+// An item that names the action key its page needs to be read; an item without one is always kept.
+export type ReadsGated = { reads?: string };
+
+// A sidebar entry with the read key its page needs, when it has one.
+export type GatedNavEntry = NavEntry & ReadsGated;
+
 export type VisibleGroup = {
   key: string;
-  entries: NavEntry[];
+  entries: GatedNavEntry[];
   // A group of one page has nothing to fold.
   foldable: boolean;
   open: boolean;
   holdsOpenPage: boolean;
 };
-
-// An item that names the action key its page needs to be read; an item without one is always kept.
-export type ReadsGated = { reads?: string };
 
 // Drops the items whose reads key is not held, then the groups left with no item. Pure: the held keys come from
 // heldActionKeys in the access module.
@@ -68,7 +71,7 @@ function labelOf(entry: NavEntry): string {
 
 // The entries of a group in the order a person reads them: a way back stays first, the rest follow in label
 // order of the active language, so Dutch sorts in Dutch (owner 2026-12-15).
-export function inLabelOrder(entries: readonly NavEntry[]): NavEntry[] {
+export function inLabelOrder<E extends NavEntry>(entries: readonly E[]): E[] {
   const byLabel = byText(labelOf);
 
   return [...entries].sort((left, right) =>
@@ -198,9 +201,10 @@ export function useNavigation() {
   function withReads(entry: NavEntry) {
     const reads = readKey(entry);
 
-    return reads === undefined
-      ? entry
-      : { ...entry, reads } as const satisfies NavEntry & ReadsGated;
+    if (reads === undefined)
+      return entry;
+
+    return { ...entry, reads } as const satisfies GatedNavEntry;
   }
 
   const groups = computed<VisibleGroup[]>(() => {

@@ -28,5 +28,5 @@ export function usePlatformCan() {
   return {
     known: computed(() => user.data.value !== undefined),
     can: (key) => holdsPlatformKey(user.data.value, key),
-  } as const satisfies ChannelAccess;
+  } as const satisfies Pick<ChannelAccess, 'known' | 'can'>;
 }

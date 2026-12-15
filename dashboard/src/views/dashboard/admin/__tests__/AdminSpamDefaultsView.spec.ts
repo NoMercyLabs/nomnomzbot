@@ -247,7 +247,7 @@ describe('AdminSpamDefaultsView', () => {
     expect(puts).toHaveLength(1);
     expect(toast.error).toHaveBeenCalledTimes(1);
 
-    const options = vi.mocked(toast.error).mock.calls[0][1] as {
+    const options = vi.mocked(toast.error).mock.lastCall?.[1] as {
       action: { label: string; onClick: () => void };
     };
 
