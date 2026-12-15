@@ -303,6 +303,8 @@
           "testResult": "Test of this step alone",
           "testNoOutput": "It ran and made no output.",
           "duplicate": "Duplicate",
+          "copy": "Copy",
+          "paste": "Paste",
           "remove": "Remove"
         },
         "inputs": {
@@ -330,7 +332,9 @@
           "undo": "Undo the last change",
           "redo": "Redo the change",
           "save": "Save the pipeline",
-          "add": "Add a step"
+          "add": "Add a step",
+          "copy": "Copy the step",
+          "paste": "Paste the copied step"
         },
         "picker": {
           "find": "Search",

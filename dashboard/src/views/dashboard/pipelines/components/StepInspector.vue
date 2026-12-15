@@ -49,11 +49,14 @@ const props = defineProps<{
   // What the last test of this one step did, and whether one is running now.
   tested?: PipelineTestRun | null;
   testing?: boolean;
+  canPaste?: boolean;
 }>();
 
 const emit = defineEmits<{
   test: [];
   duplicate: [];
+  copy: [];
+  paste: [];
   remove: [];
   patch: [patch: StepPatch];
 }>();
@@ -279,6 +282,25 @@ const testRow = computed(() =>
         >
           <FileCopy aria-hidden="true" />
           {{ $t("dashboard.pipelines.workbench.inspector.duplicate") }}
+        </Button>
+        <Button
+          data-step-copy
+          type="button"
+          variant="outline"
+          size="sm"
+          @click="$emit('copy')"
+        >
+          {{ $t("dashboard.pipelines.workbench.inspector.copy") }}
+        </Button>
+        <Button
+          data-step-paste
+          type="button"
+          variant="outline"
+          size="sm"
+          :disabled="!canPaste"
+          @click="$emit('paste')"
+        >
+          {{ $t("dashboard.pipelines.workbench.inspector.paste") }}
         </Button>
         <Button data-step-remove
                 type="button"

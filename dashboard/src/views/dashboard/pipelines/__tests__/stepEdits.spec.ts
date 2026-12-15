@@ -192,6 +192,17 @@ describe('the step edits', () => {
     expect(pasted.find((item) => item.id === 'new2')?.branch).toBe('then');
   });
 
+  it('pastes two copied steps as new steps with fresh ids, also when they carry no id', () => {
+    const pasted = pasteSteps(
+      [],
+      [step({ id: null }), step({ id: null, order: 1 })],
+      { parentId: null, branch: null, order: 0 },
+      counter(),
+    );
+
+    expect(pasted.map((item) => item.id)).toEqual(['new1', 'new2']);
+  });
+
   it('leaves the source and the copy as they were after a paste', () => {
     const copied = copySteps(graph, 'check');
     const before = JSON.stringify(graph);
