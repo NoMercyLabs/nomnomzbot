@@ -195,12 +195,12 @@ export function useNavigation() {
   // The open page says which sidebar it belongs to; a page that says nothing sits in the dashboard.
   const mode = computed<NavMode>(() => route.meta.navMode ?? 'dashboard');
 
-  function withReads(entry: NavEntry): NavEntry & ReadsGated {
+  function withReads(entry: NavEntry) {
     const reads = readKey(entry);
 
     return reads === undefined
       ? entry
-      : { ...entry, reads };
+      : { ...entry, reads } as const satisfies NavEntry & ReadsGated;
   }
 
   const groups = computed<VisibleGroup[]>(() => {
