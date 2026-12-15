@@ -192,8 +192,8 @@ describe('AdminSystemView', () => {
     const rows = [...document.body.querySelectorAll('[data-service-row]')];
     const names = rows.map((row) => row.querySelector('[data-service-name]')?.textContent?.trim());
 
-    expect(names).toEqual(['Bot API', 'Database', 'Database upgrades', 'Twitch bot account', 'mystery-probe']);
-    expect(rows[3]!.textContent).toContain('Degraded');
+    expect(names).toEqual(['Bot API', 'Database', 'Database upgrades', 'mystery-probe', 'Twitch bot account']);
+    expect(rows[4]!.textContent).toContain('Degraded');
     expect(field('[data-overall]').textContent).toContain('Degraded');
   });
 
@@ -206,7 +206,7 @@ describe('AdminSystemView', () => {
     expect(meanings[0]).toBe('The server that answers the dashboard and the bot.');
     expect(meanings[1]).toBe('The database that stores every channel and setting.');
     expect(meanings[2]).toBe('Whether the database structure matches this version of the bot.');
-    expect(meanings[4]).toBeUndefined();
+    expect(meanings[3]).toBeUndefined();
     expect(text()).not.toContain('pending-migrations');
   });
 
@@ -217,7 +217,7 @@ describe('AdminSystemView', () => {
 
     expect(rows[1]!.textContent).not.toContain('Took');
     expect(rows[2]!.textContent).toContain('Took 1.8 s');
-    expect(rows[3]!.textContent).not.toContain('Took');
+    expect(rows[4]!.textContent).not.toContain('Took');
     expect(text()).not.toMatch(/\d\s?ms\b/);
   });
 

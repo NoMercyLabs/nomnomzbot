@@ -15,7 +15,7 @@
 // them, uploads one (mp3, ogg or wav) and deletes one that no template uses. The server refuses a delete while
 // a template names the file, so such a row shows what uses it instead of a delete button.
 import Upload from '~icons/nnz/upload';
-import { ref } from 'vue';
+import { computed, ref } from 'vue';
 import { useI18n } from 'vue-i18n';
 
 import {
@@ -36,6 +36,7 @@ import { usePanelState } from '@/composables/usePanelState';
 import { usePlatformCan } from '@/composables/usePlatformCan';
 import { errorText } from '@/lib/errors';
 import { formatBytes } from '@/lib/number';
+import { sortedByText } from '@/lib/order';
 
 const { t, locale } = useI18n();
 const { can } = usePlatformCan();
@@ -43,6 +44,11 @@ const { can } = usePlatformCan();
 const assets = useAudioAssets();
 const upload = useUploadAudioAsset();
 const remove = useDeleteAudioAsset();
+
+// The sounds A to Z by the name shown.
+const assetRows = computed(() =>
+  sortedByText(assets.data.value ?? [], (row) =>
+    row.displayName));
 
 const listState = usePanelState(assets, (rows) =>
   rows.length === 0);
@@ -124,7 +130,7 @@ async function confirmDelete(): Promise<void> {
     </InlineNotice>
     <RowGroup>
       <SummaryRow
-        v-for="row in assets.data.value ?? []"
+        v-for="row in assetRows"
         :key="row.id"
         data-audio-row
         truncate
