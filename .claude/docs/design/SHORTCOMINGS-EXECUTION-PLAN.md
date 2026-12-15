@@ -32,6 +32,18 @@ Words (voice, 2026-12-15, verbatim): "there's so much that's not sorted. Like li
 - Every data list opens in a sensible default order (names A to Z, time newest first, ranks by value); grouped lists sort inside each group. Lists whose order the user sets (steps, layers, queues, priority rules) keep that order.
 - Done when `node scripts/list-sort-check.mjs` reports 0 unsorted data lists and the navigation guard passes.
 
+## OWNER VISION 2026-12-15 — effortless streaming, fully accessible (words: owner-vision-2026-12-15.md)
+
+- **S-LOCALE-INFRA** - the dashboard, the server strings and the bot's chat replies take any number of locales: one locale registry, English fallback per key, a parity check that every locale has every key with the same placeholders, the language picker lists every shipped locale (folds in S-UF-I3d) - open.
+- **S-LOCALE-LATIN** - full translations for es, pt-BR, de, fr, it, pl, tr (Latin script, no font work); marked machine-translated until a native speaker checks them; Dutch stays Stoney-checked - open.
+- **S-LOCALE-CJK-CYRILLIC** - ru, ja, ko, zh-Hans with self-hosted fonts per language (owner-words 2026-09-08 "a font for each language") - open, after S-LOCALE-LATIN.
+- **S-CHANNEL-SWITCH-ONCE** - switching channel works on the first try; now it often takes two - open.
+- **S-GUIDED-NEW-STREAMER** - a brand-new streamer gets moderation set up for them: starter mod rules, link protection and bot spam explained with a switch, the slash commands explained, "how do I unban" answered in the place they look (builds on S-IA-STARTER, S-UF-F3b, S-UF-A4c) - open.
+- **S-ANALYTICS-ASK** - the question box from the mockup: "what happens to my viewers when a raid comes in / an ad starts", where viewers come from, what they like and dislike - open, needs spec.
+- **S-COLLAB-TOGETHER** - streamers join forces beyond shared chat: guided invite, shared overlays and scenes, shared moments - open, needs spec.
+- **S-MARKETING-WHY** - the homepage keeps its fun and says why to use the bot and shows its best parts (easy custom commands, OBS, multi-platform); built from the chat feedback - open.
+- **S-VIEWER-LOGIN-PAGES** - the viewer "prove who you are" sign-in pages are finished - open.
+
 ## S-BAN-PURGE-FOLLOWUPS — left from the ban purge (the purge itself shipped in 60f0da9c4)
 
 A TTS line already playing is not stopped; a media share rejection sends no live event; no dashboard toggle for `moderation.purge_content_on_timeout` (the key exists in `ViewerContentPurgeSettings.cs:23`, no dashboard reader); the system moderator id is Guid.Empty.
