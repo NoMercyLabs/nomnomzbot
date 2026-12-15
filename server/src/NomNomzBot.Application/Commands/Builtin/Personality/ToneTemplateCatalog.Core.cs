@@ -522,24 +522,44 @@ public static partial class ToneTemplateCatalog
             catalog,
             key,
             BuiltinResponseSlots.Game.BetOutOfRange,
-            variables: [],
-            informative: ["Bet is outside the allowed range."],
-            friendly: ["That bet is outside the allowed range — try a different amount!"],
-            sassy: ["That bet is outside the allowed range. Read the limits."],
-            hype: ["BET OUT OF RANGE. PICK AN AMOUNT WITHIN THE LIMITS."],
-            chill: ["that bet's outside the allowed range."]
+            variables: ["game.bet", "game.min", "game.max", "game.balance", "game.currency"],
+            informative: [
+                "Bet between {game.min} and {game.max} {game.currency}. You have {game.balance}.",
+            ],
+            friendly:
+            [
+                "{game.bet} is outside the range — bet between {game.min} and {game.max} {game.currency}! You have {game.balance}.",
+            ],
+            sassy:
+            [
+                "{game.bet}? Read the limits: {game.min} to {game.max} {game.currency}. You have {game.balance}.",
+            ],
+            hype:
+            [
+                "BET BETWEEN {game.min} AND {game.max} {game.currency}. YOU HAVE {game.balance}.",
+            ],
+            chill: ["bet between {game.min} and {game.max} {game.currency}. you have {game.balance}."]
         );
 
         Add(
             catalog,
             key,
             BuiltinResponseSlots.Game.InsufficientFunds,
-            variables: [],
-            informative: ["Insufficient funds."],
-            friendly: ["You don't have enough for that bet — try a smaller one!"],
-            sassy: ["You can't afford that bet. Dream smaller."],
-            hype: ["NOT ENOUGH FUNDS FOR THAT BET. GO EARN SOME MORE."],
-            chill: ["not enough funds for that bet."]
+            variables: ["game.bet", "game.min", "game.max", "game.balance", "game.currency"],
+            informative: ["Not enough {game.currency}: you bet {game.bet} but have {game.balance}."],
+            friendly:
+            [
+                "You only have {game.balance} {game.currency} — try a bet smaller than {game.bet}!",
+            ],
+            sassy:
+            [
+                "{game.bet} {game.currency}? You have {game.balance}. Dream smaller.",
+            ],
+            hype:
+            [
+                "NOT ENOUGH {game.currency}. YOU HAVE {game.balance}, THE BET IS {game.bet}. GO EARN SOME MORE.",
+            ],
+            chill: ["not enough {game.currency}. you have {game.balance}, bet was {game.bet}."]
         );
 
         Add(

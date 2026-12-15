@@ -549,11 +549,20 @@ public static partial class ToneTemplateCatalog
             Dutch,
             key,
             BuiltinResponseSlots.Game.BetOutOfRange,
-            informative: ["De inzet valt buiten het toegestane bereik."],
-            friendly: ["Die inzet valt buiten het toegestane bereik — probeer een ander bedrag!"],
-            sassy: ["Die inzet valt buiten het toegestane bereik. Lees de limieten."],
-            hype: ["INZET BUITEN BEREIK. KIES EEN BEDRAG BINNEN DE LIMIETEN."],
-            chill: ["die inzet valt buiten het toegestane bereik."]
+            informative: ["Zet in tussen {game.min} en {game.max} {game.currency}. Je hebt {game.balance}."],
+            friendly:
+            [
+                "{game.bet} valt buiten het bereik — zet in tussen {game.min} en {game.max} {game.currency}! Je hebt {game.balance}.",
+            ],
+            sassy:
+            [
+                "{game.bet}? Lees de limieten: {game.min} tot {game.max} {game.currency}. Je hebt {game.balance}.",
+            ],
+            hype:
+            [
+                "ZET IN TUSSEN {game.min} EN {game.max} {game.currency}. JE HEBT {game.balance}.",
+            ],
+            chill: ["zet in tussen {game.min} en {game.max} {game.currency}. je hebt {game.balance}."]
         );
 
         Translate(
@@ -561,11 +570,17 @@ public static partial class ToneTemplateCatalog
             Dutch,
             key,
             BuiltinResponseSlots.Game.InsufficientFunds,
-            informative: ["Onvoldoende saldo."],
-            friendly: ["Je hebt niet genoeg voor die inzet — probeer een kleinere!"],
-            sassy: ["Die inzet kun je niet betalen. Droom kleiner."],
-            hype: ["NIET GENOEG SALDO VOOR DIE INZET. GA WAT MEER VERDIENEN."],
-            chill: ["niet genoeg saldo voor die inzet."]
+            informative: ["Niet genoeg {game.currency}: je zette {game.bet} in maar hebt {game.balance}."],
+            friendly:
+            [
+                "Je hebt maar {game.balance} {game.currency} — probeer een inzet kleiner dan {game.bet}!",
+            ],
+            sassy: ["{game.bet} {game.currency}? Je hebt {game.balance}. Droom kleiner."],
+            hype:
+            [
+                "NIET GENOEG {game.currency}. JE HEBT {game.balance}, DE INZET IS {game.bet}. GA WAT MEER VERDIENEN.",
+            ],
+            chill: ["niet genoeg {game.currency}. je hebt {game.balance}, inzet was {game.bet}."]
         );
 
         Translate(

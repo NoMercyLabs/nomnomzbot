@@ -33,6 +33,8 @@ public abstract class GamePlayBuiltinBase : IBuiltinCommand
     private readonly IGameService _games;
     private readonly IUserService _users;
     private readonly IBuiltinResponseComposer _composer;
+    private readonly ICurrencyAccountService _accounts;
+    private readonly ICurrencyConfigService _currency;
 
     /// <summary>Which reply slot each service refusal code speaks with; any other code is <c>playfailed</c>.</summary>
     private static readonly IReadOnlyDictionary<string, string> FailureSlots = new Dictionary<
@@ -54,12 +56,16 @@ public abstract class GamePlayBuiltinBase : IBuiltinCommand
     protected GamePlayBuiltinBase(
         IGameService games,
         IUserService users,
-        IBuiltinResponseComposer composer
+        IBuiltinResponseComposer composer,
+        ICurrencyAccountService accounts,
+        ICurrencyConfigService currency
     )
     {
         _games = games;
         _users = users;
         _composer = composer;
+        _accounts = accounts;
+        _currency = currency;
     }
 
     /// <summary>The <c>GameConfig.GameType</c> this command plays — also the chat trigger word.</summary>
@@ -148,17 +154,33 @@ public abstract class GamePlayBuiltinBase : IBuiltinCommand
 
         // The service keeps its own ErrorMessage for logs and the API; chat speaks from the code's slot.
         if (played.IsFailure)
+        {
+            string slot = FailureSlots.GetValueOrDefault(
+                played.ErrorCode ?? string.Empty,
+                BuiltinResponseSlots.Game.PlayFailed
+            );
+            IReadOnlyDictionary<string, string>? numbers = slot switch
+            {
+                BuiltinResponseSlots.Game.BetOutOfRange
+                or BuiltinResponseSlots.Game.InsufficientFunds => await BetNumbersAsync(
+                    context,
+                    game,
+                    playerUserId,
+                    bet,
+                    ct
+                ),
+                _ => null,
+            };
             return Result.Success(
                 await ReplyAsync(
                     context,
-                    FailureSlots.GetValueOrDefault(
-                        played.ErrorCode ?? string.Empty,
-                        BuiltinResponseSlots.Game.PlayFailed
-                    ),
+                    slot,
                     played.ErrorMessage ?? "That didn't work — try again.",
-                    ct
+                    ct,
+                    numbers
                 )
             );
+        }
 
         GamePlayResultDto outcome = played.Value;
         bool won = outcome.PayoutAmount > 0;
@@ -182,6 +204,41 @@ public abstract class GamePlayBuiltinBase : IBuiltinCommand
                 }
             )
         );
+    }
+
+    /// <summary>
+    /// The numbers a bet refusal speaks: the bet, the allowed range (no configured maximum means the player's
+    /// balance is the ceiling), the balance and the channel's currency name. A lookup that fails leaves them
+    /// out, so the reply falls back to the service's own message instead of a made-up number.
+    /// </summary>
+    private async Task<IReadOnlyDictionary<string, string>?> BetNumbersAsync(
+        BuiltinCommandContext context,
+        GameConfigDto game,
+        Guid playerUserId,
+        long bet,
+        CancellationToken ct
+    )
+    {
+        Result<long> balance = await _accounts.GetBalanceAsync(
+            context.BroadcasterId,
+            playerUserId,
+            ct
+        );
+        Result<CurrencyConfigDto> currency = await _currency.GetConfigAsync(
+            context.BroadcasterId,
+            ct
+        );
+        if (balance.IsFailure || currency.IsFailure)
+            return null;
+
+        return new Dictionary<string, string>
+        {
+            ["game.bet"] = bet.ToString(),
+            ["game.min"] = (game.MinBet ?? 1).ToString(),
+            ["game.max"] = (game.MaxBet ?? balance.Value).ToString(),
+            ["game.balance"] = balance.Value.ToString(),
+            ["game.currency"] = currency.Value.CurrencyNamePlural ?? currency.Value.CurrencyName,
+        };
     }
 
     /// <summary>Composes one of this game's reply slots; <c>{game.name}</c> is always the game's trigger word.</summary>
@@ -217,8 +274,10 @@ public abstract class GamePlayBuiltinBase : IBuiltinCommand
 public sealed class CoinflipBuiltin(
     IGameService games,
     IUserService users,
-    IBuiltinResponseComposer composer
-) : GamePlayBuiltinBase(games, users, composer)
+    IBuiltinResponseComposer composer,
+    ICurrencyAccountService accounts,
+    ICurrencyConfigService currency
+) : GamePlayBuiltinBase(games, users, composer, accounts, currency)
 {
     protected override string GameType => "coinflip";
 }
@@ -227,8 +286,10 @@ public sealed class CoinflipBuiltin(
 public sealed class DiceBuiltin(
     IGameService games,
     IUserService users,
-    IBuiltinResponseComposer composer
-) : GamePlayBuiltinBase(games, users, composer)
+    IBuiltinResponseComposer composer,
+    ICurrencyAccountService accounts,
+    ICurrencyConfigService currency
+) : GamePlayBuiltinBase(games, users, composer, accounts, currency)
 {
     protected override string GameType => "dice";
 }
@@ -237,8 +298,10 @@ public sealed class DiceBuiltin(
 public sealed class SlotsBuiltin(
     IGameService games,
     IUserService users,
-    IBuiltinResponseComposer composer
-) : GamePlayBuiltinBase(games, users, composer)
+    IBuiltinResponseComposer composer,
+    ICurrencyAccountService accounts,
+    ICurrencyConfigService currency
+) : GamePlayBuiltinBase(games, users, composer, accounts, currency)
 {
     protected override string GameType => "slots";
 }
