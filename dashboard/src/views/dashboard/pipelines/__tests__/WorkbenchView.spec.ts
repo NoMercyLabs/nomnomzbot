@@ -423,8 +423,10 @@ vi.mock('@/api/pipelineRuns', () => ({
   }),
 }));
 
+type ToastOptions = { action?: { label: string; onClick: () => void } };
+
 const sonner = vi.hoisted(() => ({
-  success: vi.fn<(message: string, options?: { action?: { label: string; onClick: () => void } }) => void>(),
+  success: vi.fn<(message: string, options?: ToastOptions) => void>(),
   error: vi.fn<(message: string) => void>(),
 }));
 

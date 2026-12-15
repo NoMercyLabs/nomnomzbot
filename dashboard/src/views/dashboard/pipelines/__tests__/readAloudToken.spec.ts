@@ -60,6 +60,7 @@ let mounted: VueWrapper | null = null;
 
 beforeEach(() => {
   i18n.global.mergeLocaleMessage('en', en);
+
   globalThis.fetch = (async () =>
     new Response(JSON.stringify({ data: [] }), { status: 200 })) as typeof fetch;
 });

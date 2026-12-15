@@ -47,6 +47,7 @@ async function shown(): Promise<string[]> {
     },
     global: { plugins: [i18n] },
   });
+
   await flushPromises();
 
   return order();

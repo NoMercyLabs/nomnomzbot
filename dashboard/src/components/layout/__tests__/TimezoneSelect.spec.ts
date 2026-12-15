@@ -31,6 +31,7 @@ describe('the timezone choices', () => {
 
     expect(choices[0]).toEqual({ value: 'Europe/Berlin', label: 'Detected: Europe/Berlin' });
     expect(choices.filter((choice) => choice.value === 'Europe/Berlin')).toHaveLength(1);
+
     expect(choices.map((choice) => choice.value)).toEqual([
       'Europe/Berlin',
       'Africa/Cairo',
@@ -55,7 +56,11 @@ describe('the timezone choices', () => {
 describe('the timezone picker', () => {
   it('shows the detected zone while the value is empty', () => {
     const detected = Intl.DateTimeFormat().resolvedOptions().timeZone;
-    const i18n = createI18n({ legacy: false, locale: 'en', messages: { en: {} } });
+    const i18n = createI18n({
+      legacy: false,
+      locale: 'en',
+      messages: { en: {} },
+    });
     const wrapper = mount(TimezoneSelect, {
       attachTo: document.body,
       props: { modelValue: '' },

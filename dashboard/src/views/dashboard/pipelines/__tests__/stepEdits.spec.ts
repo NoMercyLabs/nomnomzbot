@@ -184,7 +184,11 @@ describe('the step edits', () => {
       step({ id: 'x' }),
       step({ id: 'y', order: 1 }),
     ];
-    const pasted = pasteSteps(other, copySteps(graph, 'check'), { parentId: null, branch: null, order: 1 }, counter());
+    const pasted = pasteSteps(other, copySteps(graph, 'check'), {
+      parentId: null,
+      branch: null,
+      order: 1,
+    }, counter());
     const ids = pasted.map((item) => item.id);
 
     expect(new Set(ids).size).toBe(ids.length);
@@ -196,7 +200,11 @@ describe('the step edits', () => {
     const pasted = pasteSteps(
       [],
       [step({ id: null }), step({ id: null, order: 1 })],
-      { parentId: null, branch: null, order: 0 },
+      {
+        parentId: null,
+        branch: null,
+        order: 0,
+      },
       counter(),
     );
 

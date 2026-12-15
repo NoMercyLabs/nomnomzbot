@@ -81,7 +81,11 @@ function makeRouter(): Router {
         component: page,
         children: channelVariants(pages),
       },
-      { path: '/forbidden', name: 'forbidden', component: page },
+      {
+        path: '/forbidden',
+        name: 'forbidden',
+        component: page,
+      },
       {
         path: '/me',
         component: page,

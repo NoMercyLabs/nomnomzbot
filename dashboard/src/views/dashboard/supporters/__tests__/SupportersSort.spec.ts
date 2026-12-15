@@ -83,10 +83,11 @@ vi.mock('@/api/client', () => ({
     GET: async (path: string): Promise<unknown> => {
       let data: unknown = [];
 
-      if (path.includes('/supporters/events'))
+      if (path.includes('/supporters/events')) {
         data = tips;
-      else if (path.includes('/activity'))
+      } else if (path.includes('/activity')) {
         data = feed;
+      }
 
       return { data: { data }, response: { status: 200, ok: true } };
     },
@@ -98,8 +99,9 @@ let mounted: VueWrapper | null = null;
 async function order(listId: string, panel: number, sort: object | null): Promise<string[]> {
   localStorage.clear();
 
-  if (sort !== null)
+  if (sort !== null) {
     localStorage.setItem(`nnz.${listId}.sort`, JSON.stringify(sort));
+  }
 
   const queryClient = new QueryClient({ defaultOptions: { queries: { retry: false } } });
 

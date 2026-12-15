@@ -378,6 +378,7 @@ describe('Event journal backup and rebuild tab', () => {
     const names = (): string[] =>
       [...document.body.querySelectorAll('[data-rebuild-result] li')].map((li) =>
         ['analytics-dailies', 'viewer-profiles'].find((name) => li.textContent?.includes(name)) ?? '');
+
     const choose = async (label: string): Promise<void> => {
       const segment = [...document.body.querySelectorAll<HTMLElement>(
         '[data-panel="read-models"] [data-list-sort] [data-segmented] button',

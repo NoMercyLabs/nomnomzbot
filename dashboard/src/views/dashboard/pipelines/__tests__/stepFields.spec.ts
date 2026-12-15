@@ -433,13 +433,35 @@ describe('the problems of a step', () => {
   const descriptor = {
     type: 'announce',
     fields: [
-      field({ name: 'message', kind: 'text', required: true }),
-      field({ name: 'reward', kind: 'reward', required: true }),
-      field({ name: 'level', kind: 'enum', options: ['low', 'high'] }),
-      { ...field({ name: 'volume', kind: 'number' }), min: 1, max: 10 },
+      field({
+        name: 'message',
+        kind: 'text',
+        required: true,
+      }),
+      field({
+        name: 'reward',
+        kind: 'reward',
+        required: true,
+      }),
+      field({
+        name: 'level',
+        kind: 'enum',
+        options: ['low', 'high'],
+      }),
+      {
+        ...field({ name: 'volume', kind: 'number' }),
+        min: 1,
+        max: 10,
+      },
     ],
   } as unknown as PipelineActionDescriptor;
-  const valid = { type: 'announce', message: 'Hi', reward: 'r1', level: 'low', volume: 5 };
+  const valid = {
+    type: 'announce',
+    message: 'Hi',
+    reward: 'r1',
+    level: 'low',
+    volume: 5,
+  };
   const problemsOf = (action: Record<string, string | number | undefined>) =>
     stepProblems(step({ action: { ...valid, ...action } as PipelineStep['action'] }), descriptor, problemWords);
 

@@ -237,7 +237,9 @@ async function save(): Promise<boolean> {
     return true;
   } catch (error: unknown) {
     toastWithRetry(
-      error instanceof Error ? errorText(error, t) : t(`${page}.saveFailed`),
+      error instanceof Error
+        ? errorText(error, t)
+        : t(`${page}.saveFailed`),
       () => void saveAlone(),
     );
 

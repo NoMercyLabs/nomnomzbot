@@ -34,15 +34,16 @@ vi.mock('@/api/viewerAccount', () => ({
     data: ref(feed.rows),
     isPending: ref(false),
     isError: ref(false),
-    refetch: vi.fn(),
+    refetch: vi.fn<() => void>(),
   }),
-  useUnlinkIdentity: () => ({ mutate: vi.fn(), isPending: ref(false) }),
+  useUnlinkIdentity: () => ({ mutate: vi.fn<() => void>(), isPending: ref(false) }),
 }));
 
 let mounted: VueWrapper | null = null;
 
 beforeEach(() => {
   localStorage.clear();
+
   feed.rows = [
     identity('twitch', '2026-03-04T10:00:00Z'),
     identity('kick', '2026-05-01T10:00:00Z'),

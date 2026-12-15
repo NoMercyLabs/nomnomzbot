@@ -39,7 +39,11 @@ const state = usePanelState(
 
 // Newest request first until a person picks another order.
 const sort = useListSortControl<HistorySort>('music-history', () => [
-  { value: 'created', label: t('listSort.keys.created'), newestFirst: true },
+  {
+    value: 'created',
+    label: t('listSort.keys.created'),
+    newestFirst: true,
+  },
   { value: 'name', label: t('listSort.keys.name') },
   { value: 'requester', label: t('listSort.keys.requester') },
 ]);

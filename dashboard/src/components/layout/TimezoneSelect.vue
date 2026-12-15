@@ -10,6 +10,7 @@
 -->
 <script lang="ts">
 import type { Choice } from '@/components/layout/OptionSelect.vue';
+import { merge } from '@/lib/array';
 
 // The zone this browser reports, or an empty string when it reports none.
 export function detectedZone(): string {
@@ -34,7 +35,7 @@ export function timezoneChoices(
     ? []
     : [{ value: detected, label: detectedLabel(detected) }];
 
-  return [...first, ...orphan, ...rest];
+  return [...merge(first, orphan, rest)];
 }
 </script>
 
@@ -63,9 +64,10 @@ const options = computed(() =>
 
 // An empty value stands for "follow this browser", so the picker shows the detected zone for it.
 const shown = computed({
-  get: () => model.value === ''
-    ? detected
-    : model.value,
+  get: () =>
+    model.value === ''
+      ? detected
+      : model.value,
   set: (value: string) => {
     model.value = value;
   },

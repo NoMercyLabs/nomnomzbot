@@ -14,6 +14,7 @@ import { afterEach, describe, expect, it } from 'vitest';
 
 import { BLOCK_KINDS, type PipelineStep } from '@/api/pipelines';
 import { i18n } from '@/i18n';
+import { merge } from '@/lib/array';
 
 import StepInspector from '../components/StepInspector.vue';
 import { ADDABLE_BLOCKS, newBlock } from '../components/newSteps';
@@ -39,9 +40,15 @@ describe('StepInspector block help', () => {
 
     mounted = mount(StepInspector, {
       attachTo: document.body,
-      props: { step, number: '1', descriptor: undefined, readOnly: false },
+      props: {
+        step,
+        number: '1',
+        descriptor: undefined,
+        readOnly: false,
+      },
       global: { plugins: [i18n] },
     });
+
     await mounted.get('[data-block-help] button').trigger('click');
 
     const help = helpOf(en).random_branch!;
@@ -66,7 +73,12 @@ describe('StepInspector block help', () => {
 
     mounted = mount(StepInspector, {
       attachTo: document.body,
-      props: { step, number: '1', descriptor: undefined, readOnly: false },
+      props: {
+        step,
+        number: '1',
+        descriptor: undefined,
+        readOnly: false,
+      },
       global: { plugins: [i18n] },
     });
 
@@ -76,7 +88,7 @@ describe('StepInspector block help', () => {
   it.each([['en', en], ['nl', nl]])('has what and example for every block kind in %s', (_name, messages) => {
     const help = helpOf(messages);
 
-    for (const kind of [...BLOCK_KINDS, ...ADDABLE_BLOCKS]) {
+    for (const kind of merge(BLOCK_KINDS, ADDABLE_BLOCKS)) {
       expect(help[kind]?.what, `${kind}.what`).toBeTruthy();
       expect(help[kind]?.example, `${kind}.example`).toBeTruthy();
     }

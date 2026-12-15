@@ -273,6 +273,7 @@ describe('the channel runs table sort', () => {
     errorMessage: null,
   });
   const names = ['Alpha', 'Bravo', 'Charlie'];
+  // cspell:ignore Cancelled (the API wire value of a run status)
   const rows = [
     run(1, 'Bravo', 'Success', 500, '2026-10-02T10:00:00Z'),
     run(2, 'Charlie', 'Failed', 100, '2026-10-03T10:00:00Z'),

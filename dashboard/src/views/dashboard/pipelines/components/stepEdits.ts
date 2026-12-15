@@ -286,7 +286,9 @@ export function copySteps(steps: PipelineStep[], id: string): PipelineStep[] {
   const rest = steps.filter((step) =>
     step.id !== id && inside.has(step.id ?? ''));
 
-  return JSON.parse(JSON.stringify([...root, ...rest])) as PipelineStep[];
+  const copied = JSON.stringify(merge(root, rest));
+
+  return JSON.parse(copied) as PipelineStep[];
 }
 
 // Copied steps placed at the spot of another (or the same) pipeline under fresh ids, the lanes renumbered.

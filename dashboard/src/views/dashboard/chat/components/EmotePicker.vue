@@ -462,7 +462,7 @@ function closeTones(isOpen: boolean): void {
               role="group"
               :aria-label="title(section)"
             >
-              <!-- list-order: favorites keep the order they were starred, recent picks newest first, a search best match first, the rest the catalogue order -->
+              <!-- list-order: favorites keep the order they were starred, recent picks newest first, a search best match first, the rest the catalog order -->
               <button
                 v-for="item in section.items"
                 :key="item.kind + item.insert"

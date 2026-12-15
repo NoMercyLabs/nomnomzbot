@@ -35,47 +35,60 @@ const dialogAction = /<(?:ConfirmDialog|FormDialog)\b[^>]*?:action="\$?t\('([^']
 function resolve(key: string, source: Record<string, Messages> = catalogs): string | undefined {
   for (const catalog of Object.values(source)) {
     let node: string | Messages | undefined = catalog;
+
     for (const part of key.split('.')) {
-      node = typeof node === 'object' ? node[part] : undefined;
+      node = typeof node === 'object'
+        ? node[part]
+        : undefined;
     }
-    if (typeof node === 'string') return node;
+
+    if (typeof node === 'string')
+      return node;
   }
+
   return undefined;
 }
 
 describe('dialog action labels', () => {
   it('finds the static action keys that dialogs use', () => {
-    const keys: string[] = Object.values(sources).flatMap((source) =>
+    const keys = Object.values(sources).flatMap((source) =>
       [...source.matchAll(dialogAction)].map((match) => match[1] as string),
     );
+
     expect(keys.length).toBeGreaterThan(10);
   });
 
   it('never resolves a ConfirmDialog action to OK, Yes, Confirm or Continue', () => {
     const generic: string[] = [];
+
     for (const [path, source] of Object.entries(sources)) {
       for (const match of source.matchAll(dialogAction)) {
         const key = match[1] as string;
         const label = resolve(key);
+
         if (label !== undefined && genericLabels.has(label.trim().toLowerCase())) {
           generic.push(`${path}: ${key} = "${label}"`);
         }
       }
     }
+
     expect(generic).toEqual([]);
   });
 
   it('never resolves a ConfirmDialog action to a bare Dutch OK, Ja, Bevestigen or Doorgaan', () => {
     const generic: string[] = [];
+
     for (const [path, source] of Object.entries(sources)) {
       for (const match of source.matchAll(dialogAction)) {
         const key = match[1] as string;
         const label = resolve(key, dutchCatalogs);
+
         if (label !== undefined && genericDutchLabels.has(label.trim().toLowerCase())) {
           generic.push(`${path}: ${key} = "${label}"`);
         }
       }
     }
+
     expect(generic).toEqual([]);
   });
 

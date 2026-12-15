@@ -55,6 +55,6 @@ describe('time and number order', () => {
   });
 
   it('puts the highest number first', () => {
-    expect([...[3, 10, 7]].sort(highestFirst((value) => value))).toEqual([10, 7, 3]);
+    expect([3, 10, 7].sort(highestFirst((value) => value))).toEqual([10, 7, 3]);
   });
 });

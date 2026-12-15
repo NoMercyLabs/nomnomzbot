@@ -19,9 +19,33 @@ import en from '@/i18n/locales/en.json';
 import HistoryPanel from '../HistoryPanel.vue';
 
 const entries = [
-  { id: 1, text: 'banana', voiceId: 'v', provider: 'p', requestedByUserId: '1', requestedByName: 'Zed', occurredAt: '2026-01-02T00:00:00Z' },
-  { id: 2, text: 'apple', voiceId: 'v', provider: 'p', requestedByUserId: '2', requestedByName: 'Amy', occurredAt: '2026-01-03T00:00:00Z' },
-  { id: 3, text: 'cherry', voiceId: 'v', provider: 'p', requestedByUserId: '3', requestedByName: 'Moe', occurredAt: '2026-01-01T00:00:00Z' },
+  {
+    id: 1,
+    text: 'banana',
+    voiceId: 'v',
+    provider: 'p',
+    requestedByUserId: '1',
+    requestedByName: 'Zed',
+    occurredAt: '2026-01-02T00:00:00Z',
+  },
+  {
+    id: 2,
+    text: 'apple',
+    voiceId: 'v',
+    provider: 'p',
+    requestedByUserId: '2',
+    requestedByName: 'Amy',
+    occurredAt: '2026-01-03T00:00:00Z',
+  },
+  {
+    id: 3,
+    text: 'cherry',
+    voiceId: 'v',
+    provider: 'p',
+    requestedByUserId: '3',
+    requestedByName: 'Moe',
+    occurredAt: '2026-01-01T00:00:00Z',
+  },
 ];
 
 vi.mock('@/api/tts', () => ({
@@ -31,8 +55,8 @@ vi.mock('@/api/tts', () => ({
     isPending: ref(false),
     hasNextPage: ref(false),
     isFetchingNextPage: ref(false),
-    refetch: vi.fn(),
-    fetchNextPage: vi.fn(),
+    refetch: vi.fn<() => void>(),
+    fetchNextPage: vi.fn<() => void>(),
   }),
 }));
 
@@ -42,13 +66,18 @@ vi.mock('@/composables/useCurrentChannel', () => ({
 
 vi.mock('../VoiceLabel.vue', () => ({ default: { template: '<span />' } }));
 
-const i18n = createI18n({ legacy: false, locale: 'en', messages: { en } });
+const i18n = createI18n({
+  legacy: false,
+  locale: 'en',
+  messages: { en },
+});
 
 async function openWith(sort: string | null) {
   localStorage.clear();
 
-  if (sort !== null)
+  if (sort !== null) {
     localStorage.setItem('nnz.tts-history.sort', sort);
+  }
 
   const wrapper = mount(HistoryPanel, { global: { plugins: [i18n] } });
 

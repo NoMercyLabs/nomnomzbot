@@ -72,6 +72,7 @@ function useToken(token: string): void {
   draft.value = draft.value.trim() === ''
     ? token
     : `${draft.value.trimEnd()} ${token}`;
+
   emit('change', draft.value);
 }
 

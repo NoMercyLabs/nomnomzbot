@@ -303,7 +303,11 @@ describe('the dashboard navigation', () => {
     const router = createRouter({
       history: createMemoryHistory(),
       routes: [
-        { name: 'dashboard-home', path: '/dashboard-home', component: page },
+        {
+          name: 'dashboard-home',
+          path: '/dashboard-home',
+          component: page,
+        },
         {
           name: 'dashboard-settings-automod',
           path: '/dashboard-settings-automod',

@@ -53,7 +53,7 @@ vi.mock('@/api/access', () => ({
   useChannelAccess: () => ({ known: ref(true), can: () => true }),
 }));
 
-const list: PickList = {
+const list = {
   id: 'a',
   name: 'jokes',
   description: 'Dad jokes',

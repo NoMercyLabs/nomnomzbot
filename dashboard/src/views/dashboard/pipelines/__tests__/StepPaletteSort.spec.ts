@@ -50,6 +50,7 @@ async function open(): Promise<VueWrapper> {
     global: { plugins: [i18n] },
     attachTo: document.body,
   });
+
   await flushPromises();
 
   return mounted;

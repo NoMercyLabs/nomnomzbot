@@ -176,7 +176,8 @@ export function findNode(nodes: StepNode[], key: string): StepNode | undefined {
 // The weights of every path in the random branch this case step belongs to, in lane order; empty when the step
 // is no path of a random branch.
 export function pathWeights(nodes: StepNode[], caseId: string | null): number[] {
-  if (caseId === null) return [];
+  if (caseId === null)
+    return [];
 
   const branch = findWhere(nodes, (node: StepNode) =>
     node.step.block_kind === 'random_branch' && node.lanes.some((lane) => lane.head?.id === caseId));

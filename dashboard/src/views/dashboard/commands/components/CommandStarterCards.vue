@@ -61,7 +61,7 @@ async function add(name: (typeof STARTERS)[number]): Promise<void> {
           class="h-auto min-w-0 flex-1 flex-col items-start gap-1 whitespace-normal px-3 py-2 text-left"
           @click="add(name)"
         >
-          <span class="text-sm font-medium">!{{ name }}</span>
+          <span class="text-sm font-medium">{{ `!${name}` }}</span>
           <span class="text-xs font-normal text-muted-foreground">{{
             $t(`dashboard.commands.starters.${name}.reply`)
           }}</span>

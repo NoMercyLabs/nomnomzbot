@@ -54,7 +54,11 @@ vi.mock('@/api/access', () => ({
 }));
 
 function query<T>(data: T) {
-  return { data: ref(data), isPending: ref(false), isError: ref(false) };
+  return {
+    data: ref(data),
+    isPending: ref(false),
+    isError: ref(false),
+  };
 }
 
 vi.mock('@/api/liveOps', async (importOriginal) => ({
@@ -103,6 +107,7 @@ async function mountCard(
       stubs: { ShoutoutSuggestions: true, TimersDialog: true },
     },
   });
+
   await flushPromises();
 }
 

@@ -39,7 +39,7 @@ describe('action toast', () => {
   });
 
   it('passes the undo label, the click callback and a 10 second duration to the success toast', () => {
-    const onUndo = vi.fn();
+    const onUndo = vi.fn<() => void>();
 
     toastWithUndo('Deleted', onUndo);
 
@@ -57,7 +57,7 @@ describe('action toast', () => {
   });
 
   it('passes the retry label and the click callback to the error toast', () => {
-    const onRetry = vi.fn();
+    const onRetry = vi.fn<() => void>();
 
     toastWithRetry('Failed', onRetry);
 

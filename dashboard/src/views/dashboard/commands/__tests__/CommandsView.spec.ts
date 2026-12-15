@@ -603,11 +603,13 @@ describe('CommandsView list', () => {
     await settle();
 
     expect(writes('POST')).toHaveLength(1);
+
     expect(writes('POST')[0]!.body).toEqual({
       name: 'lurk',
       tier: 'template',
       templateResponse: en.dashboard.commands.starters.lurk.reply,
     });
+
     expect(document.body.querySelectorAll('[data-starter-card]').length).toBe(0);
   });
 

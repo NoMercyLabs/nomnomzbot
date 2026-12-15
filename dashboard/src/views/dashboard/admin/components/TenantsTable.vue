@@ -41,6 +41,7 @@ import TenantIdentity from './TenantIdentity.vue';
 import { platformLine } from './tenantDisplay';
 
 const props = defineProps<{ rows: readonly AdminTenant[]; selectedId: string }>();
+
 defineEmits<{ open: [row: AdminTenant] }>();
 
 const { t } = useI18n();

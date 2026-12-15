@@ -41,7 +41,7 @@ vi.mock('@/api/adminTenants', () => ({
     data: ref({ data: feeds.members }),
     isPending: ref(false),
     isError: ref(false),
-    refetch: vi.fn(),
+    refetch: vi.fn<() => void>(),
   }),
 }));
 
@@ -50,10 +50,10 @@ vi.mock('@/api/adminFeatureFlags', () => ({
     data: ref(feeds.overrides),
     isPending: ref(false),
     isError: ref(false),
-    refetch: vi.fn(),
+    refetch: vi.fn<() => void>(),
   }),
-  useSetFlagOverride: () => ({ mutate: vi.fn(), isPending: ref(false) }),
-  useDeleteFlagOverride: () => ({ mutate: vi.fn(), isPending: ref(false) }),
+  useSetFlagOverride: () => ({ mutate: vi.fn<() => void>(), isPending: ref(false) }),
+  useDeleteFlagOverride: () => ({ mutate: vi.fn<() => void>(), isPending: ref(false) }),
 }));
 
 vi.mock('@/api/adminContent', () => ({
@@ -61,10 +61,10 @@ vi.mock('@/api/adminContent', () => ({
     data: ref(feeds.audio),
     isPending: ref(false),
     isError: ref(false),
-    refetch: vi.fn(),
+    refetch: vi.fn<() => void>(),
   }),
-  useUploadAudioAsset: () => ({ mutateAsync: vi.fn(), isPending: ref(false) }),
-  useDeleteAudioAsset: () => ({ mutateAsync: vi.fn(), isPending: ref(false) }),
+  useUploadAudioAsset: () => ({ mutateAsync: vi.fn<() => Promise<void>>(), isPending: ref(false) }),
+  useDeleteAudioAsset: () => ({ mutateAsync: vi.fn<() => Promise<void>>(), isPending: ref(false) }),
 }));
 
 let mounted: VueWrapper | null = null;
@@ -168,6 +168,7 @@ describe('the feature flag overrides sort', () => {
       override('Alpha', '2026-12-01T10:00:00Z'),
       override('Bravo', '2026-12-03T10:00:00Z'),
     ];
+
     const view = await open(FeatureFlagOverrides, { flagKey: 'flag' });
 
     expect(order(view, '[data-override]', names)).toEqual(['Alpha', 'Bravo', 'Charlie']);
@@ -193,6 +194,7 @@ describe('the audio library sort', () => {
       asset('Alpha', 500, '2026-10-01T10:00:00Z'),
       asset('Bravo', 10, '2026-12-01T10:00:00Z'),
     ];
+
     const view = await open(AdminAudioAssetsPanel, {});
 
     expect(order(view, '[data-audio-row]', names)).toEqual(['Alpha', 'Bravo', 'Charlie']);

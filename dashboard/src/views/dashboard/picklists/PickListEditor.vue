@@ -84,7 +84,7 @@ async function rename(name: string): Promise<void> {
 }
 
 async function submit(): Promise<void> {
-  const named: PickListForm = { ...form.value, name: props.list.name };
+  const named = { ...form.value, name: props.list.name } as const satisfies PickListForm;
   const problem = formProblem(named);
 
   failure.value = problem === undefined

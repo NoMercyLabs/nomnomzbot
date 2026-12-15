@@ -576,6 +576,7 @@ describe('Permissions', () => {
 
   it('sorts the grants by person, then by the capability they carry', async () => {
     window.localStorage.clear();
+
     grants.push({
       id: 7,
       subjectType: 'user',
@@ -591,6 +592,7 @@ describe('Permissions', () => {
     const order = (): string[] =>
       [...document.body.querySelectorAll('[data-panel="person-grants"] [data-grant]')].map((el) =>
         el.getAttribute('data-grant') ?? '');
+
     const choose = async (label: string): Promise<void> => {
       const segment = [...document.body.querySelectorAll<HTMLElement>(
         '[data-panel="person-grants"] [data-list-sort] [data-segmented] button',

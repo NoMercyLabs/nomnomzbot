@@ -127,12 +127,17 @@ export function useStepDraft(saved: Ref<SavedSteps | undefined>) {
     copied: computed(() =>
       clipboard.value.length > 0),
     paste: (afterId?: string | null) => {
-      if (clipboard.value.length === 0) return null;
+      if (clipboard.value.length === 0)
+        return null;
 
       const after = steps.value.find((step) =>
         step.id === afterId);
       const spot: Spot = after
-        ? { parentId: after.parent_step_id, branch: after.branch, order: after.order + 1 }
+        ? {
+            parentId: after.parent_step_id,
+            branch: after.branch,
+            order: after.order + 1,
+          }
         : laneEnd(steps.value, null, null);
       const known = new Set(steps.value.map((step) =>
         step.id));

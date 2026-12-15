@@ -106,14 +106,19 @@ function forbiddenPage(
   router: Router,
   to: RouteLocationNormalized,
   held: ReadonlySet<string>,
-): RouteLocationRaw {
+) {
   const open = firstOpenPage(router, to, held);
   const query: Record<string, string> = { from: to.fullPath };
 
-  if (open !== true)
+  if (open !== true) {
     query.back = router.resolve(open).fullPath;
+  }
 
-  return { name: forbiddenPageName, query, replace: true };
+  return {
+    name: forbiddenPageName,
+    query,
+    replace: true,
+  } as const satisfies RouteLocationRaw;
 }
 
 // A page that names meta.action opens only for a person who holds that action key in the target

@@ -15,7 +15,11 @@ import Cross from '~icons/nnz/cross';
 
 import { Tabs, TabsList, TabsTrigger } from '@/components/ui/tabs';
 
-const props = withDefaults(defineProps<{ paths: readonly string[]; closable: boolean; dirtyPaths?: readonly string[] }>(), {
+const props = withDefaults(defineProps<{
+  paths: readonly string[];
+  closable: boolean;
+  dirtyPaths?: readonly string[];
+}>(), {
   dirtyPaths: () => [],
 });
 

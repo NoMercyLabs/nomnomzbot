@@ -28,6 +28,7 @@ const { t } = useI18n();
 const search = ref('');
 const typed = refDebounced(search, 300);
 const members = useTenantMembers(() => props.tenantId, typed);
+
 type MemberSort = 'name' | 'relation';
 
 const sort = useListSortControl<MemberSort>('admin-tenant-members', () => [

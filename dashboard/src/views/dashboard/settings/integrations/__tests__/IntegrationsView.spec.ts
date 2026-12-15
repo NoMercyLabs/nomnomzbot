@@ -317,8 +317,9 @@ describe('Integrations page', () => {
     await settle();
     expect(idsIn('inUse')).toEqual(['youtube', 'twitch', 'spotify']);
 
+    const byCategory = en.dashboard.settings.integrations.sort.category;
     const kind = [...document.body.querySelectorAll('[data-list-sort] [data-segmented] button')]
-      .find((button) => button.textContent?.trim() === en.dashboard.settings.integrations.sort.category);
+      .find((button) => button.textContent?.trim() === byCategory);
 
     (kind as HTMLElement).click();
     await settle();

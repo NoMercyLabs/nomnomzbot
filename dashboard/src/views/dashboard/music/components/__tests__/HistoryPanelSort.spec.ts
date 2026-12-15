@@ -19,9 +19,27 @@ import en from '@/i18n/locales/en.json';
 import HistoryPanel from '../HistoryPanel.vue';
 
 const songs = [
-  { trackName: 'Banana', artist: 'x', requesterId: '1', requesterName: 'Zed', requestedAt: '2026-01-02T00:00:00Z' },
-  { trackName: 'Apple', artist: 'x', requesterId: '2', requesterName: 'Amy', requestedAt: '2026-01-03T00:00:00Z' },
-  { trackName: 'Cherry', artist: 'x', requesterId: '3', requesterName: 'Moe', requestedAt: '2026-01-01T00:00:00Z' },
+  {
+    trackName: 'Banana',
+    artist: 'x',
+    requesterId: '1',
+    requesterName: 'Zed',
+    requestedAt: '2026-01-02T00:00:00Z',
+  },
+  {
+    trackName: 'Apple',
+    artist: 'x',
+    requesterId: '2',
+    requesterName: 'Amy',
+    requestedAt: '2026-01-03T00:00:00Z',
+  },
+  {
+    trackName: 'Cherry',
+    artist: 'x',
+    requesterId: '3',
+    requesterName: 'Moe',
+    requestedAt: '2026-01-01T00:00:00Z',
+  },
 ];
 
 vi.mock('@/api/music', () => ({
@@ -29,7 +47,7 @@ vi.mock('@/api/music', () => ({
     data: ref(songs),
     isError: ref(false),
     isPending: ref(false),
-    refetch: vi.fn(),
+    refetch: vi.fn<() => void>(),
   }),
 }));
 
@@ -37,13 +55,18 @@ vi.mock('@/composables/useCurrentChannel', () => ({
   useCurrentChannel: () => ({ channelId: ref('c1') }),
 }));
 
-const i18n = createI18n({ legacy: false, locale: 'en', messages: { en } });
+const i18n = createI18n({
+  legacy: false,
+  locale: 'en',
+  messages: { en },
+});
 
 async function openWith(sort: string | null) {
   localStorage.clear();
 
-  if (sort !== null)
+  if (sort !== null) {
     localStorage.setItem('nnz.music-history.sort', sort);
+  }
 
   const wrapper = mount(HistoryPanel, { global: { plugins: [i18n] } });
 
@@ -56,6 +79,13 @@ function titles(rows: string[]): string[] {
   return rows.map((row) => row.split(/\s/)[0] ?? '');
 }
 
+// The track titles in the order the list shows them, opened with this saved sort.
+async function sortedBy(key: string, direction: 'asc' | 'desc'): Promise<string[]> {
+  const rows = await openWith(JSON.stringify({ key, direction }));
+
+  return titles(rows);
+}
+
 describe('the music history sort', () => {
   beforeEach(() => localStorage.clear());
 
@@ -64,18 +94,18 @@ describe('the music history sort', () => {
   });
 
   it('sorts by track from A to Z', async () => {
-    expect(titles(await openWith(JSON.stringify({ key: 'name', direction: 'asc' })))).toEqual(['Apple', 'Banana', 'Cherry']);
+    expect(await sortedBy('name', 'asc')).toEqual(['Apple', 'Banana', 'Cherry']);
   });
 
   it('sorts by track from Z to A', async () => {
-    expect(titles(await openWith(JSON.stringify({ key: 'name', direction: 'desc' })))).toEqual(['Cherry', 'Banana', 'Apple']);
+    expect(await sortedBy('name', 'desc')).toEqual(['Cherry', 'Banana', 'Apple']);
   });
 
   it('sorts by the person who asked', async () => {
-    expect(titles(await openWith(JSON.stringify({ key: 'requester', direction: 'asc' })))).toEqual(['Apple', 'Cherry', 'Banana']);
+    expect(await sortedBy('requester', 'asc')).toEqual(['Apple', 'Cherry', 'Banana']);
   });
 
   it('shows the oldest first when the newest order is flipped', async () => {
-    expect(titles(await openWith(JSON.stringify({ key: 'created', direction: 'asc' })))).toEqual(['Cherry', 'Banana', 'Apple']);
+    expect(await sortedBy('created', 'asc')).toEqual(['Cherry', 'Banana', 'Apple']);
   });
 });

@@ -41,7 +41,9 @@ vi.mock('@/api/client', () => ({
   client: {
     use: () => undefined,
     GET: async (path: string): Promise<unknown> => ({
-      data: { data: path.includes('/supporters/connections') ? stored : [] },
+      data: { data: path.includes('/supporters/connections')
+        ? stored
+        : [] },
       response: { status: 200, ok: true },
     }),
   },
@@ -60,18 +62,23 @@ vi.mock('@/composables/useCurrentChannel', () => ({
 
 let mounted: VueWrapper | null = null;
 
+function noRetryClient(): QueryClient {
+  return new QueryClient({ defaultOptions: { queries: { retry: false } } });
+}
+
 async function order(sort: object | null): Promise<string[]> {
   localStorage.clear();
 
-  if (sort !== null)
+  if (sort !== null) {
     localStorage.setItem('nnz.supporter-sources.sort', JSON.stringify(sort));
+  }
 
   mounted = mount(SupporterSourcesView, {
     attachTo: document.body,
     global: {
       plugins: [
         i18n,
-        [VueQueryPlugin, { queryClient: new QueryClient({ defaultOptions: { queries: { retry: false } } }) }],
+        [VueQueryPlugin, { queryClient: noRetryClient() }],
       ],
     },
   });

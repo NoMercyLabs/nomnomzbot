@@ -321,7 +321,11 @@ function weightHelp(step: PipelineStep, siblingWeights: number[], { t }: Words):
   return `${t(`${page}.blockField.weight.chance`, { percent: chance })} ${help}`;
 }
 
-export function blockRows(step: PipelineStep, words: Words, siblingWeights: number[] = []): FieldRow[] {
+export function blockRows(
+  step: PipelineStep,
+  words: Words,
+  siblingWeights: number[] = [],
+): FieldRow[] {
   const config = step.block_config ?? {};
 
   return blockFields(step).map((field) =>
@@ -344,7 +348,7 @@ export function blockRows(step: PipelineStep, words: Words, siblingWeights: numb
 
 export type StepProblem = { field: string; message: string };
 
-// The bot may bound a number field; the catalogue type does not name the bounds yet, so they are read when sent.
+// The bot may bound a number field; the catalog type does not name the bounds yet, so they are read when sent.
 type BoundedField = PipelineActionField & {
   min?: number | string | null;
   max?: number | string | null;
@@ -365,7 +369,11 @@ function fixKey(field: PipelineActionField): 'pick' | 'choose' | 'enter' {
     : 'enter';
 }
 
-function rangeProblem(field: BoundedField, saved: JsonValue | undefined, words: Words): string | null {
+function rangeProblem(
+  field: BoundedField,
+  saved: JsonValue | undefined,
+  words: Words,
+): string | null {
   const named = { field: fieldLabel(field.name, words) };
   const min = bound(field.min);
   const max = bound(field.max);
