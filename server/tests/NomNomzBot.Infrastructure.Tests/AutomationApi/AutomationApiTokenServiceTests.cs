@@ -357,6 +357,52 @@ public sealed class AutomationApiTokenServiceTests
         foreignRevoke.ErrorCode.Should().Be("NOT_FOUND");
     }
 
+    // ─── Create expiry defaults and cap ────────────────────────────────────────
+
+    [Fact]
+    public async Task Create_without_ExpiresAt_defaults_to_365_days_from_the_clock()
+    {
+        (AutomationApiTokenService sut, AutomationTestDbContext db, _, _) = Build();
+
+        Result<IssuedAutomationTokenDto> result = await sut.CreateAsync(Channel, Creator, Request());
+
+        result.IsSuccess.Should().BeTrue();
+        result.Value.Token.ExpiresAt.Should().Be(T0.AddDays(365));
+        (await db.AutomationApiTokens.SingleAsync()).ExpiresAt.Should().Be(T0.AddDays(365));
+    }
+
+    [Fact]
+    public async Task Create_with_ExpiresAt_beyond_two_years_is_capped_at_730_days()
+    {
+        (AutomationApiTokenService sut, _, _, _) = Build();
+        CreateAutomationTokenRequest request = new()
+        {
+            Name = "deck",
+            Scopes = ["invoke"],
+            ExpiresAt = T0.AddDays(5000),
+        };
+
+        Result<IssuedAutomationTokenDto> result = await sut.CreateAsync(Channel, Creator, request);
+
+        result.Value.Token.ExpiresAt.Should().Be(T0.AddDays(730));
+    }
+
+    [Fact]
+    public async Task Create_with_a_valid_ExpiresAt_keeps_it()
+    {
+        (AutomationApiTokenService sut, _, _, _) = Build();
+        CreateAutomationTokenRequest request = new()
+        {
+            Name = "deck",
+            Scopes = ["invoke"],
+            ExpiresAt = T0.AddDays(10),
+        };
+
+        Result<IssuedAutomationTokenDto> result = await sut.CreateAsync(Channel, Creator, request);
+
+        result.Value.Token.ExpiresAt.Should().Be(T0.AddDays(10));
+    }
+
     // ─── RefreshSelfAsync (stream-deck.md D8) ──────────────────────────────────
 
     [Fact]

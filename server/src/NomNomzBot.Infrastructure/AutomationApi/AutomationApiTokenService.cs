@@ -37,6 +37,8 @@ public class AutomationApiTokenService : IAutomationApiTokenService
 {
     private const string SecretPrefix = "nnzb_ak_";
     private static readonly string[] KnownScopes = ["invoke", "read", "events", "chat"];
+    private static readonly TimeSpan DefaultLifetime = TimeSpan.FromDays(365);
+    private static readonly TimeSpan MaxLifetime = TimeSpan.FromDays(730);
 
     private readonly IApplicationDbContext _db;
     private readonly IEventBus _eventBus;
@@ -134,7 +136,7 @@ public class AutomationApiTokenService : IAutomationApiTokenService
                 true => BindingTargetJson.SerializeList(allowedTargets.Value),
                 false => null,
             },
-            ExpiresAt = request.ExpiresAt,
+            ExpiresAt = ResolveExpiry(request.ExpiresAt),
             CreatedByUserId = createdByUserId,
         };
         _db.AutomationApiTokens.Add(token);
@@ -142,6 +144,19 @@ public class AutomationApiTokenService : IAutomationApiTokenService
 
         await PublishIssuedAsync(token, createdByUserId, wasRotation: false, ct);
         return Result.Success(new IssuedAutomationTokenDto(secret, ToDto(token)));
+    }
+
+    /// <summary>A missing expiry becomes the default lifetime; a given one is capped at the maximum.</summary>
+    private DateTime ResolveExpiry(DateTime? requested)
+    {
+        DateTime now = _clock.GetUtcNow().UtcDateTime;
+        DateTime max = now.Add(MaxLifetime);
+        return requested switch
+        {
+            null => now.Add(DefaultLifetime),
+            DateTime given when given > max => max,
+            DateTime given => given,
+        };
     }
 
     public async Task<Result<IssuedAutomationTokenDto>> RotateAsync(
