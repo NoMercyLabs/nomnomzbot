@@ -15,11 +15,13 @@ import { useI18n } from 'vue-i18n';
 
 import { useTtsHistory, type TtsHistoryEntry } from '@/api/tts';
 import DateTime from '@/components/layout/DateTime.vue';
+import ListSort from '@/components/layout/ListSort.vue';
 import PanelCard from '@/components/layout/PanelCard.vue';
 import RowGroup from '@/components/layout/RowGroup.vue';
 import UserName from '@/components/layout/UserName.vue';
 import { Button } from '@/components/ui/button';
 import { useCurrentChannel } from '@/composables/useCurrentChannel';
+import { useListSortControl } from '@/composables/useListSort';
 import type { PanelState } from '@/composables/usePanelState';
 
 import VoiceLabel from './VoiceLabel.vue';
@@ -32,6 +34,27 @@ const history = useTtsHistory(channelId);
 
 const entries = computed<TtsHistoryEntry[]>(() =>
   (history.data.value?.pages ?? []).flatMap((page) => page.items));
+
+type HistorySort = 'created' | 'name' | 'requester';
+
+// Newest first until a person picks another order.
+const sort = useListSortControl<HistorySort>('tts-history', () => [
+  { value: 'created', label: t('listSort.keys.created'), newestFirst: true },
+  { value: 'name', label: t('listSort.keys.name') },
+  { value: 'requester', label: t('listSort.keys.requester') },
+]);
+
+const rows = computed<TtsHistoryEntry[]>(() =>
+  sort.sorted(entries.value, (entry, key) => {
+    switch (key) {
+      case 'name':
+        return entry.text ?? '';
+      case 'requester':
+        return entry.requestedByName ?? '';
+      case 'created':
+        return Date.parse(entry.occurredAt);
+    }
+  }));
 
 const state = computed<PanelState>(() => {
   if (history.isError.value)
@@ -58,9 +81,12 @@ const state = computed<PanelState>(() => {
     :error-text="$t('dashboard.tts.history.error')"
     @retry="history.refetch()"
   >
+    <template #actions>
+      <ListSort v-bind="sort.control.value" />
+    </template>
     <RowGroup>
       <div
-        v-for="entry in entries"
+        v-for="entry in rows"
         :key="entry.id"
         data-history-row
         class="min-w-0 rounded-lg px-3 py-2"

@@ -23,7 +23,8 @@
       "created": "Newest",
       "lastRun": "Last run",
       "lastSeen": "Last seen",
-      "uses": "Most used"
+      "uses": "Most used",
+      "requester": "Requested by"
     }
   },
   "dashboard": {
