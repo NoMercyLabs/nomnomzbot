@@ -50,6 +50,9 @@ public sealed class CommandsBuiltin : IBuiltinCommand
         _composer = composer;
     }
 
+    /// <summary>How many triggers one reply lists: the most-used commands the viewer can run.</summary>
+    private const int MaxListed = 8;
+
     public string BuiltinKey => "commands";
     public int DefaultCooldownSeconds => 120;
     public int DefaultMinPermissionLevel => 0;
@@ -59,7 +62,9 @@ public sealed class CommandsBuiltin : IBuiltinCommand
         CancellationToken ct = default
     )
     {
-        IReadOnlyList<string> triggers = await ResolveEnabledTriggersAsync(context, ct);
+        IReadOnlyList<string> triggers = (await ResolveEnabledTriggersAsync(context, ct))
+            .Take(MaxListed)
+            .ToList();
 
         string reply = await ComposeListingAsync(context, triggers, ct);
         return Result.Success(reply);
@@ -116,7 +121,8 @@ public sealed class CommandsBuiltin : IBuiltinCommand
     /// <summary>
     /// The enabled authored commands and built-ins the caller's level may run, each written as it is typed
     /// in chat (its own prefix), sorted by name and de-duplicated. A Regex-matched command has no typeable
-    /// trigger, so it is left out. Shared by <see cref="CommandsBuiltin"/> and <see cref="HelpBuiltin"/>'s
+    /// trigger, so it is left out. Authored commands come first, most used first (then by name); built-ins
+    /// follow by name. Shared by <see cref="CommandsBuiltin"/> and <see cref="HelpBuiltin"/>'s
     /// generic fallback.
     /// </summary>
     internal async Task<IReadOnlyList<string>> ResolveEnabledTriggersAsync(
@@ -131,7 +137,7 @@ public sealed class CommandsBuiltin : IBuiltinCommand
             new PaginationParams(Page: 1, PageSize: PaginationParams.MaxPageSize),
             ct
         );
-        IEnumerable<(string Name, string Trigger)> custom = customResult.IsSuccess switch
+        IEnumerable<string> custom = customResult.IsSuccess switch
         {
             true => customResult
                 .Value.Items.Where(c =>
@@ -139,7 +145,9 @@ public sealed class CommandsBuiltin : IBuiltinCommand
                     && c.MatchMode != "Regex"
                     && CallerMeets(context, c.MinPermissionLevel)
                 )
-                .Select(c => (c.Name, PrefixOf(c, context.CommandPrefix) + c.Name)),
+                .OrderByDescending(c => c.UseCount)
+                .ThenBy(c => c.Name, StringComparer.OrdinalIgnoreCase)
+                .Select(c => PrefixOf(c, context.CommandPrefix) + c.Name),
             false => [],
         };
 
@@ -177,9 +185,11 @@ public sealed class CommandsBuiltin : IBuiltinCommand
             }
 
         return custom
-            .Concat(builtin)
-            .OrderBy(entry => entry.Name, StringComparer.OrdinalIgnoreCase)
-            .Select(entry => entry.Trigger)
+            .Concat(
+                builtin
+                    .OrderBy(entry => entry.Name, StringComparer.OrdinalIgnoreCase)
+                    .Select(entry => entry.Trigger)
+            )
             .Distinct(StringComparer.OrdinalIgnoreCase)
             .ToList();
     }
