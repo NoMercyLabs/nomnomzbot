@@ -277,4 +277,82 @@ public sealed class RewardRedeemedHandlerHeldTextTests
                 Arg.Any<CancellationToken>()
             );
     }
+
+    [Theory]
+    [InlineData(true, false)]
+    [InlineData(false, true)]
+    public async Task A_reward_response_pipeline_carries_the_viewer_text_only_when_released(
+        bool held,
+        bool carriesText
+    )
+    {
+        (RewardRedeemedHandlerTests.Harness h, _) = await BuildAsync(held);
+        h.Db.Rewards.Single().Response = "thanks {input} {args}";
+        await h.Db.SaveChangesAsync();
+
+        await h.Handler.HandleAsync(Redemption());
+
+        await h
+            .Engine.Received(1)
+            .ExecuteAsync(
+                Arg.Is<PipelineRequest>(request =>
+                    request.RawMessage.Contains(Typed) == carriesText
+                    && request.PipelineJson.Contains(Typed) == carriesText
+                    && request.InitialVariables.Values.Any(value => value.Contains(Typed))
+                        == carriesText
+                ),
+                Arg.Any<CancellationToken>()
+            );
+    }
+
+    [Fact]
+    public async Task A_held_text_reaches_no_command_variable_or_argument()
+    {
+        IHeldTextService heldText = Substitute.For<IHeldTextService>();
+        heldText
+            .IsTextHeldAsync(
+                RewardRedeemedHandlerTests.Channel,
+                RewardRedeemedHandlerTests.ViewerTwitchId,
+                Typed,
+                Arg.Any<CancellationToken>(),
+                Arg.Any<DateTimeOffset?>()
+            )
+            .Returns(true);
+        ICommandInvoker invoker = Substitute.For<ICommandInvoker>();
+        invoker
+            .InvokeAsync(
+                Arg.Any<Guid>(),
+                Arg.Any<BindingTarget>(),
+                Arg.Any<InvocationContext>(),
+                Arg.Any<CancellationToken>()
+            )
+            .Returns(Result.Success(new InvocationOutcome(true, "done", null)));
+        RewardRedeemedHandlerTests.Harness h = RewardRedeemedHandlerTests.Build(
+            configure: services => services.AddSingleton(heldText).AddSingleton(invoker)
+        );
+        Reward reward = new()
+        {
+            Id = Guid.CreateVersion7(),
+            BroadcasterId = RewardRedeemedHandlerTests.Channel,
+            Title = "Text-to-Speech Message",
+            TwitchRewardId = "tw-held-1",
+        };
+        reward.SetBindingTarget(new(BindingTargetKind.Command, Guid.CreateVersion7().ToString()));
+        h.Db.Rewards.Add(reward);
+        await h.Db.SaveChangesAsync();
+
+        await h.Handler.HandleAsync(Redemption());
+
+        await invoker
+            .Received(1)
+            .InvokeAsync(
+                Arg.Any<Guid>(),
+                Arg.Any<BindingTarget>(),
+                Arg.Is<InvocationContext>(context =>
+                    context.Args?.Contains(Typed) != true
+                    && !context.Variables!.Values.Any(value => value.Contains(Typed))
+                ),
+                Arg.Any<CancellationToken>()
+            );
+    }
 }
