@@ -166,7 +166,9 @@ public sealed class AuthService : IAuthService
             await RequestedLoginScopesAsync(role, broadcasterHint, userHint, cancellationToken),
             state,
             baseUrl,
-            forceVerify: false,
+            // A streamer or moderator always sees Twitch's account picker, so a browser that is still
+            // signed in as another Twitch account never silently signs the wrong one in.
+            forceVerify: role != TwitchLoginRole.Viewer,
             cancellationToken
         );
 
