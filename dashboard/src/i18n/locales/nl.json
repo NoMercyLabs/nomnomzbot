@@ -27,7 +27,9 @@
       "requester": "Aangevraagd door",
       "amount": "Hoogste bedrag",
       "status": "Status",
-      "votes": "Meeste stemmen"
+      "votes": "Meeste stemmen",
+      "capability": "Mogelijkheid",
+      "events": "Meeste gebeurtenissen"
     }
   },
   "dashboard": {

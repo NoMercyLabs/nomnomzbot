@@ -27,7 +27,9 @@
       "requester": "Requested by",
       "amount": "Largest amount",
       "status": "Status",
-      "votes": "Most votes"
+      "votes": "Most votes",
+      "capability": "Capability",
+      "events": "Most events"
     }
   },
   "dashboard": {

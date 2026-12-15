@@ -25,6 +25,7 @@ import {
 } from '@/api/permissions';
 import ConfirmDialog from '@/components/layout/ConfirmDialog.vue';
 import InlineNotice from '@/components/layout/InlineNotice.vue';
+import ListSort from '@/components/layout/ListSort.vue';
 import PanelCard from '@/components/layout/PanelCard.vue';
 import { compareText } from '@/lib/order';
 import RowEditDelete from '@/components/layout/RowEditDelete.vue';
@@ -32,6 +33,7 @@ import RowGroup from '@/components/layout/RowGroup.vue';
 import SummaryRow from '@/components/layout/SummaryRow.vue';
 import { Button } from '@/components/ui/button';
 import { useCurrentChannel } from '@/composables/useCurrentChannel';
+import { useListSortControl } from '@/composables/useListSort';
 import { usePanelState } from '@/composables/usePanelState';
 import { errorText } from '@/lib/errors';
 
@@ -54,13 +56,6 @@ const picked = ref<ViewerOption | null>(null);
 const capability = ref<string | undefined>(undefined);
 const error = ref<string | undefined>(undefined);
 
-// The people read A to Z, so one person's grants sit together.
-const rows = computed(() => (grants.data.value ?? [])
-  .filter(isAllowedGrant)
-  .sort((left, right) =>
-    compareText(left.subjectName ?? left.subjectId, right.subjectName ?? right.subjectId) ||
-    compareText(nameOf(left.resourceId ?? ''), nameOf(right.resourceId ?? ''))));
-
 const knownText = (key: string, part: string): string =>
   t(`dashboard.settings.permissions.grants.known.${namedGrantSlug(key)}.${part}`);
 
@@ -73,6 +68,19 @@ const nameOf = (key: string): string =>
   namedGrantSlug(key) === undefined
     ? actionName({ actionKey: key, description: descriptionOf(key) })
     : knownText(key, 'name');
+
+const sort = useListSortControl<'name' | 'capability'>('person-grants', () => [
+  { value: 'name', label: t('listSort.keys.name') },
+  { value: 'capability', label: t('listSort.keys.capability') },
+]);
+
+// The grants in the open order: by person, or by the capability they carry.
+const rows = computed(() =>
+  sort.sorted((grants.data.value ?? []).filter(isAllowedGrant), (row, key) =>
+    key === 'name'
+      ? (row.subjectName ?? row.subjectId)
+      : nameOf(row.resourceId ?? '')),
+);
 
 // The capabilities read by type: one section per area, the sections and the names inside them in name order.
 const areaLabel = useAreaLabel();
@@ -151,6 +159,9 @@ async function add(): Promise<void> {
     :error-text="$t('dashboard.settings.permissions.grants.loadFailed')"
     @retry="grants.refetch()"
   >
+    <template #actions>
+      <ListSort v-bind="sort.control.value" />
+    </template>
     <p v-if="rows.length === 0" class="pb-3 text-sm text-muted-foreground">
       {{ $t("dashboard.settings.permissions.grants.empty") }}
     </p>

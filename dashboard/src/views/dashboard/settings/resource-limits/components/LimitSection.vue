@@ -14,8 +14,9 @@
 import { computed } from 'vue';
 import { useI18n } from 'vue-i18n';
 
+import ListSort from '@/components/layout/ListSort.vue';
 import RowGroup from '@/components/layout/RowGroup.vue';
-import { sortedByText } from '@/lib/order';
+import { useListSortControl } from '@/composables/useListSort';
 
 import type { LimitRow } from '../limitRows';
 import { formatAmount } from '../limitUnits';
@@ -34,8 +35,14 @@ const props = defineProps<{
 
 const { locale, t, te } = useI18n();
 
-// The limits of a group read A to Z by the name shown.
-const byLabel = computed(() => sortedByText(props.rows, labelOf));
+const sort = useListSortControl<'name' | 'uses'>(`limits-${props.group}`, () => [
+  { value: 'name', label: t('listSort.keys.name') },
+  {
+    value: 'uses',
+    label: t('listSort.keys.uses'),
+    newestFirst: true,
+  },
+]);
 
 function labelOf(row: LimitRow): string {
   const path = `dashboard.settings.resourceLimits.limits.names.${row.key}`;
@@ -62,14 +69,24 @@ function baselineOf(row: LimitRow): string {
     value: formatAmount(row.baseline, row.unit, locale.value),
   });
 }
+
+const sortedRows = computed(() =>
+  sort.sorted(props.rows, (row, key) =>
+    key === 'name'
+      ? labelOf(row)
+      : row.percent),
+);
 </script>
 
 <template>
   <section :data-group="group" class="grid gap-2">
-    <h3 class="text-sm font-medium">{{ title }}</h3>
+    <div class="flex items-center justify-between gap-2">
+      <h3 class="text-sm font-medium">{{ title }}</h3>
+      <ListSort v-bind="sort.control.value" />
+    </div>
     <p class="text-sm text-muted-foreground">{{ description }}</p>
     <RowGroup>
-      <template v-for="row in byLabel" :key="row.key">
+      <template v-for="row in sortedRows" :key="row.key">
         <LimitValue v-if="perMessage" :label="labelOf(row)" :value="capOf(row)" />
         <LimitMeter
           v-else

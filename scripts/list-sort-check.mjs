@@ -20,6 +20,10 @@
 // user or the data source sets (steps, layers, queues, priority rules, a fixed sequence). The script only
 // reports: it prints both counts and each file that is not ordered, and always exits 0. It does not fail the
 // build yet.
+//
+// Exemption: a file that loops over a fixed set that is not a list (the rows of a form, where the order is
+// the person's own or the screen's layout) carries a comment `list-sort-exempt: <reason>`. It is then
+// counted as neither a list nor an unsorted one.
 
 import { readdirSync, readFileSync } from 'node:fs';
 import { dirname, join, relative } from 'node:path';
@@ -47,7 +51,13 @@ function vueFiles(folder) {
   });
 }
 
-const lists = vueFiles(views).filter((file) => LIST.test(readFileSync(file, 'utf8')));
+const EXEMPT = /list-sort-exempt:/;
+
+const lists = vueFiles(views).filter((file) => {
+  const text = readFileSync(file, 'utf8');
+
+  return LIST.test(text) && !EXEMPT.test(text);
+});
 const unsorted = lists.filter((file) => !SORTED.test(readFileSync(file, 'utf8')));
 const unordered = unsorted.filter((file) => !ORDERED.test(readFileSync(file, 'utf8')));
 

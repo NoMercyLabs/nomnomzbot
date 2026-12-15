@@ -11,6 +11,7 @@
 <script setup lang="ts">
 // The fields of a feed: a name the pipelines read as {{custom.<feed>.<name>}} and the path of its value in the
 // data the source sends. The rows are a list so the order the streamer typed stays.
+// list-sort-exempt: these are the rows of a form the streamer is typing; sorting would move the row under the cursor.
 import Add from '~icons/nnz/add';
 import Cross from '~icons/nnz/cross';
 
