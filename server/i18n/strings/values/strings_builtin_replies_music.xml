@@ -261,4 +261,26 @@
     <string name="builtin_reply_pause_nospotifydevice_description">A pause found no Spotify device playing.</string>
     <string name="builtin_reply_resume_nospotifydevice_label">No Spotify device</string>
     <string name="builtin_reply_resume_nospotifydevice_description">A resume found no Spotify device playing.</string>
+    <string name="builtin_reply_sr_addedwithplace_label">Song added, with its place</string>
+    <string name="builtin_reply_sr_addedwithplace_description">A song request was added to the queue, and the reply says its place and the wait until it plays.</string>
+    <string name="builtin_reply_songhistory_list_label">Recent songs</string>
+    <string name="builtin_reply_songhistory_list_description">A viewer asks for the last requested songs, newest first.</string>
+    <string name="builtin_reply_songhistory_empty_label">No songs yet</string>
+    <string name="builtin_reply_songhistory_empty_description">A viewer asks for the last requested songs, but none were requested yet.</string>
+    <string name="builtin_reply_voteskip_counted_label">Skip vote counted</string>
+    <string name="builtin_reply_voteskip_counted_description">A viewer voted to skip the song, and more votes are needed.</string>
+    <string name="builtin_reply_voteskip_alreadyvoted_label">Already voted</string>
+    <string name="builtin_reply_voteskip_alreadyvoted_description">A viewer votes to skip a song they already voted on.</string>
+    <string name="builtin_reply_voteskip_skipped_label">Song skipped by vote</string>
+    <string name="builtin_reply_voteskip_skipped_description">Enough viewers voted, so the song was skipped.</string>
+    <string name="builtin_reply_voteskip_nothingplaying_label">Nothing playing</string>
+    <string name="builtin_reply_voteskip_nothingplaying_description">A viewer votes to skip while no song is playing.</string>
+    <string name="builtin_reply_voteskip_failed_label">Skip failed</string>
+    <string name="builtin_reply_voteskip_failed_description">Enough viewers voted, but the song could not be skipped.</string>
+    <string name="builtin_reply_var_position">The song's place in the queue (1 plays next)</string>
+    <string name="builtin_reply_var_wait">The time until the song starts</string>
+    <string name="builtin_reply_var_history_list">The last requested songs</string>
+    <string name="builtin_reply_var_history_count">How many songs are in the list</string>
+    <string name="builtin_reply_var_votes">The votes counted so far</string>
+    <string name="builtin_reply_var_needed">The votes needed to skip</string>
 </resources>

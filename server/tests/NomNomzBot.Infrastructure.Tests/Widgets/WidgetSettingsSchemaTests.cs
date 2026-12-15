@@ -187,7 +187,7 @@ public sealed class WidgetSettingsSchemaTests
         schema
             .Fields.Select(f => f.Key)
             .Should()
-            .Equal("density", "size", "animation", "providers");
+            .Equal("density", "maxHeight", "size", "animation", "providers");
         schema
             .Fields.Single(f => f.Key == "animation")
             .Options!.Select(o => o.Value)

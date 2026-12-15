@@ -400,6 +400,10 @@
           "description": "Someone asks what !playlist does.",
           "label": "Help for !playlist"
         },
+        "linepoints": {
+          "description": "Someone asks what !points does.",
+          "label": "Help for !points"
+        },
         "linequote": {
           "description": "Someone asks what !quote does.",
           "label": "Help for !quote"
@@ -695,6 +699,16 @@
           "label": "Playlist not found"
         }
       },
+      "points": {
+        "accountunresolved": {
+          "description": "The bot could not find the viewer's own account to read their points.",
+          "label": "Account not found"
+        },
+        "balance": {
+          "description": "A viewer asks how many points they have.",
+          "label": "Points balance"
+        }
+      },
       "queue": {
         "empty": {
           "description": "Someone asks for the queue, but it is empty.",
@@ -951,6 +965,16 @@
           "label": "Now playing"
         }
       },
+      "songhistory": {
+        "empty": {
+          "description": "A viewer asks for the last requested songs, but none were requested yet.",
+          "label": "No songs yet"
+        },
+        "list": {
+          "description": "A viewer asks for the last requested songs, newest first.",
+          "label": "Recent songs"
+        }
+      },
       "sr": {
         "added": {
           "description": "A song request was added to the queue.",
@@ -959,6 +983,10 @@
         "addedwithcode": {
           "description": "A reward or pipeline added a song, and the reply gives the request code that !wrongsong uses.",
           "label": "Song added with its code"
+        },
+        "addedwithplace": {
+          "description": "A song request was added to the queue, and the reply says its place and the wait until it plays.",
+          "label": "Song added, with its place"
         },
         "agerestricted": {
           "description": "The video is age-restricted on YouTube, which never plays in the stream player.",
@@ -1163,6 +1191,10 @@
         "permissiondenied": {
           "description": "A viewer uses a command their role may not use.",
           "label": "Not allowed"
+        },
+        "permissiondeniedrole": {
+          "description": "A viewer uses a command their role may not use, and the reply names the lowest role that can.",
+          "label": "Not allowed, with the role needed"
         }
       },
       "unpermit": {
@@ -1276,13 +1308,18 @@
         "discord_invite": "The Discord invite link",
         "game_balance": "The player's balance after the game",
         "game_bet": "The amount bet",
+        "game_currency": "The name of the channel's points",
         "game_join": "What viewers type to join",
         "game_lobby": "How long the round stays open",
+        "game_max": "The biggest bet allowed",
+        "game_min": "The smallest bet allowed",
         "game_minbet": "The smallest bet to join",
         "game_name": "The game's chat command",
         "game_payout": "The amount won",
         "game_wait": "The seconds left until the next round",
         "game_winners": "The players who won",
+        "history_count": "How many songs are in the list",
+        "history_list": "The last requested songs",
         "leaderboard_count": "How many entries are listed",
         "leaderboard_list": "The top entries",
         "leaderboard_metric": "What the leaderboard ranks",
@@ -1291,10 +1328,15 @@
         "massban_count": "How many accounts are on the list",
         "massban_moderator": "The moderator who requested the mass ban",
         "media_title": "The clip or video title",
+        "needed": "The votes needed to skip",
         "permit_capability": "The right or role that was named",
         "permit_role": "The role",
         "playlist_name": "The name of the bangers playlist",
         "playlist_url": "A link to the bangers playlist",
+        "points_balance": "How many points the viewer has",
+        "points_currency": "The name of the channel's points",
+        "points_user": "The viewer's name",
+        "position": "The song's place in the queue (1 plays next)",
         "prefix": "The command prefix, for example !",
         "query": "What the viewer searched for",
         "queue_count": "How many songs are queued",
@@ -1306,12 +1348,14 @@
         "queue_next": "The next song",
         "quote": "The full quote line",
         "quote_number": "The quote number",
+        "remaining": "The time left before the command can be used again",
         "request_code": "The request's code that !wrongsong uses",
         "request_limit": "The most requests one viewer may queue",
         "request_position": "The queue position the viewer typed",
         "requested_by": "Who requested it first",
         "retry_minutes": "Minutes until the music service accepts calls again",
         "retry_time": "When the music service accepts requests again (UTC clock time)",
+        "role": "The lowest role that can use the command",
         "song_artist": "The song's artist",
         "song_attribution": "Who requested it, or where it comes from",
         "song_link": "A link to the song",
@@ -1351,6 +1395,8 @@
         "voice_more": "How many voices are not shown",
         "voice_name": "The voice name",
         "volume_level": "The volume, from 0 to 100",
+        "votes": "The votes counted so far",
+        "wait": "The time until the song starts",
         "whitelist_level": "The level that was named"
       },
       "voice": {
@@ -1483,6 +1529,28 @@
         "usage": {
           "description": "The volume command got a value it cannot read.",
           "label": "How to use"
+        }
+      },
+      "voteskip": {
+        "alreadyvoted": {
+          "description": "A viewer votes to skip a song they already voted on.",
+          "label": "Already voted"
+        },
+        "counted": {
+          "description": "A viewer voted to skip the song, and more votes are needed.",
+          "label": "Skip vote counted"
+        },
+        "failed": {
+          "description": "Enough viewers voted, but the song could not be skipped.",
+          "label": "Skip failed"
+        },
+        "nothingplaying": {
+          "description": "A viewer votes to skip while no song is playing.",
+          "label": "Nothing playing"
+        },
+        "skipped": {
+          "description": "Enough viewers voted, so the song was skipped.",
+          "label": "Song skipped by vote"
         }
       },
       "whisper": {
@@ -1688,6 +1756,9 @@
       },
       "supporter_tip": {
         "template": "{'{'}user{'}'} tipped {'{'}supporter.amount{'}'} {'{'}supporter.currency{'}'}. Thank you!"
+      },
+      "voice_trigger_fired": {
+        "template": "Heard \"{'{'}voice.word{'}'}\" (count: {'{'}voice.count{'}'})!"
       },
       "vts_HotkeyTriggeredEvent": {
         "template": "Hotkey {'{'}vts.event.hotkeyName{'}'} fired!"
@@ -3030,6 +3101,9 @@
       "viewer_songrequests": "The triggering user total song request count",
       "viewer_watchtime": "The triggering user total watch time",
       "viewers": "The viewer count carried over by a raid",
+      "voice_count": "How many times this voice trigger has fired",
+      "voice_sticker": "The voice trigger's sticker image URL",
+      "voice_word": "The word the voice trigger heard",
       "vts_event_field": "A field from the VTube Studio event's own payload (e.g. {'{'}vts.event.modelName{'}'})"
     }
   },
@@ -3115,6 +3189,10 @@
           "fit": "Fit each line to its text",
           "theme": "Follow the theme"
         }
+      },
+      "maxHeight": {
+        "help": "Limits how tall the list can grow. Anything past it is cut off. 0 keeps the full height.",
+        "label": "Max height (px, 0 = unlimited)"
       },
       "maxMessages": {
         "label": "Max messages"
@@ -3240,6 +3318,10 @@
       "density": {
         "label": "Density"
       },
+      "maxHeight": {
+        "help": "Limits how tall the wall can grow. Anything past it is cut off. 0 keeps the full height.",
+        "label": "Max height (px, 0 = unlimited)"
+      },
       "providers": {
         "label": "Emote providers"
       },
@@ -3260,6 +3342,10 @@
       "fullWidth": {
         "help": "The bar spans the whole browser source. Turn it off to set your own width.",
         "label": "Full width"
+      },
+      "maxHeight": {
+        "help": "Limits how tall the list can grow. Anything past it is cut off. 0 keeps the full height.",
+        "label": "Max height (px, 0 = unlimited)"
       },
       "speed": {
         "label": "Scroll speed"
@@ -3577,6 +3663,10 @@
       "colors": {
         "help": "Optional per-outcome color overrides as a JSON object.",
         "label": "Colors"
+      },
+      "maxHeight": {
+        "help": "Limits how tall the list can grow. Anything past it is cut off. 0 keeps the full height.",
+        "label": "Max height (px, 0 = unlimited)"
       }
     },
     "raffle": {
@@ -3585,6 +3675,10 @@
       },
       "hideAfterMs": {
         "label": "Hide after (ms)"
+      },
+      "maxHeight": {
+        "help": "Limits how tall the list can grow. Anything past it is cut off. 0 keeps the full height.",
+        "label": "Max height (px, 0 = unlimited)"
       }
     },
     "raid_recap": {
@@ -3609,6 +3703,10 @@
           "credits": "Credits",
           "grid": "Cards"
         }
+      },
+      "maxHeight": {
+        "help": "Limits how tall the recap can grow. Anything past it is cut off. 0 keeps the full height.",
+        "label": "Max height (px, 0 = unlimited)"
       },
       "metrics": {
         "label": "Stream numbers to read",
@@ -3766,6 +3864,10 @@
       },
       "count": {
         "label": "Items shown"
+      },
+      "maxHeight": {
+        "help": "Limits how tall the list can grow. Anything past it is cut off. 0 keeps the full height.",
+        "label": "Max height (px, 0 = unlimited)"
       },
       "showCode": {
         "label": "Show the request code"

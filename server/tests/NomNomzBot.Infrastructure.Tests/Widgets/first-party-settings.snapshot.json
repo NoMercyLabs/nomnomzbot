@@ -1983,6 +1983,33 @@
         },
         {
           "Field": {
+            "Key": "maxHeight",
+            "Label": {
+              "Key": "widget.raffle.maxHeight.label",
+              "Text": null
+            },
+            "Type": "number",
+            "Group": {
+              "Key": "widget.group.layout",
+              "Text": null
+            },
+            "Default": null,
+            "Help": {
+              "Key": "widget.raffle.maxHeight.help",
+              "Text": null
+            },
+            "Options": null,
+            "Min": 0,
+            "Max": 4000,
+            "Step": 1,
+            "Picker": null,
+            "ShowWhenKey": null,
+            "ShowWhenValue": null
+          },
+          "Default": "Int32 0"
+        },
+        {
+          "Field": {
             "Key": "edgeOffset",
             "Label": {
               "Key": "widget.shared.edgeOffset.label",
@@ -2355,6 +2382,33 @@
             "ShowWhenValue": null
           },
           "Default": "String center"
+        },
+        {
+          "Field": {
+            "Key": "maxHeight",
+            "Label": {
+              "Key": "widget.event_ticker.maxHeight.label",
+              "Text": null
+            },
+            "Type": "number",
+            "Group": {
+              "Key": "widget.group.layout",
+              "Text": null
+            },
+            "Default": null,
+            "Help": {
+              "Key": "widget.event_ticker.maxHeight.help",
+              "Text": null
+            },
+            "Options": null,
+            "Min": 0,
+            "Max": 4000,
+            "Step": 1,
+            "Picker": null,
+            "ShowWhenKey": null,
+            "ShowWhenValue": null
+          },
+          "Default": "Int32 0"
         },
         {
           "Field": {
@@ -2916,6 +2970,33 @@
             "ShowWhenValue": null
           },
           "Default": "String bottom-left"
+        },
+        {
+          "Field": {
+            "Key": "maxHeight",
+            "Label": {
+              "Key": "widget.chat_box.maxHeight.label",
+              "Text": null
+            },
+            "Type": "number",
+            "Group": {
+              "Key": "widget.group.layout",
+              "Text": null
+            },
+            "Default": null,
+            "Help": {
+              "Key": "widget.chat_box.maxHeight.help",
+              "Text": null
+            },
+            "Options": null,
+            "Min": 0,
+            "Max": 4000,
+            "Step": 1,
+            "Picker": null,
+            "ShowWhenKey": null,
+            "ShowWhenValue": null
+          },
+          "Default": "Int32 0"
         },
         {
           "Field": {
@@ -4215,6 +4296,33 @@
             "ShowWhenValue": null
           },
           "Default": "String top-right"
+        },
+        {
+          "Field": {
+            "Key": "maxHeight",
+            "Label": {
+              "Key": "widget.sr_queue.maxHeight.label",
+              "Text": null
+            },
+            "Type": "number",
+            "Group": {
+              "Key": "widget.group.layout",
+              "Text": null
+            },
+            "Default": null,
+            "Help": {
+              "Key": "widget.sr_queue.maxHeight.help",
+              "Text": null
+            },
+            "Options": null,
+            "Min": 0,
+            "Max": 4000,
+            "Step": 1,
+            "Picker": null,
+            "ShowWhenKey": null,
+            "ShowWhenValue": null
+          },
+          "Default": "Int32 0"
         },
         {
           "Field": {
@@ -6332,6 +6440,33 @@
         },
         {
           "Field": {
+            "Key": "maxHeight",
+            "Label": {
+              "Key": "widget.poll_prediction.maxHeight.label",
+              "Text": null
+            },
+            "Type": "number",
+            "Group": {
+              "Key": "widget.group.layout",
+              "Text": null
+            },
+            "Default": null,
+            "Help": {
+              "Key": "widget.poll_prediction.maxHeight.help",
+              "Text": null
+            },
+            "Options": null,
+            "Min": 0,
+            "Max": 4000,
+            "Step": 1,
+            "Picker": null,
+            "ShowWhenKey": null,
+            "ShowWhenValue": null
+          },
+          "Default": "Int32 0"
+        },
+        {
+          "Field": {
             "Key": "edgeOffset",
             "Label": {
               "Key": "widget.shared.edgeOffset.label",
@@ -7461,6 +7596,33 @@
             "ShowWhenValue": null
           },
           "Default": "Int32 30"
+        },
+        {
+          "Field": {
+            "Key": "maxHeight",
+            "Label": {
+              "Key": "widget.emote_wall.maxHeight.label",
+              "Text": null
+            },
+            "Type": "number",
+            "Group": {
+              "Key": "widget.group.appearance",
+              "Text": null
+            },
+            "Default": null,
+            "Help": {
+              "Key": "widget.emote_wall.maxHeight.help",
+              "Text": null
+            },
+            "Options": null,
+            "Min": 0,
+            "Max": 4000,
+            "Step": 1,
+            "Picker": null,
+            "ShowWhenKey": null,
+            "ShowWhenValue": null
+          },
+          "Default": "Int32 0"
         },
         {
           "Field": {
@@ -9834,6 +9996,33 @@
         },
         {
           "Field": {
+            "Key": "maxHeight",
+            "Label": {
+              "Key": "widget.raid_recap.maxHeight.label",
+              "Text": null
+            },
+            "Type": "number",
+            "Group": {
+              "Key": "widget.group.appearance",
+              "Text": null
+            },
+            "Default": null,
+            "Help": {
+              "Key": "widget.raid_recap.maxHeight.help",
+              "Text": null
+            },
+            "Options": null,
+            "Min": 0,
+            "Max": 4000,
+            "Step": 1,
+            "Picker": null,
+            "ShowWhenKey": null,
+            "ShowWhenValue": null
+          },
+          "Default": "Int32 0"
+        },
+        {
+          "Field": {
             "Key": "holdSeconds",
             "Label": {
               "Key": "widget.raid_recap.holdSeconds.label",
@@ -10869,6 +11058,7 @@
       "marginLeft": "String ",
       "marginRight": "String ",
       "marginTop": "String ",
+      "maxHeight": "Int32 0",
       "overlayTheme": "String sticker",
       "scale": "Int32 100"
     },
@@ -10894,6 +11084,7 @@
       "marginLeft": "String ",
       "marginRight": "String ",
       "marginTop": "String ",
+      "maxHeight": "Int32 0",
       "overlayTheme": "String sticker",
       "scale": "Int32 100",
       "speed": "Int32 60",
@@ -10917,6 +11108,7 @@
       "marginLeft": "String ",
       "marginRight": "String ",
       "marginTop": "String ",
+      "maxHeight": "Int32 0",
       "maxMessages": "Int32 5",
       "overlayTheme": "String sticker",
       "paintStyle": "String name",
@@ -10952,6 +11144,7 @@
       "marginLeft": "String ",
       "marginRight": "String ",
       "marginTop": "String ",
+      "maxHeight": "Int32 0",
       "overlayTheme": "String sticker",
       "scale": "Int32 100",
       "showCode": "Boolean True",
@@ -11029,6 +11222,7 @@
       "marginLeft": "String ",
       "marginRight": "String ",
       "marginTop": "String ",
+      "maxHeight": "Int32 0",
       "overlayTheme": "String sticker",
       "scale": "Int32 100"
     },
@@ -11065,6 +11259,7 @@
     "emote_wall": {
       "animation": "String float",
       "density": "Int32 30",
+      "maxHeight": "Int32 0",
       "providers": [],
       "size": "Int32 48"
     },
@@ -11173,6 +11368,7 @@
         "hypeTrain": "String Hype train reached level {level}."
       },
       "layout": "String credits",
+      "maxHeight": "Int32 0",
       "metrics": [
         "String duration",
         "String peakViewers",

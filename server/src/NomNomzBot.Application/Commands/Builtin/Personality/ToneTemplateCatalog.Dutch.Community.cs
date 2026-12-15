@@ -119,7 +119,7 @@ public static partial class ToneTemplateCatalog
                 "{points.user} zit op {points.balance} {points.currency}. Geef ze uit. Of niet. Ik ben maar een bot.",
             ],
             hype: ["{points.user} HEEFT {points.balance} {points.currency}! HELEMAAL GOED!"],
-            chill: ["{points.user}: {points.balance} {points.currency}."]
+            chill: ["rustig aan, {points.user}: {points.balance} {points.currency}."]
         );
 
         Translate(

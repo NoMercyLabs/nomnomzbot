@@ -81,7 +81,7 @@ public sealed class BuiltinUserCooldownScopeTests
 
         sent.Should().HaveCount(2);
         sent[0].Should().Contain("lurking");
-        sent[1].Should().Contain("cooldown");
+        sent[1].Should().Contain("ready in");
     }
 
     // Built-ins that answer about, or act for, the caller: no channel-wide window, a per-chatter one instead.
@@ -94,6 +94,8 @@ public sealed class BuiltinUserCooldownScopeTests
         [typeof(FollowAgeBuiltin)] = (0, PerPerson),
         [typeof(UpdateUserInfoBuiltin)] = (0, PerPerson),
         [typeof(StatsBuiltin)] = (0, PerPerson),
+        [typeof(PointsBuiltin)] = (0, PerPerson),
+        [typeof(BalanceBuiltin)] = (0, PerPerson),
         [typeof(ProfileBuiltin)] = (0, PerPerson),
         [typeof(VoiceBuiltin)] = (0, PerPerson),
         [typeof(WhisperBuiltin)] = (0, PerPerson),
@@ -114,6 +116,7 @@ public sealed class BuiltinUserCooldownScopeTests
     {
         [typeof(UptimeBuiltin)] = (30, 0),
         [typeof(CurrentSongBuiltin)] = (30, 0),
+        [typeof(SongHistoryBuiltin)] = (30, 0),
         [typeof(BangerBuiltin)] = (30, 0),
         [typeof(QuoteBuiltin)] = (45, 0),
         [typeof(BotBuiltin)] = (60, 0),
@@ -225,7 +228,7 @@ public sealed class BuiltinUserCooldownScopeTests
                 Arg.Any<CancellationToken>()
             );
         sent.Should().HaveCount(2);
-        sent[1].Should().Contain("cooldown");
+        sent[1].Should().Contain("ready in");
     }
 
     [Fact]
@@ -248,7 +251,7 @@ public sealed class BuiltinUserCooldownScopeTests
                 Arg.Any<CancellationToken>()
             );
         sent.Should().HaveCount(2);
-        sent[1].Should().Contain("cooldown");
+        sent[1].Should().Contain("ready in");
     }
 
     [Fact]
@@ -287,7 +290,7 @@ public sealed class BuiltinUserCooldownScopeTests
                 Arg.Any<CancellationToken>()
             );
         sent.Should().HaveCount(2);
-        sent[1].Should().NotContain("cooldown");
+        sent[1].Should().NotContain("ready in");
     }
 
     [Fact]
@@ -327,8 +330,8 @@ public sealed class BuiltinUserCooldownScopeTests
                 Arg.Any<CancellationToken>()
             );
         sent.Should().HaveCount(3);
-        sent[1].Should().Contain("cooldown");
-        sent[2].Should().NotContain("cooldown");
+        sent[1].Should().Contain("ready in");
+        sent[2].Should().NotContain("ready in");
     }
 
     private static IMusicService SkippingMusic()

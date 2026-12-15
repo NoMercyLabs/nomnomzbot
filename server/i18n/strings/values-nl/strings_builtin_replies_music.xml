@@ -261,4 +261,26 @@
     <string name="builtin_reply_pause_nospotifydevice_description">Bij het pauzeren speelde er geen Spotify-apparaat.</string>
     <string name="builtin_reply_resume_nospotifydevice_label">Geen Spotify-apparaat</string>
     <string name="builtin_reply_resume_nospotifydevice_description">Bij het hervatten speelde er geen Spotify-apparaat.</string>
+    <string name="builtin_reply_sr_addedwithplace_label">Nummer toegevoegd, met plek</string>
+    <string name="builtin_reply_sr_addedwithplace_description">Een verzoeknummer is aan de wachtrij toegevoegd, en het antwoord noemt de plek en de wachttijd tot het speelt.</string>
+    <string name="builtin_reply_songhistory_list_label">Recente nummers</string>
+    <string name="builtin_reply_songhistory_list_description">Een kijker vraagt naar de laatst aangevraagde nummers, nieuwste eerst.</string>
+    <string name="builtin_reply_songhistory_empty_label">Nog geen nummers</string>
+    <string name="builtin_reply_songhistory_empty_description">Een kijker vraagt naar de laatst aangevraagde nummers, maar er is nog niets aangevraagd.</string>
+    <string name="builtin_reply_voteskip_counted_label">Skipstem geteld</string>
+    <string name="builtin_reply_voteskip_counted_description">Een kijker stemde om het nummer over te slaan, en er zijn meer stemmen nodig.</string>
+    <string name="builtin_reply_voteskip_alreadyvoted_label">Al gestemd</string>
+    <string name="builtin_reply_voteskip_alreadyvoted_description">Een kijker stemt om een nummer over te slaan waarop hij al stemde.</string>
+    <string name="builtin_reply_voteskip_skipped_label">Nummer overgeslagen door stemmen</string>
+    <string name="builtin_reply_voteskip_skipped_description">Genoeg kijkers stemden, dus het nummer is overgeslagen.</string>
+    <string name="builtin_reply_voteskip_nothingplaying_label">Er speelt niets</string>
+    <string name="builtin_reply_voteskip_nothingplaying_description">Een kijker stemt om over te slaan terwijl er geen nummer speelt.</string>
+    <string name="builtin_reply_voteskip_failed_label">Overslaan mislukt</string>
+    <string name="builtin_reply_voteskip_failed_description">Genoeg kijkers stemden, maar het nummer kon niet worden overgeslagen.</string>
+    <string name="builtin_reply_var_position">De plek van het nummer in de wachtrij (1 speelt hierna)</string>
+    <string name="builtin_reply_var_wait">De tijd tot het nummer begint</string>
+    <string name="builtin_reply_var_history_list">De laatst aangevraagde nummers</string>
+    <string name="builtin_reply_var_history_count">Hoeveel nummers er in de lijst staan</string>
+    <string name="builtin_reply_var_votes">De stemmen die tot nu toe zijn geteld</string>
+    <string name="builtin_reply_var_needed">De stemmen die nodig zijn om over te slaan</string>
 </resources>

@@ -289,4 +289,13 @@
     <string name="builtin_reply_livegame_canceled_description">A round was called off for another reason and the bets were refunded.</string>
     <string name="builtin_reply_livegame_wait_label">Next round wait</string>
     <string name="builtin_reply_livegame_wait_description">A viewer joined too early, inside the restart wait.</string>
+    <string name="builtin_reply_help_linepoints_label">Help for !points</string>
+    <string name="builtin_reply_help_linepoints_description">Someone asks what !points does.</string>
+    <string name="builtin_reply_system_permissiondeniedrole_label">Not allowed, with the role needed</string>
+    <string name="builtin_reply_system_permissiondeniedrole_description">A viewer uses a command their role may not use, and the reply names the lowest role that can.</string>
+    <string name="builtin_reply_var_role">The lowest role that can use the command</string>
+    <string name="builtin_reply_var_remaining">The time left before the command can be used again</string>
+    <string name="builtin_reply_var_game_min">The smallest bet allowed</string>
+    <string name="builtin_reply_var_game_max">The biggest bet allowed</string>
+    <string name="builtin_reply_var_game_currency">The name of the channel's points</string>
 </resources>

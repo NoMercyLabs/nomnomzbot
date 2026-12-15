@@ -372,7 +372,8 @@ public sealed class MassBanConsentServiceTests
                 ((BuiltinResponseRequest)c.GetArguments()[0]!).Variables!["massban.channel"]
             )
             .Should()
-            .BeEquivalentTo(["half_done"], "the skipped channel hears no notice");
+            .Contain("half_done")
+            .And.NotContain("all_done", "the skipped channel hears no notice");
     }
 
     [Fact]

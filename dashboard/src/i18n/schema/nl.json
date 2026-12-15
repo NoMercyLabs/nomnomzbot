@@ -400,6 +400,10 @@
           "description": "Iemand vraagt wat !playlist doet.",
           "label": "Uitleg over !playlist"
         },
+        "linepoints": {
+          "description": "Iemand vraagt wat !points doet.",
+          "label": "Hulp voor !points"
+        },
         "linequote": {
           "description": "Iemand vraagt wat !quote doet.",
           "label": "Uitleg over !quote"
@@ -695,6 +699,16 @@
           "label": "Afspeellijst niet gevonden"
         }
       },
+      "points": {
+        "accountunresolved": {
+          "description": "De bot kon het eigen account van de kijker niet vinden om de punten te lezen.",
+          "label": "Account niet gevonden"
+        },
+        "balance": {
+          "description": "Een kijker vraagt hoeveel punten hij heeft.",
+          "label": "Puntensaldo"
+        }
+      },
       "queue": {
         "empty": {
           "description": "Iemand vraagt de wachtrij, maar die is leeg.",
@@ -951,6 +965,16 @@
           "label": "Nu speelt"
         }
       },
+      "songhistory": {
+        "empty": {
+          "description": "Een kijker vraagt naar de laatst aangevraagde nummers, maar er is nog niets aangevraagd.",
+          "label": "Nog geen nummers"
+        },
+        "list": {
+          "description": "Een kijker vraagt naar de laatst aangevraagde nummers, nieuwste eerst.",
+          "label": "Recente nummers"
+        }
+      },
       "sr": {
         "added": {
           "description": "Een verzoeknummer is aan de wachtrij toegevoegd.",
@@ -959,6 +983,10 @@
         "addedwithcode": {
           "description": "Een beloning of pipeline voegde een nummer toe, en het antwoord geeft de verzoekcode die !wrongsong gebruikt.",
           "label": "Nummer toegevoegd met code"
+        },
+        "addedwithplace": {
+          "description": "Een verzoeknummer is aan de wachtrij toegevoegd, en het antwoord noemt de plek en de wachttijd tot het speelt.",
+          "label": "Nummer toegevoegd, met plek"
         },
         "agerestricted": {
           "description": "De video heeft een leeftijdsgrens op YouTube en speelt nooit in de streamspeler.",
@@ -1163,6 +1191,10 @@
         "permissiondenied": {
           "description": "Een kijker gebruikt een commando dat zijn rol niet mag gebruiken.",
           "label": "Niet toegestaan"
+        },
+        "permissiondeniedrole": {
+          "description": "Een kijker gebruikt een commando dat zijn rol niet mag gebruiken, en het antwoord noemt de laagste rol die het wel mag.",
+          "label": "Niet toegestaan, met de nodige rol"
         }
       },
       "unpermit": {
@@ -1276,13 +1308,18 @@
         "discord_invite": "De Discord-uitnodigingslink",
         "game_balance": "Het saldo van de speler na het spel",
         "game_bet": "Het ingezette bedrag",
+        "game_currency": "De naam van de punten van het kanaal",
         "game_join": "Wat kijkers typen om mee te doen",
         "game_lobby": "Hoe lang de ronde open blijft",
+        "game_max": "De grootste toegestane inzet",
+        "game_min": "De kleinste toegestane inzet",
         "game_minbet": "De kleinste inzet om mee te doen",
         "game_name": "Het chatcommando van het spel",
         "game_payout": "Het gewonnen bedrag",
         "game_wait": "De seconden tot de volgende ronde",
         "game_winners": "De spelers die wonnen",
+        "history_count": "Hoeveel nummers er in de lijst staan",
+        "history_list": "De laatst aangevraagde nummers",
         "leaderboard_count": "Hoeveel items er staan",
         "leaderboard_list": "De beste items",
         "leaderboard_metric": "Waarop de ranglijst rangschikt",
@@ -1291,10 +1328,15 @@
         "massban_count": "Hoeveel accounts op de lijst staan",
         "massban_moderator": "De moderator die de massaban aanvroeg",
         "media_title": "De titel van de clip of video",
+        "needed": "De stemmen die nodig zijn om over te slaan",
         "permit_capability": "Het recht of de rol die is genoemd",
         "permit_role": "De rol",
         "playlist_name": "De naam van de bangers-afspeellijst",
         "playlist_url": "Een link naar de bangers-afspeellijst",
+        "points_balance": "Hoeveel punten de kijker heeft",
+        "points_currency": "De naam van de punten van het kanaal",
+        "points_user": "De naam van de kijker",
+        "position": "De plek van het nummer in de wachtrij (1 speelt hierna)",
         "prefix": "Het commando-voorvoegsel, bijvoorbeeld !",
         "query": "Waar de kijker naar zocht",
         "queue_count": "Hoeveel nummers in de wachtrij staan",
@@ -1306,12 +1348,14 @@
         "queue_next": "Het volgende nummer",
         "quote": "De hele quote-regel",
         "quote_number": "Het nummer van de quote",
+        "remaining": "De tijd tot het commando weer gebruikt kan worden",
         "request_code": "De code van het verzoek die !wrongsong gebruikt",
         "request_limit": "Het maximale aantal verzoeken per kijker",
         "request_position": "De plek in de wachtrij die de kijker typte",
         "requested_by": "Wie het als eerste aanvroeg",
         "retry_minutes": "Minuten tot de muziekdienst weer aanvragen aanneemt",
         "retry_time": "Wanneer de muziekdienst weer aanvragen aanneemt (UTC-tijd)",
+        "role": "De laagste rol die het commando mag gebruiken",
         "song_artist": "De artiest van het nummer",
         "song_attribution": "Wie het aanvroeg, of waar het vandaan komt",
         "song_link": "Een link naar het nummer",
@@ -1351,6 +1395,8 @@
         "voice_more": "Hoeveel stemmen niet getoond zijn",
         "voice_name": "De naam van de stem",
         "volume_level": "Het volume, van 0 tot 100",
+        "votes": "De stemmen die tot nu toe zijn geteld",
+        "wait": "De tijd tot het nummer begint",
         "whitelist_level": "Het niveau dat is genoemd"
       },
       "voice": {
@@ -1483,6 +1529,28 @@
         "usage": {
           "description": "Het volumecommando kreeg een waarde die het niet kan lezen.",
           "label": "Zo gebruik je het"
+        }
+      },
+      "voteskip": {
+        "alreadyvoted": {
+          "description": "Een kijker stemt om een nummer over te slaan waarop hij al stemde.",
+          "label": "Al gestemd"
+        },
+        "counted": {
+          "description": "Een kijker stemde om het nummer over te slaan, en er zijn meer stemmen nodig.",
+          "label": "Skipstem geteld"
+        },
+        "failed": {
+          "description": "Genoeg kijkers stemden, maar het nummer kon niet worden overgeslagen.",
+          "label": "Overslaan mislukt"
+        },
+        "nothingplaying": {
+          "description": "Een kijker stemt om over te slaan terwijl er geen nummer speelt.",
+          "label": "Er speelt niets"
+        },
+        "skipped": {
+          "description": "Genoeg kijkers stemden, dus het nummer is overgeslagen.",
+          "label": "Nummer overgeslagen door stemmen"
         }
       },
       "whisper": {
@@ -1688,6 +1756,9 @@
       },
       "supporter_tip": {
         "template": "{'{'}user{'}'} heeft {'{'}supporter.amount{'}'} {'{'}supporter.currency{'}'} gedoneerd. Bedankt!"
+      },
+      "voice_trigger_fired": {
+        "template": "\"{'{'}voice.word{'}'}\" gehoord voor de {'{'}voice.count{'}'}e keer!"
       },
       "vts_HotkeyTriggeredEvent": {
         "template": "Sneltoets {'{'}vts.event.hotkeyName{'}'} geactiveerd!"
@@ -3030,6 +3101,9 @@
       "viewer_songrequests": "Het totale aantal nummeraanvragen van de gebruiker",
       "viewer_watchtime": "De totale kijktijd van de gebruiker",
       "viewers": "Het kijkersaantal dat een raid meebrengt",
+      "voice_count": "Hoe vaak deze stemtrigger is afgegaan",
+      "voice_sticker": "De afbeeldings-URL van de sticker van de stemtrigger",
+      "voice_word": "Het woord dat de stemtrigger hoorde",
       "vts_event_field": "Een veld uit de eigen payload van de VTube Studio-gebeurtenis (bijv. {'{'}vts.event.modelName{'}'})"
     }
   },
@@ -3115,6 +3189,10 @@
           "fit": "Elke regel past bij zijn tekst",
           "theme": "Het thema volgen"
         }
+      },
+      "maxHeight": {
+        "help": "Beperkt hoe hoog de lijst kan worden. Wat erboven valt, wordt afgeknipt. 0 houdt de volle hoogte.",
+        "label": "Max. hoogte (px, 0 = onbeperkt)"
       },
       "maxMessages": {
         "label": "Max. aantal berichten"
@@ -3240,6 +3318,10 @@
       "density": {
         "label": "Dichtheid"
       },
+      "maxHeight": {
+        "help": "Beperkt hoe hoog de muur kan worden. Wat erboven valt, wordt afgeknipt. 0 houdt de volle hoogte.",
+        "label": "Max. hoogte (px, 0 = onbeperkt)"
+      },
       "providers": {
         "label": "Emote-providers"
       },
@@ -3260,6 +3342,10 @@
       "fullWidth": {
         "help": "De balk vult de hele browserbron. Zet dit uit om zelf een breedte te kiezen.",
         "label": "Volle breedte"
+      },
+      "maxHeight": {
+        "help": "Beperkt hoe hoog de lijst kan worden. Wat erboven valt, wordt afgeknipt. 0 houdt de volle hoogte.",
+        "label": "Max. hoogte (px, 0 = onbeperkt)"
       },
       "speed": {
         "label": "Scrollsnelheid"
@@ -3577,6 +3663,10 @@
       "colors": {
         "help": "Optionele kleuroverschrijvingen per uitkomst als JSON-object.",
         "label": "Kleuren"
+      },
+      "maxHeight": {
+        "help": "Beperkt hoe hoog de lijst kan worden. Wat erboven valt, wordt afgeknipt. 0 houdt de volle hoogte.",
+        "label": "Max. hoogte (px, 0 = onbeperkt)"
       }
     },
     "raffle": {
@@ -3585,6 +3675,10 @@
       },
       "hideAfterMs": {
         "label": "Verbergen na (ms)"
+      },
+      "maxHeight": {
+        "help": "Beperkt hoe hoog de lijst kan worden. Wat erboven valt, wordt afgeknipt. 0 houdt de volle hoogte.",
+        "label": "Max. hoogte (px, 0 = onbeperkt)"
       }
     },
     "raid_recap": {
@@ -3609,6 +3703,10 @@
           "credits": "Aftiteling",
           "grid": "Kaarten"
         }
+      },
+      "maxHeight": {
+        "help": "Beperkt hoe hoog het overzicht kan worden. Wat erboven valt, wordt afgeknipt. 0 houdt de volle hoogte.",
+        "label": "Max. hoogte (px, 0 = onbeperkt)"
       },
       "metrics": {
         "label": "Streamcijfers om te lezen",
@@ -3766,6 +3864,10 @@
       },
       "count": {
         "label": "Aantal getoonde items"
+      },
+      "maxHeight": {
+        "help": "Beperkt hoe hoog de lijst kan worden. Wat erboven valt, wordt afgeknipt. 0 houdt de volle hoogte.",
+        "label": "Max. hoogte (px, 0 = onbeperkt)"
       },
       "showCode": {
         "label": "Aanvraagcode tonen"

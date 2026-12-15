@@ -1002,9 +1002,9 @@ public class SpamDefenseServiceTests : IDisposable
             .OnlyContain(c => c == SpamConfidence.Low, "four joins are under the five-join floor");
         confidences[4].Should().Be(SpamConfidence.Medium, "the fifth join is a burst");
         await using AppDbContext read = NewDbContext();
-        SpamDetection held = await read
-            .SpamDetections.OrderByDescending(d => d.DetectedAt)
-            .FirstAsync();
+        SpamDetection held = await read.SpamDetections.SingleAsync(d =>
+            d.SubjectPlatformUserId == "wave-4"
+        );
         held.Outcome.Should().Be(SpamOutcome.DeleteAndQueue);
     }
 

@@ -264,17 +264,23 @@ public sealed class MassBanChannelPlanner
             return [];
 
         List<Guid> ids = [.. channelIds.Distinct()];
-        var banned = await _db
+        // The batches load whole and the targets filter here: a target filter that reads the outer batch needs
+        // SQL APPLY, which SQLite (self-host) cannot run.
+        var batches = await _db
             .MassBanBatches.AsNoTracking()
             .Where(b => b.ChannelId != null && ids.Contains(b.ChannelId.Value))
-            .SelectMany(b =>
-                b.Targets.Where(t => t.Banned && targetUserIds.Contains(t.TwitchUserId))
-                    .Select(t => new { ChannelId = b.ChannelId!.Value, t.TwitchUserId })
-            )
+            .Select(b => new { ChannelId = b.ChannelId!.Value, b.Targets })
             .ToListAsync(ct);
-        return banned
-            .GroupBy(t => t.ChannelId)
-            .ToDictionary(g => g.Key, g => g.Select(t => t.TwitchUserId).ToHashSet());
+        return batches
+            .GroupBy(b => b.ChannelId)
+            .ToDictionary(
+                g => g.Key,
+                g =>
+                    g.SelectMany(b => b.Targets)
+                        .Where(t => t.Banned && targetUserIds.Contains(t.TwitchUserId))
+                        .Select(t => t.TwitchUserId)
+                        .ToHashSet()
+            );
     }
 
     private static bool AllBanned(

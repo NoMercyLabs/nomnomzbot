@@ -153,6 +153,8 @@ internal sealed class SupporterTestDbContext : DbContext, IApplicationDbContext
 
         b.Entity<InboundWebhookEndpoint>(e => e.HasKey(x => x.Id));
 
+        b.Entity<ChannelCommunityStanding>(e => e.HasKey(x => x.Id));
+
         b.Entity<IntegrationConnection>(e =>
         {
             e.HasKey(x => x.Id);
@@ -235,6 +237,8 @@ internal sealed class SupporterTestDbContext : DbContext, IApplicationDbContext
         // The shared event-response executor's pipeline leg reads a Pipeline row (GraphJsonCache only —
         // its Steps/Channel navigations are ignored in the model, matching the other entries here).
         typeof(Pipeline),
+        // Event-response speech reads the viewer's standing in the channel.
+        typeof(ChannelCommunityStanding),
     ];
 
     private static readonly IReadOnlyList<Type> UnmappedEntities =
@@ -435,7 +439,7 @@ internal sealed class SupporterTestDbContext : DbContext, IApplicationDbContext
     public DbSet<ProjectionCheckpoint> ProjectionCheckpoints => throw new NotSupportedException();
     public DbSet<ChannelMembership> ChannelMemberships => throw new NotSupportedException();
     public DbSet<ChannelCommunityStanding> ChannelCommunityStandings =>
-        throw new NotSupportedException();
+        Set<ChannelCommunityStanding>();
     public DbSet<ActionDefinition> ActionDefinitions => throw new NotSupportedException();
     public DbSet<ChannelActionOverride> ChannelActionOverrides => throw new NotSupportedException();
     public DbSet<PermitGrant> PermitGrants => throw new NotSupportedException();

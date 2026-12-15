@@ -251,4 +251,11 @@
     <string name="builtin_reply_var_permit_role">The role</string>
     <string name="builtin_reply_var_permit_capability">The right or role that was named</string>
     <string name="builtin_reply_var_whitelist_level">The level that was named</string>
+    <string name="builtin_reply_points_balance_label">Points balance</string>
+    <string name="builtin_reply_points_balance_description">A viewer asks how many points they have.</string>
+    <string name="builtin_reply_points_accountunresolved_label">Account not found</string>
+    <string name="builtin_reply_points_accountunresolved_description">The bot could not find the viewer's own account to read their points.</string>
+    <string name="builtin_reply_var_points_user">The viewer's name</string>
+    <string name="builtin_reply_var_points_balance">How many points the viewer has</string>
+    <string name="builtin_reply_var_points_currency">The name of the channel's points</string>
 </resources>

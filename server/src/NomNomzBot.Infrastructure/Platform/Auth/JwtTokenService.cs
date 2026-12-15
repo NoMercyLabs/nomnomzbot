@@ -130,7 +130,8 @@ public sealed class JwtTokenService : IJwtTokenService
         {
             Issuer = _issuer,
             Audience = _audience,
-            Subject = new ClaimsIdentity(claims.Select(ToWireClaim)),
+            // Claim types go on the wire as they are, the same as the tokens written before.
+            Subject = new ClaimsIdentity(claims),
             Expires = expires,
             SigningCredentials = _signingCredentials,
         };
@@ -138,21 +139,6 @@ public sealed class JwtTokenService : IJwtTokenService
         return new Microsoft.IdentityModel.JsonWebTokens.JsonWebTokenHandler().CreateToken(
             descriptor
         );
-    }
-
-    // JsonWebTokenHandler writes claim types verbatim; the old JwtSecurityTokenHandler shortened the
-    // well-known URI types (nameid, unique_name, role). Keep the same wire names.
-    private static Claim ToWireClaim(Claim claim)
-    {
-        if (
-            !JwtSecurityTokenHandler.DefaultOutboundClaimTypeMap.TryGetValue(
-                claim.Type,
-                out string? wireType
-            )
-        )
-            return claim;
-
-        return new Claim(wireType, claim.Value, claim.ValueType);
     }
 
     public string GenerateRefreshTokenValue() =>

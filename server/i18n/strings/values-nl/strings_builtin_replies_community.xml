@@ -251,4 +251,11 @@
     <string name="builtin_reply_var_permit_role">De rol</string>
     <string name="builtin_reply_var_permit_capability">Het recht of de rol die is genoemd</string>
     <string name="builtin_reply_var_whitelist_level">Het niveau dat is genoemd</string>
+    <string name="builtin_reply_points_balance_label">Puntensaldo</string>
+    <string name="builtin_reply_points_balance_description">Een kijker vraagt hoeveel punten hij heeft.</string>
+    <string name="builtin_reply_points_accountunresolved_label">Account niet gevonden</string>
+    <string name="builtin_reply_points_accountunresolved_description">De bot kon het eigen account van de kijker niet vinden om de punten te lezen.</string>
+    <string name="builtin_reply_var_points_user">De naam van de kijker</string>
+    <string name="builtin_reply_var_points_balance">Hoeveel punten de kijker heeft</string>
+    <string name="builtin_reply_var_points_currency">De naam van de punten van het kanaal</string>
 </resources>

@@ -289,4 +289,13 @@
     <string name="builtin_reply_livegame_canceled_description">Een ronde is om een andere reden afgeblazen en de inzetten zijn terugbetaald.</string>
     <string name="builtin_reply_livegame_wait_label">Wachttijd volgende ronde</string>
     <string name="builtin_reply_livegame_wait_description">Een kijker deed te vroeg mee, binnen de wachttijd voor een nieuwe ronde.</string>
+    <string name="builtin_reply_help_linepoints_label">Hulp voor !points</string>
+    <string name="builtin_reply_help_linepoints_description">Iemand vraagt wat !points doet.</string>
+    <string name="builtin_reply_system_permissiondeniedrole_label">Niet toegestaan, met de nodige rol</string>
+    <string name="builtin_reply_system_permissiondeniedrole_description">Een kijker gebruikt een commando dat zijn rol niet mag gebruiken, en het antwoord noemt de laagste rol die het wel mag.</string>
+    <string name="builtin_reply_var_role">De laagste rol die het commando mag gebruiken</string>
+    <string name="builtin_reply_var_remaining">De tijd tot het commando weer gebruikt kan worden</string>
+    <string name="builtin_reply_var_game_min">De kleinste toegestane inzet</string>
+    <string name="builtin_reply_var_game_max">De grootste toegestane inzet</string>
+    <string name="builtin_reply_var_game_currency">De naam van de punten van het kanaal</string>
 </resources>

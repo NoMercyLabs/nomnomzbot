@@ -676,6 +676,9 @@ public static partial class ToneTemplateCatalog
         samples["game.max"] = "500";
         samples["game.payout"] = "100";
         samples["game.balance"] = "1250";
+        samples["game.currency"] = "nomz";
+        samples["role"] = "moderators";
+        samples["remaining"] = "12s";
         AddLiveGameSamples(samples);
     }
 }

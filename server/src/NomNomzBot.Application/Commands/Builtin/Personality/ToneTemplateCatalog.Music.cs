@@ -1543,6 +1543,11 @@ public static partial class ToneTemplateCatalog
         samples["request.limit"] = "3";
         samples["request.code"] = "K7QM";
         samples["request.position"] = "2";
+        samples["position"] = "3";
+        samples["wait"] = "8 minutes";
+        samples["votes"] = "3";
+        samples["needed"] = "5";
+        samples["title.rule"] = "explicit";
         samples["retry.minutes"] = "2";
         samples["retry.time"] = "07:00 UTC";
         samples["volume.level"] = "60";
@@ -1551,5 +1556,8 @@ public static partial class ToneTemplateCatalog
         samples["song.source"] = "request";
         samples["song.provider"] = "spotify";
         samples["song.attribution"] = "(requested by StreamFan42)";
+        samples["history.list"] =
+            "Take On Me (StreamFan42) | Africa (NightOwl) | Hold the Line (StreamFan42)";
+        samples["history.count"] = "3";
     }
 }

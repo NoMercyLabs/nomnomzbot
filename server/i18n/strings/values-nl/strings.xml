@@ -5221,6 +5221,8 @@
     <string name="widget_drop_game_seedlingdrop_pack_id_option_seedlingdrop">Coding Garden</string>
     <string name="widget_raffle_hideAfterMs_label">Verbergen na (ms)</string>
     <string name="widget_raffle_accentColor_label">Accentkleur</string>
+    <string name="widget_raffle_maxHeight_label">Max. hoogte (px, 0 = onbeperkt)</string>
+    <string name="widget_raffle_maxHeight_help">Beperkt hoe hoog de lijst kan worden. Wat erboven valt, wordt afgeknipt. 0 houdt de volle hoogte.</string>
     <string name="widget_lucky_feather_idleText_label">Tekst als niemand hem heeft</string>
     <string name="widget_lucky_feather_stolenTemplate_label">Tekst van de steelbanner</string>
     <string name="widget_lucky_feather_stolenTemplate_help">Gebruik {thief} en {victim}. Leeg gebruikt de ingebouwde tekst.</string>
@@ -5265,6 +5267,8 @@
     <string name="widget_raid_recap_labels_label">Teksten</string>
     <string name="widget_raid_recap_labels_help">De woorden op het scherm, als JSON. Sleutels zoals title, kpi.duration en block.subs.</string>
     <string name="widget_raid_recap_accentColor_label">Accentkleur</string>
+    <string name="widget_raid_recap_maxHeight_label">Max. hoogte (px, 0 = onbeperkt)</string>
+    <string name="widget_raid_recap_maxHeight_help">Beperkt hoe hoog het overzicht kan worden. Wat erboven valt, wordt afgeknipt. 0 houdt de volle hoogte.</string>
     <string name="widget_event_ticker_events_label">Gebeurtenistypen</string>
     <string name="widget_event_ticker_speed_label">Scrollsnelheid</string>
     <string name="widget_event_ticker_count_label">Aantal bewaarde items</string>
@@ -5273,6 +5277,8 @@
     <string name="widget_event_ticker_fullWidth_help">De balk vult de hele browserbron. Zet dit uit om zelf een breedte te kiezen.</string>
     <string name="widget_event_ticker_width_label">Breedte (px)</string>
     <string name="widget_event_ticker_width_help">De breedte van de balk als volle breedte uit staat. Nooit breder dan de browserbron.</string>
+    <string name="widget_event_ticker_maxHeight_label">Max. hoogte (px, 0 = onbeperkt)</string>
+    <string name="widget_event_ticker_maxHeight_help">Beperkt hoe hoog de lijst kan worden. Wat erboven valt, wordt afgeknipt. 0 houdt de volle hoogte.</string>
     <string name="widget_chat_box_theme_label">Berichtstijl</string>
     <string name="widget_chat_box_fontFamily_label">Lettertype</string>
     <string name="widget_chat_box_fontFamily_help">Leeg gebruikt de standaard van de overlay.</string>
@@ -5318,6 +5324,8 @@
     <string name="widget_sr_queue_showCode_label">Aanvraagcode tonen</string>
     <string name="widget_sr_queue_showDuration_label">Duur tonen</string>
     <string name="widget_sr_queue_accentColor_label">Accentkleur</string>
+    <string name="widget_sr_queue_maxHeight_label">Max. hoogte (px, 0 = onbeperkt)</string>
+    <string name="widget_sr_queue_maxHeight_help">Beperkt hoe hoog de lijst kan worden. Wat erboven valt, wordt afgeknipt. 0 houdt de volle hoogte.</string>
     <string name="widget_media_share_showTitle_label">Titel tonen</string>
     <string name="widget_media_share_accentColor_label">Accentkleur</string>
     <string name="widget_shoutout_clip_volume_label">Clipvolume (%)</string>
@@ -5361,6 +5369,8 @@
     <string name="widget_poll_prediction_colors_label">Kleuren</string>
     <string name="widget_poll_prediction_colors_help">Optionele kleuroverschrijvingen per uitkomst als JSON-object.</string>
     <string name="widget_poll_prediction_accentColor_label">Accentkleur</string>
+    <string name="widget_poll_prediction_maxHeight_label">Max. hoogte (px, 0 = onbeperkt)</string>
+    <string name="widget_poll_prediction_maxHeight_help">Beperkt hoe hoog de lijst kan worden. Wat erboven valt, wordt afgeknipt. 0 houdt de volle hoogte.</string>
     <string name="widget_redemption_alert_rewards_label">Beloningsfilter</string>
     <string name="widget_redemption_alert_rewards_help">Optionele lijst met beloning-id's om te tonen (JSON-array); leeg toont alles.</string>
     <string name="widget_redemption_alert_textTemplate_label">Tekstsjabloon</string>
@@ -5498,6 +5508,8 @@
     <string name="widget_labels_label_option_top_cheerer">Grootste cheerer</string>
     <string name="widget_chat_box_theme_option_dark">Kaart</string>
     <string name="widget_chat_box_theme_option_transparent">Alleen tekst</string>
+    <string name="widget_chat_box_maxHeight_label">Max. hoogte (px, 0 = onbeperkt)</string>
+    <string name="widget_chat_box_maxHeight_help">Beperkt hoe hoog de lijst kan worden. Wat erboven valt, wordt afgeknipt. 0 houdt de volle hoogte.</string>
     <string name="widget_now_playing_layout_option_pill">Pil</string>
     <string name="widget_now_playing_layout_option_card">Kaart</string>
     <string name="widget_now_playing_youtubeMode_option_card">Compacte kaart</string>
@@ -5508,6 +5520,8 @@
     <string name="widget_emote_wall_animation_option_burst">Spat uit het midden</string>
     <string name="widget_emote_wall_animation_option_bounce">Stuiter</string>
     <string name="widget_emote_wall_animation_option_wave">Golf voorbij</string>
+    <string name="widget_emote_wall_maxHeight_label">Max. hoogte (px, 0 = onbeperkt)</string>
+    <string name="widget_emote_wall_maxHeight_help">Beperkt hoe hoog de muur kan worden. Wat erboven valt, wordt afgeknipt. 0 houdt de volle hoogte.</string>
     <string name="widget_custom_data_render_option_number">Getal</string>
     <string name="widget_custom_data_render_option_gauge">Meter</string>
     <string name="widget_custom_data_render_option_text">Tekst</string>

@@ -443,13 +443,8 @@ public sealed class EventResponseExecutor : IEventResponseExecutor
     }
 
     /// <summary>
-    /// Hands the resolved chat line to the channel's TTS. The announcement is the channel's own, so it reads in
-    /// the channel's default voice with the broadcaster's standing — the same choice the shoutout announcement
-    /// makes — and what the viewer wrote reads in the viewer's own saved voice, in the same clip. Every other
-    /// gate (TTS enabled, bits, character cap, censor, moderator approval) belongs to the dispatch service,
-    /// exactly as for a pipeline's play_tts step. A rejection or an exception is logged and never escapes;
-    /// whether anything could PLAY the line is reported by the tts_speak broadcaster, so nothing here claims it
-    /// was heard.
+    /// The TTS standing of the viewer the event is about: "broadcaster" when there is no viewer or the viewer
+    /// owns the channel, "viewer" for an unknown user, otherwise their standing in this channel.
     /// </summary>
     private async Task<string> StandingOfAsync(
         Guid broadcasterId,
@@ -497,6 +492,14 @@ public sealed class EventResponseExecutor : IEventResponseExecutor
         return int.TryParse(bits, out int amount) ? amount : 0;
     }
 
+    /// <summary>
+    /// Hands the resolved chat line to the channel's TTS. The announcement reads in the channel's default voice
+    /// with the viewer's standing, and what the viewer wrote reads in the viewer's own saved voice, in the same
+    /// clip. Every other gate (TTS enabled, bits, character cap, censor, moderator approval) belongs to the
+    /// dispatch service, exactly as for a pipeline's play_tts step. A rejection or an exception is logged and
+    /// never escapes; whether anything could PLAY the line is reported by the tts_speak broadcaster, so nothing
+    /// here claims it was heard.
+    /// </summary>
     private async Task<bool> SpeakAsync(
         Guid broadcasterId,
         string eventTypeKey,

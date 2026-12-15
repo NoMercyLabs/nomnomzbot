@@ -302,7 +302,7 @@ public sealed class EventResponseExecutorTests
                     && r.Text == "resolved:{user} gifted {count} subs!"
                     && r.RequestedByTwitchUserId == string.Empty
                     && r.VoiceIdOverride == null
-                    && r.CommunityStanding == "broadcaster"
+                    && r.CommunityStanding == "viewer"
                     && r.SpokenNames != null
                     && r.SpokenNames.Contains("Gifter")
                 ),
