@@ -70,5 +70,8 @@ public sealed class TtsApprovalPurgeTests
             .Select(e => (e.QueueEntryId, e.Decision))
             .Should()
             .BeEquivalentTo([(first.Id, "rejected"), (second.Id, "rejected")]);
+        bus.Published.OfType<TtsUtteranceReviewedEvent>()
+            .Should()
+            .OnlyContain(e => e.ReviewedByUserId == SystemModerator.Id);
     }
 }

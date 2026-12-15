@@ -56,7 +56,7 @@ public sealed class TtsApprovalPurge(IApplicationDbContext db, IEventBus bus, Ti
                 {
                     BroadcasterId = viewer.BroadcasterId,
                     QueueEntryId = entry.Id,
-                    ReviewedByUserId = Guid.Empty,
+                    ReviewedByUserId = SystemModerator.Id,
                     Decision = Rejected,
                 },
                 ct

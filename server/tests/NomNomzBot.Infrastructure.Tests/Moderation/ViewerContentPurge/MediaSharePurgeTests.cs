@@ -98,5 +98,11 @@ public sealed class MediaSharePurgeTests
         status[playing.Id].Should().Be(MediaShareStatus.Skipped);
         status[played.Id].Should().Be(MediaShareStatus.Played);
         status[friendPending.Id].Should().Be(MediaShareStatus.Pending);
+        Dictionary<Guid, Guid?> decidedBy = await db.MediaShareRequests.ToDictionaryAsync(
+            r => r.Id,
+            r => r.DecidedByUserId
+        );
+        decidedBy[pending.Id].Should().Be(SystemModerator.Id);
+        decidedBy[approved.Id].Should().Be(SystemModerator.Id);
     }
 }
