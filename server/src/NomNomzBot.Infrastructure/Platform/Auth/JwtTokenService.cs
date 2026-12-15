@@ -126,15 +126,31 @@ public sealed class JwtTokenService : IJwtTokenService
         DateTime defaultExpiry = _timeProvider.GetUtcNow().UtcDateTime.Add(_expiration);
         DateTime expires = maxExpiresAt is { } cap && cap < defaultExpiry ? cap : defaultExpiry;
 
-        JwtSecurityToken token = new(
-            issuer: _issuer,
-            audience: _audience,
-            claims: claims,
-            expires: expires,
-            signingCredentials: _signingCredentials
-        );
+        SecurityTokenDescriptor descriptor = new()
+        {
+            Issuer = _issuer,
+            Audience = _audience,
+            Subject = new ClaimsIdentity(claims.Select(ToWireClaim)),
+            Expires = expires,
+            SigningCredentials = _signingCredentials,
+        };
 
-        return new JwtSecurityTokenHandler().WriteToken(token);
+        return new Microsoft.IdentityModel.JsonWebTokens.JsonWebTokenHandler().CreateToken(descriptor);
+    }
+
+    // JsonWebTokenHandler writes claim types verbatim; the old JwtSecurityTokenHandler shortened the
+    // well-known URI types (nameid, unique_name, role). Keep the same wire names.
+    private static Claim ToWireClaim(Claim claim)
+    {
+        if (
+            !JwtSecurityTokenHandler.DefaultOutboundClaimTypeMap.TryGetValue(
+                claim.Type,
+                out string? wireType
+            )
+        )
+            return claim;
+
+        return new Claim(wireType, claim.Value, claim.ValueType);
     }
 
     public string GenerateRefreshTokenValue() =>
