@@ -230,6 +230,31 @@ describe('ChatFiltersView', () => {
     ]);
   });
 
+  it('sends the picked exempt role as its level on update and on create', async () => {
+    const page = await open();
+
+    await click(rowOf('Filter f1'));
+    pick(page, 'exemptRung', 'Vip');
+    await flushPromises();
+    await save();
+
+    expect(calls.map((call) => call.body)).toEqual([
+      expect.objectContaining({ exemptMinRoleLevel: 4 }),
+    ]);
+
+    calls.length = 0;
+    await createNew();
+    await ui.get('[data-field="name"]').setValue('Subs spared');
+    await ui.get('[data-field="terms"]').setValue('spoiler');
+    pick(page, 'exemptRung', 'Subscriber');
+    await flushPromises();
+    await submitNew();
+
+    expect(calls.map((call) => call.body)).toEqual([
+      expect.objectContaining({ exemptMinRoleLevel: 2 }),
+    ]);
+  });
+
   it('removes a filter only after the confirm and shows the shorter list', async () => {
     await open();
     await click(rowOf('Filter f1'));
