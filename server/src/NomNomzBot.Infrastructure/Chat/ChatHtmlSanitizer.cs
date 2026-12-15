@@ -151,7 +151,32 @@ public static class ChatHtmlSanitizer
         "text-shadow",
     ];
 
+    // Hosts an img may load from: the Twitch emote CDN, the third-party emote CDNs, the GIF pickers, and the own
+    // public origins. A host matches itself and its subdomains, never a look-alike suffix.
+    private static readonly string[] AllowedImageHosts =
+    [
+        "static-cdn.jtvnw.net",
+        "cdn.betterttv.net",
+        "cdn.7tv.app",
+        "cdn.frankerfacez.com",
+        "giphy.com",
+        "tenor.com",
+        "nomnomz.bot",
+        "nomercy.tv",
+    ];
+
     private static readonly HtmlSanitizer Sanitizer = Build();
+
+    private static bool IsAllowedImageSource(string? src)
+    {
+        if (!Uri.TryCreate(src, UriKind.Absolute, out Uri? uri))
+            return false;
+
+        return AllowedImageHosts.Any(host =>
+            uri.Host.Equals(host, StringComparison.OrdinalIgnoreCase)
+            || uri.Host.EndsWith("." + host, StringComparison.OrdinalIgnoreCase)
+        );
+    }
 
     /// <summary>Returns a sanitised copy of <paramref name="html"/> containing only the allow-listed, https-guarded subset.</summary>
     public static string Sanitize(string html) => Sanitizer.Sanitize(html);
@@ -244,6 +269,18 @@ public static class ChatHtmlSanitizer
             {
                 element.Remove();
                 return;
+            }
+
+            // An img from a host off the allow-list goes whole; srcset can name other hosts, so it never survives.
+            if (element is IHtmlImageElement image)
+            {
+                if (!IsAllowedImageSource(image.GetAttribute("src")))
+                {
+                    element.Remove();
+                    return;
+                }
+
+                element.RemoveAttribute("srcset");
             }
 
             LimitSizes(element);
