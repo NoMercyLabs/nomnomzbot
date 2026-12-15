@@ -14,7 +14,8 @@
 # IProjection is refolded from the event journal, so an import (journal + projection rebuild) reaches only
 # projected tables. ChatMessages had no projection and lost 13 months of imported chat.
 # Fails when an IEventHandler file writes a DbSet no IProjection writes and EXEMPT does not list.
-# Limit: it reads the handler file itself; a write made through an injected service is not seen.
+# Limit: it follows an injected I<Name> service one level (the class that implements it, found by name in
+# server/src); a write two services deep, or through a type that is not injected, is not seen.
 # Run: python scripts/check-history-tables.py   (the pre-commit hook runs it when server/src .cs is staged)
 
 import pathlib
@@ -40,6 +41,7 @@ WRITES = [
 ]
 HANDLER = re.compile(r'\bIEventHandler<')
 PROJECTION = re.compile(r':\s*[^{;]*\bIProjection\b')
+INJECTED = re.compile(r'\b(I[A-Z]\w*)(?:<[^<>;]*>)?\s+_?\w+\s*[,)=;]')
 
 
 def code_only(text):
@@ -57,11 +59,30 @@ def written_tables(text):
     return {match.group(1) for pattern in WRITES for match in pattern.finditer(code)}
 
 
+def injected_services(text):
+    return {match.group(1) for match in INJECTED.finditer(code_only(text))}
+
+
+def implementers(files, interface):
+    declaration = re.compile(r'\bclass\s+\w+[^{;]*:[^{;]*\b' + re.escape(interface) + r'\b')
+    return [text for text in files.values() if declaration.search(code_only(text))]
+
+
+def service_written_tables(files, text):
+    tables = set()
+    for interface in injected_services(text):
+        for service in implementers(files, interface):
+            tables |= written_tables(service)
+    return tables
+
+
 def writers(files, kind):
     tables = set()
     for text in files.values():
         if kind.search(code_only(text)):
             tables |= written_tables(text)
+            if kind is HANDLER:
+                tables |= service_written_tables(files, text)
     return tables
 
 
