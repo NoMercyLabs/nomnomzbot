@@ -15,6 +15,7 @@ import { computed } from 'vue';
 import { useI18n } from 'vue-i18n';
 
 import { useStreamsInRange, type AnalyticsRange, type StreamRow } from '@/api/analytics';
+import ListSort from '@/components/layout/ListSort.vue';
 import PanelCard from '@/components/layout/PanelCard.vue';
 import {
   Table,
@@ -25,6 +26,7 @@ import {
   TableRow,
 } from '@/components/ui/table';
 import { useCurrentChannel } from '@/composables/useCurrentChannel';
+import { useListSortControl } from '@/composables/useListSort';
 import { usePanelState } from '@/composables/usePanelState';
 import { useTime } from '@/composables/useTime';
 
@@ -39,6 +41,48 @@ const page = 'dashboard.analytics.streams';
 
 const streams = useStreamsInRange(channelId, () => props.range);
 const rows = computed<StreamRow[]>(() => streams.data.value ?? []);
+
+type StreamSort = 'started' | 'length' | 'lines' | 'chatters';
+
+const sort = useListSortControl<StreamSort>('analytics-streams', () => [
+  {
+    value: 'started',
+    label: t(`${page}.columns.started`),
+    newestFirst: true,
+  },
+  {
+    value: 'length',
+    label: t(`${page}.columns.length`),
+    newestFirst: true,
+  },
+  {
+    value: 'lines',
+    label: t(`${page}.columns.lines`),
+    newestFirst: true,
+  },
+  {
+    value: 'chatters',
+    label: t(`${page}.columns.chatters`),
+    newestFirst: true,
+  },
+]);
+
+function sortValue(row: StreamRow, key: StreamSort): number {
+  switch (key) {
+    case 'length':
+      return Number(row.durationSeconds ?? 0);
+    case 'lines':
+      return Number(row.totalMessages);
+    case 'chatters':
+      return Number(row.uniqueChatters);
+    case 'started':
+      return row.startedAt
+        ? Date.parse(row.startedAt)
+        : 0;
+  }
+}
+
+const sortedRows = computed<StreamRow[]>(() => sort.sorted(rows.value, sortValue));
 const state = usePanelState(streams, (list: StreamRow[]) =>
   list.length === 0);
 
@@ -95,6 +139,9 @@ const takeaway = computed(() => {
       @retry="streams.refetch()"
     >
       <p class="px-2 pt-2 pb-3 text-sm text-foreground">{{ takeaway }}</p>
+      <div class="flex justify-end pb-2">
+        <ListSort v-bind="sort.control.value" />
+      </div>
       <Table>
         <TableHeader>
           <TableRow class="hover:bg-transparent">
@@ -108,7 +155,7 @@ const takeaway = computed(() => {
           </TableRow>
         </TableHeader>
         <TableBody>
-          <TableRow v-for="row in rows" :key="row.streamId" data-stream-row>
+          <TableRow v-for="row in sortedRows" :key="row.streamId" data-stream-row>
             <TableCell>
               <span class="font-medium">{{ started(row) }}</span>
               <span class="ml-1.5 text-muted-foreground">{{ startedAt(row) }}</span>

@@ -12,6 +12,9 @@
         },
         "description": "The outside services your channel uses. Connect one through its own sign-in page. Disconnect shows first what stops working.",
         "loadFailed": "The services could not be loaded.",
+        "sort": {
+          "category": "Kind"
+        },
         "empty": "No services are available for this channel.",
         "needsReauth": "Sign in again",
         "decryptFailed": "Sign in again (the saved login is unreadable)",

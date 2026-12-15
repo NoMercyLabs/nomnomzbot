@@ -301,8 +301,29 @@ describe('Integrations page', () => {
       [...document.body.querySelectorAll(`[data-integration-group="${group}"] [data-integration]`)]
         .map((item) => item.getAttribute('data-integration'));
 
-    expect(idsIn('inUse')).toEqual(['twitch', 'spotify', 'youtube']);
+    expect(idsIn('inUse')).toEqual(['spotify', 'twitch', 'youtube']);
     expect(idsIn('available')).toEqual(['patreon', 'shopify']);
+  });
+
+  it('flips the order of the services, and sorts them by kind', async () => {
+    localStorage.clear();
+    await open();
+
+    const idsIn = (group: string): (string | null)[] =>
+      [...document.body.querySelectorAll(`[data-integration-group="${group}"] [data-integration]`)]
+        .map((item) => item.getAttribute('data-integration'));
+
+    (document.body.querySelector('[data-list-sort-flip]') as HTMLElement).click();
+    await settle();
+    expect(idsIn('inUse')).toEqual(['youtube', 'twitch', 'spotify']);
+
+    const kind = [...document.body.querySelectorAll('[data-list-sort] [data-segmented] button')]
+      .find((button) => button.textContent?.trim() === en.dashboard.settings.integrations.sort.category);
+
+    (kind as HTMLElement).click();
+    await settle();
+    // Kinds: music (Spotify) before platform (Twitch, YouTube).
+    expect(idsIn('inUse')).toEqual(['spotify', 'twitch', 'youtube']);
   });
 
   // Stoney 2026-12-07: "There is no uniformity in the actions a user can perform."
