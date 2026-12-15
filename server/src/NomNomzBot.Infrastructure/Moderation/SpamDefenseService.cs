@@ -903,7 +903,8 @@ public sealed class SpamDefenseService : ISpamDefenseService
 
     /// <summary>True when this chatter has said something else here before this message.</summary>
     private Task<bool> HasChattedBeforeAsync(SpamEvaluationRequest request, CancellationToken ct) =>
-        _db.ChatMessages.IgnoreQueryFilters()
+        _db
+            .ChatMessages.IgnoreQueryFilters()
             .AnyAsync(
                 m =>
                     m.BroadcasterId == request.BroadcasterId

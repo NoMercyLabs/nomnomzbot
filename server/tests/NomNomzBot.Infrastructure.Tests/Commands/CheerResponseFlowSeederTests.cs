@@ -85,10 +85,7 @@ public sealed class CheerResponseFlowSeederTests
         response.FollowsPlatformDefault.Should().BeFalse();
 
         List<PipelineStep> steps = StepsOf(db);
-        steps
-            .Select(s => s.ActionType)
-            .Should()
-            .Equal("send_message", "play_tts", "play_tts");
+        steps.Select(s => s.ActionType).Should().Equal("send_message", "play_tts", "play_tts");
         Prop(steps[0], "message")
             .Should()
             .BeOneOf(EventResponseToneCatalog.Get(PersonalityTone.Informative, EventType))
@@ -99,7 +96,9 @@ public sealed class CheerResponseFlowSeederTests
                 Prop(steps[0], "message").Replace("{also_said}", string.Empty).TrimEnd(),
                 "the announcement is spoken without the quoted clause"
             );
-        Prop(steps[1], "as").Should().Be("broadcaster", "the intro reads in the broadcaster's voice");
+        Prop(steps[1], "as")
+            .Should()
+            .Be("broadcaster", "the intro reads in the broadcaster's voice");
         Prop(steps[2], "text")
             .Should()
             .Be("{message}", "the viewer's words are read bare, with no quotes around them");

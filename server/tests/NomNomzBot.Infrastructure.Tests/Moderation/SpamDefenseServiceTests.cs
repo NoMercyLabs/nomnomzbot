@@ -1036,7 +1036,9 @@ public class SpamDefenseServiceTests : IDisposable
         List<SpamConfidence> confidences = [];
         for (int i = 0; i < 6; i++)
             confidences.Add(
-                (await EvaluateNewcomerAsync(joinBursts, $"raider-{i}", "promo @someone")).Confidence
+                (
+                    await EvaluateNewcomerAsync(joinBursts, $"raider-{i}", "promo @someone")
+                ).Confidence
             );
 
         confidences.Should().OnlyContain(c => c == SpamConfidence.Low, "raiders are real viewers");

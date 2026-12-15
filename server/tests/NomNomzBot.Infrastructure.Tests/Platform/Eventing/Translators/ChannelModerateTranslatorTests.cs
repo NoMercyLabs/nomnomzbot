@@ -350,8 +350,8 @@ public sealed class ChannelModerateTranslatorTests
     public async Task ChannelModerate_UnbanRequestActions_ReadTheUnbanRequestObject(string action)
     {
         ModerationActionTakenEvent published = await Moderate(
-            $$"""
-            {"moderator_user_id":"1","action":"{{action}}","unban_request":{"is_approved":true,"user_id":"77","moderator_message":"welcome back"}}
+            $$$"""
+            {"moderator_user_id":"1","action":"{{{action}}}","unban_request":{"is_approved":true,"user_id":"77","moderator_message":"welcome back"}}
             """
         );
 
@@ -368,8 +368,8 @@ public sealed class ChannelModerateTranslatorTests
     public async Task ChannelModerate_TermActions_ReadTheAutomodTermsObject(string action)
     {
         ModerationActionTakenEvent published = await Moderate(
-            $$"""
-            {"moderator_user_id":"1","action":"{{action}}","automod_terms":{"action":"add","list":"blocked","terms":["foo","bar"],"from_automod":false}}
+            $$$"""
+            {"moderator_user_id":"1","action":"{{{action}}}","automod_terms":{"action":"add","list":"blocked","terms":["foo","bar"],"from_automod":false}}
             """
         );
 

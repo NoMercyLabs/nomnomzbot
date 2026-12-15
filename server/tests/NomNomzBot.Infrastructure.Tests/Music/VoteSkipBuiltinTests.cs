@@ -64,7 +64,10 @@ public sealed class VoteSkipBuiltinTests
                 Arg.Any<CancellationToken>()
             )
             .Returns(Result.Success());
-        return (new VoteSkipBuiltin(music, TestBuiltinComposer.Create(), new VoteSkipTallies()), music);
+        return (
+            new VoteSkipBuiltin(music, TestBuiltinComposer.Create(), new VoteSkipTallies()),
+            music
+        );
     }
 
     [Fact]
@@ -79,16 +82,19 @@ public sealed class VoteSkipBuiltinTests
         first.Value.Should().Contain("1/3");
         repeat.Value.Should().NotContain("2/3");
         second.Value.Should().Contain("2/3");
-        await music
-            .DidNotReceiveWithAnyArgs()
-            .SkipAsync(default!, default, default, default);
+        await music.DidNotReceiveWithAnyArgs().SkipAsync(default!, default, default, default);
 
         Result<string> third = await sut.ExecuteAsync(Ctx("u3"));
 
         third.Value.Should().Contain("3");
         await music
             .Received(1)
-            .SkipAsync(Broadcaster.ToString(), "u3", Arg.Any<string?>(), Arg.Any<CancellationToken>());
+            .SkipAsync(
+                Broadcaster.ToString(),
+                "u3",
+                Arg.Any<string?>(),
+                Arg.Any<CancellationToken>()
+            );
     }
 
     [Fact]
@@ -101,7 +107,14 @@ public sealed class VoteSkipBuiltinTests
         Result<string> next = await sut.ExecuteAsync(Ctx("u1"));
 
         next.Value.Should().Contain("1/3");
-        await music.Received(1).SkipAsync(Arg.Any<string>(), Arg.Any<string?>(), Arg.Any<string?>(), Arg.Any<CancellationToken>());
+        await music
+            .Received(1)
+            .SkipAsync(
+                Arg.Any<string>(),
+                Arg.Any<string?>(),
+                Arg.Any<string?>(),
+                Arg.Any<CancellationToken>()
+            );
     }
 
     [Fact]

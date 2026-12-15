@@ -66,7 +66,8 @@ public sealed class ViolationEscalationService(
             broadcasterId,
             ct
         );
-        return policy is { IsSuccess: true, Value: { IsEnabled: true, CountAutoModViolations: true } };
+        return policy
+            is { IsSuccess: true, Value: { IsEnabled: true, CountAutoModViolations: true } };
     }
 
     public async Task<ViolationEscalationOutcome> TryEscalateAsync(

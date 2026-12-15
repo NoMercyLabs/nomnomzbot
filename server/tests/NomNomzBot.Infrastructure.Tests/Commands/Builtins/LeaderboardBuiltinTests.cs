@@ -228,7 +228,9 @@ public sealed class LeaderboardBuiltinTests
         ).ExecuteAsync(Context());
 
         result.Value.Should().Be("Top points: #1 TopFan (900)");
-        await currencies.DidNotReceive().GetConfigAsync(Arg.Any<Guid>(), Arg.Any<CancellationToken>());
+        await currencies
+            .DidNotReceive()
+            .GetConfigAsync(Arg.Any<Guid>(), Arg.Any<CancellationToken>());
     }
 
     private static ICurrencyConfigService CurrencyNamed(string singular, string plural)
@@ -265,9 +267,9 @@ public sealed class LeaderboardBuiltinTests
         leaderboards
             .ListConfigsAsync(Broadcaster, Arg.Any<CancellationToken>())
             .Returns(
-                Result.Success<IReadOnlyList<LeaderboardConfigDto>>(
-                    [Config(isPublic: true, metric)]
-                )
+                Result.Success<IReadOnlyList<LeaderboardConfigDto>>([
+                    Config(isPublic: true, metric),
+                ])
             );
         leaderboards
             .GetRankingAsync(Broadcaster, ConfigId, 5, Arg.Any<CancellationToken>())

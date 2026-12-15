@@ -136,9 +136,7 @@ public sealed class PointsBuiltinTests
 
         result.IsSuccess.Should().BeTrue();
         result.Value.Should().BeEmpty();
-        await _wallets
-            .DidNotReceiveWithAnyArgs()
-            .GetBalanceAsync(default, default, default);
+        await _wallets.DidNotReceiveWithAnyArgs().GetBalanceAsync(default, default, default);
     }
 
     [Fact]

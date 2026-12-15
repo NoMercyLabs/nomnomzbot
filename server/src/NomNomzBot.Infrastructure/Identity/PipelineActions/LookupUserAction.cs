@@ -80,8 +80,7 @@ public sealed class LookupUserAction : ICommandAction
 
         ctx.Variables[FoundVariable] = found is null ? "false" : "true";
         ctx.Variables[AvatarVariable] = found?.ProfileImageUrl ?? string.Empty;
-        ctx.Variables[IdVariable] =
-            found is null ? string.Empty : found.TwitchUserId ?? found.Id.ToString();
+        ctx.Variables[IdVariable] = found?.TwitchUserId ?? found?.Id.ToString() ?? string.Empty;
         ctx.Variables[LoginVariable] = found?.Username ?? string.Empty;
         ctx.Variables[DisplayNameVariable] = found?.DisplayName ?? string.Empty;
 

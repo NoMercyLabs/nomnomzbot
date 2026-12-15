@@ -364,7 +364,11 @@ public sealed class AutomationApiTokenServiceTests
     {
         (AutomationApiTokenService sut, AutomationTestDbContext db, _, _) = Build();
 
-        Result<IssuedAutomationTokenDto> result = await sut.CreateAsync(Channel, Creator, Request());
+        Result<IssuedAutomationTokenDto> result = await sut.CreateAsync(
+            Channel,
+            Creator,
+            Request()
+        );
 
         result.IsSuccess.Should().BeTrue();
         result.Value.Token.ExpiresAt.Should().Be(T0.AddDays(365));

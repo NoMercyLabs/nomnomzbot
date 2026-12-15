@@ -64,11 +64,7 @@ public abstract class PointsBuiltinBase(
                 ct
             );
 
-        Result<long> balance = await wallets.GetBalanceAsync(
-            context.BroadcasterId,
-            callerId,
-            ct
-        );
+        Result<long> balance = await wallets.GetBalanceAsync(context.BroadcasterId, callerId, ct);
         if (balance.IsFailure)
             return Result.Success(string.Empty);
 

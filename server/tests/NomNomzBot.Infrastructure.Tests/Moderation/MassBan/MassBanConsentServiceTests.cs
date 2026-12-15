@@ -368,7 +368,9 @@ public sealed class MassBanConsentServiceTests
             .Be(batchesBefore + 2, "own channel and half_done get a batch, all_done none");
         world
             .Composer.ReceivedCalls()
-            .Select(c => ((BuiltinResponseRequest)c.GetArguments()[0]!).Variables!["massban.channel"])
+            .Select(c =>
+                ((BuiltinResponseRequest)c.GetArguments()[0]!).Variables!["massban.channel"]
+            )
             .Should()
             .BeEquivalentTo(["half_done"], "the skipped channel hears no notice");
     }

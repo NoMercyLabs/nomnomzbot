@@ -27,10 +27,10 @@ namespace NomNomzBot.Api.Tests.Controllers;
 /// </summary>
 public sealed class WidgetsCompileUndeclaredTopicsTests
 {
-    private static async Task<(IActionResult Result, List<(LogLevel Level, string Message)> Logged)> Compile(
-        string source,
-        List<string> subscriptions
-    )
+    private static async Task<(
+        IActionResult Result,
+        List<(LogLevel Level, string Message)> Logged
+    )> Compile(string source, List<string> subscriptions)
     {
         Guid widgetId = Guid.CreateVersion7();
         WidgetVersionDetail version = new(
@@ -101,7 +101,9 @@ public sealed class WidgetsCompileUndeclaredTopicsTests
         );
 
         result.Should().BeOfType<OkObjectResult>();
-        logged.Should().ContainSingle(e => e.Level == LogLevel.Warning && e.Message.Contains("follow"));
+        logged
+            .Should()
+            .ContainSingle(e => e.Level == LogLevel.Warning && e.Message.Contains("follow"));
         logged.Should().NotContain(e => e.Message.Contains("cheer"));
     }
 

@@ -799,11 +799,7 @@ public sealed class MusicService : IMusicService
                 $"\"{trackInfo.TrackName}\" is blocked in this channel: its title has \"{titleRule}\" in it.",
                 "TITLE_BLOCKED",
                 null,
-                new MusicRequestRefusal(
-                    trackInfo.TrackName,
-                    trackInfo.Artist,
-                    TitleRule: titleRule
-                )
+                new MusicRequestRefusal(trackInfo.TrackName, trackInfo.Artist, TitleRule: titleRule)
             );
 
         Result enqueued = await EnqueueResolvedAsync(
