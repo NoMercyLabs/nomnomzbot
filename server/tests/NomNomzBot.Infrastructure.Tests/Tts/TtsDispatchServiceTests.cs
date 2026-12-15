@@ -776,6 +776,53 @@ public sealed class TtsDispatchServiceTests
         (await h.Db.TtsUsageRecords.CountAsync()).Should().Be(1);
     }
 
+    [Theory]
+    [InlineData(false, "you piece of shit")]
+    [InlineData(true, "you piece of s***")]
+    public async Task Prepared_line_follows_the_censor_setting_the_way_the_direct_path_does(
+        bool censor,
+        string spoken
+    )
+    {
+        // The command path prepares a clip before it plays it: with the censor off a swear word must reach the
+        // synthesizer untouched, with it on the word is masked (S-PROFANITY-OFF-STILL-BLOCKS).
+        Harness h = Build(censorEnabled: censor);
+
+        TtsPreparation preparation = await h.Service.PrepareSpeakAsync(
+            Speak("you piece of shit")
+        );
+        Result<TtsPreparedClip?> clip = await preparation.Clip;
+
+        clip.IsSuccess.Should().BeTrue(clip.ErrorMessage);
+        clip.Value.Should().NotBeNull();
+        await h
+            .Tts.Received(1)
+            .SynthesizeAsync(
+                spoken,
+                Arg.Any<string>(),
+                Arg.Any<double?>(),
+                Arg.Any<double?>(),
+                Arg.Any<CancellationToken>()
+            );
+    }
+
+    [Fact]
+    public async Task Prepared_segments_with_the_censor_off_keep_a_swear_word_raw()
+    {
+        Harness h = Build(censorEnabled: false);
+
+        TtsPreparation preparation = await h.Service.PrepareSpeakAsync(
+            Speak("unused") with
+            {
+                Segments = [new("Viewer says"), new("this is bullshit")],
+            }
+        );
+        Result<TtsPreparedClip?> clip = await preparation.Clip;
+
+        clip.IsSuccess.Should().BeTrue(clip.ErrorMessage);
+        clip.Value!.Segments!.Select(s => s.Text).Should().Equal("Viewer says", "this is bullshit");
+    }
+
     // Every limit unlimited, the way a channel without a monthly TTS total is metered.
     private static IUsageMeteringService UnmeteredUsage()
     {
