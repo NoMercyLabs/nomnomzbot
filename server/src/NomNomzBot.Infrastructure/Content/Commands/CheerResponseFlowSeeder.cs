@@ -23,9 +23,10 @@ namespace NomNomzBot.Infrastructure.Content.Commands;
 /// the viewer's own message aloud in the viewer's own saved voice.
 ///
 /// <para>The platform default row is one chat line and no steps, and its text-to-speech flag would speak the
-/// whole line in the bot's voice. This seeder wires the channel's own row to a two-step pipeline instead:
-/// the chat thank-you (with the <c>{also_said}</c> quote) and a <c>play_tts</c> of the same line. The
-/// announcement is spoken in the bot's voice and the viewer's message in the viewer's own voice.</para>
+/// whole line in the bot's voice. This seeder wires the channel's own row to a three-step pipeline instead:
+/// the chat thank-you (with the <c>{also_said}</c> quote), a <c>play_tts</c> of the announcement in the
+/// broadcaster's voice, and, only when the viewer wrote something, a <c>play_tts</c> of the bare message in
+/// the viewer's own voice.</para>
 /// </summary>
 /// <remarks>
 /// The pipeline cannot reach the tone catalogue at run time, so the chat line is picked from the catalogue
@@ -126,17 +127,37 @@ public sealed class CheerResponseFlowSeeder(IApplicationDbContext db) : ISeeder
             "send_message",
             $$"""{"message":"{{line}}"}"""
         );
-        // The whole thank-you is spoken: the announcement in the bot's voice and the viewer's message, which
-        // play_tts finds by its variable, in the viewer's own voice. A cheer without a message just has no
-        // viewer part.
-        PipelineStep spoken = NewStep(
+        // The announcement is always spoken, in the broadcaster's voice like the old bot, without the quoted
+        // clause. The viewer's own words follow in their own voice, bare and without quotes; a cheer without a
+        // message skips that step.
+        PipelineStep announcement = NewStep(
             pipelineId,
             channelId,
             1,
             "play_tts",
-            $$"""{"text":"{{line}}"}"""
+            $$"""{"text":"{{line.Replace(QuoteVariable, string.Empty).TrimEnd()}}","as":"broadcaster"}"""
         );
-        return [thanks, spoken];
+        PipelineStep viewerWords = NewStep(
+            pipelineId,
+            channelId,
+            2,
+            "play_tts",
+            """{"text":"{message}","as":"viewer"}"""
+        );
+        viewerWords.Conditions =
+        [
+            new()
+            {
+                PipelineStepId = viewerWords.Id,
+                BroadcasterId = channelId,
+                ConditionType = "comparison",
+                LeftOperand = "{message}",
+                Operator = "ne",
+                RightOperand = "",
+                Order = 0,
+            },
+        ];
+        return [thanks, announcement, viewerWords];
     }
 
     private static PipelineStep NewStep(

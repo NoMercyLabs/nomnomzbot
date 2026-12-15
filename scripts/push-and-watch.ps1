@@ -19,6 +19,9 @@
 #   scripts/push-and-watch.ps1 -NoRetry         # never re-run; a red is a red
 #   scripts/push-and-watch.ps1 -DryRun          # watches the run for the current HEAD, without pushing
 #   scripts/push-and-watch.ps1 -Commit <sha>   # push and watch the commit a batch gate checked, not HEAD
+#   scripts/push-and-watch.ps1 -Lane <name>    # remote check: push HEAD to ci/<name>, run the full suites
+#                                              # on GitHub, never touch master (Stoney, 2026-12-15: "delegate
+#                                              # all the testing and the long running CPU intensive stuff")
 #
 # Exit code is the verdict: 0 green, 1 red. On red it prints the failing jobs and the first error
 # lines, so the next step is diagnosis rather than another round of gh incantations.
@@ -34,7 +37,11 @@ param(
     [switch]$DryRun,
     # Push and watch this commit instead of HEAD: the commit a batch gate checked, when newer commits
     # landed on the shared tree after the gate started.
-    [string]$Commit
+    [string]$Commit,
+    # A lane's remote check: the commit goes to the throwaway branch ci/<Lane>, which CI runs without an image
+    # build. The branch is overwritten on each check; master is never pushed.
+    [ValidatePattern('^[a-z0-9][a-z0-9-]*$')]
+    [string]$Lane
 )
 
 $ErrorActionPreference = 'Stop'
@@ -94,7 +101,14 @@ try {
     # Read the SHA once, BEFORE the push, and push exactly that commit: a commit landed on this shared
     # tree during the push moved HEAD, and the watch then waited for a run that could never exist.
     [string]$sha = if ($Commit) { (git rev-parse --verify "$Commit^{commit}").Trim() } else { (git rev-parse HEAD).Trim() }
-    if (-not $DryRun) {
+    if ($DryRun) {
+        # Nothing to push: watch the run for this commit.
+    }
+    elseif ($Lane) {
+        Write-Host "== pushing $($sha.Substring(0,9)) to origin/ci/$Lane (remote check, master untouched) =="
+        Invoke-Native 'git push to the ci branch failed' { git push --force origin "${sha}:refs/heads/ci/$Lane" }
+    }
+    else {
         Write-Host "== pushing $($sha.Substring(0,9)) to origin/master =="
         Invoke-Native 'git push failed - rebase onto origin/master and retry' { git push origin "${sha}:refs/heads/master" }
     }
@@ -181,6 +195,8 @@ try {
         (gh run view $runId --json jobs | ConvertFrom-Json).jobs |
             ForEach-Object { Write-Host "  $($_.name): $($_.conclusion)" }
         Write-Host 'CI GREEN'
+        # A lane check never reaches the box, so there is nothing to report about it.
+        if ($Lane) { exit 0 }
 
         # A green run is not a deployed commit, and CI never deploys: only a stable release does
         # (release.yml: nightly <- latest, beta <- nightly, stable <- beta; stable calls deploy.yml).

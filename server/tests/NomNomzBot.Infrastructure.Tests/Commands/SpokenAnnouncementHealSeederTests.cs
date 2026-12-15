@@ -137,6 +137,33 @@ public sealed class SpokenAnnouncementHealSeederTests
     }
 
     [Fact]
+    public async Task A_cheer_flow_with_its_own_spoken_announcement_keeps_the_viewer_words_bare()
+    {
+        (SeedTestDbContext db, Guid pipelineId, PipelineStep viewerWords) = await SeedAsync(
+            "Cheer response",
+            """{"as":"viewer","text":"{message}"}""",
+            """{"message":"Thank you {user} for the {bits} bits!{also_said}"}"""
+        );
+        db.PipelineSteps.Add(
+            Step(
+                pipelineId,
+                2,
+                "play_tts",
+                """{"as":"broadcaster","text":"Thank you {user} for the {bits} bits!"}"""
+            )
+        );
+        await db.SaveChangesAsync();
+        string before = viewerWords.ConfigJson;
+
+        await new SpokenAnnouncementHealSeeder(db).SeedAsync();
+
+        db.PipelineSteps.Single(s => s.Id == viewerWords.Id).ConfigJson.Should().Be(before);
+        db.PipelineStepConditions.Count(c => c.PipelineStepId == viewerWords.Id)
+            .Should()
+            .Be(1, "the viewer's words only play when there is a message");
+    }
+
+    [Fact]
     public async Task A_step_the_channel_customized_is_left_alone()
     {
         (SeedTestDbContext db, _, PipelineStep spoken) = await SeedAsync(
