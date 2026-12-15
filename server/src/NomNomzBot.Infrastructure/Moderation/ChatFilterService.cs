@@ -314,9 +314,11 @@ public sealed class ChatFilterService(IApplicationDbContext db) : IChatFilterSer
         if (terms is null)
             return false;
 
-        bool ignoreCase = comparison is StringComparison.OrdinalIgnoreCase
-            or StringComparison.CurrentCultureIgnoreCase
-            or StringComparison.InvariantCultureIgnoreCase;
+        bool ignoreCase =
+            comparison
+            is StringComparison.OrdinalIgnoreCase
+                or StringComparison.CurrentCultureIgnoreCase
+                or StringComparison.InvariantCultureIgnoreCase;
         string readableMessage = MessageNormalizer.ReadableForm(message);
         foreach (string term in terms)
         {
