@@ -48,6 +48,7 @@ public sealed class SpamDefenseService : ISpamDefenseService
     private readonly IFollowStateService _follows;
     private readonly StaffMessageEchoes _staffEchoes;
     private readonly OperatorModeratedSenders _moderatedSenders;
+    private readonly ChatterJoinBurstTracker _joinBursts;
 
     public SpamDefenseService(
         IApplicationDbContext db,
@@ -57,9 +58,11 @@ public sealed class SpamDefenseService : ISpamDefenseService
         ITwitchUsersApi twitchUsers,
         IFollowStateService follows,
         StaffMessageEchoes staffEchoes,
-        OperatorModeratedSenders moderatedSenders
+        OperatorModeratedSenders moderatedSenders,
+        ChatterJoinBurstTracker? joinBursts = null
     )
     {
+        _joinBursts = joinBursts ?? new ChatterJoinBurstTracker();
         _staffEchoes = staffEchoes;
         _moderatedSenders = moderatedSenders;
         _db = db;
@@ -440,13 +443,38 @@ public sealed class SpamDefenseService : ISpamDefenseService
             await BuildContentPolicyAsync(settings, allowedDomains, ct)
         );
 
-        (SpamTrustTier tier, AccountFacts facts) = await ResolveTierAsync(request, settings, ct);
+        // A chatter's first message here is a join. A wave of joins over this channel's own baseline,
+        // with no raid to explain it, is judged more closely (§L3): new accounts weigh more, and a weak
+        // signal from a newcomer is lifted to a held message. It never selects an account by itself.
+        bool firstMessage = !await HasChattedBeforeAsync(request, ct);
+        bool outsideARaid = firstMessage && !await RaidArrivedRecentlyAsync(request, ct);
+        bool joinBurst =
+            firstMessage
+            && _joinBursts.Observe(
+                request.BroadcasterId,
+                request.PlatformUserId,
+                _time.GetUtcNow(),
+                settings.JoinBurstFactor
+            )
+            && outsideARaid;
+
+        (SpamTrustTier tier, AccountFacts facts) = await ResolveTierAsync(
+            request,
+            settings,
+            ct,
+            joinBurst switch
+            {
+                true => AccountRiskWeights.DuringJoinBurst,
+                false => AccountRiskWeights.Default,
+            }
+        );
+        bool shielded = TrustTierLadder.IsShieldedFromAutomatedAccountAction(tier);
         bool newcomerPitch =
-            content.Signals.Contains(ContentSignal.AudiencePitch)
-            && !TrustTierLadder.IsShieldedFromAutomatedAccountAction(tier)
-            && await IsFirstMessageOutsideARaidAsync(request, ct);
+            content.Signals.Contains(ContentSignal.AudiencePitch) && !shielded && outsideARaid;
         if (newcomerPitch)
             content = content with { Confidence = SpamConfidence.High };
+        else if (joinBurst && !shielded && content.Confidence == SpamConfidence.Low)
+            content = content with { Confidence = SpamConfidence.Medium };
 
         // Enforcement switched on inside the observation window still only observes: the window is the
         // safety story (§6.2), so turning dry run off early cannot skip it.
@@ -721,7 +749,8 @@ public sealed class SpamDefenseService : ISpamDefenseService
     private async Task<(SpamTrustTier Tier, AccountFacts Facts)> ResolveTierAsync(
         SpamEvaluationRequest request,
         SpamDefenseSettings settings,
-        CancellationToken ct
+        CancellationToken ct,
+        AccountRiskWeights? riskWeights = null
     )
     {
         // Twitch's own flag outranks a VIP badge: a restricted or monitored chatter is not waved through.
@@ -819,7 +848,8 @@ public sealed class SpamDefenseService : ISpamDefenseService
         AccountRiskAssessment risk = AccountRisk.Assess(
             facts,
             settings.SemiTrustedWatchHoursHere,
-            settings.SemiTrustedWatchHoursInstance
+            settings.SemiTrustedWatchHoursInstance,
+            riskWeights
         );
 
         TrustTierThresholds thresholds = settings.TrustThresholds;
@@ -871,17 +901,9 @@ public sealed class SpamDefenseService : ISpamDefenseService
     /// <summary>How long after an incoming raid a new voice may still be one of the raiders.</summary>
     private static readonly TimeSpan RaidArrivalWindow = TimeSpan.FromMinutes(10);
 
-    /// <summary>
-    /// True when this chatter has never said anything else here and no raid just arrived. The raid is read
-    /// from the saved chat notice: a channel the bot only moderates has no other raid record.
-    /// </summary>
-    private async Task<bool> IsFirstMessageOutsideARaidAsync(
-        SpamEvaluationRequest request,
-        CancellationToken ct
-    )
-    {
-        bool chattedBefore = await _db
-            .ChatMessages.IgnoreQueryFilters()
+    /// <summary>True when this chatter has said something else here before this message.</summary>
+    private Task<bool> HasChattedBeforeAsync(SpamEvaluationRequest request, CancellationToken ct) =>
+        _db.ChatMessages.IgnoreQueryFilters()
             .AnyAsync(
                 m =>
                     m.BroadcasterId == request.BroadcasterId
@@ -890,11 +912,18 @@ public sealed class SpamDefenseService : ISpamDefenseService
                     && m.Id != request.MessageId,
                 ct
             );
-        if (chattedBefore)
-            return false;
 
+    /// <summary>
+    /// True when a raid just arrived. The raid is read from the saved chat notice: a channel the bot
+    /// only moderates has no other raid record.
+    /// </summary>
+    private async Task<bool> RaidArrivedRecentlyAsync(
+        SpamEvaluationRequest request,
+        CancellationToken ct
+    )
+    {
         DateTime raidSince = _time.GetUtcNow().UtcDateTime - RaidArrivalWindow;
-        return !await _db
+        return await _db
             .ChatMessages.IgnoreQueryFilters()
             .AnyAsync(
                 m =>

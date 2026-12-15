@@ -112,6 +112,18 @@ public sealed record AccountRiskWeights
 {
     public static readonly AccountRiskWeights Default = new();
 
+    /// <summary>
+    /// The weights while the channel is inside a chatter-join burst: the account-age marks count for
+    /// more, because a wave is made of fresh accounts. The shape marks keep their shipped weight, and
+    /// the silence marks stay pinned at 1.0 as always.
+    /// </summary>
+    public static readonly AccountRiskWeights DuringJoinBurst = new()
+    {
+        AccountUnder7Days = 2.0,
+        AccountUnder30Days = 1.6,
+        AccountUnder6Months = 1.2,
+    };
+
     public double AccountUnder7Days { get; init; } = 1.6;
     public double AccountUnder30Days { get; init; } = 1.3;
     public double AccountUnder6Months { get; init; } = 1.1;

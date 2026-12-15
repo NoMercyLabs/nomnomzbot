@@ -50,6 +50,22 @@ public class AccountRiskTests
         custom.Should().BeApproximately(2.0, 1e-9);
     }
 
+    [Fact]
+    public void TheJoinBurstWeights_CountAFreshAccountMore_AndLeaveAnOrdinaryAccountAlone()
+    {
+        AccountFacts fresh = Ordinary() with { AccountAgeDays = 2 };
+
+        double inBurst = AccountRisk
+            .Assess(fresh, HoursHere, HoursInstance, AccountRiskWeights.DuringJoinBurst)
+            .Coefficient;
+        double ordinaryInBurst = AccountRisk
+            .Assess(Ordinary(), HoursHere, HoursInstance, AccountRiskWeights.DuringJoinBurst)
+            .Coefficient;
+
+        inBurst.Should().BeGreaterThan(Assess(fresh).Coefficient);
+        ordinaryInBurst.Should().Be(1.0);
+    }
+
     /// <summary>An account with nothing suspicious about it and no standing — the neutral baseline.</summary>
     private static AccountFacts Ordinary() =>
         new()

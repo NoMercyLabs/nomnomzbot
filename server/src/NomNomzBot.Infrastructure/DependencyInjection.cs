@@ -1350,6 +1350,8 @@ public static class DependencyInjection
         // memory, so it is a singleton; the sweep reads and writes the DB, so it is scoped. Both are
         // consumed by concrete type from FollowSpikeHandler.
         services.AddSingleton<FollowSpikeTracker>();
+        // The chatter-join baseline is in memory too; SpamDefenseService reads it per first message.
+        services.AddSingleton<ChatterJoinBurstTracker>();
         // The chat safety meter holds each channel's 60-second windows in memory; the handlers that feed
         // it are found by the IEventHandler<> scan, the reader seam is the same instance.
         services.AddSingleton<Moderation.ChatSafety.ChatSafetyMeter>();
