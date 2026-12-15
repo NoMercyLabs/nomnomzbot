@@ -171,6 +171,14 @@ public abstract class GamePlayBuiltinBase : IBuiltinCommand
                 ),
                 _ => null,
             };
+            // A bet slot without its numbers would show raw placeholders: speak the failure slot instead.
+            bool betSlot =
+                slot
+                is BuiltinResponseSlots.Game.BetOutOfRange
+                    or BuiltinResponseSlots.Game.InsufficientFunds;
+            if (betSlot && numbers is null)
+                slot = BuiltinResponseSlots.Game.PlayFailed;
+
             return Result.Success(
                 await ReplyAsync(
                     context,

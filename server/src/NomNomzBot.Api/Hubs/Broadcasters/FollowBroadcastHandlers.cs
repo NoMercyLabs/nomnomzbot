@@ -107,21 +107,21 @@ public sealed class FollowBroadcastHandler : IEventHandler<FollowEvent>
         if (_heldText is null || @event.Provider != AuthEnums.Platform.Twitch)
             return false;
 
-        foreach (string name in new[] { @event.UserDisplayName, @event.UserLogin })
+        // One check, one wait: the display name when set, else the login.
+        string name = string.IsNullOrWhiteSpace(@event.UserDisplayName) switch
         {
-            if (
-                !string.IsNullOrWhiteSpace(name)
-                && await _heldText.IsTextHeldAsync(
-                    @event.BroadcasterId,
-                    @event.UserId,
-                    name,
-                    ct,
-                    @event.OccurredAt
-                )
-            )
-                return true;
-        }
+            true => @event.UserLogin,
+            false => @event.UserDisplayName,
+        };
+        if (string.IsNullOrWhiteSpace(name))
+            return false;
 
-        return false;
+        return await _heldText.IsTextHeldAsync(
+            @event.BroadcasterId,
+            @event.UserId,
+            name,
+            ct,
+            @event.OccurredAt
+        );
     }
 }

@@ -44,7 +44,6 @@ public sealed class NetworkNukeService(
 ) : INetworkNukeService
 {
     private const string ActionRecordType = "moderation_action";
-    private const int MaxChannelsPerNuke = 100;
     private static readonly int SuperModFloor = ManagementRole.LeadModerator.ToLevel();
 
     public async Task<Result<NetworkNukeBatchDto>> NukeAsync(
@@ -70,15 +69,6 @@ public sealed class NetworkNukeService(
         if (originFloor.IsFailure)
             return originFloor.WithValue<NetworkNukeBatchDto>(null!);
 
-        // The candidate set: every LIVE tenant channel — each admitted only where the actor holds
-        // SuperMod+ there too (per-channel re-check; the origin is included by its own check above).
-        List<Guid> candidates = await db
-            .Channels.Where(c =>
-                c.Enabled && c.IsOnboarded && c.Status == AuthEnums.ChannelStatus.Active
-            )
-            .Select(c => c.Id)
-            .ToListAsync(ct);
-
         // Resolve the target's display name up front (best-effort — a viewer the bot has never seen locally
         // stays null) so the batch's audit trail and history show WHO was affected, not a bare Twitch id.
         string? targetDisplayName = await db
@@ -99,57 +89,38 @@ public sealed class NetworkNukeService(
         db.NetworkNukeBatches.Add(batch);
         await db.SaveChangesAsync(ct);
 
-        // Cap the blast radius: the origin channel always stays in, the rest are cut at the cap and
-        // the batch is marked partial so the shortfall is visible.
-        List<Guid> capped =
-        [
-            .. candidates
-                .OrderByDescending(id => id == originBroadcasterId)
-                .Take(MaxChannelsPerNuke),
-        ];
-        int skippedByCap = candidates.Count - capped.Count;
-        if (skippedByCap > 0)
-            logger.LogWarning(
-                "Network nuke {BatchId}: {Skipped} channels skipped, over the cap of {Cap}",
-                batch.Id,
-                skippedByCap,
-                MaxChannelsPerNuke
-            );
-
+        // Own channel only: every other channel is out of scope by design, so the reason never leaves
+        // the origin and a skipped channel never makes the batch partial.
+        Result<TwitchBanResult> banned = await twitchModeration.BanUserAsync(
+            originBroadcasterId,
+            request.TargetTwitchUserId,
+            request.Reason ?? "Network nuke.",
+            ct
+        );
         int actioned = 0;
-        bool anyFailed = skippedByCap > 0;
-        foreach (Guid channelId in capped)
+        if (banned.IsFailure)
+            logger.LogWarning(
+                "Network nuke {BatchId}: leg failed in {ChannelId}: {Error}",
+                batch.Id,
+                originBroadcasterId,
+                banned.ErrorMessage
+            );
+        else
         {
-            // Own channel only: other channels are out of scope for now, so the reason never leaves the origin.
-            if (channelId != originBroadcasterId)
-                continue;
-
-            Result<TwitchBanResult> banned = await twitchModeration.BanUserAsync(
-                channelId,
-                request.TargetTwitchUserId,
-                request.Reason ?? "Network nuke.",
-                ct
-            );
-            if (banned.IsFailure)
-            {
-                anyFailed = true;
-                logger.LogWarning(
-                    "Network nuke {BatchId}: leg failed in {ChannelId}: {Error}",
-                    batch.Id,
-                    channelId,
-                    banned.ErrorMessage
-                );
-                continue;
-            }
-
             db.Records.Add(
-                NukeLegRecord(channelId, actorUserId, batch.Id, request, originBroadcasterId)
+                NukeLegRecord(
+                    originBroadcasterId,
+                    actorUserId,
+                    batch.Id,
+                    request,
+                    originBroadcasterId
+                )
             );
-            actioned++;
+            actioned = 1;
         }
 
         batch.ChannelCount = actioned;
-        batch.Status = anyFailed ? NetworkNukeStatus.Partial : NetworkNukeStatus.Active;
+        batch.Status = banned.IsFailure ? NetworkNukeStatus.Partial : NetworkNukeStatus.Active;
         await db.SaveChangesAsync(ct);
 
         await eventBus.PublishAsync(

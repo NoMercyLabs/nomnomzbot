@@ -316,7 +316,7 @@ public sealed class NetworkNukeServiceTests
     }
 
     [Fact]
-    public async Task Nuke_bans_at_most_the_cap_and_audits_every_ban_with_the_actor()
+    public async Task Nuke_skips_every_other_channel_by_design_stays_active_and_audits_the_ban_with_the_actor()
     {
         (
             NetworkNukeService sut,
@@ -342,10 +342,10 @@ public sealed class NetworkNukeServiceTests
         Result<NetworkNukeBatchDto> result = await sut.NukeAsync(Origin, Actor, Req());
 
         result.IsSuccess.Should().BeTrue(result.ErrorMessage);
+        result.Value.ChannelCount.Should().Be(1, "the origin is the only channel banned");
         result
-            .Value.ChannelCount.Should()
-            .Be(1, "the origin stays inside the cap and is the only channel banned");
-        result.Value.Status.Should().Be("partial", "channels beyond the cap were skipped");
+            .Value.Status.Should()
+            .Be("active", "channels skipped by design never make the batch partial");
         await twitch
             .Received(1)
             .BanUserAsync(

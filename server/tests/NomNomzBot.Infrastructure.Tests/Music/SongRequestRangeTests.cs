@@ -19,8 +19,9 @@ public class SongRequestRangeTests
     [Fact]
     public void Split_MinutesRange_PeelsTokenOffLink()
     {
-        (string rest, TimeSpan? start, TimeSpan? end) =
-            SongRequestRange.Split("https://youtu.be/abc 1:20-3:05");
+        (string rest, TimeSpan? start, TimeSpan? end) = SongRequestRange.Split(
+            "https://youtu.be/abc 1:20-3:05"
+        );
 
         rest.Should().Be("https://youtu.be/abc");
         start.Should().Be(TimeSpan.FromSeconds(80));
@@ -30,8 +31,9 @@ public class SongRequestRangeTests
     [Fact]
     public void Split_HoursRange_ParsesHoursMinutesSeconds()
     {
-        (string rest, TimeSpan? start, TimeSpan? end) =
-            SongRequestRange.Split("some song 1:00:10-1:02:00");
+        (string rest, TimeSpan? start, TimeSpan? end) = SongRequestRange.Split(
+            "some song 1:00:10-1:02:00"
+        );
 
         rest.Should().Be("some song");
         start.Should().Be(new TimeSpan(1, 0, 10));
@@ -51,11 +53,31 @@ public class SongRequestRangeTests
     [Fact]
     public void Split_PlainSeconds_ParsesBothBounds()
     {
-        (string rest, TimeSpan? start, TimeSpan? end) = SongRequestRange.Split("link 80-200");
+        (string rest, TimeSpan? start, TimeSpan? end) = SongRequestRange.Split(
+            "https://youtu.be/abc 80-200"
+        );
 
-        rest.Should().Be("link");
+        rest.Should().Be("https://youtu.be/abc");
         start.Should().Be(TimeSpan.FromSeconds(80));
         end.Should().Be(TimeSpan.FromSeconds(200));
+    }
+
+    [Theory]
+    [InlineData("Greatest Hits 2000-2010")]
+    [InlineData("some song 1-2")]
+    [InlineData("song 99999999999999999999999-")]
+    [InlineData("https://youtu.be/abc 99999999999999999999999-")]
+    [InlineData("https://youtu.be/abc 1:20-123456")]
+    [InlineData("https://youtu.be/abc 1:99-")]
+    [InlineData("https://youtu.be/abc 1:20-3:60")]
+    [InlineData("https://youtu.be/abc 1:60:00-")]
+    public void Split_TitleYearsOverflowOrBadMinutesAndSeconds_KeepTheWholeArgument(string argument)
+    {
+        (string rest, TimeSpan? start, TimeSpan? end) = SongRequestRange.Split(argument);
+
+        rest.Should().Be(argument);
+        start.Should().BeNull();
+        end.Should().BeNull();
     }
 
     [Theory]

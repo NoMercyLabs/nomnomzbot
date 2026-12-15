@@ -109,7 +109,8 @@ public sealed class GameBuiltinsTests
         Result<GamePlayResultDto>? playResult = null,
         FakeChannelBuiltinReplies? channelReplies = null,
         long? minBet = null,
-        long? maxBet = null
+        long? maxBet = null,
+        ICurrencyAccountService? accounts = null
     )
     {
         IGameService games = Substitute.For<IGameService>();
@@ -151,11 +152,20 @@ public sealed class GameBuiltinsTests
                 games,
                 users,
                 TestBuiltinComposer.Create(channelReplies),
-                Accounts(),
+                accounts ?? Accounts(),
                 CurrencyConfig()
             ),
             games
         );
+    }
+
+    private static ICurrencyAccountService AccountsThatFail()
+    {
+        ICurrencyAccountService accounts = Substitute.For<ICurrencyAccountService>();
+        accounts
+            .GetBalanceAsync(Channel, PlayerId, Arg.Any<CancellationToken>())
+            .Returns(Result.Failure<long>("balance lookup failed", "BALANCE_ERROR"));
+        return accounts;
     }
 
     private static (CoinflipBuiltin Sut, IUserService Users) BuildWithUnresolvedAccount()
@@ -432,6 +442,24 @@ public sealed class GameBuiltinsTests
         Result<string> reply = await sut.ExecuteAsync(Context("900"));
 
         reply.Value.Should().Be("Bet between 10 and 500 points. You have 120.");
+    }
+
+    [Theory]
+    [InlineData("BET_OUT_OF_RANGE")]
+    [InlineData("INSUFFICIENT_FUNDS")]
+    public async Task A_bet_refusal_whose_balance_lookup_fails_speaks_the_failure_slot_without_placeholders(
+        string code
+    )
+    {
+        (CoinflipBuiltin sut, _) = Build(
+            playResult: Result.Failure<GamePlayResultDto>("x", code),
+            accounts: AccountsThatFail()
+        );
+
+        Result<string> reply = await sut.ExecuteAsync(Context("300"));
+
+        reply.Value.Should().Be("That didn't work — try again.");
+        reply.Value.Should().NotContain("{").And.NotContain("}");
     }
 
     [Fact]

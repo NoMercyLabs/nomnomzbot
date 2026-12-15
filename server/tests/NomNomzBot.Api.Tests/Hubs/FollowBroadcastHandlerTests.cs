@@ -13,6 +13,7 @@ using NomNomzBot.Api.Hubs;
 using NomNomzBot.Api.Hubs.Broadcasters;
 using NomNomzBot.Api.Hubs.Dtos;
 using NomNomzBot.Application.Alerts.Services;
+using NomNomzBot.Application.Moderation.Services;
 using NomNomzBot.Application.Widgets.Services;
 using NomNomzBot.Domain.Community.Events;
 using NomNomzBot.Domain.Widgets.Entities;
@@ -180,6 +181,66 @@ public sealed class FollowBroadcastHandlerTests
                     && ((FollowAlertDto)evt.Data!).AvatarUrl == "https://cdn/avatar.png"
                 ),
                 Arg.Any<CancellationToken>()
+            );
+    }
+
+    [Theory]
+    [InlineData("Stoney", "Stoney")]
+    [InlineData("", "stoney_eagle")]
+    public async Task Follow_checks_one_name_for_held_text_the_display_name_else_the_login(
+        string displayName,
+        string expectedChecked
+    )
+    {
+        IHeldTextService heldText = Substitute.For<IHeldTextService>();
+        heldText
+            .IsTextHeldAsync(
+                Arg.Any<Guid>(),
+                Arg.Any<string>(),
+                Arg.Any<string>(),
+                Arg.Any<CancellationToken>(),
+                Arg.Any<DateTimeOffset?>()
+            )
+            .Returns(false);
+        await using WidgetTestDbContext db = WidgetTestDbContext.New();
+        Guid channel = Guid.CreateVersion7();
+        FollowBroadcastHandler handler = new(
+            Substitute.For<IDashboardNotifier>(),
+            Substitute.For<IHubUserEnricher>(),
+            db,
+            Substitute.For<IWidgetNotifier>(),
+            Substitute.For<IAlertQueueService>(),
+            Substitute.For<IWidgetService>(),
+            heldText
+        );
+        FollowEvent followed = new()
+        {
+            BroadcasterId = channel,
+            UserId = "u1",
+            UserDisplayName = displayName,
+            UserLogin = "stoney_eagle",
+            FollowedAt = DateTimeOffset.UtcNow,
+        };
+
+        await handler.HandleAsync(followed);
+
+        await heldText
+            .Received(1)
+            .IsTextHeldAsync(
+                Arg.Any<Guid>(),
+                Arg.Any<string>(),
+                Arg.Any<string>(),
+                Arg.Any<CancellationToken>(),
+                Arg.Any<DateTimeOffset?>()
+            );
+        await heldText
+            .Received(1)
+            .IsTextHeldAsync(
+                channel,
+                "u1",
+                expectedChecked,
+                Arg.Any<CancellationToken>(),
+                Arg.Any<DateTimeOffset?>()
             );
     }
 

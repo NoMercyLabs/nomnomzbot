@@ -6118,7 +6118,7 @@
     <string name="eventresponse_preset_stream_online_template">We're live: {title}. Playing {game}!</string>
     <string name="eventresponse_preset_stream_offline_template">Stream's over after {duration}. Thanks for watching!</string>
     <string name="eventresponse_preset_engagement_first_time_chatter_template">Welcome to the stream, {user}!</string>
-    <string name="eventresponse_preset_voice_trigger_fired_template">Heard "{voice.word}" for the {voice.count}th time!</string>
+    <string name="eventresponse_preset_voice_trigger_fired_template">Heard "{voice.word}" (count: {voice.count})!</string>
     <string name="eventresponse_preset_engagement_returning_chatter_template">Welcome back, {user}!</string>
     <string name="eventresponse_preset_engagement_watch_streak_template">{user} is on a {engagement.streak}-stream watch streak!</string>
     <string name="eventresponse_preset_engagement_modiversary_template">{user} has been a moderator here for {engagement.months} months. Thank you!</string>

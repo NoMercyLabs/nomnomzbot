@@ -21,7 +21,10 @@ namespace NomNomzBot.Infrastructure.Music;
 /// </summary>
 internal static partial class SongRequestRange
 {
-    [GeneratedRegex(@"^(?<start>\d+(?::\d{1,2}){0,2})-(?<end>\d+(?::\d{1,2}){0,2})?$")]
+    private const int MaxDigits = 5;
+    private const int MinutesOrSecondsLimit = 60;
+
+    [GeneratedRegex(@"^(?<start>\d{1,5}(?::\d{1,2}){0,2})-(?<end>\d{1,5}(?::\d{1,2}){0,2})?$")]
     private static partial Regex RangeToken();
 
     public static (string Query, TimeSpan? Start, TimeSpan? End) Split(string argument)
@@ -31,8 +34,15 @@ internal static partial class SongRequestRange
         if (lastSpace < 0)
             return (argument, null, null);
 
-        Match match = RangeToken().Match(trimmed[(lastSpace + 1)..]);
+        string token = trimmed[(lastSpace + 1)..];
+        Match match = RangeToken().Match(token);
         if (!match.Success)
+            return (argument, null, null);
+
+        string query = trimmed[..lastSpace].TrimEnd();
+        // A range without a colon (80-200) is plain seconds: it counts only after a link, so a title
+        // that ends in a year span ("Greatest Hits 2000-2010") keeps its words.
+        if (!token.Contains(':') && !IsLink(query))
             return (argument, null, null);
 
         TimeSpan? start = ParseTime(match.Groups["start"].Value);
@@ -40,8 +50,12 @@ internal static partial class SongRequestRange
         if (start is null || (match.Groups["end"].Success && end is null))
             return (argument, null, null);
 
-        return (trimmed[..lastSpace].TrimEnd(), start, end);
+        return (query, start, end);
     }
+
+    private static bool IsLink(string text) =>
+        text.StartsWith("http://", StringComparison.OrdinalIgnoreCase)
+        || text.StartsWith("https://", StringComparison.OrdinalIgnoreCase);
 
     public static TimeSpan? Clamp(
         TimeSpan? start,
@@ -62,9 +76,21 @@ internal static partial class SongRequestRange
     private static TimeSpan? ParseTime(string text)
     {
         string[] parts = text.Split(':');
-        double seconds = 0;
-        foreach (string part in parts)
-            seconds = (seconds * 60) + double.Parse(part, CultureInfo.InvariantCulture);
+        long seconds = 0;
+        for (int i = 0; i < parts.Length; i++)
+        {
+            bool parsed = int.TryParse(
+                parts[i],
+                NumberStyles.None,
+                CultureInfo.InvariantCulture,
+                out int value
+            );
+            // Only the first part may pass 59: every later part is minutes or seconds.
+            if (!parsed || parts[i].Length > MaxDigits || (i > 0 && value >= MinutesOrSecondsLimit))
+                return null;
+
+            seconds = (seconds * 60) + value;
+        }
 
         return TimeSpan.FromSeconds(seconds);
     }
