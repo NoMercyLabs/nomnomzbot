@@ -366,16 +366,15 @@ public sealed class MassBanConsentService : IMassBanConsentService
             true => BuiltinResponseSlots.MassBan.Request,
             false => BuiltinResponseSlots.MassBan.Started,
         };
-        bool sent = await NotifyAsync(channel.ServedChannel, batch, count, slot, ct);
+        bool sent = await SendNoticeAsync(channel.ServedChannel, batch, count, slot, ct);
         if (!sent)
             return awaiting ? MassBanChannelStatus.HeldUntilOffline : channel.Status;
-
-        batch.NoticeSentAt = _clock.GetUtcNow().UtcDateTime;
-        await _db.SaveChangesAsync(ct);
         return channel.Status;
     }
 
-    private async Task<bool> NotifyAsync(
+    // The one place a mass-ban notice goes out: attacked, own and other channels all pass through here, and a
+    // notice that was accepted stamps the batch so the executor and a repeat call know it was sent.
+    private async Task<bool> SendNoticeAsync(
         Channel channel,
         MassBanBatch batch,
         int count,
@@ -404,13 +403,22 @@ public sealed class MassBanConsentService : IMassBanConsentService
             ct
         );
 
+        if (batch.NoticeSentAt is not null)
+            return true;
+
         bool sent = message.Length > 0 && await _chat.SendMessageAsync(channel.Id, message, ct);
         if (!sent)
+        {
             _logger.LogWarning(
                 "Mass-ban notice was not accepted in channel {Channel}; its bans wait for the stream to end",
                 channel.Name
             );
-        return sent;
+            return false;
+        }
+
+        batch.NoticeSentAt = _clock.GetUtcNow().UtcDateTime;
+        await _db.SaveChangesAsync(ct);
+        return true;
     }
 
     private async Task<MassBanDecision> DecideAsync(
