@@ -46,6 +46,14 @@ const settings = NomNomz.defineSettings({
     help: 'Which edge or corner of the browser source this overlay sticks to.',
     section: 'Layout',
   }),
+  maxHeight: field.number(0, {
+    label: 'Max height (px, 0 = unlimited)',
+    help: 'Limits how tall the list can grow. Anything past it is cut off. 0 keeps the full height.',
+    section: 'Layout',
+    min: 0,
+    max: 4000,
+    step: 1,
+  }),
   edgeOffset: field.number(4, {
     label: 'Distance from the edge (px)',
     help: 'The gap between the overlay and the edge it sticks to.',
@@ -217,6 +225,8 @@ let frameRequest = 0;
 const resize = new ResizeObserver(measureBand);
 
 const anchor = computed(() => settings.anchor);
+
+const maxHeightStyle = computed(() => settings.maxHeight > 0 ? { maxHeight: `${settings.maxHeight}px` } : {});
 
 const verticalStyle = computed(() => {
   if (anchor.value.startsWith('top'))
@@ -465,7 +475,7 @@ onUnmounted(() => {
 </script>
 
 <template>
-  <div ref="band" class="nnz-widget nnz-ticker" :style="[verticalStyle, horizontalStyle]">
+  <div ref="band" class="nnz-widget nnz-ticker" :style="[verticalStyle, horizontalStyle, maxHeightStyle]">
     <!-- The slot moves and the pill inside it is drawn by the theme. -->
     <span
       v-for="slot in slots"

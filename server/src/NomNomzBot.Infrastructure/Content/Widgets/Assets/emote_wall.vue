@@ -22,6 +22,14 @@ const settings = NomNomz.defineSettings({
     max: 100,
     step: 1,
   }),
+  maxHeight: field.number(0, {
+    label: 'Max height (px, 0 = unlimited)',
+    help: 'Limits how tall the wall can grow. Anything past it is cut off. 0 keeps the full height.',
+    section: 'Appearance',
+    min: 0,
+    max: 4000,
+    step: 1,
+  }),
   size: field.number(48, {
     label: 'Emote size (px)',
     section: 'Appearance',
@@ -148,7 +156,7 @@ onUnmounted(() => {
 </script>
 
 <template>
-  <div class="nnz-widget nnz-emotewall" :class="`anim-${settings.animation}`">
+  <div class="nnz-widget nnz-emotewall" :class="`anim-${settings.animation}`" :style="settings.maxHeight > 0 ? { maxHeight: `${settings.maxHeight}px` } : undefined">
     <img
       v-for="emote in emotes"
       :key="emote.id"
