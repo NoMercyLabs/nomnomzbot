@@ -54,7 +54,7 @@ public sealed class MediaSharePurge(IApplicationDbContext db, IMediaShareService
                     await media.SkipAsync(viewer.BroadcasterId, row.Id, ct)
                 ).IsSuccess,
                 _ => (
-                    await media.RejectAsync(viewer.BroadcasterId, row.Id, Guid.Empty, ct)
+                    await media.RejectAsync(viewer.BroadcasterId, row.Id, SystemModerator.Id, ct)
                 ).IsSuccess,
             };
             if (done)
