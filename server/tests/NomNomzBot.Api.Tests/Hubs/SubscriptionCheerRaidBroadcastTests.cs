@@ -128,6 +128,66 @@ public sealed class SubscriptionCheerRaidBroadcastTests
             );
     }
 
+    [Theory]
+    [InlineData(true)]
+    [InlineData(false)]
+    public async Task Follow_alert_with_a_held_name_skips_the_overlay_and_hides_the_name(bool held)
+    {
+        (IDashboardNotifier notifier, IWidgetNotifier widgets, WidgetTestDbContext db) = Build();
+        await using WidgetTestDbContext _ = db;
+        Guid channel = Guid.CreateVersion7();
+        IHeldTextService heldText = Substitute.For<IHeldTextService>();
+        heldText
+            .IsTextHeldAsync(
+                channel,
+                "u1",
+                "BadName",
+                Arg.Any<CancellationToken>(),
+                Arg.Any<DateTimeOffset?>()
+            )
+            .Returns(held);
+        FollowBroadcastHandler handler = new(
+            notifier,
+            Substitute.For<IHubUserEnricher>(),
+            db,
+            widgets,
+            Substitute.For<IAlertQueueService>(),
+            Substitute.For<IWidgetService>(),
+            heldText
+        );
+
+        await handler.HandleAsync(
+            new()
+            {
+                BroadcasterId = channel,
+                UserId = "u1",
+                UserDisplayName = "BadName",
+                UserLogin = "badname",
+            }
+        );
+
+        await notifier
+            .Received(1)
+            .NotifyChannelAsync(
+                channel.ToString(),
+                "follow",
+                Arg.Is<object>(data =>
+                    data is FollowAlertDto
+                    && (((FollowAlertDto)data).DisplayName == "BadName") == !held
+                ),
+                Arg.Any<CancellationToken>(),
+                userId: "u1",
+                userDisplayName: Arg.Is<string?>(name => (name == "BadName") == !held)
+            );
+        await widgets
+            .Received(held ? 0 : 1)
+            .BroadcastOverlayEventAsync(
+                channel.ToString(),
+                Arg.Any<OverlayEventDto>(),
+                Arg.Any<CancellationToken>()
+            );
+    }
+
     private static (
         IDashboardNotifier Notifier,
         IWidgetNotifier Widgets,

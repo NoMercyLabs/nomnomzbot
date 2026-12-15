@@ -12,8 +12,10 @@
 using NomNomzBot.Api.Hubs.Dtos;
 using NomNomzBot.Application.Abstractions.Persistence;
 using NomNomzBot.Application.Alerts.Services;
+using NomNomzBot.Application.Moderation.Services;
 using NomNomzBot.Application.Widgets.Services;
 using NomNomzBot.Domain.Community.Events;
+using NomNomzBot.Domain.Identity.Enums;
 using NomNomzBot.Domain.Platform.Interfaces;
 
 namespace NomNomzBot.Api.Hubs.Broadcasters;
@@ -27,6 +29,9 @@ public sealed class FollowBroadcastHandler : IEventHandler<FollowEvent>
     private readonly IWidgetNotifier _widgets;
     private readonly IAlertQueueService _alertQueue;
     private readonly IWidgetService _widgetService;
+    private readonly IHeldTextService? _heldText;
+
+    private const string HeldNamePlaceholder = "A new follower";
 
     public FollowBroadcastHandler(
         IDashboardNotifier notifier,
@@ -34,9 +39,11 @@ public sealed class FollowBroadcastHandler : IEventHandler<FollowEvent>
         IApplicationDbContext db,
         IWidgetNotifier widgets,
         IAlertQueueService alertQueue,
-        IWidgetService widgetService
+        IWidgetService widgetService,
+        IHeldTextService? heldText = null
     )
     {
+        _heldText = heldText;
         _notifier = notifier;
         _enricher = enricher;
         _db = db;
@@ -56,10 +63,13 @@ public sealed class FollowBroadcastHandler : IEventHandler<FollowEvent>
             ct
         );
 
+        bool nameHeld = await IsNameHeldAsync(@event, ct);
+        string displayName = nameHeld ? HeldNamePlaceholder : @event.UserDisplayName;
+
         FollowAlertDto dto = new(
             @event.UserId,
-            @event.UserDisplayName,
-            @event.UserLogin,
+            displayName,
+            nameHeld ? string.Empty : @event.UserLogin,
             @event.FollowedAt,
             enrichment?.AvatarUrl,
             enrichment?.Pronouns,
@@ -72,8 +82,11 @@ public sealed class FollowBroadcastHandler : IEventHandler<FollowEvent>
             dto,
             ct,
             userId: @event.UserId,
-            userDisplayName: @event.UserDisplayName
+            userDisplayName: displayName
         );
+
+        if (nameHeld)
+            return;
 
         await OverlayAlertBroadcast.ToOverlaysAsync(
             _db,
@@ -87,5 +100,28 @@ public sealed class FollowBroadcastHandler : IEventHandler<FollowEvent>
             @event.EventId.ToString(),
             ct
         );
+    }
+
+    private async Task<bool> IsNameHeldAsync(FollowEvent @event, CancellationToken ct)
+    {
+        if (_heldText is null || @event.Provider != AuthEnums.Platform.Twitch)
+            return false;
+
+        foreach (string name in new[] { @event.UserDisplayName, @event.UserLogin })
+        {
+            if (
+                !string.IsNullOrWhiteSpace(name)
+                && await _heldText.IsTextHeldAsync(
+                    @event.BroadcasterId,
+                    @event.UserId,
+                    name,
+                    ct,
+                    @event.OccurredAt
+                )
+            )
+                return true;
+        }
+
+        return false;
     }
 }
