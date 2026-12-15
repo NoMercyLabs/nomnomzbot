@@ -18,6 +18,12 @@ namespace NomNomzBot.Infrastructure.Platform.Security;
 /// ASP.NET Core Data Protection with one key ring shared by every process that points at the same data directory.
 /// The framework default keeps keys in the container's home folder, so each blue/green colour minted its own ring
 /// and anything protected by one colour could not be read by the other after a swap.
+/// <para>
+/// RESERVED: no code resolves IDataProtector today (field and token sealing use IFieldCipher and the KEK vault).
+/// The ring stays registered on purpose: the identity spec names Data Protection as a required, CVE-pinned
+/// dependency, and the first framework or feature consumer (cookies, antiforgery, protected payloads) needs the
+/// shared ring so blue/green colours read each other's data. DataProtectionRegistrationTests keep it honest.
+/// </para>
 /// </summary>
 public static class DataProtectionRegistration
 {
