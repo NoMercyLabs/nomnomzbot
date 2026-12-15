@@ -178,6 +178,39 @@ public sealed class ObsSceneBuildActionsTests
     }
 
     [Fact]
+    public async Task Add_browser_source_keeps_updating_a_browser_source_that_shows_another_page_without_asking_what_it_shows()
+    {
+        (ObsControlService control, List<ObsRequest> sent) = Build(
+            existingInputs: """[{"inputName":"Chat","inputKind":"browser_source"}]"""
+        );
+
+        ActionResult result = await new ObsAddBrowserSourceAction(control).ExecuteAsync(
+            Context(),
+            Definition(
+                "obs_add_browser_source",
+                """{"scene":"Main","source_name":"Chat","url":"https://elsewhere.test/chat"}"""
+            )
+        );
+
+        result.Succeeded.Should().BeTrue();
+        sent.Select(r => r.RequestType).Should().NotContain("GetInputSettings");
+        sent.Last().RequestType.Should().Be("SetInputSettings");
+        sent.Last()
+            .RequestData!["inputSettings"]
+            .Should()
+            .BeEquivalentTo(
+                new Dictionary<string, object?>
+                {
+                    ["url"] = "https://elsewhere.test/chat",
+                    ["width"] = 1920,
+                    ["height"] = 1080,
+                    ["reroute_audio"] = false,
+                    ["shutdown"] = false,
+                }
+            );
+    }
+
+    [Fact]
     public async Task No_OBS_connection_fails_the_step_with_the_transport_code_and_records_the_error()
     {
         (ObsControlService control, List<ObsRequest> _) = Build(connected: false);

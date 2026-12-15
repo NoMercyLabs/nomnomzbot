@@ -17,7 +17,9 @@ namespace NomNomzBot.Application.Obs.Dtos;
 /// One OBS browser source to create or update (OBS-WS <c>CreateInput</c> / <c>SetInputSettings</c> with input kind
 /// <c>browser_source</c>). <see cref="SceneName"/> is the scene a new source is created in; an existing source
 /// keeps its place and only has its settings rewritten. With <see cref="KeepExistingSize"/> the width and height are
-/// only for a new source.
+/// only for a new source. With <see cref="OverlayOnly"/> an existing input is only rewritten when it is a browser
+/// source that already shows a bot overlay; anything else is refused. A browser source the streamer chose the
+/// address of (the pipeline step) leaves it off.
 /// </summary>
 public sealed record ObsBrowserSourceSpec(
     string SceneName,
@@ -27,7 +29,8 @@ public sealed record ObsBrowserSourceSpec(
     int Height,
     bool RerouteAudio,
     bool ShutdownWhenHidden,
-    bool KeepExistingSize = false
+    bool KeepExistingSize = false,
+    bool OverlayOnly = false
 );
 
 /// <summary>What a browser-source write did.</summary>
