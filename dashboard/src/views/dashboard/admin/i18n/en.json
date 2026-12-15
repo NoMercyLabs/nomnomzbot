@@ -959,7 +959,7 @@
           "event_response": "Event response",
           "timer": "Timer",
           "reward": "Reward",
-          "pick_list": "Pick list",
+          "pick_list": "Random Responses",
           "sound_clip": "Sound clip"
         },
         "pipelineEditor": {
@@ -999,7 +999,7 @@
           }
         },
         "pickListEditor": {
-          "description": "Edit the pick list the way a channel does. The channel that installs it gets its own copy. Save keeps it as a new draft version.",
+          "description": "Edit the random responses the way a channel does. The channel that installs it gets its own copy. Save keeps it as a new draft version.",
           "editJson": "Edit JSON",
           "problem": {
             "nameCharacters": "The name may hold only letters, numbers, underscores and hyphens.",

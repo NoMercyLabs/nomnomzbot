@@ -1,16 +1,16 @@
 {
   "dashboard": {
     "picklists": {
-      "title": "Pick lists",
-      "listTitle": "Pick lists",
+      "title": "Random Responses",
+      "listTitle": "Random Responses",
       "entries": "{count} entry | {count} entries",
-      "empty": "No pick lists yet.",
-      "noMatch": "No pick list matches your search.",
-      "error": "The pick lists could not be loaded.",
-      "search": "Search pick lists",
-      "count": "{count} pick list | {count} pick lists",
-      "new": "New pick list",
-      "pickTitle": "No pick list open",
+      "empty": "No random responses yet.",
+      "noMatch": "No random response matches your search.",
+      "error": "The random responses could not be loaded.",
+      "search": "Search random responses",
+      "count": "{count} random response | {count} random responses",
+      "new": "New random response",
+      "pickTitle": "No random response open",
       "pick": "Pick a list to read or edit it.",
       "editor": {
         "unsaved": "{count} unsaved change | {count} unsaved changes",
@@ -22,17 +22,17 @@
         "title": "Delete {name}?",
         "description": "This removes the list and all of its entries for good.",
         "nothing": "No pipeline step uses this list.",
-        "action": "Delete pick list"
+        "action": "Delete random response"
       },
       "dialog": {
-        "newTitle": "New pick list",
+        "newTitle": "New random response",
         "description": "A list a reply can draw one random entry from.",
         "name": "Name",
         "nameHelp": "A reply uses it as the helper name. Renaming a list breaks replies that use the old name.",
         "descriptionLabel": "Description",
         "items": "Entries",
         "itemsHelp": "One entry per line. Up to {items} entries.",
-        "create": "Add pick list",
+        "create": "Add random response",
         "problem": {
           "nameRequired": "Type a name.",
           "nameTooLong": "The name may have at most {name} characters.",

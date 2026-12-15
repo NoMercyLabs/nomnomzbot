@@ -1756,7 +1756,7 @@
       "moderation": "Moderatie",
       "music": "Muziek",
       "obs": "OBS",
-      "pick_lists": "Keuzelijsten",
+      "pick_lists": "Willekeurige reacties",
       "quotes": "Citaten",
       "rewards": "Beloningen",
       "sound": "Geluid",
@@ -2165,7 +2165,7 @@
     "pick_from_list": {
       "description": "Kies een willekeurig item uit een opgeslagen lijst",
       "list": {
-        "help": "De keuzelijst waaruit een willekeurig item wordt getrokken."
+        "help": "De willekeurige reactie waaruit een willekeurig item wordt getrokken."
       },
       "variable": {
         "help": "De variabele waarin het gekozen item wordt opgeslagen. Latere stappen lezen die met accolades: laat dit leeg en gebruik {'{'}pick{'}'}, of zet het op prijs en gebruik {'{'}prijs{'}'}. Het item wordt hier eenmaal getrokken, dus elke stap die het leest ziet hetzelfde item."
@@ -2881,7 +2881,7 @@
       "hype_train_total": "Het totaal aan punten van de hype train",
       "input": "De tekstinvoer van de kijker bij de inwisseling, indien aanwezig",
       "link": "Een profiellink - het {'@'}vermelde doel indien aanwezig, anders de gebruiker die het activeerde",
-      "list_pick": "Een willekeurig item van een keuzelijst",
+      "list_pick": "Een willekeurig item van een willekeurige reactie",
       "message": "Het bericht bij de gebeurtenis (een resub- of cheerbericht)",
       "moderator": "De weergavenaam van de moderator (valt terug op hun ID)",
       "months": "Cumulatief aantal maanden geabonneerd",
@@ -4030,7 +4030,7 @@
     "input": "Ingang",
     "jar_id": "Pot-ID",
     "key": "Sleutel",
-    "list": "Keuzelijst",
+    "list": "Willekeurige reactie",
     "message": "Bericht",
     "message_id": "Bericht-ID",
     "min_balance": "Minimumsaldo",
