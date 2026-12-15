@@ -24,6 +24,7 @@ import IconAction from '@/components/layout/IconAction.vue';
 import { Collapsible, CollapsibleContent, CollapsibleTrigger } from '@/components/ui/collapsible';
 
 import { layerRow, ROW_CLASS, widgetIcon, type LayerRowData } from './layerRows';
+import { useEditorAccess } from './useEditorAccess';
 import type { ObsLayerKind, Placement, Selection } from './useSceneLayers';
 
 const props = defineProps<{
@@ -39,6 +40,9 @@ const emit = defineEmits<{
   pick: [id: string];
   toggle: [widget: Widget];
 }>();
+
+// Showing or hiding a widget is a write: the eye is only there for a person who may write widgets.
+const { canEditWidgets } = useEditorAccess();
 
 // Shift-click picks more widgets, as on the canvas.
 function clickWidget(event: MouseEvent, widget: Widget): void {
@@ -83,6 +87,7 @@ const hiddenClass = 'opacity-60';
       <span class="truncate">{{ row.widget.name }}</span>
     </button>
     <IconAction
+      v-if="canEditWidgets"
       :label="$t(placementOf(row.widget).visible
         ? 'dashboard.visualEditor.layers.hide'
         : 'dashboard.visualEditor.layers.show', { name: row.widget.name })"

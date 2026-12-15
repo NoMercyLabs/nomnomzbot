@@ -23,7 +23,6 @@ import EmptyState from '@/components/layout/EmptyState.vue';
 import SegmentedControl from '@/components/layout/SegmentedControl.vue';
 import { editorHostKey, type CloseGuard } from '@/components/code-editor/editorHost';
 import { Button } from '@/components/ui/button';
-import { useCan } from '@/composables/useCan';
 import { useCurrentChannel } from '@/composables/useCurrentChannel';
 import { merge } from '@/lib/array';
 
@@ -36,6 +35,7 @@ import { providePaintAreas } from './paintAreas';
 import { providePreviewFires } from './previewFires';
 import { provideSampleLoops } from './sampleLoops';
 import SceneCanvas from './SceneCanvas.vue';
+import { useEditorAccess } from './useEditorAccess';
 import type { Box } from '@/lib/canvas/snap';
 import { loadFixture, SETUP_IDS, type SetupId } from './setups';
 import {
@@ -62,7 +62,12 @@ const emit = defineEmits<{ 'update:setup': [setup: SetupId] }>();
 const { t } = useI18n();
 const router = useRouter();
 const { channelId } = useCurrentChannel();
-const { can } = useCan();
+const { canEditLayer, canEditWidgets } = useEditorAccess();
+
+// A canvas item is dragged or resized only by a person who may write its kind of layer.
+function canEditItem(item: CanvasItem): boolean {
+  return canEditLayer(item.selection.type);
+}
 const base: string = 'dashboard.visualEditor';
 
 // The code editor (Monaco and its language tools) loads when Code mode first opens, never with the designer.
@@ -526,7 +531,7 @@ const zoom = computed<number>(() => Math.round((canvas.value?.scale ?? 0) * 100)
         />
         <span class="flex-1" />
         <SegmentedControl
-          v-if="can('widget:write')"
+          v-if="canEditWidgets"
           v-model="modePick"
           :label="$t(`${base}.mode.label`)"
           :options="modeOptions"
@@ -559,6 +564,7 @@ const zoom = computed<number>(() => Math.round((canvas.value?.scale ?? 0) * 100)
           :picked="picked"
           :placement-of="placements.placementOf"
           :group-of="placements.groupOf"
+          :can-edit="canEditItem"
           @select="selectKey"
           @pick="pick"
           @move="applyMoves"

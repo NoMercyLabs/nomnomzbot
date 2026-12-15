@@ -37,6 +37,7 @@ import { useSampleLoops } from './sampleLoops';
 import SettingReadoutRow from './SettingReadoutRow.vue';
 import { settingReadouts, type SettingReadout } from './settingRows';
 import WidgetPreviewPanel from './WidgetPreviewPanel.vue';
+import { useEditorAccess } from './useEditorAccess';
 import { MASKS, type Mask, type ObsLayer, type Placement } from './useSceneLayers';
 
 const props = defineProps<{
@@ -62,11 +63,12 @@ const { t } = useI18n();
 const { channelId } = useCurrentChannel();
 const base: string = 'dashboard.visualEditor.inspector';
 const { can } = useCan();
+const { canEditLayer } = useEditorAccess();
 
 // A layout change needs the key its save needs: an OBS layer goes through OBS control, a widget through widgets.
-const canEdit = computed(() => can(props.obsLayer
-  ? 'obs:control'
-  : 'widget:write'));
+const canEdit = computed(() => canEditLayer(props.obsLayer
+  ? 'obs'
+  : 'widget'));
 
 const FIELDS = ['x', 'y', 'width', 'height'] as const;
 

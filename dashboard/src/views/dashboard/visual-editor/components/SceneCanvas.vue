@@ -36,6 +36,8 @@ const props = defineProps<{
   picked: readonly string[];
   placementOf: (item: CanvasItem) => Placement;
   groupOf: (id: string) => string[];
+  // Whether the person may change this item; one they may not stays selectable but cannot be dragged or resized.
+  canEdit: (item: CanvasItem) => boolean;
 }>();
 
 const emit = defineEmits<{
@@ -271,6 +273,8 @@ function startDrag(event: PointerEvent): void {
   const ids = new Set<string>(props.groupOf(id));
   const members = shown.value.filter((candidate) => ids.has(candidate.id));
 
+  if (!members.every(props.canEdit)) return;
+
   gesture.start(event, {
     kind: 'move',
     from: members.map(startOf),
@@ -428,7 +432,7 @@ const labelFont = computed<string>(() => view.screenPx(12));
             :style="{ ...boxPx(boxOf(placementOf(widget))), borderWidth: line }"
             data-ve-mark
           />
-          <template v-if="isPrimary(widget) && isDrawn(placementOf(widget))">
+          <template v-if="isPrimary(widget) && isDrawn(placementOf(widget)) && canEdit(widget)">
             <div
               class="absolute border-dashed border-muted-foreground"
               :style="{ ...boxPx(contentOf(placementOf(widget))), borderWidth: thin }"
