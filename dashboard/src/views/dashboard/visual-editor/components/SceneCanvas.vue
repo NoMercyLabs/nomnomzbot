@@ -21,8 +21,9 @@ import { usePointerGesture, type GestureStep } from '@/lib/canvas/usePointerGest
 
 import { shownLabels, type LabelBox } from './boxLabels';
 import CanvasLookView from './CanvasLookView.vue';
-import { pickArea, usePaintAreas } from './paintAreas';
+import { pickArea, usePaintAreas, type PaintReport } from './paintAreas';
 import { grabbed, hitsAt, nextHit, type PickBox, type Point } from './pick';
+import { contentLayout, contentStyle, rectInBox } from './sourceFit';
 import { isDrawn, type CanvasItem, type CanvasSize, type Placement, type WidgetMove } from './useSceneLayers';
 
 // Items are named by their placement key here; the view turns a key back into a layer selection.
@@ -107,13 +108,30 @@ function canvasPoint(event: PointerEvent) {
 // A full-screen widget is picked where it draws, so its empty rest never covers what is under it.
 const paintAreas = usePaintAreas();
 
-function pickBoxOf(item: CanvasItem): Box {
-  const box = boxOf(props.placementOf(item));
+// The widget page runs at its source size, so what it reports is in source pixels: it is put in the box's pixels first.
+function paintedIn(item: CanvasItem, box: Box): PaintReport | null {
   const report = item.look.type === 'widget'
     ? paintAreas.get(item.id)
     : null;
+  const fit = props.placementOf(item).fit;
+  const layout = fit
+    ? contentLayout(box, fit)
+    : null;
 
-  return pickArea(box, report, props.canvas);
+  if (report === null || layout === null)
+    return report;
+
+  return {
+    ...rectInBox(report, layout),
+    viewWidth: box.width,
+    viewHeight: box.height,
+  };
+}
+
+function pickBoxOf(item: CanvasItem): Box {
+  const box = boxOf(props.placementOf(item));
+
+  return pickArea(box, paintedIn(item, box), props.canvas);
 }
 
 const pickBoxes = computed<PickBox[]>(() =>
@@ -288,6 +306,27 @@ function itemStyle(placement: Placement): Record<string, string> {
     : { ...boxPx(boxOf(placement)), transform: `rotate(${placement.rotation}deg)` };
 }
 
+// A named box is not a source: it has no picture to scale or cut, so it keeps the box.
+function fitOf(item: CanvasItem) {
+  return item.look.type === 'poster'
+    ? null
+    : props.placementOf(item).fit;
+}
+
+function layerStyle(item: CanvasItem): Record<string, string> {
+  return contentStyle(props.placementOf(item), fitOf(item));
+}
+
+// The look sees the size the source runs at: the page of a widget is 1920 x 1080 in a 960 x 540 box at half scale.
+function sourcePlacement(item: CanvasItem) {
+  const placement = props.placementOf(item);
+  const fit = fitOf(item);
+
+  return fit
+    ? { ...placement, ...fit.size } as const satisfies Placement
+    : placement;
+}
+
 // Where the item's content draws, inside its padding.
 function contentOf(placement: Placement): Box {
   return insetBox(placement, placement.padding);
@@ -348,11 +387,14 @@ const labelFont = computed<string>(() => view.screenPx(12));
         :data-ve-look="item.look.type"
         :data-ve-selected="isPrimary(item) || undefined"
       >
-        <CanvasLookView
-          :item="item"
-          :placement="placementOf(item)"
-          :labeled="labeled.has(item.id)"
-        />
+        <!-- The source draws at its own size, scaled and cut into the box the way OBS does. -->
+        <div :style="layerStyle(item)" data-ve-source-layer>
+          <CanvasLookView
+            :item="item"
+            :placement="sourcePlacement(item)"
+            :labeled="labeled.has(item.id)"
+          />
+        </div>
       </div>
 
       <!-- One press layer over every widget: it picks the smallest box under the pointer, so a small widget on

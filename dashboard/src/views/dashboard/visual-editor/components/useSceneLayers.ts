@@ -17,6 +17,7 @@ import type { ObsSceneItem } from '@/api/obsSources';
 import type { Widget } from '@/api/widgets';
 
 import { captureLook, type CanvasLook } from './captureLook';
+import type { SourceFit } from './sourceFit';
 import type { CanvasSize } from '@/lib/canvas/box';
 import { MIN_SIZE } from '@/lib/canvas/resize';
 import { NO_PADDING, type Insets } from '@/lib/canvas/snap';
@@ -30,8 +31,14 @@ export type { CanvasSize };
 // A scene item is a source, a nested scene, or a group. A group is a row that opens on its own items.
 export type ObsLayerKind = 'source' | 'scene' | 'group';
 
-/** Where an item sits on the canvas, from the scene collection; crop is in source pixels, already cut off. */
-export type ObsFrame = Pick<Placement, 'x' | 'y' | 'width' | 'height' | 'rotation'> & { crop: Insets };
+/**
+ * Where an item sits on the canvas, from the scene collection; crop is in source pixels, already cut off. `fit` says
+ * how the source fills the box: its own size, bounds type, alignment, crop and flip.
+ */
+export type ObsFrame = Pick<Placement, 'x' | 'y' | 'width' | 'height' | 'rotation'> & {
+  crop: Insets;
+  fit: SourceFit;
+};
 
 export type ObsLayer = {
   id: string;
@@ -73,6 +80,8 @@ export type Placement = {
   crop: Insets;
   mask: Mask;
   blur: number;
+  // How the source fills the box when it comes from an OBS scene item: absent means it fills the whole box.
+  fit?: SourceFit | null;
 };
 
 /**
@@ -140,8 +149,8 @@ function liveWidgetId(
 export type WidgetMatch = (name: string, addressId?: string | null) => string | null;
 
 /**
- * The widget id in a browser source's overlay address decides; a source whose widget the channel no longer has
- * shows none. A source with no known address shows the widget it is named after, as the overlay install names it.
+ * The widget id in a browser source's overlay address decides. A source with no known address, or an address
+ * whose widget the channel does not have, shows the widget it is named after, as the overlay install names it.
  */
 export function widgetMatcher(widgets: readonly Widget[]): WidgetMatch {
   const ids = new Set<string>(widgets.map((widget) => widget.id));
@@ -150,10 +159,8 @@ export function widgetMatcher(widgets: readonly Widget[]): WidgetMatch {
   );
 
   return (name: string, addressId: string | null = null) => {
-    if (addressId !== null)
-      return ids.has(addressId)
-        ? addressId
-        : null;
+    if (addressId !== null && ids.has(addressId))
+      return addressId;
 
     return byName.get(nameKey(name)) ?? null;
   };
@@ -251,8 +258,12 @@ function boxOf(frame: ObsFrame) {
   } as const satisfies Pick<Placement, 'x' | 'y' | 'width' | 'height' | 'rotation'>;
 }
 
-/** A bot widget on the canvas: where its scene layer sits, else at the top-left at its browser source size. */
-export function widgetItem(widget: Widget, layer: ObsLayer | null = null) {
+/**
+ * A bot widget on the canvas: where its scene layer sits, else at the top-left at its browser source size. A widget
+ * a scene shows in more than one source draws once for each: the first source keeps the widget's own id (the
+ * `primary` one), each other source is an OBS item of its own.
+ */
+export function widgetItem(widget: Widget, layer: ObsLayer | null = null, primary: boolean = true) {
   const box = layer?.frame
     ? boxOf(layer.frame)
     : {
@@ -261,17 +272,25 @@ export function widgetItem(widget: Widget, layer: ObsLayer | null = null) {
         rotation: 0,
         ...sizeOf(widget),
       };
+  const extra = primary
+    ? null
+    : layer;
 
   return {
-    id: widget.id,
+    id: extra === null
+      ? widget.id
+      : `${widget.id}@${extra.id}`,
     name: widget.name,
-    selection: { type: 'widget', id: widget.id },
+    selection: extra === null
+      ? { type: 'widget', id: widget.id }
+      : { type: 'obs', id: extra.id },
     look: { type: 'widget', widget },
     start: {
       ...box,
       padding: NO_PADDING,
       visible: layer?.shown ?? widget.isEnabled,
       ...UNCUT,
+      fit: layer?.frame?.fit ?? null,
     },
   } as const satisfies CanvasItem;
 }
@@ -311,13 +330,18 @@ function startBox(layer: ObsLayer, look: CanvasLook, index: number, canvas: Canv
     : { ...guessBox(look, index, canvas), rotation: 0 };
 }
 
-/** An OBS source or nested scene on the canvas; a group, an audio source and a widget's source give none. */
+// A group, and a nested scene that opened, draw their own items instead of themselves.
+function opensItself(layer: ObsLayer): boolean {
+  return layer.kind === 'group' || (layer.kind === 'scene' && layer.children.length > 0);
+}
+
+/** An OBS source or an empty nested scene on the canvas; a group, an opened scene, audio and a widget's source give none. */
 export function obsItem(
   layer: ObsLayer,
   index: number,
   canvas: CanvasSize = CANVAS,
 ): CanvasItem | null {
-  if (layer.kind === 'group' || layer.widgetId !== null || AUDIO_KINDS.test(layer.inputKind ?? ''))
+  if (opensItself(layer) || layer.widgetId !== null || AUDIO_KINDS.test(layer.inputKind ?? ''))
     return null;
 
   const look = captureLook(layer.inputKind ?? '', layer.name);
@@ -332,8 +356,36 @@ export function obsItem(
       padding: NO_PADDING,
       visible: layer.shown,
       ...UNCUT,
+      fit: layer.frame?.fit ?? null,
     },
   };
+}
+
+/** What the canvas needs to turn a scene layer into an item. */
+export type CanvasItemContext = {
+  widgets: ReadonlyMap<string, Widget>;
+  // Each widget's first source (see widgetOwners); another source of the same widget draws it again.
+  owners: ReadonlyMap<string, string>;
+  canvas: CanvasSize;
+};
+
+/**
+ * The canvas item of one scene layer: a bot widget's source draws that widget, every source on its own; any other
+ * source is a capture or a named box.
+ */
+export function canvasItemOf(
+  layer: ObsLayer,
+  index: number,
+  context: CanvasItemContext,
+): CanvasItem | null {
+  const widget = layer.widgetId === null
+    ? undefined
+    : context.widgets.get(layer.widgetId);
+
+  if (widget)
+    return widgetItem(widget, layer, context.owners.get(widget.id) === layer.id);
+
+  return obsItem({ ...layer, widgetId: null }, index, context.canvas);
 }
 
 export type WidgetPlacements = {

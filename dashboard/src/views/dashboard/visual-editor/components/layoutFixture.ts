@@ -52,6 +52,7 @@ function itemOf(item: ObsLayoutItem) {
     rotation: Number(t.rotation),
     align: Number(t.alignment),
     boundsType: boundsTypeOf(t.boundsType),
+    boundsAlign: Number(t.boundsAlignment),
     boundsW: Number(t.boundsWidth),
     boundsH: Number(t.boundsHeight),
     crop: [t.cropLeft, t.cropTop, t.cropRight, t.cropBottom].map(Number),
@@ -59,11 +60,19 @@ function itemOf(item: ObsLayoutItem) {
   } as const satisfies FixtureItem;
 }
 
+// The filter kinds OBS answers for the item; the saved collection fills in only for a bot that sends no list.
+function filtersOf(item: ObsLayoutItem, saved: ObsFixture | null): string[] {
+  if (item.filters)
+    return item.filters.map((filter) => filter.kind);
+
+  return saved?.sources.find((source) => source.name === item.sourceName)?.filters ?? [];
+}
+
 function sourceOf(item: ObsLayoutItem, saved: ObsFixture | null): FixtureSource {
   return {
     name: item.sourceName,
     kind: kindOf(item),
-    filters: saved?.sources.find((source) => source.name === item.sourceName)?.filters ?? [],
+    filters: filtersOf(item, saved),
     size: [Number(item.transform.sourceWidth), Number(item.transform.sourceHeight)],
   };
 }
@@ -112,8 +121,8 @@ function widgetIdsOf(layout: ObsSceneLayout, saved: ObsFixture | null): Record<s
 }
 
 /**
- * The live layout as a collection. OBS does not answer filters, so those come from the saved collection when
- * there is one.
+ * The live layout as a collection. The filters are the ones the server sends for each item; a bot that sends none
+ * leaves them to the saved collection when there is one.
  */
 export function fixtureFromLayout(layout: ObsSceneLayout, saved: ObsFixture | null): ObsFixture {
   return {
