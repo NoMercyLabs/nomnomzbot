@@ -1443,6 +1443,55 @@ public sealed class TtsDispatchServiceTests
     }
 
     [Fact]
+    public async Task RequestSpeakAsync_ASlurWithTheCensorOff_IsRefusedWithAReasonTheCallerCanShow()
+    {
+        // Only a slur or a call to die is refused with the censor off; a swear word is not (next test).
+        // The refusal names its cause so the command path can tell the viewer, never a silent drop.
+        Harness h = Build(censorEnabled: false);
+
+        Result<TtsDispatchOutcome> result = await h.Service.RequestSpeakAsync(Speak("hi n1gger"));
+
+        result.IsFailure.Should().BeTrue();
+        result.ErrorCode.Should().Be("VALIDATION_FAILED");
+        result.ErrorMessage.Should().Contain("can get the channel banned");
+        TtsPreparation preparation = await h.Service.PrepareSpeakAsync(Speak("hi n1gger"));
+        preparation.Should().Be(TtsPreparation.Skipped);
+        await h
+            .Tts.DidNotReceive()
+            .SynthesizeAsync(
+                Arg.Any<string>(),
+                Arg.Any<string>(),
+                Arg.Any<double?>(),
+                Arg.Any<double?>(),
+                Arg.Any<CancellationToken>()
+            );
+    }
+
+    [Fact]
+    public async Task RequestSpeakAsync_ASwearWordWithTheCensorOff_IsSpokenRaw_NotRefused()
+    {
+        Harness h = Build(censorEnabled: false);
+
+        Result<TtsDispatchOutcome> result = await h.Service.RequestSpeakAsync(
+            Speak("you piece of shit")
+        );
+
+        result.IsSuccess.Should().BeTrue(result.ErrorMessage);
+        await h
+            .Tts.Received(1)
+            .SynthesizeAsync(
+                "you piece of shit",
+                Arg.Any<string>(),
+                Arg.Any<double?>(),
+                Arg.Any<double?>(),
+                Arg.Any<CancellationToken>()
+            );
+        await h
+            .Bus.DidNotReceive()
+            .PublishAsync(Arg.Any<TtsUtteranceRejectedEvent>(), Arg.Any<CancellationToken>());
+    }
+
+    [Fact]
     public async Task RequestSpeakAsync_CensorEnabled_SynthesizesMaskedText()
     {
         Harness h = Build(censorEnabled: true);
