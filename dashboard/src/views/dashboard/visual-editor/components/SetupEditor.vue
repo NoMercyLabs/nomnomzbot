@@ -68,6 +68,7 @@ const { canEditLayer, canEditWidgets } = useEditorAccess();
 function canEditItem(item: CanvasItem): boolean {
   return canEditLayer(item.selection.type);
 }
+
 const base: string = 'dashboard.visualEditor';
 
 // The code editor (Monaco and its language tools) loads when Code mode first opens, never with the designer.
