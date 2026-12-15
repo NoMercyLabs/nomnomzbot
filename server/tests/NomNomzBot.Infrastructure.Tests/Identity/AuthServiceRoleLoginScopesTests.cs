@@ -94,6 +94,27 @@ public sealed class AuthServiceRoleLoginScopesTests
         requested.Should().BeEquivalentTo(ModeratorScopes);
     }
 
+    [Theory]
+    [InlineData(TwitchLoginRole.Broadcaster, true)]
+    [InlineData(TwitchLoginRole.Moderator, true)]
+    [InlineData(TwitchLoginRole.Viewer, false)]
+    public async Task Streamer_roles_force_the_twitch_account_picker_and_viewers_do_not(
+        TwitchLoginRole role,
+        bool forced
+    )
+    {
+        AuthService service = AuthServiceReAuthOnboardingRepublishTests.Build(
+            AuthTestBuilder.NewContext(),
+            new RecordingEventBus()
+        );
+
+        Result<string> url = await service.GetTwitchOAuthUrl(role, "state-1", "https://x.test");
+
+        url.IsSuccess.Should().BeTrue();
+        NameValueCollection query = HttpUtility.ParseQueryString(new Uri(url.Value).Query);
+        query["force_verify"].Should().Be(forced ? "true" : null);
+    }
+
     private static async Task<string[]> RequestedScopesAsync(
         TwitchLoginRole role,
         Guid? hint,
