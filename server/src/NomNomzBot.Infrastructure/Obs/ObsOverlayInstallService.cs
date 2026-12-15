@@ -191,16 +191,11 @@ public sealed class ObsOverlayInstallService(IObsControlService obs, IWidgetServ
         CancellationToken ct
     )
     {
-        string? chosen = string.IsNullOrWhiteSpace(placement.SourceName) switch
-        {
-            true => null,
-            false => placement.SourceName.Trim(),
-        };
         ObsOverlayInstallEntry entry = await InstallOneAsync(
             broadcasterId,
             placement.Key,
             placement.SceneName,
-            name => chosen ?? name,
+            name => ObsWidgetSourceGuard.NameFor(placement.SourceName, name),
             overlayOrigin,
             canvas,
             ct
@@ -255,7 +250,8 @@ public sealed class ObsOverlayInstallService(IObsControlService obs, IWidgetServ
                 height,
                 setup.ControlAudioViaObs,
                 setup.ShutdownWhenHidden,
-                KeepExistingSize: widget.Value.ObsSetup is null
+                KeepExistingSize: widget.Value.ObsSetup is null,
+                OverlayOnly: true
             ),
             ct
         );

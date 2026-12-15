@@ -38,6 +38,9 @@ public sealed class ObsOverlayInstallServiceTests
         public List<ObsRequest> Requests { get; } = [];
         public List<string> Scenes { get; } = ["Main"];
         public Dictionary<string, Dictionary<string, object?>> Inputs { get; } = [];
+
+        /// <summary>The kind OBS lists for an input; an input not named here is a browser source.</summary>
+        public Dictionary<string, string> Kinds { get; } = [];
         public Dictionary<string, List<string>> Items { get; } = [];
         public string? FailInputNamed { get; set; }
         public bool SourceActive { get; set; } = true;
@@ -73,11 +76,20 @@ public sealed class ObsOverlayInstallServiceTests
                                 Inputs.Keys.Select(n => new
                                 {
                                     inputName = n,
-                                    inputKind = "browser_source",
+                                    inputKind = Kinds.GetValueOrDefault(n, "browser_source"),
                                 })
                             )
                         )
                     );
+                case "GetInputSettings":
+                    if (
+                        !Inputs.TryGetValue(
+                            (string)data["inputName"]!,
+                            out Dictionary<string, object?>? stored
+                        )
+                    )
+                        return new(false, null, "No such input");
+                    return Ok(("inputSettings", JsonSerializer.Serialize(stored)));
                 case "CreateInput":
                     if ((string)data["inputName"]! == FailInputNamed)
                         return new(false, null, "Input could not be created");
@@ -187,7 +199,7 @@ public sealed class ObsOverlayInstallServiceTests
                             "vue",
                             "",
                             true,
-                            $"http://localhost:8080/overlay?widgetId={key}&token=SECRET-{key}",
+                            $"http://localhost:8080/overlay?widgetId={SystemWidgetId(key)}&token=SECRET-{key}",
                             null,
                             null,
                             [],
@@ -239,6 +251,11 @@ public sealed class ObsOverlayInstallServiceTests
     }
 
     private static readonly Guid ChatBoxId = Guid.Parse("0192a000-0000-7000-8000-00000000c0b0");
+    private static readonly Guid AlertsId = Guid.Parse("0192a000-0000-7000-8000-00000000a1e0");
+    private static readonly Guid AudioId = Guid.Parse("0192a000-0000-7000-8000-00000000a0d0");
+
+    // The bot's own overlay address always names its widget by id.
+    private static Guid SystemWidgetId(string key) => key == "audio" ? AudioId : AlertsId;
 
     private static string Type(ObsRequest r) => r.RequestType;
 
@@ -301,7 +318,7 @@ public sealed class ObsOverlayInstallServiceTests
             .BeEquivalentTo(
                 new Dictionary<string, object?>
                 {
-                    ["url"] = $"{Origin}/overlay?widgetId=alerts&token=SECRET-alerts",
+                    ["url"] = $"{Origin}/overlay?widgetId={AlertsId}&token=SECRET-alerts",
                     ["width"] = 1920,
                     ["height"] = 1080,
                     ["reroute_audio"] = false,
@@ -317,7 +334,7 @@ public sealed class ObsOverlayInstallServiceTests
             .BeEquivalentTo(
                 new Dictionary<string, object?>
                 {
-                    ["url"] = $"{Origin}/overlay?widgetId=audio&token=SECRET-audio",
+                    ["url"] = $"{Origin}/overlay?widgetId={AudioId}&token=SECRET-audio",
                     ["width"] = 1,
                     ["height"] = 1,
                     ["reroute_audio"] = true,
@@ -371,7 +388,7 @@ public sealed class ObsOverlayInstallServiceTests
         obs.Inputs["NomNomzBot - Alerts"]["height"].Should().Be(1440);
         obs.Inputs["NomNomzBot - Alerts"]["url"]
             .Should()
-            .Be($"{Origin}/overlay?widgetId=alerts&token=SECRET-alerts&canvasHeight=1440");
+            .Be($"{Origin}/overlay?widgetId={AlertsId}&token=SECRET-alerts&canvasHeight=1440");
 
         ObsRequest transform = obs.Requests.Single(r => r.RequestType == "SetSceneItemTransform");
         transform.RequestData!["sceneName"].Should().Be(Nested);
@@ -426,18 +443,19 @@ public sealed class ObsOverlayInstallServiceTests
                 "GetSceneList",
                 "GetVideoSettings",
                 "GetInputList",
+                "GetInputSettings",
                 "SetInputSettings",
                 "GetSceneItemList",
                 "GetSourceActive"
             );
-        obs.Requests[3].RequestData!["inputName"].Should().Be("NomNomzBot - Alerts");
-        obs.Requests[3]
+        obs.Requests[4].RequestData!["inputName"].Should().Be("NomNomzBot - Alerts");
+        obs.Requests[4]
             .RequestData!["inputSettings"]
             .Should()
             .BeEquivalentTo(
                 new Dictionary<string, object?>
                 {
-                    ["url"] = $"{Origin}/overlay?widgetId=alerts&token=SECRET-alerts",
+                    ["url"] = $"{Origin}/overlay?widgetId={AlertsId}&token=SECRET-alerts",
                     ["width"] = 1920,
                     ["height"] = 1080,
                     ["reroute_audio"] = false,
@@ -696,6 +714,84 @@ public sealed class ObsOverlayInstallServiceTests
         obs.Items["Main"].Should().Equal("Alerts");
         obs.Items["Starting"].Should().Equal("Alerts");
         again.Value.Overlays.Single().Outcome.Should().Be(ObsOverlayInstallOutcome.Updated);
+    }
+
+    private static readonly string[] WriteTypes =
+    [
+        "CreateInput",
+        "SetInputSettings",
+        "CreateSceneItem",
+        "SetSceneItemTransform",
+    ];
+
+    [Fact]
+    public async Task A_placement_named_after_a_camera_is_refused_by_name_and_the_camera_receives_no_write()
+    {
+        FakeObs fake = new();
+        fake.Inputs["Webcam"] = new() { ["device_id"] = "cam-1" };
+        fake.Kinds["Webcam"] = "dshow_input";
+        (ObsOverlayInstallService service, FakeObs obs) = Build(obs: fake);
+
+        Result<ObsOverlayInstallResult> result = await service.PlaceAsync(
+            Channel,
+            [new("alerts", "Main", "Webcam"), new("audio", "Main", null)],
+            Origin
+        );
+
+        ObsOverlayInstallEntry refused = result.Value.Overlays[0];
+        refused.Outcome.Should().Be(ObsOverlayInstallOutcome.Failed);
+        refused.Error.Should().Contain("\"Webcam\"").And.Contain("browser");
+        obs.Inputs["Webcam"]
+            .Should()
+            .BeEquivalentTo(new Dictionary<string, object?> { ["device_id"] = "cam-1" });
+        obs.Requests.Where(r => WriteTypes.Contains(r.RequestType))
+            .Select(r =>
+                r.RequestData!.GetValueOrDefault("inputName") as string
+                ?? r.RequestData!.GetValueOrDefault("sourceName") as string
+            )
+            .Should()
+            .NotContain("Webcam");
+        result.Value.Overlays[1].Outcome.Should().Be(ObsOverlayInstallOutcome.Created);
+    }
+
+    [Fact]
+    public async Task A_placement_named_after_a_browser_source_that_shows_another_page_is_refused_and_left_alone()
+    {
+        FakeObs fake = new();
+        fake.Inputs["Chat"] = new() { ["url"] = "https://chat.example.com/overlay/chat" };
+        (ObsOverlayInstallService service, FakeObs obs) = Build(obs: fake);
+
+        Result<ObsOverlayInstallResult> result = await service.PlaceAsync(
+            Channel,
+            [new("alerts", "Main", "Chat")],
+            Origin
+        );
+
+        result.Value.Overlays.Single().Outcome.Should().Be(ObsOverlayInstallOutcome.Failed);
+        result.Value.Overlays.Single().Error.Should().Contain("\"Chat\"");
+        obs.Inputs["Chat"]["url"].Should().Be("https://chat.example.com/overlay/chat");
+        obs.Requests.Select(Type).Should().NotContain(WriteTypes);
+    }
+
+    [Fact]
+    public async Task The_install_route_refuses_a_prefixed_name_that_a_camera_already_holds()
+    {
+        FakeObs fake = new();
+        fake.Inputs["NomNomzBot - Alerts"] = new() { ["device_id"] = "cam-1" };
+        fake.Kinds["NomNomzBot - Alerts"] = "dshow_input";
+        (ObsOverlayInstallService service, FakeObs obs) = Build(obs: fake);
+
+        Result<ObsOverlayInstallResult> result = await service.InstallAsync(
+            Channel,
+            "Main",
+            ["alerts"],
+            Origin
+        );
+
+        result.Value.Overlays.Single().Outcome.Should().Be(ObsOverlayInstallOutcome.Failed);
+        result.Value.Overlays.Single().Error.Should().Contain("\"NomNomzBot - Alerts\"");
+        obs.Inputs["NomNomzBot - Alerts"].Keys.Should().Equal("device_id");
+        obs.Requests.Select(Type).Should().NotContain(["CreateInput", "SetInputSettings"]);
     }
 
     [Fact]

@@ -12,10 +12,12 @@
 using System.Reflection;
 using FluentAssertions;
 using Microsoft.AspNetCore.Mvc;
+using Microsoft.AspNetCore.RateLimiting;
 using Microsoft.Extensions.Configuration;
 using NomNomzBot.Api.Authorization;
 using NomNomzBot.Api.Controllers.V1;
 using NomNomzBot.Api.Models;
+using NomNomzBot.Api.RateLimiting;
 using NomNomzBot.Application.Common.Models;
 using NomNomzBot.Application.Obs.Dtos;
 using NomNomzBot.Application.Obs.Services;
@@ -60,6 +62,21 @@ public sealed class ObsControllerSceneLayoutTests
 
         method.GetCustomAttribute<HttpPostAttribute>()!.Template.Should().Be("scene-layout/edits");
         method.GetCustomAttribute<RequireActionAttribute>()!.ActionKey.Should().Be("obs:control");
+    }
+
+    [Fact]
+    public void The_edits_route_is_rate_limited_at_120_a_minute_per_person_one_edit_per_finished_drag()
+    {
+        MethodInfo method = typeof(ObsController).GetMethod(
+            nameof(ObsController.ApplySceneLayoutEdits)
+        )!;
+
+        method
+            .GetCustomAttribute<EnableRateLimitingAttribute>()!
+            .PolicyName.Should()
+            .Be(RateLimitPolicyNames.WriteCheap);
+        WriteCheapRateLimitPolicy.PermitLimit.Should().Be(120);
+        WriteCheapRateLimitPolicy.Window.Should().Be(TimeSpan.FromMinutes(1));
     }
 
     [Fact]
