@@ -59,7 +59,11 @@ public sealed class LeaderboardBuiltinFeatureGateTests
         leaderboards
             .ListConfigsAsync(Channel, Arg.Any<CancellationToken>())
             .Returns(Result.Success(configs));
-        LeaderboardBuiltin builtin = new(leaderboards, TestBuiltinComposer.Create());
+        LeaderboardBuiltin builtin = new(
+            leaderboards,
+            Substitute.For<ICurrencyConfigService>(),
+            TestBuiltinComposer.Create()
+        );
         BuiltinFeatureGate gate = new(
             [new PointsFeatureProbe(leaderboards)],
             NullLogger<BuiltinFeatureGate>.Instance

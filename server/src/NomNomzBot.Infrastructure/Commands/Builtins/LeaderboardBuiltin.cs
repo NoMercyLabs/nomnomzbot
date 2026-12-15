@@ -27,6 +27,7 @@ namespace NomNomzBot.Infrastructure.Commands.Builtins;
 /// </summary>
 public sealed class LeaderboardBuiltin(
     IEconomyLeaderboardService leaderboards,
+    ICurrencyConfigService currencies,
     IBuiltinResponseComposer composer
 ) : IBuiltinCommand
 {
@@ -36,6 +37,14 @@ public sealed class LeaderboardBuiltin(
     public int DefaultMinPermissionLevel => 0;
 
     private const int TopN = 5;
+
+    /// <summary>The ranked metrics whose values are amounts of the channel's currency.</summary>
+    private static readonly HashSet<string> CurrencyMetrics = new(StringComparer.OrdinalIgnoreCase)
+    {
+        "balance",
+        "earned",
+        "spent",
+    };
 
     public async Task<Result<string>> ExecuteAsync(
         BuiltinCommandContext context,
@@ -92,10 +101,9 @@ public sealed class LeaderboardBuiltin(
             return Result.Success(empty);
         }
 
-        string list = string.Join(
-            " | ",
-            ranking.Value.Select(e => $"#{e.Rank} {e.DisplayName} ({e.Value})")
-        );
+        CurrencyConfigDto? currency = await LoadCurrencyAsync(context, config.Metric, ct);
+
+        string list = string.Join(" | ", ranking.Value.Select(e => FormatRow(e, currency)));
 
         string message = await composer.ComposeAsync(
             new()
@@ -104,16 +112,56 @@ public sealed class LeaderboardBuiltin(
                 Personality = context.Personality,
                 BuiltinKey = BuiltinKey,
                 Slot = BuiltinResponseSlots.Leaderboard.Top,
-                NeutralFallback = "Top {leaderboard.metric}: {leaderboard.list}",
+                NeutralFallback = currency switch
+                {
+                    null => "Top {leaderboard.metric}: {leaderboard.list}",
+                    _ => "Top {leaderboard.metric} in {leaderboard.currency}: {leaderboard.list}",
+                },
                 Variables = new Dictionary<string, string>
                 {
                     ["leaderboard.metric"] = config.Metric,
                     ["leaderboard.list"] = list,
                     ["leaderboard.count"] = ranking.Value.Count.ToString(),
+                    ["leaderboard.currency"] = currency switch
+                    {
+                        null => string.Empty,
+                        _ => currency.CurrencyNamePlural ?? currency.CurrencyName,
+                    },
                 },
             },
             ct
         );
         return Result.Success(message);
     }
+
+    /// <summary>The channel's currency when the ranked metric counts it; <c>null</c> for any other metric.</summary>
+    private async Task<CurrencyConfigDto?> LoadCurrencyAsync(
+        BuiltinCommandContext context,
+        string metric,
+        CancellationToken ct
+    )
+    {
+        if (!CurrencyMetrics.Contains(metric))
+            return null;
+
+        Result<CurrencyConfigDto> currency = await currencies.GetConfigAsync(
+            context.BroadcasterId,
+            ct
+        );
+        return currency.IsSuccess ? currency.Value : null;
+    }
+
+    /// <summary>One row, <c>#1 Name (120 Acorns)</c>: the singular name for exactly 1, the plural otherwise.</summary>
+    private static string FormatRow(LeaderboardEntryDto entry, CurrencyConfigDto? currency)
+    {
+        string value = currency switch
+        {
+            null => entry.Value.ToString(),
+            _ => $"{entry.Value} {CurrencyUnit(currency, entry.Value)}",
+        };
+        return $"#{entry.Rank} {entry.DisplayName} ({value})";
+    }
+
+    private static string CurrencyUnit(CurrencyConfigDto currency, long value) =>
+        value == 1 ? currency.CurrencyName : currency.CurrencyNamePlural ?? currency.CurrencyName;
 }

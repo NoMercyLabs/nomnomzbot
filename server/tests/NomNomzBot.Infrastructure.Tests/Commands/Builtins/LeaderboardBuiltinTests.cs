@@ -39,12 +39,12 @@ public sealed class LeaderboardBuiltinTests
             TriggeringUserDisplayName = "Viewer",
         };
 
-    private static LeaderboardConfigDto Config(bool isPublic) =>
+    private static LeaderboardConfigDto Config(bool isPublic, string metric = "points") =>
         new(
             ConfigId,
             Broadcaster,
             JarId: null,
-            Metric: "points",
+            Metric: metric,
             Scope: "channel",
             Period: "alltime",
             IsPublic: isPublic,
@@ -73,6 +73,7 @@ public sealed class LeaderboardBuiltinTests
 
         LeaderboardBuiltin sut = new(
             leaderboards,
+            Substitute.For<ICurrencyConfigService>(),
             new BuiltinResponseComposer(
                 TestTemplateResolver.Create(),
                 NoPlatformBuiltinReplies.Instance,
@@ -99,6 +100,7 @@ public sealed class LeaderboardBuiltinTests
 
         LeaderboardBuiltin sut = new(
             leaderboards,
+            Substitute.For<ICurrencyConfigService>(),
             new BuiltinResponseComposer(
                 TestTemplateResolver.Create(),
                 NoPlatformBuiltinReplies.Instance,
@@ -140,10 +142,12 @@ public sealed class LeaderboardBuiltinTests
 
         Result<string> top = await new LeaderboardBuiltin(
             withRanking,
+            Substitute.For<ICurrencyConfigService>(),
             TestBuiltinComposer.Create(replies)
         ).ExecuteAsync(Context());
         Result<string> none = await new LeaderboardBuiltin(
             withoutConfig,
+            Substitute.For<ICurrencyConfigService>(),
             TestBuiltinComposer.Create(replies)
         ).ExecuteAsync(Context());
 
@@ -163,18 +167,108 @@ public sealed class LeaderboardBuiltinTests
 
         Result<string> result = await new LeaderboardBuiltin(
             LeaderboardWith([]),
+            Substitute.For<ICurrencyConfigService>(),
             TestBuiltinComposer.Create(replies)
         ).ExecuteAsync(Context());
 
         result.Value.Should().Be("Nobody yet - be the first!");
     }
 
-    private static IEconomyLeaderboardService LeaderboardWith(List<LeaderboardEntryDto> entries)
+    [Fact]
+    public async Task A_balance_board_names_the_currency_singular_for_one_and_plural_otherwise()
+    {
+        ICurrencyConfigService currencies = CurrencyNamed("Acorn", "Acorns");
+        IEconomyLeaderboardService board = LeaderboardWith(
+            [
+                new(1, Guid.NewGuid(), Guid.NewGuid(), "Squirrel", 120),
+                new(2, Guid.NewGuid(), Guid.NewGuid(), "Chipmunk", 1),
+            ],
+            metric: "balance"
+        );
+
+        Result<string> result = await new LeaderboardBuiltin(
+            board,
+            currencies,
+            TestBuiltinComposer.Create()
+        ).ExecuteAsync(Context());
+
+        result.Value.Should().Contain("#1 Squirrel (120 Acorns)");
+        result.Value.Should().Contain("#2 Chipmunk (1 Acorn)");
+        result.Value.Should().Contain("Acorns");
+    }
+
+    [Fact]
+    public async Task A_balance_board_exposes_the_currency_variable_to_a_channel_override()
+    {
+        FakeChannelBuiltinReplies replies = new FakeChannelBuiltinReplies().Set(
+            Broadcaster,
+            BuiltinResponseSlots.Leaderboard.Key,
+            BuiltinResponseSlots.Leaderboard.Top,
+            "Richest in {leaderboard.currency}: {leaderboard.list}"
+        );
+
+        Result<string> result = await new LeaderboardBuiltin(
+            LeaderboardWith([new(1, Guid.NewGuid(), Guid.NewGuid(), "Squirrel", 5)], "balance"),
+            CurrencyNamed("Acorn", "Acorns"),
+            TestBuiltinComposer.Create(replies)
+        ).ExecuteAsync(Context());
+
+        result.Value.Should().Be("Richest in Acorns: #1 Squirrel (5 Acorns)");
+    }
+
+    [Fact]
+    public async Task A_non_currency_board_keeps_plain_values_and_never_reads_the_currency()
+    {
+        ICurrencyConfigService currencies = Substitute.For<ICurrencyConfigService>();
+
+        Result<string> result = await new LeaderboardBuiltin(
+            LeaderboardWith([new(1, Guid.NewGuid(), Guid.NewGuid(), "TopFan", 900)]),
+            currencies,
+            TestBuiltinComposer.Create()
+        ).ExecuteAsync(Context());
+
+        result.Value.Should().Be("Top points: #1 TopFan (900)");
+        await currencies.DidNotReceive().GetConfigAsync(Arg.Any<Guid>(), Arg.Any<CancellationToken>());
+    }
+
+    private static ICurrencyConfigService CurrencyNamed(string singular, string plural)
+    {
+        ICurrencyConfigService currencies = Substitute.For<ICurrencyConfigService>();
+        currencies
+            .GetConfigAsync(Broadcaster, Arg.Any<CancellationToken>())
+            .Returns(
+                Result.Success(
+                    new CurrencyConfigDto(
+                        Guid.NewGuid(),
+                        Broadcaster,
+                        singular,
+                        plural,
+                        IconUrl: null,
+                        IsEnabled: true,
+                        StartingBalance: 0,
+                        MaxBalance: null,
+                        DecimalPlaces: 0,
+                        CreatedAt: DateTime.UtcNow,
+                        UpdatedAt: DateTime.UtcNow
+                    )
+                )
+            );
+        return currencies;
+    }
+
+    private static IEconomyLeaderboardService LeaderboardWith(
+        List<LeaderboardEntryDto> entries,
+        string metric = "points"
+    )
     {
         IEconomyLeaderboardService leaderboards = Substitute.For<IEconomyLeaderboardService>();
         leaderboards
             .ListConfigsAsync(Broadcaster, Arg.Any<CancellationToken>())
-            .Returns(Result.Success<IReadOnlyList<LeaderboardConfigDto>>([Config(isPublic: true)]));
+            .Returns(
+                Result.Success<IReadOnlyList<LeaderboardConfigDto>>(
+                    [Config(isPublic: true, metric)]
+                )
+            );
         leaderboards
             .GetRankingAsync(Broadcaster, ConfigId, 5, Arg.Any<CancellationToken>())
             .Returns(Result.Success<IReadOnlyList<LeaderboardEntryDto>>(entries));
