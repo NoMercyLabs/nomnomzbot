@@ -36,6 +36,7 @@ import { useCan } from '@/composables/useCan';
 import { useCurrentChannel } from '@/composables/useCurrentChannel';
 import { locales } from '@/i18n';
 import { keysOf, merge } from '@/lib/array';
+import { sortedByText } from '@/lib/order';
 
 import ActionRow from '@/components/layout/ActionRow.vue';
 
@@ -196,17 +197,20 @@ function languageName(tag: string): string {
 const languages = computed(() => {
   const known: readonly string[] = locales;
 
-  return known.includes(draft.locale) || draft.locale === ''
+  const options = known.includes(draft.locale) || draft.locale === ''
     ? known
     : merge(known, [draft.locale]);
+
+  return sortedByText(options, languageName);
 });
 
 const zones = computed(() => {
   const all = Intl.supportedValuesOf('timeZone');
-
-  return all.includes(draft.timezone) || draft.timezone === ''
+  const options = all.includes(draft.timezone) || draft.timezone === ''
     ? all
     : merge(all, [draft.timezone]);
+
+  return sortedByText(options, (zone) => zone);
 });
 
 function failureText(error: Error): string {
@@ -343,6 +347,7 @@ function discard(): void {
         </p>
       </div>
       <RowGroup>
+        <!-- list-order: activity steps climb from casual to veteran; each must be higher than the one before -->
         <ActionRow
           v-for="row in stepRows"
           :key="row.key"

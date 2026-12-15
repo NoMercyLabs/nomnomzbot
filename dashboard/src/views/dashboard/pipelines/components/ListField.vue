@@ -140,6 +140,7 @@ async function add(): Promise<void> {
 
 <template>
   <div :id="id" ref="root" data-list-field class="flex flex-col gap-2">
+    <!-- list-order: the person's own list; the order they typed is the order the step uses -->
     <div
       v-for="(item, index) in items"
       :key="index"

@@ -192,6 +192,20 @@ function clickText(selector: string, text: string): void {
   (target as HTMLElement).click();
 }
 
+describe('PollsView history order', () => {
+  it('lists the history newest first, whatever order the server sends it in', async () => {
+    server.history = [...baseHistory].reverse();
+    await open();
+
+    const texts = cardTexts();
+    const order = ['Best snack?', 'Map?', 'Win the boss?'].map((title) =>
+      texts.findIndex((text) => text.includes(title)));
+
+    expect(order.every((index) => index >= 0)).toBe(true);
+    expect(order).toEqual([...order].sort((a, b) => a - b));
+  });
+});
+
 describe('PollsView lead panel', () => {
   it('offers one primary Start a poll with an outline Prediction sibling when nothing runs', async () => {
     await open();

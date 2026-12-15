@@ -184,6 +184,7 @@ async function confirmCancel(): Promise<void> {
         <StatusBadge data-plan="status" :tone="tone" :label="statusLabel" />
       </div>
       <dl class="grid gap-2 text-sm">
+        <!-- list-order: dates follow the life of the plan (period, trial, ...), a fixed sequence -->
         <div v-for="row in dates" :key="row.id" class="flex items-baseline justify-between gap-4">
           <dt class="text-muted-foreground">{{ row.label }}</dt>
           <dd :data-plan="row.id" class="font-medium">{{ row.value }}</dd>

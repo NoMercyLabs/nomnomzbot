@@ -56,6 +56,7 @@ const groups = computed(() =>
         </AlertDialogDescription>
       </div>
       <div class="flex min-h-0 flex-1 flex-col gap-3 overflow-y-auto px-6 pb-4">
+        <!-- list-order: groups follow the fixed severity sequence (chat, overlay, moderation, economy, other) -->
         <section
           v-for="group in groups"
           :key="group.key"
@@ -70,6 +71,7 @@ const groups = computed(() =>
             {{ $t(`${page}.real.${group.key}`) }}
           </InlineNotice>
           <ul class="m-0 grid list-none gap-1 p-0">
+            <!-- list-order: steps run in the pipeline's own order, so the confirm lists them the way they will run -->
             <li v-for="(item, index) in group.steps" :key="item.id ?? index" data-live-step class="grid gap-0.5 text-sm">
               <span data-live-step-title>{{ item.title }}</span>
               <span v-if="item.hitsWhoever" data-live-flag class="text-xs text-muted-foreground">
