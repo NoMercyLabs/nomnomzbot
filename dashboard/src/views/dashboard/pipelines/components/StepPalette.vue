@@ -16,6 +16,7 @@ import { computed, useTemplateRef } from 'vue';
 import { useI18n } from 'vue-i18n';
 
 import type { PipelineActionDescriptor } from '@/api/pipelines';
+import ListSort from '@/components/layout/ListSort.vue';
 import PanelCard from '@/components/layout/PanelCard.vue';
 import ReadOnlyScope from '@/components/layout/ReadOnlyScope.vue';
 import { Button } from '@/components/ui/button';
@@ -28,9 +29,9 @@ import {
   CommandList,
 } from '@/components/ui/command';
 import { Kbd } from '@/components/ui/kbd';
+import { useListSortControl } from '@/composables/useListSort';
 import { useLocalizedText } from '@/composables/useLocalizedText';
 import { useShortcut } from '@/composables/useShortcut';
-import { sortedByText } from '@/lib/order';
 
 import { ADDABLE_BLOCKS, type AddableBlock } from './newSteps';
 import { actionGroups } from './stepGroups';
@@ -53,9 +54,13 @@ const { t, te } = useI18n();
 const text = useLocalizedText();
 const page = 'dashboard.pipelines.workbench';
 
-// The blocks by their shown name, so a person finds one by reading down.
+// The palette opens A to Z; the flip button reverses the blocks, the categories and the steps in each.
+const sort = useListSortControl<'name'>('pipeline-step-palette', () => [
+  { value: 'name', label: t('listSort.keys.name') },
+]);
+
 const blocks = computed(() =>
-  sortedByText(
+  sort.sorted(
     ADDABLE_BLOCKS.map((kind) =>
       ({
         kind,
@@ -66,11 +71,15 @@ const blocks = computed(() =>
   ));
 
 const groups = computed(() =>
-  actionGroups(props.actions, {
-    t,
-    te,
-    text,
-  }));
+  sort.sorted(
+    actionGroups(props.actions, {
+      t,
+      te,
+      text,
+    }).map((group) =>
+      ({ ...group, rows: sort.sorted(group.rows, (row) => row.title) })),
+    (group) => group.heading,
+  ));
 
 const root = useTemplateRef<InstanceType<typeof PanelCard>>('root');
 
@@ -94,6 +103,9 @@ defineExpose({ focus });
     :title="$t('dashboard.pipelines.workbench.palette.label')"
     class="h-full"
   >
+    <template #actions>
+      <ListSort v-bind="sort.control.value" />
+    </template>
     <ReadOnlyScope
       :read-only="readOnly"
       :reason="$t('dashboard.pipelines.noWrite')"

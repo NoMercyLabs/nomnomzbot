@@ -8,6 +8,7 @@
 
   SPDX-License-Identifier: PolyForm-Noncommercial-1.0.0
 -->
+<!-- list-sort-exempt: fixed navigation, its authored order is the layout of the viewer area. -->
 <script setup lang="ts">
 // The More tab of the viewer phone bar: the pages the bar has no room for open in a bottom drawer, one full-width
 // row each, as the dashboard bottom bar does. The viewer has one flat list, so there are no group headings.

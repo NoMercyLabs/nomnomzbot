@@ -8,6 +8,7 @@
 
   SPDX-License-Identifier: PolyForm-Noncommercial-1.0.0
 -->
+<!-- list-sort-exempt: fixed navigation, its authored order is the layout of the viewer area. -->
 <script setup lang="ts">
 // The viewer's navigation for one channel: the seven pages under /me/<channel>. A row of links under the header
 // on a wide screen, a bar along the bottom edge on a narrow one (one element, two places, no second list).

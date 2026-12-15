@@ -35,6 +35,8 @@ const views = join(root, 'dashboard', 'src', 'views');
 const LIST = /<ListPanel\b|\bv-for="\(?\s*(row|item|entry|\w*Row|\w*Item)\b[^"]*\bin\b/;
 const SORTED = /\bListSort\b|\buseListSort\b|\buseTableSort\b/;
 const ORDERED = /\b(?:byText|sortedByText|compareText|newestFirst|highestFirst|toSorted)\b|\.sort\(|list-order:\s*\S/;
+// A file that is not a list a person sorts (fixed navigation, legal text) says so in one line: `list-sort-exempt: <reason>`.
+const EXEMPT = /list-sort-exempt:\s*\S/;
 
 function vueFiles(folder) {
   return readdirSync(folder, { withFileTypes: true }).flatMap((entry) => {
@@ -50,8 +52,6 @@ function vueFiles(folder) {
       : [];
   });
 }
-
-const EXEMPT = /list-sort-exempt:/;
 
 const lists = vueFiles(views).filter((file) => {
   const text = readFileSync(file, 'utf8');

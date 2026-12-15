@@ -8,6 +8,7 @@
 
   SPDX-License-Identifier: PolyForm-Noncommercial-1.0.0
 -->
+<!-- list-sort-exempt: decorative marquee on the home page, the items repeat in their authored order. -->
 <script setup lang="ts">
 // A band of things the bot just did, sliding past under the hero, so the page feels like a stream that is live.
 // The list runs twice in a row so the loop has no seam; with reduced motion it stands still.

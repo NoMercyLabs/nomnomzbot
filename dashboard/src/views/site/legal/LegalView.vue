@@ -8,6 +8,7 @@
 
   SPDX-License-Identifier: PolyForm-Noncommercial-1.0.0
 -->
+<!-- list-sort-exempt: legal text, its sections read in the order the document is written. -->
 <script setup lang="ts">
 // One legal document (the Privacy Policy or the Terms of Service) as numbered sections. The words sit in this
 // page's own i18n file; the company, address and law come from legalFacts, so each is named in one place.
