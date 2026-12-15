@@ -61,6 +61,8 @@ public sealed class StreamHelpersTableTests
             { "{stream.raids.in}", "1" },
             { "{stream.raids.lastRaider}", "OtherStreamer" },
             { "{stream.raids.lastRaiderViewers}", "25" },
+            { "{stream.raiders}", "OtherStreamer" },
+            { "{stream.raiders.count}", "1" },
             { "{stream.hypetrains}", "1" },
             { "{stream.hypetrains.topLevel}", "3" },
             { "{stream.redemptions}", "14" },

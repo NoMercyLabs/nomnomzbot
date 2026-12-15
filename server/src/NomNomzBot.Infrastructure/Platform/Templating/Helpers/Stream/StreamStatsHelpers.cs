@@ -60,6 +60,13 @@ internal sealed class StreamStatsHelpers()
             "raidsIn",
             s => s.RaidsIn?.FirstOrDefault()?.Viewers
         ),
+        StreamHelperRow.Stats(
+            "stream.raiders",
+            "OtherStreamer, ThirdStreamer",
+            "raidsIn",
+            (s, _) => s.RaidsIn is { } raiders ? string.Join(", ", raiders.Select(r => r.Name)) : null
+        ),
+        Count("stream.raiders.count", "2", "raidsIn", s => s.RaidsIn?.Count),
         Count("stream.hypetrains", "1", "hypeTrain", s => s.HypeTrain?.Trains),
         Count("stream.hypetrains.topLevel", "3", "hypeTrain", s => s.HypeTrain?.Level),
         Count("stream.redemptions", "14", "redemptions", s => s.Redemptions?.Total),
