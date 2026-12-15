@@ -18,6 +18,7 @@ import type { Category } from '@/api/stream';
 import type { TimerCategory } from '@/api/timers';
 import { Button } from '@/components/ui/button';
 import { Field, FieldInfo, FieldLabel } from '@/components/ui/field';
+import { useCan } from '@/composables/useCan';
 import CategoryPicker from '@/views/dashboard/stream/CategoryPicker.vue';
 import Cross from '~icons/nnz/cross';
 
@@ -27,6 +28,7 @@ defineProps<{ channelId: string | null }>();
 
 const categories = defineModel<readonly TimerCategory[]>({ required: true });
 const { t } = useI18n();
+const { can } = useCan();
 
 // The picker shows the name it was last given; a picked category goes to the list and clears it.
 const shown = ref('');
@@ -55,6 +57,7 @@ function pick(category: Category): void {
       >
         <span class="min-w-0 truncate text-sm font-medium">{{ category.name }}</span>
         <Button
+          v-if="can('timers:write')"
           variant="ghost"
           size="icon"
           :aria-label="t('dashboard.timers.editor.categoryRemove', { name: category.name })"
@@ -65,6 +68,7 @@ function pick(category: Category): void {
       </li>
     </ul>
     <CategoryPicker
+      v-if="can('timers:write')"
       v-model="shown"
       :channel-id="channelId"
       :recent="[]"
