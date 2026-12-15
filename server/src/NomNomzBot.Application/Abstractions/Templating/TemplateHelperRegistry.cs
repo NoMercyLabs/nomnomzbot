@@ -523,6 +523,25 @@ public static class TemplateHelperRegistry
                 "template.helper.viewer_name",
                 eventScoped: true
             ),
+            // ── Voice trigger (voice.trigger_fired) ──
+            Literal(
+                "voice.word",
+                EventSourceOnlyContexts,
+                "template.helper.voice_word",
+                eventScoped: true
+            ),
+            Literal(
+                "voice.count",
+                EventSourceOnlyContexts,
+                "template.helper.voice_count",
+                eventScoped: true
+            ),
+            Literal(
+                "voice.sticker",
+                EventSourceOnlyContexts,
+                "template.helper.voice_sticker",
+                eventScoped: true
+            ),
             Literal(
                 "engagement.daysSinceLastSeen",
                 EventSourceOnlyContexts,

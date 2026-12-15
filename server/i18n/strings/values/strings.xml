@@ -3732,6 +3732,7 @@
     <!-- Friendly labels for event type keys -->
     <string name="event_type_engagement_session_first_message">First message this stream</string>
     <string name="event_type_engagement_first_time_chatter">First-time chatter</string>
+    <string name="event_type_voice_trigger_fired">Voice trigger heard</string>
     <string name="event_type_channel_follow">New Follow</string>
     <string name="event_type_channel_subscribe">New Subscription</string>
     <string name="event_type_channel_subscription_gift">Gift Subscription</string>
@@ -5581,6 +5582,9 @@
     <string name="template_helper_reason">The moderation action's reason, if one was given</string>
     <string name="template_helper_event_duration">"permanent" for a ban, a length like "10 minutes" for a timeout, or the finished stream's length</string>
     <string name="template_helper_viewer_name">The viewer's display name (engagement triggers)</string>
+    <string name="template_helper_voice_word">The word the voice trigger heard</string>
+    <string name="template_helper_voice_count">How many times this voice trigger has fired</string>
+    <string name="template_helper_voice_sticker">The voice trigger's sticker image URL</string>
     <string name="template_helper_engagement_days_since_last_seen">Days since this viewer was last seen chatting</string>
     <string name="template_helper_engagement_streak">The viewer's current watch-streak count</string>
     <string name="template_helper_engagement_months">How many months this moderator has moderated the channel</string>
@@ -6111,6 +6115,7 @@
     <string name="eventresponse_preset_stream_online_template">We're live: {title}. Playing {game}!</string>
     <string name="eventresponse_preset_stream_offline_template">Stream's over after {duration}. Thanks for watching!</string>
     <string name="eventresponse_preset_engagement_first_time_chatter_template">Welcome to the stream, {user}!</string>
+    <string name="eventresponse_preset_voice_trigger_fired_template">Heard "{voice.word}" for the {voice.count}th time!</string>
     <string name="eventresponse_preset_engagement_returning_chatter_template">Welcome back, {user}!</string>
     <string name="eventresponse_preset_engagement_watch_streak_template">{user} is on a {engagement.streak}-stream watch streak!</string>
     <string name="eventresponse_preset_engagement_modiversary_template">{user} has been a moderator here for {engagement.months} months. Thank you!</string>
