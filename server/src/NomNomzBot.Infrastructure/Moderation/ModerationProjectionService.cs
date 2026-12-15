@@ -75,7 +75,7 @@ public sealed class ModerationProjectionService(
         CancellationToken ct = default
     )
     {
-        string provider = subjectProvider ?? AuthEnums.Platform.Twitch;
+        string provider = ProviderOrDefault(subjectProvider);
         if (string.IsNullOrEmpty(subjectTwitchUserId))
             return Result.Success(); // anonymous/unattributed action — nothing to project
 
@@ -144,7 +144,7 @@ public sealed class ModerationProjectionService(
         CancellationToken ct = default
     )
     {
-        string provider = subjectProvider ?? AuthEnums.Platform.Twitch;
+        string provider = ProviderOrDefault(subjectProvider);
         if (string.IsNullOrEmpty(subjectTwitchUserId))
             return Result.Success();
 
@@ -238,6 +238,7 @@ public sealed class ModerationProjectionService(
 
         // Refill against a LOCAL identity map — mid-batch store queries cannot see unsaved adds.
         Dictionary<Guid, UserModerationHistory> rebuiltBySubject = new();
+        Dictionary<Guid, string> providerBySubject = new();
         foreach (Domain.Platform.Entities.Record record in records)
         {
             RecordedAction? action;
@@ -252,13 +253,15 @@ public sealed class ModerationProjectionService(
             if (action is null || string.IsNullOrEmpty(action.TargetUserId))
                 continue;
 
+            string actionProvider = ProviderOrDefault(action.Provider);
             Guid? subjectUserId = await ResolveUserIdAsync(
-                AuthEnums.Platform.Twitch,
+                actionProvider,
                 action.TargetUserId,
                 ct
             );
             if (subjectUserId is null)
                 continue;
+            providerBySubject[subjectUserId.Value] = actionProvider;
 
             if (
                 !rebuiltBySubject.TryGetValue(
@@ -296,7 +299,7 @@ public sealed class ModerationProjectionService(
                 heatDelta: 0m,
                 clock.GetUtcNow().UtcDateTime,
                 rebuildPolicy,
-                AuthEnums.Platform.Twitch,
+                ProviderOrDefault(providerBySubject.GetValueOrDefault(history.SubjectUserId)),
                 ct
             );
         await db.SaveChangesAsync(ct);
@@ -304,6 +307,10 @@ public sealed class ModerationProjectionService(
     }
 
     // ─── Internals ───────────────────────────────────────────────────────────
+
+    /// <summary>The stored provider, or Twitch when the row carries none.</summary>
+    private static string ProviderOrDefault(string? provider) =>
+        string.IsNullOrEmpty(provider) ? AuthEnums.Platform.Twitch : provider;
 
     private async Task<Guid?> ResolveUserIdAsync(
         string provider,
@@ -483,5 +490,8 @@ public sealed class ModerationProjectionService(
     {
         public string? Action { get; set; }
         public string? TargetUserId { get; set; }
+
+        /// <summary>The platform the target lives on; absent on older rows, which are Twitch.</summary>
+        public string? Provider { get; set; }
     }
 }

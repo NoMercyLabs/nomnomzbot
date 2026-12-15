@@ -400,6 +400,57 @@ public sealed class ModerationProjectionServiceTests
             .BeLessThan(CleanScoreAt(T0), "the rebuilt ban+timeout penalties apply");
     }
 
+    [Fact]
+    public async Task Rebuild_resolves_a_kick_row_through_its_stored_provider()
+    {
+        (ModerationProjectionService sut, ModerationServiceTestDbContext db, _) = Build();
+        await SeedSubjectAsync(db);
+        Guid kickUser = Guid.NewGuid();
+        db.Users.Add(
+            new()
+            {
+                Id = kickUser,
+                Username = "kicker",
+                UsernameNormalized = "kicker",
+                DisplayName = "Kicker",
+            }
+        );
+        db.UserIdentities.Add(
+            new()
+            {
+                UserId = kickUser,
+                Provider = AuthEnums.Platform.Kick,
+                ProviderUserId = "kick-9",
+                ProviderUsername = "kicker",
+            }
+        );
+        db.Records.Add(
+            new()
+            {
+                BroadcasterId = Channel,
+                RecordType = "moderation_action",
+                Data = JsonSerializer.Serialize(
+                    new
+                    {
+                        Action = "ban",
+                        TargetUserId = "kick-9",
+                        Provider = AuthEnums.Platform.Kick,
+                    }
+                ),
+                UserId = "mod-1",
+                CreatedAt = T0,
+            }
+        );
+        await db.SaveChangesAsync();
+
+        Result result = await sut.RebuildAsync(Channel);
+
+        result.IsSuccess.Should().BeTrue(result.ErrorMessage);
+        UserModerationHistory history = await db.UserModerationHistories.SingleAsync();
+        history.SubjectUserId.Should().Be(kickUser);
+        history.BanCount.Should().Be(1);
+    }
+
     // ── The queryable per-action history log (owner punch list 2026-09-08 §3/§12) ──────────────
 
     /// <summary>
