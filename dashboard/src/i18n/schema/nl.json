@@ -649,7 +649,7 @@
           "label": "Verzoeknummer in de wachtrij"
         },
         "grantfailed": {
-          "description": "De permit kon niet worden gegeven.",
+          "description": "De individuele toestemming kon niet worden gegeven.",
           "label": "Geven mislukt"
         },
         "nopendingrequest": {
@@ -657,7 +657,7 @@
           "label": "Geen verzoek wachtend"
         },
         "notallowed": {
-          "description": "De persoon mag geen permits beheren.",
+          "description": "De persoon mag geen individuele toestemmingen beheren.",
           "label": "Niet toegestaan"
         },
         "notarget": {
@@ -1167,7 +1167,7 @@
           "label": "Account niet gevonden"
         },
         "notallowed": {
-          "description": "De persoon mag geen permits beheren.",
+          "description": "De persoon mag geen individuele toestemmingen beheren.",
           "label": "Niet toegestaan"
         },
         "notarget": {
@@ -1175,15 +1175,15 @@
           "label": "Geen gebruiker genoemd"
         },
         "revoked": {
-          "description": "Een permit van een gebruiker is verwijderd.",
-          "label": "Permit ingetrokken"
+          "description": "Een individuele toestemming van een gebruiker is verwijderd.",
+          "label": "Individuele toestemming ingetrokken"
         },
         "revokedall": {
-          "description": "Alle permits van een gebruiker zijn verwijderd.",
+          "description": "Alle individuele toestemmingen van een gebruiker zijn verwijderd.",
           "label": "Alles ingetrokken"
         },
         "revokefailed": {
-          "description": "De permit kon niet worden verwijderd.",
+          "description": "De individuele toestemming kon niet worden verwijderd.",
           "label": "Intrekken mislukt"
         },
         "targetnotfound": {
@@ -3910,7 +3910,7 @@
     "operator_lt": "kleiner dan",
     "operator_lte": "kleiner dan of gelijk aan",
     "operator_ne": "is niet gelijk aan",
-    "permit": "Links toestaan",
+    "permit": "Individuele toestemming voor links",
     "pick_from_list": "Kies uit lijst",
     "play_game": "Spel spelen",
     "play_sound": "Geluid afspelen",

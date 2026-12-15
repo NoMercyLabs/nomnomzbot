@@ -481,7 +481,7 @@
       "roll_complement": "100 minus a named roll, for two percentages that add up to 100 (e.g. {'{'}roll.pct.complement{'}'})",
       "random_pick": "A random pick from a dot-separated list (e.g. {'{'}random.pick.a.b.c{'}'})",
       "count": "A named counter current value (e.g. {'{'}count.deaths{'}'})",
-      "list_pick": "A random entry from a named pick-list (e.g. {'{'}list.pick.jokes{'}'})",
+      "list_pick": "A random entry from a named random response (e.g. {'{'}list.pick.jokes{'}'})",
       "custom_data": "A field from an ingested custom data source (e.g. {'{'}custom.mysource.field{'}'})",
       "transform": "Applies a text transform (upper/lower/title/reverse/etc.) to the wrapped text",
       "args_all": "Everything typed after the command, as one text",

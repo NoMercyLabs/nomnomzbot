@@ -19,11 +19,14 @@ export const retiredWords: readonly { term: string; pattern: RegExp; replacement
 ];
 
 // A value may keep a retired word only when it is listed here as "file::key.path".
-export const allowedRetiredValues: readonly string[] = [];
+export const allowedRetiredValues: readonly string[] = [
+  // The chat command a moderator types is "!permit": the user never reads it as a word of ours.
+  '/src/i18n/schema/en.json::builtin.reply.permit.grantedsongrequest.description',
+];
 
-// English words files only: the shared one and each page's own.
+// English words files only: the shared one, the schema one and each page's own.
 const files: Record<string, unknown> = import.meta.glob(
-  ['/src/i18n/locales/en.json', '/src/views/**/i18n/en.json'],
+  ['/src/i18n/locales/en.json', '/src/i18n/schema/en.json', '/src/views/**/i18n/en.json'],
   {
     eager: true,
     import: 'default',

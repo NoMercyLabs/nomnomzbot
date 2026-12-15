@@ -649,7 +649,7 @@
           "label": "Song request queued"
         },
         "grantfailed": {
-          "description": "The permit could not be given.",
+          "description": "The individual permission could not be given.",
           "label": "Grant failed"
         },
         "nopendingrequest": {
@@ -657,7 +657,7 @@
           "label": "No request waiting"
         },
         "notallowed": {
-          "description": "The person may not manage permits.",
+          "description": "The person may not manage individual permissions.",
           "label": "Not allowed"
         },
         "notarget": {
@@ -1167,7 +1167,7 @@
           "label": "Account not found"
         },
         "notallowed": {
-          "description": "The person may not manage permits.",
+          "description": "The person may not manage individual permissions.",
           "label": "Not allowed"
         },
         "notarget": {
@@ -1175,15 +1175,15 @@
           "label": "No user named"
         },
         "revoked": {
-          "description": "One permit of a user is removed.",
-          "label": "Permit revoked"
+          "description": "One individual permission of a user is removed.",
+          "label": "Individual permission revoked"
         },
         "revokedall": {
-          "description": "All permits of a user are removed.",
+          "description": "All individual permissions of a user are removed.",
           "label": "All revoked"
         },
         "revokefailed": {
-          "description": "The permit could not be removed.",
+          "description": "The individual permission could not be removed.",
           "label": "Revoke failed"
         },
         "targetnotfound": {
@@ -2151,21 +2151,21 @@
       }
     },
     "permit": {
-      "description": "Grant a viewer a temporary permit",
+      "description": "Grant a viewer a temporary individual permission",
       "duration_minutes": {
-        "help": "How long the permit lasts, in minutes. Leave blank for a permit that never expires on its own."
+        "help": "How long the individual permission lasts, in minutes. Leave blank for one that never expires on its own."
       },
       "role_or_capability": {
         "help": "The role or capability being granted to the target."
       },
       "target_variable": {
-        "help": "The variable holding the viewer to grant the permit to. Blank targets the user who triggered this pipeline."
+        "help": "The variable holding the viewer to grant the individual permission to. Blank targets the user who triggered this pipeline."
       }
     },
     "pick_from_list": {
       "description": "Pick a random entry from a saved list",
       "list": {
-        "help": "The pick-list to draw a random entry from."
+        "help": "The random response to draw an entry from."
       },
       "variable": {
         "help": "The variable the picked entry is stored in. Later steps read it in curly braces: leave this empty and use {'{'}pick{'}'}, or set it to prize and use {'{'}prize{'}'}. The pick is rolled once here, so every step that reads it sees the same entry."
@@ -2695,12 +2695,12 @@
       }
     },
     "unpermit": {
-      "description": "Revoke a viewer's active permit",
+      "description": "Revoke a viewer's active individual permission",
       "role_or_capability": {
-        "help": "The role or capability being revoked from the target. Leave blank to revoke every permit the target holds."
+        "help": "The role or capability being revoked from the target. Leave blank to revoke every individual permission the target holds."
       },
       "target_variable": {
-        "help": "The variable holding the viewer to revoke the permit from. Blank targets the user who triggered this pipeline."
+        "help": "The variable holding the viewer to revoke the individual permission from. Blank targets the user who triggered this pipeline."
       }
     },
     "unwhitelist": {
@@ -3910,7 +3910,7 @@
     "operator_lt": "less than",
     "operator_lte": "less or equal",
     "operator_ne": "not equals",
-    "permit": "Permit links",
+    "permit": "Individual permission for links",
     "pick_from_list": "Pick from list",
     "play_game": "Play game",
     "play_sound": "Play sound",
@@ -3968,7 +3968,7 @@
     "tts_clear_voice": "TTS: clear viewer voice",
     "tts_set_voice": "TTS: set viewer voice",
     "tts_synthesize": "TTS: make audio",
-    "unpermit": "Take back link permit",
+    "unpermit": "Take back link permission",
     "unwhitelist": "Remove from allow list",
     "user_role": "User role",
     "var_compare": "Compare values",
@@ -4030,7 +4030,7 @@
     "input": "Input",
     "jar_id": "Jar ID",
     "key": "Key",
-    "list": "Pick-list",
+    "list": "Random response",
     "message": "Message",
     "message_id": "Message ID",
     "min_balance": "Minimum balance",
