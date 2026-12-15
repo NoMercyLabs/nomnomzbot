@@ -23,6 +23,7 @@ import { Button } from '@/components/ui/button';
 import { Tooltip, TooltipContent, TooltipTrigger } from '@/components/ui/tooltip';
 import { useCurrentChannel } from '@/composables/useCurrentChannel';
 import { useTime } from '@/composables/useTime';
+import { newestFirst } from '@/lib/order';
 
 import Repeat from '~icons/nnz/repeat';
 
@@ -105,7 +106,8 @@ function plainTitle(
 }
 
 const rows = computed<Row[]>(() =>
-  props.events.map((event) => {
+  [...props.events].sort(newestFirst((event) =>
+    event.timestamp)).map((event) => {
     const view = describeActivity(event);
     const detail = say(view.detail);
     const username = event.username ?? view.actor ?? null;
