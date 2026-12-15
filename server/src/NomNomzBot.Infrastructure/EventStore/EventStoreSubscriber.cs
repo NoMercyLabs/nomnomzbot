@@ -86,9 +86,9 @@ public sealed class EventStoreSubscriber : IEventStoreSubscriber
             SubjectKeyId: null,
             CorrelationId: null,
             CausationId: null,
-            ActorUserId: null,
-            ActorExternalUserId: null,
-            ActorProvider: null,
+            ActorUserId: request.ActorUserId,
+            ActorExternalUserId: request.ActorExternalUserId,
+            ActorProvider: request.ActorProvider,
             MetadataJson: request.MetadataJson,
             OccurredAt: request.OccurredAt,
             RecordedAt: request.OccurredAt
