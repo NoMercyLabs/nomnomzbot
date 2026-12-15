@@ -595,7 +595,125 @@ public sealed class SongRequestBuiltinTests
         result.Value.Should().Contain("https://www.youtube.com/watch?v=dQw4w9WgXcQ");
     }
 
+    /// <summary>
+    /// The accepted request reports where it sits in the real queue and how long until it plays: the rest of
+    /// the current track (200 s − 50 s) plus the one entry ahead (60 s) is 210 s, which is 3:30, and the
+    /// caller's entry is the second one.
+    /// </summary>
+    [Fact]
+    public async Task An_accepted_request_states_its_queue_position_and_the_wait_from_the_real_queue()
+    {
+        MusicQueue queue = new(
+            new NowPlaying(
+                "Playing now",
+                "Someone",
+                null,
+                null,
+                200_000,
+                50_000,
+                true,
+                50,
+                "other",
+                "spotify"
+            ),
+            [
+                new MusicQueueItem(
+                    "Ahead",
+                    "Artist A",
+                    null,
+                    60_000,
+                    "other",
+                    TrackUri: "spotify:track:ahead"
+                ),
+                new MusicQueueItem(
+                    "Song Q",
+                    "Artist",
+                    null,
+                    180_000,
+                    "Viewer",
+                    TrackUri: "spotify:track:q1"
+                ),
+            ]
+        );
+        SongRequestBuiltin sut = BuildWithQueue(queue);
+
+        Result<string> result = await sut.ExecuteAsync(
+            Context("song q", roleLevel: 0, personality: PersonalityTone.Informative)
+        );
+
+        result
+            .Value.Should()
+            .Be(
+                "Added Song Q by Artist. Queue position 2, plays in about 3:30. https://open.spotify.com/track/q1"
+            );
+    }
+
+    /// <summary>An empty player and nothing ahead means position 1 and a wait of 0:00.</summary>
+    [Fact]
+    public async Task A_request_at_the_front_of_an_idle_queue_is_position_one_with_no_wait()
+    {
+        MusicQueue queue = new(
+            null,
+            [
+                new MusicQueueItem(
+                    "Song Q",
+                    "Artist",
+                    null,
+                    180_000,
+                    "Viewer",
+                    TrackUri: "spotify:track:q1"
+                ),
+            ]
+        );
+        SongRequestBuiltin sut = BuildWithQueue(queue);
+
+        Result<string> result = await sut.ExecuteAsync(
+            Context("song q", roleLevel: 0, personality: PersonalityTone.Informative)
+        );
+
+        result.Value.Should().Contain("Queue position 1, plays in about 0:00.");
+    }
+
     // ─── Harness ──────────────────────────────────────────────────────────────
+
+    /// <summary>Builds the builtin over the real composer and a music service whose queue is <paramref name="queue"/>.</summary>
+    private static SongRequestBuiltin BuildWithQueue(MusicQueue queue)
+    {
+        IMusicService music = Substitute.For<IMusicService>();
+        music
+            .RequestTrackAsync(
+                Broadcaster.ToString(),
+                Arg.Any<string>(),
+                Arg.Any<string?>(),
+                Arg.Any<int?>(),
+                Arg.Any<CancellationToken>(),
+                Arg.Any<string?>()
+            )
+            .Returns(
+                Result.Success(
+                    new MusicTrack(
+                        "spotify:track:q1",
+                        "Song Q",
+                        "Artist",
+                        null,
+                        null,
+                        180_000,
+                        "spotify"
+                    )
+                )
+            );
+        music.GetQueueAsync(Broadcaster.ToString(), Arg.Any<CancellationToken>()).Returns(queue);
+
+        return new(
+            music,
+            new BuiltinResponseComposer(
+                TestTemplateResolver.Create(),
+                NoPlatformBuiltinReplies.Instance,
+                FakeChannelBuiltinReplies.None
+            ),
+            Substitute.For<IEventBus>()
+        );
+    }
 
     /// <summary>Builds the builtin over a caller-supplied music service, for asserting what it was ASKED.</summary>
     private static SongRequestBuiltin BuildWithMusic(IMusicService music)

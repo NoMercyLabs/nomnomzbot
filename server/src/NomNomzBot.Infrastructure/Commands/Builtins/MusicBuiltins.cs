@@ -478,19 +478,8 @@ public sealed class QueueBuiltin(IMusicService music, IBuiltinResponseComposer c
         name.Length > 0
         && string.Equals(item.RequestedBy, name, StringComparison.OrdinalIgnoreCase);
 
-    // What still has to play before the track at [position] starts: the rest of the current track plus
-    // every queued track ahead of it.
-    private static TimeSpan WaitBefore(MusicQueue queue, int position)
-    {
-        NowPlaying? current = queue.CurrentTrack;
-        int remainingMs = (current is { IsPlaying: true }) switch
-        {
-            true => Math.Max(0, current.DurationMs - current.ProgressMs),
-            false => 0,
-        };
-        long aheadMs = queue.Queue.Take(position).Sum(item => (long)item.DurationMs);
-        return TimeSpan.FromMilliseconds(remainingMs + aheadMs);
-    }
+    private static TimeSpan WaitBefore(MusicQueue queue, int position) =>
+        QueueWait.Before(queue, position);
 
     private static string FormatWait(TimeSpan wait) =>
         (wait < TimeSpan.FromMinutes(1)) switch

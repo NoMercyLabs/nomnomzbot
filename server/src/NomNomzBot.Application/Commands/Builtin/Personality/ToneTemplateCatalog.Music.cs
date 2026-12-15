@@ -553,6 +553,30 @@ public static partial class ToneTemplateCatalog
         Add(
             catalog,
             BuiltinResponseSlots.SongRequest.Key,
+            BuiltinResponseSlots.SongRequest.AddedWithPlace,
+            variables: ["position", "track.artist", "track.link", "track.name", "user", "wait"],
+            informative:
+            [
+                "Added {track.name} by {track.artist}. Queue position {position}, plays in about {wait}. {track.link}",
+            ],
+            friendly:
+            [
+                "Added {track.name} by {track.artist}! You are number {position}, up in about {wait}. {track.link}",
+            ],
+            sassy:
+            [
+                "Fine, {track.name} by {track.artist} is in. Spot {position}, about {wait} from now. {track.link}",
+            ],
+            hype:
+            [
+                "{track.name} BY {track.artist} IS IN! SPOT {position}, PLAYS IN ABOUT {wait}! {track.link}",
+            ],
+            chill: ["queued {track.name} by {track.artist}. #{position}, about {wait}. {track.link}"]
+        );
+
+        Add(
+            catalog,
+            BuiltinResponseSlots.SongRequest.Key,
             BuiltinResponseSlots.SongRequest.QueueFull,
             variables: ["queue.max"],
             informative: ["The queue is full ({queue.max} max) — try again once it's shorter."],
