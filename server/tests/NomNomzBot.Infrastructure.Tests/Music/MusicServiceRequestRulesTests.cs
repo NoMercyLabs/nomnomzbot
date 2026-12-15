@@ -176,6 +176,27 @@ public sealed class MusicServiceRequestRulesTests
     }
 
     [Fact]
+    public async Task With_the_per_stream_limit_on_a_first_request_lands_behind_other_first_requests()
+    {
+        (MusicService sut, RecordingHttpHandler handler, ISongRequestQueueStore store) = Build(
+            perStreamLimit: 5
+        );
+        await MusicServiceCapacityTests.RequestAsync(sut, handler, "p1", "viewer1");
+        await MusicServiceCapacityTests.RequestAsync(sut, handler, "q1", "viewer2");
+        await MusicServiceCapacityTests.RequestAsync(sut, handler, "p2", "viewer1");
+        FairQueue<SongRequestEntry> queue = store.GetOrCreate(ChannelId.ToString());
+        queue.MoveToFront(2); // viewer1's second song first; viewer2's only song is a first request
+
+        await MusicServiceCapacityTests.RequestAsync(sut, handler, "r1", "viewer3");
+
+        queue
+            .GetSnapshot()
+            .Select(e => e.Item.RequestedBy)
+            .Should()
+            .Equal("viewer1", "viewer1", "viewer2", "viewer3");
+    }
+
+    [Fact]
     public async Task A_new_stream_resets_the_per_stream_tally()
     {
         (MusicService sut, RecordingHttpHandler handler, ISongRequestQueueStore store) = Build(
