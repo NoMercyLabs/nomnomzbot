@@ -23,6 +23,15 @@ Row shape (round 4): one line per row, `ID - what - status/blocker/spec pointer`
 
 ---
 
+## OWNER REQUEST 2026-12-15 — everything ordered and grouped so it is easy to find
+
+Words (voice, 2026-12-15, verbatim): "there's so much that's not sorted. Like lists are not sorted. Grouped lists are not sorted. So the sidebar has sub items that are not sorted within its group. And this is also a recurring issue, which makes it very hard for me to find something. So things should be visually ordered and visually grouped so things are easier to find based on what they do and why they exist."
+
+### S-ORDER-EVERYWHERE: every list, group and menu opens in a meaningful order
+- Sidebar, settings and admin navigation: items inside each group sort by their translated label (locale-aware), and each group holds items by what they do; a guard test fails when a group is unsorted.
+- Every data list opens in a sensible default order (names A to Z, time newest first, ranks by value); grouped lists sort inside each group. Lists whose order the user sets (steps, layers, queues, priority rules) keep that order.
+- Done when `node scripts/list-sort-check.mjs` reports 0 unsorted data lists and the navigation guard passes.
+
 ## S-BAN-PURGE-FOLLOWUPS — left from the ban purge (the purge itself shipped in 60f0da9c4)
 
 A TTS line already playing is not stopped; a media share rejection sends no live event; no dashboard toggle for `moderation.purge_content_on_timeout` (the key exists in `ViewerContentPurgeSettings.cs:23`, no dashboard reader); the system moderator id is Guid.Empty.
