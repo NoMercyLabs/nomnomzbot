@@ -9,7 +9,7 @@
 //  SPDX-License-Identifier: PolyForm-Noncommercial-1.0.0
 // -----------------------------------------------------------------------------
 
-import type { BanInput, TimeoutInput, UnbanInput } from '@/api/chat';
+import type { BanInput, ChatLine, TimeoutInput, UnbanInput } from '@/api/chat';
 
 // The slash commands the send box runs through the moderation hooks the dashboard already has. A line that
 // starts with "/" is never chat: it runs, or it is refused with a reason, and it never reaches the send call.
@@ -47,7 +47,6 @@ const notYetAvailable: ReadonlySet<string> = new Set([
   'marker',
   'announce',
   'color',
-  'me',
   'w',
 ]);
 
@@ -78,8 +77,36 @@ export type SlashTarget = {
   lastMessageId: string;
 };
 
+// A ban the ban dialog is asked to confirm: from a chat line's menu, or from "/ban" in the send box.
+export type BanRequest = {
+  userId: string;
+  displayName: string;
+  reason: string | null;
+};
+
 export function isSlashLine(text: string): boolean {
   return text.startsWith('/');
+}
+
+// The people a slash command can name: each chatter once, with the newest real chat line for /delete. The lines
+// run oldest first, so the walk goes from the end and keeps the first id it meets per user.
+export function buildSlashTargets(lines: readonly ChatLine[]): SlashTarget[] {
+  const byUser = new Map<string, SlashTarget>();
+
+  for (const line of [...lines].reverse()) {
+    const isChat = (line.kind === undefined || line.kind === 'message') && !line.removed;
+
+    if (isChat && !byUser.has(line.userId)) {
+      byUser.set(line.userId, {
+        userId: line.userId,
+        username: line.username,
+        displayName: line.displayName,
+        lastMessageId: line.id,
+      });
+    }
+  }
+
+  return [...byUser.values()];
 }
 
 function refuse(key: SlashReason['key'], params: SlashReason['params'] = {}) {
@@ -100,6 +127,17 @@ function secondsOf(word: string | undefined): number | null {
 function isKnown(name: string): name is SlashCommandName {
   return slashCommands.some((command) =>
     command.name === name);
+}
+
+// True only for the names this send box owns: the commands it runs and the ones it reports as not yet available.
+// Any other "/" text (/me, /shrug) is ordinary chat and goes to the send call as before.
+export function isInterceptedSlash(text: string): boolean {
+  if (!isSlashLine(text))
+    return false;
+
+  const name = (text.slice(1).trim().split(/\s+/u)[0] ?? '').toLowerCase();
+
+  return isKnown(name) || notYetAvailable.has(name);
 }
 
 export function parseSlash(text: string): SlashParse {
@@ -157,7 +195,7 @@ export type SlashResult =
   | { done: true; key: SlashCommandName; params: Record<string, string> }
   | { done: false; reason: SlashReason };
 
-function findTarget(targets: readonly SlashTarget[], name: string): SlashTarget | undefined {
+export function findTarget(targets: readonly SlashTarget[], name: string): SlashTarget | undefined {
   const wanted = name.toLowerCase();
 
   return targets.find((target) =>

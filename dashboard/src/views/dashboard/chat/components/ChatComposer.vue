@@ -52,7 +52,15 @@ import { lookup as tableEntry, merge } from '@/lib/array';
 
 import { ChatInput, EmoteNode, type EmoteImage } from '../chatEditor';
 import { emoteSuggestion, type Suggestion } from '../composerSuggest';
-import { isSlashLine, runSlash, type SlashActions, type SlashTarget } from '../slashCommands';
+import {
+  type BanRequest,
+  findTarget,
+  isInterceptedSlash,
+  parseSlash,
+  runSlash,
+  type SlashActions,
+  type SlashTarget,
+} from '../slashCommands';
 import { useComposerSuggestions } from '../useComposerSuggestions';
 import { useSentHistory } from '../useSentHistory';
 import ComposerSuggestions from './ComposerSuggestions.vue';
@@ -72,6 +80,7 @@ const props = defineProps<{
   threadPending?: boolean;
   threadFailed?: boolean;
 }>();
+const emit = defineEmits<{ askBan: [request: BanRequest] }>();
 const replyTo = defineModel<ChatLine | null>('replyTo', { default: null });
 const threadTarget = defineModel<ChatLine | null>('threadTarget', { default: null });
 
@@ -130,6 +139,8 @@ const slashActions = {
 const notice = ref<{ tone: 'error' | 'success'; text: string } | null>(null);
 
 const text = ref('');
+// True while a slash command runs, so a double Enter cannot fire /ban or /timeout twice.
+const running = ref(false);
 const caret = ref(0);
 const failed = ref(false);
 
@@ -369,7 +380,7 @@ function onKey(event: KeyboardEvent): boolean {
 const tooLong = computed(() => text.value.length > chatMessageMaxLength);
 const showCount = computed(() => text.value.length > COUNT_FROM);
 const canSend = computed(
-  () => text.value.trim() !== '' && !tooLong.value && !sender.isPending.value,
+  () => text.value.trim() !== '' && !tooLong.value && !sender.isPending.value && !running.value,
 );
 const problem = computed<string>(() => {
   if (tooLong.value)
@@ -422,8 +433,14 @@ watchEffect(() => {
 // A "/" line is a command, never chat: it runs through the moderation hooks or is refused with its reason, and the
 // text stays in the box when it is refused so it can be fixed.
 async function runCommand(): Promise<void> {
-  if (props.viewer) {
-    notice.value = { tone: 'error', text: t('dashboard.chat.composer.slash.reason.unavailable', { name: text.value.slice(1).split(/\s+/u)[0] ?? '' }) };
+  const parsed = parseSlash(text.value);
+  const banTarget = parsed.ok && parsed.command === 'ban'
+    ? findTarget(props.targets ?? [], parsed.args.target)
+    : undefined;
+
+  if (parsed.ok && banTarget) {
+    emit('askBan', { userId: banTarget.userId, displayName: banTarget.displayName, reason: parsed.args.reason });
+    editor.value?.commands.clearContent(true);
 
     return;
   }
@@ -446,8 +463,14 @@ async function submit(): Promise<void> {
   failed.value = false;
   notice.value = null;
 
-  if (isSlashLine(text.value)) {
-    await runCommand();
+  if (!props.viewer && isInterceptedSlash(text.value)) {
+    running.value = true;
+
+    try {
+      await runCommand();
+    } finally {
+      running.value = false;
+    }
 
     return;
   }

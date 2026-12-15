@@ -53,7 +53,7 @@ import { usePhone, useScreenFrom } from '@/composables/useLayout';
 import { usePanelState } from '@/composables/usePanelState';
 
 import { useChatDisplay } from './chatDisplay';
-import type { SlashTarget } from './slashCommands';
+import { type BanRequest, buildSlashTargets, type SlashTarget } from './slashCommands';
 import ChatDockHeader from './components/ChatDockHeader.vue';
 import ChatComposer from './components/ChatComposer.vue';
 import ChatDisplayPanel from './components/ChatDisplayPanel.vue';
@@ -194,7 +194,7 @@ const identityOpen = ref(false);
 const focusedUserId = ref<string | null>(null);
 const currentUser = useCurrentUser();
 const me = computed<string | null>(() => currentUser.data.value?.username ?? null);
-const banTarget = ref<ChatLineData | null>(null);
+const banTarget = ref<BanRequest | null>(null);
 const banFailed = ref(false);
 const replyTo = ref<ChatLineData | null>(null);
 const threadTarget = ref<ChatLineData | null>(null);
@@ -217,13 +217,7 @@ const chatters = computed<string[]>(() =>
 
 // The people a slash command can name: each chatter once, with their latest message for /delete.
 const slashTargets = computed<SlashTarget[]>(() =>
-  [...new Map([...lines.value].reverse().map((line) =>
-    [line.userId, {
-      userId: line.userId,
-      username: line.username,
-      displayName: line.displayName,
-      lastMessageId: line.id,
-    }])).values()]);
+  buildSlashTargets(lines.value));
 
 function parentOf(line: ChatLineData): ChatLineData | null {
   return line.replyToMessageId
@@ -413,8 +407,12 @@ function clearFocusOnEscape(event: KeyboardEvent): void {
 useEventListener(document, 'keydown', clearFocusOnEscape);
 
 function askBan(line: ChatLineData): void {
+  askBanRequest({ userId: line.userId, displayName: line.displayName, reason: null });
+}
+
+function askBanRequest(request: BanRequest): void {
   banFailed.value = false;
-  banTarget.value = line;
+  banTarget.value = request;
 }
 
 function closeBan(open: boolean): void {
@@ -429,7 +427,7 @@ async function confirmBan(): Promise<void> {
   if (!target) return;
 
   try {
-    await banner.mutateAsync({ targetUserId: target.userId, scope: 'this_channel' });
+    await banner.mutateAsync({ targetUserId: target.userId, scope: 'this_channel', reason: target.reason });
     banTarget.value = null;
   } catch {
     banTarget.value = null;
@@ -640,6 +638,7 @@ async function confirmBan(): Promise<void> {
               :channel-id="channelId"
               :chatters="chatters"
               :targets="slashTargets"
+              @ask-ban="askBanRequest"
               :viewer="viewerMode"
               :thread-lines="thread.data.value ?? []"
               :thread-pending="thread.isPending.value"

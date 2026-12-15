@@ -11,8 +11,10 @@
 
 import { describe, expect, it, vi } from 'vitest';
 
+import type { ChatLine } from '@/api/chat';
+
 import { tokenAt } from '../composerSuggest';
-import { parseSlash, runSlash, type SlashActions, type SlashTarget } from '../slashCommands';
+import { buildSlashTargets, isInterceptedSlash, parseSlash, runSlash, type SlashActions, type SlashTarget } from '../slashCommands';
 
 const targets: SlashTarget[] = [{
   userId: 'u1',
@@ -97,6 +99,38 @@ describe('runSlash', () => {
     const result = await runSlash(line, targets, actions());
 
     expect(result.done).toBe(false);
+  });
+});
+
+describe('buildSlashTargets', () => {
+  const line = (id: string, userId: string, extra: Partial<ChatLine> = {}): ChatLine =>
+    ({ id, userId, username: userId, displayName: userId, ...extra }) as ChatLine;
+
+  it('keeps the newest message id per user', () => {
+    const result = buildSlashTargets([line('old', 'u1'), line('other', 'u2'), line('new', 'u1')]);
+
+    expect(result.find((target) => target.userId === 'u1')?.lastMessageId).toBe('new');
+    expect(result).toHaveLength(2);
+  });
+
+  it('skips removed lines and non-chat kinds', () => {
+    const result = buildSlashTargets([
+      line('real', 'u1'),
+      line('gone', 'u1', { removed: 'deleted' }),
+      line('event', 'u1', { kind: 'reward' as ChatLine['kind'] }),
+    ]);
+
+    expect(result[0]?.lastMessageId).toBe('real');
+  });
+});
+
+describe('isInterceptedSlash', () => {
+  it.each(['/ban bob', '/slow 5', '/TIMEOUT bob'])('%s is a command line', (text) => {
+    expect(isInterceptedSlash(text)).toBe(true);
+  });
+
+  it.each(['/me waves', '/shrug', 'hello /ban', '/'])('%s is sent as chat', (text) => {
+    expect(isInterceptedSlash(text)).toBe(false);
   });
 });
 
