@@ -283,7 +283,7 @@ public static partial class BuiltinResponseSlots
         /// <summary>The caller's role is below the command's floor — no variables.</summary>
         public const string PermissionDenied = "permissiondenied";
 
-        /// <summary>The command is still cooling down — no variables.</summary>
+        /// <summary>The command is still cooling down; <c>{command}</c> is its name and <c>{remaining}</c> the time left ("12s", "2:05").</summary>
         public const string Cooldown = "cooldown";
 
         /// <summary>The command started but failed to finish — no variables.</summary>

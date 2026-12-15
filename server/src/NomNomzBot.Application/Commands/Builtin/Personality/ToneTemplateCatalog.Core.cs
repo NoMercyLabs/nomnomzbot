@@ -390,12 +390,12 @@ public static partial class ToneTemplateCatalog
             catalog,
             BuiltinResponseSlots.SystemReplies.Key,
             BuiltinResponseSlots.SystemReplies.Cooldown,
-            variables: [],
-            informative: ["That command is still on cooldown."],
-            friendly: ["That command needs a short rest — try again in a moment!"],
-            sassy: ["That command is still on cooldown. Patience is a virtue."],
-            hype: ["COOLDOWN ACTIVE. CHARGING UP FOR NEXT TIME."],
-            chill: ["that command's on cooldown."]
+            variables: ["command", "remaining"],
+            informative: ["!{command} is ready in {remaining}."],
+            friendly: ["!{command} needs a short rest. It's ready in {remaining}!"],
+            sassy: ["!{command} is still on cooldown. Patience is a virtue. {remaining} to go."],
+            hype: ["!{command} IS CHARGING UP. READY IN {remaining}."],
+            chill: ["!{command} is ready in {remaining}."]
         );
 
         Add(
