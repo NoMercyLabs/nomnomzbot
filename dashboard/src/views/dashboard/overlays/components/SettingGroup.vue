@@ -171,6 +171,7 @@ function shownNumber(value: JsonValue | undefined, seconds: boolean): string {
     class="grid w-full grid-cols-2 gap-x-3 sm:grid-cols-3"
     :class="depth === 0 ? 'gap-y-1' : 'gap-y-3'"
   >
+    <!-- list-order: the settings keep the order the widget author wrote them in, related values side by side -->
     <div
       v-for="entry in entries"
       :key="entry.key"

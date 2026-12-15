@@ -22,6 +22,7 @@ import { Collapsible, CollapsibleContent, CollapsibleTrigger } from '@/component
 import { Input } from '@/components/ui/input';
 import { useCurrentChannel } from '@/composables/useCurrentChannel';
 import { usePanelState } from '@/composables/usePanelState';
+import { sortedByText } from '@/lib/order';
 
 import { describeObsHotkey, groupObsHotkeys } from '../obsHotkeyNames';
 import { toastObsError } from '../obsToast';
@@ -62,7 +63,12 @@ const matching = computed<string[]>(() => {
   );
 });
 
-const groups = computed(() => groupObsHotkeys(matching.value));
+// The groups keep their order of meaning; the buttons inside a group go A to Z by the words shown.
+const groups = computed(() =>
+  groupObsHotkeys(matching.value).map((entry) => ({
+    ...entry,
+    names: sortedByText(entry.names, label),
+  })));
 const shown = computed(() => groups.value.filter((entry) => entry.group !== 'unresolved'));
 const unresolved = computed(() => groups.value.find((entry) => entry.group === 'unresolved')?.names ?? []);
 const sceneItems = useObsSceneItemPlaces(channelId, connected);
@@ -107,7 +113,10 @@ const byScene = computed(() => {
     }
   });
 
-  return [...scenes].map(([sceneName, hotkeys]) => ({ sceneName, hotkeys }));
+  return sortedByText(
+    [...scenes].map(([sceneName, hotkeys]) => ({ sceneName, hotkeys: sortedByText(hotkeys, (hotkey) => hotkey.text) })),
+    (scene) => scene.sceneName,
+  );
 });
 
 // Hotkeys OBS ties to no source: ones with plain words stay as buttons; scene items it cannot place are only counted.
@@ -139,6 +148,7 @@ function fire(hotkeyName: string): void {
       <p v-if="matching.length === 0" class="text-sm text-muted-foreground">
         {{ $t("dashboard.obs.hotkeys.noMatch") }}
       </p>
+      <!-- list-order: the groups follow the fixed order of meaning in OBS_HOTKEY_GROUPS; their buttons are sorted above -->
       <section
         v-for="entry in shown"
         :key="entry.group"

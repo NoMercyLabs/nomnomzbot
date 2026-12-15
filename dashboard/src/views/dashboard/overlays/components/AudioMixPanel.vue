@@ -193,6 +193,7 @@ const failure = computed(() => {
     @retry="mix.refetch()"
   >
     <RowGroup v-if="stored">
+      <!-- list-order: the fixed order of the mix: master, then speech, then music ducking -->
       <div v-for="row in rows" :key="row.field">
         <ActionRow
           :title="$t(`dashboard.overlays.audioMix.${row.text}.title`)"

@@ -37,15 +37,20 @@ import {
   SelectValue,
 } from '@/components/ui/select';
 import { useCurrentChannel } from '@/composables/useCurrentChannel';
+import { sortedByText } from '@/lib/order';
 
 import { toastObsError } from '../obsToast';
 
-defineProps<{ scenes: readonly ObsScene[] | undefined }>();
+const props = defineProps<{ scenes: readonly ObsScene[] | undefined }>();
+
+// Both pickers list their names A to Z.
+const scenesByName = computed(() => sortedByText(props.scenes ?? [], (scene) => scene.name));
 
 const { channelId } = useCurrentChannel();
 
 const studio = useObsStudioMode(channelId, true);
 const transitions = useObsTransitions(channelId, true);
+const transitionsByName = computed(() => sortedByText(transitions.data.value ?? [], (item) => item.name));
 const setStudio = useObsSetStudioMode(channelId);
 const setPreview = useObsSetPreviewScene(channelId);
 const setTransition = useObsSetTransition(channelId);
@@ -118,7 +123,7 @@ function runTransition(): void {
           <SelectContent position="popper">
             <SelectGroup>
               <SelectItem
-                v-for="item in transitions.data.value"
+                v-for="item in transitionsByName"
                 :key="item.name"
                 :value="item.name"
               >
@@ -138,7 +143,7 @@ function runTransition(): void {
             </SelectTrigger>
             <SelectContent position="popper">
               <SelectGroup>
-                <SelectItem v-for="scene in scenes" :key="scene.name" :value="scene.name">
+                <SelectItem v-for="scene in scenesByName" :key="scene.name" :value="scene.name">
                   {{ scene.name }}
                 </SelectItem>
               </SelectGroup>

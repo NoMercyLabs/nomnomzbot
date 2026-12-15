@@ -48,6 +48,7 @@ function add(): void {
       {{ $t('dashboard.overlays.detail.settings.list.empty') }}
     </p>
 
+    <!-- list-order: the person orders these items with the move buttons -->
     <div v-for="(item, index) in items" :key="index" data-list-item class="flex items-center gap-1">
       <Input
         class="min-w-0 flex-1"
