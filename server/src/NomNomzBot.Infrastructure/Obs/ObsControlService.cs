@@ -1409,6 +1409,28 @@ public class ObsControlService : IObsControlService
             _ => [],
         };
 
+    public async Task<Result<string>> GetPreviewSceneAsync(
+        Guid broadcasterId,
+        CancellationToken ct = default
+    )
+    {
+        Result<ObsResponse> response = await _transport.SendAsync(
+            broadcasterId,
+            Guid.CreateVersion7(),
+            new("GetCurrentPreviewScene", null),
+            ct
+        );
+        Result status = ToStatus(response);
+        if (status.IsFailure)
+            return Result.Failure<string>(status.ErrorMessage!, status.ErrorCode!);
+
+        return GetString(response.Value.ResponseData, "currentPreviewSceneName") switch
+        {
+            string name => Result.Success(name),
+            null => Result.Failure<string>("OBS reported no preview scene.", "OBS_NO_SCENE"),
+        };
+    }
+
     public async Task<Result<ObsStudioModeStatusDto>> GetStudioModeEnabledAsync(
         Guid broadcasterId,
         CancellationToken ct = default

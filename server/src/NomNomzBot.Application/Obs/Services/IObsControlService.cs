@@ -301,6 +301,9 @@ public interface IObsControlService
         CancellationToken ct = default
     );
 
+    /// <summary>The name of the scene loaded in the Studio Mode preview. Fails when Studio Mode is off.</summary>
+    Task<Result<string>> GetPreviewSceneAsync(Guid broadcasterId, CancellationToken ct = default);
+
     /// <summary>Whether studio mode (preview/program) is currently on.</summary>
     Task<Result<ObsStudioModeStatusDto>> GetStudioModeEnabledAsync(
         Guid broadcasterId,

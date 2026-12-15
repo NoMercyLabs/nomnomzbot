@@ -104,6 +104,25 @@ public abstract class ObsActionBase : ICommandAction
             _ => Application.Obs.Dtos.ObsToggle.Toggle,
         };
 
+    /// <summary>The one show-or-hide step for a source in a scene, shared by every action that flips a scene item.</summary>
+    protected async Task<ActionResult> SetSourceVisibleAsync(
+        PipelineExecutionContext ctx,
+        string scene,
+        string source,
+        bool visible
+    ) =>
+        Map(
+            ctx,
+            await Obs.SetSourceVisibleAsync(
+                ctx.BroadcasterId,
+                scene,
+                source,
+                visible,
+                ctx.CancellationToken
+            ),
+            $"source '{source}' {(visible ? "shown" : "hidden")} in '{scene}'"
+        );
+
     /// <summary>Maps the service outcome; a failure also lands in <c>obs.last_error</c> for the pipeline.</summary>
     protected static ActionResult Map(PipelineExecutionContext ctx, Result result, string success)
     {

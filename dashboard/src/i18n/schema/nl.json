@@ -2102,6 +2102,18 @@
         "help": "Of de bron uiteindelijk zichtbaar of verborgen is. Standaard zichtbaar."
       }
     },
+    "obs_show_nested_scene": {
+      "description": "Toon of verberg een geneste scène als laag in de huidige OBS-scène, zonder van scène te wisselen",
+      "scene": {
+        "help": "De scène die als laag in de huidige scène staat. Alleen geneste scènes staan in de lijst. OBS wisselt nooit van scène."
+      },
+      "target": {
+        "help": "Welke scène de laag bevat: de scène die live is (program) of, alleen in Studio Mode, de voorbeeldscène (preview). Standaard program."
+      },
+      "visible": {
+        "help": "Of de geneste scène uiteindelijk getoond of verborgen is. Standaard getoond."
+      }
+    },
     "obs_streaming": {
       "action_verb": {
         "help": "Wat er met de streamuitvoer gebeurt: starten, stoppen, of wisselen."
@@ -3885,6 +3897,7 @@
     "obs_screenshot": "OBS: schermafbeelding maken",
     "obs_set_preview_scene": "OBS: voorbeeldscène instellen",
     "obs_set_source": "OBS: bron tonen of verbergen",
+    "obs_show_nested_scene": "OBS: geneste scène tonen of verbergen",
     "obs_streaming": "OBS: stream starten of stoppen",
     "obs_switch_scene": "OBS: scène wisselen",
     "obs_transition": "OBS: overgang uitvoeren",

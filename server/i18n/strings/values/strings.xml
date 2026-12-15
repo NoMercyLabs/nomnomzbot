@@ -3070,6 +3070,7 @@
     <string name="pipelines_block_obs_add_browser_source">OBS: add browser source</string>
     <string name="pipelines_block_obs_transition">OBS: run transition</string>
     <string name="pipelines_block_obs_set_source">OBS: show or hide source</string>
+    <string name="pipelines_block_obs_show_nested_scene">OBS: show or hide nested scene</string>
     <string name="pipelines_block_obs_filter">OBS: turn filter on or off</string>
     <string name="pipelines_block_obs_input_mute">OBS: mute input</string>
     <string name="pipelines_block_obs_input_volume">OBS: set input volume</string>
@@ -5775,6 +5776,9 @@
     <string name="pipeline_obs_set_source_scene_help">The scene that contains the source being shown or hidden.</string>
     <string name="pipeline_obs_set_source_source_help">The source within the scene to show or hide.</string>
     <string name="pipeline_obs_set_source_visible_help">Whether the source ends up visible or hidden. Defaults to visible.</string>
+    <string name="pipeline_obs_show_nested_scene_scene_help">The scene that sits as a layer inside the current scene. Only nested scenes are listed. OBS never switches scene.</string>
+    <string name="pipeline_obs_show_nested_scene_visible_help">Whether the nested scene ends up shown or hidden. Defaults to shown.</string>
+    <string name="pipeline_obs_show_nested_scene_target_help">Which scene holds the layer: the scene on air (program) or, in Studio Mode only, the preview scene. Defaults to program.</string>
     <string name="pipeline_obs_streaming_action_verb_help">What to do to the stream output: start, stop, or toggle it.</string>
     <string name="pipeline_obs_switch_scene_scene_help">The scene to switch the live program output to.</string>
     <string name="pipeline_obs_transition_duration_ms_help">How long the transition takes, in milliseconds. Leave blank to use the transition's own default duration.</string>
@@ -5968,6 +5972,7 @@
     <string name="pipeline_obs_screenshot_description">Take a screenshot of an OBS source</string>
     <string name="pipeline_obs_set_preview_scene_description">Set the OBS studio-mode preview scene</string>
     <string name="pipeline_obs_set_source_description">Show or hide a source within an OBS scene</string>
+    <string name="pipeline_obs_show_nested_scene_description">Show or hide a nested scene as a layer in the current OBS scene, without switching scene</string>
     <string name="pipeline_obs_streaming_description">Start or stop OBS streaming</string>
     <string name="pipeline_obs_switch_scene_description">Switch the active OBS scene</string>
     <string name="pipeline_obs_transition_description">Trigger an OBS scene transition</string>

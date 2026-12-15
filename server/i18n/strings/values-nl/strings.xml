@@ -3065,6 +3065,7 @@
     <string name="pipelines_block_obs_add_browser_source">OBS: browserbron toevoegen</string>
     <string name="pipelines_block_obs_transition">OBS: overgang uitvoeren</string>
     <string name="pipelines_block_obs_set_source">OBS: bron tonen of verbergen</string>
+    <string name="pipelines_block_obs_show_nested_scene">OBS: geneste scène tonen of verbergen</string>
     <string name="pipelines_block_obs_filter">OBS: filter aan of uit</string>
     <string name="pipelines_block_obs_input_mute">OBS: invoer dempen</string>
     <string name="pipelines_block_obs_input_volume">OBS: invoervolume instellen</string>
@@ -5759,6 +5760,9 @@
     <string name="pipeline_obs_set_source_scene_help">De scène die de bron bevat die wordt getoond of verborgen.</string>
     <string name="pipeline_obs_set_source_source_help">De bron binnen de scène die wordt getoond of verborgen.</string>
     <string name="pipeline_obs_set_source_visible_help">Of de bron uiteindelijk zichtbaar of verborgen is. Standaard zichtbaar.</string>
+    <string name="pipeline_obs_show_nested_scene_scene_help">De scène die als laag in de huidige scène staat. Alleen geneste scènes staan in de lijst. OBS wisselt nooit van scène.</string>
+    <string name="pipeline_obs_show_nested_scene_visible_help">Of de geneste scène uiteindelijk getoond of verborgen is. Standaard getoond.</string>
+    <string name="pipeline_obs_show_nested_scene_target_help">Welke scène de laag bevat: de scène die live is (program) of, alleen in Studio Mode, de voorbeeldscène (preview). Standaard program.</string>
     <string name="pipeline_obs_streaming_action_verb_help">Wat er met de streamuitvoer gebeurt: starten, stoppen, of wisselen.</string>
     <string name="pipeline_obs_switch_scene_scene_help">De scène waarnaar de live programma-uitvoer wordt omgeschakeld.</string>
     <string name="pipeline_obs_transition_duration_ms_help">Hoe lang de overgang duurt, in milliseconden. Laat leeg om de eigen standaardduur van de overgang te gebruiken.</string>
@@ -5952,6 +5956,7 @@
     <string name="pipeline_obs_screenshot_description">Maak een schermafbeelding van een OBS-bron</string>
     <string name="pipeline_obs_set_preview_scene_description">Stel de voorvertoningsscene in voor de OBS-studiomodus</string>
     <string name="pipeline_obs_set_source_description">Toon of verberg een bron binnen een OBS-scene</string>
+    <string name="pipeline_obs_show_nested_scene_description">Toon of verberg een geneste scène als laag in de huidige OBS-scène, zonder van scène te wisselen</string>
     <string name="pipeline_obs_streaming_description">Start of stop OBS-streaming</string>
     <string name="pipeline_obs_switch_scene_description">Wissel de actieve OBS-scene</string>
     <string name="pipeline_obs_transition_description">Activeer een OBS-sceneovergang</string>

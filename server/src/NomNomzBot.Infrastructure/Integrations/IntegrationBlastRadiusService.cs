@@ -96,6 +96,7 @@ public sealed class IntegrationBlastRadiusService : IIntegrationBlastRadiusServi
             "obs_screenshot",
             "obs_set_preview_scene",
             "obs_set_source",
+            "obs_show_nested_scene",
             "obs_streaming",
             "obs_switch_scene",
             "obs_transition",

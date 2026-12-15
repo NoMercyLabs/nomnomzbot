@@ -106,6 +106,43 @@ describe('the choices a picker narrows by', () => {
   });
 });
 
+describe('the nested scene action form', () => {
+  const nestedDescriptor = {
+    type: 'obs_show_nested_scene',
+    fields: [
+      field({
+        name: 'scene',
+        kind: 'obs_nested_scene',
+        required: true,
+      }),
+      field({ name: 'visible', kind: 'boolean' }),
+      field({
+        name: 'target',
+        kind: 'enum',
+        options: ['program', 'preview'],
+      }),
+    ],
+  } as unknown as PipelineActionDescriptor;
+
+  it('picks the scene from the nested scenes and offers program or preview as a closed choice', () => {
+    const rows = actionRows(
+      step({ action: {
+        type: 'obs_show_nested_scene',
+        scene: 'Ending',
+        target: 'preview',
+      } }),
+      nestedDescriptor,
+      words,
+    );
+
+    expect(brief(rows)).toEqual(['scene:pick:Ending', 'visible:switch:false', 'target:choice:preview']);
+    expect(rows[0]?.kind).toBe('obs_nested_scene');
+
+    expect(rows[2]?.choices.map((choice) =>
+      choice.value)).toEqual(['program', 'preview']);
+  });
+});
+
 describe('the picks a picker narrows by', () => {
   const obsDescriptor = {
     type: 'obs_filter',
