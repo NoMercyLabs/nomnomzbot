@@ -121,6 +121,7 @@ public class ObsController(
     /// </summary>
     [HttpPost("scene-layout/edits")]
     [RequireAction("obs:control")]
+    [EnableRateLimiting(RateLimitPolicyNames.WriteCheap)]
     [ProducesResponseType<StatusResponseDto<ObsLayoutEditsResult>>(StatusCodes.Status200OK)]
     public async Task<IActionResult> ApplySceneLayoutEdits(
         Guid channelId,

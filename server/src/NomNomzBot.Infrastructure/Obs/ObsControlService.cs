@@ -1504,6 +1504,14 @@ public class ObsControlService : IObsControlService
         };
 
         bool exists = InputNames(listed.Value).Contains(spec.InputName);
+        string? refusal = await ObsWidgetSourceGuard.RefusalAsync(
+            request => _transport.SendAsync(broadcasterId, Guid.CreateVersion7(), request, ct),
+            spec.InputName,
+            listed.Value
+        );
+        if (refusal is not null)
+            return Result.Failure<ObsBrowserSourceOutcome>(refusal, "VALIDATION_FAILED");
+
         if (exists && spec.KeepExistingSize)
         {
             settings.Remove("width");

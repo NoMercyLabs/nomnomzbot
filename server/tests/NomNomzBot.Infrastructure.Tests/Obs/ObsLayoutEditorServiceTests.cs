@@ -75,6 +75,9 @@ public sealed class ObsLayoutEditorServiceTests
         public string Preview { get; set; } = "Main";
         public Func<ObsRequest, bool> Refuse { get; set; } = _ => false;
 
+        /// <summary>The inputs OBS lists by name and kind; the fixture answers each one's settings.</summary>
+        public string Inputs { get; set; } = "[]";
+
         public ObsResponse Answer(ObsRequest request)
         {
             if (Refuse(request))
@@ -100,7 +103,7 @@ public sealed class ObsLayoutEditorServiceTests
                     true => Ok(("currentPreviewSceneName", Preview)),
                     false => new(false, null, "Studio mode is not active."),
                 },
-                "GetInputList" => Ok(("inputs", "[]")),
+                "GetInputList" => Ok(("inputs", Inputs)),
                 "GetSourceActive" => Ok(("videoActive", true), ("videoShowing", true)),
                 "SetSceneItemTransform"
                 or "SetSceneItemEnabled"
@@ -504,6 +507,83 @@ public sealed class ObsLayoutEditorServiceTests
 
         result.ErrorCode.Should().Be("VALIDATION_FAILED");
         Writes(obs).Should().BeEmpty();
+    }
+
+    private static string InputList(params (string Name, string Kind)[] inputs) =>
+        JsonSerializer.Serialize(
+            inputs.Select(i => new { inputName = i.Name, inputKind = i.Kind })
+        );
+
+    [Theory]
+    [InlineData("Webcam", "dshow_input", false)]
+    [InlineData("Webcam", "dshow_input", true)]
+    [InlineData("Chat", "browser_source", false)]
+    [InlineData("Alerts", "browser_source", false)]
+    public async Task A_widget_named_after_a_source_that_is_not_our_overlay_is_refused_and_nothing_is_written(
+        string name,
+        string kind,
+        bool dryRun
+    )
+    {
+        (ObsLayoutEditorService service, FakeObs obs, _) = Build();
+        obs.Inputs = InputList((name, kind));
+
+        Result<ObsLayoutEditsResult> result = await service.ApplyEditsAsync(
+            Channel,
+            new(
+                [
+                    Show("Unity", 2),
+                    new(ObsLayoutEditType.AddWidget, "Main", WidgetId: OwnWidget, SourceName: name),
+                ],
+                dryRun
+            ),
+            Origin
+        );
+
+        result.ErrorCode.Should().Be("VALIDATION_FAILED");
+        result.ErrorMessage.Should().Contain("edits[1]").And.Contain($"\"{name}\"");
+        Writes(obs).Should().BeEmpty();
+    }
+
+    [Fact]
+    public async Task A_widget_without_a_chosen_name_is_checked_under_its_own_name()
+    {
+        (ObsLayoutEditorService service, FakeObs obs, _) = Build();
+        obs.Inputs = InputList(("Follower Goal", "dshow_input"));
+
+        Result<ObsLayoutEditsResult> result = await service.ApplyEditsAsync(
+            Channel,
+            new([new(ObsLayoutEditType.AddWidget, "Main", WidgetId: OwnWidget)]),
+            Origin
+        );
+
+        result.ErrorCode.Should().Be("VALIDATION_FAILED");
+        result.ErrorMessage.Should().Contain("\"Follower Goal\"");
+        Writes(obs).Should().BeEmpty();
+    }
+
+    [Fact]
+    public async Task A_source_that_already_shows_a_bot_overlay_is_updated_in_place()
+    {
+        (ObsLayoutEditorService service, FakeObs obs, _) = Build();
+        obs.Inputs = InputList(("Pop", "browser_source"));
+
+        ObsLayoutEditsResult result = await ApplyAsync(
+            service,
+            false,
+            new ObsLayoutEdit(
+                ObsLayoutEditType.AddWidget,
+                "Main",
+                WidgetId: OwnWidget,
+                SourceName: "Pop"
+            )
+        );
+
+        result.Results.Single().Status.Should().Be(ObsLayoutEditStatus.Applied);
+        ObsRequest written = Writes(obs).First();
+        written.RequestType.Should().Be("SetInputSettings");
+        written.RequestData!["inputName"].Should().Be("Pop");
+        obs.Requests.Select(r => r.RequestType).Should().NotContain("CreateInput");
     }
 
     [Fact]

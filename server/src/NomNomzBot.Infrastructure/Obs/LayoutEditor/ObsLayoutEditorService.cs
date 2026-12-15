@@ -146,7 +146,7 @@ public sealed class ObsLayoutEditorService(
         {
             string? error =
                 ObsLayoutEditValidator.Check(edits[i], map)
-                ?? await CheckWidgetOwnerAsync(broadcasterId, edits[i], ct);
+                ?? await CheckWidgetAsync(broadcasterId, edits[i], ct);
             if (error is not null)
                 errors[$"edits[{i}]"] = [error];
         }
@@ -157,8 +157,10 @@ public sealed class ObsLayoutEditorService(
         };
     }
 
-    // The widget lookup is scoped to the channel, so another channel's widget is simply not found.
-    private async Task<string?> CheckWidgetOwnerAsync(
+    // The widget lookup is scoped to the channel, so another channel's widget is simply not found. The name the
+    // widget would get must not belong to a source that is not the streamer's own overlay (the same check the
+    // install runs before it writes), so a refused name stops the whole batch before OBS is touched.
+    private async Task<string?> CheckWidgetAsync(
         Guid broadcasterId,
         ObsLayoutEdit edit,
         CancellationToken ct
@@ -171,7 +173,13 @@ public sealed class ObsLayoutEditorService(
             widgetId.ToString(),
             ct
         );
-        return widget.IsSuccess ? null : "This widget is not one of this channel's widgets.";
+        if (widget.IsFailure)
+            return "This widget is not one of this channel's widgets.";
+
+        return await ObsWidgetSourceGuard.RefusalAsync(
+            request => obs.RequestAsync(broadcasterId, request, ct),
+            ObsWidgetSourceGuard.NameFor(edit.SourceName, widget.Value.Name)
+        );
     }
 
     private async Task<Result<LiveScenes>> ReadLiveScenesAsync(
