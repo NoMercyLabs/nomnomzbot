@@ -574,6 +574,39 @@ describe('Permissions', () => {
     expect(document.body.querySelector('[data-grant="u-bm:bot:manager:author"]')).toBeNull();
   });
 
+  it('sorts the grants by person, then by the capability they carry', async () => {
+    window.localStorage.clear();
+    grants.push({
+      id: 7,
+      subjectType: 'user',
+      subjectId: 'u-obs',
+      subjectName: 'aaron',
+      resourceType: 'action',
+      resourceId: 'obs:control',
+      permissionValue: 'allow',
+    });
+
+    await open('capabilities');
+
+    const order = (): string[] =>
+      [...document.body.querySelectorAll('[data-panel="person-grants"] [data-grant]')].map((el) =>
+        el.getAttribute('data-grant') ?? '');
+    const choose = async (label: string): Promise<void> => {
+      const segment = [...document.body.querySelectorAll<HTMLElement>(
+        '[data-panel="person-grants"] [data-list-sort] [data-segmented] button',
+      )].find((button) => button.textContent?.trim() === label);
+
+      await click(segment as HTMLElement);
+    };
+
+    // aaron (OBS control) before vipvic (Allow one link) by person; Allow one link before OBS control by capability.
+    expect(order()).toEqual(['u-obs:obs:control', 'u-vip:chat.permit-link']);
+
+    await choose('Capability');
+
+    expect(order()).toEqual(['u-vip:chat.permit-link', 'u-obs:obs:control']);
+  });
+
   it('takes a capability away with the permission in the query', async () => {
     await open('capabilities');
     await click(q('[data-grant="u-vip:chat.permit-link"] [data-grant-revoke] [data-row-delete]'));

@@ -24,7 +24,9 @@
       "lastRun": "Last run",
       "lastSeen": "Last seen",
       "uses": "Most used",
-      "requester": "Requested by"
+      "requester": "Requested by",
+      "capability": "Capability",
+      "events": "Most events"
     }
   },
   "dashboard": {

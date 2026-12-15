@@ -24,7 +24,9 @@
       "lastRun": "Laatst gedraaid",
       "lastSeen": "Laatst gezien",
       "uses": "Meest gebruikt",
-      "requester": "Aangevraagd door"
+      "requester": "Aangevraagd door",
+      "capability": "Mogelijkheid",
+      "events": "Meeste gebeurtenissen"
     }
   },
   "dashboard": {

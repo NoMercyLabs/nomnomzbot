@@ -13,7 +13,7 @@
 // fills them again, so it asks first.
 import Database from '~icons/nnz/data-base-refresh';
 import Replay from '~icons/nnz/rotate-right';
-import { ref } from 'vue';
+import { computed, ref } from 'vue';
 import { useI18n } from 'vue-i18n';
 
 import {
@@ -23,11 +23,13 @@ import {
 } from '@/api/eventJournal';
 import ConfirmDialog from '@/components/layout/ConfirmDialog.vue';
 import InlineNotice from '@/components/layout/InlineNotice.vue';
+import ListSort from '@/components/layout/ListSort.vue';
 import PanelCard from '@/components/layout/PanelCard.vue';
 import RowGroup from '@/components/layout/RowGroup.vue';
 import { Button } from '@/components/ui/button';
 import { useCan } from '@/composables/useCan';
 import { useCurrentChannel } from '@/composables/useCurrentChannel';
+import { useListSortControl } from '@/composables/useListSort';
 import { errorText } from '@/lib/errors';
 
 const { t } = useI18n();
@@ -40,6 +42,22 @@ const replayed = ref<number | null>(null);
 const rebuilt = ref<ProjectionRebuild[] | null>(null);
 const failure = ref<string | undefined>(undefined);
 const confirmOpen = ref(false);
+
+const sort = useListSortControl<'name' | 'events'>('read-models', () => [
+  { value: 'name', label: t('listSort.keys.name') },
+  {
+    value: 'events',
+    label: t('listSort.keys.events'),
+    newestFirst: true,
+  },
+]);
+
+const rebuiltRows = computed(() =>
+  sort.sorted(rebuilt.value ?? [], (row, key) =>
+    key === 'name'
+      ? row.projectionName
+      : Number(row.eventsApplied)),
+);
 
 async function runReplay(): Promise<void> {
   failure.value = undefined;
@@ -103,8 +121,11 @@ async function runRebuild(): Promise<void> {
     <p v-if="replayed !== null" data-replay-result class="p-3 text-sm text-muted-foreground">
       {{ $t('dashboard.settings.eventJournal.readModels.replayed', { count: replayed }) }}
     </p>
+    <div v-if="rebuilt" class="flex justify-end px-3 pt-3">
+      <ListSort v-bind="sort.control.value" />
+    </div>
     <ul v-if="rebuilt" data-rebuild-result class="p-3 text-sm text-muted-foreground">
-      <li v-for="row in rebuilt" :key="row.projectionName">
+      <li v-for="row in rebuiltRows" :key="row.projectionName">
         {{
           $t('dashboard.settings.eventJournal.readModels.rebuilt', {
             name: row.projectionName,

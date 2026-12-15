@@ -11,6 +11,7 @@
 <script setup lang="ts">
 // The fields of one outbound webhook: the name, the address (fixed once made) and the events it follows.
 // The events come from the bot's catalog, so the streamer ticks them and types nothing blind.
+// list-sort-exempt: the events are the checkboxes of a form, grouped by the catalog's own categories.
 import { computed, useId } from 'vue';
 import { useI18n } from 'vue-i18n';
 

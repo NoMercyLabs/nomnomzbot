@@ -369,6 +369,30 @@ describe('Event journal backup and rebuild tab', () => {
     expect(result).toContain('40');
   });
 
+  it('sorts the rebuilt read models by name, then by how many events each applied', async () => {
+    window.localStorage.clear();
+    await openTools();
+    await click(q('[data-rebuild]'));
+    await click(q('[data-confirm-action]'));
+
+    const names = (): string[] =>
+      [...document.body.querySelectorAll('[data-rebuild-result] li')].map((li) =>
+        ['analytics-dailies', 'viewer-profiles'].find((name) => li.textContent?.includes(name)) ?? '');
+    const choose = async (label: string): Promise<void> => {
+      const segment = [...document.body.querySelectorAll<HTMLElement>(
+        '[data-panel="read-models"] [data-list-sort] [data-segmented] button',
+      )].find((button) => button.textContent?.trim() === label);
+
+      await click(segment as HTMLElement);
+    };
+
+    expect(names()).toEqual(['analytics-dailies', 'viewer-profiles']);
+
+    await choose('Most events');
+
+    expect(names()).toEqual(['viewer-profiles', 'analytics-dailies']);
+  });
+
   // Review 2026-11-14 (D18): both panels drew a divider over an empty body until a result arrived.
   it('draws no divider and no empty body under a panel head until a result fills it', async () => {
     await openTools();
