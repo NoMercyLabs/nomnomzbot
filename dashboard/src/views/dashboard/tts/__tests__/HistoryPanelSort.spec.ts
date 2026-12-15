@@ -10,6 +10,7 @@
 // -----------------------------------------------------------------------------
 
 import { flushPromises, mount } from '@vue/test-utils';
+import { createPinia } from 'pinia';
 import { beforeEach, describe, expect, it, vi } from 'vitest';
 import { ref } from 'vue';
 import { createI18n } from 'vue-i18n';
@@ -79,7 +80,7 @@ async function openWith(sort: string | null) {
     localStorage.setItem('nnz.tts-history.sort', sort);
   }
 
-  const wrapper = mount(HistoryPanel, { global: { plugins: [i18n] } });
+  const wrapper = mount(HistoryPanel, { global: { plugins: [createPinia(), i18n] } });
 
   await flushPromises();
 

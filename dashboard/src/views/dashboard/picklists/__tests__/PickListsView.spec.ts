@@ -335,7 +335,9 @@ describe('PickListsView', () => {
     await openFirst();
 
     expect(rows()).toHaveLength(1);
-    expect(document.querySelector<HTMLInputElement>('[data-picklist-editor] [data-picklist-name]')?.readOnly).toBe(true);
+    expect(document.querySelector('[data-picklist-editor] [data-rename-name]')?.textContent).toBe('jokes');
+    expect(document.querySelector('[data-picklist-editor] [data-rename-open]')).toBeNull();
+    expect(document.querySelector<HTMLInputElement>('[data-picklist-editor] [data-picklist-items]')?.readOnly).toBe(true);
     expect(document.querySelector('[data-picklist-new]')).toBeNull();
     expect(document.querySelector('[data-editor-save]')).toBeNull();
     expect(document.querySelector('[data-editor-delete]')).toBeNull();

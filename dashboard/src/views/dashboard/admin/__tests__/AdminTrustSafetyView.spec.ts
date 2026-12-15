@@ -486,7 +486,7 @@ describe('AdminTrustSafetyView', () => {
     await giveReason('weekly review');
 
     const overturn = byText('[data-review-row] button', 'Overturn')!;
-    const confirm = byText('[data-review-row] button', 'Confirm')!;
+    const confirm = byText('[data-review-row] button', 'Keep action')!;
 
     expect(overturn.getAttribute('data-variant')).toBe('outline');
     expect(confirm.getAttribute('data-variant')).toBe('outline');

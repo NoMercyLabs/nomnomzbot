@@ -401,7 +401,8 @@ describe('the dashboard navigation', () => {
     held.saas = true;
     const hosted = await open(router, '/dashboard-settings-resource-limits');
 
-    expect(hosted.entries.value.map((entry) => entry.route)).toEqual(settingsPages);
+    // The sidebar lists entries by label: Billing before Resource limits.
+    expect(hosted.entries.value.map((entry) => entry.route)).toEqual([...settingsPages].reverse());
   });
 
   it('hides an entry whose page has no route and drops a group left empty', async () => {
