@@ -3171,6 +3171,7 @@
     <string name="pipelines_field_percent">Percentage</string>
     <!-- Backend-catalogusblokken uit GET pipelines/actions (webhooks, keuzelijsten, live games, vergelijken). -->
     <string name="pipelines_block_send_webhook">Webhook versturen</string>
+    <string name="pipelines_block_lookup_user">Gebruiker opzoeken</string>
     <string name="pipelines_block_pick_from_list">Kies uit lijst</string>
     <string name="pipelines_block_stop_sound">Geluid stoppen</string>
     <string name="pipelines_block_start_live_game">Live game starten</string>
@@ -5967,6 +5968,8 @@
     <string name="pipeline_obs_virtual_cam_description">Start of stop de virtuele OBS-camera</string>
     <string name="pipeline_open_giveaway_description">Open een weggeefactie voor deelname</string>
     <string name="pipeline_permit_description">Geef een kijker een tijdelijke toestemming</string>
+    <string name="pipeline_lookup_user_description">Zoek een kijker op en bewaar avatar, id, login en weergavenaam voor latere stappen</string>
+    <string name="pipeline_lookup_user_user_help">De kijker die wordt opgezocht, op login of gebruikers-id. Latere stappen lezen {user.avatar}, {user.id}, {user.login}, {user.display_name} en {user.found}.</string>
     <string name="pipeline_pick_from_list_description">Kies een willekeurig item uit een opgeslagen lijst</string>
     <string name="pipeline_play_game_description">Speel een geconfigureerd valuta-spel</string>
     <string name="pipeline_play_sound_description">Speel een geluidsclip af</string>

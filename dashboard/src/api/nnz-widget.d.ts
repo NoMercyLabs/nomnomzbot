@@ -1640,6 +1640,9 @@ interface NnzActionParams {
     jar_id: string;
     amount: number;
   };
+  'lookup_user': {
+    user: string;
+  };
   'media_playback': {
     command: 'play' | 'pause' | 'stop' | 'skip' | 'seek' | 'volume' | 'replay' | 'play_now';
     value?: string;
