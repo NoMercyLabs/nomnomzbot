@@ -177,6 +177,7 @@ public static class EventResponsePresetCatalog
             "engagement.modiversary",
             ["user", "user.id", "viewer.name", "engagement.months", "engagement.years"]
         ),
+        Preset("voice.trigger_fired", ["voice.word", "voice.count", "voice.sticker"]),
         Preset("supporter.tip", SupporterVariables),
         Preset("supporter.membership", SupporterVariables),
         Preset("supporter.merch", SupporterVariables),

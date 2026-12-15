@@ -3716,6 +3716,7 @@
     <string name="event_responses_reset_confirm_message">%1$s volgt weer de platformstandaard. De reactie gebruikt dan de aan/uit-instelling en het bericht van het platform, in de persoonlijkheidstoon van je kanaal. Het eigen type, bericht, de pipeline en de TTS-keuze worden verwijderd. Deze eventreactie is een vaste rij en wordt nooit verwijderd — de reset gebeurt op dezelfde rij.</string>
     <string name="event_type_engagement_session_first_message">Eerste bericht deze stream</string>
     <string name="event_type_engagement_first_time_chatter">Eerste keer chatter</string>
+    <string name="event_type_voice_trigger_fired">Stemtrigger gehoord</string>
     <string name="event_type_channel_follow">Nieuwe volger</string>
     <string name="event_type_channel_subscribe">Nieuw abonnement</string>
     <string name="event_type_channel_subscription_gift">Cadeauabonnement</string>
@@ -5564,6 +5565,9 @@
     <string name="template_helper_moderator">De weergavenaam van de moderator (valt terug op hun ID)</string>
     <string name="template_helper_reason">De reden van de moderatie-actie, indien opgegeven</string>
     <string name="template_helper_event_duration">"permanent" bij een ban, een lengte zoals "10 minuten" bij een timeout, of de duur van de afgelopen stream</string>
+    <string name="template_helper_voice_word">Het woord dat de stemtrigger hoorde</string>
+    <string name="template_helper_voice_count">Hoe vaak deze stemtrigger is afgegaan</string>
+    <string name="template_helper_voice_sticker">De afbeeldings-URL van de sticker van de stemtrigger</string>
     <string name="template_helper_viewer_name">De weergavenaam van de kijker (engagement-triggers)</string>
     <string name="template_helper_engagement_days_since_last_seen">Dagen sinds deze kijker voor het laatst chatte</string>
     <string name="template_helper_engagement_streak">De huidige kijk-streak van de kijker</string>
@@ -6095,6 +6099,7 @@
     <string name="eventresponse_preset_stream_online_template">We zijn live: {title}. We spelen {game}!</string>
     <string name="eventresponse_preset_stream_offline_template">De stream zit erop na {duration}. Bedankt voor het kijken!</string>
     <string name="eventresponse_preset_engagement_first_time_chatter_template">Welkom bij de stream, {user}!</string>
+    <string name="eventresponse_preset_voice_trigger_fired_template">"{voice.word}" gehoord voor de {voice.count}e keer!</string>
     <string name="eventresponse_preset_engagement_returning_chatter_template">Welkom terug, {user}!</string>
     <string name="eventresponse_preset_engagement_watch_streak_template">{user} kijkt al {engagement.streak} streams op rij!</string>
     <string name="eventresponse_preset_engagement_modiversary_template">{user} is hier al {engagement.months} maanden moderator. Bedankt!</string>
