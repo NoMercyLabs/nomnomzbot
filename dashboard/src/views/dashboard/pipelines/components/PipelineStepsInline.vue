@@ -28,6 +28,7 @@ import {
 } from '@/api/pipelines';
 import SidePanel from '@/components/layout/SidePanel.vue';
 import { Button } from '@/components/ui/button';
+import { toastWithRetry } from '@/composables/useActionToast';
 import { useCurrentChannel } from '@/composables/useCurrentChannel';
 import { useFits } from '@/composables/useLayout';
 import { joinPendingSaves } from '@/composables/usePendingSaves';
@@ -235,9 +236,10 @@ async function save(): Promise<boolean> {
 
     return true;
   } catch (error: unknown) {
-    toast.error(error instanceof Error
-      ? errorText(error, t)
-      : t(`${page}.saveFailed`));
+    toastWithRetry(
+      error instanceof Error ? errorText(error, t) : t(`${page}.saveFailed`),
+      () => void saveAlone(),
+    );
 
     return false;
   }
