@@ -26,6 +26,8 @@ const views = join(root, 'dashboard', 'src', 'views');
 
 const LIST = /<ListPanel\b|\bv-for="\(?\s*(row|item|entry|\w*Row|\w*Item)\b[^"]*\bin\b/;
 const SORTED = /\bListSort\b|\buseListSort\b|\buseTableSort\b/;
+// A file that is not a list a person sorts (fixed navigation, legal text) says so in one line: `list-sort-exempt: <reason>`.
+const EXEMPT = /list-sort-exempt:\s*\S/;
 
 function vueFiles(folder) {
   return readdirSync(folder, { withFileTypes: true }).flatMap((entry) => {
@@ -43,7 +45,11 @@ function vueFiles(folder) {
 }
 
 const lists = vueFiles(views).filter((file) => LIST.test(readFileSync(file, 'utf8')));
-const unsorted = lists.filter((file) => !SORTED.test(readFileSync(file, 'utf8')));
+const unsorted = lists.filter((file) => {
+  const source = readFileSync(file, 'utf8');
+
+  return !SORTED.test(source) && !EXEMPT.test(source);
+});
 
 console.log(`List views without a sort: ${unsorted.length} of ${lists.length}`);
 
