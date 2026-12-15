@@ -40,6 +40,7 @@ public static partial class ToneTemplateCatalog
             ("pause", "— (Mod) Pauses the music."),
             ("play", "[link] — (Mod) Reply to a clip or YouTube link to put it on stream."),
             ("playlist", "— Gives you the Spotify link to the bangers playlist."),
+            ("points", "— Shows your balance in the channel's currency."),
             ("quote", "[add <text> | #number] — View or add stream quotes."),
             ("resume", "— (Mod) Resumes the paused music."),
             ("skip", "— (Mod) Skips the currently playing song."),

@@ -1397,6 +1397,8 @@ public static class DependencyInjection
         // (e.g. IMusicService). The catalog is also scoped so it receives a consistent
         // IEnumerable<IBuiltinCommand> from the DI container within each request scope.
         services.AddScoped<IBuiltinCommand, Commands.Builtins.UptimeBuiltin>();
+        services.AddScoped<IBuiltinCommand, Commands.Builtins.PointsBuiltin>();
+        services.AddScoped<IBuiltinCommand, Commands.Builtins.BalanceBuiltin>();
         services.AddScoped<IBuiltinCommand, Commands.Builtins.UpdateUserInfoBuiltin>();
         services.AddScoped<IBuiltinCommand, Commands.Builtins.LurkBuiltin>();
         services.AddScoped<IBuiltinCommand, Commands.Builtins.UnlurkBuiltin>();

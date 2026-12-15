@@ -18,6 +18,7 @@ public static partial class ToneTemplateCatalog
     {
         AddDutchForgetmeAndShoutoutSlots(catalog);
         AddDutchStatsSlots(catalog);
+        AddDutchPointsSlots(catalog);
         AddDutchQuoteSlots(catalog);
         AddDutchVoiceSlots(catalog);
         AddDutchMediaSlots(catalog);
@@ -97,6 +98,40 @@ public static partial class ToneTemplateCatalog
                 "{target.displayname} is goed gezelschap. klik op follow wanneer je er klaar voor bent",
                 "geen haast, maar {target.displayname} is een follow waard. ga maar kijken",
             ]
+        );
+    }
+
+    private static void AddDutchPointsSlots(Dictionary<(string, string), SlotEntry> catalog)
+    {
+        Translate(
+            catalog,
+            Dutch,
+            BuiltinResponseSlots.Points.Key,
+            BuiltinResponseSlots.Points.Balance,
+            informative: ["{points.user} heeft {points.balance} {points.currency}."],
+            friendly:
+            [
+                "{points.user}, je hebt {points.balance} {points.currency}. Goed bezig!",
+                "Kijk nou, {points.user}: {points.balance} {points.currency}!",
+            ],
+            sassy:
+            [
+                "{points.user} zit op {points.balance} {points.currency}. Geef ze uit. Of niet. Ik ben maar een bot.",
+            ],
+            hype: ["{points.user} HEEFT {points.balance} {points.currency}! HELEMAAL GOED!"],
+            chill: ["{points.user}: {points.balance} {points.currency}."]
+        );
+
+        Translate(
+            catalog,
+            Dutch,
+            BuiltinResponseSlots.Points.Key,
+            BuiltinResponseSlots.Points.AccountUnresolved,
+            informative: ["points: je account kon niet worden gevonden."],
+            friendly: ["Ik kon je account net niet vinden. Probeer het zo nog eens!"],
+            sassy: ["Je account verstopt zich voor me. Probeer het nog eens."],
+            hype: ["ACCOUNT NIET GEVONDEN! PROBEER HET ZO NOG EEN KEER!"],
+            chill: ["kon je account niet vinden, probeer zo nog eens."]
         );
     }
 

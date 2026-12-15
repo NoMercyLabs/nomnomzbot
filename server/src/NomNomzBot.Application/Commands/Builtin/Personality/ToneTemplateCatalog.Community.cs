@@ -19,6 +19,7 @@ public static partial class ToneTemplateCatalog
         AddForgetmeSlots(catalog);
         AddShoutoutSlots(catalog);
         AddStatsSlots(catalog);
+        AddPointsSlots(catalog);
         AddQuoteSlots(catalog);
         AddVoiceSlots(catalog);
         AddMediaSlots(catalog);
@@ -44,6 +45,9 @@ public static partial class ToneTemplateCatalog
         samples["stats.rankpart"] = " (rank #7)";
         samples["stats.streakpart"] = " · 12-stream streak";
         samples["stats.firstseen"] = "2025-03-14";
+        samples["points.user"] = "StreamFan42";
+        samples["points.balance"] = "5400";
+        samples["points.currency"] = "points";
         samples["quote"] = "#12: \"Never trust a loading bar.\" — StreamFan42 (Elden Ring)";
         samples["quote.number"] = "12";
         samples["voice.id"] = "en-US-AnaNeural";
@@ -147,6 +151,39 @@ public static partial class ToneTemplateCatalog
         );
 
     // ── !stats / !profile ────────────────────────────────────────────────────
+    private static void AddPointsSlots(Dictionary<(string, string), SlotEntry> catalog)
+    {
+        Add(
+            catalog,
+            BuiltinResponseSlots.Points.Key,
+            BuiltinResponseSlots.Points.Balance,
+            variables: ["points.balance", "points.currency", "points.user"],
+            informative: ["{points.user} has {points.balance} {points.currency}."],
+            friendly:
+            [
+                "{points.user}, you have {points.balance} {points.currency}. Nice work!",
+                "Look at that, {points.user}: {points.balance} {points.currency}!",
+            ],
+            sassy:
+            [
+                "{points.user} is sitting on {points.balance} {points.currency}. Spend them. Or don't. I'm a bot.",
+            ],
+            hype: ["{points.user} HAS {points.balance} {points.currency}! LET'S GO!"],
+            chill: ["{points.user}: {points.balance} {points.currency}."]
+        );
+
+        Add(
+            catalog,
+            BuiltinResponseSlots.Points.Key,
+            BuiltinResponseSlots.Points.AccountUnresolved,
+            informative: ["points: your account could not be resolved."],
+            friendly: ["I couldn't find your account just now. Try again in a moment!"],
+            sassy: ["Your account is hiding from me. Try again."],
+            hype: ["ACCOUNT NOT FOUND! TRY AGAIN IN A MOMENT!"],
+            chill: ["couldn't find your account, try again in a bit."]
+        );
+    }
+
     private static void AddStatsSlots(Dictionary<(string, string), SlotEntry> catalog)
     {
         // {stats.rankpart} and {stats.streakpart} are precomputed: empty when the viewer has no rank or streak.

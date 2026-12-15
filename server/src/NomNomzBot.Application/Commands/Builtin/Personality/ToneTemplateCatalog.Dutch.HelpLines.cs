@@ -40,6 +40,7 @@ public static partial class ToneTemplateCatalog
                 "[link] — (Mod) Reageer op een clip of YouTube-link om die op stream te zetten."
             ),
             ("playlist", "— Geeft je de Spotify-link naar de bangers-playlist."),
+            ("points", "— Toont je saldo in de valuta van het kanaal."),
             ("quote", "[add <tekst> | #nummer] — Bekijk of voeg stream quotes toe."),
             ("resume", "— (Mod) Zet de gepauzeerde muziek weer aan."),
             ("skip", "— (Mod) Slaat het nummer dat nu speelt over."),
