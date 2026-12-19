@@ -11,7 +11,8 @@ Spec conventions: namespace `NomNomzBot.*`, .NET 10 / EF Core 10, `Guid Broadcas
 | File | What it holds |
 |---|---|
 | `PRODUCT-ALIGNMENT.md` | Binding product decisions D1-D12, glossary, domain table |
-| `SHORTCOMINGS-EXECUTION-PLAN.md` | The work queue (remaining work only) |
+| `SHORTCOMINGS-EXECUTION-PLAN.md` | The one work queue: 26 steps, landing rules, open decisions, every package left (remaining work only) |
+| `plan-2026-12-19/` | Sources of that queue: the old plan rows with their checked status, the UI inventory, and the findings on both editors |
 | `owner-words.md` | Stoney's verbatim quotes, dated |
 | `debloat-log.md` | What each de-bloat round cut, with proof |
 | `research.md` | Research that led to decisions |
@@ -19,7 +20,8 @@ Spec conventions: namespace `NomNomzBot.*`, .NET 10 / EF Core 10, `Guid Broadcas
 | `audits.md` | Usability, stability and design audits and plans |
 | `parity-ledger.md`, `capability-ledger/` | Legacy-parity and capability ledgers (scripts read them) |
 | `../reference.md` | Repository layout, tech stack, architecture, env vars, common tasks |
-| `spec/*.md` | The 13 spec files below |
+| `spec/*.md` | The spec files below |
+| `spec/pipeline-editor.md`, `spec/overlay-editor.md` | Design and build slices of the two visual editors (PE and OE packages) |
 
 ## Spec files and the schema domains they own
 

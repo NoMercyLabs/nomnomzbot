@@ -1,941 +1,1710 @@
-# Execution plan — the slice index (one ordered queue, top to bottom)
-
-Binding inputs: `PRODUCT-ALIGNMENT.md` (decisions D1–D12) · findings in
-`audits.md` (sections: stability-audit-scope-and-plan **S**·F1–F19, widget-quality-audit-scope-and-plan
-**W**·open items 1–3, usability-shortcomings-audit-scope-and-plan **U**·A1–A7, B1–B7, C0–C7,
-usability-inventory-2026-09-24-audit-scope-and-plan **V**·A1–A6, B1–B8, Part C, sleak-review-2026-08-22 **K**)
-and `research.md` (section user-flow-behavioral-spec-2026-10-03, **UF**·F1–F8, N1–N5,
-H1–H5, A1–A8, O1–O5, M1–M8, I1–I7, V1–V7, T1–T11, X1–X8). This file only orders them.
-
-**How to execute:** one slice at a time, in this order; each slice is the smallest testable vertical
-cut (contract → service → data → UI where it applies → test). Test-first, locally (`tdd-local-no-ci`);
-commit when the **Done-when** is proven; then **delete the slice from this file** (tracker = remaining
-work only). A slice may be split further while executing, never merged. 🔒 = needs the owner first;
-skip it and continue. Persona priority (owner): streamer → moderator of many → viewer.
-
-**Ordering rule (owner, 2026-08-22): stabilize the CURRENT feature set first; merge new code only
-where a fix requires it; add the new stuff after.** Phases: 0 truth-and-safety · 1 runtime stability ·
-2 existing platforms made to work (minimal spine) · 3 form infrastructure · 4 existing-feature truth/
-reach · 5 new model (one channel, many platforms; any login) · 6 new features + personas · 7 polish.
-Slice IDs are stable; the order is the queue.
-
-Row shape (round 4): one line per row, `ID - what - status/blocker/spec pointer`. The design prose lives in `spec/*.md`; owner quotes live in `owner-words.md`. Rows marked "open" were not proven done; a row is deleted only with `scripts/close-slice.ps1` and its proof.
-
----
-
-## OWNER REQUEST 2026-12-15 — everything ordered and grouped so it is easy to find
-
-Words (voice, 2026-12-15, verbatim): "there's so much that's not sorted. Like lists are not sorted. Grouped lists are not sorted. So the sidebar has sub items that are not sorted within its group. And this is also a recurring issue, which makes it very hard for me to find something. So things should be visually ordered and visually grouped so things are easier to find based on what they do and why they exist."
+# Execution plan — one ordered queue, top to bottom
 
-### S-ORDER-EVERYWHERE: every list, group and menu opens in a meaningful order
-- Sidebar, settings and admin navigation: items inside each group sort by their translated label (locale-aware), and each group holds items by what they do; a guard test fails when a group is unsorted.
-- Every data list opens in a sensible default order (names A to Z, time newest first, ranks by value); grouped lists sort inside each group. Lists whose order the user sets (steps, layers, queues, priority rules) keep that order.
-- Done when `node scripts/list-sort-check.mjs` reports 0 unsorted data lists and the navigation guard passes.
+This file is the one plan. It holds the order, the landing rules, the open decisions and every package that is left.
+A finished package is deleted with `scripts/close-slice.ps1`, with its proof. It is never marked as done.
 
-## OWNER VISION 2026-12-15 — effortless streaming, fully accessible (words: owner-vision-2026-12-15.md)
+**How to take a package:** read its line under "The packages". `Rows` gives the source. Read that source before you build:
 
-- **S-LOCALE-INFRA** - the dashboard, the server strings and the bot's chat replies take any number of locales: one locale registry, English fallback per key, a parity check that every locale has every key with the same placeholders, the language picker lists every shipped locale (folds in S-UF-I3d) - open.
-- **S-LOCALE-LATIN** - full translations for es, pt-BR, de, fr, it, pl, tr (Latin script, no font work); marked machine-translated until a native speaker checks them; Dutch stays Stoney-checked - open.
-- **S-LOCALE-CJK-CYRILLIC** - ru, ja, ko, zh-Hans with self-hosted fonts per language (owner-words 2026-09-08 "a font for each language") - open, after S-LOCALE-LATIN.
-- **S-CHANNEL-SWITCH-ONCE** - switching channel works on the first try; now it often takes two - open.
-- **S-GUIDED-NEW-STREAMER** - a brand-new streamer gets moderation set up for them: starter mod rules, link protection and bot spam explained with a switch, the slash commands explained, "how do I unban" answered in the place they look (builds on S-IA-STARTER, S-UF-F3b, S-UF-A4c) - open.
-- **S-ANALYTICS-ASK** - the question box from the mockup: "what happens to my viewers when a raid comes in / an ad starts", where viewers come from, what they like and dislike - open, needs spec.
-- **S-COLLAB-TOGETHER** - streamers join forces beyond shared chat: guided invite, shared overlays and scenes, shared moments - open, needs spec.
-- **S-MARKETING-WHY** - the homepage keeps its fun and says why to use the bot and shows its best parts (easy custom commands, OBS, multi-platform); built from the chat feedback - open.
-- **S-VIEWER-LOGIN-PAGES** - the viewer "prove who you are" sign-in pages are finished - open.
+- `L123` is line 123 of `plan-2026-12-19/rows.md`, the old plan with the full text and the owner words. Do not add or remove lines there. `plan-2026-12-19/rows-status.md` says what is really left of that row, with proof. It wins over the old text.
+- `X-`, `C-` and `B-` stand in `plan-2026-12-19/extra-findings.md`.
+- `UI-` stands in `plan-2026-12-19/ui-inventory.md`.
+- `PE-` is designed in `spec/pipeline-editor.md`. Its findings `PIPE-` and `ENG-` stand in `plan-2026-12-19/pipeline-findings.md` and `pipeline-engine-findings.md`.
+- `OE-` is designed in `spec/overlay-editor.md`. Its findings `OVR-` stand in `plan-2026-12-19/overlay-findings.md`.
 
-## S-BAN-PURGE-FOLLOWUPS — left from the ban purge (the purge itself shipped in 60f0da9c4)
+Binding inputs: `PRODUCT-ALIGNMENT.md` (decisions D1 to D12), `owner-words.md`, `audits.md`, `research.md` and `sleak-principles-master-list.md`.
+Stabilize first, add later. Persona order: streamer, moderator of many, viewer.
+File lists are the best knowledge of 2026-12-19. A builder who needs another file checks the other lanes of the step first.
+A new request from Stoney becomes a package in the next step that has its folder open.
 
-A TTS line already playing is not stopped; a media share rejection sends no live event; no dashboard toggle for `moderation.purge_content_on_timeout` (the key exists in `ViewerContentPurgeSettings.cs:23`, no dashboard reader); the system moderator id is Guid.Empty.
+You see the pipeline editor change in these steps:
 
-## STREAMER REPORT 2026-12-14 (kittE) — a scene command shows a nested scene, not a standalone one
+- Step 2: saved checks and waits do what they say. You write a check without code, you see a Yes and a No lane, and you add a step with a plus. Unsaved work is never replaced.
+- Step 3: it looks like the mockup. Cards speak about your step, and you see what starts the pipeline.
+- Step 4: you use the result of one step in the next step, and you test a pipeline before it is live.
+- Step 5: commands use the same editor, and you can go back to an earlier version.
+- Step 7: questions in chat, "do this when a step fails", ready examples, fast search in a long list, and editing on a phone. The editor is complete.
 
-## VIEWER REQUEST 2026-12-14 (anda_six) — timers that follow the stream category
+What you must answer first stands under "Decisions for Stoney". Two answers are needed for step 2.
 
-Words (chat, 2026-12-14, verbatim): "can the bot send time automated mesages like discord info and such linked to the category ur streaming so that for example wows info dosnt get spamed in eve and vice verca"
+There are 26 steps. Each step is one milestone. It ends with a joint proof on the live bot. Finished packages go live before that, as soon as each one is ready.
+Inside a step, up to 4 builders work at the same time. Each builder has one lane and builds it from top to bottom.
+The full list stands under "The packages" below, one line per package, in build order.
 
-### S-TIMER-CATEGORY-FILTER: a timer runs only while the stream is in its chosen categories
-Now: a timer has no category condition (`Domain/Commands/Entities/Timer.cs`, fields up to line 109). `TimerService.cs:110-163` checks only that the channel is live, the interval and chat activity, so a World of Warships timer also fires during an EVE stream. Needed: a timer can list categories (none = every category), picked from the platform's category search, never typed by hand. TimerService skips a timer while the live category is not in its list, and the dashboard timer form shows the picker. Multi-platform: each live platform's category counts on its own, and the message goes only to the platforms whose category matches. Schema change in both migration sets. Done-when: tests prove a timer with a WoWs category stays silent during an EVE stream, fires after a category change to WoWs, and a timer without categories still fires in every category.
+Why both editors are complete in step 7, before most area visits: the owner asked for a useful pipeline editor first. Only the area for chat and moderation goes before it, because safety comes first.
 
-### S-CATEGORY-PICKER-OUTSIDE-STREAM: the category picker works in every dialog that uses it
-Owner (2026-12-15, screenshot of the timer dialog): "missing translation, searching causes layout shift, large results make the whole doalog scrol instead of the list. jsut write it down".
-Now: `CategoryPicker.vue` reads its texts from the stream page's own locale (`views/dashboard/stream/i18n/en.json:22-26`), so outside the stream page the raw key `dashboard.stream.info.categorySearch` shows. The result list appears below the input in the flow (`CategoryPicker.vue:61-90`), so every search pushes the form down, and a long list grows the dialog until the whole dialog scrolls. The same picker is used in `TimerCategoriesField.vue`, `QuoteEditor.vue`, `QuoteDialog.vue`, `RaidRulesPanel.vue`, `SegmentDialog.vue` and `StreamInfoPanel.vue` (6 places).
-Done-when: the picker's texts load wherever it is mounted (test: mount it outside the stream page, no raw key); results open in a popover/combobox that floats over the form (no layout shift); the result list has a max height and scrolls on its own; checked by screenshot in the timer dialog and in one quote dialog.
+"Visit" means: one pass over all pages of an area, after the half-finished work of that area. Every visit follows the visit rule under "Landing rules".
+Where a page gets rebuilt in tabs or a new shape, that rebuild stands before its visit. So the polish is not thrown away.
 
-## OWNER REQUEST 2026-12-17 — the five states of every data screen
+## Step 1. Save the loose work, and show only your own channel
 
-Owner words (2026-12-17, verbatim): "please take the transcript of this video and summarize the principles https://www.youtube.com/watch?v=3OxMNHG4usM then check them against what we have and write down all the shortcomings".
-Source: "The UI Screens You Forgot to Design" (Sajid). Rule: every screen that loads data has five states (loading, empty, error, overflow, loaded); loading always comes first. Principles L1-L8, E1-E5, R1-R5, F1-F5, O1-O5. Audit 2026-12-17: 5 auditors (one per group) plus 5 adversarial checkers over `dashboard/src`; counts below are the checked ones.
-Already met: page and panel chrome stay while loading (`PanelCard.vue:158-211`); optimistic toggles roll back and report to the error inbox (`useOptimisticSave.ts:92-131`); null means loading (`usePanelState.ts:30`); Try again on panel errors; only the failed panel breaks; avatar/image fallbacks; totals of known values; truncate with min-w-0; 102 piped plural keys.
-Fix each in the shared block first (PanelCard, ListPanel/ResourceList, EmptyState, InlineNotice, FieldError, Button, FormDialog, TableCell, lib/number.ts), so the views inherit it.
+What the streamer gets: every page shows only the data of the channel they manage. A failed action says that it failed. A risky button asks first. The overlay editor shows your own setup, or says why there is none. Work that waits in old branches is safe on master.
 
-- **S-UI-SPINNER-TIMING** (L2, L3) - `PanelCard.vue:130-151` shows the skeleton after 150 ms and hides it the instant data lands (no minimum); every other loader (Spinner, "Loading..." text: ModToolsPanel, ProtectionStatusSection, SourceFilters, PlatformTtsVoiceDefault, QuickActionsPanel, VoicesTab, Profile*) shows at once. Done when one `useDelayedBusy(busy, { delay: 500, minVisible: 200 })` drives PanelCard and every inline loader; test with fake timers: nothing at 400 ms, visible at 500 ms, still visible 150 ms after data - open.
-- **S-UI-SKELETON-SHAPE** (L5) - `PanelCard.vue:207-209` draws 3 generic h-11 bars for every panel (about 197 of 219 panel files), and the body is empty for the first 150 ms, so the box jumps twice; charts get row bars; 5 loaders are bare text. Done when PanelCard takes a skeleton shape (rows with count and row height, chart, form, stats) and reserves the loaded height; ListPanel/ChartPanel pass theirs; a screenshot pair shows no height change on load - open.
-- **S-UI-KEEP-PREVIOUS** (L8) - a new search, sort or filter key drops the list back to the skeleton: `useCommunityList` (`api/people.ts:177-200`) and `useTtsVoices` (`api/tts.ts:140-155`) have no `placeholderData: keepPreviousData` (only 7 api files have it); nothing fades stale rows (isFetching is unused for that). Done when reactive-key lists keep the old rows, usePanelState exposes `refreshing`, and PanelCard dims the body with `aria-busy` while it is true - open.
-- **S-UI-DELETE-WAITS** (L7) - 5 deletes run optimistic (`commands.ts:251`, `timers.ts:147`, `people.ts:384`, `music.ts:406`, `music.ts:454`) plus 2 point refunds (`liveOps.ts:374` cancel prediction, `rewards.ts:297` reject redemption), 7 of 52 optimistic hooks. Decision (Arc): deletes and refunds wait for the server; toggles and edits stay optimistic (V7 keeps the rest). Done when `useOptimisticSave` has `optimistic: false` for these 7, the row shows a busy state and leaves only on success, and a failed delete leaves the row in place with an error - open.
-- **S-UI-LONG-WAIT-PROGRESS** (L4) - `Progress.vue` is used only as a data bar (3 files). Journal export (`JournalFilePanel.vue:120-128`) shows a spinner and an elapsed clock with no step or count; import only disables the button. Done when long jobs (journal import/export, admin event replay, setup reconcile) show named steps and "n of m" where the API can report it, in one shared LongWait block - open.
-- **S-UI-EMPTY-NO-MATCH** (E3) - no no-results state offers Clear search (`EmptyState.vue` has no clear; `ResourceList.vue:123-127`, `ListPanel.vue:108-118` add no action), and 16 of 19 noMatch texts do not show the query (only overlays, scripts, people do). Done when EmptyState kind noMatch takes `query` and emits `clear`, renders 'No results for "{query}"' plus a Clear search button (Clear filters for kind filtered), and ResourceList/ListPanel wire it to the search model - open.
-- **S-UI-EMPTY-HEADLINE** (E2) - 0 product screens set an EmptyState title (the only one is the catalog demo, `CatalogFeedback.vue:33`); panels fall back to "Nothing here yet." and the button reads the generic "Make the first one" (`common.makeFirst`). Done when ListPanel/ResourceList show `${words}.emptyTitle` (3-4 words), one sentence on what goes here and how it gets here, and a noun-specific primary button ("Add a timer") - open.
-- **S-UI-EMPTY-DONE** (E4) - EmptyKind has no done kind (`EmptyState.vue:22`, `useFilteredResourceList.ts:27`); an emptied queue reads like first use (admin review "Nothing to review.", reports use kind none with the inbox icon). Done when kind `done` exists (check icon, warm line such as "All caught up") and open-queue views (reports, admin review, action-required) use it - open.
-- **S-UI-EMPTY-KIND-SEARCH** (E1) - PanelCard defaults emptyKind to none (`PanelCard.vue:64`); the few PanelCard panels with their own search or tab that do not pass a kind show first-use text for no results. Done when every PanelCard with a SearchField or filter derives its kind from one helper, and a spec fails on a searchable PanelCard without a kind - open.
-- **S-UI-ERROR-ID** (R3) - `ApiError` keeps traceId and code (`api/errors.ts:885-958`) but no screen shows them: 0 of about 300 error surfaces. Done when PanelCard, InlineNotice and the error toast show "Error ID: <traceId>" with a copy button for 5xx/unknown errors, fed from usePanelState so views need no change - open.
-- **S-UI-ERROR-CAUSE** (R1) - about 141 PanelCard files pass a static error text ("could not load") and only 3 views use `error.messageKey`; the status-aware `errors.*` keys (`i18n/locales/en.json:55-63`) never reach panels, and `errors.failed` still says "Something went wrong. Try again." Done when PanelCard adds a second line from the status (5xx "our side, not you", 429 wait, 403 permission, network "could not reach the bot") and errors.failed is reworded - open.
-- **S-UI-ERROR-RETRY** (R2) - compact error InlineNotice has no retry (ActAsDialog, PlatformTtsVoiceDefault, SupportPersonPicker, ChatIdentityPanel, ModToolsPanel, ProtectionStatusSection, CodeScriptPicker); `SlotsPanel.vue:56` hardcodes `isError: ref(false)`, so a failed guest list never shows; about 52 of 54 `toast.error` sites have no Try again although `useActionToast.ts` toastWithRetry exists. Done when InlineNotice error takes `@retry`, SlotsPanel takes the real query error, and failing actions use toastWithRetry - open.
-- **S-UI-PARTIAL-FAILURE** (R5) - only mass ban says "N of M could not be banned" (`en.json:1349`); connection lists (OBS, integrations, supporter sources, catalog connections) show row badges but no "1 of 5 need a fix" line, and no sidebar entry carries a warning marker (NavRail, SidebarEntries, BottomBar). Done when connection lists show a count line with a per-row Reconnect, and useNavigation gives entries an attention dot from the action-required query - open.
-- **S-UI-ERROR-STAYS** (R5) - 54 `toast.error` sites vanish; only useOptimisticSave failures reach the error inbox. Done when one `errorToast(error, what)` helper toasts and reports to the saveErrors store, and the 54 sites use it - open.
-- **S-UI-BUTTON-LOADING** (F1) - `Button.vue` has no loading prop: FormDialog (`FormDialog.vue:185-193`) and ConfirmDialog (`:104-108`) add the spinner beside the label, so the button grows; EditorFooter Save (`EditorFooter.vue:116-125`, 15 editors), PollDialog and about 115 other pending-disabled buttons show no spinner at all. Repeat clicks are already blocked. Done when Button `loading` overlays the spinner on an invisible label (width kept, aria-busy, clicks ignored) and every pending button uses it; a lint/spec flags a Button bound to isPending without loading - open.
-- **S-UI-FORM-ERROR-INLINE-TOP** (F2) - bespoke dialogs (PollDialog, PredictionDialog, TimersDialog) show no error inside the dialog (only the global inbox); 9 FormDialog owners pass no `:error`; FormDialog puts the notice under the body (`FormDialog.vue:163-170`) and ResourceEditor/TimerEditor after the last field. Done when the three move onto FormDialog, every owner passes `:error`, and the notice sits at the top of the body and scrolls into view on change - open.
-- **S-UI-VALIDATE-ON-BLUR** (F3) - validity is a computed on the model in about 22 files (TimerEditor, BasicsView, EngagementView, RulesRequestsTab, TriggerFields, FeatureFlagFields, PipelineInputsEditor and others), so red shows while typing, and TriggerFields shows it before any typing; 0 validate on blur. Done when one `useTouched()` (touched after first blur or submit) gates aria-invalid and the message in Field; length counters stay live - open.
-- **S-UI-ERROR-CLEARS** (F4) - submit-time and server errors on FormDialog clear only when the owner resets them; not every owner does (per-file check needed). Done when FormDialog clears its shown error on the next edit of its body, and field errors clear on update in useTouched - open.
-- **S-UI-ERROR-ICON** (F5) - `FieldError.vue:37-41` and `InlineNotice.vue:68-75` mark errors by red text or border only; 117 error-tone files, 32 FieldError/aria-invalid files and 55 bare `text-destructive` lines inherit it. Done when FieldError and InlineNotice error/warning render a leading icon (compact too), the bare lines move onto them, and a spec asserts the svg - open.
-- **S-UI-PLURALS** (O5) - about 76-80 English count keys have no plural pipe ('{count} messages' `chat/i18n/en.json:185`, '{count} tenants' admin, '{count} overlays' obs, analytics highlights), so one shows "1 messages". Done when each has the zero/one/many pipe in en and nl, and a spec fails on '{count} <word>s' without a pipe - open.
-- **S-UI-COMPACT-NUMBERS** (O2) - no compact formatter (`lib/number.ts`, no numberFormats in `i18n/index.ts:47-51`); StatTile (`StatTile.vue:29-34`), BalanceList, analytics tiles, RedemptionLine and ProfileOverview print full numbers. Done when `formatCount` (exact under 1000, compact above, exact value in the title) is used in those tight spots - open.
-- **S-UI-TABLE-LONG-TEXT** (O3) - `TableCell.vue:26` is whitespace-nowrap and 96 of 108 cells add no wrap or clamp; user-typed names, URLs and ids (api-devices tokens `TokensTable.vue:83`, webhooks, admin tables) can run out of the table. Done when TableCell has a text variant (wrap-anywhere, line-clamp-2, title) used on name/title/url/id columns - open.
-- **S-UI-UNKNOWN-NOT-ZERO** (O1) - unknown values read as zero: the growth takeaway "You gained 0 follows" (`AnalyticsOverview.vue:111`) while the tile beside it says none; recap durations use `?? 0` (`AnalyticsRecaps.vue:133`, `RecapDetails.vue:86`, `AnalyticsStreams.vue:73`, `analyticsFacts.ts:31`). Done when unknown shows the "none" word or the sentence hides - open.
+Why it stands here: loose work can get lost, and data of another channel is a privacy fault. The rule for risky buttons must exist before the pages can use it.
 
-## IDEA 2026-12-14 — catch the slow single troll (after the editor lane)
+Lanes:
+- Own data, 12 packages: the waiting branches and the plan file, the server code that picks a channel, the shared error and confirm parts, and the visual-editor folder.
+- Small parts, 7 packages: dashboard/package.json, the channel switch, the copy button, the one-time key window, the small error notice, the growth line and the rule that new data never replaces what you type.
 
-Case: a first-time chatter posted five hostile messages over five minutes (no slurs, no links) and got one 1-minute timeout at the end. Stoney: "using a model costs money", "it does not cost nothing if i have 1000 users using it or needing it all at once", "are there no alternatives".
-Decision (Arc): no model and no paid API by default. Google Perspective API ends after 2026; Cloud Natural Language sentiment bills per message.
-1. No word scoring, AutoMod counts included. Stoney: "twitch automod only has a conditional on vips and mods. this is not a viable option because it does not distinguish between a well placed insult that is not hate but humor". What tells humor from hate is the relationship: known members (spec/moderation.md section 5) are never scored, whatever they say.
-2. For strangers only, count acts, not words: first-time chatter, messages aimed at the streamer, no talk with the rest of chat, a mod-deleted message, a viewer report (`Moderation/ViewerReportService.cs`), a mod timeout.
-3. Two signals in a few minutes: restrict the stranger and warn the mods. A mod decides on a ban; the bot never bans on rudeness alone.
-4. The escalation ladder does NOT count a timeout a mod gives by hand: only `SpamEnforcementExecutor.cs:131`, `AutoModerationHandler.cs:568` and `ChatFilterExecutionHandler.cs:448` feed it; the `channel.ban` handlers (projection, alerts, purge, shared-chat) never do. Feed manual timeouts in as an offense.
-5. A language model that reads humor is only an opt-in later, with the streamer's own key.
-6. Watch period. Stoney: "we should probably always monitor everyone new to the bot for at least 20 ish interactions and judge them based on that, and once they pass that bar they fall into normal regular viewers." Every viewer is on watch per channel until 20 clean interactions (chat message, redemption, song request, command) spread over at least 2 streams. A mod deletion, timeout or report resets the count. This replaces the 5-message bar of the Known tier (spec/moderation.md L4 table). Subs, VIPs and mods skip the watch. Only viewers on watch get the pattern check of point 2.
-Same pattern as kittE's follower spam incident in the moderation mockup.
+Migrations, none.
+Contract changes, in this order: WP-OVL-06, WP-UI-02, OE-01.
 
-## OWNER REQUEST 2026-12-13 — slash commands in the dashboard chat
+Proof: sign in on the test channel and open the home page and the list pages. No line comes from another channel. A forced server error gives a message. The branches that this step lands are checked against master, file by file. No streamer name is in the product code.
 
-Owner words (2026-12-13, verbatim): "Please note a shorcomming: slash commands don't work in our chat."
+## Step 2. Stop the harm on the server, and start the pipeline editor
 
-### S-CHAT-SLASH-COMMANDS: the chat box runs Twitch-style slash commands
+What the streamer gets: nobody is banned in a channel that did not agree. Checks on roles and chance in a saved pipeline work. You write a check with three choices, see a Yes lane and a No lane, and add a step with a plus. Lost points and paid speech come back. Stored keys are safer, and one button takes them all back.
 
-Now: the composer suggests only emotes, emoji and chatters (`dashboard/src/views/dashboard/chat/composerSuggest.ts:17`) and sends the text unchanged through `chat:send`, so "/ban name" goes out as a plain chat line; Helix Send Chat Message does not run slash commands. Must change: a typed `/` opens a command list with argument hints; each command maps to its official Helix endpoint (ban, unban, timeout, untimeout, delete, clear, slow, followers, subscribers, emoteonly, uniquechat, shield, raid, unraid, shoutout, announce, color, commercial, marker, vip, unvip, mod, unmod, warn, whisper, pin), on the caller's own token and scopes, the same way moderator mode works; the result shows in the feed as a system line; an unknown or unauthorized command shows why and is never sent as chat. Every platform: commands without a counterpart on Kick or YouTube say so instead of failing silently. Done-when: tests prove each command calls its endpoint with the parsed arguments, a missing scope shows the reason, and no `/` line is sent as plain chat.
+Why it stands here: wrong bans, leaked keys and lost money are worse than anything that looks bad. The pipeline editor has its own files, so it can start now.
 
-## OWNER WORDS 2026-12-12 (evening) — whisper privacy, rename, mass bans, raid defence, subathon, Discord
+Lanes:
+- Accounts, 12 packages: Infrastructure/Identity, Federation, Discord consent, the sign-in again notice, and the shared rule for unsaved work.
+- Bans and secrets, 10 packages: Infrastructure/Moderation, the moderation controllers, the OBS bridge token and Platform/Security.
+- Pipeline editor, 5 packages: the pipeline engine, the pipeline service and views/dashboard/pipelines.
+- Speech, rewards and points, 13 packages: script web calls, removal of viewer text from widgets, Infrastructure/Tts, Rewards, Economy, and the list of background jobs.
 
-Owner words: `owner-words.md` (2026-12-12 entries).
+Migrations, in this order: WP-COR-02, WP-MOD-06, PE-01, WP-COR-30, WP-COR-06.
+Contract changes, in this order: WP-COR-02, WP-MOD-03, PE-01, PE-03, PE-05, PE-23, WP-OVL-03, WP-MOD-14, WP-SND-06, WP-XTR-10, WP-UI-13.
+WP-MOD-07 is the privacy text of WP-MOD-06. It is the first package of its lane in step 3. Keep the cross-channel ban switched off until it is there.
 
-### S-RENAME-EVERYWHERE: everything a streamer names can be renamed
-Open. One shared rename control in every list and detail page (scripts, pipelines, commands, overlays, widgets, timers, triggers, rewards, responses). Keeps the id, updates every display, refuses unique-name clashes. Done-when: inventory with file:line; a test per kind.
+Proof, one line per lane. Each fix also has a test that fails before it.
+- Accounts: block a test user. Their next call gets 401 at once. One button takes all keys of the test channel back.
+- Bans and secrets: a ban batch skips a channel that did not agree. An OBS source from before the deploy still connects.
+- Pipeline editor: a saved "only mods" check refuses a viewer. Two people save the same pipeline, and no step is lost. The count of broken saved pipelines is in the report of PE-01.
+- Speech, rewards and points: a lost speech line gives the points back. Watch time raises the balance.
 
-### S-MASSBAN-RESEARCH: mass-ban research
-Research done (`spec/moderation.md`, massban-research); Stoney's 5 questions settled 2026-12-12 (Q1 yes to O2: across channels only restrict; Q2 owner-token leg P3 removed; Q3 reason never travels; Q4 admin network block P5 same rule; Q5 DPIA plus privacy-policy line ship with O2). Next: S-MASSBAN-O2-BUILD. Network nuke (P6) follows Q1.
+## Step 3. The pipeline editor looks like the mockup, raids are stopped, and no live button surprises you
 
-### S-MASSBAN-O2-BUILD: cross-channel spread is restrict only, opt-in only
-Open. Every cross-channel path (spread, `NetworkNukeService.cs:50`, P5) bans only in the mod's own channel; elsewhere a Twitch restrict, only where the streamer opted in; owner-token leg deleted; reason stays in source channel; one batch row with revert; DPIA `massban-dpia-2026-12-12.md` and privacy line ship together. Done-when: tests prove no ban call outside source, no restrict without opt-in, reason stays, revert lifts the batch.
+What the streamer gets: a pipeline reads as cards that speak about your step. You see what starts it, and Save lists every problem. In the overlay editor you move a layer and OBS shows it. Follow bots and hate raids are stopped, and a lockdown also stops alerts and speech. Every live button asks first or offers Undo, and typed work is never lost.
 
-- **S-MASSBAN-TERM-SWEEP** The blocked-term sweep across moderated channels (`ModerationController.cs:993`, `:1016`) still uses `OperatorNetworkBanService`. Fold into S-MASSBAN-O2-BUILD: own channel only, opt-in elsewhere.
+Why it stands here: the editor is the main wish of the owner. Raid defence is safety, so it does not wait for the visit in step 6.
 
-### S-SUBATHON-GLOBAL: subathon as a built-in feature (tier 2 and up)
-Open. Sidebar page, no scripts; the gate is feature flag `subathon`, `MinTierKey = "pro"` (`FeatureFlag.cs:34`, `BillingTierSeeder.cs:110-163`); self-host never gated; lower plans see an upgrade note. Build: time per event with cap and happy hour; start/pause/resume/add/end (mods may); server-side timer with a log row per change; gallery widget reads server state; `!subathon` commands; script events `subathon.*`; migrate Qtkitte's scripts. Done-when: tests for event time, cap, pause, `base` refused with reason, widget value after reload.
+Lanes:
+- Raids, follow bots and settings, 13 packages: Infrastructure/Moderation, the alerts, views/dashboard/settings, and the background jobs in the other folders.
+- Live pages, 16 packages: home, chat, people, OBS, stream, speech, music, rewards, scripts and the shared reply fields, and the small faults in song requests and numbers.
+- Pipeline editor and commands, 5 packages: views/dashboard/pipelines, the pipeline steps and the validator, then the commands page.
+- Overlay editor, 7 packages: views/dashboard/visual-editor, Infrastructure/Obs, then views/dashboard/overlays.
 
----
+Migrations, in this order: PE-06.
+Contract changes, in this order: WP-MOD-50, PE-02, PE-06, PE-11, OE-02, OE-03, OE-04, OE-06, WP-XTR-08, WP-SND-17, WP-UI-20, WP-UI-21.
 
-## OWNER REQUEST 2026-12-12 — events and widgets carry the full object
+Proof: build the pipeline from the mockup by hand, save it, open it again and run it. Put a picture beside the mockup. Fake a follow bot wave and a join burst on the test channel, and read the bans and the lockdown back. Press each live button on the test channel: it asks, or Undo works. Move a layer in the test OBS and see it move there. After that, the overlay editor is switched on for Stoney and the first testers.
 
-Owner words: `owner-words.md` (2026-12-12). The queue payload already carries the whole track (8bc2d33fe).
+## Step 4. Pipelines give results you can use and test, and a new streamer gets five scenes
 
-### S-PAYLOAD-FULL-OBJECTS: no event or widget payload trims an object the bot already holds
-Open. Inventory every widget, overlay and script event payload that copies a few fields of a full entity; widen each (keep old fields) or record the reason. Done-when: inventory with file:line plus a guard test against new trimmed copies.
+What the streamer gets: you pick "the payout of the game" from a list, with no codes. You test a pipeline and see which lane it took. From a failed run you go to the broken step. In the overlay editor you add a widget, a camera or a text, make scenes, and start with five ready scenes. Controls show what is active and what is wrong.
 
-## FINDING 2026-12-12 — server actions the Vue dashboard never calls
+Why it stands here: with this, both editors do real work. The shared controls must land before the area visits use them.
 
-Overlay key rotate rebuilt in eee87ea63; no check saw it because `crudCoverage.spec.ts` counts only create, edit and delete. Measured 2026-12-12: 277 of 993 operations have no caller in `dashboard/src`.
+Lanes:
+- Pipeline editor, 5 packages: views/dashboard/pipelines, the pipeline engine and the run history.
+- Overlay editor, 12 packages: views/dashboard/visual-editor, Infrastructure/Obs, the widget settings, and the Starting, BRB and Ending widgets before the ready scenes.
+- Admin and pickers, 10 packages: views/dashboard/admin, the person and channel pickers, and error text.
+- Frame and controls, 14 packages: layouts/dashboard, styles, components/ui, the two fonts and the unused light colors.
 
-### S-ACTION-PARITY: triage every uncalled operation, build the streamer-facing ones
-Open. Per operation: build the dashboard action or record the other client (overlay, Stream Deck, bot, viewer page) in `crudExceptions.ts` style. Done-when: uncalled operations without a reason are 0; one rebuilt action per area proven.
+Migrations, in this order: PE-10, OE-08, WP-UI-42.
+Contract changes, in this order: PE-07, PE-08, PE-22, PE-09, PE-10, OE-08, OE-15, OE-09, OE-10, OE-11, OE-12, OE-13, OE-16, WP-UI-22, WP-UI-42.
 
-## OWNER REQUEST 2026-12-12 — generic bricks for theCodeDrift's and aaoa_'s setups
+Proof: make "a viewer wins a game, say the payout" from zero, test it and run it in the test chat. Save it while a run waits: the run still ends well. A fresh test channel gets five scenes in the test OBS. Close OBS: the last layout still shows with its date. Then the overlay editor is switched on for everyone: a normal channel opens it from the menu.
 
-Input: `/home/dev/research/thecodedrift-2026-12-12/setup-inventory.md` (outside the repo). Every slice is a generic primitive. Also planned elsewhere: S-WIDGET-PLACE-COMPONENT, S-WIDGET-MAX-HEIGHT, S-SUBATHON-GLOBAL, S-VIEWER-SPEND.
+## Step 5. Every page looks and works the same way
 
-- **S-BRICK-SAVED-VAR** - channel variable that survives the run, optional expiry (`set_variable` is per run, `SetVariableAction.cs`); both migration sets - open.
-- **S-BRICK-THRESHOLD-TRIGGER** - trigger when a counter or viewer value crosses N (once per crossing); test 0 to 3 to 5 runs once - open.
-- **S-BRICK-USER-LOOKUP** - `lookup_user` action plus `{{user.avatar}}`; platform fake, found and missing - open.
-- **S-BRICK-SAVED-LIST** - list add (optionally unique), remove, contains, count; `pick_from_list` only reads today - open.
-- **S-BRICK-VOICE-PIPELINE** - `VoiceTriggerFiredEvent` becomes a pipeline trigger (today widgets only, `VoiceTriggerWidgetEventHandler.cs`) - open.
-- **S-BRICK-ASK-AI** - `ask_ai` action, own key, per-channel rate limit, key never logged - open.
-- **S-BRICK-SCENE-GATE-TEMPLATE** - shipped template "only on scenes tagged X, else refund" - open, after S-BRICK-SAVED-VAR.
-- **S-BRICK-WIDGETS** - gallery widgets (TTS stage, FIRST! podium, raid welcome, achievement pop-up, progress bar), settings only - open, after lookup and threshold.
-- **S-BRICK-STREAM-STATS-VARS** - `StreamStatsDto` values as template values (`{stream.raiders}`, `{stream.raiders.count}`; `RaidsInMetric.cs`); editor autocomplete lists them - open.
-- **S-IMPORT-FIREBOT** - import a Firebot backup (rewards, timers, ranks, variables; inspect first; list unmapped) - open, after the bricks.
+What the streamer gets: one way to save, one kind of error, one way to sort, and text you can read. Commands use the same editor as pipelines, and you can go back to an older version. Overlays are readable on stream. The database itself keeps channels apart.
 
-## OWNER REQUEST 2026-12-10 — viewer feedback from the 2026-12-10 stream (19:21–19:56)
+Why it stands here: the area visits use these shared parts. If they come later, each page must be opened twice.
 
-Stoney: "read the last 30 minutes of my chat and filter for feedback and file it as feature/impovement requests". Source: live `ChatMessages` table.
+Lanes:
+- Shared parts, 17 packages: components/layout, components/ui, the number and date helpers.
+- Menu and words, 8 packages: navigation, page titles, language list, and the contrast check on overlays.
+- Both editors, 3 packages: views/dashboard/pipelines, then the canvas tools of the visual editor.
+- Server repairs, 10 packages: old permission code, the lock per channel in the database, the flaky test, commit checks, Windows install, stream history and the event journal.
 
-1. Improvement - onboarding overwhelms new streamers (JeroenLabs: "So far the bot is overwhelming me a bit"; theCodeDrift: "I'd ask them what they want to do and start with a left nav that's only a subset of everything nomnomz can do + a "add more" that takes them to the settings where they can turn on more features"). Shape: onboarding asks the goal, small sidebar, "add more" entry. 🔒 Stoney's call on the shape before any build.
-2. No answer on the site for "what's the best way to support development" (kenyancoder). Needs one plain support path on the public site (Stoney names it).
+Migrations, in this order: PE-19, WP-COR-07, WP-XTR-55, WP-COR-15.
+Contract changes, in this order: PE-13, PE-19, WP-COR-07, WP-COR-08.
 
-## OWNER REQUEST 2026-12-10 — marketplace API integrations and a local agent (parked: after YouTube parity)
+Proof: the catalog page shows every control in every state. Pictures at 1600 and 390 wide of ten pages show one save bar and no sideways scroll. Put an old pipeline version back and run it. Switch color: the overlay text stays readable. On Postgres, a query without the channel filter reads no row of another channel.
 
-Owner words: `owner-words.md` (2026-12-10). Decision: two local paths with one contract (OBS browser-source bridge `ObsBridgeHostController`/`OBSRelayHub`; a Native AOT tray agent, paired by code, leader when present); OBS presence gate on both (`OBS_NOT_RUNNING`; bridge only sets a local status today, `ObsBridgeHostController.cs:173`); new bundle item type `integration` with `reach` loopback, cors-web or lan. 🔒 Stoney: agent code-signing certificate (about EUR 200-400 a year) and v1 scope (OBS + LAN HTTP proxy + pairing + `integration`, Hue as reference). Slices are cut when the work starts.
+## Step 6. Chat, people and moderation work as one place
 
-## OWNER REQUEST 2026-12-06 — sortable lists, a panelized editor, an editor that works on a phone
+What the streamer gets: you choose how strict raid defence is. A wrong timeout has Undo. The person card is the same on every page. The waiting list starts with the oldest item. A channel that only made the bot a moderator gets spam removed, and the bot stays silent there.
 
-Owner words: `owner-words.md` (2026-12-06). The wrap bug is fixed at its cause (`e2e/summary-row-fit.spec.ts`).
+Why it stands here: it is the safety area, so it is the first area visit.
 
-- **S-LIST-SORT** - every list sortable; `useListSort` and `ListSort` exist; open: 85 of 99 list views have no sort (`node scripts/list-sort-check.mjs`, 2026-12-13); done when the guard reports 0 and each sort key is tested on the real list code.
+Lanes:
+- Lockdown and spam, 2 packages: spam removal in channels that did not sign up, and lockdown on YouTube and Kick.
+- Chat and people, 15 packages: views/dashboard/chat, views/dashboard/people and the profile card.
+- Review queue, 5 packages: the queue service, the home queue panel, stored moderation rows and the shield button.
+- Moderation settings, 5 packages: raid defence, the risk weights, and the pages for automod, spam, permissions, reports and unban requests.
 
-## OWNER REQUEST 2026-12-05 — a full pass on call-to-action buttons
+Migrations, in this order: WP-MOD-24, WP-MOD-23, WP-MOD-25, WP-MOD-29.
+Contract changes, in this order: WP-MOD-23, WP-MOD-25, WP-MOD-26, WP-MOD-29, WP-MOD-34, WP-MOD-38.
 
-Owner words: `owner-words.md` (2026-12-05). The Shield toggle got a `danger` variant in ed50d2e06.
+Proof: fake a raid from a banned raider on the test channel, and see that it is held. Time out a test person from a phone width and undo it. In a second test channel that did not sign up, a spam line is removed and the bot says nothing.
 
-- **S-CTA-PASS** - every page's main action is clear: count pages and buttons by script (N of M); Sleak rules (one primary per group, siblings outline/ghost, destructive in the danger look, label verb + object); done when the script reports one primary per group and each changed page is screenshot-judged; starts after the open editor work (Vim mode, syntax themes, Keep my version, the deploy) lands.
+## Step 7. Both editors are complete
 
-## OWNER REQUEST 2026-11-19 — making the bot a moderator is the opt-in for spam removal (later)
+What the streamer gets: a pipeline can ask a question in chat and wait for the answer. It can do something else when a step fails. Ready examples work after you fill in the blanks. You find a pipeline fast in a long list. Both editors work on a phone. Layers get effects and motion, and a designer can share a whole set.
 
-Owner words: `owner-words.md` (2026-11-19).
+Why it stands here: it finishes the main wish. After this, the command pages can build on the finished editor. The other two builders repair the event connection and the rights per page.
 
-- 🔒 **S-MOD-BOT-AS-MOD-OPTIN** - a streamer who has not onboarded makes the bot account a moderator = opt-in for the bot to remove spam in its own name; needs the owner's go (2026-11-18 rule: no bot subscription or speech in a not-onboarded channel without his explicit yes); design first: how the bot learns it was modded, delete and ban spam only (never speak), unmod turns it off; done when proven on a test channel.
+Lanes:
+- Pipeline editor, 8 packages: views/dashboard/pipelines, the pipeline engine and the ready examples.
+- Overlay editor, 6 packages: views/dashboard/visual-editor, the OBS layout service and Infrastructure/Marketplace.
+- Event connection, 9 packages: sign-in rights, the event subscriptions, moderator tokens and sign-in errors.
+- Rights and event list, 7 packages: the review page for a raid wave, read-only pages for helpers, the one event list, and the age question for games.
 
-## OWNER REQUEST 2026-11-10 — the default overlay widgets become one NomNomzBot look
+Migrations, in this order: PE-18, PE-12, PE-16, WP-COR-23.
+Contract changes, in this order: PE-18, PE-12, PE-14, PE-15, PE-16, OE-19, OE-21, OE-24, OE-25, WP-COR-17, WP-XTR-15, WP-PIP-60, WP-OVL-35, WP-XTR-14.
 
-Owner words: `owner-words.md` (2026-11-10). Gap tables: `benchmarks.md#overlay-widgets`, `#drop-game`. Proposal, not settled: Arc's reading, the owner must confirm; the request is wider than widgets.
+Proof: do the 15 jobs from `spec/pipeline-editor.md` without seeing a code or an id. Release a friendly raid with one press. Ask a question in the test chat, answer it, and also let it time out. Show a layer from a phone. Share a set and install it on a second test channel.
 
-- **S-OVL-BRAND-PAGE** - one design page states the overlay brand from aaoa's Figma; PRODUCT-ALIGNMENT.md links it - open.
-- **S-OVL-MIGRATE** - 25 drawing widgets use the theme; left: placement setting keeping the center clear, event texts not Twitch-only, chat box dark/light merged into the theme choice - open.
-- **S-OVL-ALERT-SHAPES** - alert as card, compact pill, no-container; each proven with a test event - open.
-- **S-OVL-SOUND** - default brand alert sound with volume and off setting, proven with real audio - open.
-- **S-OVL-MOTION** - enter/exit motion from shared tokens on every default widget, reduced motion respected - open.
-- **S-OVL-BACKDROP-TEST** - script renders every default widget on bright, dark and busy backdrops; fails on low contrast, scrollbar, clipped text - open.
-- **S-OVL-I18N** - no user-facing string in a default widget source; texts follow the channel language - open.
-- **S-OVL-VOICE** - default alert and label texts in the one bot voice, editable - open.
-- **S-OVL-SCENES** - Starting, Be Right Back, Ending full-screen widgets with editable line and optional countdown - open.
-- **S-OVL-CAM-FRAME** - camera frame widget with size, corner, label settings - open.
-- **S-OVL-GALLERY** - all default widgets previewed live in one gallery over a chosen backdrop, test-event button per widget - open.
+## Step 8. Commands, timers, events, scripts and the sound faults
 
-## OWNER REQUEST 2026-11-04 — moderator mode works on every page, on the moderator's own token
+What the streamer gets: all starts in one page, Undo after a delete, clear sentences that say what a command does, and the missing commands of the old bot. A number that crosses a line can start a pipeline. The song order on screen is right, only one player makes sound, and speech has a Silence button.
 
-Owner, verbatim: "i am going to sound like a broken record... but i still can not use my own bot for moderating the channels i mod for", "remember that i said that the bot should act on the moderator's permissions when a broadcaster has not signed up?", "its not just chat!"
+Why it stands here: these pages start pipelines. The finished editor of step 7 is what they open. The sound faults are live for every viewer, so they do not wait for step 9.
 
-- **S-MOD-EVERY-PAGE** - every page of a moderated, not-signed-up channel works on the moderator's token; coverage table of page, endpoint, token, whether Twitch accepts a moderator token (`moderator:*`); broadcaster-only features (polls, predictions, rewards, subscribers) say so in plain words; proven live on geennoob as Stoney_Eagle. Built: Moderator role on every moderated channel (2dfefbb0c), unban requests as the acting moderator (a3a7a62cf). Left: about 15 files still use `Channel.OwnerUserId` as the operator; broadcaster-only Home cards (ad schedule, polls, predictions) render empty boxes instead of a plain "needs the broadcaster" line.
-- **S-MOD-EVENTSUB-FLOOR** - Stoney 2026-11-06, verbatim: "a moderator needs to be able to access anything they could do if a channel was onboarded that is possible to do with their user access on the streaming platforms. this is the floor, once a channel onboards it is elevated to a full onboarding with the broadcasters access"; "subscribing to all twitch events that are available to a moderator". Cause: `BotLifecycleService` sweeps only `IsOnboarded` channels and `EventSubConditionBuilder` fills `moderator_user_id` with the broadcaster. Done when: a table says per each of the 20 `ModeratorPlaneEvents` whether Twitch allows the moderator path and with which scope; a not-onboarded served channel gets every allowed topic on the conduit with the acting moderator; topics move or park when the grant ends; onboarding replaces them without a gap; proven live on cheesethekenku.
+Lanes:
+- Commands and timers, 19 packages: the Undo rule, then the folders commands, timers, event-responses, voice-triggers, quotes, picklists and games, and the starter texts.
+- Built-in commands, 10 packages: Infrastructure/Commands, the user lookup, the threshold start, and test runs on a real target.
+- Code editor and setup files, 6 packages: moderation pipeline steps, the setup file, and the new shape of views/dashboard/scripts with its visit.
+- Sound faults, 4 packages: the song order, one player at a time, and the Silence and Clear buttons for speech.
 
-## OWNER REQUEST 2026-11-04 (evening) — usage metrics for a real-user evaluation
+Migrations, none.
+Contract changes, in this order: WP-SHR-20, WP-PIP-57, WP-PIP-58, WP-PIP-10, WP-PIP-16, WP-PIP-07, WP-PIP-43, WP-SND-25, WP-SND-26.
 
-Owner, verbatim: "i like you to pay attention to the metrics of usage so we can make a usage evaluation for real users." Infra sampling runs as a stopgap (cron, `/opt/nomnomzbot/usage-metrics.jsonl`).
+Proof: make, rename, delete and bring back a command, a timer and an event response with Undo. Run each added command in the test chat. Export a setup file and import it on a second channel. Use the wrong song command: the list is right at once. Silence speech during a line, clear the queue, and see the refund.
 
-- **S-USAGE-TELEMETRY** - app-level usage metrics (active channels, requests/sec by endpoint group, EventSub connections, chat msgs/sec, pipeline runs/sec, per-channel attribution) on a scrape-able or Admin surface, persisted long enough for a usage-vs-tier evaluation; no Prometheus/OpenTelemetry in `server/src` today - open.
+## Step 9. Music, speech and sounds
 
-## OWNER REQUEST 2026-10-20 (afternoon) — the UI validation round, 21 items
+What the streamer gets: a song request with a time range plays only that part, also after a restart. Speech has clean text and one clear setup. You hear a sound before it goes on stream. A paid voice sample is made on your first press, and then kept.
 
-Stoney's checklist after validating the night run; per-line quotes in `owner-words.md`.
+Why it stands here: sound is live for every viewer, and much of it is half finished.
 
-- **S-MOBILE-PASS** - Stoney 2026-10-21: "Mobile view needs a lot of work on many pages"; "Mobile needs more scrolling pages that are longer with proper sticky headers and footers, some content is cut off or super small, what works on desktop does not work for mobile". Phone = one long page scroll, sticky header and action footer, readable sizes. Seen: Stream > Schedule rows crush the title, long Spotify links overflow chat, inbox popover covers the page and shows a raw route, channel switcher misses "Zynkah". Done when every page, dialog and popover passes a 390 px check, from a screenshot ledger of every route - open.
-- **S-DISCORD-NETWORK** - Stoney 2026-10-23: "i want to be able to post in every channel that is setup, so if other streamers have setup their discord server then we allow eachother to post live noti's in eachothers discord servers." Stoney 2026-12-12: "discord rules take precedent over ours, a channel owner can post freely because it's theirs, if they are mod on servers". Decision (Arc 2026-12-12): Discord permissions decide first; an owner or mod (Manage Server/Channels/Messages) posts freely; other servers need the admin's opt-in; one opt-in row per guild and per streamer; 1 post per streamer per guild per 10 minutes; per-server off switch = guild row; dispatch log = existing log plus source-guild column. Spec `spec/discord.md` - open.
-- **S-DISCORD-EVENTS** - found 2026-10-23 ("Unknown trigger type 'stream.online'"). Built 2026-10-25: go_live, follow, subscription, gift_subscription, cheer, raid, stream_end, resubscription, poll_end, prediction_resolved. Left (`DiscordConfigDefaults.UnfiredTriggers`): `new_clip` (no push source; poller over `ITwitchClipsApi.GetClipsByBroadcasterAsync` raising `ClipCreatedEvent`, Twitch only), `schedule` (`ScheduleChangedEvent` from LiveOpsController plus a hash poll), `milestone` (types followers, subscribers, watch_streak as a typed field; `ChannelMilestoneReachedEvent`; the rule editor sends null so a milestone rule cannot be saved today). Page must list triggers from the server - open.
-- **S-NOTIFY-COMMAND** - Stoney 2026-10-23: "users can opt in to getting a dm from the discord bot via the user facing dashboard or via a !notify command with multiple sub arguments to configure it". Replaces S-PINGDISCORD; one store, `!notify on|off|list|add|remove` and the dashboard - open.
-- **S-CRUD-COMPLETE** - Stoney 2026-10-23: "editing, removing, adding something should be possible on anything. there are many pages that miss abilites to change names, be deleted or be added and all nessesary edit options MUST be available". Built 2026-10-25: `node dashboard/scripts/crud-audit.mjs [--gaps]` and `crudCoverage.spec.ts` (`crudExceptions.ts`, `crudBaseline.ts` only shrinks). Gap list: `dashboard/src/__tests__/crudBaseline.ts` (2026-12-13: 43 endpoints in 47 entity rows, down from 85); this plan keeps no copy - open.
-- **S-PROD-ENV** - Stoney 2026-10-23: "we need to have a dev environment and a prod environment". Decisions (his, 2026-10-23): prod runs on the same box as a separate stack; master deploys to dev only, a release needs his approval; kitte and aaoa are testers and stay on dev; prod starts empty and nobody moves until he says. Domains: dev = `dev.nomnomz.bot`, prod = `api.nomnomz.bot`. Open: stack-name compose (names, volumes, ports), own `API_BASE_URL` per stack, CI deploy to dev only plus approved release to prod with blue/green, tunnel pointed at the box (Vite gets `vue.nomnomz.bot`), own provider apps per stack, fresh-channel proof, per-environment health page and prod-down alert. Only Stoney: tunnel change, prod Twitch/Discord apps, the day anyone switches.
-- **S-SHOUTOUT-AS-BOT** - Stoney 2026-10-23: "we only do shoutouts from the bot account right?" `TwitchChatApi.SendShoutoutAsync`/`SendAnnouncementAsync` send as the broadcaster. Done when shoutouts and announcements go out as the bot account (scopes `moderator:manage:shoutouts`, `moderator:manage:announcements`), with a streamer fallback and a card note; test shows the sender id - open.
-- **S-SCRIPT-TTS-WAIT** - Stoney 2026-10-29: "anda_six just had commands fail for execution imits so i like you to see if this is a code bug or if that hte limits are set too low for the regular tier, i want a fair assesment keeping in mind the cost of hosting". 9 of 14 runs hit the 8 s wall clock (`ScriptContracts.cs:48`) waiting in `nnz.api.tts.speak` (default voice 7-15 s from the box); the meter bills that wait. Done when a TTS host call cannot spend the script budget, the wait is not billed, the default voice is near 1 s, and a test proves it - open.
-- **S-TTS-CACHE-EVICT** - `TtsService.cs:109-112` evicts `_cache.Keys.First()` (no age order); needs LRU and a test past 200 clips - open.
-- **S-MUSIC-OWNER-CONTROL-TRUTH** - Stoney 2026-10-30: "i just used the volume command in chat and it told me it changed it but it did not". Director ignored `OwnerVolume` in Starting (`PlaybackDirector.Starting.cs:187`) and `MusicService.SendOwnerControlAsync` (`:1415`) still reported success. Done when volume, mute, duck apply in Starting and every ignored owner control returns a failure; tests per control - open.
-- **S-OPENAPI-NULLABLE-REF-OPTIONAL** - server writes `WhenWritingNull`, but `OmitNullableRequiredSchemaTransformer` keeps nullable object refs required; make them optional in `server/openapi/v1.json`, type-check after `gen:api`, schema test - open.
-- **S-VIEWER-TEMPLATE-REFUSAL-NOTICE** - viewer text refused too_deep/too_long/no_permission is used raw (`ViewerInputTemplateService.cs:86-91`); `ViewerTemplateRefusedEvent` has no handler; show the refusal to the streamer - open.
-- **S-TTS-EFFECT-HELPERS** - Stoney 2026-10-30: "i do like to have proper SSML control with them like yell"; "there was 0 leetspeak pronounciation in there"; on `{text.repeat:3|b-}bye`: "this does not work with microsoft's voices, they don't stutter unless you phonetically control them they say teeheigts and so on". Done when `tts.*` helpers (yell, whisper, slow, fast, pitch, pause) become clamped segments, chat shows text without marks, viewers cannot forge marks, helper output is never leet-decoded (`SpokenNameFormatter.ApplyToText`) while typed names still clean, spoken stutter uses sayable sounds, each proven with a real Edge synthesis call - open.
-- **S-TRIGGERS-TIMELINE-LAYOUT** - "triggers and timeline needs proper layout in its pannel." - open.
-- **S-SELECTION-CONSISTENT** - "all but overlays start out with no selection so make this consistent please, it also overflows on the page." - open.
-- **S-PLAYER-BUTTON-ORDER** - "the order of the buttons make no sense, it is unclear why the toggle is before the name and probably should just be at the end." - open.
-- **S-PLAYER-BUTTONS-STREAMDECK** - "the button editor is not at all what i asked for, i just want to be able to pick from any of the streamdeck plugin buttons (as a integrated copy of all buttons) and be allowed to drag all the buttons around, so add a pannel header button with the add button button that opens up a picker with edit options too, same as the streamdeck plugin." - open.
-- **S-TTS-HISTORY-EMPTY** - "the tts history is empty." - open.
-- **S-PROFANITY-OFF-STILL-BLOCKS** - "censor profanity is disabled but JD's !telsell message did not work untill he removed Dick from his message." - open.
-- **S-PRONUNCIATION-PREVIEW** - "my name pronounciation is not lined up, and it needs a preview button so the broadcaster can make it right without using twitch to find out." - open.
-- **S-SYSTEM-COMMANDS-APART** - "!permit and the inverse should be a system command that is always on, we need to better handle system stuff and not have user stuff mixed in, so please check what is a manual duplicate of system stuff and move it out to system please." Done when !permit and inverse are always-on system commands, the Commands list shows only channel commands, duplicates counted (N of M) and moved - open.
+Lanes:
+- Music and media share, 13 packages: Infrastructure/Music, the song request step, views/dashboard/music and views/dashboard/media-share.
+- Speech and sounds, 16 packages: Infrastructure/Tts, views/dashboard/tts and views/dashboard/sounds.
 
----
+Migrations, in this order: WP-SND-16.
+Contract changes, in this order: WP-SND-09, WP-SND-10, WP-SND-19, WP-SND-30, WP-SND-51, WP-SND-52.
 
-## OWNER REQUEST 2026-10-20 — live event subscriptions, and a page-by-page cleanup tour
+Proof: run 10 requests on the test channel, one with a time range, and restart the bot in the middle. Compare the page with what plays. Check YouTube and Spotify both.
 
-Owner words: `owner-words.md` (2026-10-19, 2026-10-20). One dashboard page at a time; server slices run beside them.
+## Step 10. Home, stream page, OBS and numbers
 
-- **S-SUB-DASHBOARD-HUB** - Vue hub client (`dashboardHub.ts`, `payloads.ts`, `dashboardHub.spec.ts`) invokes `Subscribe(channelId, classes)` - open.
-- **S-SUB-DASHBOARD** - an open page joins only the event classes it shows (`useLiveClasses`); after S-SUB-DASHBOARD-HUB - open.
-- **S-GAMES-SOON** - Games becomes a coming-soon page; seeded games and chat words stop (off, not deleted) - open.
-- **S-PAGE-OVERLAYS** - audio levels out of the list column; settings rows show label and help only; reward picked not typed; JSON group - open.
-- **S-PAGE-SCRIPTS** - script detail shows trigger, settings, test with own events; no raw powers or full code; empty session column fix - open.
-- **S-PAGE-OBS** - settings not hidden at the bottom; live controls fit a live streamer - open.
-- **S-PAGE-MUSIC-SETTINGS** - settings regrouped into sections - open.
-- **S-PAGE-PRONUNCIATION** - one header row, add row aligned, Match labels in the page language - open.
-- **S-TTS-SAMPLES-PREGEN** - voice samples pre-generated and served from storage - open.
-- **S-PAGE-MEDIA-SHARE** - every queue item has play now, skip, remove, ban the sharer; page built around the queue - open.
-- **S-PAGE-READABILITY** - each option uses the control its values call for - open.
-- **S-PAGE-SUPPORTER-SOURCES** - page reorganized - open.
-- **S-PAGE-PERMISSIONS** - page reorganized, not one long scroll - open.
-- **S-JOURNAL-EXPORT-STREAM** - journal export streams (`EventStoreController.Export`), native browser download - open.
-- **S-MENU-WIDTH-CHEVRON** - menus wide enough that no label wraps; panel-opening items end with a chevron (once, in the shared dropdown) - open.
-- **S-PAGE-ADMIN-PLATFORM-DEFAULTS** - a failed list shows the error, never "No ... are listed" - open.
-- **S-PAGE-ADMIN-SYSTEM** - health checks named in plain words, time only when slow, deployed commit and build date - open.
-- **S-GDPR-EXPORT-COMPLETE** - `GET /gdpr/export` checked against every table holding the person's data (N of M) - open.
-- **S-TIER-LIMITS-REAL** - tier limits fit the real bill and disk (295 GB box; heaviest channel 3.4 MB sound clips, 10.7 MB assets); `tts_max_characters` - open.
-- **S-PAGE-BILLING-PLANS** - each plan shows limits as plain labels with units, never raw keys - open.
-- **S-SPAM-FULL-LOG** - every evaluated chat message gets a verdict row and the dashboard shows the full log (2026-10-20: 2,476 `SpamDet...` rows measured in Stoney's channel) - open.
-- **S-BAN-BY-NAME** - no form asks for a user id; every ban, timeout, block or grant takes a name with a search picker; count the id inputs - open.
+What the streamer gets: Home changes between getting ready and being live. The stream page has a tab for each platform. Stop stream tells the real number of viewers. Ad breaks warn the chat. Charts show every date. A widget that reconnects shows the right state again.
 
-## OWNER REQUEST 2026-10-20 — the viewer side: own stats, channel search, any channel as yourself
+Why it stands here: these are the pages a small streamer looks at during a stream. The widget connection goes first, because step 11 builds on it.
 
-Owner words: `owner-words.md` (2026-10-20). Spec: frontend-ia.md §3.3, §3.6, §3a, §10.4. Measured 2026-10-20: Vue builds 1 of 14 viewer pages. Decision (shell): chosen per channel from held action keys (`roles/effective/me`), never the role name; any management page held = operator shell `/app/u/X`. Decision (Arc, from Stoney's rules): points balance and earned may rank on a board the broadcaster marks public; spending never shows to viewers; rankings are opt-in; every viewer page carries the bully-data check.
+Lanes:
+- OBS and VTube Studio, 5 packages: views/dashboard/obs, views/dashboard/vts and Infrastructure/Vts.
+- Widget connection, 6 packages: Api/Hubs, the widget data and the ad break lines.
+- Home and stream, 14 packages: views/dashboard/home, events, polls and stream.
+- Analytics and site, 5 packages: views/dashboard/analytics, Infrastructure/Analytics and the text of the public home page.
 
-- **S-VIEWER-CHANNEL-HOME** - own tiles, queue, recent messages (paged), usable commands with last use; view spec - open.
-- **S-VIEWER-RANKING-READ** (server) - `ranking?boards=a,b&period=&top=` on the leaderboard family, registered board classes, `me` row - open.
-- **S-VIEWER-LEADERBOARDS** - tab per board, top table, caller row pinned, "Show me on the leaderboards" - open.
-- **S-VIEWER-RANKING-PLAYFUL** (server) - commands-used and game-win boards, opt-in; order and absence tests - open.
-- **S-VIEWER-NOW-PLAYING** - now playing with progress, queue with caller's songs marked, request form, live - open.
-- **S-VIEWER-POINTS-STORE** - own balance, catalog with Buy (confirm with cost and balance after), own purchases - open.
-- **S-VIEWER-GAMES** - after S-GAMES-SOON is lifted: game cards, consent on first play, own history - open.
+Migrations, in this order: WP-OVL-82, WP-XTR-32.
+Contract changes, in this order: WP-OVL-13, WP-OVL-114, WP-OVL-89, WP-OVL-82, WP-XTR-32, WP-OVL-05, WP-OVL-07.
 
-## OWNER REQUEST 2026-10-19 (night): Spotify keeps its own queue while YouTube takes over at the song boundary; YouTube keeps playing from the streamer's own music
+Proof: fake a go-live, an ad break and a stop on the test channel. Home changes each time without a reload. Start and stop the test OBS from the page. Reload a widget in OBS: it shows the same state as before.
 
-Stoney, verbatim (2026-10-19, full text in `owner-words.md`): "so let me be clear one more time about the logic. spotify plays it's own auto queue and does its own magic, the fair queue system will ALWAYS dispatch ONE song into the manual spoti...". Benchmark: `benchmarks.md#song-request-playback`. A YouTube Mix ("RD") list is refused in an embed. Spec: `spec/music.md` section music-playback-determinism.
+## Step 11. Overlays and widgets
 
-- **S-SR-OWNER-HANDOVER** - Spotify one-ahead, YouTube takes over at Spotify's song boundary, Spotify resumes 3 s before YouTube ends; spec rows 31-37 as director tests (red first); the Music Player reports ENDING 3 s early - open.
-- **S-SR-FALLBACK-PLAYLIST** - empty queue and no Spotify: the Music Player plays the streamer's fallback music (`PlaybackDirector.Owner.cs` EndOfQueueAsync) - open.
-- **S-SR-FALLBACK-POOL** - pool = unique video ids across the chosen YouTube playlists, refreshed on a schedule - open.
-- **S-SR-FALLBACK-YT-SOURCE** - a pasted playlist link is a pool source; invalid or private refused with a reason - open.
-- **S-SR-FALLBACK-HISTORY** - with no playlist, the pool is the channel's played, non-skipped requests - open.
-- **S-SR-FALLBACK-SAVED-LIST** - a bot-kept list with a "save this song" player button - open.
-- **S-SR-FALLBACK-RANDOM** - shuffled pass, no repeat of the last N - open.
-- **S-SR-FALLBACK-FILTERS** - skip songs over the length cap and songs already queued - open.
-- **S-SR-FALLBACK-LOOKAHEAD** - at song start with nothing next, line up exactly one fallback song - open.
-- **S-SR-FALLBACK-YIELD** - a new request plays right after the current fallback song; fallback songs look muted in the queue - open.
-- **S-SR-FALLBACK-COLLECTIONS** - source playlists as collections with on/off switches - open.
-- **S-SR-PLAYLIST-ONLY** - setting refuses requests outside the fallback pool, naming the rule - open.
-- **S-SR-PLAYER-SURFACES** - YouTube plays in the OBS Music Player, dashboard player and public request page; only one is the output at a time - open.
-- **S-SR-PLAYER-PRESENCE-ALERT** - one dashboard notice and one chat-safe hint when a request waits with no Music Player page open - open.
-- **S-SR-ETA-REPLY** - request reply names queue position and estimated wait - open.
-- **S-SR-PRIORITY-LANE** - optional priority lane for tippers or subscribers, reply says why - open.
-- **S-SR-VOTESKIP** - `!voteskip` counts unique viewers against a configurable threshold - open.
-- **S-SR-WRONGSONG-CHECK** - `!wrongsong` removes the viewer's newest unplayed request, also from Spotify's queue - open.
-- **S-SR-SESSION-CAP-WHEN-FILLING** - per-viewer cap per stream, optionally only above a queue length - open.
-- **S-SR-POINTS-COST** - a request costs loyalty points with a subscriber discount; refused requests refund - open.
-- **S-SR-APPROVAL-QUEUE** - option: every request waits for a moderator (dashboard and chat) - open.
-- **S-SR-TITLE-FILTER** - blocklist by title word or tag - open.
-- **S-SR-VIEWER-BLOCK** - block a viewer from requesting, from the player row - open.
-- **S-SR-RATING-FILTER** - minimum view count or rating for YouTube requests - open.
-- **S-SR-REQUEST-RANGE** - `!sr <link> 1:20-3:05` plays only that range, capped by the length rule - open.
+What the streamer gets: the overlay list shows what each scene needs. Widgets use normal words and the language of the channel. One Rotate changes every key, and your stream does not break at once. You change a ready-made widget in your own copy.
 
----
+Why it stands here: the overlay editor is done, so the widgets and the list around it can follow.
 
-## OWNER REQUEST 2026-10-14: timers wait for an audience; one mod badge per platform; panels open at their final shape
+Lanes:
+- Overlays page, 13 packages: views/dashboard/overlays, the overlay keys, the drop game settings, and the last OBS parts of the visual editor.
+- Stream widgets, 5 packages: Infrastructure/Content/Widgets.
 
-Stoney, verbatim: "you need to wait with the timers a bit longer after the stream started, if there is nobody yet it is a waste of data and cycles. not priority"
+Migrations, in this order: WP-OVL-17, WP-UI-43.
+Contract changes, in this order: WP-OVL-17, WP-OVL-20, WP-XTR-31, WP-OVL-40, OE-18, OE-22.
 
-- **S-TIMER-AUDIENCE** - a timer starts only once chat has people in it (not priority) - open.
-- **S-MOD-PER-PLATFORM** - the profile knows a person's role on each platform - open.
-- **S-PANEL-NO-SHIFT** - every lazy panel and menu opens at its final shape - open.
+Proof: show every default widget in the test OBS in two sizes, over a light and a dark game. Press Rotate: all old sources work for 15 minutes. Click a layer, choose "when there is a raid", and fire a test raid.
 
-## OWNER REQUEST 2026-10-13 (evening) — row balance, dismissable errors, live updates, chat settings + active users panel
+## Step 12. Rewards, points, giveaways and Discord
 
-- **S-USER-CHAT-PREFERENCES** - per-user GET/PUT for chat display preferences (feeds S-CHAT-DISPLAY-OPTIONS) - open.
+What the streamer gets: a short giveaway form with a fair draw that the chat can see. One clear setup for points. Discord set up in one flow, with a test post. The support list shows who did it.
 
-## OWNER REQUEST 2026-10-14 — scripts and widgets subscribe to their events; test values come from a declared schema
+Why it stands here: these pages deal with the money and points of viewers. Their safety faults are fixed, now the pages become simple.
 
-Spec pointer: `spec/widgets-overlays.md`; rows in this block stay open until proven (see S-OVERLAY-UNDECLARED below).
+Lanes:
+- Reward rules, 2 packages: Infrastructure/Rewards.
+- Discord and points, 10 packages: Infrastructure/Discord and the folders discord, supporters and channel-points.
+- Giveaways and supporters, 5 packages: Infrastructure/Giveaways and the viewer card.
+- Economy, 3 packages: views/dashboard/economy, views/dashboard/giveaways and the support list.
 
-## OWNER REQUEST 2026-10-14 — a modded channel that is not onboarded shows the mod view; no control that cannot save
+Migrations, in this order: WP-SND-61, WP-SHR-05.
+Contract changes, in this order: WP-SND-61, WP-SND-63, WP-SND-65, WP-SND-66, WP-OVL-55, WP-OVL-57, WP-SHR-05.
 
-Decision (Arc): the dashboard reads what a person may do from the server, never a hard-coded role: `GET channels/{id}/roles/effective/me` returns `heldActionKeys`.
+Proof: run one giveaway from open to claimed, and one missed claim. Redeem and refuse a reward. Send a test post to a test Discord server.
 
-- **S-ACCESS-NAV** - every route names the action key it needs (`meta.reads`); the sidebar shows only readable pages; a link without access shows one explanation - open.
-- **S-ACCESS-PAGES** - 10 pages (Home, Chat, Stream, Commands, Overlays, Scripts, People, Music, TTS, Settings): each write section in a `ReadOnlyScope` keyed to its write key - open.
+## Step 13. A good first day, settings and viewer pages
 
-## OWNER REQUEST 2026-10-14 — every moderated channel is listened to from the moment a moderator onboards
+What the streamer gets: starter commands, rules and a button deck from the first day, and a check that says "the bot is ready". Settings all save the same way, with a Test button for each connection. Reset only resets settings. A viewer sees a real channel page with songs, boards and the store, and can request a song from a link.
 
-- **S-MOD-LISTEN** - a moderator's sign-in or onboarding enters every channel they moderate in moderator mode, chat and moderation events subscribed with the moderator's token - open.
+Why it stands here: small streamers come first, and a new one needs the finished pages of steps 8 to 12. Twitch comes first. Kick and X follow in step 20.
 
-## OWNER REQUEST 2026-10-12 — the chat page options, the shared components and the pressable look
+Lanes:
+- Connections, 6 packages: the settings for integrations, webhooks, devices and the own bot.
+- Settings, 7 packages: reset, basics, engagement, personality, features, ads, shoutouts, billing and limits.
+- Viewer, sign-in and first day, 18 packages: the readiness check, views/viewer, views/site, the public song request, the deck page and the starter content.
 
-Layout mockups dropped: the Vue dashboard shipped the layouts.
+Migrations, in this order: WP-SHR-57, WP-SND-45, WP-OVL-92.
+Contract changes, in this order: WP-SHR-55, WP-SHR-57, WP-SHR-58, WP-COR-51, WP-OVL-60, WP-SND-45, WP-OVL-92.
 
-- **S-CHAT-DISPLAY-OPTIONS** - chat page display-options panel, visible at once, kept per user (timestamps, badges, avatars, platform icons, name colors, font incl. dyslexia-friendly, size, spacing, alternating rows, emote size); input `benchmarks.md#chat-display` - open.
-- **S-COMPONENT-INVENTORY** - script-built list of every hand-rolled part per screen against the shared components - open.
-- **S-PRESSABLE-AT-REST** - every pressable looks pressable before hover (`spec/frontend-design-system.md` §4.3: ghost/link underline, outline `input` edge, pointer cursor) - open.
-- **S-MOD-CROSS-CHANNEL-HISTORY** - what a person did in every channel I moderate, inside the viewer history; design first, settled with the owner - open.
-
-## OPEN — history tables must be projections
-
-- **S-STREAMS-PROJECTION** - `Streams` refolded from online and offline events by stream id; handler keeps writing; test folds imports - open.
-- **S-HISTORY-WRITES-VIA-SERVICES** - `scripts/check-history-tables.py` follows a handler's injected services one level and counts their writes - open.
-
-## OWNER REQUEST 2026-10-11 — log in by role, on every platform, with only the scopes that role needs
-
-Owner words: `owner-words.md` (2026-10-11).
-
-- **S-ROLE-LOGIN-TOKEN** - keep the viewer's and moderator's own Twitch token (`AuthService.HandleTwitchViewerCallbackAsync` drops it); viewer sends chat, moderator bans, without creating a channel - open.
-- **S-ROLE-SCOPE-UPGRADE** - a feature lacking a scope shows it and asks in place via per-user re-grant (`POST /twitch/diagnostics/regrant`, exactly the missing scopes, returns to the same route); coverage ledger feature to scope (chat send `user:write:chat`, emote picker `user:read:emotes`, ...) - open.
-
-## OWNER REQUEST 2026-10-11 — commands that act on the message you reply to / OWNER REQUEST 2026-10-13 — fair queueing definitions
-
-- **S-REPLY-COMMANDS** - commands act on the replied-to message (`ChatMessageReceivedEvent` reply fields); live `!quote` reply credits the author; custom commands read the reply parent's user and text - open.
-- **S-SR-FIRST-BUMP** - with the setting on, a viewer's first request of the stream lands after the other first requests (`FairQueue<T>`, `MusicService`) - open.
-- **S-SR-SPOTIFY-MIRROR** - a bump or removal shows in Spotify's queue at once; a removed song never starts - open.
-- **S-SR-BUMP-EVERYWHERE** - bump is one action (`MusicActions.cs`) for rewards, pipelines, `!bump` as a reply command, scripts, overlays - open.
-
-## OWNER REQUEST 2026-10-11 — UI restructure from the ground up, one-shot plan
-
-Spec: `spec/frontend-ia.md`. Owner words: `owner-words.md` (2026-10-11).
-
-- **S-GATE-DRY** - dashboard has `lint:duplicates` (jscpd, f51dd88b4); no C# clone check exists - open.
-- **S-GATE-YAGNI** - `slice-check.ps1` skips unused symbols mid-slice; add a commit-time check - open.
-- **S-IA-NAV** - sidebar groups Home, Live, Build, People, Loyalty, Music & Voice, ... - open.
-- **S-IA-PEOPLE** - People screen with 6 tabs (Overview, Queue, Viewers, History, Rules, Roles) - open.
-- **S-IA-LIBRARY** - Library tabs Sounds, Files, Random responses, Quotes; Sound Clips and Assets merge in - open.
-- **S-IA-TRIGGERS** - Triggers & Timers: Chat triggers, Voice triggers, Timers; Event Responses fold in - open.
-- **S-IA-SCRIPTS** - Scripts opens into the editor with the file list beside it - open.
-- **S-IA-GALLERY** - "Start from a template" in every create flow; Overlays tabs Gallery and My - open.
-- **S-IA-DECK** - the Deck: table in both migration sets, API, Deck page, phone grid - open.
-- **S-IA-STREAM** - Live > Stream tabs Info & presets, Interactions, Schedule, per platform; Home Prep embeds - open.
-- **S-IA-MEDIA** - TTS 4 tabs; Media Share Queue and Settings; OBS and VTube Studio tabs - open.
-- **S-IA-SETUP** - Integrations is the one home for credentials incl. Twitch app credentials - open.
-- **S-IA-GAPS** - every server operation with no app call gets a screen (see S-ACTION-PARITY) - open.
-- **S-IA-PINS** - default pins per role stored on the account, shown on every device - open.
-- **S-IA-PALETTE** - Ctrl+K searches pages, tabs, Deck buttons, commands, viewers, channels - open.
-- **S-IA-ROLE-HOMES** - Home per role: streamer Prep and Live, moderator home, viewer home - open.
-- **S-IA-USABILITY** - proposal, not settled: Stoney, one moderator and one viewer test the new IA after S-IA-NAV and S-IA-ROLE-HOMES - open.
-- **S-IA-COMPACT** - phone bottom bar with More sheet built (`BottomBar.vue:72`); left: icon rail on medium screens - open.
-- **S-IA-PLATFORM** - platform chips on every page with platform data; unsupported actions say so - open.
-- **S-IA-LIVE-EVERYWHERE** - every page refreshes live on a config or data change; script-proven - open.
-- **S-IA-STARTER** - a new channel gets starter commands, event responses and a starter Deck - open.
-- **S-SCALE-BACKPLANE** - Redis backplane built (938df6c91, `ApiSignalRExtensions.cs:71`); left: MessagePack hub protocol - open.
-
-## OWNER REQUEST 2026-10-11 — fun spending breakdowns for every viewer, everywhere
-
-- **S-VIEWER-SPEND** - proposal, not settled: a spend section on the viewer profile (fun-money rule: `fun-money-gambling-not-compliance`); see `spec/economy.md` - open.
-
-## OWNER REQUEST 2026-10-10 — mass ban and the moderation tools, worked out properly in the dashboard
-
-Spec: `spec/moderation.md`; owner words: `owner-words.md` (2026-10-10, 2026-10-11, 2026-12-12). Code refs below are from the 2026-12-13 audit; the one-line rows stay open until proven.
-
-- **S-MOD-TOOLS-SPEC** - benchmark 3+ products, settle one spec for the moderator-of-many surface - open.
-- **S-MASSBAN-SCREEN** - username, reason, per-channel preview, one primary "Ban everywhere" with blast radius, per-channel result; E2E on a test account - open.
-- **S-MASSBAN-OPTIN-TOGGLES** - per-channel switch with mark (on, off, refused, live-waiting, no rights), read back from the server - open.
-- **S-MASSBAN-HOLD-RELEASE** - bot joins a live held channel only to hear `!allow massban`, leaves at stream end; screen shows each hold - open.
-- **S-MASSBAN-SKIP-BANNED** - no hold or notice where every target is already banned (`MassBanChannelPlanner.cs:254`) - open.
-- **S-MASSBAN-HISTORY** - batches with per-account outcome, Twitch's reason, reversal - open.
-- **S-USER-HUB** - one tabbed users area (Community + Moderation) with a user card - open.
-- **S-MOD-NUKE-SCREEN** - nuke from the dashboard (phrase or regex, action, scrollback, report, rollback); E2E on the dev box - open.
-- **S-MASSBAN-ABUSE-GUARDS** - spec first: requester picks the ground and attaches evidence; every accepted ban is a real Twitch ban - open.
-- **S-SPAM-CONTEXT-TRUST** - an established viewer quoting a spam phrase is never banned; same phrase from a fresh account in a campaign still bans (rule built) - open (see S-MOD-PASSTHROUGH-TESTS).
-- **S-SPAM-AUTOBAN** - high-confidence lines are deleted then laddered (`SpamEnforcementExecutor.cs:118-139`); hate-raid and confirmed cases should ban - open.
-- **S-FOLLOWBOT-AUTOBAN** - follow spike ends in reversible blocks (`FollowBotSweepService.cs:36-38`); ban each proven account, reason "follow bot" - open.
-- **S-TOKEN-CUSTODY-THREAT** - threat model for stored tokens per hosting model plus federation design - open.
-- **S-MOD-BAN-RATE-STEPUP** - mass ban needs only the Mod floor (`ActionDefinitionSeeder.cs:203`), up to 1000 targets (`MassBanConsentService.cs:29`) - open.
-- **S-MOD-IMPERSONATION-LIMITS** - act-as must not start mass ban or nuke (`CurrentUserService.cs:50-70`) - open.
-- **S-MOD-NUKE-CAPS-AUDIT** - nuke confirm is a client flag (`NetworkNukeService.cs:49-70`); network ban loop has no cap or audit - open.
-- **S-MOD-ATTACKED-PROOF** - "attacked" comes from the request body (`MassBanChannelPlanner.cs:73-76`), so the live hold is skippable - open.
-- **S-MOD-REVOKE-SESSIONS** - no admin revoke-all (`AuthController.cs:1368-1408`); network block leaves access token and API keys alive - open.
-- **S-MOD-NOTICE-ALL-PATHS** - one notice call on attacked, own, other paths (`MassBanConsentService.cs:342-397`) - open.
-- **S-MOD-ACTOR-AUDIT** - under act-as the audit row names the impersonated subject, never the operator (`ModerationController.cs:139`) - open.
-- **S-MOD-APIKEY-LIMITS** - automation key `ExpiresAt` optional, no strange-use check (`AutomationApiTokenService.cs:120`) - open.
-- **S-MOD-OUTBOUND-FILTER** - only speech filters output (`TtsProfanityCensor.cs:28-77`); alerts, event-response chat, `{args}` echoes, reward input unchecked - open.
-- **S-MOD-TTS-STANDING** - event-response speech passes "broadcaster" (`EventResponseExecutor.cs:336`); reply pipeline seeds no role or bits - open.
-- **S-MOD-FILTER-WORDLIST** - default slur list, custom wildcard words, actions replace/hide/disable, strength - open.
-- **S-MOD-ALERT-NAME-HOLD** - follow and raid alerts show names unchecked (`FollowBroadcastHandlers.cs:48-90`) - open.
-- **S-MOD-OVERLAY-CHAT-GATE** - overlay chat gets raw `evt.Message` (`DashboardBroadcastHandler.cs:29`); wait for the filter result - open.
-- **S-MOD-LOCKDOWN-OUTPUT** - lockdown changes chat settings only (`Lockdown.cs:20-42`); also stop alerts, TTS, overlay chat - open.
-- **S-MOD-TEXT-GATE** - unchecked text in `RewardRedeemedHandler.cs:217`, `LiveOpsController.cs:109-124`, `:203-210` - open.
-- **S-MOD-DECISION-CARD** - channel inbox card for a ban request (who, reason, origin, last N messages, primary "Ban here too") - open.
-- **S-MOD-FILTER-KINDS** - chat filter has 3 kinds; caps, emote, symbol, repeat, length, zalgo missing - open.
-- **S-MOD-EVENTSUB-CONSUMERS** - five moderation topics reach only the journal; give them consumers - open.
-- **S-MOD-RATE-HEADERS** - mass-ban pacing is constant (25 per 5 s, `MassBanExecutionWorker.cs:24-29`); read Twitch rate headers - open.
-- **S-MOD-CAPABILITY-FLAGS** - capability table per platform (`IInboundOriginModerator.cs`); dashboard hides what a platform cannot do - open.
-- **S-MOD-CROSS-PLATFORM-BAN** - owner 2026-10-10: attacker never ties platforms together, so only login-proven links (`IExternalLoginService.cs:13-22`) carry a ban across platforms - open.
-- **S-MOD-PROJECTION-PROVIDER** - rebuild hard-codes Twitch (`ModerationProjectionService.cs:77,102,253,296`); use the stored provider - open.
-- **S-MOD-RISK-WEIGHTS** - six risk multipliers are constants (`AccountRisk.cs:128-133`); move to the settings catalogue - open.
-- **S-MOD-OTHER-HARMS** - crisis phrase posts the Twitch Crisis link once and alerts mods; IRL safety page and preset - open.
-- **S-MOD-DOX-TERMS** - encrypted private store for the streamer's address and names, normalized scan (Twitch blocked terms have no private flag) - open.
-- **S-MOD-PHRASE-ALERT** - optional crisis and minor-opener phrase lists raise a private alert; zero ban, timeout, delete-user or DM calls - open.
-- **S-MOD-CLIP-WATCH** - poll Get Clips (no clip event, no clip delete API, `LiveOpsController.cs:389-398`) - open.
-- **S-MOD-MOD-LOAD** - mod shifts, shift note on the next mod's home tab, queue-load signals, blur hateful text - open.
-- **S-MOD-PASSTHROUGH-TESTS** - chat-path test of the exact quoting message from an established viewer (no test found, git grep 2026-12-13) - open.
-- **S-MASSBAN-ENTRUST** - owner: "streamers can "entrust" a mod with this power." Reading: becoming moderator is the entrust; revoke by refusal or removal - open.
-- **S-MASSBAN-REQUESTER-RECORD** - count rejected requests and undone batches per requester; nothing revokes automatically - open.
-- **S-MOD-ANNOUNCE-RATELIMIT** - rate-limit ban and attack chat notices during a raid - open.
-- **S-MOD-BAN-NOTICE-HUMAN** - owner (2026-12-15, screenshot of two spam-bot ban lines): "we need to make this less robotic and more of a notification just like the starting stream message. not now but should". Today `channel.ban` (`EventResponseToneCatalog.cs:462-479`) posts "@{user} has been banned from the channel by {moderator}. Duration: permanent. Reason: High confidence — message removed and routed to the escalation ladder." The reason is internal text from `SpamEnforcement.cs:221`. Done when: a short, warm line in the voice of `stream.online` (`EventResponseToneCatalog.cs:626`), no internal words (confidence, escalation ladder), no "Duration: permanent", a plain reason a viewer understands, and a ban wave of spam bots collapses into one line (ties to S-MOD-ANNOUNCE-RATELIMIT) - open.
-- **S-MOD-EVIDENCE-PACK** - one-click evidence for Twitch's report flow - open.
-- **S-MOD-WRONG-ACTION-REPORT** - "This was wrong" button on every automatic action: undo plus false-positive log - open.
-- **S-MOD-ZERO-MOD-PRESET** - channel with no mods: stricter filters, auto-lockdown, nudge to add a mod - open.
-- **S-MOD-TWITCH-ONLY-SETTINGS** - one card listing every Twitch setting the bot cannot set - open.
-- **S-SAFETY-DOXX** - queue address- or phone-like messages for a mod; never auto-ban - open.
-- **S-SAFETY-FAKE-NAME** - flag new chatters whose name copies the streamer, a mod or "support"; regulars exempt - open.
-- **S-TOKEN-BRIDGE-SEAL** - VTS and OBS bridge tokens are plain text in the URL query: store a hash - open.
-- **S-TOKEN-USE-AUDIT** - `IamAuditLog` records staff checks not token reads (`PlatformIamService.cs:69`); add a vault read record - open.
-- **S-TOKEN-DP-RING-REMOVE** - Data Protection ring (`DependencyInjection.cs:1034`) has no `IDataProtector` caller: remove or mark reserved - open.
-- **S-MOD-FILTER-LOOKALIKE** - Regex and Blocklist filters skip `MessageNormalizer` - open.
-- **S-MOD-MODERATE-DETAIL** - `ChannelModerateTranslator` maps only some of 33 V2 actions - open.
-- **S-SUPPORT-EVENT-SUBJECT** - admin support lists by ActorUserId, never set on capture (`EventStoreSubscriber.cs:47-56`) - open.
-- **S-CHAT-HTML-IMAGE-ALLOW** - opt-in chat HTML allows img and marquee from any https source (`ChatHtmlSanitizer.cs:94-95`); add an allow-list - open.
-- **S-MOD-BLOCK-READBACK** - read follow state after Block User; live test on a throwaway pair - open.
-- **S-POWERUP-STATUS** - power-up redemptions received and listed; Twitch has no fulfil or cancel call, so show the truth - open.
-- **S-MOD-CLIP-TITLE-CHECK** - banned-term and spam check on clip titles - open.
-- **S-SAFETY-SHARED-RAID-DEFENCE** - one raid-defence setting drives Twitch (followers-only, verified chat) and the linked Discord - open.
-- **S-RAID-DEFENCE-SPEC** - `spec/moderation.md` section raid-defence (draft); raider assessment built - open.
-
-## FINDING 2026-10-11 — overlays miss events (branch audit, proven on master)
-
-- **S-OVERLAY-UNDECLARED** - a widget listening with `on('<topic>')` for a topic missing from its `EventSubscriptions` gets nothing (`WidgetAlertRouting.Subscriber...`) - open.
-- **S-OVERLAY-RESYNC** - an overlay that joins or reconnects gets no state snapshot (`OverlayHub.JoinWidget`) - open.
-
-## OWNER REQUEST 2026-10-07 — the drop game: generic logic, swappable themes, seeded landing
-
-Decision: the game is SeedlingDrop (`spec/economy-engagement.md`, `spec/drop-game.md`); never ask which game.
-
-- **S-DROP-SETTINGS** - one form edits `DropRules` - open.
-- **S-DROP-RESPONSIVE** - overlay on a 1920x1080 stage, rescales live; E2E at 1280x720 and 3840x2160 - open.
-- **S-DROP-PACK-EAGLE** - `eagle-nest` pack on the pack format, no server change - open.
-- **S-DROP-LUCK** - Lucky Feather holder luck from channel data (`luck.holder_boost`, `luck.max_boost`) - open.
-- **S-DROP-MODES** - single, group, queue, raid; `!resetdrop`, `!queuedrop`, `!startdrop`, `!cleardrop` - open.
-- **S-DROP-REDEEM** - channel-point, group redemption, bit cheer, ready cooldown start a drop - open.
-- **S-DROP-PHYSICS** - seeded sway, wind, collisions as `physics` rules - open.
-- **S-DROP-SCORES** - persist landing scores per drop in both migration sets; `!droptop`, `!drophigh`/`!dropbest`, `!droplow` - open.
-- **S-DROP-BOARD** - public scoreboard page and API per streamer and global (12 h, 24 h, weekly, monthly, all time) - open.
-- **S-DROP-READY** - "ready" frame after `restart_cooldown_s` - open.
-- **S-DROP-PERSIST** - landed items stay for `landed_ttl_s`; a new hit knocks them off when the pack sets it - open.
-- **S-DROP-RELOAD** - `GetDropState` returns the snapshot with `serverNow`; reloaded overlay resumes from the seed - open.
-- **S-DROP-AUDIO** - effects and notification volume per pack sound slot - open.
-- **S-DROP-ANNOUNCE** - optional chat announcement from a template, off by default - open.
-
-## Findings and bugs 2026-10-11 / 2026-10-12
-
-- **S-SELFHOST-ESBUILD** - every self-host install ships the esbuild it builds widgets with (Windows cannot build Vue widgets) - open.
-- **S-EDGE-TTS-BLOCKED** - a refused Edge TTS handshake (Microsoft refuses datacenter networks) reaches the streamer - open.
-- **S-WRONGSONG-SPOTIFY** - `!wrongsong` also takes the song out of the Spotify queue - open.
-- **S-SR-SEARCH-MATCH** - a song request picks the song the Spotify app shows on top - open.
-- **S-CHAT-MENTION-LOGIN** - a chat mention links the viewer whatever their display name (non-Latin names) - open.
-
-## OWNER REQUEST 2026-11-10 — YouTube matches Twitch: members, analytics, clips; Google verifies every scope
-
-Goal: `goal-youtube-platform-parity-2026-12-10`; research in `research.md`. Section rows are cut when the work starts.
-
-- **S-YT-VERIFY-FILM** - the verification film script and text are written (`research.md`, section youtube-verification-film); left: record and submit - open (Stoney).
-
-## OWNER REQUEST 2026-11-10 — the admin section authors the platform's stream content
-
-Rows are cut when the work starts; spec `spec/platform-admin.md`.
-
-## OWNER REQUEST 2026-10-06 — the editors: CodePen goes VS Code; the pipeline editor explains itself
-
-Rules R1-R21 live in `editor-ux-rules.md`. Editor lane runs after the S-IDE-* foundation (`audits.md` code-editor-ide-audit-scope-and-plan).
-
-### Editor lane
-- **S-WIDGET-PLACE-COMPONENT** - owner 2026-12-11: a special Vue component that handles widget placement - open.
-- **S-SUBATHON-GLOBAL** - see 2026-12-12 section above (owner 2026-12-11: not yet global, put on the todo).
-- **S-WIDGET-MAX-HEIGHT** - owner 2026-12-11: a max height value on all widgets that have the overflow - open.
-- **S-STREAM-TOTALS-WIDGET** - owner 2026-12-11: overlay shows totals such as (subs 12x) (bits 100) (dono $%1.00) - open.
-- **S-EDITOR-TEST-CASES** - named test cases per widget with variables - open.
-- **S-EDITOR-REAL-ACTIONS** - a test run really sends the widget's chat, TTS and overlay actions to a test target - open.
-- **S-EDITOR-FIELDS-TAB** - Fields tab defines settings (text, number, boolean, color) - open.
-- **S-EDITOR-PREVIEW-SIZES** - chroma-key backdrop; size presets (1080p, 720p, vertical, own) - open.
-- **S-EDITOR-REAL-SAMPLES** - every test sample carries the exact fields Twitch sends - open.
-- **S-EDITOR-CONSOLE-REPL** - console takes typed code in the live widget context, filters by level - open.
-- **S-EDITOR-RUN-TIMELINE** - each fire shows status and duration, history to re-run - open.
-- **S-EDITOR-ASSETS** - upload and pick images, sounds, fonts from the editor (`AssetsController`) - open.
-- **S-EDITOR-SPLIT-VIEW** - two files side by side (R15) - open.
-- **S-EDITOR-CODE-NAV** - breadcrumbs, go to definition and references across files, rename, quick fix - open.
-- **S-EDITOR-SNIPPETS** - built-in and user snippets (Emmet built) - open.
-- **S-EDITOR-EXTERNAL-LIBS** - add an external library by URL or npm name, dependencies panel - open.
-- **S-EDITOR-RUN-CODELENS** - Run CodeLens and gutter run icon fire the handler's event - open.
-- **S-EDITOR-EDITOR-SETTINGS** - font size, tab size, custom shortcuts, shortcut list - open.
-- **S-EDITOR-SHARE-FORK** - share a link, fork or duplicate, import and export - open.
-- **S-EDITOR-SCRIPT-TEST-PANEL** - a script test run shows every output it would cause - open.
-- **S-EDITOR-DIRTY-AUTOSAVE** - dirty dot per tab; browser draft survives reload - open.
-- **S-EDITOR-STARTERS** - starter picker with runnable examples per framework and goal - open.
-- **S-EDITOR-EVENT-CATALOG-VIEW** - side panel lists every event with description and sample - open.
-- **S-EDITOR-LAST-REAL-EVENT** - "Fire the last real one" seeded from the event journal - open.
-- **S-EDITOR-VERSION-DIFF** - compare any saved version in a diff view; restore - open.
-- **S-EDITOR-SEARCH-REPLACE** - project-wide search with regex and replace; outline (R20) - open.
-- **S-EDITOR-ELEMENT-INSPECTOR** - click an element in the preview, editor opens its code - open.
-- **S-EDITOR-UX-GATES** - one E2E suite runs every rule check in `editor-ux-rules.md` - open.
-
-### Pipeline lane
-- **S-PIPE-BLOCK-HELP** - help panel per block with a plain example - open.
-- **S-PIPE-TEST-CASES** - named sample events (Monaco event tab) and pinned samples - open.
-- **S-PIPE-SIMULATE-EVENT** - one click fakes a real follow, raid or subscription - open.
-- **S-PIPE-STEP-IO** - each step shows its input and output data - open.
-- **S-PIPE-UNDO-DUPLICATE** - duplicate a pipeline, copy/paste steps between pipelines - open.
-- **S-PIPE-PLAY-BUTTON** - Play button on every pipeline row and on the trigger - open.
-- **S-PIPE-DEBUG-PANEL** - run trace filter by step, pause, clear (R14, R21) - open.
-- **S-PIPE-MACROS** - reusable variable expressions with arguments - open.
-- **S-PIPE-RUN-LOCKS** - runs of one type go one at a time, cooldown scopes per group - open.
-- **S-PIPE-SETUPS** - export chosen pipelines, events, queues, counters as one file - open.
-- **S-PIPE-STEP-TOGGLE** - switch one step off without deleting (R6, R14) - open.
-- **S-PIPE-RERUN** - re-run a past execution with its original data (R14) - open.
-- **S-PIPE-TRIGGER-PANEL** - several triggers on one pipeline in one panel (R9, R13) - open.
-- **S-PIPE-ERROR-ROUTE** - per-step error route: retry, ignore, fallback (R14) - open.
-- **S-PIPE-EDIT-ERRORS** - a step with a problem shows how to fix it while editing - open.
-- **S-PIPE-FOLDERS** - folders or groups, search for a step or pipeline (R20) - open.
-- **S-PIPE-QUEUES** - action queues with pause, resume, priority item (R13) - open.
-- **S-PIPE-EXPORT** - export and import a pipeline as a file; community gallery - open.
-- **S-PIPE-TYPED-FIELDS** - typed hints on every action type: 110 of 110 (34 still raw key/value as of the last count) - open.
-- **S-PIPE-EXAMPLES** - field schema gets an `example` property shown as a one-line hint - open.
-- **S-PIPE-INLINE-CREATE** - a picker with a missing thing (pick list, counter, reward) can create it inline - open.
-- **S-PIPE-RANDOM-PERCENT** - `random_branch` shows percentages, not raw weights (R8) - open.
-- 🔒 **S-SDK-NPM** - publish the widget SDK types as an npm package; publishing needs the owner's yes.
-
-## OWNER REQUEST 2026-10-04 — legacy parity (rule legacy-parity-ledger), stream-facing first
-
-Ledger: `legacy-parity-ledger` (check `scripts/check-parity-ledger.py`). Per-row first gaps live in the ledger; "(data only)" means a channel-data change, no code. Rows below stay open until the ledger row closes.
-
-- **S-PAR-TTS-BROADCASTER-VOICE** (13 rows) - event and lurk TTS speak in the broadcaster's voice, not the viewer's.
-- **S-PAR-TTS-PRONUNCIATION** (85 rows) - TTS says names as the streamer set them (`Channel.UsernamePronunciation`) on every spoken line.
-- **S-PAR-CMD-BANGER** (1) - `!banger` on every channel: skip a song already in the playlist with a snarky reply.
-- **S-PAR-SHOUTOUT-TEXT** (1) - `!so` confirms and explains itself like the old bot.
-- **S-PAR-EVENT-TEXTS** (4) - sub, gifted sub, anonymous gift and cheer lines match legacy texts and TTS.
-- **S-PAR-AD-BREAKS** (3) - ad warnings, ad-start and ad-ended lines, overlay countdown.
-- **S-PAR-FEATHER** (7) - Lucky Feather: pause with the stream, random hold and hidden windows, steal replies, price and title changes.
-- **S-PAR-WATCH-STREAK** (5) - watch streak lines: new-record and rebuilt pools, two voices.
-- **S-PAR-MODIVERSARY** (3) - tiered chat line, the mod's favourite track, shoutout promotion.
-- **S-PAR-TTS-ONE-AUDIO** (26) - multi-voice lines play as one audio with the legacy pauses.
-- **S-PAR-RAID-OUT** (2) - `!raid` flow and raid-out lines match legacy, never fire twice.
-- **S-PAR-SONG-REQUEST-RULES** (2) - 10-minute cap, per-user ban after banned songs, duplicates like legacy.
-- **S-PAR-REWARD-RULES** (3) - refund/fulfil rules and reward change handling like legacy.
-- **S-PAR-SHUTDOWN-WIDGET** (1) - overlays get the shutdown notice like legacy.
-- **S-PAR-CHAT-STORE** (2, not stream-facing) - a chat clear marks stored messages deleted.
-- **S-PAR-TOKEN-REFRESH** (1, not stream-facing) - refresh timing matches legacy (equivalent; confirm and close).
-- **S-PAR-RAID-SUGGEST** (1, not stream-facing) - ranked raid-target suggestions; scoring is streamer specific (Stoney 2026-10-05, 5defd4e62).
-- **S-PAR-CMD-AUCTION**, **S-PAR-CMD-CONFESS**, **S-PAR-CMD-DETECTIVE**, **S-PAR-CMD-DRAMATIC**, **S-PAR-CMD-FIGHT**, **S-PAR-CMD-FOLLOWAGE**, **S-PAR-CMD-HELP**, **S-PAR-CMD-HUG**, **S-PAR-CMD-KAREN**, **S-PAR-CMD-LEADERBOARD**, **S-PAR-CMD-MOCK**, **S-PAR-CMD-NARRATOR**, **S-PAR-CMD-PLAYLIST**, **S-PAR-CMD-QUOTE**, **S-PAR-CMD-RATIO**, **S-PAR-CMD-RECORDS**, **S-PAR-CMD-RIGGED**, **S-PAR-CMD-ROAST**, **S-PAR-CMD-SCAM**, **S-PAR-CMD-SETPRONOUN**, **S-PAR-CMD-SKIP**, **S-PAR-CMD-SLOW**, **S-PAR-CMD-SONGHISTORY**, **S-PAR-CMD-STATS**, **S-PAR-CMD-STONEYAI**, **S-PAR-CMD-SUS**, **S-PAR-CMD-TELSELL**, **S-PAR-CMD-TRIAL**, **S-PAR-CMD-WHISPER**, **S-PAR-CMD-YELL** (1 row each, stream-facing) - match the legacy behavior; most first gaps are channel data only (helpers landed: a9bb3881e, 818b5b269, 73cb2044b, 5e983b5b0, 2a8168307, 944b96c42, d2ec04cba, faf591b80).
-- **S-PAR-RWD-BSOD**, **S-PAR-RWD-DJVOICE**, **S-PAR-RWD-TTS**, **S-PAR-RWD-VOICESWAP** (1 row each) - reward behavior like legacy (BSOD pauses on S-PAR-TTS-ONE-AUDIO).
-
-## OWNER REQUEST 2026-10-02 — code editor 100% type safe, SDK reliable and easy (in progress, top of queue)
-
-Owner: "get the code editor to be 100% type safe and ensure the SDK is reliable and easy to use and understand" + "a ton of tests to fire so scripts can be tested on their logic and output — every OBS and chat exposable visible from the preview window". Draft docs `docs/sdk/`; defects in `docs/sdk/help/known-problems.md`.
-
-- **S-YOUTUBE-NOW-PLAYING** - `YouTubeMusicProvider` declares now-playing but does not deliver (docs fact-check 2026-10-04) - open.
-- **S-SDK-DOCS-ATLAS** - owner 2026-10-02: SDK docs written with the atlas skill, after the defects are fixed - open.
-
-## OWNER PUNCH LIST 2026-09-10 — remaining follow-ups
-
-- **S-STREAMDECK-OBS-ICONS** - Stream Deck OBS plugin icon art for every OBS action - open.
-- **IDEA-REACT-RUNTIME** - owner idea 2026-10-04, later, not a slice: real React widget support.
-- **S-SR-STALE** (parked) - `!sr 9 to 5` was answered with the preceding request's track.
-
-## OWNER REQUEST 2026-09-04 (b) — the admin plane a SaaS owner actually operates from
-
-Owner, verbatim: "add a slice that completely overhauls the admin dashboard and gives me every tool i could ever need managing the saas, including the editing of system commands, widgets, pipelines and code scripts. and i mean everything i could ever need to configure as a saas owner/admin".
-
-> **`saas` mode is RESTRICTED** — you may not earn money with NomNomzBot: no selling it, and no paid hosting or paid service built on it. That right is reserved to NoMercy Labs. Running it for yourself, your friends and your community is always free. Everything below is the operator surface for that restricted mode and must keep carrying this marker.
-
-Spec: `spec/platform-admin.md`. Shipped: S-ADMIN-2 to S-ADMIN-9. Still blocked: cross-INSTANCE signature sharing (needs a NoMercy service that does not exist). Bar for any admin control: it does the real thing against the real backend, no fabricated numbers, blast radius shown first, audit log written.
-
-## AT A GLANCE — what is open, in one screen
-
-### S-SPAM — Sery-parity spam defence (owner 2026-09-03: "get the bot to behave like Sery bot")
-
-Built: L0-L5, signature store, dashboard surfaces (`spec/moderation.md` section spam-defense). Open:
-
-- **S-SPAM-NETWORK** - signature subscribe/contribute across instances. BLOCKED on a NoMercy signature service that does not exist; the local corpus is built.
-- **S-SPAM-LOCKDOWN-WIRE** - raid/burst trigger to LockdownWindow to platform chat controls, restore on expiry; wires JoinBurstFactor - open.
-- **S-SAFETY-ROOM-MODES** - lockdown room controls are Twitch-only; members-only and blocked terms on YouTube and Kick where APIs allow; say plainly per platform what can and cannot lock (S-MOD-LOCKDOWN-MULTI, 2026-10-10 research) - open.
-- **S-SAFETY-MONITOR** - tell the streamer when protection is not running (bot lost moderator status, dry run, no automatic action on a platform, topics not subscribed, failed platform call); `ExemptMinRoleLevel` has no dashboard control - open.
-- **S-FILTER-LINKPOLICY** - link policy applied (17a4e5370, `ChatLinkAllowlist.cs`); remaining slice open.
-- **S-SHAREDBAN-FEDERATE-OUT** - shared bans are not published outward - open.
-- **S-NETBLOCK-LEGS** - a network block records no failed legs, retries every chat message with no backoff (`NetworkBlockEnforcementService.cs:34-96`), unindexed `TargetTwitchUserId` - open.
-- **S-NETBLOCK-REACH** - a blocked actor is enforced only on chat and onboarding; follow, raid, other events do nothing; check a lift never lifts a streamer's own ban - open.
-- **S-RAID-VET** - raider card built (a906a6e12); left: setting that holds a raid from an unknown or banned raider in a lockdown - open.
-- **S-SUSPICIOUS-USERS** - store, handlers, queue, trust ladder, card built; left: mark restricted or monitored users on chat lines, live Twitch changes in the open dashboard - open.
-
-## BLOCKED ON THE OWNER — cannot be solved from this side
-
-1. Discord live-role setup: physical steps live in `DEPLOY.md`.
-2. End-to-end Discord verification cannot run from here (unit tests prove add/remove-role).
-3. 🔒 **S-BUDGETS** - registering a command is near-free (abuse floor, not a paid quota); owner call open.
-4. 🔒 **S-OWN21** - Spotify/YouTube `!sr` needs "message replacement for its og widget body"; owner call open.
-
-## OWNER OBSERVATIONS 2026-08-29 — fold in at the right stage, do not jump on them
-
-- **S-OBS-03** - no single place for server errors: show (a) in one consistent place (FeedbackHost toast, stays until dismissed, Retry where it makes sense, S-UF-X1a) AND (b) inline at the control, both from the S-UF-X4b error map; progress only in the control used - open.
-
-## FUTURE INITIATIVE — global "system widget" architecture (NOT NOW, needs a dedicated co-working session)
-
-Some widgets (TTS audio, YouTube, chat overlay) are one fixed system widget, not per-consumer clones; belongs with the admin code-scripts/widgets side; a draft "Chat Widget" design file exists. Decision: not started (D8).
-
-## Phase 0 — truth and safety
-
-- **S-JWT-HANDLER** - replace `JwtSecurityTokenHandler` with `JsonWebTokenHandler` - open.
-- **S-UF-F4a** [fix] - streamer sign-in forces account choice; a bot sign-in that returns the streamer is refused - open (UF F4).
-
-## Phase 1 — runtime stability
-
-- **S-CONDUIT-LIVE** - dev box runs conduit mode (`EVENTSUB_CONDUITS_ENABLED=true`, blue/green takeover proven 2026-09-30); left: switchover re-proof and the remaining checks in the Known Issues table - open.
-
-## Phase 2 — existing platforms made to work (only the spine pieces these fixes REQUIRE)
-
-- **S-UF-M5d** [fix] - moderation calls carry the platform of the line they came from - open.
-
-## Phase 3 — form infrastructure (every raw-text-box finding rides on it)
-
-Spec for every S-UF row: `research.md` section user-flow-behavioral-spec-2026-10-03 (UF IDs in the row name).
-
-- **S043** - "All helpers" dialog wired into every free-text template field (commands, ...) - open.
-- **S-UF-A1a** [fix] - authoring editors stay open until the server answers and keep input on failure - open.
-- **S-UF-A1b** [fix] - leaving a changed editor asks first; unchanged closes silently - open.
-- **S-UF-X1a** [fix] - toast gets an action slot: Undo on success (10 s), Retry on retryable errors - open.
-- **S-UF-X1b** [fix] - shared submit pattern keeps a dialog open until the server answers - open.
-- **S-UF-X4b** [fix] - one error-copy map: what happened, why, what next - open.
-- **S-UF-X2a** [fix] - Undo for deleting a config item (row disappears, Undo toast) - open.
-- **S-UF-X2b** [fix] - delayed send: irreversible low-stakes external actions wait 5 s with a countdown - open.
-- **S-UF-X2c** [fix] - type-to-confirm dialog reaches the nuke confirmation (`ConfirmDialog.vue:44`) - open.
-- **S-UF-X2d** [fix] - no confirm button reads "OK", "Yes", "Confirm" or "Continue" - open.
-- **S-UF-A2a** [fix] - "Chat will see" panel under every chat-producing field, from the bot's own resolver - open.
-- **S-UF-A3a** [fix] - typing `{` opens a context-correct variable autocomplete; Insert variable at the cursor - open.
-- **S-UF-I3d** [fix] - language dropdown of shipped locales; searchable timezone with the detected default - open.
-- **S-UF-X3a** [fix] - shared empty, loading, failed-load states - open.
-- **S-UF-X5a** [fix] - shared viewer picker and name chip replace typed ids - open.
-- **S-UF-I6f** [fix] - per-viewer TTS voice picks the viewer by name search - open.
-
-## Phase 4 — existing features: truth, reach, completeness
-
-- **S062** - widget setup: inline preview, settings form by schema, asset/sound/font field types (needs a schema contract first), editable subscriptions (blocked on S085 `domain.action` naming); UF·O1 "Add to OBS" panel after Install (URL + Copy, declared size default 1920x1080, three OBS steps, "Waiting for OBS to load this widget..." from the presence push, then Send a test alert primary); UF·O4 Configure form from the declared schema for every widget - open.
-- **S065-remaining** - announce-mode draw posts nothing and there is no giveaway overlay: `GiveawayDrawnEvent` consumer plus a first-party giveaway widget; UF·V3 line "Winner: @Ana, picked from 54 entries. Ana, type anything in chat within 60 s to claim."; X winners need S031 (`dm.write`) for DM codes - open.
-- **S067** - song-request limits (U·B4), owner answer: free by default, max-duration cap and per-user cooldown always on, channel-currency cost opt-in default OFF; add `MaxTrackDurationSeconds`, `PerUserCooldownSeconds`, `Cost` to `MusicConfig` (both migration sets, DTOs, editor), enforce in `MusicService` admission, test per setting - open.
-- **S068** - legacy builtins (U·C7): `!songhistory` from `IMusicHistoryReader` (read path exists, no builtin) - open.
-- **S069** - bot voice everywhere (U·C7): per-locale tone catalogue, waits on the owner call below; tone applies only to the bot's own system voice, never to streamer-authored text (owner call 2026-09-01) - open.
-- **S085-remaining** - spec-led contract deltas: `IAutomationEventDescriptor` to attribute catalog (S-AUTOMATION-EXPOSE-ALL), `FirstPartyWidgetCatalogue` `domain.action` names, schema changelog entries, `economy.md` L.3 `SubjectTwitchUserId` (`BundleExports` and `CommandFlowSpec` keep integer levels on purpose) - open.
-- **S-REPLAY-LIVE** - click Replay on a real activity row with a real OBS source: chat line, TTS and alert reappear, no currency or reward state changes - open.
-- **S-SR-PUBLIC-PAGE** - public `/sr/{token}` page has no client (only anonymous `PublicSongRequestController`); share URL shows the live queue and takes requests via the rate-limited endpoint - open.
-- **S-CUSTOMDATA-PUSH** - built (16a312e44 server, 71a900e3d dashboard; `CustomDataSourceService.cs:378`); left: rendered check and a signed E2E POST on the dev box; known limits: dotted JSON key, a DB error at the final save leaves its endpoint - open.
-- **S-MOD-PIPELINE-ACTIONS** - add `warn`, `add_chat_filter_hit`, `apply_heat` pipeline actions - open.
-- **S-FUNPRESET-BRACES** - `FunCommandPresets` use `{{user.name}}`/`{{args.1}}`; verify against the live grammar - open.
-- **S-SCHEDULE-TZ** - Schedule screen prints raw ISO strings; use timezone-aware formatting - open.
-- **S-PINGDISCORD** - `!pingdiscord` builtin, identity-link-gated; replaced by S-NOTIFY-COMMAND - open.
-- **S-WALLET-UNIQUE** - `CurrencyAccount` has only a plain index on `(BroadcasterId, ViewerUserId)`; add a unique index (both migration sets) - open.
-- **S-AGECONSENT-NULLABLE** - `ViewerAgeConsent.ConsentRecordId` is a non-nullable Guid - open.
-- **S-KEK-LINUX-MAC** - `OsSecureStoreKeyVault` custodies the root KEK in the OS store only on Windows - open.
-- **S-AUTOMATION-EXPOSE-ALL** - `AutomationEventRegistry` builds the public event catalog from a subset; expose all - open.
-- **S-UF-V1a** [fix] - cooldown notices say when ready; built-in cooldowns per viewer - open.
-- **S-UF-V1b** [fix] - permission notice names the lowest role that can use the command - open.
-- **S-UF-V1c** [fix] - bet-range and insufficient-funds replies state numbers and currency name - open.
-- **S-UF-V4a** [fix] - a redemption that cannot run is cancelled on Twitch, refunded, answered, raised to the streamer - open.
-- **S-UF-I1a** [fix] - each integration card names its provider in one of three states - open.
-- **S-UF-I1b** [fix] - provider 401/403 shows "Needs reconnecting" at once with severity-correct notice - open.
-- **S-UF-I2a** [fix] - chat lines for a broken provider or disabled game answer the viewer - open.
-- **S-UF-T1a** [fix] - empty TTS result falls through to the next provider - open.
-- **S-UF-T1c** [fix] - voice-source control says where voices come from; browser voice never plays on stream - open.
-- **S-UF-T6a** [fix] - every TTS request carries its source; a paid request not played is refunded - open.
-- **S-UF-F1a** [fix] - sign-in no longer installs the bot; only an explicit "run the bot" choice does (owner call below) - open.
-- **S-UF-F1b** [fix] - first sign-in "What do you want to do?" with three cards - open.
-- **S-UF-F5a** [fix] - music commands seeded disabled; first music connection offers to turn them on - open.
-- **S-UF-F5c** [fix] - seeded fun presets carry a "Starter" tag and do not count as the user's own - open.
-- **S-UF-V6a** [fix] - outgoing chat lines carry priority and deadline; stale lines dropped - open.
-- **S-UF-V6b** 🔒 [fix] - thank-yous merge during a burst ("Thanks for the follows, Ana, Bo and 6 others!") - open.
-- **S-UF-T6b** [fix] - each TTS outcome sends the viewer one chat line - open.
-- **S-UF-T4a** [fix] - Silence TTS stops the line, holds the queue, pauses new requests - open.
-- **S-UF-T4b** [fix] - Clear queue refunds every paid line after a counted confirm - open.
-- **S-UF-T9a** [fix] - caption shows the speaker's display name when the audio page really plays - open.
-- **S-UF-T9b** [fix] - with no TTS source connected while live, a request waits up to 2 minutes then refunds - open.
-- **S-UF-T9c** [fix] - a vanished saved voice falls back to the channel voice with one notice - open.
-- **S-UF-V2a** [fix] - `!sr` reports position and wait; `!queue` leads with yours - open.
-- **S-UF-V3a** [fix] - giveaway open, batched entries and rejections announced in chat - open.
-- **S-UF-V3b** [fix] - claim and missed claim announced; a missed claim redraws - open.
-- **S-UF-V3c** [fix] - live games report joins, full round and result in chat and overlay - open.
-- **S-UF-V5a** [fix] - `!leaderboard` shows display names and names the currency - open.
-- **S-UF-V5c** [fix] - `!commands` lists the 8 most-used commands the viewer can run - open.
-- **S-UF-V7a** [fix] - a viewer is greeted at most once per stream - open.
-- **S-UF-V7b** [fix] - recognition lines have toned default copy, re-wordable per tone - open.
-- **S-UF-O3a** [fix] - channel-wide rotate rotates every OBS source with the same 15-minute grace and says how many - open.
-- **S-UF-O4b** [fix] - a row's Test fires only at that widget - open.
-- **S-UF-O4c** [fix] - test alerts use a real recent viewer's name - open.
-- **S-UF-O5a** [fix] - stopping the stream confirms with real reach; stopping a recording waits 5 s with Undo - open.
-- **S-UF-O5c** [fix] - rotating the bridge token keeps the old one for 15 minutes - open.
-- **S-UF-F7a** [fix] - sign-in and reconnect errors name the real cause and the fixing action - open.
-- **S-UF-A1c** [fix] - deleting a command, timer, trigger, quote or random list runs at once with a 10 s Undo - open.
-- **S-UF-M5b** [fix] - banning in every moderated channel confirms with count and required reason, reports per channel - open.
-- **S-UF-M5c** [fix] - clear chat and nuke report results; nuke toast carries Revert - open.
-- **S-UF-T5a** [fix] - viewer text cleaned before it is spoken; paid over-limit message handled - open.
-- **S-UF-T5b** [fix] - "Read usernames" and "Skip bot messages" do what they say - open.
-- **S-UF-T8a** [fix] - every TTS request carries the viewer's real standing and bits - open.
-- **S-UF-T8b** [fix] - "Also read the reply out with TTS" shows only on builtins that honor it - open.
-- **S-UF-F2a** [fix] - self-host wizard is two server-tracked steps; onboarding completes on a real check - open.
-- **S-UF-F2b** [fix] - wizard UI has two steps, resumes, asks no basics - open.
-- **S-UF-F3a** [new] - server reports bot readiness live and observes the first `!ping` reply - open.
-- **S-UF-F3b** [new] - onboarding ends on "Your bot is in your chat" with live rows, mod help, Say hi - open.
-- **S-UF-F5b** [fix] - "Set up alerts" screen names every alert chat line that is on, with toggles - open.
-- **S-UF-F6** [fix] - turning on a feature lacking a Twitch scope opens an inline permission step - open.
-- **S-UF-H2** [fix] - Get started shows five steps with a progress bar, completed from real state - open.
-- **S-UF-F4b** [fix] - bot account is an optional choice shown as two rendered chat lines - open.
-- **S-UF-T2a** [fix] - "Send a test line" reports what the OBS source did - open.
-- **S-UF-T3a** [fix] - every TTS play button makes a sound; Use sets the channel voice - open.
-- **S-UF-T3b** [fix] - searchable voice list (name, language, gender, play) - open.
-- **S-UF-H1a** [fix] - Home live numbers keep moving (uptime ticks, viewers at least every 60 s) - open.
-- **S-UF-H1c** [fix] - Prep layout shows a computed Ready-to-go-live checklist - open.
-- **S-UF-H3a** [fix] - Home hides actions the role cannot run; live-only actions only while live - open.
-- **S-UF-H3b** [fix] - each live action on its safety-ladder step with real numbers and Undo windows - open.
-- **S-UF-H3c** [fix] - raid search finds any channel, lists followed live channels first - open.
-- **S-UF-H3d** [fix] - Edit title tags are chips with autocomplete - open.
-- **S-UF-H4** [fix] - Home and the sidebar read one attention store; severity decides loudness - open.
-- **S-UF-H1b** [fix] - Live layout leads with a live strip, attention inbox, live actions - open.
-- **S-UF-M3** [fix] - Chat and Multi-Chat stop jumping while a moderator aims - open.
-- **S-UF-M4a** [fix] - a moderated chat line changes in place, attributed, on every mod's screen - open.
-- **S-UF-M4b** [fix] - timeout and ban from chat carry a 10 s Undo running the real inverse - open.
-- **S-UF-M5a** [fix] - routine moderation runs at once: no confirm for delete, timeout, local ban; Undo instead - open.
-- **S-UF-X6a** [fix] - a guard stops new pollers; server push shipped (83b1d9d47 `ChatPollChanged`) - open.
-- **S-UF-M1a** [fix] - one shared mod-notes store replaces the two - open.
-- **S-UF-M1b** [fix] - clicking a name opens a user card side panel; feed keeps running - open.
-- **S-UF-M1c** [fix] - the user card acts: timeout presets, ban, warn, note, unban - open.
-- **S-UF-M2a** [fix] - chat lines show Delete, Timeout, Ban beside "...", presets and reason chips - open.
-- **S-UF-M8a** [fix] - song-request Remove, Ban track, Promote target the request id; Remove uses Undo - open.
-- **S-UF-T7a** [fix] - TTS approval queue holds only viewer text, oldest first, server expiry - open.
-- **S-UF-M6a** [fix] - Queue is one oldest-first list of everything waiting on a moderator - open.
-- **S-UF-M6b** [fix] - Queue updates from hub pushes - open.
-- **S-UF-A4a** [fix] - command form starts with name and reply; machinery under More options (default 5 s per viewer, owner call below) - open.
-- **S-UF-A4b** [fix] - aliases get the name collision check; empty search offers to create - open.
-- **S-UF-A5a** [fix] - each Event Responses row reads as one plain sentence with outputs as chips - open.
-- **S-UF-A5c** [fix] - Test on an event-response row sends nothing live unless opted in - open.
-- **S-UF-A6a** [fix] - trigger and timer forms load before editable, explain a bad interval - open.
-- **S-UF-A6c** [fix] - each timer row shows its next fire live - open.
-- **S-UF-A7a** [fix] - pipeline editor has one save level and never loses a draft - open.
-- **S-UF-A7b** [fix] - a save by someone else never replaces the open editor - open.
-- **S-UF-A7c** [fix] - Test runs the on-screen draft with a generated sample-input form - open.
-- **S-UF-A7d** [fix] - removing a block is instant with Undo; Ctrl+Z / Ctrl+Shift+Z walk the draft history - open.
-- **S-UF-A7e** [fix] - New pipeline opens the editor on the new pipeline - open.
-- **S-UF-A8c** [fix] - quote form picks the game from categories, defaulting to the current game, with a `!quote` preview - open.
-- **S-UF-N5a** [fix] - a forbidden route explains itself and offers Back to Dashboard - open.
-- **S-UF-I3c** [fix] - a stale count never lets Reset configuration run (scope: owner call below) - open.
-- **S-UF-I4a** [fix] - Discord consent from the OAuth identity of whoever connected the server; no typed id - open.
-- **S-UF-I5a** [fix] - disconnecting the bot account confirms with the visible consequence - open.
-- **S-UF-I5b** [fix] - "Take control" states what changes on Twitch first - open.
-- **S-UF-I5c** [fix] - Bundles import with Overwrite lists the items it will replace - open.
-- **S-UF-I6b** [fix] - public request page link named "Public request page"; rotating keeps the old link for a while - open.
-- **S-UF-T11d** [fix] - "Read aloud (TTS)" step names `{input}` "Viewer's message" - open.
-
-## Phase 5 — new model (D1 one channel / D2 any login) — merged only after Phases 0–4
-
-- **S019-remaining** - `PlatformConnection` model: `Channel` loses `Provider`; attaching a second platform - open.
-- **S023-remaining** - viewer identity key sweep; `BuiltinCommandContext` carries no platform identity - open.
-- **S024** - viewer linking: `LinkAsync` absorption (§3.1a), `IViewerMergeParticipant` plus eight participants - open.
-- **S025** - login any platform (D2): providers and routes built (2a1e1bc14 Kick and X login); remainder open.
-- **S026** - onboarding "connect more platforms" stage (non-blocking) and channel-bot connect via device flow - open.
-- **S032** - combined management fan-in/out: combined chat composer with target selector - open.
-- **S-VIEWER-RESTRICTION-D1** - `ChannelModerationStanding` is per platform (`Provider` plus raw `UserId`); one viewer, one restriction - open.
-- **S-COMMUNITY-MULTIPLATFORM** - `CommunityController` is Twitch-only (followers, VIPs, subscribers) - open.
-
-## Phase 6 — new features and personas (D3 X, D4 viewer, moderator-of-many, new capabilities)
-
-- **S-VOD-TRANSCRIPT** (idea, D8: not started; research first) - the bot makes a transcript of each VOD and suggests clips (tool exists: `/home/dev/tools/vod-transcribe`). Stoney, 2026-12-15: "its more for our research at the moment, but we could provide it with oauth to the bot and users can selfhost the converion if they don't to pay us for it". Shape: the hosted bot does it as a paid service, or the streamer runs the conversion worker on their own machine, signed in to the bot with OAuth. Pipeline from JDDoesDev's bot: audio-only VOD download, local Parakeet transcript, a model picks clips from transcript plus chat (about $0.01 Haiku to $0.45 Opus per 3 h, his estimate), ffmpeg cuts without re-encoding.
-- **S-MUSIC-LOUDNESS-LEVEL** (idea, D8: not started; Stoney: "not now, future work") - level YouTube and Spotify loudness.
-- **S044** - helper expansion and presets: math/string/date namespaces, general `{{ns.key:arg}}` grammar - open.
-- **S054** - TTS segments: left `BypassQueue` and the sub-streak preset (U·A5, `tts.md` §6) - open.
-- **S056** - Discord triggers and action: `go_offline`, `hype_train` handlers - open.
-- **S059** - alert system surface: moderation retraction (`widgets-overlays.md` §2a) - open.
-- **S071** - notification centre and Home (U·B6, K): action-required inbox covers only dead connections today; widen it to every actionable state - open.
-- **S072** - IA reconciliation (U·B6): `MyData` is still a Setup page with a Moderator floor (owner call below) - open.
-- **S031** - X Live as a platform connection (D3): `IntegrationProvider.twitter` - open.
-- **S073** - moderated-channel discovery per platform; reconcile covers moderator-mode tenants - open.
-- **S074** - never act on the wrong channel: stale active-channel pin detected, cleared, explained - open.
-- **S075** - cross-channel awareness: hub joins every roster channel for alert/mod classes - open.
-- **S077** - viewer entry: switcher source "channels I appear in", honest empty state - open.
-- **S078** - Me page: GDPR export/erase, linked platforms, own TTS voice, standing - open.
-- **S079** - viewer giveaway entry/my-entries endpoint and card (or drop from IA) (U·C5) - open.
-- **S-BOT-IMPORT** - one-click import from other chat bots (owner 2026-09-30: "a one-click import from...") - open.
-- **S-CONTRIB-GUIDE** - owed only the proof: file one issue through each form (bug, feature, platform) - open.
-- **S-UF-V1d** [new] - near-miss command typo gets "Did you mean !socials?" at most once per viewer per 10 minutes - open.
-- **S-UF-I1c** [new] - each connected card shows its last successful use - open.
-- **S-UF-I1d** [new] - Test button per card: one real harmless round trip - open.
-- **S-UF-T2b** [new] - one server call sets TTS up from four answers - open.
-- **S-UF-T2c** [new] - while TTS is off, the page shows "Set up text to speech" as four steps - open.
-- **S-UF-H1d** [new] - up to 5 saved stream presets (title, category, tags) apply in one click - open.
-- **S-UF-T9d** [new] - optional "Lower Spotify volume while TTS plays", off by default - open.
-- **S-UF-N3a** [new] - Song Requests live count badge, accent when the oldest request ages - open.
-- **S-UF-N4a** [new] - channel switcher sorts live first, searches past 5 channels - open.
-- **S-UF-M2b** [new] - keyboard mode for chat moderation - open.
-- **S-UF-M6c** [new] - keyboard actions in the Queue - open.
-- **S-UF-N3b** [new] - moderator Queue nav shows the unified count with the aging rule - open.
-- **S-UF-M7a** [new] - "Chat is spiking" banner offers Shield, Followers-only 10 m, Slow 30 s, Dismiss - open.
-- **S-UF-M7b** [new] - chat-line menu: delete all like it and time out everyone who sent it - open.
-- **S-UF-M7c** [new] - Ctrl+Shift+S toggles Shield mode from any page - open.
-- **S-UF-M8b** [new] - a moderator blocks one viewer from song requests for this stream or permanently - open.
-- **S-UF-T7b** [new] - "Approve and trust Ana for this stream" skips later approval - open.
-- **S-UF-A2b** [new] - "Send test to chat" sends the rendered line once, prefixed "[test]", without saving - open.
-- **S-UF-A4c** [new] - empty Commands page shows six starter cards - open.
-- **S-UF-A5d** [new] - each event-response row shows when it last fired - open.
-- **S-UF-A7f** [new] - New pipeline offers six templates plus Blank - open.
-- **S-UF-V2b** [new] - "@Ana your request Song is playing now," on by default; requesters merge - open.
-- **S-UF-V5b** [new] - built-in `!points` (alias `!balance`) answers balance and rank - open.
-- **S-UF-V5d** [new] - public commands page linked from `!commands` - open.
-- **S-UF-N1d** [new] - Pinned group of at most 8 pages heads the sidebar, role defaults - open.
-- **S-UF-N2a** [new] - Ctrl+K (Cmd+K) palette finds pages, commands, viewers - open.
-- **S-UF-N2b** [new] - palette actions take inline arguments; unavailable actions greyed - open.
-- **S-UF-T4c** [new] - Silence TTS also on Home's Live strip and in the palette - open.
-- **S-UF-I3e** [new] - changing tone shows three sample lines old versus new - open.
-- **S-UF-I4b** [new] - "Send test post" posts the go-live message for real and links it - open.
-
-## Phase 4B — the surfaces round four found (U·Part E) — existing features, same stability-first rule
-
-- **S101** - Supporters: provider list and capabilities from the backend (`GET /supporters/sources`) - open.
-- **S102** - billing/usage truth: Usage panel reads real counts for count-capped keys, localized labels - open.
-- **S103** - bundles and pick lists: export all 12 types, type filter, semver and tags chips - open.
-- **S104** - media share, sound, assets: media player widget consuming `GetNext` - open.
-- **S105** - OBS and VTS truth: OBS page consumes OBS events; scene/source/input pickers in pipelines - open.
-- **S106** - Stream/live-ops page: dedicated Stream destination (stream info, language per platform) - open.
-- **S107** - schedule and journal: pickers for start, timezone, duration; formatted rows - open.
-- **S108** - analytics truth: failures visible, selectable window and metric, local-day boundary - open.
-- **S109** - code scripts developer experience: capability catalogue, per-script declared/granted/denied - open.
-- **S110** - automation and federation: Stream Deck run-pipeline/run-command with a picker - open.
-- **S112** - self-host ops: ready = migrations + EventSub - open.
-- **S113** - quality gates: in-process E2E host fixture so the suite runs by default - open.
-
-## Phase 6A — platform admin: reliable system-level management (U·Part D) — safety items first, then reach
-
-- **S090** - support access that works: session grants scoped read-only Plane-B visibility - open.
-- **S091** - platform-wide user controls: user detail endpoint (channels, identities, sessions) - open.
-- **S092** - tenant ops: delete/purge and ownership transfer (writes `DeletionAuditLog`), per-tenant billing - open.
-- **S093** - ops visibility: EventSub session inventory per broadcaster, token health across tenants - open.
-- **S095** - admin UI truth: render `state.error` and every slice's failure - open.
-- **S096** - admin UI reach: flag editor (enable, rollout, tier, mode, per-tenant overrides), invite dialog - open.
-- **S097** - system-level content: `SystemPreset` (command, pipeline, event-response, pick-list, tone, ...) - open.
-
-## Phase 7 — polish and structure
-
-- **S080** - Sleak pass (K): toggles neutral, one accented CTA per screen, chat-colour clamp - open.
-- **S081** - widget component splits (W·open item 3) after S058; `WidgetGalleryItem` file-set storage first - open.
-- **S082** - stacked-transition chat style 🔒 reference (drop game moved to S-DROP-*) - open.
-- **S083** - render-manifest and per-page hub event-class subscriptions - open.
-- **S084** - remaining per-widget nits (W·open item 1), 15 code scripts test-run on the live channel - open.
-- **S-READINESS-REMAINDER** - VTube Studio model-move control (`vts_move_model` has no screen control), Assets tags/folders, click-through of economy, webhooks, sound and OBS-mixer screens, Helix `schedule/icalendar` and `clips/downloads` coverage (verify live docs first) - open.
-- **S-APPTESTS-FLAKE** - `NomNomzBot.Application.Tests` fails about 1 run in 20 with an unnamed test; capture the name on the next red and fix - open.
-- **S-COVERAGE-REMAINDER** - external-API gaps: Discord webhook management, remaining Discord guild surface (edit/delete message, list members, create channel), Discord OAuth into `IOAuthProviderRegistry`; Helix analytics/conduit/extensions/drops stay on the ROADMAP owner-confirm list; implement, never drop - open.
-- **S-RETIRE-LEGACY** - delete `PermissionsController`, `IPermissionService`, `PermissionService`, unused `commands:builtin:*` seed keys, legacy `ChannelSubscription` entity (both migration sets) after a full caller trace; `ApiContractTest` green - open.
-- **S-UF-O4a** 🔒 [fix] - widget row shows name, status chip, toggle, Test, Configure; rest in an overflow (owner call below) - open.
-- **S-UF-A1d** [fix] - retire "Add" as a create verb in en and nl; glossary guard follows - open.
-- **S-UF-A6b** [fix] - live one-sentence summary under every trigger and timer form - open.
-- **S-UF-A7g** [fix] - one "Add step" button opens a searchable palette grouped by job - open.
-- **S-UF-A8b** [fix] - "Pick list" is called Random Responses everywhere - open.
-- **S-UF-N1b** [fix] - no two sidebar pages share an icon - open.
-- **S-UF-O2** [fix] - top of Overlays lists every needed browser source with status and Copy - open.
-- **S-UF-O3c** [fix] - after a rotate the OBS sources panel opens in update mode with a countdown - open.
-- **S-UF-O3b** [new] - with an OBS connection, "Update all sources in OBS" rewrites every URL - open.
-- **S-UF-I4c** [fix] - Discord page is one guided flow: connect, pick channel, write message, test post - open.
-- **S-UF-I6c** [fix] - "Permits" becomes "Individual permissions" with grouped plain labels - open.
-- **S-UF-I6e** [fix] - saving a TTS BYOK key asks "Use this key for TTS now?" - open.
-- **S-UF-I7a** [fix] - while the economy is off the page is a three-step setup; "Turn on economy" finishes it - open.
-- **S-UF-X7a** [fix] - glossary guard keeps retired words out of user-facing strings - open.
-- **S-UF-T11a** [fix] - TTS page has four tabs by job, opening on the one that fits - open.
-- **S-UF-T11b** [fix] - one Provider tab; saving or removing a key asks about TTS use - open.
-- **S-UF-T1d** [new] - "My own TTS server": a channel points TTS at its own synthesis endpoint - open.
-- **S-UF-T11c** [new] - Rules tab lists every TTS trigger source, each linked to its editor - open.
-- **S-TPL-TIMEZONE** [new] - template helpers for the time in another city or at an offset - open.
-- **S-CHAT-MENTION-TODAY** - the chat "@" list offers everyone seen today (backlog, low priority) - open.
-
-## 🔒 Owner calls still open
-
-- SignalR/Redis backplane for multi-replica (S035) - single-instance acceptable for now?
-- Cooldown DB write-through (S040) - scaling investment, defer?
-- Per-locale tone catalogue and bot-reply language (S069) - does the bot ever reply in a non-English language, and what selects it?
-- Stacked chat transition reference (S082). Decision: the drop game mechanic is SeedlingDrop (`spec/economy-engagement.md`).
-- Pre-existing (old build-todo, now `audits.md`): authz key names (Plane-C + Gate-2), self-host owner = platform admin.
-- UF D8: items tagged `[new]` (S-UF-*, Phase 6/7): ship each in its phase, or pull forward?
-- UF S-UF-F1a: sign-in alone never creates a channel; "Run the bot on my channel" does (changes the D2 / S025 flow). Confirm.
-- UF S-UF-F2a: the shared Twitch app becomes the recommended wizard path over BYOC. Confirm.
-- UF S072: does the job-based sidebar regroup settle the open "Sidebar regroup vs `frontend-ia.md`" call?
-- UF S-UF-O4a: keep in-place Edit code on installed catalogue widgets, or only via Clone to edit?
-- UF S-UF-O3a: after B5, should "Rotate token" rotate every widget's own token (planned) or only the legacy token?
-- UF S-UF-M5: keep nuke Revert unlimited, or limit to 24 h as the spec says?
-- UF S-UF-M6: song requests "flagged by trust rules" do not exist as a hold in Music; add them?
-- UF S-UF-V6b: may a merged burst thank-you replace streamer-authored follow/sub lines (S069 says tone never rewrites)?
-- UF S-UF-I3c: should Reset also reset commands, timers and event responses, or stay limited to settings rows?
-- UF S-UF-X2a: the server accepts Undo for 60 s while the toast shows 10 s. Confirm, or set both to 10 s.
-- UF S-UF-A4a sets the new-command default to 5 s per viewer, and S-UF-T2a uses a 10 s OBS acknowledgement. Confirm.
+Proof: a fresh Twitch account goes from sign-in to the first answer of the bot, at 1600 and at 390 wide, with no help. Press a deck button. Request a song as a viewer from the link. Press Test on each connection.
 
+## Step 14. Admin pages, the trust page and a safe release
+
+What the streamer gets: a page that shows what each right does, what the bot did, and one button to take it all back. Help is faster, because the admin pages show real words and the worst problem first. A release to the live bot first passes automatic checks.
+
+Why it stands here: the trust page needs the rights work of step 7. The admin pages are for few people, so they come after the pages for streamers.
+
+Lanes:
+- Admin pages, 18 packages: views/dashboard/admin with its controllers, then two sweeps over all dashboard pages, then the trust page.
+- Deploy and keys, 5 packages: the deploy files, the key store on Linux and macOS, and the copy check for C#.
+- Test runs, 2 packages: the browser tests start their own test server.
+
+Migrations, none.
+Contract changes, in this order: WP-UI-44, WP-UI-45, WP-SHR-06, WP-SHR-64, WP-SHR-65, WP-SHR-66, WP-SHR-67, WP-SHR-70, WP-SHR-71, WP-SHR-72, WP-XTR-33.
+
+Proof: break one test channel: it stands first with the reason on all three admin pages. Take all rights back on the trust page and see that each provider refuses the old key. A release with a red check stops by itself. A release with a migration that removes data asks for a yes.
+
+## Step 15. Stronger moderation
+
+What the streamer gets: you see why a message was stopped, and you can say it was wrong. You see what a mass ban will do before you press. Filters for words, symbols and repeats. A preset for a channel without moderators.
+
+Why it stands here: this is the first step with new work. Safety goes before other new things.
+
+Lanes:
+- Moderation, 25 packages: the small platform mark, Infrastructure/Moderation, views/dashboard/chat, and the settings pages automod and spam-defense.
+- Chat output, 2 packages: the send queue of the bot, and clear replies when a feature is off.
+- Approvals, 1 package: "approve and trust".
+
+Migrations, in this order: WP-MOD-43, WP-MOD-46, WP-MOD-53, WP-MOD-54, WP-MOD-58, WP-MOD-71.
+Contract changes, in this order: WP-MOD-48, WP-MOD-49, WP-MOD-53, WP-MOD-54, WP-MOD-55, WP-MOD-56, WP-MOD-57, WP-MOD-58, WP-MOD-59, WP-MOD-69, WP-MOD-70, WP-MOD-71, WP-MOD-74.
+
+Proof: send known bad and known good test lines. Nothing good is removed, and each result is in the log with its reason. Preview a nuke, run it on test accounts, and put it back.
+
+## Step 16. One person and one channel on every platform
+
+What the streamer gets: a viewer keeps points and history when they link a second account. Community pages show YouTube and Kick people. Moderator roles count on each platform. X can be connected.
+
+Why it stands here: the data keys change here. The quality of the old pages is now proven, so a fault is easy to see. Later steps need these keys.
+
+Lanes:
+- Identity and platforms, 20 packages: Infrastructure/Identity, Integrations, Community and the built-in commands. One builder, because every part changes the same keys.
+- Channel menu and hub, 2 packages: the channel switch and the live connection.
+
+Migrations, in this order: WP-COR-42, WP-COR-44, WP-OVL-75, WP-SND-73.
+Contract changes, in this order: WP-COR-45, WP-OVL-75, WP-OVL-76, WP-OVL-95, WP-OVL-118, WP-OVL-98, WP-SND-70, WP-SND-73, WP-MOD-72, WP-COR-28, WP-COR-25.
+
+Proof: compare row counts before and after each migration on a copy of the data. Merge two test viewers: the points add up, and a ban stays. Send one chat line to one chosen platform.
+
+## Step 17. More power in pipelines, commands and the code editor
+
+What the streamer gets: saved values and lists in a pipeline. Slash commands for moderators. A public command list. "Did you mean" for a typing error. Run and test in the code editor against a real target, with better search, history and test data. A bad script cannot stop the bot. More actions for the Stream Deck.
+
+Why it stands here: the editors and pages are stable. New steps now fit in without a second rebuild. Scripts get their own process here, before step 18 lets people share them.
+
+Lanes:
+- Chat line and Stream Deck, 9 packages: views/dashboard/chat, people, Infrastructure/AutomationApi and tools/streamdeck.
+- Steps and saved values, 9 packages: the pipeline core steps, and views/dashboard/event-responses.
+- Code editor, 18 packages: components/code-editor, the marketplace list, and the own process for scripts.
+- Commands and imports, 9 packages: the folders commands, timers, picklists, the script detail page, and Infrastructure/Import.
+
+Migrations, in this order: WP-PIP-35, WP-PIP-36, WP-PIP-50.
+Contract changes, in this order: WP-MOD-40, WP-MOD-62, WP-PIP-35, WP-PIP-36, WP-PIP-20, WP-PIP-47, WP-PIP-50, WP-PIP-51, WP-PIP-53, WP-PIP-55, WP-PIP-59, WP-PIP-62, WP-PIP-63, WP-PIP-64, WP-XTR-26, WP-XTR-49, WP-XTR-29.
+
+Proof: build a counter and a saved list with pipelines, and restart the bot: both are still there. Import a Nightbot file. Run each slash command on a test account. Run a script that fills the memory: only its own process ends.
+
+## Step 18. More for music and speech, and new widgets
+
+What the streamer gets: saved fallback lists. Moderators can approve songs. A row for tippers or subscribers. Speech tells a viewer why a line was skipped. New widgets, and a gallery you install from.
+
+Why it stands here: the player and the widget base are stable since steps 9 and 11.
+
+Lanes:
+- Music and library, 20 packages: Infrastructure/Music, views/dashboard/music and the library pages.
+- Speech, 5 packages: Infrastructure/Tts and the text helpers.
+- Stream widgets and gallery, 13 packages: the widget files, the gallery storage, the one Gallery page, and install in one click.
+
+Migrations, in this order: WP-SND-35, WP-SND-36, WP-SND-40, WP-SND-41, WP-SND-56, WP-OVL-36.
+Contract changes, in this order: WP-SND-33, WP-SND-35, WP-SND-36, WP-SND-37, WP-SND-38, WP-SND-39, WP-SND-40, WP-SND-41, WP-SND-42, WP-SND-43, WP-SND-56, WP-OVL-59, WP-MOD-93, WP-OVL-24, WP-OVL-36, WP-XTR-37.
+
+Proof: let the queue run empty: the saved list plays, and a new request goes first. Approve and refuse a song. Install a widget from the gallery and see it in the test OBS.
+
+## Step 19. Games on stream
+
+What the streamer gets: the drop game with teams, raid mode, saved scores and a public board. A second drop game. Games that tell the result in chat. One test event picker on every page.
+
+Why it stands here: games are fun, but they come after safety, sound and scenes.
+
+Lanes:
+- Test events and notices, 2 packages: the test event picker, and a notice when the server stops.
+- Games, 18 packages: Infrastructure/Games, Engagement, the game commands and the public board.
+- Boards and words, 3 packages: Infrastructure/Economy and the default lines.
+
+Migrations, in this order: WP-OVL-48.
+Contract changes, in this order: WP-OVL-41, WP-OVL-44, WP-OVL-45, WP-OVL-46, WP-OVL-47, WP-OVL-48, WP-OVL-50, WP-XTR-52, WP-XTR-27, WP-OVL-62, WP-OVL-101.
+
+Proof: play a round with fake viewers, reload the overlay in the middle, and see the same state. The score in chat, on the board and in the database is the same.
+
+## Step 20. Start with Kick or X
+
+What the streamer gets: sign in with Kick or X. A button deck that works on a phone. Ctrl and K opens any page. Moderators and viewers get their own home.
+
+Why it stands here: sign-in with other platforms needs the keys of step 16 and the first day of step 13.
+
+Lanes:
+- Deck and platforms, 7 packages: the deck on a phone, the menu pins, the setup pages, and the move of the platform fields out of Channel.
+- Home and shortcuts, 6 packages: views/dashboard/home and the command palette.
+
+Migrations, in this order: WP-SHR-48, WP-COR-43.
+Contract changes, in this order: WP-SHR-48, WP-COR-43, WP-COR-46.
+WP-COR-43 removes old columns. It lands last of the migrations, only after the version before it has run on the box and reads nothing from them.
+
+Proof: a fresh Kick account goes from sign-in to the first answer of the bot. Press a deck button on a phone.
+
+## Step 21. The last gaps and the final check
+
+What the streamer gets: every page updates by itself. Every thing the bot can do has a screen. The bot answers in the language you choose. Platform marks on every page.
+
+Why it stands here: these are sweeps over all pages. They must come after the last new page.
+
+Lanes:
+- Dashboard sweep, 17 packages: all of views/dashboard and components. One builder. WP-UI-100 is the last one and proves that no page was skipped.
+- Records and docs, 4 packages: the script guide in nomnomzbot-docs, the brand page and the old questions.
+- Bot language, 1 package: the words of the bot.
+- Browser tests, 2 packages: dashboard/e2e.
+
+Migrations, none.
+Contract changes, in this order: WP-SHR-79, WP-SHR-86.
+
+Proof: the list of missing screens is zero or has a reason for each line. The script visits every route at two widths. Change data in one browser: the second browser follows.
+
+## Step 22. Extra help for moderators
+
+What the streamer gets: a private alert for phrases you choose. A safe store for private addresses. A help link for a person in crisis. Moderators mark their shift. Discord servers can work together.
+
+Why it stands here: these are new ideas. The safety ideas go first.
+
+Lanes:
+- Moderator help, 11 packages: Infrastructure/Moderation, views/dashboard/chat and Infrastructure/Discord.
+- Clips and linked accounts, 2 packages: the clip controllers and Infrastructure/Identity.
+
+Migrations, in this order: WP-MOD-75, WP-MOD-77, WP-MOD-80, WP-MOD-82, WP-MOD-83, WP-SND-75.
+Contract changes, in this order: WP-MOD-75, WP-MOD-76, WP-MOD-77, WP-MOD-79, WP-MOD-80, WP-MOD-81, WP-MOD-82, WP-MOD-83, WP-MOD-95, WP-SND-75.
+
+Proof: type a private test address in chat: it goes to the queue, and the stored text in the database cannot be read. A ban follows only to an account that was linked by sign-in.
+
+## Step 23. Subathon, queues and Firebot import
+
+What the streamer gets: a subathon timer that survives a restart. Actions that wait for each other. Two files side by side in the code editor. Import from Firebot.
+
+Why it stands here: new ideas, on top of a pipeline engine that has had many steps of real use.
+
+Lanes:
+- Subathon, 3 packages: the new subathon folders and widget.
+- Pipelines, 8 packages: the pipeline engine and its new queue pages.
+- Code editor, 5 packages: components/code-editor.
+- Firebot import, 3 packages: Infrastructure/Import.
+
+Migrations, in this order: WP-PIP-67, WP-PIP-70, WP-PIP-72, WP-PIP-73, WP-PIP-87.
+Contract changes, in this order: WP-PIP-67, WP-PIP-69, WP-PIP-70, WP-PIP-72, WP-PIP-73, WP-PIP-65, WP-PIP-77, WP-PIP-86, WP-PIP-87, WP-SHR-60, WP-SHR-102.
+
+Proof: run a short subathon with fake subs and restart the bot: the time is right. Fire ten actions at once: they run one by one. Import a Firebot file and read what could not be moved.
+
+## Step 24. Bigger ideas
+
+What the streamer gets: a widget made from blocks that you can open as code. For the admin: the numbers of the server and the system presets.
+
+Why it stands here: the larger ideas get a spec first, and they bring the last new words.
+
+Lanes:
+- Plans and icons, 6 packages: design notes, specs and components/ui icons.
+- Blocks and code, 2 packages: the visual editor and components/code-editor.
+- Admin, 4 packages: the numbers of the server, and the system presets.
+
+Migrations, in this order: WP-SHR-68.
+Contract changes, in this order: WP-XTR-38, WP-XTR-53, WP-SHR-62, WP-SHR-68.
+
+Proof: change the code of a block widget and see the change in the blocks. Change a system preset and see it on a test channel.
+
+## Step 25. More languages
+
+What the streamer gets: eleven more languages, marked as translated by a machine.
+
+Why it stands here: it touches every page, and it is cheapest after the words stop changing.
+
+Lanes:
+- Languages, 6 packages: dashboard/src/i18n, the language files of all pages, and the fonts on our own server.
+
+Migrations, none.
+Contract changes, none.
+
+Proof: the language check finds no missing word. Open five pages in each new language.
+
+## Step 26. Parked, or waiting for Stoney or someone outside
+
+What the streamer gets: nothing until an answer comes.
+
+Why it stands here: no package in steps 1 to 25 depends on a package in this step. When an answer comes, the package moves to the next step that has the same folder open.
+
+Lanes:
+- Waits, 40 packages. Each one is named under "Decisions for Stoney".
+
+Migrations, in this order: WP-COR-59.
+Contract changes, in this order: WP-COR-50, WP-COR-57, WP-MOD-90, WP-MOD-91, WP-OVL-108, WP-OVL-109, WP-OVL-110, WP-PIP-80, WP-PIP-81, WP-PIP-82, WP-SHR-52, WP-XTR-46.
+
+Proof: each package has its own proof in its "done when" field. Work outside this repo is proven by the answer or the result itself.
+
+## Landing rules
+
+- **The visit rule**, for every quality visit WP-UI-71 to WP-UI-98: (1) one main action per group, switches neutral; (2) no overflow at 390 wide; (3) every list has a sort; (4) every form checks a field after it is left; (5) every empty list uses the shared state with its own title and button; (6) each route gets a ledger row with a 1600 and a 390 wide screenshot. WP-UI-100 proves that no page was skipped.
+- **Nothing that is ready waits.** Each package that is green, checked and safe goes live on its own, the day it lands. The end of a step is only the joint proof. The overlay editor stays hidden behind its switch until step 3 and step 4 turn it on.
+- **The owner sees the editor grow.** From PE-03 on, each package of the pipeline editor sends one picture of the real page beside the mockup.
+- **Server first, page later.** When a package adds a route that its page does not use yet, it puts that route in dashboard/src/__tests__/crudExceptions.ts, with the id of the page package. The page package removes that line.
+- **Land one at a time.** A builder finishes a package, takes the newest master, makes the shared files again, runs the checks, and merges. Then the next one lands.
+- **One contract change at a time.** server/openapi/v1.json and dashboard/src/api/schema.d.ts are made again from the code after each rebase. Never merge them by hand. The order is the contract list of the step.
+- **One migration at a time.** Each schema change goes in both sets: Postgres and SQLite. After a rebase, the later lane removes its own migration, takes the snapshot from master, and makes the migration again. Never merge an AppDbContext snapshot by hand.
+- **A list gives the plan, the lane gives the rule.** If one lane is late, another lane may land first. Never land two at once.
+- **Deploy safely.** The old and the new version run together for a moment. So add first, move the data, and remove old columns in a later deploy. This counts for WP-COR-02, WP-COR-07 and WP-COR-43. Make a backup before each deploy with a migration.
+- **Language files.** Add words only in the file of your own page. In a shared file, keep the keys sorted and add only your own. Take both sides at a merge, then run the language check. Every new word goes in English and in Dutch. After step 25, one script fills a new word in every other language.
+- **The words of the pipeline steps**, dashboard/src/i18n/schema: PE-05, PE-02, PE-15, then OE-18.
+- **OBS control.** ObsControlService.cs is changed by OE-02, OE-15, OE-10, OE-11, PE-14 and OE-22, in this order. No two of them are in the same step and in different lanes.
+- **DI registration.** All server parts are registered in one file, server/src/NomNomzBot.Infrastructure/DependencyInjection.cs. Add your line beside the lines of your own domain, not at the end. Take both sides at a merge, and check that no line stands twice. The start of the app is the test.
+- **Seeders and default text.** Change only your own entry. Run the seed test on an empty and on an old database.
+- **Router and menu.** Only one lane per step may change navigation.ts. If another lane needs a menu line, it gives that line to this lane.
+- **The plan file.** Only the person who lands a package closes its line, with scripts/close-slice.ps1.
+- **Machine.** One heavy build at a time. Local checks are for the own files. Full test suites run in CI, on a branch ci/ with the name of the lane.
+- **End of a step.** All lanes are on master. CI is green. The live bot runs that version. Do the proof of the step on the real box and the test channel. Then start the next step.
+- **Worktrees.** A merged worktree is removed the same day. This needs no yes.
+- **A lane that ends early** helps with the proof. It may start the next step only if its files are free in both steps.
+- **A large package** (size L) lands in parts that each work: first the server, then the page.
+
+## Decisions for Stoney
+
+Answers 1 to 3 hold up work in the steps. The small asks that come later stand under "Later, inside a step". All other answers hold up only packages of step 26. Each question has a recommendation.
+
+**Needed in step 2**
+
+1. Some saved pipelines do not do what was written: a check lets everyone through, or a wait does nothing. PE-01 counts them first. May the fix go live for all of them? Recommended: yes, and tell the owners of those pipelines. Holds up: the deploy of PE-01.
+2. Some saved scripts call a website that is not on their list. WP-XTR-06 counts them first. May we add those websites to their lists before the rule starts? Recommended: yes, then no script breaks. Holds up: the deploy of WP-XTR-06.
+
+**Needed before step 17**
+
+3. Scripts get their own process, so a bad script cannot stop the bot. The server then needs more memory. Is that fine? Recommended: yes, and we measure it first. Holds up: WP-XTR-56, and with it the sharing of scripts in step 18.
+
+**Money and access**
+
+4. May the live bot run as the hosted service? This shows Billing and turns on the limits. Recommended: yes, after step 3, because the usage numbers are true then. Waits: WP-XTR-45.
+5. Which numbers do the plans get? Recommended: base them on the real bill. Waits: WP-COR-59.
+6. Is making a command free? Recommended: yes, with only a stop against abuse. Waits: WP-COR-60.
+7. Does sign-in stop adding the bot by itself? Then only "Run the bot on my channel" does it. Recommended: yes. Streamers who have the bot keep it. Waits: WP-COR-50.
+8. Is the owner of an own server also the admin there? Recommended: yes, and keep the key names that exist. Waits: WP-COR-57.
+9. Is the shared Twitch app the advised way for an own server? Recommended: yes, with your own app as the second choice. Waits: WP-SHR-91, WP-SHR-52, WP-SHR-53.
+10. May scripts see less personal data of viewers than now? Some scripts may need a change. Recommended: yes, after a count of the scripts that use it. The hard stop at the plan limit comes with it, after question 5. Waits: WP-XTR-46.
+
+**Moderation**
+
+11. May one merged thank-you replace the lines a streamer wrote? Recommended: only when the streamer turns it on. Waits: WP-MOD-84.
+12. May a moderator see what a person did in other channels? Recommended: only in channels where they moderate, and only where the streamer agreed. Waits: WP-MOD-86.
+
+**Looks and shape**
+
+13. Games page: keep it live? You said in October to mark it as coming soon, but it now works. Recommended: keep it. Waits: WP-OVL-97, WP-OVL-65.
+14. What shape does the first setup get? Recommended: ask for one goal, show a small menu, and offer "add more". Waits: WP-COR-58.
+
+**Public and final actions**
+
+15. May the old branches on GitHub and the old stash be deleted? Recommended: yes, one by one, after step 1 saved what is in them. Waits: WP-XTR-48, and the old branch of WP-XTR-09.
+16. The names of other streamers stay in the git history after OE-01 removes them from the product. Remove them there too? Recommended: no, unless one of them asks, because it breaks every open branch. No package waits.
+17. May the types package go public on npm? Recommended: yes. Waits: WP-OVL-107.
+18. May we file one test issue per form on GitHub? Recommended: yes. Waits: WP-SHR-75.
+19. What is the one way to support the project? Recommended: one link to a donation page that you pick. Waits: WP-SHR-88.
+20. May the site show the features page? Recommended: yes, after step 13. Waits: WP-XTR-43.
+
+**Later, inside a step. The rest of the step does not wait**
+
+- Step 2: the secret key leaves the address of the OBS source. May the bot take the address of before the change for 60 days more? Your rule of 2026-10-11 says no such code in V0. Recommended: yes, for this one case, because each streamer must otherwise set up OBS again on the day of the deploy: WP-COR-02.
+- Step 5 and step 20: a yes before a deploy that removes old data: WP-COR-07, WP-COR-43.
+- Step 6: a yes before spam removal goes live in channels that did not sign up but made the bot a moderator. On 2026-11-19 you said that this is enough as a yes from the streamer, and you put it on the list for later. The bot never speaks there. Recommended: yes: WP-MOD-85.
+- Step 11: look at the new overlay places before they go to the live channel: WP-XTR-30.
+- Step 17: the old bot text of the shoutout: WP-PIP-66.
+- Step 21: the few old questions about policy, money or data that are still open: WP-XTR-36.
+- Step 24: go or no-go for the new ideas and the game platform: WP-XTR-40, WP-XTR-41.
+
+**Needs your hands or someone outside**
+
+- Record and send the YouTube film: WP-SND-79.
+- Test Discord with a real person who joins and leaves: WP-SND-82.
+- Try the new menu with testers after step 13: WP-SHR-93.
+- Ask three people if the site may name them: WP-XTR-44.
+- Give an example when the old song request fault comes back: WP-SND-80.
+- The spam signature service does not exist yet: WP-MOD-90, WP-MOD-91.
+
+**Parked ideas. Recommended: leave them parked, look again after step 21**
+
+- Say what you want here before anyone can build it: the viewer sign-in pages WP-COR-55, the rest of the link rules WP-MOD-92, the tone list WP-PIP-83, the song request message WP-SND-81, the system widget WP-OVL-109.
+- Not now: the human sound of the ban line WP-MOD-89, loudness of music WP-SND-83, what viewers spent WP-OVL-105, scores for raid ideas WP-OVL-106, React widgets WP-OVL-108, the video transcript tool WP-OVL-110, libraries from a web address WP-PIP-82, the integration bundle WP-PIP-80 and the local helper app WP-PIP-81.
+
+**Settled here. No answer needed. Say so if you want it another way**
+
+- You answered this on 2026-10-10: being a moderator is the trust for the mass ban, with no second permission. Other channels are reached only where the streamer agreed: WP-MOD-06 and WP-MOD-50.
+- Paid voice samples are made on the first press and then kept: WP-SND-78.
+- No light theme. Its unused colors go away: WP-UI-101.
+- Two fonts in place of three. You will see this change, and you get a picture before and after: WP-UI-102.
+- Overview stands first in the admin menu, and the rest is sorted: WP-UI-103.
+- The public home page keeps its look. It gets a button that pauses the movement: WP-UI-97.
+- Changes to a scene that is on air wait until you press Apply. One switch makes them go at once. This is in OE-03.
+- A widget with its own settings in one scene gets one extra source in OBS. The editor says so first. This is in OE-13.
+- New ideas ship in their own step, not earlier: WP-SHR-90.
+- The menu by job is the final order. Gallery and Library are real pages: WP-SHR-92.
+- "Your data" moves to your own menu, and everyone can open it: WP-SHR-94.
+- Reset only resets settings. Commands, timers and event responses stay: WP-SHR-95.
+- The toast shows Undo for 10 seconds. The server takes it for 10 seconds plus a small margin for a slow connection: WP-SHR-96.
+- You change the code of a ready-made widget only in a copy, so updates keep working: WP-OVL-111.
+- "Rotate" changes all widget keys, with the 15 minutes of WP-OVL-17: WP-OVL-112.
+- A new command waits 5 seconds per viewer. OBS gets 10 seconds to answer: WP-PIP-84.
+- Saving cooldowns in the database is not needed now: WP-COR-62.
+- You can always undo a nuke, with no time limit: WP-MOD-88.
+- A flagged song goes to the approval list of WP-SND-40: WP-SND-84.
+
+## The packages
+
+In build order. One lane is built from top to bottom.
+
+### Packages of step 1
+
+#### Step 1, lane "own data"
+
+- **WP-XTR-01** Save the visual editor plan in the repo so removing the old worktree cannot delete it. Size S. Needs: none. Done when: visual-editor-plan.md is tracked on master (checked for viewer data first) and git ls-files lists it. Rows: X-03. Files: .claude/docs/design/visual-editor-plan.md (new), .gitignore.
+- **WP-XTR-24** Correct the auto-ban text and set one rule for Undo versus wait and for confirms. Size S. Needs: none. Done when: the spam spec says hate raids, follow bots and viewer spam may auto-ban (owner 2026-10-10) and other cases flag only; L75, L678 and L773 carry one rule: instant with Undo when undoable, wait when not, confirm only where not undoable. Rows: C-06, C-07, C-08. Files: .claude/docs/design/SHORTCOMINGS-EXECUTION-PLAN.md, .claude/docs/design/spec/moderation.md.
+- **WP-XTR-20** Land the reward-part tests of the mod text gate. Size S. Needs: none. Done when: the tests are on master and pass (proves the reward part of L439). Rows: B-board/r3-s-mod-text-gate-part-reward-24. Files: server/tests.
+- **WP-XTR-19** Speech rules and pronunciation are read-only for people without the write right (land the finished branch). Size S. Needs: none. Done when: the 6 files are on master and a viewer without the write right sees read-only speech rules and pronunciation (with L343). Rows: L343c **S-ACCESS-PAGES**, B-board/r3-s-access-pages-part-tts-21. Files: server/src/NomNomzBot.Infrastructure/Tts, dashboard/src/views/dashboard/tts.
+- **WP-SND-01** With the swear-word setting off, TTS really speaks the line: land the waiting tests, then fix the other filter that still blocks it. Size M. Needs: none. Done when: The branch tests are on master; a swear line with the setting off reaches speech unchanged through the whole chat path, in a test that fails before the fix. Rows: L245 **S-PROFANITY-OFF-STILL-BLOCKS**, C-09, B-board/r3-s-profanity-off-still-blocks-13. Files: server/src/NomNomzBot.Infrastructure/Tts/TtsDispatchService.cs, server/src/NomNomzBot.Infrastructure/Moderation, server/tests.
+- **WP-OVL-06** Widget event payloads carry full objects (part a: finish the staged goal and voice-trigger work, then the list and guard test). Size M, contract. Needs: none. Done when: the 4 staged files of worktree board-s-payload-full-objects-guard-3 are landed with their tests before that worktree is removed; a guard test lists every widget event payload and fails when one is trimmed. Rows: L140a S-PAYLOAD-FULL-OBJECTS, B-board-s-payload-full-objects-guard-3. Files: server/src/NomNomzBot.Api/Hubs/Dtos/WidgetEventPayloads.cs, server/src/NomNomzBot.Api/Hubs/Broadcasters/WidgetEventPayloadRegistry.cs.
+- **WP-MOD-10** Every page shows only the data of the channel being managed, with live proof. Size M. Needs: none. Done when: A coverage table lists all 54 files with verdict legit or fix; each fix has a test. Rows: L214a **S-MOD-EVERY-PAGE**. Files: server/src (the 54 OwnerUserId files), .claude/docs (coverage table).
+- **WP-MOD-11** Dashboard home cards and pages show the managed channel, proven live on the test channel. Size M. Needs: WP-MOD-10. Done when: Browser check on geennoob shows moderator-of-many pages loading that channel, not the owner own. Rows: L214b **S-MOD-EVERY-PAGE**. Files: dashboard/src/views/dashboard/home, server OwnerUserId users.
+- **WP-UI-01** A failed action always says that it failed (shared safety net, proven on the ad break panel). Size M. Needs: none. Done when: With the server refusing, Start ad break shows the reason; ConfirmDialog stays open with its new error line; a mutation that handles its own error shows one message, not two. Rows: UI-01a. Files: dashboard/src/api/queryClient.ts, dashboard/src/components/layout/ConfirmDialog.vue, dashboard/src/api/errors.ts (reuse errorText), dashboard/src/views/dashboard/stream/CommercialPanel.vue (proof).
+- **WP-UI-02** One rule for risky buttons: final or live asks first, easy to turn back offers Undo, very large asks to type the name (proven on the event test button). Size M, contract. Needs: WP-UI-01, WP-XTR-24. Done when: With the live-send option off, Test on an event response shows only a preview and the server sends nothing to chat or speech (server test); with it on, nothing is sent until the confirm that names the live effect is accepted; the confirm button stays off while its count loads. Rows: UI-02a, L786 **S-UF-A5c**. Files: dashboard/src/components/layout/ConfirmDialog.vue, dashboard/src/components/layout/RowEditDelete.vue, dashboard/src/composables/useActionToast.ts (reuse its undo), dashboard/src/views/dashboard/event-responses/components/EventResponseTestButton.vue, dashboard/src/views/dashboard/event-responses/components/EventResponseTestResult.vue, server/src/NomNomzBot.Infrastructure/Commands/EventResponseTestService.cs.
+- **OE-01** You see only your own setup, or a clear reason why there is none; a moderator reads why they can only look. Size M, contract. Needs: none. Done when: a search of the product code and built files finds no real streamer setup, and a test for each OBS state shows its own sentence and one button. Rows: OVR-02, OVR-03, OVR-04, OVR-12, OVR-13, OVR-17, OVR-36, OVR-39. Files: dashboard/src/views/dashboard/visual-editor/components/setups.ts, dashboard/src/views/dashboard/visual-editor/components/SetupEditor.vue, dashboard/src/views/dashboard/visual-editor/components/layoutFixture.ts, dashboard/src/views/dashboard/visual-editor/components/obsFixture.ts, dashboard/src/views/dashboard/visual-editor/components/obsReadState.ts, dashboard/src/views/dashboard/visual-editor/components/LayersPanel.vue, dashboard/src/views/dashboard/visual-editor/components/InspectorPanel.vue, dashboard/src/views/dashboard/visual-editor/fixtures, dashboard/src/views/dashboard/visual-editor/__tests__/fixtures, server/src/NomNomzBot.Application/Obs/Dtos/ObsSceneLayoutDtos.cs, server/src/NomNomzBot.Api/Controllers/V1/ObsController.cs, server/src/NomNomzBot.Infrastructure/Obs/LayoutEditor/ObsLayoutEditorService.cs, .claude/docs/design/SHORTCOMINGS-EXECUTION-PLAN.md.
+- **WP-UI-27** The Stage widget cannot flash fast enough to harm a viewer. Size S. Needs: none. Done when: Ten flash effects sent in one second give at most one flash per second, in a softer red (test fails before the fix). Rows: UI-P38a. Files: server/src/NomNomzBot.Infrastructure/Content/Widgets/Assets/stage.vue, server/src/NomNomzBot.Infrastructure/Stage/StageEffectAction.cs.
+
+#### Step 1, lane "small parts"
+
+- **WP-XTR-09** Update vulnerable packages again from master (dashboard and Stream Deck plugin). Size M. Needs: none. Done when: npm audit warnings drop from 38 to 16 or less for the dashboard and from 9 to 3 or less for the plugin; CI green; the old branch is dropped after Stoney says yes; lock file made with npx npm@10. Rows: X-20, B-chore/deps-advisories. Files: dashboard/package.json, dashboard/package-lock.json, tools/streamdeck.
+- **WP-COR-05** Channel switch works on the first try, and a stale channel pin is detected, cleared and explained. Size M. Needs: none. Done when: Browser check: switch channel once and the page shows it; a pin to a lost channel shows a notice, not your own channel silently. Rows: L40 **S-CHANNEL-SWITCH-ONCE**, L827 **S074**. Files: dashboard/src/layouts/dashboard/ChannelSwitch.vue, dashboard/src/composables/useCurrentChannel.ts, dashboard/src/layouts/DashboardLayout.vue.
+- **WP-UI-06** Copy always works or says why, and a one-time key cannot be lost by a stray click. Size M. Needs: none. Done when: With no clipboard (plain http), every one of the copy buttons selects the text or explains how to copy, without printing the secret in the error; a click outside the key dialog does not close it. Rows: UI-08. Files: dashboard/src/composables/useCopy.ts (new), dashboard/src/components/layout/CopyLinkButton.vue, dashboard/src/components/layout/SecretOnceDialog.vue (new), dashboard/src/views/dashboard/overlays/components/OverlayDetail.vue, dashboard/src/views/dashboard/overlays/components/ObsSetupAction.vue, dashboard/src/views/dashboard/settings/api-devices/components/SecretDialog.vue, dashboard/src/views/dashboard/settings/webhooks/components/SigningSecretDialog.vue, dashboard/src/views/dashboard/supporters/SupporterSourceDialog.vue.
+- **WP-UI-28** You always see that you act as someone else, a failed channel search says so, and dead addresses explain themselves. Size S. Needs: none. Done when: The Act as and View as banners use the warning color; a failed channel search shows Try again, not "No channel found"; viewer chat, settings billing and admin billing say why they are closed. Rows: UI-05o, UI-P01. Files: dashboard/src/layouts/dashboard/ActAsExit.vue, dashboard/src/layouts/dashboard/ViewAsBanner.vue, dashboard/src/layouts/dashboard/ChannelSearchEmpty.vue, dashboard/src/layouts/dashboard/useChannelSearch.ts, dashboard/src/router.
+- **WP-SHR-03** Compact error notices show an icon and a Retry button, and the guest star slots panel shows its real load error. Size M. Needs: none. Done when: With the slots call failing the panel shows the error with Retry, and Retry reloads it (component test). Rows: L83 **S-UI-ERROR-RETRY**, L90 **S-UI-ERROR-ICON**. Files: dashboard/src/components/layout/InlineNotice.vue, dashboard/src/components/ui/field/FieldError.vue, dashboard/src/views/dashboard/settings/guest-star/components/SlotsPanel.vue.
+- **WP-OVL-01** Analytics growth line says "unknown" instead of showing 0 follows when data is missing. Size S. Needs: none. Done when: a test with missing follow data shows "unknown" text, not 0 or a growth number. Rows: L94 **S-UI-UNKNOWN-NOT-ZERO**. Files: dashboard/src/views/dashboard/analytics/AnalyticsOverview.vue, dashboard/src/views/dashboard/analytics/AnalyticsRecaps.vue, dashboard/src/views/dashboard/analytics/RecapDetails.vue, dashboard/src/views/dashboard/analytics/analyticsFacts.ts.
+- **WP-UI-04** New server data never replaces what you type (one draft rule, proven on the stream schedule). Size S. Needs: none. Done when: A live update arrives while the vacation form is edited: the typed text stays; an untouched form takes the new values. Rows: UI-04a. Files: dashboard/src/composables/useEditorForm.ts (its take-over rule becomes the one shared rule), dashboard/src/views/dashboard/stream/SchedulePanel.vue (proof).
+
+### Packages of step 2
+
+#### Step 2, lane "accounts"
+
+- **WP-COR-01** Blocking a user also ends their sessions, access token and API keys at once. Size M. Needs: none. Done when: Test: block a user with a live session and API key; the next request with either returns 401. Rows: L429 **S-MOD-REVOKE-SESSIONS**. Files: server/src/NomNomzBot.Infrastructure/Moderation/NetworkBlockService.cs, server/src/NomNomzBot.Infrastructure/Identity/SessionService.cs.
+- **WP-COR-03** Data export covers every table that holds the person's data, proven by a test. Size M. Needs: none. Done when: A test lists all person-keyed tables (N of M) and fails when one is missing from the export. Rows: L272 **S-GDPR-EXPORT-COMPLETE**. Files: server/src/NomNomzBot.Infrastructure/Identity/ErasureService.cs, server/tests/NomNomzBot.Infrastructure.Tests/Identity.
+- **WP-COR-04** Bot sign-in refuses when Twitch returns the streamer account instead of the bot. Size S. Needs: none. Done when: Test: bot device sign-in with the streamer account is refused with a plain message and nothing is stored. Rows: L658 **S-UF-F4a**. Files: server/src/NomNomzBot.Infrastructure/Identity/AuthService.cs.
+- **WP-COR-30** Every read of a stored token is recorded: who, what and when. Size S, migration. Needs: none. Done when: Test: reading a token writes an audit row with who, what and when. Rows: L465 **S-TOKEN-USE-AUDIT**, X-17b. Files: server/src/NomNomzBot.Infrastructure/Identity/IntegrationTokenVault.cs, server/src/NomNomzBot.Infrastructure/Identity/PlatformIamService.cs, both migration sets.
+- **WP-XTR-12** Federation requests are signed in both directions. Size M. Needs: none. Done when: an unsigned or tampered federation request is refused in a test; signed ones pass. Rows: X-17d. Files: server/src/NomNomzBot.Infrastructure/Federation.
+- **WP-MOD-14** Purged content stops playing, media rejection shows a live event, and the purge setting has a toggle. Size M, contract. Needs: none. Done when: Timing out a viewer stops their playing TTS line; the toggle for purge_content_on_timeout changes the stored value. Rows: L47 S-BAN-PURGE-FOLLOWUPS. Files: server/src/NomNomzBot.Infrastructure/Moderation/ViewerContentPurge, dashboard/src/views/dashboard/settings.
+- **WP-SHR-02** A failed Discord post reaches the owner inbox. Size S. Needs: none. Done when: A test with a failing Discord post shows an inbox item of the failed kind on Home and in the header. Rows: L823 **S071**. Files: server/src/NomNomzBot.Infrastructure/Notifications/Sources, server/src/NomNomzBot.Infrastructure/Discord/DiscordNotificationDispatcher.cs.
+- **WP-SND-06** Connecting a Discord server uses the connector's own identity as consent, not a separate approve call. Size M, contract. Needs: none. Done when: A user who did not authorize the guild via OAuth cannot link it; one who did is linked without an extra approve call. Rows: L797 **S-UF-I4a**. Files: server/src/NomNomzBot.Api/Controllers/V1/DiscordController.cs, server/src/NomNomzBot.Infrastructure/Discord.
+- **WP-XTR-10** One button takes back every stored token of a channel, and disconnect also revokes at the provider. Size M, contract. Needs: WP-SND-06. Done when: the kill switch revokes every stored token of a channel in a test; a test per provider shows disconnect calls the provider's revoke. Rows: X-17a. Files: server/src/NomNomzBot.Infrastructure/Identity, server/src/NomNomzBot.Infrastructure/Integrations, server/src/NomNomzBot.Infrastructure/Discord/DiscordGuildService.cs, server/src/NomNomzBot.Infrastructure/Platform/Auth/TwitchAuthService.cs, server/src/NomNomzBot.Api/Controllers/V1/IntegrationsController.cs, server/src/NomNomzBot.Api/Controllers/V1/IntegrationOAuthController.cs.
+- **WP-SHR-07** An integration shows Sign in again after any 401 or 403 from its provider, with one wording. Size M. Needs: none. Done when: A test where the provider answers 401 or 403 flips the card to Sign in again. Rows: L713 **S-UF-I1b**. Files: server/src/NomNomzBot.Infrastructure/Identity/IntegrationTokenVault.cs, dashboard/src/views/dashboard/settings/integrations.
+- **WP-UI-03** Every shared dialog, detail pane and settings page asks before typed work is lost. Size M. Needs: WP-UI-01. Done when: Type in the quote editor, then pick another row, press Escape, or change route: each asks save, discard or stay, and stay keeps the text. Rows: UI-03a, L674 **S-UF-A1b**. Files: dashboard/src/composables/useUnsavedGuard.ts (new), dashboard/src/components/code-editor/useUnsavedChanges.ts (one rule with it), dashboard/src/components/layout/FormDialog.vue, dashboard/src/components/layout/DetailEditorPane.vue, dashboard/src/components/layout/ResourceEditor.vue, dashboard/src/components/layout/ListDetail.vue, dashboard/src/views/dashboard/settings/components/SettingsPageFrame.vue.
+- **WP-UI-13** Renaming or deleting a random response list warns about every reply that uses it. Size M, contract. Needs: WP-UI-02. Done when: A list used in one command reply and one pipeline step shows both in the rename warning and the delete question. Rows: UI-P09. Files: server/src/NomNomzBot.Infrastructure/PickLists, server/src/NomNomzBot.Infrastructure/Commands/PipelineStepReferenceScanner.cs (reuse), dashboard/src/views/dashboard/picklists, dashboard/src/components/layout/RenameControl.vue.
+
+#### Step 2, lane "bans and secrets"
+
+- **WP-COR-02** OBS and VTS bridge token is stored hashed and leaves the URL, rotating keeps the old one for 15 minutes, and no working source is cut off. Size L, contract, migration. Needs: WP-UI-06. Done when: One migration adds the hash, the previous hash and its end time to both tables and hashes the tokens that exist; a source set up before the deploy still connects after it (test); the old address form is accepted for 60 days with a notice on the OBS and VTS page, and is refused only after that; a new address is shown once; after a rotate both tokens work for 15 minutes (test); the plain column is emptied in the next deploy, when no running version reads it. Rows: L464 **S-TOKEN-BRIDGE-SEAL**. Files: server/src/NomNomzBot.Api/Controllers/ObsBridgeHostController.cs, server/src/NomNomzBot.Api/Hubs/OBSRelayHub.cs, server/src/NomNomzBot.Api/Controllers/V1/ObsController.cs, server/src/NomNomzBot.Api/Controllers/V1/VtsController.cs, server/src/NomNomzBot.Application/Obs/Dtos/ObsConnectionDtos.cs, server/src/NomNomzBot.Application/Vts/Dtos/VtsConnectionDtos.cs, server/src/NomNomzBot.Domain/Obs/Entities/ObsConnection.cs, server/src/NomNomzBot.Domain/Vts/Entities/VtsConnection.cs, server/src/NomNomzBot.Infrastructure/Obs/ObsConnectionService.cs, server/src/NomNomzBot.Infrastructure/Obs/Persistence/ObsConnectionConfiguration.cs, server/src/NomNomzBot.Infrastructure/Vts/VtsConnectionService.cs, server/src/NomNomzBot.Infrastructure/Vts/Persistence/VtsConnectionConfiguration.cs, both migration sets, dashboard/src/api/obs.ts, dashboard/src/views/dashboard/obs, dashboard/src/views/dashboard/vts.
+- **WP-MOD-01** Shoutouts and announcements are sent as the bot moderator, not as the broadcaster. Size S. Needs: none. Done when: Announcement and shoutout Helix calls carry the bot user id as moderator_id; a test asserts the request value. Rows: L233 **S-SHOUTOUT-AS-BOT**. Files: server/src/NomNomzBot.Infrastructure/Platform/Transport/Helix/SubClients/TwitchChatApi.cs.
+- **WP-MOD-02** Every moderation action records the real operator, not the impersonated person. Size S. Needs: none. Done when: A test per listed action (delete rule, unban, notes, file and resolve report, automod queue, shoutout, community ban) shows the audit row holds the operator id while impersonating. Rows: L431 **S-MOD-ACTOR-AUDIT**. Files: server/src/NomNomzBot.Api/Controllers/V1/ModerationController.cs, server/src/NomNomzBot.Api/Controllers/V1/CommunityController.cs.
+- **WP-MOD-03** Nuke confirmation is checked on the server and the nuke stays limited to its channel. Size S, contract. Needs: none. Done when: A nuke request without a server-issued confirmation is refused in a test; with it, it runs on the origin channel only. Rows: L427 **S-MOD-NUKE-CAPS-AUDIT**. Files: server/src/NomNomzBot.Infrastructure/Moderation/NetworkNukeService.cs, server/src/NomNomzBot.Api/Controllers/V1/ModerationController.cs.
+- **WP-MOD-04** The server asks for a confirm with the count before a mass ban, and its notices are slowed during a raid. Size M. Needs: none. Done when: Test: a batch without the confirmed count, or with a count that has changed, is refused by the server; a moderator may run any size after the confirm (owner 2026-10-10: no lead-only floor, no second grant); 200 notices in a raid send at the rate limit, not all at once. Rows: L425 **S-MOD-BAN-RATE-STEPUP**, L456 **S-MOD-ANNOUNCE-RATELIMIT**. Files: server/src/NomNomzBot.Infrastructure/Moderation/MassBan/MassBanConsentService.cs.
+- **WP-MOD-05** A mass ban no longer skips channels wrongly after an unban or for bans made another way. Size S. Needs: none. Done when: Test: after an unban the Banned mark is cleared and the channel is planned again; a person banned another way gets the right hold and notice. Rows: L416 **S-MASSBAN-SKIP-BANNED**. Files: server/src/NomNomzBot.Infrastructure/Moderation/MassBan/MassBanChannelPlanner.cs, server/src/NomNomzBot.Infrastructure/Moderation/MassBan/MassBanExecutor.cs.
+- **WP-MOD-06** Mass ban can restrict across channels only for streamers who opted in. Size M, migration. Needs: none. Done when: Test: a channel without opt-in gets no restrict action from another channel batch; with opt-in it does. Rows: L126a S-MASSBAN-O2-BUILD. Files: server/src/NomNomzBot.Infrastructure/Moderation/MassBan, server/src/NomNomzBot.Infrastructure/Moderation/NetworkNukeService.cs.
+- **WP-MOD-08** The term sweep stops banning across every moderated channel without opt-in. Size M. Needs: WP-MOD-06. Done when: Test: a term sweep touches only opted-in channels and uses the same planner as mass ban. Rows: L129 **S-MASSBAN-TERM-SWEEP**. Files: server/src/NomNomzBot.Api/Controllers/V1/ModerationController.cs, server/src/NomNomzBot.Infrastructure/Moderation/OperatorNetworkBanService.cs.
+- **WP-COR-32** Token custody threat model is written per hosting model. Size M. Needs: none. Done when: Spec has a threat list per hosting model and a federation design, each with a mitigation. Rows: L424 **S-TOKEN-CUSTODY-THREAT**. Files: .claude/docs/design/spec/moderation.md.
+- **WP-XTR-11** The key that unlocks stored tokens is kept apart from the data. Size M. Needs: WP-COR-32. Done when: the custody path from the threat model is built: a copy of the database and its volume without the key cannot open a token, in a test. Rows: X-17c. Files: server/src/NomNomzBot.Infrastructure/Platform/Security.
+
+#### Step 2, lane "pipeline editor"
+
+- **PE-01** Saved checks and waits do what they say: a role check, a chance check, Not and a wait work after Save. Size M, contract, migration. Needs: none. Done when: Five tests fail before the change and pass after it (wait in a plain pipeline pauses, Not turns the answer around, a viewer fails a saved mod check, a saved chance of 0 never runs, a choice on {name} finds its case); an old role rule works without a new save; one set of pipelines gives the same result in both engine routes; a read-only count of all five fault kinds in the live pipelines is made first, and Stoney says yes before the deploy changes what they do; their owners are told. Rows: ENG-03, ENG-04, ENG-05, ENG-06, ENG-07. Files: server/src/NomNomzBot.Infrastructure/Platform/Pipeline/PipelineEngine.cs,server/src/NomNomzBot.Infrastructure/Commands/PipelineService.cs,server/src/NomNomzBot.Infrastructure/Commands/PipelineGraphBuilder.cs,server/src/NomNomzBot.Infrastructure/Commands/PipelineGraphCacheHealer.cs,server/src/NomNomzBot.Infrastructure/Commands/PipelineTreeCompatibilityService.cs,server/src/NomNomzBot.Infrastructure/Content/Commands/CommandFlowImporter.cs,server/src/NomNomzBot.Infrastructure/Platform/Pipeline/PipelineDraftRows.cs,server/src/NomNomzBot.Infrastructure/Platform/Pipeline/UserRoleCondition.cs,server/src/NomNomzBot.Infrastructure/Platform/Pipeline/CoreActions/RandomCondition.cs,server/src/NomNomzBot.Domain/Commands/Entities/PipelineStepCondition.cs,server/src/NomNomzBot.Application/Abstractions/Pipeline/PipelineStepDefinition.cs,server/src/NomNomzBot.Infrastructure/Platform/Persistence/Migrations,server/src/NomNomzBot.Migrations.Sqlite/Migrations,server/openapi/v1.json,dashboard/src/api/schema.d.ts,server/tests/NomNomzBot.Infrastructure.Tests/Platform/Pipeline/PipelineEngineTests.cs,server/tests/NomNomzBot.Infrastructure.Tests/Platform/Pipeline/PipelineRunStateSuspendResumeTests.cs,server/tests/NomNomzBot.Infrastructure.Tests/Platform/Pipeline/UserRoleConditionTests.cs,server/tests/NomNomzBot.Infrastructure.Tests/Commands/PipelineServiceWriteSymmetryTests.cs.
+- **PE-03** Write a check without code: three choices make "If the viewer is a mod" or "more than 10 people". Size L, contract. Needs: PE-01. Done when: A test builds a check with two rules and "any", saves it, loads it and gets the same rules; a run takes the right lane for all four answers; a new empty check is refused with a jump to the card; an old empty check still saves and still goes Yes. Rows: PIPE-01, PIPE-02, PIPE-05, PIPE-06, PIPE-07, ENG-20, ENG-21, ENG-22, ENG-77, ENG-85, ENG-161, ENG-162. Files: dashboard/src/views/dashboard/pipelines/components/CheckEditor.vue,dashboard/src/views/dashboard/pipelines/components/checkRules.ts,dashboard/src/views/dashboard/pipelines/components/StepInspector.vue,dashboard/src/views/dashboard/pipelines/components/stepEdits.ts,dashboard/src/views/dashboard/pipelines/components/newSteps.ts,dashboard/src/views/dashboard/pipelines/components/stepFields.ts,dashboard/src/views/dashboard/pipelines/components/stepWords.ts,dashboard/src/api/pipelines.ts,dashboard/src/views/dashboard/pipelines/i18n/en.json,dashboard/src/views/dashboard/pipelines/i18n/nl.json,server/src/NomNomzBot.Application/Abstractions/Pipeline/ICommandCondition.cs,server/src/NomNomzBot.Infrastructure/Platform/Pipeline/CoreActions/ComparisonCondition.cs,server/src/NomNomzBot.Infrastructure/Platform/Pipeline/CoreActions/RandomCondition.cs,server/src/NomNomzBot.Infrastructure/Platform/Pipeline/UserRoleCondition.cs,server/src/NomNomzBot.Infrastructure/Commands/PipelineService.cs,server/src/NomNomzBot.Infrastructure/Commands/PipelineGraphBuilder.cs,server/src/NomNomzBot.Infrastructure/Platform/Pipeline/CommandConfigValidator.cs,server/src/NomNomzBot.Infrastructure/Platform/Pipeline/PipelineEngine.cs,server/src/NomNomzBot.Api/Controllers/V1/PipelinesController.cs,server/openapi/v1.json,dashboard/src/api/schema.d.ts,dashboard/src/views/dashboard/pipelines/__tests__/CheckEditor.spec.ts,dashboard/src/views/dashboard/pipelines/__tests__/StepInspector.spec.ts,dashboard/src/views/dashboard/pipelines/__tests__/stepEdits.spec.ts,server/tests/NomNomzBot.Infrastructure.Tests/Platform/Pipeline/PipelineEngineTreeExecutionTests.cs.
+- **PE-04** Yes and No lanes inside the card, so you see both paths, what they mean and where the run stops. Size L. Needs: PE-03. Done when: A pipeline with an "only if" opens, is saved and sends the same data; adding a step under No makes a real check and one undo takes it back; the old form and the real check end the same in all four cases; Random paths must add up to 100; a screenshot beside the mockup shows the same parts (diamond, sentence, rule, lanes, meanings, fold). Rows: PIPE-03, PIPE-04, PIPE-08, PIPE-09, PIPE-45, S-PIPE-RANDOM-PERCENT. Files: dashboard/src/views/dashboard/pipelines/components/StepCard.vue,dashboard/src/views/dashboard/pipelines/components/stepTree.ts,dashboard/src/views/dashboard/pipelines/components/CheckLanes.vue,dashboard/src/views/dashboard/pipelines/components/onlyIfLanes.ts,dashboard/src/views/dashboard/pipelines/components/stepWords.ts,dashboard/src/views/dashboard/pipelines/components/stepEdits.ts,dashboard/src/views/dashboard/pipelines/components/StepInspector.vue,dashboard/src/views/dashboard/pipelines/WorkbenchView.vue,dashboard/src/views/dashboard/pipelines/i18n/en.json,dashboard/src/views/dashboard/pipelines/i18n/nl.json,dashboard/src/views/dashboard/pipelines/__tests__/stepTree.spec.ts,dashboard/src/views/dashboard/pipelines/__tests__/stepEdits.spec.ts,dashboard/src/views/dashboard/pipelines/__tests__/stepMove.spec.ts,dashboard/src/views/dashboard/pipelines/__tests__/onlyIfLanes.spec.ts,dashboard/src/views/dashboard/pipelines/__tests__/WorkbenchView.spec.ts.
+- **PE-05** A plus between the steps and a library that explains: add a step exactly where you want it. Size M, contract. Needs: PE-04. Done when: A test inserts a step first, between two steps and in an empty lane and checks the order; a new step has its first empty field focused; search for "shout", "say" and "play song" finds the right step first; slash opens the search. Rows: PIPE-43, ENG-110, ENG-111, ENG-112, ENG-113, ENG-114, ENG-115, S-UF-A7g, S-PIPE-BLOCK-HELP. Files: dashboard/src/views/dashboard/pipelines/components/InsertPoint.vue,dashboard/src/views/dashboard/pipelines/components/StepPalette.vue,dashboard/src/views/dashboard/pipelines/components/stepGroups.ts,dashboard/src/views/dashboard/pipelines/components/stepIcons.ts,dashboard/src/views/dashboard/pipelines/components/newSteps.ts,dashboard/src/views/dashboard/pipelines/components/useStepDrag.ts,dashboard/src/views/dashboard/pipelines/WorkbenchView.vue,dashboard/src/views/dashboard/pipelines/i18n/en.json,dashboard/src/views/dashboard/pipelines/i18n/nl.json,server/src/NomNomzBot.Application/Abstractions/Pipeline/ICommandAction.cs,server/src/NomNomzBot.Api/Controllers/V1/PipelinesController.cs,dashboard/src/i18n/schema/en.json,dashboard/src/i18n/schema/nl.json,server/openapi/v1.json,dashboard/src/api/schema.d.ts,dashboard/src/views/dashboard/pipelines/__tests__/StepPaletteSort.spec.ts,dashboard/src/views/dashboard/pipelines/__tests__/InsertPoint.spec.ts,dashboard/src/views/dashboard/pipelines/__tests__/WorkbenchView.spec.ts.
+- **PE-23** Unsaved steps are never replaced: when someone else saves, the editor asks, and undo stays. Size M, contract. Needs: PE-05. Done when: A save by another person leaves the draft and its undo alone and shows a choice: keep mine, or load theirs; a save on top of a newer version is refused with the same choice (both tests fail before the change). Rows: PIPE-22. Files: dashboard/src/views/dashboard/pipelines/useStepDraft.ts,dashboard/src/views/dashboard/pipelines/WorkbenchView.vue,server/src/NomNomzBot.Infrastructure/Commands/PipelineService.cs,server/src/NomNomzBot.Api/Controllers/V1/PipelinesController.cs,server/openapi/v1.json,dashboard/src/api/schema.d.ts,dashboard/src/views/dashboard/pipelines/i18n/en.json,dashboard/src/views/dashboard/pipelines/i18n/nl.json,dashboard/src/views/dashboard/pipelines/__tests__/useStepDraft.spec.ts.
+
+#### Step 2, lane "speech, rewards and points"
+
+- **WP-XTR-06** Script web calls obey the allowed-hosts list the streamer sees. Size S. Needs: none. Done when: a read-only count names the saved scripts that call a host that is not on their list; after Stoney's yes those hosts are added first, so no working script breaks; then a fetch to a host not on the list is refused with a clear message and a listed host works (tests). Rows: X-13. Files: server/src/NomNomzBot.Infrastructure/CustomCode, server/src/NomNomzBot.Infrastructure/Sandbox, .claude/docs/design/spec/code-execution.md.
+- **WP-OVL-03** Moderation removals are retracted from widgets and alerts, not only the TTS page. Size M, contract. Needs: none. Done when: a banned viewer's alert and chat line disappear from the chat box and alerts widget in a test. Rows: L822 **S059**. Files: server/src/NomNomzBot.Api/Controllers/OverlaySdkController.cs, dashboard/src/api/nnz-widget.d.ts, dashboard/src/overlay-player, server/src/NomNomzBot.Infrastructure/Content/Widgets/Assets/alerts.vue.
+- **WP-MOD-09** Alerts, event responses and the {args} echo cannot say held text out loud. Size M. Needs: none. Done when: Test: a held word in an event response or {args} is blocked and never reaches chat. Rows: L433 **S-MOD-OUTBOUND-FILTER**. Files: server/src/NomNomzBot.Infrastructure/Platform/Eventing/EventResponseExecutor.cs, server/src/NomNomzBot.Infrastructure/Commands/Builtins.
+- **WP-COR-06** One wallet per viewer per channel is enforced by the database. Size M, migration. Needs: none. Done when: Duplicate insert fails at the DB in Postgres and SQLite; migration check passes for both sets. Rows: L704 **S-WALLET-UNIQUE**. Files: server/src/NomNomzBot.Infrastructure/Platform/Persistence/Configurations/CurrencyAccountConfiguration.cs, both migration sets.
+- **WP-OVL-02** A channel point redemption that cannot run is refunded or cancelled, answered in chat and raised to the streamer. Size M. Needs: none. Done when: a test redeems a reward with no pipeline and one that fails; both are refunded, viewer gets a reply, streamer sees a notice. Rows: L711 **S-UF-V4a**. Files: server/src/NomNomzBot.Infrastructure/Rewards/EventHandlers/RewardRedeemedHandler.cs, server/src/NomNomzBot.Infrastructure/Rewards/EventHandlers/RewardPermissionGate.cs.
+- **WP-SND-04** TTS from rewards, event replies and scripts uses the viewer's real role and bits, not everyone and 0. Size M. Needs: none. Done when: A mod redeeming a reward and a script call both speak with mod standing in a test that fails before the fix. Rows: L434 **S-MOD-TTS-STANDING**, L749 **S-UF-T8a**. Files: server/src/NomNomzBot.Infrastructure/Rewards/EventHandlers/RewardRedeemedHandler.cs, server/src/NomNomzBot.Infrastructure/Platform/Eventing/EventResponseExecutor.cs, server/src/NomNomzBot.Infrastructure/CustomCode/ScriptHostBridge.cs.
+- **WP-SND-05** Read-usernames and skip-bot-messages settings are honored on reward, event and script TTS paths. Size M. Needs: WP-SND-04. Done when: With SkipBotMessages on, a bot line from each of the three paths is not spoken; with ReadUsernames off no name is read. Rows: L748 **S-UF-T5b**. Files: server/src/NomNomzBot.Infrastructure/Tts/PipelineActions/PlayTtsAction.cs, server/src/NomNomzBot.Infrastructure/Rewards/EventHandlers/RewardRedeemedHandler.cs, server/src/NomNomzBot.Infrastructure/Platform/Eventing/EventResponseExecutor.cs.
+- **WP-SND-03** A paid TTS request that is never played is refunded (request carries its source). Size M. Needs: WP-OVL-02. Done when: A reward-paid line that is refused, dropped or cleared triggers one refund call; a played line triggers none. Rows: L717 **S-UF-T6a**. Files: server/src/NomNomzBot.Application/Contracts/Tts/ITtsDispatchService.cs, server/src/NomNomzBot.Infrastructure/Tts/TtsDispatchService.cs, server/src/NomNomzBot.Infrastructure/Rewards/EventHandlers/RewardRedeemedHandler.cs.
+- **WP-SND-07** A TTS request with no audio page open waits up to 2 minutes, then fails with a refund. Size M. Needs: WP-SND-03. Done when: With no source page, a paid request is held, then after the wait is refunded once and the viewer is told. Rows: L728 **S-UF-T9b**. Files: server/src/NomNomzBot.Infrastructure/Tts/PipelineActions/TtsSynthesizeAction.cs.
+- **WP-XTR-02** Watch time pays points again, and the rule in the form matches what runs. Size M. Needs: none. Done when: a test with a watch-time rule and a viewer present for N minutes shows the balance rising; a test that fails before the fix. Rows: X-07. Files: server/src/NomNomzBot.Infrastructure/Economy/CurrencyEarningService.cs, server/src/NomNomzBot.Infrastructure/BackgroundServices, dashboard/src/views/dashboard/economy.
+- **WP-XTR-03** Chat earning gives the right pay to moderators, VIPs and subscribers. Size S. Needs: none. Done when: tests: a moderator rule pays a moderator; a gift sub and a resub pay the viewer; each fails before the fix. Rows: X-08, X-09. Files: server/src/NomNomzBot.Infrastructure/Economy/EventHandlers/ChatEarningHandler.cs, server/src/NomNomzBot.Infrastructure/Economy/EventHandlers/EngagementEarningHandler.cs, server/src/NomNomzBot.Infrastructure/Economy/CurrencyEarningService.cs.
+- **WP-XTR-04** A game with no win chance set uses the catalog default instead of always losing. Size S. Needs: none. Done when: a test enables a game with empty win chance and the stored chance equals the catalog default (or enabling is refused with a clear error). Rows: X-11. Files: server/src/NomNomzBot.Infrastructure/Economy/GameService.cs.
+- **WP-XTR-07** Background jobs run once during a deploy, part 1: the list of every worker, the test, and the shared workers. Size M. Needs: none. Done when: a checked list N of M workers (a search on 2026-12-19 finds 22 files that name the guard and about 35 that do not), each marked safe, guarded or to do; the workers in these two folders are done; a test proves that two instances run one job once. Rows: X-15a. Files: server/src/NomNomzBot.Infrastructure/BackgroundServices, server/src/NomNomzBot.Infrastructure/Services.
+
+### Packages of step 3
+
+#### Step 3, lane "raids, follow bots and settings"
+
+- **WP-MOD-07** A privacy assessment and a plain privacy line cover the cross-channel ban list. Size S. Needs: WP-MOD-06. Done when: The DPIA file exists in the repo and the opt-in card shows the privacy line. Rows: L126b S-MASSBAN-O2-BUILD. Files: docs/ (massban DPIA file), .claude/docs/design/spec/moderation.md, dashboard/src/views/dashboard/settings/federation.
+- **WP-MOD-50** A per-channel mass ban opt-in switch with marks. Size M, contract. Needs: WP-MOD-06. Done when: Each channel has its own switch and mark; toggling one leaves the others unchanged. Rows: L414 **S-MASSBAN-OPTIN-TOGGLES**. Files: dashboard/src/views/dashboard/settings/federation/components/MassBanOptInCard.vue.
+- **WP-MOD-12** Follow-bot sweep bans each proven account with reason follow bot and reads the result back. Size S. Needs: none. Done when: Test: a proven account is banned with reason follow bot and the follow state is read after Block User. Rows: L423 **S-FOLLOWBOT-AUTOBAN**, L471 **S-MOD-BLOCK-READBACK**. Files: server/src/NomNomzBot.Infrastructure/Moderation/FollowBotSweepService.cs.
+- **WP-MOD-13** Hate-raid and other confirmed spam cases are banned at once, not only certain adverts. Size M. Needs: none. Done when: Test: a confirmed hate-raid case ends in a ban, not delete then ladder. Rows: L422 **S-SPAM-AUTOBAN**. Files: server/src/NomNomzBot.Infrastructure/Moderation/SpamEnforcementExecutor.cs.
+- **WP-MOD-15** Lockdown also stops alerts, TTS and overlay chat. Size M. Needs: none. Done when: Test: while locked down, alerts, TTS and overlay chat output are suppressed, and return after the lockdown ends. Rows: L438 **S-MOD-LOCKDOWN-OUTPUT**. Files: server/src/NomNomzBot.Domain/Moderation/SpamDefense/Lockdown.cs, server/src/NomNomzBot.Infrastructure/Moderation/Lockdown/LockdownService.cs.
+- **WP-MOD-16** A chat join burst starts a lockdown on its own. Size M. Needs: none. Done when: Test: a burst over the threshold starts a lockdown and the restore worker ends it. Rows: L630 **S-SPAM-LOCKDOWN-WIRE**. Files: server/src/NomNomzBot.Infrastructure/Moderation/Lockdown, server/src/NomNomzBot.Infrastructure/Moderation/ChatterJoinBurstTracker.cs.
+- **WP-UI-47** Fifty follows at once do not fill the alerts for five minutes. Size M. Needs: none. Done when: Fifty follows in ten seconds play as a few grouped alerts and end within one minute (widget test); a single follow plays as before. Rows: UI-P38b. Files: server/src/NomNomzBot.Infrastructure/Content/Widgets/Assets/alerts.vue, server/src/NomNomzBot.Infrastructure/Content/Widgets/Assets/redemption_alert.vue.
+- **WP-UI-17** Settings forms keep your work: leaving asks, and a live change does not overwrite or write back old values. Size M. Needs: WP-UI-02, WP-UI-03, WP-UI-04. Done when: On each of the ten named forms: change a field and leave asks; a server update keeps the typed field; an untouched ad scheduler saves nothing old; new guest browser links are a separate button with a confirm. Rows: UI-02j, UI-03e, UI-04e. Files: dashboard/src/views/dashboard/settings/BasicsView.vue, dashboard/src/views/dashboard/settings/EngagementView.vue, dashboard/src/views/dashboard/settings/ad-scheduler, dashboard/src/views/dashboard/settings/automod, dashboard/src/views/dashboard/settings/escalation, dashboard/src/views/dashboard/settings/trust-policy, dashboard/src/views/dashboard/settings/spam-defense, dashboard/src/views/dashboard/settings/shoutouts, dashboard/src/views/dashboard/settings/guest-star, dashboard/src/components/spam.
+- **WP-UI-18** Access and data pages: removing people, blocking, erasing and report actions ask first, and failed changes keep your text. Size M. Needs: WP-UI-01, WP-UI-02. Done when: Remove team role, defederate, erase, report and unban actions each ask and name the person or effect; a refused role change keeps the form filled; the pickers show loading and error states. Rows: UI-02k, UI-05j, UI-18c. Files: dashboard/src/views/dashboard/settings/permissions, dashboard/src/views/dashboard/settings/federation, dashboard/src/views/dashboard/settings/reports, dashboard/src/views/dashboard/settings/unban-requests, dashboard/src/views/dashboard/settings/your-data, dashboard/src/views/dashboard/settings/billing/components/PlanPanel.vue, dashboard/src/views/dashboard/settings/webhooks/components/OutboundFields.vue, dashboard/src/views/dashboard/settings/custom-event-feeds/components/EventFeedFields.vue.
+- **WP-UI-19** Usage limits and the next ad show true values. Size M. Needs: WP-UI-17. Done when: A test channel with known use shows that number in place of 0 (test fails before the fix); every count-capped key shows used of limit under its own label on both pages; a next ad time in the past shows "no ad planned" or the real next time. Rows: UI-10c, L868 **S102**. Files: server/src/NomNomzBot.Infrastructure/Billing/UsageMeteringService.cs, dashboard/src/views/dashboard/settings/resource-limits, dashboard/src/views/dashboard/settings/billing, dashboard/src/views/dashboard/settings/ad-scheduler.
+- **WP-UI-20** Banned people, blocked terms and the event journal show the real total, and search covers everything. Size L, contract. Needs: none. Done when: With 560 seeded bans, a search finds number 559, the head says 560, and 50 rows load before Show more; the journal count equals what paging reaches. Rows: UI-09b. Files: server/src/NomNomzBot.Api/Controllers/V1/ModerationController.cs (bans and blocked-terms reads), server/src/NomNomzBot.Api/Controllers/V1/EventStoreController.cs (journal read),dashboard/src/views/dashboard/settings/banned, dashboard/src/views/dashboard/settings/blocked-terms, dashboard/src/views/dashboard/settings/event-journal, dashboard/src/components/layout/ShowMoreFooter.vue (reuse), dashboard/src/composables/useShowMore.ts (reuse).
+- **WP-SHR-94** "Your data" is in your own menu and everyone can open it. Size S. Needs: none. Done when: A person with no role on the channel opens "Your data" from their own menu and sees only their own data (test); it is gone from the settings menu and the old address still works. Rows: L824 **S072**. Files: dashboard/src/layouts/dashboard/settingsNavigation.ts, dashboard/src/layouts/dashboard/navigation.ts.
+- **WP-XTR-57** Background jobs run once during a deploy, part 2: every worker in the other folders. Size M. Needs: WP-XTR-07. Done when: the list of WP-XTR-07 has no line "to do" left, and a check fails when a new worker is not on the list. Rows: X-15b. Files: server/src/NomNomzBot.Api/Hubs/ObsBridgeRegistryHealService.cs, server/src/NomNomzBot.Api/Hubs/Overlay/OverlayTokenSweepService.cs, server/src/NomNomzBot.Api/Hubs/Broadcasters/AdminHubStatusPublisher.cs, server/src/NomNomzBot.Api/Hubs/Broadcasters/ChatSafetyStatusBroadcaster.cs, server/src/NomNomzBot.Infrastructure/Analytics/ChatterPresencePollService.cs, server/src/NomNomzBot.Infrastructure/Chat/Jobs/ChatDecorationRefreshService.cs, server/src/NomNomzBot.Infrastructure/Chat/Kick/KickEventSubscriptionWorker.cs, server/src/NomNomzBot.Infrastructure/Chat/YouTube/YouTubeLiveChatPollWorker.cs, server/src/NomNomzBot.Infrastructure/Commands/Jobs/ScheduledPipelineExpiryService.cs, server/src/NomNomzBot.Infrastructure/Discord/Gateway/DiscordPresenceGatewayHostedService.cs, server/src/NomNomzBot.Infrastructure/Identity/Jobs, server/src/NomNomzBot.Infrastructure/Moderation/RaidDefence/RaidWaveSweepWorker.cs, server/src/NomNomzBot.Infrastructure/Music/MusicHeldWriteFlushHostedService.cs, server/src/NomNomzBot.Infrastructure/Music/SongRequestQueueRestoreHostedService.cs, server/src/NomNomzBot.Infrastructure/Obs/Transport/ObsDirectConnectionKeeper.cs, server/src/NomNomzBot.Infrastructure/Platform/ChannelRegistryBootstrapService.cs, server/src/NomNomzBot.Infrastructure/Platform/Deployment/MdnsAdvertiserHostedService.cs, server/src/NomNomzBot.Infrastructure/Platform/Scheduling, server/src/NomNomzBot.Infrastructure/Rewards/Jobs, server/src/NomNomzBot.Infrastructure/Stream/AdBreak, server/src/NomNomzBot.Infrastructure/Stream/AutoShoutout/AutoShoutoutWorker.cs, server/src/NomNomzBot.Infrastructure/Stream/Clips/ClipDetectorWorker.cs, server/src/NomNomzBot.Infrastructure/Stream/Jobs, server/src/NomNomzBot.Infrastructure/Stream/ShoutoutQueueWorker.cs, server/src/NomNomzBot.Infrastructure/Tts/TtsVoiceSampleWarmer.cs.
+
+#### Step 3, lane "live pages"
+
+- **WP-UI-05** The shared reply, target and template pickers keep your text, show loading, and leave no empty pipeline behind. Size M. Needs: WP-UI-01, WP-UI-03. Done when: Change the reply type and back: lines, script and pipeline are still there; a refused save shows the reason and leaves no new pipeline; TargetPicker shows a loading line, not an ID; pick list 101 can be found. Rows: UI-01b, UI-03b, UI-05a, UI-09a. Files: dashboard/src/components/layout/TargetPicker.vue, dashboard/src/components/layout/ReplyModeField.vue, dashboard/src/components/layout/TemplateField.vue, dashboard/src/components/layout/HelperPanel.vue.
+- **WP-XTR-05** Gift bombs count once in daily sub numbers. Size S. Needs: none. Done when: a test with one 10-gift bomb gives the right sub count and fails before the fix. Rows: X-14. Files: server/src/NomNomzBot.Infrastructure/Analytics/ChannelAnalyticsDailyProjection.cs.
+- **WP-SND-02** TTS history page shows the real spoken lines instead of an empty list. Size S. Needs: none. Done when: After a line is spoken, the history panel lists it (test fails before the fix). Rows: L244 **S-TTS-HISTORY-EMPTY**. Files: server/src/NomNomzBot.Api/Controllers/V1/TtsHistoryController.cs, dashboard/src/views/dashboard/tts/HistoryPanel.vue.
+- **WP-SND-27** TTS caption shows only when the audio page is really playing that line. Size M. Needs: none. Done when: With no audio page, no caption appears (test). Rows: L727 **S-UF-T9a**. Files: server/src/NomNomzBot.Api/Hubs/Broadcasters/TtsSpeakBroadcastHandler.cs, server/src/NomNomzBot.Api/Hubs/Broadcasters/TtsSpokenBroadcastHandler.cs.
+- **WP-XTR-08** Song request "who may request" either works or is gone. Size S, contract. Needs: none. Done when: a viewer below the set level is refused a request, or the field is removed from DTOs, tests and label text; the public song page follows the same rule. Rows: X-12. Files: server/src/NomNomzBot.Infrastructure/Music/MusicConfigService.cs, server/src/NomNomzBot.Infrastructure/Music/MusicService.cs, dashboard/src/views/dashboard/music.
+- **WP-SND-17** Remove, ban track, promote and move always hit the song you clicked, with Undo. Size M, contract. Needs: none. Done when: Removing a row while the queue shifts removes the right song; Undo puts it back. Rows: L779 **S-UF-M8a**. Files: server/src/NomNomzBot.Api/Controllers/V1/MusicController.cs, dashboard/src/api/music.ts, dashboard/src/views/dashboard/music.
+- **WP-UI-07** Home, events and polls: live buttons ask first, and "no poll" shows only when it is true. Size M. Needs: WP-UI-01, WP-UI-02. Done when: Replay, end poll, lock and pay out each ask and name the effect; QuickActionsPanel, ShoutoutSuggestions and PollsView show loading or error with Try again (usePanelState); a message denied just before a refresh stays denied. Rows: UI-02b, UI-05b, UI-P02a. Files: dashboard/src/views/dashboard/home, dashboard/src/views/dashboard/events, dashboard/src/views/dashboard/polls.
+- **WP-UI-08** People and the person profile: moderation buttons ask or offer Undo, and a failed save keeps your note. Size M. Needs: WP-UI-01, WP-UI-02. Done when: Remove moderator, timeout and Twitch flag changes each ask or show Undo; a refused note, standing, voice or shoutout save keeps the text and shows the reason; a people search with no match says so. Rows: UI-01c, UI-02c, UI-05c, UI-18a. Files: dashboard/src/components/layout/profile, dashboard/src/views/dashboard/people.
+- **WP-UI-09** Chat: panels say loading or failed in place of "off", a failed ban keeps your text, and Reply cannot hit Delete. Size M. Needs: WP-UI-01, WP-UI-02. Done when: At 390 wide, taps at the edges of Reply never press Delete; with failing reads, ModToolsPanel, ProtectionStatusSection, ChatIdentityPanel and ExternalChatView each show one error with Try again; viewer chat opens at the newest line. Rows: UI-05d, UI-18b, UI-19a, UI-P04a. Files: dashboard/src/views/dashboard/chat.
+- **WP-UI-10** OBS and VTube Studio: stop-stream hotkeys ask, presses confirm, and both pages tell the same OBS status. Size L. Needs: WP-UI-01, WP-UI-02, WP-UI-03. Done when: A hotkey named "stop stream" asks first; each fired hotkey shows a named toast (useActionToast); Integrations and the OBS page show the same two facts, bridge connected and OBS answers; a failed status read shows its age. Rows: UI-01d, UI-02d, UI-03c, UI-05e, UI-10a, UI-28a. Files: dashboard/src/views/dashboard/obs, dashboard/src/views/dashboard/vts, dashboard/src/views/dashboard/settings/integrations/IntegrationsView.vue (OBS row only).
+- **WP-UI-11** Stream page: failed saves speak, rule removal can be undone, and drafts survive. Size M. Needs: WP-UI-01, WP-UI-02, WP-UI-03, WP-UI-04. Done when: A refused segment save keeps SegmentDialog open with the reason; removing a raid rule or word shows Undo; leaving StreamInfoPanel, RaidRulesPanel or SchedulePanel with changes asks; CategoryPicker shows loading and error. Rows: UI-01e, UI-02e, UI-03d, UI-04b, UI-05f. Files: dashboard/src/views/dashboard/stream.
+- **WP-UI-14** Scripts, triggers, voice and games: failed actions speak, old versions are not published by one press, and the listener state is shown. Size M. Needs: WP-UI-01, WP-UI-02. Done when: A refused game start shows why; publishing an old script version asks and names the version; VoiceListenerHeader says open or closed; ScriptDetail shows loading before "none". Rows: UI-01g, UI-02g, UI-05g, UI-10b. Files: dashboard/src/views/dashboard/scripts, dashboard/src/views/dashboard/voice-triggers, dashboard/src/views/dashboard/timers, dashboard/src/views/dashboard/games, dashboard/src/components/code-editor/EditorHistory.vue.
+- **WP-UI-15** Speech, music and media share: keys and budgets are never shown as empty while loading, and drafts survive. Size M. Needs: WP-UI-01, WP-UI-02, WP-UI-04. Done when: With slow or failed reads, KeysPanel never says "No key" and BudgetPanel cannot save an empty budget; removing a key and resetting speech settings ask; a live update does not change a typed field in any of the four panels. Rows: UI-02h, UI-04c, UI-05h. Files: dashboard/src/views/dashboard/tts, dashboard/src/views/dashboard/music, dashboard/src/views/dashboard/media-share.
+- **WP-UI-16** Giveaways, rewards, economy and Discord: draws, bulk completes and redraws ask first, and drafts survive. Size M. Needs: WP-UI-01, WP-UI-02, WP-UI-04. Done when: Open, close, draw, redraw and bulk complete each name the count and wait for yes; a live update leaves typed text in CurrencyPanel and LiveRolePanel; Discord shows loading before "not set". Rows: UI-02i, UI-04d, UI-05i. Files: dashboard/src/views/dashboard/giveaways, dashboard/src/views/dashboard/channel-points, dashboard/src/views/dashboard/economy, dashboard/src/views/dashboard/discord.
+- **WP-UI-21** People tabs filter and sort all viewers, not only the loaded page. Size M, contract. Needs: WP-UI-08. Done when: With the only VIP on server page 3, the VIP tab shows them at once; at 390 wide the page holds 50 rows before Show more. Rows: UI-09c. Files: server/src/NomNomzBot.Api/Controllers/V1/CommunityController.cs (community list read),dashboard/src/views/dashboard/people/PeopleView.vue, dashboard/src/api/people.ts.
+- **WP-UI-26** Viewer, invite and setup pages never show "nothing" for data that is still loading or failed. Size M. Needs: WP-UI-01. Done when: With slow and failed reads, InvitePage, MeView, AccountView, PronounsPanel and EventFeedHealth each show loading, then an error with Try again; Me and Account show the same status; a refused unlink says why. Rows: UI-01j, UI-05n, UI-10e. Files: dashboard/src/views/viewer, dashboard/src/views/site/invite, dashboard/src/views/site/setup/components/EventFeedHealth.vue.
+
+#### Step 3, lane "pipeline editor and commands"
+
+- **PE-02** Steps say what they give, so you can save "You won {payout}" after a game, and Save lists every problem. Size L, contract. Needs: none. Done when: A test runs each writing action and compares the names it wrote with the names it declares; saving {payout}, an input name and a webhook name works; a graph with three faults returns three problems with three step ids. Rows: ENG-01, ENG-02, ENG-30, ENG-31, ENG-32, ENG-33, ENG-34, ENG-35, ENG-36, ENG-37, ENG-38, ENG-39, ENG-40, ENG-41, ENG-60, ENG-70, ENG-80, ENG-81, S-PIPE-EDIT-ERRORS, S-PIPE-TYPED-FIELDS, S-PIPE-STEP-IO. Files: server/src/NomNomzBot.Application/Abstractions/Pipeline/ICommandAction.cs,server/src/NomNomzBot.Application/Abstractions/Pipeline/PipelineActionOutputDescriptor.cs,server/src/NomNomzBot.Infrastructure/Platform/Pipeline/CommandConfigValidator.cs,server/src/NomNomzBot.Infrastructure/Commands/PipelineService.cs,server/src/NomNomzBot.Api/Controllers/V1/PipelinesController.cs,server/src/NomNomzBot.Application/Commands/Dtos/PipelineDtos.cs,server/src/NomNomzBot.Infrastructure/Billing/PipelineActions,server/src/NomNomzBot.Infrastructure/Chat/PipelineActions,server/src/NomNomzBot.Infrastructure/Commands/PipelineActions,server/src/NomNomzBot.Infrastructure/CustomCode/PipelineActions,server/src/NomNomzBot.Infrastructure/Discord/PipelineActions,server/src/NomNomzBot.Infrastructure/Economy/PipelineActions,server/src/NomNomzBot.Infrastructure/Games/PipelineActions,server/src/NomNomzBot.Infrastructure/Giveaways/PipelineActions,server/src/NomNomzBot.Infrastructure/Identity/PipelineActions,server/src/NomNomzBot.Infrastructure/MediaShare/PipelineActions,server/src/NomNomzBot.Infrastructure/Moderation/PipelineActions,server/src/NomNomzBot.Infrastructure/Music/PipelineActions,server/src/NomNomzBot.Infrastructure/Obs/PipelineActions,server/src/NomNomzBot.Infrastructure/PickLists/PipelineActions,server/src/NomNomzBot.Infrastructure/Quotes/PipelineActions,server/src/NomNomzBot.Infrastructure/Rewards/PipelineActions,server/src/NomNomzBot.Infrastructure/Sound/PipelineActions,server/src/NomNomzBot.Infrastructure/Stream/PipelineActions,server/src/NomNomzBot.Infrastructure/Tts/PipelineActions,server/src/NomNomzBot.Infrastructure/ViewerData/PipelineActions,server/src/NomNomzBot.Infrastructure/Vts/PipelineActions,server/src/NomNomzBot.Infrastructure/Webhooks/PipelineActions,server/src/NomNomzBot.Infrastructure/Widgets/PipelineActions,server/src/NomNomzBot.Infrastructure/Platform/Pipeline/CoreActions,dashboard/src/i18n/schema/en.json,dashboard/src/i18n/schema/nl.json,server/openapi/v1.json,dashboard/src/api/schema.d.ts,server/tests/NomNomzBot.Infrastructure.Tests/Platform/Pipeline/PipelineActionFieldSchemaGuardTests.cs,server/tests/NomNomzBot.Infrastructure.Tests/Commands/PipelineServiceValidationTests.cs,server/tests/NomNomzBot.Infrastructure.Tests/Commands/PipelineInputBindingTests.cs.
+- **PE-06** Cards and details that speak about your step: name it, add a note, turn it off. Size L, contract, migration. Needs: PE-05. Done when: A name and a note survive a save; a check that is off is skipped with all steps in its lanes in both engine routes; no field shows a shared label that means something else in this step; a screenshot shows the same parts as the mockup. Rows: PIPE-34, PIPE-44, PIPE-46, ENG-131, ENG-140, ENG-141, ENG-143, ENG-144, ENG-150, S-PIPE-STEP-TOGGLE. Files: dashboard/src/views/dashboard/pipelines/components/stepWords.ts,dashboard/src/views/dashboard/pipelines/components/stepSentences.ts,dashboard/src/views/dashboard/pipelines/components/StepCard.vue,dashboard/src/views/dashboard/pipelines/components/StepInspector.vue,dashboard/src/views/dashboard/pipelines/components/PipelineSummary.vue,dashboard/src/views/dashboard/pipelines/components/pipelineSummary.ts,dashboard/src/views/dashboard/pipelines/components/PipelineInputsEditor.vue,dashboard/src/views/dashboard/pipelines/WorkbenchView.vue,dashboard/src/components/layout/SidePanel.vue,dashboard/src/api/pipelines.ts,dashboard/src/views/dashboard/pipelines/i18n/en.json,dashboard/src/views/dashboard/pipelines/i18n/nl.json,server/src/NomNomzBot.Application/Abstractions/Pipeline/PipelineStepDefinition.cs,server/src/NomNomzBot.Domain/Commands/Entities/PipelineStep.cs,server/src/NomNomzBot.Infrastructure/Commands/PipelineService.cs,server/src/NomNomzBot.Infrastructure/Commands/PipelineGraphBuilder.cs,server/src/NomNomzBot.Infrastructure/Platform/Pipeline/PipelineDraftRows.cs,server/src/NomNomzBot.Infrastructure/Platform/Pipeline/PipelineEngine.cs,server/src/NomNomzBot.Infrastructure/Platform/Persistence/Migrations,server/src/NomNomzBot.Migrations.Sqlite/Migrations,server/openapi/v1.json,dashboard/src/api/schema.d.ts,dashboard/src/views/dashboard/pipelines/__tests__/stepSentences.spec.ts,dashboard/src/views/dashboard/pipelines/__tests__/StepInspector.spec.ts,dashboard/src/views/dashboard/pipelines/__tests__/pipelineSummary.spec.ts,server/tests/NomNomzBot.Infrastructure.Tests/Commands/PipelineServiceWriteSymmetryTests.cs.
+- **PE-11** Starts you can see, edit and add from the pipeline, with a complete delete warning that never says "nothing starts this" while loading. Size L, contract. Needs: PE-05. Done when: One test per kind (all 11) links a pipeline and finds it in the start list and in the delete warning; the test fails when a new record type points to a pipeline and is not listed; "Loading" and "could not load" never show as "nothing starts this"; no event key is visible. Rows: PIPE-12, PIPE-15, PIPE-16, PIPE-17, PIPE-18, PIPE-19, ENG-18, ENG-61, ENG-151, ENG-152, ENG-169, S-PIPE-TRIGGER-PANEL. Files: dashboard/src/views/dashboard/pipelines/components/StartArea.vue,dashboard/src/views/dashboard/pipelines/components/AddStartDialog.vue,dashboard/src/views/dashboard/pipelines/components/stepWords.ts,dashboard/src/views/dashboard/pipelines/WorkbenchView.vue,dashboard/src/views/dashboard/pipelines/PipelinesView.vue,dashboard/src/views/dashboard/commands/components/CommandEditor.vue,dashboard/src/views/dashboard/pipelines/i18n/en.json,dashboard/src/views/dashboard/pipelines/i18n/nl.json,server/src/NomNomzBot.Application/Commands/Dtos/PipelineDtos.cs,server/src/NomNomzBot.Infrastructure/Commands/PipelineService.cs,server/src/NomNomzBot.Infrastructure/Commands/PipelineOptions/EventNameOptionProvider.cs,server/src/NomNomzBot.Api/Controllers/V1/PipelinesController.cs,server/openapi/v1.json,dashboard/src/api/schema.d.ts,server/tests/NomNomzBot.Infrastructure.Tests/Commands/PipelineServiceBlastRadiusTests.cs,dashboard/src/views/dashboard/pipelines/__tests__/StartArea.spec.ts.
+- **WP-PIP-01** A command alias that clashes with another command or alias is refused with a clear message, and an empty command search offers Create. Size S. Needs: none. Done when: Saving a command whose alias equals another command name or alias is refused with a plain message (test), and an empty search shows a Create button. Rows: L784 **S-UF-A4b**. Files: server/src/NomNomzBot.Infrastructure/Commands/CommandService.cs, dashboard/src/views/dashboard/commands/components/CommandList.vue.
+- **WP-UI-12** Commands: a half-failed bulk delete says what is left, random replies are not replaced by one press, and starters never go live with a fake link. Size M. Needs: WP-UI-01, WP-UI-02. Done when: Delete 5 with the third refused: the message names which remain; Replace all asks and names the count; a starter with a link is created switched off or asks for the link. Rows: UI-01f, UI-02f, UI-P08a. Files: dashboard/src/views/dashboard/commands.
+
+#### Step 3, lane "overlay editor"
+
+- **OE-02** A change in one scene never moves a layer in another scene, a locked layer stays put, and crop starts from the real numbers. Size M, contract. Needs: OE-01. Done when: a test with two scenes that both hold item 5 moves one and leaves the other, a locked item does not drag, and a source with crop 100 shows 100. Rows: OVR-05, OVR-22, OVR-24. Files: server/src/NomNomzBot.Application/Obs/Dtos/ObsSceneLayoutDtos.cs, server/src/NomNomzBot.Infrastructure/Obs/ObsSceneLayoutParser.cs, server/src/NomNomzBot.Infrastructure/Obs/ObsControlService.cs, dashboard/src/views/dashboard/visual-editor/components/useSceneLayers.ts, dashboard/src/views/dashboard/visual-editor/components/SetupEditor.vue, dashboard/src/views/dashboard/visual-editor/components/SceneCanvas.vue, dashboard/src/views/dashboard/visual-editor/components/InspectorPanel.vue, dashboard/src/views/dashboard/visual-editor/components/layoutFixture.ts.
+- **OE-03** You drag, resize, turn or crop a layer and OBS shows it there, with an on-air bar and an at-once or Apply choice. Size L, contract. Needs: OE-02. Done when: one drag sends one save, on air nothing is sent before Apply, Saved and Not saved are both tested, and a person without obs:control cannot drag. Rows: OVR-01, OVR-18, OVR-21, OVR-23, OVR-37. Files: server/src/NomNomzBot.Application/Obs/Dtos/ObsLayoutEditDtos.cs, server/src/NomNomzBot.Infrastructure/Obs/LayoutEditor/ObsLayoutEditorService.cs, server/src/NomNomzBot.Infrastructure/Obs/LayoutEditor/ObsLayoutReach.cs, server/src/NomNomzBot.Infrastructure/Obs/LayoutEditor/ObsLayoutEditValidator.cs, server/src/NomNomzBot.Infrastructure/Obs/LayoutEditor/ObsLayoutEditRequests.cs, dashboard/src/api/obsLayoutEdits.ts, dashboard/src/views/dashboard/visual-editor/components/useLayoutSave.ts, dashboard/src/views/dashboard/visual-editor/components/OnAirBar.vue, dashboard/src/views/dashboard/visual-editor/components/SetupEditor.vue, dashboard/src/views/dashboard/visual-editor/components/SceneCanvas.vue, dashboard/src/views/dashboard/visual-editor/components/InspectorPanel.vue, dashboard/src/views/dashboard/visual-editor/components/useSceneLayers.ts, dashboard/src/views/dashboard/visual-editor/components/useEditorAccess.ts.
+- **OE-04** Undo puts OBS back, and a half failed save can be put back with one button. Size M, contract. Needs: OE-03. Done when: tests prove undo for move, add, link and remove of a source with another place, and a batch that fails at edit 3 can undo edits 1 and 2. Rows: OVR-20, OVR-28. Files: server/src/NomNomzBot.Application/Obs/Dtos/ObsLayoutEditDtos.cs, server/src/NomNomzBot.Infrastructure/Obs/LayoutEditor/ObsLayoutEditorService.cs, server/src/NomNomzBot.Infrastructure/Obs/LayoutEditor/ObsLayoutEditRequests.cs, server/src/NomNomzBot.Infrastructure/Obs/LayoutEditor/ObsLayoutEditValidator.cs, dashboard/src/api/obsLayoutEdits.ts, dashboard/src/views/dashboard/visual-editor/components/useLayoutSave.ts, dashboard/src/views/dashboard/visual-editor/components/useSceneLayers.ts, dashboard/src/views/dashboard/visual-editor/components/SetupEditor.vue.
+- **OE-05** You move a layer in OBS and the editor follows, and it asks when you both changed it. Size M. Needs: OE-03. Done when: a test with default settings gets a move event while the editor is open and none after it closes, and a collection switch loads the new scenes; after the proof on the test OBS of OE-01 to OE-05 the flag visual-editor is turned on for the channel of Stoney and the first testers, and one of them opens the page. Rows: OVR-12, OVR-15, OVR-16. Files: server/src/NomNomzBot.Infrastructure/Obs/Transport/DirectObsTransport.cs, server/src/NomNomzBot.Api/Hubs/OBSRelayHub.cs, server/src/NomNomzBot.Infrastructure/Obs/EventHandlers/ObsDashboardStateForwarder.cs, dashboard/src/realtime/obs.ts, dashboard/src/views/dashboard/visual-editor/components/SetupEditor.vue, dashboard/src/views/dashboard/visual-editor/components/useSceneLayers.ts.
+- **OE-06** A layers list that works: drag order, hide, lock, rename, remove, search, open nested scenes and switch filters. Size M, contract. Needs: OE-03, OE-04. Done when: each button has a test that checks the edit sent, and a source used by a pipeline gives a warning before rename. Rows: OVR-30, OVR-31, OVR-32. Files: server/src/NomNomzBot.Api/Controllers/V1/ObsController.cs, server/src/NomNomzBot.Infrastructure/Commands/PipelineStepReferenceScanner.cs, server/src/NomNomzBot.Application/Commands/Services/IPipelineStepReferenceScanner.cs, dashboard/src/api/obs.ts, server/src/NomNomzBot.Application/Obs/Dtos/ObsLayoutEditDtos.cs, server/src/NomNomzBot.Infrastructure/Obs/LayoutEditor/ObsLayoutEditRequests.cs, server/src/NomNomzBot.Infrastructure/Obs/LayoutEditor/ObsLayoutEditValidator.cs, server/src/NomNomzBot.Infrastructure/Obs/ObsWriteRequests.cs, dashboard/src/views/dashboard/visual-editor/components/LayersPanel.vue, dashboard/src/views/dashboard/visual-editor/components/LayerRow.vue, dashboard/src/views/dashboard/visual-editor/components/layerRows.ts, dashboard/src/views/dashboard/visual-editor/components/layoutFixture.ts, dashboard/src/views/dashboard/visual-editor/components/InspectorPanel.vue.
+- **OE-07** You click a widget, change a color or text, and see it on the canvas. Size S. Needs: OE-03. Done when: a test changes one value and checks the saved settings and the canvas, and no second settings form exists. Rows: OVR-33. Files: dashboard/src/views/dashboard/visual-editor/components/InspectorPanel.vue, dashboard/src/views/dashboard/visual-editor/components/settingRows.ts, dashboard/src/views/dashboard/visual-editor/components/WidgetFrame.vue, dashboard/src/views/dashboard/visual-editor/components/WidgetFrameRun.vue, dashboard/src/views/dashboard/overlays/components/OverlaySettings.vue, dashboard/src/views/dashboard/overlays/components/SettingsForm.vue.
+- **WP-UI-25** Overlays: list and color removal can be undone, settings ask before leaving, and pickers show loading or errors. Size M. Needs: WP-UI-02, WP-UI-03, WP-UI-06. Done when: Removing a list line or theme color shows Undo; leaving changed overlay settings asks; AssetPicker and NewOverlayDialog show Try again on a failed read. Rows: UI-02n, UI-03f, UI-05m. Files: dashboard/src/views/dashboard/overlays.
+
+### Packages of step 4
+
+#### Step 4, lane "pipeline editor"
+
+- **PE-07** A step keeps its identity: a waiting run survives a Save and equal steps do not overwrite each other. Size L, contract. Needs: PE-02. Done when: An old pipeline keeps its stored ids after the first save and the second; a waiting run goes on after an edit to another step; a value from a lane that did not run sends no braces to chat; a repeat inside a repeat keeps both items; two "Pick from a list" steps give two different lines in one message; an id from another channel is never reused or changed. Rows: ENG-08, ENG-09, ENG-51, ENG-53, ENG-74, ENG-75, ENG-84. Files: server/src/NomNomzBot.Infrastructure/Commands/PipelineService.cs,server/src/NomNomzBot.Infrastructure/Commands/PipelineGraphBuilder.cs,server/src/NomNomzBot.Infrastructure/Commands/PipelineGraphCacheHealer.cs,dashboard/src/views/dashboard/pipelines/useStepDraft.ts,server/src/NomNomzBot.Infrastructure/Platform/Pipeline/PipelineEngine.cs,server/src/NomNomzBot.Infrastructure/Platform/Pipeline/CommandConfigValidator.cs,server/src/NomNomzBot.Infrastructure/Platform/Templating/TemplateResolver.cs,server/src/NomNomzBot.Infrastructure/Identity/PipelineActions/LookupUserAction.cs,dashboard/src/api/pipelines.ts,server/openapi/v1.json,dashboard/src/api/schema.d.ts,server/tests/NomNomzBot.Infrastructure.Tests/Commands/PipelineServiceWriteSymmetryTests.cs,server/tests/NomNomzBot.Infrastructure.Tests/Platform/Pipeline/PipelineRunStateSuspendResumeTests.cs,server/tests/NomNomzBot.Infrastructure.Tests/Platform/Pipeline/PipelineEngineTemplateResolutionTests.cs.
+- **PE-08** Pick a value, see a chip: use a result or a viewer name with two presses, with no braces. Size L, contract. Needs: PE-02, PE-07, WP-UI-05. Done when: Tests cover each case in "When a value is sure" and "When the source step changes"; every text in the seeded pipelines opens as chips and comes back the same letter for letter; adding a value never removes typed text. Rows: PIPE-31, PIPE-32, PIPE-33, PIPE-35, ENG-10, ENG-11, ENG-12, ENG-13, ENG-14, ENG-15, ENG-16, ENG-17, ENG-19, ENG-50, ENG-52, ENG-71, ENG-72, ENG-76, ENG-82, ENG-83, ENG-86, ENG-122, ENG-124, ENG-125, ENG-126, ENG-164, S-PIPE-TYPED-FIELDS, S-PIPE-STEP-IO. Files: dashboard/src/components/layout/TemplateField.vue,dashboard/src/components/layout/HelperPanel.vue,dashboard/src/components/layout/templatePlaceholders.ts,dashboard/src/components/layout/ValuePicker.vue,dashboard/src/views/dashboard/pipelines/components/valueScope.ts,dashboard/src/views/dashboard/pipelines/components/stepChain.ts,dashboard/src/views/dashboard/pipelines/components/StepField.vue,dashboard/src/views/dashboard/pipelines/components/TtsSegmentsField.vue,dashboard/src/views/dashboard/pipelines/components/CheckEditor.vue,dashboard/src/views/dashboard/pipelines/WorkbenchView.vue,dashboard/src/views/dashboard/pipelines/i18n/en.json,dashboard/src/views/dashboard/pipelines/i18n/nl.json,server/src/NomNomzBot.Application/Abstractions/Templating/TemplateHelperDto.cs,server/src/NomNomzBot.Application/Abstractions/Templating/TemplateHelperRegistry.cs,server/src/NomNomzBot.Application/Contracts/CustomCode/TriggerSampleContracts.cs,server/src/NomNomzBot.Infrastructure/CustomCode/CodeScriptTriggerResolver.cs,server/src/NomNomzBot.Api/Controllers/V1/PipelinesController.cs,server/src/NomNomzBot.Api/Controllers/V1/TemplatesController.cs,server/openapi/v1.json,dashboard/src/api/schema.d.ts,dashboard/src/views/dashboard/pipelines/__tests__/valueScope.spec.ts,dashboard/src/views/dashboard/pipelines/__tests__/stepChain.spec.ts,dashboard/src/views/dashboard/pipelines/__tests__/StepFieldAutocomplete.spec.ts,dashboard/src/views/dashboard/pipelines/__tests__/ttsSegments.spec.ts.
+- **PE-22** A picked value in a number, picker or map field: "Give the payout" takes the number of an earlier step. Size M, contract. Needs: PE-08. Done when: A picked number reaches the action as that number; "abc" in a number field fails with a plain sentence naming the field; an id from another channel is refused, also when it comes from a value at run time; old steps run as before. Rows: ENG-73, ENG-79, S-PIPE-TYPED-FIELDS. Files: server/src/NomNomzBot.Application/Abstractions/Pipeline/ActionDefinition.cs,server/src/NomNomzBot.Application/Abstractions/Pipeline/PipelineActionFieldDescriptor.cs,server/src/NomNomzBot.Infrastructure/Platform/Pipeline/PipelineEngine.cs,server/src/NomNomzBot.Infrastructure/Platform/Pipeline/CommandConfigValidator.cs,dashboard/src/views/dashboard/pipelines/components/StepField.vue,dashboard/src/views/dashboard/pipelines/components/MapField.vue,dashboard/src/views/dashboard/pipelines/components/stepFields.ts,dashboard/src/views/dashboard/pipelines/i18n/en.json,dashboard/src/views/dashboard/pipelines/i18n/nl.json,server/openapi/v1.json,dashboard/src/api/schema.d.ts,server/tests/NomNomzBot.Infrastructure.Tests/Platform/Pipeline/PipelineEngineTemplateResolutionTests.cs,server/tests/NomNomzBot.Infrastructure.Tests/Platform/Pipeline/PipelineActionFieldSchemaGuardTests.cs,dashboard/src/views/dashboard/pipelines/__tests__/StepFieldAutocomplete.spec.ts.
+- **PE-09** Test with what a viewer types and read the result on each step, including which lane was taken. Size L, contract. Needs: PE-04, PE-08. Done when: A test with and without a name takes two different lanes and the screen shows both answers; a "Choose by value" step shows its path; an edit fades the other results and clears only its own; a sample raid fills the raider and the number; a safe test sends nothing to chat. Rows: PIPE-36, PIPE-37, PIPE-40, PIPE-41, ENG-56, ENG-57, ENG-58, ENG-142, S-UF-A7c, S-PIPE-SIMULATE-EVENT, S-PIPE-PLAY-BUTTON, S-PIPE-DEBUG-PANEL. Files: dashboard/src/views/dashboard/pipelines/components/TestRunInput.vue,dashboard/src/views/dashboard/pipelines/components/stepRun.ts,dashboard/src/views/dashboard/pipelines/components/StepCard.vue,dashboard/src/views/dashboard/pipelines/components/CheckLanes.vue,dashboard/src/views/dashboard/pipelines/components/RunBar.vue,dashboard/src/views/dashboard/pipelines/WorkbenchView.vue,dashboard/src/views/dashboard/pipelines/i18n/en.json,dashboard/src/views/dashboard/pipelines/i18n/nl.json,server/src/NomNomzBot.Application/Commands/Dtos/PipelineDtos.cs,server/src/NomNomzBot.Application/Abstractions/Pipeline/PipelineTraceCollector.cs,server/src/NomNomzBot.Infrastructure/Platform/Pipeline/PipelineTestRunService.cs,server/src/NomNomzBot.Infrastructure/Platform/Pipeline/TestRunTrigger.cs,server/src/NomNomzBot.Infrastructure/Platform/Pipeline/CapturingCommandAction.cs,server/src/NomNomzBot.Infrastructure/Platform/Pipeline/PipelineEngine.cs,server/src/NomNomzBot.Api/Controllers/V1/PipelinesController.cs,server/openapi/v1.json,dashboard/src/api/schema.d.ts,dashboard/src/views/dashboard/pipelines/__tests__/stepRun.spec.ts,dashboard/src/views/dashboard/pipelines/__tests__/WorkbenchView.spec.ts,server/tests/NomNomzBot.Infrastructure.Tests/Platform/Pipeline/PipelineTestRunServiceTests.cs.
+- **PE-10** From a failed run to the broken step: open a failed run, press "Go to the step", run it again as a test. Size M, contract, migration. Needs: PE-07, PE-09. Done when: A run that fails inside a lane opens with that step chosen and the error beside it; steps after a wait are in the history; old runs without step ids still open as a list; the output text is not in the saved row; "Run again" starts a safe test, never a live run. Rows: PIPE-38, PIPE-39, ENG-59, S-PIPE-RERUN. Files: server/src/NomNomzBot.Domain/Commands/Entities/PipelineExecution.cs,server/src/NomNomzBot.Infrastructure/Platform/Pipeline/PipelineEngine.cs,server/src/NomNomzBot.Application/Commands/Dtos/PipelineExecutionDtos.cs,server/src/NomNomzBot.Api/Controllers/V1/PipelineExecutionsController.cs,dashboard/src/views/dashboard/pipelines/components/RunsPanel.vue,dashboard/src/views/dashboard/pipelines/components/RunSteps.vue,dashboard/src/views/dashboard/pipelines/components/stepRun.ts,dashboard/src/views/dashboard/pipelines/WorkbenchView.vue,dashboard/src/views/dashboard/pipelines/i18n/en.json,dashboard/src/views/dashboard/pipelines/i18n/nl.json,server/src/NomNomzBot.Infrastructure/Platform/Persistence/Migrations,server/src/NomNomzBot.Migrations.Sqlite/Migrations,server/openapi/v1.json,dashboard/src/api/schema.d.ts,server/tests/NomNomzBot.Infrastructure.Tests/Platform/Pipeline/PipelineExecutionPersistenceTests.cs,server/tests/NomNomzBot.Infrastructure.Tests/Commands/PipelineExecutionQueryServiceTests.cs,dashboard/src/views/dashboard/pipelines/__tests__/WorkbenchView.spec.ts.
+
+#### Step 4, lane "overlay editor"
+
+- **OE-08** The bot remembers your scenes, so with OBS closed you still see your last layout with its date. Size L, contract, migration. Needs: OE-02, OE-05. Done when: a test renames a scene in OBS and its tags and level stay, another channel cannot read the set, and both migration sets pass; the one migration already has the link field of a placement (for OE-12) and the whole override row with placement, setting key and value (for OE-13). Rows: OVR-02, OVR-10. Files: server/src/NomNomzBot.Domain/Obs/Entities/OverlaySet.cs, server/src/NomNomzBot.Domain/Obs/Entities/OverlayScene.cs, server/src/NomNomzBot.Domain/Obs/Entities/OverlayPlacement.cs, server/src/NomNomzBot.Domain/Obs/Entities/OverlaySceneOverride.cs, server/src/NomNomzBot.Infrastructure/Obs/Persistence, server/src/NomNomzBot.Infrastructure/Platform/Persistence/AppDbContext.cs, server/src/NomNomzBot.Infrastructure/Platform/Persistence/Migrations, server/src/NomNomzBot.Migrations.Sqlite/Migrations, server/src/NomNomzBot.Infrastructure/Obs/LayoutEditor/OverlaySetService.cs, server/src/NomNomzBot.Application/Obs/Dtos/ObsSceneLayoutDtos.cs, server/src/NomNomzBot.Api/Controllers/V1/ObsController.cs, dashboard/src/api/obs.ts, dashboard/src/views/dashboard/visual-editor/components/obsReadState.ts, dashboard/src/views/dashboard/visual-editor/components/SetupEditor.vue.
+- **OE-15** The canvas opens fast, also with a big collection, and one broken scene does not stop the rest. Size M, contract. Needs: OE-01. Done when: opening time on a production build with a made-up 50 scene setup is measured before and after, and a test with one broken scene still shows the others. Rows: OVR-19, OVR-40. Files: server/src/NomNomzBot.Infrastructure/Obs/ObsControlService.cs, server/src/NomNomzBot.Application/Obs/Dtos/ObsSceneLayoutDtos.cs, dashboard/src/views/dashboard/visual-editor/components/WidgetFrame.vue, dashboard/src/views/dashboard/visual-editor/components/WidgetFrameRun.vue, dashboard/src/views/dashboard/visual-editor/components/SceneCanvas.vue, dashboard/src/views/dashboard/visual-editor/components/SetupEditor.vue, dashboard/src/api/widgets.ts.
+- **OE-14** You place the frame around your real camera and game picture, not sample film. Size M. Needs: OE-02. Done when: pictures are asked only for layers in view and stop when the page is hidden, and a person without the right sees a marked sample. Rows: OVR-07. Files: dashboard/src/views/dashboard/visual-editor/components/useSourcePictures.ts, dashboard/src/views/dashboard/visual-editor/components/CanvasLookView.vue, dashboard/src/views/dashboard/visual-editor/components/captureLook.ts, dashboard/src/views/dashboard/visual-editor/components/SceneCanvas.vue, dashboard/src/api/obsControl.ts.
+- **WP-OVL-28** Starting, BRB, Ending and camera frame widgets. Size M. Needs: none. Done when: the four widgets install and render, with a countdown on Starting. Rows: L206 **S-OVL-SCENES**, L207 **S-OVL-CAM-FRAME**. Files: server/src/NomNomzBot.Infrastructure/Content/Widgets/Assets, server/src/NomNomzBot.Infrastructure/Content/Widgets/FirstPartyWidgetCatalogue.cs.
+- **OE-09** One Add button puts a widget, image, text or color in the scene with no file path asked. Size M, contract. Needs: OE-04, OE-06. Done when: each kind has a test from click to OBS edit, undo removes it, and a path or web address in the request is still refused. Rows: OVR-06, OVR-08. Files: server/src/NomNomzBot.Application/Obs/Dtos/ObsLayoutEditDtos.cs, server/src/NomNomzBot.Infrastructure/Obs/LayoutEditor/ObsLayoutEditorService.cs, server/src/NomNomzBot.Infrastructure/Obs/LayoutEditor/ObsInputSettingsPolicy.cs, server/src/NomNomzBot.Infrastructure/Obs/ObsWriteRequests.cs, dashboard/src/views/dashboard/visual-editor/components/AddLayerDialog.vue, dashboard/src/views/dashboard/visual-editor/components/LayersPanel.vue, server/src/NomNomzBot.Infrastructure/Content/Widgets/FirstPartyWidgetCatalogue.cs, dashboard/src/api/obsLayoutEdits.ts.
+- **OE-10** You pick your camera, game or window from a list of names, and choose cover, contain, stretch or mirror. Size L, contract. Needs: OE-09. Done when: cancel leaves no hidden source behind, viewers see nothing while you choose, and a choice that is not in the list is refused. Rows: OVR-06, OVR-08. Files: server/src/NomNomzBot.Application/Obs/Dtos/ObsLayoutEditDtos.cs, server/src/NomNomzBot.Api/Controllers/V1/ObsController.cs, server/src/NomNomzBot.Infrastructure/Obs/LayoutEditor/ObsLayoutEditorService.cs, server/src/NomNomzBot.Infrastructure/Obs/LayoutEditor/ObsInputSettingsPolicy.cs, server/src/NomNomzBot.Infrastructure/Obs/ObsControlService.cs, server/src/NomNomzBot.Application/Obs/Services/IObsControlService.cs, server/src/NomNomzBot.Infrastructure/Obs/ObsWriteRequests.cs, dashboard/src/views/dashboard/visual-editor/components/AddLayerDialog.vue, dashboard/src/views/dashboard/visual-editor/components/InspectorPanel.vue, dashboard/src/views/dashboard/visual-editor/components/sourceFit.ts.
+- **OE-11** You make, copy, rename, order and remove scenes, press Go live, and make a game scene from a layout. Size L, contract. Needs: OE-08, OE-10. Done when: a test proves picking a scene never changes the live one, the live scene cannot be removed, and a copy that fails halfway removes the half scene. Rows: OVR-11. Files: server/src/NomNomzBot.Api/Controllers/V1/ObsController.cs, server/src/NomNomzBot.Application/Obs/Services/IObsControlService.cs, server/src/NomNomzBot.Infrastructure/Obs/ObsControlService.cs, server/src/NomNomzBot.Infrastructure/Obs/ObsWriteRequests.cs, server/src/NomNomzBot.Infrastructure/Obs/LayoutEditor/OverlaySetService.cs, dashboard/src/views/dashboard/visual-editor/components/ScenesPanel.vue, dashboard/src/views/dashboard/visual-editor/components/NewSceneDialog.vue, dashboard/src/views/dashboard/visual-editor/components/SetupEditor.vue, dashboard/src/api/obs.ts.
+- **OE-12** One check box keeps a layer in the same place in every scene, and you can add it to scenes that miss it. Size M, contract. Needs: OE-08. Done when: a test moves one layer in three scenes with one save and one undo, and a scene where it stands elsewhere is named before it changes. Rows: OVR-09. Files: server/src/NomNomzBot.Infrastructure/Obs/LayoutEditor/OverlaySetService.cs, server/src/NomNomzBot.Infrastructure/Obs/LayoutEditor/ObsLayoutEditorService.cs, server/src/NomNomzBot.Application/Obs/Dtos/ObsLayoutEditDtos.cs, dashboard/src/views/dashboard/visual-editor/components/InspectorPanel.vue, dashboard/src/views/dashboard/visual-editor/components/useLayoutSave.ts.
+- **OE-13** Other settings per scene, such as big chat text in the pause scene and small in the game scene, with a changed dot and one-click reset. Size L, contract. Needs: OE-07, OE-08. Done when: a test joins two pages of one widget and each gets its own settings, a sound plays once, and an old address still works. Rows: OVR-09. Files: server/src/NomNomzBot.Infrastructure/Widgets/WidgetService.cs, server/src/NomNomzBot.Api/Hubs/OverlayHub.cs, server/src/NomNomzBot.Api/Hubs/WidgetNotifier.cs, server/src/NomNomzBot.Api/Hubs/Broadcasters/WidgetBuildLifecycleHandler.cs, server/src/NomNomzBot.Api/Controllers/OverlaySdkController.cs, server/src/NomNomzBot.Infrastructure/Obs/ObsOverlayInstallService.cs, server/src/NomNomzBot.Infrastructure/Obs/Recovery/ObsWidgetSourceAddress.cs, dashboard/src/views/dashboard/visual-editor/components/InspectorPanel.vue, dashboard/src/views/dashboard/overlays/components/OverlaySettings.vue.
+- **OE-16** A new streamer connects OBS, picks a look, camera and game, and gets five working scenes. Size L, contract. Needs: OE-09, OE-10, OE-11, OE-12. Done when: an empty test OBS gets five scenes with one camera source in total, a second run makes nothing double, and the live scene does not change; after that proof the flag visual-editor is on for everyone and the page is in the menu, and a normal channel with no special setting opens it. Rows: none. Files: dashboard/src/views/dashboard/visual-editor/components/FirstSetup.vue, server/src/NomNomzBot.Api/Controllers/V1/ObsController.cs, server/src/NomNomzBot.Infrastructure/Obs/LayoutEditor/OverlaySetService.cs, dashboard/src/api/obs.ts, dashboard/src/views/dashboard/obs/ObsView.vue.
+- **WP-UI-42** Widget settings can ask for a time, a date, a time zone or a list in plain form fields. Size L, contract, migration. Needs: WP-UI-25. Done when: The countdown form shows a date and time field and a duration in seconds; a saved millisecond value from before shows and plays the same after the update on both databases. Rows: UI-06d. Files: server/src/NomNomzBot.Application/Widgets/Dtos/WidgetSettingsSchemaDtos.cs, server/src/NomNomzBot.Infrastructure/Content/Widgets/WidgetSettingsSchemaProvider.cs, server/src/NomNomzBot.Infrastructure/Widgets/WidgetSettingText.cs, server/src/NomNomzBot.Infrastructure/Platform/Persistence/Migrations, server/src/NomNomzBot.Migrations.Sqlite, dashboard/src/views/dashboard/overlays/components/OverlaySettingField.vue (reuse DurationInput and TimezoneSelect and StringListEditor), dashboard/src/views/dashboard/overlays/components/SettingGroup.vue, dashboard/src/views/dashboard/overlays/components/AssetPicker.vue (moves to layout as the first part of this package), dashboard/src/components/layout/AssetPicker.vue (new), server/src/NomNomzBot.Infrastructure/Content/Widgets/Assets/countdown_timer.vue (proof).
+- **WP-UI-49** The drop game has a volume, and the mix panel has a mute. Size S. Needs: WP-UI-25. Done when: The master volume and the mute change the drop game sound in the preview. Rows: UI-P38d, L498 **S-DROP-AUDIO**. Files: server/src/NomNomzBot.Infrastructure/Content/Widgets/Assets/drop_game.vue, dashboard/src/views/dashboard/overlays/components/AudioMixPanel.vue.
+
+#### Step 4, lane "admin and pickers"
+
+- **WP-UI-22** Admin Overview, System and the event connection page agree on health, with broken channels and real reasons first. Size M, contract. Needs: none. Done when: With 8 seeded broken channels all three pages say 8, Overview does not say Healthy, the broken rows come first with the reason, and "active" means one thing everywhere. Rows: UI-09d, UI-10d. Files: server/src/NomNomzBot.Application/Identity/Dtos/AdminDtos.cs, server/src/NomNomzBot.Api/Controllers/V1/AdminController.cs (one health count), dashboard/src/views/dashboard/admin/AdminOverviewView.vue, dashboard/src/views/dashboard/admin/AdminSystemView.vue, dashboard/src/views/dashboard/admin/AdminEventSubHealthView.vue, dashboard/src/views/dashboard/admin/components/EventSubChannelRow.vue.
+- **WP-UI-23** Admin people and safety: break glass resets, the right person is deactivated, and typing a reason opens nothing. Size L. Needs: WP-UI-01, WP-UI-02, WP-UI-22. Done when: Reopening the access dialog has break glass off; three people with one name show sign-in name and picture in row and question; typing a 30 letter reason sends zero reads until Open; erase waits for its count. Rows: UI-01h, UI-02l, UI-05k, UI-P22, UI-P23, UI-P24. Files: dashboard/src/views/dashboard/admin/AdminAccessView.vue, dashboard/src/views/dashboard/admin/AdminTrustSafetyView.vue, dashboard/src/views/dashboard/admin/AdminSupportView.vue, dashboard/src/views/dashboard/admin/AdminDataRequestsView.vue, dashboard/src/views/dashboard/admin/components/TenantActions.vue, dashboard/src/views/dashboard/admin/components/TenantLimitsPanel.vue, dashboard/src/views/dashboard/admin/components/ActAsDialog.vue, dashboard/src/views/dashboard/admin/components/SupportPersonPicker.vue.
+- **WP-UI-24** Admin money and switches: a price change shows old and new, removing a limit is named, and flag or job actions ask. Size M. Needs: WP-UI-23. Done when: Billing and Feature flags show an error state when their call fails and an empty state when empty (spec per view); saving a price shows "old to new"; each plan limit has its own row and a removed one is listed in the question; run job, retry delivery and override changes ask; a refused save shows why. Rows: UI-01i, UI-02m, UI-05l, UI-P25, L886a **S095**. Files: dashboard/src/views/dashboard/admin/AdminBillingView.vue, dashboard/src/views/dashboard/admin/AdminFeatureFlagsView.vue, dashboard/src/views/dashboard/admin/components/BillingChannelPanel.vue, dashboard/src/views/dashboard/admin/components/BillingInvitesPanel.vue, dashboard/src/views/dashboard/admin/components/BillingTiersPanel.vue, dashboard/src/views/dashboard/admin/components/BillingPricedUnitsPanel.vue, dashboard/src/views/dashboard/admin/components/FeatureFlagOverrides.vue, dashboard/src/views/dashboard/admin/components/ScheduledJobsTable.vue, dashboard/src/views/dashboard/admin/components/WebhookDeliveriesTable.vue.
+- **WP-UI-29** Admin content editors: a failed save says so, drafts are guarded, and no made-up cooldown shows. Size M. Needs: WP-UI-01, WP-UI-03, WP-UI-24. Done when: Platform defaults shows an error state when its call fails and an empty state when empty (spec); a refused save in each payload editor shows the reason, never the saved look; leaving any of the eight editors with changes asks; the command editor shows loading, not cooldown 0. Rows: UI-01k, UI-03g, UI-05p, L886b **S095**. Files: dashboard/src/views/dashboard/admin/AdminContentView.vue, dashboard/src/views/dashboard/admin/AdminPlatformDefaultsView.vue, dashboard/src/views/dashboard/admin/components (the Admin...PayloadEditor files).
+- **WP-SHR-09** Retired words are gone from dashboard and server text, and a guard fails if they come back. Size M. Needs: none. Done when: The retired-words spec scans dashboard English and Dutch plus server strings against the glossary and passes with no Add create-verb or pick list left. Rows: L914 **S-UF-X7a**, L905 **S-UF-A8b**, L902 **S-UF-A1d**. Files: dashboard/src/i18n/locales, dashboard/src/i18n/__tests__/retiredWords.spec.ts, server/i18n/strings, server/src/NomNomzBot.Infrastructure/PickLists/PickListService.cs, server/src/NomNomzBot.Infrastructure/Marketplace/BundleConventions.cs.
+- **WP-UI-31** List pages use the full width, and no bar covers rows or steals a tap. Size M. Needs: WP-UI-03, WP-UI-15, WP-UI-20. Done when: An empty list shows one message with its create button; the last row of Supporters and Readability is fully visible; at 390 wide a tap on "Show older messages" loads older messages. Rows: UI-20. Files: dashboard/src/components/layout/ListDetail.vue, dashboard/src/components/layout/DetailPane.vue, dashboard/src/components/layout/PanelCard.vue, dashboard/src/components/layout/ShowMoreFooter.vue, dashboard/src/components/layout/PageActionFooter.vue, dashboard/src/views/dashboard/supporters/SupportersView.vue, dashboard/src/views/dashboard/settings/ReadabilityView.vue, dashboard/src/views/dashboard/tts/HistoryPanel.vue.
+- **WP-UI-36** A new channel can approve its first webhook host. Size S. Needs: none. Done when: With zero approved hosts the add form shows and adds the first host (test fails before the fix). Rows: UI-P19. Files: dashboard/src/views/dashboard/settings/webhooks/components/EgressAllowlistCard.vue.
+- **WP-UI-64** Error text says what went wrong, why and what to do, beside the thing that failed, and a failed save stays in view. Size M. Needs: WP-UI-01. Done when: One errorToast helper shows what, why and what next, and a failed save toast stays until dismissed (spec; WP-SHR-23 moves the old call sites); the lint rule fails on a raw error.message in a view and lists today's places as a shrinking baseline; InlineFlow wraps the full reason; a failed row action shows a toast with the row name. Rows: UI-13a, L85 **S-UI-ERROR-STAYS**, L677 **S-UF-X4b**. Files: dashboard/src/api/errors.ts, dashboard/src/stores/saveErrors.ts, dashboard/src/components/layout/InlineFlow.vue, dashboard/src/composables/useActionToast.ts, dashboard/eslint-rules (new rule against printing error.message).
+- **WP-UI-39** Pick a person by name when you ban, invite, assign, give a role or move a guest: one shared picker. Size M. Needs: WP-UI-17, WP-UI-18, WP-UI-20, WP-UI-23. Done when: Permissions, support, ban and guest invite use the same picker part; invite a guest by typing part of a name and the right Twitch user ID is sent (test); AssignDialog, MoveDialog and InvitesPanel ask for no ID. Rows: UI-06a, L276 **S-BAN-BY-NAME**, L686 **S-UF-X5a**. Files: dashboard/src/components/layout/PersonPicker.vue (new and moved from settings/permissions/components), dashboard/src/views/dashboard/settings/permissions, dashboard/src/views/dashboard/settings/banned, dashboard/src/views/dashboard/settings/guest-star/components, dashboard/src/views/dashboard/admin/components/SupportPersonPicker.vue.
+- **WP-UI-40** Admin picks a channel, limit, currency or flag condition from a list. Size M. Needs: WP-UI-16, WP-UI-24, WP-UI-29. Done when: Channel 101 can be found by name in event replay, billing, overrides and the jar invite; no admin form asks for a typed channel ID, limit key or currency code. Rows: UI-06b. Files: dashboard/src/components/layout/ChannelPicker.vue (new and taken from AuditFilterPicker), dashboard/src/views/dashboard/admin/components/AuditFilterPicker.vue, dashboard/src/views/dashboard/admin/components/BillingChannelPanel.vue, dashboard/src/views/dashboard/admin/components/FeatureFlagOverrides.vue, dashboard/src/views/dashboard/admin/components/FeatureFlagFields.vue, dashboard/src/views/dashboard/admin/components/TenantLimitsPanel.vue, dashboard/src/views/dashboard/admin/components/BillingPricedUnitsPanel.vue, dashboard/src/views/dashboard/admin/AdminEventReplayView.vue, dashboard/src/views/dashboard/economy/components/InviteDialog.vue.
+
+#### Step 4, lane "frame and controls"
+
+- **WP-UI-30** On a phone no page is wider than the screen: header buttons wrap. Size S. Needs: none. Done when: At 390 wide the test finds no route wider than the screen outside the two editors; OBS and Overlays show the bottom bar and their main button. Rows: UI-37a, L227a **S-MOBILE-PASS**. Files: dashboard/src/components/layout/PageHeader.vue, dashboard/e2e (a 390 wide browser test over the routes).
+- **WP-UI-32** The sidebar always shows where you are, also on Events and the ad scheduler. Size M. Needs: none. Done when: Opening each route scrolls its sidebar item into view; Events is in the Live group; the ad scheduler keeps the Settings menu; a test checks every Settings page for navMode settings. Rows: UI-11a. Files: dashboard/src/layouts/dashboard/DashboardSidebar.vue, dashboard/src/layouts/dashboard/SidebarEntries.vue, dashboard/src/layouts/dashboard/navigation.ts, dashboard/src/layouts/dashboard/pageLabels.ts, dashboard/src/views/dashboard/settings/ad-scheduler/route.ts.
+- **WP-UI-33** The phone bar, tablet rail and chat header work: readable names, Settings opens, nothing cut off. Size M. Needs: WP-UI-32. Done when: A normal click on Settings in the rail opens settings; the chat header fits at 375 and 390 wide; at both widths no bar label is cut off and More opens on the marked row; the tablet rail shows a short list with names plus More; both bars respect the safe area. Rows: UI-11b, L398 **S-IA-COMPACT**, X-35. Files: dashboard/src/layouts/dashboard/BottomBar.vue, dashboard/src/layouts/dashboard/NavRail.vue, dashboard/src/layouts/dashboard/bottomBarSplit.ts, dashboard/src/views/dashboard/chat.
+- **WP-UI-34** Find a setting by typing, and one Help link opens the docs page of the screen. Size M. Needs: WP-UI-20, WP-UI-32. Done when: Typing "ban" in the Settings menu leaves the matching pages; Help on three sample pages opens the matching docs address. Rows: UI-11c. Files: dashboard/src/layouts/dashboard/settingsNavigation.ts, dashboard/src/layouts/dashboard/SidebarEntries.vue, dashboard/src/layouts/dashboard/ProfileMenu.vue, dashboard/src/components/layout/SearchField.vue (reuse).
+- **WP-UI-35** The viewer menu shows the current page on a phone, also under More. Size S. Needs: WP-UI-26. Done when: At 390 wide, opening a page that sits under More marks More and the page; no label is cut off. Rows: UI-11d. Files: dashboard/src/views/viewer/nav, dashboard/src/layouts/ViewerLayout.vue.
+- **WP-UI-51** You see which field is active and which is wrong, in every control. Size M. Needs: none. Done when: With Tab, each of the listed controls shows one same focus line, also in high contrast mode; an Input with an error has a red edge; input, select and textarea share one fill. Rows: UI-07. Files: dashboard/src/styles/frame.css, dashboard/src/styles/tokens.css, dashboard/src/components/ui/input, dashboard/src/components/ui/button, dashboard/src/components/ui/toggle, dashboard/src/components/ui/checkbox, dashboard/src/components/ui/switch, dashboard/src/components/ui/radio-group, dashboard/src/components/ui/slider, dashboard/src/components/ui/textarea, dashboard/src/components/ui/select, dashboard/src/components/ui/tabs, dashboard/src/components/ui/color-picker.
+- **WP-UI-52** Colors mean one thing and can be read: sliders, checkboxes, names and page layers. Size M. Needs: WP-UI-51. Done when: The token test covers every kit token: control edges reach 3 to 1, red button text 4.5 to 1 on hover, viewer names pass on raised rows; page and card have one clearer step; sliders are not red. Rows: UI-26a, UI-42a. Files: dashboard/src/styles/tokens.css, dashboard/src/components/ui/slider, dashboard/src/components/ui/checkbox, dashboard/src/components/ui/radio-group, dashboard/src/components/ui/button/index.ts, dashboard/src/components/layout/UserName.vue.
+- **WP-UI-101** The unused colors of a light theme are removed. Size S. Needs: WP-UI-52. Done when: No light color is left in tokens.css that nothing uses, and pictures of ten pages are the same before and after. Rows: UI-26h. Files: dashboard/src/styles/tokens.css.
+- **WP-UI-102** Two font families in place of three, also on buttons. Size S. Needs: WP-UI-52. Done when: No page loads a third text font (test), and one picture before and after goes to Stoney. Rows: UI-34e. Files: dashboard/src/styles, dashboard/src/components/ui/button.
+- **WP-UI-53** Less motion on your computer means less motion in the dashboard. Size M. Needs: WP-UI-32, WP-UI-52. Done when: With the system setting for less motion on, opening a dialog, sheet, menu and fold runs no movement; times come from tokens. Rows: UI-31a. Files: dashboard/src/styles/readability.css, dashboard/src/styles/tokens.css, dashboard/src/components/ui (every part that moves), dashboard/src/components/layout/FoldedSection.vue, dashboard/src/layouts/dashboard/DashboardSidebar.vue.
+- **WP-UI-54** A button that is off says why, a busy button shows it and cannot be pressed twice. Size M. Needs: WP-UI-02, WP-UI-03, WP-UI-53. Done when: Button takes disabledReason and loading; on a phone the reason is text in view; a double press on Save sends one call; filled and outline buttons share one faint off look. Rows: UI-14a, L86 **S-UI-BUTTON-LOADING**. Files: dashboard/src/components/ui/button, dashboard/src/components/layout/ReadOnlyScope.vue, dashboard/src/components/layout/FormDialog.vue, dashboard/src/components/layout/ConfirmDialog.vue, dashboard/src/components/layout/EditorFooter.vue, dashboard/src/components/layout/PageTabs.vue, dashboard/src/components/layout/PageCreateButton.vue, dashboard/src/components/layout/GatedSwitch.vue, dashboard/src/components/layout/EnabledState.vue.
+- **WP-UI-57** Dialogs always fit the screen and always have a way to close. Size M. Needs: none. Done when: In a 500 high window every dialog shows its title and buttons and scrolls inside; each has Close or Cancel; a test fails when a dialog has neither. Rows: UI-27a. Files: dashboard/src/components/ui/dialog, dashboard/src/components/ui/alert-dialog, dashboard/src/components/layout/ProfileDialog.vue, dashboard/src/components/layout/MissingSourcesDialog.vue, dashboard/src/layouts/dashboard/ShortcutsDialog.vue, dashboard/src/views/dashboard/analytics/AnalyticsRecaps.vue.
+- **WP-UI-58** On a phone, menu rows and fields are tall enough, and the next row is never hit. Size M. Needs: WP-UI-51. Done when: On touch, each option and field measures 44 pixels and a tap near an edge picks that row; opening a picker does not zoom the page (16 pixel search text). Rows: UI-19b, UI-34a. Files: dashboard/src/components/ui/select, dashboard/src/components/ui/command, dashboard/src/components/ui/dropdown-menu, dashboard/src/components/ui/sidebar/index.ts, dashboard/src/components/ui/input, dashboard/src/components/ui/input-group, dashboard/src/styles/frame.css.
+- **WP-COR-18** Sidebar and routes hide or explain pages the user may not read. Size M. Needs: none. Done when: Route test: a user without the read key sees an in-place no-access explanation, not a blank page. Rows: L342 **S-ACCESS-NAV**. Files: dashboard/src/layouts/dashboard/useNavigation.ts, dashboard/src/router.
+
+### Packages of step 5
+
+#### Step 5, lane "shared parts"
+
+- **WP-UI-41** Economy and giveaway forms use choices and an image picker, not codes. Size M. Needs: WP-UI-16, WP-UI-25, WP-UI-40, WP-UI-42. Done when: The effect kind is a select with words, the standing is a role choice, and an icon is picked or uploaded in all three forms. Rows: UI-06c, UI-P17a. Files: dashboard/src/views/dashboard/economy/components/CatalogFields.vue, dashboard/src/views/dashboard/economy/components/CurrencyPanel.vue, dashboard/src/views/dashboard/economy/components/JarFields.vue, dashboard/src/views/dashboard/giveaways/components/GiveawayFields.vue, dashboard/src/components/layout/AssetPicker.vue (reuse, moved there by WP-UI-42).
+- **WP-SHR-12** A list with no search match says so, names the query, offers Clear, and a finished list says done; one shared empty state carries each screen's own title and button. Size M. Needs: none. Done when: A filtered list with 0 matches shows the query text and a Clear button that restores the list (component spec); a check lists the screens that use the generic empty text or draw their own empty block and fails when the number grows (the page visits empty it). Rows: L77 **S-UI-EMPTY-NO-MATCH**, L78a **S-UI-EMPTY-HEADLINE**, L79 **S-UI-EMPTY-DONE**, L80 **S-UI-EMPTY-KIND-SEARCH**, L685a **S-UF-X3a**. Files: dashboard/src/components/layout/EmptyState.vue, dashboard/src/components/layout/PanelCard.vue, dashboard/src/components/layout/ResourceList.vue, dashboard/src/components/layout/ListPanel.vue, dashboard/src/composables/useFilteredResourceList.ts, dashboard/src/__tests__ (the falling list).
+- **WP-UI-55** A wrong value says so under the field, and number boxes never jump to zero. Size M. Needs: WP-SHR-03, WP-UI-42, WP-UI-51, WP-UI-54. Done when: A required field shows no error until it is left, and the form error clears on the next edit (spec); a check lists the about 22 forms without useTouched and fails when the number grows; Save with two wrong fields shows the rule under each and puts focus in the first; a screen reader hears hint and error; an emptied NumberRow goes back to its last value. Rows: UI-15a, L88a **S-UI-VALIDATE-ON-BLUR**, L89 **S-UI-ERROR-CLEARS**. Files: dashboard/src/components/ui/field, dashboard/src/composables/useNumberField.ts, dashboard/src/composables/useTouched.ts (new), dashboard/src/components/layout/FormDialog.vue, dashboard/src/components/layout/NumberRow.vue, dashboard/src/components/layout/DurationInput.vue.
+- **WP-SHR-15** Loaders do not flash, match the shape of their panel, and lists keep their old rows while they refresh. Size M. Needs: WP-SHR-12. Done when: A test with a 100 ms response shows no loader (it waits 300 ms); PanelCard takes a shape and a row count, and a spec shows list, chart and tile skeletons; a refetch of the people list keeps the rows and shows a refreshing state. Rows: L72 **S-UI-SPINNER-TIMING**, L73 **S-UI-SKELETON-SHAPE**, L74 **S-UI-KEEP-PREVIOUS**, UI-39a. Files: dashboard/src/components/layout/PanelCard.vue, dashboard/src/components/layout/ListPanel.vue, dashboard/src/components/layout/ChartPanel.vue, dashboard/src/composables/usePanelState.ts, dashboard/src/api/people.ts, dashboard/src/api/tts.ts.
+- **WP-UI-59** Every slider, progress bar and icon has a name in your language. Size M. Needs: WP-UI-53, WP-UI-57, WP-UI-58. Done when: A Slider or Progress without a label fails the type check; in Dutch no kit part gives an English name; icons without a role are hidden from screen readers; new chat lines are announced. Rows: UI-22a. Files: dashboard/src/components/ui (every part with a fixed English name), dashboard/vite-plugins/designerIcons.ts, dashboard/src/components/layout/VirtualList.vue, dashboard/src/components/layout/RegrantStatus.vue, dashboard/src/components/layout/ReadAloud.vue.
+- **WP-UI-60** Panel text lines up with its heading, and boxes are not nested for nothing. Size S. Needs: WP-SHR-15, WP-UI-30, WP-UI-31, WP-UI-52. Done when: In a browser check, heading and first row start at the same pixel; a one-row card has no inner box. Rows: UI-33a, UI-35n, UI-42b. Files: dashboard/src/components/layout/PanelCard.vue, dashboard/src/components/layout/RowGroup.vue, dashboard/src/components/layout/PageHeader.vue.
+- **WP-UI-61** Rows, number fields and help text stop at a readable width. Size S. Needs: WP-UI-55, WP-UI-60. Done when: At 1600 wide a settings page is one column of about 800 pixels, a two-digit field is short, and help text is at most about 70 characters a line. Rows: UI-40a. Files: dashboard/src/components/layout/PageBody.vue, dashboard/src/components/layout/RowText.vue, dashboard/src/components/layout/SettingRow.vue, dashboard/src/components/layout/NumberRow.vue, dashboard/src/views/dashboard/settings/components/SettingsPageFrame.vue.
+- **WP-UI-62** Lists have tabs first, one quiet sort menu, and the first row sooner on a phone. Size M. Needs: WP-UI-31, WP-UI-34, WP-UI-54. Done when: list-sort-check names no unordered list, runs in CI and fails when the 59 lists without a sort grow (each page visit lowers it); on Commands: tabs left, sort as one menu in the list head, no sort for zero or one row; at 390 wide the title stands once, search is full width, and the New bar hides while an item is open. Rows: UI-38a, UI-41a, L30 S-ORDER-EVERYWHERE, L32a S-ORDER-EVERYWHERE, L180a **S-LIST-SORT**. Files: dashboard/src/components/layout/ListPanel.vue, dashboard/src/components/layout/ListSort.vue, dashboard/src/components/layout/PageTabs.vue, dashboard/src/components/layout/SearchField.vue, dashboard/src/components/layout/PageActionFooter.vue, dashboard/src/composables/useListSort.ts, dashboard/src/views/dashboard/pipelines/components/StepField.vue, scripts/list-sort-check.mjs.
+- **WP-UI-63** Save stands in one place, with one set of words, and a switch saves at once. Size M. Needs: WP-UI-03, WP-UI-54, WP-UI-61. Done when: On the quote editor and Bot basics the bar sits in the same place, shows "Unsaved changes" and is primary only after a change; a switch shows Saved; a form that waits uses a checkbox. Rows: UI-17a. Files: dashboard/src/components/layout/EditorFooter.vue (one save bar), dashboard/src/components/layout/SettingRow.vue, dashboard/src/views/dashboard/settings/components/SettingsPageFrame.vue.
+- **WP-UI-65** Dates, lengths, numbers and money look the same everywhere. Size M. Needs: WP-UI-55. Done when: Tests prove: formatCount(1234) gives 1.2k in English and StatTile uses it, one clock setting for all times, 1 day in place of 1440:00, a dash for a missing value, money with its currency; a check lists hand-made formatting left in the views. Rows: UI-29a, L92 **S-UI-COMPACT-NUMBERS**. Files: dashboard/src/lib/time.ts, dashboard/src/lib/number.ts, dashboard/src/lib/money.ts (new), dashboard/src/components/layout/DateTime.vue, dashboard/src/components/layout/DurationInput.vue, dashboard/src/components/layout/KeyValueList.vue, dashboard/src/components/layout/StatTile.vue, dashboard/src/components/layout/DateRange.vue (new).
+- **WP-UI-68** Links, chips, rows and row actions look pressable at rest, and back links open in a new tab. Size M. Needs: WP-UI-02, WP-UI-52. Done when: A screenshot sweep shows an underline or edge on every shared link, chip and row; BackLink is a real link; on a touch screen RowEditDelete is in view without a hover; a tap on the row body opens the item. Rows: UI-12a, UI-36a, L355 **S-PRESSABLE-AT-REST**. Files: dashboard/src/components/ui/button/index.ts, dashboard/src/components/layout/BackLink.vue, dashboard/src/components/layout/RowEditDelete.vue, dashboard/src/components/layout/ResourceList.vue.
+- **WP-UI-69** The dashboard frame: shield words, failing status with a next step, and shortcuts in the menu. Size M. Needs: WP-UI-28, WP-UI-34, WP-UI-52, WP-UI-59. Done when: The button says "Turn shield on", is quiet while off, and its place is kept while loading; Keyboard shortcuts is in the profile menu; No access offers one way forward; names match the visible text. Rows: UI-12b, UI-21a, UI-22b, UI-26b, UI-33b. Files: dashboard/src/layouts/dashboard/ShieldToggle.vue, dashboard/src/layouts/dashboard/ProfileMenu.vue, dashboard/src/layouts/dashboard/ShortcutsDialog.vue, dashboard/src/layouts/dashboard/ChannelSwitch.vue, dashboard/src/layouts/dashboard/ChannelNoAccess.vue, dashboard/src/layouts/dashboard/ErrorInbox.vue, dashboard/src/layouts/dashboard/ViewerChannelFinder.vue.
+- **WP-UI-56** Short rules stand under the field, not behind an icon. Size M. Needs: WP-UI-17, WP-UI-55. Done when: BasicsView shows its format rules as text; the check counts the 115 FieldInfo uses in 61 files and fails when the number grows, and each page visit lowers it. Rows: UI-24a. Files: dashboard/src/components/ui/field (FieldInfo and FieldDescription and FieldCount), dashboard/src/__tests__ (a check that lists the FieldInfo uses left), dashboard/src/views/dashboard/settings/BasicsView.vue (proof).
+- **WP-UI-70** The kit catalog shows every control in every state. Size M. Needs: WP-UI-51, WP-UI-52, WP-UI-53, WP-UI-54, WP-UI-55, WP-UI-58, WP-UI-59. Done when: The Controls tab shows all used kit families with rest, focus, error, off and busy; a test fails when a used family is missing. Rows: UI-35a. Files: dashboard/src/views/dashboard/catalog.
+- **WP-SHR-18** A failed panel shows an error ID with a copy button and a second line for the cause. Size M. Needs: WP-SHR-15, WP-UI-64. Done when: A 403 and a 500 on a panel show different second lines, and the error ID copies to the clipboard (component spec). Rows: L81 **S-UI-ERROR-ID**, L82 **S-UI-ERROR-CAUSE**. Files: dashboard/src/components/layout/PanelCard.vue, dashboard/src/components/layout/InlineNotice.vue, dashboard/src/api/errors.ts, dashboard/src/composables/usePanelState.ts, dashboard/src/i18n/locales/en.json.
+- **WP-SHR-31** Long text in tables wraps or truncates with a tooltip instead of stretching the row. Size M. Needs: none. Done when: TableCell has a text variant, and a table with a 300 character cell keeps its width (screenshot). Rows: L93 **S-UI-TABLE-LONG-TEXT**. Files: dashboard/src/components/ui/table/TableCell.vue.
+- **WP-MOD-37** Lint or a test stops new refetchInterval pollers in the dashboard API files. Size S. Needs: none. Done when: Adding refetchInterval in an api file fails lint; the 9 existing uses are converted or allowed by name. Rows: L774 **S-UF-X6a**. Files: dashboard/eslint.config.ts, dashboard/src/api.
+
+#### Step 5, lane "menu and words"
+
+- **WP-UI-66** Server codes never reach the screen: each status and role has a word. Size M. Needs: WP-SHR-09, WP-UI-39. Done when: An unknown code shows as readable words, never with underscores; the role select shows translated names; each of the four double names has one term in both languages. Rows: UI-30a. Files: dashboard/src/composables/useWordsFor.ts (labelOr beside it), dashboard/src/composables/useProviderName.ts, dashboard/src/components/layout/StatusBadge.vue, dashboard/src/components/layout/OptionSelect.vue (the one "who may use this" select), dashboard/src/i18n.
+- **WP-UI-67** Each page has its own browser title and a Skip to content link. Size S. Needs: WP-UI-28, WP-UI-35. Done when: Every route has a different title with the product name; the first Tab on each layout shows the skip link and it moves focus to the main part. Rows: UI-32a. Files: dashboard/src/router, dashboard/src/layouts/DashboardLayout.vue, dashboard/src/layouts/ViewerLayout.vue, dashboard/src/layouts/PopoutLayout.vue, dashboard/src/layouts/SiteLayout.vue.
+- **WP-XTR-23** Fix wrong text in the plan: libraries, bot language, browser speech, scaling question, list counts, Gallery meaning. Size S. Needs: none. Done when: plan line 539 is marked parked with the 2026-12-07 quote; line 926 says the streamer picks the language per channel; the speech row names the server-audio-only rule; line 924 is removed because the Redis layer is built; the list count says use the script; Gallery rows say Gallery = in-bot scenes and widgets (with X-06). Rows: C-03, C-04, C-05, C-10, C-11, C-12, L924 S035-QUESTION. Files: .claude/docs/design/SHORTCOMINGS-EXECUTION-PLAN.md.
+- **WP-UI-46** Menu entries open real pages in the agreed order; pages that only say "Coming soon" are hidden until they work. Size S. Needs: WP-UI-32, WP-UI-35, WP-XTR-23. Done when: A spec walks every entry and none opens an empty or Coming soon page; Gallery and Library stay hidden until WP-OVL-39 and WP-SHR-46 give them a page; their addresses still show a plain explanation with a way back. Rows: UI-P36, L383 **S-IA-NAV**. Files: dashboard/src/views/viewer/nav, dashboard/src/layouts/dashboard/navigation.ts, dashboard/src/views/dashboard/scaffold.
+- **WP-UI-103** Overview stands first in the admin menu and the rest is sorted. Size S. Needs: WP-UI-46. Done when: navigationOrder.spec.ts checks that Overview is first and the rest is A to Z. Rows: UI-11e. Files: dashboard/src/layouts/dashboard/adminNavigation.ts.
+- **WP-COR-35** Overlay backdrop contrast is checked by a script. Size M. Needs: none. Done when: Script fails on a widget unreadable on a light or busy backdrop. Rows: L203 **S-OVL-BACKDROP-TEST**. Files: dashboard/scripts, scripts/check-overlay-theme.py.
+- **WP-OVL-25** Every default overlay is readable on stream and stays in its place when it resizes. Size M. Needs: WP-COR-35. Done when: all 27 widgets carry the anchor setting and keep their corner after a resize in a render test, the backdrop contrast script passes for all, and center-clear placement, non-Twitch event texts and the merged chat box each have a render test. Rows: L199 **S-OVL-MIGRATE**, X-28a. Files: server/src/NomNomzBot.Infrastructure/Content/Widgets/Assets.
+- **WP-SHR-78** The language list is found from the locale files, and a parity check fails on missing keys. Size M. Needs: none. Done when: Adding a locale file adds it to the picker, and the parity script fails on a missing key. Rows: L37a **S-LOCALE-INFRA**. Files: dashboard/src/i18n/index.ts, dashboard/src/components/layout/LanguagePicker.vue, scripts parity check.
+
+#### Step 5, lane "both editors"
+
+- **PE-13** One editor everywhere and no lost work: command steps look like the pipeline page, shared pipelines are flagged, copy and paste works. Size L, contract. Needs: PE-06, PE-09, PE-11, PE-23. Done when: Every button in the inline editor does something; a shared pipeline says "Also used by 3 others" and offers "Make my own copy"; Cancel leaves no empty pipeline; Undo works after Save and includes inputs; copy in one pipeline and paste in another works; the guard of PE-23 also works in the inline editor. Rows: PIPE-20, PIPE-21, PIPE-23, PIPE-24, PIPE-25, PIPE-26, PIPE-27, PIPE-28, PIPE-29, PIPE-30, ENG-104, S-PIPE-UNDO-DUPLICATE, S-UF-A7a, S-UF-A7b, S-UF-A7d. Files: dashboard/src/views/dashboard/pipelines/components/PipelineStepsInline.vue,dashboard/src/views/dashboard/pipelines/components/StepCanvas.vue,dashboard/src/views/dashboard/pipelines/components/PipelineDryRunButton.vue,dashboard/src/views/dashboard/pipelines/useStepDraft.ts,dashboard/src/views/dashboard/pipelines/WorkbenchView.vue,dashboard/src/components/layout/TargetPicker.vue,dashboard/src/components/layout/ReplyModeField.vue,dashboard/src/views/dashboard/commands/components/CommandEditor.vue,dashboard/src/views/dashboard/pipelines/i18n/en.json,dashboard/src/views/dashboard/pipelines/i18n/nl.json,server/src/NomNomzBot.Infrastructure/Commands/PipelineService.cs,server/src/NomNomzBot.Api/Controllers/V1/PipelinesController.cs,server/openapi/v1.json,dashboard/src/api/schema.d.ts,dashboard/src/views/dashboard/pipelines/__tests__/PipelineStepsInline.spec.ts,dashboard/src/views/dashboard/pipelines/__tests__/useStepDraft.spec.ts,dashboard/src/views/dashboard/pipelines/__tests__/PipelineDryRunButton.spec.ts.
+- **PE-19** Go back to an earlier version: list, look at one and put it back. Size M, contract, migration. Needs: PE-07. Done when: Putting a version back gives the same steps and the same ids; it is itself a new version so you can undo it; a version that uses a removed sound shows that as a problem; another channel cannot read it. Rows: ENG-103. Files: server/src/NomNomzBot.Domain/Commands/Entities/PipelineVersion.cs,server/src/NomNomzBot.Infrastructure/Commands/PipelineService.cs,server/src/NomNomzBot.Application/Commands/Dtos/PipelineDtos.cs,server/src/NomNomzBot.Api/Controllers/V1/PipelinesController.cs,dashboard/src/views/dashboard/pipelines/components/VersionsPanel.vue,dashboard/src/views/dashboard/pipelines/WorkbenchView.vue,dashboard/src/views/dashboard/pipelines/i18n/en.json,dashboard/src/views/dashboard/pipelines/i18n/nl.json,server/src/NomNomzBot.Infrastructure/Platform/Persistence/Migrations,server/src/NomNomzBot.Migrations.Sqlite/Migrations,server/openapi/v1.json,dashboard/src/api/schema.d.ts,server/tests/NomNomzBot.Infrastructure.Tests/Commands/PipelineVersionTests.cs,dashboard/src/views/dashboard/pipelines/__tests__/VersionsPanel.spec.ts.
+- **OE-17** You nudge with arrow keys, zoom, select and align many layers, move a group as one, and use safe area lines. Size M. Needs: OE-04, OE-06. Done when: every key has a test and is in the shortcuts panel, keys do nothing while typing in a field, and holding an arrow key makes one save. Rows: OVR-25, OVR-26, OVR-27, OVR-29. Files: dashboard/src/views/dashboard/visual-editor/components/SetupEditor.vue, dashboard/src/views/dashboard/visual-editor/components/SceneCanvas.vue, dashboard/src/views/dashboard/visual-editor/components/useSceneLayers.ts, dashboard/src/views/dashboard/visual-editor/components/obsFixture.ts, dashboard/src/views/dashboard/visual-editor/components/boxLabels.ts, dashboard/src/lib/canvas/useCanvasView.ts, dashboard/src/lib/canvas/snap.ts, dashboard/src/views/dashboard/visual-editor/components/ShortcutsPanel.vue.
+
+#### Step 5, lane "server repairs"
+
+- **WP-COR-07** Old permission code (PermissionsController, PermissionService, ChannelSubscription) is removed. Size M, contract, migration. Needs: none. Done when: grep finds none of the four names; build, tests and openapi snapshot are green. Rows: L900 **S-RETIRE-LEGACY**. Files: server/src/NomNomzBot.Api/Controllers/V1/PermissionsController.cs, server/src/NomNomzBot.Infrastructure/Identity/PermissionService.cs, server/src/NomNomzBot.Domain/Identity/Entities/ChannelSubscription.cs.
+- **WP-XTR-55** The database itself keeps the rows of each channel apart. Size M, migration. Needs: none. Done when: on Postgres a query without the channel filter reads no row of another channel (test fails before); background jobs and admin pages still work; on SQLite the migration changes nothing and the query filter test passes. Rows: X-19a. Files: server/src/NomNomzBot.Infrastructure/Platform/Persistence/Interceptors, both migration sets, .claude/docs/design/spec/code-execution.md.
+- **WP-COR-08** OpenAPI snapshot marks nullable object refs correctly and a test guards it. Size S, contract. Needs: none. Done when: Snapshot test fails if a nullable ref is listed as required; gen:api shows no drift. Rows: L237 **S-OPENAPI-NULLABLE-REF-OPTIONAL**. Files: server/src/NomNomzBot.Api/OpenApi/OmitNullableRequiredSchemaTransformer.cs, server/openapi/v1.json.
+- **WP-COR-10** The flaky Application test is named and fixed. Size S. Needs: none. Done when: Failing test name captured from a red run; 20 repeat runs of that test are green. Rows: L898 **S-APPTESTS-FLAKE**. Files: server/tests/NomNomzBot.Application.Tests.
+- **WP-COR-11** The YAGNI check runs on every commit and in CI. Size S. Needs: none. Done when: A commit adding unused code is refused by the hook, naming the file. Rows: L382 **S-GATE-YAGNI**. Files: scripts/slice-check.ps1, scripts/yagni-check.ps1, .githooks/pre-commit.
+- **WP-COR-12** Windows self-host install ships esbuild so scripts compile. Size M. Needs: none. Done when: A clean Windows self-host install compiles a channel script without esbuild on PATH. Rows: L503 **S-SELFHOST-ESBUILD**. Files: Dockerfile, scripts.
+- **WP-COR-13** Conduit takeover is re-proven live on the dev box. Size M. Needs: none. Done when: Switchover run on the dev box shows gap under 2 s and no subscription re-create, with output quoted. Rows: L662 **S-CONDUIT-LIVE**. Files: scripts/switchover.ps1, deploy.
+- **WP-COR-15** Streams table is filled by a projection, not only by one handler. Size M, migration. Needs: none. Done when: check-history-tables.py passes; rebuilding the projection from events refills streams. Rows: L360 **S-STREAMS-PROJECTION**. Files: server/src/NomNomzBot.Infrastructure/Analytics, scripts/check-history-tables.py.
+- **WP-COR-22** Token validation uses the current JWT handler everywhere. Size S. Needs: none. Done when: grep finds no JwtSecurityTokenHandler; auth tests green. Rows: L657 **S-JWT-HANDLER**. Files: server/src/NomNomzBot.Infrastructure/Identity/ImpersonationSessionService.cs, server/src/NomNomzBot.Infrastructure/Platform/Auth/JwtTokenService.cs.
+- **WP-COR-24** Event journal export streams to the response without buffering. Size S. Needs: none. Done when: Test: large export does not fill a MemoryStream and the first bytes arrive early. Rows: L268 **S-JOURNAL-EXPORT-STREAM**. Files: server/src/NomNomzBot.Api/Controllers/V1/EventStoreController.cs.
+
+### Packages of step 6
+
+#### Step 6, lane "lockdown and spam"
+
+- **WP-MOD-85** In a channel that did not sign up but made the bot a moderator, the bot removes spam and never speaks. Size M. Needs: none. Done when: Test: in such a channel a spam line is removed in the name of the bot; no greeting, command reply or timer is sent; it stops at once when the bot loses moderator (owner 2026-11-19: making the bot a moderator is enough); Stoney says yes before it goes live. Rows: L192 **S-MOD-BOT-AS-MOD-OPTIN**. Files: server/src/NomNomzBot.Infrastructure/BackgroundServices/BotLifecycleService.cs, server/src/NomNomzBot.Infrastructure/Moderation/SpamEnforcementExecutor.cs.
+- **WP-MOD-17** Lockdown works on YouTube and Kick where the platform allows it. Size M. Needs: WP-MOD-16. Done when: A YouTube and a Kick lockdown adapter each have a test; unsupported modes report not available. Rows: L631 **S-SAFETY-ROOM-MODES**. Files: server/src/NomNomzBot.Infrastructure/Moderation/Lockdown.
+
+#### Step 6, lane "chat and people"
+
+- **WP-MOD-18** The protection panel warns the streamer outside the panel when a check fails. Size M. Needs: none. Done when: With one check failing, a notice shows on the dashboard home, not only in the panel. Rows: L632 **S-SAFETY-MONITOR**. Files: dashboard/src/views/dashboard/chat (settings), server/src/NomNomzBot.Infrastructure/Moderation/ProtectionStatusService.cs.
+- **WP-MOD-27** Suspicious viewers are marked on chat lines and update live. Size M. Needs: none. Done when: Marking a viewer suspicious shows the marker on their chat lines without a reload. Rows: L638 **S-SUSPICIOUS-USERS**. Files: dashboard/src/views/dashboard/chat, dashboard/src/components/layout/profile/ProfileSuspicious.vue.
+- **WP-MOD-29** Chat display options are saved per user on the server. Size M, contract, migration. Needs: none. Done when: Change an option, open the chat on another browser, the same option shows. Rows: L332 **S-USER-CHAT-PREFERENCES**, L353 **S-CHAT-DISPLAY-OPTIONS**. Files: server/src/NomNomzBot.Api/Controllers/V1, dashboard/src/views/dashboard/chat/chatDisplay.ts.
+- **WP-MOD-30** The chat dock feed pauses on hover in Multi-Chat too. Size S. Needs: none. Done when: In Multi-Chat, hovering the feed stops new lines moving; a component test shows it. Rows: L770 **S-UF-M3**. Files: dashboard/src/views/dashboard/chat/ExternalChatView.vue, dashboard/src/components/layout/VirtualList.vue.
+- **WP-MOD-31** Chat lines timeout and ban have a 10 second Undo, and the confirm rule is settled once. Size M. Needs: WP-XTR-24. Done when: Timeout a viewer from a chat line, press Undo within 10 s, the timeout is lifted; slash ban follows the same confirm rule. Rows: L772 **S-UF-M4b**, L773 **S-UF-M5a**. Files: dashboard/src/views/dashboard/chat/components/ChatLine.vue, dashboard/src/views/dashboard/chat/ChatView.vue.
+- **WP-MOD-32** Chat lines show reason chips and the actions sit beside the dots. Size S. Needs: none. Done when: A timeout from a line offers reason chips and the reason shows in the history. Rows: L778 **S-UF-M2a**. Files: dashboard/src/views/dashboard/chat/components/ChatLine.vue.
+- **WP-MOD-33** The user card is one side panel on every page. Size M. Needs: WP-UI-08. Done when: Clicking a name on any page opens the same side panel, not a dialog. Rows: L776 **S-UF-M1b**. Files: dashboard/src/components/layout/ProfileDialog.vue, dashboard/src/components/layout/UserName.vue, dashboard/src/views/dashboard/chat/components/ViewerPanel.vue.
+- **WP-MOD-38** The at-list suggests everyone seen in chat today. Size S, contract. Needs: none. Done when: Typing @ in the composer lists a chatter who spoke earlier today and left. Rows: L920 **S-CHAT-MENTION-TODAY**. Files: server/src/NomNomzBot.Application/Chat, dashboard/src/views/dashboard/chat/useComposerSuggestions.ts.
+- **WP-OVL-70** People area tabs: Overview, Queue, Viewers (part a). Size M. Needs: none. Done when: the people page shows Overview, Queue and Viewers tabs. Rows: L384a **S-IA-PEOPLE**. Files: dashboard/src/views/dashboard/people.
+- **WP-OVL-71** People area tabs: History and Rules (part b). Size M. Needs: WP-OVL-70. Done when: History and Rules tabs show real data. Rows: L384b **S-IA-PEOPLE**. Files: dashboard/src/views/dashboard/people.
+- **WP-OVL-72** People area tab: Roles (part c). Size M. Needs: WP-OVL-70. Done when: the Roles tab lists and edits roles. Rows: L384c **S-IA-PEOPLE**. Files: dashboard/src/views/dashboard/people.
+- **WP-OVL-73** Users area with user card (part a: list and card). Size M. Needs: WP-OVL-70, WP-MOD-33. Done when: opening a user shows a card with their data. Rows: L418a **S-USER-HUB**. Files: dashboard/src/views/dashboard/people.
+- **WP-OVL-74** Users area (part b: tabs on the card). Size M. Needs: WP-OVL-73. Done when: the card has working tabs for activity and actions. Rows: L418b **S-USER-HUB**. Files: dashboard/src/views/dashboard/people.
+- **WP-UI-73** People and the person profile read well and work by keyboard and voice. Size M. Needs: WP-UI-08, WP-UI-21, WP-UI-52, WP-UI-54, WP-UI-59, WP-UI-62, WP-UI-65, WP-UI-66. Done when: Visit rule met; the profile shows a plain label for quotes:write and no raw key; a blocked profile action shows its reason as text on a phone; each name is read once; public profile names pass contrast; only the confirm uses solid red. Rows: UI-14b, UI-22d, UI-25b, UI-26e, UI-29d, UI-30d, UI-35c, UI-41d, L911 **S-UF-I6c**, L186d **S-CTA-PASS**, L892d **S080**, L227d **S-MOBILE-PASS**. Files: dashboard/src/views/dashboard/people, dashboard/src/components/layout/profile.
+- **WP-UI-74** Chat: daily tools first, day lines, and every line action within reach on a phone. Size L. Needs: WP-UI-09, WP-UI-54, WP-UI-55, WP-UI-58, WP-UI-63, WP-UI-64, WP-UI-68. Done when: Visit rule met; chat name colors stay readable; on a phone a visible menu on each line offers Delete; the bar shows two tools plus one menu; a date line stands between days; Escape closes the menu and keeps the chosen chatter; Twitch-only tools name Twitch. Rows: UI-12c, UI-13b, UI-14c, UI-15c, UI-17b, UI-19c, UI-P03, UI-P04b, L186e **S-CTA-PASS**, L892e **S080**, L227e **S-MOBILE-PASS**. Files: dashboard/src/views/dashboard/chat.
+
+#### Step 6, lane "review queue"
+
+- **WP-MOD-22** Moderation projections use the stored platform on every row and log. Size S. Needs: none. Done when: A Kick or YouTube row projects with its own provider; no Twitch-named log line remains in the service. Rows: L446 **S-MOD-PROJECTION-PROVIDER**. Files: server/src/NomNomzBot.Infrastructure/Moderation/ModerationProjectionService.cs.
+- **WP-MOD-24** Network block legs record failures per tenant and look up by target quickly. Size M, migration. Needs: none. Done when: Test: a failed leg is stored per tenant and listed; the TargetTwitchUserId index exists in both migration sets. Rows: L635 **S-NETBLOCK-LEGS**. Files: server/src/NomNomzBot.Infrastructure/Moderation/NetworkBlockEnforcementService.cs, server/src/NomNomzBot.Infrastructure/Moderation/Persistence/NetworkBlockConfiguration.cs, both migration sets.
+- **WP-MOD-34** The review queue lists oldest first and includes TTS approvals. Size M, contract. Needs: none. Done when: Test: queue order is oldest first; a TTS approval appears as a queue item. Rows: L781a **S-UF-M6a**. Files: server/src/NomNomzBot.Infrastructure/Moderation/ModerationQueueService.cs, dashboard/src/views/dashboard/home/components/ReviewQueuePanel.vue.
+- **WP-MOD-35** The review queue refreshes when automod or a chat filter holds a message. Size S. Needs: WP-MOD-34. Done when: A new automod hold shows in the open queue without a reload. Rows: L782 **S-UF-M6b**. Files: dashboard/src/realtime/configDomains.ts.
+- **WP-MOD-36** The mod shortcut also works on the visual editor page. Size S. Needs: none. Done when: The shield shortcut toggles on the visual editor page (flag on) in a component test. Rows: L848 **S-UF-M7c**. Files: dashboard/src/layouts/dashboard/ShieldToggle.vue, dashboard/src/views/dashboard/visual-editor/VisualEditorView.vue.
+
+#### Step 6, lane "moderation settings"
+
+- **WP-MOD-23** Account risk weights are settings the streamer can change. Size M, contract, migration. Needs: none. Done when: A changed weight in settings changes a risk score in a test. Rows: L447 **S-MOD-RISK-WEIGHTS**. Files: server/src/NomNomzBot.Domain/Moderation/SpamDefense/AccountRisk.cs, server/src/NomNomzBot.Domain/Moderation/Entities/SpamDefensePolicy.cs, server/src/NomNomzBot.Domain/Moderation/SpamDefense/SpamDefenseSettings.cs, both migration sets, dashboard/src/views/dashboard/settings/spam-defense.
+- **WP-MOD-25** Raids from unknown or banned raiders can be held by a setting. Size M, contract, migration. Needs: WP-MOD-23. Done when: Test: with the setting on, a raid from a banned raider is held and the streamer is told. Rows: L637 **S-RAID-VET**. Files: server/src/NomNomzBot.Infrastructure/Moderation/RaidAssessmentService.cs, server/src/NomNomzBot.Infrastructure/Moderation/RaidDefence (RaidDefenceService.cs), server/src/NomNomzBot.Domain/Moderation/Entities/SpamDefensePolicy.cs, server/src/NomNomzBot.Domain/Moderation/SpamDefense/SpamDefenseSettings.cs, both migration sets.
+- **WP-MOD-26** The raid defence spec is final and its settings have a dashboard page and routes. Size M, contract. Needs: WP-MOD-25. Done when: The spec status line says settled and the raid defence dashboard page saves and reloads its settings. Rows: L475a **S-RAID-DEFENCE-SPEC**. Files: .claude/docs/design/spec/moderation.md, server/src/NomNomzBot.Infrastructure/Moderation/RaidDefence, server/src/NomNomzBot.Domain/Moderation/SpamDefense/SpamDefenseSettings.cs, dashboard/src/views/dashboard/settings/raid-defence (new).
+- **WP-UI-86** Moderation settings: titles lead, rare options fold, and the main switch comes first. Size L. Needs: WP-UI-17, WP-UI-20, WP-UI-54, WP-UI-55, WP-UI-56, WP-UI-60, WP-UI-61, WP-UI-62, WP-UI-63, WP-UI-64, WP-UI-65, WP-UI-66. Done when: Visit rule met; spam defense opens with intro and main switch, rare groups folded, and its section links stay in view on a phone; AutoMod has one Save; "one per line" is text; one week shows as 7 days; trust weights add up by themselves. Rows: UI-13e, UI-14h, UI-16d, UI-17l, UI-21g, UI-23d, UI-24d, UI-28f, UI-29k, UI-30p, UI-35g, UI-38f, UI-40f, UI-43a, UI-P46, L186q **S-CTA-PASS**, L892q **S080**, L227q **S-MOBILE-PASS**. Files: dashboard/src/views/dashboard/settings/automod, dashboard/src/views/dashboard/settings/escalation, dashboard/src/views/dashboard/settings/trust-policy, dashboard/src/views/dashboard/settings/spam-defense, dashboard/src/views/dashboard/settings/blocked-terms, dashboard/src/views/dashboard/settings/chat-filters, dashboard/src/components/spam.
+- **WP-UI-87** Permissions, federation, reports and unban pages: names with pictures, and errors beside the row. Size M. Needs: WP-UI-18, WP-UI-39, WP-UI-61, WP-UI-63, WP-UI-64, WP-UI-66, WP-UI-68. Done when: Visit rule met; the team list shows display name and picture and no delete for the bot; a refused change on a row far down shows a toast with the name; "Ban here" stands once. Rows: UI-12h, UI-13f, UI-17m, UI-30q, UI-35h, UI-40g, UI-P47, L186r **S-CTA-PASS**, L892r **S080**, L227r **S-MOBILE-PASS**. Files: dashboard/src/views/dashboard/settings/permissions, dashboard/src/views/dashboard/settings/federation, dashboard/src/views/dashboard/settings/reports, dashboard/src/views/dashboard/settings/unban-requests.
+
+### Packages of step 7
+
+#### Step 7, lane "pipeline editor"
+
+- **PE-18** Find a pipeline in a list of 120: search, filters, groups and a recent list in the editor title. Size M, contract, migration. Needs: PE-10, PE-11, WP-UI-62, WP-SHR-12. Done when: With 120 made-up pipelines a search for a word in a message finds the one that says it; the failed filter shows only failed ones; the order stays the same after a reload; the editor shows Live or Not saved and the number of problems. Rows: PIPE-42, ENG-101, ENG-105, ENG-106, ENG-107, S-PIPE-FOLDERS. Files: dashboard/src/views/dashboard/pipelines/PipelinesView.vue,dashboard/src/views/dashboard/pipelines/WorkbenchView.vue,dashboard/src/views/dashboard/pipelines/components/PipelineSwitcher.vue,dashboard/src/views/dashboard/pipelines/i18n/en.json,dashboard/src/views/dashboard/pipelines/i18n/nl.json,server/src/NomNomzBot.Application/Commands/Dtos/PipelineDtos.cs,server/src/NomNomzBot.Infrastructure/Commands/PipelineService.cs,server/src/NomNomzBot.Domain/Commands/Entities/Pipeline.cs,server/src/NomNomzBot.Api/Controllers/V1/PipelinesController.cs,server/src/NomNomzBot.Infrastructure/Platform/Persistence/Migrations,server/src/NomNomzBot.Migrations.Sqlite/Migrations,server/openapi/v1.json,dashboard/src/api/schema.d.ts,dashboard/src/views/dashboard/pipelines/__tests__/PipelinesView.spec.ts,server/tests/NomNomzBot.Infrastructure.Tests/Commands.
+- **PE-12** Wait for an answer in chat: the bot asks, waits for that viewer, and has an answered lane and a nobody lane. Size L, contract, migration. Needs: PE-01, PE-04, PE-07. Done when: The right viewer's message wakes the run once on Twitch, YouTube and Kick; another viewer does not; after 20 seconds without an answer the other lane runs at most 2 seconds late; a reply after the wait still replies to the right message; a chat message makes no database question when nothing waits; a wait inside an inner pipeline is refused at save until PE-16; a save during the wait does not lose the run; two messages at the same moment wake it once; an old wait step still runs as before. Rows: PIPE-10, PIPE-11, ENG-55. Files: server/src/NomNomzBot.Domain/Commands/Entities/PipelineRunState.cs,server/src/NomNomzBot.Infrastructure/Platform/Pipeline/PipelineEngine.cs,server/src/NomNomzBot.Infrastructure/Platform/Pipeline/PipelineTreeTypes.cs,server/src/NomNomzBot.Infrastructure/Platform/Pipeline/CoreActions/WaitForEventAction.cs,server/src/NomNomzBot.Infrastructure/Platform/Pipeline/WaitForEventTimeoutSweepWorker.cs,server/src/NomNomzBot.Infrastructure/Platform/Pipeline/PipelineTestRunService.cs,server/src/NomNomzBot.Infrastructure/Chat/EventHandlers/ChatMessageHandler.cs,server/src/NomNomzBot.Infrastructure/Platform/Pipeline/CommandConfigValidator.cs,dashboard/src/views/dashboard/pipelines/components/newSteps.ts,dashboard/src/views/dashboard/pipelines/components/stepTree.ts,dashboard/src/views/dashboard/pipelines/components/stepFields.ts,dashboard/src/views/dashboard/pipelines/components/stepWords.ts,dashboard/src/views/dashboard/pipelines/i18n/en.json,dashboard/src/views/dashboard/pipelines/i18n/nl.json,server/src/NomNomzBot.Infrastructure/Platform/Persistence/Migrations,server/src/NomNomzBot.Migrations.Sqlite/Migrations,server/openapi/v1.json,dashboard/src/api/schema.d.ts,server/tests/NomNomzBot.Infrastructure.Tests/Platform/Pipeline/WaitForEventActionTests.cs,server/tests/NomNomzBot.Infrastructure.Tests/Platform/Pipeline/WaitForEventProductionWiringTests.cs,server/tests/NomNomzBot.Infrastructure.Tests/Platform/Pipeline/WaitForEventTimeoutSweepWorkerTests.cs,dashboard/src/views/dashboard/pipelines/__tests__/stepTree.spec.ts.
+- **PE-14** Scenes that go back, longer waits and a cooldown on part of a pipeline. Size L, contract. Needs: PE-02, PE-12. Done when: A test with a fake OBS goes from scene A to B and back to A; if OBS is not connected the step fails with a plain reason; if a middle step fails inside a Try block "Go back" after that block still runs; a second use inside the cooldown takes the other lane; a one-minute wait survives a restart. Rows: PIPE-13, PIPE-14, ENG-42, ENG-160, ENG-43. Files: server/src/NomNomzBot.Infrastructure/Obs/PipelineActions/ObsSceneActions.cs,server/src/NomNomzBot.Infrastructure/Obs/ObsControlService.cs,server/src/NomNomzBot.Infrastructure/Platform/Pipeline/CoreActions/WaitAction.cs,server/src/NomNomzBot.Infrastructure/Platform/Pipeline/PipelineEngine.cs,server/src/NomNomzBot.Infrastructure/Platform/Pipeline/PipelineTreeTypes.cs,server/src/NomNomzBot.Infrastructure/Platform/Pipeline/CommandConfigValidator.cs,dashboard/src/views/dashboard/pipelines/components/newSteps.ts,dashboard/src/views/dashboard/pipelines/components/stepTree.ts,dashboard/src/views/dashboard/pipelines/components/stepFields.ts,dashboard/src/views/dashboard/pipelines/i18n/en.json,dashboard/src/views/dashboard/pipelines/i18n/nl.json,server/src/NomNomzBot.Infrastructure/Billing/PipelineActions,server/src/NomNomzBot.Infrastructure/Chat/PipelineActions,server/src/NomNomzBot.Infrastructure/Commands/PipelineActions,server/src/NomNomzBot.Infrastructure/CustomCode/PipelineActions,server/src/NomNomzBot.Infrastructure/Discord/PipelineActions,server/src/NomNomzBot.Infrastructure/Economy/PipelineActions,server/src/NomNomzBot.Infrastructure/Games/PipelineActions,server/src/NomNomzBot.Infrastructure/Giveaways/PipelineActions,server/src/NomNomzBot.Infrastructure/Identity/PipelineActions,server/src/NomNomzBot.Infrastructure/MediaShare/PipelineActions,server/src/NomNomzBot.Infrastructure/Moderation/PipelineActions,server/src/NomNomzBot.Infrastructure/Music/PipelineActions,server/src/NomNomzBot.Infrastructure/Obs/PipelineActions,server/src/NomNomzBot.Infrastructure/PickLists/PipelineActions,server/src/NomNomzBot.Infrastructure/Quotes/PipelineActions,server/src/NomNomzBot.Infrastructure/Rewards/PipelineActions,server/src/NomNomzBot.Infrastructure/Sound/PipelineActions,server/src/NomNomzBot.Infrastructure/Stream/PipelineActions,server/src/NomNomzBot.Infrastructure/Tts/PipelineActions,server/src/NomNomzBot.Infrastructure/ViewerData/PipelineActions,server/src/NomNomzBot.Infrastructure/Vts/PipelineActions,server/src/NomNomzBot.Infrastructure/Webhooks/PipelineActions,server/src/NomNomzBot.Infrastructure/Widgets/PipelineActions,server/openapi/v1.json,dashboard/src/api/schema.d.ts,server/tests/NomNomzBot.Infrastructure.Tests/Platform/Pipeline/PipelineEngineTreeExecutionTests.cs,server/tests/NomNomzBot.Infrastructure.Tests/Obs.
+- **PE-15** Song, clip, widget and points steps: now playing, make a clip, set widget values, move points between viewers. Size L, contract. Needs: PE-02, PE-08. Done when: "Now playing" works for Spotify and YouTube and goes to a lane "Nothing is playing"; the clip test gives a link from a fake Twitch answer; a widget is picked by name and shows one row per value; a failed "Move points" leaves both balances as they were. Rows: ENG-43, ENG-165, ENG-166, ENG-167, ENG-172. Files: server/src/NomNomzBot.Infrastructure/Music/PipelineActions/NowPlayingAction.cs,server/src/NomNomzBot.Infrastructure/Stream/PipelineActions/CreateClipAction.cs,server/src/NomNomzBot.Infrastructure/Widgets/PipelineActions/SetWidgetValuesAction.cs,server/src/NomNomzBot.Infrastructure/Economy/PipelineActions/TransferCurrencyAction.cs,server/src/NomNomzBot.Infrastructure/Platform/Pipeline/OverlayOutputActions.cs,dashboard/src/views/dashboard/pipelines/components/stepSentences.ts,dashboard/src/views/dashboard/pipelines/components/stepIcons.ts,dashboard/src/i18n/schema/en.json,dashboard/src/i18n/schema/nl.json,server/openapi/v1.json,dashboard/src/api/schema.d.ts,server/tests/NomNomzBot.Infrastructure.Tests/Music,server/tests/NomNomzBot.Infrastructure.Tests/Stream,server/tests/NomNomzBot.Infrastructure.Tests/Widgets,server/tests/NomNomzBot.Infrastructure.Tests/Economy.
+- **PE-16** When something fails, and results from another pipeline: "If this fails" and "If nothing was found" lanes. Size L, contract, migration. Needs: PE-04, PE-08, PE-12. Done when: A wait inside an inner pipeline pauses the outer one too and both go on after it; a failed inner step shows its own error in the outer run; the result of the inner pipeline is in the value list; "If this fails" runs only on a failure; an old step with "go on after an error" runs as before. Rows: ENG-54, ENG-78, ENG-145, S-PIPE-ERROR-ROUTE. Files: server/src/NomNomzBot.Infrastructure/Platform/Pipeline/PipelineEngine.cs,server/src/NomNomzBot.Infrastructure/Platform/Pipeline/CoreActions/RunPipelineAction.cs,server/src/NomNomzBot.Infrastructure/Platform/Pipeline/CoreActions/ReturnValueAction.cs,server/src/NomNomzBot.Domain/Commands/Entities/Pipeline.cs,server/src/NomNomzBot.Application/Commands/Dtos/PipelineDtos.cs,server/src/NomNomzBot.Infrastructure/Commands/PipelineService.cs,dashboard/src/views/dashboard/pipelines/components/stepTree.ts,dashboard/src/views/dashboard/pipelines/components/stepEdits.ts,dashboard/src/views/dashboard/pipelines/components/StepInspector.vue,dashboard/src/views/dashboard/pipelines/i18n/en.json,dashboard/src/views/dashboard/pipelines/i18n/nl.json,server/src/NomNomzBot.Infrastructure/Platform/Persistence/Migrations,server/src/NomNomzBot.Migrations.Sqlite/Migrations,server/openapi/v1.json,dashboard/src/api/schema.d.ts,server/tests/NomNomzBot.Infrastructure.Tests/Platform/Pipeline/PipelineOutcomeVariableTests.cs,server/tests/NomNomzBot.Infrastructure.Tests/Platform/Pipeline/PipelineRunFailureShapeTests.cs,server/tests/NomNomzBot.Infrastructure.Tests/Platform/Pipeline/PipelineEngineTreeExecutionTests.cs.
+- **PE-17** Ready examples that are finished: pick "Raid alert", fill the blanks and it works with its own start. Size M. Needs: PE-03, PE-11, PE-12, PE-14, PE-15. Done when: A test makes each example, saves it with no problem and runs a safe test to the end; every number in an example is a field; if making the start fails no half pipeline is left; an empty pipeline shows one button "Choose what starts it". Rows: PIPE-47, PIPE-48, PIPE-49, PIPE-50, ENG-132, S-PIPE-EXAMPLES, S-UF-A7e, S-UF-A7f. Files: dashboard/src/views/dashboard/pipelines/components/recipes.ts,dashboard/src/views/dashboard/pipelines/components/NewPipelineDialog.vue,dashboard/src/views/dashboard/pipelines/components/RecipePreview.vue,dashboard/src/views/dashboard/pipelines/WorkbenchView.vue,dashboard/src/views/dashboard/pipelines/PipelinesView.vue,dashboard/src/views/dashboard/pipelines/i18n/en.json,dashboard/src/views/dashboard/pipelines/i18n/nl.json,dashboard/src/views/dashboard/pipelines/__tests__/recipes.spec.ts,dashboard/src/views/dashboard/pipelines/__tests__/PipelinesView.spec.ts.
+- **PE-21** Make a pipeline from a scene or a layer: a link opens a new pipeline with its start and first step filled in. Size S. Needs: PE-11, PE-14, PE-17. Done when: One test opens the link with a raid start and a layer, saves, and runs it for a fake raid with no id shown; a layer that no longer exists gives a problem on the step; a link with an unknown start opens an empty pipeline and says why. Rows: ENG-180, ENG-181. Files: dashboard/src/views/dashboard/pipelines/components/NewPipelineDialog.vue,dashboard/src/views/dashboard/pipelines/components/recipes.ts,dashboard/src/views/dashboard/pipelines/route.ts,dashboard/src/views/dashboard/pipelines/WorkbenchView.vue,dashboard/src/views/dashboard/pipelines/i18n/en.json,dashboard/src/views/dashboard/pipelines/i18n/nl.json.
+- **PE-20** The pipeline editor works on a phone: add a step and fill it with one hand. Size M. Needs: PE-13. Done when: A screenshot at 390 pixels wide shows no sideways scroll; job 14 takes 7 steps; "Move to" works without dragging; every button is at least 44 pixels high; the main button stays visible with the keyboard open; screenshots of the starts and the timeline at desktop and phone width show no overlap or clipping. Rows: L240 **S-TRIGGERS-TIMELINE-LAYOUT**. Files: dashboard/src/views/dashboard/pipelines/WorkbenchView.vue,dashboard/src/views/dashboard/pipelines/components/StepCanvas.vue,dashboard/src/views/dashboard/pipelines/components/InsertPoint.vue,dashboard/src/views/dashboard/pipelines/components/StepPalette.vue,dashboard/src/views/dashboard/pipelines/components/StepInspector.vue,dashboard/src/views/dashboard/pipelines/components/CheckLanes.vue,dashboard/src/components/layout/SidePanel.vue,dashboard/src/views/dashboard/pipelines/__tests__/WorkbenchView.spec.ts.
+
+#### Step 7, lane "overlay editor"
+
+- **OE-19** You set opacity, round corners, blur, shadow, blend mode and green screen with real sliders. Size L, contract. Needs: OE-04, OE-06, OE-14. Done when: undo restores old filter values, a missing plugin gives one sentence with its name and the control is off, and the streamer own filters are not touched. Rows: OVR-23. Files: server/src/NomNomzBot.Application/Obs/Dtos/ObsLayoutEditDtos.cs, server/src/NomNomzBot.Infrastructure/Obs/LayoutEditor/ObsLayoutEditorService.cs, server/src/NomNomzBot.Infrastructure/Obs/LayoutEditor/ObsLayoutEditValidator.cs, server/src/NomNomzBot.Infrastructure/Obs/LayoutEditor/ObsFilterSettingsPolicy.cs, server/src/NomNomzBot.Infrastructure/Obs/ObsWriteRequests.cs, server/src/NomNomzBot.Api/Controllers/V1/ObsController.cs, dashboard/src/views/dashboard/visual-editor/components/InspectorPanel.vue, dashboard/src/views/dashboard/visual-editor/components/CanvasLookView.vue, dashboard/src/views/dashboard/visual-editor/components/paintAreas.ts.
+- **OE-20** Away from the PC you look at a scene, hide a layer, mute a source or go live from a phone. Size M. Needs: OE-06, OE-11. Done when: a look at 390 pixels wide shows no sideways scroll and a swipe scrolls the page and moves no layer. Rows: OVR-38. Files: dashboard/src/views/dashboard/visual-editor/components/SetupEditor.vue, dashboard/src/views/dashboard/visual-editor/components/LayersPanel.vue, dashboard/src/views/dashboard/visual-editor/components/InspectorPanel.vue, dashboard/src/views/dashboard/visual-editor/components/SceneCanvas.vue, dashboard/src/views/dashboard/visual-editor/components/ScenesPanel.vue, dashboard/src/views/dashboard/visual-editor/components/PhoneEditor.vue.
+- **OE-21** A widget fades or slides in, waits and leaves, and with the Move plugin a camera or image can too. Size L, contract. Needs: OE-07, OE-19. Done when: the play button shows the effect on the canvas only, a camera without the plugin has no motion controls and one sentence says why, and a widget always has them. Rows: OVR-34. Files: server/src/NomNomzBot.Application/Obs/Dtos/ObsLayoutEditDtos.cs, server/src/NomNomzBot.Infrastructure/Obs/LayoutEditor/ObsLayoutEditorService.cs, server/src/NomNomzBot.Infrastructure/Obs/ObsWriteRequests.cs, server/src/NomNomzBot.Infrastructure/Obs/LayoutEditor/ObsLayoutEditValidator.cs, dashboard/src/views/dashboard/visual-editor/components/MotionSection.vue, dashboard/src/views/dashboard/visual-editor/components/InspectorPanel.vue, dashboard/src/views/dashboard/visual-editor/components/SceneCanvas.vue, dashboard/src/views/dashboard/visual-editor/components/WidgetFrameRun.vue, server/src/NomNomzBot.Infrastructure/Widgets/WidgetService.cs.
+- **OE-23** You click a text inside a widget, change its style or add a block, and the Vue file changes with it. Size L. Needs: OE-07. Done when: a style change alters only that part of the file, hand-written code and comments stay, and a part made by code says Edit this in code. Rows: OVR-35. Files: dashboard/src/views/dashboard/visual-editor/components/BlockInspector.vue, dashboard/src/components/code-editor/visual/sfcEdits.ts, dashboard/src/views/dashboard/visual-editor/components/WidgetFrameRun.vue, dashboard/src/views/dashboard/visual-editor/components/WidgetCodeSession.vue, dashboard/src/components/code-editor/editorHost.ts, server/src/NomNomzBot.Infrastructure/Widgets/WidgetService.cs.
+- **OE-24** A designer shares a whole set, and a streamer sees what it will make, picks a camera and installs it. Size L, contract. Needs: OE-12, OE-13, OE-16. Done when: a test exports and installs on another channel with the same result, the package holds no token, path or device id, and a failed install leaves nothing half made. Rows: OVR-14. Files: server/src/NomNomzBot.Application/Contracts/Marketplace/BundleManifest.cs, server/src/NomNomzBot.Infrastructure/Marketplace/BundleConventions.cs, server/src/NomNomzBot.Infrastructure/Marketplace/BundleExportService.cs, server/src/NomNomzBot.Infrastructure/Marketplace/BundleImportService.cs, server/src/NomNomzBot.Infrastructure/Obs/LayoutEditor/OverlaySetService.cs, dashboard/src/views/dashboard/visual-editor/components/InstallSetDialog.vue.
+- **OE-25** The editor finds the same source made many times and offers one fix at a time with undo. Size M, contract. Needs: OE-04, OE-08, OE-12. Done when: a made-up setup with 46 camera items of one camera source gives no false alarm, and nothing is fixed without a click. Rows: none. Files: server/src/NomNomzBot.Infrastructure/Obs/LayoutEditor/ObsSetupCleanup.cs, server/src/NomNomzBot.Api/Controllers/V1/ObsController.cs, dashboard/src/views/dashboard/visual-editor/components/CleanupPanel.vue, dashboard/src/api/obs.ts.
+
+#### Step 7, lane "event connection"
+
+- **WP-COR-16** A moderator can ban after login without a channel being created, with the viewer token vaulted. Size M. Needs: none. Done when: Test: viewer login vaults the token; a mod bans without owning a channel and the ban reaches Twitch. Rows: L367 **S-ROLE-LOGIN-TOKEN**. Files: server/src/NomNomzBot.Infrastructure/Identity/AuthService.cs.
+- **WP-COR-17** The bot asks only the permissions your features need, and a missing one can be granted in place. Size M, contract. Needs: WP-COR-16. Done when: One list maps each feature to its scopes and a test shows sign-in asks no other scope; a user missing a scope is sent to a regrant and returns to the same page with the feature on. Rows: L368 **S-ROLE-SCOPE-UPGRADE**, X-17e. Files: server/src/NomNomzBot.Api/Controllers/V1/TwitchDiagnosticsController.cs.
+- **WP-PIP-02** Moderator-token EventSub: each event has a clear allowed rule and unusable events are parked, not failing. Size M. Needs: none. Done when: A test covers the per-event table: every event type either subscribes with the moderator token or is parked with a stored reason. Rows: L215a **S-MOD-EVENTSUB-FLOOR**. Files: server/src/NomNomzBot.Infrastructure/Platform/Eventing/EventSubConditionBuilder.cs, server/src/NomNomzBot.Infrastructure/BackgroundServices/BotLifecycleService.cs.
+- **WP-PIP-03** A newly onboarded moderator channel hands over to the moderator-token subscriptions without gaps. Size M. Needs: WP-PIP-02. Done when: A test onboards a fake channel and the subscription set equals the expected set, with no duplicate and no missing event. Rows: L215b **S-MOD-EVENTSUB-FLOOR**. Files: server/src/NomNomzBot.Infrastructure/BackgroundServices/BotLifecycleService.cs.
+- **WP-MOD-19** Moderation events (ban, automod) arrive on each moderator token. Size M. Needs: WP-COR-16, WP-PIP-02. Done when: Test: a ban and an automod hold seen by the moderator token produce the moderation events. Rows: L347 **S-MOD-LISTEN**. Files: server/src/NomNomzBot.Infrastructure/Chat/ModeratorChatReader.cs, server/src/NomNomzBot.Infrastructure/Chat/ModeratorChatCoordinator.cs.
+- **WP-MOD-20** The topics that reach only the journal each get a consumer, or are proven handled. Size M. Needs: none. Done when: A script lists every moderation topic with its consumer; no topic has the journal as the only consumer. Rows: L442 **S-MOD-EVENTSUB-CONSUMERS**. Files: server/src/NomNomzBot.Infrastructure/Platform/Eventing.
+- **WP-MOD-21** The moderation event translator has a test for all 33 actions. Size S. Needs: none. Done when: A coverage test runs all 33 channel.moderate actions and asserts the lifted detail fields. Rows: L468 **S-MOD-MODERATE-DETAIL**. Files: server/src/NomNomzBot.Infrastructure/Platform/Eventing/Translators/ChannelModerateTranslator.cs.
+- **WP-COR-21** Sign-in errors name the cause and the fix for reconnect and callback failures. Size S. Needs: none. Done when: Tests for each failure show cause and fix text. Rows: L743 **S-UF-F7a**. Files: dashboard/src/views/site/login, dashboard/src/api/errors.ts.
+- **WP-XTR-14** Remove the dead TriggerAction hub method and fix the device-login dead end. Size S, contract. Needs: none. Done when: the hub method is gone and no client calls it; the device-login message for unsupported providers is a clear, tested response. Rows: X-16. Files: server/src/NomNomzBot.Api/Hubs/DashboardHub.cs, server/src/NomNomzBot.Api/Controllers/V1/AuthController.cs.
+
+#### Step 7, lane "rights and event list"
+
+- **WP-XTR-15** Raid wave review screen with "Friendly raid: release all". Size M, contract. Needs: WP-MOD-26. Done when: after a raid wave a banner lists the held accounts; the button releases all and the held list is empty in a test. Rows: X-27, L475b **S-RAID-DEFENCE-SPEC**. Files: server/src/NomNomzBot.Api/Controllers/V1/ModerationController.cs, server/src/NomNomzBot.Infrastructure/Moderation/RaidDefence, dashboard/src/views/dashboard/chat.
+- **WP-COR-23** Age consent record can be empty when no consent exists. Size S, migration. Needs: none. Done when: Migration check passes both sets; a viewer without a consent record saves. Rows: L705 **S-AGECONSENT-NULLABLE**. Files: server/src/NomNomzBot.Domain/Economy/Entities/ViewerAgeConsent.cs, both migration sets.
+- **WP-PIP-60** One event list for the automation API and the widget editor: names settled, chat, viewer and stream events in it. Size M, contract. Needs: none. Done when: The names are written down, all chat, viewer and stream events are in the registry, and a guard test lists by name every event still missing. Rows: L707a **S-AUTOMATION-EXPOSE-ALL**, L696 **S085-remaining**. Files: server/src/NomNomzBot.Infrastructure/AutomationApi/Events.
+- **WP-OVL-35** Every other event is in the one event list too (moderation, rewards, music, games, integrations). Size M, contract. Needs: WP-PIP-60. Done when: the guard test finds no event missing, or only events with a written reason. Rows: L707b **S-AUTOMATION-EXPOSE-ALL**. Files: server/src/NomNomzBot.Infrastructure/AutomationApi/Events.
+- **WP-XTR-13** A viewer can say yes to games and giveaways for 18 and over. Size S. Needs: WP-COR-23. Done when: a viewer who got AGE_CONSENT_REQUIRED gives consent on the viewer page and the same game and giveaway then accept them; taking it back blocks them again. Rows: X-10. Files: dashboard/src/views/viewer/me, server/src/NomNomzBot.Api/Controllers/V1/GamesController.cs.
+- **WP-COR-19** Read-only scope on commands, timers, events and moderation pages. Size M. Needs: WP-COR-18. Done when: A read-only user sees these pages with controls disabled; a write is refused. Rows: L343a **S-ACCESS-PAGES**. Files: dashboard/src/views/dashboard/commands, dashboard/src/views/dashboard/timers, dashboard/src/views/dashboard/event-responses, dashboard/src/views/dashboard/people, dashboard/src/views/dashboard/chat.
+- **WP-COR-20** Read-only scope on the remaining pages. Size M. Needs: WP-COR-18, WP-XTR-19. Done when: Every dashboard page with a write control uses ReadOnlyScope; a script lists N of M pages. Rows: L343b **S-ACCESS-PAGES**. Files: dashboard/src/views/dashboard/music, dashboard/src/views/dashboard/economy, dashboard/src/views/dashboard/channel-points, dashboard/src/views/dashboard/giveaways, dashboard/src/views/dashboard/stream, dashboard/src/views/dashboard/discord, dashboard/src/views/dashboard/settings.
+
+### Packages of step 8
+
+#### Step 8, lane "commands and timers"
+
+- **WP-SHR-96** Undo is shown for 10 seconds, and the server still takes it a little later. Size S. Needs: none. Done when: Test: the toast is gone after 10 seconds; the server takes an undo at 14 seconds and refuses it at 16 seconds with a plain reason. Rows: L939 S-UF-X2a. Files: dashboard/src/composables/useActionToast.ts, server/src/NomNomzBot.Infrastructure/Commands/CommandService.cs (the undo time).
+- **WP-SHR-20** Deleting an item that can be undone is instant with an Undo toast, built once and used first on commands. Size M, contract. Needs: WP-UI-02, WP-XTR-24, WP-SHR-96. Done when: Delete a command, press Undo within the window, and it returns with the same settings (server test and component spec). Rows: L675 **S-UF-X1a**, L678 **S-UF-X2a**, L744a **S-UF-A1c**. Files: dashboard/src/composables/useActionToast.ts, dashboard/src/components/layout/RowEditDelete.vue, dashboard/src/components/layout/ConfirmDialog.vue, dashboard/src/views/dashboard/commands/components/CommandList.vue, server/src/NomNomzBot.Infrastructure/Commands/CommandService.cs (undelete).
+- **WP-SHR-22** External actions send after a short countdown that can be cancelled. Size M. Needs: WP-SHR-20. Done when: An external action shows a countdown, Cancel stops the call, and no cancel sends it. Rows: L679 **S-UF-X2b**. Files: dashboard/src/components/layout/ActionCountdown.vue (new), dashboard/src/composables/useActionToast.ts.
+- **WP-SHR-33** Rename in place works on commands and timers. Size M. Needs: none. Done when: Renaming a command and a timer from list and detail saves and shows the new name (spec). Rows: L120a S-RENAME-EVERYWHERE. Files: dashboard/src/views/dashboard/commands, dashboard/src/views/dashboard/timers, dashboard/src/components/layout/RenameControl.vue.
+- **WP-SHR-34** Rename in place works on event responses, widgets and triggers. Size M. Needs: none. Done when: Renaming one of each saves and shows the new name (spec). Rows: L120b S-RENAME-EVERYWHERE. Files: dashboard/src/views/dashboard/event-responses, dashboard/src/views/dashboard/overlays, dashboard/src/views/dashboard/timers (chat triggers), dashboard/src/components/layout/RenameControl.vue.
+- **WP-PIP-57** Delete with Undo for timers, chat triggers, event responses and voice triggers. Size L, contract. Needs: WP-SHR-20. Done when: Delete and Undo returns a timer, a chat trigger, an event response and a voice trigger with the same settings (one test each). Rows: L744b **S-UF-A1c**. Files: dashboard/src/views/dashboard/timers, dashboard/src/views/dashboard/event-responses, dashboard/src/views/dashboard/voice-triggers, server/src/NomNomzBot.Api/Controllers/V1/TimersController.cs (undelete), server/src/NomNomzBot.Api/Controllers/V1/EventResponsesController.cs (undelete), server/src/NomNomzBot.Api/Controllers/V1/VoiceTriggersController.cs (undelete).
+- **WP-PIP-58** Delete with Undo for quotes and pick lists. Size M, contract. Needs: WP-SHR-20. Done when: Delete and Undo returns a quote and a pick list with its items (test). Rows: L744c **S-UF-A1c**. Files: dashboard/src/views/dashboard/quotes, dashboard/src/views/dashboard/picklists, server/src/NomNomzBot.Api/Controllers/V1/QuotesController.cs (undelete), server/src/NomNomzBot.Api/Controllers/V1/PickListsController.cs (undelete).
+- **WP-PIP-09** Sub and gifted-sub chat lines match the old bot text. Size S. Needs: none. Done when: Seeded sub and gifted-sub responses equal the legacy lines recorded in the parity ledger (test compares). Rows: L586 **S-PAR-EVENT-TEXTS**. Files: server/src/NomNomzBot.Infrastructure/Content, server/src/NomNomzBot.Infrastructure/Content/Commands (seeders).
+- **WP-OVL-09** Raid-out, raid-commit and raid-start flows match legacy text and never fire twice. Size S. Needs: none. Done when: one raid test sends each line once with the legacy text. Rows: L592 **S-PAR-RAID-OUT**. Files: server/src/NomNomzBot.Infrastructure/Content/Commands/RaidFlowSeeder.cs, server/src/NomNomzBot.Infrastructure/Content/Commands/RaidCommitFlowSeeder.cs, server/src/NomNomzBot.Infrastructure/Content/Commands/RaidStartFlowSeeder.cs.
+- **WP-PIP-10** A timer can be limited to a Kick or YouTube category, not only Twitch. Size M, contract. Needs: none. Done when: A timer saved with a Kick category stores platform kick, and the timer fires only while the channel is in that category (test). Rows: L57 S-TIMER-CATEGORY-FILTER. Files: dashboard/src/views/dashboard/timers/components/timerDraft.ts, dashboard/src/views/dashboard/timers/components/TimerCategoriesField.vue, dashboard/src/views/dashboard/stream/CategoryPicker.vue, server/src/NomNomzBot.Domain/Commands/ValueObjects/TimerCategory.cs.
+- **WP-PIP-12** Timer, chat-trigger and event-response forms show a one-sentence summary of what they will do. Size M. Needs: none. Done when: Each timer, trigger and event-response form shows a live summary sentence that changes with the fields (component test). Rows: L903 **S-UF-A6b**. Files: dashboard/src/views/dashboard/timers/components/ChatTriggerEditor.vue, dashboard/src/views/dashboard/timers/components/TimerEditor.vue, dashboard/src/views/dashboard/event-responses.
+- **WP-PIP-15** New channels get music built-ins seeded off with an enable offer, and starter presets carry a Starter tag. Size S. Needs: none. Done when: A seeded channel shows music commands disabled with an enable offer on first music connect, and starter presets show a Starter tag. Rows: L720 **S-UF-F5a**, L721 **S-UF-F5c**. Files: server/src/NomNomzBot.Infrastructure/Commands/FeatureAreas/SongRequestsFeatureProbe.cs, server/src/NomNomzBot.Infrastructure/Content/Commands/DefaultCommandsSeeder.cs, dashboard/src/views/dashboard/commands/components/CommandList.vue.
+- **WP-PIP-19** The quote editor shows a preview of the !quote line. Size S. Needs: none. Done when: Editing a quote shows the exact chat line it will produce (component test). Rows: L794 **S-UF-A8c**. Files: dashboard/src/views/dashboard/quotes/QuoteEditor.vue, dashboard/src/views/dashboard/quotes/QuoteDialog.vue.
+- **WP-PIP-33** Import from StreamElements through a dashboard flow. Size M. Needs: none. Done when: Upload a StreamElements export in the dashboard and the imported commands appear in the list with a result summary. Rows: L832a **S-BOT-IMPORT**. Files: server/src/NomNomzBot.Api/Controllers/V1/ImportController.cs, dashboard/src/views/dashboard/commands.
+- **WP-PIP-40** One Triggers and Timers page: shell with timers and voice triggers. Size M. Needs: none. Done when: One page with tabs shows timers and voice triggers, and the old routes redirect. Rows: L386a **S-IA-TRIGGERS**. Files: dashboard/src/views/dashboard/timers, dashboard/src/views/dashboard/voice-triggers, dashboard/src/router.
+- **WP-PIP-41** Event responses join the Triggers and Timers page. Size M. Needs: WP-PIP-40. Done when: The event responses tab shows the same list as before on the combined page, and the old route redirects. Rows: L386b **S-IA-TRIGGERS**. Files: dashboard/src/views/dashboard/event-responses, dashboard/src/views/dashboard/timers, dashboard/src/router.
+- **WP-UI-77** Timers, quotes and random responses: clear labels, limits in view, and a copy that opens. Size M. Needs: WP-UI-13, WP-UI-14, WP-UI-55, WP-UI-56, WP-UI-62, WP-UI-63, WP-UI-64, WP-UI-66. Done when: Visit rule met; a bad interval in the chat-trigger and timer editors shows how to fix it; limited fields show FieldCount; "No timers yet" says what a timer is with an example; Duplicate opens the copy; the sidebar, title and texts use one name for random responses. Rows: UI-15f, UI-17e, UI-21d, UI-23b, UI-24b, UI-28c, UI-30g, UI-41e, L787 **S-UF-A6a**, L186h **S-CTA-PASS**, L892h **S080**, L227h **S-MOBILE-PASS**. Files: dashboard/src/views/dashboard/timers, dashboard/src/views/dashboard/quotes, dashboard/src/views/dashboard/picklists.
+- **WP-UI-78** Commands and games: a simple new-command form, calm rows, and correct player counts. Size L. Needs: WP-UI-12, WP-UI-14, WP-UI-54, WP-UI-55, WP-UI-60, WP-UI-61, WP-UI-62, WP-UI-63, WP-UI-64, WP-UI-65, WP-UI-66, WP-UI-68. Done when: Visit rule met; new command shows name and reply, the rest folded (FoldedSection) with a summary, and the 5 s default stays until WP-PIP-84 is decided (component test); 41 switches use the quiet on color; games say "1 player or more"; on a phone one bottom bar shows while a command is open. Rows: UI-12d, UI-15g, UI-16a, UI-17f, UI-25e, UI-29f, UI-30h, UI-38d, UI-39c, UI-40d, UI-41f, UI-P08b, UI-P10, L783 **S-UF-A4a**, L186i **S-CTA-PASS**, L892i **S080**, L227i **S-MOBILE-PASS**. Files: dashboard/src/views/dashboard/commands, dashboard/src/views/dashboard/games.
+- **WP-UI-79** Event responses and voice triggers: no overlap on a phone, limits in view, and readable test results. Size M. Needs: WP-UI-02, WP-UI-14, WP-UI-54, WP-UI-55, WP-UI-56, WP-UI-58, WP-UI-62, WP-UI-63, WP-UI-65, WP-UI-66. Done when: Visit rule met; at 390 wide no Test button touches a switch (Test sits in the opened item); voice fields show FieldCount; the test result shows words, not codes. Rows: UI-15h, UI-17g, UI-19d, UI-24c, UI-25f, UI-28d, UI-29g, UI-30i, UI-38e, L186j **S-CTA-PASS**, L892j **S080**, L227j **S-MOBILE-PASS**. Files: dashboard/src/views/dashboard/event-responses, dashboard/src/views/dashboard/voice-triggers.
+
+#### Step 8, lane "built-in commands"
+
+- **WP-PIP-04** Timers do not post into an empty chat by default. Size S. Needs: none. Done when: A test shows a timer with no chat activity setting does not fire when chat has no people, and fires once someone chats. Rows: L326 **S-TIMER-AUDIENCE**. Files: server/src/NomNomzBot.Infrastructure/Commands/Jobs/TimerService.cs.
+- **WP-PIP-05** Custom commands and !quote use the reply parent (who is replied to), with reply credit on quotes. Size M. Needs: none. Done when: A test replies to a message with !quote and the stored quote credits the replied-to viewer, and a custom command reads the parent text. Rows: L372 **S-REPLY-COMMANDS**. Files: server/src/NomNomzBot.Infrastructure/Commands/Builtins, server/src/NomNomzBot.Application/Commands.
+- **WP-PIP-06** The look-up-user step asks the platform when the database has no match. Size S. Needs: none. Done when: A test with a fake platform finds a never-seen viewer and user.found is true. Rows: L156 **S-BRICK-USER-LOOKUP**. Files: server/src/NomNomzBot.Infrastructure/Identity/PipelineActions/LookupUserAction.cs.
+- **WP-PIP-84** A new command waits 5 seconds per viewer, and OBS gets 10 seconds to answer. Size S. Needs: none. Done when: Test: a new command has the 5 second wait and a command that exists keeps its own; an OBS step fails with a plain reason after 10 seconds without an answer. Rows: L940 S-UF-A4a-T2a. Files: server/src/NomNomzBot.Application/Commands.
+- **WP-PIP-13** Manual duplicates of system commands are moved to the system area, not the command list. Size M. Needs: none. Done when: A test lists built-ins and finds no manual duplicate of a system command; !permit and !unpermit stay hidden. Rows: L247 **S-SYSTEM-COMMANDS-APART**. Files: server/src/NomNomzBot.Infrastructure/Commands/BuiltinCommandService.cs.
+- **WP-PIP-14** The !commands list picks the 8 most used including built-ins. Size S. Needs: none. Done when: A test with a much used built-in and many rarely used own commands shows the built-in in the 8. Rows: L735 **S-UF-V5c**. Files: server/src/NomNomzBot.Infrastructure/Commands/Builtins/CommandsBuiltin.cs.
+- **WP-PIP-17** Missing legacy built-in commands added, first batch. Size M. Needs: none. Done when: The first half of the missing commands from the parity ledger each answer in a test with the legacy behavior. Rows: L599a **S-PAR-CMD-AUCTION** **S-PAR-CMD-CONFESS** **S-PAR-CMD-DETECTIVE** **S-PAR-CMD-DRAMATIC** **S-PAR-CMD-FIGHT** **S-PAR-CMD-FOLLOWAGE** **S-PAR-CMD-HELP** **S-PAR-CMD-HUG** **S-PAR-CMD-KAREN** **S-PAR-CMD-LEADERBOARD** **S-PAR-CMD-MOCK** **S-PAR-CMD-NARRATOR** **S-PAR-CMD-PLAYLIST** **S-PAR-CMD-QUOTE** **S-PAR-CMD-RATIO** **S-PAR-CMD-RECORDS** **S-PAR-CMD-RIGGED** **S-PAR-CMD-ROAST** **S-PAR-CMD-SCAM** **S-PAR-CMD-SETPRONOUN** **S-PAR-CMD-SKIP** **S-PAR-CMD-SLOW** **S-PAR-CMD-SONGHISTORY** **S-PAR-CMD-STATS** **S-PAR-CMD-STONEYAI** **S-PAR-CMD-SUS** **S-PAR-CMD-TELSELL** **S-PAR-CMD-TRIAL** **S-PAR-CMD-WHISPER** **S-PAR-CMD-YELL**. Files: server/src/NomNomzBot.Infrastructure/Commands/Builtins, server/src/NomNomzBot.Infrastructure/Commands/Presets.
+- **WP-PIP-18** Missing legacy built-in commands added, second batch. Size M. Needs: WP-PIP-17. Done when: The second half of the missing commands each answer in a test; the group list in the ledger has no open command. Rows: L599b **S-PAR-CMD-AUCTION** **S-PAR-CMD-CONFESS** **S-PAR-CMD-DETECTIVE** **S-PAR-CMD-DRAMATIC** **S-PAR-CMD-FIGHT** **S-PAR-CMD-FOLLOWAGE** **S-PAR-CMD-HELP** **S-PAR-CMD-HUG** **S-PAR-CMD-KAREN** **S-PAR-CMD-LEADERBOARD** **S-PAR-CMD-MOCK** **S-PAR-CMD-NARRATOR** **S-PAR-CMD-PLAYLIST** **S-PAR-CMD-QUOTE** **S-PAR-CMD-RATIO** **S-PAR-CMD-RECORDS** **S-PAR-CMD-RIGGED** **S-PAR-CMD-ROAST** **S-PAR-CMD-SCAM** **S-PAR-CMD-SETPRONOUN** **S-PAR-CMD-SKIP** **S-PAR-CMD-SLOW** **S-PAR-CMD-SONGHISTORY** **S-PAR-CMD-STATS** **S-PAR-CMD-STONEYAI** **S-PAR-CMD-SUS** **S-PAR-CMD-TELSELL** **S-PAR-CMD-TRIAL** **S-PAR-CMD-WHISPER** **S-PAR-CMD-YELL**. Files: server/src/NomNomzBot.Infrastructure/Commands/Builtins, server/src/NomNomzBot.Infrastructure/Commands/Presets.
+- **WP-PIP-07** A pipeline can start when a number crosses a line (threshold trigger). Size L, contract. Needs: PE-11. Done when: A streamer makes this start in the pipeline editor and it is there after a reload; a test raises a value across the threshold and one pipeline run starts, and a second rise above it starts none; the delete warning names the start. Rows: L155 **S-BRICK-THRESHOLD-TRIGGER**. Files: server/src/NomNomzBot.Application/Commands/Services/ThresholdCrossingDetector.cs, server/src/NomNomzBot.Domain/Commands/Entities/PipelineTrigger.cs, server/src/NomNomzBot.Application/Commands/Services/ThresholdWatcher.cs (new: watches the number and starts the run), server/src/NomNomzBot.Infrastructure/Commands/PipelineService.cs, server/src/NomNomzBot.Api/Controllers/V1/PipelinesController.cs, dashboard/src/views/dashboard/pipelines/components/AddStartDialog.vue, dashboard/src/views/dashboard/pipelines/components/StartArea.vue.
+- **WP-PIP-43** Run a test against a real target: server side. Size M, contract. Needs: none. Done when: A test run with real actions on sends to the chosen test target only, and with it off sends nothing (server test). Rows: L529a **S-EDITOR-REAL-ACTIONS**. Files: server/src/NomNomzBot.Api/Controllers/V1/PipelinesController.cs, server/src/NomNomzBot.Infrastructure/Platform/Pipeline.
+
+#### Step 8, lane "code editor and setup files"
+
+- **WP-PIP-16** Pipeline actions for add-chat-filter-hit and apply-heat exist next to warn. Size M, contract. Needs: none. Done when: A test runs each action in a pipeline and the filter hit or heat is stored and visible to moderation. Rows: L700 **S-MOD-PIPELINE-ACTIONS**. Files: server/src/NomNomzBot.Infrastructure/Moderation/PipelineActions.
+- **WP-PIP-21** Several named test samples per event type, pinned, for widgets and pipelines. Size M. Needs: PE-09. Done when: Save two named samples for one event type, reload, pick each and the run uses that data (test). Rows: L528 **S-EDITOR-TEST-CASES**, L555 **S-PIPE-TEST-CASES**. Files: dashboard/src/components/code-editor/EditorTestRunForm.vue, dashboard/src/components/code-editor/fire/event-sample-files.ts, dashboard/src/components/code-editor/fire/useEventTabs.ts.
+- **WP-PIP-32** Export and import a setup file from the dashboard, with an overwrite list. Size M. Needs: none. Done when: Export a pipeline and a command to a file, import it in another channel and the overwrite list shows what will be replaced. Rows: L563a **S-PIPE-SETUPS**, L571 **S-PIPE-EXPORT**, L800 **S-UF-I5c**. Files: server/src/NomNomzBot.Api/Controllers/V1/BundlesController.cs, dashboard/src/api, dashboard/src/views/dashboard/bundles (new).
+- **WP-PIP-39** Scripts page: file list beside the editor, Edit code stays in the same window. Size M. Needs: none. Done when: Opening Edit code from a script shows the file list beside the editor and no new tab opens. Rows: L387 **S-IA-SCRIPTS**. Files: dashboard/src/views/dashboard/scripts.
+- **WP-XTR-28** Code editor: run and test sit on the left, files move by drag and drop like VS Code. Size M. Needs: none. Done when: the 8 old rows are each marked built or open with proof; run and test are on the left; a file dragged to another folder moves there (component test). Rows: X-24a. Files: dashboard/src/components/code-editor, dashboard/src/views/dashboard/scripts.
+- **WP-UI-80** Scripts and the code editor: dates on versions, visible file actions, and a console that stays put. Size M. Needs: WP-UI-14, WP-UI-55, WP-UI-58, WP-UI-59, WP-UI-62, WP-UI-64, WP-UI-66, WP-UI-68. Done when: Visit rule met; each saved version shows its date; the console does not move while scrolled up; file rename and delete are in view on touch; the script filters add up to All, with Libraries. Rows: UI-12e, UI-15i, UI-19e, UI-21e, UI-22f, UI-30j, UI-41g, UI-P11, UI-P45, L186k **S-CTA-PASS**, L892k **S080**, L227k **S-MOBILE-PASS**. Files: dashboard/src/views/dashboard/scripts, dashboard/src/components/code-editor.
+
+#### Step 8, lane "sound faults"
+
+- **WP-SND-08** After !wrongsong or a bump, the dashboard queue is right at once and Spotify plays in that order (Spotify cannot delete a queued song, so a removed one is skipped when it starts). Size M. Needs: none. Done when: Test: after !wrongsong the song is gone from the shown queue at once and never plays; after a bump the bumped song is the next one that plays. Rows: L311 **S-SR-WRONGSONG-CHECK**, L374 **S-SR-SPOTIFY-MIRROR**. Files: server/src/NomNomzBot.Infrastructure/Music/MusicService.cs, server/src/NomNomzBot.Infrastructure/Music/PipelineActions/SongWrongAction.cs, server/src/NomNomzBot.Infrastructure/Music/SongRetractionSkipHandler.cs.
+- **WP-SND-13** Only one player surface outputs sound at a time (OBS player, dashboard player, request page). Size M. Needs: none. Done when: Two pages open at once: only one plays, the other is muted (test). Rows: L306 **S-SR-PLAYER-SURFACES**. Files: server/src/NomNomzBot.Infrastructure/Music/Playback, dashboard/src/views/dashboard/music (player).
+- **WP-SND-25** TTS page has a Silence control with a hold queue and pause for new requests. Size M, contract. Needs: none. Done when: Press Silence: playback stops, new requests are held, Resume plays them. Rows: L725 **S-UF-T4a**. Files: dashboard/src/views/dashboard/tts, server/src/NomNomzBot.Api/Controllers/V1/TtsConfigController.cs.
+- **WP-SND-26** Clear TTS queue asks to confirm with a count, refunds paid lines, has a dashboard button. Size M, contract. Needs: WP-SND-25, WP-SND-03. Done when: Clear with 3 paid lines shows "3", empties the queue, and refunds 3. Rows: L726 **S-UF-T4b**. Files: dashboard/src/views/dashboard/tts, server/src/NomNomzBot.Api/Controllers/V1/TtsConfigController.cs, server/src/NomNomzBot.Infrastructure/Tts/TtsDispatchService.cs.
+
+### Packages of step 9
+
+#### Step 9, lane "music and media share"
+
+- **WP-SND-09** Song request rules: per-user cooldown and a 10 minute default length cap. Size M, contract. Needs: none. Done when: A second request inside the cooldown is refused, an 11 minute song is refused by default. Rows: L693a **S067**, L593 **S-PAR-SONG-REQUEST-RULES**. Files: server/src/NomNomzBot.Application/Music/Dtos/MusicConfigDtos.cs, server/src/NomNomzBot.Infrastructure/Music/MusicService.cs, server/src/NomNomzBot.Infrastructure/Music/MusicConfigService.cs, dashboard/src/views/dashboard/music.
+- **WP-SND-10** Vote-skip threshold and session cap are channel settings. Size M, contract. Needs: WP-SND-09. Done when: Threshold set to 5 needs 5 votes; the per-stream limit applies only above the chosen queue length. Rows: L310 **S-SR-VOTESKIP**, L312 **S-SR-SESSION-CAP-WHEN-FILLING**. Files: server/src/NomNomzBot.Infrastructure/Commands/Builtins/VoteSkipBuiltin.cs, server/src/NomNomzBot.Application/Music/Dtos/MusicConfigDtos.cs, server/src/NomNomzBot.Infrastructure/Music/MusicService.cs, dashboard/src/views/dashboard/music.
+- **WP-SND-11** Owner mute control is wired to a real caller (or mute is dropped from the row). Size S. Needs: none. Done when: A real call (command or endpoint) sends OwnerMute and a test sees playback muted. Rows: L236 **S-MUSIC-OWNER-CONTROL-TRUTH**. Files: server/src/NomNomzBot.Infrastructure/Music/MusicService.cs, server/src/NomNomzBot.Infrastructure/Music/Playback/PlaybackDirector.Owner.cs.
+- **WP-SND-12** Owner hand-over matches spec rows 31-37 one by one. Size M. Needs: none. Done when: A written map of rows 31-37 to tests; every gap has a passing test. Rows: L294 **S-SR-OWNER-HANDOVER**. Files: server/src/NomNomzBot.Infrastructure/Music/Playback.
+- **WP-SND-14** A song request from a reward or pipeline tells the viewer position and wait time. Size S. Needs: WP-SND-13. Done when: A reward request reply names position and wait like !sr does. Rows: L308 **S-SR-ETA-REPLY**. Files: server/src/NomNomzBot.Infrastructure/Music/PipelineActions/SongRequestAction.cs, server/src/NomNomzBot.Infrastructure/Music/MusicService.cs.
+- **WP-SND-15** Dashboard control to edit the song title blocklist. Size S. Needs: none. Done when: Add a word in the Rules tab; a request with that word is refused. Rows: L315 **S-SR-TITLE-FILTER**. Files: dashboard/src/views/dashboard/music/components/RulesBlockedTab.vue.
+- **WP-SND-16** A request with a time range plays only that range. Size M, migration. Needs: WP-SND-13. Done when: A request with 1:00-2:00 keeps its range in the stored queue, also after a restart, and sends start and end into the play payload (tests). Rows: L318 **S-SR-REQUEST-RANGE**. Files: server/src/NomNomzBot.Infrastructure/Music/SongRequestRange.cs, server/src/NomNomzBot.Infrastructure/Commands/Builtins/SongRequestBuiltin.cs, server/src/NomNomzBot.Infrastructure/Music/YouTubePlayWidgetPayload.cs, server/src/NomNomzBot.Infrastructure/Music/MusicService.cs, server/src/NomNomzBot.Domain/Music/Entities/SongRequestQueueItem.cs, server/src/NomNomzBot.Infrastructure/Music/SongRequestQueueStore.cs, server/src/NomNomzBot.Infrastructure/Music/SongRequestQueuePersistence.cs, server/src/NomNomzBot.Infrastructure/Music/YouTubeMusicProvider.cs, server/src/NomNomzBot.Infrastructure/Music/YouTubePlayerDispatcher.cs, server/src/NomNomzBot.Infrastructure/Music/YouTubePlayerStateStore.cs, server/src/NomNomzBot.Api/Hubs/Broadcasters/WidgetTestSamples.cs, both migration sets.
+- **WP-SND-18** Media share queue row has a ban-the-sharer action. Size S. Needs: none. Done when: Click ban on a row: the sharer is blocked and their items leave the queue. Rows: L264 **S-PAGE-MEDIA-SHARE**. Files: dashboard/src/views/dashboard/media-share/components/MediaShareQueueRow.vue.
+- **WP-SND-19** Fallback pool refreshes on a schedule and can use a YouTube playlist link. Size M, contract. Needs: none. Done when: A saved Spotify and YouTube playlist link fills the pool and the scheduled job refreshes it (test). Rows: L296 **S-SR-FALLBACK-POOL**, L297 **S-SR-FALLBACK-YT-SOURCE**. Files: server/src/NomNomzBot.Infrastructure/Music/FallbackPoolBuilder.cs, server/src/NomNomzBot.Application/Music/Dtos/MusicConfigDtos.cs.
+- **WP-SND-20** At the end of the queue, fallback music plays (shuffle, no repeat, filtered). Size M. Needs: WP-SND-19. Done when: Empty queue starts a fallback song that passes the filters and is not a repeat (director test). Rows: L295 **S-SR-FALLBACK-PLAYLIST**, L300 **S-SR-FALLBACK-RANDOM**, L301 **S-SR-FALLBACK-FILTERS**. Files: server/src/NomNomzBot.Infrastructure/Music/Playback/PlaybackDirector.Owner.cs, server/src/NomNomzBot.Infrastructure/Music/FallbackSongPicker.cs, server/src/NomNomzBot.Infrastructure/Music/FallbackCandidateFilter.cs.
+- **WP-SND-49** Media share page has Queue, Settings and OBS tabs as planned. Size M. Needs: none. Done when: Media share view shows the three tabs (view test). Rows: L391c **S-IA-MEDIA**. Files: dashboard/src/views/dashboard/media-share.
+- **WP-UI-37** Previous, seek, shuffle, repeat and volume work on the music page, and the device choice is in the player. Size M. Needs: WP-UI-15. Done when: Each of the five controls sends its server call and the player state follows; Choose a device stands in the Now playing card. Rows: UI-P13a. Files: dashboard/src/api/music.ts, dashboard/src/views/dashboard/music/MusicView.vue, dashboard/src/views/dashboard/music/components/NowPlayingCard.vue, dashboard/src/views/dashboard/music/components/MusicDevicePicker.vue.
+- **WP-UI-81** Music and media share: move songs without a mouse, calm rows, and a seek bar that stays in your hand. Size L. Needs: WP-SND-17, WP-SND-49, WP-UI-15, WP-UI-37, WP-UI-54, WP-UI-58, WP-UI-59, WP-UI-63, WP-UI-64, WP-UI-65, WP-UI-66, WP-UI-68. Done when: Visit rule met; each queue row has Move earlier and Move later (same as media share) and focus stays on the moved song; the seek thumb stays under the finger; an empty media queue says "Nothing is waiting"; old clips have one Play again. Rows: UI-12f, UI-14e, UI-17h, UI-19f, UI-22g, UI-25g, UI-29h, UI-30k, UI-34b, UI-36b, UI-P13b, UI-P14, UI-P16a, L186l **S-CTA-PASS**, L892l **S080**, L227l **S-MOBILE-PASS**. Files: dashboard/src/views/dashboard/music, dashboard/src/views/dashboard/media-share.
+
+#### Step 9, lane "speech and sounds"
+
+- **WP-SND-22** Script waits do not spend budget, and the default TTS voice answers in about 1 second. Size S. Needs: none. Done when: A measured default-voice call returns in about 1 s; a long host wait leaves the script budget unchanged. Rows: L234 **S-SCRIPT-TTS-WAIT**. Files: server/src/NomNomzBot.Infrastructure/CustomCode/Jint/ScriptRunClock.cs, server/src/NomNomzBot.Infrastructure/Tts.
+- **WP-SND-23** When Edge TTS is blocked (403), the streamer sees a clear message. Size S. Needs: none. Done when: A 403 test raises a dashboard-visible notice, not only a log line. Rows: L504 **S-EDGE-TTS-BLOCKED**. Files: server/src/NomNomzBot.Infrastructure/Tts/EdgeTtsProvider.cs.
+- **WP-SND-24** Event, lurk and legacy multi-voice lines speak in the channel voice and as one audio clip. Size M. Needs: none. Done when: Each seeded line uses TtsSpeaker.Bot and Segments; a seeder test lists none that do not. Rows: L582 **S-PAR-TTS-BROADCASTER-VOICE**, L591 **S-PAR-TTS-ONE-AUDIO**. Files: server/src/NomNomzBot.Infrastructure/Content, server/src/NomNomzBot.Infrastructure/Commands/Builtins/LurkBuiltins.cs, server/src/NomNomzBot.Infrastructure/Tts/TtsDispatchService.cs.
+- **WP-SND-28** Viewer text is cleaned (links, repeats) before it is spoken. Size M. Needs: none. Done when: A link and a 20x repeated word are removed from the spoken text (test). Rows: L747 **S-UF-T5a**. Files: server/src/NomNomzBot.Infrastructure/Tts/TtsDispatchService.cs, server/src/NomNomzBot.Infrastructure/Tts/TtsEmoteRulesService.cs.
+- **WP-SND-29** A deleted saved voice falls back to the channel voice with one notice. Size S. Needs: none. Done when: A missing voice id speaks in the channel voice and sends one notice. Rows: L729 **S-UF-T9c**. Files: server/src/NomNomzBot.Infrastructure/Tts/TtsDispatchService.cs.
+- **WP-SND-30** TTS page says where voices come from and has a voice-source control. Size S, contract. Needs: none. Done when: The page shows the source text and the control changes the mode. Rows: L716 **S-UF-T1c**. Files: dashboard/src/views/dashboard/tts/KeysPanel.vue, dashboard/src/views/dashboard/tts/VoicesTab.vue, server/src/NomNomzBot.Domain/Tts/Entities/TtsConfig.cs.
+- **WP-SND-31** Expired TTS queue entries are removed by a sweeper; only viewer text is queued. Size S. Needs: none. Done when: An entry past ExpiresAt is gone after a sweep (test). Rows: L780 **S-UF-T7a**. Files: server/src/NomNomzBot.Infrastructure/Tts/TtsDispatchService.cs, server/src/NomNomzBot.Api/Controllers/V1/TtsQueueController.cs.
+- **WP-SND-32** TTS page has four tabs by job instead of five. Size M. Needs: none. Done when: TtsView shows four tabs; a view test lists them. Rows: L915 **S-UF-T11a**, L391a **S-IA-MEDIA**. Files: dashboard/src/views/dashboard/tts/TtsView.vue.
+- **WP-SND-78** Paid TTS voice samples are made on the first press and then kept. Size S. Needs: none. Done when: Test: the warmer makes no paid sample on its own; the first press makes one paid call, the second press makes none. Rows: L263 **S-TTS-SAMPLES-PREGEN**. Files: server/src/NomNomzBot.Infrastructure/Tts/TtsVoiceSampleWarmer.cs.
+- **WP-SND-51** Dashboard TTS test button plays on the overlay and reports the OBS source result. Size M, contract. Needs: none. Done when: Press test: the overlay test endpoint is called and the page shows heard or not heard. Rows: L759 **S-UF-T2a**. Files: dashboard/src/views/dashboard/tts, server/src/NomNomzBot.Api/Controllers/V1/TtsConfigController.cs.
+- **WP-SND-52** One server call sets TTS up from four answers. Size M, contract. Needs: none. Done when: One POST with four answers turns TTS on with the right config (test). Rows: L837 **S-UF-T2b**. Files: server/src/NomNomzBot.Api/Controllers/V1/TtsConfigController.cs.
+- **WP-SND-53** TTS page shows a four-step Set up view while TTS is off. Size M. Needs: WP-SND-52, WP-SND-32. Done when: With TTS off the page shows the four steps and finishing turns it on. Rows: L838 **S-UF-T2c**. Files: dashboard/src/views/dashboard/tts.
+- **WP-SND-54** TTS Provider tab; saving or removing a key asks whether to use it for TTS. Size M. Needs: WP-SND-32. Done when: Save a key: dialog asks "Use this key for TTS now" and the answer changes the provider. Rows: L916 **S-UF-T11b**, L912 **S-UF-I6e**. Files: dashboard/src/views/dashboard/tts/TtsView.vue, dashboard/src/views/dashboard/tts/KeysPanel.vue, dashboard/src/views/dashboard/settings/integrations.
+- **WP-SND-55** TTS Rules tab lists every trigger source with links to its editor. Size M. Needs: WP-SND-32. Done when: Each TtsTriggerSource has a row with a working link. Rows: L918 **S-UF-T11c**. Files: dashboard/src/views/dashboard/tts/RulesPanel.vue.
+- **WP-UI-38** Hear a sound clip before it goes on stream, and drop files to upload. Size M. Needs: WP-UI-15. Done when: Play in the row, the editor and the add dialog sounds at the chosen volume; a dropped file shows name, size and length as 3:07. Rows: UI-P12. Files: dashboard/src/views/dashboard/sounds, dashboard/src/views/dashboard/tts/PlaySampleButton.vue (moves to layout as the one shared play button), dashboard/src/components/layout/PlaySampleButton.vue (new).
+- **WP-UI-82** Speech and sounds: one save rule, readable text and short number fields. Size M. Needs: WP-SND-32, WP-UI-15, WP-UI-31, WP-UI-38, WP-UI-54, WP-UI-58, WP-UI-59, WP-UI-60, WP-UI-61, WP-UI-63, WP-UI-64, WP-UI-66. Done when: Visit rule met; speech settings save the same way on every tab; one filled button per panel; volume and cooldown fields are short and the sound form is one column at 390 wide; removing a budget row keeps the focus near it. Rows: UI-14f, UI-17i, UI-22h, UI-25h, UI-30l, UI-34c, UI-35d, UI-P15a, UI-P16b, L186m **S-CTA-PASS**, L892m **S080**, L227m **S-MOBILE-PASS**. Files: dashboard/src/views/dashboard/tts, dashboard/src/views/dashboard/sounds.
+
+### Packages of step 10
+
+#### Step 10, lane "OBS and VTube Studio"
+
+- **WP-SND-48** VTS and OBS pages match the planned tabs. Size M. Needs: none. Done when: VtsView and ObsView tab lists equal the spec (view test). Rows: L391b **S-IA-MEDIA**. Files: dashboard/src/views/dashboard/vts, dashboard/src/views/dashboard/obs.
+- **WP-OVL-13** VTube Studio: move the model from a step, and see asset tags. Size M, contract. Needs: none. Done when: a test runs the move-model action and the VTS page lists the tags of each asset. Rows: L897a **S-READINESS-REMAINDER**. Files: server/src/NomNomzBot.Infrastructure/Vts/PipelineActions/VtsActions.cs, dashboard/src/views/dashboard/vts.
+- **WP-OVL-114** VTube Studio click-through screens, and clip downloads. Size M, contract. Needs: WP-OVL-13. Done when: a test sets a click-through screen, and a clip downloads from the dashboard. Rows: L897b **S-READINESS-REMAINDER**. Files: server/src/NomNomzBot.Infrastructure/Vts, server/src/NomNomzBot.Api/Controllers/V1/ClipsController.cs, dashboard/src/views/dashboard/vts.
+- **WP-OVL-16** Stop stream shows real reach number, and recording stop has a 5 second Undo. Size S. Needs: WP-UI-10, WP-SHR-22. Done when: a test stops a recording and the Undo within 5 s keeps it running. Rows: L741 **S-UF-O5a**. Files: dashboard/src/views/dashboard/obs/components/OutputsPanel.vue.
+- **WP-UI-75** OBS and VTube Studio: one main button, one press per hotkey, no empty bars. Size L. Needs: WP-SND-48, WP-UI-10, WP-UI-30, WP-UI-55, WP-UI-59, WP-UI-60, WP-UI-61, WP-UI-63, WP-UI-64, WP-UI-66. Done when: Visit rule met; offline, OBS shows its status once and no row of zeros; Authorize is the one main button until VTube Studio is approved; each VTS hotkey fires with one press. Rows: UI-13c, UI-15d, UI-17c, UI-22e, UI-25c, UI-30e, UI-33c, UI-38c, UI-40c, UI-P05, UI-P06, L186f **S-CTA-PASS**, L892f **S080**, L227f **S-MOBILE-PASS**. Files: dashboard/src/views/dashboard/obs, dashboard/src/views/dashboard/vts.
+
+#### Step 10, lane "widget connection"
+
+- **WP-PIP-08** Ad breaks: warning, start and end chat lines and the overlay countdown work and are proven. Size M. Needs: none. Done when: Fake ad-break events produce the warning, start and end lines once each, and the overlay receives the countdown. Rows: L587 **S-PAR-AD-BREAKS**. Files: server/src/NomNomzBot.Infrastructure/Stream/AdBreak, server/src/NomNomzBot.Api/Hubs/Broadcasters/AdBreakBroadcastHandler.cs.
+- **WP-OVL-04** Undeclared widget topics are routed safely at runtime, not only warned about at save. Size S. Needs: none. Done when: a test sends an undeclared topic and the widget gets the defined routing result. Rows: L479 **S-OVERLAY-UNDECLARED**. Files: server/src/NomNomzBot.Api/Controllers/V1/WidgetsController.cs, server/src/NomNomzBot.Api/Hubs/Broadcasters/WidgetAlertRouting.cs.
+- **WP-OVL-05** A widget that joins or reconnects gets the current state, not only its settings. Size M, contract. Needs: none. Done when: a test reconnects a widget mid-event and it receives the full current state snapshot. Rows: L480 **S-OVERLAY-RESYNC**. Files: server/src/NomNomzBot.Api/Hubs/OverlayHub.cs, server/src/NomNomzBot.Api/Controllers/OverlaySdkController.cs.
+- **WP-OVL-07** Widget event payloads carry full objects (part b: widen the trimmed payloads the guard found). Size M, contract. Needs: WP-OVL-06. Done when: the guard test passes with every payload widened and widgets still render. Rows: L140b S-PAYLOAD-FULL-OBJECTS. Files: server/src/NomNomzBot.Api/Hubs/Dtos/WidgetEventPayloads.cs, server/src/NomNomzBot.Api/Hubs/Broadcasters.
+- **WP-OVL-10** Custom data source push is proven rendered and with a signed POST on the dev box. Size S. Needs: none. Done when: a signed POST on dev shows the value in a widget, seen in a screenshot. Rows: L699 **S-CUSTOMDATA-PUSH**. Files: server/src/NomNomzBot.Infrastructure/CustomEvents/CustomDataSourceService.cs.
+- **WP-OVL-12** Activity replay proven with a real OBS browser source. Size S. Needs: none. Done when: on the test OBS box (mock-live), a replay shows in a browser source, screenshot kept. Rows: L697 **S-REPLAY-LIVE**. Files: server/src/NomNomzBot.Infrastructure/Dashboard/Replay/ActivityReplayService.cs.
+
+#### Step 10, lane "home and stream"
+
+- **WP-OVL-85** Go-live checklist shown in a Prep layout on Home. Size M. Needs: none. Done when: when offline Home shows the Prep layout with the checklist. Rows: L763a **S-UF-H1c**. Files: dashboard/src/views/dashboard/home, dashboard/src/views/dashboard/stream/GoLiveChecklist.vue.
+- **WP-OVL-88** Home live layout with live strip. Size M. Needs: none. Done when: when live Home shows a live strip. Rows: L769a **S-UF-H1b**. Files: dashboard/src/views/dashboard/home/HomeView.vue.
+- **WP-OVL-89** Home live layout inbox (part b). Size M, contract. Needs: WP-OVL-88. Done when: the inbox lists items needing action while live. Rows: L769b **S-UF-H1b**. Files: dashboard/src/views/dashboard/home.
+- **WP-OVL-90** Home switches between Prep and Live layout. Size S. Needs: WP-OVL-85, WP-OVL-88. Done when: Home picks Prep or Live from the live flag. Rows: L763b **S-UF-H1c**. Files: dashboard/src/views/dashboard/home/HomeView.vue.
+- **WP-OVL-91** Stream page has tabs per connected platform. Size M. Needs: none. Done when: the Stream page shows the agreed tab set per connected platform. Rows: L390a **S-IA-STREAM**. Files: dashboard/src/views/dashboard/stream.
+- **WP-OVL-83** Stream info: language echo checked per platform and segment time zone picker. Size S. Needs: none. Done when: an update returns the saved language and a segment saves with the chosen time zone. Rows: L872 **S106**, L873 **S107**. Files: server/src/NomNomzBot.Api/Controllers/V1/StreamController.cs, dashboard/src/views/dashboard/stream/SegmentDialog.vue.
+- **WP-OVL-87** Stream panels: followed-live-first raid list and tag autocomplete. Size M. Needs: none. Done when: the raid list opens with followed live channels and tags autocomplete from Twitch. Rows: L766 **S-UF-H3c**, L767 **S-UF-H3d**. Files: dashboard/src/views/dashboard/stream/RaidNowPanel.vue, dashboard/src/views/dashboard/stream/TagInput.vue, dashboard/src/api/channels.ts.
+- **WP-OVL-86** Quick actions: live-only hidden while offline, safety ladder with real numbers and Undo. Size M. Needs: WP-UI-07, WP-SHR-22. Done when: offline hides live actions and each live action shows its number and Undo window in a test. Rows: L764 **S-UF-H3a**, L765 **S-UF-H3b**. Files: dashboard/src/views/dashboard/home/components/QuickActionsPanel.vue.
+- **WP-OVL-82** Stream presets for title, category and tags. Size M, contract, migration. Needs: none. Done when: a streamer saves and applies a preset in a test. Rows: L839 **S-UF-H1d**. Files: dashboard/src/views/dashboard/stream/StreamInfoPanel.vue, server/src/NomNomzBot.Api/Controllers/V1/StreamController.cs.
+- **WP-SHR-24** Connection lists say N of M need a fix and the sidebar shows an attention marker. Size M. Needs: none. Done when: With 2 of 5 connections failing the list says 2 of 5 need a fix and the sidebar item shows a marker (spec). Rows: L84 **S-UI-PARTIAL-FAILURE**, L768 **S-UF-H4**. Files: dashboard/src/layouts/dashboard/NavRail.vue, dashboard/src/layouts/dashboard/SidebarEntries.vue, dashboard/src/layouts/dashboard/ErrorInbox.vue, dashboard/src/views/dashboard/home/components/NeedsAttentionPanel.vue, dashboard/src/views/dashboard/settings/integrations.
+- **WP-SHR-54** Home shows a five-step Get started progress. Size M. Needs: none. Done when: A new channel shows five steps and each ticks when done. Rows: L757 **S-UF-H2**. Files: dashboard/src/views/dashboard/home.
+- **WP-UI-71** Home: quiet rows, real next steps, and poll, prediction and timer dialogs that work like the others. Size L. Needs: WP-UI-07, WP-UI-52, WP-UI-54, WP-UI-55, WP-UI-57, WP-UI-59, WP-UI-60, WP-UI-62, WP-UI-64, WP-UI-65, WP-UI-66. Done when: Visit rule met; PollDialog, PredictionDialog and TimersDialog use FormDialog, send on Enter, show field errors and show a failed save at the top; Reconnect needed opens TwitchRegrantDialog; empty boxes take one line; a finished prediction keeps its result. Rows: UI-15b, UI-21b, UI-22c, UI-25a, UI-26c, UI-27b, UI-28b, UI-29b, UI-30b, UI-35b, UI-38b, UI-39b, UI-41b, UI-P02b, L87 **S-UI-FORM-ERROR-INLINE-TOP**, L186b **S-CTA-PASS**, L892b **S080**, L227b **S-MOBILE-PASS**. Files: dashboard/src/views/dashboard/home.
+- **WP-UI-72** Events and polls: each line names who or what, and "Last stream" stops at the end of the stream. Size M. Needs: WP-UI-07, WP-UI-52, WP-UI-61, WP-UI-62, WP-UI-65, WP-UI-66, WP-UI-71. Done when: Visit rule met; one shoutout is one row with a name; an event after the stream end is not under Last stream; losing poll bars reach 3 to 1; sorting by most votes shows the votes. Rows: UI-26d, UI-29c, UI-30c, UI-40b, UI-41c, UI-P41, L186c **S-CTA-PASS**, L892c **S080**, L227c **S-MOBILE-PASS**. Files: dashboard/src/views/dashboard/events, dashboard/src/views/dashboard/polls, dashboard/src/views/dashboard/home/components/HappeningPanel.vue.
+- **WP-UI-76** Stream page: labeled fields, one save rule, and a checklist that links to the fix. Size M. Needs: WP-UI-11, WP-UI-54, WP-UI-55, WP-UI-63, WP-UI-64, WP-UI-65, WP-UI-66. Done when: Visit rule met; CategoryPicker takes its words from a shared key and the six other pages show their own wording; every field has a visible label (CategoryPicker and TagInput take the ID); each failed checklist row has one action; times show a date; the tag count stands once. Rows: UI-14d, UI-15e, UI-17d, UI-21c, UI-23a, UI-25d, UI-29e, UI-30f, L60 S-CATEGORY-PICKER-OUTSIDE-STREAM, L186g **S-CTA-PASS**, L892g **S080**, L227g **S-MOBILE-PASS**. Files: dashboard/src/views/dashboard/stream.
+
+#### Step 10, lane "analytics and site"
+
+- **WP-UI-50** Analytics charts show every date. Size S. Needs: none. Done when: Both overview charts show all date labels at 1600 and 390 wide, and one-series charts use one color. Rows: UI-P07. Files: dashboard/src/components/layout/ChartPanel.vue, dashboard/src/views/dashboard/analytics/AnalyticsOverview.vue.
+- **WP-UI-90** Analytics: heat grid values without a mouse, true missing values, and errors with a next step. Size M. Needs: WP-UI-50, WP-UI-57, WP-UI-64, WP-UI-65, WP-UI-68. Done when: Visit rule met; each heat grid cell gives its value by tap and by keyboard; a missing number is a dash; every panel on all five pages shows errorText with Try again. Rows: UI-12j, UI-13i, UI-29m, L874b **S108**, L186u **S-CTA-PASS**, L892u **S080**, L227u **S-MOBILE-PASS**. Files: dashboard/src/views/dashboard/analytics.
+- **WP-OVL-84** Analytics: metric selector and local-day boundary. Size M. Needs: WP-UI-90. Done when: a metric choice changes the charts and a day boundary test passes at local midnight. Rows: L874a **S108**. Files: dashboard/src/views/dashboard/analytics.
+- **WP-XTR-32** Average viewers per stream stored and shown. Size S, contract, migration. Needs: WP-COR-15. Done when: after a stream the average viewers value is stored in both migration sets and shown on the stream summary (needed by L42). Rows: X-37. Files: server/src/NomNomzBot.Infrastructure/Analytics, server/src/NomNomzBot.Infrastructure/Platform/Persistence/Migrations, server/src/NomNomzBot.Migrations.Sqlite.
+- **WP-SHR-76** The home page explains why NomNomz, from real owner chat feedback. Size M. Needs: none. Done when: The home page shows the why section and a screenshot proves it. Rows: L44 **S-MARKETING-WHY**. Files: dashboard/src/views/site/home/i18n/en.json.
+
+### Packages of step 11
+
+#### Step 11, lane "overlays page"
+
+- **WP-OVL-17** Channel overlay token rotate has a 15 minute grace and a count of sources still on the old token. Size M, contract, migration. Needs: WP-OVL-05. Done when: Channel gets a previous key and its end time, as Widget has already; after rotate the old key works 15 min and is refused after that (test), and the count of sources on the old key shows. Rows: L738 **S-UF-O3a**. Files: server/src/NomNomzBot.Api/Controllers/V1/ChannelsController.cs, server/src/NomNomzBot.Api/Hubs/OverlayHub.cs, server/src/NomNomzBot.Api/Hubs/Overlay (OverlayPresenceRegistry.cs and OverlayTokenSweeper.cs), server/src/NomNomzBot.Domain/Identity/Entities/Channel.cs, server/src/NomNomzBot.Infrastructure/Identity/ChannelService.cs, both migration sets, dashboard/src/views/dashboard/overlays.
+- **WP-OVL-112** One Rotate changes the channel key and every widget key. Size S. Needs: WP-OVL-17. Done when: a test rotates once: the channel key and every widget key are new, and all old ones work for the same 15 minutes. Rows: L934 S-UF-O3a. Files: server/src/NomNomzBot.Api/Controllers/V1/ChannelsController.cs, server/src/NomNomzBot.Infrastructure/Widgets/WidgetService.cs.
+- **WP-OVL-19** Update-mode panel in OBS setup with a countdown after a rotate. Size M. Needs: WP-OVL-17. Done when: after a rotate the panel shows a countdown and the sources moving to the new token. Rows: L908 **S-UF-O3c**. Files: dashboard/src/views/dashboard/overlays.
+- **WP-OVL-20** "Update all sources in OBS" action. Size M, contract. Needs: WP-OVL-19. Done when: one click updates every browser source URL in a test OBS, shown in the result list. Rows: L909 **S-UF-O3b**. Files: dashboard/src/views/dashboard/overlays, server/src/NomNomzBot.Infrastructure/Obs.
+- **WP-OVL-14** In the overlay editor you choose which events a widget hears. Size S. Needs: WP-PIP-60, OE-07. Done when: choose a widget in the overlay editor, switch one event off, save and reload: the choice stays and the widget no longer reacts to that event (test). Rows: L691 **S062**. Files: dashboard/src/views/dashboard/visual-editor/components/InspectorPanel.vue.
+- **WP-XTR-31** Drop game: the bump rule that decides scores, and settings split into shared and per type. Size M, contract. Needs: none. Done when: the bump rule is written in the spec, a test proves a bump changes the score as written, and the stored rules load in the new shape with old rules still valid. Rows: X-29a. Files: .claude/docs/design/spec/economy-engagement.md, server/src/NomNomzBot.Infrastructure/Games/Catalog/DropGame.cs.
+- **WP-OVL-40** Drop game settings form for DropRules. Size M, contract. Needs: WP-XTR-31. Done when: a person edits DropRules in a form and the next round uses them. Rows: L486 **S-DROP-SETTINGS**. Files: dashboard/src/views/dashboard/overlays, server/src/NomNomzBot.Infrastructure/Games/Catalog/DropGame.cs.
+- **WP-UI-96** Overlays: new overlay opens on ready-made ones, rows are calm, and one form builder. Size L. Needs: WP-UI-25, WP-UI-30, WP-UI-41, WP-UI-42, WP-UI-49, WP-UI-54, WP-UI-55, WP-UI-60, WP-UI-62, WP-UI-63. Done when: Visit rule met; new overlay shows the ready-made list, with Start blank second; 26 rows have quiet Connect buttons and one notice above; an emptied volume box goes back to its last value; one builder draws both setting kinds. Rows: UI-15o, UI-17o, UI-25n, UI-35l, UI-41o, UI-P37, L186aa **S-CTA-PASS**, L892aa **S080**, L227aa **S-MOBILE-PASS**. Files: dashboard/src/views/dashboard/overlays.
+- **WP-OVL-111** You change the code of a ready-made widget only in a copy, so updates keep working. Size S. Needs: none. Done when: the row of a ready-made widget has no "Edit code", it offers "Make my own copy"; the copy opens in the code editor and the first one still gets updates (test). Rows: L901 **S-UF-O4a**, L933 S-UF-O4a-QUESTION. Files: dashboard/src/views/dashboard/overlays/components/OverlayRow.vue.
+- **WP-OVL-21** Overlays page lists the needed browser sources with status and Copy. Size M. Needs: WP-UI-96. Done when: the overlays page shows each needed source with status and a working Copy button. Rows: L907 **S-UF-O2**. Files: dashboard/src/views/dashboard/overlays.
+- **WP-XTR-30** Overlays keep their place in a real OBS, and you are told when OBS could not be moved. Size M. Needs: WP-OVL-25. Done when: on the test OBS each default overlay keeps its corner after a size change (screenshots), and a refused move shows a notice; only the live database step waits for Stoney's yes on the look. Rows: X-28b. Files: server/src/NomNomzBot.Infrastructure/Obs/AnchorResizeCalculator.cs, dashboard/src/views/dashboard/overlays.
+- **OE-18** You click a layer, pick When there is a raid and Show this for 10 seconds, and it works. Size M, contract. Needs: OE-06, OE-11, PE-21. Done when: a test makes the pipeline, fires a test raid, sees the layer shown then hidden, and Used by lists the new pipeline. Rows: OVR-34. Files: dashboard/src/views/dashboard/visual-editor/components/ReactDialog.vue, dashboard/src/views/dashboard/visual-editor/components/InspectorPanel.vue, dashboard/src/views/dashboard/visual-editor/components/ScenesPanel.vue, server/src/NomNomzBot.Infrastructure/Obs/PipelineActions/ObsMoveLayerAction.cs, dashboard/src/i18n/schema/en.json, dashboard/src/i18n/schema/nl.json.
+- **OE-22** One toggle shows the vertical canvas with its own places. Size L, contract. Needs: OE-08. Done when: with an older OBS the toggle is off and says which version is needed, and a move on one canvas leaves the other as it was. Rows: OVR-13. Files: server/src/NomNomzBot.Application/Obs/Dtos/ObsSceneLayoutDtos.cs, server/src/NomNomzBot.Application/Obs/Dtos/ObsLayoutEditDtos.cs, server/src/NomNomzBot.Infrastructure/Obs/ObsCanvas.cs, server/src/NomNomzBot.Infrastructure/Obs/ObsControlService.cs, server/src/NomNomzBot.Infrastructure/Obs/LayoutEditor/ObsLayoutMap.cs, dashboard/src/views/dashboard/visual-editor/components/obsFixture.ts, dashboard/src/views/dashboard/visual-editor/components/SetupEditor.vue, dashboard/src/views/dashboard/visual-editor/components/SceneCanvas.vue.
+
+#### Step 11, lane "stream widgets"
+
+- **WP-OVL-11** Test run of the 15 code scripts and per-widget nits fixed. Size M. Needs: none. Done when: each of the 15 scripts runs in a test with no error and the nit list is closed. Rows: L896 **S084**. Files: server/src/NomNomzBot.Infrastructure/Content/Widgets.
+- **WP-UI-43** No first-party widget asks for milliseconds, IDs or typed dates any more. Size L, migration. Needs: WP-UI-42. Done when: A test over all first-party settings finds no millisecond, date text, ID or provider code field; socials handles, goal bar colors and labels, and poll colors can be set in the form; old saved values still play the same. Rows: UI-06e. Files: server/src/NomNomzBot.Infrastructure/Content/Widgets/Assets, server/src/NomNomzBot.Infrastructure/Content/Widgets/FirstPartyWidgetWords.cs.
+- **WP-UI-48** Text on stream follows the channel language, and the default texts are in the one bot voice. Size L. Needs: WP-UI-43. Done when: A Dutch channel sees Dutch text in every first-party widget, and a test finds no fixed English sentence in the widget files; the default alert and label texts read in the bot voice in both languages. Rows: UI-P38c, L204 **S-OVL-I18N**, L205 **S-OVL-VOICE**. Files: server/src/NomNomzBot.Infrastructure/Content/Widgets/Assets, server/src/NomNomzBot.Infrastructure/Content/Widgets/FirstPartyWidgetWords.cs.
+- **WP-UI-99** Widgets keep a safe distance from the edge of the stream player. Size S. Needs: WP-UI-43. Done when: Screenshots on the real Twitch player decide the distance first; then all 20 widgets with the setting use that one default, and a saved value of a streamer is unchanged. Rows: UI-P38e. Files: server/src/NomNomzBot.Infrastructure/Content/Widgets/Assets.
+- **WP-OVL-26** Every default widget has enter and exit motion that respects reduced motion. Size M. Needs: none. Done when: a render test per widget shows enter and exit, and none under reduced motion. Rows: L202 **S-OVL-MOTION**. Files: server/src/NomNomzBot.Infrastructure/Content/Widgets/Theme/overlay-theme.css, server/src/NomNomzBot.Infrastructure/Content/Widgets/Assets.
+
+### Packages of step 12
+
+#### Step 12, lane "reward rules"
+
+- **WP-OVL-08** Reward fulfil rules and reward-change handling match the legacy bot. Size M. Needs: WP-OVL-02. Done when: tests for fulfil and reward edited or deleted mid-queue match the legacy behavior list. Rows: L594 **S-PAR-REWARD-RULES**. Files: server/src/NomNomzBot.Infrastructure/Rewards/EventHandlers.
+- **WP-OVL-80** Reward groups DJVOICE, TTS and VOICESWAP, and BSOD finished. Size M. Needs: none. Done when: each of the four rewards runs once in a test and plays through the one TTS audio path. Rows: L600 **S-PAR-RWD-BSOD** **S-PAR-RWD-DJVOICE** **S-PAR-RWD-TTS** **S-PAR-RWD-VOICESWAP**. Files: server/src/NomNomzBot.Infrastructure/Rewards, server/src/NomNomzBot.Infrastructure/Tts.
+
+#### Step 12, lane "Discord and points"
+
+- **WP-SND-21** Discord posts fire on new clip, schedule and milestone events. Size M. Needs: none. Done when: Each of the three events produces one Discord post in a handler test. Rows: L229 **S-DISCORD-EVENTS**. Files: server/src/NomNomzBot.Domain/Discord/DiscordConfigDefaults.cs, server/src/NomNomzBot.Infrastructure/Discord/EventHandlers.
+- **WP-SND-61** !notify chat command with a DM opt-in store. Size M, contract, migration. Needs: none. Done when: A viewer types !notify and is opted in; the go-live DM reaches only opted-in viewers. Rows: L230 **S-NOTIFY-COMMAND**. Files: server/src/NomNomzBot.Infrastructure/Discord, server/src/NomNomzBot.Infrastructure/Commands/Builtins, dashboard/src/views/dashboard/discord.
+- **WP-SND-62** Discord posts on go-offline and hype train. Size M. Needs: none. Done when: Each of the two events produces one Discord post in a handler test. Rows: L821 **S056**. Files: server/src/NomNomzBot.Infrastructure/Discord/EventHandlers, server/src/NomNomzBot.Infrastructure/Discord/DiscordNotificationConfigService.cs.
+- **WP-SND-63** Send test post button for the go-live message. Size S, contract. Needs: none. Done when: Press the button: a test message appears in the Discord channel. Rows: L863 **S-UF-I4b**. Files: dashboard/src/views/dashboard/discord, server/src/NomNomzBot.Api/Controllers/V1/DiscordController.cs.
+- **WP-SND-64** Discord page is one guided flow, not separate panels. Size M. Needs: WP-SND-63. Done when: The page walks connect, pick channel, role, test in order (view test). Rows: L910 **S-UF-I4c**. Files: dashboard/src/views/dashboard/discord.
+- **WP-SND-65** Discord webhook management. Size M, contract. Needs: none. Done when: Create, list and delete a webhook through the API with a mocked Discord, and from the Discord page (component test). Rows: L899a **S-COVERAGE-REMAINDER**. Files: server/src/NomNomzBot.Application/Contracts/Discord, server/src/NomNomzBot.Infrastructure/Discord, dashboard/src/views/dashboard/discord.
+- **WP-SND-66** More Discord guild surface covered. Size M, contract. Needs: none. Done when: Each missing guild method has a client method and a test against a mocked Discord; a method that gets its own route also gets a place on the Discord page or a written exception. Rows: L899b **S-COVERAGE-REMAINDER**. Files: server/src/NomNomzBot.Application/Contracts/Discord, server/src/NomNomzBot.Infrastructure/Discord.
+- **WP-SND-67** Discord OAuth is in the OAuth registry. Size M. Needs: none. Done when: The registry lists Discord and a connect test passes. Rows: L899c **S-COVERAGE-REMAINDER**. Files: server/src/NomNomzBot.Infrastructure/Integrations.
+- **WP-SHR-56** Take control text says what Twitch will change. Size S. Needs: none. Done when: The Take control button and dialog name the Twitch change in plain words. Rows: L799 **S-UF-I5b**. Files: dashboard/src/views/dashboard/channel-points.
+- **WP-UI-83** Discord, supporters and channel points: whole rows open, rare options folded, all rewards shown. Size L. Needs: WP-SND-64, WP-UI-06, WP-UI-16, WP-UI-31, WP-UI-54, WP-UI-55, WP-UI-58, WP-UI-59, WP-UI-60, WP-UI-62, WP-UI-64, WP-UI-65, WP-UI-66, WP-UI-68. Done when: Visit rule met; a tap anywhere on a Discord channel row opens it; an embed field without a name shows an error and is not dropped; all 14 rewards show without "Off" twice; supporter totals name their period. Rows: UI-15j, UI-16b, UI-19g, UI-21f, UI-22i, UI-25i, UI-29i, UI-30m, UI-33d, UI-34d, UI-35e, UI-36c, UI-41h, UI-P16c, UI-P18, L186n **S-CTA-PASS**, L892n **S080**, L227n **S-MOBILE-PASS**. Files: dashboard/src/views/dashboard/discord, dashboard/src/views/dashboard/supporters, dashboard/src/views/dashboard/channel-points.
+
+#### Step 12, lane "giveaways and supporters"
+
+- **WP-OVL-53** Giveaway open, entries and rejections announced in chat. Size M. Needs: none. Done when: a test shows chat lines for open, batched entries and a rejection. Rows: L731 **S-UF-V3a**. Files: server/src/NomNomzBot.Infrastructure/Giveaways/GiveawayService.cs, server/src/NomNomzBot.Infrastructure/Giveaways/EventHandlers/GiveawayKeywordListener.cs.
+- **WP-OVL-54** Giveaway claim and missed claim announced, and the sweep redraws. Size M. Needs: WP-OVL-53. Done when: a missed claim is announced and a new winner is drawn in a test. Rows: L732 **S-UF-V3b**. Files: server/src/NomNomzBot.Infrastructure/Giveaways/GiveawayClaimSweepWorker.cs.
+- **WP-OVL-55** Viewer my-giveaway entries card and endpoint. Size M, contract. Needs: none. Done when: a viewer sees their giveaway entries on the viewer page. Rows: L831 **S079**. Files: server/src/NomNomzBot.Api/Controllers/V1/ViewerSelfController.cs, dashboard/src/views/viewer.
+- **WP-OVL-57** Supporters sources endpoint lists providers and capabilities. Size M, contract. Needs: none. Done when: GET /supporters/sources returns providers and the page lists them. Rows: L867 **S101**. Files: server/src/NomNomzBot.Api/Controllers/V1/SupportersController.cs, dashboard/src/api/supporters.ts.
+- **WP-OVL-34** Giveaway overlay for the drawn winner. Size M. Needs: none. Done when: drawing a winner in a test shows the winner on a new giveaway widget. Rows: L692 **S065-remaining**. Files: server/src/NomNomzBot.Infrastructure/Giveaways/GiveawayService.cs, server/src/NomNomzBot.Infrastructure/Content/Widgets/Assets.
+
+#### Step 12, lane "economy"
+
+- **WP-OVL-58** Economy off state is a three-step setup with Turn on economy. Size M. Needs: none. Done when: with economy off the page shows three steps and the button turns it on. Rows: L913 **S-UF-I7a**. Files: dashboard/src/views/dashboard/economy.
+- **WP-UI-84** Economy and giveaways: a short simple giveaway form, fields in line, and Save only after a change. Size L. Needs: WP-OVL-58, WP-UI-41, WP-UI-54, WP-UI-55, WP-UI-58, WP-UI-59, WP-UI-60, WP-UI-61, WP-UI-62, WP-UI-63, WP-UI-64, WP-UI-65, WP-UI-66. Done when: Visit rule met; a new giveaway shows the basic fields with the rest folded under one-line summaries; on a phone the form is one column; optional fields say optional; Save on economy is quiet until something changes. Rows: UI-14g, UI-16c, UI-17j, UI-19h, UI-22j, UI-23c, UI-29j, UI-30n, UI-39d, UI-41i, UI-P15b, UI-P17b, L186o **S-CTA-PASS**, L892o **S080**, L227o **S-MOBILE-PASS**. Files: dashboard/src/views/dashboard/economy, dashboard/src/views/dashboard/giveaways.
+- **WP-SHR-05** The support list shows who did it for every viewer and moderator event. Size M, contract, migration. Needs: none. Done when: A viewer event and a moderator event each appear in the support list with their actor (test on stored rows). Rows: L469 **S-SUPPORT-EVENT-SUBJECT**. Files: server/src/NomNomzBot.Infrastructure/Identity/AdminSupportService.cs, server/src/NomNomzBot.Infrastructure/EventStore/EventStoreSubscriber.cs, server/src/NomNomzBot.Domain/Identity (events).
+
+### Packages of step 13
+
+#### Step 13, lane "connections"
+
+- **WP-SHR-51** Twitch app credentials live under Integrations. Size M. Needs: none. Done when: The Integrations page shows and saves the Twitch app credentials. Rows: L392 **S-IA-SETUP**. Files: dashboard/src/views/dashboard/settings/integrations.
+- **WP-SHR-57** Integration cards show the last successful use. Size M, contract, migration. Needs: WP-COR-30. Done when: A card shows a last used time after a call succeeded, from a test. Rows: L835 **S-UF-I1c**. Files: dashboard/src/views/dashboard/settings/integrations, server/src/NomNomzBot.Domain/Identity.
+- **WP-SHR-58** Each integration card has a Test button that makes a harmless call. Size M, contract. Needs: none. Done when: Test on a card shows ok or the provider error without changing data. Rows: L836 **S-UF-I1d**. Files: dashboard/src/views/dashboard/settings/integrations, server/src/NomNomzBot.Api/Controllers/V1/IntegrationsController.cs.
+- **WP-COR-54** Bot account choice is optional with two rendered chat previews. Size M. Needs: none. Done when: Browser check: the choice shows two chat previews and saving applies the pick. Rows: L758 **S-UF-F4b**. Files: dashboard/src/views/dashboard/settings/white-label-bot.
+- **WP-COR-29** API keys show a warning on strange use. Size S. Needs: none. Done when: Test: use from a new network triggers a flag visible to the owner. Rows: L432 **S-MOD-APIKEY-LIMITS**. Files: server/src/NomNomzBot.Infrastructure/AutomationApi/AutomationApiTokenService.cs.
+- **WP-UI-88** Connections (integrations, webhooks, devices, event feeds, own bot): labeled fields and a clear next step. Size M. Needs: WP-UI-06, WP-UI-10, WP-UI-18, WP-UI-36, WP-UI-55, WP-UI-59, WP-UI-62, WP-UI-64, WP-UI-66, WP-UI-68. Done when: Visit rule met; every input has a visible label and field error; a failed pairing or delivery shows its reason at the row; the bot sign-in result is announced; webhook event codes show as words. Rows: UI-12i, UI-13g, UI-15l, UI-22l, UI-23e, UI-30r, UI-41j, L186s **S-CTA-PASS**, L892s **S080**, L227s **S-MOBILE-PASS**. Files: dashboard/src/views/dashboard/settings/integrations, dashboard/src/views/dashboard/settings/webhooks, dashboard/src/views/dashboard/settings/api-devices, dashboard/src/views/dashboard/settings/custom-event-feeds, dashboard/src/views/dashboard/settings/white-label-bot.
+
+#### Step 13, lane "settings"
+
+- **WP-SHR-95** Reset only resets settings, and says so. Size S. Needs: none. Done when: Test: after Reset the settings are at their default, and all commands, timers and event responses are still there; the question names both. Rows: L938 S-UF-I3c. Files: server/src/NomNomzBot.Api/Controllers/V1/ChannelsController.cs.
+- **WP-SHR-55** Channel Reset re-checks the count before it runs. Size S, contract. Needs: WP-SHR-95. Done when: If the count changes between ask and confirm, Reset asks again (test). Rows: L796 **S-UF-I3c**. Files: dashboard/src/views/dashboard/settings/channel-management/ChannelManagementView.vue, server/src/NomNomzBot.Api/Controllers/V1/ChannelsController.cs.
+- **WP-SHR-59** Changing tone shows three sample lines, old and new. Size M. Needs: none. Done when: Switching tone shows three old and three new sample lines. Rows: L862 **S-UF-I3e**. Files: dashboard/src/views/dashboard/settings/PersonalityView.vue.
+- **WP-COR-53** Turning on a feature offers the permission step in place. Size M. Needs: none. Done when: Browser check: toggling a feature that needs a scope opens regrant inline and returns with it on. Rows: L756 **S-UF-F6**. Files: dashboard/src/views/dashboard/settings/features/FeaturesView.vue.
+- **WP-XTR-17** Cards-to-switch-on and the "make the bot a mod" moment for a new streamer. Size M. Needs: WP-SHR-54. Done when: a new channel sees switch-on cards, a make-the-bot-a-mod step, and the text "You can undo this anytime" (with L41, L169; OE-16 is the overlay part). Rows: X-31. Files: dashboard/src/views/dashboard/home, dashboard/src/views/dashboard/settings/features, dashboard/src/i18n/locales.
+- **WP-UI-85** General settings (basics, engagement, personality, readability, features, ads, shoutouts, guest star) look and save alike. Size L. Needs: WP-UI-17, WP-UI-19, WP-UI-31, WP-UI-39, WP-UI-52, WP-UI-54, WP-UI-55, WP-UI-56, WP-UI-59, WP-UI-60, WP-UI-61, WP-UI-63, WP-UI-64, WP-UI-66, WP-UI-68. Done when: Visit rule met; all eight pages use the one save bar, one 800 pixel column and NumberRow; a failed save shows errorText beside Save; guest rows keep two buttons and a menu; the chosen personality row passes contrast. Rows: UI-12g, UI-13d, UI-15k, UI-17k, UI-22k, UI-26f, UI-28e, UI-30o, UI-35f, UI-39e, UI-40e, UI-P20, L186p **S-CTA-PASS**, L892p **S080**, L227p **S-MOBILE-PASS**. Files: dashboard/src/views/dashboard/settings/BasicsView.vue, dashboard/src/views/dashboard/settings/EngagementView.vue, dashboard/src/views/dashboard/settings/PersonalityView.vue, dashboard/src/views/dashboard/settings/ReadabilityView.vue, dashboard/src/views/dashboard/settings/features, dashboard/src/views/dashboard/settings/ad-scheduler, dashboard/src/views/dashboard/settings/shoutouts, dashboard/src/views/dashboard/settings/guest-star.
+- **WP-UI-89** Money, limits, journal, channel and your-data pages: plain words, right dates, and danger cards that stand out. Size L. Needs: WP-UI-18, WP-UI-19, WP-UI-20, WP-UI-59, WP-UI-60, WP-UI-61, WP-UI-63, WP-UI-64, WP-UI-65, WP-UI-66, WP-UI-68. Done when: Visit rule met; delete and erase cards use the normal title tier; the journal filters with Today and Last 7 days; limits fold by group and have no sort; pay links name the outside site. Rows: UI-13h, UI-16e, UI-17n, UI-22m, UI-23f, UI-29l, UI-30s, UI-35i, UI-36d, UI-39f, UI-43b, L186t **S-CTA-PASS**, L892t **S080**, L227t **S-MOBILE-PASS**. Files: dashboard/src/views/dashboard/settings/billing, dashboard/src/views/dashboard/settings/resource-limits, dashboard/src/views/dashboard/settings/event-journal, dashboard/src/views/dashboard/settings/channel-management, dashboard/src/views/dashboard/settings/your-data.
+
+#### Step 13, lane "viewer, sign-in and first day"
+
+- **WP-COR-51** Live bot readiness report and first !ping observer. Size M, contract. Needs: none. Done when: Test: report shows joined, token ok and a seen !ping reply. Rows: L753 **S-UF-F3a**. Files: server/src/NomNomzBot.Infrastructure/Identity, server/src/NomNomzBot.Infrastructure/Chat.
+- **WP-COR-52** Final onboarding screen shows the readiness result. Size M. Needs: WP-COR-51. Done when: Browser check: last screen shows each readiness item pass or fail with the fix. Rows: L754 **S-UF-F3b**. Files: dashboard/src/views/site/setup.
+- **WP-COR-49** First sign-in shows a three-card choice screen. Size M. Needs: none. Done when: Browser check: a new user sees three cards and each leads to its path. Rows: L719 **S-UF-F1b**. Files: dashboard/src/views/site/login, dashboard/src/router.
+- **WP-OVL-60** Ranking read with a "me" row across boards. Size M, contract. Needs: none. Done when: GET returns several boards with the viewer's own row in a test. Rows: L283 **S-VIEWER-RANKING-READ**. Files: server/src/NomNomzBot.Api/Controllers/V1/EconomyLeaderboardsController.cs.
+- **WP-OVL-61** Viewer leaderboard tabs. Size M. Needs: WP-OVL-60. Done when: the viewer page shows board tabs with my row. Rows: L284 **S-VIEWER-LEADERBOARDS**. Files: dashboard/src/views/viewer.
+- **WP-OVL-63** Viewer now-playing page. Size M. Needs: none. Done when: a viewer page shows the live song and updates when it changes. Rows: L286 **S-VIEWER-NOW-PLAYING**. Files: dashboard/src/views/viewer, dashboard/src/realtime/useViewerMusicLive.ts.
+- **WP-OVL-64** Viewer points store page. Size M. Needs: none. Done when: a viewer sees the store and buys an item with points in a test. Rows: L287 **S-VIEWER-POINTS-STORE**. Files: dashboard/src/views/viewer.
+- **WP-OVL-66** Viewer channel home page (part a: header, live state, links). Size M. Needs: none. Done when: the viewer channel route shows the home instead of a coming-soon page. Rows: L282a **S-VIEWER-CHANNEL-HOME**. Files: dashboard/src/views/viewer, dashboard/src/router/viewer.ts.
+- **WP-OVL-67** Viewer channel home page (part b: tiles for songs, boards, store, games). Size M. Needs: WP-OVL-66, WP-OVL-63, WP-OVL-61. Done when: the home links to each viewer page that exists. Rows: L282b **S-VIEWER-CHANNEL-HOME**. Files: dashboard/src/views/viewer.
+- **WP-SHR-77** A viewer opens a song request page from a public link. Size M. Needs: none. Done when: Opening /sr/{token} signed out shows the queue and lets a viewer request a song. Rows: L698 **S-SR-PUBLIC-PAGE**. Files: dashboard/src/router, dashboard/src/views/site, server/src/NomNomzBot.Api/Controllers/V1/PublicSongRequestController.cs.
+- **WP-SND-45** Public request page link has a name and rotation with a grace period. Size M, contract, migration. Needs: WP-SHR-77. Done when: Rotate a link: old link works for the grace time, then stops; new link works. Rows: L801 **S-UF-I6b**. Files: server/src/NomNomzBot.Api/Controllers/V1/PublicSongRequestController.cs, dashboard/src/views/dashboard/music.
+- **WP-OVL-92** Deck: table and API. Size M, contract, migration. Needs: none. Done when: a test creates and reads deck buttons in both databases. Rows: L389a **S-IA-DECK**. Files: server/src/NomNomzBot.Api/Controllers/V1/DeckController.cs (new), server/src/NomNomzBot.Infrastructure/Platform/Persistence/Migrations, server/src/NomNomzBot.Migrations.Sqlite.
+- **WP-OVL-93** Deck page. Size M. Needs: WP-OVL-92. Done when: the Deck page lists and edits buttons. Rows: L389b **S-IA-DECK**. Files: dashboard/src/views/dashboard/deck (new).
+- **WP-PIP-42** New channels get starter commands, event responses and a starter Deck. Size M. Needs: WP-PIP-15, WP-OVL-92. Done when: A fresh channel in a test has the starter commands, event responses and Deck buttons, and no duplicate on second seed. Rows: L401 **S-IA-STARTER**. Files: server/src/NomNomzBot.Infrastructure/Content.
+- **WP-MOD-41** A new streamer gets starter moderation rules and a link protection switch. Size M. Needs: WP-PIP-42. Done when: A new channel finishes onboarding with starter rules on and a link protection switch visible. Rows: L41a **S-GUIDED-NEW-STREAMER**. Files: dashboard/src/views/dashboard/settings/automod, dashboard/src/views/dashboard/settings/chat-filters, dashboard/src/views/site/setup.
+- **WP-MOD-42** Slash command help and unban guidance are shown to new streamers. Size M. Needs: WP-MOD-41. Done when: The chat shows slash help and an unban hint for a new channel. Rows: L41b **S-GUIDED-NEW-STREAMER**. Files: dashboard/src/views/dashboard/chat, dashboard/src/views/site/setup.
+- **WP-UI-97** Sign in, setup and the not-allowed page guide you step by step. Size L. Needs: WP-UI-26, WP-UI-53, WP-UI-54, WP-UI-57, WP-UI-67. Done when: Visit rule met; arrow keys move in the bot chooser (RadioGroup); browser Back and reload keep the setup step, and focus goes to its heading; approval stops after a time with Try again; one button pauses the home page movers; the forbidden button names its target. Rows: UI-14i, UI-31b, UI-32b, UI-P33, UI-P34, UI-P35, L186ab **S-CTA-PASS**, L892ab **S080**, L227ab **S-MOBILE-PASS**. Files: dashboard/src/views/site/login, dashboard/src/views/site/setup, dashboard/src/views/site/forbidden, dashboard/src/views/site/home.
+- **WP-UI-98** Viewer pages: live channels first with pictures, all voices, and titles that do not jump. Size L. Needs: WP-UI-26, WP-UI-35, WP-UI-38, WP-UI-46, WP-UI-60, WP-UI-62, WP-UI-65, WP-UI-66, WP-UI-68, WP-UI-74. Done when: Visit rule met; My channels shows live ones first with picture and search, and the whole row opens; voice 201 can be found and heard, and voices in the viewer's language come first; the title stays at one pixel between tabs; word facts are one text line. Rows: UI-09f, UI-30y, UI-36e, UI-39i, UI-41p, UI-P43, L186ac **S-CTA-PASS**, L892ac **S080**, L227ac **S-MOBILE-PASS**. Files: dashboard/src/views/viewer, dashboard/src/views/dashboard/chat/ExternalChatView.vue, dashboard/src/views/dashboard/scaffold/ComingSoonView.vue.
+
+### Packages of step 14
+
+#### Step 14, lane "admin pages"
+
+- **WP-UI-44** The admin audit log says who did what on which channel. Size M, contract. Needs: none. Done when: Two actions by two admins on two channels show two different names and channel names, and the full reason opens in a detail row. Rows: UI-P21. Files: server/src/NomNomzBot.Application/Identity/Dtos (audit read), server/src/NomNomzBot.Infrastructure/Identity (audit read), dashboard/src/views/dashboard/admin/components/AuditTable.vue, dashboard/src/views/dashboard/admin/components/ChannelAuditPanel.vue.
+- **WP-UI-45** Admin tables sort and search the whole list, with what needs attention first. Size L, contract. Needs: WP-UI-40, WP-UI-44. Done when: With the worst channel on server page 4, sorting by errors puts it in row 1; each table shows the server total and a pager. Rows: UI-09e. Files: server/src/NomNomzBot.Api/Controllers/V1 (admin list reads), dashboard/src/views/dashboard/admin/components (the eight tables), dashboard/src/views/dashboard/admin/AdminSupportView.vue, dashboard/src/composables/useTableSort.ts.
+- **WP-SHR-06** Admin System page shows the deployed commit and build date. Size S, contract. Needs: none. Done when: The admin System page shows the commit and build date that the box reports, same as the health call. Rows: L271 **S-PAGE-ADMIN-SYSTEM**. Files: server/src/NomNomzBot.Application/Identity/Dtos/AdminDtos.cs, dashboard/src/views/dashboard/admin/AdminSystemView.vue.
+- **WP-SHR-64** The support desk can see scoped read-only support grants. Size M, contract. Needs: none. Done when: A support grant appears in the support desk with its scope and expiry. Rows: L882 **S090**. Files: server/src/NomNomzBot.Api/Controllers/V1/AdminSupportController.cs, dashboard/src/views/dashboard/admin/AdminSupportView.vue.
+- **WP-SHR-65** Admin sees a platform user with channels, identities and sessions. Size M, contract. Needs: none. Done when: The user detail call returns the three lists for a seeded user. Rows: L883 **S091**. Files: server/src/NomNomzBot.Api/Controllers/V1/PlatformAdminController.cs, dashboard/src/views/dashboard/admin.
+- **WP-SHR-66** Admin can transfer channel ownership. Size M, contract. Needs: none. Done when: A transfer moves the owner and the old owner loses the owner role (test). Rows: L884 **S092**. Files: server/src/NomNomzBot.Api/Controllers/V1/PlatformAdminController.cs, dashboard/src/views/dashboard/admin.
+- **WP-SHR-67** Admin sees per-broadcaster sessions and cross-tenant token health. Size M, contract. Needs: none. Done when: The admin call lists sessions per broadcaster and token health per tenant. Rows: L885 **S093**. Files: server/src/NomNomzBot.Api/Controllers/V1/AdminController.cs, dashboard/src/views/dashboard/admin.
+- **WP-SHR-70** Admin can edit system commands. Size M, contract. Needs: none. Done when: Editing a system command in admin saves and shows after reload. Rows: L615a S-ADMIN-overhaul. Files: dashboard/src/views/dashboard/admin, system commands API.
+- **WP-SHR-71** Admin can edit system widgets. Size M, contract. Needs: none. Done when: Editing a system widget in admin saves and shows after reload. Rows: L615b S-ADMIN-overhaul. Files: dashboard/src/views/dashboard/admin.
+- **WP-SHR-72** Admin can edit system scripts. Size M, contract. Needs: none. Done when: Editing a system script in admin saves and shows after reload. Rows: L615c S-ADMIN-overhaul. Files: dashboard/src/views/dashboard/admin.
+- **WP-UI-91** Admin channels, access, data requests and audit: short rows, real words and one name per person. Size L. Needs: WP-UI-45, WP-UI-52, WP-UI-60, WP-UI-61, WP-UI-62, WP-UI-64, WP-UI-65, WP-UI-66. Done when: Visit rule met; tables sort by their heads without extra pills; the access page moves under .1 while loading; an equal login is hidden, and channel counts say what they count; roles read as words. Rows: UI-13j, UI-25j, UI-26g, UI-29n, UI-30t, UI-33e, UI-40h, UI-41k, UI-P44, L186v **S-CTA-PASS**, L892v **S080**, L227v **S-MOBILE-PASS**. Files: dashboard/src/views/dashboard/admin (Tenants and Access and DataRequests and Audit views with their components).
+- **WP-UI-92** Admin channel console, support and trust: fewer tabs in view and words for every status. Size L. Needs: WP-UI-52, WP-UI-54, WP-UI-62, WP-UI-65, WP-UI-66, WP-UI-91. Done when: Visit rule met; the console groups its 11 tabs so they fit at 1600 wide; Act as is an outline button; run status and failure kind show as words; plural counts read right. Rows: UI-16f, UI-23g, UI-25k, UI-29o, UI-30u, UI-41l, L186w **S-CTA-PASS**, L892w **S080**, L227w **S-MOBILE-PASS**. Files: dashboard/src/views/dashboard/admin (ChannelConsole and Support and TrustSafety views with their components).
+- **WP-UI-93** Admin billing, flags, sign-in apps and platform bot: labeled money fields and clear flag states. Size L. Needs: WP-UI-40, WP-UI-54, WP-UI-55, WP-UI-62, WP-UI-64, WP-UI-65, WP-UI-66, WP-UI-92. Done when: Visit rule met; money fields show the currency and unit; a flag reads "Off, except for 2 channels"; the bot reconnect survives a short network fault and has Cancel; a tier length outside its limits says so. Rows: UI-13k, UI-15m, UI-23h, UI-25l, UI-29p, UI-30v, UI-35j, UI-41m, UI-P26, UI-P42, L186x **S-CTA-PASS**, L892x **S080**, L227x **S-MOBILE-PASS**. Files: dashboard/src/views/dashboard/admin (Billing and FeatureFlags and Providers and PlatformBot views with their components).
+- **WP-UI-94** Admin content and platform defaults: a short page with sections and search. Size L. Needs: WP-UI-29, WP-UI-54, WP-UI-55, WP-UI-60, WP-UI-61, WP-UI-64, WP-UI-65, WP-UI-66, WP-UI-86, WP-UI-93. Done when: Visit rule met; platform defaults opens with folded groups and a search, under 4,000 pixels tall, and stays under .1 movement; content uses PageCreateButton and each row says what the command does; the two marker actions have different names. Rows: UI-13l, UI-15n, UI-16g, UI-25m, UI-29q, UI-30w, UI-33f, UI-35k, UI-39g, UI-40i, UI-P28, UI-P29, L186y **S-CTA-PASS**, L892y **S080**, L227y **S-MOBILE-PASS**. Files: dashboard/src/views/dashboard/admin (Content and PlatformDefaults and SpamDefaults views with their components).
+- **WP-UI-95** Admin system, jobs, deliveries, usage and replay: short figures, one pager, and filters kept in the address. Size L. Needs: WP-SHR-06, WP-UI-22, WP-UI-45, WP-UI-60, WP-UI-61, WP-UI-62, WP-UI-64, WP-UI-65, WP-UI-66, WP-UI-94. Done when: Visit rule met; a one-page list has no pager; a reload keeps page and filters; the version is 7 characters with Copy; the license text is one line with a link on each admin page; replay makes Count events the first main step. Rows: UI-13m, UI-23i, UI-29r, UI-30x, UI-39h, UI-40j, UI-41n, UI-P27, UI-P30, UI-P31, L186z **S-CTA-PASS**, L892z **S080**, L227z **S-MOBILE-PASS**. Files: dashboard/src/views/dashboard/admin (System and Overview and EventSubHealth and ScheduledJobs and WebhookDeliveries and TenantUsage and ErrorBudget and EventReplay views with the shared pager).
+- **WP-SHR-84** Every free-text field that takes template text uses the template field. Size S. Needs: WP-UI-05. Done when: An audit script lists 0 raw free-text fields that accept template text. Rows: L672 **S043**. Files: dashboard/src/components/layout/TemplateField.vue, dashboard/src/views/dashboard (every raw field the script finds).
+- **WP-COR-09** Each dashboard page joins only the event classes it needs. Size M. Needs: none. Done when: A page test shows Subscribe is sent with its classes and other classes are not received. Rows: L255 **S-SUB-DASHBOARD-HUB**, L256 **S-SUB-DASHBOARD**, L895 **S083**. Files: server/src/NomNomzBot.Api/Controllers/V1/RenderManifestController.cs, server/src/NomNomzBot.Api/Hubs/DashboardHub.cs, dashboard/src/realtime/dashboardHub.ts, dashboard/src/realtime/useRealtime.ts, dashboard/src/views/dashboard.
+- **WP-XTR-33** Trust page: what each permission does, what the bot did and why, one button to take it all back. Size M, contract. Needs: WP-XTR-10, WP-COR-17, WP-COR-30. Done when: the page lists permissions with plain text, lists bot actions with the reason, and the take-back button revokes access in a test. Rows: X-18. Files: dashboard/src/views/dashboard/settings, server/src/NomNomzBot.Infrastructure/Identity, dashboard/src/views/site.
+
+#### Step 14, lane "deploy and keys"
+
+- **WP-COR-31** Twitch token refresh timing is compared with legacy and matched. Size S. Needs: none. Done when: Test: refresh fires at the legacy lead time; a diff note lists any difference. Rows: L597 **S-PAR-TOKEN-REFRESH**. Files: server/src/NomNomzBot.Infrastructure/Platform/Transport/Helix/TwitchTokenResolver.cs.
+- **WP-COR-33** Key vault works on Linux and macOS, not only Windows. Size M. Needs: none. Done when: Test run on Linux stores and reads a key through libsecret; macOS path covered by a test. Rows: L706 **S-KEK-LINUX-MAC**. Files: server/src/NomNomzBot.Infrastructure/Platform/Security/OsSecureStoreKeyVault.cs.
+- **WP-COR-34** C# clone check runs next to the dashboard clone check. Size M. Needs: none. Done when: A copied C# block fails the check and the check runs in CI. Rows: L381 **S-GATE-DRY**. Files: scripts, server.
+- **WP-COR-40** A separate prod stack definition exists. Size M. Needs: none. Done when: A prod compose file starts on its own ports and volume beside dev. Rows: L232a **S-PROD-ENV**. Files: docker-compose.yml.
+- **WP-COR-41** Deploy to prod uses a named environment with automatic checks, and asks a person only when data would be removed. Size S. Needs: WP-COR-40. Done when: deploy.yml names the prod environment; a run stops by itself when CI is not green, when there is no new backup, or when the health page shows another version; a run waits for a yes only when a migration removes data; a safe run needs no yes. Rows: L232b **S-PROD-ENV**. Files: .github/workflows/deploy.yml.
+
+#### Step 14, lane "test runs"
+
+- **WP-COR-38** E2E tests run in process with their own fixture. Size M. Needs: none. Done when: One E2E test runs with no env variable and no live host. Rows: L878a **S113**. Files: server/tests/NomNomzBot.E2E.Tests/Harness.
+- **WP-COR-39** All E2E tests use the in-process fixture and the env gate is gone. Size M. Needs: WP-COR-38. Done when: grep finds no env gate in E2E tests; the suite is green in CI. Rows: L878b **S113**. Files: server/tests/NomNomzBot.E2E.Tests.
+
+### Packages of step 15
+
+#### Step 15, lane "moderation"
+
+- **WP-SND-68** Platform chip component and unsupported-action text. Size M. Needs: none. Done when: A chip renders per platform and shows the unsupported text (component test). Rows: L399a **S-IA-PLATFORM**. Files: dashboard/src/components/layout/PlatformChip.vue (new), dashboard/src/components/layout/PlatformLogo.vue (reuse), dashboard/src/i18n.
+- **WP-MOD-43** Acts of strangers aimed at the streamer are counted, known members never. Size M, migration. Needs: none. Done when: Test: a stranger with a first-time act aimed at the streamer is counted; known members are never scored. Rows: L100 S-TROLL-WATCH, L101 S-TROLL-WATCH. Files: server/src/NomNomzBot.Infrastructure/Moderation/ViewerReportService.cs, server/src/NomNomzBot.Infrastructure/Moderation (trust tiers).
+- **WP-MOD-44** Two stranger signals restrict the person and warn moderators. Size M. Needs: WP-MOD-43. Done when: Test: two signals restrict the stranger and send a mod warning. Rows: L102 S-TROLL-WATCH. Files: server/src/NomNomzBot.Infrastructure/Moderation.
+- **WP-MOD-45** The moderator-of-many tools spec and the mass ban abuse guard rules are written. Size M. Needs: none. Done when: The spec has one settled section for moderator-of-many tools plus requester ground and evidence rules. Rows: L412 **S-MOD-TOOLS-SPEC**, L420 **S-MASSBAN-ABUSE-GUARDS**. Files: .claude/docs/design/spec/moderation.md.
+- **WP-MOD-46** Per-requester counts of rejected requests and undone batches are kept. Size M, migration. Needs: WP-MOD-45. Done when: Test: a rejected request raises the requester count and a reversed batch raises the undone count. Rows: L455 **S-MASSBAN-REQUESTER-RECORD**. Files: server/src/NomNomzBot.Infrastructure/Moderation/MassBan.
+- **WP-MOD-47** A mass ban screen shows preview, blast radius and a required reason. Size M. Needs: none. Done when: The screen shows the count of channels hit and refuses to confirm without a reason. Rows: L413a **S-MASSBAN-SCREEN**, L745 **S-UF-M5b**. Files: dashboard/src/views/dashboard/chat/components/ModToolsPanel.vue, dashboard/src/api/modTools.ts.
+- **WP-MOD-48** Mass ban shows a per-channel result and a batch history with reversal. Size M, contract. Needs: WP-MOD-47. Done when: After a batch, each channel and account shows its outcome; Reverse undoes one account. Rows: L413b **S-MASSBAN-SCREEN**, L417 **S-MASSBAN-HISTORY**. Files: dashboard/src/views/dashboard/chat (mass ban view), server/src/NomNomzBot.Api/Controllers/V1/ModerationController.cs.
+- **WP-MOD-49** A screen lists each mass ban hold and lets the streamer allow or keep it. Size M, contract. Needs: WP-MOD-47. Done when: A held account shows in the list and Allow releases it, same as !allow. Rows: L415 **S-MASSBAN-HOLD-RELEASE**. Files: server/src/NomNomzBot.Infrastructure/Moderation/MassBan, dashboard/src/views/dashboard/chat (hold view).
+- **WP-MOD-51** A nuke screen with preview, result report and Revert. Size M. Needs: WP-MOD-03. Done when: A nuke from the screen shows the result report and Revert restores the removed bans. Rows: L419 **S-MOD-NUKE-SCREEN**, L746 **S-UF-M5c**. Files: dashboard/src/views/dashboard/chat/components/ModToolsPanel.vue, server/src/NomNomzBot.Infrastructure/Moderation/NetworkNukeService.cs.
+- **WP-MOD-88** A nuke can always be put back, with no time limit. Size S. Needs: WP-MOD-51. Done when: Test: Revert on a nuke of 30 days old lifts the bans it made, and bans made by a person stay. Rows: L935 S-UF-M5. Files: server/src/NomNomzBot.Application/Moderation, server/src/NomNomzBot.Infrastructure/Moderation/NetworkNukeService.cs.
+- **WP-MOD-52** The inbox shows a decision card for each ban request. Size M. Needs: none. Done when: A ban request shows evidence and Approve or Reject; the choice changes the request state. Rows: L440 **S-MOD-DECISION-CARD**. Files: dashboard/src/views/dashboard/chat/components/ModToolsPanel.vue, server/src/NomNomzBot.Infrastructure/Moderation/MassBan.
+- **WP-MOD-53** Every spam verdict is logged and viewable. Size M, contract, migration. Needs: none. Done when: A clean message also produces a verdict row, visible in the spam-defense view. Rows: L275 **S-SPAM-FULL-LOG**. Files: server/src/NomNomzBot.Infrastructure/Moderation/SpamDefenseService.cs, dashboard/src/views/dashboard/settings/spam-defense.
+- **WP-MOD-54** Chat filters have a default slur list, wildcards and replace/hide actions. Size M, contract, migration. Needs: none. Done when: A wildcard word matches in a test; replace and hide actions change the sent line. Rows: L435 **S-MOD-FILTER-WORDLIST**. Files: server/src/NomNomzBot.Infrastructure/Moderation/ChatFilterService.cs, server/src/NomNomzBot.Domain/Moderation/Enums.
+- **WP-MOD-55** Automod adds symbol, repeat, length and zalgo filters. Size M, contract. Needs: none. Done when: Each of the four new rules fires in a test and has a settings form. Rows: L441 **S-MOD-FILTER-KINDS**. Files: server/src/NomNomzBot.Infrastructure/Moderation/EventHandlers/AutoModerationHandler.cs, dashboard/src/views/dashboard/settings/automod/automodDraft.ts.
+- **WP-MOD-56** Moderation actions have a per-platform capability map and the dashboard hides what a platform cannot do. Size M, contract. Needs: WP-SND-68. Done when: A Kick channel does not show actions Kick cannot do, with the chip and text of WP-SND-68. Rows: L444 **S-MOD-CAPABILITY-FLAGS**. Files: server/src/NomNomzBot.Application/Chat/Services/IInboundOriginModerator.cs, dashboard/src/views/dashboard/chat, dashboard/src/views/dashboard/settings/automod.
+- **WP-MOD-57** Moderation service calls take a platform argument. Size M, contract. Needs: none. Done when: A ban call names its platform and a test sends it to the right adapter. Rows: L666 **S-UF-M5d**. Files: server/src/NomNomzBot.Application/Moderation/Services/IModerationService.cs, server/src/NomNomzBot.Api/Controllers/V1/ModerationController.cs.
+- **WP-MOD-58** A wrong-action button on automatic actions. Size M, contract, migration. Needs: none. Done when: Pressing this was wrong on an automatic action records it and lifts the action. Rows: L459 **S-MOD-WRONG-ACTION-REPORT**. Files: dashboard/src/views/dashboard/settings/automod, server/src/NomNomzBot.Infrastructure/Moderation.
+- **WP-MOD-59** A no-moderator channel preset and nudge. Size M, contract. Needs: none. Done when: A channel with zero mods is offered the preset and applying it changes the settings. Rows: L460 **S-MOD-ZERO-MOD-PRESET**. Files: server/src/NomNomzBot.Domain/Moderation/SpamDefense, dashboard/src/views/dashboard/settings/spam-defense.
+- **WP-MOD-60** A card lists the settings the bot cannot set. Size S. Needs: none. Done when: The card shows the Twitch-only settings with a link to Twitch. Rows: L461 **S-MOD-TWITCH-ONLY-SETTINGS**. Files: dashboard/src/views/dashboard/settings/automod.
+- **WP-MOD-61** Network-blocked users are also stopped at join, raid and command entry. Size M. Needs: none. Done when: Test: a network-blocked user entering by raid or command is stopped, not only by chat or onboarding. Rows: L636 **S-NETBLOCK-REACH**. Files: server/src/NomNomzBot.Infrastructure/Moderation/EventHandlers.
+- **WP-MOD-63** Moderated chat lines change in place with who did it, on every mod screen. Size M. Needs: none. Done when: A deleted line shows deleted by name on the chat and the queue. Rows: L771 **S-UF-M4a**. Files: dashboard/src/views/dashboard/chat/components/ChatLine.vue, dashboard/src/api/chat.ts.
+- **WP-MOD-69** A Chat is spiking banner for message rate. Size M, contract. Needs: none. Done when: A test spike in message rate shows the banner with its count. Rows: L846 **S-UF-M7a**. Files: dashboard/src/views/dashboard/chat, server/src/NomNomzBot.Application/Moderation.
+- **WP-MOD-70** A chat-line action deletes all like it and times out the senders. Size M, contract. Needs: none. Done when: The action removes matching lines and times out their senders; a test checks both. Rows: L847 **S-UF-M7b**. Files: dashboard/src/views/dashboard/chat/components/ChatLine.vue, server/src/NomNomzBot.Api/Controllers/V1/ModerationController.cs.
+- **WP-MOD-74** Settings or mod tool for lookalike names on new chatters. Size M, contract. Needs: none. Done when: A new chatter whose name imitates a known one is flagged for review in a test. Rows: L463 **S-SAFETY-FAKE-NAME**. Files: server/src/NomNomzBot.Domain/Moderation/SpamDefense.
+- **WP-MOD-94** The watch on a stranger ends after a clean period. Size S. Needs: WP-MOD-43. Done when: Test: 20 clean interactions over 2 streams end the watch; 19 do not. Rows: L105 S-TROLL-WATCH. Files: server/src/NomNomzBot.Infrastructure/Moderation.
+
+#### Step 15, lane "chat output"
+
+- **WP-MOD-64** Built-ins reply to viewers when a feature is broken or a game is disabled. Size M. Needs: none. Done when: A command whose provider is broken, or whose game is disabled, answers with one short line, once per cooldown; a feature that is switched off or not connected stays silent (owner rule 12-10); a test asserts both. Rows: L714 **S-UF-I2a**. Files: server/src/NomNomzBot.Infrastructure/Commands/BuiltinFeatureGate.cs, server/src/NomNomzBot.Infrastructure/Commands/Builtins.
+- **WP-MOD-65** Outgoing chat lines carry a priority and a deadline so stale lines drop. Size M. Needs: none. Done when: Test: a stale low-priority line is dropped after its deadline; a high-priority line goes first. Rows: L722 **S-UF-V6a**. Files: server/src/NomNomzBot.Infrastructure/Chat (sender and queue and HelixChatProvider).
+
+#### Step 15, lane "approvals"
+
+- **WP-MOD-71** An Approve and trust for this stream action. Size M, contract, migration. Needs: none. Done when: Approve and trust lifts holds for that person until the stream ends. Rows: L850 **S-UF-T7b**. Files: dashboard/src/views/dashboard/people, dashboard/src/views/dashboard/music.
+
+### Packages of step 16
+
+#### Step 16, lane "identity and platforms"
+
+- **WP-COR-42** PlatformConnection holds the platform and id of every channel, and sign-in reads it there. Size M, migration. Needs: none. Done when: Every existing channel has a PlatformConnection row after the migration in both sets, writes keep both in step, and identity services read the connection (tests). Rows: L806a **S019-remaining**. Files: server/src/NomNomzBot.Domain/Identity/Entities/Channel.cs, server/src/NomNomzBot.Domain/Identity/Entities/PlatformConnection.cs, server/src/NomNomzBot.Infrastructure/Identity.
+- **WP-COR-44** Moderation standing is keyed by platform user identity: domain and migration. Size M, migration. Needs: none. Done when: Migration check passes both sets; existing rows are carried over. Rows: L812a **S-VIEWER-RESTRICTION-D1**. Files: server/src/NomNomzBot.Domain/Moderation/Entities/ChannelModerationStanding.cs, both migration sets.
+- **WP-COR-45** Moderation services use the new standing key. Size M, contract. Needs: WP-COR-44. Done when: Test: a restriction follows the same person across platforms. Rows: L812b **S-VIEWER-RESTRICTION-D1**. Files: server/src/NomNomzBot.Infrastructure/Moderation.
+- **WP-OVL-75** Profile role per platform for moderators. Size M, contract, migration. Needs: none. Done when: a moderator holds a different role on Twitch and YouTube, stored in both databases. Rows: L327 **S-MOD-PER-PLATFORM**. Files: server/src/NomNomzBot.Domain/Identity/Entities/ChannelModerator.cs, server/src/NomNomzBot.Domain/Identity/Entities/ChannelMembership.cs.
+- **WP-OVL-76** Moderated-channels discovery per platform and reconcile for moderator-mode tenants. Size M, contract. Needs: WP-OVL-75. Done when: a test discovers moderated channels on two platforms and reconciles removals. Rows: L826 **S073**. Files: server/src/NomNomzBot.Api/Controllers/V1/ChannelsController.cs, server/src/NomNomzBot.Infrastructure/Identity/ActAsMembershipOverlay.cs.
+- **WP-OVL-95** Built-in command context carries only the viewer key (part a: context and core commands). Size M, contract. Needs: none. Done when: the context carries the viewer key, the core commands use it, and a guard test lists by name every builtin that still reads the raw id. Rows: L807a **S023-remaining**. Files: server/src/NomNomzBot.Application/Commands/Builtin/IBuiltinCommand.cs.
+- **WP-OVL-96** Viewer key sweep (part b: points, games, rewards and music commands). Size M. Needs: WP-OVL-95. Done when: the guard list holds none of these commands and their tests pass. Rows: L807b **S023-remaining**. Files: server/src/NomNomzBot.Infrastructure/Commands/Builtins.
+- **WP-OVL-118** Viewer key sweep (part c: every other built-in command, raw id removed). Size M, contract. Needs: WP-OVL-96. Done when: the context has no raw platform user id any more and the guard list is empty. Rows: L807c **S023-remaining**. Files: server/src/NomNomzBot.Infrastructure/Commands/Builtins, server/src/NomNomzBot.Application/Commands/Builtin/IBuiltinCommand.cs.
+- **WP-OVL-98** Viewer merge: the merge itself, with points and games (part a). Size M, contract. Needs: WP-OVL-95. Done when: a test merges two viewers and the survivor holds the sum of both point balances, once; a guard test lists each viewer table without a merge step. Rows: L808a **S024**. Files: server/src/NomNomzBot.Application/Identity/Services/IUserIdentityService.cs, server/src/NomNomzBot.Infrastructure/Identity.
+- **WP-OVL-119** Viewer merge: moderation, music, quotes and every other viewer table (part b). Size M. Needs: WP-OVL-98, WP-COR-45. Done when: the guard list of viewer tables without a merge step is empty and a test proves a ban survives the merge. Rows: L808b **S024**. Files: server/src/NomNomzBot.Infrastructure/Moderation, server/src/NomNomzBot.Infrastructure/Music, server/src/NomNomzBot.Infrastructure/Identity.
+- **WP-OVL-99** Viewer merge: link flow absorbs the old viewer (part c). Size M. Needs: WP-OVL-119. Done when: linking an account moves points, history and roles into the surviving viewer. Rows: L808c **S024**. Files: server/src/NomNomzBot.Infrastructure/Identity.
+- **WP-SND-70** Community pages read through a platform-neutral service. Size M, contract. Needs: WP-COR-42. Done when: The controller calls one interface; Twitch data is unchanged (test). Rows: L813a **S-COMMUNITY-MULTIPLATFORM**. Files: server/src/NomNomzBot.Api/Controllers/V1/CommunityController.cs.
+- **WP-SND-71** Community pages show YouTube viewers. Size M. Needs: WP-SND-70, WP-SND-68. Done when: A YouTube channel returns real data in a mocked-client test. Rows: L813b **S-COMMUNITY-MULTIPLATFORM**. Files: server/src/NomNomzBot.Infrastructure/Community, server/src/NomNomzBot.Infrastructure/Integrations/YouTube.
+- **WP-SND-72** Community pages show Kick viewers. Size M. Needs: WP-SND-70, WP-SND-68. Done when: A Kick channel returns real data in a mocked-client test. Rows: L813c **S-COMMUNITY-MULTIPLATFORM**. Files: server/src/NomNomzBot.Infrastructure/Community, server/src/NomNomzBot.Infrastructure/Integrations/Kick.
+- **WP-SND-73** X (Twitter) is an integration provider with connect. Size M, contract, migration. Needs: none. Done when: The connect flow stores an X Live integration row (test with mocked OAuth). Rows: L825a **S031**. Files: server/src/NomNomzBot.Domain/Identity/Enums/AuthEnums.cs, server/src/NomNomzBot.Infrastructure/Integrations, both migration sets.
+- **WP-SND-74** X Live chat and events reach the bot. Size M. Needs: WP-SND-73. Done when: A mocked X chat message arrives as a chat event. Rows: L825b **S031**. Files: server/src/NomNomzBot.Infrastructure/Integrations, server/src/NomNomzBot.Infrastructure/Platform.
+- **WP-MOD-72** The chat composer sends to a chosen platform, server side routing. Size M, contract. Needs: WP-COR-42. Done when: A send with a platform target reaches only that platform in a test. Rows: L811b **S032**. Files: server/src/NomNomzBot.Infrastructure/Chat/ChatPlatformRouter.cs.
+- **WP-MOD-73** The chat composer has a platform target selector. Size M. Needs: WP-MOD-72, WP-SND-68. Done when: Choosing Kick in the composer sends the line to Kick only. Rows: L811a **S032**. Files: dashboard/src/views/dashboard/chat/components/ChatComposer.vue.
+- **WP-COR-28** Alert and mod event classes reach every channel on a mod's roster. Size M, contract. Needs: WP-COR-09, WP-OVL-76. Done when: Test: a mod on three channels gets alert events from all three through one join. Rows: L828 **S075**. Files: server/src/NomNomzBot.Api/Hubs/DashboardHub.cs, server/src/NomNomzBot.Api/Hubs/DashboardEventClasses.cs.
+- **WP-XTR-34** Kick ads, next ad time that survives a restart, and clip shoutout proof. Size M. Needs: WP-PIP-08. Done when: a test with a fake live stream fires the !soclip shoutout; next ad time is read back after a restart; a Kick ad break gives the same lines as Twitch, or the Kick docs page that shows there is no ad event is quoted. Rows: X-39. Files: server/src/NomNomzBot.Infrastructure/Stream/AdBreak, server/src/NomNomzBot.Infrastructure/Integrations/Kick.
+
+#### Step 16, lane "channel menu and hub"
+
+- **WP-OVL-77** Channel switcher shows watched channels as well. Size S. Needs: none. Done when: the switcher lists own, moderated and watched channels. Rows: L829 **S077**. Files: dashboard/src/composables/useCurrentChannel.ts, dashboard/src/layouts/dashboard/ChannelSwitch.vue.
+- **WP-COR-25** Hub uses the MessagePack protocol with the Redis backplane. Size S, contract. Needs: none. Done when: Dashboard receives events over MessagePack; a two-instance test passes. Rows: L402 **S-SCALE-BACKPLANE**. Files: server/src/NomNomzBot.Api/Extensions/ApiSignalRExtensions.cs, dashboard/src/realtime.
+
+### Packages of step 17
+
+#### Step 17, lane "chat line and Stream Deck"
+
+- **WP-MOD-39** Slash commands cover the rest of the Twitch moderator list. Size M. Needs: none. Done when: untimeout, clear, slow, raid, vip and the other Twitch commands each run and have a test. Rows: L112a S-CHAT-SLASH-COMMANDS. Files: dashboard/src/views/dashboard/chat/slashCommands.ts.
+- **WP-MOD-40** Slash commands work on other platforms. Size M, contract. Needs: WP-MOD-39. Done when: A slash ban in a YouTube or Kick chat runs on that platform. Rows: L112b S-CHAT-SLASH-COMMANDS. Files: dashboard/src/views/dashboard/chat/slashCommands.ts, server/src/NomNomzBot.Infrastructure/Chat/ChatPlatformRouter.cs.
+- **WP-MOD-66** Keyboard mode for chat moderation. Size M. Needs: none. Done when: Keys move through lines and run delete, timeout, ban; a component test covers each. Rows: L843 **S-UF-M2b**. Files: dashboard/src/views/dashboard/chat.
+- **WP-MOD-62** A power-up redemption list with truthful status. Size S, contract. Needs: none. Done when: A power-up redemption shows in the list with its real fulfilled or refunded status. Rows: L472 **S-POWERUP-STATUS**. Files: dashboard/src/views/dashboard/chat.
+- **WP-MOD-67** Keyboard actions in the Queue. Size M. Needs: WP-MOD-34. Done when: Keys approve and reject queue items; a test covers each. Rows: L844 **S-UF-M6c**. Files: dashboard/src/views/dashboard/people.
+- **WP-PIP-61** Stream Deck actions for run pipeline and run command with a picker. Size M. Needs: none. Done when: Create a Stream Deck token with a Run pipeline action, pick a pipeline, and the action list shows it. Rows: L876 **S110**. Files: dashboard/src/lib/streamDeckActions.ts, dashboard/src/views/dashboard/settings/api-devices/components/CreateTokenDialog.vue.
+- **WP-OVL-81** Stream Deck OBS actions get their own icons and previous.svg. Size S. Needs: none. Done when: every manifest Icon path exists and the 23 actions use distinct icons. Rows: L611 **S-STREAMDECK-OBS-ICONS**. Files: tools/streamdeck/obs/bot.nomnomzbot.streamdeck.obs.sdPlugin/manifest.json, tools/streamdeck/obs/bot.nomnomzbot.streamdeck.obs.sdPlugin/imgs/actions.
+- **WP-XTR-29** Every action can be called from the automation API, with the same permission check as a widget. Size M, contract. Needs: none. Done when: each of the nine S-REACH slices is marked built or open with proof; a test calls an action through the automation API with and without the grant. Rows: X-22a. Files: server/src/NomNomzBot.Api/Controllers/OverlaySdkController.cs, server/src/NomNomzBot.Infrastructure/AutomationApi.
+- **WP-XTR-51** The Stream Deck and the dashboard chat line can run every action too. Size M. Needs: WP-XTR-29, WP-PIP-61, WP-MOD-39. Done when: one action is run from each of the two places in a test, and an action without the right is refused in both. Rows: X-22b. Files: tools/streamdeck, dashboard/src/views/dashboard/chat.
+
+#### Step 17, lane "steps and saved values"
+
+- **WP-PIP-35** A pipeline can set and read a saved channel variable with optional expiry. Size M, contract, migration. Needs: none. Done when: A test sets a variable in one run, reads it in a later run, and it is gone after expiry. Rows: L154 **S-BRICK-SAVED-VAR**. Files: server/src/NomNomzBot.Infrastructure/Platform/Pipeline/CoreActions/SetVariableAction.cs, both migration sets.
+- **WP-PIP-36** Saved lists: add, remove, contains and count actions. Size M, contract, migration. Needs: WP-PIP-35. Done when: A test adds two items, removes one, and contains and count return the right answers across runs. Rows: L157 **S-BRICK-SAVED-LIST**. Files: server/src/NomNomzBot.Infrastructure/Platform/Pipeline/CoreActions, server/src/NomNomzBot.Domain/Commands/Entities (new list entity), both migration sets.
+- **WP-PIP-37** One more ready example: run only while a scene is on. Size S. Needs: WP-PIP-35, PE-17. Done when: The example is in the list of PE-17, and its pipeline runs only while the named scene is active (test). Rows: L160 **S-BRICK-SCENE-GATE-TEMPLATE**. Files: dashboard/src/views/dashboard/pipelines/components/recipes.ts.
+- **WP-PIP-38** Pickers can create a missing list, counter or reward on the spot. Size M. Needs: PE-08. Done when: In a step picker, typing a new name offers Create, and the new item is selected without leaving the editor. Rows: L574 **S-PIPE-INLINE-CREATE**. Files: dashboard/src/views/dashboard/pipelines/components/StepField.vue, dashboard/src/views/dashboard/pipelines/components/ListField.vue.
+- **WP-PIP-49** Set up alerts: a short guided list that makes the ready examples for you. Size M. Needs: PE-17. Done when: A new channel opens Set up alerts and ends with the chosen alerts made from the PE-17 examples; a search of this screen finds no second set of example steps. Rows: L755 **S-UF-F5b**. Files: dashboard/src/views/dashboard/event-responses.
+- **WP-PIP-50** Event-response rows read as plain sentences with output chips and show last fired time. Size M, contract, migration. Needs: none. Done when: A row shows a sentence with chips and last fired time that updates after a test fire (test). Rows: L785 **S-UF-A5a**, L853 **S-UF-A5d**. Files: dashboard/src/views/dashboard/event-responses/components/EventResponseList.vue, server/src/NomNomzBot.Domain/Commands/Entities/EventResponse.cs, both migration sets.
+- **WP-OVL-22** Test alerts use a real recent viewer instead of a fixed test name. Size S. Needs: none. Done when: a test alert shows a name taken from the recent viewers list. Rows: L740 **S-UF-O4c**. Files: server/src/NomNomzBot.Api/Hubs/Broadcasters/WidgetTestSamples.cs.
+- **WP-XTR-26** Pipeline steps: change a reward, read a value from JSON, wait until a clock time. Size M, contract. Needs: PE-14, PE-15, PE-16. Done when: each new step runs in a pipeline test: the reward is changed, the JSON value reaches a later step, the run goes on at the set time also after a restart. Rows: X-25a. Files: server/src/NomNomzBot.Infrastructure/Platform/Pipeline/CoreActions, server/src/NomNomzBot.Infrastructure/Rewards.
+- **WP-XTR-49** Pipeline steps: work with a list of records and find an item in it. Size M, contract. Needs: WP-PIP-36, WP-XTR-26. Done when: a test finds one record in a saved list by a field and uses its value in a later step; a miss gives a typed reason. Rows: X-25b. Files: server/src/NomNomzBot.Infrastructure/Platform/Pipeline/CoreActions.
+
+#### Step 17, lane "code editor"
+
+- **WP-PIP-44** Run a test against a real target: editor switch. Size M. Needs: WP-PIP-43. Done when: The editor test form has a Send real actions switch with a target pick and a warning (component test). Rows: L529b **S-EDITOR-REAL-ACTIONS**. Files: dashboard/src/components/code-editor/useTestRun.ts, dashboard/src/components/code-editor/EditorTestRunForm.vue.
+- **WP-PIP-45** Fields tab to define a widget's settings. Size M. Needs: none. Done when: Adding a field in the tab writes it to the settings definition file and the preview shows the input. Rows: L530 **S-EDITOR-FIELDS-TAB**. Files: dashboard/src/components/code-editor.
+- **WP-PIP-46** The code editor shows the run view of the pipeline editor after a fire. Size S. Needs: PE-09, PE-10. Done when: After a fire the same run view as in the pipeline editor lists each step with status and duration (component test). Rows: L534 **S-EDITOR-RUN-TIMELINE**. Files: dashboard/src/components/code-editor/fire.
+- **WP-PIP-28** The script test panel lists every effect a test caused. Size M. Needs: WP-PIP-44. Done when: A test run that sends chat and plays a sound lists both effects in the result panel (component test). Rows: L543 **S-EDITOR-SCRIPT-TEST-PANEL**. Files: dashboard/src/components/code-editor/EditorTestRunResult.vue, dashboard/src/components/code-editor/EditorTestRunForm.vue.
+- **WP-PIP-22** Preview has a chroma-key green backdrop. Size S. Needs: none. Done when: The backdrop list shows green and the stage paints it (unit test). Rows: L531 **S-EDITOR-PREVIEW-SIZES**. Files: dashboard/src/components/code-editor/preview/usePreviewStage.ts.
+- **WP-PIP-23** Console accepts typed input and runs it. Size S. Needs: none. Done when: Typing an expression in the console prints its result as a console row (component test). Rows: L533 **S-EDITOR-CONSOLE-REPL**. Files: dashboard/src/components/code-editor/EditorConsole.vue.
+- **WP-PIP-24** Pick an image, sound or font from the media library inside the editor. Size M. Needs: none. Done when: A picker lists the library files by kind and inserts the chosen file reference in the open file (test). Rows: L535 **S-EDITOR-ASSETS**. Files: dashboard/src/components/code-editor/useAddFiles.ts, dashboard/src/components/code-editor/FontFileView.vue, dashboard/src/components/code-editor/MediaFileView.vue.
+- **WP-PIP-25** Code navigation: breadcrumbs and cross-file quick fix. Size M. Needs: none. Done when: Breadcrumbs show for a symbol, and a quick fix for a missing import works across two files (test). Rows: L537 **S-EDITOR-CODE-NAV**. Files: dashboard/src/components/code-editor/monaco/monaco-features.ts.
+- **WP-PIP-26** Built-in and user snippets. Size S. Needs: none. Done when: Typing a snippet prefix offers it, and a user snippet saved in settings appears (test). Rows: L538 **S-EDITOR-SNIPPETS**. Files: dashboard/src/components/code-editor/monaco/emmet.ts, dashboard/src/components/code-editor/monaco/monaco-features.ts.
+- **WP-PIP-27** Custom shortcuts and a shortcut list in editor settings. Size S. Needs: none. Done when: Rebind one shortcut in the dialog, reload, and the new key runs the command; the list shows all keys. Rows: L541 **S-EDITOR-EDITOR-SETTINGS**. Files: dashboard/src/components/code-editor/EditorSettingsDialog.vue.
+- **WP-PIP-29** Event catalogue side panel and sample payloads match real Twitch fields. Size M. Needs: none. Done when: A test compares each sample to the Twitch field list per event, and the side panel shows description and sample for the picked event. Rows: L532 **S-EDITOR-REAL-SAMPLES**, L546 **S-EDITOR-EVENT-CATALOG-VIEW**. Files: dashboard/src/components/code-editor/fire/event-sample-files.ts, dashboard/src/components/code-editor/fire/event-sample-schema.ts, dashboard/src/components/code-editor/fire/EventFireBar.vue, dashboard/src/components/code-editor/TestEventPicker.vue.
+- **WP-PIP-30** Version history shows a diff against the live version. Size M. Needs: none. Done when: Selecting an old version shows a diff with the live file (component test). Rows: L548 **S-EDITOR-VERSION-DIFF**. Files: dashboard/src/components/code-editor/EditorHistory.vue.
+- **WP-PIP-31** Search in files has regex, replace and an outline. Size M. Needs: none. Done when: A regex search with replace-all changes two files and shows an outline of symbols (test). Rows: L549 **S-EDITOR-SEARCH-REPLACE**. Files: dashboard/src/components/code-editor/workspace-search.ts, dashboard/src/components/code-editor/EditorSearch.vue.
+- **WP-PIP-47** Fire the last real event from the journal. Size M, contract. Needs: none. Done when: Press Last real event and the editor fires the newest stored event of that type (test). Rows: L547 **S-EDITOR-LAST-REAL-EVENT**. Files: dashboard/src/components/code-editor/fire, server/src/NomNomzBot.Api/Controllers/V1/EventStoreController.cs.
+- **WP-PIP-48** Starter picker with runnable examples inside the editor. Size M. Needs: none. Done when: Choose a starter in the editor and it opens as files that run in the test panel. Rows: L545 **S-EDITOR-STARTERS**. Files: dashboard/src/components/code-editor.
+- **WP-PIP-62** Marketplace browse: type filter, version and tag chips. Size M, contract. Needs: none. Done when: The marketplace page filters by type and tag, and shows the version on each item (component test). Rows: L869a **S103**. Files: server/src/NomNomzBot.Api/Controllers/V1/MarketplaceController.cs, dashboard/src/views/dashboard/marketplace (new).
+- **WP-XTR-50** Code editor: better SDK reference bar, strict rules and preview look. Size M. Needs: WP-XTR-28. Done when: every SDK member shows with text and an example that inserts in the file; each row marked open by WP-XTR-28 is closed with a screenshot. Rows: X-24b. Files: dashboard/src/components/code-editor.
+- **WP-XTR-56** Scripts run in their own process, so a bad script cannot stop the bot. Size L. Needs: WP-XTR-55. Done when: a script that fills memory ends its own process, the bot goes on and the process starts again (test); the memory use before and after is in the report. Rows: X-19b. Files: server/src/NomNomzBot.Infrastructure/Sandbox, server/src/NomNomzBot.Infrastructure/CustomCode/Jint, .claude/docs/design/spec/code-execution.md.
+
+#### Step 17, lane "commands and imports"
+
+- **WP-PIP-20** Script detail shows the capability catalogue with granted and denied per script. Size M, contract. Needs: none. Done when: A script with one granted and one denied capability shows both states in the detail (component test). Rows: L875 **S109**. Files: dashboard/src/views/dashboard/scripts/components/ScriptDetail.vue, server/src/NomNomzBot.Api/Controllers/V1/CodeScriptsController.cs.
+- **WP-PIP-51** Timer rows show the live next fire. Size M, contract. Needs: none. Done when: A running timer row shows a countdown to its next fire that matches the server value. Rows: L788 **S-UF-A6c**. Files: dashboard/src/views/dashboard/timers/components/TimerList.vue, server/src/NomNomzBot.Application/Commands/Dtos/TimerDtos.cs.
+- **WP-PIP-53** Send a command's test reply to chat with a [test] prefix. Size M, contract. Needs: none. Done when: Press Send test and chat receives the reply starting with [test], once, asked first. Rows: L851 **S-UF-A2b**. Files: dashboard/src/views/dashboard/commands, server/src/NomNomzBot.Api/Controllers/V1/CommandsController.cs.
+- **WP-PIP-54** A near-miss command typo gets a Did you mean reply. Size M. Needs: none. Done when: A test typing !comands gets one reply suggesting !commands, with a cooldown. Rows: L834 **S-UF-V1d**. Files: server/src/NomNomzBot.Infrastructure/Platform/Text/EditDistance.cs, server/src/NomNomzBot.Application/Commands.
+- **WP-PIP-55** A public commands page linked from !commands. Size M, contract. Needs: none. Done when: !commands replies with a link, and the page lists only public commands without login. Rows: L857 **S-UF-V5d**. Files: dashboard/src/views/site, server/src/NomNomzBot.Api/Controllers/V1/CommandsController.cs (public list).
+- **WP-PIP-59** Read-aloud option shown only for built-ins that honor it. Size S, contract. Needs: none. Done when: The option is hidden for a built-in without the flag and shown for one with it (component test). Rows: L750 **S-UF-T8b**. Files: dashboard/src/views/dashboard/commands/components/BuiltinEditor.vue, server/src/NomNomzBot.Application/Commands/Builtin/IBuiltinCommand.cs.
+- **WP-PIP-63** Export a pick list to the marketplace from the dashboard. Size M, contract. Needs: WP-PIP-32. Done when: Export a pick list as a bundle and import it in another channel with all items. Rows: L869b **S103**. Files: server/src/NomNomzBot.Api/Controllers/V1/BundlesController.cs, dashboard/src/views/dashboard/picklists.
+- **WP-PIP-64** Import from Nightbot and other bots. Size M, contract. Needs: WP-PIP-33. Done when: A Nightbot export imports and the commands are listed with a summary of what could not be mapped. Rows: L832b **S-BOT-IMPORT**. Files: server/src/NomNomzBot.Infrastructure/Import, server/src/NomNomzBot.Api/Controllers/V1/ImportController.cs.
+- **WP-PIP-66** Shoutout confirm and explain texts match the old bot. Size S. Needs: none. Done when: Needs the old bot text from Stoney; then a test compares the !so lines to it. Rows: L585 **S-PAR-SHOUTOUT-TEXT**. Files: server/src/NomNomzBot.Infrastructure/Commands/Builtins (shoutout), server/src/NomNomzBot.Infrastructure/Content/Commands (seeders).
+
+### Packages of step 18
+
+#### Step 18, lane "music and library"
+
+- **WP-SND-33** Fallback music queues the next song one ahead and yields to a new request. Size M, contract. Needs: WP-SND-20. Done when: A request made during a fallback song plays right after it; fallback looks muted in the queue. Rows: L302 **S-SR-FALLBACK-LOOKAHEAD**, L303 **S-SR-FALLBACK-YIELD**. Files: server/src/NomNomzBot.Infrastructure/Music/Playback, dashboard/src/views/dashboard/music.
+- **WP-SND-34** Fallback pool can use the channel's play history. Size S. Needs: WP-SND-19. Done when: A history-source pool contains recent songs (test). Rows: L298 **S-SR-FALLBACK-HISTORY**. Files: server/src/NomNomzBot.Infrastructure/Music.
+- **WP-SND-35** Saved fallback list with a save button. Size M, contract, migration. Needs: WP-SND-19. Done when: Save the current song to the list; it appears in the pool after reload. Rows: L299 **S-SR-FALLBACK-SAVED-LIST**. Files: server/src/NomNomzBot.Infrastructure/Music, dashboard/src/views/dashboard/music.
+- **WP-SND-36** Fallback collections with on/off switches. Size M, contract, migration. Needs: WP-SND-35. Done when: Switch a collection off; its songs leave the pool. Rows: L304 **S-SR-FALLBACK-COLLECTIONS**. Files: server/src/NomNomzBot.Infrastructure/Music, dashboard/src/views/dashboard/music.
+- **WP-SND-37** Playlist-only setting refuses requests outside the pool. Size S, contract. Needs: WP-SND-19. Done when: With the setting on, a song outside the pool is refused with a reply. Rows: L305 **S-SR-PLAYLIST-ONLY**. Files: server/src/NomNomzBot.Infrastructure/Music/MusicService.cs, server/src/NomNomzBot.Application/Music/Dtos/MusicConfigDtos.cs.
+- **WP-SND-38** Dashboard notice and chat hint when no Music Player page is open. Size M, contract. Needs: WP-SND-13. Done when: Close the player page: a notice shows within one minute and chat gets the hint. Rows: L307 **S-SR-PLAYER-PRESENCE-ALERT**. Files: server/src/NomNomzBot.Infrastructure/Music/Playback, dashboard/src/views/dashboard/music.
+- **WP-SND-39** Priority lane in the fair queue for tippers or subscribers. Size M, contract. Needs: WP-SND-09. Done when: A subscriber request is placed ahead of non-subscribers in a queue test. Rows: L309 **S-SR-PRIORITY-LANE**. Files: server/src/NomNomzBot.Infrastructure/Music/FairQueue.cs.
+- **WP-SND-40** Moderator approval queue for song requests. Size M, contract, migration. Needs: none. Done when: With approval on, a request waits; approve plays it, reject drops it with a reply. Rows: L314 **S-SR-APPROVAL-QUEUE**. Files: server/src/NomNomzBot.Infrastructure/Music, dashboard/src/views/dashboard/music.
+- **WP-SND-84** A flagged song request waits in the approval list. Size M. Needs: WP-SND-40. Done when: Test: a flagged request lands in the approval list of WP-SND-40 with its reason; approve plays it, reject drops it with a reply. Rows: L936 S-UF-M6. Files: server/src/NomNomzBot.Infrastructure/Music.
+- **WP-SND-41** Block a viewer from song requests (stream or permanent) from the player row. Size M, contract, migration. Needs: WP-SND-17. Done when: A blocked viewer's !sr is refused with a reply; the stream block ends at stream end. Rows: L316 **S-SR-VIEWER-BLOCK**, L849 **S-UF-M8b**. Files: server/src/NomNomzBot.Infrastructure/Music, server/src/NomNomzBot.Infrastructure/Music/SongRequestRefusalReplies.cs, dashboard/src/views/dashboard/music.
+- **WP-SND-42** Minimum views or rating filter for song requests. Size S, contract. Needs: none. Done when: A song under the minimum is refused (test). Rows: L317 **S-SR-RATING-FILTER**. Files: server/src/NomNomzBot.Infrastructure/Music, server/src/NomNomzBot.Application/Music/Dtos/MusicConfigDtos.cs.
+- **WP-SND-43** One shared bump action for dashboard, command and everywhere else. Size M, contract. Needs: WP-SND-08. Done when: Bump from dashboard and from a command both go through one action and move the song to next. Rows: L375 **S-SR-BUMP-EVERYWHERE**. Files: server/src/NomNomzBot.Infrastructure/Music, server/src/NomNomzBot.Infrastructure/Commands/Builtins.
+- **WP-SND-44** Song search orders results like the Spotify app. Size S. Needs: none. Done when: A recorded query returns the same top result as the Spotify app list (test). Rows: L506 **S-SR-SEARCH-MATCH**. Files: server/src/NomNomzBot.Infrastructure/Music/MusicService.cs.
+- **WP-SND-46** Song Requests nav badge with pending count and aging accent. Size M. Needs: WP-SND-40. Done when: Badge shows the pending count and changes accent when old (component test). Rows: L841 **S-UF-N3a**. Files: dashboard/src/layouts/dashboard/navigation.ts.
+- **WP-SND-47** Playing-now announcement of a requested song with merged requesters. Size M. Needs: none. Done when: Two viewers request the same song: one chat line names both. Rows: L855 **S-UF-V2b**. Files: server/src/NomNomzBot.Infrastructure/Music.
+- **WP-OVL-59** Song requests can cost channel points money (off by default) with subscriber discount and refund. Size M, contract. Needs: WP-SND-09. Done when: a new channel charges nothing; with a cost set a request costs points, a sub pays less, a failed request is refunded. Rows: L313 **S-SR-POINTS-COST**, L693b **S067**. Files: server/src/NomNomzBot.Infrastructure/Music, server/src/NomNomzBot.Application/Music/Dtos/MusicConfigDtos.cs, dashboard/src/views/dashboard/music.
+- **WP-SHR-46** A Library page holds sounds. Size M. Needs: WP-UI-46. Done when: The Library nav entry opens a page with the sounds tab working. Rows: L385a **S-IA-LIBRARY**. Files: dashboard/src/views/dashboard/sounds, dashboard/src/router, dashboard/src/layouts/dashboard/navigation.ts.
+- **WP-SHR-47** The Library page also holds quotes. Size M. Needs: WP-SHR-46. Done when: The quotes tab in Library lists, adds and deletes quotes. Rows: L385b **S-IA-LIBRARY**. Files: dashboard/src/views/dashboard/quotes, dashboard/src/router.
+- **WP-MOD-93** Song requests that wait for approval also show in the review queue. Size S, contract. Needs: WP-MOD-34, WP-SND-40. Done when: Test: a song request held for approval appears as a queue item and approving it there plays it. Rows: L781b **S-UF-M6a**. Files: server/src/NomNomzBot.Infrastructure/Moderation/ModerationQueueService.cs, dashboard/src/views/dashboard/home.
+- **WP-MOD-68** The moderator Queue nav shows one count with aging. Size S. Needs: WP-SND-46, WP-MOD-34. Done when: The nav badge shows the open count and turns warning when the oldest item is old. Rows: L845 **S-UF-N3b**. Files: dashboard/src/layouts/dashboard/navigation.ts.
+
+#### Step 18, lane "speech"
+
+- **WP-SND-50** Viewer gets a chat line when TTS is too long, refused or skipped. Size M. Needs: WP-SND-03. Done when: A too-long line produces one chat reply naming the reason. Rows: L724 **S-UF-T6b**. Files: server/src/NomNomzBot.Infrastructure/Tts/PipelineActions/PlayTtsAction.cs, server/src/NomNomzBot.Infrastructure/Tts/TtsDispatchService.cs.
+- **WP-SND-56** My own TTS server endpoint setting. Size M, contract, migration. Needs: none. Done when: A saved endpoint is used by self-host mode in a dispatch test. Rows: L917 **S-UF-T1d**. Files: server/src/NomNomzBot.Domain/Tts/Entities/TtsConfig.cs, both migration sets, server/src/NomNomzBot.Api/Controllers/V1/TtsConfigController.cs.
+- **WP-SND-57** BypassQueue TTS segment option and sub-streak preset. Size M. Needs: none. Done when: A BypassQueue segment plays before queued lines; the sub-streak preset exists. Rows: L820 **S054**. Files: server/src/NomNomzBot.Domain/Tts/Interfaces/TtsSegment.cs, server/src/NomNomzBot.Infrastructure/Tts.
+- **WP-SND-59** tts.yell, tts.whisper and tts.slow template helpers. Size M. Needs: none. Done when: A template using tts.whisper yields the SSML in a test. Rows: L239a **S-TTS-EFFECT-HELPERS**. Files: server/src/NomNomzBot.Infrastructure/Platform/Templating/TextTransformCatalog.cs.
+- **WP-SND-60** tts.pitch and tts.pause template helpers. Size M. Needs: WP-SND-59. Done when: A template using tts.pitch and tts.pause yields the SSML in a test. Rows: L239b **S-TTS-EFFECT-HELPERS**. Files: server/src/NomNomzBot.Infrastructure/Platform/Templating/TextTransformCatalog.cs.
+
+#### Step 18, lane "stream widgets and gallery"
+
+- **WP-OVL-24** Alerts widget: card, compact and no-container shapes, plus default sound, volume and off. Size M, contract. Needs: none. Done when: the alerts widget renders each shape and plays or mutes the default sound by setting. Rows: L200 **S-OVL-ALERT-SHAPES**, L201 **S-OVL-SOUND**. Files: server/src/NomNomzBot.Infrastructure/Content/Widgets/Assets/alerts.vue.
+- **WP-OVL-33** Labels widget shows bits and donation totals. Size M. Needs: none. Done when: the labels widget shows bits and donation lines from real totals in a test. Rows: L527 **S-STREAM-TOTALS-WIDGET**. Files: server/src/NomNomzBot.Infrastructure/Content/Widgets/Assets/labels.vue.
+- **WP-OVL-30** A TTS stage widget that shows who speaks and the line. Size M. Needs: WP-SND-27. Done when: a test line shows the speaker and text on the widget only while it plays. Rows: L161a **S-BRICK-WIDGETS**. Files: server/src/NomNomzBot.Infrastructure/Content/Widgets/Assets.
+- **WP-OVL-31** Widget building bricks (part b: raid welcome, achievement, progress bar). Size M. Needs: WP-OVL-30. Done when: the three widgets render from the bricks in a test. Rows: L161b **S-BRICK-WIDGETS**. Files: server/src/NomNomzBot.Infrastructure/Content/Widgets/Assets.
+- **WP-OVL-113** Stacked-transition chat style reference widget. Size M. Needs: none. Done when: the chat box offers a stacked transition style and a render test shows messages stacking. Rows: L894 **S082**. Files: dashboard/src/overlay-player, server/src/NomNomzBot.Infrastructure/Content/Widgets/Assets.
+- **WP-OVL-115** A FIRST podium widget that shows the first viewers of the stream. Size M. Needs: none. Done when: three viewers claim first in a test and the podium shows them in order. Rows: L161c **S-BRICK-WIDGETS**. Files: server/src/NomNomzBot.Infrastructure/Content/Widgets/Assets.
+- **WP-OVL-36** Widget gallery item file-set storage (part a: entity and service). Size M, contract, migration. Needs: none. Done when: a gallery item stores a file set and old items still install. Rows: L893a **S081**. Files: server/src/NomNomzBot.Application/Widgets/Services/IWidgetGalleryService.cs, server/src/NomNomzBot.Domain/Widgets.
+- **WP-OVL-37** Widget component splits in the first-party widgets (part b). Size M. Needs: WP-OVL-36. Done when: split components render the same as before in snapshot tests. Rows: L893b **S081**. Files: server/src/NomNomzBot.Infrastructure/Content/Widgets/Assets.
+- **WP-OVL-32** Placement box component usable by widget authors. Size S. Needs: none. Done when: a widget settings form can use the placement box and saves position and size. Rows: L524 **S-WIDGET-PLACE-COMPONENT**. Files: dashboard/src/views/dashboard/pipelines/components/PlacementField.vue, dashboard/src/lib/canvas.
+- **WP-OVL-39** One Gallery page to browse and install scenes and widgets (C-12). Size M. Needs: OE-24, WP-UI-96, WP-UI-46, WP-XTR-23. Done when: the Gallery page opens a list, not an empty page, and Install opens the install window of OE-24; the menu line is shown by the lane that holds navigation.ts in this step. Rows: L388b **S-IA-GALLERY**. Files: dashboard/src/views/dashboard/gallery (new).
+- **WP-OVL-38** The new overlay and new script windows start from a template and link to the Gallery page. Size S. Needs: WP-UI-96, WP-OVL-39. Done when: both windows start from a template and have one link that opens the Gallery page with the right filter; a search finds no second browse list. Rows: L388a **S-IA-GALLERY**. Files: dashboard/src/views/dashboard/overlays, dashboard/src/views/dashboard/scripts/components/NewScriptDialog.vue.
+- **WP-OVL-29** Test buttons for every default widget on the Gallery page. Size M. Needs: WP-OVL-28, WP-OVL-39. Done when: the Gallery page shows every default widget and each Test button fires a preview. Rows: L208 **S-OVL-GALLERY**. Files: dashboard/src/views/dashboard/gallery.
+- **WP-XTR-37** Marketplace: whole scenes and widgets install in one click with the permission list shown first. Size M, contract. Needs: OE-24, WP-PIP-32, WP-PIP-62, WP-OVL-39, WP-XTR-55, WP-XTR-56. Done when: a scene bundle with a permission list installs in one click without a download and a test shows the scene exists afterwards (with L172, L571). Rows: X-06. Files: server/src/NomNomzBot.Api/Controllers/V1/MarketplaceController.cs, server/src/NomNomzBot.Application/Contracts/Marketplace/BundleManifest.cs, dashboard/src/views/dashboard/gallery (the one browse page of WP-OVL-39; it uses the install code of OE-24).
+
+### Packages of step 19
+
+#### Step 19, lane "test events and notices"
+
+- **WP-OVL-23** Overlay shutdown notice sent to widgets when the server stops. Size S. Needs: none. Done when: stopping the host in a test sends one shutdown event to joined widgets. Rows: L595 **S-PAR-SHUTDOWN-WIDGET**. Files: server/src/NomNomzBot.Api/Hubs, server/src/NomNomzBot.Api/HealthChecks/ShutdownReadinessHealthCheck.cs.
+- **WP-XTR-27** One test-event system with realistic official-shape data on every surface. Size M, contract. Needs: PE-09, WP-PIP-29. Done when: the same browsable, filterable, sortable picker is used on 5 surfaces (editor, script, pipeline, overlay, rewards/timers) and a test fires one on each. Rows: X-23. Files: dashboard/src/components/code-editor/TestEventPicker.vue, dashboard/src/views/dashboard/pipelines, dashboard/src/views/dashboard/overlays, dashboard/src/views/dashboard/timers, dashboard/src/views/dashboard/channel-points.
+
+#### Step 19, lane "games"
+
+- **WP-OVL-41** Drop game overlay polish: two-size E2E, ready frame, landed_ttl. Size M, contract. Needs: WP-UI-49. Done when: E2E at two sizes passes, a ready frame shows after restart cooldown, landed items leave after landed_ttl_s. Rows: L487 **S-DROP-RESPONSIVE**, L495 **S-DROP-READY**, L496 **S-DROP-PERSIST**. Files: server/src/NomNomzBot.Infrastructure/Content/Widgets/Assets/drop_game.vue, server/src/NomNomzBot.Application/Games/ILiveGame.cs.
+- **WP-OVL-43** Drop game luck boost works and sway and wind physics verified. Size M. Needs: WP-XTR-31. Done when: a test shows luck changes the outcome odds and a seeded round matches the reference physics. Rows: L489 **S-DROP-LUCK**, L492 **S-DROP-PHYSICS**. Files: server/src/NomNomzBot.Infrastructure/Games/Catalog/DropGame.cs.
+- **WP-OVL-44** Drop game group mode. Size M, contract. Needs: WP-XTR-31. Done when: a test plays a group round where several chatters drop together. Rows: L490a **S-DROP-MODES**. Files: server/src/NomNomzBot.Infrastructure/Games/Catalog/DropGame.cs.
+- **WP-OVL-45** Drop game queue and raid modes. Size M, contract. Needs: WP-OVL-44. Done when: a raid starts a raid-mode round in a test. Rows: L490c **S-DROP-MODES**. Files: server/src/NomNomzBot.Infrastructure/Games/Catalog/DropGame.cs.
+- **WP-OVL-46** Drop game starts from a reward, cheer or cooldown. Size M, contract. Needs: none. Done when: a reward redemption starts a round, and the cooldown blocks a second one. Rows: L491 **S-DROP-REDEEM**. Files: server/src/NomNomzBot.Infrastructure/Games/Catalog/DropGame.cs.
+- **WP-OVL-47** Drop game state survives an overlay reload. Size M, contract. Needs: none. Done when: reloading the overlay mid round resumes at the right time from serverNow. Rows: L497 **S-DROP-RELOAD**. Files: server/src/NomNomzBot.Infrastructure/Games/Catalog/DropGame.cs, server/src/NomNomzBot.Infrastructure/Content/Widgets/Assets/drop_game.vue.
+- **WP-OVL-48** Drop game scores are saved per round. Size M, contract, migration. Needs: none. Done when: a round writes a score row in both databases. Rows: L493a **S-DROP-SCORES**. Files: server/src/NomNomzBot.Infrastructure/Games/Catalog/DropGame.cs, server/src/NomNomzBot.Migrations.Sqlite, server/src/NomNomzBot.Infrastructure/Platform/Persistence/Migrations.
+- **WP-OVL-49** Drop game chat commands for scores and ranks. Size M. Needs: WP-OVL-48. Done when: the score and rank commands answer with the saved values. Rows: L493b **S-DROP-SCORES**. Files: server/src/NomNomzBot.Infrastructure/Games/Catalog/DropGame.cs, server/src/NomNomzBot.Infrastructure/Commands/Builtins.
+- **WP-OVL-50** Drop game public scoreboard API. Size M, contract. Needs: WP-OVL-48. Done when: a public GET returns the board for a channel in a test. Rows: L494a **S-DROP-BOARD**. Files: server/src/NomNomzBot.Api/Controllers/V1.
+- **WP-OVL-51** Drop game public scoreboard page. Size M. Needs: WP-OVL-50. Done when: the public page shows the board from real scores. Rows: L494b **S-DROP-BOARD**. Files: dashboard/src/views/viewer.
+- **WP-OVL-52** Games announce in chat with their own text, including drop and join or full-round reports. Size M. Needs: none. Done when: a drop round and a live game each announce join and full-round reports with their own text. Rows: L499 **S-DROP-ANNOUNCE**, L733 **S-UF-V3c**. Files: server/src/NomNomzBot.Infrastructure/Games/LiveGameAnnouncer.cs, server/src/NomNomzBot.Infrastructure/Games/LiveGameEngine.cs.
+- **WP-OVL-116** Drop game start and reset commands for moderators. Size S. Needs: WP-OVL-44. Done when: a mod runs !startdrop and a round starts; the reset command clears it; a viewer is refused. Rows: L490b **S-DROP-MODES**. Files: server/src/NomNomzBot.Infrastructure/Commands/Builtins, server/src/NomNomzBot.Infrastructure/Games/Catalog/DropGame.cs.
+- **WP-XTR-52** The second drop game type. Size M, contract. Needs: WP-XTR-31, WP-OVL-40. Done when: a streamer picks either type in the settings form and a seeded round of each gives its own right scores in a test. Rows: X-29b. Files: server/src/NomNomzBot.Infrastructure/Games/Catalog, server/src/NomNomzBot.Infrastructure/Content/Widgets/Assets/drop_game.vue.
+- **WP-OVL-56** !points and !balance include the viewer's rank. Size S. Needs: none. Done when: !points answers balance and rank in a test. Rows: L856 **S-UF-V5b**. Files: server/src/NomNomzBot.Infrastructure/Commands/Builtins/PointsBuiltin.cs.
+- **WP-OVL-79** Watch streak record and rebuilt-pool lines match legacy. Size S. Needs: none. Done when: the record and rebuilt-pool lines match the legacy text in a test. Rows: L589 **S-PAR-WATCH-STREAK**. Files: server/src/NomNomzBot.Infrastructure/Engagement/EngagementService.cs.
+- **WP-OVL-100** Lucky Feather (part a: rules and engine). Size M. Needs: none. Done when: a test plays the legacy feather rules end to end. Rows: L588a **S-PAR-FEATHER**. Files: server/src/NomNomzBot.Infrastructure/Games, server/src/NomNomzBot.Infrastructure/Engagement.
+- **WP-OVL-101** Lucky Feather (part b: chat commands and overlay line). Size M, contract. Needs: WP-OVL-100. Done when: chat commands and the overlay show the feather result. Rows: L588b **S-PAR-FEATHER**. Files: server/src/NomNomzBot.Infrastructure/Games, server/src/NomNomzBot.Infrastructure/Commands/Builtins.
+- **WP-OVL-102** Moderator anniversary celebration. Size M. Needs: none. Done when: on a mod anniversary a test sends the celebration once. Rows: L590 **S-PAR-MODIVERSARY**. Files: server/src/NomNomzBot.Infrastructure/Engagement.
+
+#### Step 19, lane "boards and words"
+
+- **WP-OVL-42** Drop game eagle-nest pack. Size S. Needs: none. Done when: the eagle-nest pack loads and a round plays with it. Rows: L488 **S-DROP-PACK-EAGLE**. Files: server/src/NomNomzBot.Infrastructure/Content/Widgets/DropPacks.
+- **WP-OVL-62** Playful boards (commands used, game wins) with opt-in. Size M, contract. Needs: WP-OVL-60. Done when: an opted-in viewer appears on the commands and game-win boards, others do not. Rows: L285 **S-VIEWER-RANKING-PLAYFUL**. Files: server/src/NomNomzBot.Infrastructure/Economy.
+- **WP-OVL-78** Engagement first-time and returning lines have toned default copy. Size M. Needs: none. Done when: each tone has a first-time and returning default text in a catalog test. Rows: L737 **S-UF-V7b**. Files: server/src/NomNomzBot.Application/Commands/Services/EventResponseToneCatalog.cs, server/src/NomNomzBot.Application/Commands/Services/EventResponsePresetCatalog.cs.
+
+### Packages of step 20
+
+#### Step 20, lane "deck and platforms"
+
+- **WP-OVL-94** Deck phone grid. Size M. Needs: WP-OVL-93. Done when: the grid works on a phone width and fires an action. Rows: L389c **S-IA-DECK**. Files: dashboard/src/views/dashboard/deck (new).
+- **WP-SHR-48** Each person can pin sidebar items and a Pinned group shows them, with role defaults. Size M, contract, migration. Needs: none. Done when: Pinning an item shows it under Pinned after reload, and a new account gets the role defaults. Rows: L394 **S-IA-PINS**, L858 **S-UF-N1d**. Files: server/src/NomNomzBot.Domain/Identity (account pins), dashboard/src/layouts/dashboard/navigation.ts.
+- **WP-COR-64** Every other service reads the platform from PlatformConnection. Size M. Needs: WP-COR-42. Done when: A guard test finds no read of Channel.Provider or ExternalChannelId outside the copy code. Rows: L806b **S019-remaining**. Files: server/src/NomNomzBot.Infrastructure, server/src/NomNomzBot.Api.
+- **WP-COR-43** Provider and ExternalChannelId are dropped from Channel. Size M, contract, migration. Needs: WP-COR-64. Done when: grep finds no Channel.Provider; migration check passes both sets. Rows: L806c **S019-remaining**. Files: server/src/NomNomzBot.Domain/Identity/Entities/Channel.cs, both migration sets.
+- **WP-COR-46** Any-platform login (Kick, X) creates a channel. Size M, contract. Needs: WP-COR-43. Done when: Test: first Kick login creates a channel with a PlatformConnection. Rows: L809a **S025**. Files: server/src/NomNomzBot.Api/Controllers/V1/AuthController.cs.
+- **WP-COR-47** Kick and X onboarding screens finish. Size M. Needs: WP-COR-46. Done when: Browser check: a new Kick user reaches the dashboard through onboarding. Rows: L809b **S025**. Files: dashboard/src/views/site/login, dashboard/src/views/site/setup.
+- **WP-COR-48** Onboarding offers connecting more platforms. Size M. Needs: WP-COR-47. Done when: Browser check: the stage connects a second platform and shows it connected. Rows: L810 **S026**. Files: dashboard/src/views/site/setup, dashboard/src/api/whiteLabelBot.ts.
+
+#### Step 20, lane "home and shortcuts"
+
+- **WP-OVL-68** Moderator and viewer homes (part a). Size M. Needs: WP-OVL-66. Done when: a moderator and a viewer each land on their own home. Rows: L396a **S-IA-ROLE-HOMES**. Files: dashboard/src/views/dashboard/home, dashboard/src/views/viewer.
+- **WP-OVL-69** Role homes show only role-allowed links (part b). Size S. Needs: WP-OVL-68. Done when: the role homes show only role-allowed links in a test. Rows: L396b **S-IA-ROLE-HOMES**. Files: dashboard/src/views/dashboard/home.
+- **WP-OVL-117** Home Prep shows the stream embeds. Size S. Needs: WP-OVL-85, WP-OVL-91. Done when: the Prep layout shows the stream info panels of each connected platform. Rows: L390b **S-IA-STREAM**. Files: dashboard/src/views/dashboard/home.
+- **WP-SHR-49** Ctrl+K opens a global command palette to jump to any page. Size M. Needs: none. Done when: Pressing Ctrl+K on any page opens the palette, and picking a page navigates (component spec). Rows: L395 **S-IA-PALETTE**, L859 **S-UF-N2a**. Files: dashboard/src/components/layout, dashboard/src/composables/useShortcut.ts.
+- **WP-SHR-50** The palette runs actions with inline arguments. Size M. Needs: WP-SHR-49. Done when: Typing an action and its argument in the palette runs it. Rows: L860 **S-UF-N2b**. Files: dashboard/src/components/layout.
+- **WP-SND-58** Silence TTS on the Home Live strip and command palette. Size S. Needs: WP-SND-25, WP-SHR-50, WP-OVL-88. Done when: Silence appears in the strip and palette and calls the same endpoint. Rows: L861 **S-UF-T4c**. Files: dashboard/src/views/dashboard/home.
+
+### Packages of step 21
+
+#### Step 21, lane "dashboard sweep"
+
+- **WP-SND-69** Platform chips on every dashboard page. Size M. Needs: WP-SND-68. Done when: Every page lists its chips; a script finds no page without them. Rows: L399b **S-IA-PLATFORM**. Files: dashboard/src/views.
+- **WP-SHR-17** Long jobs (journal, replay, reconcile) show n of m progress. Size M. Needs: none. Done when: A running journal import shows a progress bar with n of m that finishes at m of m. Rows: L76 **S-UI-LONG-WAIT-PROGRESS**. Files: dashboard/src/views/dashboard/**/JournalFilePanel.vue, dashboard/src/components/ui/progress.
+- **WP-SHR-23** One feedback host shows all toasts in one place. Size M. Needs: WP-SHR-20, WP-UI-64. Done when: Every toast.error site uses errorToast, and a grep finds no vue-sonner import outside the feedback host. Rows: L649 **S-OBS-03**. Files: dashboard/src/components/layout, dashboard/src/composables/useActionToast.ts, dashboard/src/views (the toast call sites).
+- **WP-SHR-29** Counts read right in every language (1 message, 2 messages). Size M. Needs: none. Done when: No locale key holds a bare "{count} x" string, and 1 and 2 render the right form (spec). Rows: L91 **S-UI-PLURALS**. Files: dashboard/src/i18n/locales/en.json, dashboard/src/i18n/locales/nl.json, dashboard/src/views/**/i18n.
+- **WP-SHR-42** List-detail pages select, keep and clear selection the same way. Size M. Needs: none. Done when: A spec runs the same select, reload and delete steps on every list-detail page. Rows: L241 **S-SELECTION-CONSISTENT**. Files: dashboard/src/components/layout/ListDetail.vue, dashboard/src/views/dashboard (the list-detail pages).
+- **WP-SHR-43** Lazy panels and menus open at their final size without a jump. Size M. Needs: none. Done when: A guard test measures layout shift on opening panels and menus and shows 0. Rows: L328 **S-PANEL-NO-SHIFT**. Files: dashboard/src/components.
+- **WP-SHR-21** Deletes and refunds that cannot be undone wait for the server before the row goes. Size M. Needs: WP-SHR-20, WP-XTR-24. Done when: The seven refund and delete calls take optimistic false, and a spec shows the row stays until the server answers (rule per C-07). Rows: L75 **S-UI-DELETE-WAITS**. Files: dashboard/src/api/commands.ts, dashboard/src/api/timers.ts, dashboard/src/api/people.ts, dashboard/src/api/music.ts, dashboard/src/api/liveOps.ts, dashboard/src/api/rewards.ts.
+- **WP-SHR-35** The 255 missing dashboard calls are sorted into build now or exception. Size M. Needs: none. Done when: Every one of the 255 gaps is in the baseline as a build item or a written exception, and the audit script passes. Rows: L231 **S-CRUD-COMPLETE**, L147a S-ACTION-PARITY. Files: dashboard/scripts/crud-audit.mjs, dashboard/src/__tests__/crudBaseline.ts, dashboard/src/__tests__/crudExceptions.ts.
+- **WP-SHR-36** Missing operations get a screen: people, moderation and permissions. Size M. Needs: WP-SHR-35. Done when: crud-audit shows no build-now gap left for people, moderation and permissions. Rows: L147b S-ACTION-PARITY, L393a **S-IA-GAPS**. Files: dashboard/src/views/dashboard/people, dashboard/src/views/dashboard/settings, dashboard/src/api, dashboard/src/__tests__/crudBaseline.ts.
+- **WP-SHR-37** Missing operations get a screen: commands, events, timers, pipelines and scripts. Size M. Needs: WP-SHR-35. Done when: crud-audit shows no build-now gap left for these areas. Rows: L393b **S-IA-GAPS**. Files: dashboard/src/views/dashboard/commands, dashboard/src/views/dashboard/event-responses, dashboard/src/views/dashboard/timers, dashboard/src/api, dashboard/src/__tests__/crudBaseline.ts.
+- **WP-SHR-97** Missing operations get a screen: music, speech, rewards, economy, games and giveaways. Size M. Needs: WP-SHR-35. Done when: crud-audit shows no build-now gap left for these areas. Rows: L393c **S-IA-GAPS**. Files: dashboard/src/views/dashboard/music, dashboard/src/views/dashboard/tts, dashboard/src/views/dashboard/economy, dashboard/src/api, dashboard/src/__tests__/crudBaseline.ts.
+- **WP-SHR-98** Missing operations get a screen: stream, OBS, overlays, integrations and everything left. Size M. Needs: WP-SHR-36, WP-SHR-37, WP-SHR-97. Done when: crud-audit reports 0 build-now gaps in total. Rows: L393d **S-IA-GAPS**. Files: dashboard/src/views/dashboard/stream, dashboard/src/views/dashboard/obs, dashboard/src/views/dashboard/overlays, dashboard/src/api, dashboard/src/__tests__/crudBaseline.ts.
+- **WP-SHR-86** A panel shows what chat will see when a template is edited. Size M, contract. Needs: none. Done when: Typing a template shows the rendered chat line from the server render call. Rows: L682 **S-UF-A2a**. Files: dashboard/src/components/layout/TemplateField.vue, server/src/NomNomzBot.Api/Controllers/V1/TemplatesController.cs.
+- **WP-COR-26** Script lists every page that does not refresh live. Size M. Needs: WP-COR-09. Done when: The script prints N of M pages not live and runs in CI. Rows: L400a **S-IA-LIVE-EVERYWHERE**. Files: scripts, dashboard/src/realtime.
+- **WP-COR-27** First half of the pages the live check names now refresh live. Size M. Needs: WP-COR-26. Done when: The script count is halved, and a change made in one browser shows in a second one without reload on each fixed page. Rows: L400b **S-IA-LIVE-EVERYWHERE**. Files: dashboard/src/views/dashboard.
+- **WP-COR-63** The rest of the pages the live check names refresh live too. Size M. Needs: WP-COR-27. Done when: The script reports 0 of M pages not live. Rows: L400c **S-IA-LIVE-EVERYWHERE**. Files: dashboard/src/views/dashboard.
+- **WP-UI-100** A smaller kit, wide tables that scroll by keyboard, and proof that no page or list was skipped. Size M. Needs: PE-20, PE-21, OE-20, OE-25, WP-SHR-12, WP-SHR-31, WP-UI-55, WP-UI-62, WP-UI-70, WP-UI-71, WP-UI-72, WP-UI-73, WP-UI-74, WP-UI-75, WP-UI-76, WP-UI-77, WP-UI-78, WP-UI-79, WP-UI-80, WP-UI-81, WP-UI-82, WP-UI-83, WP-UI-84, WP-UI-85, WP-UI-86, WP-UI-87, WP-UI-88, WP-UI-89, WP-UI-90, WP-UI-91, WP-UI-92, WP-UI-93, WP-UI-94, WP-UI-95, WP-UI-96, WP-UI-97, WP-UI-98. Done when: The ledger holds every route of the router at 1600 and 390 wide; list-sort-check reports 0 lists without a sort; the lists of forms without useTouched and of own or generic empty states are empty; a fresh check finds no kit file without a user; arrow keys scroll a wide table and number columns line up right; the catalog editor cannot save over a real script; a disabled picker row looks off. Rows: UI-35m, UI-P39, L186a **S-CTA-PASS**, L892a **S080**, L88b **S-UI-VALIDATE-ON-BLUR**, L32b S-ORDER-EVERYWHERE, L180b **S-LIST-SORT**, L78b **S-UI-EMPTY-HEADLINE**, L685b **S-UF-X3a**. Files: dashboard/src/components/ui (unused files too), dashboard/src/views/dashboard/catalog/components/CatalogCodeEditor.vue, scripts/list-sort-check.mjs, dashboard/src/__tests__ (the falling lists).
+
+#### Step 21, lane "records and docs"
+
+- **WP-SHR-73** The five SDK reference pages are rewritten with Atlas after the SDK defects are fixed. Size M. Needs: WP-XTR-50. Done when: Five sdk pages pass the docs build and every code sample matches nnz-widget.d.ts. Rows: L607 **S-SDK-DOCS-ATLAS**. Files: nomnomzbot-docs/src/content/reference/en/code/sdk-*.mdx.
+- **WP-SHR-74** An overlay brand page exists and is linked from PRODUCT-ALIGNMENT. Size S. Needs: none. Done when: The brand page exists and PRODUCT-ALIGNMENT links to it. Rows: L198 **S-OVL-BRAND-PAGE**. Files: .claude/docs/design.
+- **WP-XTR-35** Fix the record checks: benchmark ledger rows point at slices that are gone. Size S. Needs: none. Done when: scripts/check-benchmark-ledger.py reports 0 problems. Rows: X-38. Files: scripts/check-benchmark-ledger.py, .claude/docs/design.
+- **WP-XTR-36** Apply the safe answers to the 77 old owner questions and ask only the few on policy, money or data. Size M. Needs: none. Done when: each of the 77 has a status applied or asked; the asked list is the short set that changes policy, money or data (with L924..L933). Rows: X-40. Files: .claude/docs/design/research.md, .claude/docs/design/SHORTCOMINGS-EXECUTION-PLAN.md.
+
+#### Step 21, lane "bot language"
+
+- **WP-SHR-79** Server strings and bot replies follow the language the streamer picks for the channel (our choice, C-04). Size M, contract. Needs: WP-SHR-78. Done when: A bot reply comes back in nl when the channel language is nl (test). Rows: L37b **S-LOCALE-INFRA**, L926 S069-QUESTION. Files: server/i18n/strings, server/src/NomNomzBot.Application/Commands/Builtin/Personality.
+
+#### Step 21, lane "browser tests"
+
+- **WP-COR-36** Editor UX rules E2E suite, first half. Size M. Needs: none. Done when: E2E specs for the first half of the editor rules pass in CI. Rows: L551a **S-EDITOR-UX-GATES**. Files: dashboard/e2e.
+- **WP-COR-37** Editor UX rules E2E suite, second half. Size M. Needs: WP-COR-36. Done when: Every editor UX rule has a passing E2E spec. Rows: L551b **S-EDITOR-UX-GATES**. Files: dashboard/e2e.
+
+### Packages of step 22
+
+#### Step 22, lane "moderator help"
+
+- **WP-MOD-75** Phrase lists with a private alert to moderators. Size M, contract, migration. Needs: none. Done when: A listed phrase sends a private alert and nothing shows in chat. Rows: L450 **S-MOD-PHRASE-ALERT**. Files: server/src/NomNomzBot.Infrastructure/Moderation.
+- **WP-MOD-76** Crisis phrase help link and an IRL safety page. Size M, contract. Needs: WP-MOD-75. Done when: A crisis phrase alerts mods and links help; the IRL safety page loads. Rows: L448 **S-MOD-OTHER-HARMS**. Files: .claude/docs/design/spec/moderation.md, server/src/NomNomzBot.Infrastructure/Moderation, dashboard/src/views/dashboard/settings/safety (new).
+- **WP-MOD-77** An encrypted private store for dox terms. Size M, contract, migration. Needs: none. Done when: A stored term is encrypted at rest and a matching message is flagged. Rows: L449 **S-MOD-DOX-TERMS**. Files: server/src/NomNomzBot.Infrastructure/Moderation.
+- **WP-MOD-78** Address or phone-like messages go to a review queue. Size M. Needs: WP-MOD-77. Done when: A message with an address pattern is held in the queue. Rows: L462 **S-SAFETY-DOXX**. Files: server/src/NomNomzBot.Domain/Moderation/SpamDefense.
+- **WP-MOD-80** Moderators can mark a shift and the chat shows who is on. Size M, contract, migration. Needs: none. Done when: A moderator starts a shift and the chat page shows their name as on shift after a reload. Rows: L452a **S-MOD-MOD-LOAD**. Files: dashboard/src/views/dashboard/chat.
+- **WP-MOD-81** One-click evidence pack for a ban. Size M, contract. Needs: none. Done when: The button downloads a pack with the messages, times and actions. Rows: L458 **S-MOD-EVIDENCE-PACK**. Files: dashboard/src/views/dashboard/settings/permissions, server/src/NomNomzBot.Infrastructure/Moderation.
+- **WP-MOD-82** One raid-defence setting for Twitch and Discord. Size M, contract, migration. Needs: WP-MOD-26. Done when: One setting changes the raid defence on both platforms in a test. Rows: L474 **S-SAFETY-SHARED-RAID-DEFENCE**. Files: server/src/NomNomzBot.Infrastructure/Moderation/RaidDefence, server/src/NomNomzBot.Infrastructure/Discord.
+- **WP-MOD-95** Moderators see the queue load. Size M, contract. Needs: WP-MOD-80, WP-MOD-34. Done when: The chat page shows open queue items per moderator on shift and changes when one is handled. Rows: L452b **S-MOD-MOD-LOAD**. Files: dashboard/src/views/dashboard/chat, server/src/NomNomzBot.Infrastructure/Moderation/ModerationQueueService.cs.
+- **WP-SND-75** Discord live network: networks, membership and invites. Size M, contract, migration. Needs: none. Done when: A network with two guilds is stored and an invite joins a third (test). Rows: L228a **S-DISCORD-NETWORK**. Files: server/src/NomNomzBot.Infrastructure/Discord, server/src/NomNomzBot.Domain/Discord, both migration sets.
+- **WP-SND-76** Discord live network: cross-server go-live relay. Size M. Needs: WP-SND-75. Done when: One go-live posts to every guild in the network, once each. Rows: L228b **S-DISCORD-NETWORK**. Files: server/src/NomNomzBot.Infrastructure/Discord.
+- **WP-SND-77** Discord live network: dashboard management. Size M. Needs: WP-SND-75. Done when: Create, join and leave a network from the Discord page. Rows: L228c **S-DISCORD-NETWORK**. Files: dashboard/src/views/dashboard/discord.
+
+#### Step 22, lane "clips and linked accounts"
+
+- **WP-MOD-79** Clip polling checks new clips and their titles. Size M, contract. Needs: WP-SND-21. Done when: A new clip with a held word in its title shows in the review queue. Rows: L451 **S-MOD-CLIP-WATCH**, L473 **S-MOD-CLIP-TITLE-CHECK**. Files: server/src/NomNomzBot.Api/Controllers/V1/LiveOpsController.cs, server/src/NomNomzBot.Api/Controllers/V1/ClipsController.cs.
+- **WP-MOD-83** Bans carry over to linked accounts proven by login. Size M, contract, migration. Needs: WP-MOD-56. Done when: A ban on Twitch restricts the login-linked Kick account in a test. Rows: L445 **S-MOD-CROSS-PLATFORM-BAN**. Files: server/src/NomNomzBot.Infrastructure/Identity.
+
+### Packages of step 23
+
+#### Step 23, lane "subathon"
+
+- **WP-PIP-67** Subathon: a timer that is stored, survives a restart and can start, pause and stop. Size M, contract, migration. Needs: none. Done when: Test: start, restart the host, and the time left is right; pause stops it. Rows: L131a S-SUBATHON-GLOBAL. Files: server/src/NomNomzBot.Application/Subathon (new), both migration sets.
+- **WP-PIP-68** Subathon: dashboard page and overlay widget. Size M. Needs: WP-PIP-67. Done when: The page starts and pauses the subathon and the widget shows the same time. Rows: L131c S-SUBATHON-GLOBAL. Files: dashboard/src/views/dashboard/subathon (new), server/src/NomNomzBot.Infrastructure/Content/Widgets.
+- **WP-PIP-86** Subathon: subs, gifts, bits and tips add time, and chat commands show and change it. Size M, contract. Needs: WP-PIP-67. Done when: Test: a fake sub and a fake gift bomb add the set time once each, and the command answers the time left. Rows: L131b S-SUBATHON-GLOBAL. Files: server/src/NomNomzBot.Infrastructure/Commands/Builtins, server/src/NomNomzBot.Application/Subathon (new).
+
+#### Step 23, lane "pipelines"
+
+- **WP-PIP-69** Ask-AI pipeline step. Size M, contract. Needs: PE-02. Done when: A test with a fake AI provider returns text into a later step as a result. Rows: L159 **S-BRICK-ASK-AI**. Files: server/src/NomNomzBot.Infrastructure/Platform/Pipeline/CoreActions, dashboard/src/views/dashboard/pipelines/components/stepFields.ts.
+- **WP-PIP-70** Macros: reusable argument expressions, engine. Size M, contract, migration. Needs: PE-08. Done when: A test defines a macro and two steps expand it to the same value. Rows: L561a **S-PIPE-MACROS**. Files: server/src/NomNomzBot.Infrastructure/Platform/Templating.
+- **WP-PIP-71** Macros: editor for creating and using macros. Size M. Needs: WP-PIP-70. Done when: Create a macro in the editor and use it in a step field as a chip. Rows: L561b **S-PIPE-MACROS**. Files: dashboard/src/views/dashboard/pipelines.
+- **WP-PIP-72** Run locks: one run at a time per type and shared cooldown groups. Size M, contract, migration. Needs: PE-11. Done when: Two simultaneous triggers of a locked pipeline run once, and a group cooldown blocks both members. Rows: L562 **S-PIPE-RUN-LOCKS**. Files: server/src/NomNomzBot.Infrastructure/Platform/Pipeline.
+- **WP-PIP-73** Action queues: actions wait in a stored queue and run one by one. Size M, contract, migration. Needs: PE-07. Done when: A test queues three actions and they run one after the other, also after a restart. Rows: L570a **S-PIPE-QUEUES**. Files: server/src/NomNomzBot.Infrastructure/Platform/Pipeline, server/src/NomNomzBot.Domain/Commands/Entities (new queue entity), both migration sets.
+- **WP-PIP-65** Bundles carry counters and queues. Size M, contract. Needs: WP-PIP-32, WP-PIP-73. Done when: Export and import a setup with a counter and a queue and both exist after import. Rows: L563b **S-PIPE-SETUPS**. Files: server/src/NomNomzBot.Infrastructure/Marketplace/BundleExportService.cs.
+- **WP-PIP-87** Action queues: pause, resume and priority. Size M, contract, migration. Needs: WP-PIP-73. Done when: Test: a paused queue runs nothing, and after resume the actions run in priority order. Rows: L570b **S-PIPE-QUEUES**. Files: server/src/NomNomzBot.Infrastructure/Platform/Pipeline.
+- **WP-PIP-74** Action queues: dashboard view and queue step. Size M. Needs: WP-PIP-87. Done when: The page shows queue items and pause and resume change the server state. Rows: L570c **S-PIPE-QUEUES**. Files: dashboard/src/views/dashboard/pipelines.
+
+#### Step 23, lane "code editor"
+
+- **WP-PIP-75** Split view: two files side by side. Size M. Needs: none. Done when: Open two files in two panes and edit both. Rows: L536 **S-EDITOR-SPLIT-VIEW**. Files: dashboard/src/components/code-editor/CodeEditorWorkspace.vue.
+- **WP-PIP-76** Run CodeLens and gutter icon. Size S. Needs: none. Done when: A Run lens above a handler runs it in the test panel. Rows: L540 **S-EDITOR-RUN-CODELENS**. Files: dashboard/src/components/code-editor/monaco/monaco-features.ts.
+- **WP-PIP-77** Share link, fork, import and export of a script or widget. Size M, contract. Needs: WP-XTR-55, WP-XTR-56. Done when: Fork a shared item into another channel and it opens as editable files. Rows: L542 **S-EDITOR-SHARE-FORK**. Files: dashboard/src/components/code-editor.
+- **WP-PIP-78** Click an element in the preview to open its code: element map. Size M. Needs: none. Done when: Clicking an element reports its source file and line (test). Rows: L550a **S-EDITOR-ELEMENT-INSPECTOR**. Files: dashboard/src/components/code-editor/preview.
+- **WP-PIP-79** Click an element in the preview to open its code: jump in the editor. Size M. Needs: WP-PIP-78. Done when: The click opens the file at that line and highlights it. Rows: L550b **S-EDITOR-ELEMENT-INSPECTOR**. Files: dashboard/src/components/code-editor/preview, dashboard/src/components/code-editor/CodeEditorWorkspace.vue.
+
+#### Step 23, lane "Firebot import"
+
+- **WP-SHR-60** Firebot import reads a Firebot export and makes commands and timers. Size M, contract. Needs: WP-PIP-33. Done when: A sample Firebot file maps to commands and timers in a test. Rows: L163a **S-IMPORT-FIREBOT**. Files: server/src/NomNomzBot.Infrastructure/Import, server/src/NomNomzBot.Api/Controllers/V1/ImportController.cs.
+- **WP-SHR-61** Firebot import screen with a preview before it saves. Size M. Needs: WP-SHR-60. Done when: Uploading a Firebot file shows a preview, and confirming creates the items. Rows: L163c **S-IMPORT-FIREBOT**. Files: dashboard/src/views/dashboard/settings/import (new).
+- **WP-SHR-102** Firebot import also maps counters, saved variables, lists and effects, and names what it cannot map. Size M, contract. Needs: WP-SHR-60, WP-PIP-35, WP-PIP-36. Done when: A sample Firebot file with a counter, a list and a multi-step effect maps in a test, and unknown effects are listed by name. Rows: L163b **S-IMPORT-FIREBOT**. Files: server/src/NomNomzBot.Infrastructure/Import.
+
+### Packages of step 24
+
+#### Step 24, lane "plans and icons"
+
+- **WP-OVL-103** Spec for a question box over viewer analytics. Size M. Needs: WP-XTR-32. Done when: the spec names the questions, the data behind each and day-sized slices; those slices become new packages. Rows: L42 **S-ANALYTICS-ASK**. Files: .claude/docs/design/spec.
+- **WP-OVL-104** Spec for playing together with other streamers: guided invite, shared overlays, scenes and moments. Size M. Needs: OE-24. Done when: the spec has the invite, the sharing rules and day-sized slices; those slices become new packages. Rows: L43 **S-COLLAB-TOGETHER**. Files: .claude/docs/design/spec.
+- **WP-XTR-40** Remixed commands with credit, first-stream buddy, yearly recap, squads with a goal bar, reacting mouth mascot. Size S. Needs: none. Done when: each idea is a tracker idea row with a go or no-go from Stoney; none built before the product is stable (with L43 for squads). Rows: X-30. Files: .claude/docs/design/owner-vision-2026-12-15.md.
+- **WP-XTR-41** Open game platform for other developers. Size M. Needs: none. Done when: a written spec with day-sized slices exists; nothing is built until Stoney says go. Rows: X-34. Files: .claude/docs/design/spec.
+- **WP-XTR-42** Design kit and icon gaps from the audit are checked and listed once. Size M. Needs: WP-UI-100. Done when: every kit gap, the 29 open controls and the 15 points of aaoa are each marked fixed or open with proof, merged with the 500-principle check. Rows: X-36a. Files: .claude/docs/design/audits.md.
+- **WP-XTR-54** The design kit and icon gaps that the check left open are fixed. Size M. Needs: WP-XTR-42. Done when: no control on the list of WP-XTR-42 is open; a screenshot per fixed control. Rows: X-36b. Files: dashboard/src/components/ui.
+
+#### Step 24, lane "blocks and code"
+
+- **WP-XTR-38** Turn blocks into a widget and open it as code. Size M, contract. Needs: OE-23, OE-09, PE-21. Done when: a widget made of blocks in the editor opens as code files and renders the same, in a test. Rows: X-05a. Files: dashboard/src/views/dashboard/visual-editor, dashboard/src/components/code-editor.
+- **WP-XTR-53** Change the code of a block widget and see it back in the blocks. Size M, contract. Needs: WP-XTR-38. Done when: a text and color change in code shows in the blocks; code the blocks cannot show is kept and marked as custom, in a test. Rows: X-05b. Files: dashboard/src/views/dashboard/visual-editor, dashboard/src/components/code-editor.
+
+#### Step 24, lane "admin"
+
+- **WP-SHR-62** The server exposes app-level metrics (requests per second, EventSub connections, chat rate). Size M, contract. Needs: none. Done when: The admin metrics call returns the three numbers from a running test host. Rows: L221a **S-USAGE-TELEMETRY**. Files: server metrics, server/src/NomNomzBot.Api/Controllers/V1/AdminController.cs.
+- **WP-SHR-63** The admin page shows app-level metrics. Size M. Needs: WP-SHR-62. Done when: The admin page shows the three numbers and refreshes. Rows: L221b **S-USAGE-TELEMETRY**. Files: dashboard/src/views/dashboard/admin.
+- **WP-SHR-68** System presets exist as a type, stored and served. Size M, contract, migration. Needs: none. Done when: A SystemPreset row is created and read back through the API (test). Rows: L888a **S097**. Files: server/src/NomNomzBot.Domain, server/src/NomNomzBot.Application, both migration sets.
+- **WP-SHR-69** Admin can edit system presets. Size M. Needs: WP-SHR-68. Done when: An admin edits a preset and the change is shown to channels. Rows: L888b **S097**. Files: dashboard/src/views/dashboard/admin.
+
+### Packages of step 25
+
+#### Step 25, lane "languages"
+
+- **WP-SHR-80** Spanish and Portuguese (Brazil) are added and marked machine-translated. Size M. Needs: WP-SHR-78. Done when: The two locales pass the parity check. Rows: L38a **S-LOCALE-LATIN**. Files: dashboard/src/i18n/locales, dashboard/src/i18n/schema, dashboard/src/views (a new file in each i18n folder), dashboard/src/components (a new file in each i18n folder, 67 folders in all).
+- **WP-SHR-81** Italian, Polish and Turkish are added and marked machine-translated. Size M. Needs: WP-SHR-80. Done when: The three locales pass the parity check. Rows: L38b **S-LOCALE-LATIN**. Files: dashboard/src/i18n/locales, dashboard/src/i18n/schema, the 67 i18n folders under dashboard/src/views and dashboard/src/components.
+- **WP-SHR-103** German and French are added and marked machine-translated. Size M. Needs: WP-SHR-80. Done when: The two locales pass the parity check. Rows: L38c **S-LOCALE-LATIN**. Files: dashboard/src/i18n/locales, dashboard/src/i18n/schema, the 67 i18n folders under dashboard/src/views and dashboard/src/components.
+- **WP-SHR-82** Russian is added with self-hosted fonts for Cyrillic. Size M. Needs: WP-SHR-81. Done when: Russian renders with the self-hosted font and passes parity. Rows: L39a **S-LOCALE-CJK-CYRILLIC**. Files: dashboard/src/i18n/locales, dashboard/src/i18n/schema, the 67 i18n folders under dashboard/src/views and dashboard/src/components, fonts.
+- **WP-SHR-83** Japanese and Korean are added with self-hosted fonts. Size M. Needs: WP-SHR-82. Done when: The two locales render with self-hosted fonts and pass parity. Rows: L39b **S-LOCALE-CJK-CYRILLIC**. Files: dashboard/src/i18n/locales, dashboard/src/i18n/schema, the 67 i18n folders under dashboard/src/views and dashboard/src/components, fonts.
+- **WP-SHR-104** Simplified Chinese is added with self-hosted fonts. Size M. Needs: WP-SHR-83. Done when: The locale renders with the self-hosted font and passes the parity check. Rows: L39c **S-LOCALE-CJK-CYRILLIC**. Files: dashboard/src/i18n/locales, dashboard/src/i18n/schema, the 67 i18n folders under dashboard/src/views and dashboard/src/components, fonts.
+
+### Packages of step 26
+
+#### Step 26, lane "waits"
+
+- **WP-COR-50** Sign-in no longer installs the bot or creates a channel; Run the bot on my channel does. Size M, contract. Needs: WP-COR-49. Done when: Needs Stoney: yes or no on this rule; then a test: sign-in alone does not join the bot; the explicit choice does. Rows: L718 **S-UF-F1a**, L930 S-UF-F1a. Files: server/src/NomNomzBot.Infrastructure/Identity/AuthService.cs, server/src/NomNomzBot.Infrastructure/Identity/EventHandlers/BotJoinOnOnboardingHandler.cs.
+- **WP-COR-55** Viewer prove-who-you-are sign-in pages: needs Stoney to say what is wanted. Size M. Needs: none. Done when: Needs Stoney: written definition of the viewer sign-in pages. Rows: L45 **S-VIEWER-LOGIN-PAGES**. Files: dashboard/src/views/viewer, dashboard/src/views/site/login.
+- **WP-COR-57** Stoney decides the authz key names and self-host owner as platform admin. Size M, contract. Needs: none. Done when: Needs Stoney: key names list and admin decision. Rows: L928 AUTHZ-KEYS. Files: server/src/NomNomzBot.Domain/Identity.
+- **WP-COR-58** Stoney decides the onboarding goal question, small sidebar and add-more shape. Size L. Needs: none. Done when: Needs Stoney: the chosen shape written in the plan. Rows: L169 S-IA-ONBOARDING-GOAL. Files: dashboard/src/views/site/setup, dashboard/src/layouts/dashboard.
+- **WP-COR-59** Stoney picks tier numbers against the real bill and disk. Size S, migration. Needs: none. Done when: Needs Stoney: tier numbers; seeder updated and tests pass. Rows: L273 **S-TIER-LIMITS-REAL**. Files: server/src/NomNomzBot.Infrastructure/Content/Billing/BillingTierSeeder.cs.
+- **WP-COR-60** Stoney decides command registration cost and abuse floor against paid quota. Size S. Needs: none. Done when: Needs Stoney: written budget numbers. Rows: L644 **S-BUDGETS**. Files: server budgets.
+- **WP-MOD-84** Burst thank-you lines merge into one with and N others. Size M. Needs: WP-MOD-65. Done when: Needs Stoney: may the merged line replace follow and sub lines the streamer wrote; then ten fast subs make one merged thank-you in a test. Rows: L723 **S-UF-V6b**, L937 S-UF-V6b. Files: server/src/NomNomzBot.Infrastructure/Platform/Eventing/EventResponseExecutor.cs, server/src/NomNomzBot.Infrastructure/Chat (sender).
+- **WP-MOD-86** Owner decides the design of cross-channel history on a viewer. Size L. Needs: none. Done when: Needs Stoney to settle the design first. Rows: L356 **S-MOD-CROSS-CHANNEL-HISTORY**. Files: dashboard/src/components/layout/profile (viewer history).
+- **WP-MOD-89** Ban chat line sounds more human. Size S. Needs: none. Done when: Owner said not now; needs Stoney go and the wording. Rows: L457 **S-MOD-BAN-NOTICE-HUMAN**. Files: server/src/NomNomzBot.Application/Commands/Services/EventResponseToneCatalog.cs.
+- **WP-MOD-90** Spam signature network client. Size L, contract. Needs: none. Done when: Blocked on an outside signature service that does not exist yet. Rows: L629 **S-SPAM-NETWORK**. Files: server/src/NomNomzBot.Infrastructure/Moderation.
+- **WP-MOD-91** Spam defence sends bans out to other channels. Size M, contract. Needs: WP-MOD-90. Done when: Blocked on the signature service; then an outbound ban reaches a second channel in a test. Rows: L634 **S-SHAREDBAN-FEDERATE-OUT**. Files: server/src/NomNomzBot.Infrastructure/Moderation/Federation.
+- **WP-MOD-92** Link policy next slice needs the owner to name its scope. Size S. Needs: none. Done when: Needs Stoney to say what is left beyond the allowlist. Rows: L633 **S-FILTER-LINKPOLICY**. Files: server/src/NomNomzBot.Infrastructure/Chat/ChatLinkAllowlist.cs.
+- **WP-OVL-97** Games page: keep it live or turn it back to coming soon. Size S. Needs: none. Done when: needs Stoney: on 2026-10-20 he said remove and mark as coming soon, but the page is now built, live and tested; keep or drop; the router and gamesPage test follow the answer. Rows: L257 **S-GAMES-SOON**, C-02. Files: dashboard/src/router/dashboard.ts, dashboard/src/views/dashboard/games.
+- **WP-OVL-65** Viewer games page. Size M. Needs: WP-OVL-97. Done when: needs Stoney's Games answer (WP-OVL-97); then a viewer sees the live games page with join buttons. Rows: L288 **S-VIEWER-GAMES**. Files: dashboard/src/views/viewer.
+- **WP-OVL-105** Viewer spend section. Size M. Needs: none. Done when: needs Stoney: proposal not settled; the spend section is decided. Rows: L406 **S-VIEWER-SPEND**. Files: .claude/docs/design/spec/economy-engagement.md.
+- **WP-OVL-106** Raid suggestion scoring. Size S. Needs: none. Done when: needs Stoney: scoring is streamer specific and waits for his scoring decision. Rows: L598 **S-PAR-RAID-SUGGEST**. Files: server/src/NomNomzBot.Infrastructure/Stream/RaidSuggestions.
+- **WP-OVL-107** SDK types published to npm. Size S. Needs: none. Done when: needs Stoney: publish yes, then the package is on npm. Rows: L576 **S-SDK-NPM**. Files: dashboard/src/api/nnz-widget.d.ts.
+- **WP-OVL-108** Real React widget support. Size L, contract. Needs: none. Done when: needs Stoney: owner idea, later; a React widget renders in a test. Rows: L612 IDEA-REACT-RUNTIME. Files: widget runtime.
+- **WP-OVL-109** System widget. Size L, contract. Needs: none. Done when: needs Stoney: a co-working session first. Rows: L651 FUTURE-system-widget. Files: admin code-scripts and widgets.
+- **WP-OVL-110** VOD transcript tool in the product. Size L, contract. Needs: none. Done when: needs Stoney: research first, decision per D8. Rows: L817 **S-VOD-TRANSCRIPT**. Files: none yet.
+- **WP-PIP-80** Integration bundle type and OBS presence gate; parked after YouTube parity. Size L, contract. Needs: none. Done when: Needs Stoney to lift the park; then an integration bundle installs and OBS_NOT_RUNNING is returned when OBS is off. Rows: L172a S-MARKETPLACE-LOCAL-AGENT. Files: server/src/NomNomzBot.Api/Controllers/ObsBridgeHostController.cs, server/src/NomNomzBot.Api/Hubs/OBSRelayHub.cs, bundles.
+- **WP-PIP-81** Tray agent for the local integration; needs Stoney and an outside client. Size L, contract. Needs: WP-PIP-80. Done when: Needs Stoney to decide where the agent lives; then the agent connects and runs one integration action. Rows: L172b S-MARKETPLACE-LOCAL-AGENT. Files: local agent project (outside this repo), server/src/NomNomzBot.Api/Hubs/OBSRelayHub.cs.
+- **WP-PIP-82** Add libraries by web address or npm in the editor; parked by C-03, needs Stoney. Size L, contract. Needs: none. Done when: Needs Stoney to lift the 2026-12-07 own-assets-only decision; then a dependencies panel adds one URL library. Rows: L539 **S-EDITOR-EXTERNAL-LIBS**. Files: dashboard/src/components/code-editor/library-files.ts.
+- **WP-PIP-83** Tone catalogue waits on an owner decision. Size M. Needs: none. Done when: Needs Stoney to name the tone call; then the catalogue is built and tested. Rows: L695 **S069**. Files: server/src/NomNomzBot.Application/Commands/Builtin/Personality.
+- **WP-SHR-75** One issue per issue form is filed to prove the forms work. Size S. Needs: none. Done when: Needs Stoney's yes to file public test issues; then one issue per form exists with all fields filled. Rows: L833 **S-CONTRIB-GUIDE**. Files: .github/ISSUE_TEMPLATE, CONTRIBUTING.md.
+- **WP-SHR-88** Needs Stoney: name the one support path for the site. Size S. Needs: none. Done when: Stoney names the path and the site shows it. Rows: L170 S-SUPPORT-PATH. Files: dashboard/src/views/site.
+- **WP-SHR-91** Needs Stoney: shared Twitch app as the recommended wizard path. Size M. Needs: none. Done when: Stoney answers and the wizard text follows. Rows: L931 S-UF-F2a. Files: dashboard/src/views/site/setup.
+- **WP-SHR-52** Self-host setup wizard is two resumable steps (needs Stoney: shared Twitch app or own app, L931). Size L, contract. Needs: WP-SHR-91. Done when: The wizard server state has two steps and resumes after a restart. Rows: L751 **S-UF-F2a**. Files: server/src/NomNomzBot.Api/Models/SetupWizardDtos.cs, server/src/NomNomzBot.Api/Controllers/V1/SystemController.cs.
+- **WP-SHR-53** The setup wizard screen shows two resumable steps (needs Stoney, same call). Size M. Needs: WP-SHR-52. Done when: Closing and reopening the wizard returns to the open step. Rows: L752 **S-UF-F2b**. Files: dashboard/src/views/site/setup.
+- **WP-SHR-93** Needs Stoney and testers: try the new navigation after NAV and ROLE-HOMES. Size S. Needs: WP-UI-46. Done when: Stoney and testers report after trying the new navigation. Rows: L397 **S-IA-USABILITY**. Files: none.
+- **WP-SND-79** YouTube verification film recorded and submitted (needs Stoney and Google review). Size S. Needs: none. Done when: Needs Stoney: film submitted and Google review answer received. Rows: L513 **S-YT-VERIFY-FILM**. Files: .claude/docs/design/research.md.
+- **WP-SND-80** Parked: stale song request cause not found. Size S. Needs: none. Done when: Needs a repro from Stoney; then a test fails and the fix passes it. Rows: L613 **S-SR-STALE**. Files: server/src/NomNomzBot.Infrastructure/Music/MusicService.cs.
+- **WP-SND-81** !sr message replacement for the og widget body (Stoney call open). Size S. Needs: none. Done when: Needs Stoney: owner call recorded; then the widget body follows it. Rows: L645 **S-OWN21**. Files: server/src/NomNomzBot.Infrastructure/Music.
+- **WP-SND-82** Discord end-to-end check on a live Discord (needs Stoney). Size S. Needs: none. Done when: Needs Stoney or a live Discord: a real join gives the live role and leave removes it. Rows: L643 DISCORD-e2e-verify. Files: server/src/NomNomzBot.Infrastructure/Discord.
+- **WP-SND-83** Music loudness levelling idea (Stoney said not now). Size L. Needs: none. Done when: Needs Stoney: say go; then split into slices. Rows: L818 **S-MUSIC-LOUDNESS-LEVEL**. Files: none yet.
+- **WP-XTR-43** Public features page, parked until Stoney says go. Size M. Needs: none. Done when: parked: needs Stoney's go; then the page lists real features. Rows: X-32. Files: dashboard/src/views/site.
+- **WP-XTR-44** Ask QTkittE, aaoa and Mo if the homepage may name them. Size S. Needs: none. Done when: needs outside people: three answers recorded; then names appear on the homepage (with L44). Rows: X-33. Files: dashboard/src/views/site/home/i18n/en.json.
+- **WP-XTR-45** Set the live bot's hosted-service setting from self_host_full to the SaaS mode. Size S. Needs: none. Done when: needs Stoney's yes: the live bot reports saas true, Billing page shows and pipeline limit applies. Rows: X-21. Files: deploy config, server/src/NomNomzBot.Infrastructure/Platform.
+- **WP-XTR-46** Script limits that change what works today: less personal data in script values, and a hard stop at the plan limit. Size M, contract. Needs: none. Done when: needs Stoney's answers on scripts and on the plan numbers (WP-COR-59); then a script sees only the values on the list, and two runs at once cannot pass the plan limit, both in a test. Rows: X-19c. Files: server/src/NomNomzBot.Infrastructure/Sandbox, server/src/NomNomzBot.Infrastructure/CustomCode, .claude/docs/design/spec/code-execution.md.
+- **WP-XTR-48** Old branches on GitHub and the old stash are cleaned up after Stoney's yes (merged worktrees on this machine need no yes). Size M. Needs: WP-XTR-01. Done when: needs Stoney's yes per delete; wip/visual-editor-handoff never pushed; plan saved first; stash compared with master before any drop. Rows: B-wip/pc-main-uncommitted-2026-12-14, B-wip/visual-editor-handoff, B-nnz-visual-editor, B-stash0, B-origin/claude/nomnomzbot-user-flow-7ep6zr, B-merged-branches. Files: git refs only.
+
+### Old rows that need no package
+
+- L925 S040-QUESTION: WP-COR-62 is settled: saving cooldowns in the database is not built now. The choice is written in the plan; nothing to build.
+- L454 **S-MASSBAN-ENTRUST**: WP-MOD-87 is answered by the owner on 2026-10-10: being a moderator is the trust for the mass ban, with no second grant; where it may reach is the opt-in of WP-MOD-06. Nothing to build.
+- L104 S-TROLL-WATCH: Decision note: language model scoring is opt-in later with a streamer key; build nothing now. Keep as a parked decision text in the plan.
+- L625 S-SPAM-heading: Spam defence section heading. Heading line only; keep as section title.
+- L123 S-MASSBAN-RESEARCH: Mass ban research is done; the build is S-MASSBAN-O2-BUILD. Delete the row when WP-MOD-06 and WP-MOD-07 land.
+- L742 **S-UF-O5c**: WP-OVL-18 is built in WP-COR-02: OBS bridge token rotation keeps the old token for 15 minutes. Replaced by none.
+- L334 NOTE-OVERLAY-SUBSCRIBE-HEADING: Plan heading and spec pointer for the block holding S-OVERLAY-UNDECLARED: keep the heading with WP-OVL-04, no work. the heading is kept until WP-OVL-04 closes, then deleted with it.
+- L572 **S-PIPE-TYPED-FIELDS**, L557 **S-PIPE-STEP-IO**: Pipeline step keeps its identity and picked values: replaces typed fields and step input and output. Replaced by PE-02, PE-08, PE-22.
+- L568 **S-PIPE-EDIT-ERRORS**: Field problems with fix text. Replaced by PE-02.
+- L575 **S-PIPE-RANDOM-PERCENT**: Random split shows percent. Replaced by PE-04.
+- L564 **S-PIPE-STEP-TOGGLE**: Step enable and disable toggle. Replaced by PE-06.
+- L556 **S-PIPE-SIMULATE-EVENT**, L559 **S-PIPE-PLAY-BUTTON**, L560 **S-PIPE-DEBUG-PANEL**: Fake event, play button and debug panel. Replaced by PE-09.
+- L565 **S-PIPE-RERUN**: Re-run a stored execution. Replaced by PE-10.
+- L566 **S-PIPE-TRIGGER-PANEL**: Several triggers on one pipeline. Replaced by PE-11.
+- L558 **S-PIPE-UNDO-DUPLICATE**, L789 **S-UF-A7a**, L790 **S-UF-A7b**: Duplicate, undo, draft survives reload and no overwrite of a dirty draft. Replaced by PE-13.
+- L567 **S-PIPE-ERROR-ROUTE**: Retry and fallback route on error. Replaced by PE-16.
+- L573 **S-PIPE-EXAMPLES**: Field examples as hints. Replaced by PE-17.
+- L569 **S-PIPE-FOLDERS**: Pipeline folders and groups. Replaced by PE-18.
+- L523 Editor lane heading: Heading of the editor rows L524 to L551: no work; keep as plan heading when plan is cleaned. Nothing to build; drop the heading when its rows are gone.
+- L553 pipeline-lane-heading: Heading of the pipeline lane rows: no work; drop it when the rows are gone or replaced. Nothing to build; drop the heading when its rows are gone.
+- L929 UF-D8: WP-SHR-90 is settled: new ideas ship in their own step, not earlier. The order of the steps is the answer; nothing to build.
+- L932 S072-QUESTION: WP-SHR-92 is settled: the menu by job is the final order, and Gallery and Library are real pages. Built by WP-XTR-23, WP-UI-46, WP-OVL-39 and WP-SHR-46; nothing more to build.
+- L515 S-ADMIN-STREAM-CONTENT heading: Section heading for admin stream content: cut rows from spec platform-admin.md when work starts, no package now. Rows are cut from the spec into the plan when this work starts.
+- L642 DISCORD-live-role-setup: Discord live role physical steps live in DEPLOY.md; keep the pointer, no work package. Nothing to build; keep DEPLOY.md steps in sync when WP-SND-82 runs.
+- UI-P32: WP-UI-104 is settled: the public home page keeps its look. Nothing to build; WP-UI-97 adds the button that pauses the movement.
+- UI-37b: The pipeline editor fits a phone: Save in view and the step drawer full width. Replaced by PE-20.
+- UI-30z, UI-38g, UI-41q: The pipeline list: sort button in view, sorted value shown, title once. Replaced by PE-18.
+- UI-P40: The visual editor saves, is readable, and works on a phone. Replaced by OE-01, OE-03, OE-06, OE-20.
+- X-01, X-02: Multi-layer overlay editor and scene settings and overlay sets are the OE slices. Replaced by OE-01, OE-02, OE-03, OE-04, OE-05, OE-06, OE-07, OE-08, OE-09, OE-10, OE-11, OE-12, OE-13, OE-14, OE-15, OE-16, OE-17, OE-18, OE-19, OE-20, OE-21, OE-22, OE-23, OE-24, OE-25.
+- X-04: The pipeline editor does not work for a streamer: the PE slices replace it. Replaced by PE-01, PE-02, PE-03, PE-04, PE-05, PE-06, PE-07, PE-08, PE-09, PE-10, PE-11, PE-12, PE-13, PE-14, PE-15, PE-16, PE-17, PE-18, PE-19, PE-20, PE-21, PE-22.
+- C-01: Contradiction C-01 is applied by the PE slices; read every remaining S-PIPE row against: tree of blocks, match the mockup, no side ports. each kept S-PIPE row is checked against the rule.
+
+### Old rows that are done or double
+
+Checked twice on 2026-12-19, with proof in `plan-2026-12-19/rows-status.md`. Delete a line here when `parity-ledger.md` and `benchmarks.md` say the same.
+
+- L31 S-ORDER-EVERYWHERE: done.
+- L33 S-ORDER-EVERYWHERE: duplicate of L30.
+- L51 S-OBS-NESTED-SCENE-COMMAND: done.
+- L103 S-TROLL-WATCH: done.
+- L158 **S-BRICK-VOICE-PIPELINE**: done.
+- L162 **S-BRICK-STREAM-STATS-VARS**: done.
+- L235 **S-TTS-CACHE-EVICT**: done.
+- L238 **S-VIEWER-TEMPLATE-REFUSAL-NOTICE**: done.
+- L242 **S-PLAYER-BUTTON-ORDER**: done.
+- L243 **S-PLAYER-BUTTONS-STREAMDECK**: done.
+- L246 **S-PRONUNCIATION-PREVIEW**: done.
+- L258 **S-PAGE-OVERLAYS**: done.
+- L259 **S-PAGE-SCRIPTS**: done.
+- L260 **S-PAGE-OBS**: done.
+- L261 **S-PAGE-MUSIC-SETTINGS**: done.
+- L262 **S-PAGE-PRONUNCIATION**: done.
+- L265 **S-PAGE-READABILITY**: done.
+- L266 **S-PAGE-SUPPORTER-SOURCES**: done.
+- L267 **S-PAGE-PERMISSIONS**: done.
+- L269 **S-MENU-WIDTH-CHEVRON**: done.
+- L270 **S-PAGE-ADMIN-PLATFORM-DEFAULTS**: done.
+- L274 **S-PAGE-BILLING-PLANS**: done.
+- L354 **S-COMPONENT-INVENTORY**: done.
+- L361 **S-HISTORY-WRITES-VIA-SERVICES**: done.
+- L373 **S-SR-FIRST-BUMP**: done.
+- L421 **S-SPAM-CONTEXT-TRUST**: done.
+- L426 **S-MOD-IMPERSONATION-LIMITS**: done.
+- L428 **S-MOD-ATTACKED-PROOF**: done.
+- L430 **S-MOD-NOTICE-ALL-PATHS**: done.
+- L436 **S-MOD-ALERT-NAME-HOLD**: done.
+- L437 **S-MOD-OVERLAY-CHAT-GATE**: done.
+- L439 **S-MOD-TEXT-GATE**: done.
+- L443 **S-MOD-RATE-HEADERS**: done.
+- L453 **S-MOD-PASSTHROUGH-TESTS**: done.
+- L466 **S-TOKEN-DP-RING-REMOVE**: done.
+- L467 **S-MOD-FILTER-LOOKALIKE**: done.
+- L470 **S-CHAT-HTML-IMAGE-ALLOW**: done.
+- L505 **S-WRONGSONG-SPOTIFY**: done.
+- L507 **S-CHAT-MENTION-LOGIN**: done.
+- L525 **S-SUBATHON-GLOBAL**: duplicate of L131.
+- L526 **S-WIDGET-MAX-HEIGHT**: done.
+- L544 **S-EDITOR-DIRTY-AUTOSAVE**: done.
+- L554 **S-PIPE-BLOCK-HELP**: done.
+- L583 **S-PAR-TTS-PRONUNCIATION**: done.
+- L584 **S-PAR-CMD-BANGER**: done.
+- L596 **S-PAR-CHAT-STORE**: done.
+- L606 **S-YOUTUBE-NOW-PLAYING**: done.
+- L673 **S-UF-A1a**: done.
+- L676 **S-UF-X1b**: done.
+- L680 **S-UF-X2c**: done.
+- L681 **S-UF-X2d**: done.
+- L683 **S-UF-A3a**: done.
+- L684 **S-UF-I3d**: done.
+- L687 **S-UF-I6f**: done.
+- L694 **S068**: done.
+- L701 **S-FUNPRESET-BRACES**: done.
+- L702 **S-SCHEDULE-TZ**: done.
+- L703 **S-PINGDISCORD**: duplicate of L230.
+- L708 **S-UF-V1a**: done.
+- L709 **S-UF-V1b**: done.
+- L710 **S-UF-V1c**: done.
+- L712 **S-UF-I1a**: done.
+- L715 **S-UF-T1a**: done.
+- L730 **S-UF-V2a**: done.
+- L734 **S-UF-V5a**: done.
+- L736 **S-UF-V7a**: done.
+- L739 **S-UF-O4b**: done.
+- L760 **S-UF-T3a**: done.
+- L761 **S-UF-T3b**: done.
+- L762 **S-UF-H1a**: done.
+- L775 **S-UF-M1a**: done.
+- L777 **S-UF-M1c**: done.
+- L791 **S-UF-A7c**: done.
+- L792 **S-UF-A7d**: done.
+- L793 **S-UF-A7e**: done.
+- L795 **S-UF-N5a**: done.
+- L798 **S-UF-I5a**: done.
+- L802 **S-UF-T11d**: done.
+- L819 **S044**: done.
+- L830 **S078**: done.
+- L840 **S-UF-T9d**: done.
+- L842 **S-UF-N4a**: done.
+- L852 **S-UF-A4c**: done.
+- L854 **S-UF-A7f**: done.
+- L870 **S104**: done.
+- L871 **S105**: done.
+- L877 **S112**: done.
+- L887 **S096**: done.
+- L904 **S-UF-A7g**: done.
+- L906 **S-UF-N1b**: done.
+- L919 **S-TPL-TIMEZONE**: done.
+- L927 S082-QUESTION: duplicate of L894.
