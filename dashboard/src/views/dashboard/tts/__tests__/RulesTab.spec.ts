@@ -217,7 +217,7 @@ async function open(): Promise<void> {
 const byLabel = (label: string): HTMLInputElement =>
   document.body.querySelector<HTMLInputElement>(`[aria-label="${label}"]`) as HTMLInputElement;
 const button = (label: string): HTMLButtonElement =>
-  [...document.body.querySelectorAll<HTMLButtonElement>('button')].find((entry) =>
+  [...document.body.querySelectorAll<HTMLButtonElement>('button, [role="button"]')].find((entry) =>
     entry.textContent?.includes(label),
   ) as HTMLButtonElement;
 const switchOf = (title: string): HTMLElement =>

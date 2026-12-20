@@ -2,6 +2,7 @@
   "dashboard": {
     "tts": {
       "title": "Tekst-naar-spraak",
+      "readOnlyReason": "Je kunt dit bekijken, maar je hebt de schrijfrechten voor tekst-naar-spraak nodig om het te wijzigen.",
       "on": "Tekst-naar-spraak staat aan",
       "off": "Tekst-naar-spraak staat uit",
       "budget": {

@@ -2,6 +2,7 @@
   "dashboard": {
     "tts": {
       "title": "Text to speech",
+      "readOnlyReason": "You can look at this, but you need the text to speech write permission to change it.",
       "on": "Text to speech is on",
       "off": "Text to speech is off",
       "budget": {

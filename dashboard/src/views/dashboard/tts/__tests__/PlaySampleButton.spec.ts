@@ -14,6 +14,7 @@ import { flushPromises, mount, type VueWrapper } from '@vue/test-utils';
 import { afterEach, beforeEach, describe, expect, it, vi } from 'vitest';
 import { ref } from 'vue';
 
+import ReadOnlyScope from '@/components/layout/ReadOnlyScope.vue';
 import { i18n } from '@/i18n';
 
 import en from '../i18n/en.json';
@@ -100,8 +101,8 @@ function open(): void {
   });
 }
 
-const button = (): HTMLButtonElement =>
-  mounted!.get('[data-voice-play]').element as HTMLButtonElement;
+const button = (): HTMLElement => mounted!.get('[data-voice-play]').element as HTMLElement;
+const busy = (): boolean => button().getAttribute('aria-disabled') === 'true';
 const state = (): string | null => button().getAttribute('data-state');
 const words = (): string => button().textContent?.trim() ?? '';
 
@@ -111,7 +112,43 @@ describe('PlaySampleButton', () => {
 
     expect(state()).toBe('idle');
     expect(words()).toBe('Play sample');
-    expect(button().disabled).toBe(false);
+    expect(busy()).toBe(false);
+  });
+
+  it('stays usable inside a locked read-only scope', async () => {
+    mounted = mount(
+      {
+        components: { ReadOnlyScope, PlaySampleButton },
+        template: '<ReadOnlyScope :read-only="true"><PlaySampleButton voice-id="v1" /></ReadOnlyScope>',
+      },
+      {
+        global: {
+          plugins: [
+            i18n,
+            [
+              VueQueryPlugin,
+              { queryClient: new QueryClient({ defaultOptions: { queries: { retry: false } } }) },
+            ],
+          ],
+        },
+      },
+    );
+
+    expect(mounted.get('fieldset').element.matches(':disabled')).toBe(true);
+    expect(button().matches(':disabled')).toBe(false);
+
+    // jsdom's click() refuses any element inside a disabled fieldset; a browser does not for a div.
+    button().dispatchEvent(new MouseEvent('click', { bubbles: true }));
+    await flushPromises();
+    expect(posts).toEqual([{ voiceId: 'v1' }]);
+  });
+
+  it('plays from the keyboard with Enter', async () => {
+    open();
+
+    button().dispatchEvent(new KeyboardEvent('keydown', { key: 'Enter', bubbles: true }));
+    await flushPromises();
+    expect(posts).toEqual([{ voiceId: 'v1' }]);
   });
 
   it('is disabled and busy while the bot makes the sample, then plays with a Stop label', async () => {
@@ -122,14 +159,14 @@ describe('PlaySampleButton', () => {
     // No text: the bot speaks the voice's own introduction.
     expect(posts).toEqual([{ voiceId: 'v1' }]);
     expect(state()).toBe('loading');
-    expect(button().disabled).toBe(true);
+    expect(busy()).toBe(true);
     expect(button().getAttribute('aria-busy')).toBe('true');
 
     releaseSample();
     await flushPromises();
     expect(state()).toBe('playing');
     expect(words()).toBe('Stop');
-    expect(button().disabled).toBe(false);
+    expect(busy()).toBe(false);
   });
 
   it('stops the audio and goes back to idle when pressed while playing', async () => {

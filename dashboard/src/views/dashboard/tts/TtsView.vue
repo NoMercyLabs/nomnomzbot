@@ -20,6 +20,7 @@ import PageCreateButton from '@/components/layout/PageCreateButton.vue';
 import PageHeader from '@/components/layout/PageHeader.vue';
 import PageTabs from '@/components/layout/PageTabs.vue';
 import PanelCard from '@/components/layout/PanelCard.vue';
+import ReadOnlyScope from '@/components/layout/ReadOnlyScope.vue';
 import RowGroup from '@/components/layout/RowGroup.vue';
 import StatusBadge from '@/components/layout/StatusBadge.vue';
 import SummaryRow from '@/components/layout/SummaryRow.vue';
@@ -51,6 +52,7 @@ const config = useTtsConfig(channelId);
 // The same first page the Voices tab loads, so the voice reads by its name here too.
 const catalog = useTtsVoices(channelId, () => ({ q: '' }));
 const addingRule = ref(false);
+const canWrite = computed<boolean>(() => can('tts:config:write'));
 
 const VIEWS = ['overview', 'voices', 'rules', 'pronunciation', 'keys'] as const;
 
@@ -271,27 +273,46 @@ const keysPanels = computed(
     </template>
   </TtsBoard>
 
-  <VoicesTab v-else-if="view === 'voices' && can('tts:voice:read')" />
+  <template v-else-if="view === 'voices' && can('tts:voice:read')">
+    <!-- Search, filters and samples stay live for a reader: choosing a voice is already gated per row,
+         so this tab shows the note without a locking scope. -->
+    <p v-if="!canWrite" data-tts-readonly-note class="text-sm text-muted-foreground">
+      {{ $t("dashboard.tts.readOnlyReason") }}
+    </p>
+    <VoicesTab />
+  </template>
 
   <!-- Two columns at every laptop width: the speaking settings on the left, the rules on the right. The
        pronunciation lexicon and the keys have their own tabs, so no panel scrolls inside the page. -->
-  <TtsBoard
-    v-else-if="view === 'rules' && can('tts:config:read')"
-    :panels="rulesPanels"
-    :spans="{ speaking: 6, rules: 6, rewards: 12 }"
-    :rows="2"
-  >
-    <template #speaking><SpeakingPanel /></template>
-    <template #rules><RulesPanel /></template>
-    <template #rewards><TtsRewardsPanel /></template>
-  </TtsBoard>
+  <template v-else-if="view === 'rules' && can('tts:config:read')">
+    <p v-if="!canWrite" data-tts-readonly-note class="text-sm text-muted-foreground">
+      {{ $t("dashboard.tts.readOnlyReason") }}
+    </p>
+    <ReadOnlyScope
+      class="contents"
+      :read-only="!canWrite"
+      :reason="$t('dashboard.tts.readOnlyReason')"
+    >
+      <TtsBoard :panels="rulesPanels" :spans="{ speaking: 6, rules: 6, rewards: 12 }" :rows="2">
+        <template #speaking><SpeakingPanel /></template>
+        <template #rules><RulesPanel /></template>
+        <template #rewards><TtsRewardsPanel /></template>
+      </TtsBoard>
+    </ReadOnlyScope>
+  </template>
 
-  <LexiconList
-    v-else-if="view === 'pronunciation' && can('tts:config:read')"
-    v-model:adding="addingRule"
-    :sort="lexiconSort"
-    :sort-in-head="!tablet"
-  />
+  <template v-else-if="view === 'pronunciation' && can('tts:config:read')">
+    <p v-if="!canWrite" data-tts-readonly-note class="text-sm text-muted-foreground">
+      {{ $t("dashboard.tts.readOnlyReason") }}
+    </p>
+    <ReadOnlyScope
+      class="contents"
+      :read-only="!canWrite"
+      :reason="$t('dashboard.tts.readOnlyReason')"
+    >
+      <LexiconList v-model:adding="addingRule" :sort="lexiconSort" :sort-in-head="!tablet" />
+    </ReadOnlyScope>
+  </template>
 
   <TtsBoard
     v-else-if="view === 'keys' && can('tts:config:write')"

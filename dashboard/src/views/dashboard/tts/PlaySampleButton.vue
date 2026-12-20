@@ -78,6 +78,8 @@ function stop(): void {
 }
 
 async function toggle(): Promise<void> {
+  if (state.value === 'loading') return;
+
   if (playing.value)
     return stop();
 
@@ -105,17 +107,24 @@ onBeforeUnmount(stop);
 </script>
 
 <template>
+  <!-- A button role on a div, not a native button: listening is gated by tts:voice:test alone, and a
+       native button inside a read-only scope (a disabled fieldset) would be switched off with the
+       write controls. -->
   <Button
     v-if="can('tts:voice:test')"
+    as="div"
+    role="button"
+    tabindex="0"
     data-voice-play
     :data-state="state"
-    type="button"
     variant="outline"
     :size="compact ? 'icon' : 'sm'"
-    :disabled="state === 'loading'"
+    :aria-disabled="state === 'loading'"
     :aria-busy="state === 'loading'"
     :aria-label="name"
+    class="aria-disabled:pointer-events-none aria-disabled:opacity-50"
     @click="toggle"
+    @keydown.enter.space.prevent="toggle"
   >
     <LoaderFade v-if="state === 'loading'" :class="['animate-spin', { 'size-5': compact }]" />
     <Square v-else-if="state === 'playing'" :class="{ 'size-5': compact }" />
