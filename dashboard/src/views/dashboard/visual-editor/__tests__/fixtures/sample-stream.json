@@ -1,0 +1,56 @@
+{
+  "label": "Sample stream",
+  "canvas": [2560, 1440],
+  "currentScene": "Main",
+  "widgetIds": {
+    "Chat": "sample-chat-widget",
+    "Chat Box": "sample-chat-box-widget",
+    "Badge": "sample-badge-widget"
+  },
+  "sources": [
+    { "name": "Alerts", "kind": "browser_source", "filters": [], "size": [1280, 720] },
+    { "name": "Stage ", "kind": "browser_source", "filters": [], "size": [1920, 1080] },
+    { "name": "Chat Box", "kind": "browser_source", "filters": [], "size": [722, 852] },
+    { "name": "Chat", "kind": "browser_source", "filters": [], "size": [520, 800] },
+    { "name": "Badge", "kind": "browser_source", "filters": [], "size": [1000, 140] },
+    { "name": "Hidden Pop", "kind": "browser_source", "filters": [], "size": [400, 100] },
+    { "name": "Music", "kind": "browser_source", "filters": [], "size": [1, 1] },
+    { "name": "Control Page", "kind": "browser_source", "filters": [], "size": [1, 1] },
+    { "name": "Camera", "kind": "video_capture_device", "filters": ["chroma_key_filter_v2"], "size": [1920, 1080] },
+    { "name": "Microphone", "kind": "wasapi_input_capture", "filters": [], "size": null }
+  ],
+  "groups": [
+    {
+      "name": "Widgets",
+      "items": [
+        { "id": 22, "name": "Hidden Pop", "visible": false, "locked": false, "x": 1531.4, "y": 916.5, "scaleX": 1.3333, "scaleY": 1.3333, "rotation": 0, "align": 5, "boundsType": 0, "boundsW": 0, "boundsH": 0, "crop": [0, 0, 0, 0] },
+        { "id": 21, "name": "Chat", "visible": true, "locked": false, "x": 1797, "y": 4.0, "scaleX": 1.3442, "scaleY": 1.345, "rotation": 0, "align": 5, "boundsType": 0, "boundsW": 0, "boundsH": 0, "crop": [0, 0, 0, 97] },
+        { "id": 23, "name": "Badge", "visible": true, "locked": false, "x": 40, "y": 1200, "scaleX": 1, "scaleY": 1, "rotation": 0, "align": 5, "boundsType": 0, "boundsW": 0, "boundsH": 0, "crop": [0, 0, 0, 0] }
+      ]
+    }
+  ],
+  "scenes": [
+    {
+      "name": "Main",
+      "items": [
+        { "id": 1, "name": "Camera", "visible": true, "locked": false, "x": 100, "y": 120, "scaleX": 0.5, "scaleY": 0.5, "rotation": 0, "align": 5, "boundsType": 0, "boundsW": 0, "boundsH": 0, "crop": [0, 0, 0, 0], "kind": "video_capture_device" },
+        { "id": 19, "name": "Widgets", "visible": true, "locked": false, "x": 0, "y": 0, "scaleX": 1.0257, "scaleY": 1.0257, "rotation": 0, "align": 5, "boundsType": 0, "boundsW": 0, "boundsH": 0, "crop": [0, 0, 0, 0], "kind": "group" },
+        { "id": 68, "name": "Chat Box", "visible": true, "locked": false, "x": 1795.9, "y": 0, "scaleX": 1.0318, "scaleY": 1.0322, "rotation": 0, "align": 5, "boundsType": 0, "boundsW": 0, "boundsH": 0, "crop": [0, 0, 0, 0], "kind": "browser_source" },
+        { "id": 50, "name": "Music", "visible": true, "locked": false, "x": 0, "y": 836.0, "scaleX": 1, "scaleY": 1, "rotation": 0, "align": 5, "boundsType": 0, "boundsW": 0, "boundsH": 0, "crop": [0, 0, 0, 0], "kind": "browser_source" },
+        { "id": 40, "name": "Control Page", "visible": true, "locked": false, "x": 0, "y": -4.0, "scaleX": 1, "scaleY": 1, "rotation": 0, "align": 5, "boundsType": 0, "boundsW": 0, "boundsH": 0, "crop": [0, 0, 0, 0], "kind": "browser_source" },
+        { "id": 45, "name": "Alerts", "visible": true, "locked": false, "x": 0, "y": -4.0, "scaleX": 1, "scaleY": 1, "rotation": 0, "align": 5, "boundsType": 2, "boundsW": 2560, "boundsH": 1440, "crop": [0, 0, 0, 0], "kind": "browser_source" },
+        { "id": 57, "name": "Stage ", "visible": true, "locked": false, "x": 0, "y": -4.0, "scaleX": 1.3333, "scaleY": 1.3333, "rotation": 0, "align": 5, "boundsType": 0, "boundsW": 0, "boundsH": 0, "crop": [0, 0, 0, 0], "kind": "browser_source" },
+        { "id": 60, "name": "Microphone", "visible": true, "locked": false, "x": 0, "y": 0, "scaleX": 1, "scaleY": 1, "rotation": 0, "align": 5, "boundsType": 0, "boundsW": 0, "boundsH": 0, "crop": [0, 0, 0, 0], "kind": "wasapi_input_capture" }
+      ]
+    },
+    {
+      "name": "Starting soon",
+      "items": [
+        { "id": 3, "name": "Camera", "visible": false, "locked": false, "x": 485, "y": 53, "scaleX": 0.3812, "scaleY": 0.3812, "rotation": 0, "align": 5, "boundsType": 0, "boundsW": 0, "boundsH": 0, "crop": [0, 0, 0, 0], "kind": "video_capture_device" }
+      ]
+    },
+    { "name": "V - Main", "items": [] },
+    { "name": "Vertical Scene", "items": [] },
+    { "name": "--- --- ---", "items": [] }
+  ]
+}

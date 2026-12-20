@@ -88,7 +88,7 @@ export type Placement = {
 
 /**
  * OBS draws nothing for an item scaled to zero, and only an unseen speck for one scaled under the editor's minimum
- * both ways (kittE parks game captures at scale 0.0015), so the canvas skips both; the layers list still reaches them.
+ * both ways (a parked game capture sits at scale 0.0015), so the canvas skips both; the layers list still reaches them.
  */
 export function isDrawn(box: Pick<Placement, 'width' | 'height'>): boolean {
   return box.width > 0 && box.height > 0 && (box.width >= MIN_SIZE || box.height >= MIN_SIZE);

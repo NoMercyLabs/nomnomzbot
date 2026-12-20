@@ -9,11 +9,11 @@
 //  SPDX-License-Identifier: PolyForm-Noncommercial-1.0.0
 // -----------------------------------------------------------------------------
 
-export type ObsReadState = 'loading' | 'error' | 'off' | 'ready';
+// Each state without a scene says its own reason: OBS is not set up, the bot cannot reach it, it has no scene, or
+// it did not answer for this scene.
+export type ObsReadState = 'loading' | 'notSetUp' | 'closed' | 'noScenes' | 'error' | 'ready';
 
 export interface ObsReadInput {
-  live: boolean;
-  fixtureLoaded: boolean;
   statusPending: boolean;
   obsOn: boolean;
   scenesPending: boolean;
@@ -23,41 +23,18 @@ export interface ObsReadInput {
   itemsError: boolean;
 }
 
-export interface SavedInput {
-  live: boolean;
-  fixtureLoaded: boolean;
-  statusPending: boolean;
-  obsOn: boolean;
-  scenesPending: boolean;
-  scenesError: boolean;
-  sceneCount: number;
-}
-
-// The live setup shows the saved scene collection once OBS has answered that it cannot give its scenes.
-export function readsSaved(input: SavedInput): boolean {
-  if (!input.live || !input.fixtureLoaded || input.statusPending)
-    return false;
-
-  if (!input.obsOn || input.scenesError)
-    return true;
-
-  return !input.scenesPending && input.sceneCount === 0;
-}
-
 // What the canvas shows while it reads the scene from OBS.
 export function obsReadState(input: ObsReadInput): ObsReadState {
-  if (!input.live)
-    return input.fixtureLoaded
-      ? 'ready'
-      : 'loading';
-
   if (input.statusPending)
     return 'loading';
 
   if (!input.obsOn)
-    return 'off';
+    return 'notSetUp';
 
-  if (input.scenesError || input.itemsError)
+  if (input.scenesError)
+    return 'closed';
+
+  if (input.itemsError)
     return 'error';
 
   if (input.scenesPending)
@@ -65,7 +42,7 @@ export function obsReadState(input: ObsReadInput): ObsReadState {
 
   // OBS answered without a scene to read, so the items request never starts.
   if (input.sceneName === null)
-    return 'off';
+    return 'noScenes';
 
   return input.itemsPending
     ? 'loading'

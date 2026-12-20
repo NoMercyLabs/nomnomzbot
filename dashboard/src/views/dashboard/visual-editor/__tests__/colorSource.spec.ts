@@ -68,7 +68,7 @@ const layoutOf = (items: ObsLayoutItem[]): ObsSceneLayout => ({
 });
 
 const drawnItem = (layoutItem: ObsLayoutItem) => {
-  const fixture = fixtureFromLayout(layoutOf([layoutItem]), null);
+  const fixture = fixtureFromLayout(layoutOf([layoutItem]));
   const [layer] = fixtureLayers(fixture, 'Main');
 
   return layer

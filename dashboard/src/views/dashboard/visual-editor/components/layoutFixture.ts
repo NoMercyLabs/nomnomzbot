@@ -60,19 +60,16 @@ function itemOf(item: ObsLayoutItem) {
   } as const satisfies FixtureItem;
 }
 
-// The filter kinds OBS answers for the item; the saved collection fills in only for a bot that sends no list.
-function filtersOf(item: ObsLayoutItem, saved: ObsFixture | null): string[] {
-  if (item.filters)
-    return item.filters.map((filter) => filter.kind);
-
-  return saved?.sources.find((source) => source.name === item.sourceName)?.filters ?? [];
+// The filter kinds OBS answers for the item; a bot that sends no list shows none, never another setup's.
+function filtersOf(item: ObsLayoutItem): string[] {
+  return item.filters?.map((filter) => filter.kind) ?? [];
 }
 
-function sourceOf(item: ObsLayoutItem, saved: ObsFixture | null): FixtureSource {
+function sourceOf(item: ObsLayoutItem): FixtureSource {
   return {
     name: item.sourceName,
     kind: kindOf(item),
-    filters: filtersOf(item, saved),
+    filters: filtersOf(item),
     color: item.color ?? null,
     size: [Number(item.transform.sourceWidth), Number(item.transform.sourceHeight)],
   };
@@ -93,45 +90,35 @@ function groupsOf(layout: ObsSceneLayout): FixtureScene[] {
   }));
 }
 
-function sourcesOf(layout: ObsSceneLayout, saved: ObsFixture | null): FixtureSource[] {
+function sourcesOf(layout: ObsSceneLayout): FixtureSource[] {
   const all = layout.scenes.flatMap((scene) => withChildren(scene.items));
   const byName = new Map<string, ObsLayoutItem>(
     all.map((item) => [item.sourceName, item] as const),
   );
 
-  return [...byName.values()].map((item) => sourceOf(item, saved));
+  return [...byName.values()].map(sourceOf);
 }
 
-// OBS's answer decides the widget behind a browser source: a widget id it names wins, and its "none" drops a saved id
-// (a source re-pointed or a widget deleted). A bot that does not answer widget ids leaves the saved ones as they are.
-function widgetIdsOf(layout: ObsSceneLayout, saved: ObsFixture | null): Record<string, string> {
-  const ids = new Map<string, string>(Object.entries(saved?.widgetIds ?? {}));
-  const answered = layout.scenes
+// OBS's answer decides the widget behind a browser source: a widget id it names, and no id where it says "none".
+function widgetIdsOf(layout: ObsSceneLayout): Record<string, string> {
+  const named = layout.scenes
     .flatMap((scene) => withChildren(scene.items))
-    .filter((item) => item.widgetId !== undefined);
+    .flatMap((item) =>
+      item.widgetId
+        ? [[item.sourceName, item.widgetId] as const]
+        : []);
 
-  for (const item of answered) {
-    if (item.widgetId) {
-      ids.set(item.sourceName, item.widgetId);
-    } else {
-      ids.delete(item.sourceName);
-    }
-  }
-
-  return Object.fromEntries(ids);
+  return Object.fromEntries(named);
 }
 
-/**
- * The live layout as a collection. The filters are the ones the server sends for each item; a bot that sends none
- * leaves them to the saved collection when there is one.
- */
-export function fixtureFromLayout(layout: ObsSceneLayout, saved: ObsFixture | null): ObsFixture {
+/** The live layout as a collection: only what OBS sends for this channel, filters and widget ids included. */
+export function fixtureFromLayout(layout: ObsSceneLayout): ObsFixture {
   return {
-    label: saved?.label ?? '',
+    label: '',
     canvas: [Number(layout.canvas.width), Number(layout.canvas.height)],
     currentScene: layout.currentProgramScene ?? '',
-    widgetIds: widgetIdsOf(layout, saved),
-    sources: sourcesOf(layout, saved),
+    widgetIds: widgetIdsOf(layout),
+    sources: sourcesOf(layout),
     groups: groupsOf(layout),
     scenes: layout.scenes.map((scene) => ({ name: scene.name, items: scene.items.map(itemOf) })),
   };

@@ -13,9 +13,9 @@ import { describe, expect, it } from 'vitest';
 
 import { canvasOf, fixtureLayers } from '../components/obsFixture';
 import { grabbed, hitsAt, nextHit, type PickBox, type Point } from '../components/pick';
-import { loadFixture } from '../components/setups';
 import type { Box } from '@/lib/canvas/snap';
 import { flatLayers, isDrawn } from '../components/useSceneLayers';
+import sample from './fixtures/sample-stream.json';
 
 // Painted bottom first: a full-screen alert box, then a small now-playing card on top of it.
 const fullScreen = { id: 'alerts', box: {
@@ -92,10 +92,10 @@ describe('canvas pick', () => {
   });
 });
 
-// Stoney: "I should not have to fight over which widget I want to click. If the full screen widgets have a large
-// area that are not covered by small widgets, then the small widgets should have their individual cycle."
-describe('canvas pick on Stoney Main', async () => {
-  const stoney = await loadFixture('live');
+// A streamer should not have to fight over which widget to click. Where full-screen widgets have a large area
+// not covered by small widgets, the small widgets get their own cycle.
+describe('canvas pick on the sample Main scene', () => {
+  const stoney = sample;
   const canvas = canvasOf(stoney);
   // fixtureLayers lists the top layer first; the canvas paints the bottom one first.
   const boxes = flatLayers(fixtureLayers(stoney, 'Main'))

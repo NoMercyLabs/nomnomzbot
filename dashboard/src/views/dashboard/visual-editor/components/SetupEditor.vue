@@ -30,14 +30,14 @@ import InspectorPanel from './InspectorPanel.vue';
 import LayersPanel from './LayersPanel.vue';
 import { fixtureFromLayout } from './layoutFixture';
 import { canvasOf, fixtureLayers, mainScenes, type ObsFixture } from './obsFixture';
-import { obsReadState, readsSaved, type ObsReadState } from './obsReadState';
+import { obsReadState, type ObsReadState } from './obsReadState';
 import { providePaintAreas } from './paintAreas';
 import { providePreviewFires } from './previewFires';
 import { provideSampleLoops } from './sampleLoops';
 import SceneCanvas from './SceneCanvas.vue';
 import { useEditorAccess } from './useEditorAccess';
 import type { Box } from '@/lib/canvas/snap';
-import { loadFixture, SETUP_IDS, type SetupId } from './setups';
+import type { SetupId } from './setups';
 import {
   CANVAS,
   canvasItemOf,
@@ -55,9 +55,8 @@ import {
   type WidgetMove,
 } from './useSceneLayers';
 
-const props = defineProps<{ setup: SetupId }>();
-
-const emit = defineEmits<{ 'update:setup': [setup: SetupId] }>();
+// The setup is always the channel's own OBS; the page still names it.
+defineProps<{ setup: SetupId }>();
 
 const { t } = useI18n();
 const router = useRouter();
@@ -88,39 +87,27 @@ providePreviewFires();
 providePaintAreas();
 provideSampleLoops();
 
+function openObsPage(): void {
+  void router.push({ name: 'dashboard-obs' });
+}
+
+// Asks OBS again: the status, the scene list and the layout.
+function retryObs(): void {
+  void status.refetch();
+  void scenes.refetch();
+  void layout.refetch();
+}
+
 // The view is its own page, so the back button leaves it as any page; Close goes to the overlays page.
 function close(): void {
   void router.push({ name: 'dashboard-overlays' });
 }
 
-const live = props.setup === 'live';
-
-const setupChoices = computed<Choice[]>(() =>
-  SETUP_IDS.map((id) => ({ value: id, label: t(`${base}.setups.${id}`) })),
-);
-const setupPick = computed<string>({
-  get: () => props.setup,
-  set: (value: string) => emit('update:setup', value as SetupId),
-});
-
-// The saved scene collection: the whole setup for a mock; for the live setup, the fallback and the filters and
-// widget ids OBS does not answer.
-const savedFixture = shallowRef<ObsFixture | null>(null);
-
-void loadFixture(props.setup).then((loaded) => {
-  savedFixture.value = loaded;
-});
-
-// A mocked setup shows none of this channel's widgets: its browser sources are the other streamer's own.
 const widgets = useWidgets(channelId);
-const widgetList = computed<Widget[]>(() =>
-  live
-    ? widgets.data.value ?? []
-    : [],
-);
+const widgetList = computed<Widget[]>(() => widgets.data.value ?? []);
 
 const status = useObsConnectionStatus(channelId);
-const obsOn = computed<boolean>(() => live && status.data.value?.isEnabled === true);
+const obsOn = computed<boolean>(() => status.data.value?.isEnabled === true);
 const scenes = useObsScenes(channelId, obsOn);
 const inputs = useObsInputs(channelId, obsOn);
 const layout = useObsSceneLayout(channelId, obsOn);
@@ -129,10 +116,10 @@ const layout = useObsSceneLayout(channelId, obsOn);
 // OBS has them now.
 const liveFixture = computed<ObsFixture | null>(() =>
   layout.data.value && layout.data.value.scenes.length > 0
-    ? fixtureFromLayout(layout.data.value, savedFixture.value)
+    ? fixtureFromLayout(layout.data.value)
     : null,
 );
-const fixture = computed<ObsFixture | null>(() => liveFixture.value ?? savedFixture.value);
+const fixture = liveFixture;
 const layoutPending = computed<boolean>(() => obsOn.value && layout.isPending.value);
 
 const canvasSize = computed<CanvasSize>(() =>
@@ -141,21 +128,9 @@ const canvasSize = computed<CanvasSize>(() =>
     : CANVAS,
 );
 
-// OBS closed or not reachable: the live setup shows the saved scene collection, so the widgets stay on the canvas.
-const saved = computed<boolean>(() =>
-  readsSaved({
-    live,
-    fixtureLoaded: fixture.value !== null,
-    statusPending: status.isPending.value,
-    obsOn: obsOn.value,
-    scenesPending: scenes.isPending.value,
-    scenesError: scenes.isError.value,
-    sceneCount: scenes.data.value?.length ?? 0,
-  }),
-);
-// A bot without the layout read still asks OBS scene by scene, with the saved boxes.
+// A bot without the layout read still asks OBS scene by scene.
 const readsObs = computed<boolean>(() =>
-  live && !saved.value && !layoutPending.value && liveFixture.value === null);
+  obsOn.value && !layoutPending.value && liveFixture.value === null);
 
 type SceneEntry = { name: string; current: boolean };
 
@@ -285,8 +260,6 @@ const obsState = computed<ObsReadState>(() =>
   layoutPending.value
     ? 'loading'
     : obsReadState({
-        live: readsObs.value,
-        fixtureLoaded: fixture.value !== null,
         statusPending: status.isPending.value,
         obsOn: obsOn.value,
         scenesPending: scenes.isPending.value,
@@ -497,8 +470,6 @@ const zoom = computed<number>(() => Math.round((canvas.value?.scale ?? 0) * 100)
       :others="otherWidgets"
       :widget-by-id="widgetById"
       :obs-state="obsState"
-      :saved="saved"
-      :live="live"
       :selected="selected"
       :picked="picked"
       :placement-of="widgetPlacement"
@@ -506,20 +477,14 @@ const zoom = computed<number>(() => Math.round((canvas.value?.scale ?? 0) * 100)
       @pick="pick"
       @toggle="toggle"
       @add="addWidget"
+      @setup="openObsPage"
+      @retry="retryObs"
     />
 
     <div class="flex min-w-0 flex-1 flex-col gap-2">
       <!-- The editor's top bar is a pill, like the code editor's bars. -->
       <header class="flex shrink-0 items-center gap-3 rounded-full border bg-card py-1.5 pr-1.5 pl-4" data-ve-topbar>
         <h2 class="truncate text-sm font-semibold">{{ $t(`${base}.title`) }}</h2>
-        <span class="text-sm text-muted-foreground">{{ $t(`${base}.setup`) }}</span>
-        <OptionSelect
-          v-model="setupPick"
-          class="h-8 w-40"
-          :options="setupChoices"
-          :aria-label="$t(`${base}.setup`)"
-          data-ve-setup
-        />
         <span class="text-sm text-muted-foreground">{{ $t(`${base}.scene`) }}</span>
         <OptionSelect
           v-model="scenePick"

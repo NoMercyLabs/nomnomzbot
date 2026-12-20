@@ -15,12 +15,14 @@ import ChevronDown from '~icons/nnz/chevron-down';
 
 import type { Widget } from '@/api/widgets';
 import EmptyState from '@/components/layout/EmptyState.vue';
+import { Button } from '@/components/ui/button';
 import { Collapsible, CollapsibleContent, CollapsibleTrigger } from '@/components/ui/collapsible';
 import { useCan } from '@/composables/useCan';
 import { merge } from '@/lib/array';
 import { sortedByText } from '@/lib/order';
 
 import LayerRow from './LayerRow.vue';
+import type { ObsReadState } from './obsReadState';
 import { addedRow, layerRow, ROW_CLASS, widgetIcon, type LayerRowData } from './layerRows';
 import type { ObsLayer, Placement, Selection } from './useSceneLayers';
 
@@ -32,14 +34,10 @@ const props = defineProps<{
   // The channel's widgets that are not in the scene.
   others: readonly Widget[];
   widgetById: ReadonlyMap<string, Widget>;
-  obsState: 'loading' | 'error' | 'off' | 'ready';
-  // OBS is closed, so the scene tree is the saved scene collection.
-  saved: boolean;
+  obsState: ObsReadState;
   selected: Selection | null;
   picked: readonly string[];
   placementOf: (widget: Widget) => Placement;
-  // A mocked setup has no bot widgets of its own, so it says nothing about them.
-  live: boolean;
 }>();
 
 const emit = defineEmits<{
@@ -47,7 +45,18 @@ const emit = defineEmits<{
   pick: [id: string];
   toggle: [widget: Widget];
   add: [widget: Widget];
+  // The one way on from a state with no scene: set OBS up, or ask it again.
+  setup: [];
+  retry: [];
 }>();
+
+// The state's one action: OBS not set up goes to the OBS page, every other asks OBS again.
+function runStateAction(): void {
+  if (props.obsState === 'notSetUp')
+    return emit('setup');
+
+  emit('retry');
+}
 
 const { can } = useCan();
 
@@ -73,12 +82,24 @@ const addable = computed<Widget[]>(() => sortedByText(props.others, (widget) => 
       </h2>
     </header>
     <div class="flex min-h-0 flex-1 flex-col gap-3 overflow-y-auto">
-      <p v-if="saved" class="px-2 text-sm text-muted-foreground" data-ve-saved-note>
-        {{ $t('dashboard.visualEditor.layers.savedCollection') }}
-      </p>
-      <p v-if="obsState !== 'ready'" class="px-2 text-sm text-muted-foreground" data-ve-obs-state>
-        {{ $t(`dashboard.visualEditor.layers.obsState.${obsState}`) }}
-      </p>
+      <div
+        v-if="obsState !== 'ready'"
+        class="flex flex-col items-start gap-2 px-2"
+        data-ve-obs-state
+      >
+        <p class="text-sm text-muted-foreground">
+          {{ $t(`dashboard.visualEditor.layers.obsState.${obsState}.text`) }}
+        </p>
+        <Button
+          v-if="obsState !== 'loading' && can('obs:scene:read')"
+          size="sm"
+          variant="outline"
+          data-ve-obs-action
+          @click="runStateAction"
+        >
+          {{ $t(`dashboard.visualEditor.layers.obsState.${obsState}.action`) }}
+        </Button>
+      </div>
       <ul v-else class="flex flex-col gap-0.5" data-ve-scene-tree>
         <!-- list-order: OBS stacking order, top layer first; the scene sets it, not the name -->
         <li v-for="row in rows" :key="row.key" class="flex flex-col">
@@ -129,7 +150,7 @@ const addable = computed<Widget[]>(() => sortedByText(props.others, (widget) => 
         </CollapsibleContent>
       </Collapsible>
       <EmptyState
-        v-if="live && widgetById.size === 0"
+        v-if="widgetById.size === 0"
         bare
         :description="$t('dashboard.visualEditor.layers.noWidgets')"
       />

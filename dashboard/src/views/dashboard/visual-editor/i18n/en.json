@@ -8,13 +8,6 @@
         "browser": "OBS browser source",
         "other": "OBS source"
       },
-      "setup": "Setup",
-      "setups": {
-        "live": "Stoney (live)",
-        "kitte": "kittE",
-        "aaoa": "aaoa_",
-        "jakob": "Jakob"
-      },
       "scene": "Scene",
       "noScene": "No OBS scenes",
       "prototype": "Prototype: changes are not saved",
@@ -39,16 +32,30 @@
         "locked": "Locked",
         "show": "Show {name}",
         "hide": "Hide {name}",
-        "savedCollection": "OBS is closed. Showing your saved scene collection.",
         "obsState": {
-          "loading": "Reading OBS…",
-          "off": "OBS is not connected.",
-          "error": "OBS did not answer."
+          "loading": { "text": "Reading OBS…" },
+          "notSetUp": {
+            "text": "OBS is not set up for this channel yet.",
+            "action": "Set up OBS"
+          },
+          "closed": {
+            "text": "The bot cannot reach OBS. Open OBS, or check the bridge.",
+            "action": "Try again"
+          },
+          "noScenes": {
+            "text": "OBS has no scenes yet. Add a scene in OBS.",
+            "action": "Try again"
+          },
+          "error": {
+            "text": "OBS did not answer for this scene.",
+            "action": "Try again"
+          }
         }
       },
       "inspector": {
         "title": "Inspector",
         "nothing": "Click a layer or a widget on the canvas to see its settings.",
+        "readOnly": "You can look but not change this. The channel owner can give you the Editor role.",
         "reset": "Reset",
         "preview": "Preview",
         "layout": "Layout",

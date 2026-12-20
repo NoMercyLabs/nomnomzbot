@@ -11,12 +11,15 @@
 
 import { describe, expect, it } from 'vitest';
 
-import { canvasOf, fixtureLayers, frameOf, mainScenes, type FixtureItem } from '../components/obsFixture';
-import { loadFixture, type SetupId } from '../components/setups';
+import { canvasOf, fixtureLayers, frameOf, mainScenes, type FixtureItem, type ObsFixture } from '../components/obsFixture';
 import { settingReadouts } from '../components/settingRows';
 import { flatLayers, isDrawn, obsItem, widgetMatcher } from '../components/useSceneLayers';
 import type { Widget, WidgetSettingsField } from '@/api/widgets';
 import type { TextOf } from '@/composables/useLocalizedText';
+
+import sample from './fixtures/sample-stream.json';
+
+const stream = sample satisfies ObsFixture;
 
 const item = (patch: Partial<FixtureItem>): FixtureItem => ({
   id: 1,
@@ -36,45 +39,25 @@ const item = (patch: Partial<FixtureItem>): FixtureItem => ({
   ...patch,
 });
 
-describe('setup fixtures', () => {
-  it.each([
-    ['live', 4, 'Main'],
-    ['kitte', 53, 'Starting soon'],
-    ['aaoa', 16, 'Soon'],
-    ['jakob', 17, '01 - Silence'],
-  ] as const satisfies readonly (readonly [SetupId, number, string])[])(
-    '%s loads %i main-canvas scenes and opens on %s',
-    async (setup, scenes, current) => {
-      const fixture = await loadFixture(setup);
+describe('made-up setup fixture', () => {
+  it('keeps vertical twins and separators off the main canvas', () => {
+    const names = mainScenes(stream).map((scene) => scene.name);
 
-      expect(mainScenes(fixture)).toHaveLength(scenes);
-      expect(mainScenes(fixture).map((scene) => scene.name)).toContain(current);
-      expect(fixture.currentScene).toBe(current);
-    },
-  );
-
-  it('keeps vertical twins and separators off the main canvas', async () => {
-    const jakob = await loadFixture('jakob');
-    const aaoa = await loadFixture('aaoa');
-
-    expect(mainScenes(jakob).some((scene) => scene.name.startsWith('V - '))).toBe(false);
-    expect(mainScenes(aaoa).map((scene) => scene.name)).not.toContain('Vertical Scene');
-    expect(mainScenes(aaoa).map((scene) => scene.name)).not.toContain('--- --- --- ---');
+    expect(names).toEqual(['Main', 'Starting soon']);
+    expect(stream.currentScene).toBe('Main');
   });
 
-  it('opens Stoney\'s Widgets group on its 14 widgets at their real canvas places', async () => {
-    const stoney = await loadFixture('live');
-    const layers = fixtureLayers(stoney, 'Main');
+  it('opens the Widgets group on its widgets at their canvas places', () => {
+    const layers = fixtureLayers(stream, 'Main');
     const widgets = layers.find((layer) => layer.name === 'Widgets');
     const chat = widgets?.children.find((child) => child.name === 'Chat');
 
-    expect(canvasOf(stoney)).toEqual({ width: 2560, height: 1440 });
+    expect(canvasOf(stream)).toEqual({ width: 2560, height: 1440 });
     expect(widgets?.kind).toBe('group');
-    expect(widgets?.children).toHaveLength(14);
+    expect(widgets?.children).toHaveLength(3);
     // The group's items move under the group row, so they are not also top-level rows.
     expect(layers.filter((layer) => layer.name === 'Chat')).toHaveLength(0);
-    // Chat: 520x800 browser source, 97 px cut off the bottom, at (1797, 4) scaled 1.3442 x 1.345 inside the group,
-    // which sits at (0, 0) scaled 1.0257: on the canvas it starts at (1843.2, 4.1).
+    // Chat: 520x800 browser source at (1797, 4) scaled 1.3442 inside the group, which is scaled 1.0257.
     expect(chat?.frame?.x).toBeCloseTo(1797 * 1.0257, 1);
     expect(chat?.frame?.y).toBeCloseTo(4 * 1.0257, 1);
     expect(chat?.frame?.width).toBeCloseTo(520 * 1.3442 * 1.0257, 1);
@@ -86,109 +69,79 @@ describe('setup fixtures', () => {
       bottom: 97,
     });
 
-    expect(widgets?.children.find((child) => child.name === 'SpotifyWidget')?.shown).toBe(false);
+    expect(widgets?.children.find((child) => child.name === 'Hidden Pop')?.shown).toBe(false);
   });
 
-  // The widget ids come from the widgetId in each browser source's overlay address, in the bot's id form; the names
-  // are the channel's real widget names (checked against the bot's widget list on 2026-12-14).
-  it('shows each of Stoney\'s widgets in the browser source whose address names its id', async () => {
-    const stoney = await loadFixture('live');
+  it('shows each widget in the browser source whose address names its id', () => {
     const widgets = [
-      ['01KXW6EG5CFT5SG97KNNP2BK1F', 'Twitch Chat Overlay'],
-      ['01M8A1HXEVFAEVMGBXYE9QB4N5', 'Chat Box'],
-      ['01M5A73GNTEC6APSA1JTTV2K4N', 'Music Player'],
-      ['01M4CGYW7MF1Z8VEP60CHSS4K2', 'TTS Caption'],
-      ['01KXW6EVSMEB8VN25S5XSYQDMJ', 'Feather Alert'],
-      ['01KXW6EQD0FAMBK820SFFPND6V', 'Logo badge'],
-      ['01KXW6EP7TENJBVH7HRN05P91Y', 'Spotify NowPlaying'],
-      ['01M8C870T1EZ2BE06G5K1XV2VS', 'Now Playing'],
-      ['01KXW6EV18E53T0JRD94A0DKKK', 'Leaderboard'],
+      ['sample-chat-widget', 'Sample Chat'],
+      ['sample-chat-box-widget', 'Sample Chat Box'],
+      ['sample-badge-widget', 'Sample Badge'],
     ].map(([id, name]) => ({ id, name }) as object as Widget);
-    const layers = fixtureLayers(stoney, 'Main', widgetMatcher(widgets));
+    const layers = fixtureLayers(stream, 'Main', widgetMatcher(widgets));
     const groupItems = layers
-      .filter((layer) => layer.name === 'Widgets' || layer.name === 'NomzBot')
+      .filter((layer) => layer.name === 'Widgets')
       .flatMap((group) => group.children);
     const shown = Object.fromEntries(groupItems.map((child) => [child.name, child.widgetId]));
 
     expect(shown).toMatchObject({
-      Chat: '01KXW6EG5CFT5SG97KNNP2BK1F',
-      'Chat Box': '01M8A1HXEVFAEVMGBXYE9QB4N5',
-      Music: '01M5A73GNTEC6APSA1JTTV2K4N',
-      TTS: '01M4CGYW7MF1Z8VEP60CHSS4K2',
-      FeatherEvent: '01KXW6EVSMEB8VN25S5XSYQDMJ',
-      Badge: '01KXW6EQD0FAMBK820SFFPND6V',
-      SpotifyWidget: '01KXW6EP7TENJBVH7HRN05P91Y',
-      'Now Playing': '01M8C870T1EZ2BE06G5K1XV2VS',
-      Leaderboard: '01KXW6EV18E53T0JRD94A0DKKK',
-      // The control page is no widget: it stays a named box.
-      'Bot Control': null,
+      Chat: 'sample-chat-widget',
+      Badge: 'sample-badge-widget',
     });
+
+    expect(flatLayers(layers).find((layer) => layer.name === 'Control Page')?.widgetId).toBeNull();
   });
 
-  it('keeps a browser source whose widget the channel no longer has as a named box', async () => {
-    const stoney = await loadFixture('live');
-    const noWidgets = widgetMatcher([]);
-    const layers = flatLayers(fixtureLayers(stoney, 'Main', noWidgets));
-    const browser = layers.find((layer) => layer.name === 'Browser');
+  it('keeps a browser source whose widget the channel no longer has as a named box', () => {
+    const matcher = widgetMatcher([]);
+    const layers = flatLayers(fixtureLayers(stream, 'Main', matcher));
+    const chat = layers.find((layer) => layer.name === 'Chat Box');
 
-    expect(browser?.widgetId).toBeNull();
+    expect(chat?.widgetId).toBeNull();
   });
 
-  it('never shows a widget in a source that is not a browser source', async () => {
-    const jakob = await loadFixture('jakob');
-    const scene = 'Coding [t][s][i]';
-    const plain = flatLayers(fixtureLayers(jakob, scene));
-    const capture = plain.find((layer) => layer.kind === 'source' && layer.inputKind !== 'browser_source');
-    const browser = plain.find((layer) => layer.inputKind === 'browser_source');
-    const named = [capture?.name, browser?.name]
-      .map((name) => ({ id: `id:${name}`, name }) as object as Widget);
+  it('never shows a widget in a source that is not a browser source', () => {
+    const named = ['Camera', 'Chat Box'].map((name) => ({ id: `id:${name}`, name }) as object as Widget);
     const matcher = widgetMatcher(named);
-    const matched = flatLayers(fixtureLayers(jakob, scene, matcher));
+    const matched = flatLayers(fixtureLayers(stream, 'Main', matcher));
 
-    expect(matched.find((layer) => layer.name === capture?.name)?.widgetId).toBeNull();
-    expect(matched.find((layer) => layer.name === browser?.name)?.widgetId).toBe(`id:${browser?.name}`);
+    expect(matched.find((layer) => layer.name === 'Camera')?.widgetId).toBeNull();
+    expect(matched.find((layer) => layer.name === 'Chat Box')?.widgetId).toBe('id:Chat Box');
   });
 
-  it('lists a scene top first and places every drawn item on the canvas', async () => {
-    const kitte = await loadFixture('kitte');
-    const layers = fixtureLayers(kitte, 'Starting soon');
-    const satisfactory = layers.find((layer) => layer.name === 'Satisfactory');
+  it('lists a scene top first and places every drawn item on the canvas', () => {
+    const layers = fixtureLayers(stream, 'Starting soon');
+    const camera = layers.find((layer) => layer.name === 'Camera');
 
-    expect(layers).toHaveLength(5);
-    expect(layers[0]?.name).toBe('Satisfactory');
-    expect(satisfactory?.inputKind).toBe('game_capture');
-    expect(satisfactory?.shown).toBe(false);
-    expect(satisfactory?.frame).toMatchObject({ x: 485, y: 53 });
-    expect(satisfactory?.frame?.width).toBeCloseTo(1920 * 0.3812, 1);
+    expect(layers).toHaveLength(1);
+    expect(camera?.inputKind).toBe('video_capture_device');
+    expect(camera?.shown).toBe(false);
+    expect(camera?.frame).toMatchObject({ x: 485, y: 53 });
+    expect(camera?.frame?.width).toBeCloseTo(1920 * 0.3812, 1);
   });
 
-  // Stoney's "Music" browser source reports 1 x 1 in his collection: it drew as a dot nobody could grab.
-  it.each(['live', 'kitte', 'aaoa', 'jakob'] as const satisfies readonly SetupId[])(
-    '%s: every shown item OBS draws covers at least 8 x 8 canvas pixels',
-    async (setup) => {
-      const fixture = await loadFixture(setup);
-      const small = (length: number | undefined): boolean => Math.abs(length ?? 0) < 8;
-      const tiny = mainScenes(fixture)
-        .flatMap((scene) => flatLayers(fixtureLayers(fixture, scene.name))
-          .map((layer) => ({ scene: scene.name, layer })))
-        .filter(({ layer }) => layer.shown && layer.frame !== null && isDrawn(layer.frame))
-        .filter(({ layer }) => small(layer.frame?.width) || small(layer.frame?.height))
-        .map(({ scene, layer }) => `${scene} / ${layer.name} ${layer.frame?.width}x${layer.frame?.height}`);
+  // A browser source that reports 1 x 1 drew as a dot nobody could grab.
+  it('every shown item OBS draws covers at least 8 x 8 canvas pixels', () => {
+    const small = (length: number | undefined): boolean => Math.abs(length ?? 0) < 8;
+    const tiny = mainScenes(stream)
+      .flatMap((scene) => flatLayers(fixtureLayers(stream, scene.name))
+        .map((layer) => ({ scene: scene.name, layer })))
+      .filter(({ layer }) => layer.shown && layer.frame !== null && isDrawn(layer.frame))
+      .filter(({ layer }) => small(layer.frame?.width) || small(layer.frame?.height))
+      .map(({ scene, layer }) => `${scene} / ${layer.name} ${layer.frame?.width}x${layer.frame?.height}`);
 
-      expect(tiny).toEqual([]);
-    },
-  );
+    expect(tiny).toEqual([]);
+  });
 
-  it('gives a browser source with no known size the whole canvas', async () => {
-    const stoney = await loadFixture('live');
-    const music = flatLayers(fixtureLayers(stoney, 'Main')).find((layer) => layer.name === 'Music');
+  it('gives a browser source with no known size the whole canvas', () => {
+    const music = flatLayers(fixtureLayers(stream, 'Main')).find((layer) => layer.name === 'Music');
 
     expect(music?.frame).toMatchObject({ width: 2560, height: 1440 });
   });
 
-  it('keeps audio sources in the layers but off the canvas', async () => {
-    const jakob = await loadFixture('jakob');
-    const all = flatLayers(mainScenes(jakob).flatMap((scene) => fixtureLayers(jakob, scene.name)));
+  it('keeps audio sources in the layers but off the canvas', () => {
+    const perScene = mainScenes(stream).flatMap((scene) => fixtureLayers(stream, scene.name));
+    const all = flatLayers(perScene);
     const audio = all.filter((layer) => layer.inputKind === 'wasapi_input_capture');
 
     expect(audio.length).toBeGreaterThan(0);
@@ -222,7 +175,7 @@ describe('frameOf', () => {
     }), size)).toMatchObject({ x: 100, y: 100 });
   });
 
-  // kittE's "brb" game captures sit at scale 0: OBS draws nothing, so the canvas must not draw a box either.
+  // A game capture at scale 0: OBS draws nothing, so the canvas must not draw a box either.
   it('keeps an item scaled to nothing at zero size, so the canvas does not draw it', () => {
     const frame = frameOf(item({ scaleX: 0, scaleY: 0 }), size);
 

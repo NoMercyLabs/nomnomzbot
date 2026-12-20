@@ -607,18 +607,10 @@ describe('the filters of a live item', () => {
       }],
     }],
   });
-  const saved: ObsFixture = {
-    ...fixtureOf([], [], [{
-      name: 'Webcam',
-      kind: 'dshow_input',
-      filters: ['saved_filter'],
-      size: [1280, 720],
-    }]),
-  };
   const layerOf = (layout: ObsSceneLayout) =>
-    fixtureLayers(fixtureFromLayout(layout, saved), 'Main')[0];
+    fixtureLayers(fixtureFromLayout(layout), 'Main')[0];
 
-  it('uses the kinds the server sends over the saved ones', () => {
+  it('uses the kinds the server sends', () => {
     const layer = layerOf(live([
       {
         name: 'Key',
@@ -641,8 +633,8 @@ describe('the filters of a live item', () => {
     expect(layerOf(live([]))?.filters).toEqual([]);
   });
 
-  it('keeps the saved filters when the server sends no list', () => {
-    expect(layerOf(live(undefined))?.filters).toEqual(['saved_filter']);
+  it('shows no filters, and borrows none from another setup, when the server sends no list', () => {
+    expect(layerOf(live(undefined))?.filters).toEqual([]);
   });
 
   it('reads the bounds alignment the server sends', () => {

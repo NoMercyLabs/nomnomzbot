@@ -34,6 +34,7 @@ import {
   type Placement,
   type WidgetMove,
 } from '../components/useSceneLayers';
+import en from '../i18n/en.json';
 
 vi.mock('@/api/client', () => ({
   client: {
@@ -105,6 +106,7 @@ const OBS_EDITOR = [...MODERATOR, 'obs:control'];
 let wrapper: VueWrapper | null = null;
 
 beforeEach(() => {
+  i18n.global.mergeLocaleMessage('en', en);
   held.keys = [];
 });
 
@@ -220,6 +222,23 @@ describe('the inspector', () => {
     expect(wrapper!.find('[data-ve-layout]').exists()).toBe(false);
     expect(wrapper!.find('[data-ve-reset]').exists()).toBe(false);
     expect(wrapper!.find('[data-ve-link-action]').exists()).toBe(false);
+  });
+
+  it('says why a moderator can only look, and who can give the right', () => {
+    held.keys = MODERATOR;
+    mountInspector('widget');
+
+    const reason = wrapper!.get('[data-ve-read-only]').text();
+
+    expect(reason).toBe(en.dashboard.visualEditor.inspector.readOnly);
+    expect(reason).toContain('Editor');
+  });
+
+  it('shows no read-only reason to a person who may change the layer', () => {
+    held.keys = WIDGET_EDITOR;
+    mountInspector('widget');
+
+    expect(wrapper!.find('[data-ve-read-only]').exists()).toBe(false);
   });
 
   it('offers a widget its layout, reset and link controls with widget:write', () => {

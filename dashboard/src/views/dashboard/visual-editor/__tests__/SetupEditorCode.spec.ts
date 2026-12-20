@@ -81,14 +81,21 @@ vi.mock('@/api/obs', async () => {
     isError: idleRef(false),
   });
 
+  const { layoutShowing } = await import('./liveLayout');
+  const plain = layoutShowing(null);
+
   return {
     useObsConnectionStatus: () => ({
-      data: idleRef({ isEnabled: false }),
+      data: idleRef({ isEnabled: true }),
       isPending: idleRef(false),
     }),
     useObsInputs: idle,
     useObsScenes: idle,
-    useObsSceneLayout: idle,
+    useObsSceneLayout: () => ({
+      data: idleRef(plain),
+      isPending: idleRef(false),
+      isError: idleRef(false),
+    }),
   };
 });
 

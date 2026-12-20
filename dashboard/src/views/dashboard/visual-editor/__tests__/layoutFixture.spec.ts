@@ -14,7 +14,7 @@ import { describe, expect, it } from 'vitest';
 import type { ObsItemTransform, ObsLayoutItem, ObsSceneLayout } from '@/api/obs';
 
 import { fixtureFromLayout } from '../components/layoutFixture';
-import { fixtureLayers, mainScenes, type ObsFixture } from '../components/obsFixture';
+import { fixtureLayers, mainScenes } from '../components/obsFixture';
 
 const transform = (patch: Partial<ObsItemTransform>): ObsItemTransform => ({
   positionX: 0,
@@ -93,6 +93,7 @@ const layout: ObsSceneLayout = {
           sceneItemId: 12,
           sourceName: 'Pop',
           inputKind: 'browser_source',
+          widgetId: 'WIDGET-POP',
           locked: true,
           transform: transform({
             positionX: '1500',
@@ -112,24 +113,8 @@ const layout: ObsSceneLayout = {
   ],
 };
 
-// The saved collection still carries what OBS does not answer live: filters and the widget id per browser source.
-const saved: ObsFixture = {
-  label: 'Saved',
-  canvas: [1920, 1080],
-  currentScene: 'Ending',
-  widgetIds: { Pop: 'WIDGET-POP' },
-  sources: [{
-    name: 'Webcam',
-    kind: 'dshow_input',
-    filters: ['Chroma Key'],
-    size: [1280, 720],
-  }],
-  groups: [],
-  scenes: [],
-};
-
 describe('the live scene layout as a scene collection', () => {
-  const live = fixtureFromLayout(layout, saved);
+  const live = fixtureFromLayout(layout);
 
   it('takes the canvas, the scene on air and every main-canvas scene from OBS', () => {
     expect(live.canvas).toEqual([1920, 1080]);
@@ -162,7 +147,7 @@ describe('the live scene layout as a scene collection', () => {
     expect(layers[2]).toMatchObject({ kind: 'scene', frame: { width: 1920, height: 1080 } });
   });
 
-  it('places a group child by the group transform and keeps its saved filters', () => {
+  it('places a group child by the group transform and fills no filters from elsewhere', () => {
     const cams = fixtureLayers(live, 'Main')[1];
 
     expect(cams).toMatchObject({
@@ -176,7 +161,7 @@ describe('the live scene layout as a scene collection', () => {
     expect(cams?.children[0]).toMatchObject({
       id: '7.1',
       name: 'Webcam',
-      filters: ['Chroma Key'],
+      filters: [],
       frame: {
         x: 110,
         y: 70,
@@ -186,7 +171,7 @@ describe('the live scene layout as a scene collection', () => {
     });
   });
 
-  it('takes the widget behind each browser source from OBS over the saved collection', () => {
+  it('takes the widget behind each browser source only from what OBS answers', () => {
     const named: ObsSceneLayout = {
       ...layout,
       scenes: [
@@ -209,19 +194,7 @@ describe('the live scene layout as a scene collection', () => {
         },
       ],
     };
-    const stale: ObsFixture = { ...saved, widgetIds: {
-      Pop: 'OLD-POP',
-      Browser: 'GONE',
-      Kept: 'KEPT',
-    } };
 
-    expect(fixtureFromLayout(named, stale).widgetIds).toEqual({ Pop: 'LIVE-POP', Kept: 'KEPT' });
-  });
-
-  it('works without a saved collection', () => {
-    const bare = fixtureFromLayout(layout, null);
-
-    expect(bare.widgetIds).toEqual({});
-    expect(fixtureLayers(bare, 'Main')[1]?.children[0]?.filters).toEqual([]);
+    expect(fixtureFromLayout(named).widgetIds).toEqual({ Pop: 'LIVE-POP' });
   });
 });

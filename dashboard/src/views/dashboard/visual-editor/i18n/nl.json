@@ -8,13 +8,6 @@
         "browser": "OBS-browserbron",
         "other": "OBS-bron"
       },
-      "setup": "Opstelling",
-      "setups": {
-        "live": "Stoney (live)",
-        "kitte": "kittE",
-        "aaoa": "aaoa_",
-        "jakob": "Jakob"
-      },
       "scene": "Scène",
       "noScene": "Geen OBS-scènes",
       "prototype": "Prototype: wijzigingen worden niet bewaard",
@@ -40,16 +33,30 @@
         "locked": "Vergrendeld",
         "show": "{name} tonen",
         "hide": "{name} verbergen",
-        "savedCollection": "OBS is gesloten. Je opgeslagen scèneverzameling wordt getoond.",
         "obsState": {
-          "loading": "OBS wordt gelezen…",
-          "off": "OBS is niet verbonden.",
-          "error": "OBS gaf geen antwoord."
+          "loading": { "text": "OBS wordt gelezen…" },
+          "notSetUp": {
+            "text": "OBS is nog niet ingesteld voor dit kanaal.",
+            "action": "OBS instellen"
+          },
+          "closed": {
+            "text": "De bot kan OBS niet bereiken. Open OBS, of controleer de brug.",
+            "action": "Opnieuw proberen"
+          },
+          "noScenes": {
+            "text": "OBS heeft nog geen scènes. Voeg een scène toe in OBS.",
+            "action": "Opnieuw proberen"
+          },
+          "error": {
+            "text": "OBS gaf geen antwoord voor deze scène.",
+            "action": "Opnieuw proberen"
+          }
         }
       },
       "inspector": {
         "title": "Inspector",
         "nothing": "Klik op een laag of een widget op het canvas om de instellingen te zien.",
+        "readOnly": "Je kunt dit bekijken maar niet wijzigen. De kanaaleigenaar kan je de rol Editor geven.",
         "reset": "Herstellen",
         "preview": "Voorbeeld",
         "layout": "Opmaak",

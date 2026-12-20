@@ -296,6 +296,14 @@ function playTest(eventType: string): void {
         <WidgetPreviewPanel :widget="widget" />
       </section>
 
+      <p
+        v-if="placement && !canEdit"
+        class="text-sm text-muted-foreground"
+        data-ve-read-only
+      >
+        {{ $t(`${base}.readOnly`) }}
+      </p>
+
       <template v-if="placement && canEdit">
         <section class="flex flex-col gap-2" data-ve-layout>
           <h3 class="text-xs font-medium text-muted-foreground">{{ $t(`${base}.layout`) }}</h3>

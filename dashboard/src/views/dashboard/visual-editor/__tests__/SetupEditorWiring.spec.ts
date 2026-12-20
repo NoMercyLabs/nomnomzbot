@@ -22,7 +22,6 @@ import { i18n } from '@/i18n';
 
 import SetupEditor from '../components/SetupEditor.vue';
 import WidgetFrame from '../components/WidgetFrame.vue';
-import type { ObsFixture } from '../components/obsFixture';
 import type { CanvasItem } from '../components/useSceneLayers';
 import en from '../i18n/en.json';
 
@@ -36,53 +35,6 @@ const widget = {
 } as unknown as Widget;
 
 const held = vi.hoisted(() => ({ projectReads: 0, sampleReads: 0 }));
-
-const sceneItem = (id: number, name: string, x: number) => ({
-  id,
-  name,
-  visible: true,
-  locked: false,
-  x,
-  y: 0,
-  scaleX: 1,
-  scaleY: 1,
-  rotation: 0,
-  align: 5,
-  boundsType: 0,
-  boundsW: 0,
-  boundsH: 0,
-  crop: [0, 0, 0, 0],
-  kind: 'browser_source',
-});
-
-// One widget shown by two browser sources of one scene.
-const twoSources = {
-  label: 'Two sources',
-  canvas: [1920, 1080],
-  currentScene: 'Main',
-  widgetIds: { 'Alert A': 'w1', 'Alert B': 'w1' },
-  sources: [
-    {
-      name: 'Alert A',
-      kind: 'browser_source',
-      filters: [],
-      size: [400, 300],
-    },
-    {
-      name: 'Alert B',
-      kind: 'browser_source',
-      filters: [],
-      size: [400, 300],
-    },
-  ],
-  groups: [],
-  scenes: [{ name: 'Main', items: [sceneItem(1, 'Alert A', 100), sceneItem(2, 'Alert B', 900)] }],
-} as const satisfies ObsFixture;
-
-vi.mock('../components/setups', async (original) => ({
-  ...(await original<typeof import('../components/setups')>()),
-  loadFixture: async () => twoSources,
-}));
 
 vi.mock('@/api/access', () => ({
   useChannelAccess: () => ({ known: ref(true), can: () => true }),
@@ -100,14 +52,21 @@ vi.mock('@/api/obs', async () => {
     isError: idleRef(false),
   });
 
+  const { layoutShowing } = await import('./liveLayout');
+  const shared = layoutShowing('w1');
+
   return {
     useObsConnectionStatus: () => ({
-      data: idleRef({ isEnabled: false }),
+      data: idleRef({ isEnabled: true }),
       isPending: idleRef(false),
     }),
     useObsInputs: idle,
     useObsScenes: idle,
-    useObsSceneLayout: idle,
+    useObsSceneLayout: () => ({
+      data: idleRef(shared),
+      isPending: idleRef(false),
+      isError: idleRef(false),
+    }),
   };
 });
 
