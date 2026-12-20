@@ -127,7 +127,9 @@ function onEffect(event: NnzWidgetEventMap['stage_effect']): void {
 
   if (event.preset === 'flash') {
     const now = Date.now();
+
     if (now - lastFlashAt < MIN_FLASH_GAP_MS) return;
+
     lastFlashAt = now;
   }
 
