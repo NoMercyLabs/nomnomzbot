@@ -238,6 +238,50 @@ public sealed class GoalWidgetEventHandlerTests
             );
     }
 
+    [Fact]
+    public async Task Goal_event_payload_also_carries_the_goal_id_and_description()
+    {
+        using WidgetSqliteTestDatabase db = WidgetSqliteTestDatabase.Open();
+        await SeedChannelAsync(db, Broadcaster);
+        Widget goalBar = NewWidget(Broadcaster, true, "goal");
+        using (WidgetTestDbContext ctx = db.NewContext())
+        {
+            ctx.Widgets.Add(goalBar);
+            await ctx.SaveChangesAsync();
+        }
+
+        using WidgetTestDbContext readCtx = db.NewContext();
+        GoalWidgetEventHandler handler = new(readCtx, _overlay);
+
+        await handler.HandleAsync(
+            new GoalProgressEvent
+            {
+                BroadcasterId = Broadcaster,
+                OccurredAt = DateTimeOffset.UtcNow,
+                GoalId = "g7",
+                Type = "follower",
+                Description = "Road to 100",
+                CurrentAmount = 5,
+                TargetAmount = 10,
+                StartedAt = DateTimeOffset.UtcNow,
+            }
+        );
+
+        await _overlay
+            .Received(1)
+            .SendWidgetEventAsync(
+                Broadcaster,
+                goalBar.Id,
+                "goal",
+                Arg.Is<object?>(p =>
+                    p is GoalWidgetEventPayload
+                    && ((GoalWidgetEventPayload)p).GoalId == "g7"
+                    && ((GoalWidgetEventPayload)p).Description == "Road to 100"
+                ),
+                Arg.Any<CancellationToken>()
+            );
+    }
+
     private static bool IsExpectedPayload(object? payload, string metric, int value, int target) =>
         payload is GoalWidgetEventPayload p
         && p.Metric == metric

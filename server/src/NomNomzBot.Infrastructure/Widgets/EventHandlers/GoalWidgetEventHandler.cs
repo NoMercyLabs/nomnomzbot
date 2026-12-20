@@ -21,7 +21,13 @@ namespace NomNomzBot.Infrastructure.Widgets.EventHandlers;
 /// <summary>
 /// The wire shape `goal_bar.vue`/`labels.vue`'s <c>nnz.on('goal', ...)</c> handlers expect: the authoritative absolute value for one metric, not a delta.
 /// </summary>
-public sealed record GoalWidgetEventPayload(string Metric, int Value, int Target);
+public sealed record GoalWidgetEventPayload(
+    string Metric,
+    int Value,
+    int Target,
+    string? GoalId = null,
+    string? Description = null
+);
 
 /// <summary>
 /// Routes creator-goal domain events (<c>GoalBeganEvent</c>/<c>GoalProgressEvent</c>/<c>GoalEndedEvent</c>) to
@@ -52,6 +58,8 @@ public sealed class GoalWidgetEventHandler
     public Task HandleAsync(GoalBeganEvent @event, CancellationToken cancellationToken = default) =>
         RouteAsync(
             @event.BroadcasterId,
+            @event.GoalId,
+            @event.Description,
             @event.Type,
             @event.CurrentAmount,
             @event.TargetAmount,
@@ -64,6 +72,8 @@ public sealed class GoalWidgetEventHandler
     ) =>
         RouteAsync(
             @event.BroadcasterId,
+            @event.GoalId,
+            @event.Description,
             @event.Type,
             @event.CurrentAmount,
             @event.TargetAmount,
@@ -73,6 +83,8 @@ public sealed class GoalWidgetEventHandler
     public Task HandleAsync(GoalEndedEvent @event, CancellationToken cancellationToken = default) =>
         RouteAsync(
             @event.BroadcasterId,
+            @event.GoalId,
+            @event.Description,
             @event.Type,
             @event.CurrentAmount,
             @event.TargetAmount,
@@ -81,6 +93,8 @@ public sealed class GoalWidgetEventHandler
 
     private async Task RouteAsync(
         Guid broadcasterId,
+        string goalId,
+        string description,
         string twitchGoalType,
         int currentAmount,
         int targetAmount,
@@ -94,7 +108,13 @@ public sealed class GoalWidgetEventHandler
         if (metric is null)
             return;
 
-        GoalWidgetEventPayload payload = new(metric, currentAmount, targetAmount);
+        GoalWidgetEventPayload payload = new(
+            metric,
+            currentAmount,
+            targetAmount,
+            goalId,
+            description
+        );
 
         // EventSubscriptions is a JSON-converted column (JsonValueConverter) — List<string>.Contains cannot
         // translate to SQL, so the channel/enabled filter runs server-side and the subscription check runs

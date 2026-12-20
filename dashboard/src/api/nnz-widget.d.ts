@@ -564,6 +564,8 @@ interface NnzGoalWidgetEventPayload {
   metric: string;
   value: number;
   target: number;
+  goalId?: string | null;
+  description?: string | null;
 }
 
 /** The wire shape of the count widget event: the authoritative absolute total of one metric (followers or subs), sent as a seed after an overlay reload. It is not a goal, so it never moves a goal bar; labels.vue sets its running count to Value. */
@@ -593,6 +595,7 @@ interface NnzVoiceTriggerWidgetEventPayload {
   word: string;
   count: number;
   stickerImageUrl?: string | null;
+  voiceTriggerId?: string | null;
 }
 
 /** The lobby opened. The drop game adds the target its widget draws. */

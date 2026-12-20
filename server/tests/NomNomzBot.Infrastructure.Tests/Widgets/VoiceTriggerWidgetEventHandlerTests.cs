@@ -136,6 +136,47 @@ public sealed class VoiceTriggerWidgetEventHandlerTests
     }
 
     [Fact]
+    public async Task Fired_event_payload_also_carries_the_voice_trigger_id()
+    {
+        using WidgetSqliteTestDatabase db = WidgetSqliteTestDatabase.Open();
+        await SeedChannelAsync(db, Broadcaster);
+        Widget alert = NewWidget(Broadcaster, true, "voice_trigger");
+        using (WidgetTestDbContext ctx = db.NewContext())
+        {
+            ctx.Widgets.Add(alert);
+            await ctx.SaveChangesAsync();
+        }
+
+        using WidgetTestDbContext readCtx = db.NewContext();
+        VoiceTriggerWidgetEventHandler handler = new(readCtx, _overlay);
+        Guid triggerId = Guid.CreateVersion7();
+
+        await handler.HandleAsync(
+            new VoiceTriggerFiredEvent
+            {
+                BroadcasterId = Broadcaster,
+                OccurredAt = DateTimeOffset.UtcNow,
+                VoiceTriggerId = triggerId,
+                Word = "boo",
+                NewCount = 2,
+            }
+        );
+
+        await _overlay
+            .Received(1)
+            .SendWidgetEventAsync(
+                Broadcaster,
+                alert.Id,
+                "voice_trigger",
+                Arg.Is<object?>(p =>
+                    p is VoiceTriggerWidgetEventPayload
+                    && ((VoiceTriggerWidgetEventPayload)p).VoiceTriggerId == triggerId
+                ),
+                Arg.Any<CancellationToken>()
+            );
+    }
+
+    [Fact]
     public async Task Platform_scoped_event_with_empty_broadcaster_pushes_nothing()
     {
         using WidgetSqliteTestDatabase db = WidgetSqliteTestDatabase.Open();

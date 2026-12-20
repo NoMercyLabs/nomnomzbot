@@ -22,7 +22,8 @@ namespace NomNomzBot.Infrastructure.Widgets.EventHandlers;
 public sealed record VoiceTriggerWidgetEventPayload(
     string Word,
     int Count,
-    string? StickerImageUrl
+    string? StickerImageUrl,
+    Guid? VoiceTriggerId = null
 );
 
 /// <summary>
@@ -58,7 +59,8 @@ public sealed class VoiceTriggerWidgetEventHandler : IEventHandler<VoiceTriggerF
         VoiceTriggerWidgetEventPayload payload = new(
             @event.Word,
             @event.NewCount,
-            @event.StickerImageUrl
+            @event.StickerImageUrl,
+            @event.VoiceTriggerId
         );
 
         List<Widget> candidates = await _db
