@@ -40,23 +40,34 @@ type Toggle = {
   change: GuestStarSlotChange;
 };
 
-const props = defineProps<{ sessionId: string; guests: readonly GuestStarGuest[] }>();
+// sessionId is null while the session call failed: there is then no session to act on, only the error to retry.
+const props = defineProps<{
+  sessionId: string | null;
+  guests: readonly GuestStarGuest[];
+  loadError?: Error | null;
+}>();
+
+defineEmits<{ retry: [] }>();
 
 const { can } = useCan();
-const { notify } = useGuestStarFailure();
+const { notify, reasonText } = useGuestStarFailure();
 const { channelId } = useCurrentChannel();
 
 const remove = useRemoveGuestStarSlot(channelId);
 const change = useSaveGuestStarSlotSettings(channelId);
-const canWrite = computed(() => can('guest-star:write'));
+const canWrite = computed(() => can('guest-star:write') && props.sessionId !== null);
 const state = usePanelState(
   {
     data: computed(() => props.guests),
     isPending: ref(false),
-    isError: ref(false),
+    isError: computed(() => props.loadError != null),
   },
   (list: readonly GuestStarGuest[]) => list.length === 0,
 );
+const errorText = computed<string | undefined>(() =>
+  props.loadError == null
+    ? undefined
+    : reasonText(props.loadError));
 
 const assigning = ref(false);
 const moving = ref<GuestStarGuest | null>(null);
@@ -84,6 +95,8 @@ function togglesOf(guest: GuestStarGuest): Toggle[] {
 }
 
 function save(guest: GuestStarGuest, slotChange: GuestStarSlotChange): void {
+  if (props.sessionId === null) return;
+
   change.mutate({
     sessionId: props.sessionId,
     slotId: guest.slotId,
@@ -105,7 +118,7 @@ function askRemove(guest: GuestStarGuest): void {
 function confirmRemove(): void {
   const guest = removing.value;
 
-  if (guest === null) return;
+  if (guest === null || props.sessionId === null) return;
 
   remove.mutate(
     {
@@ -129,7 +142,9 @@ function confirmRemove(): void {
     :title="$t('dashboard.settings.guestStar.slots.title')"
     :state="state"
     :empty-text="$t('dashboard.settings.guestStar.slots.empty')"
+    :error-text="errorText"
     data-panel="slots"
+    @retry="$emit('retry')"
   >
     <template v-if="canWrite" #actions>
       <Button size="sm" variant="outline" data-assign-open @click="assigning = true">
@@ -185,8 +200,10 @@ function confirmRemove(): void {
       </SummaryRow>
     </RowGroup>
   </PanelCard>
-  <AssignDialog v-model:open="assigning" :session-id="sessionId" />
-  <MoveDialog :session-id="sessionId" :guest="moving" @close="moving = null" />
+  <template v-if="sessionId !== null">
+    <AssignDialog v-model:open="assigning" :session-id="sessionId" />
+    <MoveDialog :session-id="sessionId" :guest="moving" @close="moving = null" />
+  </template>
   <ConfirmDialog
     :open="removing !== null"
     :title="$t('dashboard.settings.guestStar.slots.removeTitle', { name: removing?.userDisplayName ?? '' })"

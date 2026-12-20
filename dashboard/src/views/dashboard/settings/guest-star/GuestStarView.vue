@@ -35,9 +35,13 @@ const running = computed(() => session.data.value ?? null);
     <p class="text-sm text-muted-foreground">{{ $t("dashboard.settings.guestStar.explain") }}</p>
     <SettingsPanel />
     <SessionPanel :session="running" :state="state" @retry="session.refetch()" />
-    <template v-if="running !== null">
-      <InvitesPanel :session-id="running.id" />
-      <SlotsPanel :session-id="running.id" :guests="running.guests" />
-    </template>
+    <InvitesPanel v-if="running !== null" :session-id="running.id" />
+    <SlotsPanel
+      v-if="running !== null || session.isError.value"
+      :session-id="running?.id ?? null"
+      :guests="running?.guests ?? []"
+      :load-error="session.error.value"
+      @retry="session.refetch()"
+    />
   </SettingsPageFrame>
 </template>

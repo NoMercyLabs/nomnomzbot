@@ -10,9 +10,10 @@
 // -----------------------------------------------------------------------------
 
 import { mount } from '@vue/test-utils';
-import { describe, expect, it } from 'vitest';
+import { describe, expect, it, vi } from 'vitest';
 
 import InlineNotice from '@/components/layout/InlineNotice.vue';
+import { i18n } from '@/i18n';
 
 const TONES = ['info', 'warning', 'error', 'success', 'gated'] as const;
 
@@ -58,6 +59,41 @@ describe('inlineNotice', () => {
     expect(wrapper.classes()).toContain('text-destructive');
     expect(wrapper.classes()).toContain('text-sm');
     expect(wrapper.classes()).not.toContain('border');
+  });
+
+  it.each(['error', 'warning'] as const)('a %s notice leads with an icon, compact too', (tone) => {
+    const boxed = mount(InlineNotice, { props: { tone }, slots: { default: 'Failed' } });
+    const compact = mount(InlineNotice, { props: { tone, compact: true }, slots: { default: 'Failed' } });
+
+    expect(boxed.find('[data-notice-icon]').exists()).toBe(true);
+    expect(compact.find('[data-notice-icon]').exists()).toBe(true);
+    expect(compact.find('[data-notice-icon]').element.tagName.toLowerCase()).toBe('svg');
+  });
+
+  it('an info notice has no icon', () => {
+    const wrapper = mount(InlineNotice, { props: { tone: 'info' }, slots: { default: 'x' } });
+
+    expect(wrapper.find('[data-notice-icon]').exists()).toBe(false);
+  });
+
+  it('shows a Retry button only when someone listens, and Retry reaches them', async () => {
+    const retry = vi.fn<() => void>();
+    const listened = mount(InlineNotice, {
+      props: {
+        tone: 'error',
+        compact: true,
+        onRetry: retry,
+      },
+      slots: { default: 'Failed' },
+      global: { plugins: [i18n] },
+    });
+    const silent = mount(InlineNotice, { props: { tone: 'error', compact: true } });
+
+    expect(silent.find('[data-notice-retry]').exists()).toBe(false);
+
+    await listened.get('[data-notice-retry]').trigger('click');
+
+    expect(retry).toHaveBeenCalledTimes(1);
   });
 
   it('a bordered notice keeps the border and the rounded card shape', () => {

@@ -15,7 +15,11 @@
 // compact is the plain one-line form with no border (error compact = the old destructive line).
 // The action slot holds the one primary action of the notice; siblings stay outline.
 // Attributes (data-* hooks, class) fall through to the root element.
-import { computed } from 'vue';
+import { computed, type Component } from 'vue';
+import AlertCircle from '~icons/nnz/alert-circle';
+import AlertTriangle from '~icons/nnz/alert-triangle';
+
+import { Button } from '@/components/ui/button';
 
 type NoticeTone = 'info' | 'warning' | 'error' | 'success' | 'gated';
 
@@ -35,19 +39,33 @@ const TONE_LINE = {
   gated: 'text-muted-foreground',
 } as const satisfies Record<NoticeTone, string>;
 
+// Only the tones that report a problem lead with an icon, so color is never the only cue.
+const TONE_ICON = {
+  error: AlertCircle,
+  warning: AlertTriangle,
+} as const satisfies Partial<Record<NoticeTone, Component>>;
+
+// onRetry is a prop, not an emit, so the Try again button shows only for a caller that listens.
 const props = withDefaults(
   defineProps<{
     tone: NoticeTone;
     title?: string;
     compact?: boolean;
     role?: 'alert' | 'status';
+    onRetry?: () => void;
   }>(),
   {
     title: undefined,
     compact: false,
     role: undefined,
+    onRetry: undefined,
   },
 );
+
+const icon = computed<Component | undefined>(() =>
+  props.tone === 'error' || props.tone === 'warning'
+    ? TONE_ICON[props.tone]
+    : undefined);
 
 const resolvedRole = computed(() => props.role ?? (props.tone === 'error'
   ? 'alert'
@@ -55,20 +73,41 @@ const resolvedRole = computed(() => props.role ?? (props.tone === 'error'
 
 const rootClass = computed(() =>
   props.compact
-    ? `m-0 text-sm ${TONE_LINE[props.tone]}`
+    ? `m-0 flex flex-wrap items-center gap-x-3 gap-y-1 text-sm ${TONE_LINE[props.tone]}`
     : `m-0 flex flex-wrap items-center justify-between gap-3 rounded-lg px-4 py-3 text-sm ${TONE_BOX[props.tone]}`);
 </script>
 
 <template>
   <div :role="resolvedRole" :data-tone="tone" :class="rootClass">
-    <div class="min-w-0 flex-1">
-      <p v-if="title" data-notice-title class="m-0 font-medium">
-        {{ title }}
-      </p>
-      <slot />
+    <div class="flex min-w-0 flex-1 items-start gap-2">
+      <component :is="icon"
+                 v-if="icon"
+                 data-notice-icon
+                 class="mt-0.5 size-4 flex-none"
+                 aria-hidden="true"
+      />
+      <div class="min-w-0 flex-1">
+        <p v-if="title" data-notice-title class="m-0 font-medium">
+          {{ title }}
+        </p>
+        <slot />
+      </div>
     </div>
-    <span v-if="$slots.action" data-notice-action class="flex shrink-0 items-center gap-2">
+    <span
+      v-if="$slots.action || onRetry"
+      data-notice-action
+      class="flex shrink-0 items-center gap-2"
+    >
       <slot name="action" />
+      <Button v-if="onRetry"
+              data-notice-retry
+              type="button"
+              variant="outline"
+              size="sm"
+              @click="onRetry"
+      >
+        {{ $t('common.flow.retry') }}
+      </Button>
     </span>
   </div>
 </template>

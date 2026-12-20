@@ -61,6 +61,7 @@ type Answer = {
 const calls = vi.hoisted(() => [] as Call[]);
 const access = vi.hoisted(() => ({ write: true }));
 const refusal = vi.hoisted(() => ({ next: null as { status: number; code: string } | null }));
+const outage = vi.hoisted(() => ({ session: false }));
 const toasts = vi.hoisted(() => [] as string[]);
 const world = vi.hoisted(() => ({
   settings: {} as Record<string, unknown>,
@@ -105,6 +106,10 @@ function serve(method: string, path: string, init: Init): Answer {
 
       return none();
     case 'GET /session':
+      if (outage.session) {
+        return { error: { code: 'other' }, response: { ok: false, status: 500 } };
+      }
+
       return world.session === null
         ? { error: { code: 'not_found' }, response: { ok: false, status: 404 } }
         : ok(structuredClone(world.session));
@@ -252,10 +257,11 @@ async function typeInto(selector: string, value: string, event = 'input'): Promi
 
 async function mountView(): Promise<VueWrapper> {
   i18n.global.mergeLocaleMessage('en', en);
+  const queryClient = new QueryClient({ defaultOptions: { queries: { retry: false } } });
   const wrapper = mount(GuestStarView, {
     attachTo: document.body,
     global: {
-      plugins: [createPinia(), [VueQueryPlugin, { queryClient: new QueryClient() }], i18n],
+      plugins: [createPinia(), [VueQueryPlugin, { queryClient }], i18n],
       stubs: { SettingsPageFrame: { template: '<div><slot name="actions" /><slot /></div>' } },
     },
   });
@@ -272,6 +278,7 @@ beforeEach(() => {
   toasts.length = 0;
   access.write = true;
   refusal.next = null;
+  outage.session = false;
 
   world.settings = {
     isModeratorSendLiveEnabled: true,
@@ -546,6 +553,28 @@ describe('the guest star slots', () => {
 
     expect(called('PATCH', '/sessions/{sessionId}/slots/{slotId}/settings')[0]?.body).toEqual({ volume: 80 });
     expect(q<HTMLInputElement>('[data-guest-volume="1"]').value).toBe('80');
+  });
+});
+
+describe('the guest star slots when the session call fails', () => {
+  it('shows the real error with Retry, and Retry loads the slots again', async () => {
+    outage.session = true;
+    await mountView();
+
+    const slots = q('[data-panel="slots"]');
+    const errorBox = slots.querySelector('[data-slot="panel-error"]');
+
+    expect(errorBox?.textContent).toContain(words.errors.other);
+
+    const before = called('GET', '/session').length;
+
+    outage.session = false;
+    world.session = { id: 's1', guests: [guest('1', '3003', 'Alice')] };
+    await click(errorBox?.querySelector('button') as Element);
+
+    expect(called('GET', '/session')).toHaveLength(before + 1);
+    expect(q('[data-guest="1"]').textContent).toContain('Alice');
+    expect(exists('[data-panel="slots"] [data-slot="panel-error"]')).toBe(false);
   });
 });
 
