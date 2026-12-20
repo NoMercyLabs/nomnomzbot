@@ -174,6 +174,10 @@ try {
     }
     else {
         Invoke-WebRequest -Uri 'http://localhost:5080/openapi/v1.json' -OutFile $snapshot -UseBasicParsing
+        # A Windows checkout gives the doc comments CRLF line ends, so the host document carries the
+        # escaped pair where the committed one (made on Linux) carries a bare line feed. Same text.
+        [string]$fetched = [System.IO.File]::ReadAllText($snapshot)
+        [System.IO.File]::WriteAllText($snapshot, $fetched.Replace('\r\n', '\n'), [System.Text.UTF8Encoding]::new($false))
         Write-Host "   fetched $((Get-Item $snapshot).Length) bytes"
     }
 
