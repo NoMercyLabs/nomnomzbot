@@ -788,9 +788,7 @@ public sealed class TtsDispatchServiceTests
         // synthesizer untouched, with it on the word is masked (S-PROFANITY-OFF-STILL-BLOCKS).
         Harness h = Build(censorEnabled: censor);
 
-        TtsPreparation preparation = await h.Service.PrepareSpeakAsync(
-            Speak("you piece of shit")
-        );
+        TtsPreparation preparation = await h.Service.PrepareSpeakAsync(Speak("you piece of shit"));
         Result<TtsPreparedClip?> clip = await preparation.Clip;
 
         clip.IsSuccess.Should().BeTrue(clip.ErrorMessage);
