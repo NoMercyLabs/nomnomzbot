@@ -14,13 +14,14 @@ using System.Text.Json.Serialization;
 namespace NomNomzBot.Application.Obs.Dtos;
 
 /// <summary>Why a layout answer has no layout: the bot cannot reach OBS, the bridge to OBS is down, or OBS is
-/// connected but has no scene collection loaded.</summary>
+/// connected but has no scene collection loaded, or OBS did not answer in time.</summary>
 [JsonConverter(typeof(JsonStringEnumConverter))]
 public enum ObsLayoutUnavailableReason
 {
     NotConnected,
     BridgeOffline,
     NoSceneCollection,
+    Timeout,
 }
 
 /// <summary>Everything a canvas editor needs to draw every OBS scene the way OBS does: the canvas, the live

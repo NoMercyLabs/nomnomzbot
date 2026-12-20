@@ -101131,7 +101131,7 @@ export interface components {
             filters?: null | components["schemas"]["ObsFilter"][];
         };
         /** @enum {unknown} */
-        ObsLayoutUnavailableReason: "NotConnected" | "BridgeOffline" | "NoSceneCollection" | null;
+        ObsLayoutUnavailableReason: "NotConnected" | "BridgeOffline" | "NoSceneCollection" | "Timeout" | null;
         /** @description REST body for the media-input-control route (play/pause/restart/stop/next/previous). */
         ObsMediaActionRequest: {
             inputName: string;

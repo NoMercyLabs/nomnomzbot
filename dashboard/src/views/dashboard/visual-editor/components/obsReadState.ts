@@ -21,7 +21,7 @@ export type ObsReadState =
   'ready';
 
 // The reason the bot gives when its layout answer holds no layout (ObsLayoutUnavailableReason).
-export type LayoutUnavailable = 'NotConnected' | 'BridgeOffline' | 'NoSceneCollection';
+export type LayoutUnavailable = 'NotConnected' | 'BridgeOffline' | 'NoSceneCollection' | 'Timeout';
 
 export interface ObsReadInput {
   statusPending: boolean;
@@ -32,6 +32,7 @@ export interface ObsReadInput {
   itemsPending: boolean;
   itemsError: boolean;
   layoutUnavailable: LayoutUnavailable | null;
+  layoutLoaded: boolean;
 }
 
 // The state the bot's own reason names, when it gave one.
@@ -39,6 +40,7 @@ const REASON_STATES = {
   NotConnected: 'closed',
   BridgeOffline: 'bridgeDown',
   NoSceneCollection: 'noScenes',
+  Timeout: 'error',
 } as const satisfies Record<LayoutUnavailable, ObsReadState>;
 
 // What the canvas shows while it reads the scene from OBS.
@@ -51,6 +53,10 @@ export function obsReadState(input: ObsReadInput): ObsReadState {
 
   if (input.layoutUnavailable !== null)
     return REASON_STATES[input.layoutUnavailable];
+
+  // A layout the bot answered already holds the scene, so a failing scene list cannot hide it.
+  if (input.layoutLoaded)
+    return 'ready';
 
   if (input.scenesError)
     return 'closed';

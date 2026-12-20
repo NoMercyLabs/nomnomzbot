@@ -175,6 +175,13 @@ describe('a widget shown by two sources of one scene', () => {
     expect(drawn.map((mark) => mark.attributes('data-canvas-item'))).toEqual(['w1@1', 'w1']);
     expect(drawn.map((mark) => mark.attributes('data-look'))).toEqual(['widget', 'widget']);
   });
+
+  it('shows the scene tree and no state sentence when OBS is on and the layout answered', async () => {
+    const view = await openEditor();
+
+    expect(view.find('[data-ve-scene-tree]').exists()).toBe(true);
+    expect(view.find('[data-ve-obs-state]').exists()).toBe(false);
+  });
 });
 
 describe('scenes of the vertical canvas', () => {

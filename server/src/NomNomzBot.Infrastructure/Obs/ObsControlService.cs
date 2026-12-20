@@ -980,6 +980,10 @@ public class ObsControlService : IObsControlService
         (string? collection, ObsLayoutUnavailableReason? unavailable) =
             await ReadSceneCollectionAsync(broadcasterId, ct);
 
+        // A reason and a layout never travel together: with no scene collection the answer holds the reason only.
+        if (unavailable is { } reason)
+            return Result.Success(ObsSceneLayoutDto.NoLayout(reason));
+
         return Result.Success(
             new ObsSceneLayoutDto(
                 new(canvas.Width, canvas.Height),

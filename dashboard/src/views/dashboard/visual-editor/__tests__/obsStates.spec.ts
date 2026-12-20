@@ -23,10 +23,12 @@ import type { ObsReadState } from '../components/obsReadState';
 import { widgetItem } from '../components/useSceneLayers';
 import en from '../i18n/en.json';
 
+const access = vi.hoisted(() => ({ allowed: true }));
+
 vi.mock('@/api/access', () => ({
   useChannelAccess: () => ({
     known: computed(() => true),
-    can: () => true,
+    can: () => access.allowed,
   }),
 }));
 
@@ -50,6 +52,7 @@ const CASES = [
 let wrapper: VueWrapper | null = null;
 
 beforeEach(() => {
+  access.allowed = true;
   i18n.global.mergeLocaleMessage('en', en);
 });
 
@@ -90,6 +93,16 @@ describe('the layers panel while OBS gives no scene', () => {
     await buttons[0]?.trigger('click');
 
     expect(view.emitted(action)).toHaveLength(1);
+  });
+
+  it.each(CASES)('%s keeps its sentence and offers no button to a user without the scene key', (state) => {
+    access.allowed = false;
+
+    const view = mountPanel(state);
+
+    expect(view.get('[data-ve-obs-state]').text()).toContain(states[state].text);
+    expect(view.find('[data-ve-obs-action]').exists()).toBe(false);
+    expect(view.findAll('[data-ve-obs-state] button')).toHaveLength(0);
   });
 
   it('gives every state a different sentence', () => {

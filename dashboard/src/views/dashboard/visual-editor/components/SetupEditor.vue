@@ -270,6 +270,7 @@ const obsState = computed<ObsReadState>(() =>
         itemsPending: items.isPending.value,
         itemsError: items.isError.value,
         layoutUnavailable: layout.data.value?.unavailable ?? null,
+        layoutLoaded: liveFixture.value !== null,
       }),
 );
 

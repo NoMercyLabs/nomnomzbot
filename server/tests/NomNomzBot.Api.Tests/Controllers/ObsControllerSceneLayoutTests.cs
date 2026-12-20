@@ -177,6 +177,7 @@ public sealed class ObsControllerSceneLayoutTests
     [InlineData("OBS_NOT_CONNECTED", ObsLayoutUnavailableReason.NotConnected)]
     [InlineData("OBS_WRONG_MODE", ObsLayoutUnavailableReason.NotConnected)]
     [InlineData("OBS_BRIDGE_OFFLINE", ObsLayoutUnavailableReason.BridgeOffline)]
+    [InlineData("OBS_TIMEOUT", ObsLayoutUnavailableReason.Timeout)]
     public async Task Answers_an_empty_layout_at_200_with_the_reason_obs_is_unavailable(
         string errorCode,
         ObsLayoutUnavailableReason reason

@@ -22,6 +22,7 @@ const connected = {
   itemsPending: false,
   itemsError: false,
   layoutUnavailable: null,
+  layoutLoaded: false,
 } as const satisfies ObsReadInput;
 
 describe('obsReadState', () => {
@@ -64,10 +65,35 @@ describe('obsReadState', () => {
     expect(obsReadState({ ...silent, layoutUnavailable: 'NotConnected' })).toBe('closed');
     expect(obsReadState({ ...silent, layoutUnavailable: 'BridgeOffline' })).toBe('bridgeDown');
     expect(obsReadState({ ...silent, layoutUnavailable: 'NoSceneCollection' })).toBe('noScenes');
+    expect(obsReadState({ ...silent, layoutUnavailable: 'Timeout' })).toBe('error');
   });
 
   it('says error when OBS answered the scenes but not the items of the scene', () => {
     expect(obsReadState({ ...connected, itemsError: true })).toBe('error');
+  });
+
+  it('is ready when the layout answer carries the scene, whatever the scene list says', () => {
+    const layoutAnswered = {
+      ...connected,
+      layoutLoaded: true,
+      sceneName: null,
+    } as const;
+
+    expect(obsReadState(layoutAnswered)).toBe('ready');
+
+    expect(obsReadState({
+      ...layoutAnswered,
+      scenesError: true,
+      itemsError: true,
+    })).toBe('ready');
+  });
+
+  it('still says the reason when the layout answer holds no layout', () => {
+    expect(obsReadState({
+      ...connected,
+      layoutLoaded: false,
+      layoutUnavailable: 'NoSceneCollection',
+    })).toBe('noScenes');
   });
 
   it('says not set up when OBS is switched off for the channel', () => {

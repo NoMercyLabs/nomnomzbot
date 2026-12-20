@@ -118,9 +118,15 @@ public class ObsController(
         ObsLayoutUnavailableReason reason = layout.ErrorCode switch
         {
             "OBS_BRIDGE_OFFLINE" => ObsLayoutUnavailableReason.BridgeOffline,
+            "OBS_TIMEOUT" => ObsLayoutUnavailableReason.Timeout,
             _ => ObsLayoutUnavailableReason.NotConnected,
         };
-        return ObsReadResponse(layout, ObsSceneLayoutDto.NoLayout(reason));
+        ObsSceneLayoutDto noLayout = ObsSceneLayoutDto.NoLayout(reason);
+
+        // A timeout answers with its own reason here; the other OBS reads still fail with 503 on one.
+        if (layout.ErrorCode == "OBS_TIMEOUT")
+            return Ok(new StatusResponseDto<ObsSceneLayoutDto> { Data = noLayout });
+        return ObsReadResponse(layout, noLayout);
     }
 
     /// <summary>

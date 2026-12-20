@@ -100,8 +100,11 @@ public sealed class ObsSceneLayoutTests
             }
         );
 
-        layout.SceneCollection.Should().BeNull();
         layout.Unavailable.Should().Be(ObsLayoutUnavailableReason.NoSceneCollection);
+        layout.SceneCollection.Should().BeNull();
+        layout.Scenes.Should().BeEmpty();
+        layout.CurrentProgramScene.Should().BeNull();
+        layout.Canvas.Should().Be(new ObsCanvasSizeDto(0, 0));
     }
 
     [Fact]
