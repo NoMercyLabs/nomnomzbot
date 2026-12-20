@@ -29,6 +29,7 @@ jobs:
     outputs:
       server: ${{ steps.paths.outputs.server }}
       dashboard: ${{ steps.paths.outputs.dashboard }}
+      code: ${{ steps.paths.outputs.code }}
     steps:
       - name: Checkout
         uses: actions/checkout@v4
@@ -49,6 +50,9 @@ jobs:
           dashboard="$(echo "$files" | grep -cE '^(dashboard|server)/' || true)"
           echo "server=$([ "$server$both" != 00 ] && echo true || echo false)" >> "$GITHUB_OUTPUT"
           echo "dashboard=$([ "$dashboard$both" != 00 ] && echo true || echo false)" >> "$GITHUB_OUTPUT"
+          # A push of only documents (**/*.md, .claude/docs/**, docs/**) builds no image. No file list at all counts as code.
+          code="$(echo "$files" | grep -vE '(^|/)[^/]*\.md$|^\.claude/docs/|^docs/' | grep -c . || true)"
+          echo "code=$([ -z "$files" ] || [ "$code" != 0 ] && echo true || echo false)" >> "$GITHUB_OUTPUT"
           echo "$files"
 
   # The Infrastructure suite is most of the test time, so it runs as four parts next to each other (Stoney,
@@ -283,7 +287,10 @@ jobs:
   # so no work is done twice and an untested build never becomes `latest`.
   build:
     name: Build & push image
-    if: github.event_name == 'pull_request' || github.ref == 'refs/heads/master'
+    needs: changes
+    if: >
+      needs.changes.outputs.code == 'true' &&
+      (github.event_name == 'pull_request' || github.ref == 'refs/heads/master')
     runs-on: ubuntu-latest
     permissions:
       contents: read
