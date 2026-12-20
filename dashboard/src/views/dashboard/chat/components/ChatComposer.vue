@@ -49,6 +49,7 @@ import { Spinner } from '@/components/ui/spinner';
 import { useBackLayer } from '@/composables/useBackCloses';
 import { keyCaps, useShortcut } from '@/composables/useShortcut';
 import { lookup as tableEntry, merge } from '@/lib/array';
+import { claimError } from '@/lib/errors';
 
 import { ChatInput, EmoteNode, type EmoteImage } from '../chatEditor';
 import { emoteSuggestion, type Suggestion } from '../composerSuggest';
@@ -493,7 +494,8 @@ async function submit(): Promise<void> {
     editor.value?.commands.clearContent(true);
     replyTo.value = null;
     threadTarget.value = null;
-  } catch {
+  } catch (error: unknown) {
+    claimError(error);
     failed.value = true;
   }
 }

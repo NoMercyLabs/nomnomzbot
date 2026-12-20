@@ -25,6 +25,7 @@ import SummaryRow from '@/components/layout/SummaryRow.vue';
 import UserName from '@/components/layout/UserName.vue';
 import { Avatar, AvatarFallback, AvatarImage } from '@/components/ui/avatar';
 import { Button } from '@/components/ui/button';
+import { claimError } from '@/lib/errors';
 import { compareText, highestFirst } from '@/lib/order';
 
 const props = defineProps<{ channelId: string | null }>();
@@ -70,7 +71,8 @@ async function send(entry: ShoutoutSuggestion): Promise<void> {
   try {
     await shoutout.mutateAsync({ targetTwitchUserId: entry.twitchUserId });
     sent.value.add(entry.twitchUserId);
-  } catch {
+  } catch (error: unknown) {
+    claimError(error);
     refused.value.add(entry.twitchUserId);
   }
 }

@@ -9,39 +9,72 @@
 //  SPDX-License-Identifier: PolyForm-Noncommercial-1.0.0
 // -----------------------------------------------------------------------------
 
+import type { DefaultError, Mutation } from '@tanstack/vue-query';
 import { onScopeDispose, ref, watch, type Ref } from 'vue';
 import { useI18n } from 'vue-i18n';
 
-import { queryClient } from '@/api/queryClient';
-import { errorText } from '@/lib/errors';
+import { handlesOwnError, queryClient } from '@/api/queryClient';
+import { describeError, holdError, releaseError, wasShown } from '@/lib/errors';
 
-// Why the last confirm failed. After the red button is pressed, the first mutation that fails while the
-// dialog is open is the one it started: the dialog puts the reason on its own error line and claims the
-// error, so no toast says it a second time. Pressing again or reopening clears the line.
+// Why the last confirm failed. The first mutation started after the red button is pressed is the
+// dialog's own. When it fails, the reason goes on the dialog's line and the error is held, so no toast
+// repeats it; closing the dialog releases it, so a caller that closes without a message still gets one.
 export function useConfirmFailure(open: () => boolean) {
   const { t } = useI18n();
   const failure = ref<string | undefined>(undefined);
   let waiting = false;
+  let own: Mutation | undefined;
+  let held: DefaultError | undefined;
+
+  function reset(): void {
+    releaseError(held);
+    held = undefined;
+    waiting = false;
+    own = undefined;
+    failure.value = undefined;
+  }
+
+  function showFailure(error: DefaultError): void {
+    if (wasShown(error)) return;
+
+    held = error;
+    holdError(error);
+    failure.value = describeError(error, t);
+  }
 
   const stop = queryClient.getMutationCache().subscribe((event) => {
-    if (!waiting || event.type !== 'updated' || event.action.type !== 'error') return;
+    if (waiting && own === undefined && event.type === 'added') {
+      own = event.mutation;
+
+      return;
+    }
+
+    if (own === undefined || event.mutation !== own || event.type !== 'updated') return;
+
+    const { action } = event;
+
+    if (action.type !== 'success' && action.type !== 'error') return;
 
     waiting = false;
-    failure.value = errorText(event.action.error, t);
+    own = undefined;
+
+    if (action.type === 'error' && !handlesOwnError(event.mutation)) {
+      showFailure(action.error);
+    }
   });
 
-  onScopeDispose(stop);
-
-  watch(open, () => {
-    waiting = false;
-    failure.value = undefined;
+  onScopeDispose(() => {
+    stop();
+    reset();
   });
+
+  watch(open, reset);
 
   return {
     failure,
     confirmPressed: () => {
+      reset();
       waiting = true;
-      failure.value = undefined;
     },
   } as const satisfies {
     failure: Ref<string | undefined>;

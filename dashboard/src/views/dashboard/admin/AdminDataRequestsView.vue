@@ -48,6 +48,7 @@ import { useListSortControl } from '@/composables/useListSort';
 import { usePanelState } from '@/composables/usePanelState';
 import { usePlatformCan } from '@/composables/usePlatformCan';
 import { useTime } from '@/composables/useTime';
+import { claimError } from '@/lib/errors';
 
 // cspell:ignore cancelled (the API wire value for a canceled request)
 const statuses = ['pending', 'running', 'completed', 'failed', 'cancelled'] as const;
@@ -197,7 +198,8 @@ async function submit(): Promise<void> {
   try {
     await retry.mutateAsync(row.id);
     retrying.value = null;
-  } catch {
+  } catch (error: unknown) {
+    claimError(error);
     failure.value = t('dashboard.admin.dataRequests.failed');
   }
 }

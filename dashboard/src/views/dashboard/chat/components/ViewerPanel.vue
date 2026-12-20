@@ -38,6 +38,7 @@ import StatTile from '@/components/layout/StatTile.vue';
 import { Button } from '@/components/ui/button';
 import { useTime } from '@/composables/useTime';
 import { emoteFrames, smallestUrl, type EmoteImages } from '@/lib/assetCards';
+import { claimError } from '@/lib/errors';
 import { useProfileDialogStore } from '@/stores/profileDialog';
 
 type Step = 'idle' | 'pick' | 'ban' | 'done';
@@ -154,7 +155,8 @@ async function markRelay(on: boolean): Promise<void> {
     });
 
     failed.value = false;
-  } catch {
+  } catch (error: unknown) {
+    claimError(error);
     failed.value = true;
   }
 }
@@ -211,7 +213,8 @@ async function timeout(seconds: string): Promise<void> {
     };
 
     go('done');
-  } catch {
+  } catch (error: unknown) {
+    claimError(error);
     go('idle');
     failed.value = true;
   }
@@ -224,7 +227,8 @@ async function ban(): Promise<void> {
     await banner.mutateAsync({ targetUserId: props.userId, scope: 'this_channel' });
     done.value = { text: t('dashboard.chat.viewer.banned', { name: name.value }), undo: 'ban' };
     go('done');
-  } catch {
+  } catch (error: unknown) {
+    claimError(error);
     go('idle');
     failed.value = true;
   }
@@ -236,7 +240,8 @@ async function undo(): Promise<void> {
   try {
     await unbanner.mutateAsync({ targetUserId: props.userId, scope: 'this_channel' });
     go('idle');
-  } catch {
+  } catch (error: unknown) {
+    claimError(error);
     failed.value = true;
   }
 }

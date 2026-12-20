@@ -17,14 +17,18 @@ type Translate = (key: string) => string;
 // used-up quota). The generic "you may not do this" line in front of it would be wrong, so the text stands alone.
 const selfExplainingCodes = new Set<string>(['PLAN_REQUIRED', 'QUOTA_EXCEEDED']);
 
-// The text a screen shows for a failure: the translated message of a typed API error, followed by the
-// reason the server gave when there is one. Any other error shows its own message.
 // Errors a screen has put into words. The default failure toast skips them, so one failure says one thing.
 const shownErrors = new WeakSet<object>();
 
+// Errors an open confirm dialog shows on its line. The dialog releases them when it closes, so a caller
+// that closes it without a message of its own still gets the default toast.
+const heldErrors = new WeakSet<object>();
+
 // eslint-disable-next-line no-restricted-syntax -- takes whatever a failed call carries
 export function wasShown(error: unknown): boolean {
-  return typeof error === 'object' && error !== null && shownErrors.has(error);
+  return typeof error === 'object' &&
+    error !== null &&
+    (shownErrors.has(error) || heldErrors.has(error));
 }
 
 // A screen that shows a failure in its own way (a "not found" line) claims it, so no default toast joins it.
@@ -35,10 +39,32 @@ export function claimError(error: unknown): void {
   }
 }
 
+// eslint-disable-next-line no-restricted-syntax -- takes whatever a failed call carries
+export function holdError(error: unknown): void {
+  if (typeof error === 'object' && error !== null) {
+    heldErrors.add(error);
+  }
+}
+
+// eslint-disable-next-line no-restricted-syntax -- takes whatever a failed call carries
+export function releaseError(error: unknown): void {
+  if (typeof error === 'object' && error !== null) {
+    heldErrors.delete(error);
+  }
+}
+
+// The text a screen shows for a failure, and the claim that it is shown (see describeError).
 // eslint-disable-next-line no-restricted-syntax -- takes whatever a query or a catch clause threw
 export function errorText(error: unknown, t: Translate): string {
   claimError(error);
 
+  return describeError(error, t);
+}
+
+// The text for a failure without claiming it: the translated message of a typed API error, followed by
+// the reason the server gave when there is one. Any other error shows its own message.
+// eslint-disable-next-line no-restricted-syntax -- takes whatever a query or a catch clause threw
+export function describeError(error: unknown, t: Translate): string {
   if (error instanceof ApiError) {
     if (error.detail !== undefined && selfExplainingCodes.has(error.serverCode ?? ''))
       return error.detail;

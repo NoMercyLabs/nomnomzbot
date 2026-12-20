@@ -16,6 +16,7 @@ import { useI18n } from 'vue-i18n';
 import { toast } from 'vue-sonner';
 
 import { useWarn } from '@/api/people';
+import { claimError } from '@/lib/errors';
 import FormDialog from '@/components/layout/FormDialog.vue';
 import { Field, FieldCount, FieldError, FieldLabel } from '@/components/ui/field';
 import { Textarea } from '@/components/ui/textarea';
@@ -61,7 +62,8 @@ async function send(): Promise<void> {
     await warn.mutateAsync({ userId: props.userId, reason: trimmed.value });
     toast.success(t('profile.warn.done', { name: props.name }));
     open.value = false;
-  } catch {
+  } catch (error: unknown) {
+    claimError(error);
     serverError.value = t('profile.warn.failed', { name: props.name });
   }
 }

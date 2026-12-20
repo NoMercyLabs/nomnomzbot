@@ -23,6 +23,7 @@ import { Button } from '@/components/ui/button';
 import { Tooltip, TooltipContent, TooltipTrigger } from '@/components/ui/tooltip';
 import { useCurrentChannel } from '@/composables/useCurrentChannel';
 import { useTime } from '@/composables/useTime';
+import { claimError } from '@/lib/errors';
 import { newestFirst } from '@/lib/order';
 
 import Repeat from '~icons/nnz/repeat';
@@ -53,6 +54,8 @@ async function replayEvent(eventId: string): Promise<void> {
 
     toast.success(message);
   } catch (error) {
+    claimError(error);
+
     const status = error instanceof ActivityReplayError
       ? error.status
       : null;

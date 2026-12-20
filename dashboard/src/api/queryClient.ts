@@ -9,9 +9,10 @@
 //  SPDX-License-Identifier: PolyForm-Noncommercial-1.0.0
 // -----------------------------------------------------------------------------
 
-import { MutationCache, MutationObserver, QueryClient } from '@tanstack/vue-query';
+import { MutationObserver, QueryClient } from '@tanstack/vue-query';
 import type {
   DefaultError,
+  Mutation,
   MutationMeta,
   QueryExecuteOptions,
   QueryKey,
@@ -19,17 +20,22 @@ import type {
 
 import { toastError } from '@/composables/useActionToast';
 import { i18n } from '@/i18n';
-import { errorText, wasShown } from '@/lib/errors';
+import { claimError, errorText, wasShown } from '@/lib/errors';
 
 // A mutation that shows its own failure (a form line, its own toast) passes this as its `meta`, so the
 // default message below stays silent and the person reads one message. A mutation with its own
 // `onError` is skipped the same way.
 export const selfHandledMutation = { handlesOwnError: true } as const satisfies MutationMeta;
 
+// True for a mutation whose own `meta` or hook-level `onError` says the failure itself.
+export function handlesOwnError(mutation: Mutation): boolean {
+  return mutation.meta?.handlesOwnError === true || mutation.options.onError !== undefined;
+}
+
 const translate = (key: string): string => i18n.global.t(key);
 
-// A call-site `mutate(vars, { onError })` lives in the observer, out of reach of the cache's
-// handler. This marks the one mutation such a call builds as self-handled, then puts the options back.
+// A call-site `mutate(vars, { onError })` lives in the observer, out of reach of the cache. Its
+// handler claims the error when it runs; it does not run once the component is gone, so the toast does.
 const observerMutate = MutationObserver.prototype.mutate;
 
 MutationObserver.prototype.mutate = function mutate(
@@ -37,36 +43,23 @@ MutationObserver.prototype.mutate = function mutate(
   variables,
   callSiteOptions,
 ) {
-  if (callSiteOptions?.onError === undefined)
+  const onError = callSiteOptions?.onError;
+
+  if (onError === undefined)
     return observerMutate.call(this, variables, callSiteOptions);
 
-  const original = this.options;
+  return observerMutate.call(this, variables, {
+    ...callSiteOptions,
+    onError: (error, ...rest) => {
+      claimError(error);
 
-  this.options = { ...original, meta: { ...original.meta, ...selfHandledMutation } };
-
-  try {
-    return observerMutate.call(this, variables, callSiteOptions);
-  } finally {
-    this.options = original;
-  }
+      return onError(error, ...rest);
+    },
+  });
 };
 
 // Cache first (V6): a page shows the last known data at once and refreshes it in the background.
 export const queryClient = new QueryClient({
-  // A failed action always says that it failed (UI-01): a mutation that fails and does not handle
-  // the failure itself shows the reason in a toast.
-  mutationCache: new MutationCache({
-    onError: (error, _variables, _context, mutation) => {
-      if (mutation.meta?.handlesOwnError === true || mutation.options.onError !== undefined) return;
-
-      // A catch clause that shows the error itself (errorText) runs before this timer fires.
-      setTimeout(() => {
-        if (!wasShown(error)) {
-          toastError(errorText(error, translate));
-        }
-      }, 0);
-    },
-  }),
   defaultOptions: {
     queries: {
       staleTime: 30_000,
@@ -74,6 +67,23 @@ export const queryClient = new QueryClient({
       refetchOnWindowFocus: true,
     },
   },
+});
+
+// A failed action always says that it failed (UI-01): a mutation that fails and does not handle the
+// failure itself shows the reason in a toast. The error event comes after the mutation's own
+// callbacks and right before the rethrow, so every catch clause can claim the error before the timer.
+queryClient.getMutationCache().subscribe((event) => {
+  if (event.type !== 'updated' || event.action.type !== 'error') return;
+
+  if (handlesOwnError(event.mutation)) return;
+
+  const { error } = event.action;
+
+  setTimeout(() => {
+    if (!wasShown(error)) {
+      toastError(errorText(error, translate));
+    }
+  }, 0);
 });
 
 // The cached data of a query, fetched once when the cache holds none. A router guard reads data

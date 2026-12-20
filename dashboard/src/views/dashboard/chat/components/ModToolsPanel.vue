@@ -37,7 +37,7 @@ import { Button } from '@/components/ui/button';
 import { FieldLabel } from '@/components/ui/field';
 import { Input } from '@/components/ui/input';
 import { Switch } from '@/components/ui/switch';
-import { errorText } from '@/lib/errors';
+import { claimError, errorText } from '@/lib/errors';
 
 const props = defineProps<{ channelId: string | null; channelName: string }>();
 
@@ -226,7 +226,8 @@ async function confirm(): Promise<void> {
 
     dialog.value = null;
     failed.value = false;
-  } catch {
+  } catch (error: unknown) {
+    claimError(error);
     dialog.value = null;
     failed.value = true;
   }

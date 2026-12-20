@@ -42,6 +42,7 @@ import { Button } from '@/components/ui/button';
 import { Field, FieldLabel } from '@/components/ui/field';
 import { Input } from '@/components/ui/input';
 import { merge } from '@/lib/array';
+import { claimError } from '@/lib/errors';
 import { newestFirst } from '@/lib/order';
 import { usePanelState } from '@/composables/usePanelState';
 import { usePlatformCan } from '@/composables/usePlatformCan';
@@ -174,7 +175,8 @@ async function runPreview(): Promise<void> {
       key: JSON.stringify(current),
       count: Number(result.matchingEventCount),
     };
-  } catch {
+  } catch (error: unknown) {
+    claimError(error);
     counted.value = null;
     failure.value = t('dashboard.admin.eventReplay.preview.failed');
   }
@@ -205,7 +207,8 @@ async function submit(): Promise<void> {
 
     counted.value = null;
     confirming.value = false;
-  } catch {
+  } catch (error: unknown) {
+    claimError(error);
     failure.value = t('dashboard.admin.eventReplay.failed');
   }
 }

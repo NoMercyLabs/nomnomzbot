@@ -62,12 +62,10 @@ import { Skeleton } from '@/components/ui/skeleton';
 import { Tabs, TabsContent, TabsList, TabsTrigger } from '@/components/ui/tabs';
 import { useCurrentChannel } from '@/composables/useCurrentChannel';
 import { usePageView } from '@/composables/usePageView';
-import { SAVE_FAILED_MESSAGE, SAVE_FAILED_TITLE } from '@/composables/useOptimisticSave';
 import { merge } from '@/lib/array';
 
 import { ALL_TABS, BASE_TABS, type ProfileTab, SETTINGS_TABS } from './profileTabs';
 import { formatLength, shortDate, TIMEOUT_LENGTHS } from '@/lib/time';
-import { useSaveErrorsStore } from '@/stores/saveErrors';
 
 // preview: the name, login and avatar a list row or search hit already has, shown while the person loads.
 const props = defineProps<{ userId: string; preview?: ProfilePreview | null }>();
@@ -104,7 +102,6 @@ const scroll = inDialog
   : '';
 
 const { t, n, locale } = useI18n();
-const errors = useSaveErrorsStore();
 const { channelId, current } = useCurrentChannel();
 
 const tabStrip = useTemplateRef<HTMLElement>('tabStrip');
@@ -303,7 +300,7 @@ async function banNow(): Promise<void> {
   try {
     await ban.mutateAsync({ userId: props.userId, reason: t('profile.ban.reason') });
   } catch {
-    errors.report(SAVE_FAILED_TITLE, SAVE_FAILED_MESSAGE);
+    // The default failure toast gives the server's reason once the dialog closes.
   }
 
   confirmBan.value = false;

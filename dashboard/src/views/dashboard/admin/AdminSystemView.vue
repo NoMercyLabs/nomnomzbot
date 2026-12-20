@@ -40,6 +40,7 @@ import { Field, FieldLabel } from '@/components/ui/field';
 import { Input } from '@/components/ui/input';
 import { usePanelState } from '@/composables/usePanelState';
 import { usePlatformCan } from '@/composables/usePlatformCan';
+import { claimError } from '@/lib/errors';
 import { byText, sortedByText } from '@/lib/order';
 import UpdateCard from './components/UpdateCard.vue';
 
@@ -186,7 +187,8 @@ async function submit(): Promise<void> {
     });
 
     close();
-  } catch {
+  } catch (error: unknown) {
+    claimError(error);
     failure.value = t('dashboard.admin.system.rotation.failed');
   }
 }

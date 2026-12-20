@@ -37,6 +37,7 @@ import RowGroup from '@/components/layout/RowGroup.vue';
 import SummaryRow from '@/components/layout/SummaryRow.vue';
 import { usePanelState } from '@/composables/usePanelState';
 import { usePlatformCan } from '@/composables/usePlatformCan';
+import { claimError } from '@/lib/errors';
 import { byText, compareText, highestFirst } from '@/lib/order';
 import StatusBadge from '@/components/layout/StatusBadge.vue';
 import { Badge } from '@/components/ui/badge';
@@ -234,7 +235,9 @@ async function keepPayload(payloadJson: string): Promise<string> {
     await draft.mutateAsync({ definitionId: pickedId.value!, payloadJson });
 
     return t('dashboard.admin.content.draft.saved');
-  } catch {
+  } catch (error: unknown) {
+    claimError(error);
+
     return t('dashboard.admin.content.failed');
   }
 }

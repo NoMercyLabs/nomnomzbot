@@ -118,15 +118,22 @@ describe('the default mutation failure message', () => {
   });
 
   it('still shows the reason when the catch clause only says a bare "failed"', async () => {
+    const shown: string[] = [];
     const observer = new MutationObserver<void, Error, void>(queryClient, {
       mutationFn: async (): Promise<void> => {
         throw new Error('The server refused this.');
       },
     });
 
-    await observer.mutate().catch(() => undefined);
+    try {
+      await observer.mutate();
+    } catch {
+      shown.push('failed');
+    }
+
     await settle();
 
+    expect(shown).toEqual(['failed']);
     expect(toasts.errors).toEqual(['The server refused this.']);
   });
 
@@ -136,6 +143,8 @@ describe('the default mutation failure message', () => {
         throw new Error('The server refused this.');
       },
     });
+
+    observer.subscribe(() => undefined);
 
     await observer.mutate(undefined, { onError: () => undefined }).catch(() => undefined);
     await observer.mutate().catch(() => undefined);

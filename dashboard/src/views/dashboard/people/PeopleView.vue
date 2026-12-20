@@ -35,6 +35,7 @@ import { useYouTubeMembers } from '@/api/youtubeMembers';
 import DetailEditorPane from '@/components/layout/DetailEditorPane.vue';
 import InlineNotice from '@/components/layout/InlineNotice.vue';
 import ListDetail from '@/components/layout/ListDetail.vue';
+import { claimError } from '@/lib/errors';
 import { compareText } from '@/lib/order';
 import PageHeader from '@/components/layout/PageHeader.vue';
 import PageTabs from '@/components/layout/PageTabs.vue';
@@ -409,6 +410,7 @@ async function lookUp(): Promise<void> {
     });
   } catch (error: unknown) {
     if (error instanceof TwitchUserNotFoundError) {
+      claimError(error);
       lookupMissing.value = login;
     }
   }

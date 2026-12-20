@@ -36,6 +36,7 @@ import {
 } from '@/api/chat';
 import { useStreamInfo } from '@/api/stream';
 import { useViewerChannel } from '@/api/viewer';
+import { claimError } from '@/lib/errors';
 import { useViewerChatLive } from '@/realtime/useViewerChatLive';
 import PageHeader from '@/components/layout/PageHeader.vue';
 import PanelCard from '@/components/layout/PanelCard.vue';
@@ -438,7 +439,8 @@ async function confirmBan(): Promise<void> {
     });
 
     banTarget.value = null;
-  } catch {
+  } catch (error: unknown) {
+    claimError(error);
     banTarget.value = null;
     banFailed.value = true;
   }

@@ -9,13 +9,15 @@
 //  SPDX-License-Identifier: PolyForm-Noncommercial-1.0.0
 // -----------------------------------------------------------------------------
 
-import { MutationObserver } from '@tanstack/vue-query';
+import { MutationObserver, useMutation, VueQueryPlugin } from '@tanstack/vue-query';
 import { flushPromises, mount, type VueWrapper } from '@vue/test-utils';
 import { afterEach, beforeEach, describe, expect, it, vi } from 'vitest';
+import { defineComponent, h, ref, type Ref } from 'vue';
 
 import { queryClient } from '@/api/queryClient';
 import ConfirmDialog from '@/components/layout/ConfirmDialog.vue';
 import { i18n } from '@/i18n';
+import { errorText } from '@/lib/errors';
 
 const toasts = vi.hoisted(() => ({ errors: [] as string[] }));
 
@@ -24,6 +26,8 @@ vi.mock('@/composables/useActionToast', () => ({
     toasts.errors.push(message);
   },
 }));
+
+const refusal = 'The server refused this.';
 
 let mounted: VueWrapper | null = null;
 
@@ -37,23 +41,40 @@ afterEach(() => {
   document.body.innerHTML = '';
 });
 
-function refusingMutation(): MutationObserver<void, Error, void> {
-  return new MutationObserver<void, Error, void>(queryClient, {
-    mutationFn: async (): Promise<void> => {
-      throw new Error('The server refused this.');
-    },
-  });
+interface CallerState {
+  open: Ref<boolean>;
+  ownError: Ref<string | undefined>;
 }
 
-async function openDialog(): Promise<HTMLButtonElement> {
-  mounted = mount(ConfirmDialog, {
-    props: {
-      open: true,
-      title: 'Delete it?',
-      action: 'Delete',
+// A page that owns the dialog the way the real callers do: v-model:open, an optional own error
+// line, and a confirm handler that runs its mutation.
+async function mountCaller(
+  handler: (state: CallerState) => () => unknown,
+): Promise<HTMLButtonElement> {
+  const Caller = defineComponent({
+    setup() {
+      const state = {
+        open: ref(true),
+        ownError: ref<string | undefined>(undefined),
+      };
+      const press = handler(state);
+
+      return () => h(ConfirmDialog, {
+        open: state.open.value,
+        'onUpdate:open': (value: boolean): void => {
+          state.open.value = value;
+        },
+        title: 'Delete it?',
+        action: 'Delete',
+        error: state.ownError.value,
+        onConfirm: press,
+      });
     },
+  });
+
+  mounted = mount(Caller, {
     attachTo: document.body,
-    global: { plugins: [i18n] },
+    global: { plugins: [i18n, [VueQueryPlugin, { queryClient }]] },
   });
 
   await flushPromises();
@@ -61,36 +82,192 @@ async function openDialog(): Promise<HTMLButtonElement> {
   return document.body.querySelector('[data-confirm-action]') as HTMLButtonElement;
 }
 
-async function settle(): Promise<void> {
+async function refuse(): Promise<void> {
+  throw new Error(refusal);
+}
+
+// A server that answers only when the test says so.
+function slowRefusal() {
+  let answer = (): void => undefined;
+  const pending = new Promise<void>((_resolve, reject) => {
+    answer = (): void => {
+      reject(new Error(refusal));
+    };
+  });
+
+  return {
+    mutationFn: async (): Promise<void> => pending,
+    answer: (): void => {
+      answer();
+    },
+  };
+}
+
+async function wait(ms: number): Promise<void> {
   await new Promise<void>((resolve) => {
-    setTimeout(resolve, 0);
+    setTimeout(resolve, ms);
   });
 
   await flushPromises();
 }
 
+function errorLine(): string | undefined {
+  return document.body.querySelector('[data-confirm-error]')?.textContent ?? undefined;
+}
+
+function dialogOpen(): boolean {
+  return document.body.querySelector('[role="alertdialog"]') !== null;
+}
+
 describe('a confirm whose mutation the server refuses', () => {
   it('stays open, shows the reason on its error line, and raises no toast', async () => {
-    const action = await openDialog();
+    const action = await mountCaller(() => {
+      const { mutate } = useMutation({ mutationFn: refuse });
+
+      return () => {
+        mutate();
+      };
+    });
 
     action.click();
-    await refusingMutation().mutate().catch(() => undefined);
-    await settle();
+    await wait(0);
 
-    const line = document.body.querySelector('[data-confirm-error]');
-
-    expect(line?.textContent).toContain('The server refused this.');
-    expect(document.body.querySelector('[role="alertdialog"]')).not.toBeNull();
+    expect(errorLine()).toContain(refusal);
+    expect(dialogOpen()).toBe(true);
     expect(toasts.errors).toEqual([]);
   });
 
+  it('shows the reason in a toast when the caller closes the dialog in onSettled', async () => {
+    const action = await mountCaller(({ open }) => {
+      const { mutate } = useMutation({ mutationFn: refuse });
+
+      return () => {
+        mutate(undefined, {
+          onSettled: () => {
+            open.value = false;
+          },
+        });
+      };
+    });
+
+    action.click();
+    await wait(0);
+
+    expect(dialogOpen()).toBe(false);
+    expect(toasts.errors).toEqual([refusal]);
+  });
+
+  it('shows one message when the hook waits on a refetch and the catch fills the line', async () => {
+    const action = await mountCaller(({ open, ownError }) => {
+      const { mutateAsync } = useMutation({
+        mutationFn: refuse,
+        onSettled: async () => wait(20),
+      });
+
+      return async () => {
+        try {
+          await mutateAsync();
+          open.value = false;
+        } catch (failure) {
+          ownError.value = errorText(failure, (key: string): string => key);
+        }
+      };
+    });
+
+    action.click();
+    await wait(40);
+
+    expect(errorLine()).toContain(refusal);
+    expect(dialogOpen()).toBe(true);
+    expect(toasts.errors).toEqual([]);
+  });
+
+  it('shows the reason in a toast when the page is gone before the server answers', async () => {
+    const server = slowRefusal();
+    const own: string[] = [];
+    const action = await mountCaller(() => {
+      const { mutate } = useMutation({ mutationFn: server.mutationFn });
+
+      return () => {
+        mutate(undefined, {
+          onError: (failure) => {
+            own.push(failure.message);
+          },
+        });
+      };
+    });
+
+    action.click();
+    await flushPromises();
+    mounted?.unmount();
+    mounted = null;
+    server.answer();
+    await wait(0);
+
+    expect(own).toEqual([]);
+    expect(toasts.errors).toEqual([refusal]);
+  });
+
+  it('keeps its line empty when the call-site onError says the failure itself', async () => {
+    const own: string[] = [];
+    const action = await mountCaller(() => {
+      const { mutate } = useMutation({ mutationFn: refuse });
+
+      return () => {
+        mutate(undefined, {
+          onError: (failure) => {
+            own.push(failure.message);
+          },
+        });
+      };
+    });
+
+    action.click();
+    await wait(0);
+
+    expect(own).toEqual([refusal]);
+    expect(errorLine()).toBeUndefined();
+    expect(toasts.errors).toEqual([]);
+  });
+
+  it('leaves a later failure of another mutation to the toast once its own succeeded', async () => {
+    let autoSave = async (): Promise<void> => undefined;
+    const action = await mountCaller(() => {
+      const { mutate } = useMutation({ mutationFn: async (): Promise<void> => undefined });
+      const save = useMutation({
+        mutationFn: async (): Promise<void> => {
+          throw new Error('Auto-save refused.');
+        },
+      });
+
+      autoSave = async (): Promise<void> => {
+        await save.mutateAsync().catch(() => undefined);
+      };
+
+      return () => {
+        mutate();
+      };
+    });
+
+    action.click();
+    await wait(0);
+    await autoSave();
+    await wait(0);
+
+    expect(errorLine()).toBeUndefined();
+    expect(dialogOpen()).toBe(true);
+    expect(toasts.errors).toEqual(['Auto-save refused.']);
+  });
+
   it('ignores a failure that happens before the person pressed the red button', async () => {
-    await openDialog();
+    await mountCaller(() => () => undefined);
 
-    await refusingMutation().mutate().catch(() => undefined);
-    await settle();
+    const unrelated = new MutationObserver<void, Error, void>(queryClient, { mutationFn: refuse });
 
-    expect(document.body.querySelector('[data-confirm-error]')).toBeNull();
-    expect(toasts.errors).toEqual(['The server refused this.']);
+    await unrelated.mutate().catch(() => undefined);
+    await wait(0);
+
+    expect(errorLine()).toBeUndefined();
+    expect(toasts.errors).toEqual([refusal]);
   });
 });

@@ -52,7 +52,7 @@ import { useCurrentChannel } from '@/composables/useCurrentChannel';
 import { useDraftStorage } from '@/composables/useDraftStorage';
 import { useScreenFrom } from '@/composables/useLayout';
 import { usePageView } from '@/composables/usePageView';
-import { errorText } from '@/lib/errors';
+import { claimError, errorText } from '@/lib/errors';
 import { usePanelState } from '@/composables/usePanelState';
 import { useQueryPane } from '@/composables/useQueryPane';
 import { useShortcut } from '@/composables/useShortcut';
@@ -445,6 +445,7 @@ async function testRun(): Promise<void> {
       : null;
 
     if (line !== null) {
+      claimError(error);
       liveError.value = line;
 
       return;
