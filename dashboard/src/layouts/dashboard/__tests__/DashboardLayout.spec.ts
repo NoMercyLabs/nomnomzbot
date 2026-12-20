@@ -56,11 +56,14 @@ const current = ref<{
   suspension?: Suspension | null;
 } | null>(null);
 
+// Each test that changes the channel brings its own ref, so a frame left mounted by another test stays still.
+const channelSource = { channelId: ref<string | null>(null) };
+
 vi.mock('@/composables/useCurrentChannel', () => ({
   useCurrentChannel: () => ({
     channels: ref([]),
     current,
-    channelId: ref(null),
+    channelId: channelSource.channelId,
     isPending: ref(false),
     isLoaded: ref(true),
     lostPin: ref(false),
@@ -119,6 +122,7 @@ afterEach(() => {
   };
 
   current.value = null;
+  channelSource.channelId = ref(null);
   document.documentElement.removeAttribute('style');
 });
 
@@ -146,6 +150,56 @@ describe('the theme of the frame', () => {
     await flushPromises();
 
     expect(document.documentElement.style.getPropertyValue('--primary')).toBe('rgb(255 1 79)');
+  });
+});
+
+describe('a change of channel', () => {
+  // A page keeps what was typed. If the same page instance served channel B, a draft typed for A could be saved to B.
+  it('gives the page a fresh start, so a draft typed for one channel is gone on the next', async () => {
+    let starts = 0;
+
+    const page = defineComponent({
+      setup() {
+        starts += 1;
+
+        return () => h('div', { 'data-stub': 'view' });
+      },
+    });
+
+    const channelId = ref<string | null>('channel-a');
+
+    channelSource.channelId = channelId;
+    setWidth(1100);
+
+    const framed = createRouter({
+      history: createMemoryHistory(),
+      routes: [{ path: '/app/:rest(.*)*', component: page }],
+    });
+
+    await framed.push('/app/stream');
+    await framed.isReady();
+
+    mount(DashboardLayout, {
+      global: {
+        plugins: [i18n, framed],
+        stubs: {
+          DashboardSidebar: stub('sidebar'),
+          NavRail: stub('rail'),
+          BottomBar: stub('bottom'),
+          ChannelSwitch: stub('switch'),
+          ShieldToggle: stub('shield'),
+          ErrorInbox: stub('inbox'),
+          ProfileMenu: stub('profile'),
+          ProfileDialog: stub('profile-dialog'),
+        },
+      },
+    });
+
+    await flushPromises();
+    channelId.value = 'channel-b';
+    await flushPromises();
+
+    expect(starts).toBe(2);
   });
 });
 

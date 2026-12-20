@@ -51,7 +51,7 @@ export type CurrentChannel = {
   // The saved channel is gone from both lists: the pin was cleared and the person sees the own channel instead.
   lostPin: ComputedRef<boolean>;
   dismissLostPin: () => void;
-  choose: (choice: ChannelChoice) => Promise<void>;
+  choose: (choice: ChannelChoice) => Promise<boolean>;
 };
 
 // The channel being managed. It outlives a reload and is shared by every part of the frame.
@@ -68,9 +68,13 @@ const lostChannelPin = ref(false);
 
 let pinChecked = false;
 
+// The pin as the page found it. Only this saved pin is checked: a pin set later names a channel the lists may not hold yet.
+let pinAtLoad: string | null = null;
+
 // Makes the next settled lists check the saved pin again (a fresh page load; specs).
 export function resetPinCheck(): void {
   pinChecked = false;
+  pinAtLoad = null;
 }
 
 // The channels the person reaches: the ones set up here, then the Twitch channels they moderate that are not.
@@ -157,18 +161,19 @@ export function useCurrentChannel(): CurrentChannel {
     () => isLoaded.value && !mine.isFetching.value && !moderated.isFetching.value,
   );
 
-  // The pin saved from an earlier visit is checked once, when the lists first settle. A pin set later (acting as
-  // someone) names a channel the cached lists cannot hold yet.
+  pinAtLoad ??= chosenChannelId.value;
+
+  // The pin saved from an earlier visit is checked once, when the lists first settle.
   watch(
     [isSettled, channels],
     () => {
       if (!isSettled.value || pinChecked) return;
 
       pinChecked = true;
-      const pinned = chosenChannelId.value;
+      const pinned = pinAtLoad;
       const held = channels.value.some((row) => row.channelId === pinned);
 
-      if (pinned === '' || held) return;
+      if (pinned === '' || pinned === null || held || chosenChannelId.value !== pinned) return;
 
       lostChannelPin.value = true;
       chosenChannelId.value = '';
@@ -188,24 +193,29 @@ export function useCurrentChannel(): CurrentChannel {
     }
   }
 
-  async function choose(choice: ChannelChoice): Promise<void> {
+  // True when the pick was applied; false when it failed or a later pick replaced it (the caller then stops).
+  async function choose(choice: ChannelChoice): Promise<boolean> {
     latestPick += 1;
     const pick = latestPick;
 
     if (choice.channelId) {
       chosenChannelId.value = choice.channelId;
 
-      return;
+      return true;
     }
 
-    if (!choice.twitchId) return;
+    if (!choice.twitchId)
+      return false;
 
     const entered = await setUp(choice.twitchId);
 
     // A later pick wins: a slow set-up of an earlier pick must not switch back.
-    if (entered && pick === latestPick) {
-      chosenChannelId.value = entered.id;
-    }
+    if (!entered || pick !== latestPick)
+      return false;
+
+    chosenChannelId.value = entered.id;
+
+    return true;
   }
 
   return {

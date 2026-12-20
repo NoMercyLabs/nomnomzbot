@@ -45,7 +45,7 @@ describe('the notice of the frame', () => {
     lostPin.value = true;
     const notice = mountNotice();
 
-    expect(notice.text()).toContain('no longer reach the channel you had open');
+    expect(notice.text()).toContain('The channel you had open is no longer available.');
 
     await notice.get('[data-slot="frame-notice-dismiss"]').trigger('click');
 

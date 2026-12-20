@@ -1140,7 +1140,7 @@
       }
     },
     "notice": {
-      "lostPin": "Je kunt het kanaal dat je open had niet meer bereiken, dus het dashboard ging naar je eigen kanaal.",
+      "lostPin": "Het kanaal dat je open had is niet meer beschikbaar.",
       "hosted": "Facturatie bestaat alleen op de gehoste bot. Deze bot draait op je eigen server, dus er is geen facturatiepagina.",
       "viewerChat": "De kijkerschat is voor mensen zonder de volledige chat. Jij hebt de volledige chat, dus die opende in plaats daarvan.",
       "dismiss": "Begrepen"

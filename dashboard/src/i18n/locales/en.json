@@ -1140,7 +1140,7 @@
       }
     },
     "notice": {
-      "lostPin": "You can no longer reach the channel you had open, so the dashboard moved to your own channel.",
+      "lostPin": "The channel you had open is no longer available.",
       "hosted": "Billing exists only on the hosted bot. This bot runs on your own server, so there is no billing page.",
       "viewerChat": "Viewer chat is for people without the full chat. You have the full chat, so it opened instead.",
       "dismiss": "Got it"

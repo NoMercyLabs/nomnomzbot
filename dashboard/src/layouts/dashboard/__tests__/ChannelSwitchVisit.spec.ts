@@ -44,7 +44,7 @@ vi.mock('@/api/channels', () => ({
 
 vi.mock('@/api/viewAs', () => ({ useViewAs: () => ({ role: ref('') }) }));
 
-const choose = vi.hoisted(() => vi.fn<(row: { login: string }) => Promise<void>>());
+const choose = vi.hoisted(() => vi.fn<(row: { login: string }) => Promise<boolean>>());
 
 vi.mock('@/composables/useCurrentChannel', () => ({
   useCurrentChannel: () => ({
@@ -56,6 +56,22 @@ vi.mock('@/composables/useCurrentChannel', () => ({
         profileImageUrl: null,
         isLive: false,
         channelId: 'own1',
+      },
+      {
+        kind: 'moderated',
+        login: 'alpha',
+        displayName: 'Alpha',
+        profileImageUrl: null,
+        isLive: true,
+        channelId: null,
+      },
+      {
+        kind: 'moderated',
+        login: 'beta',
+        displayName: 'Beta',
+        profileImageUrl: null,
+        isLive: false,
+        channelId: 'beta1',
       },
     ]),
     current: ref({
@@ -109,7 +125,7 @@ function buildRouter() {
 beforeEach(() => {
   localStorage.clear();
   choose.mockReset();
-  choose.mockResolvedValue();
+  choose.mockResolvedValue(true);
 });
 
 afterEach(() => {
@@ -152,12 +168,41 @@ describe('the channel switch Visit a channel group on a page that is not chat', 
 
     choose.mockImplementation(async () => {
       addressAtPin.push(router.currentRoute.value.fullPath);
+
+      return true;
     });
 
     document.body.querySelector<HTMLElement>('[data-slot="command-item"]')?.click();
     await flushPromises();
 
     expect(addressAtPin).toEqual(['/app/u/stoney/commands']);
+
+    wrapper.unmount();
+  });
+
+  it('ends on the last pick when the first pick answers late and was not applied', async () => {
+    const { router, wrapper } = await openSwitch();
+    let answerFirst: (applied: boolean) => void = () => undefined;
+
+    choose.mockImplementationOnce(
+      () => new Promise<boolean>((resolve) => {
+        answerFirst = resolve;
+      }),
+    );
+
+    const items = document.body.querySelectorAll<HTMLElement>('[data-slot="command-item"]');
+    const alpha = [...items].find((item) => item.textContent?.includes('Alpha'));
+    const beta = [...items].find((item) => item.textContent?.includes('Beta'));
+
+    alpha?.click();
+    await flushPromises();
+    beta?.click();
+    await flushPromises();
+
+    answerFirst(false);
+    await flushPromises();
+
+    expect(router.currentRoute.value.fullPath).toBe('/app/u/beta');
 
     wrapper.unmount();
   });

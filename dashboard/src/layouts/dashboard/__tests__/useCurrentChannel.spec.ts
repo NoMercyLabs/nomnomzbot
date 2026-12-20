@@ -10,18 +10,24 @@
 // -----------------------------------------------------------------------------
 
 import { beforeEach, describe, expect, it, vi } from 'vitest';
-import { ref } from 'vue';
+import { nextTick, ref } from 'vue';
 
 import { chosenChannelId, resetPinCheck, useCurrentChannel } from '@/composables/useCurrentChannel';
 
 const mutateAsync = vi.fn<(twitchId: string) => Promise<{ id: string } | null>>();
 const moderatedFailed = vi.hoisted(() => ({ value: false }));
 
+const refreshing = await vi.hoisted(async () => {
+  const { ref: makeRef } = await import('vue');
+
+  return makeRef(false);
+});
+
 vi.mock('@/api/channels', () => ({
   useMyChannels: () => ({
     isPending: ref(false),
     isError: ref(false),
-    isFetching: ref(false),
+    isFetching: refreshing,
     data: ref([
       {
         id: 'own-id',
@@ -74,6 +80,7 @@ beforeEach(() => {
   resetPinCheck();
   mutateAsync.mockReset();
   moderatedFailed.value = false;
+  refreshing.value = false;
 });
 
 describe('the channel being managed', () => {
@@ -187,5 +194,39 @@ describe('a pin to a channel the person lost', () => {
     channels.dismissLostPin();
 
     expect(channels.lostPin.value).toBe(false);
+  });
+
+  it('is not claimed for a pin set after the page loaded, while the lists are still refreshing', async () => {
+    refreshing.value = true;
+    const channels = useCurrentChannel();
+
+    chosenChannelId.value = 'set-up-just-now';
+    refreshing.value = false;
+    await nextTick();
+
+    expect(channels.lostPin.value).toBe(false);
+    expect(chosenChannelId.value).toBe('set-up-just-now');
+  });
+});
+
+describe('a pick that a later pick replaced', () => {
+  it('says it was not applied, so the caller does not move the address', async () => {
+    let answerFirst: (value: { id: string }) => void = () => undefined;
+
+    mutateAsync.mockReturnValueOnce(
+      new Promise((resolve) => {
+        answerFirst = resolve;
+      }),
+    );
+
+    const channels = useCurrentChannel();
+    const first = channels.choose(channels.channels.value[2]!);
+    const second = await channels.choose(channels.channels.value[1]!);
+
+    answerFirst({ id: 'fresh-id' });
+
+    expect(second).toBe(true);
+    expect(await first).toBe(false);
+    expect(chosenChannelId.value).toBe('mod-id');
   });
 });

@@ -38,6 +38,10 @@ vi.mock('@/api/client', () => ({
         statsReads += 1;
       }
 
+      if (path.includes('/channels')) {
+        return { data: { data: [] }, response: { status: 200, ok: true } };
+      }
+
       return {
         data: { data: { cpuUsage: 3 } },
         response: { status: 200, ok: true },
