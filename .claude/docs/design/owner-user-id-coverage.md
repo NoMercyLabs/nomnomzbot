@@ -9,8 +9,8 @@ Population: `grep OwnerUserId server/src`, migrations excluded. 61 files on 2026
 ## Fix
 
 - Infrastructure/Moderation/SpamCampaignReversalExecutor.cs - FIXED. The campaign undo signed every unban as the owner. Now signs as the acting moderator from `IActingModeratorResolverService`. Test: `SpamCampaignReversalExecutorTests`.
-- Infrastructure/Moderation/TrustSafetyReviewService.cs:245 - LEFT. Overturn signs the unban as the owner. On a not-signed-up channel it fails with REVERSAL_FAILED. The resolver reads the request's own moderator role; a platform operator has none, so the fix needs a decision on whose name signs.
-- Infrastructure/Moderation/PipelineModerationService.cs:173 - LEFT. Pipeline ban, timeout and warn sign as the owner. Only matters if a pipeline runs on a not-signed-up channel; the bot is silent there (rule of 2026-11-18). Needs a check of that path before a change.
+- Infrastructure/Moderation/TrustSafetyReviewService.cs - FIXED. The overturn signed the unban as the owner. Decision (Arc, 2026-12-20): an undo is signed by the identity that made the action. The row does not store that actor, so the undo signs as the bot's acting moderator from `IActingModeratorResolverService` (the same resolver the automatic ban used): the owner on a signed-up channel, the acting moderator otherwise, never the stub owner. Tests: `TrustSafetyReviewServiceTests.Overturn_OnANotSignedUpChannel_SignsTheUnbanAsTheBotsModerator_NotTheStubOwner`, `Overturn_OnASignedUpChannel_StillSignsTheUnbanAsTheChannelOwner`, `Overturn_OnANotSignedUpChannel_WithNoBotModerator_SendsNoUnban_AndLeavesTheRow`.
+- Infrastructure/Moderation/PipelineModerationService.cs - FIXED. Pipeline ban, timeout and warn signed as the owner. A pipeline can run on a not-signed-up channel: the event bus gate (Platform/Eventing/EventBus.cs:72) closes only channel-ingress events, but other entry points call the engine directly, for example Commands/EventResponseTestService.cs, Commands/Jobs/TimerService.cs and Commands/ScheduledPipelineDispatcher.cs. Now signs through `IActingModeratorResolverService`. Tests: `PipelineModerationSignerTests` (one per action, plus no acting moderator = nothing sent); `PipelineModerationLogTests` proves the signed-up channel still signs as the owner through the real resolver.
 
 ## Legit (reads the managed channel's own data, a broadcaster check, or schema)
 
@@ -73,7 +73,7 @@ Population: `grep OwnerUserId server/src`, migrations excluded. 61 files on 2026
 - Infrastructure/Services/Viewer/ViewerSelfService.cs - channels the caller does not own.
 - Infrastructure/Stream/ShoutoutSender.cs - TTS attribution, the bot voice speaks.
 
-Count: 3 fix (1 fixed, 2 left) + 58 legit = 61.
+Count: 3 fix (3 fixed) + 58 legit = 61. After the fixes, TrustSafetyReviewService.cs and PipelineModerationService.cs no longer name `OwnerUserId`, so a new grep finds 59 files.
 
 ## Not done here
 

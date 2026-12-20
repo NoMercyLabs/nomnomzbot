@@ -14,6 +14,7 @@ using Microsoft.Data.Sqlite;
 using Microsoft.EntityFrameworkCore;
 using Microsoft.Extensions.Caching.Memory;
 using Microsoft.Extensions.Time.Testing;
+using NomNomzBot.Application.Chat.Services;
 using NomNomzBot.Application.Common.Models;
 using NomNomzBot.Application.Contracts.Twitch;
 using NomNomzBot.Application.Moderation.Dtos;
@@ -59,12 +60,14 @@ public sealed class TrustSafetyReviewServiceTests : IDisposable
         using AppDbContext db = NewDbContext();
         db.Database.EnsureCreated();
         db.Database.ExecuteSqlRaw("PRAGMA foreign_keys = OFF;");
+        // A and B are signed up (owner token on file); C is a moderated channel that never signed up, so its
+        // owner is a stub with no token.
         foreach (
-            (Guid id, string name) in new[]
+            (Guid id, string name, bool onboarded) in new[]
             {
-                (TenantA, "channel-a"),
-                (TenantB, "channel-b"),
-                (TenantC, "channel-c"),
+                (TenantA, "channel-a", true),
+                (TenantB, "channel-b", true),
+                (TenantC, "channel-c", false),
             }
         )
         {
@@ -72,9 +75,11 @@ public sealed class TrustSafetyReviewServiceTests : IDisposable
                 new Channel
                 {
                     Id = id,
-                    OwnerUserId = Guid.NewGuid(),
+                    OwnerUserId = OwnerOf(id),
                     Provider = AuthEnums.Platform.Twitch,
                     ExternalChannelId = $"ext-{name}",
+                    TwitchChannelId = $"ext-{name}",
+                    IsOnboarded = onboarded,
                     Name = name,
                     NameNormalized = name,
                 }
@@ -86,6 +91,54 @@ public sealed class TrustSafetyReviewServiceTests : IDisposable
     private AppDbContext NewDbContext() =>
         new(new DbContextOptionsBuilder<AppDbContext>().UseSqlite(_connection).Options);
 
+    private static readonly Guid BotModerator = Guid.Parse("0199d000-0000-7000-8000-000000000d01");
+
+    private static readonly Guid OwnerA = Guid.Parse("0199d000-0000-7000-8000-0000000000a2");
+    private static readonly Guid OwnerB = Guid.Parse("0199d000-0000-7000-8000-0000000000b2");
+    private static readonly Guid StubOwnerC = Guid.Parse("0199d000-0000-7000-8000-0000000000c2");
+
+    private static Guid OwnerOf(Guid channelId) =>
+        channelId switch
+        {
+            _ when channelId == TenantA => OwnerA,
+            _ when channelId == TenantB => OwnerB,
+            _ => StubOwnerC,
+        };
+
+    // The bot's own moderator identity on channel C: a moderator reading its chat, with the streamer's yes on
+    // record, exactly as the automatic ban was signed.
+    private static ActingModeratorResolverService NewResolver(AppDbContext db)
+    {
+        IModeratorChatReaders readers = Substitute.For<IModeratorChatReaders>();
+        readers
+            .Snapshot()
+            .Returns([
+                new ModeratorChatReaderStatus(
+                    "ext-channel-c",
+                    ModeratorChatReaderState.Reading,
+                    BotModerator,
+                    null
+                ),
+            ]);
+        readers.ModeratorsOf(Arg.Any<string>()).Returns([]);
+        return new(db, readers);
+    }
+
+    private static void SeedStreamerYes(AppDbContext db)
+    {
+        db.ModeratorMassBanOptIns.Add(
+            new()
+            {
+                OperatorUserId = BotModerator,
+                BroadcasterTwitchId = "ext-channel-c",
+                BroadcasterLogin = "channel-c",
+                Note = "asked in Discord",
+                RecordedAt = Now.UtcDateTime,
+            }
+        );
+        db.SaveChanges();
+    }
+
     private TrustSafetyReviewService NewService(
         AppDbContext db,
         IModerationService? moderation = null,
@@ -95,6 +148,7 @@ public sealed class TrustSafetyReviewServiceTests : IDisposable
             db,
             new PlatformIamService(db, new RecordingEventBus(), TimeProvider.System, new(mode)),
             moderation ?? Substitute.For<IModerationService>(),
+            NewResolver(db),
             _time
         );
 
@@ -518,6 +572,98 @@ public sealed class TrustSafetyReviewServiceTests : IDisposable
             .OverturnedAt.Should()
             .BeNull("a claim of reversal must never outrun what actually happened");
         stored.OverturnedByUserId.Should().BeNull();
+    }
+
+    // ---- The undo is signed by the identity that made the automatic action (Arc, 2026-12-20) ---------
+
+    private IModerationService RecordSigner(List<Guid> signedAs)
+    {
+        IModerationService moderation = Substitute.For<IModerationService>();
+        moderation
+            .UnbanAsync(
+                Arg.Any<string>(),
+                Arg.Any<Guid>(),
+                Arg.Any<string>(),
+                Arg.Any<string?>(),
+                Arg.Any<CancellationToken>()
+            )
+            .Returns(call =>
+            {
+                signedAs.Add(call.ArgAt<Guid>(1));
+                return Task.FromResult(Result.Success(new ModerationActionResult(true, null)));
+            });
+        return moderation;
+    }
+
+    private SpamDetection SeedAutomaticAction(AppDbContext seed, Guid channelId, string subject)
+    {
+        SeedOperator(seed, OperatorId, IamPermissionKeys.TrustSafetyReview);
+        SpamDetection auto = Detection(
+            channelId,
+            subject,
+            subject,
+            Now.UtcDateTime,
+            outcome: SpamOutcome.DeleteAndEscalate,
+            wasDryRun: false
+        );
+        seed.SpamDetections.Add(auto);
+        seed.SaveChanges();
+        return auto;
+    }
+
+    [Fact]
+    public async Task Overturn_OnANotSignedUpChannel_SignsTheUnbanAsTheBotsModerator_NotTheStubOwner()
+    {
+        using AppDbContext seed = NewDbContext();
+        SpamDetection auto = SeedAutomaticAction(seed, TenantC, "bot-6");
+        SeedStreamerYes(seed);
+        List<Guid> signedAs = [];
+
+        using AppDbContext db = NewDbContext();
+        Result overturn = await NewService(db, RecordSigner(signedAs))
+            .OverturnAsync(OperatorId, auto.Id, Why);
+
+        overturn.IsSuccess.Should().BeTrue(overturn.ErrorMessage);
+        signedAs.Should().Equal(BotModerator);
+        using AppDbContext readBack = NewDbContext();
+        (await readBack.SpamDetections.SingleAsync(d => d.Id == auto.Id))
+            .OverturnedByUserId.Should()
+            .Be(OperatorId);
+    }
+
+    [Fact]
+    public async Task Overturn_OnASignedUpChannel_StillSignsTheUnbanAsTheChannelOwner()
+    {
+        using AppDbContext seed = NewDbContext();
+        SpamDetection auto = SeedAutomaticAction(seed, TenantA, "bot-7");
+        SeedStreamerYes(seed);
+        List<Guid> signedAs = [];
+
+        using AppDbContext db = NewDbContext();
+        Result overturn = await NewService(db, RecordSigner(signedAs))
+            .OverturnAsync(OperatorId, auto.Id, Why);
+
+        overturn.IsSuccess.Should().BeTrue(overturn.ErrorMessage);
+        signedAs.Should().Equal(OwnerA);
+    }
+
+    [Fact]
+    public async Task Overturn_OnANotSignedUpChannel_WithNoBotModerator_SendsNoUnban_AndLeavesTheRow()
+    {
+        using AppDbContext seed = NewDbContext();
+        SpamDetection auto = SeedAutomaticAction(seed, TenantC, "bot-8");
+        List<Guid> signedAs = [];
+
+        using AppDbContext db = NewDbContext();
+        Result overturn = await NewService(db, RecordSigner(signedAs))
+            .OverturnAsync(OperatorId, auto.Id, Why);
+
+        overturn.ErrorCode.Should().Be("REVERSAL_FAILED");
+        signedAs.Should().BeEmpty("an unban in the stub owner's name is never attempted");
+        using AppDbContext readBack = NewDbContext();
+        (await readBack.SpamDetections.SingleAsync(d => d.Id == auto.Id))
+            .OverturnedAt.Should()
+            .BeNull();
     }
 
     // ---- Permission gate: refused as an authorization failure, never a quietly-empty list ----------

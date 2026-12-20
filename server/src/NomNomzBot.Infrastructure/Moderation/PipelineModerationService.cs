@@ -24,8 +24,9 @@ namespace NomNomzBot.Infrastructure.Moderation;
 /// does the enforcing and the same <c>moderation_action</c> row a dashboard action writes follows it, so the
 /// action log and the banned-viewers list show pipeline actions too.
 /// <list type="bullet">
-/// <item>Twitch tenant: <see cref="IModerationService"/> (Helix, signed as the channel owner — the operator for
-/// channel automation — then records the row).</item>
+/// <item>Twitch tenant: <see cref="IModerationService"/> (Helix, signed by the
+/// <see cref="IActingModeratorResolverService"/> identity: the owner on a signed-up channel, the acting moderator
+/// on one that never signed up; then records the row).</item>
 /// <item>Any other tenant (Kick, YouTube): <see cref="IChatProvider"/> routes to the tenant's own platform;
 /// the row is written only when that platform accepted the call.</item>
 /// </list>
@@ -33,10 +34,11 @@ namespace NomNomzBot.Infrastructure.Moderation;
 public sealed class PipelineModerationService(
     IApplicationDbContext db,
     IModerationService moderation,
-    IChatProvider chat
+    IChatProvider chat,
+    IActingModeratorResolverService actingModerator
 ) : IPipelineModerationService
 {
-    private sealed record Tenant(string Provider, Guid OwnerUserId);
+    private sealed record Tenant(string Provider);
 
     public async Task<Result<ModerationActionResult>> BanAsync(
         Guid broadcasterId,
@@ -73,15 +75,17 @@ public sealed class PipelineModerationService(
             };
         }
 
-        if (tenant.OwnerUserId == Guid.Empty)
-            return NoOperator();
-
-        return await moderation.BanAsync(
-            broadcasterId.ToString(),
-            tenant.OwnerUserId,
-            targetUserId,
-            reason,
-            moderatorId: null,
+        return await SignedByActingModeratorAsync(
+            broadcasterId,
+            operatorUserId =>
+                moderation.BanAsync(
+                    broadcasterId.ToString(),
+                    operatorUserId,
+                    targetUserId,
+                    reason,
+                    moderatorId: null,
+                    cancellationToken
+                ),
             cancellationToken
         );
     }
@@ -123,16 +127,18 @@ public sealed class PipelineModerationService(
             };
         }
 
-        if (tenant.OwnerUserId == Guid.Empty)
-            return NoOperator();
-
-        return await moderation.TimeoutAsync(
-            broadcasterId.ToString(),
-            tenant.OwnerUserId,
-            targetUserId,
-            durationSeconds,
-            reason,
-            moderatorId: null,
+        return await SignedByActingModeratorAsync(
+            broadcasterId,
+            operatorUserId =>
+                moderation.TimeoutAsync(
+                    broadcasterId.ToString(),
+                    operatorUserId,
+                    targetUserId,
+                    durationSeconds,
+                    reason,
+                    moderatorId: null,
+                    cancellationToken
+                ),
             cancellationToken
         );
     }
@@ -151,17 +157,37 @@ public sealed class PipelineModerationService(
         if (tenant.Provider != AuthEnums.Platform.Twitch)
             return PlatformRefused("warning", tenant.Provider);
 
-        if (tenant.OwnerUserId == Guid.Empty)
-            return NoOperator();
-
-        return await moderation.WarnUserAsync(
-            broadcasterId.ToString(),
-            tenant.OwnerUserId,
-            targetUserId,
-            reason,
-            moderatorId: null,
+        return await SignedByActingModeratorAsync(
+            broadcasterId,
+            operatorUserId =>
+                moderation.WarnUserAsync(
+                    broadcasterId.ToString(),
+                    operatorUserId,
+                    targetUserId,
+                    reason,
+                    moderatorId: null,
+                    cancellationToken
+                ),
             cancellationToken
         );
+    }
+
+    // The owner signs on a signed-up channel; on one that never signed up the owner is a stub with no token,
+    // so the resolver's acting moderator signs, or nothing is sent.
+    private async Task<Result<ModerationActionResult>> SignedByActingModeratorAsync(
+        Guid broadcasterId,
+        Func<Guid, Task<Result<ModerationActionResult>>> send,
+        CancellationToken cancellationToken
+    )
+    {
+        Result<ActingModerator> acting = await actingModerator.ResolveAsync(
+            broadcasterId,
+            cancellationToken
+        );
+        if (acting.IsFailure)
+            return acting.WithValue<ModerationActionResult>(default!);
+
+        return await send(acting.Value.OperatorUserId);
     }
 
     private async Task<Tenant?> FindTenantAsync(
@@ -170,18 +196,12 @@ public sealed class PipelineModerationService(
     ) =>
         await db
             .Channels.Where(c => c.Id == broadcasterId)
-            .Select(c => new Tenant(c.Provider, c.OwnerUserId))
+            .Select(c => new Tenant(c.Provider))
             .FirstOrDefaultAsync(cancellationToken);
 
     private static Result<ModerationActionResult> PlatformRefused(string action, string provider) =>
         Result.Failure<ModerationActionResult>(
             $"The {provider} platform did not apply the {action}.",
             "PLATFORM_REJECTED"
-        );
-
-    private static Result<ModerationActionResult> NoOperator() =>
-        Result.Failure<ModerationActionResult>(
-            "The channel has no owner account to sign the moderation action with.",
-            "NO_OPERATOR"
         );
 }

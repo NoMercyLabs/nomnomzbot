@@ -31,6 +31,7 @@ public sealed class TrustSafetyReviewService(
     IApplicationDbContext db,
     IPlatformIamService iam,
     IModerationService moderation,
+    IActingModeratorResolverService actingModerator,
     TimeProvider time
 ) : ITrustSafetyReviewService
 {
@@ -240,25 +241,16 @@ public sealed class TrustSafetyReviewService(
         if (detection.OverturnedAt is not null)
             return Result.Failure("Already overturned.", "VALIDATION_FAILED");
 
-        Guid ownerUserId = await db
-            .Channels.Where(c => c.Id == detection.BroadcasterId)
-            .Select(c => c.OwnerUserId)
-            .FirstOrDefaultAsync(ct);
-        if (ownerUserId == Guid.Empty)
+        bool channelExists = await db.Channels.AnyAsync(c => c.Id == detection.BroadcasterId, ct);
+        if (!channelExists)
             return Result.Failure(
                 "The channel that took this action no longer exists.",
                 "NOT_FOUND"
             );
 
-        // The reversal is attempted BEFORE anything on the row is stamped: a failed unban must leave the
-        // detection exactly as it was, never claiming a reversal the platform could not actually make.
-        Result reversal = await moderation.UnbanAsync(
-            detection.BroadcasterId.ToString(),
-            ownerUserId,
-            detection.SubjectPlatformUserId,
-            actingPrincipalId.ToString(),
-            ct
-        );
+        // The undo is signed by the identity the automatic action was signed with: the owner on a signed-up
+        // channel, the bot's acting moderator on one that never signed up (its owner is a stub with no token).
+        Result reversal = await UnbanAsActingModeratorAsync(detection, actingPrincipalId, ct);
         if (reversal.IsFailure)
             return Result.Failure(
                 $"Could not reverse the automatic action: {reversal.ErrorMessage}",
@@ -269,6 +261,30 @@ public sealed class TrustSafetyReviewService(
         detection.OverturnedByUserId = actingPrincipalId;
         await db.SaveChangesAsync(ct);
         return Result.Success();
+    }
+
+    // Attempted BEFORE anything on the row is stamped: a failed unban must leave the detection exactly as it
+    // was, never claiming a reversal the platform could not actually make.
+    private async Task<Result> UnbanAsActingModeratorAsync(
+        SpamDetection detection,
+        Guid actingPrincipalId,
+        CancellationToken ct
+    )
+    {
+        Result<ActingModerator> acting = await actingModerator.ResolveAsync(
+            detection.BroadcasterId,
+            ct
+        );
+        if (acting.IsFailure)
+            return acting;
+
+        return await moderation.UnbanAsync(
+            detection.BroadcasterId.ToString(),
+            acting.Value.OperatorUserId,
+            detection.SubjectPlatformUserId,
+            actingPrincipalId.ToString(),
+            ct
+        );
     }
 
     /// <summary>

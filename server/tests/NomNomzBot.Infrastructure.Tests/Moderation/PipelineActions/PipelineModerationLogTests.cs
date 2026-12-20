@@ -14,6 +14,7 @@ using FluentAssertions;
 using Microsoft.EntityFrameworkCore;
 using Microsoft.Extensions.Logging.Abstractions;
 using NomNomzBot.Application.Abstractions.Pipeline;
+using NomNomzBot.Application.Chat.Services;
 using NomNomzBot.Application.Common.Models;
 using NomNomzBot.Application.Contracts.Twitch;
 using NomNomzBot.Application.Moderation.Services;
@@ -59,6 +60,7 @@ public sealed class PipelineModerationLogTests
                 Id = Tenant,
                 TwitchChannelId = BroadcasterTwitchId,
                 OwnerUserId = ownerUserId ?? Owner,
+                IsOnboarded = true,
                 Name = "c",
                 NameNormalized = "c",
                 Provider = provider,
@@ -78,7 +80,12 @@ public sealed class PipelineModerationLogTests
             Substitute.For<IEventBus>(),
             Substitute.For<IChannelPlatformModerator>()
         );
-        PipelineModerationService pipelineModeration = new(db, moderation, chat);
+        PipelineModerationService pipelineModeration = new(
+            db,
+            moderation,
+            chat,
+            new ActingModeratorResolverService(db, Substitute.For<IModeratorChatReaders>())
+        );
         return new(db, twitch, chat, new(pipelineModeration), new(pipelineModeration));
     }
 
