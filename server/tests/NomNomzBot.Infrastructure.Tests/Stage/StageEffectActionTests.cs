@@ -12,6 +12,7 @@
 using System.Text.Json;
 using FluentAssertions;
 using Microsoft.Extensions.Logging.Abstractions;
+using Microsoft.Extensions.Time.Testing;
 using NomNomzBot.Application.Abstractions.Persistence;
 using NomNomzBot.Application.Abstractions.Pipeline;
 using NomNomzBot.Application.Common.Models;
@@ -282,5 +283,108 @@ public sealed class StageEffectActionTests
         result.Succeeded.Should().BeFalse();
         result.ErrorCode.Should().Be("STAGE_INVALID_COLOR");
         _pushes.Should().BeEmpty();
+    }
+
+    // The flash limit is per channel and kept across action instances, so these tests use a channel of their own.
+    private PipelineExecutionContext FlashChannelCtx(Guid channel)
+    {
+        _widgets
+            .FindInstalledAsync(channel.ToString(), "stage", Arg.Any<CancellationToken>())
+            .Returns(
+                Result.Success(
+                    new WidgetDetail(
+                        StageWidgetId,
+                        "Stage",
+                        null,
+                        "vue",
+                        "<template/>",
+                        true,
+                        null,
+                        null,
+                        null,
+                        new(),
+                        [],
+                        null,
+                        null,
+                        DateTime.UtcNow,
+                        DateTime.UtcNow,
+                        false,
+                        true,
+                        false
+                    )
+                )
+            );
+        return new()
+        {
+            BroadcasterId = channel,
+            TriggeredByUserId = "user",
+            TriggeredByDisplayName = "User",
+            MessageId = "msg",
+            RawMessage = "",
+        };
+    }
+
+    [Fact]
+    public async Task Ten_flashes_in_one_second_send_one_flash_and_the_next_second_sends_another()
+    {
+        FakeTimeProvider clock = new(new(2026, 12, 20, 12, 0, 0, TimeSpan.Zero));
+        PipelineExecutionContext ctx = FlashChannelCtx(Guid.NewGuid());
+        StageEffectAction action = new(_widgets, _overlay, clock);
+
+        List<ActionResult> results = [];
+        for (int i = 0; i < 10; i++)
+        {
+            results.Add(
+                await action.ExecuteAsync(ctx, Def("""{"type":"stage_effect","preset":"flash"}"""))
+            );
+            clock.Advance(TimeSpan.FromMilliseconds(90));
+        }
+
+        results.Should().OnlyContain(result => result.Succeeded);
+        _pushes.Should().ContainSingle();
+        results
+            .Skip(1)
+            .Should()
+            .OnlyContain(result => result.Output == "stage_effect:flash:rate_limited");
+
+        clock.Advance(TimeSpan.FromSeconds(1));
+        await action.ExecuteAsync(ctx, Def("""{"type":"stage_effect","preset":"flash"}"""));
+        _pushes.Should().HaveCount(2);
+    }
+
+    [Fact]
+    public async Task The_flash_limit_leaves_other_presets_and_other_channels_alone()
+    {
+        FakeTimeProvider clock = new(new(2026, 12, 20, 12, 0, 0, TimeSpan.Zero));
+        PipelineExecutionContext first = FlashChannelCtx(Guid.NewGuid());
+        PipelineExecutionContext second = FlashChannelCtx(Guid.NewGuid());
+        StageEffectAction action = new(_widgets, _overlay, clock);
+
+        await action.ExecuteAsync(first, Def("""{"type":"stage_effect","preset":"flash"}"""));
+        await action.ExecuteAsync(first, Def("""{"type":"stage_effect","preset":"shake"}"""));
+        await action.ExecuteAsync(first, Def("""{"type":"stage_effect","preset":"shake"}"""));
+        await action.ExecuteAsync(second, Def("""{"type":"stage_effect","preset":"flash"}"""));
+
+        _pushes.Should().HaveCount(4);
+    }
+
+    [Fact]
+    public async Task A_flash_without_a_color_is_a_soft_red_and_an_asked_color_wins()
+    {
+        FakeTimeProvider clock = new(new(2026, 12, 20, 12, 0, 0, TimeSpan.Zero));
+        PipelineExecutionContext ctx = FlashChannelCtx(Guid.NewGuid());
+        StageEffectAction action = new(_widgets, _overlay, clock);
+
+        await action.ExecuteAsync(ctx, Def("""{"type":"stage_effect","preset":"flash"}"""));
+        clock.Advance(TimeSpan.FromSeconds(2));
+        await action.ExecuteAsync(
+            ctx,
+            Def("""{"type":"stage_effect","preset":"flash","color":"#00ff88"}""")
+        );
+
+        _pushes
+            .Select(push => ((StageEffectPayload)push.Data!).Color)
+            .Should()
+            .Equal("#e57373", "#00ff88");
     }
 }

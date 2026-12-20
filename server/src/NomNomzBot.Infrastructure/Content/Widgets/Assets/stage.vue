@@ -57,6 +57,11 @@ const RUNNER_EMOJI = '\u{1F3C3}';
 const effects = ref<Effect[]>([]);
 const timers = new Set<number>();
 let lastId = 0;
+/** Flashes closer together than this can harm a viewer, so the widget drops them whatever sent them. */
+const MIN_FLASH_GAP_MS = 1000;
+/** A flash never gets brighter than this, so it stays soft. */
+const MAX_FLASH_PEAK = 0.6;
+let lastFlashAt = 0;
 
 /** A shake moves the whole layer with every effect on it, never the stream under it. */
 const shake = computed(() => effects.value.find((effect) => effect.preset === 'shake'));
@@ -119,6 +124,12 @@ function play(effect: Effect): void {
 
 function onEffect(event: NnzWidgetEventMap['stage_effect']): void {
   if (!event.preset) return;
+
+  if (event.preset === 'flash') {
+    const now = Date.now();
+    if (now - lastFlashAt < MIN_FLASH_GAP_MS) return;
+    lastFlashAt = now;
+  }
 
   const color = colorOf(event.color ?? '');
   const intensity = intensityOf(event.intensity ?? 0);
@@ -185,7 +196,7 @@ onUnmounted(() => {
         class="flash"
         :style="{
           background: fx.color,
-          '--peak': Math.min(0.95, 0.15 + fx.intensity * 0.08),
+          '--peak': Math.min(MAX_FLASH_PEAK, 0.15 + fx.intensity * 0.08),
           animationDuration: fx.durationMs + 'ms',
         }"
       ></div>

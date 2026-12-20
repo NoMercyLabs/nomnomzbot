@@ -30,13 +30,26 @@ public sealed partial class StageEffectAction : ICommandAction
     private const int MaxIntensity = 10;
     private const int MaxTextLength = 120;
 
+    // A flash that repeats faster than this can harm a viewer. The action is transient, so the last flash of each
+    // channel is kept here, not on the instance.
+    private const string FlashPresetId = "flash";
+    private const string SoftRed = "#e57373";
+    private static readonly TimeSpan MinFlashGap = TimeSpan.FromSeconds(1);
+    private static readonly Dictionary<Guid, DateTimeOffset> LastFlashes = [];
+
     private readonly IWidgetService _widgets;
     private readonly IWidgetEventNotifier _overlay;
+    private readonly TimeProvider _clock;
 
-    public StageEffectAction(IWidgetService widgets, IWidgetEventNotifier overlay)
+    public StageEffectAction(
+        IWidgetService widgets,
+        IWidgetEventNotifier overlay,
+        TimeProvider? clock = null
+    )
     {
         _widgets = widgets;
         _overlay = overlay;
+        _clock = clock ?? TimeProvider.System;
     }
 
     public string ActionType => "stage_effect";
@@ -118,6 +131,13 @@ public sealed partial class StageEffectAction : ICommandAction
                 "STAGE_WIDGET_NOT_ATTACHED"
             );
 
+        if (preset.Id == FlashPresetId)
+        {
+            if (!TryTakeFlashSlot(ctx.BroadcasterId))
+                return ActionResult.Success($"stage_effect:{FlashPresetId}:rate_limited");
+            color = string.IsNullOrEmpty(color) ? SoftRed : color;
+        }
+
         StageEffectPayload payload = BuildPayload(preset, action, color);
         await _overlay.SendWidgetEventAsync(
             ctx.BroadcasterId,
@@ -128,6 +148,21 @@ public sealed partial class StageEffectAction : ICommandAction
         );
 
         return ActionResult.Success($"stage_effect:{preset.Id}");
+    }
+
+    private bool TryTakeFlashSlot(Guid broadcasterId)
+    {
+        DateTimeOffset now = _clock.GetUtcNow();
+        lock (LastFlashes)
+        {
+            if (
+                LastFlashes.TryGetValue(broadcasterId, out DateTimeOffset last)
+                && now - last < MinFlashGap
+            )
+                return false;
+            LastFlashes[broadcasterId] = now;
+            return true;
+        }
     }
 
     // Only the fields the preset reads are sent; a missing duration runs the preset default, and a missing
