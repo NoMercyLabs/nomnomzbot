@@ -116,9 +116,9 @@ Lanes:
 - Shared parts, 17 packages: components/layout, components/ui, the number and date helpers.
 - Menu and words, 8 packages: navigation, page titles, language list, and the contrast check on overlays.
 - Both editors, 3 packages: views/dashboard/pipelines, then the canvas tools of the visual editor.
-- Server repairs, 10 packages: old permission code, the lock per channel in the database, the flaky test, commit checks, Windows install, stream history and the event journal.
+- Server repairs, 11 packages: old permission code, the lock per channel in the database, the flaky test, commit checks, Windows install, stream history and the event journal.
 
-Migrations, in this order: PE-19, WP-COR-07, WP-XTR-55, WP-COR-15.
+Migrations, in this order: PE-19, WP-COR-07, WP-XTR-55, WP-COR-15, WP-COR-65.
 Contract changes, in this order: PE-13, PE-19, WP-COR-07, WP-COR-08.
 
 Proof: the catalog page shows every control in every state. Pictures at 1600 and 390 wide of ten pages show one save bar and no sideways scroll. Put an old pipeline version back and run it. Switch color: the overlay text stays readable. On Postgres, a query without the channel filter reads no row of another channel.
@@ -818,6 +818,7 @@ In build order. One lane is built from top to bottom.
 - **WP-COR-12** Windows self-host install ships esbuild so scripts compile. Size M. Needs: none. Done when: A clean Windows self-host install compiles a channel script without esbuild on PATH. Rows: L503 **S-SELFHOST-ESBUILD**. Files: Dockerfile, scripts.
 - **WP-COR-13** Conduit takeover is re-proven live on the dev box. Size M. Needs: none. Done when: Switchover run on the dev box shows gap under 2 s and no subscription re-create, with output quoted. Rows: L662 **S-CONDUIT-LIVE**. Files: scripts/switchover.ps1, deploy.
 - **WP-COR-15** Streams table is filled by a projection, not only by one handler. Size M, migration. Needs: none. Done when: check-history-tables.py passes; rebuilding the projection from events refills streams. Rows: L360 **S-STREAMS-PROJECTION**. Files: server/src/NomNomzBot.Infrastructure/Analytics, scripts/check-history-tables.py.
+- **WP-COR-65** The 42 tables that a live handler fills through a service get a projection or a written reason. Size L, migration. Needs: WP-COR-15. Done when: check-history-tables.py prints 0 known debts and its KNOWN_DEBT list is empty; each of the 42 tables is refilled by a rebuild from events, or stands in EXEMPT with its reason. Rows: none (found 2026-12-20, when the check started to follow injected services). Files: scripts/check-history-tables.py, server/src/NomNomzBot.Infrastructure (the projections of the 42 tables).
 - **WP-COR-22** Token validation uses the current JWT handler everywhere. Size S. Needs: none. Done when: grep finds no JwtSecurityTokenHandler; auth tests green. Rows: L657 **S-JWT-HANDLER**. Files: server/src/NomNomzBot.Infrastructure/Identity/ImpersonationSessionService.cs, server/src/NomNomzBot.Infrastructure/Platform/Auth/JwtTokenService.cs.
 - **WP-COR-24** Event journal export streams to the response without buffering. Size S. Needs: none. Done when: Test: large export does not fill a MemoryStream and the first bytes arrive early. Rows: L268 **S-JOURNAL-EXPORT-STREAM**. Files: server/src/NomNomzBot.Api/Controllers/V1/EventStoreController.cs.
 

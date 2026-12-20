@@ -36,7 +36,7 @@ EXEMPT = {
 
 # Tables found since the check follows injected services (commit 6e63c0091). They do not fail the check; the
 # list only shrinks: an entry that is projected or no longer written fails with "remove the entry".
-DEBT_REASON = 'DEBT 2026-12-20: reached through an injected service, no projection yet; plan package WP-COR-63'
+DEBT_REASON = 'DEBT 2026-12-20: reached through an injected service, no projection yet; plan package WP-COR-65'
 KNOWN_DEBT = dict.fromkeys((
     'AlertQueueEntries', 'ChannelAudioMixes', 'ChannelCommunityStandings', 'ChannelLowTrustStatuses',
     'ChannelMemberships', 'ChannelMissingScopes', 'ChannelModerationStandings', 'ChatPollVotes', 'ChatPolls',
