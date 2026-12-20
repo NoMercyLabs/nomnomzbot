@@ -34,6 +34,21 @@ EXEMPT = {
     'Streams': 'DEBT 2026-10-12: history with no projection; S-STREAMS-PROJECTION adds it',
 }
 
+# Tables found since the check follows injected services (commit 6e63c0091). They do not fail the check; the
+# list only shrinks: an entry that is projected or no longer written fails with "remove the entry".
+DEBT_REASON = 'DEBT 2026-12-20: reached through an injected service, no projection yet; plan package WP-COR-63'
+KNOWN_DEBT = dict.fromkeys((
+    'AlertQueueEntries', 'ChannelAudioMixes', 'ChannelCommunityStandings', 'ChannelLowTrustStatuses',
+    'ChannelMemberships', 'ChannelMissingScopes', 'ChannelModerationStandings', 'ChatPollVotes', 'ChatPolls',
+    'DiscordNotificationDispatches', 'EngagementConfigs', 'EntitlementGrants', 'EventJournals',
+    'EventSubSubscriptions', 'GiveawayEntries', 'GiveawayWinners', 'Giveaways', 'IamAuditLogs',
+    'MediaShareConfigs', 'MediaShareRequests', 'ModerationEscalationPolicies', 'ModerationEscalationStates',
+    'ModerationHistoryEntries', 'ModerationQueueItems', 'PipelineExecutions', 'PipelineRunStates', 'Records',
+    'RedemptionTimers', 'SecurityNotices', 'SharedBanSettings', 'SharedBanTrustedChannels',
+    'SongRequestQueueItems', 'SoundClips', 'SpamDefensePolicies', 'SpamDetections', 'StepLogs',
+    'SupporterEvents', 'UserModerationHistories', 'UserTrustScores', 'ViewerEngagementStates', 'WidgetVersions',
+    'Widgets'), DEBT_REASON)
+
 DB = r'\b_?(?:db|dbContext|context|ctx)\.([A-Z]\w*)'
 WRITES = [
     re.compile(DB + r'\.(?:Add|AddAsync|AddRange|AddRangeAsync|Update|UpdateRange|Remove|RemoveRange|Attach)\('),
@@ -54,48 +69,72 @@ def code_only(text):
     return chr(10).join(lines)
 
 
-def written_tables(text):
-    code = code_only(text)
+def written_tables_in_code(code):
     return {match.group(1) for pattern in WRITES for match in pattern.finditer(code)}
 
 
-def injected_services(text):
-    return {match.group(1) for match in INJECTED.finditer(code_only(text))}
+CLASS_BASES = re.compile(r'\bclass\s+\w+[^{;]*?:([^{;]*)')
+WORD = re.compile(r'\w+')
 
 
-def implementers(files, interface):
-    declaration = re.compile(r'\bclass\s+\w+[^{;]*:[^{;]*\b' + re.escape(interface) + r'\b')
-    return [text for text in files.values() if declaration.search(code_only(text))]
+class Index:
+    """Everything the check needs from each file, computed once per run."""
+
+    def __init__(self, files):
+        self.code = {name: code_only(text) for name, text in files.items()}
+        self.implementers = {}
+        for name, code in self.code.items():
+            for word in {w for match in CLASS_BASES.finditer(code) for w in WORD.findall(match.group(1))}:
+                self.implementers.setdefault(word, []).append(name)
+        self.written = {}
+
+    def tables_of(self, name):
+        if name not in self.written:
+            self.written[name] = written_tables_in_code(self.code[name])
+        return self.written[name]
+
+    def service_tables(self, name):
+        tables = set()
+        for interface in {m.group(1) for m in INJECTED.finditer(self.code[name])}:
+            for service in self.implementers.get(interface, ()):
+                tables |= self.tables_of(service)
+        return tables
+
+    def writers(self, kind):
+        tables = set()
+        for name, code in self.code.items():
+            if kind.search(code):
+                tables |= self.tables_of(name)
+                if kind is HANDLER:
+                    tables |= self.service_tables(name)
+        return tables
 
 
-def service_written_tables(files, text):
-    tables = set()
-    for interface in injected_services(text):
-        for service in implementers(files, interface):
-            tables |= written_tables(service)
-    return tables
+class Result:
+    def __init__(self, unprojected, stale, paid_debt, remaining_debt):
+        self.unprojected = unprojected
+        self.stale = stale
+        self.paid_debt = paid_debt
+        self.remaining_debt = remaining_debt
 
 
-def writers(files, kind):
-    tables = set()
-    for text in files.values():
-        if kind.search(code_only(text)):
-            tables |= written_tables(text)
-            if kind is HANDLER:
-                tables |= service_written_tables(files, text)
-    return tables
+def check(files, exempt, known_debt):
+    index = Index(files)
+    handled = index.writers(HANDLER)
+    projected = index.writers(PROJECTION)
+    return Result(
+        sorted(handled - projected - set(exempt) - set(known_debt)),
+        sorted(table for table in exempt if table not in handled or table in projected),
+        sorted(table for table in known_debt if table not in handled or table in projected),
+        sorted(table for table in known_debt if table in handled and table not in projected))
 
 
 def find_unprojected(files, exempt):
-    handled = writers(files, HANDLER)
-    projected = writers(files, PROJECTION)
-    return sorted(handled - projected - set(exempt))
+    return check(files, exempt, {}).unprojected
 
 
 def find_stale(files, exempt):
-    handled = writers(files, HANDLER)
-    projected = writers(files, PROJECTION)
-    return sorted(table for table in exempt if table not in handled or table in projected)
+    return check(files, exempt, {}).stale
 
 
 def tree_sources():
@@ -113,8 +152,8 @@ def tree_sources():
 
 def main():
     files = tree_sources()
-    unprojected = find_unprojected(files, EXEMPT)
-    stale = find_stale(files, EXEMPT)
+    result = check(files, EXEMPT, KNOWN_DEBT)
+    unprojected, stale = result.unprojected, result.stale
     for table in unprojected:
         print(f'{table}: a live IEventHandler writes it and no IProjection does. Add a projection so an import '
               f'and a rebuild reach it, or add it to EXEMPT in scripts/check-history-tables.py with the reason '
@@ -122,8 +161,12 @@ def main():
     for table in stale:
         print(f'{table}: listed in EXEMPT but no longer needs it (no handler writes it, or a projection does). '
               f'Remove the entry.')
-    print(f'check-history-tables: {len(unprojected) + len(stale)} problem(s)')
-    return 1 if unprojected or stale else 0
+    for table in result.paid_debt:
+        print(f'{table}: listed in KNOWN_DEBT but no longer needs it (no handler writes it, or a projection does). '
+              f'Remove the entry.')
+    problems = len(unprojected) + len(stale) + len(result.paid_debt)
+    print(f'check-history-tables: {problems} problem(s), {len(result.remaining_debt)} known debt(s) remain')
+    return 1 if problems else 0
 
 
 if __name__ == '__main__':
