@@ -96,11 +96,17 @@ function Invoke-Status {
     Write-Host "CI on origin/master finished: $(if (Test-CiFinished) { 'yes' } else { 'no, or unknown' })"
 }
 
+# The main tree always holds local session rules and settings that are not product work.
+# A train that does touch them still stops: the fast-forward fails on them.
+function Test-DirtyProduct {
+    return [bool](git status --porcelain --untracked-files=no -- . ':(exclude).claude/rules' ':(exclude).claude/settings.local.json')
+}
+
 function Invoke-Add {
     if (-not $Branch) { throw 'add needs -Branch <package branch>' }
     if (-not (Test-Ref $Branch)) { throw "no branch $Branch" }
     [string]$base = if (Test-Ref 'train') { 'train' } else { 'master' }
-    [bool]$dirty = [bool](git status --porcelain --untracked-files=no)
+    [bool]$dirty = Test-DirtyProduct
     $refusal = Get-AddRefusal $dirty (Test-Ancestor $base $Branch)
     if ($refusal) { throw "add refused: $refusal" }
     if ($PSCmdlet.ShouldProcess('train', "move to $Branch")) {
@@ -160,7 +166,7 @@ function Invoke-Leave {
     if ($decision.action -in 'nothing', 'docs-only') { Write-Host $decision.reason; return }
     if ($decision.action -eq 'refuse') { throw "leave refused: $($decision.reason)" }
     if ((git rev-parse --abbrev-ref HEAD).Trim() -ne 'master') { throw 'leave refused: run it on master' }
-    if (git status --porcelain --untracked-files=no) { throw 'leave refused: the tree has uncommitted changes' }
+    if (Test-DirtyProduct) { throw 'leave refused: the tree has uncommitted changes' }
     if (-not (Test-Ancestor 'master' 'train')) { throw 'leave refused: master moved past the train; rebase train first' }
     if (-not $PSCmdlet.ShouldProcess('origin/master', "fast-forward to $($trainSha.Substring(0, 9)), push and watch CI")) { return }
     git merge --ff-only train
