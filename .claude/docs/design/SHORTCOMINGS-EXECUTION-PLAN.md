@@ -24,7 +24,7 @@ You see the pipeline editor change in these steps:
 - Step 5: commands use the same editor, and you can go back to an earlier version.
 - Step 7: questions in chat, "do this when a step fails", ready examples, fast search in a long list, and editing on a phone. The editor is complete.
 
-What you must answer first stands under "Decisions for Stoney". Two answers are needed for step 2.
+What only Stoney can answer stands under "Decisions for Stoney". No answer is needed to build steps 1 to 25.
 
 There are 26 steps. Each step is one milestone. It ends with a joint proof on the live bot. Finished packages go live before that, as soon as each one is ready.
 Inside a step, up to 4 builders work at the same time. Each builder has one lane and builds it from top to bottom.
@@ -459,14 +459,32 @@ Contract changes, in this order: WP-COR-50, WP-COR-57, WP-MOD-90, WP-MOD-91, WP-
 
 Proof: each package has its own proof in its "done when" field. Work outside this repo is proven by the answer or the result itself.
 
+## How we work through it cheaply
+
+Asked by Stoney on 2026-12-20: "the least amount of wasted tokens, wasted CI runs, wasted code check runs, and make it as cheap as possible to close all the 700 items."
+
+Measured on 2026-12-20, over the last 200 CI runs: 113 green, 72 cancelled by a newer push, 15 red. All 15 red runs failed on code style (redundant code or unused usings), none on a test. A full run is about 80 minutes of machine time. A push of only documents still builds the image, about 9 minutes.
+
+- **Check first, build second.** Before a lane starts, one cheap read-only agent reads its packages against the code of today. It drops what is already done, and writes the exact files and lines per package to one file. Builders read that file and those lines only.
+- **The brief comes from a script.** It takes the package line, its rows, its status and the facts file. Nobody writes a brief by hand.
+- **Small neighbours share a builder.** At most 3 packages, or 2 of size M, in the same lane and the same half (server or page). Size L gets two builders: server, then page. Never more: builders with 5 to 8 packages stopped half done on 2026-10-03, and bundles of 2 and 3 reached their limit on 2026-10-05. This gives about 514 builder runs for the 671 packages of steps 1 to 25.
+- **The cheapest model that can do it.** Haiku checks, Sonnet builds, Opus takes size L and everything that can ban, spend or leak.
+- **One review per train, not per package.** A script accepts the proof. One fresh reviewer reads the joined change. Bans, money and secrets get their own review.
+- **The train.** Finished packages wait on one local branch. The train leaves when the CI run before it is finished, so no run cancels another. Nothing waits longer than one run. A fault that harms someone now leaves first.
+- **Once per train, on the joined code:** contract files, format, the unused-usings check and the ReSharper inspection on the changed files. Then one push and one full CI run. Builders run only their own tests.
+- **Documents ride along** with the next train. They never get a push of their own.
+- **Count the cost.** Per package: tokens, builder runs, CI runs, red runs. Step 1 is the trial. Its numbers set the bundle size for step 2.
+
+Needed before step 1, in this order: the brief script, the train script (with the code-style checks), a CI rule that skips the image for documents only, the cost list, and the dispatch guard changed to allow a bundle of 3.
+
 ## Landing rules
 
 - **The visit rule**, for every quality visit WP-UI-71 to WP-UI-98: (1) one main action per group, switches neutral; (2) no overflow at 390 wide; (3) every list has a sort; (4) every form checks a field after it is left; (5) every empty list uses the shared state with its own title and button; (6) each route gets a ledger row with a 1600 and a 390 wide screenshot. WP-UI-100 proves that no page was skipped.
-- **Nothing that is ready waits.** Each package that is green, checked and safe goes live on its own, the day it lands. The end of a step is only the joint proof. The overlay editor stays hidden behind its switch until step 3 and step 4 turn it on.
+- **Nothing that is ready waits.** Each package that is green, checked and safe goes live with the next train. The end of a step is only the joint proof. The overlay editor stays hidden behind its switch until step 3 and step 4 turn it on.
 - **The owner sees the editor grow.** From PE-03 on, each package of the pipeline editor sends one picture of the real page beside the mockup.
 - **Server first, page later.** When a package adds a route that its page does not use yet, it puts that route in dashboard/src/__tests__/crudExceptions.ts, with the id of the page package. The page package removes that line.
-- **Land one at a time.** A builder finishes a package, takes the newest master, makes the shared files again, runs the checks, and merges. Then the next one lands.
-- **One contract change at a time.** server/openapi/v1.json and dashboard/src/api/schema.d.ts are made again from the code after each rebase. Never merge them by hand. The order is the contract list of the step.
+- **Land one at a time.** Packages join the train branch one by one, each on top of the one before. The shared files are made again and checked once, when the train is complete.
+- **One contract change at a time.** server/openapi/v1.json and dashboard/src/api/schema.d.ts are made again from the code, once per train. Never merge them by hand. The order is the contract list of the step.
 - **One migration at a time.** Each schema change goes in both sets: Postgres and SQLite. After a rebase, the later lane removes its own migration, takes the snapshot from master, and makes the migration again. Never merge an AppDbContext snapshot by hand.
 - **A list gives the plan, the lane gives the rule.** If one lane is late, another lane may land first. Never land two at once.
 - **Deploy safely.** The old and the new version run together for a moment. So add first, move the data, and remove old columns in a later deploy. This counts for WP-COR-02, WP-COR-07 and WP-COR-43. Make a backup before each deploy with a migration.
@@ -477,7 +495,7 @@ Proof: each package has its own proof in its "done when" field. Work outside thi
 - **Seeders and default text.** Change only your own entry. Run the seed test on an empty and on an old database.
 - **Router and menu.** Only one lane per step may change navigation.ts. If another lane needs a menu line, it gives that line to this lane.
 - **The plan file.** Only the person who lands a package closes its line, with scripts/close-slice.ps1.
-- **Machine.** One heavy build at a time. Local checks are for the own files. Full test suites run in CI, on a branch ci/ with the name of the lane.
+- **Machine.** One heavy build at a time. Local checks are for the own files. Full test suites run in CI, once per train.
 - **End of a step.** All lanes are on master. CI is green. The live bot runs that version. Do the proof of the step on the real box and the test channel. Then start the next step.
 - **Worktrees.** A merged worktree is removed the same day. This needs no yes.
 - **A lane that ends early** helps with the proof. It may start the next step only if its files are free in both steps.
@@ -485,55 +503,40 @@ Proof: each package has its own proof in its "done when" field. Work outside thi
 
 ## Decisions for Stoney
 
-Answers 1 to 3 hold up work in the steps. The small asks that come later stand under "Later, inside a step". All other answers hold up only packages of step 26. Each question has a recommendation.
+Stoney, 2026-12-20, on the question if the fix of PE-01 may go live: "If someone intends to choose moderator and it happens to let it through for everyone, that's a bug." and "Reevaluate all the questions and do not ask me this stupid question again."
+So a fault is fixed and goes live, and Arc decides everything that has a clear answer. This section wins over the words "needs Stoney" or "after Stoney's yes" in a package line.
 
-**Needed in step 2**
+**Only Stoney can answer. Nothing in steps 1 to 25 waits for it**
 
-1. Some saved pipelines do not do what was written: a check lets everyone through, or a wait does nothing. PE-01 counts them first. May the fix go live for all of them? Recommended: yes, and tell the owners of those pipelines. Holds up: the deploy of PE-01.
-2. Some saved scripts call a website that is not on their list. WP-XTR-06 counts them first. May we add those websites to their lists before the rule starts? Recommended: yes, then no script breaks. Holds up: the deploy of WP-XTR-06.
+1. What the paid plans cost and hold. Arc measures the real bill and use first and brings the numbers. Until then the live bot shows no Billing and has no plan limit: WP-COR-59, WP-XTR-45, and the plan limit part of WP-XTR-46.
+2. The one link where people can support the project: WP-SHR-88.
+3. Go or no-go for the new ideas, when their plans are written in step 24: WP-XTR-40, WP-XTR-41.
 
-**Needed before step 17**
+**Decided by Arc on 2026-12-20. The packages that waited for these are free**
 
-3. Scripts get their own process, so a bad script cannot stop the bot. The server then needs more memory. Is that fine? Recommended: yes, and we measure it first. Holds up: WP-XTR-56, and with it the sharing of scripts in step 18.
-
-**Money and access**
-
-4. May the live bot run as the hosted service? This shows Billing and turns on the limits. Recommended: yes, after step 3, because the usage numbers are true then. Waits: WP-XTR-45.
-5. Which numbers do the plans get? Recommended: base them on the real bill. Waits: WP-COR-59.
-6. Is making a command free? Recommended: yes, with only a stop against abuse. Waits: WP-COR-60.
-7. Does sign-in stop adding the bot by itself? Then only "Run the bot on my channel" does it. Recommended: yes. Streamers who have the bot keep it. Waits: WP-COR-50.
-8. Is the owner of an own server also the admin there? Recommended: yes, and keep the key names that exist. Waits: WP-COR-57.
-9. Is the shared Twitch app the advised way for an own server? Recommended: yes, with your own app as the second choice. Waits: WP-SHR-91, WP-SHR-52, WP-SHR-53.
-10. May scripts see less personal data of viewers than now? Some scripts may need a change. Recommended: yes, after a count of the scripts that use it. The hard stop at the plan limit comes with it, after question 5. Waits: WP-XTR-46.
-
-**Moderation**
-
-11. May one merged thank-you replace the lines a streamer wrote? Recommended: only when the streamer turns it on. Waits: WP-MOD-84.
-12. May a moderator see what a person did in other channels? Recommended: only in channels where they moderate, and only where the streamer agreed. Waits: WP-MOD-86.
-
-**Looks and shape**
-
-13. Games page: keep it live? You said in October to mark it as coming soon, but it now works. Recommended: keep it. Waits: WP-OVL-97, WP-OVL-65.
-14. What shape does the first setup get? Recommended: ask for one goal, show a small menu, and offer "add more". Waits: WP-COR-58.
-
-**Public and final actions**
-
-15. May the old branches on GitHub and the old stash be deleted? Recommended: yes, one by one, after step 1 saved what is in them. Waits: WP-XTR-48, and the old branch of WP-XTR-09.
-16. The names of other streamers stay in the git history after OE-01 removes them from the product. Remove them there too? Recommended: no, unless one of them asks, because it breaks every open branch. No package waits.
-17. May the types package go public on npm? Recommended: yes. Waits: WP-OVL-107.
-18. May we file one test issue per form on GitHub? Recommended: yes. Waits: WP-SHR-75.
-19. What is the one way to support the project? Recommended: one link to a donation page that you pick. Waits: WP-SHR-88.
-20. May the site show the features page? Recommended: yes, after step 13. Waits: WP-XTR-43.
-
-**Later, inside a step. The rest of the step does not wait**
-
-- Step 2: the secret key leaves the address of the OBS source. May the bot take the address of before the change for 60 days more? Your rule of 2026-10-11 says no such code in V0. Recommended: yes, for this one case, because each streamer must otherwise set up OBS again on the day of the deploy: WP-COR-02.
-- Step 5 and step 20: a yes before a deploy that removes old data: WP-COR-07, WP-COR-43.
-- Step 6: a yes before spam removal goes live in channels that did not sign up but made the bot a moderator. On 2026-11-19 you said that this is enough as a yes from the streamer, and you put it on the list for later. The bot never speaks there. Recommended: yes: WP-MOD-85.
-- Step 11: look at the new overlay places before they go to the live channel: WP-XTR-30.
-- Step 17: the old bot text of the shoutout: WP-PIP-66.
-- Step 21: the few old questions about policy, money or data that are still open: WP-XTR-36.
-- Step 24: go or no-go for the new ideas and the game platform: WP-XTR-40, WP-XTR-41.
+- The fix for saved checks and waits goes live for everyone. The streamers it touches get a notice: PE-01.
+- Websites that saved scripts already call are added to their lists first, so no script breaks: WP-XTR-06.
+- Scripts get their own process. The memory is measured before it goes live: WP-XTR-56.
+- Making a command is free. Only abuse is stopped: WP-COR-60.
+- Sign-in alone does not add the bot. "Run the bot on my channel" does. Who has the bot keeps it: WP-COR-50.
+- The owner of an own server is the admin there. The key names stay: WP-COR-57.
+- The shared Twitch app is the advised way for an own server. Your own app is the second choice: WP-SHR-91, WP-SHR-52, WP-SHR-53.
+- Scripts see only the viewer data they need. Scripts that use more are counted and their owners told first: WP-XTR-46.
+- Merged thank-you lines are off until the streamer turns them on: WP-MOD-84.
+- A moderator sees history only of channels where they moderate and where the streamer agreed: WP-MOD-86.
+- The games page stays live: WP-OVL-97, WP-OVL-65.
+- The first setup asks for one goal, shows a small menu and offers "add more": WP-COR-58.
+- Old branches and the old stash stay. They cost nothing, and a delete cannot be undone: WP-XTR-48, WP-XTR-09.
+- Streamer names leave the product, not the git history: OE-01.
+- The types package goes to npm when it is ready: WP-OVL-107.
+- No public test issues. The forms are checked without filing one: WP-SHR-75.
+- The features page goes on the site after step 13: WP-XTR-43.
+- An OBS source that works today keeps working. The old address is taken for 60 days. This is the one exception to the rule of 2026-10-11: WP-COR-02.
+- Old data is removed only after a backup that was restored in a test: WP-COR-07, WP-COR-43.
+- The bot removes spam in a channel that made it a moderator, and never speaks there. Stoney said on 2026-11-19 that this is enough: WP-MOD-85.
+- Overlay places are proven with pictures on the test OBS: WP-XTR-30.
+- The shoutout text comes from the code of the old bot: WP-PIP-66.
+- The old owner questions get the same test as these: WP-XTR-36.
 
 **Needs your hands or someone outside**
 
@@ -1433,7 +1436,7 @@ In build order. One lane is built from top to bottom.
 
 - **WP-SHR-73** The five SDK reference pages are rewritten with Atlas after the SDK defects are fixed. Size M. Needs: WP-XTR-50. Done when: Five sdk pages pass the docs build and every code sample matches nnz-widget.d.ts. Rows: L607 **S-SDK-DOCS-ATLAS**. Files: nomnomzbot-docs/src/content/reference/en/code/sdk-*.mdx.
 - **WP-SHR-74** An overlay brand page exists and is linked from PRODUCT-ALIGNMENT. Size S. Needs: none. Done when: The brand page exists and PRODUCT-ALIGNMENT links to it. Rows: L198 **S-OVL-BRAND-PAGE**. Files: .claude/docs/design.
-- **WP-XTR-35** Fix the record checks: benchmark ledger rows point at slices that are gone. Size S. Needs: none. Done when: scripts/check-benchmark-ledger.py reports 0 problems. Rows: X-38. Files: scripts/check-benchmark-ledger.py, .claude/docs/design.
+- **WP-XTR-35** Settle the 54 benchmark rows whose old slice is gone; they carry this id until then. Size S. Needs: none. Done when: no row in benchmarks.md names WP-XTR-35: each one is checked against the Vue dashboard and says have, not-doing with a reason, or the package that builds it; scripts/check-benchmark-ledger.py reports 0 problems. Rows: X-38. Files: scripts/check-benchmark-ledger.py, .claude/docs/design.
 - **WP-XTR-36** Apply the safe answers to the 77 old owner questions and ask only the few on policy, money or data. Size M. Needs: none. Done when: each of the 77 has a status applied or asked; the asked list is the short set that changes policy, money or data (with L924..L933). Rows: X-40. Files: .claude/docs/design/research.md, .claude/docs/design/SHORTCOMINGS-EXECUTION-PLAN.md.
 
 #### Step 21, lane "bot language"

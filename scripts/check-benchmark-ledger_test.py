@@ -76,6 +76,14 @@ class CheckBenchmarkLedgerTests(unittest.TestCase):
         problems = run(PLAN, {'editor.md': benchmark(rows)})
         self.assertTrue(any('S-ED-NOT-PLANNED is not in the plan' in p for p in problems), problems)
 
+    def test_a_row_may_name_a_package_of_the_one_plan_but_only_a_planned_one(self):
+        plan = PLAN + '- **WP-XTR-35** one\n- **PE-03** two\n- **OE-12** three\n'
+        rows = have_rows(25) + ''.join(
+            f'| row {i} | VS Code | https://x | | missing | {i} |\n' for i in ('WP-XTR-35', 'PE-03', 'OE-12', 'WP-XTR-99'))
+        self.assertEqual(
+            ['editor.md: "row WP-XTR-99": slice WP-XTR-99 is not in the plan'],
+            run(plan, {'editor.md': benchmark(rows)}))
+
     def test_not_doing_needs_a_reason(self):
         rows = have_rows(24) + '| live share | VS Code | https://x | | not-doing | no |\n'
         problems = run(PLAN, {'editor.md': benchmark(rows)})
