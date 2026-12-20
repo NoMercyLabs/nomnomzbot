@@ -9,7 +9,7 @@
 //  SPDX-License-Identifier: PolyForm-Noncommercial-1.0.0
 // -----------------------------------------------------------------------------
 
-import { MutationCache, QueryClient } from '@tanstack/vue-query';
+import { MutationCache, MutationObserver, QueryClient } from '@tanstack/vue-query';
 import type {
   DefaultError,
   MutationMeta,
@@ -27,6 +27,29 @@ import { errorText } from '@/lib/errors';
 export const selfHandledMutation = { handlesOwnError: true } as const satisfies MutationMeta;
 
 const translate = (key: string): string => i18n.global.t(key);
+
+// A call-site `mutate(vars, { onError })` lives in the observer, out of reach of the cache's
+// handler. This marks the one mutation such a call builds as self-handled, then puts the options back.
+const observerMutate = MutationObserver.prototype.mutate;
+
+MutationObserver.prototype.mutate = function mutate(
+  this: MutationObserver,
+  variables,
+  callSiteOptions,
+) {
+  if (callSiteOptions?.onError === undefined)
+    return observerMutate.call(this, variables, callSiteOptions);
+
+  const original = this.options;
+
+  this.options = { ...original, meta: { ...original.meta, ...selfHandledMutation } };
+
+  try {
+    return observerMutate.call(this, variables, callSiteOptions);
+  } finally {
+    this.options = original;
+  }
+};
 
 // Cache first (V6): a page shows the last known data at once and refreshes it in the background.
 export const queryClient = new QueryClient({

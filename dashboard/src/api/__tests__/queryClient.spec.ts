@@ -64,4 +64,40 @@ describe('the default mutation failure message', () => {
     expect(own).toEqual(['The server refused this.']);
     expect(toasts.errors).toEqual([]);
   });
+
+  it('stays silent when the call site passes its own onError to mutate', async () => {
+    const own: string[] = [];
+    const observer = new MutationObserver<void, Error, void>(queryClient, {
+      mutationFn: async (): Promise<void> => {
+        throw new Error('The server refused this.');
+      },
+    });
+
+    // A component subscribes to its mutation; the call-site callbacks fire only for a subscriber.
+    observer.subscribe(() => undefined);
+
+    await observer
+      .mutate(undefined, {
+        onError: (error: Error): void => {
+          own.push(error.message);
+        },
+      })
+      .catch(() => undefined);
+
+    expect(own).toEqual(['The server refused this.']);
+    expect(toasts.errors).toEqual([]);
+  });
+
+  it('still shows the reason on a later call without a call-site onError', async () => {
+    const observer = new MutationObserver<void, Error, void>(queryClient, {
+      mutationFn: async (): Promise<void> => {
+        throw new Error('The server refused this.');
+      },
+    });
+
+    await observer.mutate(undefined, { onError: () => undefined }).catch(() => undefined);
+    await observer.mutate().catch(() => undefined);
+
+    expect(toasts.errors).toEqual(['The server refused this.']);
+  });
 });
