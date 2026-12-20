@@ -31,6 +31,7 @@
         "description": "Nieuwe volgers per dag.",
         "series": "Volgers",
         "takeaway": "Je kreeg {count} volgers in de {period}.",
+        "unknown": "Onbekend hoeveel volgers erbij kwamen in de {period}.",
         "empty": "Nog geen volgers in deze periode."
       },
       "chatters": {

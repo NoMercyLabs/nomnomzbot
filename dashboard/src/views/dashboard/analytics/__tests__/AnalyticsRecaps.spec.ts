@@ -277,6 +277,28 @@ describe('the Recaps tab', () => {
     expect(cells?.[5]).toBe('900');
   });
 
+  it('shows a dash, never 0, for a length and a chat count that were never stored', async () => {
+    const unknown = recap('s-unknown', '2026-10-05', 'No counts');
+
+    extra.push({
+      ...unknown,
+      stats: {
+        ...unknown.stats,
+        duration: null,
+        chat: null,
+      },
+    });
+
+    await open();
+
+    const cells = [...document.body.querySelectorAll('[data-recap-row]')]
+      .map((row) => [...row.querySelectorAll('td')].map((cell) => cell.textContent ?? ''))
+      .find((row) => row.some((text) => text.includes('No counts')));
+
+    expect(cells?.[3]).toContain('–');
+    expect(cells?.[5]).toContain('–');
+  });
+
   it('sorts a recap with an unknown peak below every known peak', async () => {
     const unknown = recap('s-unknown', '2026-10-05', 'No samples');
 

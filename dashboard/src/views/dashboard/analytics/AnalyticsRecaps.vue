@@ -130,7 +130,9 @@ function started(recap: StreamRecap): string {
 }
 
 function length(recap: StreamRecap): string {
-  return time.duration(Number(recap.stats.duration ?? 0));
+  return recap.stats.duration === null || recap.stats.duration === undefined
+    ? DASH
+    : time.duration(Number(recap.stats.duration));
 }
 
 // A stream without viewer samples has no known peak: a dash, never 0.
@@ -145,7 +147,11 @@ function title(recap: StreamRecap): string {
 }
 
 function chat(recap: StreamRecap): string {
-  return String(recap.stats.chat?.messages ?? 0);
+  const messages = recap.stats.chat?.messages;
+
+  return messages === null || messages === undefined
+    ? DASH
+    : String(messages);
 }
 
 function close(open: boolean): void {

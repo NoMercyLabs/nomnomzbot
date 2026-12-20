@@ -106,11 +106,14 @@ function perDay(field: 'newFollowers' | 'uniqueChatters'): ChartRow[] {
 const follows = computed(() => perDay('newFollowers'));
 const chatters = computed(() => perDay('uniqueChatters'));
 
-const growthTake = computed(() =>
-  t('dashboard.analytics.growth.takeaway', {
-    count: n(Number(known.value?.newFollowers ?? 0)),
-    period: period.value,
-  }));
+// A summary without a follow count says so; it never reads as 0 follows.
+const growthTake = computed<string>(() => {
+  const followers = known.value?.newFollowers;
+
+  return followers === null || followers === undefined
+    ? t('dashboard.analytics.growth.unknown', { period: period.value })
+    : t('dashboard.analytics.growth.takeaway', { count: n(Number(followers)), period: period.value });
+});
 
 const chattersTake = computed<string>(() => {
   const busiest = Math.max(0, ...chatters.value.map((row: ChartRow) => Number(row.value)));

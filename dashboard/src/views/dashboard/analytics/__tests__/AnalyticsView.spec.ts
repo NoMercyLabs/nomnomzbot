@@ -32,7 +32,7 @@ const summary = {
   from: '2026-09-15',
   to: '2026-10-14',
   totalMessages: 1200,
-  newFollowers: 14,
+  newFollowers: 14 as number | null,
   newSubscribers: 3,
   bitsCheered: 500,
   commandsRun: 80,
@@ -332,6 +332,24 @@ describe('the Analytics overview', () => {
 
     expect(growth).toContain('You gained 14 follows in the last 30 days.');
     expect(growth).toContain('Oct 10');
+  });
+
+  it('says the follow count is not known when the summary has none, never 0', async () => {
+    const original = summary.newFollowers;
+
+    summary.newFollowers = null;
+
+    try {
+      await open();
+
+      const growth = document.body.querySelector('[data-analytics-growth]')?.textContent ?? '';
+
+      expect(growth).toContain('Not known');
+      expect(growth).not.toContain('gained');
+      expect(growth).not.toMatch(/gained 0|\b0 follows/);
+    } finally {
+      summary.newFollowers = original;
+    }
   });
 
   it('asks for 90 days when the person picks it, and remembers the choice', async () => {

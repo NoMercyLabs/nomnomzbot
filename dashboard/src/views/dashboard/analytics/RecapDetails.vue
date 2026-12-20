@@ -83,7 +83,9 @@ const sections = computed<Section[]>(() => {
   return [
     {
       key: 'stream',
-      total: time.duration(Number(stats.duration ?? 0)),
+      total: stats.duration === null || stats.duration === undefined
+        ? DASH
+        : time.duration(Number(stats.duration)),
       groups: [
         group('', [
           { name: t(`${page}.peak`), value: count(stats.peakViewers) },

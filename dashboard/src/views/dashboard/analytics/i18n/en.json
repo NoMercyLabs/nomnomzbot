@@ -31,6 +31,7 @@
         "description": "New follows per day.",
         "series": "Follows",
         "takeaway": "You gained {count} follows in the {period}.",
+        "unknown": "Not known how many follows came in the {period}.",
         "empty": "No follows in this range yet."
       },
       "chatters": {
