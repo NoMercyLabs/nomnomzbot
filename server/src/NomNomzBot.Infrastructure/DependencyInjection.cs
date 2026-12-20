@@ -1430,7 +1430,7 @@ public static class DependencyInjection
         // !wrongsong on every channel: runs the song_wrong action as the viewer who typed it.
         services.AddScoped<IBuiltinCommand, Commands.Builtins.WrongSongBuiltin>();
         // !voteskip: the vote tallies live as long as the process, one per channel.
-        services.AddSingleton<Music.VoteSkipTallies>();
+        services.AddSingleton<VoteSkipTallies>();
         services.AddScoped<IBuiltinCommand, Commands.Builtins.VoteSkipBuiltin>();
         // !soclip: the !so shoutout step plus a random clip of the target on the clip overlay.
         services.AddSingleton(Random.Shared);

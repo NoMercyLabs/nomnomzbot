@@ -1039,9 +1039,7 @@ public sealed class ChatMessageHandler : IEventHandler<ChatMessageReceivedEvent>
         CancellationToken ct
     )
     {
-        string role = NomNomzBot
-            .Domain.Identity.Enums.PermissionLevelNames.ToName(minPermissionLevel)
-            .ToLowerInvariant();
+        string role = PermissionLevelNames.ToName(minPermissionLevel).ToLowerInvariant();
         string text = await ComposeSystemTextAsync(
             @event,
             ctx,
