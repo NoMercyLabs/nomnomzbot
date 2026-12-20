@@ -132655,6 +132655,14 @@
         },
         "description": "One scene (`GetSceneList` order) with its items bottom to top (`GetSceneItemList` order) and\n            the filters on the scene itself (`GetSourceFilterList` order; empty when OBS could not answer)."
       },
+      "ObsLayoutUnavailableReason": {
+        "enum": [
+          "NotConnected",
+          "BridgeOffline",
+          "NoSceneCollection",
+          null
+        ]
+      },
       "ObsMediaActionRequest": {
         "required": [
           "inputName",
@@ -133057,9 +133065,25 @@
             "items": {
               "$ref": "#/components/schemas/ObsLayoutScene"
             }
+          },
+          "sceneCollection": {
+            "type": [
+              "null",
+              "string"
+            ]
+          },
+          "unavailable": {
+            "oneOf": [
+              {
+                "type": "null"
+              },
+              {
+                "$ref": "#/components/schemas/ObsLayoutUnavailableReason"
+              }
+            ]
           }
         },
-        "description": "Everything a canvas editor needs to draw every OBS scene the way OBS does: the canvas, the live\n            scene, and every scene with its items placed. Read-only; it never changes OBS."
+        "description": "Everything a canvas editor needs to draw every OBS scene the way OBS does: the canvas, the live\n            scene, and every scene with its items placed. Read-only; it never changes OBS. string? ObsSceneLayoutDto.SceneCollection\n            is the loaded scene collection (`GetSceneCollectionList`), null when OBS did not say.\n            ObsLayoutUnavailableReason? ObsSceneLayoutDto.Unavailable says why there is no layout; null when there is one."
       },
       "ObsSceneRequest": {
         "required": [

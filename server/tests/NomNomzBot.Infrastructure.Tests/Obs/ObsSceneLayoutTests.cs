@@ -73,6 +73,38 @@ public sealed class ObsSceneLayoutTests
     }
 
     [Fact]
+    public async Task Names_the_loaded_scene_collection_and_gives_no_reason_when_there_is_a_layout()
+    {
+        ObsSceneLayoutDto layout = await ReadLayoutAsync();
+
+        layout.SceneCollection.Should().Be("Stream");
+        layout.Unavailable.Should().BeNull();
+    }
+
+    [Fact]
+    public async Task Says_there_is_no_scene_collection_when_obs_has_none_loaded()
+    {
+        ObsSceneLayoutDto layout = await ReadLayoutAsync(request =>
+            (request.RequestType == "GetSceneCollectionList") switch
+            {
+                true => new(
+                    true,
+                    new Dictionary<string, object?>
+                    {
+                        ["currentSceneCollectionName"] = "",
+                        ["sceneCollections"] = "[]",
+                    },
+                    null
+                ),
+                false => ObsSceneLayoutFixtures.Answer(request),
+            }
+        );
+
+        layout.SceneCollection.Should().BeNull();
+        layout.Unavailable.Should().Be(ObsLayoutUnavailableReason.NoSceneCollection);
+    }
+
+    [Fact]
     public async Task A_hidden_item_keeps_its_place_and_is_flagged_disabled()
     {
         ObsSceneLayoutDto layout = await ReadLayoutAsync();
@@ -154,6 +186,7 @@ public sealed class ObsSceneLayoutTests
                 || t == "GetGroupSceneItemList"
                 || t == "GetInputSettings"
                 || t == "GetSourceFilterList"
+                || t == "GetSceneCollectionList"
             );
         requests
             .Where(r => r.RequestType == "GetGroupSceneItemList")
@@ -297,7 +330,7 @@ public sealed class ObsSceneLayoutTests
     }
 
     [Fact]
-    public async Task The_whole_layout_costs_two_single_requests_and_three_batches()
+    public async Task The_whole_layout_costs_three_single_requests_and_three_batches()
     {
         List<ObsRequest> requests = [];
         IObsTransport transport = ObsSceneLayoutFixtures.Transport(requests);
@@ -307,13 +340,13 @@ public sealed class ObsSceneLayoutTests
         ).GetSceneLayoutAsync(Channel);
 
         result.IsSuccess.Should().BeTrue(result.ErrorMessage);
-        // GetSceneList and GetVideoSettings alone; then one batch each for the scene items, the group items, and
-        // the browser-source probes with every source's filters.
+        // GetSceneList, GetVideoSettings and GetSceneCollectionList alone; then one batch each for the scene
+        // items, the group items, and the browser-source probes with every source's filters.
         transport
             .ReceivedCalls()
             .Count(call => call.GetMethodInfo().Name == nameof(IObsTransport.SendAsync))
             .Should()
-            .Be(2);
+            .Be(3);
         transport
             .ReceivedCalls()
             .Count(call => call.GetMethodInfo().Name == nameof(IObsTransport.SendBatchAsync))

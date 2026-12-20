@@ -101127,6 +101127,8 @@ export interface components {
             items: components["schemas"]["ObsLayoutItem"][];
             filters?: null | components["schemas"]["ObsFilter"][];
         };
+        /** @enum {unknown} */
+        ObsLayoutUnavailableReason: "NotConnected" | "BridgeOffline" | "NoSceneCollection" | null;
         /** @description REST body for the media-input-control route (play/pause/restart/stop/next/previous). */
         ObsMediaActionRequest: {
             inputName: string;
@@ -101259,12 +101261,16 @@ export interface components {
         };
         /**
          * @description Everything a canvas editor needs to draw every OBS scene the way OBS does: the canvas, the live
-         *                 scene, and every scene with its items placed. Read-only; it never changes OBS.
+         *                 scene, and every scene with its items placed. Read-only; it never changes OBS. string? ObsSceneLayoutDto.SceneCollection
+         *                 is the loaded scene collection (`GetSceneCollectionList`), null when OBS did not say.
+         *                 ObsLayoutUnavailableReason? ObsSceneLayoutDto.Unavailable says why there is no layout; null when there is one.
          */
         ObsSceneLayout: {
             canvas: components["schemas"]["ObsCanvasSize"];
             currentProgramScene?: null | string;
             scenes: components["schemas"]["ObsLayoutScene"][];
+            sceneCollection?: null | string;
+            unavailable?: null | components["schemas"]["ObsLayoutUnavailableReason"];
         };
         /** @description REST body for the scene-switch route. */
         ObsSceneRequest: {

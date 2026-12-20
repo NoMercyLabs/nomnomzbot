@@ -977,14 +977,42 @@ public class ObsControlService : IObsControlService
         ];
 
         LayoutSourceDetails details = await ReadSourceDetailsAsync(broadcasterId, layoutScenes, ct);
+        (string? collection, ObsLayoutUnavailableReason? unavailable) =
+            await ReadSceneCollectionAsync(broadcasterId, ct);
 
         return Result.Success(
             new ObsSceneLayoutDto(
                 new(canvas.Width, canvas.Height),
                 scenes.Value.FirstOrDefault(s => s.IsCurrent)?.Name,
-                [.. layoutScenes.Select(scene => WithDetails(scene, details))]
+                [.. layoutScenes.Select(scene => WithDetails(scene, details))],
+                collection,
+                unavailable
             )
         );
+    }
+
+    // The loaded scene collection's name. When OBS answers with none loaded, that is the reason there is no
+    // layout; when the read itself fails, the layout stands and carries no name.
+    private async Task<(
+        string? Name,
+        ObsLayoutUnavailableReason? Unavailable
+    )> ReadSceneCollectionAsync(Guid broadcasterId, CancellationToken ct)
+    {
+        Result<IReadOnlyList<ObsSceneCollectionDto>> collections = await GetSceneCollectionsAsync(
+            broadcasterId,
+            ct
+        );
+        if (collections.IsFailure)
+            return (null, null);
+
+        string? current = collections
+            .Value.FirstOrDefault(collection => collection.IsCurrent)
+            ?.Name;
+        return current switch
+        {
+            null => (null, ObsLayoutUnavailableReason.NoSceneCollection),
+            _ => (current, null),
+        };
     }
 
     private static ObsLayoutItemDto WithChildren(

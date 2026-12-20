@@ -112,7 +112,16 @@ public class ObsController(
         Guid channelId,
         [FromServices] IObsLayoutEditorService editor,
         CancellationToken ct
-    ) => ObsReadResponse(await editor.GetSceneLayoutAsync(channelId, ct), ObsSceneLayoutDto.Empty);
+    )
+    {
+        Result<ObsSceneLayoutDto> layout = await editor.GetSceneLayoutAsync(channelId, ct);
+        ObsLayoutUnavailableReason reason = layout.ErrorCode switch
+        {
+            "OBS_BRIDGE_OFFLINE" => ObsLayoutUnavailableReason.BridgeOffline,
+            _ => ObsLayoutUnavailableReason.NotConnected,
+        };
+        return ObsReadResponse(layout, ObsSceneLayoutDto.NoLayout(reason));
+    }
 
     /// <summary>
     /// The visual editor's typed layout edits, run in order as one OBS batch that stops at the first failure. Each

@@ -88,6 +88,10 @@ internal static class ObsSceneLayoutFixtures
             "GetGroupSceneItemList" => Ok(("sceneItems", GroupItemsOf(request))),
             "GetInputSettings" => Ok(("inputSettings", SettingsOf(request))),
             "GetSourceFilterList" => Ok(("filters", FiltersOf(request))),
+            "GetSceneCollectionList" => Ok(
+                ("currentSceneCollectionName", "Stream"),
+                ("sceneCollections", """["Stream","Just chatting"]""")
+            ),
             _ => new(false, null, "unexpected request " + request.RequestType),
         };
 

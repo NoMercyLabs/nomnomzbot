@@ -9,18 +9,35 @@
 //  SPDX-License-Identifier: PolyForm-Noncommercial-1.0.0
 // -----------------------------------------------------------------------------
 
+using System.Text.Json.Serialization;
+
 namespace NomNomzBot.Application.Obs.Dtos;
 
+/// <summary>Why a layout answer has no layout: the bot cannot reach OBS, the bridge to OBS is down, or OBS is
+/// connected but has no scene collection loaded.</summary>
+[JsonConverter(typeof(JsonStringEnumConverter))]
+public enum ObsLayoutUnavailableReason
+{
+    NotConnected,
+    BridgeOffline,
+    NoSceneCollection,
+}
+
 /// <summary>Everything a canvas editor needs to draw every OBS scene the way OBS does: the canvas, the live
-/// scene, and every scene with its items placed. Read-only; it never changes OBS.</summary>
+/// scene, and every scene with its items placed. Read-only; it never changes OBS. <see cref="SceneCollection"/>
+/// is the loaded scene collection (<c>GetSceneCollectionList</c>), null when OBS did not say.
+/// <see cref="Unavailable"/> says why there is no layout; null when there is one.</summary>
 public sealed record ObsSceneLayoutDto(
     ObsCanvasSizeDto Canvas,
     string? CurrentProgramScene,
-    IReadOnlyList<ObsLayoutSceneDto> Scenes
+    IReadOnlyList<ObsLayoutSceneDto> Scenes,
+    string? SceneCollection = null,
+    ObsLayoutUnavailableReason? Unavailable = null
 )
 {
-    /// <summary>What a disconnected OBS answers: no canvas size, no scenes.</summary>
-    public static readonly ObsSceneLayoutDto Empty = new(new(0, 0), null, []);
+    /// <summary>What an unreachable OBS answers: no canvas size, no scenes, and the reason.</summary>
+    public static ObsSceneLayoutDto NoLayout(ObsLayoutUnavailableReason reason) =>
+        new(new(0, 0), null, [], null, reason);
 }
 
 /// <summary>The OBS canvas (obs-websocket v5 <c>GetVideoSettings</c> <c>baseWidth</c> x <c>baseHeight</c>).</summary>

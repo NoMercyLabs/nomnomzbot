@@ -172,11 +172,18 @@ public sealed class ObsControllerSceneLayoutTests
             .Be(layout);
     }
 
-    [Fact]
-    public async Task Answers_an_empty_layout_at_200_when_obs_is_unavailable()
+    [Theory]
+    [InlineData("OBS_DISABLED", ObsLayoutUnavailableReason.NotConnected)]
+    [InlineData("OBS_NOT_CONNECTED", ObsLayoutUnavailableReason.NotConnected)]
+    [InlineData("OBS_WRONG_MODE", ObsLayoutUnavailableReason.NotConnected)]
+    [InlineData("OBS_BRIDGE_OFFLINE", ObsLayoutUnavailableReason.BridgeOffline)]
+    public async Task Answers_an_empty_layout_at_200_with_the_reason_obs_is_unavailable(
+        string errorCode,
+        ObsLayoutUnavailableReason reason
+    )
     {
         IObsLayoutEditorService editor = Editor(
-            Result.Failure<ObsSceneLayoutDto>("OBS control is not enabled.", "OBS_DISABLED")
+            Result.Failure<ObsSceneLayoutDto>("OBS is not reachable.", errorCode)
         );
 
         IActionResult result = await Build().GetSceneLayout(Channel, editor, default);
@@ -186,5 +193,6 @@ public sealed class ObsControllerSceneLayoutTests
         data.Scenes.Should().BeEmpty();
         data.CurrentProgramScene.Should().BeNull();
         data.Canvas.Should().Be(new ObsCanvasSizeDto(0, 0));
+        data.Unavailable.Should().Be(reason);
     }
 }
