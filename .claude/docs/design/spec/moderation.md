@@ -355,11 +355,11 @@ The bar is behavior. The invariant tests must never rot, and each must be able t
 - **L3.0:** 40 accounts post one phrase in 20 s with 15 standing viewers: no campaign, zero actions, a `community_pattern` record, no corpus entry. With 40 fresh accounts a campaign is created.
 - **L3.0.1:** a campaign qualifies at 100%, issues bans, then drops under 65%: every ban and timeout is reversed, the skeleton is removed, the batch is flagged `campaign_dequalified`, the operator alert fires. A cohort at 72% changes state once.
 - **SD11:** table-driven over every signal and every route into Semi-Trusted, the outcome caps at delete and flag and never Timeout or Ban.
-- **SD0:** a hate raid at medium confidence on 30 accounts engages lockdown, issues zero bans and timeouts, restores every setting, and an Established and a Semi-Trusted viewer post throughout.
+- **SD0:** a hate raid at medium confidence on 30 accounts (below the auto-ban bar; owner 2026-10-10 allows auto-ban only at high confidence) engages lockdown, issues zero bans and timeouts, restores every setting, and an Established and a Semi-Trusted viewer post throughout.
 - **SD12:** a platform-chat message never produces `Hold`; Hold stays reachable for overlay, TTS and song requests.
 - **SD10:** the worst-looking account (2 days old, not following, default profile, generated handle, zero history, first message) saying `hi` scores 0 and posts, while the stored explanation still lists all six marks. Same for a Japanese greeting with the gate off and for an emote.
 - **SD9:** 500 follows in 60 s, 480 ordinary and 20 known-bot patterns, give exactly 20 blocks, each with its own reason and no bans or strikes on the other 480. A silent lurker through a lockdown has zero moderation records.
-- Also: normalizer evasion corpus, false-positive corpus (Japanese, Korean, Russian, Arabic, emoji, kaomoji, ASCII art), selling-audience corpus with false-positive guards, tier progression, campaign correlation, quarantine, and follow spike with zero bans.
+- Also: normalizer evasion corpus, false-positive corpus (Japanese, Korean, Russian, Arabic, emoji, kaomoji, ASCII art), selling-audience corpus with false-positive guards, tier progression, campaign correlation, quarantine, and follow spike: only proven follow-bot patterns are blocked or banned, ordinary follows get zero bans.
 
 ### 9. Build order
 
@@ -547,7 +547,7 @@ Cases to prove (made-up accounts; raid payload from the Twitch documented exampl
 
 ### 7. Open questions only Stoney can answer
 
-- Q1. Earlier he said hate raids should be auto-banned (owner-words.md). This design never bans alone. Keep restrict-only, ban after a mod confirm, or ban after N minutes with no release?
+- Q1. Settled (owner 2026-10-10: "i do want to have hate raids and follow bots and best viewer spam to be autoban"). Hate raids, follow bots and viewer spam may auto-ban at high confidence. Every other case flags only. Across channels it stays restrict only.
 - Q2. May the bot turn Shield Mode on by itself, or only offer it?
 - Q3. Close a wave after quiet, or only when a person closes it?
 - Q4. "Seen before": any message ever, or within the last N months?
@@ -619,7 +619,7 @@ Rule: the owner's newest words win by date; the 2026-10-10 words are the newest.
 - Request flow: a switched-on channel bans at once; an own, attacked or offline channel bans at once; a live switched-on channel waits for `!allow massban`; a switched-off channel gets a decision card, restricted while it waits. An accepted request ends as a real Twitch ban. Every request carries evidence. (This is superseded across channels by massban-research above: restrict only.)
 - Mass-ban reasons: hate, insults, harm only. Local bans get a 10 s Undo; a request is undone by withdrawing it.
 - System-owner VETO may skip the accept step for one batch, named and visible.
-- Auto-ban only at high confidence for hate raids, "best viewers" spam and proven follow bots (S-SPAM-AUTOBAN, S-FOLLOWBOT-AUTOBAN); never for Trusted and up; established viewers only get a flag.
+- Auto-ban (owner 2026-10-10: hate raids, follow bots and viewer spam may auto-ban; other cases flag only) only at high confidence for hate raids, "best viewers" spam and proven follow bots (S-SPAM-AUTOBAN, S-FOLLOWBOT-AUTOBAN); never for Trusted and up; established viewers only get a flag.
 - A ban elsewhere may raise the watch level to Monitor, never cause a ban alone. Risk multiplies, never adds; trust weights are editable (S-MOD-RISK-WEIGHTS).
 - Spam dry run is the default for 7 days; build the replay first (Q11, recommended).
 - "Hold": mass ban = "waiting for a decision"; chat filters = "queue" (S-CHATFILTER-HOLD).
@@ -630,7 +630,7 @@ Rule: the owner's newest words win by date; the 2026-10-10 words are the newest.
 
 ### 4. Questions
 
-Settled: follow bots auto-ban, chatters spared (Q1); mod's own judgment per channel (Q3); nothing revokes the power on its own (Q5).
+Settled: hate raids, follow bots and viewer spam may auto-ban at high confidence, other cases flag only, chatters spared (Q1, owner 2026-10-10); mod's own judgment per channel (Q3); nothing revokes the power on its own (Q5).
 
 Recommended, not yet confirmed by Stoney: Q2 "Ban here too" by LeadModerator and up plus the streamer; Q4 Shared Chat partner may accept a session's bans at once; Q6 nuke reversal has no time limit; Q7 an undecided request lifts its restriction after 7 days and tells the requester; Q9 a ban elsewhere may raise a viewer to Monitor, never a ban; Q10 the "this user is marked" message goes to mods only; Q11 replay first.
 
