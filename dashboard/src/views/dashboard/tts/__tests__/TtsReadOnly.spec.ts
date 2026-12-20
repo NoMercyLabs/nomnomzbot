@@ -22,7 +22,55 @@ import { i18n } from '@/i18n';
 import en from '../i18n/en.json';
 import TtsView from '../TtsView.vue';
 
-const held = vi.hoisted(() => ({ keys: [] as string[] }));
+const held = vi.hoisted(() => ({
+  keys: [] as string[],
+  sent: [] as string[],
+}));
+
+const answers = vi.hoisted(() => ({
+  '/tts/config/options': {
+    providers: ['edge'],
+    modes: ['all'],
+    minPermissions: ['everyone'],
+    maxCharactersLimit: 500,
+    cooldownSecondsDefault: 5,
+    cooldownSecondsMax: 60,
+  },
+  '/tts/config': {
+    isEnabled: true,
+    mode: 'all',
+    defaultProvider: 'edge',
+    defaultVoiceId: 'v1',
+    maxCharacters: 200,
+    minPermission: 'everyone',
+    skipBotMessages: true,
+    readUsernames: false,
+    profanityCensorEnabled: true,
+    modApprovalRequired: false,
+    viewerVoiceSelfServiceEnabled: false,
+    hasAzureByokKey: false,
+    hasElevenLabsByokKey: false,
+    followsPlatformDefaultVoice: false,
+    cooldownSeconds: 5,
+    providerBudgets: [],
+    fallbackProviders: [],
+  },
+  '/tts/lexicon': [
+    {
+      id: '01JMADEUPLEXICONENTRY00001',
+      phrase: 'nomnomz',
+      replacement: 'nom noms',
+      matchKind: 'word',
+    },
+  ],
+  '/tts/name-pronunciation': null,
+}) as const);
+
+function answerFor(path: string): unknown {
+  const found = Object.entries(answers).find(([suffix]) => path.endsWith(suffix));
+
+  return found?.[1] ?? null;
+}
 
 vi.mock('@/api/access', () => ({
   useChannelAccess: () => ({
@@ -34,12 +82,21 @@ vi.mock('@/api/access', () => ({
 vi.mock('@/api/client', () => ({
   client: {
     use: () => undefined,
-    GET: async () => ({
-      data: { data: null },
+    GET: async (path: string) => ({
+      data: { data: answerFor(path) },
       response: { status: 200, ok: true },
     }),
+    PUT: async (path: string) => sent('PUT', path),
+    POST: async (path: string) => sent('POST', path),
+    DELETE: async (path: string) => sent('DELETE', path),
   },
 }));
+
+function sent(method: string, path: string): unknown {
+  held.sent.push(`${method} ${path}`);
+
+  return { data: { data: null }, response: { status: 200, ok: true } };
+}
 
 vi.mock('@/composables/useCurrentChannel', () => ({
   useCurrentChannel: () => ({ channelId: ref('c1') }),
@@ -49,6 +106,7 @@ let mounted: VueWrapper | null = null;
 let pinia: Pinia;
 
 beforeEach(() => {
+  held.sent.length = 0;
   setWidth(laptopWidth);
   pinia = createPinia();
   setActivePinia(pinia);
@@ -96,6 +154,9 @@ async function open(view: string, keys: string[]): Promise<void> {
   await flushPromises();
 }
 
+const isOff = (control: HTMLElement): boolean =>
+  control.matches(':disabled') || control.getAttribute('aria-disabled') === 'true';
+
 const scope = (): HTMLFieldSetElement | null =>
   document.body.querySelector<HTMLFieldSetElement>('[data-slot="read-only-scope"]');
 
@@ -126,6 +187,26 @@ describe.each(['rules', 'pronunciation'])('TtsView %s tab write scope', (view) =
     expect(document.body.querySelector('[data-tts-readonly-note]')?.textContent).toContain(
       'write permission',
     );
+  });
+
+  it('switches every control in the scope off and sends nothing when one is pressed', async () => {
+    await open(view, ['tts:config:read']);
+
+    const controls = Array.from(
+      scope()!.querySelectorAll<HTMLElement>(
+        'button, input, select, textarea, [role="switch"], [role="slider"], [role="combobox"]',
+      ),
+    ).filter((control) => control.closest('[data-voice-play]') === null);
+
+    const on = controls.filter((control) => !isOff(control));
+
+    expect(controls.length).toBeGreaterThan(0);
+    expect(on.map((control) => control.outerHTML)).toEqual([]);
+
+    controls.forEach((control) => control.click());
+    await flushPromises();
+
+    expect(held.sent).toEqual([]);
   });
 
   it('leaves the controls enabled and shows no note with the write key', async () => {

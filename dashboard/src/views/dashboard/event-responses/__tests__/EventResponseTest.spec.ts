@@ -30,6 +30,7 @@ let hold: Promise<void> | null = null;
 let rows: Row[] = [];
 let held: string[] = [];
 let result: Row = {};
+let refuseLive = false;
 
 const ok = (data: unknown) => ({ data: { data }, response: { status: 200, ok: true } });
 
@@ -111,6 +112,9 @@ vi.mock('@/api/client', () => ({
 
       posts.push(`${path}|${String(options?.params?.path?.eventType)}|${String(live)}`);
 
+      if (live && refuseLive)
+        return { error: { title: 'Chat refused the line' }, response: { status: 500 } };
+
       if (!live && hold !== null) {
         await hold;
       }
@@ -130,6 +134,7 @@ let mounted: VueWrapper | null = null;
 beforeEach(() => {
   posts.length = 0;
   hold = null;
+  refuseLive = false;
   held = ['eventresponses:read', 'eventresponses:write'];
   result = sample();
   rows = [response('channel.follow'), response('channel.raid'), response('channel.cheer')];
@@ -249,6 +254,18 @@ describe('Event response test button', () => {
     ]);
 
     expect(lines('[data-test-chat]')).toEqual(['Raid from Stoney_Eagle with 25 viewers!']);
+  });
+
+  it('keeps the preview on screen and says why when the live send fails', async () => {
+    refuseLive = true;
+
+    await open('/app/event-responses?event=channel.raid');
+    await fireLive();
+
+    expect(document.body.querySelector('[data-test-preview]')?.textContent).toContain('Nothing was sent');
+    expect(lines('[data-test-variable]')).toEqual(['user: Stoney_Eagle', 'viewers: 25']);
+    expect(document.body.querySelector('[data-test-live-error]')?.textContent).toContain('The test could not run.');
+    expect(document.body.querySelector('[role="alertdialog"]')).toBeNull();
   });
 
   it('keeps the live confirm off while the preview is still loading', async () => {

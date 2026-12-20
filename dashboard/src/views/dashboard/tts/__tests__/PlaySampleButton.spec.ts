@@ -26,8 +26,22 @@ let releaseSample: Release = () => undefined;
 const posts: unknown[] = [];
 const paused: string[] = [];
 
+const held = vi.hoisted(() => ({ keys: ['tts:voice:test'] as string[], refuse: false }));
+const toastError = vi.hoisted(() => vi.fn<(message: string) => void>());
+
+vi.mock('vue-sonner', () => ({
+  toast: {
+    success: () => undefined,
+    error: (message: string) => toastError(message),
+    warning: () => undefined,
+  },
+}));
+
 vi.mock('@/api/access', () => ({
-  useChannelAccess: () => ({ known: ref(true), can: (): boolean => true }),
+  useChannelAccess: () => ({
+    known: ref(true),
+    can: (key: string): boolean => held.keys.includes(key),
+  }),
 }));
 
 vi.mock('@/api/client', () => ({
@@ -35,6 +49,13 @@ vi.mock('@/api/client', () => ({
     use: () => undefined,
     POST: async (_path: string, init: { body: unknown }) => {
       posts.push(init.body);
+
+      if (held.refuse) {
+        return {
+          error: { detail: 'No voice is set up for this channel.' },
+          response: { status: 422 },
+        };
+      }
 
       await new Promise<void>((resolve) => {
         releaseSample = resolve;
@@ -64,6 +85,9 @@ let mounted: VueWrapper | null = null;
 beforeEach(() => {
   posts.length = 0;
   paused.length = 0;
+  held.keys = ['tts:voice:test'];
+  held.refuse = false;
+  toastError.mockClear();
   i18n.global.mergeLocaleMessage('en', en);
 
   vi.stubGlobal(
@@ -141,6 +165,37 @@ describe('PlaySampleButton', () => {
     button().dispatchEvent(new MouseEvent('click', { bubbles: true }));
     await flushPromises();
     expect(posts).toEqual([{ voiceId: 'v1' }]);
+  });
+
+  it('is switched off with a sentence that says why when the test key is missing', async () => {
+    held.keys = ['tts:voice:read'];
+    open();
+
+    expect(busy()).toBe(true);
+
+    expect(button().getAttribute('title')).toBe(
+      'You need the voice test permission to hear a sample.',
+    );
+
+    button().click();
+    button().dispatchEvent(new KeyboardEvent('keydown', { key: 'Enter', bubbles: true }));
+    await flushPromises();
+
+    expect(posts).toEqual([]);
+  });
+
+  it('shows the reason of a refused sample once', async () => {
+    held.refuse = true;
+    open();
+
+    button().click();
+    await flushPromises();
+
+    expect(toastError.mock.calls).toEqual([
+      ['Some of the input is not valid. No voice is set up for this channel.'],
+    ]);
+
+    expect(state()).toBe('idle');
   });
 
   it('plays from the keyboard with Enter', async () => {

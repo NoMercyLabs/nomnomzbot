@@ -78,16 +78,16 @@ async function open(
 }
 
 describe('TTS shows only what the person may use', () => {
-  it('shows the voice sample button only with tts:voice:test', async () => {
+  it('switches the voice sample button off without tts:voice:test and lets the tester press it', async () => {
     const without = await open(PlaySampleButton, [], { voiceId: 'v1' });
 
-    expect(without.find('[data-voice-play]').exists()).toBe(false);
+    expect(without.get('[data-voice-play]').attributes('aria-disabled')).toBe('true');
 
     without.unmount();
     mounted = null;
 
     const tester = await open(PlaySampleButton, ['tts:voice:test'], { voiceId: 'v1' });
 
-    expect(tester.find('[data-voice-play]').exists()).toBe(true);
+    expect(tester.get('[data-voice-play]').attributes('aria-disabled')).toBe('false');
   });
 });

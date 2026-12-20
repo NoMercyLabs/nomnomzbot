@@ -18,7 +18,9 @@ import { useI18n } from 'vue-i18n';
 import { useTtsSample } from '@/api/tts';
 import { Button } from '@/components/ui/button';
 import { useCan } from '@/composables/useCan';
+import { toastError } from '@/composables/useActionToast';
 import { useCurrentChannel } from '@/composables/useCurrentChannel';
+import { errorText } from '@/lib/errors';
 
 type SampleState = 'idle' | 'loading' | 'playing';
 
@@ -41,6 +43,8 @@ const { can } = useCan();
 const sample = useTtsSample(channelId);
 const audio = ref<HTMLAudioElement | null>(null);
 const playing = ref(false);
+
+const canTest = computed(() => can('tts:voice:test'));
 
 const state = computed<SampleState>(() => {
   if (playing.value)
@@ -78,7 +82,7 @@ function stop(): void {
 }
 
 async function toggle(): Promise<void> {
-  if (state.value === 'loading') return;
+  if (state.value === 'loading' || !canTest.value) return;
 
   if (playing.value)
     return stop();
@@ -98,8 +102,9 @@ async function toggle(): Promise<void> {
     audio.value = player;
     playing.value = true;
     await player.play();
-  } catch {
+  } catch (error) {
     stop();
+    toastError(errorText(error, t));
   }
 }
 
@@ -109,9 +114,8 @@ onBeforeUnmount(stop);
 <template>
   <!-- A button role on a div, not a native button: listening is gated by tts:voice:test alone, and a
        native button inside a read-only scope (a disabled fieldset) would be switched off with the
-       write controls. -->
+       write controls. Without the key it stays on screen, switched off, and the title says why. -->
   <Button
-    v-if="can('tts:voice:test')"
     as="div"
     role="button"
     tabindex="0"
@@ -119,9 +123,10 @@ onBeforeUnmount(stop);
     :data-state="state"
     variant="outline"
     :size="compact ? 'icon' : 'sm'"
-    :aria-disabled="state === 'loading'"
+    :aria-disabled="state === 'loading' || !canTest"
     :aria-busy="state === 'loading'"
     :aria-label="name"
+    :title="canTest ? undefined : t('dashboard.tts.voices.sampleNeedsKey')"
     class="aria-disabled:pointer-events-none aria-disabled:opacity-50"
     @click="toggle"
     @keydown.enter.space.prevent="toggle"

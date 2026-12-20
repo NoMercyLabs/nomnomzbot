@@ -82,6 +82,7 @@
         "more": "Meer stemmen laden",
         "playSample": "Speel een voorbeeld van {voice}",
         "stopSample": "Stop het voorbeeld van {voice}",
+        "sampleNeedsKey": "Je hebt de testrechten voor stemmen nodig om een voorbeeld te horen.",
         "playLabel": "Voorbeeld afspelen",
         "stopLabel": "Stop",
         "subtitle": "{total} stemmen",

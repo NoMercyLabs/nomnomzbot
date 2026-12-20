@@ -82,6 +82,7 @@
         "more": "Load more voices",
         "playSample": "Play a sample of {voice}",
         "stopSample": "Stop the sample of {voice}",
+        "sampleNeedsKey": "You need the voice test permission to hear a sample.",
         "playLabel": "Play sample",
         "stopLabel": "Stop",
         "subtitle": "{total} voices",

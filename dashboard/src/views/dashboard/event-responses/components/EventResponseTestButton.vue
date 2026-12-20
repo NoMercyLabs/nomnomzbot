@@ -46,10 +46,14 @@ const { can } = useCan();
 const eventName = useEventName();
 const { channelId } = useCurrentChannel();
 const test = useTestEventResponse(channelId);
+// A second mutation for the live send: a failed send leaves the preview of the first one on screen.
+const sendTest = useTestEventResponse(channelId);
 
 const open = ref(false);
 const askingLive = ref(false);
-const preview = computed(() => test.variables.value?.live !== true);
+const shown = computed(() => sendTest.data.value ?? test.data.value);
+const preview = computed(() => sendTest.data.value === undefined);
+const busy = computed(() => test.isPending.value || sendTest.isPending.value);
 const liveEffects = computed(() => [
   t('dashboard.eventResponses.test.live.chat'),
   t('dashboard.eventResponses.test.live.speech'),
@@ -59,14 +63,15 @@ const liveEffects = computed(() => [
 
 function run(): void {
   open.value = true;
+  sendTest.reset();
   test.mutate({ eventType: props.eventType, live: false });
 }
 
 function sendLive(): void {
-  test.mutate(
+  sendTest.mutate(
     { eventType: props.eventType, live: true },
     {
-      onSuccess: () => {
+      onSettled: () => {
         askingLive.value = false;
       },
     },
@@ -118,11 +123,12 @@ function sendLive(): void {
           <InlineNotice v-else-if="test.isError.value" tone="error" compact>
             {{ $t('dashboard.eventResponses.test.error') }} {{ errorText(test.error.value, t) }}
           </InlineNotice>
-          <EventResponseTestResult
-            v-else-if="test.data.value"
-            :result="test.data.value"
-            :preview="preview"
-          />
+          <template v-else-if="shown">
+            <InlineNotice v-if="sendTest.isError.value" data-test-live-error tone="error" compact>
+              {{ $t('dashboard.eventResponses.test.error') }} {{ errorText(sendTest.error.value, t) }}
+            </InlineNotice>
+            <EventResponseTestResult :result="shown" :preview="preview" />
+          </template>
         </div>
         <DialogFooter class="flex-none border-t border-border px-6 py-4">
           <DialogClose as-child>
@@ -131,7 +137,7 @@ function sendLive(): void {
           <Button
             data-event-test-live
             type="button"
-            :disabled="test.isPending.value && !preview"
+            :disabled="sendTest.isPending.value"
             @click="askingLive = true"
           >
             {{ $t('dashboard.eventResponses.test.live.button') }}
@@ -145,7 +151,7 @@ function sendLive(): void {
       :description="$t('dashboard.eventResponses.test.live.description')"
       :consequences="liveEffects"
       :action="$t('dashboard.eventResponses.test.live.button')"
-      :pending="test.isPending.value"
+      :pending="busy"
       @confirm="sendLive"
     />
   </template>
