@@ -75,20 +75,19 @@ public sealed class AutoModMessageHeldQueueHandler(
 }
 
 /// <summary>
-/// Hands a line the bot dropped while it was held back to the chat path once a moderator approves it. A line
-/// the bot never dropped is left alone: Twitch delivers it after the approval and the normal path runs it.
+/// Hands a line the bot dropped while it was held to the command path and the history once a moderator
+/// approves it. A line the bot never dropped, or one another path claimed first, is left alone.
 /// </summary>
 public sealed class HeldChatLineReplayHandler(HeldChatLineLedger ledger, IEventBus eventBus)
     : IEventHandler<HeldChatLineApprovedEvent>
 {
     public async Task HandleAsync(HeldChatLineApprovedEvent @event, CancellationToken ct = default)
     {
-        ChatMessageReceivedEvent? line = ledger.TakeDropped(@event.BroadcasterId, @event.MessageId);
+        ChatMessageReceivedEvent? line = ledger.Claim(@event.BroadcasterId, @event.MessageId);
         if (line is null)
             return;
 
-        await eventBus.PublishAsync(line, ct);
-        ledger.MarkReplayed(@event.BroadcasterId, @event.MessageId);
+        await eventBus.PublishAsync(HeldChatLineReplayedEvent.Of(line), ct);
     }
 }
 

@@ -42,6 +42,7 @@ using NomNomzBot.Domain.CustomCode.Enums;
 using NomNomzBot.Domain.Identity;
 using NomNomzBot.Domain.Identity.Entities;
 using NomNomzBot.Domain.Identity.Enums;
+using NomNomzBot.Domain.Moderation.Events;
 using NomNomzBot.Domain.Platform.Interfaces;
 using NomNomzBot.Infrastructure.CustomCode;
 using NomNomzBot.Infrastructure.Games;
@@ -61,7 +62,9 @@ namespace NomNomzBot.Infrastructure.Chat.EventHandlers;
 /// 7. For pipeline-type commands: delegates to IPipelineEngine
 /// 8. For builtin commands: delegates to IBuiltinCommand.ExecuteAsync
 /// </summary>
-public sealed class ChatMessageHandler : IEventHandler<ChatMessageReceivedEvent>
+public sealed class ChatMessageHandler
+    : IEventHandler<ChatMessageReceivedEvent>,
+        IEventHandler<HeldChatLineReplayedEvent>
 {
     private readonly IChannelRegistry _registry;
     private readonly IServiceScopeFactory _scopeFactory;
@@ -129,30 +132,66 @@ public sealed class ChatMessageHandler : IEventHandler<ChatMessageReceivedEvent>
         if (@event.BroadcasterId == Guid.Empty)
             return;
 
-        if (_heldLines?.WasReplayed(@event.BroadcasterId, @event.MessageId) == true)
-            return;
-
-        if (
-            _heldText is not null
-            && @event.Provider == AuthEnums.Platform.Twitch
-            && !string.IsNullOrWhiteSpace(@event.Message)
-            && await _heldText.IsChatLineHeldAsync(
-                @event.BroadcasterId,
-                @event.UserId,
-                @event.Message,
-                @event.OccurredAt,
-                cancellationToken
-            )
-        )
+        if (await IsHeldAsync(@event, cancellationToken))
         {
-            _logger.LogInformation(
-                "Chat line {MessageId} is held by moderation; it runs when a moderator approves it",
-                @event.MessageId
-            );
-            _heldLines?.RememberDropped(@event);
+            await DropHeldLineAsync(@event, cancellationToken);
             return;
         }
 
+        if (_heldLines?.MayRun(@event.BroadcasterId, @event.MessageId) == false)
+            return;
+
+        await RunAsync(@event, cancellationToken);
+    }
+
+    /// <summary>An approved held line: whoever published it claimed it, so it runs here once.</summary>
+    Task IEventHandler<HeldChatLineReplayedEvent>.HandleAsync(
+        HeldChatLineReplayedEvent @event,
+        CancellationToken cancellationToken
+    ) => RunAsync(@event.Line, cancellationToken);
+
+    private async Task<bool> IsHeldAsync(
+        ChatMessageReceivedEvent @event,
+        CancellationToken cancellationToken
+    ) =>
+        _heldText is not null
+        && @event.Provider == AuthEnums.Platform.Twitch
+        && !string.IsNullOrWhiteSpace(@event.Message)
+        && await _heldText.IsChatLineHeldAsync(
+            @event.BroadcasterId,
+            @event.UserId,
+            @event.Message,
+            @event.OccurredAt,
+            cancellationToken
+        );
+
+    private async Task DropHeldLineAsync(
+        ChatMessageReceivedEvent @event,
+        CancellationToken cancellationToken
+    )
+    {
+        _logger.LogInformation(
+            "Chat line {MessageId} is held by moderation; it runs when a moderator approves it",
+            @event.MessageId
+        );
+        if (_heldLines is null)
+            return;
+
+        _heldLines.RememberDropped(@event);
+        // An approval that landed after the hold check found nothing to replay yet: look once more.
+        if (await IsHeldAsync(@event, cancellationToken))
+            return;
+
+        ChatMessageReceivedEvent? line = _heldLines.Claim(@event.BroadcasterId, @event.MessageId);
+        if (line is not null)
+            await _eventBus.PublishAsync(HeldChatLineReplayedEvent.Of(line), cancellationToken);
+    }
+
+    private async Task RunAsync(
+        ChatMessageReceivedEvent @event,
+        CancellationToken cancellationToken
+    )
+    {
         // Cooldown manager is keyed by a string channel id; use the tenant Guid's string form.
         string cooldownChannelKey = @event.BroadcasterId.ToString();
 

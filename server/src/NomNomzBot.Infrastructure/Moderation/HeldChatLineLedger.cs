@@ -16,43 +16,51 @@ namespace NomNomzBot.Infrastructure.Moderation;
 
 /// <summary>
 /// Remembers the chat lines the bot dropped because a moderation row held them, so a later approval can
-/// hand the very same line back once. It also remembers which ids were handed back, so a second delivery of
-/// the same message does nothing. Entries expire: a line nobody approves in time is gone for good.
+/// hand the very same line back. Every path that wants to run a dropped line claims it first, atomically:
+/// the first claim wins and the line runs once. Entries expire: a line nobody approves in time is gone.
 /// </summary>
 public sealed class HeldChatLineLedger(TimeProvider timeProvider)
 {
     private static readonly TimeSpan Lifetime = TimeSpan.FromMinutes(10);
 
-    private readonly ConcurrentDictionary<string, Entry> _dropped = new();
-    private readonly ConcurrentDictionary<string, DateTimeOffset> _replayed = new();
+    private readonly ConcurrentDictionary<string, Entry> _lines = new();
 
-    private sealed record Entry(ChatMessageReceivedEvent Line, DateTimeOffset At);
+    private sealed record Entry(ChatMessageReceivedEvent Line, DateTimeOffset At, bool Claimed);
 
+    /// <summary>Keeps the first drop of a message; a redelivery while it is still held changes nothing.</summary>
     public void RememberDropped(ChatMessageReceivedEvent line)
     {
         Trim();
-        _dropped[KeyOf(line.BroadcasterId, line.MessageId)] = new(line, timeProvider.GetUtcNow());
+        _lines.TryAdd(
+            KeyOf(line.BroadcasterId, line.MessageId),
+            new(line, timeProvider.GetUtcNow(), Claimed: false)
+        );
     }
 
-    /// <summary>The dropped line for this message, removed from the ledger; null when none was dropped.</summary>
-    public ChatMessageReceivedEvent? TakeDropped(Guid broadcasterId, string messageId) =>
-        _dropped.TryRemove(KeyOf(broadcasterId, messageId), out Entry? entry) ? entry.Line : null;
+    /// <summary>The dropped line on its first claim; null when none was dropped or it was claimed already.</summary>
+    public ChatMessageReceivedEvent? Claim(Guid broadcasterId, string messageId)
+    {
+        string key = KeyOf(broadcasterId, messageId);
+        while (_lines.TryGetValue(key, out Entry? entry) && !entry.Claimed)
+            if (_lines.TryUpdate(key, entry with { Claimed = true }, entry))
+                return entry.Line;
+        return null;
+    }
 
-    public void MarkReplayed(Guid broadcasterId, string messageId) =>
-        _replayed[KeyOf(broadcasterId, messageId)] = timeProvider.GetUtcNow();
-
-    public bool WasReplayed(Guid broadcasterId, string messageId) =>
-        _replayed.ContainsKey(KeyOf(broadcasterId, messageId));
+    /// <summary>
+    /// Whether a delivered, released line may run now: yes when the bot never dropped it, or when this call
+    /// claims the dropped one. No when an approval or another delivery claimed it first.
+    /// </summary>
+    public bool MayRun(Guid broadcasterId, string messageId) =>
+        !_lines.ContainsKey(KeyOf(broadcasterId, messageId))
+        || Claim(broadcasterId, messageId) is not null;
 
     private void Trim()
     {
         DateTimeOffset cutoff = timeProvider.GetUtcNow() - Lifetime;
-        foreach (KeyValuePair<string, Entry> pair in _dropped)
+        foreach (KeyValuePair<string, Entry> pair in _lines)
             if (pair.Value.At < cutoff)
-                _dropped.TryRemove(pair.Key, out _);
-        foreach (KeyValuePair<string, DateTimeOffset> pair in _replayed)
-            if (pair.Value < cutoff)
-                _replayed.TryRemove(pair.Key, out _);
+                _lines.TryRemove(pair.Key, out _);
     }
 
     private static string KeyOf(Guid broadcasterId, string messageId) =>

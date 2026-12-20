@@ -15,6 +15,7 @@ using NomNomzBot.Application.Moderation.Services;
 using NomNomzBot.Domain.Chat.Entities;
 using NomNomzBot.Domain.Chat.Events;
 using NomNomzBot.Domain.Identity.Enums;
+using NomNomzBot.Domain.Moderation.Events;
 using NomNomzBot.Domain.Platform.Interfaces;
 
 namespace NomNomzBot.Infrastructure.Chat.EventHandlers;
@@ -32,8 +33,15 @@ public sealed class ChatMessagePersistenceHandler(
 )
     : IEventHandler<ChatMessageReceivedEvent>,
         IEventHandler<RelayedChatMessageReceivedEvent>,
+        IEventHandler<HeldChatLineReplayedEvent>,
         IOnboardingExemptHandler
 {
+    // An approved held line skipped the history while it was held; its hold is lifted, so it is kept now.
+    public Task HandleAsync(
+        HeldChatLineReplayedEvent @event,
+        CancellationToken cancellationToken = default
+    ) => SaveAsync(@event.Line, @event.Line.MessageType, cancellationToken);
+
     public Task HandleAsync(
         ChatMessageReceivedEvent @event,
         CancellationToken cancellationToken = default
@@ -73,6 +81,15 @@ public sealed class ChatMessagePersistenceHandler(
         )
             return;
 
+        await SaveAsync(@event, messageType, cancellationToken);
+    }
+
+    private async Task SaveAsync(
+        ChatMessageReceivedEvent @event,
+        string messageType,
+        CancellationToken cancellationToken
+    )
+    {
         bool exists = await db.ChatMessages.AnyAsync(
             m => m.Id == @event.MessageId,
             cancellationToken
