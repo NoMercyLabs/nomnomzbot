@@ -25,8 +25,8 @@ namespace NomNomzBot.Infrastructure.Moderation;
 /// action log and the banned-viewers list show pipeline actions too.
 /// <list type="bullet">
 /// <item>Twitch tenant: <see cref="IModerationService"/> (Helix, signed by the
-/// <see cref="IActingModeratorResolverService"/> identity: the owner on a signed-up channel, the acting moderator
-/// on one that never signed up; then records the row).</item>
+/// channel owner from <see cref="IActingModeratorResolverService.ResolveOwnerAsync"/>, never a moderator; a channel
+/// with no working owner token gets nothing sent; then records the row).</item>
 /// <item>Any other tenant (Kick, YouTube): <see cref="IChatProvider"/> routes to the tenant's own platform;
 /// the row is written only when that platform accepted the call.</item>
 /// </list>
@@ -75,7 +75,7 @@ public sealed class PipelineModerationService(
             };
         }
 
-        return await SignedByActingModeratorAsync(
+        return await SignedByOwnerAsync(
             broadcasterId,
             operatorUserId =>
                 moderation.BanAsync(
@@ -127,7 +127,7 @@ public sealed class PipelineModerationService(
             };
         }
 
-        return await SignedByActingModeratorAsync(
+        return await SignedByOwnerAsync(
             broadcasterId,
             operatorUserId =>
                 moderation.TimeoutAsync(
@@ -157,7 +157,7 @@ public sealed class PipelineModerationService(
         if (tenant.Provider != AuthEnums.Platform.Twitch)
             return PlatformRefused("warning", tenant.Provider);
 
-        return await SignedByActingModeratorAsync(
+        return await SignedByOwnerAsync(
             broadcasterId,
             operatorUserId =>
                 moderation.WarnUserAsync(
@@ -172,22 +172,22 @@ public sealed class PipelineModerationService(
         );
     }
 
-    // The owner signs on a signed-up channel; on one that never signed up the owner is a stub with no token,
-    // so the resolver's acting moderator signs, or nothing is sent.
-    private async Task<Result<ModerationActionResult>> SignedByActingModeratorAsync(
+    // Only the channel's own owner token signs. A pipeline action is not spam removal, so it never borrows a
+    // moderator's opt-in: with no working owner token nothing is sent (CHANNEL_NOT_SIGNED_UP).
+    private async Task<Result<ModerationActionResult>> SignedByOwnerAsync(
         Guid broadcasterId,
         Func<Guid, Task<Result<ModerationActionResult>>> send,
         CancellationToken cancellationToken
     )
     {
-        Result<ActingModerator> acting = await actingModerator.ResolveAsync(
+        Result<ActingModerator> owner = await actingModerator.ResolveOwnerAsync(
             broadcasterId,
             cancellationToken
         );
-        if (acting.IsFailure)
-            return acting.WithValue<ModerationActionResult>(default!);
+        if (owner.IsFailure)
+            return owner.WithValue<ModerationActionResult>(default!);
 
-        return await send(acting.Value.OperatorUserId);
+        return await send(owner.Value.OperatorUserId);
     }
 
     private async Task<Tenant?> FindTenantAsync(

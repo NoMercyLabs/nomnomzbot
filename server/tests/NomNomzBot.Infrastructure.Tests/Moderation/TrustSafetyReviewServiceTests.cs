@@ -647,6 +647,25 @@ public sealed class TrustSafetyReviewServiceTests : IDisposable
         signedAs.Should().Equal(OwnerA);
     }
 
+    // Decision (Arc, 2026-12-20): a working owner token signs, whatever the onboarding flag says.
+    [Fact]
+    public async Task Overturn_OnANotOnboardedChannelWhoseOwnerHasAWorkingToken_SignsAsTheOwner()
+    {
+        using AppDbContext seed = NewDbContext();
+        SpamDetection auto = SeedAutomaticAction(seed, TenantC, "bot-9");
+        SeedStreamerYes(seed);
+        OwnerTwitchTokenSeed.Add(seed, StubOwnerC, "ext-channel-c");
+        seed.SaveChanges();
+        List<Guid> signedAs = [];
+
+        using AppDbContext db = NewDbContext();
+        Result overturn = await NewService(db, RecordSigner(signedAs))
+            .OverturnAsync(OperatorId, auto.Id, Why);
+
+        overturn.IsSuccess.Should().BeTrue(overturn.ErrorMessage);
+        signedAs.Should().Equal(StubOwnerC);
+    }
+
     [Fact]
     public async Task Overturn_OnANotSignedUpChannel_WithNoBotModerator_SendsNoUnban_AndLeavesTheRow()
     {

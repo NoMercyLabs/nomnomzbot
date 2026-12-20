@@ -16,7 +16,7 @@ using NomNomzBot.Application.Common.Models;
 using NomNomzBot.Domain.Identity.Entities;
 using NomNomzBot.Domain.Identity.Enums;
 using NomNomzBot.Infrastructure.Moderation;
-using NomNomzBot.Infrastructure.Tests.Platform.Pipeline;
+using NomNomzBot.Infrastructure.Platform.Persistence;
 using NSubstitute;
 
 namespace NomNomzBot.Infrastructure.Tests.Moderation;
@@ -24,7 +24,7 @@ namespace NomNomzBot.Infrastructure.Tests.Moderation;
 /// <summary>
 /// On a channel that never onboarded there is no owner token, so the signed-in moderator's OWN Twitch access is
 /// the floor (Stoney, 2026-11-06). A dashboard request signs as the moderator who is asking, not only as a
-/// moderator who happens to be reading chat; onboarding then raises it to the owner's token.
+/// moderator who happens to be reading chat; onboarding, or any working owner token, raises it to the owner.
 /// </summary>
 public sealed class ActingModeratorResolverServiceTests
 {
@@ -32,9 +32,9 @@ public sealed class ActingModeratorResolverServiceTests
     private static readonly Guid Owner = Guid.Parse("0192c000-0000-7000-8000-0000000000a2");
     private static readonly Guid Moderator = Guid.Parse("0192c000-0000-7000-8000-0000000000a3");
 
-    private static PipelineOptionsTestDbContext Seed(bool onboarded, ManagementRole? moderatorRole)
+    private static AppDbContext Seed(bool onboarded, ManagementRole? moderatorRole)
     {
-        PipelineOptionsTestDbContext db = PipelineOptionsTestDbContext.New();
+        AppDbContext db = SqliteAppDbContext.Open();
         db.Channels.Add(
             new()
             {
@@ -61,7 +61,7 @@ public sealed class ActingModeratorResolverServiceTests
     }
 
     private static ActingModeratorResolverService Resolver(
-        PipelineOptionsTestDbContext db,
+        AppDbContext db,
         Guid? signedInUser,
         Guid? readingModerator = null,
         Guid? listedModerator = null
@@ -91,7 +91,7 @@ public sealed class ActingModeratorResolverServiceTests
     [Fact]
     public async Task A_signed_in_moderator_signs_as_themself_on_a_channel_that_is_not_onboarded()
     {
-        PipelineOptionsTestDbContext db = Seed(onboarded: false, ManagementRole.Moderator);
+        AppDbContext db = Seed(onboarded: false, ManagementRole.Moderator);
 
         Result<ActingModerator> acting = await Resolver(db, Moderator).ResolveAsync(Channel);
 
@@ -103,7 +103,7 @@ public sealed class ActingModeratorResolverServiceTests
     [Fact]
     public async Task An_onboarded_channel_still_signs_as_its_owner_even_with_a_moderator_signed_in()
     {
-        PipelineOptionsTestDbContext db = Seed(onboarded: true, ManagementRole.Moderator);
+        AppDbContext db = Seed(onboarded: true, ManagementRole.Moderator);
 
         Result<ActingModerator> acting = await Resolver(db, Moderator).ResolveAsync(Channel);
 
@@ -115,7 +115,7 @@ public sealed class ActingModeratorResolverServiceTests
     [Fact]
     public async Task An_automatic_action_on_a_channel_that_did_not_opt_in_is_refused()
     {
-        PipelineOptionsTestDbContext db = Seed(onboarded: false, ManagementRole.Moderator);
+        AppDbContext db = Seed(onboarded: false, ManagementRole.Moderator);
 
         Result<ActingModerator> acting = await Resolver(db, signedInUser: null, Moderator)
             .ResolveAsync(Channel);
@@ -127,7 +127,7 @@ public sealed class ActingModeratorResolverServiceTests
     [Fact]
     public async Task An_automatic_action_signs_as_the_reading_moderator_once_the_streamer_opted_in()
     {
-        PipelineOptionsTestDbContext db = Seed(onboarded: false, ManagementRole.Moderator);
+        AppDbContext db = Seed(onboarded: false, ManagementRole.Moderator);
         db.ModeratorMassBanOptIns.Add(
             new()
             {
@@ -152,7 +152,7 @@ public sealed class ActingModeratorResolverServiceTests
     [Fact]
     public async Task An_automatic_action_signs_as_the_reading_moderator_who_said_yes_themself()
     {
-        PipelineOptionsTestDbContext db = Seed(onboarded: false, ManagementRole.Moderator);
+        AppDbContext db = Seed(onboarded: false, ManagementRole.Moderator);
         db.ChannelMemberships.Single().RemovesSpamInOwnName = true;
         db.SaveChanges();
 
@@ -173,7 +173,7 @@ public sealed class ActingModeratorResolverServiceTests
         bool hasMembershipRow
     )
     {
-        PipelineOptionsTestDbContext db = Seed(
+        AppDbContext db = Seed(
             onboarded: false,
             hasMembershipRow ? ManagementRole.Moderator : null
         );
@@ -190,7 +190,7 @@ public sealed class ActingModeratorResolverServiceTests
     [Fact]
     public async Task One_moderators_account_wide_yes_never_signs_in_another_moderators_name()
     {
-        PipelineOptionsTestDbContext db = Seed(onboarded: false, ManagementRole.Moderator);
+        AppDbContext db = Seed(onboarded: false, ManagementRole.Moderator);
         Guid otherReader = Guid.Parse("0192c000-0000-7000-8000-0000000000a4");
         db.Users.AddRange(
             Account(Moderator, everywhere: true),
@@ -223,7 +223,7 @@ public sealed class ActingModeratorResolverServiceTests
         string yes
     )
     {
-        PipelineOptionsTestDbContext db = Seed(onboarded: false, ManagementRole.Moderator);
+        AppDbContext db = Seed(onboarded: false, ManagementRole.Moderator);
         if (yes == "own")
             db.ChannelMemberships.Single().RemovesSpamInOwnName = true;
         if (yes == "account")
@@ -257,7 +257,7 @@ public sealed class ActingModeratorResolverServiceTests
     [Fact]
     public async Task A_yes_from_someone_neither_reading_nor_listed_there_signs_nothing()
     {
-        PipelineOptionsTestDbContext db = Seed(onboarded: false, ManagementRole.Moderator);
+        AppDbContext db = Seed(onboarded: false, ManagementRole.Moderator);
         db.ChannelMemberships.Single().RemovesSpamInOwnName = true;
         db.SaveChanges();
         Guid otherReader = Guid.Parse("0192c000-0000-7000-8000-0000000000a4");
@@ -272,7 +272,7 @@ public sealed class ActingModeratorResolverServiceTests
     [Fact]
     public async Task A_yes_on_a_removed_moderator_role_signs_nothing()
     {
-        PipelineOptionsTestDbContext db = Seed(onboarded: false, ManagementRole.Moderator);
+        AppDbContext db = Seed(onboarded: false, ManagementRole.Moderator);
         ChannelMembership membership = db.ChannelMemberships.Single();
         membership.RemovesSpamInOwnName = true;
         membership.DeletedAt = DateTime.UtcNow;
@@ -285,10 +285,57 @@ public sealed class ActingModeratorResolverServiceTests
         acting.ErrorCode.Should().Be("NOT_OPTED_IN");
     }
 
+    // Decision (Arc, 2026-12-20): a working owner token signs, whatever the onboarding flag says; the moderator
+    // paths apply only when there is no owner token.
+    [Fact]
+    public async Task An_owner_with_a_working_token_signs_even_when_the_channel_is_not_onboarded()
+    {
+        AppDbContext db = Seed(onboarded: false, ManagementRole.Moderator);
+        db.ChannelMemberships.Single().RemovesSpamInOwnName = true;
+        OwnerTwitchTokenSeed.Add(db, Owner, "170805317");
+        db.SaveChanges();
+
+        Result<ActingModerator> acting = await Resolver(db, Moderator, Moderator)
+            .ResolveAsync(Channel);
+
+        acting.IsSuccess.Should().BeTrue(acting.ErrorMessage);
+        acting.Value.OperatorUserId.Should().Be(Owner);
+        acting.Value.BroadcasterTwitchId.Should().Be("170805317");
+    }
+
+    [Fact]
+    public async Task The_owner_identity_is_the_owner_when_their_token_works_on_a_not_onboarded_channel()
+    {
+        AppDbContext db = Seed(onboarded: false, ManagementRole.Moderator);
+        OwnerTwitchTokenSeed.Add(db, Owner, "170805317");
+        db.SaveChanges();
+
+        Result<ActingModerator> acting = await Resolver(db, signedInUser: null)
+            .ResolveOwnerAsync(Channel);
+
+        acting.IsSuccess.Should().BeTrue(acting.ErrorMessage);
+        acting.Value.OperatorUserId.Should().Be(Owner);
+    }
+
+    // A pipeline action is not spam removal: no moderator's opt-in, and no asking moderator, signs it.
+    [Fact]
+    public async Task The_owner_identity_never_borrows_a_moderator_on_a_channel_that_is_not_signed_up()
+    {
+        AppDbContext db = Seed(onboarded: false, ManagementRole.Moderator);
+        db.ChannelMemberships.Single().RemovesSpamInOwnName = true;
+        db.SaveChanges();
+
+        Result<ActingModerator> acting = await Resolver(db, Moderator, Moderator)
+            .ResolveOwnerAsync(Channel);
+
+        acting.IsFailure.Should().BeTrue();
+        acting.ErrorCode.Should().Be("CHANNEL_NOT_SIGNED_UP");
+    }
+
     [Fact]
     public async Task A_signed_in_user_without_a_management_role_is_not_used()
     {
-        PipelineOptionsTestDbContext db = Seed(onboarded: false, moderatorRole: null);
+        AppDbContext db = Seed(onboarded: false, moderatorRole: null);
 
         Result<ActingModerator> acting = await Resolver(db, Moderator).ResolveAsync(Channel);
 
