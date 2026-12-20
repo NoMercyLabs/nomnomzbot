@@ -20,6 +20,7 @@ using NomNomzBot.Application.Moderation.Services;
 using NomNomzBot.Domain.Chat.Events;
 using NomNomzBot.Domain.Chat.ValueObjects;
 using NomNomzBot.Domain.Identity.Enums;
+using NomNomzBot.Domain.Moderation.Events;
 using NomNomzBot.Domain.Platform.Interfaces;
 using NomNomzBot.Domain.Widgets.Entities;
 using NomNomzBot.Infrastructure.Chat;
@@ -94,6 +95,69 @@ public sealed class ChatMessageBroadcastHandlerTests
                     Arg.Any<CancellationToken>()
                 );
         }
+    }
+
+    [Theory]
+    [InlineData(true)]
+    [InlineData(false)]
+    public async Task An_approved_held_line_reaches_the_dashboard_chat_once_like_a_normal_line(
+        bool stillHeld
+    )
+    {
+        Guid channel = Guid.CreateVersion7();
+        IDashboardNotifier notifier = Substitute.For<IDashboardNotifier>();
+        IHeldTextService heldText = Substitute.For<IHeldTextService>();
+        heldText
+            .IsChatLineHeldAsync(
+                channel,
+                "u1",
+                "viewer secret",
+                Arg.Any<DateTimeOffset>(),
+                Arg.Any<CancellationToken>()
+            )
+            .Returns(stillHeld);
+        await using WidgetTestDbContext db = WidgetTestDbContext.New();
+        IChatMessageDecorator decorator = Substitute.For<IChatMessageDecorator>();
+        decorator
+            .DecorateAsync(Arg.Any<ChatMessageReceivedEvent>(), Arg.Any<CancellationToken>())
+            .Returns(new DecoratedChatMessage { Fragments = [] });
+        ChatMessageBroadcastHandler handler = new(
+            notifier,
+            decorator,
+            Substitute.For<IHubUserEnricher>(),
+            Substitute.For<ISevenTvUserPaintResolver>(),
+            Substitute.For<IWidgetNotifier>(),
+            db,
+            TimeProvider.System,
+            Substitute.For<IChannelRegistry>(),
+            new ChatHintService(db),
+            heldText
+        );
+
+        await handler.HandleAsync(
+            HeldChatLineReplayedEvent.Of(Event(channel, "viewer secret", messageId: "held-1"))
+        );
+
+        IEnumerable<NSubstitute.Core.ICall> sends = notifier
+            .ReceivedCalls()
+            .Where(call =>
+                call.GetMethodInfo().Name == nameof(IDashboardNotifier.SendChatMessageAsync)
+            );
+        if (stillHeld)
+        {
+            sends.Should().BeEmpty();
+            return;
+        }
+
+        object?[] arguments = sends.Should().ContainSingle().Which.GetArguments();
+        arguments[0].Should().Be(channel.ToString());
+        DashboardChatMessageDto sent = arguments[1]
+            .Should()
+            .BeOfType<DashboardChatMessageDto>()
+            .Subject;
+        sent.Id.Should().Be("held-1");
+        sent.Message.Should().Be("viewer secret");
+        sent.MessageType.Should().Be("text");
     }
 
     [Theory]

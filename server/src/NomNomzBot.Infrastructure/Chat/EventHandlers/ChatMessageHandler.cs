@@ -138,7 +138,7 @@ public sealed class ChatMessageHandler
             return;
         }
 
-        if (_heldLines?.MayRun(@event.BroadcasterId, @event.MessageId) == false)
+        if (_heldLines?.MayRun(@event) == false)
             return;
 
         await RunAsync(@event, cancellationToken);

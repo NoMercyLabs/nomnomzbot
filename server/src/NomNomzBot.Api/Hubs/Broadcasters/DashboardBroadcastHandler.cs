@@ -19,6 +19,7 @@ using NomNomzBot.Domain.Chat.Events;
 using NomNomzBot.Domain.Chat.ValueObjects;
 using NomNomzBot.Domain.Identity;
 using NomNomzBot.Domain.Identity.Enums;
+using NomNomzBot.Domain.Moderation.Events;
 using NomNomzBot.Domain.Platform.Interfaces;
 
 namespace NomNomzBot.Api.Hubs.Broadcasters;
@@ -31,6 +32,7 @@ namespace NomNomzBot.Api.Hubs.Broadcasters;
 public sealed class ChatMessageBroadcastHandler
     : IEventHandler<ChatMessageReceivedEvent>,
         IEventHandler<RelayedChatMessageReceivedEvent>,
+        IEventHandler<HeldChatLineReplayedEvent>,
         IOnboardingExemptHandler
 {
     private readonly IDashboardNotifier _notifier;
@@ -79,6 +81,10 @@ public sealed class ChatMessageBroadcastHandler
     // hints, and never an overlay, so a combined chat on stream does not show the same line twice.
     public Task HandleAsync(RelayedChatMessageReceivedEvent evt, CancellationToken ct = default) =>
         BroadcastAsync(evt.Line, relayed: true, ct);
+
+    // An approved held line reaches the open dashboard chat the way a normal line does.
+    public Task HandleAsync(HeldChatLineReplayedEvent evt, CancellationToken ct = default) =>
+        BroadcastAsync(evt.Line, relayed: false, ct);
 
     private async Task BroadcastAsync(
         ChatMessageReceivedEvent evt,

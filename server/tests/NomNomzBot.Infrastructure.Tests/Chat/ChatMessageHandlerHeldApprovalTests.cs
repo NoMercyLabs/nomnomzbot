@@ -107,6 +107,25 @@ public sealed class ChatMessageHandlerHeldApprovalTests
     }
 
     [Fact]
+    public async Task Redelivery_during_the_first_deliverys_hold_check_never_runs_the_line_twice()
+    {
+        Fixture f = new();
+        f.HeldState.Held = true;
+        // Delivery 1 has read "held". Then the approval lands (nothing remembered yet, so it replays nothing),
+        // and a redelivery of the same message reads "not held" and runs the line.
+        f.HeldState.AfterNextCheck = async () =>
+        {
+            f.HeldState.Held = false;
+            await f.Replay.HandleAsync(f.Approved(), CancellationToken.None);
+            await f.DeliverAsync();
+        };
+
+        await f.DeliverAsync();
+
+        f.Executed.Should().ContainSingle();
+    }
+
+    [Fact]
     public async Task Redelivery_while_the_approved_line_runs_runs_nothing_more()
     {
         Fixture f = new();

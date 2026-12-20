@@ -49,11 +49,14 @@ public sealed class HeldChatLineLedger(TimeProvider timeProvider)
 
     /// <summary>
     /// Whether a delivered, released line may run now: yes when the bot never dropped it, or when this call
-    /// claims the dropped one. No when an approval or another delivery claimed it first.
+    /// claims the dropped one. A line never dropped is claimed here too, so a drop or approval that
+    /// comes late finds it claimed. No when an approval or another delivery claimed it first.
     /// </summary>
-    public bool MayRun(Guid broadcasterId, string messageId) =>
-        !_lines.ContainsKey(KeyOf(broadcasterId, messageId))
-        || Claim(broadcasterId, messageId) is not null;
+    public bool MayRun(ChatMessageReceivedEvent line) =>
+        _lines.TryAdd(
+            KeyOf(line.BroadcasterId, line.MessageId),
+            new(line, timeProvider.GetUtcNow(), Claimed: true)
+        ) || Claim(line.BroadcasterId, line.MessageId) is not null;
 
     private void Trim()
     {
