@@ -12,7 +12,6 @@
 using FluentAssertions;
 using Microsoft.Extensions.DependencyInjection;
 using NomNomzBot.Application.Abstractions.Pipeline;
-using NomNomzBot.Application.Commands.Dtos;
 using NomNomzBot.Application.Commands.Services;
 using NomNomzBot.Application.Common.Models;
 using NomNomzBot.Application.Contracts.Tts;
@@ -296,8 +295,8 @@ public sealed class RewardRedeemedHandlerHeldTextTests
             .Engine.Received(1)
             .ExecuteAsync(
                 Arg.Is<PipelineRequest>(request =>
-                    request.RawMessage.Contains(Typed) == carriesText
-                    && request.PipelineJson.Contains(Typed) == carriesText
+                    !request.RawMessage.Contains(Typed)
+                    && !request.PipelineJson.Contains(Typed)
                     && request.InitialVariables.Values.Any(value => value.Contains(Typed))
                         == carriesText
                 ),
@@ -349,7 +348,7 @@ public sealed class RewardRedeemedHandlerHeldTextTests
                 Arg.Any<Guid>(),
                 Arg.Any<BindingTarget>(),
                 Arg.Is<InvocationContext>(context =>
-                    context.Args?.Contains(Typed) != true
+                    !context.Args.Contains(Typed)
                     && !context.Variables!.Values.Any(value => value.Contains(Typed))
                 ),
                 Arg.Any<CancellationToken>()
