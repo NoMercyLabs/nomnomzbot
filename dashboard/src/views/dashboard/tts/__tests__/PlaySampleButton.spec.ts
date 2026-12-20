@@ -14,6 +14,7 @@ import { flushPromises, mount, type VueWrapper } from '@vue/test-utils';
 import { afterEach, beforeEach, describe, expect, it, vi } from 'vitest';
 import { ref } from 'vue';
 
+import { TooltipProvider } from '@/components/ui/tooltip';
 import ReadOnlyScope from '@/components/layout/ReadOnlyScope.vue';
 import { i18n } from '@/i18n';
 
@@ -111,18 +112,23 @@ afterEach(() => {
 });
 
 function open(): void {
-  mounted = mount(PlaySampleButton, {
-    props: { voiceId: 'v1' },
-    global: {
-      plugins: [
-        i18n,
-        [
-          VueQueryPlugin,
-          { queryClient: new QueryClient({ defaultOptions: { queries: { retry: false } } }) },
-        ],
-      ],
+  mounted = mount(
+    {
+      components: { PlaySampleButton, TooltipProvider },
+      template: '<TooltipProvider><PlaySampleButton voice-id="v1" /></TooltipProvider>',
     },
-  });
+    {
+      global: {
+        plugins: [
+          i18n,
+          [
+            VueQueryPlugin,
+            { queryClient: new QueryClient({ defaultOptions: { queries: { retry: false } } }) },
+          ],
+        ],
+      },
+    },
+  );
 }
 
 const button = (): HTMLElement => mounted!.get('[data-voice-play]').element as HTMLElement;
@@ -173,9 +179,15 @@ describe('PlaySampleButton', () => {
 
     expect(busy()).toBe(true);
 
-    expect(button().getAttribute('title')).toBe(
+    const reason = button().getAttribute('aria-describedby');
+
+    expect(reason).toBeTruthy();
+
+    expect(mounted!.get(`[id="${reason}"]`).text()).toBe(
       'You need the voice test permission to hear a sample.',
     );
+
+    expect(button().hasAttribute('title')).toBe(false);
 
     button().click();
     button().dispatchEvent(new KeyboardEvent('keydown', { key: 'Enter', bubbles: true }));
