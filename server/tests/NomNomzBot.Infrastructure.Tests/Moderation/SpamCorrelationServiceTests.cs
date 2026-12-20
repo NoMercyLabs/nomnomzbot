@@ -110,6 +110,20 @@ public class SpamCorrelationServiceTests : IDisposable
         return moderation;
     }
 
+    /// <summary>The reversal signs as the channel's owner, the acting moderator of an onboarded channel.</summary>
+    private SpamCampaignReversalExecutor NewReversalExecutor()
+    {
+        IActingModeratorResolverService acting = Substitute.For<IActingModeratorResolverService>();
+        acting
+            .ResolveAsync(Channel, Arg.Any<CancellationToken>())
+            .Returns(Result.Success(new ActingModerator(Owner, "chan-ext")));
+        return new SpamCampaignReversalExecutor(
+            NewModerationMock(),
+            acting,
+            NullLogger<SpamCampaignReversalExecutor>.Instance
+        );
+    }
+
     /// <summary>A brand-new service and context each time — the restart this design has to survive.</summary>
     private async Task<CohortObservation> ObserveAsync(
         string accountId,
@@ -118,15 +132,7 @@ public class SpamCorrelationServiceTests : IDisposable
     )
     {
         using AppDbContext db = NewDbContext();
-        SpamCorrelationService service = new(
-            db,
-            new SpamCampaignReversalExecutor(
-                db,
-                NewModerationMock(),
-                NullLogger<SpamCampaignReversalExecutor>.Instance
-            ),
-            _time
-        );
+        SpamCorrelationService service = new(db, NewReversalExecutor(), _time);
         return await service.ObserveAsync(
             Channel,
             Skeleton,
@@ -150,15 +156,7 @@ public class SpamCorrelationServiceTests : IDisposable
         CohortObservation observation = await ObserveAsync(accountId, tier, settings);
 
         using AppDbContext db = NewDbContext();
-        SpamCorrelationService service = new(
-            db,
-            new SpamCampaignReversalExecutor(
-                db,
-                NewModerationMock(),
-                NullLogger<SpamCampaignReversalExecutor>.Instance
-            ),
-            _time
-        );
+        SpamCorrelationService service = new(db, NewReversalExecutor(), _time);
         await service.RecordActionedAsync(
             Channel,
             Skeleton,
@@ -210,15 +208,7 @@ public class SpamCorrelationServiceTests : IDisposable
 
         _time.Advance(TimeSpan.FromSeconds(20));
         using AppDbContext db = NewDbContext();
-        SpamCorrelationService fresh = new(
-            db,
-            new SpamCampaignReversalExecutor(
-                db,
-                NewModerationMock(),
-                NullLogger<SpamCampaignReversalExecutor>.Instance
-            ),
-            _time
-        );
+        SpamCorrelationService fresh = new(db, NewReversalExecutor(), _time);
 
         CohortObservation lurker = await fresh.ObserveAsync(
             Channel,
@@ -511,15 +501,7 @@ public class SpamCorrelationServiceTests : IDisposable
 
         using (AppDbContext db = NewDbContext())
         {
-            SpamCorrelationService service = new(
-                db,
-                new SpamCampaignReversalExecutor(
-                    db,
-                    NewModerationMock(),
-                    NullLogger<SpamCampaignReversalExecutor>.Instance
-                ),
-                _time
-            );
+            SpamCorrelationService service = new(db, NewReversalExecutor(), _time);
             await service.RecordActionedAsync(
                 Channel,
                 Skeleton,
@@ -595,15 +577,7 @@ public class SpamCorrelationServiceTests : IDisposable
     {
         // Correlating on "gg" would gather half the channel into one cohort seconds after a good play.
         using AppDbContext db = NewDbContext();
-        SpamCorrelationService service = new(
-            db,
-            new SpamCampaignReversalExecutor(
-                db,
-                NewModerationMock(),
-                NullLogger<SpamCampaignReversalExecutor>.Instance
-            ),
-            _time
-        );
+        SpamCorrelationService service = new(db, NewReversalExecutor(), _time);
 
         for (int i = 0; i < 20; i++)
             await service.ObserveAsync(

@@ -9,9 +9,7 @@
 //  SPDX-License-Identifier: PolyForm-Noncommercial-1.0.0
 // -----------------------------------------------------------------------------
 
-using Microsoft.EntityFrameworkCore;
 using Microsoft.Extensions.Logging;
-using NomNomzBot.Application.Abstractions.Persistence;
 using NomNomzBot.Application.Common.Models;
 using NomNomzBot.Application.Moderation.Dtos;
 using NomNomzBot.Application.Moderation.Services;
@@ -63,18 +61,18 @@ public sealed class SpamCampaignReversalExecutor
     /// </summary>
     public const string SystemActorId = "system:spam-defense-auto-reverse";
 
-    private readonly IApplicationDbContext _db;
     private readonly IModerationService _moderation;
+    private readonly IActingModeratorResolverService _actingModerator;
     private readonly ILogger<SpamCampaignReversalExecutor> _logger;
 
     public SpamCampaignReversalExecutor(
-        IApplicationDbContext db,
         IModerationService moderation,
+        IActingModeratorResolverService actingModerator,
         ILogger<SpamCampaignReversalExecutor> logger
     )
     {
-        _db = db;
         _moderation = moderation;
+        _actingModerator = actingModerator;
         _logger = logger;
     }
 
@@ -92,17 +90,16 @@ public sealed class SpamCampaignReversalExecutor
         if (accountIds.Count == 0)
             return new CampaignRestorationOutcome([], []);
 
-        Guid ownerUserId = await _db
-            .Channels.Where(c => c.Id == broadcasterId)
-            .Select(c => c.OwnerUserId)
-            .FirstOrDefaultAsync(ct);
-
-        if (ownerUserId == Guid.Empty)
+        // A channel that never signed up has a stub owner with no token: the undo signs as the same acting
+        // moderator the ban was signed as.
+        Result<ActingModerator> acting = await _actingModerator.ResolveAsync(broadcasterId, ct);
+        if (acting.IsFailure)
         {
             _logger.LogWarning(
-                "Spam defence could not restore {Count} account(s) in {BroadcasterId}: channel no longer exists.",
+                "Spam defence could not restore {Count} account(s) in {BroadcasterId}: {Error}",
                 accountIds.Count,
-                broadcasterId
+                broadcasterId,
+                acting.ErrorMessage
             );
             return new CampaignRestorationOutcome([], [.. accountIds]);
         }
@@ -113,7 +110,7 @@ public sealed class SpamCampaignReversalExecutor
         {
             Result<ModerationActionResult> result = await _moderation.UnbanAsync(
                 broadcasterId.ToString(),
-                ownerUserId,
+                acting.Value.OperatorUserId,
                 accountId,
                 SystemActorId,
                 ct
