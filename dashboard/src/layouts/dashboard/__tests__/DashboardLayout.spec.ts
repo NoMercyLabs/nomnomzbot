@@ -63,6 +63,8 @@ vi.mock('@/composables/useCurrentChannel', () => ({
     channelId: ref(null),
     isPending: ref(false),
     isLoaded: ref(true),
+    lostPin: ref(false),
+    dismissLostPin: vi.fn<() => void>(),
     choose: vi.fn<() => Promise<void>>(),
   }),
 }));

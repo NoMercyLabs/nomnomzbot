@@ -28,6 +28,7 @@ import { useRealtime } from '@/realtime/useRealtime';
 import ActAsExit from './dashboard/ActAsExit.vue';
 import BottomBar from './dashboard/BottomBar.vue';
 import ChannelNoAccess from './dashboard/ChannelNoAccess.vue';
+import FrameNotice from './dashboard/FrameNotice.vue';
 import ChannelSuspended from './dashboard/ChannelSuspended.vue';
 import ChannelSwitch from './dashboard/ChannelSwitch.vue';
 import DashboardSidebar from './dashboard/DashboardSidebar.vue';
@@ -76,6 +77,7 @@ useReadableRedirect();
       <div class="flex min-h-0 min-w-0 flex-1 flex-col">
         <ActAsExit />
         <ViewAsBanner />
+        <FrameNotice />
         <!-- Without the sidebar, the channel switch and the profile need a home of their own. -->
         <header
           v-if="!wide && !suspension"

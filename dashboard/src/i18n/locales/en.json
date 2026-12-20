@@ -1142,12 +1142,19 @@
         "account": "Account"
       }
     },
+    "notice": {
+      "lostPin": "You can no longer reach the channel you had open, so the dashboard moved to your own channel.",
+      "hosted": "Billing exists only on the hosted bot. This bot runs on your own server, so there is no billing page.",
+      "viewerChat": "Viewer chat is for people without the full chat. You have the full chat, so it opened instead.",
+      "dismiss": "Got it"
+    },
     "channel": {
       "switch": "Switch channel",
       "none": "No channel",
       "find": "Find a channel",
       "noMatch": "No channel found.",
       "searching": "Searching every channel...",
+      "searchFailed": "The search failed.",
       "noAccess": {
         "title": "No access to {name}",
         "description": "You do not manage this channel. Pick one of your channels in the switcher, or ask the streamer to make you a moderator."

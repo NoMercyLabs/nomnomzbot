@@ -10,7 +10,7 @@
 // -----------------------------------------------------------------------------
 
 import { useLocalStorage } from '@vueuse/core';
-import { computed, type ComputedRef } from 'vue';
+import { computed, ref, watch, type ComputedRef } from 'vue';
 
 import {
   moderatedChannelsQuery,
@@ -48,6 +48,9 @@ export type CurrentChannel = {
   isPending: ComputedRef<boolean>;
   // Both channel lists have answered, so an absent channel is truly absent.
   isLoaded: ComputedRef<boolean>;
+  // The saved channel is gone from both lists: the pin was cleared and the person sees the own channel instead.
+  lostPin: ComputedRef<boolean>;
+  dismissLostPin: () => void;
   choose: (choice: ChannelChoice) => Promise<void>;
 };
 
@@ -56,6 +59,19 @@ export const chosenChannelId = useLocalStorage<string>('nnz.channel', '');
 
 // Counts the picks, so only the newest one sets the channel.
 let latestPick = 0;
+
+// The set-ups in flight by Twitch id: a second pick of the same channel waits for the first instead of asking again.
+const settingUp = new Map<string, Promise<{ id: string } | null>>();
+
+// True from the moment a saved channel proved gone until the person reads the notice.
+const lostChannelPin = ref(false);
+
+let pinChecked = false;
+
+// Makes the next settled lists check the saved pin again (a fresh page load; specs).
+export function resetPinCheck(): void {
+  pinChecked = false;
+}
 
 // The channels the person reaches: the ones set up here, then the Twitch channels they moderate that are not.
 export function channelChoices(
@@ -130,6 +146,48 @@ export function useCurrentChannel(): CurrentChannel {
   );
   const current = computed(() => pickCurrent(channels.value, chosenChannelId.value));
 
+  const isLoaded = computed(
+    () =>
+      !mine.isPending.value &&
+      !moderated.isPending.value &&
+      !mine.isError.value &&
+      !moderated.isError.value,
+  );
+  const isSettled = computed(
+    () => isLoaded.value && !mine.isFetching.value && !moderated.isFetching.value,
+  );
+
+  // The pin saved from an earlier visit is checked once, when the lists first settle. A pin set later (acting as
+  // someone) names a channel the cached lists cannot hold yet.
+  watch(
+    [isSettled, channels],
+    () => {
+      if (!isSettled.value || pinChecked) return;
+
+      pinChecked = true;
+      const pinned = chosenChannelId.value;
+      const held = channels.value.some((row) => row.channelId === pinned);
+
+      if (pinned === '' || held) return;
+
+      lostChannelPin.value = true;
+      chosenChannelId.value = '';
+    },
+    { immediate: true },
+  );
+
+  async function setUp(twitchId: string): Promise<{ id: string } | null> {
+    const running = settingUp.get(twitchId) ?? enter.mutateAsync(twitchId);
+
+    settingUp.set(twitchId, running);
+
+    try {
+      return await running;
+    } finally {
+      settingUp.delete(twitchId);
+    }
+  }
+
   async function choose(choice: ChannelChoice): Promise<void> {
     latestPick += 1;
     const pick = latestPick;
@@ -142,7 +200,7 @@ export function useCurrentChannel(): CurrentChannel {
 
     if (!choice.twitchId) return;
 
-    const entered = await enter.mutateAsync(choice.twitchId);
+    const entered = await setUp(choice.twitchId);
 
     // A later pick wins: a slow set-up of an earlier pick must not switch back.
     if (entered && pick === latestPick) {
@@ -156,13 +214,11 @@ export function useCurrentChannel(): CurrentChannel {
     channelId: computed(() => current.value?.channelId ?? null),
     isPending: computed(() => enter.isPending.value),
     // A failed list is not a loaded one: a refused request must never read as "no access to this channel".
-    isLoaded: computed(
-      () =>
-        !mine.isPending.value &&
-        !moderated.isPending.value &&
-        !mine.isError.value &&
-        !moderated.isError.value,
-    ),
+    isLoaded,
+    lostPin: computed(() => lostChannelPin.value),
+    dismissLostPin: () => {
+      lostChannelPin.value = false;
+    },
     choose,
   } as const satisfies CurrentChannel;
 }

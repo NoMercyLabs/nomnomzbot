@@ -52,7 +52,7 @@ watch(acting, (now: boolean, before: boolean) => {
     v-if="acting"
     data-slot="act-as-bar"
     role="status"
-    class="flex flex-none flex-wrap items-center gap-2 border-b border-border bg-muted px-3 py-1.5 text-sm"
+    class="flex flex-none flex-wrap items-center gap-2 border-b border-warning/50 bg-warning/15 px-3 py-1.5 text-sm"
   >
     <span class="min-w-0 flex-1 truncate">
       {{ t('frame.actAs.banner', { name: user?.displayName ?? '' }) }}

@@ -14,12 +14,17 @@ import type { RouteLocationRaw } from 'vue-router';
 import { ensureQuery } from '@/api/queryClient';
 import { systemStatusQuery } from '@/api/system';
 
+import { closedReason } from './closedAddress';
+
 // A page that exists only for hosted billing opens on a hosted (saas) instance; on a self-hosted one the visit goes
 // to the home page, like any page the person may not open. Self-host has no plans: every feature is on.
 export async function saasOnly(): Promise<true | RouteLocationRaw> {
   const instance = await ensureQuery(systemStatusQuery);
 
-  return instance.isSaas
-    ? true
-    : { name: 'dashboard-home' };
+  if (instance.isSaas)
+    return true;
+
+  closedReason.value = 'hosted';
+
+  return { name: 'dashboard-home' };
 }

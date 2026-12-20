@@ -15,6 +15,7 @@ import { forbiddenRoute } from '@/views/site/forbidden/route';
 import { notFoundRoute } from '@/views/site/not-found/route';
 
 import { accessGuard } from './accessGuard';
+import { viewerChatGuard } from './closedAddress';
 import { flagGuard } from './flagGuard';
 import { channelScopeGuard } from './channelScope';
 import { channelPrefixGuard, ownChannelGuard, platformPathGuard } from './channelRoutes';
@@ -48,6 +49,7 @@ router.beforeEach(ownChannelGuard);
 router.beforeEach(rungGuard());
 router.beforeEach(channelScopeGuard);
 router.beforeEach(accessGuard(router));
+router.beforeEach(viewerChatGuard);
 router.beforeEach(flagGuard);
 followAppTitle(router);
 

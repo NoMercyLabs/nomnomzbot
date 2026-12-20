@@ -30,6 +30,14 @@ describe('the Viewing as banner', () => {
     expect(banner.find('[data-slot="view-as-banner"]').exists()).toBe(false);
   });
 
+  it('wears the warning color, so the owner never mistakes it for a normal page part', () => {
+    viewAs.value = 'moderator';
+    const root = mount(ViewAsBanner, { global: { plugins: [i18n] } }).get('[data-slot="view-as-banner"]');
+
+    expect(root.classes()).toContain('bg-warning/15');
+    expect(root.classes()).not.toContain('bg-muted');
+  });
+
   it('names the previewed role, and Exit brings the full dashboard back', async () => {
     viewAs.value = 'moderator';
     const banner = mount(ViewAsBanner, { global: { plugins: [i18n] } });

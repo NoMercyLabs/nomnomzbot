@@ -12,7 +12,7 @@
 import { beforeEach, describe, expect, it, vi } from 'vitest';
 import { ref } from 'vue';
 
-import { useCurrentChannel } from '@/composables/useCurrentChannel';
+import { chosenChannelId, resetPinCheck, useCurrentChannel } from '@/composables/useCurrentChannel';
 
 const mutateAsync = vi.fn<(twitchId: string) => Promise<{ id: string } | null>>();
 const moderatedFailed = vi.hoisted(() => ({ value: false }));
@@ -21,6 +21,7 @@ vi.mock('@/api/channels', () => ({
   useMyChannels: () => ({
     isPending: ref(false),
     isError: ref(false),
+    isFetching: ref(false),
     data: ref([
       {
         id: 'own-id',
@@ -45,6 +46,7 @@ vi.mock('@/api/channels', () => ({
   useModeratedChannels: () => ({
     isPending: ref(false),
     isError: ref(moderatedFailed.value),
+    isFetching: ref(false),
     data: ref([
       {
         id: 'tw-1',
@@ -67,6 +69,9 @@ vi.mock('@/api/channels', () => ({
 
 beforeEach(() => {
   localStorage.clear();
+  chosenChannelId.value = '';
+  useCurrentChannel().dismissLostPin();
+  resetPinCheck();
   mutateAsync.mockReset();
   moderatedFailed.value = false;
 });
@@ -124,5 +129,63 @@ describe('the channel being managed', () => {
 
     expect(mutateAsync).toHaveBeenCalledWith('tw-2');
     expect(localStorage.getItem('nnz.channel')).toBe('fresh-id');
+  });
+
+  it('asks the bot once when the same channel is picked twice before the first answer', async () => {
+    let answer: (value: { id: string }) => void = () => undefined;
+
+    mutateAsync.mockReturnValue(new Promise((resolve) => {
+      answer = resolve;
+    }));
+
+    const channels = useCurrentChannel();
+    const newPlace = channels.channels.value[2]!;
+    const first = channels.choose(newPlace);
+    const second = channels.choose(newPlace);
+
+    answer({ id: 'fresh-id' });
+    await Promise.all([first, second]);
+
+    expect(mutateAsync).toHaveBeenCalledTimes(1);
+    expect(chosenChannelId.value).toBe('fresh-id');
+  });
+});
+
+describe('a pin to a channel the person lost', () => {
+  it('is detected, cleared, and explained instead of silently showing the own channel', () => {
+    chosenChannelId.value = 'gone-id';
+    const channels = useCurrentChannel();
+
+    expect(channels.lostPin.value).toBe(true);
+    expect(chosenChannelId.value).toBe('');
+    expect(channels.current.value?.login).toBe('streamer');
+  });
+
+  it('is not claimed while a list failed, because the channel may still be there', () => {
+    moderatedFailed.value = true;
+    chosenChannelId.value = 'gone-id';
+    const channels = useCurrentChannel();
+
+    expect(channels.lostPin.value).toBe(false);
+    expect(chosenChannelId.value).toBe('gone-id');
+  });
+
+  it('is not claimed for a pin that still names a channel, or for no pin at all', () => {
+    chosenChannelId.value = 'mod-id';
+
+    expect(useCurrentChannel().lostPin.value).toBe(false);
+
+    chosenChannelId.value = '';
+
+    expect(useCurrentChannel().lostPin.value).toBe(false);
+  });
+
+  it('goes away once the person has read it', () => {
+    chosenChannelId.value = 'gone-id';
+    const channels = useCurrentChannel();
+
+    channels.dismissLostPin();
+
+    expect(channels.lostPin.value).toBe(false);
   });
 });

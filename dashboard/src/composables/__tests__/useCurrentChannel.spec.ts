@@ -36,11 +36,13 @@ vi.mock('@/api/channels', () => ({
     data: ref([]),
     isPending: ref(false),
     isError: ref(false),
+    isFetching: ref(false),
   }),
   useModeratedChannels: () => ({
     data: ref([]),
     isPending: ref(false),
     isError: ref(false),
+    isFetching: ref(false),
   }),
   useEnterModeratedChannel: () => ({
     mutateAsync,

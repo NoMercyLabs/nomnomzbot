@@ -25,7 +25,7 @@ const { role, exit } = useViewAs();
     v-if="role !== ''"
     data-slot="view-as-banner"
     role="status"
-    class="flex flex-none items-center gap-2 border-b border-border bg-muted px-3 py-1.5 text-sm"
+    class="flex flex-none items-center gap-2 border-b border-warning/50 bg-warning/15 px-3 py-1.5 text-sm"
   >
     <Eye class="size-5 shrink-0 text-muted-foreground" aria-hidden="true" />
     <span class="min-w-0 flex-1 truncate">

@@ -56,6 +56,7 @@ vi.mock('@/api/channels', async (importOriginal) => {
       return {
         data: ref(directoryRows),
         isFetching: ref(false),
+        isError: ref(false),
       };
     },
   };

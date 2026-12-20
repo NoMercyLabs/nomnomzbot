@@ -92,11 +92,12 @@ function stateWord(row: ChannelChoice): string | null {
     : t('frame.channel.offline');
 }
 
-// The address follows the choice: another channel is /app/u/<login>/<page>, and the address then
-// chooses it (useRouteChannel); the own channel has its prefixed address too.
+// The pick is pinned first, then the address follows: another channel is /app/u/<login>/<page>. Waiting for
+// the address to choose it (useRouteChannel) made a switch need a second pick.
 async function pick(row: ChannelChoice): Promise<void> {
+  await choose(row);
+
   if (viewerChat.value) {
-    await choose(row);
     open.value = false;
 
     return;

@@ -38,10 +38,13 @@ vi.mock('@/api/channels', () => ({
       },
     ]),
     isFetching: ref(false),
+    isError: ref(false),
   }),
 }));
 
 vi.mock('@/api/viewAs', () => ({ useViewAs: () => ({ role: ref('') }) }));
+
+const choose = vi.hoisted(() => vi.fn<(row: { login: string }) => Promise<void>>());
 
 vi.mock('@/composables/useCurrentChannel', () => ({
   useCurrentChannel: () => ({
@@ -64,7 +67,7 @@ vi.mock('@/composables/useCurrentChannel', () => ({
       channelId: 'own1',
     }),
     isPending: ref(false),
-    choose: vi.fn<() => void>(),
+    choose,
   }),
 }));
 
@@ -77,6 +80,11 @@ function buildRouter() {
       {
         path: '/app/u/:channel/commands',
         name: 'commands',
+        component: page,
+      },
+      {
+        path: '/app/u/:channelName',
+        name: 'u:dashboard-home',
         component: page,
       },
       {
@@ -100,6 +108,8 @@ function buildRouter() {
 
 beforeEach(() => {
   localStorage.clear();
+  choose.mockReset();
+  choose.mockResolvedValue();
 });
 
 afterEach(() => {
@@ -132,6 +142,22 @@ describe('the channel switch Visit a channel group on a page that is not chat', 
     expect(document.body.querySelector('[data-slot="directory-channel"]')?.textContent).toContain(
       'Kitte',
     );
+
+    wrapper.unmount();
+  });
+
+  it('pins the picked managed channel before the address moves, so one pick is enough', async () => {
+    const { router, wrapper } = await openSwitch();
+    const addressAtPin: string[] = [];
+
+    choose.mockImplementation(async () => {
+      addressAtPin.push(router.currentRoute.value.fullPath);
+    });
+
+    document.body.querySelector<HTMLElement>('[data-slot="command-item"]')?.click();
+    await flushPromises();
+
+    expect(addressAtPin).toEqual(['/app/u/stoney/commands']);
 
     wrapper.unmount();
   });

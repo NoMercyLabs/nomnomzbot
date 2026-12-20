@@ -31,5 +31,7 @@ export function useChannelSearch() {
   return {
     directory,
     pending,
+    failed: computed(() => directory.isError.value),
+    retry: () => void directory.refetch(),
   };
 }
