@@ -204,6 +204,27 @@ public sealed class ModerationQueueService : IModerationQueueService
         item.ResolvedAt = _timeProvider.GetUtcNow().UtcDateTime;
         // ResolvedByUserId stays null — this resolution happened outside the dashboard.
         await _db.SaveChangesAsync(cancellationToken);
+        if (item.Status == ModerationQueueStatus.Approved)
+            await PublishApprovedLineAsync(item, cancellationToken);
+    }
+
+    // The bot dropped this line while it was held; the approval lets it handle the line once.
+    private async Task PublishApprovedLineAsync(
+        ModerationQueueItem item,
+        CancellationToken cancellationToken
+    )
+    {
+        if (string.IsNullOrEmpty(item.AutoModMessageId))
+            return;
+
+        await _events.PublishAsync(
+            new HeldChatLineApprovedEvent
+            {
+                BroadcasterId = item.BroadcasterId,
+                MessageId = item.AutoModMessageId,
+            },
+            cancellationToken
+        );
     }
 
     public async Task<Result<List<ModerationQueueItemDto>>> ListAsync(
@@ -360,6 +381,8 @@ public sealed class ModerationQueueService : IModerationQueueService
         };
         item.ResolvedAt = _timeProvider.GetUtcNow().UtcDateTime;
         await _db.SaveChangesAsync(cancellationToken);
+        if (approve)
+            await PublishApprovedLineAsync(item, cancellationToken);
 
         // The deny is now a fact on Twitch and locally. A follow-up failure from here on must never undo
         // it — the moderator gets the item back as denied plus the follow-up error, and acts again by hand.

@@ -45,6 +45,7 @@ using NomNomzBot.Domain.Identity.Enums;
 using NomNomzBot.Domain.Platform.Interfaces;
 using NomNomzBot.Infrastructure.CustomCode;
 using NomNomzBot.Infrastructure.Games;
+using NomNomzBot.Infrastructure.Moderation;
 using NomNomzBot.Infrastructure.Tts.PipelineActions;
 
 namespace NomNomzBot.Infrastructure.Chat.EventHandlers;
@@ -76,6 +77,7 @@ public sealed class ChatMessageHandler : IEventHandler<ChatMessageReceivedEvent>
     private readonly IBuiltinResponseComposer _composer;
     private readonly IHeldTextService? _heldText;
     private readonly IBuiltinFeatureGate? _featureGate;
+    private readonly HeldChatLineLedger? _heldLines;
     private const int MaxFirstChatChecked = 50_000;
     private const string DenialTtsCooldownKey = "tts:permission-denied";
     private static readonly TimeSpan DenialTtsCooldown = TimeSpan.FromSeconds(30);
@@ -97,9 +99,11 @@ public sealed class ChatMessageHandler : IEventHandler<ChatMessageReceivedEvent>
         IBuiltinResponseComposer composer,
         ILogger<ChatMessageHandler> logger,
         IHeldTextService? heldText = null,
-        IBuiltinFeatureGate? featureGate = null
+        IBuiltinFeatureGate? featureGate = null,
+        HeldChatLineLedger? heldLines = null
     )
     {
+        _heldLines = heldLines;
         _featureGate = featureGate;
         _registry = registry;
         _scopeFactory = scopeFactory;
@@ -125,6 +129,9 @@ public sealed class ChatMessageHandler : IEventHandler<ChatMessageReceivedEvent>
         if (@event.BroadcasterId == Guid.Empty)
             return;
 
+        if (_heldLines?.WasReplayed(@event.BroadcasterId, @event.MessageId) == true)
+            return;
+
         if (
             _heldText is not null
             && @event.Provider == AuthEnums.Platform.Twitch
@@ -137,7 +144,14 @@ public sealed class ChatMessageHandler : IEventHandler<ChatMessageReceivedEvent>
                 cancellationToken
             )
         )
+        {
+            _logger.LogInformation(
+                "Chat line {MessageId} is held by moderation; it runs when a moderator approves it",
+                @event.MessageId
+            );
+            _heldLines?.RememberDropped(@event);
             return;
+        }
 
         // Cooldown manager is keyed by a string channel id; use the tenant Guid's string form.
         string cooldownChannelKey = @event.BroadcasterId.ToString();

@@ -996,6 +996,7 @@ public static class DependencyInjection
         // Service impls bound by their I<X>Service interface (scoped); the exclusions live in the method.
         services.AddInfrastructureServicesByConvention();
         services.AddScoped<IHeldTextService, HeldTextService>();
+        services.AddSingleton<HeldChatLineLedger>();
 
         // Ambient outbound-sanction scope. Singleton because the AsyncLocal it wraps is process-wide state,
         // and a scoped instance would hand each DI scope its own empty view of a flow already in progress.

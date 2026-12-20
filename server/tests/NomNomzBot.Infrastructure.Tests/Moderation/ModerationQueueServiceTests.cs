@@ -651,6 +651,72 @@ public sealed class ModerationQueueServiceTests
         stored.ResolutionAction.Should().Be("denied");
     }
 
+    [Theory]
+    [InlineData("approved", 1)]
+    [InlineData("denied", 0)]
+    [InlineData("expired", 0)]
+    public async Task ApplyExternalResolutionAsync_PublishesTheApprovedLine_OnlyForAnApproval(
+        string verdict,
+        int expectedPublishes
+    )
+    {
+        IEventBus events = Substitute.For<IEventBus>();
+        (ModerationQueueService service, _, _) = await BuildAsync(events: events);
+        await service.EnqueueHeldMessageAsync(
+            Tenant,
+            "amsg-6",
+            "9001",
+            "chatter",
+            "!telsell Dick",
+            "swearing"
+        );
+
+        await service.ApplyExternalResolutionAsync(Tenant, "amsg-6", verdict);
+
+        await events
+            .Received(expectedPublishes)
+            .PublishAsync(
+                Arg.Is<HeldChatLineApprovedEvent>(e =>
+                    e.BroadcasterId == Tenant && e.MessageId == "amsg-6"
+                ),
+                Arg.Any<CancellationToken>()
+            );
+    }
+
+    [Theory]
+    [InlineData("approve", 1)]
+    [InlineData("deny", 0)]
+    public async Task ResolveAsync_PublishesTheApprovedLine_OnlyForAnApproval(
+        string action,
+        int expectedPublishes
+    )
+    {
+        IEventBus events = Substitute.For<IEventBus>();
+        (ModerationQueueService service, _, _) = await BuildAsync(events: events);
+        Result<Guid> enqueued = await service.EnqueueHeldMessageAsync(
+            Tenant,
+            "amsg-7",
+            "9001",
+            "chatter",
+            "!telsell Dick",
+            "swearing"
+        );
+
+        await service.ResolveAsync(
+            BroadcasterId,
+            enqueued.Value,
+            new ResolveModerationQueueItemRequest { Action = action },
+            Guid.NewGuid().ToString()
+        );
+
+        await events
+            .Received(expectedPublishes)
+            .PublishAsync(
+                Arg.Is<HeldChatLineApprovedEvent>(e => e.MessageId == "amsg-7"),
+                Arg.Any<CancellationToken>()
+            );
+    }
+
     [Fact]
     public async Task ApplyExternalResolutionAsync_ForAnUnknownMessage_IsANoOp()
     {
