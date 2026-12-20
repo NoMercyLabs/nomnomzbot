@@ -369,7 +369,7 @@ public sealed class StageEffectActionTests
     }
 
     [Fact]
-    public async Task A_flash_without_a_color_is_a_soft_red_and_an_asked_color_wins()
+    public async Task A_flash_without_a_color_leaves_it_to_the_widget_and_an_asked_color_wins()
     {
         FakeTimeProvider clock = new(new(2026, 12, 20, 12, 0, 0, TimeSpan.Zero));
         PipelineExecutionContext ctx = FlashChannelCtx(Guid.NewGuid());
@@ -385,6 +385,6 @@ public sealed class StageEffectActionTests
         _pushes
             .Select(push => ((StageEffectPayload)push.Data!).Color)
             .Should()
-            .Equal("#e57373", "#00ff88");
+            .Equal(null, "#00ff88");
     }
 }

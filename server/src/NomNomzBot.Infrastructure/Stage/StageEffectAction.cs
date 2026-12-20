@@ -33,7 +33,6 @@ public sealed partial class StageEffectAction : ICommandAction
     // A flash that repeats faster than this can harm a viewer. The action is transient, so the last flash of each
     // channel is kept here, not on the instance.
     private const string FlashPresetId = "flash";
-    private const string SoftRed = "#e57373";
     private static readonly TimeSpan MinFlashGap = TimeSpan.FromSeconds(1);
     private static readonly Dictionary<Guid, DateTimeOffset> LastFlashes = [];
 
@@ -135,7 +134,6 @@ public sealed partial class StageEffectAction : ICommandAction
         {
             if (!TryTakeFlashSlot(ctx.BroadcasterId))
                 return ActionResult.Success($"stage_effect:{FlashPresetId}:rate_limited");
-            color = string.IsNullOrEmpty(color) ? SoftRed : color;
         }
 
         StageEffectPayload payload = BuildPayload(preset, action, color);

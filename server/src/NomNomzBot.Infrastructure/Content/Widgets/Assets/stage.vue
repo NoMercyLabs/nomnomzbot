@@ -51,6 +51,7 @@ interface Effect {
 const HEX_COLOR = /^#[0-9a-f]{3,8}$/i;
 const CONFETTI_COLORS = ['#ffffff', '#ffd23f', '#3bceac', '#ee4266'] as const;
 const DEFAULT_COLOR = '#9146ff';
+const SOFT_RED = '#e57373';
 const DEFAULT_DURATION_MS = 3000;
 const RUNNER_EMOJI = '\u{1F3C3}';
 
@@ -76,12 +77,15 @@ function intensityOf(asked: number): number {
     : Math.max(1, settings.intensity);
 }
 
-/** The color of the effect, else the theme's main color, else the streamer's own. */
-function colorOf(asked: string): string {
+/** The color of the effect, else the theme's main color, else the streamer's own, else the preset's last resort. */
+function colorOf(asked: string, preset: string): string {
   const theme = getComputedStyle(document.documentElement).getPropertyValue('--nnz-accent');
   const colors = [asked, theme.trim(), settings.accentColor];
+  const lastResort = preset === 'flash'
+    ? SOFT_RED
+    : DEFAULT_COLOR;
 
-  return colors.find((color) => HEX_COLOR.test(color)) ?? DEFAULT_COLOR;
+  return colors.find((color) => HEX_COLOR.test(color)) ?? lastResort;
 }
 
 /** A piece waits up to 40% of the time and falls for at most 60%, so it is gone at the end. */
@@ -133,7 +137,7 @@ function onEffect(event: NnzWidgetEventMap['stage_effect']): void {
     lastFlashAt = now;
   }
 
-  const color = colorOf(event.color ?? '');
+  const color = colorOf(event.color ?? '', event.preset);
   const intensity = intensityOf(event.intensity ?? 0);
 
   const durationMs = event.durationMs > 0
