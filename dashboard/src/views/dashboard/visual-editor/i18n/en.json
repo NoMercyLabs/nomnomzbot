@@ -10,6 +10,7 @@
       },
       "scene": "Scene",
       "noScene": "No OBS scenes",
+      "hiddenScenes": "{count} scene of the vertical canvas is not shown | {count} scenes of the vertical canvas are not shown",
       "prototype": "Prototype: changes are not saved",
       "sampleCredits": "Sample footage: Wing It!, Tears of Steel (CC BY)",
       "canvasSize": "{width} × {height}",
@@ -39,8 +40,12 @@
             "action": "Set up OBS"
           },
           "closed": {
-            "text": "The bot cannot reach OBS. Open OBS, or check the bridge.",
+            "text": "OBS is closed or not connected to the bot. Open OBS.",
             "action": "Try again"
+          },
+          "bridgeDown": {
+            "text": "The bridge between the bot and OBS is down.",
+            "action": "Open the OBS page"
           },
           "noScenes": {
             "text": "OBS has no scenes yet. Add a scene in OBS.",

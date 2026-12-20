@@ -10,6 +10,7 @@
       },
       "scene": "Scène",
       "noScene": "Geen OBS-scènes",
+      "hiddenScenes": "{count} scène van het verticale canvas wordt niet getoond | {count} scènes van het verticale canvas worden niet getoond",
       "prototype": "Prototype: wijzigingen worden niet bewaard",
       "sampleCredits": "Voorbeeldbeelden: Wing It!, Tears of Steel (CC BY)",
       "canvasSize": "{width} × {height}",
@@ -40,8 +41,12 @@
             "action": "OBS instellen"
           },
           "closed": {
-            "text": "De bot kan OBS niet bereiken. Open OBS, of controleer de brug.",
+            "text": "OBS is gesloten of niet verbonden met de bot. Open OBS.",
             "action": "Opnieuw proberen"
+          },
+          "bridgeDown": {
+            "text": "De brug tussen de bot en OBS ligt eruit.",
+            "action": "Open de OBS-pagina"
           },
           "noScenes": {
             "text": "OBS heeft nog geen scènes. Voeg een scène toe in OBS.",

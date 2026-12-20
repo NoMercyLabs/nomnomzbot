@@ -50,9 +50,9 @@ const emit = defineEmits<{
   retry: [];
 }>();
 
-// The state's one action: OBS not set up goes to the OBS page, every other asks OBS again.
+// The state's one action: OBS not set up or the bridge down goes to the OBS page, every other asks OBS again.
 function runStateAction(): void {
-  if (props.obsState === 'notSetUp')
+  if (props.obsState === 'notSetUp' || props.obsState === 'bridgeDown')
     return emit('setup');
 
   emit('retry');

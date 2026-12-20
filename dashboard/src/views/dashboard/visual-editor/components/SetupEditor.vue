@@ -29,7 +29,7 @@ import { merge } from '@/lib/array';
 import InspectorPanel from './InspectorPanel.vue';
 import LayersPanel from './LayersPanel.vue';
 import { fixtureFromLayout } from './layoutFixture';
-import { canvasOf, fixtureLayers, mainScenes, type ObsFixture } from './obsFixture';
+import { canvasOf, fixtureLayers, hiddenSceneCount, mainScenes, type ObsFixture } from './obsFixture';
 import { obsReadState, type ObsReadState } from './obsReadState';
 import { providePaintAreas } from './paintAreas';
 import { providePreviewFires } from './previewFires';
@@ -37,7 +37,6 @@ import { provideSampleLoops } from './sampleLoops';
 import SceneCanvas from './SceneCanvas.vue';
 import { useEditorAccess } from './useEditorAccess';
 import type { Box } from '@/lib/canvas/snap';
-import type { SetupId } from './setups';
 import {
   CANVAS,
   canvasItemOf,
@@ -54,9 +53,6 @@ import {
   type Selection,
   type WidgetMove,
 } from './useSceneLayers';
-
-// The setup is always the channel's own OBS; the page still names it.
-defineProps<{ setup: SetupId }>();
 
 const { t } = useI18n();
 const router = useRouter();
@@ -166,6 +162,12 @@ watch(
   { immediate: true },
 );
 
+const hiddenScenes = computed<number>(() =>
+  fixture.value
+    ? hiddenSceneCount(fixture.value)
+    : 0,
+);
+
 const sceneChoices = computed<Choice[]>(() =>
   sceneList.value.map((scene) => ({ value: scene.name, label: scene.name })),
 );
@@ -267,6 +269,7 @@ const obsState = computed<ObsReadState>(() =>
         sceneName: liveSceneName.value,
         itemsPending: items.isPending.value,
         itemsError: items.isError.value,
+        layoutUnavailable: layout.data.value?.unavailable ?? null,
       }),
 );
 
@@ -495,6 +498,13 @@ const zoom = computed<number>(() => Math.round((canvas.value?.scale ?? 0) * 100)
           :aria-label="$t(`${base}.scene`)"
           data-ve-scene
         />
+        <span
+          v-if="hiddenScenes > 0"
+          class="truncate text-xs text-muted-foreground"
+          data-ve-hidden-scenes
+        >
+          {{ $t(`${base}.hiddenScenes`, { count: hiddenScenes }) }}
+        </span>
         <span class="flex-1" />
         <SegmentedControl
           v-if="canEditWidgets"

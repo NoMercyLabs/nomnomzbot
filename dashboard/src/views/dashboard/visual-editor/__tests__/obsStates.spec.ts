@@ -42,6 +42,7 @@ const states = en.dashboard.visualEditor.layers.obsState;
 const CASES = [
   ['notSetUp', 'setup'],
   ['closed', 'retry'],
+  ['bridgeDown', 'setup'],
   ['noScenes', 'retry'],
   ['error', 'retry'],
 ] as const satisfies readonly (readonly [Exclude<ObsReadState, 'loading' | 'ready'>, 'setup' | 'retry'])[];

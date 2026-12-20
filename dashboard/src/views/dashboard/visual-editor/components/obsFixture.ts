@@ -80,6 +80,11 @@ export function mainScenes(fixture: ObsFixture): FixtureScene[] {
   return fixture.scenes.filter((scene) => isMainCanvasScene(scene.name));
 }
 
+// The scenes the editor leaves off the list; the page says how many.
+export function hiddenSceneCount(fixture: ObsFixture): number {
+  return fixture.scenes.length - mainScenes(fixture).length;
+}
+
 export function canvasOf(fixture: ObsFixture) {
   return {
     width: fixture.canvas[0] ?? 1920,

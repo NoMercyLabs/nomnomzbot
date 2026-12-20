@@ -9,9 +9,19 @@
 //  SPDX-License-Identifier: PolyForm-Noncommercial-1.0.0
 // -----------------------------------------------------------------------------
 
-// Each state without a scene says its own reason: OBS is not set up, the bot cannot reach it, it has no scene, or
-// it did not answer for this scene.
-export type ObsReadState = 'loading' | 'notSetUp' | 'closed' | 'noScenes' | 'error' | 'ready';
+// Each state without a scene says its own reason: OBS is not set up, the bot cannot reach it, the bridge to it is
+// down, it has no scene, or it did not answer for this scene.
+export type ObsReadState =
+  | 'loading' |
+  'notSetUp' |
+  'closed' |
+  'bridgeDown' |
+  'noScenes' |
+  'error' |
+  'ready';
+
+// The reason the bot gives when its layout answer holds no layout (ObsLayoutUnavailableReason).
+export type LayoutUnavailable = 'NotConnected' | 'BridgeOffline' | 'NoSceneCollection';
 
 export interface ObsReadInput {
   statusPending: boolean;
@@ -21,7 +31,15 @@ export interface ObsReadInput {
   sceneName: string | null;
   itemsPending: boolean;
   itemsError: boolean;
+  layoutUnavailable: LayoutUnavailable | null;
 }
+
+// The state the bot's own reason names, when it gave one.
+const REASON_STATES = {
+  NotConnected: 'closed',
+  BridgeOffline: 'bridgeDown',
+  NoSceneCollection: 'noScenes',
+} as const satisfies Record<LayoutUnavailable, ObsReadState>;
 
 // What the canvas shows while it reads the scene from OBS.
 export function obsReadState(input: ObsReadInput): ObsReadState {
@@ -30,6 +48,9 @@ export function obsReadState(input: ObsReadInput): ObsReadState {
 
   if (!input.obsOn)
     return 'notSetUp';
+
+  if (input.layoutUnavailable !== null)
+    return REASON_STATES[input.layoutUnavailable];
 
   if (input.scenesError)
     return 'closed';

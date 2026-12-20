@@ -154,7 +154,6 @@ async function openEditor(): Promise<VueWrapper> {
   await router.push('/');
 
   mounted = mount(SetupEditor, {
-    props: { setup: 'live' },
     attachTo: document.body,
     global: {
       plugins: [i18n, router, [VueQueryPlugin, { queryClient: new QueryClient() }]],
@@ -175,6 +174,15 @@ describe('a widget shown by two sources of one scene', () => {
 
     expect(drawn.map((mark) => mark.attributes('data-canvas-item'))).toEqual(['w1@1', 'w1']);
     expect(drawn.map((mark) => mark.attributes('data-look'))).toEqual(['widget', 'widget']);
+  });
+});
+
+describe('scenes of the vertical canvas', () => {
+  it('are named in one quiet line where the scene list is, never hidden without a word', async () => {
+    const view = await openEditor();
+
+    expect(view.get('[data-ve-hidden-scenes]').text())
+      .toBe('1 scene of the vertical canvas is not shown');
   });
 });
 

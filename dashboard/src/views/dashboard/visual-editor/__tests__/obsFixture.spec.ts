@@ -11,7 +11,7 @@
 
 import { describe, expect, it } from 'vitest';
 
-import { canvasOf, fixtureLayers, frameOf, mainScenes, type FixtureItem, type ObsFixture } from '../components/obsFixture';
+import { canvasOf, fixtureLayers, frameOf, hiddenSceneCount, mainScenes, type FixtureItem, type ObsFixture } from '../components/obsFixture';
 import { settingReadouts } from '../components/settingRows';
 import { flatLayers, isDrawn, obsItem, widgetMatcher } from '../components/useSceneLayers';
 import type { Widget, WidgetSettingsField } from '@/api/widgets';
@@ -45,6 +45,13 @@ describe('made-up setup fixture', () => {
 
     expect(names).toEqual(['Main', 'Starting soon']);
     expect(stream.currentScene).toBe('Main');
+  });
+
+  it('counts the scenes it keeps off the main canvas, so the page can say so', () => {
+    const hidden = stream.scenes.length - mainScenes(stream).length;
+
+    expect(hiddenSceneCount(stream)).toBe(hidden);
+    expect(hidden).toBeGreaterThan(0);
   });
 
   it('opens the Widgets group on its widgets at their canvas places', () => {

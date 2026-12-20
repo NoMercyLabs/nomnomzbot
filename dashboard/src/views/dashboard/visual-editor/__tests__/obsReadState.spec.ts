@@ -21,6 +21,7 @@ const connected = {
   sceneName: 'Main',
   itemsPending: false,
   itemsError: false,
+  layoutUnavailable: null,
 } as const satisfies ObsReadInput;
 
 describe('obsReadState', () => {
@@ -50,6 +51,19 @@ describe('obsReadState', () => {
 
   it('says closed when OBS did not answer the scene list', () => {
     expect(obsReadState({ ...connected, scenesError: true })).toBe('closed');
+  });
+
+  it('tells OBS closed, the bridge down and no scene collection apart, from the reason the bot gives', () => {
+    const silent = {
+      ...connected,
+      scenesPending: true,
+      sceneName: null,
+      itemsPending: true,
+    } as const;
+
+    expect(obsReadState({ ...silent, layoutUnavailable: 'NotConnected' })).toBe('closed');
+    expect(obsReadState({ ...silent, layoutUnavailable: 'BridgeOffline' })).toBe('bridgeDown');
+    expect(obsReadState({ ...silent, layoutUnavailable: 'NoSceneCollection' })).toBe('noScenes');
   });
 
   it('says error when OBS answered the scenes but not the items of the scene', () => {

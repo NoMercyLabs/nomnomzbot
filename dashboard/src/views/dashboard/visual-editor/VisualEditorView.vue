@@ -9,15 +9,9 @@
   SPDX-License-Identifier: PolyForm-Noncommercial-1.0.0
 -->
 <script setup lang="ts">
-import { ref } from 'vue';
-
 import SetupEditor from './components/SetupEditor.vue';
-import type { SetupId } from './components/setups';
-
-// The editor is keyed on the setup, so a switch starts it fresh: no scene, selection or move carries over.
-const setup = ref<SetupId>('live');
 </script>
 
 <template>
-  <SetupEditor :key="setup" v-model:setup="setup" />
+  <SetupEditor />
 </template>

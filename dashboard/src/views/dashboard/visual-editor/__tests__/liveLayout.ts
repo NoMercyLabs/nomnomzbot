@@ -54,8 +54,11 @@ const browserSource = (
 export const layoutShowing = (widgetId: string | null): ObsSceneLayout => ({
   canvas: { width: 1920, height: 1080 },
   currentProgramScene: 'Main',
-  scenes: [{
-    name: 'Main',
-    items: [browserSource(1, 'Alert A', 100, widgetId), browserSource(2, 'Alert B', 900, widgetId)],
-  }],
+  scenes: [
+    {
+      name: 'Main',
+      items: [browserSource(1, 'Alert A', 100, widgetId), browserSource(2, 'Alert B', 900, widgetId)],
+    },
+    { name: 'Vertical Main', items: [] },
+  ],
 });

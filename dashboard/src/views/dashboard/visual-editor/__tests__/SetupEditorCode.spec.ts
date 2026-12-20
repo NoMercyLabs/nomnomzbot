@@ -248,7 +248,6 @@ async function open(): Promise<VueWrapper> {
   const queryClient = new QueryClient({ defaultOptions: { queries: { retry: false } } });
 
   mounted = mount(SetupEditor, {
-    props: { setup: 'live' },
     attachTo: document.body,
     global: { plugins: [i18n, router, [VueQueryPlugin, { queryClient }]] },
   });
