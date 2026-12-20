@@ -21,10 +21,12 @@ import { i18n } from '@/i18n';
 import en from '../i18n/en.json';
 import EventResponsesView from '../EventResponsesView.vue';
 
-type Options = { params?: { path?: Record<string, unknown> } };
+type Options = { params?: { path?: Record<string, unknown>; query?: Record<string, unknown> } };
 type Row = Record<string, unknown>;
 
 const posts: string[] = [];
+// A preview request waits on this while it is set, so a test can look at the screen mid-load.
+let hold: Promise<void> | null = null;
 let rows: Row[] = [];
 let held: string[] = [];
 let result: Row = {};
@@ -105,7 +107,13 @@ vi.mock('@/api/client', () => ({
     use: () => undefined,
     GET: async (path: string, options?: Options) => read(path, options),
     POST: async (path: string, options?: Options) => {
-      posts.push(`${path}|${String(options?.params?.path?.eventType)}`);
+      const live = options?.params?.query?.live === true;
+
+      posts.push(`${path}|${String(options?.params?.path?.eventType)}|${String(live)}`);
+
+      if (!live && hold !== null) {
+        await hold;
+      }
 
       return ok(result);
     },
@@ -121,6 +129,7 @@ let mounted: VueWrapper | null = null;
 
 beforeEach(() => {
   posts.length = 0;
+  hold = null;
   held = ['eventresponses:read', 'eventresponses:write'];
   result = sample();
   rows = [response('channel.follow'), response('channel.raid'), response('channel.cheer')];
@@ -179,12 +188,87 @@ async function press(button: HTMLElement): Promise<void> {
   await settle();
 }
 
+const testPath = '/api/v{version}/channels/{channelId}/event-responses/{eventType}/test';
+const sendLiveButton = (): HTMLButtonElement | null =>
+  document.body.querySelector<HTMLButtonElement>('[data-event-test-live]');
+const confirmButton = (): HTMLButtonElement | null =>
+  document.body.querySelector<HTMLButtonElement>('[data-confirm-action]');
+
+// Test shows the preview; Send live asks, and only the accepted confirm sends the test for real.
+async function fireLive(): Promise<void> {
+  await press(editorButton());
+  await press(sendLiveButton()!);
+  await press(confirmButton()!);
+}
+
 describe('Event response test button', () => {
-  it('sends the test request for the open event type from the editor header', async () => {
+  it('sends only a preview request for the open event type from the editor header', async () => {
     await open('/app/event-responses?event=channel.raid');
     await press(editorButton());
 
-    expect(posts).toEqual(['/api/v{version}/channels/{channelId}/event-responses/{eventType}/test|channel.raid']);
+    expect(posts).toEqual([`${testPath}|channel.raid|false`]);
+  });
+
+  it('shows the preview: the sample event and that nothing was sent', async () => {
+    result = sample({
+      chatLine: null,
+      ttsText: null,
+      speechLines: [],
+      alerts: [],
+      chatMessagesSent: 0,
+      ttsQueued: 0,
+      overlaysShown: 0,
+    });
+
+    await open('/app/event-responses?event=channel.raid');
+    await press(editorButton());
+
+    expect(document.body.querySelector('[data-test-preview]')?.textContent).toContain('Nothing was sent');
+    expect(lines('[data-test-variable]')).toEqual(['user: Stoney_Eagle', 'viewers: 25']);
+    expect(document.body.querySelector('[data-test-chat]')).toBeNull();
+    expect(resultBox()!.textContent).not.toContain('No chat line');
+  });
+
+  it('sends nothing live until the confirm that names the live effect is accepted', async () => {
+    await open('/app/event-responses?event=channel.raid');
+    await press(editorButton());
+    await press(sendLiveButton()!);
+
+    const dialog = document.body.querySelector('[role="alertdialog"]');
+
+    expect(dialog?.textContent).toContain('your live chat');
+    expect(dialog?.textContent).toContain('read aloud');
+    expect(dialog?.textContent).toContain('overlay');
+    expect(posts).toEqual([`${testPath}|channel.raid|false`]);
+
+    await press(confirmButton()!);
+
+    expect(posts).toEqual([
+      `${testPath}|channel.raid|false`,
+      `${testPath}|channel.raid|true`,
+    ]);
+
+    expect(lines('[data-test-chat]')).toEqual(['Raid from Stoney_Eagle with 25 viewers!']);
+  });
+
+  it('keeps the live confirm off while the preview is still loading', async () => {
+    let release = (): void => undefined;
+
+    hold = new Promise<void>((done) => {
+      release = done;
+    });
+
+    await open('/app/event-responses?event=channel.raid');
+    await press(editorButton());
+    await press(sendLiveButton()!);
+
+    expect(confirmButton()?.disabled).toBe(true);
+
+    release();
+    hold = null;
+    await settle();
+
+    expect(confirmButton()?.disabled).toBe(false);
   });
 
   it('sends the test request for the row that was pressed, and opens no editor', async () => {
@@ -192,7 +276,7 @@ describe('Event response test button', () => {
 
     await press(rowButton('channel.cheer')!);
 
-    expect(posts).toEqual(['/api/v{version}/channels/{channelId}/event-responses/{eventType}/test|channel.cheer']);
+    expect(posts).toEqual([`${testPath}|channel.cheer|false`]);
     expect(document.body.querySelector('[data-event-editor]')).toBeNull();
     expect(resultBox()).not.toBeNull();
   });
@@ -226,7 +310,7 @@ describe('Event response test button', () => {
     });
 
     await open('/app/event-responses?event=channel.raid');
-    await press(editorButton());
+    await fireLive();
 
     expect(lines('[data-test-chat]')).toEqual(['Raid from Stoney_Eagle with 25 viewers!']);
     expect(lines('[data-test-tts]')).toEqual(['Stoney Eagle raids with 25 viewers']);
@@ -253,7 +337,7 @@ describe('Event response test button', () => {
     });
 
     await open('/app/event-responses?event=channel.raid');
-    await press(editorButton());
+    await fireLive();
 
     expect(lines('[data-test-chat]')).toEqual([]);
     expect(resultBox()!.textContent).toContain('No chat line');
@@ -267,7 +351,7 @@ describe('Event response test button', () => {
     });
 
     await open('/app/event-responses?event=channel.raid');
-    await press(editorButton());
+    await fireLive();
 
     expect(lines('[data-test-tts]')).toEqual(['Raid by Stoney_Eagle']);
     expect(lines('[data-test-tts-refused]')).toEqual(['TTS on this channel needs at least 500 bits.']);
@@ -276,7 +360,7 @@ describe('Event response test button', () => {
 
   it('shows no refusal line for a speech line that was accepted', async () => {
     await open('/app/event-responses?event=channel.raid');
-    await press(editorButton());
+    await fireLive();
 
     expect(lines('[data-test-tts]')).toEqual(['Stoney Eagle raids with 25 viewers']);
     expect(lines('[data-test-tts-refused]')).toEqual([]);
@@ -303,7 +387,7 @@ describe('Event response test button', () => {
     });
 
     await open('/app/event-responses?event=channel.raid');
-    await press(editorButton());
+    await fireLive();
 
     expect(lines('[data-test-chat]')).toEqual(['Stoney_Eagle just followed!']);
     expect(lines('[data-test-tts]')).toEqual(['A pipeline step read a line aloud.']);
@@ -311,19 +395,21 @@ describe('Event response test button', () => {
     expect(resultBox()!.textContent).not.toContain('No chat line');
   });
 
-  it('says the line goes to chat and is read aloud, not that nothing is sent', async () => {
+  it('says the test only previews and names Send live as the way to go live', async () => {
     await open('/app/event-responses?event=channel.raid');
     await press(editorButton());
 
-    expect(document.body.textContent).toContain('sent to your chat and read aloud');
-    expect(document.body.textContent).not.toContain('sends nothing to your chat');
+    const dialog = document.body.querySelector('[data-event-test-dialog]');
+
+    expect(dialog?.textContent).toContain('Nothing goes to your chat');
+    expect(dialog?.textContent).toContain('Send live');
   });
 
   it('shows a visible line for each warning, before the result', async () => {
     result = sample({ warnings: ['no_overlay_source', 'response_disabled', 'no_pipeline'] });
 
     await open('/app/event-responses?event=channel.raid');
-    await press(editorButton());
+    await fireLive();
 
     const found = warnings();
 
@@ -341,7 +427,7 @@ describe('Event response test button', () => {
 
   it('shows no warning line when the test raised none', async () => {
     await open('/app/event-responses?event=channel.raid');
-    await press(editorButton());
+    await fireLive();
 
     expect(warnings()).toEqual([]);
   });
@@ -363,7 +449,7 @@ describe('Event response test button', () => {
     });
 
     await open('/app/event-responses?event=channel.raid');
-    await press(editorButton());
+    await fireLive();
 
     const line = document.body.querySelector('[data-test-economy]');
 
@@ -380,7 +466,7 @@ describe('Event response test button', () => {
     }] });
 
     await open('/app/event-responses?event=channel.raid');
-    await press(editorButton());
+    await fireLive();
 
     expect(resultBox()).not.toBeNull();
     expect(document.body.querySelector('[data-test-economy]')).toBeNull();

@@ -77,7 +77,18 @@
       "test": {
         "button": "Test",
         "title": "Test: {event}",
-        "description": "A sample event fires through this response. The line is sent to your chat and read aloud like a real event. Nothing is granted or counted.",
+        "description": "A preview of this response with a sample event. Nothing goes to your chat, speech or overlay. Press Send live to try it on your stream.",
+        "previewNotice": "Preview only. Nothing was sent.",
+        "sample": "Sample event",
+        "live": {
+          "button": "Send live",
+          "title": "Send the {event} test to your stream?",
+          "description": "This runs the response for real, like a real event. Viewers see and hear it. Nothing is granted or counted.",
+          "chat": "Sends the line to your live chat.",
+          "speech": "The line is read aloud when speech is on.",
+          "overlay": "Shows the alert on your overlay.",
+          "pipeline": "Runs every pipeline step for real."
+        },
         "running": "Running the test",
         "error": "The test could not run.",
         "close": "Close",

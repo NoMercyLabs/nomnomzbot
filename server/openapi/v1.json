@@ -43272,7 +43272,7 @@
         "tags": [
           "EventResponses"
         ],
-        "summary": "Fires a sample event of this type through the channel's response and its pipeline, with the caller as the\nacting user and the viewers and other fields from the sample tables, and reports what was presented: the chat\nline, the speech, the overlay alerts and the pipeline steps. Presentation-only like an activity replay: it\nnever grants currency or loyalty, moves a counter, stat or hype state, or writes an activity or journal row.\nWarns (codes) when the response is disabled, has no pipeline, or no overlay browser source is attached.",
+        "summary": "Fires a sample event of this type through the channel's response and its pipeline, with the caller as the\nacting user and the viewers and other fields from the sample tables, and reports what was presented: the chat\nline, the speech, the overlay alerts and the pipeline steps. Presentation-only like an activity replay: it\nnever grants currency or loyalty, moves a counter, stat or hype state, or writes an activity or journal row.\nWarns (codes) when the response is disabled, has no pipeline, or no overlay browser source is attached.\nWithout `live=true` it is a preview: the sample and the warnings, with nothing sent anywhere.",
         "parameters": [
           {
             "name": "channelId",
@@ -43288,6 +43288,14 @@
             "required": true,
             "schema": {
               "type": "string"
+            }
+          },
+          {
+            "name": "live",
+            "in": "query",
+            "schema": {
+              "type": "boolean",
+              "default": false
             }
           },
           {

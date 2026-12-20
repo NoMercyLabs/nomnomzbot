@@ -32,4 +32,15 @@ public interface IEventResponseTestService
         Guid callerUserId,
         CancellationToken ct = default
     );
+
+    /// <summary>
+    /// The safe default of Test: builds the same sample and warnings as <see cref="FireAsync"/> but runs nothing,
+    /// so no chat line, speech, alert or pipeline step goes out. Every count in the result is zero.
+    /// </summary>
+    Task<Result<EventResponseTestResult>> PreviewAsync(
+        Guid broadcasterId,
+        string eventType,
+        Guid callerUserId,
+        CancellationToken ct = default
+    );
 }

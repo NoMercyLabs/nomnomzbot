@@ -19,7 +19,11 @@ import { usePipelineCatalog } from '@/api/pipelines';
 import StatusBadge from '@/components/layout/StatusBadge.vue';
 import { useCurrentChannel } from '@/composables/useCurrentChannel';
 
-const props = defineProps<{ result: EventResponseTestResult }>();
+// preview: the server ran nothing, so only the sample event shows, not empty chat, speech and alert sections.
+const props = defineProps<{ result: EventResponseTestResult; preview: boolean }>();
+
+const sampleLines = computed(() =>
+  Object.entries(props.result.variables).map(([name, value]): string => `${name}: ${value}`));
 
 const economyCategory = 'pipeline.category.economy';
 
@@ -84,53 +88,67 @@ function stepText(step: EventResponseTestResult['pipelineSteps'][number]): strin
       {{ $t('dashboard.eventResponses.test.economy', { steps: economySteps.join(', ') }) }}
     </p>
 
-    <section class="grid gap-2">
-      <h3 class="text-sm font-medium">{{ $t('dashboard.eventResponses.test.chat') }}</h3>
-      <template v-if="chatLines.length > 0">
-        <p
-          v-for="(line, index) in chatLines"
-          :key="index"
-          data-test-chat
-          class="w-fit max-w-full rounded-lg bg-muted px-3 py-2 text-sm wrap-break-word"
-        >
-          {{ line }}
-        </p>
-      </template>
-      <p v-else class="text-sm text-muted-foreground">{{ $t('dashboard.eventResponses.test.chatNone') }}</p>
-    </section>
+    <template v-if="preview">
+      <p data-test-preview role="status" class="text-sm text-muted-foreground">
+        {{ $t('dashboard.eventResponses.test.previewNotice') }}
+      </p>
+      <section class="grid gap-2">
+        <h3 class="text-sm font-medium">{{ $t('dashboard.eventResponses.test.sample') }}</h3>
+        <ul class="grid gap-1 text-sm">
+          <li v-for="line in sampleLines" :key="line" data-test-variable class="wrap-break-word">{{ line }}</li>
+        </ul>
+      </section>
+    </template>
 
-    <section class="grid gap-2">
-      <h3 class="text-sm font-medium">{{ $t('dashboard.eventResponses.test.tts') }}</h3>
-      <ul v-if="result.speechLines.length > 0" class="grid gap-1 text-sm">
-        <li v-for="(line, index) in result.speechLines" :key="index" class="wrap-break-word">
-          <span data-test-tts>{{ line.text ?? $t('dashboard.eventResponses.test.ttsStep') }}</span>
-          <span v-if="line.refusedReason" data-test-tts-refused class="block text-muted-foreground">
-            {{ line.refusedReason }}
-          </span>
-        </li>
-      </ul>
-      <p v-else class="text-sm text-muted-foreground">{{ $t('dashboard.eventResponses.test.ttsNone') }}</p>
-    </section>
+    <template v-else>
+      <section class="grid gap-2">
+        <h3 class="text-sm font-medium">{{ $t('dashboard.eventResponses.test.chat') }}</h3>
+        <template v-if="chatLines.length > 0">
+          <p
+            v-for="(line, index) in chatLines"
+            :key="index"
+            data-test-chat
+            class="w-fit max-w-full rounded-lg bg-muted px-3 py-2 text-sm wrap-break-word"
+          >
+            {{ line }}
+          </p>
+        </template>
+        <p v-else class="text-sm text-muted-foreground">{{ $t('dashboard.eventResponses.test.chatNone') }}</p>
+      </section>
 
-    <section class="grid gap-2">
-      <h3 class="text-sm font-medium">{{ $t('dashboard.eventResponses.test.alerts') }}</h3>
-      <ul v-if="result.alerts.length > 0" class="grid gap-1 text-sm">
-        <li v-for="(alert, index) in result.alerts" :key="index" data-test-alert class="wrap-break-word">{{ alert }}</li>
-      </ul>
-      <p v-else class="text-sm text-muted-foreground">{{ $t('dashboard.eventResponses.test.alertsNone') }}</p>
-    </section>
+      <section class="grid gap-2">
+        <h3 class="text-sm font-medium">{{ $t('dashboard.eventResponses.test.tts') }}</h3>
+        <ul v-if="result.speechLines.length > 0" class="grid gap-1 text-sm">
+          <li v-for="(line, index) in result.speechLines" :key="index" class="wrap-break-word">
+            <span data-test-tts>{{ line.text ?? $t('dashboard.eventResponses.test.ttsStep') }}</span>
+            <span v-if="line.refusedReason" data-test-tts-refused class="block text-muted-foreground">
+              {{ line.refusedReason }}
+            </span>
+          </li>
+        </ul>
+        <p v-else class="text-sm text-muted-foreground">{{ $t('dashboard.eventResponses.test.ttsNone') }}</p>
+      </section>
 
-    <section class="grid gap-2">
-      <h3 class="text-sm font-medium">{{ $t('dashboard.eventResponses.test.steps') }}</h3>
-      <ul v-if="result.pipelineSteps.length > 0" class="grid gap-1">
-        <li v-for="step in result.pipelineSteps" :key="step.index" data-test-step>
-          <StatusBadge :tone="step.succeeded ? 'ok' : 'bad'" :label="stepText(step)" />
-          <span v-if="!step.succeeded && step.errorMessage" data-test-step-reason class="block pl-4 text-sm text-muted-foreground wrap-break-word">
-            {{ step.errorMessage }}
-          </span>
-        </li>
-      </ul>
-      <p v-else class="text-sm text-muted-foreground">{{ $t('dashboard.eventResponses.test.stepsNone') }}</p>
-    </section>
+      <section class="grid gap-2">
+        <h3 class="text-sm font-medium">{{ $t('dashboard.eventResponses.test.alerts') }}</h3>
+        <ul v-if="result.alerts.length > 0" class="grid gap-1 text-sm">
+          <li v-for="(alert, index) in result.alerts" :key="index" data-test-alert class="wrap-break-word">{{ alert }}</li>
+        </ul>
+        <p v-else class="text-sm text-muted-foreground">{{ $t('dashboard.eventResponses.test.alertsNone') }}</p>
+      </section>
+
+      <section class="grid gap-2">
+        <h3 class="text-sm font-medium">{{ $t('dashboard.eventResponses.test.steps') }}</h3>
+        <ul v-if="result.pipelineSteps.length > 0" class="grid gap-1">
+          <li v-for="step in result.pipelineSteps" :key="step.index" data-test-step>
+            <StatusBadge :tone="step.succeeded ? 'ok' : 'bad'" :label="stepText(step)" />
+            <span v-if="!step.succeeded && step.errorMessage" data-test-step-reason class="block pl-4 text-sm text-muted-foreground wrap-break-word">
+              {{ step.errorMessage }}
+            </span>
+          </li>
+        </ul>
+        <p v-else class="text-sm text-muted-foreground">{{ $t('dashboard.eventResponses.test.stepsNone') }}</p>
+      </section>
+    </template>
   </div>
 </template>

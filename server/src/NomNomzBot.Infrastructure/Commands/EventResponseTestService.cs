@@ -75,11 +75,26 @@ public sealed class EventResponseTestService : IEventResponseTestService
         _logger = logger;
     }
 
-    public async Task<Result<EventResponseTestResult>> FireAsync(
+    public Task<Result<EventResponseTestResult>> FireAsync(
         Guid broadcasterId,
         string eventType,
         Guid callerUserId,
         CancellationToken ct = default
+    ) => TestAsync(broadcasterId, eventType, callerUserId, live: true, ct);
+
+    public Task<Result<EventResponseTestResult>> PreviewAsync(
+        Guid broadcasterId,
+        string eventType,
+        Guid callerUserId,
+        CancellationToken ct = default
+    ) => TestAsync(broadcasterId, eventType, callerUserId, live: false, ct);
+
+    private async Task<Result<EventResponseTestResult>> TestAsync(
+        Guid broadcasterId,
+        string eventType,
+        Guid callerUserId,
+        bool live,
+        CancellationToken ct
     )
     {
         User? caller = await _db
@@ -123,6 +138,9 @@ public sealed class EventResponseTestService : IEventResponseTestService
             warnings.Add(EventResponseTestWarnings.NoPipeline);
             return Result.Success(NothingPresented(eventType, sample, warnings));
         }
+
+        if (!live)
+            return Result.Success(NothingPresented(eventType, sample, warnings));
 
         return Result.Success(
             await RunAsync(broadcasterId, eventType, actor, sample, warnings, ct)

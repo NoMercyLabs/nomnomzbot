@@ -36073,10 +36073,13 @@ export interface paths {
          *     line, the speech, the overlay alerts and the pipeline steps. Presentation-only like an activity replay: it
          *     never grants currency or loyalty, moves a counter, stat or hype state, or writes an activity or journal row.
          *     Warns (codes) when the response is disabled, has no pipeline, or no overlay browser source is attached.
+         *     Without `live=true` it is a preview: the sample and the warnings, with nothing sent anywhere.
          */
         post: {
             parameters: {
-                query?: never;
+                query?: {
+                    live?: boolean;
+                };
                 header?: never;
                 path: {
                     channelId: string;

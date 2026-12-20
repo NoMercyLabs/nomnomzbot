@@ -9,13 +9,15 @@
   SPDX-License-Identifier: PolyForm-Noncommercial-1.0.0
 -->
 <script setup lang="ts">
-// The Test button of one event type, on a list row and in the editor header. One press fires a sample event
-// through the response and opens a dialog with what it presented. Only people who can edit responses see it.
-import { ref } from 'vue';
+// The Test button of one event type, on a list row and in the editor header. One press opens a preview of the
+// sample event; nothing goes out. Send live asks first, naming what reaches the stream, and only the accepted
+// confirm fires the sample for real. Only people who can edit responses see it.
+import { computed, ref } from 'vue';
 import { useI18n } from 'vue-i18n';
 import Play from '~icons/nnz/play';
 
 import { useTestEventResponse } from '@/api/eventResponses';
+import ConfirmDialog from '@/components/layout/ConfirmDialog.vue';
 import IconAction from '@/components/layout/IconAction.vue';
 import InlineNotice from '@/components/layout/InlineNotice.vue';
 import { Button } from '@/components/ui/button';
@@ -46,10 +48,29 @@ const { channelId } = useCurrentChannel();
 const test = useTestEventResponse(channelId);
 
 const open = ref(false);
+const askingLive = ref(false);
+const preview = computed(() => test.variables.value?.live !== true);
+const liveEffects = computed(() => [
+  t('dashboard.eventResponses.test.live.chat'),
+  t('dashboard.eventResponses.test.live.speech'),
+  t('dashboard.eventResponses.test.live.overlay'),
+  t('dashboard.eventResponses.test.live.pipeline'),
+]);
 
 function run(): void {
   open.value = true;
-  test.mutate(props.eventType);
+  test.mutate({ eventType: props.eventType, live: false });
+}
+
+function sendLive(): void {
+  test.mutate(
+    { eventType: props.eventType, live: true },
+    {
+      onSuccess: () => {
+        askingLive.value = false;
+      },
+    },
+  );
 }
 </script>
 
@@ -97,14 +118,35 @@ function run(): void {
           <InlineNotice v-else-if="test.isError.value" tone="error" compact>
             {{ $t('dashboard.eventResponses.test.error') }} {{ errorText(test.error.value, t) }}
           </InlineNotice>
-          <EventResponseTestResult v-else-if="test.data.value" :result="test.data.value" />
+          <EventResponseTestResult
+            v-else-if="test.data.value"
+            :result="test.data.value"
+            :preview="preview"
+          />
         </div>
         <DialogFooter class="flex-none border-t border-border px-6 py-4">
           <DialogClose as-child>
             <Button type="button" variant="outline">{{ $t('dashboard.eventResponses.test.close') }}</Button>
           </DialogClose>
+          <Button
+            data-event-test-live
+            type="button"
+            :disabled="test.isPending.value && !preview"
+            @click="askingLive = true"
+          >
+            {{ $t('dashboard.eventResponses.test.live.button') }}
+          </Button>
         </DialogFooter>
       </DialogContent>
     </Dialog>
+    <ConfirmDialog
+      v-model:open="askingLive"
+      :title="$t('dashboard.eventResponses.test.live.title', { event: eventName(eventType) })"
+      :description="$t('dashboard.eventResponses.test.live.description')"
+      :consequences="liveEffects"
+      :action="$t('dashboard.eventResponses.test.live.button')"
+      :pending="test.isPending.value"
+      @confirm="sendLive"
+    />
   </template>
 </template>

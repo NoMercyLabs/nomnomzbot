@@ -197,6 +197,7 @@ public class EventResponsesController : BaseController
     /// line, the speech, the overlay alerts and the pipeline steps. Presentation-only like an activity replay: it
     /// never grants currency or loyalty, moves a counter, stat or hype state, or writes an activity or journal row.
     /// Warns (codes) when the response is disabled, has no pipeline, or no overlay browser source is attached.
+    /// Without <c>live=true</c> it is a preview: the sample and the warnings, with nothing sent anywhere.
     /// </summary>
     [RequireAction("eventresponses:write")]
     [EnableRateLimiting(RateLimitPolicyNames.WriteExpensive)]
@@ -205,7 +206,8 @@ public class EventResponsesController : BaseController
     public async Task<IActionResult> TestEventResponse(
         string channelId,
         string eventType,
-        CancellationToken ct
+        CancellationToken ct,
+        [FromQuery] bool live = false
     )
     {
         if (!Guid.TryParse(channelId, out Guid broadcasterId))
@@ -213,12 +215,11 @@ public class EventResponsesController : BaseController
         if (!Guid.TryParse(_currentUser.UserId, out Guid callerId))
             return UnauthenticatedResponse();
 
-        Result<EventResponseTestResult> result = await _eventResponseTest.FireAsync(
-            broadcasterId,
-            eventType,
-            callerId,
-            ct
-        );
+        Result<EventResponseTestResult> result = live switch
+        {
+            true => await _eventResponseTest.FireAsync(broadcasterId, eventType, callerId, ct),
+            false => await _eventResponseTest.PreviewAsync(broadcasterId, eventType, callerId, ct),
+        };
         if (result.IsFailure)
             return ResultResponse(result);
         return Ok(new StatusResponseDto<EventResponseTestResult> { Data = result.Value });

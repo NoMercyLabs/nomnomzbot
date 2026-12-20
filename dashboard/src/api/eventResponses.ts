@@ -152,21 +152,27 @@ export function useUpdateEventResponse(
   });
 }
 
-// Fires a sample event through the response and reports what it presented. Nothing is saved, so nothing is
-// invalidated; a pipeline with a currency step still runs that step for real.
+export type EventResponseTestRequest = { eventType: string; live: boolean };
+
+// Without live it is a preview: the sample event, nothing sent. With live it fires the sample through the response
+// and reports what it presented. Nothing is saved, so nothing is invalidated; a pipeline with a currency step
+// still runs that step for real.
 export function useTestEventResponse(
   channelId: MaybeRefOrGetter<string | null>,
-): UseMutationReturnType<EventResponseTestResult, Error, string, undefined> {
-  return useMutation<EventResponseTestResult, Error, string, undefined>({
-    mutationFn: async (eventType: string): Promise<EventResponseTestResult> => {
+): UseMutationReturnType<EventResponseTestResult, Error, EventResponseTestRequest, undefined> {
+  return useMutation<EventResponseTestResult, Error, EventResponseTestRequest, undefined>({
+    mutationFn: async ({ eventType, live }): Promise<EventResponseTestResult> => {
       const { data, error, response } = await client.POST(
         '/api/v{version}/channels/{channelId}/event-responses/{eventType}/test',
         {
-          params: { path: {
-            version,
-            channelId: toValue(channelId) as string,
-            eventType,
-          } },
+          params: {
+            path: {
+              version,
+              channelId: toValue(channelId) as string,
+              eventType,
+            },
+            query: { live },
+          },
         },
       );
       const found = data?.data;

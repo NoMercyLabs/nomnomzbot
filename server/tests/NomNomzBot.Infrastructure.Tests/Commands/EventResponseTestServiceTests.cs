@@ -419,6 +419,63 @@ public sealed class EventResponseTestServiceTests
     }
 
     [Fact]
+    public async Task A_preview_of_a_live_spoken_response_sends_nothing_to_chat_speech_overlay_or_pipeline()
+    {
+        Rig rig = await BuildAsync();
+        await SeedResponseAsync(
+            rig.Db,
+            "channel.raid",
+            "chat_message",
+            "Raid by {user}: {viewers}",
+            speakWithTts: true
+        );
+
+        Result<EventResponseTestResult> result = await rig.Service.PreviewAsync(
+            Tenant,
+            "channel.raid",
+            Caller
+        );
+
+        result.IsSuccess.Should().BeTrue();
+        result.Value.Variables["user"].Should().Be("Stoney_Eagle");
+        result.Value.Variables["viewers"].Should().Be("25");
+        result.Value.ChatLine.Should().BeNull();
+        result.Value.TtsText.Should().BeNull();
+        result.Value.ChatMessagesSent.Should().Be(0);
+        result.Value.TtsQueued.Should().Be(0);
+        result.Value.OverlaysShown.Should().Be(0);
+        result.Value.SpeechLines.Should().BeEmpty();
+        result.Value.Warnings.Should().NotContain(EventResponseTestWarnings.ResponseDisabled);
+        await rig.Chat.DidNotReceiveWithAnyArgs().SendMessageAsync(default, default!);
+        await rig.Tts.DidNotReceiveWithAnyArgs().RequestSpeakAsync(default!);
+        await rig
+            .Overlay.DidNotReceiveWithAnyArgs()
+            .NotifyAsync(default, default!, default!, default!);
+        await rig.Engine.DidNotReceiveWithAnyArgs().ExecuteAsync(default!);
+    }
+
+    [Fact]
+    public async Task A_preview_still_names_a_disabled_response_and_an_unknown_event()
+    {
+        Rig rig = await BuildAsync();
+        await SeedResponseAsync(rig.Db, "channel.raid", "chat_message", "Hi", enabled: false);
+
+        Result<EventResponseTestResult> disabled = await rig.Service.PreviewAsync(
+            Tenant,
+            "channel.raid",
+            Caller
+        );
+        Result<EventResponseTestResult> unknown = await rig.Service.PreviewAsync(
+            Tenant,
+            "channel.not_a_real_event",
+            Caller
+        );
+
+        disabled.Value.Warnings.Should().Contain(EventResponseTestWarnings.ResponseDisabled);
+        unknown.ErrorCode.Should().Be("NOT_FOUND");
+    }
+
+    [Fact]
     public async Task A_channel_with_no_row_for_the_event_is_reported_as_disabled()
     {
         Rig rig = await BuildAsync();

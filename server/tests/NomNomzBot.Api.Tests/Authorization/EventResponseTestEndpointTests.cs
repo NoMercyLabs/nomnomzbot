@@ -115,7 +115,12 @@ public sealed class EventResponseTestEndpointTests : IAsyncLifetime
             .Returns(Result.Success(fired));
 
         IActionResult answer = await ControllerFor(service, Mod)
-            .TestEventResponse(ChannelId.ToString(), "channel.raid", CancellationToken.None);
+            .TestEventResponse(
+                ChannelId.ToString(),
+                "channel.raid",
+                CancellationToken.None,
+                live: true
+            );
 
         StatusResponseDto<EventResponseTestResult> body = answer
             .Should()
@@ -135,9 +140,48 @@ public sealed class EventResponseTestEndpointTests : IAsyncLifetime
             .Returns(Result.Failure<EventResponseTestResult>("unknown", "NOT_FOUND"));
 
         IActionResult answer = await ControllerFor(service, Mod)
-            .TestEventResponse(ChannelId.ToString(), "channel.nope", CancellationToken.None);
+            .TestEventResponse(
+                ChannelId.ToString(),
+                "channel.nope",
+                CancellationToken.None,
+                live: true
+            );
 
         answer.Should().BeAssignableTo<ObjectResult>().Which.StatusCode.Should().Be(404);
+    }
+
+    [Fact]
+    public async Task A_test_without_the_live_option_previews_and_never_fires()
+    {
+        EventResponseTestResult previewed = new(
+            "channel.raid",
+            new Dictionary<string, string> { ["viewers"] = "25" },
+            null,
+            null,
+            [],
+            [],
+            0,
+            0,
+            0,
+            [],
+            []
+        );
+        IEventResponseTestService service = Substitute.For<IEventResponseTestService>();
+        service
+            .PreviewAsync(ChannelId, "channel.raid", Mod, Arg.Any<CancellationToken>())
+            .Returns(Result.Success(previewed));
+
+        IActionResult answer = await ControllerFor(service, Mod)
+            .TestEventResponse(ChannelId.ToString(), "channel.raid", CancellationToken.None);
+
+        answer
+            .Should()
+            .BeOfType<OkObjectResult>()
+            .Which.Value.Should()
+            .BeOfType<StatusResponseDto<EventResponseTestResult>>()
+            .Which.Data.Should()
+            .Be(previewed);
+        await service.DidNotReceiveWithAnyArgs().FireAsync(default, default!, default);
     }
 
     private static EventResponsesController ControllerFor(

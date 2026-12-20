@@ -77,7 +77,18 @@
       "test": {
         "button": "Test",
         "title": "Test: {event}",
-        "description": "Een voorbeeld-event gaat door deze reactie. De regel gaat naar je chat en wordt voorgelezen zoals bij een echt event. Er wordt niets uitgekeerd of geteld.",
+        "description": "Een voorbeeld van deze reactie met een voorbeeld-event. Er gaat niets naar je chat, spraak of overlay. Druk op Live versturen om het op je stream te proberen.",
+        "previewNotice": "Alleen een voorbeeld. Er is niets verstuurd.",
+        "sample": "Voorbeeld-event",
+        "live": {
+          "button": "Live versturen",
+          "title": "De test van {event} naar je stream sturen?",
+          "description": "Dit voert de reactie echt uit, zoals bij een echt event. Kijkers zien en horen het. Er wordt niets uitgekeerd of geteld.",
+          "chat": "Stuurt de regel naar je live chat.",
+          "speech": "Leest de regel voor als spraak aan staat.",
+          "overlay": "Toont de melding op je overlay.",
+          "pipeline": "Voert elke pipeline-stap echt uit."
+        },
         "running": "De test loopt",
         "error": "De test kon niet draaien.",
         "close": "Sluiten",
