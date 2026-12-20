@@ -19,8 +19,26 @@ const selfExplainingCodes = new Set<string>(['PLAN_REQUIRED', 'QUOTA_EXCEEDED'])
 
 // The text a screen shows for a failure: the translated message of a typed API error, followed by the
 // reason the server gave when there is one. Any other error shows its own message.
+// Errors a screen has put into words. The default failure toast skips them, so one failure says one thing.
+const shownErrors = new WeakSet<object>();
+
+// eslint-disable-next-line no-restricted-syntax -- takes whatever a failed call carries
+export function wasShown(error: unknown): boolean {
+  return typeof error === 'object' && error !== null && shownErrors.has(error);
+}
+
+// A screen that shows a failure in its own way (a "not found" line) claims it, so no default toast joins it.
+// eslint-disable-next-line no-restricted-syntax -- takes whatever a catch clause threw
+export function claimError(error: unknown): void {
+  if (typeof error === 'object' && error !== null) {
+    shownErrors.add(error);
+  }
+}
+
 // eslint-disable-next-line no-restricted-syntax -- takes whatever a query or a catch clause threw
 export function errorText(error: unknown, t: Translate): string {
+  claimError(error);
+
   if (error instanceof ApiError) {
     if (error.detail !== undefined && selfExplainingCodes.has(error.serverCode ?? ''))
       return error.detail;

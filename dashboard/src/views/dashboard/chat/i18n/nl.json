@@ -263,13 +263,11 @@
         "label": "Time-out voor {name}",
         "tip": "Time-out",
         "menu": "Duur van de time-out",
-        "result": "{name} heeft een time-out",
-        "failure": "De time-out is niet gelukt."
+        "result": "{name} heeft een time-out"
       },
       "delete": {
         "label": "Bericht verwijderen",
-        "result": "Bericht verwijderd",
-        "failure": "Het bericht is niet verwijderd."
+        "result": "Bericht verwijderd"
       },
       "ban": {
         "label": "Ban {name}",

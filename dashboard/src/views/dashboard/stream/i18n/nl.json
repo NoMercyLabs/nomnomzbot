@@ -138,7 +138,6 @@
         "raid": "Raiden",
         "cancel": "Raid annuleren",
         "notFound": "Twitch heeft geen kanaal met de naam \"{login}\".",
-        "lookupError": "Twitch kon niet worden gevraagd. Probeer het opnieuw.",
         "confirmTitle": "{name} raiden?",
         "confirmDescription": "Je kijkers gaan naar dit kanaal als de afteltijd om is, en je stream eindigt voor hen. Raid annuleren stopt het tot dan.",
         "confirmAction": "Raid starten",

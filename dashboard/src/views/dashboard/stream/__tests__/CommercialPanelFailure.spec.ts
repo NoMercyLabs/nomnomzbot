@@ -72,6 +72,11 @@ describe('the commercial panel when the server refuses', () => {
     document.body.querySelector<HTMLButtonElement>('[data-commercial-run]')?.click();
     await flushPromises();
 
+    // The default message waits one macrotask so a catch clause can claim the error first.
+    await new Promise<void>((resolve) => {
+      setTimeout(resolve, 0);
+    });
+
     expect(toasts.errors).toHaveLength(1);
     expect(toasts.errors[0]).toContain('Twitch only allows an ad break while you are live.');
   });

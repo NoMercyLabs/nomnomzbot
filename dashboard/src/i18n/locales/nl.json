@@ -863,7 +863,6 @@
     "shoutout": {
       "button": "Shoutout geven",
       "done": "Shoutout gegeven aan {name}.",
-      "failed": "De shoutout voor {name} is niet verstuurd.",
       "channelDefault": "Gebruikt de shoutout-regel van het kanaal.",
       "add": "Regel schrijven",
       "change": "Bewerken",
@@ -890,13 +889,11 @@
     "timeout": {
       "button": "Time-out",
       "menu": "Time-out voor",
-      "done": "{name} heeft een time-out van {length}.",
-      "failed": "{name} kon geen time-out krijgen."
+      "done": "{name} heeft een time-out van {length}."
     },
     "unban": {
       "button": "Ban opheffen",
-      "done": "De ban van {name} is opgeheven.",
-      "failed": "De ban van {name} kon niet worden opgeheven."
+      "done": "De ban van {name} is opgeheven."
     },
     "notes": {
       "title": "Moderatornotities",

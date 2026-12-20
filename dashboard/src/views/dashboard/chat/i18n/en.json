@@ -263,13 +263,11 @@
         "label": "Timeout {name}",
         "tip": "Timeout",
         "menu": "Timeout length",
-        "result": "{name} is timed out",
-        "failure": "The timeout did not work."
+        "result": "{name} is timed out"
       },
       "delete": {
         "label": "Delete message",
-        "result": "Message deleted",
-        "failure": "The message was not deleted."
+        "result": "Message deleted"
       },
       "ban": {
         "label": "Ban {name}",

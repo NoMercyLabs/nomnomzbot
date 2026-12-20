@@ -13,6 +13,7 @@ import { MutationObserver, type MutationObserverOptions } from '@tanstack/vue-qu
 import { beforeEach, describe, expect, it, vi } from 'vitest';
 
 import { queryClient, selfHandledMutation } from '@/api/queryClient';
+import { errorText } from '@/lib/errors';
 
 const toasts = vi.hoisted(() => ({ errors: [] as string[] }));
 
@@ -33,6 +34,14 @@ async function runFailing(options: FailingOptions): Promise<void> {
   });
 
   await observer.mutate().catch(() => undefined);
+  await settle();
+}
+
+// The default message waits one macrotask so a catch clause can claim the error first.
+async function settle(): Promise<void> {
+  await new Promise<void>((resolve) => {
+    setTimeout(resolve, 0);
+  });
 }
 
 describe('the default mutation failure message', () => {
@@ -88,6 +97,39 @@ describe('the default mutation failure message', () => {
     expect(toasts.errors).toEqual([]);
   });
 
+  it('stays silent when a catch clause shows the error itself with errorText, so the person reads one message', async () => {
+    const shown: string[] = [];
+    const observer = new MutationObserver<void, Error, void>(queryClient, {
+      mutationFn: async (): Promise<void> => {
+        throw new Error('The server refused this.');
+      },
+    });
+
+    try {
+      await observer.mutate();
+    } catch (failure) {
+      shown.push(errorText(failure, (key: string): string => key));
+    }
+
+    await settle();
+
+    expect(shown).toEqual(['The server refused this.']);
+    expect(toasts.errors).toEqual([]);
+  });
+
+  it('still shows the reason when the catch clause only says a bare "failed"', async () => {
+    const observer = new MutationObserver<void, Error, void>(queryClient, {
+      mutationFn: async (): Promise<void> => {
+        throw new Error('The server refused this.');
+      },
+    });
+
+    await observer.mutate().catch(() => undefined);
+    await settle();
+
+    expect(toasts.errors).toEqual(['The server refused this.']);
+  });
+
   it('still shows the reason on a later call without a call-site onError', async () => {
     const observer = new MutationObserver<void, Error, void>(queryClient, {
       mutationFn: async (): Promise<void> => {
@@ -97,6 +139,7 @@ describe('the default mutation failure message', () => {
 
     await observer.mutate(undefined, { onError: () => undefined }).catch(() => undefined);
     await observer.mutate().catch(() => undefined);
+    await settle();
 
     expect(toasts.errors).toEqual(['The server refused this.']);
   });

@@ -19,7 +19,7 @@ import type {
 
 import { toastError } from '@/composables/useActionToast';
 import { i18n } from '@/i18n';
-import { errorText } from '@/lib/errors';
+import { errorText, wasShown } from '@/lib/errors';
 
 // A mutation that shows its own failure (a form line, its own toast) passes this as its `meta`, so the
 // default message below stays silent and the person reads one message. A mutation with its own
@@ -59,7 +59,12 @@ export const queryClient = new QueryClient({
     onError: (error, _variables, _context, mutation) => {
       if (mutation.meta?.handlesOwnError === true || mutation.options.onError !== undefined) return;
 
-      toastError(errorText(error, translate));
+      // A catch clause that shows the error itself (errorText) runs before this timer fires.
+      setTimeout(() => {
+        if (!wasShown(error)) {
+          toastError(errorText(error, translate));
+        }
+      }, 0);
     },
   }),
   defaultOptions: {

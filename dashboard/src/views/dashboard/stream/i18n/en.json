@@ -138,7 +138,6 @@
         "raid": "Raid",
         "cancel": "Cancel raid",
         "notFound": "Twitch has no channel named \"{login}\".",
-        "lookupError": "Twitch could not be asked. Try again.",
         "confirmTitle": "Raid {name}?",
         "confirmDescription": "Your viewers go to this channel when the countdown ends, and your stream ends for them. Cancel raid stops it until then.",
         "confirmAction": "Start raid",

@@ -277,7 +277,7 @@ async function timeoutFor(seconds: number): Promise<void> {
     await timeouts.mutateAsync({ userId: props.userId, durationSeconds: seconds });
     toast.success(t('profile.timeout.done', { name: title.value, length }));
   } catch {
-    toast.error(t('profile.timeout.failed', { name: title.value }));
+    // The default failure toast gives the reason.
   }
 }
 
@@ -286,7 +286,7 @@ async function liftBan(): Promise<void> {
     await unban.mutateAsync({ userId: props.userId });
     toast.success(t('profile.unban.done', { name: title.value }));
   } catch {
-    toast.error(t('profile.unban.failed', { name: title.value }));
+    // The default failure toast gives the reason.
   }
 }
 
@@ -295,7 +295,7 @@ async function shoutOut(): Promise<void> {
     await shoutout.mutateAsync({ targetTwitchUserId: props.userId });
     toast.success(t('profile.shoutout.done', { name: title.value }));
   } catch {
-    toast.error(t('profile.shoutout.failed', { name: title.value }));
+    // The default failure toast gives the reason.
   }
 }
 

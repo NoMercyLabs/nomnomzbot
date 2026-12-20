@@ -17,6 +17,7 @@
 import { computed, ref, watch } from 'vue';
 
 import BlastList from '@/components/layout/BlastList.vue';
+import { useConfirmFailure } from '@/components/layout/confirmFailure';
 import InlineNotice from '@/components/layout/InlineNotice.vue';
 import { useReadOnly } from '@/components/layout/readOnly';
 import {
@@ -58,7 +59,16 @@ const props = withDefaults(
   },
 );
 
-defineEmits<{ 'update:open': [open: boolean]; confirm: [] }>();
+const emit = defineEmits<{ 'update:open': [open: boolean]; confirm: [] }>();
+
+// A refused mutation started by this confirm shows here unless the owner passes its own `error`.
+const { failure, confirmPressed } = useConfirmFailure(() => props.open);
+const shownError = computed(() => props.error ?? failure.value);
+
+function confirm(): void {
+  confirmPressed();
+  emit('confirm');
+}
 
 // The dialog renders in a portal, so it reads the lock of the scope that opened it.
 const locked = useReadOnly();
@@ -100,8 +110,8 @@ watch(() => props.open, () => {
           autocomplete="off"
         />
       </div>
-      <div v-if="error" class="flex-none px-6 pb-4">
-        <InlineNotice data-confirm-error tone="error" compact>{{ error }}</InlineNotice>
+      <div v-if="shownError" class="flex-none px-6 pb-4">
+        <InlineNotice data-confirm-error tone="error" compact>{{ shownError }}</InlineNotice>
       </div>
       <AlertDialogFooter class="flex-none border-t border-border px-6 py-4">
         <AlertDialogCancel>{{ cancel ?? $t('common.cancel') }}</AlertDialogCancel>
@@ -109,7 +119,7 @@ watch(() => props.open, () => {
           data-confirm-action
           variant="destructive"
           :disabled="pending || locked || !armed"
-          @click="$emit('confirm')"
+          @click="confirm"
         >
           <Spinner v-if="pending" />
           {{ action }}

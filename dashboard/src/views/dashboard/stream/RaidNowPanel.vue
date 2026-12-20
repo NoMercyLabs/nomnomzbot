@@ -28,6 +28,7 @@ import { Popover, PopoverAnchor, PopoverContent } from '@/components/ui/popover'
 import { useCan } from '@/composables/useCan';
 import { useCurrentChannel } from '@/composables/useCurrentChannel';
 import { useTargetOpen } from '@/composables/useTargetOpen';
+import { claimError } from '@/lib/errors';
 
 const { t } = useI18n();
 const { channelId } = useCurrentChannel();
@@ -65,9 +66,8 @@ async function find(): Promise<void> {
     target.value = await lookup.mutateAsync(name);
   } catch (error: unknown) {
     if (error instanceof TwitchUserNotFoundError) {
+      claimError(error);
       missing.value = name;
-    } else {
-      toast.error(t('dashboard.stream.raidNow.lookupError'));
     }
   }
 }

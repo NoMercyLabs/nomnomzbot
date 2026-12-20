@@ -267,7 +267,7 @@ async function timeout(seconds: number): Promise<void> {
     await timeouts.mutateAsync({ targetUserId: props.line.userId, durationSeconds: seconds });
     toast.success(t('dashboard.chat.timeout.result', { name: props.line.displayName }));
   } catch {
-    toast.error(t('dashboard.chat.timeout.failure'));
+    // The default failure toast gives the reason.
   }
 }
 
@@ -276,7 +276,7 @@ async function remove(): Promise<void> {
     await deletes.mutateAsync(props.line.id);
     toast.success(t('dashboard.chat.delete.result'));
   } catch {
-    toast.error(t('dashboard.chat.delete.failure'));
+    // The default failure toast gives the reason.
   }
 }
 

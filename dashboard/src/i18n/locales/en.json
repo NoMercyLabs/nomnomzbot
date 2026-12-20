@@ -863,7 +863,6 @@
     "shoutout": {
       "button": "Shout out",
       "done": "Shouted out {name}.",
-      "failed": "The shoutout for {name} did not go out.",
       "channelDefault": "Uses the channel shoutout line.",
       "add": "Write line",
       "change": "Edit",
@@ -890,13 +889,11 @@
     "timeout": {
       "button": "Timeout",
       "menu": "Time out for",
-      "done": "{name} is timed out for {length}.",
-      "failed": "{name} could not be timed out."
+      "done": "{name} is timed out for {length}."
     },
     "unban": {
       "button": "Unban",
-      "done": "{name} is unbanned.",
-      "failed": "{name} could not be unbanned."
+      "done": "{name} is unbanned."
     },
     "notes": {
       "title": "Moderator notes",
