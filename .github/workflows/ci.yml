@@ -259,7 +259,15 @@ jobs:
       # release: the type checks once crashed on the live site only, while the dev server was fine.
       - name: Install the Playwright browser
         if: matrix.part == 'browser'
-        run: npx playwright install --with-deps chromium
+        # Three tries: the install reads the runner's package mirrors, and one refused answer there
+        # (403 on 2026-12-20) stopped the whole run.
+        run: |
+          for attempt in 1 2 3; do
+            npx playwright install --with-deps chromium && exit 0
+            echo "Playwright install failed, try ${attempt} of 3"
+            sleep 20
+          done
+          exit 1
 
       - name: Code editor browser tests
         if: matrix.part == 'browser'

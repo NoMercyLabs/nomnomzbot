@@ -79,7 +79,8 @@ function Test-CiFinished {
     return $runs.Count -eq 0 -or $runs[0].status -eq 'completed'
 }
 
-function Get-CheckMarker { return (git rev-parse --git-path 'train-check').Trim() }
+# The marker lives in the shared git folder: check runs in the train worktree, leave runs in the main tree.
+function Get-CheckMarker { return (Join-Path (git rev-parse --path-format=absolute --git-common-dir).Trim() 'train-check') }
 
 function Invoke-Leg([string]$Name, [scriptblock]$Command) {
     Write-Host "== $Name =="
