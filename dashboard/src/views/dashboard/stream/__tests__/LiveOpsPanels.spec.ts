@@ -16,6 +16,7 @@ import { afterEach, beforeEach, describe, expect, it, vi } from 'vitest';
 import { ref, type Component } from 'vue';
 
 import { i18n } from '@/i18n';
+import { toLocalInput } from '@/lib/time';
 
 import CommercialPanel from '../CommercialPanel.vue';
 import en from '../i18n/en.json';
@@ -34,6 +35,8 @@ type Call = {
 
 const calls: Call[] = [];
 const refusal = { body: null as object | null };
+const heldVacation = { window: null as { startTime: string; endTime: string } | null };
+let queries: QueryClient;
 
 const segment = {
   id: 'seg1',
@@ -83,7 +86,7 @@ function answer(method: string, path: string, options?: Options) {
   if (method === 'GET' && path.endsWith('/live-ops/schedule'))
     return ok({
       segments: [segment],
-      vacation: null,
+      vacation: heldVacation.window,
       broadcasterId: 'b',
     });
 
@@ -146,6 +149,7 @@ beforeEach(() => {
   access.held = writeKeys;
   calls.length = 0;
   refusal.body = null;
+  heldVacation.window = null;
   pinia = createPinia();
   setActivePinia(pinia);
   i18n.global.mergeLocaleMessage('en', en);
@@ -164,16 +168,15 @@ const settle = async (): Promise<void> => {
 };
 
 async function show(panel: Component): Promise<void> {
+  queries = new QueryClient({ defaultOptions: { queries: { retry: false } } });
+
   mounted = mount(panel, {
     attachTo: document.body,
     global: {
       plugins: [
         i18n,
         pinia,
-        [
-          VueQueryPlugin,
-          { queryClient: new QueryClient({ defaultOptions: { queries: { retry: false } } }) },
-        ],
+        [VueQueryPlugin, { queryClient: queries }],
       ],
     },
   });
@@ -248,6 +251,28 @@ describe('the schedule panel', () => {
 
     expect(sent('PUT')[0]?.body).toMatchObject({ isVacationEnabled: true });
     expect(calls.filter((call) => call.method === 'GET').length).toBeGreaterThan(readsBefore);
+  });
+
+  it('keeps the vacation text someone typed when a new schedule arrives', async () => {
+    await show(SchedulePanel);
+    await press('[data-slot="setting-row"] button[role="switch"]');
+    await typeInto('#vacation-start', '2026-11-01T10:00');
+
+    heldVacation.window = { startTime: '2026-12-01T10:00:00Z', endTime: '2026-12-08T10:00:00Z' };
+    await queries.invalidateQueries();
+    await settle();
+
+    expect(pick<HTMLInputElement>('#vacation-start').value).toBe('2026-11-01T10:00');
+  });
+
+  it('takes the new vacation window when nothing was typed', async () => {
+    await show(SchedulePanel);
+
+    heldVacation.window = { startTime: '2026-12-01T10:00:00Z', endTime: '2026-12-08T10:00:00Z' };
+    await queries.invalidateQueries();
+    await settle();
+
+    expect(pick<HTMLInputElement>('#vacation-start').value).toBe(toLocalInput('2026-12-01T10:00:00Z'));
   });
 
   // Owner 2026-11-19: Save stays in view. Save vacation shows only while a change waits, so it is primary at once.

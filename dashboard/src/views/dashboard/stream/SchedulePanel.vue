@@ -11,7 +11,7 @@
 <script setup lang="ts">
 // The Twitch schedule: the vacation window on top, the segments below. Add segment is the one primary action;
 // Cancel, Restore and Edit on a row stay quiet. The vacation has its own Save, so a typo never reaches Twitch.
-import { computed, ref, watch } from 'vue';
+import { computed, ref } from 'vue';
 import { useI18n } from 'vue-i18n';
 
 import {
@@ -33,6 +33,7 @@ import { Field, FieldLabel } from '@/components/ui/field';
 import { Input } from '@/components/ui/input';
 import { useCan } from '@/composables/useCan';
 import { useCurrentChannel } from '@/composables/useCurrentChannel';
+import { useEditorForm } from '@/composables/useEditorForm';
 import { usePanelState } from '@/composables/usePanelState';
 import { useTime } from '@/composables/useTime';
 import { fromLocalInput, toLocalInput } from '@/lib/time';
@@ -52,50 +53,50 @@ const state = usePanelState(query);
 const schedule = computed<Schedule | null>(() => query.data.value ?? null);
 const segments = computed<ScheduleSegment[]>(() => schedule.value?.segments ?? []);
 
-const vacationOn = ref(false);
-const vacationStart = ref('');
-const vacationEnd = ref('');
 const dialogOpen = ref(false);
 const editing = ref<ScheduleSegment | null>(null);
 
-watch(schedule, (current: Schedule | null) => {
-  vacationOn.value = current?.vacation != null;
-  vacationStart.value = toLocalInput(current?.vacation?.startTime);
-  vacationEnd.value = toLocalInput(current?.vacation?.endTime);
-}, { immediate: true });
+type VacationForm = {
+  on: boolean;
+  start: string;
+  end: string;
+};
+
+function heldVacation() {
+  const held = schedule.value?.vacation;
+
+  return {
+    on: held != null,
+    start: toLocalInput(held?.startTime),
+    end: toLocalInput(held?.endTime),
+  } as const satisfies VacationForm;
+}
+
+// The shared draft rule: a new schedule from the server replaces an untouched form, never one being typed in.
+// Save vacation shows only while the window differs from what Twitch holds.
+const { form: vacation, dirtyCount, failure, submit: saveVacation } = useEditorForm<VacationForm>({
+  saved: heldVacation,
+  send: async (draft: VacationForm): Promise<void> => {
+    const body: ScheduleSettings = draft.on
+      ? {
+          isVacationEnabled: true,
+          vacationStartTime: fromLocalInput(draft.start),
+          vacationEndTime: fromLocalInput(draft.end),
+        }
+      : { isVacationEnabled: false };
+
+    await saveSettings.mutateAsync(body);
+  },
+});
 
 const vacationValid = computed(
-  () => !vacationOn.value || (vacationStart.value !== '' && vacationEnd.value > vacationStart.value),
+  () => !vacation.value.on || (vacation.value.start !== '' && vacation.value.end > vacation.value.start),
 );
-
-// Save vacation shows only when the window differs from what Twitch holds, so it never sits idle under the switch.
-const vacationDirty = computed<boolean>(() => {
-  const held = schedule.value?.vacation ?? null;
-
-  if (vacationOn.value !== (held !== null))
-    return true;
-
-  const startChanged = vacationStart.value !== toLocalInput(held?.startTime);
-  const endChanged = vacationEnd.value !== toLocalInput(held?.endTime);
-
-  return vacationOn.value && (startChanged || endChanged);
-});
+const vacationDirty = computed<boolean>(() => dirtyCount.value > 0);
 
 const when = (iso: string): string => time.dateTime(iso);
 
 const isCanceled = (segment: ScheduleSegment): boolean => segment.canceledUntil != null;
-
-function saveVacation(): void {
-  const body: ScheduleSettings = vacationOn.value
-    ? {
-        isVacationEnabled: true,
-        vacationStartTime: fromLocalInput(vacationStart.value),
-        vacationEndTime: fromLocalInput(vacationEnd.value),
-      }
-    : { isVacationEnabled: false };
-
-  saveSettings.mutate(body);
-}
 
 function addSegment(): void {
   editing.value = null;
@@ -151,19 +152,19 @@ function toggleCanceled(segment: ScheduleSegment): void {
         <span class="text-sm font-medium">{{ t('dashboard.stream.schedule.vacation') }}</span>
         <RowGroup>
           <SettingRow
-            v-model="vacationOn"
+            v-model="vacation.on"
             :title="t('dashboard.stream.schedule.isVacationEnabled')"
             :description="t('dashboard.stream.schedule.vacationHint')"
           />
         </RowGroup>
-        <div v-if="vacationOn" class="grid gap-3 sm:grid-cols-2">
+        <div v-if="vacation.on" class="grid gap-3 sm:grid-cols-2">
           <Field>
             <FieldLabel for="vacation-start">{{ t('dashboard.stream.schedule.vacationStartTime') }}</FieldLabel>
-            <Input id="vacation-start" v-model="vacationStart" type="datetime-local" />
+            <Input id="vacation-start" v-model="vacation.start" type="datetime-local" />
           </Field>
           <Field>
             <FieldLabel for="vacation-end">{{ t('dashboard.stream.schedule.vacationEndTime') }}</FieldLabel>
-            <Input id="vacation-end" v-model="vacationEnd" type="datetime-local" />
+            <Input id="vacation-end" v-model="vacation.end" type="datetime-local" />
           </Field>
         </div>
       </div>
@@ -238,11 +239,11 @@ function toggleCanceled(segment: ScheduleSegment): void {
     </div>
     <template v-if="canEdit && vacationDirty" #footer>
       <span
-        v-if="!vacationValid"
+        v-if="failure || !vacationValid"
         class="min-w-0 flex-1 text-sm text-muted-foreground"
         role="status"
       >
-        {{ t('dashboard.stream.schedule.vacationInvalid') }}
+        {{ failure ?? t('dashboard.stream.schedule.vacationInvalid') }}
       </span>
       <Button
         class="ml-auto"
