@@ -24,6 +24,7 @@ import {
   useSupporterConnections,
   type SupporterSourceKey,
 } from '@/api/supporters';
+import CopyLinkButton from '@/components/layout/CopyLinkButton.vue';
 import FormDialog from '@/components/layout/FormDialog.vue';
 import LabeledSwitch from '@/components/layout/LabeledSwitch.vue';
 import { Field, FieldError, FieldInfo, FieldLabel } from '@/components/ui/field';
@@ -166,7 +167,15 @@ function submit(): void {
         {{ t("dashboard.supporters.connections.endpoint") }}
         <FieldInfo>{{ t("dashboard.supporters.connections.endpointHelp") }}</FieldInfo>
       </FieldLabel>
-      <Input id="supporter-endpoint" data-field="endpointUrl" :model-value="stored.endpointUrl" readonly />
+      <div class="flex items-center gap-2">
+        <Input
+          id="supporter-endpoint"
+          data-field="endpointUrl"
+          :model-value="stored.endpointUrl"
+          readonly
+        />
+        <CopyLinkButton :url="stored.endpointUrl" :label="t('common.copyLink')" icon-only />
+      </div>
     </Field>
     <Field v-if="definition?.oauth">
       <FieldLabel for="supporter-grant">{{ t("dashboard.supporters.connections.grant") }}</FieldLabel>

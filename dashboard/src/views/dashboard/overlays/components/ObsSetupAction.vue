@@ -16,7 +16,6 @@
 // parent says it is the next thing to do; the Copy button in the dialog is primary until the overlay is loaded.
 import Check from '~icons/nnz/check';
 import Copy from '~icons/nnz/file-copy';
-import { useTimeoutFn } from '@vueuse/core';
 import { computed, ref } from 'vue';
 import { useI18n } from 'vue-i18n';
 
@@ -31,11 +30,12 @@ import {
   DialogHeader,
   DialogTitle,
 } from '@/components/ui/dialog';
+import CopyStatus from '@/components/layout/CopyStatus.vue';
+import { useCopy } from '@/composables/useCopy';
 import { useObsRepairsWidgets } from '@/composables/useObsRepairsWidgets';
 
 import ObsAddToScene from './ObsAddToScene.vue';
 
-const COPIED_MS = 2000;
 const FULL_WIDTH = 1920;
 const FULL_HEIGHT = 1080;
 
@@ -74,14 +74,7 @@ const stranded = computed<boolean>(() => props.expected && !props.connected && !
 
 const open = ref<boolean>(false);
 const placing = ref<boolean>(false);
-const copied = ref<boolean>(false);
-const { start: resetCopied } = useTimeoutFn(
-  () => {
-    copied.value = false;
-  },
-  COPIED_MS,
-  { immediate: false },
-);
+const { copy, copied, failed: copyFailed, message: copyMessage } = useCopy();
 
 const sizeKey = computed<string>(() => {
   const { width, height } = props.setup ?? { width: 0, height: 0 };
@@ -136,9 +129,7 @@ async function copyAddress(): Promise<void> {
 
   if (!address) return;
 
-  await navigator.clipboard.writeText(address);
-  copied.value = true;
-  resetCopied();
+  await copy(address);
 }
 </script>
 
@@ -191,6 +182,7 @@ async function copyAddress(): Promise<void> {
         :name="title"
         @placed="open = false"
       />
+      <CopyStatus :message="copyMessage" :failed="copyFailed" />
       <div class="flex justify-end gap-2">
         <DialogClose as-child>
           <Button variant="ghost" data-obs-setup-close>{{ $t('common.close') }}</Button>

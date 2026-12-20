@@ -643,11 +643,11 @@ describe('Webhooks page', () => {
     await typeInto('[data-field="host"]', 'a.example.com');
     await click(q('[data-form-action]'));
 
-    const reveal = q('[data-signing-secret]');
+    const reveal = q('[data-secret]');
 
     expect(reveal.textContent).toContain('whsec_once');
     expect(q('[data-secret-warning]').textContent).toContain('only time');
-    expect(q('[data-secret-warning]').getAttribute('data-tone')).toBe('error');
+    expect(q('[data-secret-warning]').getAttribute('data-tone')).toBe('warning');
     expect(q('[data-copy-secret]')).not.toBeNull();
 
     await click(q('[data-secret-done]'));
@@ -873,7 +873,7 @@ describe('Webhooks outbound actions', () => {
       path: { channelId: 'c1', endpointId: 'o1' },
     });
 
-    expect(q('[data-signing-secret]').textContent).toContain('whsec_rotated');
+    expect(q('[data-secret]').textContent).toContain('whsec_rotated');
   });
 
   it('lists the deliveries of an endpoint and retries a failed one', async () => {

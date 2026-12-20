@@ -81,6 +81,7 @@
     "resetToDefaults": "Standaardwaarden herstellen",
     "resetField": "Standaardwaarde herstellen",
     "copied": "Gekopieerd",
+    "copyBlocked": "Kopiëren werkt hier niet. Selecteer de tekst en druk op Ctrl+C, of open het dashboard via https.",
     "copyLink": "Link kopiëren",
     "showMore": "Meer tonen ({count} over)",
     "makeFirst": "Maak de eerste",

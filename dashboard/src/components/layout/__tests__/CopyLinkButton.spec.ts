@@ -79,6 +79,27 @@ describe('CopyLinkButton', () => {
     expect(button.attributes('aria-label')).toBe('Copied');
   });
 
+  it('with no clipboard it says how to copy, never says Copied and never prints the link', async () => {
+    const link = 'https://bot.example/overlay?token=SECRET_TOKEN';
+
+    Object.defineProperty(navigator, 'clipboard', { value: undefined, configurable: true });
+
+    mounted = mount(CopyLinkButton, {
+      props: { url: link, label: 'Copy link' },
+      global: { plugins: [i18n] },
+    });
+
+    await mounted.get('[data-copy-link]').trigger('click');
+    await flushPromises();
+
+    const status = mounted.get('[data-copy-status]');
+
+    expect(status.attributes('role')).toBe('status');
+    expect(status.text()).toBe(i18n.global.t('common.copyBlocked'));
+    expect(mounted.text()).not.toContain('SECRET_TOKEN');
+    expect(mounted.get('[data-copy-link]').text()).toBe('Copy link');
+  });
+
   it('is a 36px button with a 20px icon, like the icon actions beside it', () => {
     mounted = mount(CopyLinkButton, {
       props: { url: 'https://bot.example/x', label: 'Copy link' },

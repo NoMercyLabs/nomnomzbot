@@ -81,6 +81,7 @@
     "resetToDefaults": "Reset to defaults",
     "resetField": "Reset to default",
     "copied": "Copied",
+    "copyBlocked": "This page cannot copy here. Select the text and press Ctrl+C, or open the dashboard over https.",
     "copyLink": "Copy link",
     "showMore": "Show more ({count} left)",
     "makeFirst": "Make the first one",

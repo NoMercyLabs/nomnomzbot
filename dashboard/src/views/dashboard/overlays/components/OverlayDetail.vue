@@ -17,7 +17,6 @@ import Code from '~icons/nnz/code';
 import Copy from '~icons/nnz/file-copy';
 import Play from '~icons/nnz/play';
 import Rotate from '~icons/nnz/rotate';
-import { useTimeoutFn } from '@vueuse/core';
 import { computed, ref } from 'vue';
 
 import { useI18n } from 'vue-i18n';
@@ -36,6 +35,7 @@ import {
 } from '@/api/widgets';
 import { useEditorLink } from '@/components/code-editor/useEditorLink';
 import ConfirmDialog from '@/components/layout/ConfirmDialog.vue';
+import CopyStatus from '@/components/layout/CopyStatus.vue';
 import DetailClose from '@/components/layout/DetailClose.vue';
 import DetailPane from '@/components/layout/DetailPane.vue';
 import RenameControl from '@/components/layout/RenameControl.vue';
@@ -51,6 +51,7 @@ import SummaryRow from '@/components/layout/SummaryRow.vue';
 import { Badge } from '@/components/ui/badge';
 import { Button } from '@/components/ui/button';
 import { useCan } from '@/composables/useCan';
+import { useCopy } from '@/composables/useCopy';
 import { useCurrentChannel } from '@/composables/useCurrentChannel';
 import { useFormattedTime } from '@/composables/useTime';
 import { errorText } from '@/lib/errors';
@@ -60,8 +61,6 @@ import OverlaySettings from './OverlaySettings.vue';
 import WidgetCodeEditor from './WidgetCodeEditor.vue';
 import { overlayKind, plainEvent, type OverlayKind } from './overlayKind';
 import { useOverlayEditor } from './useOverlayEditor';
-
-const COPIED_MS = 2000;
 
 const props = defineProps<{ widget: Widget }>();
 
@@ -92,21 +91,12 @@ const kind = computed<OverlayKind>(() => overlayKind(props.widget.eventSubscript
 const builtIn = computed<boolean>(() => props.widget.source === 'first_party');
 const ago = useFormattedTime(() => props.widget.lastRanAt, 'relative', { live: true });
 
-const copied = ref(false);
-const { start: resetCopied } = useTimeoutFn(
-  () => {
-    copied.value = false;
-  },
-  COPIED_MS,
-  { immediate: false },
-);
+const { copy, copied, failed: copyFailed, message: copyMessage } = useCopy();
 
 async function copyAddress(): Promise<void> {
   if (!props.widget.overlayUrl) return;
 
-  await navigator.clipboard.writeText(props.widget.overlayUrl);
-  copied.value = true;
-  resetCopied();
+  await copy(props.widget.overlayUrl);
 }
 
 function toggle(isEnabled: boolean): void {
@@ -357,6 +347,7 @@ async function sendTest(eventType: string): Promise<void> {
             <span v-if="!widget.overlayUrl" class="text-sm text-muted-foreground">{{
               $t("dashboard.overlays.detail.noAddress")
             }}</span>
+            <CopyStatus :message="copyMessage" :failed="copyFailed" />
           </div>
           <DetailClose />
         </div>
