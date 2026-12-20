@@ -13,6 +13,7 @@ using FluentAssertions;
 using NomNomzBot.Application.Abstractions.Auth;
 using NomNomzBot.Application.Chat.Services;
 using NomNomzBot.Application.Common.Models;
+using NomNomzBot.Application.Identity.Dtos;
 using NomNomzBot.Application.Moderation.Dtos;
 using NomNomzBot.Application.Moderation.Services;
 using NomNomzBot.Domain.Chat.Interfaces;
@@ -24,10 +25,10 @@ using NSubstitute;
 namespace NomNomzBot.Infrastructure.Tests.Moderation.PipelineActions;
 
 /// <summary>
-/// WP-MOD-10 (decision Arc, 2026-12-20): a pipeline ban, timeout or warn is signed by the channel owner's own
-/// token, whatever the onboarding flag says. A moderator's "remove spam in my name" covers spam removal only,
-/// so on a channel that is not signed up a pipeline action sends nothing and fails with
-/// <c>CHANNEL_NOT_SIGNED_UP</c>, even with an opted-in moderator reading and a moderator asking.
+/// WP-MOD-10 (decision Arc, 2026-12-20): a pipeline ban, timeout or warn is signed by the owner of a signed-up
+/// channel only. A moderator's "remove spam in my name" covers spam removal only, so on a channel that is not
+/// signed up a pipeline action sends nothing and fails with <c>CHANNEL_NOT_SIGNED_UP</c>, even with an owner
+/// token, an opted-in moderator reading and a moderator asking.
 /// </summary>
 public sealed class PipelineModerationSignerTests : IDisposable
 {
@@ -104,7 +105,7 @@ public sealed class PipelineModerationSignerTests : IDisposable
             }
         );
         if (ownerHasToken)
-            OwnerTwitchTokenSeed.Add(_db, Owner, TwitchChannelId);
+            OwnerTwitchTokenSeed.Add(_db, Owner, TwitchChannelId, TwitchLoginRole.Moderator);
         _db.SaveChanges();
 
         IModeratorChatReaders readers = Substitute.For<IModeratorChatReaders>();
@@ -134,8 +135,6 @@ public sealed class PipelineModerationSignerTests : IDisposable
     private static Result<ModerationActionResult> Applied() =>
         Result.Success(new ModerationActionResult(true, null));
 
-    public static TheoryData<string> Actions => ["ban", "timeout", "warn"];
-
     private static Task<Result<ModerationActionResult>> RunAsync(
         PipelineModerationService service,
         string action
@@ -147,11 +146,15 @@ public sealed class PipelineModerationSignerTests : IDisposable
             _ => service.WarnAsync(Tenant, ViewerId, "be kind"),
         };
 
+    // Decision (Arc, 2026-12-20): the streamer never turned the bot on, so not even the owner's own token signs.
     [Theory]
-    [MemberData(nameof(Actions))]
-    public async Task OnANotSignedUpChannel_NothingIsSent_AndTheCodeSaysSo(string action)
+    [MemberData(nameof(ActionsByOwnerToken))]
+    public async Task OnANotSignedUpChannel_NothingIsSent_AndTheCodeSaysSo(
+        string action,
+        bool ownerHasToken
+    )
     {
-        PipelineModerationService service = NotSignedUpChannel(ownerHasToken: false);
+        PipelineModerationService service = NotSignedUpChannel(ownerHasToken);
 
         Result<ModerationActionResult> result = await RunAsync(service, action);
 
@@ -160,24 +163,17 @@ public sealed class PipelineModerationSignerTests : IDisposable
         _moderation
             .ReceivedCalls()
             .Should()
-            .BeEmpty("a pipeline action never borrows a moderator's spam opt-in");
+            .BeEmpty("a pipeline action on a channel that is not signed up sends nothing");
     }
 
-    [Theory]
-    [MemberData(nameof(Actions))]
-    public async Task AnOwnerWithAWorkingToken_SignsIt_WhateverTheOnboardingFlagSays(string action)
-    {
-        PipelineModerationService service = NotSignedUpChannel(ownerHasToken: true);
-
-        Result<ModerationActionResult> result = await RunAsync(service, action);
-
-        result.IsSuccess.Should().BeTrue(result.ErrorMessage);
-        _moderation
-            .ReceivedCalls()
-            .Should()
-            .ContainSingle()
-            .Which.GetArguments()[1]
-            .Should()
-            .Be(Owner, "the owner's own token signs, never the opted-in moderator");
-    }
+    public static TheoryData<string, bool> ActionsByOwnerToken =>
+        new()
+        {
+            { "ban", false },
+            { "ban", true },
+            { "timeout", false },
+            { "timeout", true },
+            { "warn", false },
+            { "warn", true },
+        };
 }

@@ -10,17 +10,25 @@
 // -----------------------------------------------------------------------------
 
 using NomNomzBot.Application.Abstractions.Persistence;
+using NomNomzBot.Application.Identity.Dtos;
 using NomNomzBot.Domain.Identity.Enums;
+using NomNomzBot.Infrastructure.Identity;
 
 namespace NomNomzBot.Infrastructure.Tests.Moderation;
 
 /// <summary>
 /// Puts a working Twitch token on file for a channel owner: the owner's account with its Twitch id, and the
-/// connected Twitch connection of that same account. The caller saves.
+/// connected Twitch connection of that same account, carrying the scopes of the sign-in grant
+/// <paramref name="grant"/>. The caller saves.
 /// </summary>
 internal static class OwnerTwitchTokenSeed
 {
-    public static void Add(IApplicationDbContext db, Guid ownerUserId, string ownerTwitchId)
+    public static void Add(
+        IApplicationDbContext db,
+        Guid ownerUserId,
+        string ownerTwitchId,
+        TwitchLoginRole grant
+    )
     {
         db.Users.Add(
             new()
@@ -38,6 +46,7 @@ internal static class OwnerTwitchTokenSeed
                 Provider = AuthEnums.IntegrationProvider.Twitch,
                 ProviderAccountId = ownerTwitchId,
                 Status = AuthEnums.IntegrationStatus.Connected,
+                Scopes = [.. TwitchLoginScopes.For(grant)],
             }
         );
     }

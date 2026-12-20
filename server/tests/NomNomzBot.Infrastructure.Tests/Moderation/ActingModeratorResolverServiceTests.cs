@@ -13,6 +13,7 @@ using FluentAssertions;
 using NomNomzBot.Application.Abstractions.Auth;
 using NomNomzBot.Application.Chat.Services;
 using NomNomzBot.Application.Common.Models;
+using NomNomzBot.Application.Identity.Dtos;
 using NomNomzBot.Domain.Identity.Entities;
 using NomNomzBot.Domain.Identity.Enums;
 using NomNomzBot.Infrastructure.Moderation;
@@ -24,7 +25,7 @@ namespace NomNomzBot.Infrastructure.Tests.Moderation;
 /// <summary>
 /// On a channel that never onboarded there is no owner token, so the signed-in moderator's OWN Twitch access is
 /// the floor (Stoney, 2026-11-06). A dashboard request signs as the moderator who is asking, not only as a
-/// moderator who happens to be reading chat; onboarding, or any working owner token, raises it to the owner.
+/// moderator who happens to be reading chat; only onboarding raises it to the owner.
 /// </summary>
 public sealed class ActingModeratorResolverServiceTests
 {
@@ -285,18 +286,63 @@ public sealed class ActingModeratorResolverServiceTests
         acting.ErrorCode.Should().Be("NOT_OPTED_IN");
     }
 
-    // Decision (Arc, 2026-12-20): a working owner token signs, whatever the onboarding flag says; the moderator
-    // paths apply only when there is no owner token.
-    [Fact]
-    public async Task An_owner_with_a_working_token_signs_even_when_the_channel_is_not_onboarded()
+    // Decision (Arc, 2026-12-20): on a channel that is not signed up the owner never signs, whatever their token
+    // can do. N1: an owner who once signed in, with only base scopes, took the spam removal from the moderator.
+    [Theory]
+    [InlineData(TwitchLoginRole.Viewer)]
+    [InlineData(TwitchLoginRole.Broadcaster)]
+    [InlineData(TwitchLoginRole.Moderator)]
+    public async Task An_owner_token_never_signs_spam_removal_on_a_channel_that_is_not_signed_up(
+        TwitchLoginRole ownerGrant
+    )
     {
         AppDbContext db = Seed(onboarded: false, ManagementRole.Moderator);
         db.ChannelMemberships.Single().RemovesSpamInOwnName = true;
-        OwnerTwitchTokenSeed.Add(db, Owner, "170805317");
+        OwnerTwitchTokenSeed.Add(db, Owner, "170805317", ownerGrant);
         db.SaveChanges();
 
-        Result<ActingModerator> acting = await Resolver(db, Moderator, Moderator)
+        Result<ActingModerator> acting = await Resolver(db, signedInUser: null, Moderator)
             .ResolveAsync(Channel);
+
+        acting.IsSuccess.Should().BeTrue(acting.ErrorMessage);
+        acting.Value.OperatorUserId.Should().Be(Moderator);
+        acting.Value.BroadcasterTwitchId.Should().Be("170805317");
+    }
+
+    // The spam undo and the trust review overturn: the asking moderator signs, not the owner with full scopes.
+    [Fact]
+    public async Task The_asking_moderator_signs_on_a_not_signed_up_channel_whose_owner_has_a_moderator_token()
+    {
+        AppDbContext db = Seed(onboarded: false, ManagementRole.Moderator);
+        OwnerTwitchTokenSeed.Add(db, Owner, "170805317", TwitchLoginRole.Moderator);
+        db.SaveChanges();
+
+        Result<ActingModerator> acting = await Resolver(db, Moderator).ResolveAsync(Channel);
+
+        acting.IsSuccess.Should().BeTrue(acting.ErrorMessage);
+        acting.Value.OperatorUserId.Should().Be(Moderator);
+    }
+
+    [Fact]
+    public async Task No_moderator_on_a_not_signed_up_channel_fails_even_with_an_owner_token()
+    {
+        AppDbContext db = Seed(onboarded: false, ManagementRole.Moderator);
+        OwnerTwitchTokenSeed.Add(db, Owner, "170805317", TwitchLoginRole.Moderator);
+        db.SaveChanges();
+
+        Result<ActingModerator> acting = await Resolver(db, signedInUser: null)
+            .ResolveAsync(Channel);
+
+        acting.IsFailure.Should().BeTrue();
+        acting.ErrorCode.Should().Be("NO_ACTING_IDENTITY");
+    }
+
+    [Fact]
+    public async Task The_owner_identity_is_the_owner_on_a_signed_up_channel()
+    {
+        AppDbContext db = Seed(onboarded: true, ManagementRole.Moderator);
+
+        Result<ActingModerator> acting = await Resolver(db, Moderator).ResolveOwnerAsync(Channel);
 
         acting.IsSuccess.Should().BeTrue(acting.ErrorMessage);
         acting.Value.OperatorUserId.Should().Be(Owner);
@@ -304,17 +350,17 @@ public sealed class ActingModeratorResolverServiceTests
     }
 
     [Fact]
-    public async Task The_owner_identity_is_the_owner_when_their_token_works_on_a_not_onboarded_channel()
+    public async Task The_owner_identity_fails_on_a_not_signed_up_channel_even_with_a_full_owner_token()
     {
         AppDbContext db = Seed(onboarded: false, ManagementRole.Moderator);
-        OwnerTwitchTokenSeed.Add(db, Owner, "170805317");
+        OwnerTwitchTokenSeed.Add(db, Owner, "170805317", TwitchLoginRole.Moderator);
         db.SaveChanges();
 
         Result<ActingModerator> acting = await Resolver(db, signedInUser: null)
             .ResolveOwnerAsync(Channel);
 
-        acting.IsSuccess.Should().BeTrue(acting.ErrorMessage);
-        acting.Value.OperatorUserId.Should().Be(Owner);
+        acting.IsFailure.Should().BeTrue();
+        acting.ErrorCode.Should().Be("CHANNEL_NOT_SIGNED_UP");
     }
 
     // A pipeline action is not spam removal: no moderator's opt-in, and no asking moderator, signs it.

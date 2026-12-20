@@ -26,7 +26,7 @@ namespace NomNomzBot.Infrastructure.Moderation;
 /// <list type="bullet">
 /// <item>Twitch tenant: <see cref="IModerationService"/> (Helix, signed by the
 /// channel owner from <see cref="IActingModeratorResolverService.ResolveOwnerAsync"/>, never a moderator; a channel
-/// with no working owner token gets nothing sent; then records the row).</item>
+/// that is not signed up gets nothing sent; then records the row).</item>
 /// <item>Any other tenant (Kick, YouTube): <see cref="IChatProvider"/> routes to the tenant's own platform;
 /// the row is written only when that platform accepted the call.</item>
 /// </list>
@@ -172,8 +172,8 @@ public sealed class PipelineModerationService(
         );
     }
 
-    // Only the channel's own owner token signs. A pipeline action is not spam removal, so it never borrows a
-    // moderator's opt-in: with no working owner token nothing is sent (CHANNEL_NOT_SIGNED_UP).
+    // Only the owner of a signed-up channel signs. A pipeline action is not spam removal, so it never borrows a
+    // moderator's opt-in: on a channel that is not signed up nothing is sent (CHANNEL_NOT_SIGNED_UP).
     private async Task<Result<ModerationActionResult>> SignedByOwnerAsync(
         Guid broadcasterId,
         Func<Guid, Task<Result<ModerationActionResult>>> send,

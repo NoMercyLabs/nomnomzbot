@@ -17,6 +17,7 @@ using Microsoft.Extensions.Time.Testing;
 using NomNomzBot.Application.Chat.Services;
 using NomNomzBot.Application.Common.Models;
 using NomNomzBot.Application.Contracts.Twitch;
+using NomNomzBot.Application.Identity.Dtos;
 using NomNomzBot.Application.Moderation.Dtos;
 using NomNomzBot.Application.Moderation.Services;
 using NomNomzBot.Domain.Enums.Deployment;
@@ -647,14 +648,14 @@ public sealed class TrustSafetyReviewServiceTests : IDisposable
         signedAs.Should().Equal(OwnerA);
     }
 
-    // Decision (Arc, 2026-12-20): a working owner token signs, whatever the onboarding flag says.
+    // Decision (Arc, 2026-12-20): on a channel that is not signed up the owner never signs, whatever their token.
     [Fact]
-    public async Task Overturn_OnANotOnboardedChannelWhoseOwnerHasAWorkingToken_SignsAsTheOwner()
+    public async Task Overturn_OnANotSignedUpChannelWhoseOwnerHasAModeratorToken_SignsAsTheBotsModerator()
     {
         using AppDbContext seed = NewDbContext();
         SpamDetection auto = SeedAutomaticAction(seed, TenantC, "bot-9");
         SeedStreamerYes(seed);
-        OwnerTwitchTokenSeed.Add(seed, StubOwnerC, "ext-channel-c");
+        OwnerTwitchTokenSeed.Add(seed, StubOwnerC, "ext-channel-c", TwitchLoginRole.Moderator);
         seed.SaveChanges();
         List<Guid> signedAs = [];
 
@@ -663,7 +664,7 @@ public sealed class TrustSafetyReviewServiceTests : IDisposable
             .OverturnAsync(OperatorId, auto.Id, Why);
 
         overturn.IsSuccess.Should().BeTrue(overturn.ErrorMessage);
-        signedAs.Should().Equal(StubOwnerC);
+        signedAs.Should().Equal(BotModerator);
     }
 
     [Fact]
