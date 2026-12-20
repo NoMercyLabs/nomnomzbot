@@ -79,6 +79,7 @@ describe('two windows of one browser', () => {
 
     vi.stubGlobal('navigator', {
       ...navigator,
+      languages: navigator.languages,
       locks: {
         request: (_name: string, task: () => Promise<unknown>) => {
           const run = queue.then(task);

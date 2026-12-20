@@ -1,0 +1,67 @@
+// -----------------------------------------------------------------------------
+//  Copyright (c) NoMercy Labs.
+//
+//  This file is part of NomNomzBot. You may use, change and share it for free,
+//  for any noncommercial purpose, under the PolyForm Noncommercial License
+//  1.0.0. You may not earn money with it. Distributed WITHOUT ANY WARRANTY.
+//  See LICENSE for details, and TRADEMARKS.md for the name and logo.
+//
+//  SPDX-License-Identifier: PolyForm-Noncommercial-1.0.0
+// -----------------------------------------------------------------------------
+
+import { MutationObserver, type MutationObserverOptions } from '@tanstack/vue-query';
+import { beforeEach, describe, expect, it, vi } from 'vitest';
+
+import { queryClient, selfHandledMutation } from '@/api/queryClient';
+
+const toasts = vi.hoisted(() => ({ errors: [] as string[] }));
+
+vi.mock('@/composables/useActionToast', () => ({
+  toastError: (message: string): void => {
+    toasts.errors.push(message);
+  },
+}));
+
+type FailingOptions = Partial<MutationObserverOptions<void, Error, void>>;
+
+async function runFailing(options: FailingOptions): Promise<void> {
+  const observer = new MutationObserver<void, Error, void>(queryClient, {
+    mutationFn: async (): Promise<void> => {
+      throw new Error('The server refused this.');
+    },
+    ...options,
+  });
+
+  await observer.mutate().catch(() => undefined);
+}
+
+describe('the default mutation failure message', () => {
+  beforeEach(() => {
+    toasts.errors.length = 0;
+  });
+
+  it('shows the reason when a mutation fails and nothing else handles it', async () => {
+    await runFailing({});
+
+    expect(toasts.errors).toEqual(['The server refused this.']);
+  });
+
+  it('stays silent for a mutation that marks itself as handling its own error', async () => {
+    await runFailing({ meta: selfHandledMutation });
+
+    expect(toasts.errors).toEqual([]);
+  });
+
+  it('stays silent for a mutation that has its own onError, so the person reads one message', async () => {
+    const own: string[] = [];
+
+    await runFailing({
+      onError: (error: Error): void => {
+        own.push(error.message);
+      },
+    });
+
+    expect(own).toEqual(['The server refused this.']);
+    expect(toasts.errors).toEqual([]);
+  });
+});

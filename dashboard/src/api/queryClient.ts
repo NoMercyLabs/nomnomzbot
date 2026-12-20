@@ -9,11 +9,36 @@
 //  SPDX-License-Identifier: PolyForm-Noncommercial-1.0.0
 // -----------------------------------------------------------------------------
 
-import { QueryClient } from '@tanstack/vue-query';
-import type { DefaultError, QueryExecuteOptions, QueryKey } from '@tanstack/vue-query';
+import { MutationCache, QueryClient } from '@tanstack/vue-query';
+import type {
+  DefaultError,
+  MutationMeta,
+  QueryExecuteOptions,
+  QueryKey,
+} from '@tanstack/vue-query';
+
+import { toastError } from '@/composables/useActionToast';
+import { i18n } from '@/i18n';
+import { errorText } from '@/lib/errors';
+
+// A mutation that shows its own failure (a form line, its own toast) passes this as its `meta`, so the
+// default message below stays silent and the person reads one message. A mutation with its own
+// `onError` is skipped the same way.
+export const selfHandledMutation = { handlesOwnError: true } as const satisfies MutationMeta;
+
+const translate = (key: string): string => i18n.global.t(key);
 
 // Cache first (V6): a page shows the last known data at once and refreshes it in the background.
 export const queryClient = new QueryClient({
+  // A failed action always says that it failed (UI-01): a mutation that fails and does not handle
+  // the failure itself shows the reason in a toast.
+  mutationCache: new MutationCache({
+    onError: (error, _variables, _context, mutation) => {
+      if (mutation.meta?.handlesOwnError === true || mutation.options.onError !== undefined) return;
+
+      toastError(errorText(error, translate));
+    },
+  }),
   defaultOptions: {
     queries: {
       staleTime: 30_000,

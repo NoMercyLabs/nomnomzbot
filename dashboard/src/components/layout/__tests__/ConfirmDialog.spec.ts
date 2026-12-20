@@ -159,6 +159,23 @@ describe('the confirm dialog', () => {
     expect(mounted.findComponent(ConfirmDialog).emitted('confirm')).toBeUndefined();
   });
 
+  it('shows the failure on one error line and stays open, so the person can try again', async () => {
+    const wrapper = await dialog({ error: 'Twitch refused the ad break.' });
+    const line = document.body.querySelector('[data-confirm-error]');
+
+    expect(line?.textContent).toContain('Twitch refused the ad break.');
+    expect(line?.getAttribute('role')).toBe('alert');
+    expect(document.body.querySelector('[role="alertdialog"]')).not.toBeNull();
+    expect(wrapper.emitted('update:open')).toBeUndefined();
+    expect(actionButton().disabled).toBe(false);
+  });
+
+  it('shows no error line when there is no error', async () => {
+    await dialog();
+
+    expect(document.body.querySelector('[data-confirm-error]')).toBeNull();
+  });
+
   it('shows no spinner when not pending', async () => {
     await dialog();
 

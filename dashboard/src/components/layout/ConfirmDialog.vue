@@ -17,6 +17,7 @@
 import { computed, ref, watch } from 'vue';
 
 import BlastList from '@/components/layout/BlastList.vue';
+import InlineNotice from '@/components/layout/InlineNotice.vue';
 import { useReadOnly } from '@/components/layout/readOnly';
 import {
   AlertDialog,
@@ -43,6 +44,8 @@ const props = withDefaults(
     // A confirm that must be armed by typing: the exact words to type, and the label of the field that takes them.
     typeToConfirm?: string;
     typeLabel?: string;
+    // Why the last press failed. The dialog stays open and shows it, so the person can try again.
+    error?: string;
   }>(),
   {
     description: undefined,
@@ -51,6 +54,7 @@ const props = withDefaults(
     pending: false,
     typeToConfirm: undefined,
     typeLabel: undefined,
+    error: undefined,
   },
 );
 
@@ -95,6 +99,9 @@ watch(() => props.open, () => {
           :placeholder="typeToConfirm"
           autocomplete="off"
         />
+      </div>
+      <div v-if="error" class="flex-none px-6 pb-4">
+        <InlineNotice data-confirm-error tone="error" compact>{{ error }}</InlineNotice>
       </div>
       <AlertDialogFooter class="flex-none border-t border-border px-6 py-4">
         <AlertDialogCancel>{{ cancel ?? $t('common.cancel') }}</AlertDialogCancel>
