@@ -132,7 +132,8 @@ try {
     }
     if (-not $failed -and ($Full -or $spellTargets.Count -gt 0)) {
         # American English only (Stoney 2026-10-13); cspell.config.yaml lists the British words.
-        npx cspell lint --no-progress --report flagged @spellTargets
+        # --no-must-find-files: a slice of only ignored files (generated fixtures) has nothing to spell, which is a pass.
+        npx cspell lint --no-progress --no-must-find-files --report flagged @spellTargets
         if ($LASTEXITCODE -ne 0) { $failed = 'SPELLING' }
     }
     if (-not $failed) {
