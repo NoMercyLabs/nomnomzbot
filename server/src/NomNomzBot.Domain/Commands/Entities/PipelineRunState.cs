@@ -47,6 +47,11 @@ public class PipelineRunState : BaseEntity, ITenantScoped
     /// each level (JSON array of frames). Empty array for a top-level suspend.</summary>
     public string CursorJson { get; set; } = "[]";
 
+    /// <summary>The graph the run was built from when it had no saved step rows (a timer or reward that
+    /// runs from the graph cache, or a test-run draft) — resume rebuilds the same steps from it. Null for a
+    /// run over saved step rows.</summary>
+    public string? DefinitionJson { get; set; }
+
     public Guid TriggeredByUserId { get; set; }
 
     [MaxLength(255)]

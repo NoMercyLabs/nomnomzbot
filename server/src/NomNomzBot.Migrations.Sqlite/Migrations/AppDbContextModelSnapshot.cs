@@ -2160,6 +2160,9 @@ namespace NomNomzBot.Migrations.Sqlite.Migrations
                         .IsRequired()
                         .HasColumnType("TEXT");
 
+                    b.Property<string>("DefinitionJson")
+                        .HasColumnType("TEXT");
+
                     b.Property<Guid>("PipelineId")
                         .HasColumnType("TEXT")
                         .UseCollation("NOCASE");

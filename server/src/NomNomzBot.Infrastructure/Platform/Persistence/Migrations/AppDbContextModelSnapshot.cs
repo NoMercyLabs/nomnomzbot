@@ -2089,6 +2089,9 @@ namespace NomNomzBot.Infrastructure.Platform.Persistence.Migrations
                         .IsRequired()
                         .HasColumnType("text");
 
+                    b.Property<string>("DefinitionJson")
+                        .HasColumnType("text");
+
                     b.Property<Guid>("PipelineId")
                         .HasColumnType("uuid");
 

@@ -259,41 +259,38 @@ public sealed class PipelineEngine : IPipelineEngine
         PipelineDefinition? definition = null;
         List<PipelineStep>? treeRows = null;
         bool isTreeRun = false;
+        string? treeGraphJson = null;
 
         if (request.PipelineId.HasValue)
-        {
             treeRows = await LoadStepRowsAsync(request.BroadcasterId, request.PipelineId.Value, ct);
-            if (treeRows.Count > 0)
-            {
-                // A wait pauses the run, and only the tree walker can save and resume a paused run.
-                isTreeRun = treeRows.Any(r =>
-                    r.BlockKind is not null
-                    || r.ParentStepId is not null
-                    || r.ActionType == WaitForEventActionType
-                );
-                if (!isTreeRun)
-                    definition = BuildFlatDefinition(treeRows);
-            }
-            else
-            {
-                // Fall back to graph JSON cache if DB steps are absent.
-                definition = ParseJson(request.PipelineJson);
-            }
+
+        if (treeRows is { Count: > 0 })
+        {
+            // A wait pauses the run, and only the tree walker can save and resume a paused run.
+            isTreeRun = treeRows.Any(r =>
+                r.BlockKind is not null
+                || r.ParentStepId is not null
+                || r.ActionType == WaitForEventActionType
+            );
+            if (!isTreeRun)
+                definition = BuildFlatDefinition(treeRows);
         }
         else
         {
             definition = ParseJson(request.PipelineJson);
 
-            // An inline graph (a test-run draft) with blocks has no saved rows: build them in memory
-            // so the same tree walker runs it, keyed by the ids the client sent.
+            // A graph without saved rows (a timer or reward run from the graph cache, or a test-run draft) that
+            // holds blocks or a wait runs through the same tree walker over rows built in memory. The graph is
+            // kept, so a paused run resumes over the same steps.
             if (
-                request.RunInlineGraphAsTree
+                (request.PipelineId.HasValue || request.RunInlineGraphAsTree)
                 && definition is not null
-                && PipelineDraftRows.IsTree(definition)
+                && PipelineDraftRows.NeedsTreeWalker(definition)
             )
             {
                 treeRows = PipelineDraftRows.Build(definition, request.BroadcasterId);
                 isTreeRun = true;
+                treeGraphJson = request.PipelineJson;
             }
         }
 
@@ -423,7 +420,7 @@ public sealed class PipelineEngine : IPipelineEngine
         // below so a cap breach can still downgrade the outcome to Failed on the SAME telemetry row,
         // never silently drop the run (S-PIPE-TREE-d3a REQUIRED #3).
         if (result.Outcome == PipelineOutcome.Suspended)
-            result = await PersistSuspendedRunAsync(request, execCtx, result, ct);
+            result = await PersistSuspendedRunAsync(request, execCtx, result, treeGraphJson, ct);
 
         // Persist outside the finally block: SaveChangesAsync can itself throw (e.g. transient DB
         // failure) and must not mask the pipeline's own outcome above, nor prevent the active-count
@@ -447,6 +444,7 @@ public sealed class PipelineEngine : IPipelineEngine
         PipelineRequest request,
         PipelineExecutionContext execCtx,
         PipelineExecutionResult result,
+        string? treeGraphJson,
         CancellationToken ct
     )
     {
@@ -494,11 +492,13 @@ public sealed class PipelineEngine : IPipelineEngine
         {
             Id = runStateId,
             BroadcasterId = request.BroadcasterId,
-            PipelineId = request.PipelineId ?? Guid.Empty,
+            // A test-run draft has no PipelineId; its paused run is filed under the pipeline being tested.
+            PipelineId = request.PipelineId ?? request.TestRunOfPipelineId ?? Guid.Empty,
             Status = "suspended",
             SuspendedAtStepId = result.SuspendedAtStepId,
             VariablesJson = JsonSerializer.Serialize(execCtx.Variables, JsonOpts),
             CursorJson = result.SuspendCursorJson ?? "[]",
+            DefinitionJson = treeGraphJson,
             TriggeredByUserId = triggeredByUserId,
             TriggeredByDisplayName = request.TriggeredByDisplayName,
             // Duration already elapsed on THIS segment is the run's first slice of accumulated
@@ -583,11 +583,7 @@ public sealed class PipelineEngine : IPipelineEngine
             };
         }
 
-        List<PipelineStep> rows = await LoadStepRowsAsync(
-            runState.BroadcasterId,
-            runState.PipelineId,
-            ct
-        );
+        List<PipelineStep> rows = await LoadResumeRowsAsync(runState, ct);
 
         Dictionary<string, string> variables =
             JsonSerializer.Deserialize<Dictionary<string, string>>(runState.VariablesJson, JsonOpts)
@@ -704,6 +700,24 @@ public sealed class PipelineEngine : IPipelineEngine
         await _db.SaveChangesAsync(ct);
 
         return result;
+    }
+
+    /// <summary>The steps a paused run resumes over: the graph it was built from when it had no saved rows,
+    /// else the pipeline's saved rows.</summary>
+    private async Task<List<PipelineStep>> LoadResumeRowsAsync(
+        PipelineRunState runState,
+        CancellationToken ct
+    )
+    {
+        if (runState.DefinitionJson is null)
+            return await LoadStepRowsAsync(runState.BroadcasterId, runState.PipelineId, ct);
+
+        PipelineDefinition? definition = ParseJson(runState.DefinitionJson);
+        return definition switch
+        {
+            null => [],
+            _ => PipelineDraftRows.Build(definition, runState.BroadcasterId),
+        };
     }
 
     // ─── Event-matched resume / timeout sweep (S-PIPE-TREE-d3b) ───────────────
