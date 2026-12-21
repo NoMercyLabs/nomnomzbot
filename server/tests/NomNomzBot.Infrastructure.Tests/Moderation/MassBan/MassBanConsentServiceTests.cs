@@ -17,6 +17,7 @@ using NomNomzBot.Application.Common.Models;
 using NomNomzBot.Application.Contracts.Twitch;
 using NomNomzBot.Application.Moderation.Services;
 using NomNomzBot.Domain.Moderation.Entities;
+using NomNomzBot.Domain.Moderation.Events;
 using NomNomzBot.Infrastructure.Moderation.MassBan;
 using NSubstitute;
 
@@ -374,6 +375,89 @@ public sealed class MassBanConsentServiceTests
             .Should()
             .Contain("half_done")
             .And.NotContain("all_done", "the skipped channel hears no notice");
+    }
+
+    [Fact]
+    public async Task After_an_unban_the_banned_mark_is_cleared_and_the_channel_is_planned_again()
+    {
+        MassBanTestWorld world = new();
+        world.OwnChannel("own1", "stoney");
+        Guid channel = world.ServedChannel("a1", "all_done", live: true);
+        world.AddBannedBatch(channel, "all_done", ["1001", "1002"]);
+
+        await world
+            .UnbanHandler()
+            .HandleAsync(
+                new UserUnbannedEvent
+                {
+                    BroadcasterId = channel,
+                    TargetUserId = "1001",
+                    ModeratorUserId = "mod-1",
+                }
+            );
+
+        List<MassBanBatchTarget> marks = await world
+            .Db.MassBanBatches.Where(b => b.ChannelId == channel)
+            .SelectMany(b => b.Targets)
+            .ToListAsync();
+        marks.Single(t => t.TwitchUserId == "1001").Banned.Should().BeFalse("he was unbanned");
+        marks.Single(t => t.TwitchUserId == "1002").Banned.Should().BeTrue("still banned");
+
+        Result<MassBanSweepResult> result = await world
+            .Consent()
+            .RequestAsync(MassBanTestWorld.Operator, "Stoney", Targets, Scope());
+
+        result
+            .Value.Channels.Single(c => c.BroadcasterLogin == "all_done")
+            .Status.Should()
+            .Be(MassBanChannelStatus.AwaitingApproval, "the unbanned account must be banned again");
+        world
+            .Composer.ReceivedCalls()
+            .Select(c =>
+                ((BuiltinResponseRequest)c.GetArguments()[0]!).Variables!["massban.channel"]
+            )
+            .Should()
+            .Contain("all_done");
+    }
+
+    [Fact]
+    public async Task People_banned_another_way_count_as_banned_no_batch_hold_or_notice_until_unbanned()
+    {
+        MassBanTestWorld world = new();
+        world.OwnChannel("own1", "stoney");
+        Guid byHand = world.ServedChannel("h1", "by_hand", live: true);
+        Guid unbanned = world.ServedChannel("u1", "unbanned_later", live: true);
+        foreach (string id in new[] { "1001", "1002" })
+        {
+            world.AddBanHistory(byHand, id, ModerationHistoryEntryKinds.Ban, minutesAgo: 30);
+            world.AddBanHistory(unbanned, id, ModerationHistoryEntryKinds.Ban, minutesAgo: 30);
+        }
+        world.AddBanHistory(unbanned, "1002", ModerationHistoryEntryKinds.Unban, minutesAgo: 5);
+
+        Result<MassBanSweepResult> result = await world
+            .Consent()
+            .RequestAsync(MassBanTestWorld.Operator, "Stoney", Targets, Scope());
+
+        result.IsSuccess.Should().BeTrue(result.ErrorMessage);
+        result
+            .Value.Channels.Single(c => c.BroadcasterLogin == "by_hand")
+            .Status.Should()
+            .Be(MassBanChannelStatus.AlreadyBanned);
+        result
+            .Value.Channels.Single(c => c.BroadcasterLogin == "unbanned_later")
+            .Status.Should()
+            .Be(MassBanChannelStatus.AwaitingApproval, "1002 was unbanned after his ban");
+        (await world.Db.MassBanBatches.AnyAsync(b => b.ChannelId == byHand))
+            .Should()
+            .BeFalse("no batch, so no hold and no ban");
+        world
+            .Composer.ReceivedCalls()
+            .Select(c =>
+                ((BuiltinResponseRequest)c.GetArguments()[0]!).Variables!["massban.channel"]
+            )
+            .Should()
+            .Contain("unbanned_later")
+            .And.NotContain("by_hand", "a channel with nothing to ban hears no notice");
     }
 
     [Fact]

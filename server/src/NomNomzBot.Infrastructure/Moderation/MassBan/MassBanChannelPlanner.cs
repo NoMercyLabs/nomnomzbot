@@ -17,6 +17,7 @@ using NomNomzBot.Application.Identity.Services;
 using NomNomzBot.Application.Moderation.Services;
 using NomNomzBot.Domain.Identity.Entities;
 using NomNomzBot.Domain.Identity.Enums;
+using NomNomzBot.Domain.Moderation.Entities;
 
 namespace NomNomzBot.Infrastructure.Moderation.MassBan;
 
@@ -252,8 +253,8 @@ public sealed class MassBanChannelPlanner
         return moderatorOptedIn ? MassBanOptInSource.Moderator : null;
     }
 
-    // Accounts an earlier mass ban already banned in each channel, among this request's accounts. A channel with
-    // no earlier batch is simply absent: unknown counts as not banned, and no Twitch call is made.
+    // Accounts already banned in each channel, among this request's accounts: by an earlier mass ban (its mark is
+    // cleared on unban) or another way the bot saw. Unknown counts as not banned, and no Twitch call is made.
     private async Task<Dictionary<Guid, HashSet<string>>> LoadBannedTargetsAsync(
         IEnumerable<Guid> channelIds,
         IReadOnlyCollection<string> targetUserIds,
@@ -264,6 +265,72 @@ public sealed class MassBanChannelPlanner
             return [];
 
         List<Guid> ids = [.. channelIds.Distinct()];
+        Dictionary<Guid, HashSet<string>> banned = await LoadMassBannedTargetsAsync(
+            ids,
+            targetUserIds,
+            ct
+        );
+        foreach (
+            (Guid channelId, string twitchUserId) in await LoadOtherWayBansAsync(
+                ids,
+                targetUserIds,
+                ct
+            )
+        )
+        {
+            if (!banned.TryGetValue(channelId, out HashSet<string>? accounts))
+                banned[channelId] = accounts = [];
+            accounts.Add(twitchUserId);
+        }
+        return banned;
+    }
+
+    // A ban the bot saw in a channel (EventSub, any source) counts while no later unban of that account followed.
+    private async Task<List<(Guid ChannelId, string TwitchUserId)>> LoadOtherWayBansAsync(
+        List<Guid> ids,
+        IReadOnlyCollection<string> targetUserIds,
+        CancellationToken ct
+    )
+    {
+        // Cross-channel by nature, so the ambient tenant filter is lifted.
+        var events = await _db
+            .ModerationHistoryEntries.IgnoreQueryFilters()
+            .AsNoTracking()
+            .Where(e =>
+                ids.Contains(e.BroadcasterId)
+                && targetUserIds.Contains(e.SubjectTwitchUserId)
+                && (
+                    e.ActionType == ModerationHistoryEntryKinds.Ban
+                    || e.ActionType == ModerationHistoryEntryKinds.Unban
+                )
+            )
+            .Select(e => new
+            {
+                e.BroadcasterId,
+                e.SubjectTwitchUserId,
+                e.ActionType,
+                e.OccurredAt,
+            })
+            .ToListAsync(ct);
+        return
+        [
+            .. events
+                .GroupBy(e => (e.BroadcasterId, e.SubjectTwitchUserId))
+                .Where(g =>
+                    g.OrderByDescending(e => e.OccurredAt).First().ActionType
+                    == ModerationHistoryEntryKinds.Ban
+                )
+                .Select(g => g.Key),
+        ];
+    }
+
+    // Accounts an earlier mass ban banned in each channel, among this request's accounts.
+    private async Task<Dictionary<Guid, HashSet<string>>> LoadMassBannedTargetsAsync(
+        List<Guid> ids,
+        IReadOnlyCollection<string> targetUserIds,
+        CancellationToken ct
+    )
+    {
         // The batches load whole and the targets filter here: a target filter that reads the outer batch needs
         // SQL APPLY, which SQLite (self-host) cannot run.
         var batches = await _db

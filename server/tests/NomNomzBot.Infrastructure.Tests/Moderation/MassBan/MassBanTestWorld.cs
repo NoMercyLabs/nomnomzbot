@@ -268,6 +268,30 @@ internal sealed class MassBanTestWorld
         Db.ChangeTracker.Clear();
     }
 
+    /// <summary>A ban or unban the bot saw in a channel (EventSub), made outside any mass ban.</summary>
+    public void AddBanHistory(
+        Guid channelId,
+        string twitchUserId,
+        string actionType,
+        int minutesAgo
+    )
+    {
+        Db.ModerationHistoryEntries.Add(
+            new ModerationHistoryEntry
+            {
+                BroadcasterId = channelId,
+                SubjectUserId = Guid.NewGuid(),
+                SubjectTwitchUserId = twitchUserId,
+                ActionType = actionType,
+                OccurredAt = Clock.GetUtcNow().UtcDateTime.AddMinutes(-minutesAgo),
+            }
+        );
+        Db.SaveChanges();
+        Db.ChangeTracker.Clear();
+    }
+
+    public MassBanUnbanHandler UnbanHandler() => new(Db);
+
     /// <summary>Makes a user the owner of a served channel, so their own batch list reaches it.</summary>
     public void SetOwner(Guid channelId, Guid ownerUserId)
     {
