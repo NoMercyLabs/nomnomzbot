@@ -389,6 +389,33 @@ public sealed class GameServiceTests
     }
 
     [Fact]
+    public async Task Enabling_a_game_with_no_win_chance_stores_the_catalog_default_and_a_low_roll_wins()
+    {
+        using SqliteTestDatabase database = SqliteTestDatabase.Open();
+        (GameService sut, EventStoreTestDbContext db, _) = New(database, roll: 0.1);
+        (await sut.ListGamesAsync(Channel)).IsSuccess.Should().BeTrue(); // the first list seeds the catalog
+        UpsertGameConfigRequest request = CustomCoinflip() with
+        {
+            WinChancePercent = null,
+            Requires18Plus = false,
+            Permission = "Everyone",
+        };
+
+        Result<GameConfigDto> result = await sut.UpsertGameAsync(Channel, request);
+
+        result.IsSuccess.Should().BeTrue(result.ErrorMessage);
+        result.Value.WinChancePercent.Should().Be(50m);
+        db.ChangeTracker.Clear();
+        GameConfig row = db.GameConfigs.Single(g =>
+            g.BroadcasterId == Channel && g.GameType == "coinflip"
+        );
+        row.WinChancePercent.Should().Be(50m, "an empty win chance falls back to the catalog");
+        Result<GamePlayResultDto> play = await sut.PlayAsync(Channel, new(row.Id, Player, 10, 0));
+        play.IsSuccess.Should().BeTrue(play.ErrorMessage);
+        play.Value.Outcome.Should().Be("Win", "a roll of 0.1 is inside a 50% chance");
+    }
+
+    [Fact]
     public async Task After_a_reset_a_viewer_below_the_old_permission_can_play_again()
     {
         using SqliteTestDatabase database = SqliteTestDatabase.Open();

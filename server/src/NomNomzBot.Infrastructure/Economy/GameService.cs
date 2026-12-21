@@ -170,16 +170,27 @@ public sealed class GameService(
         game.ConfigJson = null;
     }
 
+    /// <summary>The position of <paramref name="gameType"/> in the catalog, or -1 when it has none.</summary>
+    private static int CatalogIndexOf(string gameType) =>
+        Array.FindIndex(
+            DefaultGames,
+            g => string.Equals(g.GameType, gameType, StringComparison.OrdinalIgnoreCase)
+        );
+
+    /// <summary>The catalog win chance of <paramref name="gameType"/>; null for a game with none.</summary>
+    private static decimal? CatalogWinChance(string gameType)
+    {
+        int index = CatalogIndexOf(gameType);
+        return index < 0 ? null : DefaultGames[index].WinChance;
+    }
+
     public async Task<Result<GameConfigDto>> ResetGameAsync(
         Guid broadcasterId,
         string gameType,
         CancellationToken ct = default
     )
     {
-        int index = Array.FindIndex(
-            DefaultGames,
-            g => string.Equals(g.GameType, gameType, StringComparison.OrdinalIgnoreCase)
-        );
+        int index = CatalogIndexOf(gameType);
         if (index < 0)
             return Result.Failure<GameConfigDto>(
                 $"'{gameType}' has no platform default to reset to.",
@@ -255,7 +266,8 @@ public sealed class GameService(
         game.MinBet = request.MinBet;
         game.MaxBet = request.MaxBet;
         game.HouseEdgePercent = request.HouseEdgePercent;
-        game.WinChancePercent = request.WinChancePercent;
+        // An empty win chance takes the catalog's, or every play of a chance game loses.
+        game.WinChancePercent = request.WinChancePercent ?? CatalogWinChance(request.GameType);
         game.PayoutMultiplier = request.PayoutMultiplier;
         game.CooldownSeconds = request.CooldownSeconds;
         game.MaxPlaysPerStream = request.MaxPlaysPerStream;
