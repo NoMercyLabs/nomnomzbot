@@ -2062,7 +2062,7 @@ public static class DependencyInjection
         // Twitch identity resolver — the single seam translating tenant/user Guids ↔ Twitch string ids
         // (the invariant: Twitch never receives a Guid). Scoped: reads the per-request DbContext.
         services.AddScoped<ITwitchIdentityResolver, TwitchIdentityResolver>();
-        services.AddScoped<ITwitchBotIdentity, Platform.Transport.Helix.TwitchBotIdentity>();
+        services.AddScoped<ITwitchBotIdentity, TwitchBotIdentity>();
 
         // Chat platforms (BUILD slice 3 — the thin multi-platform seam): every send site keeps talking
         // to IChatProvider; the router selects the platform by the tenant channel's Channel.Provider.

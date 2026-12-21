@@ -438,7 +438,7 @@ public sealed class NetworkNukeServiceTests
 
         Result<PagedList<NetworkNukeBatchDto>> list = await sut.ListBatchesAsync(
             Origin,
-            new(1, 10, null, null)
+            new(1, 10)
         );
 
         list.Value.Items.Should().ContainSingle();

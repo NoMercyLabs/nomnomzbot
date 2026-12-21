@@ -300,7 +300,7 @@ public class PipelineService : IPipelineService
             entity.GraphJsonCache
         );
 
-        return Platform.Pipeline.OverlayOutputActions.MissingFor(
+        return OverlayOutputActions.MissingFor(
             (definition?.Steps ?? []).Select(step => step.Action.Type),
             _presence,
             entity.BroadcasterId

@@ -57,7 +57,7 @@ public sealed class AuthServiceSystemBotIsNeverACustomBotTests
         BotAccount after = await db.BotAccounts.IgnoreQueryFilters().SingleAsync();
         after.IdentityType.Should().Be(AuthEnums.BotIdentityType.Shared);
         after.ConnectionId.Should().Be(originalConnection);
-        await vault.DidNotReceiveWithAnyArgs().UpsertConnectionAsync(default!, default);
+        await vault.DidNotReceiveWithAnyArgs().UpsertConnectionAsync(default!);
     }
 
     [Fact]
@@ -89,7 +89,7 @@ public sealed class AuthServiceSystemBotIsNeverACustomBotTests
         result.ErrorMessage.Should().Contain("stoney_eagle").And.Contain("bot account");
         (await db.BotAccounts.IgnoreQueryFilters().AnyAsync()).Should().BeFalse();
         (await db.ChannelBotAuthorizations.IgnoreQueryFilters().AnyAsync()).Should().BeFalse();
-        await vault.DidNotReceiveWithAnyArgs().UpsertConnectionAsync(default!, default);
+        await vault.DidNotReceiveWithAnyArgs().UpsertConnectionAsync(default!);
     }
 
     [Fact]

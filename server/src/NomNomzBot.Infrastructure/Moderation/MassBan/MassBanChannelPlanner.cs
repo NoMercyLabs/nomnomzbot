@@ -416,7 +416,7 @@ public sealed class MassBanChannelPlanner
 
     // Only a channel the bot serves can hear a notice or answer with !allow massban.
     private static bool IsServed(Channel channel) =>
-        channel.Enabled && channel.IsOnboarded && channel.Status == AuthEnums.ChannelStatus.Active;
+        channel is { Enabled: true, IsOnboarded: true, Status: AuthEnums.ChannelStatus.Active };
 }
 
 /// <summary>

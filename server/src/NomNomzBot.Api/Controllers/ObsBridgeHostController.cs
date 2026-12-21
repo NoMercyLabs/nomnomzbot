@@ -47,7 +47,7 @@ namespace NomNomzBot.Api.Controllers;
 [Route("obs-bridge")]
 [AllowAnonymous]
 [ApiExplorerSettings(IgnoreApi = true)]
-[EnableRateLimiting(NomNomzBot.Api.RateLimiting.RateLimitPolicyNames.Anonymous)]
+[EnableRateLimiting(RateLimitPolicyNames.Anonymous)]
 public sealed class ObsBridgeHostController : ControllerBase
 {
     // This page's whole logic is one inline <script> with no per-request content, so a per-response nonce

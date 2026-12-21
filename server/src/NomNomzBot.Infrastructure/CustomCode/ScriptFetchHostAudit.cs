@@ -95,7 +95,7 @@ public sealed partial class ScriptFetchHostAudit(IApplicationDbContext db)
             .Join(
                 db.CodeScriptVersions.IgnoreQueryFilters().AsNoTracking(),
                 script => script.CurrentVersionId,
-                version => (Guid?)version.Id,
+                version => version.Id,
                 (script, version) =>
                     new LiveSource(
                         script.BroadcasterId,
