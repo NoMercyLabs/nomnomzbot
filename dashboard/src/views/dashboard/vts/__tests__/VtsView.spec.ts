@@ -107,7 +107,11 @@ async function show(view: string): Promise<VueWrapper> {
     history: createMemoryHistory(),
     routes: [
       { path: '/', component: { template: '<div />' } },
-      { path: '/obs', name: 'dashboard-obs', component: { template: '<div />' } },
+      {
+        path: '/obs',
+        name: 'dashboard-obs',
+        component: { template: '<div />' },
+      },
     ],
   });
 
