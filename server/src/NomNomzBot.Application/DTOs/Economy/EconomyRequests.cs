@@ -86,15 +86,18 @@ public sealed record EarnRequest(
 public sealed record WatchTimeBatchRequest(
     IReadOnlyList<WatchTimeViewer> Viewers,
     int WindowSeconds,
-    Guid? StreamId
+    string? StreamId
 );
 
-/// <summary>One viewer in a watch-time sweep (economy.md §4).</summary>
+/// <summary>
+/// One viewer in a watch-time sweep (economy.md §4). A null <paramref name="RoleLevel"/> lets the earning
+/// service look up the viewer's standing.
+/// </summary>
 public sealed record WatchTimeViewer(
     Guid ViewerUserId,
     int PresentSeconds,
     bool PresenceVerified,
-    int RoleLevel
+    int? RoleLevel
 );
 
 /// <summary>Create a catalog item (economy.md §4).</summary>

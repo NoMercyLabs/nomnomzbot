@@ -207,7 +207,7 @@ internal sealed class EventStoreTestDbContext : DbContext, IApplicationDbContext
     public DbSet<NomNomzBot.Domain.Analytics.Entities.ViewerProfile> ViewerProfiles =>
         throw new NotSupportedException();
     public DbSet<NomNomzBot.Domain.Analytics.Entities.WatchSession> WatchSessions =>
-        throw new NotSupportedException();
+        Set<NomNomzBot.Domain.Analytics.Entities.WatchSession>();
     public DbSet<NomNomzBot.Domain.Analytics.Entities.MessageActivityDaily> MessageActivityDailies =>
         throw new NotSupportedException();
     public DbSet<NomNomzBot.Domain.Analytics.Entities.ViewerEngagementDaily> ViewerEngagementDailies =>
@@ -378,7 +378,6 @@ internal sealed class EventStoreTestDbContext : DbContext, IApplicationDbContext
         modelBuilder.Ignore<NomNomzBot.Domain.Webhooks.Entities.InboundWebhookEndpoint>();
         modelBuilder.Ignore<NomNomzBot.Domain.Platform.Entities.HttpEgressAllowlist>();
         modelBuilder.Ignore<NomNomzBot.Domain.Analytics.Entities.ViewerProfile>();
-        modelBuilder.Ignore<NomNomzBot.Domain.Analytics.Entities.WatchSession>();
         modelBuilder.Ignore<NomNomzBot.Domain.Analytics.Entities.MessageActivityDaily>();
         modelBuilder.Ignore<NomNomzBot.Domain.Analytics.Entities.ViewerEngagementDaily>();
         modelBuilder.Ignore<NomNomzBot.Domain.Analytics.Entities.ChannelAnalyticsDaily>();

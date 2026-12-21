@@ -9,6 +9,8 @@
 //  SPDX-License-Identifier: PolyForm-Noncommercial-1.0.0
 // -----------------------------------------------------------------------------
 
+using System.Security.Cryptography;
+using System.Text;
 using Microsoft.EntityFrameworkCore;
 using NomNomzBot.Application.Abstractions.Persistence;
 using NomNomzBot.Application.Common.Models;
@@ -188,22 +190,58 @@ public sealed class CurrencyEarningService(
                 continue;
             }
 
-            Result<long> credited = await ApplyEarningAsync(
-                broadcasterId,
-                new(
-                    viewer.ViewerUserId,
-                    nameof(EarningSource.WatchTime),
-                    units,
-                    EventId: null,
-                    viewer.RoleLevel,
-                    Context: null
-                ),
-                ct
-            );
-            results.Add(new(viewer.ViewerUserId, credited.IsSuccess ? credited.Value : 0, false));
+            long total = 0;
+            if (request.StreamId is null)
+                total = await PayWatchTimeAsync(broadcasterId, viewer, units, null, ct);
+            else
+            {
+                // One earn per window with a stable id: a later sweep over the same window pays nothing.
+                for (
+                    long window = Math.Max(1, units - MaxCatchUpWindows + 1);
+                    window <= units;
+                    window++
+                )
+                    total += await PayWatchTimeAsync(
+                        broadcasterId,
+                        viewer,
+                        1,
+                        WatchWindowId(request.StreamId, viewer.ViewerUserId, window),
+                        ct
+                    );
+            }
+            results.Add(new(viewer.ViewerUserId, total, false));
         }
         return Result.Success<IReadOnlyList<EarnResultDto>>(results);
     }
+
+    /// <summary>Windows older than this are no longer re-checked each sweep (bounds the dedupe lookups).</summary>
+    private const int MaxCatchUpWindows = 12;
+
+    private async Task<long> PayWatchTimeAsync(
+        Guid broadcasterId,
+        WatchTimeViewer viewer,
+        long units,
+        Guid? eventId,
+        CancellationToken ct
+    )
+    {
+        Result<long> credited = await ApplyEarningAsync(
+            broadcasterId,
+            new(
+                viewer.ViewerUserId,
+                nameof(EarningSource.WatchTime),
+                units,
+                eventId,
+                viewer.RoleLevel,
+                Context: null
+            ),
+            ct
+        );
+        return credited.IsSuccess ? credited.Value : 0;
+    }
+
+    private static Guid WatchWindowId(string streamId, Guid viewerUserId, long window) =>
+        new(MD5.HashData(Encoding.UTF8.GetBytes($"watchtime:{streamId}:{viewerUserId}:{window}")));
 
     private async Task<int> ResolveStandingLevelAsync(
         Guid broadcasterId,
