@@ -582,7 +582,6 @@ In build order. One lane is built from top to bottom.
 
 #### Step 1, lane "own data"
 
-- **WP-XTR-01** Save the visual editor plan in the repo so removing the old worktree cannot delete it. Size S. Needs: none. Done when: visual-editor-plan.md is tracked on master (checked for viewer data first) and git ls-files lists it. Rows: X-03. Files: .claude/docs/design/visual-editor-plan.md (new), .gitignore.
 - **WP-XTR-24** Correct the auto-ban text and set one rule for Undo versus wait and for confirms. Size S. Needs: none. Done when: the spam spec says hate raids, follow bots and viewer spam may auto-ban (owner 2026-10-10) and other cases flag only; L75, L678 and L773 carry one rule: instant with Undo when undoable, wait when not, confirm only where not undoable. Rows: C-06, C-07, C-08. Files: .claude/docs/design/SHORTCOMINGS-EXECUTION-PLAN.md, .claude/docs/design/spec/moderation.md.
 - **WP-XTR-20** Land the reward-part tests of the mod text gate. Size S. Needs: none. Done when: the tests are on master and pass (proves the reward part of L439). Rows: B-board/r3-s-mod-text-gate-part-reward-24. Files: server/tests.
 - **WP-XTR-19** Speech rules and pronunciation are read-only for people without the write right (land the finished branch). Size S. Needs: none. Done when: the 6 files are on master and a viewer without the write right sees read-only speech rules and pronunciation (with L343). Rows: L343c **S-ACCESS-PAGES**, B-board/r3-s-access-pages-part-tts-21. Files: server/src/NomNomzBot.Infrastructure/Tts, dashboard/src/views/dashboard/tts.
