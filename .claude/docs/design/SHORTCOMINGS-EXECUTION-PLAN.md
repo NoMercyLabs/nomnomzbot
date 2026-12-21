@@ -582,7 +582,6 @@ In build order. One lane is built from top to bottom.
 
 #### Step 1, lane "own data"
 
-- **WP-MOD-10** Every page shows only the data of the channel being managed, with live proof. Size M. Needs: none. Done when: A coverage table lists all 54 files with verdict legit or fix; each fix has a test. Rows: L214a **S-MOD-EVERY-PAGE**. Files: server/src (the 54 OwnerUserId files), .claude/docs (coverage table).
 - **WP-MOD-11** Dashboard home cards and pages show the managed channel, proven live on the test channel. Size M. Needs: WP-MOD-10. Done when: Browser check on geennoob shows moderator-of-many pages loading that channel, not the owner own. Rows: L214b **S-MOD-EVERY-PAGE**. Files: dashboard/src/views/dashboard/home, server OwnerUserId users.
 
 #### Step 1, lane "small parts"
