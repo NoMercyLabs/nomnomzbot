@@ -30,7 +30,8 @@ public sealed class ObsEventKindsTests
         ObsConnectionDto dto = (
             await new ObsConnectionService(
                 ObsTestDbContext.New(),
-                Substitute.For<ITokenProtector>()
+                Substitute.For<ITokenProtector>(),
+                TimeProvider.System
             ).GetAsync(Channel)
         ).Value;
 

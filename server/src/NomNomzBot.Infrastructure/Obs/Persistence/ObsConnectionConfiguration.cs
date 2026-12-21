@@ -26,5 +26,7 @@ public class ObsConnectionConfiguration : IEntityTypeConfiguration<ObsConnection
 
         builder.HasIndex(e => e.BroadcasterId).IsUnique();
         builder.HasIndex(e => e.BridgeToken).IsUnique();
+        builder.HasIndex(e => e.BridgeTokenHash).IsUnique();
+        builder.HasIndex(e => e.PreviousBridgeTokenHash);
     }
 }

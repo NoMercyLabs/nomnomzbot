@@ -19,6 +19,7 @@ using NomNomzBot.Application.Obs.Services;
 using NomNomzBot.Domain.Obs.Entities;
 using NomNomzBot.Domain.Obs.Events;
 using NomNomzBot.Infrastructure.Obs.Bridge;
+using NomNomzBot.Infrastructure.Platform.Security;
 
 namespace NomNomzBot.Api.Hubs;
 
@@ -83,10 +84,21 @@ public class OBSRelayHub : Hub<IOBSRelayClient>
             return;
         }
 
-        // The bridge token IS the tenant selector — the lookup ignores the (unset) tenant filter.
+        // The bridge token IS the tenant selector — the lookup ignores the (unset) tenant filter. The plain match
+        // stays until no running version writes the plain column alone (blue/green), then goes with that column.
+        string hash = BridgeTokenSeal.Hash(token);
+        DateTime now = _clock.GetUtcNow().UtcDateTime;
         ObsConnection? connection = await _db
             .ObsConnections.IgnoreQueryFilters()
-            .FirstOrDefaultAsync(c => c.BridgeToken == token && c.DeletedAt == null && c.IsEnabled);
+            .FirstOrDefaultAsync(c =>
+                c.DeletedAt == null
+                && c.IsEnabled
+                && (
+                    c.BridgeTokenHash == hash
+                    || (c.PreviousBridgeTokenHash == hash && c.PreviousBridgeTokenExpiresAt > now)
+                    || c.BridgeToken == token
+                )
+            );
         if (connection is null)
         {
             _logger.LogWarning("OBS bridge rejected: unknown or disabled bridge token.");
@@ -94,7 +106,7 @@ public class OBSRelayHub : Hub<IOBSRelayClient>
             return;
         }
 
-        DateTime connectedAt = _clock.GetUtcNow().UtcDateTime;
+        DateTime connectedAt = now;
         ConnectionChannels[Context.ConnectionId] = connection.BroadcasterId;
         ConnectedAt[Context.ConnectionId] = connectedAt;
         await _bridges.RegisterAsync(

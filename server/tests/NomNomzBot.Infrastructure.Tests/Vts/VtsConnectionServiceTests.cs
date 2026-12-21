@@ -11,10 +11,12 @@
 
 using FluentAssertions;
 using Microsoft.EntityFrameworkCore;
+using Microsoft.Extensions.Time.Testing;
 using NomNomzBot.Application.Common.Interfaces.Crypto;
 using NomNomzBot.Application.Common.Models;
 using NomNomzBot.Application.Vts.Dtos;
 using NomNomzBot.Domain.Vts.Entities;
+using NomNomzBot.Infrastructure.Platform.Security;
 using NomNomzBot.Infrastructure.Vts;
 using NSubstitute;
 
@@ -31,7 +33,10 @@ public sealed class VtsConnectionServiceTests
 {
     private static readonly Guid Channel = Guid.Parse("0192a000-0000-7000-8000-00000000fa01");
 
-    private static (VtsConnectionService Sut, VtsTestDbContext Db) Build()
+    private static (VtsConnectionService Sut, VtsTestDbContext Db) Build() =>
+        Build(new FakeTimeProvider());
+
+    private static (VtsConnectionService Sut, VtsTestDbContext Db) Build(TimeProvider clock)
     {
         VtsTestDbContext db = VtsTestDbContext.New();
         ITokenProtector protector = Substitute.For<ITokenProtector>();
@@ -57,7 +62,7 @@ public sealed class VtsConnectionServiceTests
                     false => null,
                 };
             });
-        return (new(db, protector), db);
+        return (new(db, protector, clock), db);
     }
 
     [Fact]
@@ -130,5 +135,24 @@ public sealed class VtsConnectionServiceTests
         first.Value.HasBridgeToken.Should().BeTrue();
         second.IsSuccess.Should().BeTrue(second.ErrorMessage);
         tokenAfter.Should().NotBe(tokenBefore, "the old credential stops authenticating");
+    }
+
+    [Fact]
+    public async Task Rotate_stores_the_hash_and_keeps_the_old_hash_for_15_minutes()
+    {
+        FakeTimeProvider clock = new(new DateTimeOffset(2026, 12, 21, 12, 0, 0, TimeSpan.Zero));
+        (VtsConnectionService sut, VtsTestDbContext db) = Build(clock);
+        await sut.UpsertAsync(Channel, new() { Mode = "bridge", IsEnabled = true });
+
+        await sut.RotateBridgeTokenAsync(Channel);
+        string oldToken = (await db.VtsConnections.SingleAsync()).BridgeToken!;
+        await sut.RotateBridgeTokenAsync(Channel);
+
+        VtsConnection rotated = await db.VtsConnections.SingleAsync();
+        rotated.BridgeTokenHash.Should().Be(BridgeTokenSeal.Hash(rotated.BridgeToken!));
+        rotated.PreviousBridgeTokenHash.Should().Be(BridgeTokenSeal.Hash(oldToken));
+        rotated
+            .PreviousBridgeTokenExpiresAt.Should()
+            .Be(new DateTime(2026, 12, 21, 12, 15, 0, DateTimeKind.Utc));
     }
 }

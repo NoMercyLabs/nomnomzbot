@@ -11,6 +11,7 @@
 
 using FluentAssertions;
 using Microsoft.AspNetCore.SignalR;
+using Microsoft.EntityFrameworkCore;
 using Microsoft.Extensions.Logging.Abstractions;
 using Microsoft.Extensions.Time.Testing;
 using NomNomzBot.Api.Hubs;
@@ -19,7 +20,9 @@ using NomNomzBot.Application.Obs.Services;
 using NomNomzBot.Domain.Obs.Entities;
 using NomNomzBot.Domain.Obs.Events;
 using NomNomzBot.Domain.Platform.Interfaces;
+using NomNomzBot.Infrastructure.Obs;
 using NomNomzBot.Infrastructure.Obs.Bridge;
+using NomNomzBot.Infrastructure.Platform.Security;
 using NSubstitute;
 
 namespace NomNomzBot.Api.Tests.Hubs;
@@ -46,7 +49,14 @@ public sealed class OBSRelayHubTests
         IEventBus Bus
     );
 
-    private static Fixture Build(ObsRelayHubTestDbContext db, IObsConnectionService connections)
+    private static Fixture Build(ObsRelayHubTestDbContext db, IObsConnectionService connections) =>
+        Build(db, connections, new FakeTimeProvider());
+
+    private static Fixture Build(
+        ObsRelayHubTestDbContext db,
+        IObsConnectionService connections,
+        TimeProvider clock
+    )
     {
         HubCallerContext context = Substitute.For<HubCallerContext>();
         context.ConnectionId.Returns("bridge-conn");
@@ -68,7 +78,7 @@ public sealed class OBSRelayHubTests
             connections,
             new(),
             new(bus, NullLogger<ObsBridgeEvents>.Instance),
-            new FakeTimeProvider(),
+            clock,
             NullLogger<OBSRelayHub>.Instance
         )
         {
@@ -103,6 +113,74 @@ public sealed class OBSRelayHubTests
         await f.Hub.OnConnectedAsync();
 
         await f.Caller.Received(1).SetObsCredentials(null, 4456, Arg.Any<int>());
+    }
+
+    [Fact]
+    public async Task A_source_set_up_before_the_deploy_connects_by_its_hash_after_the_backfill()
+    {
+        using ObsRelayHubTestDbContext db = ObsRelayHubTestDbContext.New();
+        db.ObsConnections.Add(
+            new()
+            {
+                BroadcasterId = Broadcaster,
+                Mode = "bridge",
+                BridgeToken = Token,
+                IsEnabled = true,
+            }
+        );
+        await db.SaveChangesAsync();
+
+        await new ObsBridgeTokenBackfillSeeder(db).SeedAsync();
+        ObsConnection row = await db.ObsConnections.SingleAsync();
+        row.BridgeToken = null; // the follow-up deploy empties the plain column
+        await db.SaveChangesAsync();
+        Fixture f = Build(db, Substitute.For<IObsConnectionService>());
+
+        await f.Hub.OnConnectedAsync();
+
+        f.Context.DidNotReceive().Abort();
+        await f
+            .Registry.Received(1)
+            .RegisterAsync(
+                Broadcaster,
+                "bridge-conn",
+                Arg.Any<DateTime>(),
+                Arg.Any<CancellationToken>()
+            );
+    }
+
+    [Theory]
+    [InlineData(14, true)]
+    [InlineData(16, false)]
+    public async Task A_rotated_token_connects_for_15_minutes_and_is_refused_after(
+        int minutesLater,
+        bool connects
+    )
+    {
+        FakeTimeProvider clock = new(new DateTimeOffset(2026, 12, 21, 12, 0, 0, TimeSpan.Zero));
+        using ObsRelayHubTestDbContext db = ObsRelayHubTestDbContext.New();
+        db.ObsConnections.Add(
+            new()
+            {
+                BroadcasterId = Broadcaster,
+                Mode = "bridge",
+                BridgeTokenHash = BridgeTokenSeal.Hash("the-new-token"),
+                PreviousBridgeTokenHash = BridgeTokenSeal.Hash(Token),
+                PreviousBridgeTokenExpiresAt = clock.GetUtcNow().UtcDateTime.AddMinutes(15),
+                IsEnabled = true,
+            }
+        );
+        await db.SaveChangesAsync();
+        clock.Advance(TimeSpan.FromMinutes(minutesLater));
+        Fixture f = Build(db, Substitute.For<IObsConnectionService>(), clock);
+
+        await f.Hub.OnConnectedAsync();
+
+        int registrations = f
+            .Registry.ReceivedCalls()
+            .Count(call => call.GetMethodInfo().Name == nameof(IObsBridgeRegistry.RegisterAsync));
+        registrations.Should().Be(connects ? 1 : 0);
+        f.Context.Received(connects ? 0 : 1).Abort();
     }
 
     [Fact]

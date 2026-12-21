@@ -11,11 +11,13 @@
 
 using FluentAssertions;
 using Microsoft.EntityFrameworkCore;
+using Microsoft.Extensions.Time.Testing;
 using NomNomzBot.Application.Common.Interfaces.Crypto;
 using NomNomzBot.Application.Common.Models;
 using NomNomzBot.Application.Obs.Dtos;
 using NomNomzBot.Domain.Obs.Entities;
 using NomNomzBot.Infrastructure.Obs;
+using NomNomzBot.Infrastructure.Platform.Security;
 using NSubstitute;
 
 namespace NomNomzBot.Infrastructure.Tests.Obs;
@@ -32,7 +34,10 @@ public sealed class ObsConnectionServiceTests
     private static readonly Guid Channel = Guid.Parse("0192a000-0000-7000-8000-00000000f601");
     private const string Backend = "https://bot-dev-api.nomercy.tv";
 
-    private static (ObsConnectionService Sut, ObsTestDbContext Db) Build()
+    private static (ObsConnectionService Sut, ObsTestDbContext Db) Build() =>
+        Build(new FakeTimeProvider());
+
+    private static (ObsConnectionService Sut, ObsTestDbContext Db) Build(TimeProvider clock)
     {
         ObsTestDbContext db = ObsTestDbContext.New();
 
@@ -62,7 +67,7 @@ public sealed class ObsConnectionServiceTests
                 };
             });
 
-        return (new(db, protector), db);
+        return (new(db, protector, clock), db);
     }
 
     [Fact]
@@ -146,5 +151,27 @@ public sealed class ObsConnectionServiceTests
         string tokenAfter = (await db.ObsConnections.SingleAsync()).BridgeToken!;
         tokenAfter.Should().NotBe(tokenBefore, "the old setup URL stops authenticating");
         rotated.Value.BridgeUrl.Should().Contain(tokenAfter);
+    }
+
+    [Fact]
+    public async Task Setup_stores_the_hash_and_rotate_keeps_the_old_hash_for_15_minutes()
+    {
+        FakeTimeProvider clock = new(new DateTimeOffset(2026, 12, 21, 12, 0, 0, TimeSpan.Zero));
+        (ObsConnectionService sut, ObsTestDbContext db) = Build(clock);
+
+        await sut.GetBridgeSetupAsync(Channel, Backend);
+        ObsConnection minted = await db.ObsConnections.SingleAsync();
+        string oldToken = minted.BridgeToken!;
+        minted.BridgeTokenHash.Should().Be(BridgeTokenSeal.Hash(oldToken));
+        minted.PreviousBridgeTokenHash.Should().BeNull("a first mint has nothing to keep");
+
+        await sut.RotateBridgeTokenAsync(Channel, Backend);
+
+        ObsConnection rotated = await db.ObsConnections.SingleAsync();
+        rotated.BridgeTokenHash.Should().Be(BridgeTokenSeal.Hash(rotated.BridgeToken!));
+        rotated.PreviousBridgeTokenHash.Should().Be(BridgeTokenSeal.Hash(oldToken));
+        rotated
+            .PreviousBridgeTokenExpiresAt.Should()
+            .Be(new DateTime(2026, 12, 21, 12, 15, 0, DateTimeKind.Utc));
     }
 }

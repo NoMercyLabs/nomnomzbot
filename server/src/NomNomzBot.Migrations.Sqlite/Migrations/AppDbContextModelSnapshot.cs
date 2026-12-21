@@ -9906,6 +9906,10 @@ namespace NomNomzBot.Migrations.Sqlite.Migrations
                         .HasMaxLength(36)
                         .HasColumnType("TEXT");
 
+                    b.Property<string>("BridgeTokenHash")
+                        .HasMaxLength(64)
+                        .HasColumnType("TEXT");
+
                     b.Property<Guid>("BroadcasterId")
                         .HasColumnType("TEXT")
                         .UseCollation("NOCASE");
@@ -9948,6 +9952,13 @@ namespace NomNomzBot.Migrations.Sqlite.Migrations
                     b.Property<int?>("Port")
                         .HasColumnType("INTEGER");
 
+                    b.Property<DateTime?>("PreviousBridgeTokenExpiresAt")
+                        .HasColumnType("TEXT");
+
+                    b.Property<string>("PreviousBridgeTokenHash")
+                        .HasMaxLength(64)
+                        .HasColumnType("TEXT");
+
                     b.Property<DateTime>("UpdatedAt")
                         .HasColumnType("TEXT");
 
@@ -9956,8 +9967,13 @@ namespace NomNomzBot.Migrations.Sqlite.Migrations
                     b.HasIndex("BridgeToken")
                         .IsUnique();
 
+                    b.HasIndex("BridgeTokenHash")
+                        .IsUnique();
+
                     b.HasIndex("BroadcasterId")
                         .IsUnique();
+
+                    b.HasIndex("PreviousBridgeTokenHash");
 
                     b.ToTable("ObsConnections");
                 });
@@ -12671,6 +12687,10 @@ namespace NomNomzBot.Migrations.Sqlite.Migrations
                         .HasMaxLength(64)
                         .HasColumnType("TEXT");
 
+                    b.Property<string>("BridgeTokenHash")
+                        .HasMaxLength(64)
+                        .HasColumnType("TEXT");
+
                     b.Property<Guid>("BroadcasterId")
                         .HasColumnType("TEXT")
                         .UseCollation("NOCASE");
@@ -12707,6 +12727,13 @@ namespace NomNomzBot.Migrations.Sqlite.Migrations
                     b.Property<string>("PluginTokenCipher")
                         .HasColumnType("TEXT");
 
+                    b.Property<DateTime?>("PreviousBridgeTokenExpiresAt")
+                        .HasColumnType("TEXT");
+
+                    b.Property<string>("PreviousBridgeTokenHash")
+                        .HasMaxLength(64)
+                        .HasColumnType("TEXT");
+
                     b.Property<string>("Status")
                         .IsRequired()
                         .HasMaxLength(20)
@@ -12720,8 +12747,13 @@ namespace NomNomzBot.Migrations.Sqlite.Migrations
                     b.HasIndex("BridgeToken")
                         .IsUnique();
 
+                    b.HasIndex("BridgeTokenHash")
+                        .IsUnique();
+
                     b.HasIndex("BroadcasterId")
                         .IsUnique();
+
+                    b.HasIndex("PreviousBridgeTokenHash");
 
                     b.ToTable("VtsConnections");
                 });

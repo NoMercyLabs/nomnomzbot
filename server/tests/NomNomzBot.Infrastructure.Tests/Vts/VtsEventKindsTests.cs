@@ -30,7 +30,8 @@ public sealed class VtsEventKindsTests
         VtsConnectionDto dto = (
             await new VtsConnectionService(
                 VtsTestDbContext.New(),
-                Substitute.For<ITokenProtector>()
+                Substitute.For<ITokenProtector>(),
+                TimeProvider.System
             ).GetAsync(Channel)
         ).Value;
 

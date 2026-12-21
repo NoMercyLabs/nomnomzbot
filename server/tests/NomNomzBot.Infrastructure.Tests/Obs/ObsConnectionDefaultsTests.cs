@@ -30,7 +30,7 @@ public sealed class ObsConnectionDefaultsTests
     private static readonly Guid Channel = Guid.Parse("0192a000-0000-7000-8000-00000000f6d1");
 
     private static ObsConnectionService Build(ObsTestDbContext db) =>
-        new(db, Substitute.For<ITokenProtector>());
+        new(db, Substitute.For<ITokenProtector>(), TimeProvider.System);
 
     [Fact]
     public async Task A_channel_with_no_saved_row_reads_every_default_and_writes_nothing()

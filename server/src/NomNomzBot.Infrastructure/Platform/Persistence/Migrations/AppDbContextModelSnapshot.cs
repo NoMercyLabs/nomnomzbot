@@ -9443,6 +9443,10 @@ namespace NomNomzBot.Infrastructure.Platform.Persistence.Migrations
                         .HasMaxLength(36)
                         .HasColumnType("character varying(36)");
 
+                    b.Property<string>("BridgeTokenHash")
+                        .HasMaxLength(64)
+                        .HasColumnType("character varying(64)");
+
                     b.Property<Guid>("BroadcasterId")
                         .HasColumnType("uuid");
 
@@ -9483,6 +9487,13 @@ namespace NomNomzBot.Infrastructure.Platform.Persistence.Migrations
                     b.Property<int?>("Port")
                         .HasColumnType("integer");
 
+                    b.Property<DateTime?>("PreviousBridgeTokenExpiresAt")
+                        .HasColumnType("timestamp with time zone");
+
+                    b.Property<string>("PreviousBridgeTokenHash")
+                        .HasMaxLength(64)
+                        .HasColumnType("character varying(64)");
+
                     b.Property<DateTime>("UpdatedAt")
                         .HasColumnType("timestamp with time zone");
 
@@ -9491,8 +9502,13 @@ namespace NomNomzBot.Infrastructure.Platform.Persistence.Migrations
                     b.HasIndex("BridgeToken")
                         .IsUnique();
 
+                    b.HasIndex("BridgeTokenHash")
+                        .IsUnique();
+
                     b.HasIndex("BroadcasterId")
                         .IsUnique();
+
+                    b.HasIndex("PreviousBridgeTokenHash");
 
                     b.ToTable("ObsConnections");
                 });
@@ -12126,6 +12142,10 @@ namespace NomNomzBot.Infrastructure.Platform.Persistence.Migrations
                         .HasMaxLength(64)
                         .HasColumnType("character varying(64)");
 
+                    b.Property<string>("BridgeTokenHash")
+                        .HasMaxLength(64)
+                        .HasColumnType("character varying(64)");
+
                     b.Property<Guid>("BroadcasterId")
                         .HasColumnType("uuid");
 
@@ -12160,6 +12180,13 @@ namespace NomNomzBot.Infrastructure.Platform.Persistence.Migrations
                     b.Property<string>("PluginTokenCipher")
                         .HasColumnType("text");
 
+                    b.Property<DateTime?>("PreviousBridgeTokenExpiresAt")
+                        .HasColumnType("timestamp with time zone");
+
+                    b.Property<string>("PreviousBridgeTokenHash")
+                        .HasMaxLength(64)
+                        .HasColumnType("character varying(64)");
+
                     b.Property<string>("Status")
                         .IsRequired()
                         .HasMaxLength(20)
@@ -12173,8 +12200,13 @@ namespace NomNomzBot.Infrastructure.Platform.Persistence.Migrations
                     b.HasIndex("BridgeToken")
                         .IsUnique();
 
+                    b.HasIndex("BridgeTokenHash")
+                        .IsUnique();
+
                     b.HasIndex("BroadcasterId")
                         .IsUnique();
+
+                    b.HasIndex("PreviousBridgeTokenHash");
 
                     b.ToTable("VtsConnections");
                 });

@@ -31,7 +31,7 @@ public sealed class VtsConnectionDefaultsTests
     private static readonly Guid Channel = Guid.Parse("0192a000-0000-7000-8000-00000000fad1");
 
     private static VtsConnectionService Build(VtsTestDbContext db) =>
-        new(db, Substitute.For<ITokenProtector>());
+        new(db, Substitute.For<ITokenProtector>(), TimeProvider.System);
 
     private static bool IsValid(UpsertVtsConnectionRequest request) =>
         Validator.TryValidateObject(request, new(request), [], validateAllProperties: true);

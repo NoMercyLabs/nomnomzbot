@@ -25,7 +25,7 @@ namespace NomNomzBot.Domain.Vts.Entities;
 /// readable through any API. <see cref="Status"/> tracks the auth/connection state machine:
 /// <c>unauthorized</c> → <c>authorized</c> → <c>connected</c> / <c>error</c>.
 /// </summary>
-public class VtsConnection : SoftDeletableEntity, ITenantScoped
+public class VtsConnection : SoftDeletableEntity, ITenantScoped, IBridgeTokenHolder
 {
     public Guid Id { get; set; } = Guid.CreateVersion7();
 
@@ -46,6 +46,14 @@ public class VtsConnection : SoftDeletableEntity, ITenantScoped
     /// <summary>The bridge's connect credential (shares the OBS relay); rotatable, unique platform-wide.</summary>
     [MaxLength(64)]
     public string? BridgeToken { get; set; }
+
+    [MaxLength(64)]
+    public string? BridgeTokenHash { get; set; }
+
+    [MaxLength(64)]
+    public string? PreviousBridgeTokenHash { get; set; }
+
+    public DateTime? PreviousBridgeTokenExpiresAt { get; set; }
 
     /// <summary>Bitmask of subscribed VTS event groups (vtube-studio.md §4).</summary>
     public int EventSubscriptionsMask { get; set; } = VtsConnectionDefaults.EventSubscriptionsMask;

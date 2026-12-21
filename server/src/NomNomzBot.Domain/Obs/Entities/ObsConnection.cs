@@ -24,7 +24,7 @@ namespace NomNomzBot.Domain.Obs.Entities;
 /// is stored ONLY as a sealed envelope (<see cref="PasswordCipher"/>, PII-shred custody) and is never
 /// readable back through any API. Runtime state (leader, cached scene) lives in the cache, not here.
 /// </summary>
-public class ObsConnection : SoftDeletableEntity, ITenantScoped
+public class ObsConnection : SoftDeletableEntity, ITenantScoped, IBridgeTokenHolder
 {
     public Guid Id { get; set; } = Guid.CreateVersion7();
 
@@ -51,6 +51,14 @@ public class ObsConnection : SoftDeletableEntity, ITenantScoped
     /// </summary>
     [MaxLength(36)]
     public string? BridgeToken { get; set; }
+
+    [MaxLength(64)]
+    public string? BridgeTokenHash { get; set; }
+
+    [MaxLength(64)]
+    public string? PreviousBridgeTokenHash { get; set; }
+
+    public DateTime? PreviousBridgeTokenExpiresAt { get; set; }
 
     /// <summary>Bitmask of subscribed OBS event groups (obs-control.md §6).</summary>
     public int EventSubscriptionsMask { get; set; } = ObsConnectionDefaults.EventSubscriptionsMask;

@@ -16,6 +16,7 @@ using NomNomzBot.Application.Common.Models;
 using NomNomzBot.Application.Vts.Dtos;
 using NomNomzBot.Application.Vts.Services;
 using NomNomzBot.Domain.Vts.Entities;
+using NomNomzBot.Infrastructure.Platform.Security;
 using NomNomzBot.Infrastructure.Vts.Transport;
 
 namespace NomNomzBot.Infrastructure.Vts;
@@ -34,11 +35,17 @@ public class VtsConnectionService : IVtsConnectionService
 
     private readonly IApplicationDbContext _db;
     private readonly ITokenProtector _tokenProtector;
+    private readonly TimeProvider _clock;
 
-    public VtsConnectionService(IApplicationDbContext db, ITokenProtector tokenProtector)
+    public VtsConnectionService(
+        IApplicationDbContext db,
+        ITokenProtector tokenProtector,
+        TimeProvider clock
+    )
     {
         _db = db;
         _tokenProtector = tokenProtector;
+        _clock = clock;
     }
 
     public async Task<Result<VtsConnectionDto>> GetAsync(
@@ -86,7 +93,7 @@ public class VtsConnectionService : IVtsConnectionService
         if (connection is null)
             return Errors.NotFound<VtsConnectionDto>("VTS connection", broadcasterId.ToString());
 
-        connection.BridgeToken = Guid.NewGuid().ToString();
+        BridgeTokenSeal.Issue(connection, _clock.GetUtcNow().UtcDateTime);
         await _db.SaveChangesAsync(ct);
         return Result.Success(ToDto(connection));
     }

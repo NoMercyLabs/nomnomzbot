@@ -16,6 +16,7 @@ using NomNomzBot.Application.Common.Models;
 using NomNomzBot.Application.Obs.Dtos;
 using NomNomzBot.Application.Obs.Services;
 using NomNomzBot.Domain.Obs.Entities;
+using NomNomzBot.Infrastructure.Platform.Security;
 
 namespace NomNomzBot.Infrastructure.Obs;
 
@@ -24,8 +25,8 @@ namespace NomNomzBot.Infrastructure.Obs;
 /// through the token vault (per-subject DEK, AAD-bound to <c>obs/password</c> — obs-control.md §1
 /// names the AEAD custody; as built it rides <see cref="ITokenProtector"/>, the platform's
 /// secret-custody facade over that cipher) and can only be OPENED by the direct transport — no API
-/// path ever returns it. The bridge token is minted lazily on first setup ask and rotates by
-/// replacement.
+/// path ever returns it. The bridge token is minted lazily on first setup ask; a rotate keeps the old
+/// one working for <see cref="BridgeTokenSeal.RotationGrace"/>.
 /// </summary>
 public class ObsConnectionService : IObsConnectionService
 {
@@ -34,11 +35,17 @@ public class ObsConnectionService : IObsConnectionService
 
     private readonly IApplicationDbContext _db;
     private readonly ITokenProtector _tokenProtector;
+    private readonly TimeProvider _clock;
 
-    public ObsConnectionService(IApplicationDbContext db, ITokenProtector tokenProtector)
+    public ObsConnectionService(
+        IApplicationDbContext db,
+        ITokenProtector tokenProtector,
+        TimeProvider clock
+    )
     {
         _db = db;
         _tokenProtector = tokenProtector;
+        _clock = clock;
     }
 
     public async Task<Result<ObsConnectionDto>> GetAsync(
@@ -102,7 +109,7 @@ public class ObsConnectionService : IObsConnectionService
         if (connection is null)
             return Errors.NotFound<ObsBridgeSetupDto>("OBS connection", broadcasterId.ToString());
 
-        connection.BridgeToken = Guid.NewGuid().ToString();
+        BridgeTokenSeal.Issue(connection, _clock.GetUtcNow().UtcDateTime);
         await _db.SaveChangesAsync(ct);
         return Result.Success(BuildSetup(connection, backendUrl));
     }
@@ -121,7 +128,7 @@ public class ObsConnectionService : IObsConnectionService
         }
         if (connection.BridgeToken is null)
         {
-            connection.BridgeToken = Guid.NewGuid().ToString();
+            BridgeTokenSeal.Issue(connection, _clock.GetUtcNow().UtcDateTime);
             await _db.SaveChangesAsync(ct);
         }
         return Result.Success(BuildSetup(connection, backendUrl));
