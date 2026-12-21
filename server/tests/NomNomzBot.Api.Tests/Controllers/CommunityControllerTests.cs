@@ -49,7 +49,9 @@ public sealed class CommunityControllerTests
         ITwitchModeratorsApi? moderators = null,
         ITwitchSubscriptionsApi? subscriptions = null,
         IUserService? userService = null,
-        IChatEmoteCatalogue? emoteCatalogue = null
+        IChatEmoteCatalogue? emoteCatalogue = null,
+        ICurrentUserService? currentUser = null,
+        Guid? claimUserId = null
     )
     {
         if (subscriptions is null)
@@ -79,7 +81,7 @@ public sealed class CommunityControllerTests
             moderation ?? Substitute.For<ITwitchModerationApi>(),
             TimeProvider.System,
             Substitute.For<ICommunityStandingService>(),
-            Substitute.For<ICurrentUserService>(),
+            currentUser ?? Substitute.For<ICurrentUserService>(),
             Substitute.For<IViewerProfileService>(),
             users ?? Substitute.For<ITwitchUsersApi>(),
             userService ?? Substitute.For<IUserService>(),
@@ -92,7 +94,12 @@ public sealed class CommunityControllerTests
                 {
                     User = new(
                         new ClaimsIdentity(
-                            [new(ClaimTypes.NameIdentifier, Guid.CreateVersion7().ToString())],
+                            [
+                                new(
+                                    ClaimTypes.NameIdentifier,
+                                    (claimUserId ?? Guid.CreateVersion7()).ToString()
+                                ),
+                            ],
                             "test"
                         )
                     ),
@@ -100,6 +107,74 @@ public sealed class CommunityControllerTests
             },
         };
         return controller;
+    }
+
+    [Fact]
+    public async Task BanUser_under_act_as_records_the_operator_as_the_banning_moderator()
+    {
+        CommunityControllerTestDbContext db = CommunityControllerTestDbContext.New();
+        Guid subject = Guid.CreateVersion7();
+        Guid operatorId = Guid.CreateVersion7();
+        db.Users.Add(
+            new()
+            {
+                Id = subject,
+                TwitchUserId = "twitch-subject",
+                Username = "impersonated_mod",
+                UsernameNormalized = "impersonated_mod",
+                DisplayName = "Impersonated_Mod",
+            }
+        );
+        db.Users.Add(
+            new()
+            {
+                Id = operatorId,
+                TwitchUserId = "twitch-operator",
+                Username = "support_operator",
+                UsernameNormalized = "support_operator",
+                DisplayName = "Support_Operator",
+            }
+        );
+        await db.SaveChangesAsync();
+        ITwitchModerationApi moderation = Substitute.For<ITwitchModerationApi>();
+        moderation
+            .BanUserAsync(
+                Arg.Any<Guid>(),
+                Arg.Any<string>(),
+                Arg.Any<string?>(),
+                Arg.Any<CancellationToken>()
+            )
+            .Returns(
+                Result.Success(
+                    new TwitchBanResult("b", "m", "twitch-target", DateTimeOffset.UtcNow, null)
+                )
+            );
+        ICurrentUserService currentUser = Substitute.For<ICurrentUserService>();
+        currentUser.UserId.Returns(subject.ToString());
+        currentUser.Impersonation.Returns(
+            new ImpersonationContext(operatorId, subject, Guid.CreateVersion7())
+        );
+        CommunityController controller = Build(
+            db,
+            Substitute.For<ITwitchChannelsApi>(),
+            moderation,
+            currentUser: currentUser,
+            claimUserId: subject
+        );
+
+        await controller.BanUser(
+            Broadcaster.ToString(),
+            "twitch-target",
+            new CommunityController.BanRequest("spam"),
+            CancellationToken.None
+        );
+
+        string? recorded = (
+            await db.Configurations.SingleAsync(c => c.Key == "ban:twitch-target")
+        ).Value;
+        recorded.Should().NotBeNull();
+        recorded.Should().Contain("\"bannedBy\":\"Support_Operator\"");
+        recorded.Should().NotContain("Impersonated_Mod");
     }
 
     [Fact]

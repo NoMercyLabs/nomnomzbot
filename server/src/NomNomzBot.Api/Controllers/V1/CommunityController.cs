@@ -9,7 +9,6 @@
 //  SPDX-License-Identifier: PolyForm-Noncommercial-1.0.0
 // -----------------------------------------------------------------------------
 
-using System.Security.Claims;
 using System.Text.Json;
 using System.Text.RegularExpressions;
 using Asp.Versioning;
@@ -1418,7 +1417,7 @@ public partial class CommunityController : BaseController
         if (!Guid.TryParse(channelId, out Guid broadcasterId))
             return BadRequestResponse("Invalid channel id.");
 
-        string moderatorId = User.FindFirstValue(ClaimTypes.NameIdentifier) ?? "";
+        string moderatorId = AuditActorId(_currentUser);
 
         // Resolve moderator display name so ban records store human-readable identity.
         User? moderator = Guid.TryParse(moderatorId, out Guid modGuid) switch

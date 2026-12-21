@@ -13,6 +13,7 @@ using Microsoft.AspNetCore.Mvc;
 using Microsoft.AspNetCore.RateLimiting;
 using NomNomzBot.Api.Models;
 using NomNomzBot.Api.RateLimiting;
+using NomNomzBot.Application.Abstractions.Auth;
 using NomNomzBot.Application.Contracts.Twitch;
 
 namespace NomNomzBot.Api.Controllers;
@@ -34,6 +35,17 @@ namespace NomNomzBot.Api.Controllers;
 [ProducesResponseType<StatusResponseDto<object>>(StatusCodes.Status500InternalServerError)]
 public abstract class BaseController : ControllerBase
 {
+    /// <summary>
+    /// The id a mod-log record names as the acting person. Under act-as the token's subject is the impersonated
+    /// user, so the real operator is read from the impersonation context; a normal principal keeps its own id.
+    /// </summary>
+    protected string AuditActorId(ICurrentUserService currentUser) =>
+        currentUser.Impersonation switch
+        {
+            { } impersonation => impersonation.OperatorUserId.ToString(),
+            _ => currentUser.UserId ?? "",
+        };
+
     protected IActionResult UnauthenticatedResponse(string? message = null, string? code = null) =>
         Unauthorized(
             new StatusResponseDto<object>
