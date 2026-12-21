@@ -386,6 +386,23 @@ public static partial class ToneTemplateCatalog
             hype: ["@{user}, DIE REWARD IS NOG NIET VOOR JOU ONTGRENDELD! PUNTEN TERUGGEGEVEN!"],
             chill: ["@{user}, die reward is niet voor jou. punten terugbetaald."]
         );
+        Translate(
+            catalog,
+            Dutch,
+            BuiltinResponseSlots.Reward.Key,
+            BuiltinResponseSlots.Reward.NotRun,
+            informative:
+            [
+                "@{user}, deze reward kon nu niet uitgevoerd worden. Je punten zijn terugbetaald.",
+            ],
+            friendly:
+            [
+                "@{user}, sorry, die reward werkte deze keer niet. Je punten zijn terugbetaald!",
+            ],
+            sassy: ["@{user}, die reward struikelde over zichzelf. Je punten zijn terug."],
+            hype: ["@{user}, DIE REWARD KON NIET DRAAIEN! PUNTEN TERUGGEGEVEN!"],
+            chill: ["@{user}, die reward kon niet draaien. punten terugbetaald."]
+        );
     }
 
     private static void AddDutchSystemSlots(Dictionary<(string, string), SlotEntry> catalog)

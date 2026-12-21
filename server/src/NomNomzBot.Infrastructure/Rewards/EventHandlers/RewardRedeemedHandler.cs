@@ -16,6 +16,7 @@ using Microsoft.Extensions.Logging;
 using NomNomzBot.Application.Abstractions.Persistence;
 using NomNomzBot.Application.Abstractions.Pipeline;
 using NomNomzBot.Application.Abstractions.Templating;
+using NomNomzBot.Application.Commands.Builtin.Personality;
 using NomNomzBot.Application.Commands.Services;
 using NomNomzBot.Application.Common.Models;
 using NomNomzBot.Application.Contracts.Tts;
@@ -29,6 +30,7 @@ using NomNomzBot.Domain.Platform;
 using NomNomzBot.Domain.Platform.Interfaces;
 using NomNomzBot.Domain.Rewards.Entities;
 using NomNomzBot.Domain.Rewards.Events;
+using NomNomzBot.Infrastructure.Platform;
 using NomNomzBot.Infrastructure.Platform.Eventing;
 
 namespace NomNomzBot.Infrastructure.Rewards.EventHandlers;
@@ -251,6 +253,7 @@ public sealed class RewardRedeemedHandler
             );
             await SettleRedemptionAsync(
                 scope,
+                db,
                 reward,
                 @event,
                 replay,
@@ -313,13 +316,18 @@ public sealed class RewardRedeemedHandler
                 replay,
                 cancellationToken
             );
-            // The executor reports no verdict for a live run: it did what the channel set up, so it counts as worked.
+            // The executor reports no verdict for a live run: a set-up response counts as worked. A reward
+            // with no response at all and nothing spoken had nothing to run.
+            bool ranSomething =
+                outcome.TtsQueued > 0
+                || await HasGenericResponseAsync(db, broadcasterId, cancellationToken);
             await SettleRedemptionAsync(
                 scope,
+                db,
                 reward,
                 @event,
                 replay,
-                RunVerdict.Worked,
+                ranSomething ? RunVerdict.Worked : RunVerdict.NothingToRun,
                 cancellationToken
             );
             return outcome.Plus(generic);
@@ -345,6 +353,7 @@ public sealed class RewardRedeemedHandler
         );
         await SettleRedemptionAsync(
             scope,
+            db,
             reward,
             @event,
             replay,
@@ -354,11 +363,14 @@ public sealed class RewardRedeemedHandler
         return run is null ? outcome : outcome.Plus(RewardReplayTally.FromPipeline(run));
     }
 
-    /// <summary>How a redemption's run ended, as far as auto accept cares.</summary>
+    /// <summary>How a redemption's run ended, as far as settling the redemption cares.</summary>
     private enum RunVerdict
     {
         Worked,
         Failed,
+
+        /// <summary>The reward has no pipeline, command, action, reply or event response to run.</summary>
+        NothingToRun,
 
         /// <summary>The run settled the redemption itself, or is parked and settles it later.</summary>
         LeaveAlone,
@@ -381,11 +393,13 @@ public sealed class RewardRedeemedHandler
     }
 
     /// <summary>
-    /// Auto accept: once the run ended, a worked run marks the redemption FULFILLED and a failed one CANCELED, which
-    /// gives the points back. Never on a replay (the redemption is long settled) and never for a run that settled it.
+    /// Once the run ended: a worked run on auto accept marks the redemption FULFILLED. A redemption that could not
+    /// run is refunded, answered in chat and raised to the streamer, with or without auto accept. Never on a replay
+    /// (the redemption is long settled) and never for a run that settled it.
     /// </summary>
     private async Task SettleRedemptionAsync(
         IServiceScope scope,
+        IApplicationDbContext db,
         Reward? reward,
         RewardRedeemedEvent @event,
         bool replay,
@@ -393,10 +407,91 @@ public sealed class RewardRedeemedHandler
         CancellationToken ct
     )
     {
-        if (replay || reward is not { AutoAccept: true } || verdict is RunVerdict.LeaveAlone)
+        if (replay || reward is null || verdict is RunVerdict.LeaveAlone)
             return;
 
-        string status = verdict is RunVerdict.Worked ? "FULFILLED" : "CANCELED";
+        if (verdict is RunVerdict.Worked)
+        {
+            if (reward.AutoAccept)
+                await FulfillAsync(scope, @event, ct);
+            return;
+        }
+
+        await RefundNotRunAsync(scope, db, @event, verdict, ct);
+    }
+
+    private async Task RefundNotRunAsync(
+        IServiceScope scope,
+        IApplicationDbContext db,
+        RewardRedeemedEvent @event,
+        RunVerdict verdict,
+        CancellationToken ct
+    )
+    {
+        bool refunded = false;
+        try
+        {
+            refunded = await RewardPermissionGate.RefundAndAnswerAsync(
+                scope.ServiceProvider,
+                db,
+                @event,
+                BuiltinResponseSlots.Reward.NotRun,
+                _logger,
+                ct
+            );
+        }
+        catch (Exception ex)
+        {
+            _logger.LogError(
+                ex,
+                "Refund of redemption {RedemptionId} in {Channel} that could not run failed",
+                @event.RedemptionId,
+                @event.BroadcasterId
+            );
+        }
+
+        await _eventBus.PublishAsync(
+            new RedemptionNotRunEvent
+            {
+                BroadcasterId = @event.BroadcasterId,
+                RewardTitle = @event.RewardTitle,
+                RedemptionId = @event.RedemptionId,
+                ViewerDisplayName = @event.UserDisplayName,
+                Reason = verdict switch
+                {
+                    RunVerdict.NothingToRun => RedemptionNotRunEvent.NothingToRun,
+                    _ => RedemptionNotRunEvent.RunFailed,
+                },
+                Refunded = refunded,
+            },
+            ct
+        );
+    }
+
+    /// <summary>Whether the channel has a generic redemption event response that runs when a reward has none.</summary>
+    private static async Task<bool> HasGenericResponseAsync(
+        IApplicationDbContext db,
+        Guid broadcasterId,
+        CancellationToken ct
+    )
+    {
+        Guid configId = await ConfigOwner.ResolveAsync(db, broadcasterId, ct);
+        return await db.EventResponses.AnyAsync(
+            row =>
+                row.BroadcasterId == configId
+                && row.EventType == RewardRedeemedSampleSource.ResponseKey
+                && (row.FollowsPlatformDefault || row.IsEnabled),
+            ct
+        );
+    }
+
+    private async Task FulfillAsync(
+        IServiceScope scope,
+        RewardRedeemedEvent @event,
+        CancellationToken ct
+    )
+    {
+        const string status = "FULFILLED";
         try
         {
             IRewardService rewards = scope.ServiceProvider.GetRequiredService<IRewardService>();

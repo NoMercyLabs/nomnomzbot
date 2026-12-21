@@ -24,8 +24,8 @@ namespace NomNomzBot.Infrastructure.Tests.Rewards;
 
 /// <summary>
 /// A reward with auto accept settles its own redemption once the run finishes: FULFILLED after a run that
-/// worked, CANCELED (the points come back) after one that failed. A run that settled the redemption itself,
-/// a reward without auto accept and a replay are left alone.
+/// worked, CANCELED (the points come back) after one that failed. A failed run is refunded without auto accept
+/// too. A run that settled the redemption itself, a worked run without auto accept and a replay are left alone.
 /// </summary>
 public sealed class RewardRedeemedHandlerAutoAcceptTests
 {
@@ -209,14 +209,14 @@ public sealed class RewardRedeemedHandlerAutoAcceptTests
     }
 
     [Fact]
-    public async Task Without_auto_accept_no_status_is_set_after_a_failed_run()
+    public async Task Without_auto_accept_a_failed_run_is_still_refunded()
     {
         IRewardService rewards = await RunAsync(
             false,
             e => EngineReturns(e, PipelineOutcome.Failed, "send_message")
         );
 
-        await AssertNoStatusAsync(rewards);
+        await AssertStatusAsync(rewards, "CANCELED");
     }
 
     [Fact]

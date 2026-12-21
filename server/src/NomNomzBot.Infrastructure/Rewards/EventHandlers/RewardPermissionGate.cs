@@ -51,7 +51,14 @@ internal static class RewardPermissionGate
         if (await MeetsPermissionAsync(services, db, reward, redemption, cancellationToken))
             return false;
 
-        await RefundAsync(services, db, redemption, logger, cancellationToken);
+        await RefundAndAnswerAsync(
+            services,
+            db,
+            redemption,
+            BuiltinResponseSlots.Reward.NoPermission,
+            logger,
+            cancellationToken
+        );
         return true;
     }
 
@@ -103,10 +110,15 @@ internal static class RewardPermissionGate
         return resolved.IsSuccess ? resolved.Value : PermissionLevel.Everyone.ToLevelValue();
     }
 
-    private static async Task RefundAsync(
+    /// <summary>
+    /// Refunds the redemption (Twitch status CANCELED, so the points return) and tells the viewer in chat with the
+    /// reward reply <paramref name="slot"/>. Returns whether Twitch accepted the refund; without it no line is sent.
+    /// </summary>
+    public static async Task<bool> RefundAndAnswerAsync(
         IServiceProvider services,
         IApplicationDbContext db,
         RewardRedeemedEvent redemption,
+        string slot,
         ILogger logger,
         CancellationToken ct
     )
@@ -128,9 +140,22 @@ internal static class RewardPermissionGate
                 redemption.BroadcasterId,
                 refund.ErrorMessage
             );
-            return;
+            return false;
         }
 
+        await AnswerAsync(services, db, redemption, slot, logger, ct);
+        return true;
+    }
+
+    private static async Task AnswerAsync(
+        IServiceProvider services,
+        IApplicationDbContext db,
+        RewardRedeemedEvent redemption,
+        string slot,
+        ILogger logger,
+        CancellationToken ct
+    )
+    {
         string personality =
             await db
                 .Channels.Where(c => c.Id == redemption.BroadcasterId)
@@ -144,12 +169,10 @@ internal static class RewardPermissionGate
                 BroadcasterId = redemption.BroadcasterId,
                 Personality = personality,
                 BuiltinKey = BuiltinResponseSlots.Reward.Key,
-                Slot = BuiltinResponseSlots.Reward.NoPermission,
+                Slot = slot,
                 NeutralFallback =
-                    ToneTemplateCatalog.ShippedTemplate(
-                        BuiltinResponseSlots.Reward.Key,
-                        BuiltinResponseSlots.Reward.NoPermission
-                    ) ?? string.Empty,
+                    ToneTemplateCatalog.ShippedTemplate(BuiltinResponseSlots.Reward.Key, slot)
+                    ?? string.Empty,
                 Variables = new Dictionary<string, string>
                 {
                     ["user"] = redemption.UserDisplayName,
@@ -163,7 +186,7 @@ internal static class RewardPermissionGate
         IChatProvider chat = services.GetRequiredService<IChatProvider>();
         if (!await chat.SendMessageAsync(redemption.BroadcasterId, message, ct))
             logger.LogWarning(
-                "Refusal chat line for redemption {RedemptionId} in {Channel} was not accepted",
+                "Refund chat line for redemption {RedemptionId} in {Channel} was not accepted",
                 redemption.RedemptionId,
                 redemption.BroadcasterId
             );

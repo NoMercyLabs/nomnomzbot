@@ -382,6 +382,8 @@
     "builtin.reply.resume.resumed.label",
     "builtin.reply.reward.nopermission.description",
     "builtin.reply.reward.nopermission.label",
+    "builtin.reply.reward.notrun.description",
+    "builtin.reply.reward.notrun.label",
     "builtin.reply.shoutout.announcement.description",
     "builtin.reply.shoutout.announcement.label",
     "builtin.reply.shoutout.queued.description",

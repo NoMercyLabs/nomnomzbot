@@ -823,6 +823,10 @@
         "nopermission": {
           "description": "Een kijker wisselt een beloning in die zijn rol niet mag gebruiken, en de punten worden terugbetaald.",
           "label": "Beloning niet toegestaan"
+        },
+        "notrun": {
+          "description": "Een beloning heeft niets om uit te voeren, of de uitvoering mislukt, en de punten worden terugbetaald.",
+          "label": "Beloning kon niet draaien"
         }
       },
       "shoutout": {

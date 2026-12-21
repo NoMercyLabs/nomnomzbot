@@ -41,6 +41,7 @@ internal static class ActionRequiredInboxHarness
             new OutboundWebhookFailureSource(db),
             new DiscordPostFailureSource(db),
             new LostSongRequestSource(db, clock),
+            new RedemptionNotRunSource(db, clock),
             new HeatAutoTimeoutFailureSource(db, clock),
             new AutoModDeleteFailedSource(db, clock),
             new SharedBanNotAppliedSource(db, clock),

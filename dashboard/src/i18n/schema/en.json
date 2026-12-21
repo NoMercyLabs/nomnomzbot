@@ -823,6 +823,10 @@
         "nopermission": {
           "description": "A viewer redeems a reward their role may not use, and the points are refunded.",
           "label": "Reward not allowed"
+        },
+        "notrun": {
+          "description": "A reward has nothing to run, or its run fails, and the points are refunded.",
+          "label": "Reward could not run"
         }
       },
       "shoutout": {

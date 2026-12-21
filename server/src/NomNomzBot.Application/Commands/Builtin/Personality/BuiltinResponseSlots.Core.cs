@@ -303,6 +303,9 @@ public static partial class BuiltinResponseSlots
 
         /// <summary>The viewer is below the reward's permission, so the redemption is refunded.</summary>
         public const string NoPermission = "nopermission";
+
+        /// <summary>The reward has nothing to run, or its run failed, so the redemption is refunded.</summary>
+        public const string NotRun = "notrun";
     }
 
     /// <summary>The bot's own status lines — not a chat command, but spoken in the channel's personality like one.</summary>

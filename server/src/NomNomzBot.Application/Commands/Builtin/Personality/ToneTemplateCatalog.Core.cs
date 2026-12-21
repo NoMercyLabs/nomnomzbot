@@ -370,6 +370,23 @@ public static partial class ToneTemplateCatalog
             hype: ["@{user}, THAT REWARD ISN'T UNLOCKED FOR YOU! POINTS REFUNDED!"],
             chill: ["@{user}, that reward isn't for you. points refunded."]
         );
+        Add(
+            catalog,
+            BuiltinResponseSlots.Reward.Key,
+            BuiltinResponseSlots.Reward.NotRun,
+            variables: ["user"],
+            informative:
+            [
+                "@{user}, this reward could not run right now. Your points have been refunded.",
+            ],
+            friendly:
+            [
+                "@{user}, sorry, that reward didn't work this time. Your points have been refunded!",
+            ],
+            sassy: ["@{user}, that reward tripped over itself. Your points are back."],
+            hype: ["@{user}, THAT REWARD COULDN'T RUN! POINTS REFUNDED!"],
+            chill: ["@{user}, that reward couldn't run. points refunded."]
+        );
     }
 
     private static void AddSystemSlots(Dictionary<(string, string), SlotEntry> catalog)

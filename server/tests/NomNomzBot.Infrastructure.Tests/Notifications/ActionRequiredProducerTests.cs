@@ -346,6 +346,68 @@ public sealed class ActionRequiredProducerTests
         item.DeepLinkRoute.Should().Be("music/song-requests");
     }
 
+    // ─── Redemptions that did not run ────────────────────────────────────────
+
+    [Theory]
+    [InlineData("nothing_to_run", true, "attention_redemption_nothing_to_run_message")]
+    [InlineData("run_failed", true, "attention_redemption_run_failed_message")]
+    [InlineData("run_failed", false, "attention_redemption_not_refunded_message")]
+    public async Task ARedemptionThatDidNotRun_IsOneItemNamingTheRewardAndViewer(
+        string reason,
+        bool refunded,
+        string messageKey
+    )
+    {
+        await using ActionRequiredInboxServiceTestDbContext db = await NewDbAsync();
+        FakeTimeProvider clock = new(T0.AddHours(2));
+        EventJournal mine = NotRunEvent(ChannelId, 1, T0, reason, refunded);
+        db.EventJournals.AddRange(
+            mine,
+            NotRunEvent(ChannelId, 2, T0.AddHours(-30), reason, refunded),
+            NotRunEvent(OtherChannelId, 1, T0, reason, refunded)
+        );
+        await db.SaveChangesAsync();
+
+        ActionRequiredItemDto item = (
+            await ActionRequiredInboxHarness.Create(db, clock).GetItemsAsync(ChannelId)
+        )
+            .Value.Should()
+            .ContainSingle()
+            .Subject;
+
+        item.Id.Should().Be($"redemption-not-run:{mine.EventId}");
+        item.Kind.Should().Be("redemption_not_run");
+        item.Severity.Should().Be("warning");
+        item.TitleKey.Should().Be("attention_redemption_not_run_title");
+        item.MessageKey.Should().Be(messageKey);
+        item.Parameters.Should()
+            .Contain("rewardTitle", "Hydrate")
+            .And.Contain("viewerName", "Alice");
+        item.DeepLinkRoute.Should().Be("channel-points");
+    }
+
+    private static EventJournal NotRunEvent(
+        Guid channelId,
+        long position,
+        DateTime occurredAt,
+        string reason,
+        bool refunded
+    ) =>
+        new()
+        {
+            EventId = Guid.NewGuid(),
+            BroadcasterId = channelId,
+            StreamPosition = position,
+            EventType = "RedemptionNotRunEvent",
+            EventVersion = 1,
+            Source = "domain",
+            Payload =
+                $"{{\"RewardTitle\":\"Hydrate\",\"RedemptionId\":\"r-1\",\"ViewerDisplayName\":\"Alice\",\"Reason\":\"{reason}\",\"Refunded\":{(refunded ? "true" : "false")}}}",
+            Metadata = "{}",
+            OccurredAt = occurredAt,
+            RecordedAt = occurredAt,
+        };
+
     // ─── Heat auto-timeout failures ──────────────────────────────────────────
 
     [Fact]
