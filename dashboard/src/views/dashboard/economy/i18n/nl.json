@@ -61,7 +61,7 @@
           "sourceRequired": "Kies een bron.",
           "rate": "Verdiend bedrag",
           "window": "Seconden per uitbetaling",
-          "windowHelp": "Voor chat en kijktijd: hoe vaak een kijker kan verdienen. Leeg laten voor elk event.",
+          "windowHelp": "Chat: hoe vaak een kijker kan verdienen; leeg laten voor elk bericht. Kijktijd: seconden kijken voor elke uitbetaling; leeg laten voor 300 seconden (5 minuten).",
           "save": "Regel opslaan"
         }
       },

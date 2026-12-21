@@ -61,7 +61,7 @@
           "sourceRequired": "Pick a source.",
           "rate": "Amount earned",
           "window": "Seconds per payout",
-          "windowHelp": "For chat and watch time: how often a viewer can earn. Leave empty for each event.",
+          "windowHelp": "Chat: how often a viewer can earn; leave empty for every message. Watch time: seconds of watching for each payout; leave empty for 300 seconds (5 minutes).",
           "save": "Save rule"
         }
       },
