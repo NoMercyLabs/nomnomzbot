@@ -1039,7 +1039,7 @@ function expire(id: string): void {
 // A moderator (or Twitch AutoMod) deleted ONE message — Twitch removes it from its own chat immediately, so a
 // line this overlay kept rendering after that is the exact "unacceptable" gap being fixed here. Matched on the
 // same RAW message id onEnriched already keys off; a line already scrolled off finds nothing and is a no-op.
-function onMessageDeleted(data: NnzWidgetEventMap['MessageDeleted']): void {
+function onMessageDeleted(data: Pick<NnzWidgetEventMap['MessageDeleted'], 'messageId'>): void {
   const id: string = data?.messageId;
 
   if (!id) return;
@@ -1057,7 +1057,9 @@ function onChatCleared(): void {
 
 // A targeted per-chatter purge (channel.chat.clear_user_messages) — every line from that ONE person goes;
 // everyone else's messages stay exactly as they were.
-function onUserMessagesCleared(data: NnzWidgetEventMap['UserMessagesCleared']): void {
+function onUserMessagesCleared(
+  data: Pick<NnzWidgetEventMap['UserMessagesCleared'], 'targetUserId'>,
+): void {
   const targetUserId: string = data?.targetUserId;
 
   if (!targetUserId) return;
@@ -1067,8 +1069,23 @@ function onUserMessagesCleared(data: NnzWidgetEventMap['UserMessagesCleared']): 
   lines.value = lines.value.filter((line: ChatLine) => line.userId !== targetUserId);
 }
 
+// Moderation removed a message (its id) or a viewer (a ban, timeout or nuke: the author id only). The ids are
+// the platform ids the lines already carry.
+function onRetract(data: NnzWidgetEventMap['retract']): void {
+  if (data?.sourceMessageId) {
+    onMessageDeleted({ messageId: data.sourceMessageId });
+
+    return;
+  }
+
+  if (data?.authorUserId) {
+    onUserMessagesCleared({ targetUserId: data.authorUserId });
+  }
+}
+
 onMounted(() => {
   NomNomz.on('ChatMessage', onChat);
+  NomNomz.on('retract', onRetract);
   NomNomz.on('ChatMessageEnriched', onEnriched);
   NomNomz.on('MessageDeleted', onMessageDeleted);
   NomNomz.on('ChatCleared', onChatCleared);
@@ -1078,6 +1095,7 @@ onMounted(() => {
 onUnmounted(() => {
   fadeTimers.forEach((timer) => window.clearTimeout(timer));
   NomNomz.off('ChatMessage', onChat);
+  NomNomz.off('retract', onRetract);
   NomNomz.off('ChatMessageEnriched', onEnriched);
   NomNomz.off('MessageDeleted', onMessageDeleted);
   NomNomz.off('ChatCleared', onChatCleared);

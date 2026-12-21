@@ -507,7 +507,7 @@ public sealed class OverlaySdkController : ControllerBase
               case "StopSound": { var ss = args[0] || {}; stopSound(ss); emit("stop_sound", ss); break; }
               case "TtsSpeak": { var ts = args[0] || {}; speakTts(ts); emit("tts_speak", ts); break; }
               case "TtsQueueControl": ttsQueueControl(args[0] || {}); break;
-              case "Retract": retractTts(args[0] || {}); break;
+              case "Retract": { var r = args[0] || {}; retractTts(r); emit("retract", r); break; }
               default: break;
             }
           }

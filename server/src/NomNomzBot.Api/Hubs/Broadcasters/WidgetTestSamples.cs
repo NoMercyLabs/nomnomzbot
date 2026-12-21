@@ -202,6 +202,7 @@ internal static class WidgetTestSamples
             "TestChatter",
             "testchatter"
         ),
+        ["retract"] = _ => new RetractPayload(Guid.Empty, "test-message", "100000011", "user_ban"),
         // chat_box.vue's onEnriched returns without a title, so the sample carries a full song-link card.
         ["ChatMessageEnriched"] = _ => new ChatMessageEnrichedWidgetPayload(
             "test-message",

@@ -63,6 +63,7 @@ internal sealed class WidgetEventPayloadRegistry : IWidgetEventPayloadRegistry
         new("ChatCleared", typeof(ChatClearedDto)),
         new("MessageDeleted", typeof(MessageDeletedDto)),
         new("UserMessagesCleared", typeof(UserMessagesClearedDto)),
+        new("retract", typeof(RetractPayload)),
         new("ChatMessageEnriched", typeof(ChatMessageEnrichedWidgetPayload)),
         new("hype_train_begin", typeof(HypeTrainBeganAlertDto)),
         new("hype_train_progress", typeof(HypeTrainProgressAlertDto)),

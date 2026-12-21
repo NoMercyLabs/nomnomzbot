@@ -57,6 +57,7 @@ public sealed class WidgetEventPayloadFullObjectsGuardTests
         PredictionProgressAlertDto: LocksAt, Outcomes, PredictionId, Title
         RaidAlertDto: FromDisplayName, FromLogin, FromUserId, User, ViewerCount, Viewers
         ResubAlertDto: DisplayName, Message, Months, Streak, Tier, User, UserId
+        RetractPayload: AuthorUserId, BroadcasterId, Reason, SourceMessageId
         RewardRedeemedDto: AvatarUrl, BroadcasterId, CommunityStanding, Cost, EventId, Pronouns, RedemptionId, RewardId, RewardTitle, Timestamp, UserColor, UserDisplayName, UserId, UserInput
         RoleChangedAlertDto: AvatarUrl, CommunityStanding, Pronouns, UserDisplayName, UserId, UserLogin
         ShoutoutClipPayload: BroadcasterName, ClipId, CreatorName, DurationSeconds, EmbedUrl, Title

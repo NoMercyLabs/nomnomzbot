@@ -1,0 +1,170 @@
+// -----------------------------------------------------------------------------
+//  Copyright (c) NoMercy Labs.
+//
+//  This file is part of NomNomzBot. You may use, change and share it for free,
+//  for any noncommercial purpose, under the PolyForm Noncommercial License
+//  1.0.0. You may not earn money with it. Distributed WITHOUT ANY WARRANTY.
+//  See LICENSE for details, and TRADEMARKS.md for the name and logo.
+//
+//  SPDX-License-Identifier: PolyForm-Noncommercial-1.0.0
+// -----------------------------------------------------------------------------
+
+import { mount, type VueWrapper } from '@vue/test-utils';
+import { afterEach, beforeEach, describe, expect, it, vi } from 'vitest';
+
+import { widgetSettingsHost } from '@/lib/widgetSettingsHost';
+
+import Alerts from '../../../server/src/NomNomzBot.Infrastructure/Content/Widgets/Assets/alerts.vue';
+import ChatBox from '../../../server/src/NomNomzBot.Infrastructure/Content/Widgets/Assets/chat_box.vue';
+
+// Moderation removes a viewer (ban, timeout, nuke) or one message. The bot pushes a "retract" widget event
+// with the platform author id and, for one message, its id. The chat box and the alerts widget must drop what
+// they hold from that source. The widgets are overlay SFCs served by the bot; this stub is the host SDK.
+type Handler = (data: unknown, type: string) => void;
+
+const handlers: Record<string, Handler> = {};
+
+const sdk = {
+  onSettings: () => sdk,
+  on: (type: string, cb: Handler) => {
+    handlers[type] = cb;
+
+    return sdk;
+  },
+  off: (type: string) => {
+    delete handlers[type];
+
+    return sdk;
+  },
+  image: (url: string) => url,
+};
+
+const wrappers: VueWrapper[] = [];
+
+function chatLine(id: string, userId: string, message: string): Record<string, unknown> {
+  return {
+    id,
+    channelId: 'channel-1',
+    userId,
+    displayName: userId,
+    username: userId,
+    message,
+    fragments: [{ type: 'text', text: message }],
+    userType: 'viewer',
+    isCommand: false,
+    badges: [],
+    bitsAmount: 0,
+    messageType: 'chat',
+    timestamp: '2026-10-28T12:00:00.0000000Z',
+    provider: 'twitch',
+  };
+}
+
+function follow(userId: string, displayName: string): void {
+  handlers.follow!({ userId, displayName }, 'follow');
+}
+
+async function settle(): Promise<void> {
+  await vi.advanceTimersByTimeAsync(50);
+}
+
+beforeEach(() => {
+  const host = widgetSettingsHost();
+
+  vi.useFakeTimers();
+  vi.stubGlobal('NomNomz', { ...sdk, ...host });
+});
+
+afterEach(() => {
+  wrappers.splice(0).forEach((w) => w.unmount());
+  vi.useRealTimers();
+  vi.unstubAllGlobals();
+});
+
+describe('the chat box drops what a moderation retract names', () => {
+  it('removes every line of a banned viewer and keeps the others', async () => {
+    const wrapper = mount(ChatBox);
+
+    wrappers.push(wrapper);
+    handlers.ChatMessage!(chatLine('m1', 'bad', 'bad one'), 'ChatMessage');
+    handlers.ChatMessage!(chatLine('m2', 'good', 'good one'), 'ChatMessage');
+    handlers.ChatMessage!(chatLine('m3', 'bad', 'bad two'), 'ChatMessage');
+    await settle();
+
+    expect(wrapper.findAll('.line')).toHaveLength(3);
+
+    handlers.retract!({ authorUserId: 'bad', reason: 'ban' }, 'retract');
+    await settle();
+
+    expect(wrapper.findAll('.line')).toHaveLength(1);
+    expect(wrapper.text()).toContain('good one');
+    expect(wrapper.text()).not.toContain('bad one');
+  });
+
+  it('removes one retracted message by its id and keeps the same viewer\'s other line', async () => {
+    const wrapper = mount(ChatBox);
+
+    wrappers.push(wrapper);
+    handlers.ChatMessage!(chatLine('m1', 'bad', 'first'), 'ChatMessage');
+    handlers.ChatMessage!(chatLine('m2', 'bad', 'second'), 'ChatMessage');
+    await settle();
+
+    handlers.retract!({
+      sourceMessageId: 'm1',
+      authorUserId: 'bad',
+      reason: 'delete',
+    }, 'retract');
+
+    await settle();
+
+    expect(wrapper.findAll('.line')).toHaveLength(1);
+    expect(wrapper.text()).toContain('second');
+  });
+
+  it('drops a late line of the retracted viewer on arrival', async () => {
+    const wrapper = mount(ChatBox);
+
+    wrappers.push(wrapper);
+    handlers.retract!({ authorUserId: 'bad', reason: 'ban' }, 'retract');
+    handlers.ChatMessage!(chatLine('m9', 'bad', 'late'), 'ChatMessage');
+    await settle();
+
+    expect(wrapper.findAll('.line')).toHaveLength(0);
+  });
+});
+
+describe('the alerts widget drops the cards of a retracted viewer', () => {
+  it('stops the card on screen and skips the queued cards of that viewer', async () => {
+    const wrapper = mount(Alerts);
+
+    wrappers.push(wrapper);
+    follow('bad', 'BadViewer');
+    follow('good', 'GoodViewer');
+    follow('bad', 'BadViewerAgain');
+    await settle();
+
+    expect(wrapper.find('.nnz-title').text()).toContain('BadViewer');
+
+    handlers.retract!({ authorUserId: 'bad', reason: 'ban' }, 'retract');
+    await vi.advanceTimersByTimeAsync(1000);
+
+    expect(wrapper.find('.nnz-title').text()).toContain('GoodViewer');
+
+    await vi.advanceTimersByTimeAsync(20_000);
+
+    expect(wrapper.find('.nnz-title').exists()).toBe(false);
+    expect(wrapper.text()).not.toContain('BadViewer');
+  });
+
+  it('leaves a card of another viewer alone when a message-only retract arrives', async () => {
+    const wrapper = mount(Alerts);
+
+    wrappers.push(wrapper);
+    follow('good', 'GoodViewer');
+    await settle();
+    handlers.retract!({ sourceMessageId: 'm1', reason: 'delete' }, 'retract');
+    await settle();
+
+    expect(wrapper.find('.nnz-title').text()).toContain('GoodViewer');
+  });
+});

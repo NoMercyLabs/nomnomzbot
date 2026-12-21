@@ -161,6 +161,8 @@ interface Card {
 /** What every alert has in common, read from the fields its own event uses. */
 interface Alert {
   user: string;
+  /** The platform id of the viewer; empty when the event has none. */
+  userId: string;
   /** The bits, the gifted subs or the money, for the lowest amount and the {amount} in a text. */
   amount: number;
   money: string;
@@ -226,8 +228,15 @@ const CARDS = {
 
 const ALERT_TYPES = Object.keys(CARDS);
 
-const queue: Card[] = [];
+/** A waiting card and the platform id of the viewer it is about, so a moderation retract can drop it. */
+interface Queued {
+  card: Card;
+  userId: string;
+}
+
+const queue: Queued[] = [];
 const current = ref<Card>();
+let currentUserId = '';
 const visible = ref(false);
 const cardKey = ref(0);
 const spot = ref({ left: '50%', top: '12%' });
@@ -287,6 +296,7 @@ function alertFrom(type: AlertType, event: Payload): Alert {
 
   return {
     user: textOf(user) || 'Someone',
+    userId: textOf(event.userId ?? event.fromUserId ?? event.gifterId),
     amount,
     money: `${amount.toFixed(2)} ${textOf(event.currency)}`.trim(),
     tier: tierText(textOf(event.tier)),
@@ -341,7 +351,10 @@ function leave(): void {
 }
 
 function showNext(): void {
-  current.value = queue.shift();
+  const next = queue.shift();
+
+  current.value = next?.card;
+  currentUserId = next?.userId ?? '';
 
   if (!current.value) return;
 
@@ -390,10 +403,24 @@ function onAlert(data: NnzJsonValue, type: string): void {
 
   if (!isBigEnough(type, alert.amount)) return;
 
-  queue.push(cardFor(type, alert));
+  queue.push({ card: cardFor(type, alert), userId: alert.userId });
 
   if (!current.value) {
     showNext();
+  }
+}
+
+/** Moderation removed a viewer: their waiting cards are dropped and the card on screen leaves at once. */
+function onRetract(data: NnzWidgetEventMap['retract']): void {
+  const author = data?.authorUserId;
+
+  if (!author) return;
+
+  queue.splice(0, queue.length, ...queue.filter((waiting) => waiting.userId !== author));
+
+  if (current.value && currentUserId === author) {
+    window.clearTimeout(timer);
+    leave();
   }
 }
 
@@ -404,6 +431,7 @@ onMounted(() => {
   window.addEventListener('resize', fitTitle);
   document.fonts?.addEventListener('loadingdone', fitTitle);
   ALERT_TYPES.forEach((type) => NomNomz.on(type, onAlert));
+  NomNomz.on('retract', onRetract);
 });
 
 onUnmounted(() => {
@@ -411,6 +439,7 @@ onUnmounted(() => {
   window.removeEventListener('resize', fitTitle);
   document.fonts?.removeEventListener('loadingdone', fitTitle);
   ALERT_TYPES.forEach((type) => NomNomz.off(type, onAlert));
+  NomNomz.off('retract', onRetract);
 });
 </script>
 

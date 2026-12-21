@@ -291,6 +291,14 @@ interface NnzUserMessagesClearedDto {
   targetUserLogin: string;
 }
 
+/** Pushed to every overlay connection for the channel when moderation removes the content's source — a deleted message (SourceMessageId) or everything from one author (AuthorUserId, timeout/ban/nuke). AuthorUserId is the platform-native author id — the same id a widget already attached to what it rendered — not a resolved local user id. */
+interface NnzRetractPayload {
+  broadcasterId: string;
+  sourceMessageId?: string | null;
+  authorUserId?: string | null;
+  reason: string;
+}
+
 /** ChatMessageEnriched: the link preview resolved for a chat message after it was shown. */
 interface NnzChatMessageEnrichedWidgetPayload {
   messageId: string;
@@ -3582,6 +3590,7 @@ interface NnzWidgetEventMap {
   'ChatCleared': NnzChatClearedDto;
   'MessageDeleted': NnzMessageDeletedDto;
   'UserMessagesCleared': NnzUserMessagesClearedDto;
+  'retract': NnzRetractPayload;
   'ChatMessageEnriched': NnzChatMessageEnrichedWidgetPayload;
   'hype_train_begin': NnzHypeTrainBeganAlertDto;
   'hype_train_progress': NnzHypeTrainProgressAlertDto;
@@ -3648,6 +3657,7 @@ type NnzWidgetAnyEvent =
   | [eventType: 'ChatCleared', data: NnzChatClearedDto]
   | [eventType: 'MessageDeleted', data: NnzMessageDeletedDto]
   | [eventType: 'UserMessagesCleared', data: NnzUserMessagesClearedDto]
+  | [eventType: 'retract', data: NnzRetractPayload]
   | [eventType: 'ChatMessageEnriched', data: NnzChatMessageEnrichedWidgetPayload]
   | [eventType: 'hype_train_begin', data: NnzHypeTrainBeganAlertDto]
   | [eventType: 'hype_train_progress', data: NnzHypeTrainProgressAlertDto]
