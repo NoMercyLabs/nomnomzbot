@@ -386,6 +386,17 @@ public sealed partial class ScriptHostBridge(
                 return Fail(ScriptHostErrorCodes.InvalidArgument, refused);
         }
 
+        // The streamer's allowed-hosts list decides; the SSRF guard below still blocks private addresses.
+        bool listed = EgressHostAllowlist
+            .IsHostAllowedAsync(db, broadcasterId, uri.Host, ct)
+            .GetAwaiter()
+            .GetResult();
+        if (!listed)
+            return Fail(
+                ScriptHostErrorCodes.Refused,
+                $"http.fetch refused {uri.Host}: it is not on this channel's allowed hosts. Add it on the Webhooks page."
+            );
+
         long requestBytes = Encoding.UTF8.GetByteCount(uri.AbsoluteUri) + (options?.ByteCount ?? 0);
         if (_egressUsed + requestBytes > _egressCap)
             return EgressCapReached();

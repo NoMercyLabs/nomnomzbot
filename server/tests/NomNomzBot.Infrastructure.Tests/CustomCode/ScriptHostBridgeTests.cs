@@ -122,7 +122,7 @@ public sealed class ScriptHostBridgeTests
         IUserService? users = null
     )
     {
-        IApplicationDbContext bridgeDb = db ?? AuthTestBuilder.NewContext();
+        IApplicationDbContext bridgeDb = db ?? ListingDb(channel, "example.com", "e.co");
         return new(
             channel,
             Viewer.ToString(),
@@ -148,6 +148,23 @@ public sealed class ScriptHostBridgeTests
             egressCap,
             users: users
         );
+    }
+
+    // A database whose channel has these hosts on its enabled allowed-hosts list, so http.fetch may reach them.
+    private static AuthDbContext ListingDb(Guid channel, params string[] hosts)
+    {
+        AuthDbContext db = AuthTestBuilder.NewContext();
+        foreach (string host in hosts)
+            db.HttpEgressAllowlists.Add(
+                new()
+                {
+                    BroadcasterId = channel,
+                    Fqdn = host,
+                    IsEnabled = true,
+                }
+            );
+        db.SaveChanges();
+        return db;
     }
 
     private sealed class StubHandler(string body) : HttpMessageHandler
@@ -322,6 +339,80 @@ public sealed class ScriptHostBridgeTests
             )
             .Should()
             .Be("hello from the web");
+    }
+
+    [Fact]
+    public void Http_fetch_to_a_host_not_on_the_channels_list_is_refused_and_never_sent()
+    {
+        CountingHandler handler = new("secret");
+        IHttpClientFactory factory = Substitute.For<IHttpClientFactory>();
+        factory.CreateClient(EgressHttpClient.Name).Returns(new HttpClient(handler));
+        AuthDbContext db = ListingDb(Channel, "example.com");
+        db.HttpEgressAllowlists.Add(
+            new()
+            {
+                BroadcasterId = Channel,
+                Fqdn = "off.example",
+                IsEnabled = false,
+            }
+        );
+        db.HttpEgressAllowlists.Add(
+            new()
+            {
+                BroadcasterId = Guid.CreateVersion7(),
+                Fqdn = "elsewhere.example",
+                IsEnabled = true,
+            }
+        );
+        db.SaveChanges();
+        ScriptHostBridge bridge = Build(http: factory, db: db);
+        HostImportDelegate fetch = bridge.Resolve("http.fetch");
+
+        foreach (string url in RefusedUrls)
+        {
+            fetch("http.fetch", [url], CancellationToken.None).Should().BeNull();
+            JObject error = JObject.Parse(
+                bridge.Resolve(ScriptHostErrorCodes.LastErrorKey)(
+                    "last.error",
+                    [],
+                    CancellationToken.None
+                )!
+            );
+            error["code"]!.Value<string>().Should().Be(ScriptHostErrorCodes.Refused);
+            error["message"]!.Value<string>().Should().Contain(new Uri(url).Host);
+        }
+
+        handler.Requests.Should().Be(0);
+    }
+
+    // Not listed at all; listed but switched off; listed on another channel.
+    private static readonly string[] RefusedUrls =
+    [
+        "https://unlisted.example/a",
+        "https://off.example/b",
+        "https://elsewhere.example/c",
+    ];
+
+    [Fact]
+    public void Http_fetch_to_a_listed_host_goes_out_whatever_the_case_of_the_saved_host()
+    {
+        CountingHandler handler = new("listed");
+        IHttpClientFactory factory = Substitute.For<IHttpClientFactory>();
+        factory.CreateClient(EgressHttpClient.Name).Returns(new HttpClient(handler));
+        ScriptHostBridge bridge = Build(
+            http: factory,
+            db: ListingDb(Channel, "API.Listed.example")
+        );
+
+        bridge
+            .Resolve("http.fetch")(
+                "http.fetch",
+                ["https://api.listed.example/x"],
+                CancellationToken.None
+            )
+            .Should()
+            .Be("listed");
+        handler.Requests.Should().Be(1);
     }
 
     [Fact]

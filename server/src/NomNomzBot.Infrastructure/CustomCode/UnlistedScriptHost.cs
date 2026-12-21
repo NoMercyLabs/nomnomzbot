@@ -16,5 +16,6 @@ public sealed record UnlistedScriptHost(
     Guid BroadcasterId,
     Guid ScriptId,
     string ScriptName,
-    string Host
+    string Host,
+    DateTime SavedAt
 );

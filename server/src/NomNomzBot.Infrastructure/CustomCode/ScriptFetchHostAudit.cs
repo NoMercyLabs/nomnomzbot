@@ -12,6 +12,7 @@
 using System.Text.RegularExpressions;
 using Microsoft.EntityFrameworkCore;
 using NomNomzBot.Application.Abstractions.Persistence;
+using NomNomzBot.Infrastructure.Sandbox;
 
 namespace NomNomzBot.Infrastructure.CustomCode;
 
@@ -22,12 +23,23 @@ namespace NomNomzBot.Infrastructure.CustomCode;
 /// </summary>
 public sealed partial class ScriptFetchHostAudit(IApplicationDbContext db)
 {
-    public async Task<IReadOnlyList<UnlistedScriptHost>> FindUnlistedAsync(CancellationToken ct)
+    public Task<IReadOnlyList<UnlistedScriptHost>> FindUnlistedAsync(CancellationToken ct) =>
+        FindUnlistedAsync(channelId: null, ct);
+
+    /// <summary>The same count for one channel (null: every channel).</summary>
+    public async Task<IReadOnlyList<UnlistedScriptHost>> FindUnlistedAsync(
+        Guid? channelId,
+        CancellationToken ct
+    )
     {
         List<LiveSource> sources = await db
             .CodeScripts.IgnoreQueryFilters()
             .AsNoTracking()
-            .Where(script => script.DeletedAt == null && script.CurrentVersionId != null)
+            .Where(script =>
+                script.DeletedAt == null
+                && script.CurrentVersionId != null
+                && (channelId == null || script.BroadcasterId == channelId)
+            )
             .Join(
                 db.CodeScriptVersions.IgnoreQueryFilters().AsNoTracking(),
                 script => script.CurrentVersionId,
@@ -38,7 +50,8 @@ public sealed partial class ScriptFetchHostAudit(IApplicationDbContext db)
                         script.Id,
                         script.Name,
                         version.SourceCode,
-                        version.FilesJson
+                        version.FilesJson,
+                        version.CreatedAt
                     )
             )
             .ToListAsync(ct);
@@ -46,10 +59,10 @@ public sealed partial class ScriptFetchHostAudit(IApplicationDbContext db)
         HashSet<(Guid Channel, string Host)> listed =
         [
             .. (
-                await db
-                    .HttpEgressAllowlists.IgnoreQueryFilters()
+                await EgressHostAllowlist
+                    .Listed(db)
                     .AsNoTracking()
-                    .Where(row => row.IsEnabled && row.DeletedAt == null)
+                    .Where(row => channelId == null || row.BroadcasterId == channelId)
                     .Select(row => new { row.BroadcasterId, row.Fqdn })
                     .ToListAsync(ct)
             ).Select(row => (row.BroadcasterId, row.Fqdn.ToLowerInvariant())),
@@ -64,7 +77,8 @@ public sealed partial class ScriptFetchHostAudit(IApplicationDbContext db)
                         source.BroadcasterId,
                         source.ScriptId,
                         source.ScriptName,
-                        host
+                        host,
+                        source.SavedAt
                     ))
             ),
         ];
@@ -88,6 +102,7 @@ public sealed partial class ScriptFetchHostAudit(IApplicationDbContext db)
         Guid ScriptId,
         string ScriptName,
         string SourceCode,
-        string? FilesJson
+        string? FilesJson,
+        DateTime SavedAt
     );
 }

@@ -23,10 +23,11 @@ namespace NomNomzBot.Infrastructure.Tests.CustomCode;
 /// </summary>
 public sealed class ScriptFetchHostAuditTests
 {
-    private static readonly Guid ChannelA = Guid.Parse("019f4b00-0000-7000-8000-00000000a001");
-    private static readonly Guid ChannelB = Guid.Parse("019f4b00-0000-7000-8000-00000000b001");
+    internal static readonly Guid ChannelA = Guid.Parse("019f4b00-0000-7000-8000-00000000a001");
+    internal static readonly Guid ChannelB = Guid.Parse("019f4b00-0000-7000-8000-00000000b001");
 
-    private static async Task<AuthDbContext> SeedAsync()
+    // Shared with the backfill and inbox-notice tests: weather (A) and jokes (B) call unlisted hosts.
+    internal static async Task<AuthDbContext> SeedAsync()
     {
         AuthDbContext db = AuthTestBuilder.NewContext();
         AddScript(
@@ -63,7 +64,7 @@ public sealed class ScriptFetchHostAuditTests
         return db;
     }
 
-    private static void AddScript(AuthDbContext db, Guid channel, string name, string source)
+    internal static void AddScript(AuthDbContext db, Guid channel, string name, string source)
     {
         Guid scriptId = Guid.CreateVersion7();
         Guid versionId = Guid.CreateVersion7();

@@ -1339,6 +1339,8 @@
         "attention_webhook_failing_message": "The last {failureCount} deliveries failed. Check the receiver.",
         "attention_discord_post_failed_title": "A Discord post failed",
         "attention_discord_post_failed_message": "Discord said: {error}. Check that the bot can still post in that Discord channel.",
+        "attention_script_host_unlisted_title": "A script calls a host that is not allowed: {host}",
+        "attention_script_host_unlisted_message": "Web calls to {host} are refused. Used by: {scripts}. Add {host} to your allowed hosts if you trust it.",
         "attention_song_lost_title_one": "A song request was lost",
         "attention_song_lost_title_many": "{count} song requests were lost",
         "attention_song_lost_message": "“{trackName}” for {requestedBy} left the player queue before it played. Any cost was refunded.",
