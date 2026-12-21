@@ -1329,6 +1329,19 @@ public sealed class AuthService : IAuthService
             );
         }
 
+        if (await IsChannelOwnerAccountAsync(broadcasterId, botUser.Id, cancellationToken))
+        {
+            _logger.LogWarning(
+                "Refused to register streamer account {BotLogin} as the own bot of channel {ChannelId}",
+                botUser.Login,
+                broadcasterId
+            );
+            return Result.Failure<BotStatusDto>(
+                $"{botUser.Login} is your streamer account, not a bot account. Sign out of Twitch, sign in with the bot account, and try again.",
+                "BOT_IS_STREAMER"
+            );
+        }
+
         BotAccount bot = await UpsertBotAccountAsync(
             AuthEnums.BotIdentityType.Custom,
             botUser,
@@ -1670,6 +1683,22 @@ public sealed class AuthService : IAuthService
             "SHARED_BOT_ALREADY_CONNECTED"
         );
     }
+
+    /// <summary>True when the Twitch account is the channel itself or the account of its owner.</summary>
+    private Task<bool> IsChannelOwnerAccountAsync(
+        Guid broadcasterId,
+        string twitchUserId,
+        CancellationToken cancellationToken
+    ) =>
+        _db
+            .Channels.IgnoreQueryFilters()
+            .Where(c => c.Id == broadcasterId)
+            .AnyAsync(
+                c =>
+                    c.TwitchChannelId == twitchUserId
+                    || _db.Users.Any(u => u.Id == c.OwnerUserId && u.TwitchUserId == twitchUserId),
+                cancellationToken
+            );
 
     private async Task<BotAccount> UpsertBotAccountAsync(
         string identityType,

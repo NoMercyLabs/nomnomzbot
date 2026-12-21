@@ -61,6 +61,38 @@ public sealed class AuthServiceSystemBotIsNeverACustomBotTests
     }
 
     [Fact]
+    public async Task ABotSignInThatReturnsTheStreamerAccount_IsRefusedAndStoresNothing()
+    {
+        (AuthService service, AuthDbContext db, IIntegrationTokenVault vault) = Build();
+        Channel channel = SeedChannel(db);
+        db.Users.Add(
+            new User
+            {
+                Id = channel.OwnerUserId,
+                TwitchUserId = "555",
+                Username = "stoney_eagle",
+                UsernameNormalized = "stoney_eagle",
+                DisplayName = "Stoney_Eagle",
+            }
+        );
+        channel.TwitchChannelId = "555";
+        db.SaveChanges();
+
+        Result<BotStatusDto> result = await service.EstablishChannelBotAsync(
+            channel.Id,
+            new("555", "stoney_eagle", "Stoney_Eagle", null, ""),
+            new("access", "refresh", DateTime.UtcNow.AddHours(4), ["user:write:chat"])
+        );
+
+        result.IsFailure.Should().BeTrue();
+        result.ErrorCode.Should().Be("BOT_IS_STREAMER");
+        result.ErrorMessage.Should().Contain("stoney_eagle").And.Contain("bot account");
+        (await db.BotAccounts.IgnoreQueryFilters().AnyAsync()).Should().BeFalse();
+        (await db.ChannelBotAuthorizations.IgnoreQueryFilters().AnyAsync()).Should().BeFalse();
+        await vault.DidNotReceiveWithAnyArgs().UpsertConnectionAsync(default!, default);
+    }
+
+    [Fact]
     public async Task AChannelBoundToTheSystemAccount_ReadsAsUsingTheSharedBot()
     {
         (AuthService service, AuthDbContext db, IIntegrationTokenVault vault) = Build();
