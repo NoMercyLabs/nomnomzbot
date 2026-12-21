@@ -1862,6 +1862,12 @@ interface NnzChatFilterActionFailed {
   error: string;
 }
 
+/** A held chat line was approved, by a moderator on Twitch or through the dashboard. The bot dropped that line while it was held, so it handles the line once now. A denied or expired line raises no such event. */
+interface NnzHeldChatLineApproved {
+  /** The id of the held chat message, the same id the line carried when it was dropped. */
+  messageId: string;
+}
+
 /** A lockdown window opened and tightened the room (spam-defense.md §L5.1). Lists controls, never people: lockdown never acts on a person. */
 interface NnzLockdownEngaged {
   /** The lockdown window this event is about. */
