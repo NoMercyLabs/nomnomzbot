@@ -1028,32 +1028,15 @@ public sealed class AuthService : IAuthService
         return Result.Success();
     }
 
-    public async Task<Result<int>> LogoutAllAsync(
+    public Task<Result<int>> LogoutAllAsync(
         Guid userId,
         CancellationToken cancellationToken = default
-    )
-    {
-        // Capture the session ids BEFORE revoking so every in-flight access token minted for any of this
-        // user's sessions is also sid-revoked (S098b) — RevokeAllForUserAsync only tells us how many rows
-        // it touched, not which ones.
-        List<Guid> sessionIds = await _db
-            .AuthSessions.Where(s => s.UserId == userId)
-            .Select(s => s.Id)
-            .ToListAsync(cancellationToken);
-
-        Result<int> revoked = await _sessions.RevokeAllForUserAsync(
+    ) =>
+        _sessions.RevokeAllForUserAsync(
             userId,
             AuthEnums.RefreshTokenRevokedReason.Logout,
             cancellationToken
         );
-        if (revoked.IsFailure)
-            return revoked;
-
-        foreach (Guid sessionId in sessionIds)
-            await _sessionRevocation.RevokeAsync(sessionId, cancellationToken);
-
-        return revoked;
-    }
 
     // ─── Platform (shared) bot ─────────────────────────────────────────────────
 

@@ -12,20 +12,29 @@
 using FluentAssertions;
 using Microsoft.Data.Sqlite;
 using Microsoft.EntityFrameworkCore;
+using Microsoft.Extensions.Caching.Memory;
+using Microsoft.Extensions.Configuration;
 using Microsoft.Extensions.Logging.Abstractions;
 using Microsoft.Extensions.Time.Testing;
 using NomNomzBot.Application.Abstractions.Auth;
+using NomNomzBot.Application.AutomationApi.Dtos;
 using NomNomzBot.Application.Common.Models;
 using NomNomzBot.Application.Contracts.Authorization;
 using NomNomzBot.Application.Contracts.Twitch;
+using NomNomzBot.Application.Identity.Dtos;
+using NomNomzBot.Application.Identity.Services;
 using NomNomzBot.Application.Moderation.Dtos;
+using NomNomzBot.Domain.Automation.Entities;
 using NomNomzBot.Domain.Enums.Deployment;
 using NomNomzBot.Domain.Identity;
 using NomNomzBot.Domain.Identity.Entities;
 using NomNomzBot.Domain.Identity.Enums;
 using NomNomzBot.Domain.Moderation.Entities;
+using NomNomzBot.Infrastructure.AutomationApi;
 using NomNomzBot.Infrastructure.Identity;
 using NomNomzBot.Infrastructure.Moderation;
+using NomNomzBot.Infrastructure.Platform.Auth;
+using NomNomzBot.Infrastructure.Platform.Caching;
 using NomNomzBot.Infrastructure.Platform.Persistence;
 using NomNomzBot.Infrastructure.Tests.Identity;
 using NSubstitute;
@@ -141,6 +150,46 @@ public sealed class NetworkBlockServiceTests : IDisposable
     private static (NetworkBlockService Sut, ITwitchModerationApi Twitch) NewService(
         AppDbContext db,
         DeploymentMode mode = DeploymentMode.Saas
+    ) => NewService(db, NewSessions(db).Sessions, mode);
+
+    /// <summary>The real session stack: sessions and refresh tokens in the database, revoked sids in the store.</summary>
+    private static (SessionService Sessions, SessionRevocationService Revocation) NewSessions(
+        AppDbContext db
+    )
+    {
+        IConfiguration config = new ConfigurationBuilder()
+            .AddInMemoryCollection(
+                new Dictionary<string, string?>
+                {
+                    ["Jwt:Secret"] = "super-secret-key-that-is-at-least-32-bytes-long!",
+                    ["Jwt:Issuer"] = "nomnomzbot",
+                    ["Jwt:Audience"] = "nomnomzbot",
+                }
+            )
+            .Build();
+        SessionRevocationService revocation = new(
+            new MemoryCacheService(
+                new MemoryCache(new MemoryCacheOptions()),
+                NullLogger<MemoryCacheService>.Instance
+            ),
+            new MemoryCache(new MemoryCacheOptions()),
+            config
+        );
+        SessionService sessions = new(
+            db,
+            new JwtTokenService(config, TimeProvider.System),
+            revocation,
+            new RecordingEventBus(),
+            TimeProvider.System,
+            NullLogger<SessionService>.Instance
+        );
+        return (sessions, revocation);
+    }
+
+    private static (NetworkBlockService Sut, ITwitchModerationApi Twitch) NewService(
+        AppDbContext db,
+        ISessionService sessions,
+        DeploymentMode mode = DeploymentMode.Saas
     )
     {
         ITwitchModerationApi twitch = Substitute.For<ITwitchModerationApi>();
@@ -164,6 +213,7 @@ public sealed class NetworkBlockServiceTests : IDisposable
             db,
             new PlatformIamService(db, new RecordingEventBus(), TimeProvider.System, new(mode)),
             twitch,
+            sessions,
             new FakeTimeProvider(Now),
             NullLogger<NetworkBlockService>.Instance
         );
@@ -744,5 +794,101 @@ public sealed class NetworkBlockServiceTests : IDisposable
             .IsFailure.Should()
             .BeTrue("holding a different, broad platform role must not carry this capability");
         other.ErrorCode.Should().Be("FORBIDDEN");
+    }
+
+    // ---- A block ends every way in at once, and keeps the user out ---------------------------------
+
+    private const string ApiKeySecret = "nnz_at_network-block-test-secret";
+
+    [Fact]
+    public async Task Apply_EndsTheUsersSessionAccessTokenAndApiKeys_SoTheNextRequestIsRefused()
+    {
+        using AppDbContext seed = NewDbContext();
+        SeedOperator(seed, OperatorId, IamPermissionKeys.NetworkBlockManage);
+        seed.AutomationApiTokens.Add(
+            new AutomationApiToken
+            {
+                BroadcasterId = TenantC,
+                Name = "stream deck",
+                TokenHash = AutomationApiTokenService.HashSecret(ApiKeySecret),
+                TokenPrefix = "nnz_at_netw",
+                CreatedByUserId = TargetUserId,
+            }
+        );
+        seed.SaveChanges();
+
+        using AppDbContext db = NewDbContext();
+        (SessionService sessions, SessionRevocationService revocation) = NewSessions(db);
+        Result<SessionTokensDto> live = await sessions.CreateSessionAsync(
+            TargetUserId,
+            TenantC,
+            new(AuthEnums.ClientType.Web, "1.2.3.4", "agent")
+        );
+        live.IsSuccess.Should().BeTrue(live.ErrorMessage);
+        AutomationTokenAuthenticator apiKeys = new(db, TimeProvider.System);
+        (await apiKeys.AuthenticateAsync(ApiKeySecret)).IsSuccess.Should().BeTrue();
+        (NetworkBlockService sut, _) = NewService(db, sessions);
+
+        Result<NetworkBlockDto> result = await sut.ApplyAsync(
+            OperatorId,
+            new ApplyNetworkBlockRequest(TargetTwitchId, "cross-channel raid", Why, 3)
+        );
+
+        result.IsSuccess.Should().BeTrue(result.ErrorMessage);
+        // The access token carries the session id: a revoked sid is a 401 on this instance at once. Another
+        // instance that looked the sid up just before keeps that answer for its 5 second local cache window.
+        (await revocation.IsRevokedAsync(live.Value.SessionId))
+            .Should()
+            .BeTrue();
+        Result<AuthSessionDto> session = await sessions.ValidateSessionAsync(live.Value.SessionId);
+        session.IsFailure.Should().BeTrue();
+        Result<SessionTokensDto> refreshed = await sessions.RotateAsync(
+            live.Value.RawRefreshToken,
+            new(AuthEnums.ClientType.Web, "1.2.3.4", "agent")
+        );
+        refreshed.IsFailure.Should().BeTrue();
+        Result<AutomationPrincipal> apiKey = await apiKeys.AuthenticateAsync(ApiKeySecret);
+        apiKey.ErrorCode.Should().Be("UNAUTHENTICATED");
+        AutomationApiToken stored = await db
+            .AutomationApiTokens.IgnoreQueryFilters()
+            .AsNoTracking()
+            .SingleAsync();
+        stored.RevokedAt.Should().Be(Now.UtcDateTime);
+    }
+
+    [Fact]
+    public async Task ABlockedUser_CannotSignInAgain_UntilTheBlockIsLifted()
+    {
+        using AppDbContext seed = NewDbContext();
+        SeedOperator(seed, OperatorId, IamPermissionKeys.NetworkBlockManage);
+
+        using AppDbContext db = NewDbContext();
+        (SessionService sessions, _) = NewSessions(db);
+        (NetworkBlockService sut, _) = NewService(db, sessions);
+        Result<NetworkBlockDto> block = await sut.ApplyAsync(
+            OperatorId,
+            new ApplyNetworkBlockRequest(TargetTwitchId, "cross-channel raid", Why, 3)
+        );
+        block.IsSuccess.Should().BeTrue(block.ErrorMessage);
+
+        Result<SessionTokensDto> refused = await sessions.CreateSessionAsync(
+            TargetUserId,
+            TenantC,
+            new(AuthEnums.ClientType.Web, "1.2.3.4", "agent")
+        );
+
+        refused.IsFailure.Should().BeTrue();
+        refused.ErrorCode.Should().Be("NETWORK_BLOCKED");
+        (await db.AuthSessions.AsNoTracking().AnyAsync(s => s.UserId == TargetUserId))
+            .Should()
+            .BeFalse();
+
+        await sut.LiftAsync(OperatorId, block.Value.Id, Why);
+        Result<SessionTokensDto> afterLift = await sessions.CreateSessionAsync(
+            TargetUserId,
+            TenantC,
+            new(AuthEnums.ClientType.Web, "1.2.3.4", "agent")
+        );
+        afterLift.IsSuccess.Should().BeTrue(afterLift.ErrorMessage);
     }
 }

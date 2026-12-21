@@ -19,6 +19,7 @@ using Microsoft.Extensions.Time.Testing;
 using NomNomzBot.Application.Abstractions.Persistence;
 using NomNomzBot.Application.Common.Models;
 using NomNomzBot.Application.Contracts.Twitch;
+using NomNomzBot.Application.Identity.Services;
 using NomNomzBot.Application.Moderation.Dtos;
 using NomNomzBot.Application.Moderation.Services;
 using NomNomzBot.Domain.Chat.Events;
@@ -179,9 +180,19 @@ public sealed class NetworkBlockEnforcementTests : IDisposable
                 new(DeploymentMode.Saas)
             ),
             _twitch,
+            NoSessions(),
             new FakeTimeProvider(Now),
             NullLogger<NetworkBlockService>.Instance
         );
+
+    private static ISessionService NoSessions()
+    {
+        ISessionService sessions = Substitute.For<ISessionService>();
+        sessions
+            .RevokeAllForUserAsync(Arg.Any<Guid>(), Arg.Any<string>(), Arg.Any<CancellationToken>())
+            .Returns(Result.Success(0));
+        return sessions;
+    }
 
     private NetworkBlockEnforcementService NewEnforcer(AppDbContext db) =>
         NewEnforcer(db, TimeProvider.System);

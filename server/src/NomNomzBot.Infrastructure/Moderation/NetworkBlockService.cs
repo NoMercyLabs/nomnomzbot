@@ -15,10 +15,13 @@ using NomNomzBot.Application.Abstractions.Persistence;
 using NomNomzBot.Application.Common.Models;
 using NomNomzBot.Application.Contracts.Authorization;
 using NomNomzBot.Application.Contracts.Twitch;
+using NomNomzBot.Application.Identity.Services;
 using NomNomzBot.Application.Moderation.Dtos;
 using NomNomzBot.Application.Moderation.Services;
+using NomNomzBot.Domain.Automation.Entities;
 using NomNomzBot.Domain.Identity;
 using NomNomzBot.Domain.Identity.Entities;
+using NomNomzBot.Domain.Identity.Enums;
 using NomNomzBot.Domain.Moderation.Entities;
 using RecordEntity = NomNomzBot.Domain.Platform.Entities.Record;
 
@@ -37,6 +40,7 @@ public sealed class NetworkBlockService(
     IApplicationDbContext db,
     IPlatformIamService iam,
     ITwitchModerationApi twitchModeration,
+    ISessionService sessions,
     TimeProvider clock,
     ILogger<NetworkBlockService> logger
 ) : INetworkBlockService
@@ -131,6 +135,8 @@ public sealed class NetworkBlockService(
         db.NetworkBlocks.Add(block);
         await db.SaveChangesAsync(ct);
 
+        await EndAccessAsync(block, ct);
+
         int actioned = 0;
         bool anyFailed = false;
         foreach (NetworkBlockAffectedTenantDto tenant in tenants)
@@ -162,6 +168,38 @@ public sealed class NetworkBlockService(
         await db.SaveChangesAsync(ct);
 
         return Result.Success(ToDto(block));
+    }
+
+    /// <summary>
+    /// Ends every way the blocked user is signed in, before the slow Twitch legs run: each session with its
+    /// refresh token and access token, and every API key the user created in any channel.
+    /// </summary>
+    private async Task EndAccessAsync(NetworkBlock block, CancellationToken ct)
+    {
+        Result<int> ended = await sessions.RevokeAllForUserAsync(
+            block.TargetUserId,
+            AuthEnums.RefreshTokenRevokedReason.Admin,
+            ct
+        );
+        if (ended.IsFailure)
+            logger.LogWarning(
+                "Network block {BlockId}: ending the sessions of {UserId} failed: {Error}",
+                block.Id,
+                block.TargetUserId,
+                ended.ErrorMessage
+            );
+
+        List<AutomationApiToken> apiKeys = await db
+            .AutomationApiTokens.IgnoreQueryFilters()
+            .Where(t =>
+                t.CreatedByUserId == block.TargetUserId
+                && t.RevokedAt == null
+                && t.DeletedAt == null
+            )
+            .ToListAsync(ct);
+        foreach (AutomationApiToken apiKey in apiKeys)
+            apiKey.RevokedAt = block.AppliedAt;
+        await db.SaveChangesAsync(ct);
     }
 
     public async Task<Result<NetworkBlockDto>> LiftAsync(

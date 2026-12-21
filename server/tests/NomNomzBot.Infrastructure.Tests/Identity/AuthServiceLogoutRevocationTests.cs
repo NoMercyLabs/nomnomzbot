@@ -19,7 +19,6 @@ using NomNomzBot.Application.Common.Models;
 using NomNomzBot.Application.Contracts.Billing;
 using NomNomzBot.Application.Identity.Services;
 using NomNomzBot.Domain.Enums.Deployment;
-using NomNomzBot.Domain.Identity.Entities;
 using NomNomzBot.Infrastructure.Identity;
 using NSubstitute;
 
@@ -71,52 +70,6 @@ public sealed class AuthServiceLogoutRevocationTests
         result.IsFailure.Should().BeTrue();
         await revocation.DidNotReceive().RevokeAsync(Arg.Any<Guid>(), Arg.Any<CancellationToken>());
     }
-
-    [Fact]
-    public async Task LogoutAllAsync_RevokesTheSidOfEveryActiveSessionForTheUser()
-    {
-        AuthDbContext db = AuthTestBuilder.NewContext();
-        Guid userId = Guid.NewGuid();
-        Guid sessionA = Guid.NewGuid();
-        Guid sessionB = Guid.NewGuid();
-        db.Users.Add(NewUser(userId, "alice"));
-        db.AuthSessions.Add(NewSession(sessionA, userId));
-        db.AuthSessions.Add(NewSession(sessionB, userId));
-        db.AuthSessions.Add(NewSession(Guid.NewGuid(), Guid.NewGuid())); // a DIFFERENT user's session
-        await db.SaveChangesAsync();
-
-        ISessionService sessions = Substitute.For<ISessionService>();
-        sessions
-            .RevokeAllForUserAsync(userId, Arg.Any<string>(), Arg.Any<CancellationToken>())
-            .Returns(Result.Success(2));
-        ISessionRevocationService revocation = Substitute.For<ISessionRevocationService>();
-        AuthService sut = Build(db, sessions, revocation);
-
-        Result<int> result = await sut.LogoutAllAsync(userId);
-
-        result.Value.Should().Be(2);
-        await revocation.Received(1).RevokeAsync(sessionA, Arg.Any<CancellationToken>());
-        await revocation.Received(1).RevokeAsync(sessionB, Arg.Any<CancellationToken>());
-        await revocation.Received(2).RevokeAsync(Arg.Any<Guid>(), Arg.Any<CancellationToken>());
-    }
-
-    private static User NewUser(Guid id, string username) =>
-        new()
-        {
-            Id = id,
-            Username = username,
-            UsernameNormalized = username,
-            DisplayName = username,
-        };
-
-    private static AuthSession NewSession(Guid id, Guid userId) =>
-        new()
-        {
-            Id = id,
-            UserId = userId,
-            ClientType = "web",
-            ExpiresAt = DateTime.UtcNow.AddDays(30),
-        };
 
     private static AuthService Build(
         AuthDbContext db,

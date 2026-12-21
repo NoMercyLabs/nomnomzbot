@@ -21,6 +21,7 @@ using NomNomzBot.Application.Identity.Services;
 using NomNomzBot.Domain.Identity.Entities;
 using NomNomzBot.Domain.Identity.Enums;
 using NomNomzBot.Domain.Identity.Events;
+using NomNomzBot.Domain.Moderation.Entities;
 using NomNomzBot.Domain.Platform.Interfaces;
 
 namespace NomNomzBot.Infrastructure.Identity;
@@ -39,6 +40,7 @@ public sealed class SessionService : ISessionService
 
     private readonly IApplicationDbContext _db;
     private readonly IJwtTokenService _jwt;
+    private readonly ISessionRevocationService _sessionRevocation;
     private readonly IEventBus _eventBus;
     private readonly TimeProvider _timeProvider;
     private readonly ILogger<SessionService> _logger;
@@ -46,6 +48,7 @@ public sealed class SessionService : ISessionService
     public SessionService(
         IApplicationDbContext db,
         IJwtTokenService jwt,
+        ISessionRevocationService sessionRevocation,
         IEventBus eventBus,
         TimeProvider timeProvider,
         ILogger<SessionService> logger
@@ -53,6 +56,7 @@ public sealed class SessionService : ISessionService
     {
         _db = db;
         _jwt = jwt;
+        _sessionRevocation = sessionRevocation;
         _eventBus = eventBus;
         _timeProvider = timeProvider;
         _logger = logger;
@@ -68,6 +72,16 @@ public sealed class SessionService : ISessionService
         User? user = await _db.Users.FirstOrDefaultAsync(u => u.Id == userId, cancellationToken);
         if (user is null)
             return Result.Failure<SessionTokensDto>("User not found.", "NOT_FOUND");
+
+        bool networkBlocked = await _db.NetworkBlocks.AnyAsync(
+            b => b.TargetUserId == userId && b.Status != NetworkBlockStatus.Lifted,
+            cancellationToken
+        );
+        if (networkBlocked)
+            return Result.Failure<SessionTokensDto>(
+                "This account is blocked on this NomNomzBot network and cannot sign in.",
+                "NETWORK_BLOCKED"
+            );
 
         DateTime now = _timeProvider.GetUtcNow().UtcDateTime;
         AuthSession session = new()
@@ -249,6 +263,13 @@ public sealed class SessionService : ISessionService
     {
         DateTime now = _timeProvider.GetUtcNow().UtcDateTime;
 
+        // Every session id, revoked ones too: an access token minted before a single-session revoke can
+        // still be in flight, and its sid must fail at once as well.
+        List<Guid> sessionIds = await _db
+            .AuthSessions.Where(s => s.UserId == userId)
+            .Select(s => s.Id)
+            .ToListAsync(cancellationToken);
+
         List<AuthSession> sessions = await _db
             .AuthSessions.Where(s => s.UserId == userId && s.RevokedAt == null)
             .ToListAsync(cancellationToken);
@@ -265,6 +286,10 @@ public sealed class SessionService : ISessionService
         }
 
         await _db.SaveChangesAsync(cancellationToken);
+
+        foreach (Guid sessionId in sessionIds)
+            await _sessionRevocation.RevokeAsync(sessionId, cancellationToken);
+
         return Result.Success(sessions.Count);
     }
 

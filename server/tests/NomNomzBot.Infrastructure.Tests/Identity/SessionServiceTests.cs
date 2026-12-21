@@ -13,6 +13,7 @@ using FluentAssertions;
 using Microsoft.EntityFrameworkCore;
 using Microsoft.Extensions.Configuration;
 using Microsoft.Extensions.Logging.Abstractions;
+using NomNomzBot.Application.Abstractions.Auth;
 using NomNomzBot.Application.Common.Models;
 using NomNomzBot.Application.Identity.Dtos;
 using NomNomzBot.Domain.Identity.Entities;
@@ -20,6 +21,7 @@ using NomNomzBot.Domain.Identity.Enums;
 using NomNomzBot.Domain.Identity.Events;
 using NomNomzBot.Infrastructure.Identity;
 using NomNomzBot.Infrastructure.Platform.Auth;
+using NSubstitute;
 
 namespace NomNomzBot.Infrastructure.Tests.Identity;
 
@@ -32,7 +34,12 @@ public sealed class SessionServiceTests
 {
     private static readonly Guid Tenant = Guid.Parse("0192a000-0000-7000-8000-00000000aa01");
 
-    private static (SessionService Service, AuthDbContext Db, RecordingEventBus Bus) Build()
+    private static (SessionService Service, AuthDbContext Db, RecordingEventBus Bus) Build() =>
+        Build(Substitute.For<ISessionRevocationService>());
+
+    private static (SessionService Service, AuthDbContext Db, RecordingEventBus Bus) Build(
+        ISessionRevocationService revocation
+    )
     {
         AuthDbContext db = AuthTestBuilder.NewContext();
         RecordingEventBus bus = new();
@@ -50,6 +57,7 @@ public sealed class SessionServiceTests
         SessionService service = new(
             db,
             jwt,
+            revocation,
             bus,
             TimeProvider.System,
             NullLogger<SessionService>.Instance
@@ -207,5 +215,36 @@ public sealed class SessionServiceTests
         (await db.RefreshTokens.AsNoTracking().ToListAsync())
             .Should()
             .OnlyContain(t => t.RevokedAt != null);
+    }
+
+    [Fact]
+    public async Task RevokeAllForUser_EndsTheAccessTokenOfEverySessionOfThatUserOnly()
+    {
+        ISessionRevocationService revocation = Substitute.For<ISessionRevocationService>();
+        (SessionService service, AuthDbContext db, _) = Build(revocation);
+        User user = await SeedUserAsync(db);
+        Result<SessionTokensDto> first = await service.CreateSessionAsync(user.Id, Tenant, Ctx());
+        Result<SessionTokensDto> second = await service.CreateSessionAsync(user.Id, Tenant, Ctx());
+        User other = new()
+        {
+            Username = "other",
+            UsernameNormalized = "other",
+            DisplayName = "Other",
+        };
+        db.Users.Add(other);
+        await db.SaveChangesAsync();
+        Result<SessionTokensDto> others = await service.CreateSessionAsync(other.Id, Tenant, Ctx());
+
+        await service.RevokeAllForUserAsync(user.Id, AuthEnums.RefreshTokenRevokedReason.Logout);
+
+        await revocation
+            .Received(1)
+            .RevokeAsync(first.Value.SessionId, Arg.Any<CancellationToken>());
+        await revocation
+            .Received(1)
+            .RevokeAsync(second.Value.SessionId, Arg.Any<CancellationToken>());
+        await revocation
+            .DidNotReceive()
+            .RevokeAsync(others.Value.SessionId, Arg.Any<CancellationToken>());
     }
 }
