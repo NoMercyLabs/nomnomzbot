@@ -23,7 +23,6 @@ using NomNomzBot.Application.Moderation.Services;
 using NomNomzBot.Domain.Commands.Entities;
 using NomNomzBot.Domain.Commands.Enums;
 using NomNomzBot.Domain.Commands.ValueObjects;
-using NomNomzBot.Domain.Identity.Enums;
 using NomNomzBot.Infrastructure.Tts;
 
 namespace NomNomzBot.Infrastructure.Platform.Eventing;
@@ -479,7 +478,7 @@ public sealed class EventResponseExecutor : IEventResponseExecutor
                     ct
                 ),
                 variables,
-                await StandingOfAsync(broadcasterId, viewerUserId, ct),
+                await ViewerTtsStanding.OfAsync(_db, broadcasterId, viewerUserId, ct),
                 ct
             );
         return EventResponseOutcome.None with
@@ -515,49 +514,6 @@ public sealed class EventResponseExecutor : IEventResponseExecutor
         );
 
         return TtsViewerWords.Split(marked.ChatText, viewerUserId ?? string.Empty);
-    }
-
-    /// <summary>
-    /// The TTS standing of the viewer the event is about: "broadcaster" when there is no viewer or the viewer
-    /// owns the channel, "viewer" for an unknown user, otherwise their standing in this channel.
-    /// </summary>
-    private async Task<string> StandingOfAsync(
-        Guid broadcasterId,
-        string? viewerUserId,
-        CancellationToken ct
-    )
-    {
-        if (string.IsNullOrWhiteSpace(viewerUserId))
-            return "broadcaster";
-
-        Guid? viewerId = await _db
-            .Users.AsNoTracking()
-            .Where(u => u.TwitchUserId == viewerUserId)
-            .Select(u => (Guid?)u.Id)
-            .FirstOrDefaultAsync(ct);
-        if (viewerId is null)
-            return "viewer";
-
-        bool isOwner = await _db.Channels.AnyAsync(
-            c => c.Id == broadcasterId && c.OwnerUserId == viewerId,
-            ct
-        );
-        if (isOwner)
-            return "broadcaster";
-
-        CommunityStanding standing = await _db
-            .ChannelCommunityStandings.AsNoTracking()
-            .Where(s => s.BroadcasterId == broadcasterId && s.UserId == viewerId)
-            .Select(s => s.Standing)
-            .FirstOrDefaultAsync(ct);
-        return standing switch
-        {
-            CommunityStanding.Subscriber => "subscriber",
-            CommunityStanding.Vip => "vip",
-            CommunityStanding.Artist => "artist",
-            CommunityStanding.Moderator => "moderator",
-            _ => "viewer",
-        };
     }
 
     private static int BitsOf(Dictionary<string, string> variables)

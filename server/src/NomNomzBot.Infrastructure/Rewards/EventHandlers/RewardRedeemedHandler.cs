@@ -628,7 +628,12 @@ public sealed class RewardRedeemedHandler
                 Text: @event.UserInput!,
                 VoiceIdOverride: null,
                 BitsAmount: 0,
-                CommunityStanding: "everyone",
+                CommunityStanding: await ViewerTtsStanding.OfAsync(
+                    db,
+                    broadcasterId,
+                    @event.UserId,
+                    cancellationToken
+                ),
                 SourceMessageId: null,
                 StreamId: null,
                 Speaker: TtsSpeaker.Viewer,

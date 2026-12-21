@@ -36,6 +36,7 @@ using NomNomzBot.Application.Widgets.Dtos;
 using NomNomzBot.Application.Widgets.Services;
 using NomNomzBot.Domain.Chat.Interfaces;
 using NomNomzBot.Domain.Chat.ValueObjects;
+using NomNomzBot.Domain.Identity.Enums;
 using NomNomzBot.Infrastructure.Chat;
 using NomNomzBot.Infrastructure.CustomCode;
 using NomNomzBot.Infrastructure.Sandbox;
@@ -979,7 +980,7 @@ public sealed class ScriptHostBridgeTests
         seen.Text.Should().Be("hello stream");
         seen.VoiceIdOverride.Should().Be("en-US-Aria");
         seen.BitsAmount.Should().Be(0);
-        seen.CommunityStanding.Should().Be("everyone");
+        seen.CommunityStanding.Should().Be("viewer");
     }
 
     [Fact]
@@ -2223,6 +2224,60 @@ public sealed class ScriptHostBridgeTests
                 )
             );
         return tts;
+    }
+
+    // A database where the triggering viewer (Viewer) is a moderator of this channel.
+    private static AuthDbContext ModeratorDb()
+    {
+        AuthDbContext db = ListingDb(Channel);
+        db.Users.Add(
+            new()
+            {
+                Id = Viewer,
+                TwitchUserId = Viewer.ToString(),
+                Username = "mod",
+                UsernameNormalized = "mod",
+                DisplayName = "Mod",
+            }
+        );
+        db.ChannelCommunityStandings.Add(
+            new()
+            {
+                BroadcasterId = Channel,
+                UserId = Viewer,
+                Standing = CommunityStanding.Moderator,
+            }
+        );
+        db.SaveChanges();
+        return db;
+    }
+
+    [Fact]
+    public void Tts_speak_carries_the_triggering_moderators_standing()
+    {
+        TtsSpeakRequest? seen = null;
+
+        Build(tts: SpeakingDispatch(r => seen = r), db: ModeratorDb())
+            .Resolve("tts.speak")("tts.speak", ["hello"], CancellationToken.None);
+
+        seen.Should().NotBeNull();
+        seen!.CommunityStanding.Should().Be("moderator");
+    }
+
+    [Fact]
+    public void Tts_speakSequence_carries_the_triggering_moderators_standing()
+    {
+        TtsSpeakRequest? seen = null;
+
+        Build(tts: SpeakingDispatch(r => seen = r), db: ModeratorDb())
+            .Resolve("tts.speakSequence")(
+                "tts.speakSequence",
+                ["""[{"text":"Behold"}]"""],
+                CancellationToken.None
+            );
+
+        seen.Should().NotBeNull();
+        seen!.CommunityStanding.Should().Be("moderator");
     }
 
     [Fact]

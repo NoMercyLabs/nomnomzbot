@@ -39,6 +39,7 @@ using NomNomzBot.Application.Widgets.Services;
 using NomNomzBot.Domain.Chat.Interfaces;
 using NomNomzBot.Domain.Chat.ValueObjects;
 using NomNomzBot.Domain.Identity.Entities;
+using NomNomzBot.Infrastructure.Platform.Eventing;
 using NomNomzBot.Infrastructure.Sandbox;
 
 namespace NomNomzBot.Infrastructure.CustomCode;
@@ -707,7 +708,7 @@ public sealed partial class ScriptHostBridge(
             Text: args[0],
             VoiceIdOverride: voiceOverride,
             BitsAmount: 0,
-            CommunityStanding: "everyone",
+            CommunityStanding: StandingOf(speakerTwitchId, ct),
             SourceMessageId: null,
             StreamId: null,
             RatePercent: ratePercent,
@@ -748,13 +749,17 @@ public sealed partial class ScriptHostBridge(
             Text: string.Empty,
             VoiceIdOverride: null,
             BitsAmount: 0,
-            CommunityStanding: "everyone",
+            CommunityStanding: StandingOf(triggeringUserId, ct),
             SourceMessageId: null,
             StreamId: null,
             Segments: segments
         );
         return DispatchSpeak(request, ct);
     }
+
+    // The speaker's real standing in this channel, so a script's TTS passes the same role floor a chat line would.
+    private string StandingOf(string? platformUserId, CancellationToken ct) =>
+        ViewerTtsStanding.OfAsync(db, broadcasterId, platformUserId, ct).GetAwaiter().GetResult();
 
     private string? DispatchSpeak(TtsSpeakRequest request, CancellationToken ct)
     {
