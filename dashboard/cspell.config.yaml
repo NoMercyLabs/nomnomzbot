@@ -29,6 +29,8 @@ ignorePaths:
   - 'src/api/nnz-widget.d.ts'
   # Generated from the server's editor SDK emitter (EditorSdkFixtureTypesTests); its words come from the server.
   - 'e2e/fixtures/sdk/**'
+  # This file lists the forbidden British words below, so it can never pass its own check.
+  - 'cspell.config.yaml'
 flagWords:
   - analyse->analyze
   - analysed->analyzed
