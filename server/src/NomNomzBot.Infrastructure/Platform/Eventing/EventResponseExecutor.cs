@@ -19,6 +19,7 @@ using NomNomzBot.Application.Commands.Services;
 using NomNomzBot.Application.Common.Models;
 using NomNomzBot.Application.Contracts.Security;
 using NomNomzBot.Application.Contracts.Tts;
+using NomNomzBot.Application.Moderation.Services;
 using NomNomzBot.Domain.Commands.Entities;
 using NomNomzBot.Domain.Commands.Enums;
 using NomNomzBot.Domain.Commands.ValueObjects;
@@ -48,6 +49,7 @@ public sealed class EventResponseExecutor : IEventResponseExecutor
     private readonly ITtsDispatchService _tts;
     private readonly ICommandInvoker _invoker;
     private readonly ILogger<EventResponseExecutor> _logger;
+    private readonly IHeldTextService? _heldText;
 
     public EventResponseExecutor(
         IApplicationDbContext db,
@@ -58,9 +60,11 @@ public sealed class EventResponseExecutor : IEventResponseExecutor
         IEventResponseOverlayNotifier overlayNotifier,
         ITtsDispatchService tts,
         ICommandInvoker invoker,
-        ILogger<EventResponseExecutor> logger
+        ILogger<EventResponseExecutor> logger,
+        IHeldTextService? heldText = null
     )
     {
+        _heldText = heldText;
         _invoker = invoker;
         _db = db;
         _pipeline = pipeline;
@@ -183,6 +187,13 @@ public sealed class EventResponseExecutor : IEventResponseExecutor
         if (config is not { IsEnabled: true })
             return EventResponseOutcome.None;
 
+        variables = await WithoutHeldWordsAsync(
+            broadcasterId,
+            userId,
+            variables,
+            cancellationToken
+        );
+
         _logger.LogDebug(
             "Executing event response {EventType} ({ResponseType}) for channel {Channel}",
             eventTypeKey,
@@ -245,6 +256,70 @@ public sealed class EventResponseExecutor : IEventResponseExecutor
                 broadcasterId
             );
             return EventResponseOutcome.None;
+        }
+    }
+
+    /// <summary>The ready-made clause that quotes the viewer's words, so it goes when they go.</summary>
+    private const string QuoteClauseKey = "also_said";
+
+    /// <summary>
+    /// The variables with every viewer word that moderation still holds emptied, so no response type (chat,
+    /// overlay, speech, a pipeline or a bound command) can say it. A failed check empties the words too: fail
+    /// closed. The caller's bag is shared, so a held word empties a copy. The alert base already waited for a
+    /// late hold row, so this reads once.
+    /// </summary>
+    private async Task<Dictionary<string, string>> WithoutHeldWordsAsync(
+        Guid broadcasterId,
+        string? viewerUserId,
+        Dictionary<string, string> variables,
+        CancellationToken ct
+    )
+    {
+        if (_heldText is not { } heldText || string.IsNullOrEmpty(viewerUserId))
+            return variables;
+
+        List<string> held = [];
+        foreach (string words in TtsViewerWords.Words(variables))
+            if (await IsHeldAsync(heldText, broadcasterId, viewerUserId, words, ct))
+                held.Add(words);
+        if (held.Count == 0)
+            return variables;
+
+        Dictionary<string, string> cleaned = new(variables, StringComparer.OrdinalIgnoreCase);
+        foreach (KeyValuePair<string, string> pair in variables)
+            if (held.Contains(pair.Value.Trim(), StringComparer.Ordinal))
+                cleaned[pair.Key] = string.Empty;
+        if (cleaned.ContainsKey(QuoteClauseKey))
+            cleaned[QuoteClauseKey] = string.Empty;
+        return cleaned;
+    }
+
+    private async Task<bool> IsHeldAsync(
+        IHeldTextService heldText,
+        Guid broadcasterId,
+        string viewerUserId,
+        string words,
+        CancellationToken ct
+    )
+    {
+        try
+        {
+            return await heldText.IsChatLineHeldAsync(
+                broadcasterId,
+                viewerUserId,
+                words,
+                DateTimeOffset.UtcNow,
+                ct
+            );
+        }
+        catch (Exception ex) when (ex is not OperationCanceledException)
+        {
+            _logger.LogWarning(
+                ex,
+                "The held-text check failed in {Channel}; the viewer's words are left out",
+                broadcasterId
+            );
+            return true;
         }
     }
 
