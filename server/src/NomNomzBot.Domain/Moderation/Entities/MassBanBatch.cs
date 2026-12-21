@@ -46,6 +46,12 @@ public class MassBanBatch : BaseEntity
     /// </summary>
     public bool RunsAsBroadcaster { get; set; }
 
+    /// <summary>
+    /// What the batch does to each account (<see cref="MassBanAction"/>): a ban in the moderator's own channel, a
+    /// restrict anywhere else. A row without a value is a restrict, the safe side.
+    /// </summary>
+    public string Action { get; set; } = MassBanAction.Restrict;
+
     public DateTime RequestedAt { get; set; }
 
     /// <summary>When the channel's chat was asked; only an asked chat gets the closing line.</summary>
@@ -62,6 +68,16 @@ public class MassBanBatch : BaseEntity
     public DateTime? CompletedAt { get; set; }
 
     public List<MassBanBatchTarget> Targets { get; set; } = [];
+}
+
+/// <summary>What a mass-ban batch does in its channel (WP-MOD-06, spec moderation.md 2026-12-12).</summary>
+public static class MassBanAction
+{
+    /// <summary>The moderator's own channel: the account is banned.</summary>
+    public const string Ban = "ban";
+
+    /// <summary>Any other opted-in channel: the account is restricted (Twitch suspicious status RESTRICTED).</summary>
+    public const string Restrict = "restrict";
 }
 
 /// <summary>One account inside a <see cref="MassBanBatch"/>, with its own ban outcome.</summary>

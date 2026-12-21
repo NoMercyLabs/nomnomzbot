@@ -23,15 +23,16 @@ using NomNomzBot.Domain.Identity.Enums;
 using NomNomzBot.Domain.Moderation.Entities;
 using NomNomzBot.Domain.Moderation.Events;
 using NomNomzBot.Domain.Platform.Interfaces;
+using NomNomzBot.Infrastructure.Moderation.MassBan;
 using RecordEntity = NomNomzBot.Domain.Platform.Entities.Record;
 
 namespace NomNomzBot.Infrastructure.Moderation;
 
 /// <summary>
-/// The SuperMod network nuke (moderation.md §3.4, J.2a), narrowed to the ORIGIN channel only: the ban runs
-/// on the origin channel's own token, and every other candidate channel is skipped entirely (no ban, no
-/// forwarded reason) until a restrict leg exists. A failed origin leg marks the batch <c>partial</c>.
-/// Every successful leg is one
+/// The SuperMod network nuke (moderation.md §3.4, J.2a): the ban runs in the ORIGIN channel only, on its own
+/// token. Every other channel the mass-ban planner would act in now (streamer opted in, not held while live)
+/// gets a restrict on the actor's token, without the reason (WP-MOD-06). A failed leg marks the batch
+/// <c>partial</c>. Every successful leg is one
 /// <c>moderation_action</c> record carrying <c>Origin="network_nuke"</c> + <c>NetworkNukeBatchId</c> — the
 /// exact set the one-shot revert walks.
 /// </summary>
@@ -41,12 +42,15 @@ public sealed class NetworkNukeService(
     ITwitchModerationApi twitchModeration,
     IEventBus eventBus,
     ICacheService cache,
+    MassBanChannelPlanner planner,
     TimeProvider clock,
     ILogger<NetworkNukeService> logger
 ) : INetworkNukeService
 {
     private const string ActionRecordType = "moderation_action";
     private const string ConfirmationKeyPrefix = "moderation:nuke:confirmation:";
+    private const string BanAction = "nuke";
+    private const string RestrictAction = "restrict";
 
     // The nuke reaches the origin channel only, so a confirmation always states one channel.
     private const int OriginChannelCount = 1;
@@ -150,19 +154,35 @@ public sealed class NetworkNukeService(
         else
         {
             db.Records.Add(
-                NukeLegRecord(
+                LegRecord(
                     originBroadcasterId,
                     actorUserId,
                     batch.Id,
-                    request,
-                    originBroadcasterId
+                    new()
+                    {
+                        Action = BanAction,
+                        TargetUserId = request.TargetTwitchUserId,
+                        Reason = request.Reason,
+                    }
                 )
             );
             actioned = 1;
         }
 
-        batch.ChannelCount = actioned;
-        batch.Status = banned.IsFailure ? NetworkNukeStatus.Partial : NetworkNukeStatus.Active;
+        RestrictLegs restricted = await RestrictInOptedInChannelsAsync(
+            originBroadcasterId,
+            actorUserId,
+            batch.Id,
+            request.TargetTwitchUserId,
+            ct
+        );
+
+        batch.ChannelCount = actioned + restricted.Succeeded;
+        batch.Status = (banned.IsFailure || restricted.AnyFailed) switch
+        {
+            true => NetworkNukeStatus.Partial,
+            false => NetworkNukeStatus.Active,
+        };
         await db.SaveChangesAsync(ct);
 
         await eventBus.PublishAsync(
@@ -179,6 +199,84 @@ public sealed class NetworkNukeService(
         );
         return Result.Success(ToDto(batch));
     }
+
+    // Outside the origin the nuke only restricts, and only where the mass-ban planner would act now: the
+    // streamer opted in and the channel is not held while live (WP-MOD-06). The reason never travels.
+    private async Task<RestrictLegs> RestrictInOptedInChannelsAsync(
+        Guid originBroadcasterId,
+        Guid actorUserId,
+        Guid batchId,
+        string targetTwitchUserId,
+        CancellationToken ct
+    )
+    {
+        Result<IReadOnlyList<MassBanChannelPlan>> plan = await planner.PlanAsync(
+            actorUserId,
+            new([], []),
+            [targetTwitchUserId],
+            ct
+        );
+        if (plan.IsFailure)
+        {
+            logger.LogWarning(
+                "Network nuke {BatchId}: no restrict leg, the channel plan failed: {Error}",
+                batchId,
+                plan.ErrorMessage
+            );
+            return new(0, AnyFailed: true);
+        }
+
+        string? originTwitchId = await db
+            .Channels.Where(c => c.Id == originBroadcasterId)
+            .Select(c => c.TwitchChannelId)
+            .FirstOrDefaultAsync(ct);
+        int succeeded = 0;
+        bool anyFailed = false;
+        foreach (
+            MassBanChannelPlan channel in plan.Value.Where(p => RestrictsNow(p, originTwitchId))
+        )
+        {
+            string channelTwitchId = channel.Channel.BroadcasterId;
+            Result<TwitchSuspiciousUserStatus> restricted =
+                await twitchModeration.AddSuspiciousStatusAsOperatorAsync(
+                    actorUserId,
+                    channelTwitchId,
+                    targetTwitchUserId,
+                    MassBanExecutor.Restricted,
+                    ct
+                );
+            if (restricted.IsFailure)
+            {
+                anyFailed = true;
+                logger.LogWarning(
+                    "Network nuke {BatchId}: restrict failed in {ChannelTwitchId}: {Error}",
+                    batchId,
+                    channelTwitchId,
+                    restricted.ErrorMessage
+                );
+                continue;
+            }
+            db.Records.Add(
+                LegRecord(
+                    originBroadcasterId,
+                    actorUserId,
+                    batchId,
+                    new()
+                    {
+                        Action = RestrictAction,
+                        TargetUserId = targetTwitchUserId,
+                        ChannelTwitchId = channelTwitchId,
+                    }
+                )
+            );
+            succeeded++;
+        }
+        return new(succeeded, anyFailed);
+    }
+
+    private static bool RestrictsNow(MassBanChannelPlan channel, string? originTwitchId) =>
+        channel.Status == MassBanChannelStatus.Banning
+        && channel.Channel.BroadcasterId != originTwitchId;
 
     public async Task<Result<NetworkNukeBatchDto>> RevertAsync(
         Guid actorUserId,
@@ -216,17 +314,13 @@ public sealed class NetworkNukeService(
 
         foreach (RecordEntity leg in legs)
         {
-            Result unbanned = await twitchModeration.UnbanUserAsync(
-                leg.BroadcasterId,
-                batch.TargetTwitchUserId ?? "",
-                ct
-            );
-            if (unbanned.IsFailure)
+            Result undone = await UndoLegAsync(batch, leg, actorUserId, ct);
+            if (undone.IsFailure)
                 logger.LogWarning(
                     "Network un-nuke {BatchId}: leg failed in {ChannelId}: {Error}",
                     batch.Id,
                     leg.BroadcasterId,
-                    unbanned.ErrorMessage
+                    undone.ErrorMessage
                 );
         }
 
@@ -235,6 +329,27 @@ public sealed class NetworkNukeService(
         batch.RevertedAt = clock.GetUtcNow().UtcDateTime;
         await db.SaveChangesAsync(ct);
         return Result.Success(ToDto(batch));
+    }
+
+    // A restrict leg is lifted with the token of the moderator who placed it; the origin leg is unbanned.
+    private async Task<Result> UndoLegAsync(
+        NetworkNukeBatch batch,
+        RecordEntity leg,
+        Guid actorUserId,
+        CancellationToken ct
+    )
+    {
+        string target = batch.TargetTwitchUserId ?? "";
+        NukeActionData? data = JsonSerializer.Deserialize<NukeActionData>(leg.Data);
+        if (data is not { Action: RestrictAction, ChannelTwitchId: { } channelTwitchId })
+            return await twitchModeration.UnbanUserAsync(leg.BroadcasterId, target, ct);
+
+        return await twitchModeration.RemoveSuspiciousStatusAsOperatorAsync(
+            batch.InitiatedByUserId ?? actorUserId,
+            channelTwitchId,
+            target,
+            ct
+        );
     }
 
     public async Task<Result<PagedList<NetworkNukeBatchDto>>> ListBatchesAsync(
@@ -302,30 +417,27 @@ public sealed class NetworkNukeService(
         };
     }
 
-    private static RecordEntity NukeLegRecord(
-        Guid channelId,
+    // Every leg is recorded on the origin channel; a restrict leg names the channel it acted in.
+    private static RecordEntity LegRecord(
+        Guid originBroadcasterId,
         Guid actorUserId,
         Guid batchId,
-        NetworkNukeRequest request,
-        Guid originBroadcasterId
-    ) =>
-        new()
+        NukeActionData leg
+    )
+    {
+        leg.Origin = "network_nuke";
+        leg.OriginChannelId = originBroadcasterId;
+        leg.NetworkNukeBatchId = batchId;
+        return new()
         {
-            BroadcasterId = channelId,
+            BroadcasterId = originBroadcasterId,
             RecordType = ActionRecordType,
-            Data = JsonSerializer.Serialize(
-                new NukeActionData
-                {
-                    Action = "nuke",
-                    TargetUserId = request.TargetTwitchUserId,
-                    Reason = request.Reason,
-                    Origin = "network_nuke",
-                    OriginChannelId = originBroadcasterId,
-                    NetworkNukeBatchId = batchId,
-                }
-            ),
+            Data = JsonSerializer.Serialize(leg),
             UserId = actorUserId.ToString(),
         };
+    }
+
+    private sealed record RestrictLegs(int Succeeded, bool AnyFailed);
 
     /// <summary>What a confirmation was issued for; the nuke must match it exactly.</summary>
     internal sealed record NukeConfirmation(
@@ -343,6 +455,9 @@ public sealed class NetworkNukeService(
         public string? Origin { get; set; }
         public Guid? OriginChannelId { get; set; }
         public Guid? NetworkNukeBatchId { get; set; }
+
+        /// <summary>The Twitch channel a restrict leg acted in; null on the origin ban leg.</summary>
+        public string? ChannelTwitchId { get; set; }
     }
 
     private static NetworkNukeBatchDto ToDto(NetworkNukeBatch b) =>

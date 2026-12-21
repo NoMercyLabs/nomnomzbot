@@ -94,6 +94,8 @@ public sealed class MassBanCrossChannelRestrictTests
             .ToListAsync();
         batches.Should().OnlyContain(b => b.CompletedAt != null);
         batches.SelectMany(b => b.Targets).Should().OnlyContain(t => t.Error == null);
+        batches.Single(b => b.ChannelTwitchId == "own1").Action.Should().Be(MassBanAction.Ban);
+        batches.Single(b => b.ChannelTwitchId == "o1").Action.Should().Be(MassBanAction.Restrict);
     }
 
     [Fact]
@@ -130,9 +132,11 @@ public sealed class MassBanCrossChannelRestrictTests
     }
 
     [Fact]
-    public async Task A_channel_reached_through_its_owners_token_is_restricted_with_that_token_never_banned()
+    public async Task A_channel_where_twitch_does_not_list_the_moderator_gets_nothing_even_when_its_owner_opted_in()
     {
+        // The owner-token leg is gone: a mass ban never acts with a streamer's own token.
         MassBanTestWorld world = new();
+        world.OperatorIsPlatformPrincipal();
         world.OwnChannel("own1", "stoney");
         Guid viaOwner = world.OwnerOptedInChannelWithoutTwitchMod(
             "r1",
@@ -142,21 +146,31 @@ public sealed class MassBanCrossChannelRestrictTests
 
         await QueueAndRunAsync(world);
 
-        foreach (MassBanTarget target in Targets)
-            await world
-                .Moderation.Received(1)
-                .AddSuspiciousStatusAsync(
-                    viaOwner,
-                    target.TwitchUserId,
-                    Restricted,
-                    Arg.Any<CancellationToken>()
-                );
+        List<MassBanBatch> batches = await world.Db.MassBanBatches.ToListAsync();
+        batches.Select(b => b.ChannelTwitchId).Should().Equal("own1");
+        await world
+            .Moderation.DidNotReceive()
+            .AddSuspiciousStatusAsync(
+                viaOwner,
+                Arg.Any<string>(),
+                Arg.Any<string>(),
+                Arg.Any<CancellationToken>()
+            );
         await world
             .Moderation.DidNotReceive()
             .BanUserAsync(
                 Arg.Any<Guid>(),
                 Arg.Any<string>(),
                 Arg.Any<string?>(),
+                Arg.Any<CancellationToken>()
+            );
+        await world
+            .Moderation.DidNotReceive()
+            .AddSuspiciousStatusAsOperatorAsync(
+                Arg.Any<Guid>(),
+                "r1",
+                Arg.Any<string>(),
+                Arg.Any<string>(),
                 Arg.Any<CancellationToken>()
             );
     }

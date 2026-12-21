@@ -29,16 +29,15 @@ namespace NomNomzBot.Infrastructure.Moderation.MassBan;
 /// Carries out mass-ban batches, a bounded number of accounts at a time. A batch that holds while live is skipped for
 /// as long as its channel is live and nobody approved it; it runs once the stream ends. Only the moderator's own
 /// channel bans; every other (opted-in) channel restricts the account, and the reason never travels there
-/// (WP-MOD-06, spec moderation.md 2026-12-12). Each call rides the requesting moderator's own token, or the
-/// channel's own token where Twitch does not list the moderator but the owner opted in. Every target is stamped as
-/// it is processed, so a restart resumes where it stopped.
+/// (WP-MOD-06, spec moderation.md 2026-12-12). Each call rides the requesting moderator's own token. Every target
+/// is stamped as it is processed, so a restart resumes where it stopped.
 /// </summary>
 public sealed class MassBanExecutor
 {
     private const int MaxErrorLength = 500;
 
     // Twitch suspicious-user status: the account's messages are hidden from chat until a moderator acts.
-    private const string Restricted = "RESTRICTED";
+    internal const string Restricted = "RESTRICTED";
 
     // Unfinished batches looked at per run; plenty for one sweep across every channel a moderator can hold.
     private const int MaxCandidates = 200;
@@ -89,7 +88,9 @@ public sealed class MassBanExecutor
 
         DateTime now = _clock.GetUtcNow().UtcDateTime;
         List<MassBanBatchTarget> slice = [.. batch.Targets.Where(t => IsDue(t, now)).Take(maxBans)];
-        bool bansHere = await IsOperatorsOwnChannelAsync(batch, ct);
+        // The recorded action and the server's own-channel finding must both say ban; anything else restricts.
+        bool bansHere =
+            batch.Action == MassBanAction.Ban && await IsOperatorsOwnChannelAsync(batch, ct);
         // The worker has no HTTP request to inherit a sanction from; the moderator who asked for the batch
         // through moderation:ban is the basis, so every ban carries their id to the outbound guard.
         using (
@@ -234,23 +235,13 @@ public sealed class MassBanExecutor
     {
         try
         {
-            return batch switch
-            {
-                { RunsAsBroadcaster: true, ChannelId: { } channelId } =>
-                    await _moderation.BanUserAsync(
-                        channelId,
-                        target.TwitchUserId,
-                        target.Reason,
-                        ct
-                    ),
-                _ => await _moderation.BanAsOperatorAsync(
-                    batch.OperatorUserId,
-                    batch.ChannelTwitchId,
-                    target.TwitchUserId,
-                    target.Reason,
-                    ct
-                ),
-            };
+            return await _moderation.BanAsOperatorAsync(
+                batch.OperatorUserId,
+                batch.ChannelTwitchId,
+                target.TwitchUserId,
+                target.Reason,
+                ct
+            );
         }
         catch (Exception ex) when (!ct.IsCancellationRequested)
         {
@@ -267,23 +258,13 @@ public sealed class MassBanExecutor
     {
         try
         {
-            return batch switch
-            {
-                { RunsAsBroadcaster: true, ChannelId: { } channelId } =>
-                    await _moderation.AddSuspiciousStatusAsync(
-                        channelId,
-                        target.TwitchUserId,
-                        Restricted,
-                        ct
-                    ),
-                _ => await _moderation.AddSuspiciousStatusAsOperatorAsync(
-                    batch.OperatorUserId,
-                    batch.ChannelTwitchId,
-                    target.TwitchUserId,
-                    Restricted,
-                    ct
-                ),
-            };
+            return await _moderation.AddSuspiciousStatusAsOperatorAsync(
+                batch.OperatorUserId,
+                batch.ChannelTwitchId,
+                target.TwitchUserId,
+                Restricted,
+                ct
+            );
         }
         catch (Exception ex) when (!ct.IsCancellationRequested)
         {

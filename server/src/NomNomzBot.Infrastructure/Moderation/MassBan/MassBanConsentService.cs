@@ -82,7 +82,7 @@ public sealed class MassBanConsentService : IMassBanConsentService
                 p.IsAttacked,
                 p.IsLive,
                 p.ServedChannel is not null,
-                p.RunsAsBroadcaster
+                RunsAsBroadcaster: false
             )),
         ]);
     }
@@ -335,7 +335,7 @@ public sealed class MassBanConsentService : IMassBanConsentService
             ChannelLogin = channel.Channel.BroadcasterLogin,
             ChannelId = channel.ServedChannel?.Id,
             HoldWhileLive = channel.HoldsWhileLive,
-            RunsAsBroadcaster = channel.RunsAsBroadcaster,
+            Action = channel.Action,
             RequestedAt = now,
             Targets =
             [

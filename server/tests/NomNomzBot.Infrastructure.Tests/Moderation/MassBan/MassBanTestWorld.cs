@@ -9,18 +9,25 @@
 //  SPDX-License-Identifier: PolyForm-Noncommercial-1.0.0
 // -----------------------------------------------------------------------------
 
+using Microsoft.Extensions.Caching.Distributed;
+using Microsoft.Extensions.Caching.Memory;
 using Microsoft.Extensions.Logging.Abstractions;
+using Microsoft.Extensions.Options;
 using Microsoft.Extensions.Time.Testing;
 using NomNomzBot.Application.Commands.Builtin;
 using NomNomzBot.Application.Common.Models;
+using NomNomzBot.Application.Contracts.Authorization;
 using NomNomzBot.Application.Contracts.Twitch;
 using NomNomzBot.Application.Identity.Services;
 using NomNomzBot.Domain.Chat.Interfaces;
 using NomNomzBot.Domain.Identity.Entities;
+using NomNomzBot.Domain.Identity.Enums;
 using NomNomzBot.Domain.Moderation.Entities;
 using NomNomzBot.Infrastructure.Moderation;
 using NomNomzBot.Infrastructure.Moderation.MassBan;
+using NomNomzBot.Infrastructure.Platform.Caching;
 using NomNomzBot.Infrastructure.Platform.Security;
+using NomNomzBot.Infrastructure.Tests.Identity;
 using NSubstitute;
 
 namespace NomNomzBot.Infrastructure.Tests.Moderation.MassBan;
@@ -275,6 +282,28 @@ internal sealed class MassBanTestWorld
             Clock,
             NullLogger<MassBanExecutor>.Instance
         );
+
+    /// <summary>The network nuke, with the operator SuperMod everywhere so only opt-in decides the restrict leg.</summary>
+    public NetworkNukeService Nuke()
+    {
+        IRoleResolver roles = Substitute.For<IRoleResolver>();
+        roles
+            .ResolveEffectiveLevelAsync(Operator, Arg.Any<Guid>(), Arg.Any<CancellationToken>())
+            .Returns(Result.Success(ManagementRole.LeadModerator.ToLevel()));
+        return new(
+            Db,
+            roles,
+            Moderation,
+            new RecordingEventBus(),
+            new DistributedCacheService(
+                new MemoryDistributedCache(Options.Create(new MemoryDistributedCacheOptions())),
+                NullLogger<DistributedCacheService>.Instance
+            ),
+            Planner(),
+            Clock,
+            NullLogger<NetworkNukeService>.Instance
+        );
+    }
 
     private MassBanChannelPlanner Planner() =>
         new(Resolver(), Access, new MassBanLiveChannels(Streams), Db, Clock);

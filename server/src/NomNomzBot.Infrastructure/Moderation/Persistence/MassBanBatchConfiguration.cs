@@ -25,6 +25,11 @@ public class MassBanBatchConfiguration : IEntityTypeConfiguration<MassBanBatch>
         builder.Property(e => e.ChannelTwitchId).HasMaxLength(50);
         builder.Property(e => e.ChannelLogin).HasMaxLength(100);
         builder.Property(e => e.DecidedByDisplayName).HasMaxLength(100);
+        builder
+            .Property(e => e.Action)
+            .HasMaxLength(20)
+            .IsRequired()
+            .HasDefaultValue(MassBanAction.Restrict);
 
         // The worker reads unfinished batches; the chat command reads the open batches of one channel.
         builder.HasIndex(e => new { e.CompletedAt, e.RequestedAt });

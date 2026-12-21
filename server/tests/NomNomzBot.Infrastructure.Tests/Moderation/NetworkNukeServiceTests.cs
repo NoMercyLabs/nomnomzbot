@@ -19,10 +19,13 @@ using Microsoft.Extensions.Time.Testing;
 using NomNomzBot.Application.Common.Models;
 using NomNomzBot.Application.Contracts.Authorization;
 using NomNomzBot.Application.Contracts.Twitch;
+using NomNomzBot.Application.Identity.Services;
 using NomNomzBot.Application.Moderation.Dtos;
+using NomNomzBot.Application.Moderation.Services;
 using NomNomzBot.Domain.Moderation.Entities;
 using NomNomzBot.Domain.Moderation.Events;
 using NomNomzBot.Infrastructure.Moderation;
+using NomNomzBot.Infrastructure.Moderation.MassBan;
 using NomNomzBot.Infrastructure.Platform.Caching;
 using NomNomzBot.Infrastructure.Tests.Identity;
 using NSubstitute;
@@ -84,10 +87,31 @@ public sealed class NetworkNukeServiceTests
                 new MemoryDistributedCache(Options.Create(new MemoryDistributedCacheOptions())),
                 NullLogger<DistributedCacheService>.Instance
             ),
+            NoModeratedChannelsPlanner(db),
             new FakeTimeProvider(Now),
             NullLogger<NetworkNukeService>.Instance
         );
         return (sut, db, twitch, bus);
+    }
+
+    // The actor moderates no other channel on Twitch, so the nuke has no restrict leg here.
+    private static MassBanChannelPlanner NoModeratedChannelsPlanner(
+        ModerationServiceTestDbContext db
+    )
+    {
+        IOperatorModeratedChannelResolver channels =
+            Substitute.For<IOperatorModeratedChannelResolver>();
+        channels
+            .ResolveAsync(Arg.Any<Guid>(), Arg.Any<CancellationToken>())
+            .Returns(Result.Success<IReadOnlyList<TwitchModeratedChannel>>([]));
+        ITwitchStreamsApi streams = Substitute.For<ITwitchStreamsApi>();
+        return new(
+            channels,
+            Substitute.For<IChannelAccessService>(),
+            new MassBanLiveChannels(streams),
+            db,
+            new FakeTimeProvider(Now)
+        );
     }
 
     private static async Task SeedChannelsAsync(ModerationServiceTestDbContext db)
