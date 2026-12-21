@@ -28,6 +28,9 @@ public sealed class PipelineGraphCacheHealSeeder : ISeeder
 
     public int Order => 88;
 
-    public async Task SeedAsync(CancellationToken ct = default) =>
+    public async Task SeedAsync(CancellationToken ct = default)
+    {
+        await _healer.BackfillConditionSettingsAsync(ct);
         await _healer.HealMissingAsync(ct);
+    }
 }

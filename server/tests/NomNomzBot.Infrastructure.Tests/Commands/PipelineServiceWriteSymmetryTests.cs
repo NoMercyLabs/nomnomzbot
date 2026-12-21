@@ -867,6 +867,77 @@ public sealed class PipelineServiceWriteSymmetryTests
     }
 
     [Fact]
+    public async Task Backfill_restores_old_role_and_chance_rules_from_the_cache_without_a_new_save()
+    {
+        (PipelineService service, PipelineTestRunDbContext db) = Build();
+        Result<PipelineDto> created = await service.CreateAsync(
+            Broadcaster.ToString(),
+            new()
+            {
+                Name = "old-rules",
+                TriggerKind = "command",
+                IsEnabled = true,
+                GraphJsonCache = JsonSerializer.SerializeToElement(
+                    new
+                    {
+                        steps = new object[]
+                        {
+                            new
+                            {
+                                action = new { type = "shoutout" },
+                                condition = new { type = "user_role", min_role = "moderator" },
+                            },
+                            new
+                            {
+                                action = new { type = "send_message" },
+                                condition = new { type = "random", chance = 0 },
+                            },
+                        },
+                    }
+                ),
+            }
+        );
+        created.IsSuccess.Should().BeTrue(created.ErrorMessage);
+
+        // A row saved before the ParametersJson column existed: the settings live only in the cache.
+        List<PipelineStepCondition> rows = await db.PipelineStepConditions.ToListAsync();
+        rows.Should().HaveCount(2);
+        foreach (PipelineStepCondition row in rows)
+            row.ParametersJson = null;
+        await db.SaveChangesAsync();
+
+        PipelineGraphCacheHealer healer = new(db);
+        int restored = await healer.BackfillConditionSettingsAsync();
+        int restoredAgain = await healer.BackfillConditionSettingsAsync();
+
+        restored.Should().Be(2);
+        restoredAgain.Should().Be(0, "a second run finds nothing left to restore");
+        List<PipelineStep> steps = await db
+            .PipelineSteps.Include(s => s.Conditions)
+            .Where(s => s.PipelineId == created.Value.Id)
+            .ToListAsync();
+        JsonDocument
+            .Parse(
+                steps.Single(s => s.ActionType == "shoutout").Conditions.Single().ParametersJson!
+            )
+            .RootElement.GetProperty("min_role")
+            .GetString()
+            .Should()
+            .Be("moderator");
+        JsonDocument
+            .Parse(
+                steps
+                    .Single(s => s.ActionType == "send_message")
+                    .Conditions.Single()
+                    .ParametersJson!
+            )
+            .RootElement.GetProperty("chance")
+            .GetInt32()
+            .Should()
+            .Be(0);
+    }
+
+    [Fact]
     public async Task Saved_check_parameters_come_back_in_the_graph_built_from_the_rows()
     {
         (PipelineService service, PipelineTestRunDbContext db) = Build();
