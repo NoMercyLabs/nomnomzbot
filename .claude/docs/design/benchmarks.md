@@ -426,7 +426,7 @@ Method: product docs fetched 2026-10-10 (one source URL per row). Ours = `Modera
 | Export or share a ban list | Moobot | https://moo.bot/docs/banning-blocking-and-flagging-large-numbers-of-twitch-users | none | missing | S-MASSBAN-HISTORY |
 | Ignore (skip) accounts in a list | TwitchMassBan | https://openuserjs.org/scripts/victornpb/TwitchMassBan_-_Easily_ban_hate_raid_accounts | none | missing | S-MASSBAN-SCREEN |
 | Show account age next to each target | TwitchMassBan | https://openuserjs.org/scripts/victornpb/TwitchMassBan_-_Easily_ban_hate_raid_accounts | none on mass-ban | missing | S-MASSBAN-SCREEN |
-| Skip a target already banned | TwitchMassBan | https://openuserjs.org/scripts/victornpb/TwitchMassBan_-_Easily_ban_hate_raid_accounts | counted as success, but hold still fires `MassBanExecutor.cs:153` | partial | S-MASSBAN-SKIP-BANNED |
+| Skip a target already banned | TwitchMassBan | https://openuserjs.org/scripts/victornpb/TwitchMassBan_-_Easily_ban_hate_raid_accounts | a channel where every target is already banned gets no hold and no notice (commit 130b54164) | have | |
 | Nuke by phrase | Fossabot | https://fossabot.com/docs/nukes/usage.md | `ModerationController.cs:1180` | partial | S-MOD-NUKE-SCREEN |
 | Nuke by regular expression | Fossabot | https://fossabot.com/docs/nukes/usage.md | nuke API, not checked for regex | partial | S-MOD-NUKE-SCREEN |
 | Nuke action choice: delete, timeout, ban | Fossabot | https://fossabot.com/docs/nukes/usage.md | nuke API, not checked | partial | S-MOD-NUKE-SCREEN |
