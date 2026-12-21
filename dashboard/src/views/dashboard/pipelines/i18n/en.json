@@ -164,8 +164,42 @@
           "hint": "Drag to move. Or press Alt with an arrow key.",
           "moved": "Moved step {position} of {total}"
         },
-        "onlyIf": "Only if {left} {operator} {right}",
-        "onlyIfNot": "Only if not: {left} {operator} {right}",
+        "check": {
+          "passWhen": "Passes when",
+          "match": {
+            "all": "every rule holds",
+            "any": "any rule holds"
+          },
+          "subjectLabel": "What to check",
+          "operatorLabel": "How it compares",
+          "valueLabel": "Value",
+          "percentLabel": "Chance in percent",
+          "subject": {
+            "user_role": "The viewer's role",
+            "random": "A random chance"
+          },
+          "value": {
+            "stream_viewers": "viewers watching",
+            "args_1": "the first word after the command"
+          },
+          "atLeast": "is at least",
+          "percent": "% of the time",
+          "add": "Add a rule",
+          "remove": "Remove this rule",
+          "start": "Add a check",
+          "empty": "This check has no rules yet. Add a rule, or the pipeline cannot be saved.",
+          "emptyOnSave": "A check has no rules yet. Add a rule to it before you save.",
+          "sentence": "Only if {rules}",
+          "noRules": "The check has no rules yet.",
+          "or": "or",
+          "and": "and",
+          "rule": {
+            "comparison": "{left} {operator} {right}",
+            "not": "not: {rule}",
+            "user_role": "the viewer's role is at least {role}",
+            "random": "a {percent}% chance"
+          }
+        },
         "operator": {
           "eq": "is",
           "ne": "is not",
@@ -296,7 +330,7 @@
           "keepGoingHelp": "Off: a failure stops the pipeline here.",
           "stopOnMatch": "Stop here when this step matches",
           "stopOnMatchHelp": "On: when the condition is met and the step succeeds, the steps after it do not run.",
-          "stopOnMatchNeedsCondition": "Add a condition first. Without one, this step always runs and there is nothing to match.",
+          "stopOnMatchNeedsCondition": "Add a check with a rule first. Without one, this step always runs and there is nothing to match.",
           "templated": "Words in braces, like {'{'}user{'}'}, fill in from the run.",
           "plainGoesOn": "If it fails, the pipeline goes on.",
           "plainStops": "If it fails, the pipeline stops.",

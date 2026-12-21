@@ -56,13 +56,32 @@ export type BlockKind = (typeof BLOCK_KINDS)[number];
 
 export type PipelineAction = { type: string } & JsonObject;
 
-export type PipelineCondition = {
-  type: string;
-  operator: string;
-  left: string;
-  right: string;
-  negate: boolean;
+// One rule of a check: a condition the engine reads (UserRoleCondition, RandomCondition, ComparisonCondition).
+export type CheckRule =
+  | {
+    type: 'user_role';
+    min_role: string;
+  } |
+  {
+    type: 'random';
+    percent: number;
+  } |
+  {
+    type: 'comparison';
+    left: string;
+    operator: string;
+    right: string;
+    negate: boolean;
+  };
+
+// A check made in the editor (PipelineCheckGroup.cs): its rules pass together ("all") or alone ("any").
+export type PipelineCheckGroup = {
+  type: 'group';
+  match: 'all' | 'any';
+  rules: CheckRule[];
 };
+
+export type PipelineCondition = CheckRule | PipelineCheckGroup;
 
 export type PipelineStep = {
   id: string | null;

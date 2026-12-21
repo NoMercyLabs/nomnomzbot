@@ -13,7 +13,7 @@ import type { JsonObject } from '@/lib/json';
 // The workbench edits on the flat step list. Each returns a new list and leaves the given one as it was, so
 // every edit is one undo step. The bot treats step ids as link keys only (save reinserts every row), so the
 // workbench may mint its own.
-import type { PipelineStep } from '@/api/pipelines';
+import type { PipelineCondition, PipelineStep } from '@/api/pipelines';
 import { merge } from '@/lib/array';
 
 export type MintId = () => string;
@@ -202,6 +202,7 @@ export function moveStep(steps: PipelineStep[], id: string, spot: Spot): Pipelin
 export type StepPatch = {
   action?: JsonObject;
   block_config?: JsonObject;
+  condition?: PipelineCondition | null;
   continue_on_error?: boolean;
   stop_on_match?: boolean;
 };
@@ -218,15 +219,22 @@ function withSettings<T extends object>(current: T, change: JsonObject): T {
   return next as T;
 }
 
+// A step without a check has nothing to match, so clearing the check also clears "stop here".
 function patched(step: PipelineStep, patch: StepPatch) {
+  const condition = patch.condition === undefined
+    ? step.condition
+    : patch.condition;
+  const stopOnMatch = patch.stop_on_match ?? step.stop_on_match;
+
   return {
     ...step,
     action: withSettings(step.action, patch.action ?? {}),
     block_config: patch.block_config
       ? withSettings(step.block_config ?? {}, patch.block_config)
       : step.block_config,
+    condition,
     continue_on_error: patch.continue_on_error ?? step.continue_on_error,
-    stop_on_match: patch.stop_on_match ?? step.stop_on_match,
+    stop_on_match: condition !== null && stopOnMatch,
   } as const satisfies PipelineStep;
 }
 

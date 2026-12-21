@@ -18,6 +18,7 @@ import { merge } from '@/lib/array';
 
 import StepInspector from '../components/StepInspector.vue';
 import { ADDABLE_BLOCKS, newBlock } from '../components/newSteps';
+import type { StepPatch } from '../components/stepEdits';
 import en from '../i18n/en.json';
 import nl from '../i18n/nl.json';
 
@@ -85,6 +86,67 @@ describe('StepInspector block help', () => {
     });
 
     expect(mounted.find('[data-block-help]').exists()).toBe(false);
+  });
+
+  it('edits the check of a new If and lets "stop here" on once the check has a rule', async () => {
+    const step: PipelineStep = newBlock('if', () => 'if1')[0]!;
+
+    mounted = mount(StepInspector, {
+      attachTo: document.body,
+      props: {
+        step,
+        number: '1',
+        descriptor: undefined,
+        readOnly: false,
+      },
+      global: { plugins: [i18n] },
+    });
+
+    expect(mounted.find('[data-check-editor]').exists()).toBe(true);
+    expect(mounted.find('[data-check-empty]').exists()).toBe(true);
+
+    await mounted.get('[data-check-add]').trigger('click');
+
+    const patches = mounted.emitted<[StepPatch]>('patch') ?? [];
+
+    expect(patches.at(-1)![0].condition).toEqual({
+      type: 'group',
+      match: 'all',
+      rules: [{ type: 'user_role', min_role: 'moderator' }],
+    });
+
+    await mounted.setProps({ step: { ...step, condition: patches.at(-1)![0].condition } });
+
+    expect(mounted.find('[data-check-empty]').exists()).toBe(false);
+    expect(mounted.get('[data-step-field="stop_on_match"] button').attributes('disabled')).toBeUndefined();
+  });
+
+  it('adds a check to a plain step that has none', async () => {
+    const step: PipelineStep = {
+      ...newBlock('if', () => 'a1')[0]!,
+      block_kind: null,
+      action: { type: 'send_chat_message' },
+      condition: null,
+    };
+
+    mounted = mount(StepInspector, {
+      attachTo: document.body,
+      props: {
+        step,
+        number: '1',
+        descriptor: undefined,
+        readOnly: false,
+      },
+      global: { plugins: [i18n] },
+    });
+
+    await mounted.get('[data-check-start]').trigger('click');
+
+    expect(mounted.emitted<[StepPatch]>('patch')?.at(-1)![0].condition).toEqual({
+      type: 'group',
+      match: 'all',
+      rules: [],
+    });
   });
 
   it.each([['en', en], ['nl', nl]])('has what and example for every block kind in %s', (_name, messages) => {

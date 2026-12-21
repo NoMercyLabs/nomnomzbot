@@ -1032,6 +1032,20 @@ describe('changing the steps', () => {
     ).toEqual(['path', 'path']);
   });
 
+  it('refuses to save a new check with no rules and jumps to its card', async () => {
+    await open();
+    await press('[data-workbench-add]');
+    await press('[data-palette-block="if"]');
+    await press('[data-step-id="hi"] button');
+    await press('[data-workbench-save]');
+
+    expect(save.mutateAsync).not.toHaveBeenCalled();
+
+    expect(document.body.querySelector('[data-step-inspector] [data-check-empty]')).not.toBeNull();
+
+    expect(sonner.error).toHaveBeenCalledWith(en.dashboard.pipelines.workbench.check.emptyOnSave);
+  });
+
   it('adds a step into the lane the person picked, and says where it goes', async () => {
     await open();
     await press('[data-step-id="check"] [data-lane-kind="no"] [data-lane-add]');
@@ -1155,7 +1169,10 @@ describe('changing the steps', () => {
     await press('[data-workbench-save]');
 
     expect(save.mutateAsync.mock.calls[0]?.[0].graph?.steps[0]?.stop_on_match).toBe(true);
-    expect(save.mutateAsync.mock.calls[0]?.[0].graph?.steps[0]?.condition?.operator).toBe('gt');
+
+    expect(save.mutateAsync.mock.calls[0]?.[0].graph?.steps[0]?.condition).toMatchObject({
+      operator: 'gt',
+    });
   });
 
   it('gives a new repeat its own settings, starting at once', async () => {

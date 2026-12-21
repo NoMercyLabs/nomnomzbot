@@ -17,6 +17,7 @@ import type {
   PipelineActionDescriptor,
   PipelineActionField,
   PipelineBlastRadius,
+  CheckRule,
   PipelineCondition,
   PipelineStep,
 } from '@/api/pipelines';
@@ -24,6 +25,7 @@ import type { TextOf } from '@/composables/useLocalizedText';
 import { merge } from '@/lib/array';
 import { humanize } from '@/lib/text';
 
+import { checkOf, subjectOf } from './checkRules';
 import type { StepLane } from './stepTree';
 
 export type Words = {
@@ -62,19 +64,62 @@ export function stepSentence(
     : '';
 }
 
-export function conditionSentence(condition: PipelineCondition, { t, te }: Words): string {
-  const operatorKey = `${page}.operator.${condition.operator}`;
-  const named = {
-    left: condition.left,
-    right: condition.right,
-    operator: te(operatorKey)
-      ? t(operatorKey)
-      : condition.operator,
-  };
+// A run value a rule looks at, in words ("viewers watching"); a variable keeps its own name.
+export function subjectWords(value: string, { t, te }: Words): string {
+  const key = `${page}.check.value.${value.replaceAll('.', '_')}`;
 
-  return condition.negate
-    ? t(`${page}.onlyIfNot`, named)
-    : t(`${page}.onlyIf`, named);
+  return te(key)
+    ? t(key)
+    : value;
+}
+
+function comparisonWords(rule: Extract<CheckRule, { type: 'comparison' }>, words: Words): string {
+  const subject = subjectOf(rule);
+  const named = subjectWords(subject, words);
+  const operatorKey = `${page}.operator.${rule.operator}`;
+  const text = words.t(`${page}.check.rule.comparison`, {
+    left: named === subject
+      ? rule.left
+      : named,
+    right: rule.right,
+    operator: words.te(operatorKey)
+      ? words.t(operatorKey)
+      : rule.operator,
+  });
+
+  return rule.negate
+    ? words.t(`${page}.check.rule.not`, { rule: text })
+    : text;
+}
+
+function roleWords(role: string, words: Words): string {
+  return words.t(`${page}.check.rule.user_role`, { role: words.t(`codeEditor.testRun.roles.${role}`) });
+}
+
+function ruleWords(rule: CheckRule, words: Words): string {
+  switch (rule.type) {
+    case 'user_role':
+      return roleWords(rule.min_role, words);
+    case 'random':
+      return words.t(`${page}.check.rule.random`, { percent: rule.percent });
+    default:
+      return comparisonWords(rule, words);
+  }
+}
+
+export function conditionSentence(condition: PipelineCondition, words: Words): string {
+  const check = checkOf(condition);
+
+  if (check.rules.length === 0)
+    return words.t(`${page}.check.noRules`);
+
+  const joiner = words.t(`${page}.check.${check.match === 'any'
+    ? 'or'
+    : 'and'}`);
+  const rules = check.rules.map((rule) =>
+    ruleWords(rule, words));
+
+  return words.t(`${page}.check.sentence`, { rules: rules.join(` ${joiner} `) });
 }
 
 export function isEmpty(value: JsonValue | undefined): boolean {

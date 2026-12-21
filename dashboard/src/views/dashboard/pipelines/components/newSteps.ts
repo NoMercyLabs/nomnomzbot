@@ -14,6 +14,7 @@
 // lane to fill. The block settings are the engine's defaults (PipelineTreeTypes.cs).
 import type { BlockKind, PipelineStep } from '@/api/pipelines';
 
+import { emptyCheck } from './checkRules';
 import type { MintId } from './stepEdits';
 
 // The blocks a person adds; a case step only ever comes with its switch or random block.
@@ -85,6 +86,10 @@ export function newBlock(kind: AddableBlock, mint: MintId): PipelineStep[] {
 
     return [blank(id, { block_kind: kind }), path(0), path(1)];
   }
+
+  // A new If starts with an empty check; the save refuses it until the check has a rule.
+  if (kind === 'if')
+    return [blank(id, { block_kind: kind, condition: emptyCheck() })];
 
   const config = kind === 'loop'
     ? { mode: 'repeat', count: 1 }

@@ -164,8 +164,42 @@
           "hint": "Sleep om te verplaatsen. Of druk op Alt met een pijltoets.",
           "moved": "Stap {position} van {total} verplaatst"
         },
-        "onlyIf": "Alleen als {left} {operator} {right}",
-        "onlyIfNot": "Alleen als niet: {left} {operator} {right}",
+        "check": {
+          "passWhen": "Gaat door als",
+          "match": {
+            "all": "elke regel klopt",
+            "any": "een regel klopt"
+          },
+          "subjectLabel": "Wat te controleren",
+          "operatorLabel": "Hoe het vergelijkt",
+          "valueLabel": "Waarde",
+          "percentLabel": "Kans in procent",
+          "subject": {
+            "user_role": "De rol van de kijker",
+            "random": "Een willekeurige kans"
+          },
+          "value": {
+            "stream_viewers": "kijkers",
+            "args_1": "het eerste woord na het commando"
+          },
+          "atLeast": "is minstens",
+          "percent": "% van de keren",
+          "add": "Regel toevoegen",
+          "remove": "Deze regel verwijderen",
+          "start": "Controle toevoegen",
+          "empty": "Deze controle heeft nog geen regels. Voeg een regel toe, anders kan de pipeline niet worden opgeslagen.",
+          "emptyOnSave": "Een controle heeft nog geen regels. Voeg er een regel aan toe voordat je opslaat.",
+          "sentence": "Alleen als {rules}",
+          "noRules": "De controle heeft nog geen regels.",
+          "or": "of",
+          "and": "en",
+          "rule": {
+            "comparison": "{left} {operator} {right}",
+            "not": "niet: {rule}",
+            "user_role": "de rol van de kijker minstens {role} is",
+            "random": "een kans van {percent}%"
+          }
+        },
         "operator": {
           "eq": "is",
           "ne": "is niet",
@@ -296,7 +330,7 @@
           "keepGoingHelp": "Uit: een fout stopt de pipeline hier.",
           "stopOnMatch": "Stop hier als deze stap past",
           "stopOnMatchHelp": "Aan: als de voorwaarde klopt en de stap lukt, draaien de stappen erna niet.",
-          "stopOnMatchNeedsCondition": "Voeg eerst een voorwaarde toe. Zonder voorwaarde draait deze stap altijd en is er niets om mee te vergelijken.",
+          "stopOnMatchNeedsCondition": "Voeg eerst een controle met een regel toe. Zonder regel draait deze stap altijd en is er niets om mee te vergelijken.",
           "templated": "Woorden tussen accolades, zoals {'{'}user{'}'}, worden ingevuld tijdens de run.",
           "plainGoesOn": "Als het mislukt, gaat de pipeline door.",
           "plainStops": "Als het mislukt, stopt de pipeline.",

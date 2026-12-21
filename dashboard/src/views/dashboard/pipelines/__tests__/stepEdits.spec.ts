@@ -11,7 +11,7 @@
 
 import { describe, expect, it } from 'vitest';
 
-import type { PipelineStep } from '@/api/pipelines';
+import type { PipelineCondition, PipelineStep } from '@/api/pipelines';
 
 import {
   copySteps,
@@ -170,6 +170,22 @@ describe('the step edits', () => {
 
     expect(steps[1]?.block_config).toEqual({ count: 3 });
     expect(steps[1]?.action).toEqual({ type: 'if' });
+  });
+
+  it('sets the check of a step, and clears it and its stop switch with null', () => {
+    const check = {
+      type: 'group',
+      match: 'any',
+      rules: [{ type: 'user_role', min_role: 'moderator' }],
+    } as const satisfies PipelineCondition;
+
+    const checked = patchStep(graph, 'check', { condition: check, stop_on_match: true });
+    const cleared = patchStep(checked, 'check', { condition: null });
+
+    expect(checked[1]?.condition).toEqual(check);
+    expect(cleared[1]?.condition).toBeNull();
+    expect(cleared[1]?.stop_on_match).toBe(false);
+    expect(patchStep(checked, 'check', { continue_on_error: true })[1]?.condition).toEqual(check);
   });
 
   it('copies a block with the steps inside it, and nothing else', () => {

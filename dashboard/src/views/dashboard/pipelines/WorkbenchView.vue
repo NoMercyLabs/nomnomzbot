@@ -58,6 +58,7 @@ import { useQueryPane } from '@/composables/useQueryPane';
 import { useShortcut } from '@/composables/useShortcut';
 import { merge } from '@/lib/array';
 
+import { firstEmptyCheck } from './components/checkRules';
 import { newAction, newBlock, type AddableBlock } from './components/newSteps';
 import LiveRunConfirm from './components/LiveRunConfirm.vue';
 import LiveRunResult from './components/LiveRunResult.vue';
@@ -520,6 +521,17 @@ async function save(): Promise<void> {
   }
 
   if (!dirty.value || !canWrite.value) return;
+
+  // The server refuses a check with no rules (EMPTY_CHECK), so open that card instead of sending it.
+  const emptyCheckId = firstEmptyCheck(draft.steps.value);
+
+  if (emptyCheckId !== null) {
+    runsOpen.value = false;
+    pane.select(emptyCheckId);
+    toast.error(t(`${page}.check.emptyOnSave`));
+
+    return;
+  }
 
   try {
     const stepsDirty = draft.dirty.value;

@@ -20,9 +20,13 @@ import Trash from '~icons/nnz/trash';
 import { computed, ref, watch } from 'vue';
 import { useI18n } from 'vue-i18n';
 
-import type { PipelineActionDescriptor, PipelineStep, PipelineTestRun } from '@/api/pipelines';
+import type {
+  PipelineActionDescriptor,
+  PipelineCheckGroup,
+  PipelineStep,
+  PipelineTestRun,
+} from '@/api/pipelines';
 import InlineNotice from '@/components/layout/InlineNotice.vue';
-import KeyValueList from '@/components/layout/KeyValueList.vue';
 import PanelCard from '@/components/layout/PanelCard.vue';
 import ReadOnlyScope from '@/components/layout/ReadOnlyScope.vue';
 import { Button } from '@/components/ui/button';
@@ -31,6 +35,8 @@ import { FieldGroup } from '@/components/ui/field';
 import { Tabs, TabsContent, TabsList, TabsTrigger } from '@/components/ui/tabs';
 import { useLocalizedText } from '@/composables/useLocalizedText';
 
+import CheckEditor from './CheckEditor.vue';
+import { checkOf, emptyCheck, hasRules } from './checkRules';
 import type { EarlierText } from './stepChain';
 import type { StepPatch } from './stepEdits';
 import StepField from './StepField.vue';
@@ -117,9 +123,15 @@ const keepGoing = computed<FieldRow>(() => ({
   target: 'step',
 }));
 
-// Stopping at a match needs a condition: without one the step always runs and there is nothing to match.
+// A plain step, an If, and a loop that repeats while its check holds run on a check.
+const takesCheck = computed(() =>
+  props.step.block_kind === null ||
+  props.step.block_kind === 'if' ||
+  (props.step.block_kind === 'loop' && props.step.block_config?.mode === 'while'));
+
+// Stopping at a match needs a check with a rule: without one the step always runs and there is nothing to match.
 const stopOnMatch = computed<FieldRow>(() => {
-  const hasCondition = props.step.condition !== null;
+  const hasCondition = hasRules(props.step.condition);
 
   return {
     name: 'stop_on_match',
@@ -147,6 +159,10 @@ function change(row: FieldRow, value: JsonValue | undefined): void {
   emit('patch', row.name === 'stop_on_match'
     ? { stop_on_match: value === true }
     : { continue_on_error: value === true });
+}
+
+function changeCheck(check: PipelineCheckGroup): void {
+  emit('patch', { condition: check });
 }
 
 const declares = computed(() =>
@@ -204,7 +220,7 @@ const testRow = computed(() =>
               :problems="problems"
               @change="changeFields"
             />
-            <p v-if="fields.length === 0" class="text-sm text-muted-foreground">
+            <p v-if="fields.length === 0 && !takesCheck" class="text-sm text-muted-foreground">
               {{ $t("dashboard.pipelines.workbench.inspector.noFields") }}
             </p>
             <StepField
@@ -212,6 +228,28 @@ const testRow = computed(() =>
               :row="keepGoing"
               @change="change(keepGoing, $event)"
             />
+            <section v-if="takesCheck" data-step-check class="flex flex-col gap-2">
+              <h3 class="text-sm font-medium">
+                {{ $t("dashboard.pipelines.workbench.inspector.condition") }}
+              </h3>
+              <CheckEditor
+                v-if="step.condition"
+                :check="checkOf(step.condition)"
+                :variables="variables ?? []"
+                @change="changeCheck"
+              />
+              <Button
+                v-else
+                data-check-start
+                type="button"
+                variant="outline"
+                size="sm"
+                class="self-start"
+                @click="changeCheck(emptyCheck())"
+              >
+                {{ $t("dashboard.pipelines.workbench.check.start") }}
+              </Button>
+            </section>
             <StepField
               :key="`${step.id}:stop-on-match`"
               :row="stopOnMatch"
@@ -233,11 +271,6 @@ const testRow = computed(() =>
             </p>
           </CollapsibleContent>
         </Collapsible>
-        <KeyValueList
-          :items="[
-            { label: $t('dashboard.pipelines.workbench.inspector.condition'), value: condition },
-          ]"
-        />
         <InlineNotice
           v-if="tested"
           data-step-test-result
