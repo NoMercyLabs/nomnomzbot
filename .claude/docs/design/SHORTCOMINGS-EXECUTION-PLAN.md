@@ -588,7 +588,9 @@ In build order. One lane is built from top to bottom.
 #### Step 1, lane "small parts"
 
 - **WP-COR-05** Channel switch works on the first try, and a stale channel pin is detected, cleared and explained. Size M. Needs: none. Done when: Browser check: switch channel once and the page shows it; a pin to a lost channel shows a notice, not your own channel silently. Rows: L40 **S-CHANNEL-SWITCH-ONCE**, L827 **S074**. Files: dashboard/src/layouts/dashboard/ChannelSwitch.vue, dashboard/src/composables/useCurrentChannel.ts, dashboard/src/layouts/DashboardLayout.vue.
-- **WP-UI-04** New server data never replaces what you type (one draft rule, proven on the stream schedule). Size S. Needs: none. Done when: A live update arrives while the vacation form is edited: the typed text stays; an untouched form takes the new values. Rows: UI-04a. Files: dashboard/src/composables/useEditorForm.ts (its take-over rule becomes the one shared rule), dashboard/src/views/dashboard/stream/SchedulePanel.vue (proof).
+- **WP-UI-105** About ten screens show a generic "failed" text instead of the reason the server gave. Size S. Needs: WP-UI-01. Done when: each of those screens shows the server reason, with one test per screen that fails before. Rows: none. Files: dashboard/src/views.
+- **WP-XTR-58** The server code comments use British spelling in about 309 files (colour, cancelled, catalogue, licence, defence); they reach the editor SDK types streamers read. Size M. Needs: none. Done when: a check refuses the British words in server/src and finds none. Rows: none. Files: server/src.
+- **WP-SND-85** The overlay reports which speech lines it really played, so a cleared queue refunds only the lines nobody heard. Size L, contract. Needs: WP-SND-03. Done when: clearing the overlay queue refunds exactly the unplayed lines, proven by a test. Rows: none. Files: server/src/NomNomzBot.Infrastructure/Tts, the overlay SDK.
 
 ### Packages of step 2
 
