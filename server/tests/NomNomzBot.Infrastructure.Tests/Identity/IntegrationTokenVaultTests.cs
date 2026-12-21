@@ -376,9 +376,46 @@ public sealed class IntegrationTokenVaultTests
     }
 
     [Theory]
+    [InlineData("{\"error\":{\"message\":\"Invalid access token\"}}")]
+    [InlineData("{\"error\":{\"errors\":[{\"reason\":\"authError\"}]}}")]
+    [InlineData("{\"error\":{\"message\":\"Insufficient client scope\"}}")]
+    public async Task MarkProviderRejected_On403WhoseReasonSaysTheGrantIsBad_FlipsToNeedsReauth(
+        string reason
+    )
+    {
+        (IntegrationTokenVault vault, AuthDbContext db, RecordingEventBus bus) = Build();
+        Guid connectionId = (await vault.UpsertConnectionAsync(TwitchConnect())).Value.Id;
+
+        await ((IIntegrationTokenVault)vault).MarkProviderRejectedAsync(connectionId, 403, reason);
+
+        IntegrationConnection stored = await db.IntegrationConnections.AsNoTracking().SingleAsync();
+        stored.Status.Should().Be(AuthEnums.IntegrationStatus.NeedsReauth);
+        bus.Published.OfType<IntegrationNeedsReauthEvent>().Should().ContainSingle();
+    }
+
+    [Theory]
+    [InlineData("{\"error\":{\"errors\":[{\"reason\":\"quotaExceeded\"}]}}")]
+    [InlineData("{\"error\":{\"errors\":[{\"reason\":\"rateLimitExceeded\"}]}}")]
+    [InlineData("{\"error\":{\"message\":\"Player command failed: Premium required\"}}")]
+    [InlineData("{\"error\":{\"errors\":[{\"reason\":\"forbidden\"}]}}")]
+    [InlineData(null)]
+    public async Task MarkProviderRejected_On403ThatIsQuotaOrAForbiddenResource_ChangesNothing(
+        string? reason
+    )
+    {
+        (IntegrationTokenVault vault, AuthDbContext db, RecordingEventBus bus) = Build();
+        Guid connectionId = (await vault.UpsertConnectionAsync(TwitchConnect())).Value.Id;
+
+        await ((IIntegrationTokenVault)vault).MarkProviderRejectedAsync(connectionId, 403, reason);
+
+        IntegrationConnection stored = await db.IntegrationConnections.AsNoTracking().SingleAsync();
+        stored.Status.Should().NotBe(AuthEnums.IntegrationStatus.NeedsReauth);
+        bus.Published.OfType<IntegrationNeedsReauthEvent>().Should().BeEmpty();
+    }
+
+    [Theory]
     [InlineData(401)]
-    [InlineData(403)]
-    public async Task MarkProviderRejected_On401Or403_FlipsToNeedsReauth_AndPromptsOnce(int status)
+    public async Task MarkProviderRejected_On401_FlipsToNeedsReauth_AndPromptsOnce(int status)
     {
         (IntegrationTokenVault vault, AuthDbContext db, RecordingEventBus bus) = Build();
         Guid connectionId = (await vault.UpsertConnectionAsync(TwitchConnect())).Value.Id;

@@ -15,6 +15,7 @@ using Microsoft.Extensions.Logging.Abstractions;
 using NomNomzBot.Application.Common.Models;
 using NomNomzBot.Application.Economy.Services;
 using NomNomzBot.Application.Identity.Services;
+using NomNomzBot.Domain.Identity.Enums;
 using NomNomzBot.Infrastructure.Identity;
 using NomNomzBot.Infrastructure.Integrations;
 using NomNomzBot.Infrastructure.Music;
@@ -84,6 +85,54 @@ public sealed class SpotifyMusicProviderAuthStatusTests
 
         string? status = await sut.GetActiveProviderAuthStatusAsync(ChannelId.ToString());
         status.Should().Be("forbidden").And.NotBe("needs_reauth");
+    }
+
+    [Fact]
+    public async Task A_live_401_flips_the_stored_connection_to_needs_reauth()
+    {
+        (MusicService sut, RecordingHttpHandler handler, _, FakeIntegrationTokenVault vault) =
+            Build();
+        handler.RespondWhen(
+            r => r.RequestUri!.AbsolutePath.EndsWith("/me/player", StringComparison.Ordinal),
+            HttpStatusCode.Unauthorized,
+            NeedsReauthJson
+        );
+
+        await sut.GetNowPlayingAsync(ChannelId.ToString());
+
+        vault.SoleConnectionStatus().Should().Be(AuthEnums.IntegrationStatus.NeedsReauth);
+    }
+
+    [Fact]
+    public async Task A_live_403_that_names_a_missing_scope_flips_the_stored_connection_to_needs_reauth()
+    {
+        (MusicService sut, RecordingHttpHandler handler, _, FakeIntegrationTokenVault vault) =
+            Build();
+        handler.RespondWhen(
+            r => r.RequestUri!.AbsolutePath.EndsWith("/me/player", StringComparison.Ordinal),
+            HttpStatusCode.Forbidden,
+            ForbiddenJson
+        );
+
+        await sut.GetNowPlayingAsync(ChannelId.ToString());
+
+        vault.SoleConnectionStatus().Should().Be(AuthEnums.IntegrationStatus.NeedsReauth);
+    }
+
+    [Fact]
+    public async Task A_live_403_with_no_sign_in_reason_leaves_the_stored_connection_connected()
+    {
+        (MusicService sut, RecordingHttpHandler handler, _, FakeIntegrationTokenVault vault) =
+            Build();
+        handler.RespondWhen(
+            r => r.RequestUri!.AbsolutePath.EndsWith("/me/player", StringComparison.Ordinal),
+            HttpStatusCode.Forbidden,
+            """{"error":{"status":403,"reason":"FORBIDDEN","message":"Not allowed"}}"""
+        );
+
+        await sut.GetNowPlayingAsync(ChannelId.ToString());
+
+        vault.SoleConnectionStatus().Should().Be(AuthEnums.IntegrationStatus.Connected);
     }
 
     [Fact]

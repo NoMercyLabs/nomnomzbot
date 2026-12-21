@@ -84,23 +84,25 @@ public interface IIntegrationTokenVault
     );
 
     /// <summary>
-    /// Records that the provider answered an ordinary API call with 401 or 403: the saved sign-in is not
-    /// accepted, so the connection goes to <c>needs_reauth</c> at once (same path as a refused refresh).
-    /// Any other status changes nothing.
+    /// Records that the provider answered an ordinary API call with 401 or 403. When
+    /// <see cref="ProviderSignInRejection"/> says the saved sign-in is dead (any 401; a 403 whose reason
+    /// names a bad token or scope) the connection goes to <c>needs_reauth</c> at once, same path as a
+    /// refused refresh. A quota 403, a Premium-only 403 or any other status changes nothing.
     /// </summary>
     Task<Result> MarkProviderRejectedAsync(
         Guid connectionId,
         int httpStatus,
+        string? providerReason = null,
         CancellationToken cancellationToken = default
     ) =>
-        httpStatus switch
+        ProviderSignInRejection.Rejects(httpStatus, providerReason) switch
         {
-            401 or 403 => MarkRefreshRefusedAsync(
+            true => MarkRefreshRefusedAsync(
                 connectionId,
                 $"Provider rejected the sign-in ({httpStatus})",
                 cancellationToken
             ),
-            _ => Task.FromResult(Result.Success()),
+            false => Task.FromResult(Result.Success()),
         };
 
     /// <summary>

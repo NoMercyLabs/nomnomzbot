@@ -129,6 +129,10 @@ internal sealed class FakeIntegrationTokenVault : IIntegrationTokenVault
         _db = db;
     }
 
+    /// <summary>The stored status of the only connection seeded on this db.</summary>
+    public string SoleConnectionStatus() =>
+        _db.IntegrationConnections.AsNoTracking().Single().Status;
+
     /// <summary>Seeds a usable, non-expiring Spotify connection + token pair for a broadcaster, exactly
     /// as a real OAuth connect would leave the vault. Returns the connection id for tests that need to
     /// mutate it directly (e.g. to simulate an expired/un-refreshable token).</summary>

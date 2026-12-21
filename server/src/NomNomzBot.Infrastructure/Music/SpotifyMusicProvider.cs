@@ -2059,22 +2059,18 @@ public sealed class SpotifyMusicProvider
             // bearer and re-reporting the same in-memory flag. Observed live: one connection at 4,704
             // consecutive failures, still polling. Persisting the failure is what lets the connection reach
             // needs_reauth, drop out of the poll set, and raise the re-auth prompt the owner can act on.
-            if (await FindConnectionIdAsync(broadcasterId, cancellationToken) is { } connectionId)
-            {
-                await _vault.MarkRefreshFailureAsync(
-                    connectionId,
-                    "Spotify rejected the access token (401).",
-                    cancellationToken
-                );
-            }
-
+            await MarkConnectionRejectedAsync(response, broadcasterId, cancellationToken);
             return;
         }
 
         if (response.StatusCode == HttpStatusCode.Forbidden)
         {
             if (!await IsPremiumRequiredAsync(response, cancellationToken))
+            {
                 _capabilities.Report(broadcasterId, ProviderName, ForbiddenCapabilityKey, true);
+                await MarkConnectionRejectedAsync(response, broadcasterId, cancellationToken);
+            }
+
             return;
         }
 
@@ -2083,6 +2079,26 @@ public sealed class SpotifyMusicProvider
             _capabilities.Report(broadcasterId, ProviderName, NeedsReauthCapabilityKey, false);
             _capabilities.Report(broadcasterId, ProviderName, ForbiddenCapabilityKey, false);
         }
+    }
+
+    /// <summary>Hands Spotify's 401 or 403 and its error text to the vault, which persists needs_reauth
+    /// when the sign-in is dead (any 401; a 403 naming a bad token or scope).</summary>
+    private async Task MarkConnectionRejectedAsync(
+        HttpResponseMessage response,
+        Guid broadcasterId,
+        CancellationToken cancellationToken
+    )
+    {
+        if (await FindConnectionIdAsync(broadcasterId, cancellationToken) is not { } connectionId)
+            return;
+
+        string reason = await response.Content.ReadAsStringAsync(cancellationToken);
+        await _vault.MarkProviderRejectedAsync(
+            connectionId,
+            (int)response.StatusCode,
+            reason,
+            cancellationToken
+        );
     }
 
     /// <summary>
