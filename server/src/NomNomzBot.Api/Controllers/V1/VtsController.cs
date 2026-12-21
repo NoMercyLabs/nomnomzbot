@@ -85,7 +85,7 @@ public class VtsController(
         CancellationToken ct
     ) => ResultResponse(await connections.UpsertAsync(channelId, request, ct));
 
-    /// <summary>Rotate the bridge credential; the previous one stops authenticating immediately.</summary>
+    /// <summary>Rotate the bridge credential; the previous one stays valid for 15 minutes.</summary>
     [HttpPost("connection/rotate-bridge-token")]
     [RequireAction("vts:config:write")]
     [ProducesResponseType<StatusResponseDto<VtsConnectionDto>>(StatusCodes.Status200OK)]

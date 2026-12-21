@@ -32,6 +32,7 @@ public class ObsConnectionService : IObsConnectionService
 {
     private const string SecretProvider = "obs";
     private const string SecretField = "password";
+    private const string MaskedToken = "********";
 
     private readonly IApplicationDbContext _db;
     private readonly ITokenProtector _tokenProtector;
@@ -110,8 +111,9 @@ public class ObsConnectionService : IObsConnectionService
             return Errors.NotFound<ObsBridgeSetupDto>("OBS connection", broadcasterId.ToString());
 
         BridgeTokenSeal.Issue(connection, _clock.GetUtcNow().UtcDateTime);
+        connection.LegacyBridgeAddressLastUsedAt = null;
         await _db.SaveChangesAsync(ct);
-        return Result.Success(BuildSetup(connection, backendUrl));
+        return Result.Success(RevealedSetup(connection, backendUrl));
     }
 
     public async Task<Result<ObsBridgeSetupDto>> GetBridgeSetupAsync(
@@ -126,12 +128,12 @@ public class ObsConnectionService : IObsConnectionService
             connection = new() { BroadcasterId = broadcasterId, Mode = "bridge" };
             _db.ObsConnections.Add(connection);
         }
-        if (connection.BridgeToken is null)
-        {
-            BridgeTokenSeal.Issue(connection, _clock.GetUtcNow().UtcDateTime);
-            await _db.SaveChangesAsync(ct);
-        }
-        return Result.Success(BuildSetup(connection, backendUrl));
+        if (connection.BridgeTokenHash is not null)
+            return Result.Success(MaskedSetup(backendUrl));
+
+        BridgeTokenSeal.Issue(connection, _clock.GetUtcNow().UtcDateTime);
+        await _db.SaveChangesAsync(ct);
+        return Result.Success(RevealedSetup(connection, backendUrl));
     }
 
     public async Task<string?> GetPasswordForTransportAsync(
@@ -155,8 +157,22 @@ public class ObsConnectionService : IObsConnectionService
     private static TokenProtectionContext Context(Guid broadcasterId) =>
         new(broadcasterId.ToString(), SecretProvider, SecretField);
 
-    private static ObsBridgeSetupDto BuildSetup(ObsConnection connection, string backendUrl) =>
-        new($"{backendUrl.TrimEnd('/')}/obs-bridge?token={connection.BridgeToken}");
+    // The token rides the fragment, which the browser never sends to a server, so no access log holds it.
+    private static string BridgeAddress(string backendUrl, string token) =>
+        $"{backendUrl.TrimEnd('/')}/obs-bridge#token={token}";
+
+    private static ObsBridgeSetupDto RevealedSetup(ObsConnection connection, string backendUrl) =>
+        new(
+            BridgeAddress(
+                backendUrl,
+                connection.BridgeToken
+                    ?? throw new InvalidOperationException("A bridge token is issued first.")
+            ),
+            IsRevealed: true
+        );
+
+    private static ObsBridgeSetupDto MaskedSetup(string backendUrl) =>
+        new(BridgeAddress(backendUrl, MaskedToken), IsRevealed: false);
 
     private static ObsConnectionDto ToDto(ObsConnection c) =>
         new(
@@ -175,6 +191,8 @@ public class ObsConnectionService : IObsConnectionService
                     k.Bit,
                     (ObsConnectionDefaults.EventSubscriptionsMask & k.Bit) != 0
                 )),
-            ]
+            ],
+            LegacyBridgeAddressInUse: c.LegacyBridgeAddressLastUsedAt is not null,
+            c.LegacyBridgeAddressAllowedUntil
         );
 }

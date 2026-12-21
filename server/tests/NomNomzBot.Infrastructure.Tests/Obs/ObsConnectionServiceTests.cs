@@ -133,7 +133,7 @@ public sealed class ObsConnectionServiceTests
     }
 
     [Fact]
-    public async Task Bridge_setup_mints_once_and_rotate_replaces_the_credential()
+    public async Task Bridge_setup_shows_the_address_once_in_the_fragment_and_rotate_shows_a_new_one()
     {
         (ObsConnectionService sut, ObsTestDbContext db) = Build();
 
@@ -141,16 +141,49 @@ public sealed class ObsConnectionServiceTests
         Result<ObsBridgeSetupDto> second = await sut.GetBridgeSetupAsync(Channel, Backend);
 
         first.IsSuccess.Should().BeTrue(first.ErrorMessage);
-        first.Value.BridgeUrl.Should().StartWith($"{Backend}/obs-bridge?token=");
-        second.Value.BridgeUrl.Should().Be(first.Value.BridgeUrl, "setup is stable until rotated");
-
         string tokenBefore = (await db.ObsConnections.SingleAsync()).BridgeToken!;
+        first.Value.IsRevealed.Should().BeTrue();
+        first.Value.BridgeUrl.Should().Be($"{Backend}/obs-bridge#token={tokenBefore}");
+        second.Value.IsRevealed.Should().BeFalse("a later read never shows the address again");
+        second.Value.BridgeUrl.Should().NotContain(tokenBefore);
+        second.Value.BridgeUrl.Should().StartWith($"{Backend}/obs-bridge#token=");
+
         Result<ObsBridgeSetupDto> rotated = await sut.RotateBridgeTokenAsync(Channel, Backend);
 
         rotated.IsSuccess.Should().BeTrue(rotated.ErrorMessage);
         string tokenAfter = (await db.ObsConnections.SingleAsync()).BridgeToken!;
-        tokenAfter.Should().NotBe(tokenBefore, "the old setup URL stops authenticating");
-        rotated.Value.BridgeUrl.Should().Contain(tokenAfter);
+        tokenAfter.Should().NotBe(tokenBefore);
+        rotated.Value.IsRevealed.Should().BeTrue();
+        rotated.Value.BridgeUrl.Should().Be($"{Backend}/obs-bridge#token={tokenAfter}");
+    }
+
+    [Fact]
+    public async Task The_connection_says_a_source_still_uses_the_old_address_until_a_rotate()
+    {
+        FakeTimeProvider clock = new(new DateTimeOffset(2026, 12, 21, 12, 0, 0, TimeSpan.Zero));
+        (ObsConnectionService sut, ObsTestDbContext db) = Build(clock);
+        DateTime allowedUntil = clock.GetUtcNow().UtcDateTime.AddDays(60);
+        db.ObsConnections.Add(
+            new()
+            {
+                BroadcasterId = Channel,
+                Mode = "bridge",
+                BridgeToken = "old-token",
+                BridgeTokenHash = BridgeTokenSeal.Hash("old-token"),
+                LegacyBridgeAddressAllowedUntil = allowedUntil,
+                LegacyBridgeAddressLastUsedAt = clock.GetUtcNow().UtcDateTime,
+            }
+        );
+        await db.SaveChangesAsync();
+
+        ObsConnectionDto before = (await sut.GetAsync(Channel)).Value;
+        await sut.RotateBridgeTokenAsync(Channel, Backend);
+        ObsConnectionDto after = (await sut.GetAsync(Channel)).Value;
+
+        before.LegacyBridgeAddressInUse.Should().BeTrue();
+        before.LegacyBridgeAddressAllowedUntil.Should().Be(allowedUntil);
+        after.LegacyBridgeAddressInUse.Should().BeFalse("the new address is the fragment form");
+        (await db.ObsConnections.SingleAsync()).LegacyBridgeAddressLastUsedAt.Should().BeNull();
     }
 
     [Fact]

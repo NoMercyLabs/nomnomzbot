@@ -32,9 +32,12 @@ public sealed class ObsBridgeScriptBehaviorTests
         WebSocket.OPEN = 1;
         WebSocket.prototype.send = function (d) { this.sent.push(String(d)); };
         WebSocket.prototype.close = function () { this.readyState = 3; if (this.onclose) this.onclose({ code: 1006 }); };
-        var location = { search: "?token=t", protocol: "http:", host: "bot.test" };
-        function URLSearchParams(q) { this.q = q; }
-        URLSearchParams.prototype.get = function (k) { return k === "token" ? "t" : null; };
+        var location = { search: "", hash: "#token=t", protocol: "http:", host: "bot.test" };
+        function URLSearchParams(q) { this.q = String(q || "").replace(/^[?#]/, ""); }
+        URLSearchParams.prototype.get = function (k) {
+          var m = ("&" + this.q).match(new RegExp("&" + k + "=([^&]*)"));
+          return m ? decodeURIComponent(m[1]) : null;
+        };
         var document = { getElementById: function () { return { textContent: "" }; } };
         var console = { log: function () {}, warn: function () {}, error: function () {} };
         function setTimeout(fn, ms) { __timers.push({ fn: fn, ms: ms }); return __timers.length; }
@@ -47,7 +50,7 @@ public sealed class ObsBridgeScriptBehaviorTests
         function __runTimers() { var t = __timers; __timers = []; t.forEach(function (x) { x.fn(); }); }
         """;
 
-    private static Engine StartBridgeWithSettings(int port, int mask)
+    private static Engine LoadBridge(string search, string hash)
     {
         ContentResult page = (ContentResult)new ObsBridgeHostController().Get();
         string script = Regex
@@ -56,7 +59,14 @@ public sealed class ObsBridgeScriptBehaviorTests
             .Value;
         Engine engine = new();
         engine.Execute(Prelude);
+        engine.Execute($"location.search = '{search}'; location.hash = '{hash}';");
         engine.Execute(script);
+        return engine;
+    }
+
+    private static Engine StartBridgeWithSettings(int port, int mask)
+    {
+        Engine engine = LoadBridge(search: "", hash: "#token=t");
         engine.Execute(
             "__open(__sockets[0]); __relayPush({});"
                 + $"__relayPush({{ type: 1, target: 'SetObsCredentials', arguments: [null, {port}, {mask}] }});"
@@ -118,5 +128,39 @@ public sealed class ObsBridgeScriptBehaviorTests
             .AsNumber()
             .Should()
             .Be(2, "a closed OBS socket is redialed so events keep flowing after OBS restarts");
+    }
+
+    [Fact]
+    public void The_new_address_keeps_the_token_out_of_every_url_and_sends_it_as_the_first_message()
+    {
+        Engine engine = LoadBridge(search: "", hash: "#token=secret-1");
+        engine.Execute("__open(__sockets[0]); __relayPush({});");
+
+        engine.Evaluate("__sockets[0].url").AsString().Should().Be("ws://bot.test/hubs/obs");
+        engine
+            .Evaluate("__sockets[0].sent[1]")
+            .AsString()
+            .Should()
+            .Be(
+                """{"type":1,"target":"Authenticate","arguments":["secret-1"]}""" + "\u001e",
+                "the hub registers the bridge only after this message"
+            );
+    }
+
+    [Fact]
+    public void The_old_address_still_connects_by_the_query_form_and_sends_no_extra_message()
+    {
+        Engine engine = LoadBridge(search: "?token=old-1", hash: "");
+        engine.Execute("__open(__sockets[0]); __relayPush({});");
+
+        engine
+            .Evaluate("__sockets[0].url")
+            .AsString()
+            .Should()
+            .Be(
+                "ws://bot.test/hubs/obs?token=old-1",
+                "the hub decides whether the old form is still allowed"
+            );
+        engine.Evaluate("__sockets[0].sent.length").AsNumber().Should().Be(1, "only the handshake");
     }
 }

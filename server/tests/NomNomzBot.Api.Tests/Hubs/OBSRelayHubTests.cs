@@ -47,7 +47,15 @@ public sealed class OBSRelayHubTests
         HubCallerContext Context,
         IObsBridgeRegistry Registry,
         IEventBus Bus
-    );
+    )
+    {
+        /// <summary>The current address form: the page reads <c>#token=</c> and sends it as the first message.</summary>
+        public async Task ConnectAsync()
+        {
+            await Hub.OnConnectedAsync();
+            await Hub.Authenticate(Token);
+        }
+    }
 
     private static Fixture Build(ObsRelayHubTestDbContext db, IObsConnectionService connections) =>
         Build(db, connections, new FakeTimeProvider());
@@ -55,13 +63,14 @@ public sealed class OBSRelayHubTests
     private static Fixture Build(
         ObsRelayHubTestDbContext db,
         IObsConnectionService connections,
-        TimeProvider clock
+        TimeProvider clock,
+        string query = ""
     )
     {
         HubCallerContext context = Substitute.For<HubCallerContext>();
         context.ConnectionId.Returns("bridge-conn");
         DefaultHttpContext http = new();
-        http.Request.QueryString = new("?token=" + Token);
+        http.Request.QueryString = new(query);
         context.GetHttpContext().Returns(http);
 
         IObsBridgeRegistry registry = Substitute.For<IObsBridgeRegistry>();
@@ -110,7 +119,7 @@ public sealed class OBSRelayHubTests
             .Returns((string?)null);
         Fixture f = Build(db, connections);
 
-        await f.Hub.OnConnectedAsync();
+        await f.ConnectAsync();
 
         await f.Caller.Received(1).SetObsCredentials(null, 4456, Arg.Any<int>());
     }
@@ -136,7 +145,7 @@ public sealed class OBSRelayHubTests
         await db.SaveChangesAsync();
         Fixture f = Build(db, Substitute.For<IObsConnectionService>());
 
-        await f.Hub.OnConnectedAsync();
+        await f.ConnectAsync();
 
         f.Context.DidNotReceive().Abort();
         await f
@@ -174,7 +183,7 @@ public sealed class OBSRelayHubTests
         clock.Advance(TimeSpan.FromMinutes(minutesLater));
         Fixture f = Build(db, Substitute.For<IObsConnectionService>(), clock);
 
-        await f.Hub.OnConnectedAsync();
+        await f.ConnectAsync();
 
         int registrations = f
             .Registry.ReceivedCalls()
@@ -205,7 +214,7 @@ public sealed class OBSRelayHubTests
             .Returns((string?)null);
         Fixture f = Build(db, connections);
 
-        await f.Hub.OnConnectedAsync();
+        await f.ConnectAsync();
 
         await f.Caller.Received(1).SetObsCredentials(null, 4455, Arg.Any<int>());
     }
@@ -231,7 +240,7 @@ public sealed class OBSRelayHubTests
             .Returns((string?)null);
         Fixture f = Build(db, connections);
 
-        await f.Hub.OnConnectedAsync();
+        await f.ConnectAsync();
 
         await f.Caller.Received(1).SetObsCredentials(null, 4455, 4 | 64);
     }
@@ -251,7 +260,7 @@ public sealed class OBSRelayHubTests
         );
         await db.SaveChangesAsync();
         Fixture f = Build(db, Substitute.For<IObsConnectionService>());
-        await f.Hub.OnConnectedAsync();
+        await f.ConnectAsync();
 
         f.Registry.GetLeaderAsync(Broadcaster, Arg.Any<CancellationToken>())
             .Returns("another-bridge");
@@ -292,7 +301,7 @@ public sealed class OBSRelayHubTests
         );
         await db.SaveChangesAsync();
         Fixture f = Build(db, Substitute.For<IObsConnectionService>());
-        await f.Hub.OnConnectedAsync();
+        await f.ConnectAsync();
         f.Registry.GetLeaderAsync(Broadcaster, Arg.Any<CancellationToken>()).Returns("bridge-conn");
         TaskCompletionSource firstHandler = new();
         TaskCompletionSource secondStarted = new();
@@ -318,5 +327,122 @@ public sealed class OBSRelayHubTests
         firstHandler.SetResult();
         await secondStarted.Task.WaitAsync(TimeSpan.FromSeconds(10));
         started.Should().Equal("InputSettingsChanged", "CurrentProgramSceneChanged");
+    }
+
+    [Fact]
+    public async Task A_connection_without_a_token_waits_for_its_first_message_and_a_wrong_token_is_cut_off()
+    {
+        using ObsRelayHubTestDbContext db = ObsRelayHubTestDbContext.New();
+        db.ObsConnections.Add(
+            new()
+            {
+                BroadcasterId = Broadcaster,
+                Mode = "bridge",
+                BridgeTokenHash = BridgeTokenSeal.Hash(Token),
+                IsEnabled = true,
+            }
+        );
+        await db.SaveChangesAsync();
+        Fixture f = Build(db, Substitute.For<IObsConnectionService>());
+
+        await f.Hub.OnConnectedAsync();
+        f.Context.DidNotReceive().Abort();
+        f.Registry.ReceivedCalls().Should().BeEmpty("nothing registers before the token arrives");
+
+        await f.Hub.Authenticate("not-the-token");
+
+        f.Context.Received(1).Abort();
+        f.Registry.ReceivedCalls().Should().BeEmpty();
+    }
+
+    [Theory]
+    [InlineData(59, true)]
+    [InlineData(61, false)]
+    public async Task The_old_query_address_works_for_60_days_and_is_refused_after(
+        int daysLater,
+        bool connects
+    )
+    {
+        FakeTimeProvider clock = new(new DateTimeOffset(2026, 12, 21, 12, 0, 0, TimeSpan.Zero));
+        using ObsRelayHubTestDbContext db = ObsRelayHubTestDbContext.New();
+        db.ObsConnections.Add(
+            new()
+            {
+                BroadcasterId = Broadcaster,
+                Mode = "bridge",
+                BridgeToken = Token,
+                BridgeTokenHash = BridgeTokenSeal.Hash(Token),
+                IsEnabled = true,
+                // What the migration sets on every row that had a token at deploy time.
+                LegacyBridgeAddressAllowedUntil = clock.GetUtcNow().UtcDateTime.AddDays(60),
+            }
+        );
+        await db.SaveChangesAsync();
+        clock.Advance(TimeSpan.FromDays(daysLater));
+        Fixture f = Build(db, Substitute.For<IObsConnectionService>(), clock, "?token=" + Token);
+
+        await f.Hub.OnConnectedAsync();
+
+        int registrations = f
+            .Registry.ReceivedCalls()
+            .Count(call => call.GetMethodInfo().Name == nameof(IObsBridgeRegistry.RegisterAsync));
+        registrations.Should().Be(connects ? 1 : 0);
+        f.Context.Received(connects ? 0 : 1).Abort();
+        ObsConnection row = await db.ObsConnections.AsNoTracking().SingleAsync();
+        row.LegacyBridgeAddressLastUsedAt.Should()
+            .Be(connects ? clock.GetUtcNow().UtcDateTime : null, "the page shows a notice");
+    }
+
+    [Fact]
+    public async Task A_new_address_is_never_accepted_in_the_old_query_form()
+    {
+        using ObsRelayHubTestDbContext db = ObsRelayHubTestDbContext.New();
+        db.ObsConnections.Add(
+            new()
+            {
+                BroadcasterId = Broadcaster,
+                Mode = "bridge",
+                BridgeToken = Token,
+                BridgeTokenHash = BridgeTokenSeal.Hash(Token),
+                IsEnabled = true,
+            }
+        );
+        await db.SaveChangesAsync();
+        Fixture f = Build(
+            db,
+            Substitute.For<IObsConnectionService>(),
+            new FakeTimeProvider(),
+            "?token=" + Token
+        );
+
+        await f.Hub.OnConnectedAsync();
+
+        f.Context.Received(1).Abort();
+        f.Registry.ReceivedCalls().Should().BeEmpty();
+    }
+
+    [Fact]
+    public async Task A_connect_by_the_new_form_clears_the_old_address_notice()
+    {
+        FakeTimeProvider clock = new(new DateTimeOffset(2026, 12, 21, 12, 0, 0, TimeSpan.Zero));
+        using ObsRelayHubTestDbContext db = ObsRelayHubTestDbContext.New();
+        db.ObsConnections.Add(
+            new()
+            {
+                BroadcasterId = Broadcaster,
+                Mode = "bridge",
+                BridgeTokenHash = BridgeTokenSeal.Hash(Token),
+                IsEnabled = true,
+                LegacyBridgeAddressAllowedUntil = clock.GetUtcNow().UtcDateTime.AddDays(60),
+                LegacyBridgeAddressLastUsedAt = clock.GetUtcNow().UtcDateTime,
+            }
+        );
+        await db.SaveChangesAsync();
+        Fixture f = Build(db, Substitute.For<IObsConnectionService>(), clock);
+
+        await f.ConnectAsync();
+
+        ObsConnection row = await db.ObsConnections.AsNoTracking().SingleAsync();
+        row.LegacyBridgeAddressLastUsedAt.Should().BeNull();
     }
 }

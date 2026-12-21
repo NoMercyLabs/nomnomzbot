@@ -9941,6 +9941,12 @@ namespace NomNomzBot.Migrations.Sqlite.Migrations
                         .HasMaxLength(300)
                         .HasColumnType("TEXT");
 
+                    b.Property<DateTime?>("LegacyBridgeAddressAllowedUntil")
+                        .HasColumnType("TEXT");
+
+                    b.Property<DateTime?>("LegacyBridgeAddressLastUsedAt")
+                        .HasColumnType("TEXT");
+
                     b.Property<string>("Mode")
                         .IsRequired()
                         .HasMaxLength(10)

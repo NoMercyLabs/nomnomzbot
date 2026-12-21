@@ -731,7 +731,7 @@ public class ObsController(
         CancellationToken ct
     ) => ResultResponse(await connections.UpsertAsync(channelId, request, ct));
 
-    /// <summary>The browser-source bridge install URL (mints the bridge credential on first ask).</summary>
+    /// <summary>The bridge install address: shown in full only when this ask mints it, masked after that.</summary>
     [HttpGet("bridge/setup")]
     [RequireAction("obs:config:write")]
     [ProducesResponseType<StatusResponseDto<ObsBridgeSetupDto>>(StatusCodes.Status200OK)]
@@ -744,7 +744,7 @@ public class ObsController(
             )
         );
 
-    /// <summary>Rotate the bridge credential; the previous setup URL stops authenticating immediately.</summary>
+    /// <summary>Rotate the bridge credential and show the new address once; the previous one works for 15 minutes.</summary>
     [HttpPost("bridge/rotate-token")]
     [RequireAction("obs:config:write")]
     [ProducesResponseType<StatusResponseDto<ObsBridgeSetupDto>>(StatusCodes.Status200OK)]

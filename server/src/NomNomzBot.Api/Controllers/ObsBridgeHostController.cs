@@ -18,10 +18,11 @@ namespace NomNomzBot.Api.Controllers;
 
 /// <summary>
 /// Serves the OBS-control BRIDGE page — the control-only browser source the streamer pastes into OBS at
-/// the exact URL <c>GetBridgeSetupAsync</c> hands out (<c>/obs-bridge?token={BridgeToken}</c>,
+/// the exact URL <c>GetBridgeSetupAsync</c> hands out (<c>/obs-bridge#token={BridgeToken}</c>,
 /// obs-control.md §4/§7). The page renders a 1×1 invisible surface and carries NO secrets: the
-/// <c>?token=</c> is the channel's <c>BridgeToken</c> and only gates the <c>OBSRelayHub</c> (<c>/hubs/obs</c>)
-/// connection — never a dashboard JWT. Over that relay it receives <c>ExecuteObsRequest(commandId,
+/// <c>#token=</c> fragment never reaches a server; the page sends it as the first <c>OBSRelayHub</c>
+/// (<c>/hubs/obs</c>) message, <c>Authenticate</c>. An address from before (<c>?token=</c>) still connects by
+/// the query form until the hub refuses it. The token is never a dashboard JWT. Over that relay it receives <c>ExecuteObsRequest(commandId,
 /// payloadJson)</c> pushes when it is the elected leader and:
 /// <list type="bullet">
 /// <item>OBS leg — for <c>{kind:"request"|"batch"}</c> payloads it opens/maintains a local OBS-WebSocket v5
@@ -80,9 +81,13 @@ public sealed class ObsBridgeHostController : ControllerBase
             (function () {
               "use strict";
               var RS = String.fromCharCode(30); // SignalR JSON hub protocol record separator (0x1e)
-              var params = new URLSearchParams(location.search);
-              var token = params.get("token");
-              if (!token) { console.error("[obs-bridge] missing ?token="); return; }
+              // The address carries the token in its fragment (#token=), which the browser never sends to a server.
+              // An address from before carries it in the query (?token=); the hub accepts that form for a while.
+              var fragmentToken = new URLSearchParams(location.hash || "").get("token");
+              var queryToken = new URLSearchParams(location.search || "").get("token");
+              var token = fragmentToken || queryToken;
+              var byQuery = !fragmentToken;
+              if (!token) { console.error("[obs-bridge] missing #token="); return; }
 
               // Invisible debug line — text nodes ONLY (never markup), so no relayed payload can inject script.
               var statusEl = document.getElementById("status");
@@ -382,7 +387,8 @@ public sealed class ObsBridgeHostController : ControllerBase
 
                 function url() {
                   var proto = location.protocol === "https:" ? "wss://" : "ws://";
-                  return proto + location.host + "/hubs/obs?token=" + encodeURIComponent(token);
+                  var query = byQuery ? "?token=" + encodeURIComponent(token) : "";
+                  return proto + location.host + "/hubs/obs" + query;
                 }
                 function invoke(target, args) {
                   if (ws && ws.readyState === WebSocket.OPEN)
@@ -401,6 +407,8 @@ public sealed class ObsBridgeHostController : ControllerBase
                         handshaken = true;
                         if (msg.error) { console.error("[obs-bridge] handshake rejected:", msg.error); ws.close(); return; }
                         backoffMs = 1000;
+                        // The hub registers this bridge only after the token arrives as the first message.
+                        if (!byQuery) invoke("Authenticate", [token]);
                         console.log("[obs-bridge] relay connected");
                         return;
                       }

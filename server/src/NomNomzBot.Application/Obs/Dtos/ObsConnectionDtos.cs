@@ -31,7 +31,9 @@ public sealed record ObsConnectionDto(
     bool IsEnabled,
     DateTime? LastConnectedAt,
     string? LastError,
-    IReadOnlyList<EventKindDto> EventKinds
+    IReadOnlyList<EventKindDto> EventKinds,
+    bool LegacyBridgeAddressInUse,
+    DateTime? LegacyBridgeAddressAllowedUntil
 );
 
 /// <summary>Which shape of the OBS connection a read returns (query option <c>view</c>).</summary>
@@ -75,8 +77,12 @@ public sealed record UpsertObsConnectionRequest
     public bool IsEnabled { get; init; }
 }
 
-/// <summary>Everything the operator needs to install the browser-source bridge in OBS.</summary>
-public sealed record ObsBridgeSetupDto(string BridgeUrl);
+/// <summary>
+/// Everything the operator needs to install the browser-source bridge in OBS. The bot keeps only a hash of the
+/// token, so the full address is shown once (<see cref="IsRevealed"/>): when it is minted or rotated. Any later
+/// read returns the address with the token masked.
+/// </summary>
+public sealed record ObsBridgeSetupDto(string BridgeUrl, bool IsRevealed);
 
 /// <summary>
 /// The truthful result of actively probing OBS reachability (obs-control.md §3.2). The passive

@@ -60,6 +60,15 @@ public class ObsConnection : SoftDeletableEntity, ITenantScoped, IBridgeTokenHol
 
     public DateTime? PreviousBridgeTokenExpiresAt { get; set; }
 
+    /// <summary>
+    /// Until when the old address form (<c>/obs-bridge?token=</c>) still connects. Set once by the migration on
+    /// rows that had a token at deploy time; null on a newer row, whose address only has the <c>#token=</c> form.
+    /// </summary>
+    public DateTime? LegacyBridgeAddressAllowedUntil { get; set; }
+
+    /// <summary>The last connect by the old address form; null once the source connects by the new form.</summary>
+    public DateTime? LegacyBridgeAddressLastUsedAt { get; set; }
+
     /// <summary>Bitmask of subscribed OBS event groups (obs-control.md §6).</summary>
     public int EventSubscriptionsMask { get; set; } = ObsConnectionDefaults.EventSubscriptionsMask;
 

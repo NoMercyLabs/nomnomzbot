@@ -75,20 +75,54 @@ public class OBSRelayHub : Hub<IOBSRelayClient>
         _logger = logger;
     }
 
+    /// <summary>
+    /// The current bridge page sends its token as the first message (<see cref="Authenticate"/>), so the token
+    /// never sits in a URL. The old page put it in the query (<c>?token=</c>); that form still connects until the
+    /// row's <see cref="ObsConnection.LegacyBridgeAddressAllowedUntil"/>.
+    /// </summary>
     public override async Task OnConnectedAsync()
     {
         string? token = Context.GetHttpContext()?.Request.Query["token"];
+        if (!string.IsNullOrWhiteSpace(token))
+            await AcceptAsync(token, byQuery: true);
+        await base.OnConnectedAsync();
+    }
+
+    /// <summary>The first message of the current bridge page: its token, read from the address fragment.</summary>
+    public async Task Authenticate(string token)
+    {
         if (string.IsNullOrWhiteSpace(token))
         {
             Context.Abort();
             return;
         }
+        await AcceptAsync(token, byQuery: false);
+    }
 
-        // The bridge token IS the tenant selector — the lookup ignores the (unset) tenant filter. The plain match
-        // stays until no running version writes the plain column alone (blue/green), then goes with that column.
-        string hash = BridgeTokenSeal.Hash(token);
+    private async Task AcceptAsync(string token, bool byQuery)
+    {
         DateTime now = _clock.GetUtcNow().UtcDateTime;
-        ObsConnection? connection = await _db
+        ObsConnection? connection = await FindByTokenAsync(token, now);
+        if (connection is null || (byQuery && !(connection.LegacyBridgeAddressAllowedUntil > now)))
+        {
+            _logger.LogWarning(
+                "OBS bridge rejected: unknown, disabled or expired bridge token (old address form: {ByQuery}).",
+                byQuery
+            );
+            Context.Abort();
+            return;
+        }
+
+        await RecordAddressFormAsync(connection, byQuery, now);
+        await RegisterAsync(connection, now);
+    }
+
+    // The bridge token IS the tenant selector — the lookup ignores the (unset) tenant filter. The plain match
+    // stays until no running version writes the plain column alone (blue/green), then goes with that column.
+    private async Task<ObsConnection?> FindByTokenAsync(string token, DateTime now)
+    {
+        string hash = BridgeTokenSeal.Hash(token);
+        return await _db
             .ObsConnections.IgnoreQueryFilters()
             .FirstOrDefaultAsync(c =>
                 c.DeletedAt == null
@@ -99,14 +133,25 @@ public class OBSRelayHub : Hub<IOBSRelayClient>
                     || c.BridgeToken == token
                 )
             );
-        if (connection is null)
-        {
-            _logger.LogWarning("OBS bridge rejected: unknown or disabled bridge token.");
-            Context.Abort();
-            return;
-        }
+    }
 
-        DateTime connectedAt = now;
+    // The OBS and VTS pages show a notice while a source still connects by the old address form.
+    private async Task RecordAddressFormAsync(ObsConnection connection, bool byQuery, DateTime now)
+    {
+        DateTime? lastUsedAt = byQuery switch
+        {
+            true => now,
+            false => null,
+        };
+        if (connection.LegacyBridgeAddressLastUsedAt == lastUsedAt)
+            return;
+
+        connection.LegacyBridgeAddressLastUsedAt = lastUsedAt;
+        await _db.SaveChangesAsync(Context.ConnectionAborted);
+    }
+
+    private async Task RegisterAsync(ObsConnection connection, DateTime connectedAt)
+    {
         ConnectionChannels[Context.ConnectionId] = connection.BroadcasterId;
         ConnectedAt[Context.ConnectionId] = connectedAt;
         await _bridges.RegisterAsync(
@@ -137,7 +182,6 @@ public class OBSRelayHub : Hub<IOBSRelayClient>
             connection.BroadcasterId,
             Context.ConnectionId
         );
-        await base.OnConnectedAsync();
     }
 
     public override async Task OnDisconnectedAsync(Exception? exception)

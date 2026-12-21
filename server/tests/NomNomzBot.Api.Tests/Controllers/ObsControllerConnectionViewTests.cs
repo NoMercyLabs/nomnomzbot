@@ -45,7 +45,9 @@ public sealed class ObsControllerConnectionViewTests
         IsEnabled: true,
         LastConnectedAt: new DateTime(2026, 10, 18, 9, 0, 0, DateTimeKind.Utc),
         LastError: "connect 192.168.1.50:4455 refused",
-        EventKinds: []
+        EventKinds: [],
+        LegacyBridgeAddressInUse: true,
+        LegacyBridgeAddressAllowedUntil: new DateTime(2027, 2, 19, 9, 0, 0, DateTimeKind.Utc)
     );
 
     private static ObsController Build(IObsConnectionService connections)
