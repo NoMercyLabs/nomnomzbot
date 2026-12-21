@@ -27,6 +27,8 @@ ignorePaths:
   - 'src/api/schema.d.ts'
   # Generated from the server's widget SDK emitter (DashboardWidgetSdkTypesTests).
   - 'src/api/nnz-widget.d.ts'
+  # Generated from the server's editor SDK emitter (EditorSdkFixtureTypesTests); its words come from the server.
+  - 'e2e/fixtures/sdk/**'
 flagWords:
   - analyse->analyze
   - analysed->analyzed
