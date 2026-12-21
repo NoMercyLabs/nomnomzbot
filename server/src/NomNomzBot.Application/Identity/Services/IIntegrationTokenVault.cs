@@ -84,6 +84,26 @@ public interface IIntegrationTokenVault
     );
 
     /// <summary>
+    /// Records that the provider answered an ordinary API call with 401 or 403: the saved sign-in is not
+    /// accepted, so the connection goes to <c>needs_reauth</c> at once (same path as a refused refresh).
+    /// Any other status changes nothing.
+    /// </summary>
+    Task<Result> MarkProviderRejectedAsync(
+        Guid connectionId,
+        int httpStatus,
+        CancellationToken cancellationToken = default
+    ) =>
+        httpStatus switch
+        {
+            401 or 403 => MarkRefreshRefusedAsync(
+                connectionId,
+                $"Provider rejected the sign-in ({httpStatus})",
+                cancellationToken
+            ),
+            _ => Task.FromResult(Result.Success()),
+        };
+
+    /// <summary>
     /// Records a refresh attempt that failed for a reason saying nothing about the grant (5xx, 429, a timeout,
     /// a network error): stamps <c>LastErrorAt</c> so the refresher backs off, and never touches the failure
     /// count or the status.

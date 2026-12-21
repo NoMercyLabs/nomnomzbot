@@ -375,6 +375,46 @@ public sealed class IntegrationTokenVaultTests
         bus.Published.OfType<IntegrationErrorEvent>().Should().ContainSingle();
     }
 
+    [Theory]
+    [InlineData(401)]
+    [InlineData(403)]
+    public async Task MarkProviderRejected_On401Or403_FlipsToNeedsReauth_AndPromptsOnce(int status)
+    {
+        (IntegrationTokenVault vault, AuthDbContext db, RecordingEventBus bus) = Build();
+        Guid connectionId = (await vault.UpsertConnectionAsync(TwitchConnect())).Value.Id;
+        IIntegrationTokenVault contract = vault;
+
+        await contract.MarkProviderRejectedAsync(connectionId, status);
+        await contract.MarkProviderRejectedAsync(connectionId, status);
+
+        IntegrationConnection stored = await db.IntegrationConnections.AsNoTracking().SingleAsync();
+        stored.Status.Should().Be(AuthEnums.IntegrationStatus.NeedsReauth);
+        stored.LastErrorAt.Should().NotBeNull();
+        bus.Published.OfType<IntegrationNeedsReauthEvent>()
+            .Single()
+            .ConnectionId.Should()
+            .Be(connectionId);
+    }
+
+    [Theory]
+    [InlineData(400)]
+    [InlineData(404)]
+    [InlineData(429)]
+    [InlineData(500)]
+    public async Task MarkProviderRejected_OnAnyOtherStatus_ChangesNothing(int status)
+    {
+        (IntegrationTokenVault vault, AuthDbContext db, RecordingEventBus bus) = Build();
+        Guid connectionId = (await vault.UpsertConnectionAsync(TwitchConnect())).Value.Id;
+        IntegrationConnection before = await db.IntegrationConnections.AsNoTracking().SingleAsync();
+
+        await ((IIntegrationTokenVault)vault).MarkProviderRejectedAsync(connectionId, status);
+
+        IntegrationConnection after = await db.IntegrationConnections.AsNoTracking().SingleAsync();
+        after.Status.Should().Be(before.Status);
+        after.ConsecutiveFailureCount.Should().Be(0);
+        bus.Published.OfType<IntegrationNeedsReauthEvent>().Should().BeEmpty();
+    }
+
     [Fact]
     public async Task MarkTransientRefreshFailure_RaisesIntegrationError_WithProviderChannelAndTheErrorText()
     {
