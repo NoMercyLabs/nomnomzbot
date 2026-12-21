@@ -14,6 +14,7 @@ using System.Text;
 using FluentAssertions;
 using Microsoft.EntityFrameworkCore;
 using Microsoft.Extensions.Logging.Abstractions;
+using Newtonsoft.Json.Linq;
 using NomNomzBot.Application.Common.Interfaces.Crypto;
 using NomNomzBot.Application.Common.Models;
 using NomNomzBot.Application.Common.Models.Crypto;
@@ -920,6 +921,186 @@ public sealed class ErasureServiceTests
         audit.RequestType.Should().Be("export");
         audit.Outcome.Should().Be("completed");
         h.Bus.Published.OfType<SubjectDataExportedEvent>().Should().ContainSingle();
+    }
+
+    [Fact]
+    public async Task Export_CarriesASectionForEveryExportedTable_WithOnlyTheSubjectsRows()
+    {
+        Harness h = Build();
+        using GdprSqliteDatabase _ = h.Database;
+        await SeedUsersAsync(h.Db);
+        await SeedSubjectAndOtherRowsInEveryExportedTableAsync(h.Db);
+
+        Result<DataExportDto> result = await h.Sut.RequestExportAsync(
+            new(SubjectUser, null, "self_service")
+        );
+
+        result.IsSuccess.Should().BeTrue(result.ErrorMessage);
+        JObject document = JObject.Parse(result.Value.Document);
+        IReadOnlyDictionary<string, string> exported = PersonDataExportLedger.Exported;
+        List<string> missingSections = exported
+            .Values.Where(section => document[section] is not JArray)
+            .ToList();
+        missingSections
+            .Should()
+            .BeEmpty($"the export must carry a section for each of the {exported.Count} tables");
+
+        foreach (string table in SeededExportTables)
+            ((JArray)document[exported[table]]!)
+                .Should()
+                .ContainSingle($"{table} holds one row of the subject and one of another user");
+        result.Value.Document.Should().NotContain("other-user-marker");
+        result.Value.RowsAffected.Should().Be(1 + SeededExportTables.Count);
+
+        ComplianceAuditLog audit = await h.Db.ComplianceAuditLogs.SingleAsync();
+        audit
+            .TablesAffected.Should()
+            .Contain(exported.Keys, "the audit row names every exported table");
+    }
+
+    private static readonly IReadOnlyList<string> SeededExportTables =
+    [
+        "ChatMessages",
+        "Records",
+        "ConsentRecords",
+        "ViewerData",
+        "CurrencyAccounts",
+        "CurrencyLedgerEntries",
+        "LeaderboardOptOuts",
+        "ViewerAgeConsents",
+        "LeaderboardSnapshots",
+        "ViewerProfiles",
+        "AuthSessions",
+    ];
+
+    private static async Task SeedSubjectAndOtherRowsInEveryExportedTableAsync(GdprTestDbContext db)
+    {
+        foreach (Guid person in new[] { SubjectUser, OtherUser })
+        {
+            string marker = person == SubjectUser ? "subject-marker" : "other-user-marker";
+            string platformId = PlatformIdOf(person);
+            db.ChatMessages.Add(
+                new()
+                {
+                    Id = $"msg-{marker}",
+                    BroadcasterId = SubjectChannel,
+                    UserId = platformId,
+                    Username = marker,
+                    DisplayName = marker,
+                    UserType = "viewer",
+                    Message = marker,
+                }
+            );
+            db.Records.Add(
+                new()
+                {
+                    BroadcasterId = SubjectChannel,
+                    RecordType = "redemption",
+                    Data = marker,
+                    UserId = platformId,
+                }
+            );
+            db.ConsentRecords.Add(
+                new()
+                {
+                    SubjectUserId = person,
+                    SubjectIdHash = HashOf(person),
+                    ConsentType = "tos_privacy",
+                    Status = "granted",
+                    LawfulBasis = "contract",
+                    GrantedAt = DateTime.UtcNow,
+                }
+            );
+            db.ViewerData.Add(
+                new()
+                {
+                    BroadcasterId = SubjectChannel,
+                    ViewerUserId = person,
+                    Key = marker,
+                    Value = "1",
+                }
+            );
+            db.CurrencyAccounts.Add(
+                new()
+                {
+                    BroadcasterId = SubjectChannel,
+                    ViewerUserId = person,
+                    ViewerTwitchUserId = platformId,
+                    Balance = 5,
+                }
+            );
+            db.CurrencyLedgerEntries.Add(
+                new()
+                {
+                    BroadcasterId = SubjectChannel,
+                    TenantPosition = 1,
+                    AccountId = Guid.CreateVersion7(),
+                    ViewerUserId = person,
+                    ViewerTwitchUserId = platformId,
+                    Amount = 5,
+                    BalanceAfter = 5,
+                    EntryType = Domain.Economy.Enums.CurrencyEntryType.AdminAdjust,
+                    Reason = marker,
+                    CreatedAt = DateTime.UtcNow,
+                }
+            );
+            db.LeaderboardOptOuts.Add(
+                new()
+                {
+                    BroadcasterId = SubjectChannel,
+                    ViewerUserId = person,
+                    ViewerTwitchUserId = platformId,
+                    OptedOutAt = DateTime.UtcNow,
+                }
+            );
+            db.ViewerAgeConsents.Add(
+                new()
+                {
+                    BroadcasterId = SubjectChannel,
+                    ViewerUserId = person,
+                    ViewerTwitchUserId = platformId,
+                    ConsentRecordId = Guid.CreateVersion7(),
+                    Granted = true,
+                    ConfirmedAt = DateTime.UtcNow,
+                    ConfirmationMethod = "chat",
+                }
+            );
+            db.LeaderboardSnapshots.Add(
+                new()
+                {
+                    LeaderboardConfigId = Guid.CreateVersion7(),
+                    BroadcasterId = SubjectChannel,
+                    PeriodKey = "2026-12",
+                    Rank = 1,
+                    SubjectUserId = person,
+                    SubjectTwitchUserId = platformId,
+                    DisplayNameSnapshot = marker,
+                    Value = 7,
+                    CapturedAt = DateTime.UtcNow,
+                }
+            );
+            db.ViewerProfiles.Add(
+                new()
+                {
+                    BroadcasterId = SubjectChannel,
+                    ViewerUserId = person,
+                    ViewerTwitchUserId = platformId,
+                    UsernameSnapshot = marker,
+                    DisplayNameSnapshot = marker,
+                }
+            );
+            db.AuthSessions.Add(
+                new()
+                {
+                    UserId = person,
+                    ClientType = "web",
+                    UserAgent = marker,
+                    LastSeenAt = DateTime.UtcNow,
+                    ExpiresAt = DateTime.UtcNow.AddDays(1),
+                }
+            );
+        }
+        await db.SaveChangesAsync();
     }
 
     // ── Opt-out ────────────────────────────────────────────────────────────────

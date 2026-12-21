@@ -799,6 +799,8 @@ public sealed class ErasureService : IErasureService
             })
             .ToListAsync(cancellationToken);
 
+        PersonDataSections sections = await LoadPersonDataSectionsAsync(user.Id, cancellationToken);
+
         var export = new
         {
             ExportedAt = now,
@@ -819,6 +821,14 @@ public sealed class ErasureService : IErasureService
             ConnectedServices = services,
             Connections = connections,
             Consents = consents,
+            sections.ViewerData,
+            sections.CurrencyAccounts,
+            sections.CurrencyLedgerEntries,
+            sections.LeaderboardOptOuts,
+            sections.ViewerAgeConsents,
+            sections.LeaderboardSnapshots,
+            sections.ViewerProfiles,
+            sections.AuthSessions,
         };
 
         // Newtonsoft is the app JSON convention (gdpr-crypto.md §8) — the export document included.
@@ -829,7 +839,8 @@ public sealed class ErasureService : IErasureService
             + records.Count
             + services.Count
             + connections.Count
-            + consents.Count;
+            + consents.Count
+            + sections.RowCount;
         string exportLocation = $"gdpr/requests/{erasureRequest.Id}/export";
 
         erasureRequest.Status = "completed";
@@ -852,6 +863,14 @@ public sealed class ErasureService : IErasureService
                     "Services",
                     "IntegrationConnections",
                     "ConsentRecords",
+                    "ViewerData",
+                    "CurrencyAccounts",
+                    "CurrencyLedgerEntries",
+                    "LeaderboardOptOuts",
+                    "ViewerAgeConsents",
+                    "LeaderboardSnapshots",
+                    "ViewerProfiles",
+                    "AuthSessions",
                 ],
                 rowsAffected,
                 keysShredded: 0,
@@ -893,6 +912,165 @@ public sealed class ErasureService : IErasureService
                 document
             )
         );
+    }
+
+    /// <summary>
+    /// The viewer-keyed sections of the export, read across every channel (soft-deleted rows included, as
+    /// erasure does). Ciphertext and token columns are left out.
+    /// </summary>
+    private async Task<PersonDataSections> LoadPersonDataSectionsAsync(
+        Guid userId,
+        CancellationToken cancellationToken
+    )
+    {
+        var viewerData = await _db
+            .ViewerData.IgnoreQueryFilters()
+            .AsNoTracking()
+            .Where(d => d.ViewerUserId == userId)
+            .Select(d => new
+            {
+                d.BroadcasterId,
+                d.Key,
+                d.Value,
+            })
+            .ToListAsync(cancellationToken);
+
+        var accounts = await _db
+            .CurrencyAccounts.IgnoreQueryFilters()
+            .AsNoTracking()
+            .Where(a => a.ViewerUserId == userId)
+            .Select(a => new
+            {
+                a.BroadcasterId,
+                a.Balance,
+                a.LifetimeEarned,
+                a.LifetimeSpent,
+                a.IsFrozen,
+                a.LastActivityAt,
+            })
+            .ToListAsync(cancellationToken);
+
+        var ledgerEntries = await _db
+            .CurrencyLedgerEntries.IgnoreQueryFilters()
+            .AsNoTracking()
+            .Where(e => e.ViewerUserId == userId)
+            .OrderBy(e => e.CreatedAt)
+            .Select(e => new
+            {
+                e.BroadcasterId,
+                e.Amount,
+                e.BalanceAfter,
+                e.EntryType,
+                e.Reason,
+                e.CreatedAt,
+            })
+            .ToListAsync(cancellationToken);
+
+        var optOuts = await _db
+            .LeaderboardOptOuts.IgnoreQueryFilters()
+            .AsNoTracking()
+            .Where(o => o.ViewerUserId == userId)
+            .Select(o => new { o.BroadcasterId, o.OptedOutAt })
+            .ToListAsync(cancellationToken);
+
+        var ageConsents = await _db
+            .ViewerAgeConsents.IgnoreQueryFilters()
+            .AsNoTracking()
+            .Where(c => c.ViewerUserId == userId)
+            .Select(c => new
+            {
+                c.BroadcasterId,
+                c.Granted,
+                c.ConfirmedAt,
+                c.RevokedAt,
+                c.ConfirmationMethod,
+            })
+            .ToListAsync(cancellationToken);
+
+        var snapshots = await _db
+            .LeaderboardSnapshots.IgnoreQueryFilters()
+            .AsNoTracking()
+            .Where(s => s.SubjectUserId == userId)
+            .Select(s => new
+            {
+                s.BroadcasterId,
+                s.PeriodKey,
+                s.Rank,
+                s.DisplayNameSnapshot,
+                s.Value,
+                s.CapturedAt,
+            })
+            .ToListAsync(cancellationToken);
+
+        var profiles = await _db
+            .ViewerProfiles.IgnoreQueryFilters()
+            .AsNoTracking()
+            .Where(p => p.ViewerUserId == userId)
+            .Select(p => new
+            {
+                p.BroadcasterId,
+                p.UsernameSnapshot,
+                p.DisplayNameSnapshot,
+                p.FirstSeenAt,
+                p.LastSeenAt,
+                p.TotalWatchSeconds,
+                p.TotalMessages,
+                p.TotalCommandsUsed,
+                p.TotalRedemptions,
+                p.TotalSongRequests,
+                p.IsFollower,
+                p.IsSubscriber,
+                p.SubTier,
+                p.IsAnalyticsOptedOut,
+            })
+            .ToListAsync(cancellationToken);
+
+        var sessions = await _db
+            .AuthSessions.AsNoTracking()
+            .Where(s => s.UserId == userId)
+            .Select(s => new
+            {
+                s.BroadcasterId,
+                s.ClientType,
+                s.UserAgent,
+                s.LastSeenAt,
+                s.ExpiresAt,
+                s.RevokedAt,
+            })
+            .ToListAsync(cancellationToken);
+
+        return new PersonDataSections(
+            viewerData,
+            accounts,
+            ledgerEntries,
+            optOuts,
+            ageConsents,
+            snapshots,
+            profiles,
+            sessions
+        );
+    }
+
+    private sealed record PersonDataSections(
+        IReadOnlyCollection<object> ViewerData,
+        IReadOnlyCollection<object> CurrencyAccounts,
+        IReadOnlyCollection<object> CurrencyLedgerEntries,
+        IReadOnlyCollection<object> LeaderboardOptOuts,
+        IReadOnlyCollection<object> ViewerAgeConsents,
+        IReadOnlyCollection<object> LeaderboardSnapshots,
+        IReadOnlyCollection<object> ViewerProfiles,
+        IReadOnlyCollection<object> AuthSessions
+    )
+    {
+        public int RowCount =>
+            ViewerData.Count
+            + CurrencyAccounts.Count
+            + CurrencyLedgerEntries.Count
+            + LeaderboardOptOuts.Count
+            + ViewerAgeConsents.Count
+            + LeaderboardSnapshots.Count
+            + ViewerProfiles.Count
+            + AuthSessions.Count;
     }
 
     // ── Opt-out ────────────────────────────────────────────────────────────────
