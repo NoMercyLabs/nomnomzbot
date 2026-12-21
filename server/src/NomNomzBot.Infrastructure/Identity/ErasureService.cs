@@ -12,6 +12,7 @@
 using Microsoft.EntityFrameworkCore;
 using Microsoft.Extensions.Logging;
 using Newtonsoft.Json;
+using Newtonsoft.Json.Linq;
 using NomNomzBot.Application.Abstractions.Persistence;
 using NomNomzBot.Application.Common.Models;
 using NomNomzBot.Application.Contracts.Gdpr;
@@ -800,6 +801,10 @@ public sealed class ErasureService : IErasureService
             .ToListAsync(cancellationToken);
 
         PersonDataSections sections = await LoadPersonDataSectionsAsync(user.Id, cancellationToken);
+        IReadOnlyList<ExportedTable> modelTables = await ExportModelTablesAsync(
+            user,
+            cancellationToken
+        );
 
         var export = new
         {
@@ -832,7 +837,10 @@ public sealed class ErasureService : IErasureService
         };
 
         // Newtonsoft is the app JSON convention (gdpr-crypto.md §8) — the export document included.
-        string document = JsonConvert.SerializeObject(export, Formatting.Indented);
+        JObject exportDocument = JObject.FromObject(export);
+        foreach (ExportedTable table in modelTables)
+            exportDocument[table.Section] = JArray.FromObject(table.Rows);
+        string document = exportDocument.ToString(Formatting.Indented);
         int rowsAffected =
             1
             + chatMessages.Count
@@ -840,7 +848,8 @@ public sealed class ErasureService : IErasureService
             + services.Count
             + connections.Count
             + consents.Count
-            + sections.RowCount;
+            + sections.RowCount
+            + modelTables.Sum(table => table.Rows.Count);
         string exportLocation = $"gdpr/requests/{erasureRequest.Id}/export";
 
         erasureRequest.Status = "completed";
@@ -871,6 +880,7 @@ public sealed class ErasureService : IErasureService
                     "LeaderboardSnapshots",
                     "ViewerProfiles",
                     "AuthSessions",
+                    .. modelTables.Select(table => table.Section),
                 ],
                 rowsAffected,
                 keysShredded: 0,
@@ -913,6 +923,22 @@ public sealed class ErasureService : IErasureService
             )
         );
     }
+
+    // The model is only reachable on a real DbContext; the interface exposes sets, not the model.
+    private async Task<IReadOnlyList<ExportedTable>> ExportModelTablesAsync(
+        User user,
+        CancellationToken cancellationToken
+    ) =>
+        _db switch
+        {
+            DbContext context => await ModelPersonDataExporter.ExportAsync(
+                context,
+                user.Id,
+                user.TwitchUserId,
+                cancellationToken
+            ),
+            _ => [],
+        };
 
     /// <summary>
     /// The viewer-keyed sections of the export, read across every channel (soft-deleted rows included, as

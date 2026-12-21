@@ -937,7 +937,7 @@ public sealed class ErasureServiceTests
 
         result.IsSuccess.Should().BeTrue(result.ErrorMessage);
         JObject document = JObject.Parse(result.Value.Document);
-        IReadOnlyDictionary<string, string> exported = PersonDataExportLedger.Exported;
+        IReadOnlyDictionary<string, string> exported = PersonDataTables.HandWrittenSections;
         List<string> missingSections = exported
             .Values.Where(section => document[section] is not JArray)
             .ToList();
