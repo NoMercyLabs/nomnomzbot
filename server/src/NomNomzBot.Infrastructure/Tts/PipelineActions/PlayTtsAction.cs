@@ -15,6 +15,7 @@ using System.Text.RegularExpressions;
 using NomNomzBot.Application.Abstractions.Localization;
 using NomNomzBot.Application.Abstractions.Pipeline;
 using NomNomzBot.Application.Abstractions.Templating;
+using NomNomzBot.Application.Abstractions.Transport;
 using NomNomzBot.Application.Common.Models;
 using NomNomzBot.Application.Contracts.Tts;
 using NomNomzBot.Application.Sound.Services;
@@ -75,10 +76,9 @@ public sealed class PlayTtsAction : ICommandAction
     /// </summary>
     private async Task<bool> SkipsBotLineAsync(TtsSpeakRequest request, CancellationToken ct)
     {
-        if (request.Speaker != TtsSpeaker.Bot || _config is null)
+        if (request.Speaker != TtsSpeaker.Bot)
             return false;
-        Result<TtsConfigDto> config = await _config.GetConfigAsync(request.BroadcasterId, ct);
-        return config.IsSuccess && config.Value.SkipBotMessages;
+        return await TtsReadingRules.SkipBotMessagesAsync(_config, request.BroadcasterId, ct);
     }
 
     public string ActionType => "play_tts";
@@ -773,5 +773,74 @@ public sealed class PlayTtsAction : ICommandAction
             default:
                 return speakerField;
         }
+    }
+}
+
+/// <summary>
+/// How a channel's "skip bot messages" and "read usernames" settings apply to a spoken line. One block for
+/// every path that speaks (pipeline step, reward, event response), so no path reads the settings its own way.
+/// </summary>
+internal static class TtsReadingRules
+{
+    private static readonly TimeSpan NameMatchTimeout = TimeSpan.FromMilliseconds(250);
+
+    /// <summary>True when the channel has "skip bot messages" on. False when the setting cannot be read.</summary>
+    public static async Task<bool> SkipBotMessagesAsync(
+        ITtsConfigService? config,
+        Guid broadcasterId,
+        CancellationToken ct
+    )
+    {
+        if (config is null)
+            return false;
+        Result<TtsConfigDto> read = await config.GetConfigAsync(broadcasterId, ct);
+        return read.IsSuccess && read.Value.SkipBotMessages;
+    }
+
+    /// <summary>
+    /// True when the line was caused by the bot's own account and the channel skips bot messages. An event
+    /// announcement about a viewer is the bot's wording but not the bot's line, so it is still spoken.
+    /// </summary>
+    public static async Task<bool> SkipsBotAccountAsync(
+        ITtsConfigService? config,
+        ITwitchBotIdentity? botIdentity,
+        Guid broadcasterId,
+        string? triggerPlatformUserId,
+        CancellationToken ct
+    )
+    {
+        if (botIdentity is null || string.IsNullOrWhiteSpace(triggerPlatformUserId))
+            return false;
+        string? botUserId = await botIdentity.GetBotTwitchUserIdAsync(ct);
+        return botUserId == triggerPlatformUserId
+            && await SkipBotMessagesAsync(config, broadcasterId, ct);
+    }
+
+    /// <summary>True when the channel has "read usernames" off. False when the setting cannot be read.</summary>
+    public static async Task<bool> HidesUsernamesAsync(
+        ITtsConfigService? config,
+        Guid broadcasterId,
+        CancellationToken ct
+    )
+    {
+        if (config is null)
+            return false;
+        Result<TtsConfigDto> read = await config.GetConfigAsync(broadcasterId, ct);
+        return read.IsSuccess && !read.Value.ReadUsernames;
+    }
+
+    /// <summary>The text with each whole-word occurrence of the names removed and the gaps closed.</summary>
+    public static string WithoutNames(string text, IEnumerable<string> names)
+    {
+        string result = text;
+        foreach (string name in names.Where(n => n.Length > 0).OrderByDescending(n => n.Length))
+            result = Regex.Replace(
+                result,
+                $@"(?<!\w){Regex.Escape(name)}(?!\w)",
+                string.Empty,
+                RegexOptions.IgnoreCase,
+                NameMatchTimeout
+            );
+        return Regex.Replace(result, @"\s{2,}", " ", RegexOptions.None, NameMatchTimeout).Trim();
     }
 }

@@ -16,6 +16,7 @@ using Microsoft.Extensions.Logging;
 using NomNomzBot.Application.Abstractions.Persistence;
 using NomNomzBot.Application.Abstractions.Pipeline;
 using NomNomzBot.Application.Abstractions.Templating;
+using NomNomzBot.Application.Abstractions.Transport;
 using NomNomzBot.Application.Commands.Builtin.Personality;
 using NomNomzBot.Application.Commands.Services;
 using NomNomzBot.Application.Common.Models;
@@ -23,6 +24,7 @@ using NomNomzBot.Application.Contracts.Tts;
 using NomNomzBot.Application.Moderation.Services;
 using NomNomzBot.Application.Rewards.Dtos;
 using NomNomzBot.Application.Rewards.Services;
+using NomNomzBot.Application.Tts.Services;
 using NomNomzBot.Domain.Commands.Enums;
 using NomNomzBot.Domain.Commands.ValueObjects;
 using NomNomzBot.Domain.Identity.Enums;
@@ -32,6 +34,7 @@ using NomNomzBot.Domain.Rewards.Entities;
 using NomNomzBot.Domain.Rewards.Events;
 using NomNomzBot.Infrastructure.Platform;
 using NomNomzBot.Infrastructure.Platform.Eventing;
+using NomNomzBot.Infrastructure.Tts.PipelineActions;
 
 namespace NomNomzBot.Infrastructure.Rewards.EventHandlers;
 
@@ -610,6 +613,17 @@ public sealed class RewardRedeemedHandler
     {
         ITtsDispatchService? tts = scope.ServiceProvider.GetService<ITtsDispatchService>();
         if (tts is null)
+            return false;
+
+        if (
+            await TtsReadingRules.SkipsBotAccountAsync(
+                scope.ServiceProvider.GetService<ITtsConfigService>(),
+                scope.ServiceProvider.GetService<ITwitchBotIdentity>(),
+                broadcasterId,
+                @event.UserId,
+                cancellationToken
+            )
+        )
             return false;
 
         Guid viewerUserId = await db

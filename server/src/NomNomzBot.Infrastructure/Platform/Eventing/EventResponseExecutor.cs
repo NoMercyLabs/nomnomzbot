@@ -14,16 +14,19 @@ using Microsoft.Extensions.Logging;
 using NomNomzBot.Application.Abstractions.Persistence;
 using NomNomzBot.Application.Abstractions.Pipeline;
 using NomNomzBot.Application.Abstractions.Templating;
+using NomNomzBot.Application.Abstractions.Transport;
 using NomNomzBot.Application.Chat.Services;
 using NomNomzBot.Application.Commands.Services;
 using NomNomzBot.Application.Common.Models;
 using NomNomzBot.Application.Contracts.Security;
 using NomNomzBot.Application.Contracts.Tts;
 using NomNomzBot.Application.Moderation.Services;
+using NomNomzBot.Application.Tts.Services;
 using NomNomzBot.Domain.Commands.Entities;
 using NomNomzBot.Domain.Commands.Enums;
 using NomNomzBot.Domain.Commands.ValueObjects;
 using NomNomzBot.Infrastructure.Tts;
+using NomNomzBot.Infrastructure.Tts.PipelineActions;
 
 namespace NomNomzBot.Infrastructure.Platform.Eventing;
 
@@ -49,6 +52,8 @@ public sealed class EventResponseExecutor : IEventResponseExecutor
     private readonly ICommandInvoker _invoker;
     private readonly ILogger<EventResponseExecutor> _logger;
     private readonly IHeldTextService? _heldText;
+    private readonly ITtsConfigService? _ttsConfig;
+    private readonly ITwitchBotIdentity? _botIdentity;
 
     public EventResponseExecutor(
         IApplicationDbContext db,
@@ -60,9 +65,13 @@ public sealed class EventResponseExecutor : IEventResponseExecutor
         ITtsDispatchService tts,
         ICommandInvoker invoker,
         ILogger<EventResponseExecutor> logger,
-        IHeldTextService? heldText = null
+        IHeldTextService? heldText = null,
+        ITtsConfigService? ttsConfig = null,
+        ITwitchBotIdentity? botIdentity = null
     )
     {
+        _ttsConfig = ttsConfig;
+        _botIdentity = botIdentity;
         _heldText = heldText;
         _invoker = invoker;
         _db = db;
@@ -479,6 +488,7 @@ public sealed class EventResponseExecutor : IEventResponseExecutor
                 ),
                 variables,
                 await ViewerTtsStanding.OfAsync(_db, broadcasterId, viewerUserId, ct),
+                viewerUserId,
                 ct
             );
         return EventResponseOutcome.None with
@@ -538,11 +548,26 @@ public sealed class EventResponseExecutor : IEventResponseExecutor
         List<TtsSpeakSegment>? parts,
         Dictionary<string, string> variables,
         string standing,
+        string? viewerUserId,
         CancellationToken ct
     )
     {
         try
         {
+            if (
+                await TtsReadingRules.SkipsBotAccountAsync(
+                    _ttsConfig,
+                    _botIdentity,
+                    broadcasterId,
+                    viewerUserId,
+                    ct
+                )
+            )
+                return false;
+
+            if (await TtsReadingRules.HidesUsernamesAsync(_ttsConfig, broadcasterId, ct))
+                (text, parts) = WithoutNames(text, parts, SpokenNameVariables.From(variables));
+
             Result<TtsDispatchOutcome> result = await _tts.RequestSpeakAsync(
                 new(
                     BroadcasterId: broadcasterId,
@@ -584,6 +609,29 @@ public sealed class EventResponseExecutor : IEventResponseExecutor
             );
             return false;
         }
+    }
+
+    /// <summary>The bot's announcement without the viewer's name; the words the viewer wrote stay as written.</summary>
+    private static (string Text, List<TtsSpeakSegment>? Parts) WithoutNames(
+        string text,
+        List<TtsSpeakSegment>? parts,
+        List<string> names
+    )
+    {
+        List<TtsSpeakSegment>? announcement = parts
+            ?.Select(part =>
+                part.Speaker switch
+                {
+                    TtsSpeaker.Viewer => part,
+                    _ => part with { Text = TtsReadingRules.WithoutNames(part.Text, names) },
+                }
+            )
+            .Where(part => part.Text.Length > 0)
+            .ToList();
+        return (
+            TtsReadingRules.WithoutNames(text, names),
+            announcement is { Count: > 0 } ? announcement : null
+        );
     }
 
     private async Task<EventResponseOutcome> SendOverlayAsync(
