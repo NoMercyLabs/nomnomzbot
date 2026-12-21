@@ -587,6 +587,12 @@ public class PipelineService : IPipelineService
             );
         }
 
+        if (definition?.Steps.Any(HasEmptyCheck) == true)
+            return Result.Failure<string?>(
+                "A check has no rules yet. Add a rule or remove the check.",
+                "EMPTY_CHECK"
+            );
+
         Result<PipelineValidationResult> validation = await _validator.ValidatePipelineAsync(
             ToValidatorInput(definition ?? new PipelineDefinition()),
             ct
@@ -610,6 +616,10 @@ public class PipelineService : IPipelineService
     /// <see cref="PipelineStepDefinition.BlockKind"/> instead (PipelineEngine.cs:1312), never on
     /// <c>Action.Type</c> — so it is excluded here rather than fed to the known-action-type check, which
     /// would otherwise reject every nested-block save with "Unknown action type 'block'" (S-PIPE-TREE).</summary>
+    // Only the editor's group shape can be empty; an old If with no check at all still saves and goes Yes.
+    private static bool HasEmptyCheck(PipelineStepDefinition step) =>
+        step.Condition is not null && PipelineCheckGroup.IsEmpty(step.Condition);
+
     private static PipelineGraphInput ToValidatorInput(PipelineDefinition definition) =>
         new([
             .. definition

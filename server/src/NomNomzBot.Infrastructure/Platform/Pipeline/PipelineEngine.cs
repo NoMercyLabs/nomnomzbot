@@ -1033,6 +1033,9 @@ public sealed class PipelineEngine : IPipelineEngine
         ConditionDefinition condition
     )
     {
+        if (PipelineCheckGroup.IsGroup(condition))
+            return await EvaluateCheckGroupAsync(ctx, condition);
+
         ICommandCondition? evaluator = _conditions.FirstOrDefault(c =>
             string.Equals(c.ConditionType, condition.Type, StringComparison.OrdinalIgnoreCase)
         );
@@ -1048,6 +1051,21 @@ public sealed class PipelineEngine : IPipelineEngine
         }
 
         return await evaluator.EvaluateAsync(ctx, condition);
+    }
+
+    // "any" stops at the first rule that holds, "all" at the first that fails; each rule keeps its own Not.
+    private async Task<bool> EvaluateCheckGroupAsync(
+        PipelineExecutionContext ctx,
+        ConditionDefinition group
+    )
+    {
+        bool matchAny = PipelineCheckGroup.MatchesAny(group);
+        foreach (ConditionDefinition rule in PipelineCheckGroup.RulesOf(group))
+        {
+            if (await EvaluateGuardAsync(ctx, rule) == matchAny)
+                return matchAny;
+        }
+        return !matchAny;
     }
 
     private async Task<ActionResult> ExecuteActionAsync(

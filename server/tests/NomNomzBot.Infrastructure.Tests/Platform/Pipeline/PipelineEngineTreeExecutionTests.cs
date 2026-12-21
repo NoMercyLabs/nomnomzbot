@@ -434,6 +434,91 @@ public sealed class PipelineEngineTreeExecutionTests
         result.StepLogs[0].Output.Should().Be($"branch={(expected ? "then" : "else")}");
     }
 
+    // ─── PE-03: a check made in the editor (any/all over rules) ─────────────
+
+    private static object Rule(bool answer) =>
+        new
+        {
+            type = "comparison",
+            left = "1",
+            @operator = "eq",
+            right = answer ? "1" : "2",
+        };
+
+    private static async Task<string?> RunIfWithCheckAsync(ConditionDefinition? check)
+    {
+        using PipelineTreeExecutionTestDbContext db = PipelineTreeExecutionTestDbContext.New();
+        Guid pipelineId = Guid.NewGuid();
+        PipelineStep ifStep = NewStep(pipelineId, null, null, "if", "{}", 0);
+        PipelineStep yesLeaf = NewLeaf(
+            pipelineId,
+            ifStep.Id,
+            "then",
+            0,
+            "set_variable",
+            """{"type":"set_variable","name":"lane","value":"yes"}"""
+        );
+        PipelineStep noLeaf = NewLeaf(
+            pipelineId,
+            ifStep.Id,
+            "else",
+            0,
+            "set_variable",
+            """{"type":"set_variable","name":"lane","value":"no"}"""
+        );
+        db.PipelineSteps.AddRange(ifStep, yesLeaf, noLeaf);
+        if (check is not null)
+            db.PipelineStepConditions.Add(
+                PipelineConditionRows.ToRow(check, ifStep.Id, TestChannel)
+            );
+        await db.SaveChangesAsync();
+
+        PipelineExecutionResult result = await CreateEngine(db, [])
+            .ExecuteAsync(BuildRequest(pipelineId));
+        return result.StepLogs.SingleOrDefault()?.Output;
+    }
+
+    private static ConditionDefinition Check(string match, params bool[] answers) =>
+        System.Text.Json.JsonSerializer.Deserialize<ConditionDefinition>(
+            System.Text.Json.JsonSerializer.Serialize(
+                new
+                {
+                    type = "group",
+                    match,
+                    rules = answers.Select(Rule).ToArray(),
+                }
+            )
+        ) ?? throw new InvalidOperationException("The check did not parse.");
+
+    [Theory]
+    [InlineData("any", true, true, "yes")]
+    [InlineData("any", true, false, "yes")]
+    [InlineData("any", false, true, "yes")]
+    [InlineData("any", false, false, "no")]
+    [InlineData("all", true, true, "yes")]
+    [InlineData("all", true, false, "no")]
+    [InlineData("all", false, true, "no")]
+    [InlineData("all", false, false, "no")]
+    public async Task IfBlock_SavedCheckGroup_TakesTheRightLaneForEveryAnswer(
+        string match,
+        bool first,
+        bool second,
+        string expectedLane
+    )
+    {
+        string? output = await RunIfWithCheckAsync(Check(match, first, second));
+
+        output.Should().Be($"lane={expectedLane}");
+    }
+
+    [Fact]
+    public async Task IfBlock_OldEmptyCheck_StillGoesYes()
+    {
+        string? output = await RunIfWithCheckAsync(check: null);
+
+        output.Should().Be("lane=yes");
+    }
+
     // ─── 3-levels-deep nesting: only the innermost matching arm runs ──────────
 
     [Fact]
