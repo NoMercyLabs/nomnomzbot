@@ -138,7 +138,7 @@ function Invoke-Check {
         if ($cs.Count -gt 0) {
             Invoke-Leg 'build, guards, format, unused symbols' {
                 & (Join-Path $PSScriptRoot 'slice-check.ps1') -TestProject tests/NomNomzBot.Api.Tests `
-                    -Filter 'FullyQualifiedName~ContractTests' -Paths $cs
+                    -Filter 'FullyQualifiedName~ContractTests|FullyQualifiedName~EditorSdkFixtureTypesTests' -Paths $cs
             }
             Invoke-Leg 'ReSharper inspection' { python (Join-Path $PSScriptRoot 'inspect-slice.py') ($cs -join ',') }
         }
