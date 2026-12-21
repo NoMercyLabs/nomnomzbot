@@ -105,6 +105,45 @@ internal sealed class MassBanTestWorld
                     )
                 )
             );
+        Moderation
+            .AddSuspiciousStatusAsOperatorAsync(
+                Arg.Any<Guid>(),
+                Arg.Any<string>(),
+                Arg.Any<string>(),
+                Arg.Any<string>(),
+                Arg.Any<CancellationToken>()
+            )
+            .Returns(call =>
+                Result.Success(
+                    new TwitchSuspiciousUserStatus(
+                        call.ArgAt<string>(2),
+                        call.ArgAt<string>(1),
+                        "mod",
+                        DateTimeOffset.UnixEpoch,
+                        call.ArgAt<string>(3),
+                        []
+                    )
+                )
+            );
+        Moderation
+            .AddSuspiciousStatusAsync(
+                Arg.Any<Guid>(),
+                Arg.Any<string>(),
+                Arg.Any<string>(),
+                Arg.Any<CancellationToken>()
+            )
+            .Returns(call =>
+                Result.Success(
+                    new TwitchSuspiciousUserStatus(
+                        call.ArgAt<string>(1),
+                        call.ArgAt<Guid>(0).ToString(),
+                        "owner",
+                        DateTimeOffset.UnixEpoch,
+                        call.ArgAt<string>(2),
+                        []
+                    )
+                )
+            );
         Composer
             .ComposeAsync(Arg.Any<BuiltinResponseRequest>(), Arg.Any<CancellationToken>())
             .Returns(call => "line:" + call.Arg<BuiltinResponseRequest>().Slot);
@@ -228,6 +267,7 @@ internal sealed class MassBanTestWorld
         new(
             Db,
             Moderation,
+            Access,
             new MassBanLiveChannels(Streams),
             Composer,
             Chat,

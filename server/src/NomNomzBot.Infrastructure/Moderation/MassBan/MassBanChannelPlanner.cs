@@ -237,6 +237,7 @@ public sealed class MassBanChannelPlanner
     }
 
     // The strongest reason a channel is in, or null when nobody opted it in (owner 2026-10-06: opt-in only).
+    // An attack alone never opts a channel in (WP-MOD-06): only the streamer's or the moderator's yes does.
     private static string? OptInFor(
         bool isOwn,
         bool isAttacked,
@@ -246,6 +247,8 @@ public sealed class MassBanChannelPlanner
     {
         if (isOwn)
             return MassBanOptInSource.Own;
+        if (!ownerOptedIn && !moderatorOptedIn)
+            return null;
         if (isAttacked)
             return MassBanOptInSource.Attacked;
         if (ownerOptedIn)

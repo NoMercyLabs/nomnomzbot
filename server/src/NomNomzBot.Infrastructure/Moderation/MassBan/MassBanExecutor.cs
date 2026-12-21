@@ -18,6 +18,7 @@ using NomNomzBot.Application.Commands.Builtin.Personality;
 using NomNomzBot.Application.Common.Models;
 using NomNomzBot.Application.Contracts.Security;
 using NomNomzBot.Application.Contracts.Twitch;
+using NomNomzBot.Application.Identity.Services;
 using NomNomzBot.Domain.Chat.Interfaces;
 using NomNomzBot.Domain.Identity.Enums;
 using NomNomzBot.Domain.Moderation.Entities;
@@ -25,20 +26,26 @@ using NomNomzBot.Domain.Moderation.Entities;
 namespace NomNomzBot.Infrastructure.Moderation.MassBan;
 
 /// <summary>
-/// Carries out mass-ban batches, a bounded number of bans at a time. A batch that holds while live is skipped for as
-/// long as its channel is live and nobody approved it; it runs once the stream ends. Each ban rides the requesting
-/// moderator's own token, or the channel's own token where Twitch does not list the moderator but the owner opted
-/// in. Every target is stamped as it is processed, so a restart resumes where it stopped.
+/// Carries out mass-ban batches, a bounded number of accounts at a time. A batch that holds while live is skipped for
+/// as long as its channel is live and nobody approved it; it runs once the stream ends. Only the moderator's own
+/// channel bans; every other (opted-in) channel restricts the account, and the reason never travels there
+/// (WP-MOD-06, spec moderation.md 2026-12-12). Each call rides the requesting moderator's own token, or the
+/// channel's own token where Twitch does not list the moderator but the owner opted in. Every target is stamped as
+/// it is processed, so a restart resumes where it stopped.
 /// </summary>
 public sealed class MassBanExecutor
 {
     private const int MaxErrorLength = 500;
+
+    // Twitch suspicious-user status: the account's messages are hidden from chat until a moderator acts.
+    private const string Restricted = "RESTRICTED";
 
     // Unfinished batches looked at per run; plenty for one sweep across every channel a moderator can hold.
     private const int MaxCandidates = 200;
 
     private readonly IApplicationDbContext _db;
     private readonly ITwitchModerationApi _moderation;
+    private readonly IChannelAccessService _channelAccess;
     private readonly MassBanLiveChannels _liveChannels;
     private readonly IBuiltinResponseComposer _composer;
     private readonly IChatProvider _chat;
@@ -49,6 +56,7 @@ public sealed class MassBanExecutor
     public MassBanExecutor(
         IApplicationDbContext db,
         ITwitchModerationApi moderation,
+        IChannelAccessService channelAccess,
         MassBanLiveChannels liveChannels,
         IBuiltinResponseComposer composer,
         IChatProvider chat,
@@ -59,6 +67,7 @@ public sealed class MassBanExecutor
     {
         _db = db;
         _moderation = moderation;
+        _channelAccess = channelAccess;
         _liveChannels = liveChannels;
         _composer = composer;
         _chat = chat;
@@ -80,6 +89,7 @@ public sealed class MassBanExecutor
 
         DateTime now = _clock.GetUtcNow().UtcDateTime;
         List<MassBanBatchTarget> slice = [.. batch.Targets.Where(t => IsDue(t, now)).Take(maxBans)];
+        bool bansHere = await IsOperatorsOwnChannelAsync(batch, ct);
         // The worker has no HTTP request to inherit a sanction from; the moderator who asked for the batch
         // through moderation:ban is the basis, so every ban carries their id to the outbound guard.
         using (
@@ -88,7 +98,7 @@ public sealed class MassBanExecutor
         {
             foreach (MassBanBatchTarget target in slice)
             {
-                await BanAsync(batch, target, ct);
+                await BanAsync(batch, target, bansHere, ct);
                 await _db.SaveChangesAsync(ct);
             }
         }
@@ -146,9 +156,30 @@ public sealed class MassBanExecutor
             ?.Id;
     }
 
-    private async Task BanAsync(MassBanBatch batch, MassBanBatchTarget target, CancellationToken ct)
+    // The own channel is the server's finding (the operator's tenant), never a field the request could set.
+    private async Task<bool> IsOperatorsOwnChannelAsync(MassBanBatch batch, CancellationToken ct)
     {
-        Result<TwitchBanResult> ban = await CallBanAsync(batch, target, ct);
+        if (batch.ChannelId is not { } channelId)
+            return false;
+        Guid ownChannelId = await _channelAccess.ResolveOwnChannelAsync(
+            batch.OperatorUserId.ToString(),
+            ct
+        );
+        return ownChannelId != Guid.Empty && ownChannelId == channelId;
+    }
+
+    private async Task BanAsync(
+        MassBanBatch batch,
+        MassBanBatchTarget target,
+        bool bansHere,
+        CancellationToken ct
+    )
+    {
+        Result ban = bansHere switch
+        {
+            true => await CallBanAsync(batch, target, ct),
+            false => await CallRestrictAsync(batch, target, ct),
+        };
         DateTime now = _clock.GetUtcNow().UtcDateTime;
         target.Attempts++;
         if (ban.IsSuccess || IsAlreadyBanned(ban.ErrorMessage) || IsAlreadyBanned(ban.ErrorDetail))
@@ -224,6 +255,42 @@ public sealed class MassBanExecutor
         catch (Exception ex) when (!ct.IsCancellationRequested)
         {
             return Result.Failure<TwitchBanResult>(ex.Message, TwitchErrorCodes.Transport);
+        }
+    }
+
+    // Outside the own channel the account is only restricted, and the reason stays home (WP-MOD-06).
+    private async Task<Result<TwitchSuspiciousUserStatus>> CallRestrictAsync(
+        MassBanBatch batch,
+        MassBanBatchTarget target,
+        CancellationToken ct
+    )
+    {
+        try
+        {
+            return batch switch
+            {
+                { RunsAsBroadcaster: true, ChannelId: { } channelId } =>
+                    await _moderation.AddSuspiciousStatusAsync(
+                        channelId,
+                        target.TwitchUserId,
+                        Restricted,
+                        ct
+                    ),
+                _ => await _moderation.AddSuspiciousStatusAsOperatorAsync(
+                    batch.OperatorUserId,
+                    batch.ChannelTwitchId,
+                    target.TwitchUserId,
+                    Restricted,
+                    ct
+                ),
+            };
+        }
+        catch (Exception ex) when (!ct.IsCancellationRequested)
+        {
+            return Result.Failure<TwitchSuspiciousUserStatus>(
+                ex.Message,
+                TwitchErrorCodes.Transport
+            );
         }
     }
 

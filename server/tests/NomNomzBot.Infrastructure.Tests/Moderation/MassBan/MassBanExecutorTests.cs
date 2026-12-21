@@ -68,17 +68,17 @@ public sealed class MassBanExecutorTests
         foreach (string id in Targets.Select(t => t.TwitchUserId))
             await world
                 .Moderation.Received(1)
-                .BanAsOperatorAsync(
+                .AddSuspiciousStatusAsOperatorAsync(
                     MassBanTestWorld.Operator,
                     "l1",
                     id,
-                    "storm",
+                    "RESTRICTED",
                     Arg.Any<CancellationToken>()
                 );
     }
 
     [Fact]
-    public async Task A_channel_whose_owner_opted_in_bans_with_its_own_token_when_the_operator_is_no_twitch_mod()
+    public async Task A_channel_whose_owner_opted_in_restricts_with_its_own_token_when_the_operator_is_no_twitch_mod()
     {
         // Owner 2026-10-06 (anda_six): "meaning you use his account" — yes. Twitch does not list the operator as
         // a moderator there, so the operator's token cannot ban; the channel joined the bot and its owner opted
@@ -106,7 +106,12 @@ public sealed class MassBanExecutorTests
         batches.Single(b => b.ChannelLogin == "stoney").RunsAsBroadcaster.Should().BeFalse();
         await world
             .Moderation.Received(3)
-            .BanUserAsync(rostered, Arg.Any<string>(), "storm", Arg.Any<CancellationToken>());
+            .AddSuspiciousStatusAsync(
+                rostered,
+                Arg.Any<string>(),
+                "RESTRICTED",
+                Arg.Any<CancellationToken>()
+            );
         await world
             .Moderation.DidNotReceive()
             .BanAsOperatorAsync(
@@ -132,7 +137,12 @@ public sealed class MassBanExecutorTests
 
         await world
             .Moderation.Received(3)
-            .BanUserAsync(channel, Arg.Any<string>(), "storm", Arg.Any<CancellationToken>());
+            .AddSuspiciousStatusAsync(
+                channel,
+                Arg.Any<string>(),
+                "RESTRICTED",
+                Arg.Any<CancellationToken>()
+            );
     }
 
     [Fact]
