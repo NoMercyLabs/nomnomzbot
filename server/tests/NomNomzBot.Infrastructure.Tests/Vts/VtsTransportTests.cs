@@ -147,6 +147,7 @@ public sealed class VtsTransportTests
         ServiceCollection services = new();
         services.AddSingleton<IApplicationDbContext>(db);
         services.AddSingleton(protector);
+        services.AddSingleton<TimeProvider>(new FakeTimeProvider());
         services.AddScoped<IVtsConnectionService, VtsConnectionService>();
         IServiceScopeFactory scopeFactory = services
             .BuildServiceProvider()

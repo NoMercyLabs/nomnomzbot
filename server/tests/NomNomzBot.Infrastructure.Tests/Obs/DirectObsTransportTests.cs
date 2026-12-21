@@ -128,6 +128,7 @@ public sealed class DirectObsTransportTests
         ServiceCollection services = new();
         services.AddSingleton<IApplicationDbContext>(db);
         services.AddSingleton(protector);
+        services.AddSingleton<TimeProvider>(new FakeTimeProvider());
         services.AddScoped<IObsConnectionService, ObsConnectionService>();
         IServiceScopeFactory scopeFactory = services
             .BuildServiceProvider()
