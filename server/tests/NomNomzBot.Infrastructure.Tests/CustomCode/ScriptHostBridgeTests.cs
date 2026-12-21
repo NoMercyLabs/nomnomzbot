@@ -14,6 +14,7 @@ using FluentAssertions;
 using Newtonsoft.Json.Linq;
 using NomNomzBot.Application.Abstractions.Persistence;
 using NomNomzBot.Application.Abstractions.Pipeline;
+using NomNomzBot.Application.Abstractions.Transport;
 using NomNomzBot.Application.Chat.Services;
 using NomNomzBot.Application.Commands.Dtos;
 using NomNomzBot.Application.Commands.Services;
@@ -74,7 +75,9 @@ public sealed class ScriptHostBridgeTests
         long? egressCap = null,
         ITwitchUsersApi? twitchUsers = null,
         IStreamStatsService? streamStats = null,
-        IUserService? users = null
+        IUserService? users = null,
+        ITwitchBotIdentity? botIdentity = null,
+        string? triggeringUserId = null
     ) =>
         BuildFor(
             Channel,
@@ -96,7 +99,9 @@ public sealed class ScriptHostBridgeTests
             egressCap,
             twitchUsers,
             streamStats,
-            users
+            users,
+            botIdentity,
+            triggeringUserId
         );
 
     // Same wiring, but bound to an arbitrary tenant — the tenant-isolation tests need a channel-B bridge.
@@ -120,13 +125,15 @@ public sealed class ScriptHostBridgeTests
         long? egressCap = null,
         ITwitchUsersApi? twitchUsers = null,
         IStreamStatsService? streamStats = null,
-        IUserService? users = null
+        IUserService? users = null,
+        ITwitchBotIdentity? botIdentity = null,
+        string? triggeringUserId = null
     )
     {
         IApplicationDbContext bridgeDb = db ?? ListingDb(channel, "example.com", "e.co");
         return new(
             channel,
-            Viewer.ToString(),
+            triggeringUserId ?? Viewer.ToString(),
             replyTo,
             chat ?? Substitute.For<IChatProvider>(),
             currency ?? Substitute.For<ICurrencyAccountService>(),
@@ -147,7 +154,8 @@ public sealed class ScriptHostBridgeTests
             new MentionTargetResolver(bridgeDb),
             streamStats ?? Substitute.For<IStreamStatsService>(),
             egressCap,
-            users: users
+            users: users,
+            botIdentity: botIdentity
         );
     }
 
@@ -2250,6 +2258,97 @@ public sealed class ScriptHostBridgeTests
         );
         db.SaveChanges();
         return db;
+    }
+
+    private const string BotTwitchId = "bot-twitch-1";
+
+    private static ITtsConfigService SkipBotConfig(bool skipBotMessages)
+    {
+        ITtsConfigService config = Substitute.For<ITtsConfigService>();
+        config
+            .GetConfigAsync(Arg.Any<Guid>(), Arg.Any<CancellationToken>())
+            .Returns(
+                Result.Success(
+                    new TtsConfigDto(
+                        true,
+                        "managed",
+                        "edge",
+                        null,
+                        500,
+                        "everyone",
+                        skipBotMessages,
+                        true,
+                        false,
+                        false,
+                        null,
+                        true,
+                        false,
+                        false,
+                        null,
+                        false,
+                        0,
+                        null,
+                        null
+                    )
+                )
+            );
+        return config;
+    }
+
+    private static ITwitchBotIdentity BotIdentity()
+    {
+        ITwitchBotIdentity bot = Substitute.For<ITwitchBotIdentity>();
+        bot.GetBotTwitchUserIdAsync(Arg.Any<CancellationToken>()).Returns(BotTwitchId);
+        return bot;
+    }
+
+    [Theory]
+    [InlineData("tts.speak", "hello")]
+    [InlineData("tts.speakSequence", """[{"text":"Behold"}]""")]
+    public void A_script_run_by_the_bot_account_is_not_spoken_when_skip_bot_messages_is_on(
+        string capability,
+        string arg
+    )
+    {
+        ITtsDispatchService tts = SpeakingDispatch(_ => { });
+
+        string? json = Build(
+                tts: tts,
+                ttsConfig: SkipBotConfig(true),
+                botIdentity: BotIdentity(),
+                triggeringUserId: BotTwitchId
+            )
+            .Resolve(capability)(capability, [arg], CancellationToken.None);
+
+        json.Should().BeNull();
+        _ = tts.DidNotReceive()
+            .RequestSpeakAsync(Arg.Any<TtsSpeakRequest>(), Arg.Any<CancellationToken>());
+    }
+
+    [Theory]
+    [InlineData("tts.speak", "hello", true, false)]
+    [InlineData("tts.speak", "hello", false, true)]
+    [InlineData("tts.speakSequence", """[{"text":"Behold"}]""", true, false)]
+    [InlineData("tts.speakSequence", """[{"text":"Behold"}]""", false, true)]
+    public void A_script_run_by_a_viewer_or_with_the_setting_off_is_spoken(
+        string capability,
+        string arg,
+        bool skipBotMessages,
+        bool runByBot
+    )
+    {
+        ITtsDispatchService tts = SpeakingDispatch(_ => { });
+
+        Build(
+                tts: tts,
+                ttsConfig: SkipBotConfig(skipBotMessages),
+                botIdentity: BotIdentity(),
+                triggeringUserId: runByBot ? BotTwitchId : null
+            )
+            .Resolve(capability)(capability, [arg], CancellationToken.None);
+
+        _ = tts.Received(1)
+            .RequestSpeakAsync(Arg.Any<TtsSpeakRequest>(), Arg.Any<CancellationToken>());
     }
 
     [Fact]

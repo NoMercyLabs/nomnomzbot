@@ -16,6 +16,7 @@ using Newtonsoft.Json;
 using NomNomzBot.Application.Abstractions.Persistence;
 using NomNomzBot.Application.Abstractions.Pipeline;
 using NomNomzBot.Application.Abstractions.Templating;
+using NomNomzBot.Application.Abstractions.Transport;
 using NomNomzBot.Application.Chat.Services;
 using NomNomzBot.Application.Commands.Dtos;
 using NomNomzBot.Application.Commands.Services;
@@ -41,6 +42,7 @@ using NomNomzBot.Domain.Chat.ValueObjects;
 using NomNomzBot.Domain.Identity.Entities;
 using NomNomzBot.Infrastructure.Platform.Eventing;
 using NomNomzBot.Infrastructure.Sandbox;
+using NomNomzBot.Infrastructure.Tts.PipelineActions;
 
 namespace NomNomzBot.Infrastructure.CustomCode;
 
@@ -87,7 +89,8 @@ public sealed partial class ScriptHostBridge(
     IStreamStatsService streamStats,
     long? maxEgressBytes = null,
     ITemplateResolver? templates = null,
-    IUserService? users = null
+    IUserService? users = null,
+    ITwitchBotIdentity? botIdentity = null
 ) : IScriptHostBridge, IScriptWriteValidator
 {
     private const int MaxResponseBytes = 256 * 1024;
@@ -671,6 +674,8 @@ public sealed partial class ScriptHostBridge(
     {
         if (!ValidateSpeak(args))
             return _failureReturn;
+        if (RunByBotAndBotLinesSkipped(ct))
+            return null;
         string? voiceOverride =
             args.Count > 1 && !string.IsNullOrWhiteSpace(args[1]) ? args[1] : null;
         // Per-utterance SSML prosody overrides (e.g. a script's "evil wizard" voice) — a one-off flourish for
@@ -740,6 +745,8 @@ public sealed partial class ScriptHostBridge(
         List<TtsSpeakSegment>? segments = PlanSpeakSequence(args);
         if (segments is null)
             return _failureReturn;
+        if (RunByBotAndBotLinesSkipped(ct))
+            return null;
 
         TtsSpeakRequest request = new(
             BroadcasterId: broadcasterId,
@@ -756,6 +763,14 @@ public sealed partial class ScriptHostBridge(
         );
         return DispatchSpeak(request, ct);
     }
+
+    // A script run by the bot account itself is a bot line: with "skip bot messages" on it is not spoken.
+    // Skipping is not an error, so the guest sees null and no failure is recorded.
+    private bool RunByBotAndBotLinesSkipped(CancellationToken ct) =>
+        TtsReadingRules
+            .SkipsBotAccountAsync(ttsConfig, botIdentity, broadcasterId, triggeringUserId, ct)
+            .GetAwaiter()
+            .GetResult();
 
     // The speaker's real standing in this channel, so a script's TTS passes the same role floor a chat line would.
     private string StandingOf(string? platformUserId, CancellationToken ct) =>
