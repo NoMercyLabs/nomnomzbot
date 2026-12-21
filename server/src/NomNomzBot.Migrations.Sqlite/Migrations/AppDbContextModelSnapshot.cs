@@ -2331,6 +2331,9 @@ namespace NomNomzBot.Migrations.Sqlite.Migrations
                     b.Property<int>("Order")
                         .HasColumnType("INTEGER");
 
+                    b.Property<string>("ParametersJson")
+                        .HasColumnType("TEXT");
+
                     b.Property<Guid?>("ParentConditionId")
                         .HasColumnType("TEXT")
                         .UseCollation("NOCASE");

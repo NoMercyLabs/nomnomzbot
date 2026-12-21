@@ -21,6 +21,7 @@ using NomNomzBot.Domain.Commands.Entities;
 using NomNomzBot.Domain.Platform.Interfaces;
 using NomNomzBot.Infrastructure.Commands;
 using NomNomzBot.Infrastructure.Platform.Pipeline;
+using NomNomzBot.Infrastructure.Platform.Pipeline.CoreActions;
 using NomNomzBot.Infrastructure.Platform.Templating;
 using NomNomzBot.Infrastructure.Tests.Persistence;
 using NomNomzBot.Infrastructure.Tests.Platform.Pipeline;
@@ -748,5 +749,162 @@ public sealed class PipelineServiceWriteSymmetryTests
             .OrderBy(s => s.Order)
             .ToListAsync();
         afterUpdate.Select(s => s.StopOnMatch).Should().Equal(true, false);
+    }
+
+    // ── PE-01 — a saved check keeps what it says ───────────────────────────────────────────────
+
+    private sealed class CountingAction(string actionType) : ICommandAction
+    {
+        public int Runs { get; private set; }
+        public string ActionType => actionType;
+        public LocalizedText Category => new("pipeline.category.test_fixture");
+        public LocalizedText Description => new("pipeline.test_fixture.description");
+
+        public Task<ActionResult> ExecuteAsync(
+            PipelineExecutionContext ctx,
+            ActionDefinition action
+        )
+        {
+            Runs++;
+            return Task.FromResult(ActionResult.Success());
+        }
+    }
+
+    /// <summary>Saves one guarded <c>shoutout</c> step through the dashboard save path, wipes the
+    /// graph cache so only the saved rows remain, runs it <paramref name="runs"/> times as a person
+    /// with <paramref name="userRole"/>, and returns how often the guarded step ran.</summary>
+    private static async Task<int> SaveAndRunGuardedStepAsync(
+        object condition,
+        string userRole,
+        int runs = 1
+    )
+    {
+        (PipelineService service, PipelineTestRunDbContext db) = Build();
+        Result<PipelineDto> created = await service.CreateAsync(
+            Broadcaster.ToString(),
+            new()
+            {
+                Name = "guarded",
+                TriggerKind = "command",
+                IsEnabled = true,
+                GraphJsonCache = JsonSerializer.SerializeToElement(
+                    new
+                    {
+                        steps = new object[]
+                        {
+                            new { action = new { type = "shoutout" }, condition },
+                        },
+                    }
+                ),
+            }
+        );
+        created.IsSuccess.Should().BeTrue(created.ErrorMessage);
+
+        PipelineEntity entity = await db.Pipelines.SingleAsync(p => p.Id == created.Value.Id);
+        entity.GraphJsonCache = null;
+        await db.SaveChangesAsync();
+
+        CountingAction shoutout = new("shoutout");
+        PipelineEngine engine = new(
+            db,
+            Substitute.For<IChannelRegistry>(),
+            [shoutout],
+            [new UserRoleCondition(), new RandomCondition()],
+            Substitute.For<Application.Abstractions.Templating.ITemplateResolver>(),
+            Substitute.For<Microsoft.Extensions.Logging.ILogger<PipelineEngine>>(),
+            TimeProvider.System
+        );
+        for (int i = 0; i < runs; i++)
+        {
+            await engine.ExecuteAsync(
+                new PipelineRequest
+                {
+                    BroadcasterId = Broadcaster,
+                    PipelineId = created.Value.Id,
+                    PipelineJson = "{}",
+                    TriggeredByUserId = Guid.NewGuid().ToString(),
+                    TriggeredByDisplayName = "tester",
+                    InitialVariables = new() { ["user.role"] = userRole },
+                }
+            );
+        }
+
+        return shoutout.Runs;
+    }
+
+    [Fact]
+    public async Task Saved_mod_check_refuses_a_viewer_and_lets_a_moderator_through()
+    {
+        object modsOnly = new { type = "user_role", min_role = "moderator" };
+
+        (await SaveAndRunGuardedStepAsync(modsOnly, "viewer")).Should().Be(0);
+        (await SaveAndRunGuardedStepAsync(modsOnly, "moderator")).Should().Be(1);
+    }
+
+    [Fact]
+    public async Task Saved_chance_of_zero_never_runs_and_a_chance_of_one_always_runs()
+    {
+        (await SaveAndRunGuardedStepAsync(new { type = "random", chance = 0 }, "viewer", 40))
+            .Should()
+            .Be(0);
+        (await SaveAndRunGuardedStepAsync(new { type = "random", percent = 100 }, "viewer", 40))
+            .Should()
+            .Be(40);
+    }
+
+    [Fact]
+    public async Task Saved_Not_turns_the_answer_around()
+    {
+        // "Everyone is at least a viewer" is always true; Not makes the step never run.
+        object notEveryone = new
+        {
+            type = "user_role",
+            min_role = "viewer",
+            negate = true,
+        };
+
+        (await SaveAndRunGuardedStepAsync(notEveryone, "viewer")).Should().Be(0);
+    }
+
+    [Fact]
+    public async Task Saved_check_parameters_come_back_in_the_graph_built_from_the_rows()
+    {
+        (PipelineService service, PipelineTestRunDbContext db) = Build();
+        Result<PipelineDto> created = await service.CreateAsync(
+            Broadcaster.ToString(),
+            new()
+            {
+                Name = "round-trip",
+                TriggerKind = "command",
+                IsEnabled = true,
+                GraphJsonCache = JsonSerializer.SerializeToElement(
+                    new
+                    {
+                        steps = new object[]
+                        {
+                            new
+                            {
+                                action = new { type = "shoutout" },
+                                condition = new { type = "user_role", min_role = "moderator" },
+                            },
+                        },
+                    }
+                ),
+            }
+        );
+        created.IsSuccess.Should().BeTrue(created.ErrorMessage);
+
+        PipelineStep step = await db
+            .PipelineSteps.Include(s => s.Conditions)
+            .SingleAsync(s => s.PipelineId == created.Value.Id);
+        JsonElement graph = PipelineGraphBuilder.BuildGraph([step]);
+
+        graph
+            .GetProperty("steps")[0]
+            .GetProperty("condition")
+            .GetProperty("min_role")
+            .GetString()
+            .Should()
+            .Be("moderator");
     }
 }

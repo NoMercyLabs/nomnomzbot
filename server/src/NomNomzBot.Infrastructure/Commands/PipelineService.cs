@@ -20,6 +20,7 @@ using NomNomzBot.Application.Widgets.Services;
 using NomNomzBot.Domain.Commands.Entities;
 using NomNomzBot.Domain.Platform.Events;
 using NomNomzBot.Domain.Platform.Interfaces;
+using NomNomzBot.Infrastructure.Platform.Pipeline;
 using PipelineEntity = NomNomzBot.Domain.Commands.Entities.Pipeline;
 
 namespace NomNomzBot.Infrastructure.Commands;
@@ -407,30 +408,10 @@ public class PipelineService : IPipelineService
             if (stepDef.Condition is not null)
             {
                 _db.PipelineStepConditions.Add(
-                    new PipelineStepCondition
-                    {
-                        Id = Guid.NewGuid(),
-                        PipelineStepId = step.Id,
-                        BroadcasterId = broadcasterId,
-                        ConditionType = stepDef.Condition.Type,
-                        Operator = stepDef.Condition.GetString("operator") ?? "eq",
-                        LeftOperand = stepDef.Condition.GetString("left") ?? string.Empty,
-                        RightOperand = stepDef.Condition.GetString("right") ?? string.Empty,
-                        Negate = GetConditionBool(stepDef.Condition, "negate"),
-                        Order = 0,
-                    }
+                    PipelineConditionRows.ToRow(stepDef.Condition, step.Id, broadcasterId)
                 );
             }
         }
-    }
-
-    private static bool GetConditionBool(ConditionDefinition condition, string key)
-    {
-        if (condition.Parameters is null)
-            return false;
-        if (!condition.Parameters.TryGetValue(key, out JsonElement elem))
-            return false;
-        return elem.ValueKind == JsonValueKind.True;
     }
 
     public async Task<Result> DeleteAsync(

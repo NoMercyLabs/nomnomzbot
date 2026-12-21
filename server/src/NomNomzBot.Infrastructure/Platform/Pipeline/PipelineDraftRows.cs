@@ -87,24 +87,6 @@ internal static class PipelineDraftRows
         (condition is null) switch
         {
             true => [],
-            false =>
-            [
-                new()
-                {
-                    Id = Guid.NewGuid(),
-                    PipelineStepId = stepId,
-                    BroadcasterId = broadcasterId,
-                    ConditionType = condition.Type,
-                    Operator = condition.GetString("operator") ?? "eq",
-                    LeftOperand = condition.GetString("left") ?? string.Empty,
-                    RightOperand = condition.GetString("right") ?? string.Empty,
-                    Negate = string.Equals(
-                        condition.GetString("negate"),
-                        "true",
-                        StringComparison.OrdinalIgnoreCase
-                    ),
-                    Order = 0,
-                },
-            ],
+            false => [PipelineConditionRows.ToRow(condition, stepId, broadcasterId)],
         };
 }

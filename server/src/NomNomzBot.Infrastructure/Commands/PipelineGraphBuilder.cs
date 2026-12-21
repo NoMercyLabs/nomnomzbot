@@ -11,6 +11,7 @@
 
 using System.Text.Json;
 using NomNomzBot.Domain.Commands.Entities;
+using NomNomzBot.Infrastructure.Platform.Pipeline;
 
 namespace NomNomzBot.Infrastructure.Commands;
 
@@ -51,17 +52,10 @@ public static class PipelineGraphBuilder
                 .Conditions.OrderBy(c => c.Order)
                 .FirstOrDefault();
 
-            object? conditionNode = (firstCondition is null) switch
+            Dictionary<string, JsonElement>? conditionNode = (firstCondition is null) switch
             {
                 true => null,
-                false => new
-                {
-                    type = firstCondition.ConditionType,
-                    @operator = firstCondition.Operator ?? "eq",
-                    left = firstCondition.LeftOperand ?? string.Empty,
-                    right = firstCondition.RightOperand ?? string.Empty,
-                    negate = firstCondition.Negate,
-                },
+                false => PipelineConditionRows.ToGraphNode(firstCondition),
             };
 
             JsonElement? blockConfigNode = null;

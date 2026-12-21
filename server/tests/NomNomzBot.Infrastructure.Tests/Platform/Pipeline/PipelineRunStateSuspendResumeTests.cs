@@ -524,4 +524,100 @@ public sealed class PipelineRunStateSuspendResumeTests
         result.Outcome.Should().Be(PipelineOutcome.Completed);
         recorded.Should().Equal("-");
     }
+
+    /// <summary>Stands in for the real wait: the engine routes on the action type, so the
+    /// fake carries the production name and always pauses.</summary>
+    private sealed class FakeWaitForEventAction : ICommandAction
+    {
+        public string ActionType => "wait_for_event";
+        public LocalizedText Category => new("pipeline.category.test_fixture");
+        public LocalizedText Description => new("pipeline.test_fixture.description");
+
+        public Task<ActionResult> ExecuteAsync(
+            PipelineExecutionContext ctx,
+            ActionDefinition action
+        ) => Task.FromResult(ActionResult.Suspend());
+    }
+
+    [Fact]
+    public async Task ExecuteAsync_PlainPipelineWithAWait_PausesAndRunsTheRestOnlyAfterResume()
+    {
+        using PipelineTreeExecutionTestDbContext db = PipelineTreeExecutionTestDbContext.New();
+        Guid pipelineId = Guid.NewGuid();
+
+        PipelineStep before = NewLeaf(pipelineId, null, null, 0, "record", """{"type":"record"}""");
+        PipelineStep wait = NewLeaf(
+            pipelineId,
+            null,
+            null,
+            1,
+            "wait_for_event",
+            """{"type":"wait_for_event"}"""
+        );
+        PipelineStep after = NewLeaf(pipelineId, null, null, 2, "record", """{"type":"record"}""");
+        db.PipelineSteps.AddRange(before, wait, after);
+        await db.SaveChangesAsync();
+
+        List<string> recorded = [];
+        PipelineEngine engine = CreateEngine(
+            db,
+            [new RecordAction(recorded), new FakeWaitForEventAction()]
+        );
+        PipelineExecutionResult first = await engine.ExecuteAsync(BuildRequest(pipelineId));
+
+        first.Outcome.Should().Be(PipelineOutcome.Suspended);
+        recorded.Should().Equal("-");
+        PipelineRunState persisted = await db.PipelineRunStates.SingleAsync(r =>
+            r.Id == first.SuspendedRunStateId!.Value
+        );
+        persisted.SuspendedAtStepId.Should().Be(wait.Id);
+
+        PipelineExecutionResult second = await engine.ResumeAsync(persisted.Id);
+
+        second.Outcome.Should().Be(PipelineOutcome.Completed);
+        recorded.Should().Equal("-", "-");
+    }
+
+    [Fact]
+    public async Task ExecuteAsync_SwitchOnSingleBraceName_FindsTheMatchingCase()
+    {
+        using PipelineTreeExecutionTestDbContext db = PipelineTreeExecutionTestDbContext.New();
+        Guid pipelineId = Guid.NewGuid();
+
+        PipelineStep switchStep = NewStep(
+            pipelineId,
+            null,
+            null,
+            "switch",
+            """{"value":"{game}"}""",
+            0
+        );
+        PipelineStep caseChess = NewStep(
+            pipelineId,
+            switchStep.Id,
+            null,
+            "switch_case",
+            """{"match":"chess"}""",
+            0
+        );
+        PipelineStep recordChess = NewLeaf(
+            pipelineId,
+            caseChess.Id,
+            null,
+            0,
+            "record",
+            """{"type":"record"}"""
+        );
+        db.PipelineSteps.AddRange(switchStep, caseChess, recordChess);
+        await db.SaveChangesAsync();
+
+        List<string> recorded = [];
+        PipelineEngine engine = CreateEngine(db, [new RecordAction(recorded)]);
+        PipelineExecutionResult result = await engine.ExecuteAsync(
+            BuildRequest(pipelineId, new() { ["game"] = "chess" })
+        );
+
+        result.Outcome.Should().Be(PipelineOutcome.Completed);
+        recorded.Should().Equal("-");
+    }
 }

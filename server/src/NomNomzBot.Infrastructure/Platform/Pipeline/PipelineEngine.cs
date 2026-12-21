@@ -61,6 +61,7 @@ public sealed class PipelineEngine : IPipelineEngine
     // A block-nesting depth beyond this or a loop that would iterate past this aborts the RUN cleanly
     // with a recorded reason — a live-stream safety property, never a hang or a stack overflow.
     private const int MaxRecursionDepth = 8;
+    private const string WaitForEventActionType = "wait_for_event";
     private const int MaxLoopIterations = 1000;
 
     // Retention: a busy channel runs pipelines constantly, so PipelineExecution rows are bounded
@@ -264,8 +265,11 @@ public sealed class PipelineEngine : IPipelineEngine
             treeRows = await LoadStepRowsAsync(request.BroadcasterId, request.PipelineId.Value, ct);
             if (treeRows.Count > 0)
             {
+                // A wait pauses the run, and only the tree walker can save and resume a paused run.
                 isTreeRun = treeRows.Any(r =>
-                    r.BlockKind is not null || r.ParentStepId is not null
+                    r.BlockKind is not null
+                    || r.ParentStepId is not null
+                    || r.ActionType == WaitForEventActionType
                 );
                 if (!isTreeRun)
                     definition = BuildFlatDefinition(treeRows);
@@ -880,7 +884,7 @@ public sealed class PipelineEngine : IPipelineEngine
                 );
 
             // Evaluate condition (skip step if condition false)
-            if (step.Condition is not null && !await EvaluateConditionAsync(ctx, step.Condition))
+            if (step.Condition is not null && !await EvaluateGuardAsync(ctx, step.Condition))
             {
                 skipped++;
                 ctx.StepLogs.Add(
@@ -1003,6 +1007,12 @@ public sealed class PipelineEngine : IPipelineEngine
     // The run failed because a step failed: its shape is the one the last failed step recorded.
     private static RunFailureShape? BreakingStepShape(IReadOnlyList<StepExecutionLog> logs) =>
         logs.LastOrDefault(log => !log.Succeeded)?.FailureShape;
+
+    // A step's guard: the check's answer, turned around when the check says Not.
+    private async Task<bool> EvaluateGuardAsync(
+        PipelineExecutionContext ctx,
+        ConditionDefinition condition
+    ) => await EvaluateConditionAsync(ctx, condition) != PipelineConditionRows.IsNegated(condition);
 
     private async Task<bool> EvaluateConditionAsync(
         PipelineExecutionContext ctx,
@@ -1294,29 +1304,9 @@ public sealed class PipelineEngine : IPipelineEngine
             // Translate DB conditions to runtime ConditionDefinition list.
             ConditionDefinition? condition = null;
             if (row.Conditions is { Count: > 0 })
-            {
-                PipelineStepCondition first = row.Conditions.OrderBy(c => c.Order).First();
-                condition = new()
-                {
-                    Type = first.ConditionType,
-                    Parameters = new()
-                    {
-                        ["operator"] = JsonSerializer.SerializeToElement(
-                            first.Operator ?? "eq",
-                            JsonOpts
-                        ),
-                        ["left"] = JsonSerializer.SerializeToElement(
-                            first.LeftOperand ?? string.Empty,
-                            JsonOpts
-                        ),
-                        ["right"] = JsonSerializer.SerializeToElement(
-                            first.RightOperand ?? string.Empty,
-                            JsonOpts
-                        ),
-                        ["negate"] = JsonSerializer.SerializeToElement(first.Negate, JsonOpts),
-                    },
-                };
-            }
+                condition = PipelineConditionRows.ToDefinition(
+                    row.Conditions.OrderBy(c => c.Order).First()
+                );
 
             definition.Steps.Add(
                 new()
@@ -1897,10 +1887,7 @@ public sealed class PipelineEngine : IPipelineEngine
         {
             foreach (PipelineStepCondition leaf in roots)
             {
-                bool leafResult = await EvaluateConditionAsync(ctx, ToConditionDefinition(leaf));
-                if (leaf.Negate)
-                    leafResult = !leafResult;
-                if (!leafResult)
+                if (!await EvaluateGuardAsync(ctx, PipelineConditionRows.ToDefinition(leaf)))
                     return false;
             }
             return true;
@@ -1951,29 +1938,11 @@ public sealed class PipelineEngine : IPipelineEngine
         }
         else
         {
-            result = await EvaluateConditionAsync(ctx, ToConditionDefinition(node));
+            result = await EvaluateConditionAsync(ctx, PipelineConditionRows.ToDefinition(node));
         }
 
         return node.Negate ? !result : result;
     }
-
-    private static ConditionDefinition ToConditionDefinition(PipelineStepCondition row) =>
-        new()
-        {
-            Type = row.ConditionType,
-            Parameters = new()
-            {
-                ["operator"] = JsonSerializer.SerializeToElement(row.Operator ?? "eq", JsonOpts),
-                ["left"] = JsonSerializer.SerializeToElement(
-                    row.LeftOperand ?? string.Empty,
-                    JsonOpts
-                ),
-                ["right"] = JsonSerializer.SerializeToElement(
-                    row.RightOperand ?? string.Empty,
-                    JsonOpts
-                ),
-            },
-        };
 
     private async Task ExecuteSwitchAsync(
         PipelineTreeNode node,
@@ -2076,24 +2045,23 @@ public sealed class PipelineEngine : IPipelineEngine
         };
     }
 
-    /// <summary>Resolves a scalar block-config field: <c>{{name}}</c> or a bare <c>name</c> is looked
-    /// up in the run's variable bag; anything not found falls back to the literal text itself, so an
-    /// author can switch/foreach on either a variable or a constant.</summary>
+    /// <summary>Resolves a scalar block-config field: <c>{{name}}</c>, <c>{name}</c> or a bare
+    /// <c>name</c> is looked up in the run's variable bag; anything not found falls back to the literal
+    /// text itself, so an author can switch/foreach on either a variable or a constant.</summary>
     private static string ResolveScalar(string? raw, PipelineExecutionContext ctx)
     {
         if (string.IsNullOrEmpty(raw))
             return string.Empty;
 
-        string key = (
-            raw.StartsWith("{{", StringComparison.Ordinal)
-            && raw.EndsWith("}}", StringComparison.Ordinal)
-        ) switch
-        {
-            true => raw[2..^2].Trim(),
-            false => raw,
-        };
+        return ctx.Variables.GetValueOrDefault(VariableKey(raw), raw);
+    }
 
-        return ctx.Variables.GetValueOrDefault(key, raw);
+    private static string VariableKey(string raw)
+    {
+        string key = raw;
+        while (key.Length >= 2 && key.StartsWith('{') && key.EndsWith('}'))
+            key = key[1..^1];
+        return key.Trim();
     }
 
     private async Task ExecuteLoopAsync(

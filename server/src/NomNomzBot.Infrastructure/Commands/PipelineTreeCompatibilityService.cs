@@ -67,6 +67,7 @@ public class PipelineTreeCompatibilityService : IPipelineTreeCompatibilityServic
                     Operator = c.Operator,
                     LeftOperand = c.LeftOperand,
                     RightOperand = c.RightOperand,
+                    ParametersJson = c.ParametersJson,
                     Negate = c.Negate,
                     Order = c.Order,
                 }),

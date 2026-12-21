@@ -58,6 +58,12 @@ public class PipelineStepCondition : BaseEntity, ITenantScoped
     [MaxLength(500)]
     public string? RightOperand { get; set; }
 
+    /// <summary>
+    /// The check's own settings beyond the operands, as a JSON object (for example
+    /// <c>{"min_role":"moderator"}</c> or <c>{"chance":0.25}</c>); null when it has none.
+    /// </summary>
+    public string? ParametersJson { get; set; }
+
     /// <summary>When true the condition result is inverted before evaluation.</summary>
     public bool Negate { get; set; }
 

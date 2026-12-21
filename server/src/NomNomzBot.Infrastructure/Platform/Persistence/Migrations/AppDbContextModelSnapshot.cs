@@ -2250,6 +2250,9 @@ namespace NomNomzBot.Infrastructure.Platform.Persistence.Migrations
                     b.Property<int>("Order")
                         .HasColumnType("integer");
 
+                    b.Property<string>("ParametersJson")
+                        .HasColumnType("text");
+
                     b.Property<Guid?>("ParentConditionId")
                         .HasColumnType("uuid");
 
