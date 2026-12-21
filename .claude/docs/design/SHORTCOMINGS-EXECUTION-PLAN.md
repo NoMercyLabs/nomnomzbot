@@ -582,8 +582,6 @@ In build order. One lane is built from top to bottom.
 
 #### Step 1, lane "own data"
 
-- **WP-MOD-11** Dashboard home cards and pages show the managed channel, proven live on the test channel. Size M. Needs: WP-MOD-10. Done when: Browser check on geennoob shows moderator-of-many pages loading that channel, not the owner own. Rows: L214b **S-MOD-EVERY-PAGE**. Files: dashboard/src/views/dashboard/home, server OwnerUserId users.
-
 #### Step 1, lane "small parts"
 
 - **WP-COR-05** Channel switch works on the first try, and a stale channel pin is detected, cleared and explained. Size M. Needs: none. Done when: Browser check: switch channel once and the page shows it; a pin to a lost channel shows a notice, not your own channel silently. Rows: L40 **S-CHANNEL-SWITCH-ONCE**, L827 **S074**. Files: dashboard/src/layouts/dashboard/ChannelSwitch.vue, dashboard/src/composables/useCurrentChannel.ts, dashboard/src/layouts/DashboardLayout.vue.
