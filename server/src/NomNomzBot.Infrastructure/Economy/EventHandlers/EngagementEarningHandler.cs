@@ -21,7 +21,8 @@ using NomNomzBot.Domain.Stream.Events;
 namespace NomNomzBot.Infrastructure.Economy.EventHandlers;
 
 /// <summary>
-/// Awards currency for engagement milestones: follows, new subscriptions, cheers, and incoming raids.
+/// Awards currency for engagement milestones: follows, new subscriptions, resubs, gifted subs, cheers, and
+/// incoming raids.
 /// Each engagement maps to a named <see cref="Domain.Economy.Enums.EarningSource"/> — the channel must
 /// have the corresponding <c>EarningRule</c> enabled for earning to occur (economy.md §3.3). The earn is idempotent
 /// via the domain event's <c>EventId</c> so duplicate EventSub deliveries are no-ops.
@@ -32,6 +33,8 @@ public sealed class EngagementEarningHandler(
 )
     : IEventHandler<FollowEvent>,
         IEventHandler<NewSubscriptionEvent>,
+        IEventHandler<ResubscriptionEvent>,
+        IEventHandler<GiftSubscriptionEvent>,
         IEventHandler<CheerEvent>,
         IEventHandler<RaidEvent>
 {
@@ -70,6 +73,59 @@ public sealed class EngagementEarningHandler(
         await earning.ApplyEarningAsync(
             @event.BroadcasterId,
             new(viewerUserId.Value, "Subscription", 1, @event.EventId, null, null),
+            cancellationToken
+        );
+    }
+
+    public async Task HandleAsync(
+        ResubscriptionEvent @event,
+        CancellationToken cancellationToken = default
+    )
+    {
+        Guid? viewerUserId = await ResolveViewerIdAsync(
+            @event.UserId,
+            @event.UserLogin ?? @event.UserDisplayName.ToLowerInvariant(),
+            @event.UserDisplayName,
+            cancellationToken
+        );
+        if (viewerUserId is null)
+            return;
+
+        await earning.ApplyEarningAsync(
+            @event.BroadcasterId,
+            new(viewerUserId.Value, "Subscription", 1, @event.EventId, null, null),
+            cancellationToken
+        );
+    }
+
+    // The gifter earns once per gifted sub; the recipients earn nothing, and an anonymous gifter is nobody to pay.
+    public async Task HandleAsync(
+        GiftSubscriptionEvent @event,
+        CancellationToken cancellationToken = default
+    )
+    {
+        if (@event.IsAnonymous)
+            return;
+
+        Guid? viewerUserId = await ResolveViewerIdAsync(
+            @event.GifterUserId,
+            @event.GifterLogin ?? @event.GifterDisplayName.ToLowerInvariant(),
+            @event.GifterDisplayName,
+            cancellationToken
+        );
+        if (viewerUserId is null)
+            return;
+
+        await earning.ApplyEarningAsync(
+            @event.BroadcasterId,
+            new(
+                viewerUserId.Value,
+                "GiftSubscription",
+                @event.GiftCount,
+                @event.EventId,
+                null,
+                null
+            ),
             cancellationToken
         );
     }

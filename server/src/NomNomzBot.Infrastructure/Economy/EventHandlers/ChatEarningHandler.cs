@@ -15,6 +15,7 @@ using NomNomzBot.Application.Economy.Services;
 using NomNomzBot.Application.Identity.Dtos;
 using NomNomzBot.Application.Identity.Services;
 using NomNomzBot.Domain.Chat.Events;
+using NomNomzBot.Domain.Identity.Enums;
 using NomNomzBot.Domain.Platform.Interfaces;
 
 namespace NomNomzBot.Infrastructure.Economy.EventHandlers;
@@ -65,8 +66,8 @@ public sealed class ChatEarningHandler(
         // Derive a stable Guid from the MessageId so the earn is idempotent.
         Guid? eventId = Guid.TryParse(@event.MessageId, out Guid parsed) ? parsed : null;
 
-        // Resolve role level from badge flags (mirrors CommunityStanding ordinal for gate checks).
-        int roleLevel = ResolveRoleLevel(@event);
+        // An earning rule's MinRoleLevel is a rung of the shared role ladder, so the chatter is put on that ladder.
+        int roleLevel = RoleOf(@event).ToLevelValue();
 
         // Dedicated scope so CurrencyEarningService.IApplicationDbContext never races with
         // ChatMessagePersistenceHandler which holds the EventBus dispatch scope's DbContext.
@@ -81,16 +82,14 @@ public sealed class ChatEarningHandler(
         );
     }
 
-    private static int ResolveRoleLevel(ChatMessageReceivedEvent @event)
-    {
-        if (@event.IsBroadcaster)
-            return 5; // Broadcaster
-        if (@event.IsModerator)
-            return 3; // Moderator
-        if (@event.IsVip)
-            return 2; // VIP
-        if (@event.IsSubscriber)
-            return 1; // Subscriber
-        return 0; // Everyone
-    }
+    private static PermissionLevel RoleOf(ChatMessageReceivedEvent @event) =>
+        @event switch
+        {
+            { IsBroadcaster: true } => PermissionLevel.Broadcaster,
+            { IsModerator: true } => PermissionLevel.Moderator,
+            { IsArtist: true } => PermissionLevel.Artist,
+            { IsVip: true } => PermissionLevel.Vip,
+            { IsSubscriber: true } => PermissionLevel.Subscriber,
+            _ => PermissionLevel.Everyone,
+        };
 }
