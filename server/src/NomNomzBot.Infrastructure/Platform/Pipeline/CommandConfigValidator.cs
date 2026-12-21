@@ -275,6 +275,16 @@ public sealed class CommandConfigValidator : ICommandConfigValidator
                     );
             }
 
+            if (IsEmptyCheck(step))
+                return Task.FromResult(
+                    Result.Success(
+                        PipelineValidationResult.Invalid(
+                            "A check has no rules yet. Add a rule or remove the check.",
+                            "EMPTY_CHECK"
+                        )
+                    )
+                );
+
             Result<PipelineValidationResult> templateValidation = ValidateTemplatedFields(
                 step.ActionType,
                 step.Config,
@@ -292,6 +302,22 @@ public sealed class CommandConfigValidator : ICommandConfigValidator
         }
 
         return Task.FromResult(Result.Success(PipelineValidationResult.Valid()));
+    }
+
+    // The same rule the save applies (PipelineService): only the editor's group shape can be empty.
+    private static bool IsEmptyCheck(PipelineStepInput step)
+    {
+        if (step.ConditionType is null)
+            return false;
+
+        Dictionary<string, JsonElement> parameters = [];
+        foreach (KeyValuePair<string, object?> entry in step.ConditionParams ?? [])
+            if (entry.Value is JsonElement element)
+                parameters[entry.Key] = element;
+
+        return PipelineCheckGroup.IsEmpty(
+            new ConditionDefinition { Type = step.ConditionType, Parameters = parameters }
+        );
     }
 
     public Result<PipelineValidationResult> ValidateAction(ActionDefinition action)
