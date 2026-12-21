@@ -157,10 +157,10 @@ try {
         if ($health -eq '200') { break }
         [string]$fatal = ''
         if ($inContainer) {
-            $fatal = docker exec $Container sh -lc 'grep -iE ''FTL|Hosting failed'' /tmp/openapi-run.log | head -1' 2>$null
+            $fatal = docker exec $Container sh -lc 'grep -iE ''FTL|Hosting failed|error CS[0-9]+|The build failed'' /tmp/openapi-run.log | head -1' 2>$null
         }
         elseif (Test-Path $hostLog) {
-            $fatal = (Select-String -Path $hostLog -Pattern 'FTL|Hosting failed' | Select-Object -First 1).Line
+            $fatal = (Select-String -Path $hostLog -Pattern 'FTL|Hosting failed|error CS\d+|The build failed' | Select-Object -First 1).Line
         }
         if ($fatal) { throw "API failed to start: $fatal" }
     }
