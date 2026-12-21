@@ -601,7 +601,7 @@ Terms: Ban = removal from one channel, no end time. Timeout = ban with an end. R
 9. Every automatic action needs a one-click "this was wrong" (S-MOD-WRONG-ACTION-REPORT).
 10. Own output gaps: TTS censor (24 mild words, no normalization), alerts, command echoes, reward input, quotes, media titles and Discord text have no filter; lockdown stops Twitch chat only. TTS incidents (Alfie 2019, Neuro-sama 2023, Nothing Forever 2023) all ended in a streamer suspension, so the filter runs before speech.
 11. Admin and security gaps (open): S-MOD-BAN-RATE-STEPUP, S-MOD-NUKE-CAPS-AUDIT, S-MOD-ATTACKED-PROOF, S-MOD-IMPERSONATION-LIMITS, S-MOD-NOTICE-ALL-PATHS, S-MOD-ACTOR-AUDIT, S-MOD-REVOKE-SESSIONS, S-MOD-APIKEY-LIMITS.
-12. Token custody (open, order: revoke-on-disconnect, kill switch, key custody, audit, least scope, federation): S-TOKEN-REVOKE-ON-DISCONNECT, S-TOKEN-KILL-SWITCH, S-TOKEN-KEY-CUSTODY, S-TOKEN-AUDIT, S-TOKEN-USE-AUDIT, S-TOKEN-LEAST-SCOPE, S-FEDERATION-SIGNED-REQUESTS.
+12. Token custody (threat model written: section 6; open, order: revoke-on-disconnect, kill switch, key custody, audit, least scope, federation): S-TOKEN-REVOKE-ON-DISCONNECT, S-TOKEN-KILL-SWITCH, S-TOKEN-KEY-CUSTODY, S-TOKEN-AUDIT, S-TOKEN-USE-AUDIT, S-TOKEN-LEAST-SCOPE, S-FEDERATION-SIGNED-REQUESTS.
 13. Multi-platform: Kick and YouTube have no chat-mode API, X Live no chat-moderation API. Show "not available on this platform" with a reason. Open: S-MOD-LOCKDOWN-MULTI, S-SAFETY-ROOM-MODES, S-MOD-CAPABILITY-FLAGS, S-MOD-EVENTSUB-CONSUMERS (topics with no consumer: `automod.settings.update`, `automod.terms.update`, `channel.chat_settings.update`, `channel.chat.user_message_hold`, `channel.chat.user_message_update`), S-MOD-RATE-HEADERS, S-MOD-CROSS-PLATFORM-BAN, S-MOD-PROJECTION-PROVIDER (`ModerationProjectionService.cs:253`, `:296`).
 14. Other harms (open): S-MOD-DOX-TERMS, S-SAFETY-DOXX, S-SAFETY-FAKE-NAME, S-MOD-OTHER-HARMS and S-MOD-PHRASE-ALERT (alerts only, never an automatic action), S-MOD-CLIP-WATCH, S-MOD-CLIP-TITLE-CHECK, S-MOD-TEXT-GATE, S-MOD-MOD-LOAD.
 15. Direction: no mass-report automation (S-MOD-EVIDENCE-PACK); no central ban list (S-SPAM-NETWORK stays blocked, it shares signatures never bans; S-SHAREDBAN-FEDERATE-OUT delivers a published ban as a request, never a ban).
@@ -639,3 +639,51 @@ Tokens (Stoney's calls): hosted refuses large streamers' tokens by the streamer'
 ### 5. Code still to change
 
 `MassBanChannelPlanner.cs:216-224` still follows the 2026-10-05 live-only hold rule; the 2026-10-10 rule needs a code slice.
+
+### 6. Token custody threat model (S-TOKEN-CUSTODY-THREAT)
+
+Scope: every stored platform token (Twitch, Spotify, Discord, YouTube, bot tokens) and the keys that wrap them. Facts this model starts from, read in code:
+- Each token is encrypted under a per-subject key (DEK). The DEK is wrapped in the database under the root key (KEK).
+- KEK custody (`OsSecureStoreKeyVault.cs`, `LoadLocalKek`): `Encryption:Key` when set (HKDF-derived, not on the volume); else Windows DPAPI; else a generated file `root-kek.key` in the data folder (`DataFolderKekStore.cs`), which travels with a backup of that folder.
+- `docker-compose.yml` passes `Encryption__Key=${ENCRYPTION_KEY}` from the host environment.
+- Deployment modes: `SelfHostLite` (SQLite), `SelfHostFull` (Postgres), `Saas` (`DeploymentMode`). The same code runs in all three; only key custody and who can reach the host differ.
+
+Impact scale used below: a stolen Twitch user token with moderation scopes can ban, timeout and delete in that channel; a bot token can speak as the bot in every channel that added it; a stolen KEK plus a DB copy exposes every token at once.
+
+#### 6.1 Self-host lite (one streamer, SQLite, Windows or Linux)
+
+T1. Copy of the data folder (backup, cloud sync, shared drive) carries the DB and `root-kek.key`. Mitigation: on Windows the KEK is DPAPI-bound to the user profile, so a copied folder alone is not enough; on Linux set `Encryption:Key` so the KEK is not on the volume; docs tell the owner to exclude `keys/` from synced backups.
+T2. Another local account or malware running as the same user reads the files. Mitigation: out of scope for the bot (the OS boundary is the control); keep token scopes least (S-TOKEN-LEAST-SCOPE) so the loss is limited; the owner can revoke at Twitch (S-TOKEN-KILL-SWITCH).
+T3. Key file lost. Mitigation: all wrapped secrets are unreadable; the app asks for sign-in again (never silently runs with a new key); documented as a re-auth, not data loss.
+T4. Tokens leak through logs or support bundles. Mitigation: tokens are never logged; the support bundle drops secret fields; a test greps logs for token shapes.
+
+#### 6.2 Self-host full (Postgres, Docker, a small community)
+
+T5. Database dump (backup job, leaked volume snapshot) without the KEK. Mitigation: ciphertext only; with `Encryption:Key` in the environment the KEK is not in the dump. Without it the data-folder fallback applies (T1); the owner is warned in the inbox (S-XTR-11, never breaks a running install).
+T6. `.env` or container environment exposed (CI log, shared compose file). Mitigation: `Encryption:Key` is read from the host environment only; never printed; rotation procedure is a re-wrap of the DEKs (`DekRotationService`), not a re-auth of every user.
+T7. Other operators or friends on the same instance. Mitigation: a moderator never sees another channel's token; tokens decrypt only inside the service that needs them (the Helix token resolver and the vault), and every use is auditable (S-TOKEN-USE-AUDIT).
+T8. Redis or Postgres reachable from the network. Mitigation: bind to the internal network only, password required; tokens in Redis are never stored (cache holds ids, not secrets).
+
+#### 6.3 SaaS (hosted by NoMercy Labs, many channels)
+
+T9. Database breach. Mitigation: per-subject DEKs under one KEK held outside the database (the host environment today); a stolen DB alone is ciphertext. Residual: the KEK sits on the same host class. Target: a cloud KMS or HSM if hosted ever runs for third parties (owner call, section 4).
+T10. Host takeover (an attacker on the app server reads the KEK and the DB). Mitigation: least scope per token; large streamers choose not to give hosted their token (owner call, section 4); a kill switch that revokes all tokens of one channel at Twitch; Twitch incident contact is Stoney's.
+T11. Insider access (a maintainer with database access). Mitigation: no plain token in any table or log; reading a token needs the service path, which writes a use record; impersonation records the real operator (S-MOD-ACTOR-AUDIT) and has limits (S-MOD-IMPERSONATION-LIMITS).
+T12. One tenant's bug reads another tenant's token. Mitigation: token lookups are keyed by the tenant and run through one resolver; tests assert a channel never borrows another streamer's token (the resolver already refuses the self-host owner fallback on `Saas`).
+T13. A disconnected or deleted channel keeps a live token. Mitigation: revoke at the provider on disconnect and on erasure (S-TOKEN-REVOKE-ON-DISCONNECT); a provider-revoke failure still completes the local disconnect and retries.
+T14. Wrong root key at start. Mitigation: hosted stops the app instead of running with unreadable tokens; self-contained installs self-heal by asking for sign-in again (owner call, section 4).
+
+#### 6.4 Federation (instance to instance, feature-gated, not built)
+
+Design: authentication federates, authorization stays local (`identity-access.md#federation-oidc`). Each instance keeps its own tokens and its own KEK. No token, DEK or KEK ever crosses an instance boundary. What crosses is a signed envelope (`rsa-sha256`) carrying stable external ids and an event, never a credential.
+
+T15. A peer forges an event (a fake shared ban). Mitigation: gate order is signature, peer binding, accept-set, replay, opt-in, journal; unknown types fail closed (`schema_invalid`); an applied federation event restricts only and never bans (section 3).
+T16. A trusted peer is compromised. Mitigation: trust is per peer and revocable (`iam:manage`); opt-in is per channel; a revoked peer's key is refused at the next request; applying is default-deny.
+T17. Replay of an old envelope. Mitigation: the journal `EventId` is the dedupe key (`replay` rejection).
+T18. Peer asks for a token ("run this action as the streamer"). Mitigation: there is no such message type; every action runs on the receiving instance with its own local grant; a request that needs a streamer token is refused (`peer_untrusted` or `schema_invalid`).
+T19. Signing key theft. Mitigation: the signing key is separate from the KEK and rotatable (peer keys have an active/retired state); asymmetric signing with a published JWKS is the prerequisite (decisions-resolved #4).
+
+Open questions for Stoney (written as questions, not decisions):
+- Q-T1. Where does a federation signing key live on SaaS: the same host environment as the KEK, or a separate KMS key?
+- Q-T2. Should a peer outage or a revoked peer notify the channel owner in the inbox, or only the system owner?
+- Q-T3. Is a cloud KMS wanted before the first third-party hosted deployment (it moves T9 and T10 from residual to mitigated)?
