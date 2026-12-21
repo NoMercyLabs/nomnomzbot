@@ -14,6 +14,7 @@ using Microsoft.Extensions.DependencyInjection;
 using Microsoft.Extensions.Hosting;
 using Microsoft.Extensions.Logging;
 using NomNomzBot.Application.Abstractions.Persistence;
+using NomNomzBot.Application.Common.Interfaces;
 using NomNomzBot.Domain.Identity.Events;
 using NomNomzBot.Domain.Platform.Interfaces;
 using NomNomzBot.Infrastructure.Platform.Eventing;
@@ -35,18 +36,24 @@ namespace NomNomzBot.Infrastructure.BackgroundServices;
 /// </summary>
 public sealed class OnboardedChannelSeedBackfillService : BackgroundService
 {
+    internal const string LeaseResourceName = "onboarded-channel-seed-backfill";
+    private static readonly TimeSpan LeaseTtl = TimeSpan.FromMinutes(5);
+
     private readonly IServiceScopeFactory _scopeFactory;
     private readonly IEventBus _eventBus;
+    private readonly IRunOnceGuard _runOnceGuard;
     private readonly ILogger<OnboardedChannelSeedBackfillService> _logger;
 
     public OnboardedChannelSeedBackfillService(
         IServiceScopeFactory scopeFactory,
         IEventBus eventBus,
+        IRunOnceGuard runOnceGuard,
         ILogger<OnboardedChannelSeedBackfillService> logger
     )
     {
         _scopeFactory = scopeFactory;
         _eventBus = eventBus;
+        _runOnceGuard = runOnceGuard;
         _logger = logger;
     }
 
@@ -54,6 +61,20 @@ public sealed class OnboardedChannelSeedBackfillService : BackgroundService
     {
         try
         {
+            // Two instances overlap during a blue/green deploy: only the one holding the lease backfills.
+            await using IAsyncDisposable? lease = await _runOnceGuard.TryAcquireAsync(
+                LeaseResourceName,
+                LeaseTtl,
+                stoppingToken
+            );
+            if (lease is null)
+            {
+                _logger.LogInformation(
+                    "Onboarding seed backfill: another instance holds the lease, skipping."
+                );
+                return;
+            }
+
             List<ChannelOnboardedEvent> events = await LoadOnboardedChannelsAsync(stoppingToken);
 
             if (events.Count == 0)

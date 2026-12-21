@@ -148,6 +148,7 @@ public sealed class OpenChannelSeedBackfillTests
         OnboardedChannelSeedBackfillService sut = new(
             new SingleContextScopeFactory(db),
             new SeedingEventBus(db),
+            new SharedFakeRunOnceGuard(),
             NullLogger<OnboardedChannelSeedBackfillService>.Instance
         );
 

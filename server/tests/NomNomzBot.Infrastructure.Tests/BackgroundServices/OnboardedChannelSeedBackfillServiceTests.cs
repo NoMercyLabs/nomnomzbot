@@ -13,8 +13,11 @@ using FluentAssertions;
 using Microsoft.Extensions.DependencyInjection;
 using Microsoft.Extensions.Logging.Abstractions;
 using NomNomzBot.Application.Abstractions.Persistence;
+using NomNomzBot.Application.Common.Interfaces;
 using NomNomzBot.Domain.Identity.Entities;
 using NomNomzBot.Domain.Identity.Events;
+using NomNomzBot.Domain.Platform;
+using NomNomzBot.Domain.Platform.Interfaces;
 using NomNomzBot.Infrastructure.BackgroundServices;
 using NomNomzBot.Infrastructure.Tests.Identity;
 
@@ -42,11 +45,7 @@ public sealed class OnboardedChannelSeedBackfillServiceTests
         await db.SaveChangesAsync();
 
         RecordingEventBus bus = new();
-        OnboardedChannelSeedBackfillService sut = new(
-            new SingleContextScopeFactory(db),
-            bus,
-            NullLogger<OnboardedChannelSeedBackfillService>.Instance
-        );
+        OnboardedChannelSeedBackfillService sut = NewService(db, bus, new SharedFakeRunOnceGuard());
 
         await sut.StartAsync(CancellationToken.None);
         if (sut.ExecuteTask is not null)
@@ -79,11 +78,7 @@ public sealed class OnboardedChannelSeedBackfillServiceTests
         await db.SaveChangesAsync();
 
         RecordingEventBus bus = new();
-        OnboardedChannelSeedBackfillService sut = new(
-            new SingleContextScopeFactory(db),
-            bus,
-            NullLogger<OnboardedChannelSeedBackfillService>.Instance
-        );
+        OnboardedChannelSeedBackfillService sut = NewService(db, bus, new SharedFakeRunOnceGuard());
 
         await sut.StartAsync(CancellationToken.None);
         if (sut.ExecuteTask is not null)
@@ -91,6 +86,80 @@ public sealed class OnboardedChannelSeedBackfillServiceTests
         await sut.StopAsync(CancellationToken.None);
 
         bus.Published.OfType<ChannelOnboardedEvent>().Should().BeEmpty();
+    }
+
+    [Fact]
+    public async Task Two_instances_over_one_database_backfill_each_channel_once()
+    {
+        AuthDbContext db = AuthTestBuilder.NewContext();
+        Guid channelId = Guid.Parse("0192a000-0000-7000-8000-00000000d020");
+        db.Channels.Add(Channel(channelId, "tw-d", "once", isOnboarded: true));
+        await db.SaveChangesAsync();
+
+        SharedFakeRunOnceGuard sharedGuard = new();
+        GatedEventBus bus = new();
+        OnboardedChannelSeedBackfillService first = NewService(db, bus, sharedGuard);
+        OnboardedChannelSeedBackfillService second = NewService(db, bus, sharedGuard);
+
+        await first.StartAsync(CancellationToken.None);
+        await bus.FirstPublishStarted.Task.WaitAsync(TimeSpan.FromSeconds(10));
+
+        // The first instance holds the lease and is mid-publish: the second one starts now and must stand down.
+        await second.StartAsync(CancellationToken.None);
+        if (second.ExecuteTask is not null)
+            await second.ExecuteTask;
+
+        bus.Release.SetResult();
+        if (first.ExecuteTask is not null)
+            await first.ExecuteTask;
+        await first.StopAsync(CancellationToken.None);
+        await second.StopAsync(CancellationToken.None);
+
+        bus.Published.OfType<ChannelOnboardedEvent>()
+            .Select(e => e.BroadcasterId)
+            .Should()
+            .Equal(channelId);
+    }
+
+    private static OnboardedChannelSeedBackfillService NewService(
+        IApplicationDbContext db,
+        IEventBus bus,
+        IRunOnceGuard guard
+    ) =>
+        new(
+            new SingleContextScopeFactory(db),
+            bus,
+            guard,
+            NullLogger<OnboardedChannelSeedBackfillService>.Instance
+        );
+
+    /// <summary>An event bus whose publish waits for a release, so a test can overlap a second instance with it.</summary>
+    private sealed class GatedEventBus : IEventBus
+    {
+        public List<IDomainEvent> Published { get; } = [];
+        public TaskCompletionSource FirstPublishStarted { get; } =
+            new(TaskCreationOptions.RunContinuationsAsynchronously);
+        public TaskCompletionSource Release { get; } =
+            new(TaskCreationOptions.RunContinuationsAsynchronously);
+
+        public async Task PublishAsync<TEvent>(
+            TEvent @event,
+            CancellationToken cancellationToken = default
+        )
+            where TEvent : class, IDomainEvent
+        {
+            lock (Published)
+                Published.Add(@event);
+            FirstPublishStarted.TrySetResult();
+            await Release.Task.WaitAsync(cancellationToken);
+        }
+
+        public void PublishFireAndForget<TEvent>(TEvent @event)
+            where TEvent : class, IDomainEvent
+        {
+            lock (Published)
+                Published.Add(@event);
+        }
     }
 
     private static Channel Channel(Guid id, string twitchId, string name, bool isOnboarded) =>
