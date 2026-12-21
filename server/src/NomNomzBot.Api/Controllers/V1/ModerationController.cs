@@ -1230,8 +1230,30 @@ public class ModerationController : BaseController
     }
 
     /// <summary>
-    /// The LeadModerator platform nuke (moderation.md §3.4): bans the target across every tenant channel the
-    /// actor holds LeadModerator+ on. Requires explicit confirmation in the request body.
+    /// Step one of the LeadModerator nuke: the server issues a short-lived, one-use confirmation that names the
+    /// target and the channel count the nuke reaches (the origin channel only).
+    /// </summary>
+    [RequireAction("moderation:nuke")]
+    [HttpPost("nuke/confirmation")]
+    [ProducesResponseType<StatusResponseDto<NetworkNukeConfirmationDto>>(StatusCodes.Status200OK)]
+    public async Task<IActionResult> ConfirmNuke(
+        string channelId,
+        [FromBody] NetworkNukeConfirmationRequest request,
+        CancellationToken ct
+    )
+    {
+        if (_currentUser.Impersonation is not null)
+            return ActAsRefusedResponse("a nuke");
+        if (!Guid.TryParse(channelId, out Guid broadcaster))
+            return ResultResponse(Result.Failure("Invalid channel id.", "VALIDATION_FAILED"));
+        if (!Guid.TryParse(_currentUser.UserId, out Guid actorUserId))
+            return UnauthenticatedResponse();
+        return ResultResponse(await _nuke.ConfirmAsync(broadcaster, actorUserId, request, ct));
+    }
+
+    /// <summary>
+    /// The LeadModerator nuke (moderation.md §3.4): bans the target in the origin channel only. The body must
+    /// carry the confirmation the server issued for this actor, channel and target.
     /// </summary>
     [RequireAction("moderation:nuke")]
     [HttpPost("nuke")]

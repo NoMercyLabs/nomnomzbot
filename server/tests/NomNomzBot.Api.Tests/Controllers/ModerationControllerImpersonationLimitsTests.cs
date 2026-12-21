@@ -39,7 +39,7 @@ public sealed class ModerationControllerImpersonationLimitsTests
     private static readonly NetworkNukeRequest NukeBody = new()
     {
         TargetTwitchUserId = "123",
-        RequireConfirmation = true,
+        ConfirmationId = Guid.NewGuid(),
     };
 
     private static ICurrentUserService User(bool actAs)
@@ -130,8 +130,14 @@ public sealed class ModerationControllerImpersonationLimitsTests
             NukeBody,
             CancellationToken.None
         );
+        IActionResult confirm = await controller.ConfirmNuke(
+            Guid.NewGuid().ToString(),
+            new() { TargetTwitchUserId = "123" },
+            CancellationToken.None
+        );
 
         ShouldBeActAsRefusal(result);
+        ShouldBeActAsRefusal(confirm);
         nuke.ReceivedCalls().Should().BeEmpty();
     }
 

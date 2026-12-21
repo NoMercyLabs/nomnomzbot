@@ -24,10 +24,21 @@ namespace NomNomzBot.Application.Moderation.Services;
 public interface INetworkNukeService
 {
     /// <summary>
-    /// Bans the target across the actor's SuperMod+ channels: one <c>NetworkNukeBatch</c>, one
-    /// <c>moderation_action(nuke, origin=network_nuke, NetworkNukeBatchId)</c> record per successful leg.
-    /// Partial leg failures → <c>Status=partial</c>. <c>RequireConfirmation</c> must be true
-    /// (<c>VALIDATION_FAILED</c> otherwise — the single-confirmation guardrail).
+    /// Issues a short-lived, one-use confirmation for a nuke of this target from this origin channel by this
+    /// actor (SuperMod+ there, <c>FORBIDDEN</c> otherwise). It states the channel count the nuke reaches.
+    /// </summary>
+    Task<Result<NetworkNukeConfirmationDto>> ConfirmAsync(
+        Guid originBroadcasterId,
+        Guid actorUserId,
+        NetworkNukeConfirmationRequest request,
+        CancellationToken ct = default
+    );
+
+    /// <summary>
+    /// Bans the target in the origin channel only: one <c>NetworkNukeBatch</c>, one
+    /// <c>moderation_action(nuke, origin=network_nuke, NetworkNukeBatchId)</c> record for the leg. A failed leg
+    /// gives <c>Status=partial</c>. The request must carry an unspent confirmation from <see cref="ConfirmAsync"/>
+    /// for the same actor, origin and target (<c>VALIDATION_FAILED</c> otherwise).
     /// </summary>
     Task<Result<NetworkNukeBatchDto>> NukeAsync(
         Guid originBroadcasterId,

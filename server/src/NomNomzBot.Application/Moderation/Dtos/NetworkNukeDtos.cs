@@ -28,11 +28,27 @@ public sealed record NetworkNukeBatchDto(
     DateTime CreatedAt
 );
 
-/// <summary>The nuke request — <c>RequireConfirmation</c> MUST be true (the single-confirmation guardrail).</summary>
+/// <summary>The nuke request; <c>ConfirmationId</c> is the one the server issued for this actor, channel and target.</summary>
 public sealed record NetworkNukeRequest
 {
     public required string TargetTwitchUserId { get; init; }
     public string? Reason { get; init; }
     public string? MatchTerm { get; init; }
-    public required bool RequireConfirmation { get; init; }
+    public required Guid ConfirmationId { get; init; }
 }
+
+/// <summary>Asks the server for a nuke confirmation: who would be banned.</summary>
+public sealed record NetworkNukeConfirmationRequest
+{
+    public required string TargetTwitchUserId { get; init; }
+}
+
+/// <summary>
+/// A server-issued, one-use nuke confirmation: the target, how many channels it reaches, and when it expires.
+/// </summary>
+public sealed record NetworkNukeConfirmationDto(
+    Guid ConfirmationId,
+    string TargetTwitchUserId,
+    int ChannelCount,
+    DateTime ExpiresAt
+);

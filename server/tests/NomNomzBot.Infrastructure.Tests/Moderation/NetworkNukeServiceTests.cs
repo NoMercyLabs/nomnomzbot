@@ -11,7 +11,10 @@
 
 using FluentAssertions;
 using Microsoft.EntityFrameworkCore;
+using Microsoft.Extensions.Caching.Distributed;
+using Microsoft.Extensions.Caching.Memory;
 using Microsoft.Extensions.Logging.Abstractions;
+using Microsoft.Extensions.Options;
 using Microsoft.Extensions.Time.Testing;
 using NomNomzBot.Application.Common.Models;
 using NomNomzBot.Application.Contracts.Authorization;
@@ -20,6 +23,7 @@ using NomNomzBot.Application.Moderation.Dtos;
 using NomNomzBot.Domain.Moderation.Entities;
 using NomNomzBot.Domain.Moderation.Events;
 using NomNomzBot.Infrastructure.Moderation;
+using NomNomzBot.Infrastructure.Platform.Caching;
 using NomNomzBot.Infrastructure.Tests.Identity;
 using NSubstitute;
 using RecordEntity = NomNomzBot.Domain.Platform.Entities.Record;
@@ -76,6 +80,10 @@ public sealed class NetworkNukeServiceTests
             roles,
             twitch,
             bus,
+            new DistributedCacheService(
+                new MemoryDistributedCache(Options.Create(new MemoryDistributedCacheOptions())),
+                NullLogger<DistributedCacheService>.Instance
+            ),
             new FakeTimeProvider(Now),
             NullLogger<NetworkNukeService>.Instance
         );
@@ -106,13 +114,122 @@ public sealed class NetworkNukeServiceTests
         await db.SaveChangesAsync();
     }
 
-    private static NetworkNukeRequest Req(bool confirm = true) =>
+    private static NetworkNukeRequest Req(Guid confirmationId) =>
         new()
         {
             TargetTwitchUserId = "troll-42",
             Reason = "bot raid",
-            RequireConfirmation = confirm,
+            ConfirmationId = confirmationId,
         };
+
+    // The server-issued confirmation the actor gets from the confirm step, then a request carrying it.
+    private static async Task<NetworkNukeRequest> ConfirmedReq(
+        NetworkNukeService sut,
+        Guid origin,
+        string target = "troll-42"
+    )
+    {
+        Result<NetworkNukeConfirmationDto> confirmation = await sut.ConfirmAsync(
+            origin,
+            Actor,
+            new() { TargetTwitchUserId = target }
+        );
+        confirmation.IsSuccess.Should().BeTrue(confirmation.ErrorMessage);
+        return Req(confirmation.Value.ConfirmationId);
+    }
+
+    [Fact]
+    public async Task A_nuke_without_a_server_issued_confirmation_is_refused_and_bans_nobody()
+    {
+        (
+            NetworkNukeService sut,
+            ModerationServiceTestDbContext db,
+            ITwitchModerationApi twitch,
+            RecordingEventBus bus
+        ) = Build();
+        await SeedChannelsAsync(db);
+
+        // A made-up id: the client cannot confirm on its own.
+        Result<NetworkNukeBatchDto> forged = await sut.NukeAsync(
+            Origin,
+            Actor,
+            Req(Guid.NewGuid())
+        );
+        // A real confirmation, but for another channel and for another target.
+        Result<NetworkNukeBatchDto> otherChannel = await sut.NukeAsync(
+            Origin,
+            Actor,
+            await ConfirmedReq(sut, OtherMine)
+        );
+        Result<NetworkNukeBatchDto> otherTarget = await sut.NukeAsync(
+            Origin,
+            Actor,
+            await ConfirmedReq(sut, Origin, "someone-else")
+        );
+
+        forged.ErrorCode.Should().Be("VALIDATION_FAILED");
+        otherChannel.ErrorCode.Should().Be("VALIDATION_FAILED");
+        otherTarget.ErrorCode.Should().Be("VALIDATION_FAILED");
+        (await db.NetworkNukeBatches.CountAsync()).Should().Be(0);
+        (await db.Records.CountAsync()).Should().Be(0);
+        bus.Published.OfType<NetworkNukeExecutedEvent>().Should().BeEmpty();
+        await twitch
+            .DidNotReceive()
+            .BanUserAsync(
+                Arg.Any<Guid>(),
+                Arg.Any<string>(),
+                Arg.Any<string?>(),
+                Arg.Any<CancellationToken>()
+            );
+    }
+
+    [Fact]
+    public async Task A_confirmation_states_the_origin_channel_count_and_runs_once_in_the_origin_only()
+    {
+        (
+            NetworkNukeService sut,
+            ModerationServiceTestDbContext db,
+            ITwitchModerationApi twitch,
+            _
+        ) = Build();
+        await SeedChannelsAsync(db);
+
+        Result<NetworkNukeConfirmationDto> confirmation = await sut.ConfirmAsync(
+            Origin,
+            Actor,
+            new() { TargetTwitchUserId = "troll-42" }
+        );
+        confirmation.IsSuccess.Should().BeTrue(confirmation.ErrorMessage);
+        confirmation.Value.ChannelCount.Should().Be(1, "the nuke reaches the origin only");
+        confirmation.Value.TargetTwitchUserId.Should().Be("troll-42");
+        confirmation.Value.ExpiresAt.Should().BeAfter(Now.UtcDateTime);
+
+        Result<NetworkNukeBatchDto> first = await sut.NukeAsync(
+            Origin,
+            Actor,
+            Req(confirmation.Value.ConfirmationId)
+        );
+        Result<NetworkNukeBatchDto> replay = await sut.NukeAsync(
+            Origin,
+            Actor,
+            Req(confirmation.Value.ConfirmationId)
+        );
+
+        first.IsSuccess.Should().BeTrue(first.ErrorMessage);
+        replay.ErrorCode.Should().Be("VALIDATION_FAILED", "a confirmation is spent by one nuke");
+        (await db.NetworkNukeBatches.SingleAsync()).OriginBroadcasterId.Should().Be(Origin);
+        await twitch
+            .Received(1)
+            .BanUserAsync(
+                Arg.Any<Guid>(),
+                Arg.Any<string>(),
+                Arg.Any<string?>(),
+                Arg.Any<CancellationToken>()
+            );
+        await twitch
+            .Received(1)
+            .BanUserAsync(Origin, "troll-42", "bot raid", Arg.Any<CancellationToken>());
+    }
 
     [Fact]
     public async Task Nuke_bans_only_in_the_origin_channel_and_records_that_one_leg()
@@ -125,7 +242,11 @@ public sealed class NetworkNukeServiceTests
         ) = Build();
         await SeedChannelsAsync(db);
 
-        Result<NetworkNukeBatchDto> result = await sut.NukeAsync(Origin, Actor, Req());
+        Result<NetworkNukeBatchDto> result = await sut.NukeAsync(
+            Origin,
+            Actor,
+            await ConfirmedReq(sut, Origin)
+        );
 
         result.IsSuccess.Should().BeTrue(result.ErrorMessage);
         result.Value.ChannelCount.Should().Be(1, "only the origin channel is banned");
@@ -178,12 +299,9 @@ public sealed class NetworkNukeServiceTests
         );
         await db.SaveChangesAsync();
 
-        NetworkNukeRequest request = new()
+        NetworkNukeRequest request = (await ConfirmedReq(sut, Origin)) with
         {
-            TargetTwitchUserId = "troll-42",
-            Reason = "bot raid",
             MatchTerm = "free v-bucks",
-            RequireConfirmation = true,
         };
 
         Result<NetworkNukeBatchDto> result = await sut.NukeAsync(Origin, Actor, request);
@@ -208,7 +326,11 @@ public sealed class NetworkNukeServiceTests
         (NetworkNukeService sut, ModerationServiceTestDbContext db, _, _) = Build();
         await SeedChannelsAsync(db);
 
-        Result<NetworkNukeBatchDto> result = await sut.NukeAsync(Origin, Actor, Req());
+        Result<NetworkNukeBatchDto> result = await sut.NukeAsync(
+            Origin,
+            Actor,
+            await ConfirmedReq(sut, Origin)
+        );
 
         result.IsSuccess.Should().BeTrue(result.ErrorMessage);
         result.Value.TargetDisplayName.Should().BeNull();
@@ -233,7 +355,11 @@ public sealed class NetworkNukeServiceTests
             )
             .Returns(Result.Failure<TwitchBanResult>("dead token", "TOKEN_EXPIRED"));
 
-        Result<NetworkNukeBatchDto> result = await sut.NukeAsync(Origin, Actor, Req());
+        Result<NetworkNukeBatchDto> result = await sut.NukeAsync(
+            Origin,
+            Actor,
+            await ConfirmedReq(sut, Origin)
+        );
 
         result.Value.Status.Should().Be("partial");
         result.Value.ChannelCount.Should().Be(0, "the origin leg failed");
@@ -250,7 +376,11 @@ public sealed class NetworkNukeServiceTests
             _
         ) = Build();
         await SeedChannelsAsync(db);
-        Result<NetworkNukeBatchDto> nuked = await sut.NukeAsync(Origin, Actor, Req());
+        Result<NetworkNukeBatchDto> nuked = await sut.NukeAsync(
+            Origin,
+            Actor,
+            await ConfirmedReq(sut, Origin)
+        );
 
         Result<NetworkNukeBatchDto> reverted = await sut.RevertAsync(Actor, nuked.Value.Id);
 
@@ -267,7 +397,7 @@ public sealed class NetworkNukeServiceTests
     }
 
     [Fact]
-    public async Task Guardrails_refuse_without_confirmation_or_below_the_floor()
+    public async Task Below_the_floor_the_server_issues_no_confirmation_and_no_nuke_runs()
     {
         (
             NetworkNukeService sut,
@@ -277,11 +407,11 @@ public sealed class NetworkNukeServiceTests
         ) = Build();
         await SeedChannelsAsync(db);
 
-        (await sut.NukeAsync(Origin, Actor, Req(confirm: false)))
-            .ErrorCode.Should()
-            .Be("VALIDATION_FAILED");
         // Initiated FROM a channel where the actor is only Moderator → refused outright.
-        (await sut.NukeAsync(NotMine, Actor, Req()))
+        (await sut.ConfirmAsync(NotMine, Actor, new() { TargetTwitchUserId = "troll-42" }))
+            .ErrorCode.Should()
+            .Be("FORBIDDEN");
+        (await sut.NukeAsync(NotMine, Actor, Req(Guid.NewGuid())))
             .ErrorCode.Should()
             .Be("FORBIDDEN");
 
@@ -303,8 +433,8 @@ public sealed class NetworkNukeServiceTests
     {
         (NetworkNukeService sut, ModerationServiceTestDbContext db, _, _) = Build();
         await SeedChannelsAsync(db);
-        await sut.NukeAsync(Origin, Actor, Req());
-        await sut.NukeAsync(OtherMine, Actor, Req());
+        await sut.NukeAsync(Origin, Actor, await ConfirmedReq(sut, Origin));
+        await sut.NukeAsync(OtherMine, Actor, await ConfirmedReq(sut, OtherMine));
 
         Result<PagedList<NetworkNukeBatchDto>> list = await sut.ListBatchesAsync(
             Origin,
@@ -339,7 +469,11 @@ public sealed class NetworkNukeServiceTests
             );
         await db.SaveChangesAsync();
 
-        Result<NetworkNukeBatchDto> result = await sut.NukeAsync(Origin, Actor, Req());
+        Result<NetworkNukeBatchDto> result = await sut.NukeAsync(
+            Origin,
+            Actor,
+            await ConfirmedReq(sut, Origin)
+        );
 
         result.IsSuccess.Should().BeTrue(result.ErrorMessage);
         result.Value.ChannelCount.Should().Be(1, "the origin is the only channel banned");

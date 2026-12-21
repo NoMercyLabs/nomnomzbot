@@ -12,6 +12,7 @@
 using System.Text.Json;
 using Microsoft.EntityFrameworkCore;
 using Microsoft.Extensions.Logging;
+using NomNomzBot.Application.Abstractions.Caching;
 using NomNomzBot.Application.Abstractions.Persistence;
 using NomNomzBot.Application.Common.Models;
 using NomNomzBot.Application.Contracts.Authorization;
@@ -39,12 +40,51 @@ public sealed class NetworkNukeService(
     IRoleResolver roles,
     ITwitchModerationApi twitchModeration,
     IEventBus eventBus,
+    ICacheService cache,
     TimeProvider clock,
     ILogger<NetworkNukeService> logger
 ) : INetworkNukeService
 {
     private const string ActionRecordType = "moderation_action";
+    private const string ConfirmationKeyPrefix = "moderation:nuke:confirmation:";
+
+    // The nuke reaches the origin channel only, so a confirmation always states one channel.
+    private const int OriginChannelCount = 1;
+    private static readonly TimeSpan ConfirmationLifetime = TimeSpan.FromMinutes(2);
     private static readonly int SuperModFloor = ManagementRole.LeadModerator.ToLevel();
+
+    public async Task<Result<NetworkNukeConfirmationDto>> ConfirmAsync(
+        Guid originBroadcasterId,
+        Guid actorUserId,
+        NetworkNukeConfirmationRequest request,
+        CancellationToken ct = default
+    )
+    {
+        if (string.IsNullOrWhiteSpace(request.TargetTwitchUserId))
+            return Result.Failure<NetworkNukeConfirmationDto>(
+                "A target user is required.",
+                "VALIDATION_FAILED"
+            );
+        Result floor = await RequireSuperModAsync(actorUserId, originBroadcasterId, ct);
+        if (floor.IsFailure)
+            return floor.WithValue<NetworkNukeConfirmationDto>(null!);
+
+        Guid confirmationId = Guid.NewGuid();
+        await cache.SetAsync(
+            ConfirmationKey(confirmationId),
+            new NukeConfirmation(actorUserId, originBroadcasterId, request.TargetTwitchUserId),
+            ConfirmationLifetime,
+            ct
+        );
+        return Result.Success(
+            new NetworkNukeConfirmationDto(
+                confirmationId,
+                request.TargetTwitchUserId,
+                OriginChannelCount,
+                clock.GetUtcNow().UtcDateTime + ConfirmationLifetime
+            )
+        );
+    }
 
     public async Task<Result<NetworkNukeBatchDto>> NukeAsync(
         Guid originBroadcasterId,
@@ -53,12 +93,6 @@ public sealed class NetworkNukeService(
         CancellationToken ct = default
     )
     {
-        // The single-confirmation guardrail: the client must assert the user confirmed the blast radius.
-        if (!request.RequireConfirmation)
-            return Result.Failure<NetworkNukeBatchDto>(
-                "A network nuke requires explicit confirmation.",
-                "VALIDATION_FAILED"
-            );
         if (string.IsNullOrWhiteSpace(request.TargetTwitchUserId))
             return Result.Failure<NetworkNukeBatchDto>(
                 "A target user is required.",
@@ -68,6 +102,14 @@ public sealed class NetworkNukeService(
         Result originFloor = await RequireSuperModAsync(actorUserId, originBroadcasterId, ct);
         if (originFloor.IsFailure)
             return originFloor.WithValue<NetworkNukeBatchDto>(null!);
+
+        Result confirmed = await SpendConfirmationAsync(
+            request.ConfirmationId,
+            new NukeConfirmation(actorUserId, originBroadcasterId, request.TargetTwitchUserId),
+            ct
+        );
+        if (confirmed.IsFailure)
+            return confirmed.WithValue<NetworkNukeBatchDto>(null!);
 
         // Resolve the target's display name up front (best-effort — a viewer the bot has never seen locally
         // stays null) so the batch's audit trail and history show WHO was affected, not a bare Twitch id.
@@ -220,6 +262,27 @@ public sealed class NetworkNukeService(
         );
     }
 
+    // A confirmation counts once, and only for the actor, origin and target it was issued for.
+    private async Task<Result> SpendConfirmationAsync(
+        Guid confirmationId,
+        NukeConfirmation expected,
+        CancellationToken ct
+    )
+    {
+        string key = ConfirmationKey(confirmationId);
+        NukeConfirmation? issued = await cache.GetAsync<NukeConfirmation>(key, ct);
+        if (issued != expected)
+            return Result.Failure(
+                "A network nuke needs a confirmation the server issued for this channel and target.",
+                "VALIDATION_FAILED"
+            );
+        await cache.RemoveAsync(key, ct);
+        return Result.Success();
+    }
+
+    private static string ConfirmationKey(Guid confirmationId) =>
+        $"{ConfirmationKeyPrefix}{confirmationId}";
+
     private async Task<Result> RequireSuperModAsync(
         Guid actorUserId,
         Guid broadcasterId,
@@ -263,6 +326,13 @@ public sealed class NetworkNukeService(
             ),
             UserId = actorUserId.ToString(),
         };
+
+    /// <summary>What a confirmation was issued for; the nuke must match it exactly.</summary>
+    internal sealed record NukeConfirmation(
+        Guid ActorUserId,
+        Guid OriginBroadcasterId,
+        string TargetTwitchUserId
+    );
 
     /// <summary>The recorded leg shape — a superset of ModerationService's action data (same JSON reader).</summary>
     private sealed class NukeActionData
