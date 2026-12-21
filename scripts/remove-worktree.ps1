@@ -35,7 +35,9 @@ function ConvertTo-FullPath([string]$path) {
 [string]$full = ConvertTo-FullPath $WorktreePath
 [string[]]$roots = @(
     ((Join-Path $repoRoot '.scratch') + $sep),
-    ((Join-Path (Join-Path $repoRoot '.claude') 'worktrees') + $sep)
+    ((Join-Path (Join-Path $repoRoot '.claude') 'worktrees') + $sep),
+    # The plan's lanes and the train live outside the repo, so a build there never locks the main tree.
+    ((ConvertTo-FullPath 'C:/Projects/.work/worktrees') + $sep)
 )
 [bool]$allowed = @($roots | Where-Object {
         $full.StartsWith($_, [System.StringComparison]::OrdinalIgnoreCase) -and $full.Length -gt $_.Length
