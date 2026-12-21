@@ -159,7 +159,7 @@ describe('attentionWords', () => {
       parameters: { source: 'whatever' },
     });
 
-    expect(attentionWords(reauth, translator('en')).title).toBe('YouTube needs to be reconnected');
+    expect(attentionWords(reauth, translator('en')).title).toBe('YouTube: sign in again');
     expect(attentionWords(source, translator('en')).title).toBe('Could not check unban requests');
 
     expect(attentionWords(other, translator('en')).title).toBe(
