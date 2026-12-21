@@ -48,6 +48,7 @@ export const attentionPages = [
   'obs',
   'overlays',
   'people',
+  'pipelines',
   'scripts',
   'settings',
   'stream',

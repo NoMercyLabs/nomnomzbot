@@ -1339,6 +1339,8 @@
         "attention_webhook_failing_message": "De laatste {failureCount} leveringen zijn mislukt. Controleer de ontvanger.",
         "attention_discord_post_failed_title": "Een Discord-bericht is mislukt",
         "attention_discord_post_failed_message": "Discord meldde: {error}. Controleer of de bot nog in dat Discord-kanaal mag posten.",
+        "attention_pipeline_checks_fixed_title": "Sommige pipelines doen nu wat ze zeggen",
+        "attention_pipeline_checks_fixed_message": "Een rolcontrole, een kanscontrole, Niet, een wachtstap of een keuze op {'{'}name{'}'} werkte niet na Opslaan. Nu wel. Controleer of deze pipelines nog doen wat je wilt: {pipelineNames}.",
         "attention_script_host_unlisted_title": "Een script roept een host aan die niet is toegestaan: {host}",
         "attention_script_host_unlisted_message": "Webaanroepen naar {host} worden geweigerd. Gebruikt door: {scripts}. Voeg {host} toe aan je toegestane hosts als je het vertrouwt.",
         "attention_song_lost_title_one": "Een verzoeknummer is verloren gegaan",

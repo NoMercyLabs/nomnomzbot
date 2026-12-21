@@ -213,6 +213,16 @@ internal sealed class ActionRequiredInboxServiceTestDbContext : DbContext, IAppl
             e.Ignore(d => d.Channel);
             e.Ignore(d => d.NotificationConfig);
         });
+        b.ApplyConfiguration(new Infrastructure.Commands.Persistence.PipelineConfiguration());
+        b.Entity<Pipeline>(e =>
+        {
+            e.Ignore(p => p.Channel);
+            e.Ignore(p => p.Triggers);
+        });
+        b.ApplyConfiguration(new Infrastructure.Commands.Persistence.PipelineStepConfiguration());
+        b.ApplyConfiguration(
+            new Infrastructure.Commands.Persistence.PipelineStepConditionConfiguration()
+        );
         b.ApplyConfiguration(new Infrastructure.Widgets.Persistence.WidgetConfiguration());
         b.ApplyConfiguration(new Infrastructure.Widgets.Persistence.WidgetVersionConfiguration());
         b.ApplyConfiguration(
@@ -261,6 +271,9 @@ internal sealed class ActionRequiredInboxServiceTestDbContext : DbContext, IAppl
         typeof(ChannelMembership),
         typeof(NomNomzBot.Domain.Moderation.Entities.ModeratorMassBanOptIn),
         typeof(DiscordNotificationDispatch),
+        typeof(Pipeline),
+        typeof(PipelineStep),
+        typeof(PipelineStepCondition),
     ];
 
     private static readonly IReadOnlyList<Type> UnmappedEntities =
@@ -410,9 +423,9 @@ internal sealed class ActionRequiredInboxServiceTestDbContext : DbContext, IAppl
         throw new NotSupportedException();
     public DbSet<WatchStreak> WatchStreaks => throw new NotSupportedException();
     public DbSet<ScheduledPipelineTask> ScheduledPipelineTasks => throw new NotSupportedException();
-    public DbSet<Pipeline> Pipelines => throw new NotSupportedException();
-    public DbSet<PipelineStep> PipelineSteps => throw new NotSupportedException();
-    public DbSet<PipelineStepCondition> PipelineStepConditions => throw new NotSupportedException();
+    public DbSet<Pipeline> Pipelines => Set<Pipeline>();
+    public DbSet<PipelineStep> PipelineSteps => Set<PipelineStep>();
+    public DbSet<PipelineStepCondition> PipelineStepConditions => Set<PipelineStepCondition>();
     public DbSet<PipelineTrigger> PipelineTriggers => throw new NotSupportedException();
     public DbSet<PipelineExecution> PipelineExecutions => throw new NotSupportedException();
     public DbSet<PipelineRunState> PipelineRunStates => throw new NotSupportedException();
