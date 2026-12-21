@@ -36,8 +36,11 @@ namespace NomNomzBot.Infrastructure.Discord;
 /// </summary>
 public sealed class DiscordNotificationDispatcher : IDiscordNotificationDispatcher
 {
-    private const string StatusSent = "sent";
-    private const string StatusFailed = "failed";
+    internal const string StatusSent = "sent";
+    internal const string StatusFailed = "failed";
+
+    /// <summary>Marks the dedupe key of a personal DM row, so it never reads as the channel post.</summary>
+    internal const string DmKeyMarker = ":dm:";
     private const string StatusSkippedDupe = "skipped_dupe";
     private const string StatusSkipped = "skipped";
 
@@ -278,7 +281,7 @@ public sealed class DiscordNotificationDispatcher : IDiscordNotificationDispatch
                 BroadcasterId = request.BroadcasterId,
                 NotificationConfigId = config.Id,
                 TriggerType = request.TriggerType,
-                DedupeKey = $"{request.DedupeKey}:dm:{recipient.DiscordMemberId}",
+                DedupeKey = $"{request.DedupeKey}{DmKeyMarker}{recipient.DiscordMemberId}",
                 StreamId = request.StreamId,
                 Status = StatusSent, // optimistic; corrected below on failure
                 DispatchedAt = now,

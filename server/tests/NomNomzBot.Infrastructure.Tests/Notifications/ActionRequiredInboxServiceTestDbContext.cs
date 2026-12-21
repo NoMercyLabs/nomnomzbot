@@ -207,6 +207,12 @@ internal sealed class ActionRequiredInboxServiceTestDbContext : DbContext, IAppl
             e.Ignore(t => t.Connection);
             e.Ignore(t => t.Channel);
         });
+        b.Entity<DiscordNotificationDispatch>(e =>
+        {
+            e.HasKey(d => d.Id);
+            e.Ignore(d => d.Channel);
+            e.Ignore(d => d.NotificationConfig);
+        });
         b.ApplyConfiguration(new Infrastructure.Widgets.Persistence.WidgetConfiguration());
         b.ApplyConfiguration(new Infrastructure.Widgets.Persistence.WidgetVersionConfiguration());
         b.ApplyConfiguration(
@@ -254,6 +260,7 @@ internal sealed class ActionRequiredInboxServiceTestDbContext : DbContext, IAppl
         typeof(NomNomzBot.Domain.Moderation.Entities.SpamDetection),
         typeof(ChannelMembership),
         typeof(NomNomzBot.Domain.Moderation.Entities.ModeratorMassBanOptIn),
+        typeof(DiscordNotificationDispatch),
     ];
 
     private static readonly IReadOnlyList<Type> UnmappedEntities =
@@ -376,7 +383,7 @@ internal sealed class ActionRequiredInboxServiceTestDbContext : DbContext, IAppl
     public DbSet<DiscordMemberOptIn> DiscordMemberOptIns => throw new NotSupportedException();
     public DbSet<DiscordLiveRoleConfig> DiscordLiveRoleConfigs => throw new NotSupportedException();
     public DbSet<DiscordNotificationDispatch> DiscordNotificationDispatches =>
-        throw new NotSupportedException();
+        Set<DiscordNotificationDispatch>();
     public DbSet<ChannelSubscription> ChannelSubscriptions => throw new NotSupportedException();
     public DbSet<NomNomzBot.Domain.Vts.Entities.VtsConnection> VtsConnections =>
         throw new NotSupportedException();

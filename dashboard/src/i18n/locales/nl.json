@@ -1337,6 +1337,8 @@
         "attention_webhook_disabled_message": "Hij is {failureCount} keer achter elkaar mislukt. Herstel de ontvanger en zet de webhook daarna weer aan.",
         "attention_webhook_failing_title": "Webhookleveringen mislukken: {endpointName}",
         "attention_webhook_failing_message": "De laatste {failureCount} leveringen zijn mislukt. Controleer de ontvanger.",
+        "attention_discord_post_failed_title": "Een Discord-bericht is mislukt",
+        "attention_discord_post_failed_message": "Discord meldde: {error}. Controleer of de bot nog in dat Discord-kanaal mag posten.",
         "attention_song_lost_title_one": "Een verzoeknummer is verloren gegaan",
         "attention_song_lost_title_many": "{count} verzoeknummers zijn verloren gegaan",
         "attention_song_lost_message": "“{trackName}” voor {requestedBy} verdween uit de wachtrij van de speler voordat het speelde. Eventuele kosten zijn terugbetaald.",
