@@ -12,10 +12,12 @@
 using FluentAssertions;
 using Microsoft.EntityFrameworkCore;
 using NomNomzBot.Domain.Platform.Entities;
+using NomNomzBot.Infrastructure.Content.CustomCode;
 using NomNomzBot.Infrastructure.CustomCode;
+using NomNomzBot.Infrastructure.Tests.CustomCode;
 using NomNomzBot.Infrastructure.Tests.Identity;
 
-namespace NomNomzBot.Infrastructure.Tests.CustomCode;
+namespace NomNomzBot.Infrastructure.Tests.Content;
 
 /// <summary>
 /// WP-XTR-06 backfill: before script web calls obey the allowed-hosts list, every host a saved script calls goes on

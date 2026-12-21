@@ -32,29 +32,7 @@ public sealed partial class ScriptFetchHostAudit(IApplicationDbContext db)
         CancellationToken ct
     )
     {
-        List<LiveSource> sources = await db
-            .CodeScripts.IgnoreQueryFilters()
-            .AsNoTracking()
-            .Where(script =>
-                script.DeletedAt == null
-                && script.CurrentVersionId != null
-                && (channelId == null || script.BroadcasterId == channelId)
-            )
-            .Join(
-                db.CodeScriptVersions.IgnoreQueryFilters().AsNoTracking(),
-                script => script.CurrentVersionId,
-                version => (Guid?)version.Id,
-                (script, version) =>
-                    new LiveSource(
-                        script.BroadcasterId,
-                        script.Id,
-                        script.Name,
-                        version.SourceCode,
-                        version.FilesJson,
-                        version.CreatedAt
-                    )
-            )
-            .ToListAsync(ct);
+        List<LiveSource> sources = await LoadLiveSourcesAsync(channelId, ct);
 
         HashSet<(Guid Channel, string Host)> listed =
         [
@@ -83,6 +61,52 @@ public sealed partial class ScriptFetchHostAudit(IApplicationDbContext db)
             ),
         ];
     }
+
+    /// <summary>The names of one channel's saved scripts whose live version names this host, listed or not.</summary>
+    public async Task<IReadOnlyList<string>> FindScriptNamesCallingAsync(
+        Guid channelId,
+        string host,
+        CancellationToken ct
+    )
+    {
+        string wanted = host.ToLowerInvariant();
+        List<LiveSource> sources = await LoadLiveSourcesAsync(channelId, ct);
+        return
+        [
+            .. sources
+                .Where(source => HostsIn(source).Contains(wanted))
+                .Select(source => source.ScriptName)
+                .OrderBy(name => name, StringComparer.Ordinal),
+        ];
+    }
+
+    private async Task<List<LiveSource>> LoadLiveSourcesAsync(
+        Guid? channelId,
+        CancellationToken ct
+    ) =>
+        await db
+            .CodeScripts.IgnoreQueryFilters()
+            .AsNoTracking()
+            .Where(script =>
+                script.DeletedAt == null
+                && script.CurrentVersionId != null
+                && (channelId == null || script.BroadcasterId == channelId)
+            )
+            .Join(
+                db.CodeScriptVersions.IgnoreQueryFilters().AsNoTracking(),
+                script => script.CurrentVersionId,
+                version => (Guid?)version.Id,
+                (script, version) =>
+                    new LiveSource(
+                        script.BroadcasterId,
+                        script.Id,
+                        script.Name,
+                        version.SourceCode,
+                        version.FilesJson,
+                        version.CreatedAt
+                    )
+            )
+            .ToListAsync(ct);
 
     private static IEnumerable<string> HostsIn(LiveSource source) =>
         HttpsHost()

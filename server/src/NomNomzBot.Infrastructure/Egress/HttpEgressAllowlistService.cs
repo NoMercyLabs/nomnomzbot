@@ -17,6 +17,7 @@ using NomNomzBot.Application.Contracts.Egress;
 using NomNomzBot.Application.DTOs.Egress;
 using NomNomzBot.Domain.Platform.Entities;
 using NomNomzBot.Domain.Webhooks.Entities;
+using NomNomzBot.Infrastructure.CustomCode;
 
 namespace NomNomzBot.Infrastructure.Egress;
 
@@ -127,6 +128,9 @@ public sealed class HttpEgressAllowlistService(IApplicationDbContext db, TimePro
             .Select(e => e.Name)
             .ToListAsync(ct);
         List<string> sourceNames = await SourcesUsingAsync(row, ct);
+        IReadOnlyList<string> scriptNames = await new ScriptFetchHostAudit(
+            db
+        ).FindScriptNamesCallingAsync(broadcasterId, row.Fqdn, ct);
 
         List<BlastRadiusCategoryDto> categories = [];
         if (endpointNames.Count > 0)
@@ -143,6 +147,14 @@ public sealed class HttpEgressAllowlistService(IApplicationDbContext db, TimePro
                     BlastRadiusCategoryKeys.CustomDataSources,
                     sourceNames.Count,
                     [.. sourceNames.Take(5)]
+                )
+            );
+        if (scriptNames.Count > 0)
+            categories.Add(
+                new BlastRadiusCategoryDto(
+                    BlastRadiusCategoryKeys.CodeScripts,
+                    scriptNames.Count,
+                    [.. scriptNames.Take(5)]
                 )
             );
         return Result.Success(new BlastRadiusDto(categories, IsMinimum: false));

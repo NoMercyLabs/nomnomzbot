@@ -12,8 +12,9 @@
 using Microsoft.EntityFrameworkCore;
 using NomNomzBot.Application.Abstractions.Content;
 using NomNomzBot.Application.Abstractions.Persistence;
+using NomNomzBot.Infrastructure.CustomCode;
 
-namespace NomNomzBot.Infrastructure.CustomCode;
+namespace NomNomzBot.Infrastructure.Content.CustomCode;
 
 /// <summary>
 /// Puts every host a saved script calls on its own channel's allowed-hosts list, once, before script web calls

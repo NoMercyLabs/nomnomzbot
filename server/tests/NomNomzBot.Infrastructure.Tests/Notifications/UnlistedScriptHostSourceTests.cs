@@ -12,10 +12,11 @@
 using FluentAssertions;
 using NomNomzBot.Application.Common.Models;
 using NomNomzBot.Application.Notifications.Dtos;
-using NomNomzBot.Infrastructure.CustomCode;
+using NomNomzBot.Infrastructure.Notifications.Sources;
+using NomNomzBot.Infrastructure.Tests.CustomCode;
 using NomNomzBot.Infrastructure.Tests.Identity;
 
-namespace NomNomzBot.Infrastructure.Tests.CustomCode;
+namespace NomNomzBot.Infrastructure.Tests.Notifications;
 
 /// <summary>
 /// WP-XTR-06 owner notice: a saved script that calls a host its channel has not listed gets refused at run time, so

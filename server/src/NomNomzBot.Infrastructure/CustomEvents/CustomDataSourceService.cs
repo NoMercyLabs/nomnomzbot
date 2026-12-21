@@ -23,6 +23,7 @@ using NomNomzBot.Domain.CustomEvents.Entities;
 using NomNomzBot.Domain.CustomEvents.Events;
 using NomNomzBot.Domain.Platform.Interfaces;
 using NomNomzBot.Domain.Webhooks.Enums;
+using NomNomzBot.Infrastructure.Sandbox;
 
 namespace NomNomzBot.Infrastructure.CustomEvents;
 
@@ -713,14 +714,7 @@ internal sealed class CustomDataSourceService : ICustomDataSourceService
             return Result.Success();
 
         string host = endpoint.Host;
-        bool allowed = await _db.HttpEgressAllowlists.AnyAsync(
-            a =>
-                a.BroadcasterId == broadcasterId
-                && a.Fqdn == host
-                && a.IsEnabled
-                && a.DeletedAt == null,
-            ct
-        );
+        bool allowed = await EgressHostAllowlist.IsHostAllowedAsync(_db, broadcasterId, host, ct);
 
         return allowed switch
         {

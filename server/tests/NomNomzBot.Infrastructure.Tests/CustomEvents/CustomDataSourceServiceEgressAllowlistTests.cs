@@ -112,6 +112,31 @@ public sealed class CustomDataSourceServiceEgressAllowlistTests
     }
 
     [Fact]
+    public async Task CreateAsync_accepts_a_host_whose_stored_spelling_differs_in_case()
+    {
+        CustomDataSourceServiceTestDbContext db = CustomDataSourceServiceTestDbContext.New();
+        db.HttpEgressAllowlists.Add(
+            new HttpEgressAllowlist
+            {
+                BroadcasterId = Broadcaster,
+                Fqdn = "Api.Example.com",
+                IsEnabled = true,
+            }
+        );
+        await db.SaveChangesAsync();
+
+        Result<CustomDataSourceDto> result = await Build(db)
+            .CreateAsync(
+                Broadcaster,
+                Guid.CreateVersion7(),
+                Request("https://api.example.com/data")
+            );
+
+        result.IsSuccess.Should().BeTrue(result.ErrorMessage);
+        db.CustomDataSources.Should().ContainSingle(source => source.Id == result.Value.Id);
+    }
+
+    [Fact]
     public async Task UpdateAsync_rejects_changing_the_endpoint_to_a_disallowed_host()
     {
         CustomDataSourceServiceTestDbContext db = CustomDataSourceServiceTestDbContext.New();

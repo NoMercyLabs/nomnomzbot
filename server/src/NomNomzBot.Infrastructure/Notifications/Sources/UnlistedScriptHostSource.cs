@@ -13,8 +13,9 @@ using NomNomzBot.Application.Abstractions.Persistence;
 using NomNomzBot.Application.Common.Models;
 using NomNomzBot.Application.Notifications.Dtos;
 using NomNomzBot.Application.Notifications.Services;
+using NomNomzBot.Infrastructure.CustomCode;
 
-namespace NomNomzBot.Infrastructure.CustomCode;
+namespace NomNomzBot.Infrastructure.Notifications.Sources;
 
 /// <summary>
 /// A saved script calls a host its channel has not put on the allowed-hosts list, so http.fetch refuses that call.

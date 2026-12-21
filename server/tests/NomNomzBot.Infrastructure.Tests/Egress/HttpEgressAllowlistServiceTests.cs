@@ -27,6 +27,7 @@ using NomNomzBot.Domain.Webhooks.Entities;
 using NomNomzBot.Infrastructure.CustomEvents;
 using NomNomzBot.Infrastructure.Egress;
 using NomNomzBot.Infrastructure.Platform.Templating;
+using NomNomzBot.Infrastructure.Tests.CustomCode;
 using NomNomzBot.Infrastructure.Tests.Identity;
 using NomNomzBot.Infrastructure.Webhooks;
 using NSubstitute;
@@ -360,6 +361,40 @@ public sealed class HttpEgressAllowlistServiceTests
         (await db.HttpEgressAllowlists.CountAsync(a => a.DeletedAt != null))
             .Should()
             .Be(0, "the preview never changes anything");
+    }
+
+    [Fact]
+    public async Task GetDeleteBlastRadiusAsync_counts_the_saved_scripts_that_call_the_host()
+    {
+        (HttpEgressAllowlistService sut, AuthDbContext db) = Build();
+        Guid id = (await sut.CreateAsync(Channel, Actor, Req("hooks.example.com"))).Value.Id;
+        ScriptFetchHostAuditTests.AddScript(
+            db,
+            Channel,
+            "notify",
+            "await fetch('https://Hooks.Example.com/send');"
+        );
+        ScriptFetchHostAuditTests.AddScript(
+            db,
+            Channel,
+            "elsewhere",
+            "await fetch('https://other.example.com/x');"
+        );
+        ScriptFetchHostAuditTests.AddScript(
+            db,
+            OtherChannel,
+            "foreign",
+            "await fetch('https://hooks.example.com/send');"
+        );
+        await db.SaveChangesAsync();
+
+        Result<BlastRadiusDto> result = await sut.GetDeleteBlastRadiusAsync(Channel, id);
+
+        result.IsSuccess.Should().BeTrue(result.ErrorMessage);
+        BlastRadiusCategoryDto scripts = result.Value.Categories.Single();
+        scripts.CategoryKey.Should().Be(BlastRadiusCategoryKeys.CodeScripts);
+        scripts.Count.Should().Be(1);
+        scripts.Sample.Should().Equal("notify");
     }
 
     [Fact]
