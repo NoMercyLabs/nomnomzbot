@@ -105,7 +105,10 @@ let mounted: VueWrapper | null = null;
 async function show(view: string): Promise<VueWrapper> {
   const router = createRouter({
     history: createMemoryHistory(),
-    routes: [{ path: '/', component: { template: '<div />' } }],
+    routes: [
+      { path: '/', component: { template: '<div />' } },
+      { path: '/obs', name: 'dashboard-obs', component: { template: '<div />' } },
+    ],
   });
 
   await router.push(`/?view=${view}`);
@@ -183,6 +186,7 @@ describe('VtsView', () => {
 
     expect(notice.text()).toContain(obsEn.dashboard.obs.required.bridge.legacy.title);
     expect(notice.text()).toContain('2027');
+    expect(notice.get('[data-obs-legacy-open]').attributes('href')).toBe('/obs');
   });
 
   it('saves the typed endpoint, mode and mask as one connection body', async () => {

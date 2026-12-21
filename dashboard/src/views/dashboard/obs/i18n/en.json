@@ -107,7 +107,8 @@
           },
           "legacy": {
             "title": "A browser source uses the old address",
-            "body": "The old address stops working on {date}. Make a new address and paste it into OBS."
+            "body": "The old address stops working on {date}. Make a new address and paste it into OBS.",
+            "openObs": "Open OBS page"
           }
         },
         "surfaces": {

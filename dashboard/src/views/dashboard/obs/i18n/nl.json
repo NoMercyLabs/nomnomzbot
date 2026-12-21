@@ -107,7 +107,8 @@
           },
           "legacy": {
             "title": "Een browserbron gebruikt het oude adres",
-            "body": "Het oude adres werkt niet meer vanaf {date}. Maak een nieuw adres en plak het in OBS."
+            "body": "Het oude adres werkt niet meer vanaf {date}. Maak een nieuw adres en plak het in OBS.",
+            "openObs": "OBS-pagina openen"
           }
         },
         "surfaces": {

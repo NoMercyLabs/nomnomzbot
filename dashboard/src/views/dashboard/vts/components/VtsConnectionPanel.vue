@@ -120,7 +120,15 @@ function rotateNow(): void {
     @retry="$emit('retry')"
   >
     <div data-vts-connection>
-      <ObsLegacyAddressNotice v-if="legacyDeadline" :allowed-until="legacyDeadline" class="m-2" />
+      <ObsLegacyAddressNotice v-if="legacyDeadline" :allowed-until="legacyDeadline" class="m-2">
+        <template #action>
+          <Button as-child variant="outline" size="sm">
+            <RouterLink data-obs-legacy-open :to="{ name: 'dashboard-obs' }">
+              {{ $t('dashboard.obs.required.bridge.legacy.openObs') }}
+            </RouterLink>
+          </Button>
+        </template>
+      </ObsLegacyAddressNotice>
       <SummaryRow
         :title="$t('dashboard.vts.connection.link')"
         :detail="$t(`dashboard.vts.status.${health.reason}`)"
