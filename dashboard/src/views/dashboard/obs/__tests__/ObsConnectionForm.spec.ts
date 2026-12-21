@@ -91,6 +91,7 @@ async function show(hasPassword: boolean): Promise<VueWrapper> {
         port: 4455,
         hasPassword,
         hasBridgeToken: false,
+        legacyBridgeAddressInUse: false,
         eventSubscriptionsMask: 5,
         isEnabled: true,
         lastError: 'Connection refused',

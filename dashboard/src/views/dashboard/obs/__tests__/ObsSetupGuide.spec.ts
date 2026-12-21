@@ -38,6 +38,7 @@ const base: ObsConnection = {
   port: 4455,
   hasPassword: true,
   hasBridgeToken: false,
+  legacyBridgeAddressInUse: false,
   eventSubscriptionsMask: 5,
   isEnabled: true,
   lastError: null,

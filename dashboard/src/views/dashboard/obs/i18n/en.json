@@ -89,7 +89,26 @@
         "bridge": {
           "name": "OBS control",
           "detail": "Lets the bot control OBS scenes and sources from this browser source. Needed when OBS runs on another computer.",
-          "locked": "Needs permission to change the OBS link"
+          "locked": "Needs permission to change the OBS link",
+          "hidden": "The address is hidden. Make a new one to copy it.",
+          "rotate": "New address",
+          "rotateConfirm": {
+            "title": "Make a new OBS control address?",
+            "description": "The bridge browser source in OBS needs the new address.",
+            "old": "The old address stops working in 15 minutes.",
+            "action": "Make new address"
+          },
+          "revealed": {
+            "title": "Your OBS control address",
+            "description": "Paste it into the bridge browser source in OBS.",
+            "warning": "This is the only time it is shown. Copy it now.",
+            "copy": "Copy address",
+            "done": "I copied it"
+          },
+          "legacy": {
+            "title": "A browser source uses the old address",
+            "body": "The old address stops working on {date}. Make a new address and paste it into OBS."
+          }
         },
         "surfaces": {
           "audio": {

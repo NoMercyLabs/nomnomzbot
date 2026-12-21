@@ -27,6 +27,7 @@ import type { components } from './schema';
 export type ObsConnection = components['schemas']['ObsConnection'];
 export type ObsConnectionStatus = components['schemas']['ObsConnectionStatus'];
 export type ObsBridgeStatus = components['schemas']['ObsBridgeStatus'];
+export type ObsBridgeSetup = components['schemas']['ObsBridgeSetup'];
 export type ObsState = components['schemas']['ObsState'];
 export type ObsScene = components['schemas']['ObsScene'];
 export type ObsSceneLayout = components['schemas']['ObsSceneLayout'];
@@ -136,16 +137,37 @@ export function obsBridgeOptions(id: string) {
 }
 
 // The address of the bridge browser source. It holds the channel's bridge token, so it is read when asked for and never cached.
-export async function readObsBridgeAddress(id: string): Promise<string> {
+// The full address comes once, when the token is made; every later read is masked (isRevealed false) and never copied.
+export async function readObsBridgeSetup(id: string): Promise<ObsBridgeSetup> {
   const { data, error, response } = await client.GET(
     '/api/v{version}/channels/{channelId}/obs/bridge/setup',
     { params: { path: { version, channelId: id } } },
   );
 
-  if (error !== undefined)
+  if (error !== undefined || !data?.data)
     throw failed('obs bridge', response.status, error);
 
-  return data?.data?.bridgeUrl ?? '';
+  return data.data;
+}
+
+// A new bridge address; the old one keeps working for 15 minutes. The full address comes back once.
+export function useObsRotateBridgeAddress(channelId: MaybeRefOrGetter<string | null>) {
+  const queries = useQueryClient();
+
+  return useMutation({
+    mutationFn: async (): Promise<ObsBridgeSetup> => {
+      const { data, error, response } = await client.POST(
+        '/api/v{version}/channels/{channelId}/obs/bridge/rotate-token',
+        { params: { path: { version, channelId: toValue(channelId) as string } } },
+      );
+
+      if (error !== undefined || !data?.data)
+        throw failed('obs bridge', response.status, error);
+
+      return data.data;
+    },
+    onSettled: () => queries.invalidateQueries({ queryKey: obsConnectionKey(toValue(channelId)) }),
+  });
 }
 
 // OBS answers the live reads only while the connection is switched on; a refusal is the "not reachable" state.

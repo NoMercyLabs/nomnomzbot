@@ -18,6 +18,7 @@ import { createMemoryHistory, createRouter } from 'vue-router';
 
 import { i18n } from '@/i18n';
 
+import obsEn from '../../obs/i18n/en.json';
 import en from '../i18n/en.json';
 import VtsView from '../VtsView.vue';
 
@@ -29,6 +30,7 @@ type Call = {
 
 const calls: Call[] = [];
 let connection: Record<string, unknown> = {};
+let obsConnection: Record<string, unknown> = {};
 
 vi.mock('@/api/client', () => ({
   client: {
@@ -42,6 +44,9 @@ vi.mock('@/api/client', () => ({
 
       if (path.endsWith('/vts/connection'))
         return { data: { data: connection }, response: { status: 200, ok: true } };
+
+      if (path.endsWith('/obs/connection'))
+        return { data: { data: obsConnection }, response: { status: 200, ok: true } };
 
       return {
         data: {
@@ -148,7 +153,10 @@ beforeEach(() => {
     status: 'connected',
   };
 
+  obsConnection = { legacyBridgeAddressInUse: false };
+
   i18n.global.mergeLocaleMessage('en', en);
+  i18n.global.mergeLocaleMessage('en', obsEn);
 });
 
 afterEach(() => {
@@ -158,6 +166,25 @@ afterEach(() => {
 });
 
 describe('VtsView', () => {
+  it('warns about the old OBS address only while a browser source still uses it', async () => {
+    const quiet = await show('connection');
+
+    expect(quiet.find('[data-obs-legacy-address]').exists()).toBe(false);
+
+    mounted?.unmount();
+
+    obsConnection = {
+      legacyBridgeAddressInUse: true,
+      legacyBridgeAddressAllowedUntil: '2027-02-19T00:00:00Z',
+    };
+
+    const warned = await show('connection');
+    const notice = warned.get('[data-obs-legacy-address]');
+
+    expect(notice.text()).toContain(obsEn.dashboard.obs.required.bridge.legacy.title);
+    expect(notice.text()).toContain('2027');
+  });
+
   it('saves the typed endpoint, mode and mask as one connection body', async () => {
     const view = await show('connection');
 

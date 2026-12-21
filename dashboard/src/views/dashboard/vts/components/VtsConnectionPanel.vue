@@ -34,6 +34,8 @@ import { Spinner } from '@/components/ui/spinner';
 import { Switch } from '@/components/ui/switch';
 import { useCan } from '@/composables/useCan';
 import { useCurrentChannel } from '@/composables/useCurrentChannel';
+import { useObsLegacyAddressDeadline } from '@/composables/useObsLegacyAddress';
+import ObsLegacyAddressNotice from '@/views/dashboard/obs/components/ObsLegacyAddressNotice.vue';
 
 import { toastVtsError } from '../vtsToast';
 import { vtsHealth, type VtsHealth } from '../vtsHealth';
@@ -73,6 +75,7 @@ watch(
   { immediate: true },
 );
 
+const legacyDeadline = useObsLegacyAddressDeadline();
 const health = computed<VtsHealth>(() => vtsHealth(props.connection));
 const modes = computed(() => [
   { value: 'direct', label: t('dashboard.vts.connection.modes.direct') },
@@ -117,6 +120,7 @@ function rotateNow(): void {
     @retry="$emit('retry')"
   >
     <div data-vts-connection>
+      <ObsLegacyAddressNotice v-if="legacyDeadline" :allowed-until="legacyDeadline" class="m-2" />
       <SummaryRow
         :title="$t('dashboard.vts.connection.link')"
         :detail="$t(`dashboard.vts.status.${health.reason}`)"

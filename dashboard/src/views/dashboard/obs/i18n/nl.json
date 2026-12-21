@@ -89,7 +89,26 @@
         "bridge": {
           "name": "OBS-besturing",
           "detail": "Laat de bot OBS-scènes en -bronnen besturen via deze browserbron. Nodig als OBS op een andere computer draait.",
-          "locked": "Je hebt toestemming nodig om de OBS-koppeling te wijzigen"
+          "locked": "Je hebt toestemming nodig om de OBS-koppeling te wijzigen",
+          "hidden": "Het adres is verborgen. Maak een nieuw adres om het te kopiëren.",
+          "rotate": "Nieuw adres",
+          "rotateConfirm": {
+            "title": "Een nieuw OBS-besturingsadres maken?",
+            "description": "De brug-browserbron in OBS heeft het nieuwe adres nodig.",
+            "old": "Het oude adres werkt over 15 minuten niet meer.",
+            "action": "Nieuw adres maken"
+          },
+          "revealed": {
+            "title": "Je OBS-besturingsadres",
+            "description": "Plak het in de brug-browserbron in OBS.",
+            "warning": "Dit is de enige keer dat het getoond wordt. Kopieer het nu.",
+            "copy": "Adres kopiëren",
+            "done": "Ik heb het gekopieerd"
+          },
+          "legacy": {
+            "title": "Een browserbron gebruikt het oude adres",
+            "body": "Het oude adres werkt niet meer vanaf {date}. Maak een nieuw adres en plak het in OBS."
+          }
         },
         "surfaces": {
           "audio": {

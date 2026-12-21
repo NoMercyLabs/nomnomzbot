@@ -16,17 +16,24 @@
 // The id is the anchor a setup guide links to: /app/<channel>/obs#required-overlays.
 import { computed } from 'vue';
 
-import { readObsBridgeAddress, useObsBridge } from '@/api/obs';
+import { useObsBridge } from '@/api/obs';
 import type { ObsBrowserSource, RequiredOverlay } from '@/api/widgets';
+import ConfirmDialog from '@/components/layout/ConfirmDialog.vue';
+import InlineNotice from '@/components/layout/InlineNotice.vue';
 import PanelCard from '@/components/layout/PanelCard.vue';
+import SecretOnceDialog from '@/components/layout/SecretOnceDialog.vue';
 import type { PanelState } from '@/composables/usePanelState';
 import SummaryRow from '@/components/layout/SummaryRow.vue';
+import { Button } from '@/components/ui/button';
 import { useCan } from '@/composables/useCan';
 import { useCurrentChannel } from '@/composables/useCurrentChannel';
+import { useObsLegacyAddressDeadline } from '@/composables/useObsLegacyAddress';
 import ObsSetupAction from '@/views/dashboard/overlays/components/ObsSetupAction.vue';
 import { overlayHealth } from '@/views/dashboard/overlays/components/overlayHealth';
 
 import { sourceReasonKey } from '../obsHealth';
+import { useObsBridgeAddress } from '../useObsBridgeAddress';
+import ObsLegacyAddressNotice from './ObsLegacyAddressNotice.vue';
 
 const props = defineProps<{
   overlays: readonly RequiredOverlay[] | undefined;
@@ -83,12 +90,16 @@ const overlayNextKey = computed<string | null>(() =>
     ? null
     : nextKey.value);
 
-async function bridgeAddress(): Promise<string | null | undefined> {
-  if (!channelId.value)
-    return null;
-
-  return readObsBridgeAddress(channelId.value);
-}
+const {
+  revealed,
+  hidden,
+  confirming,
+  rotating,
+  resolve: bridgeAddress,
+  rotate,
+  done,
+} = useObsBridgeAddress(channelId);
+const legacyDeadline = useObsLegacyAddressDeadline();
 </script>
 
 <template>
@@ -103,6 +114,21 @@ async function bridgeAddress(): Promise<string | null | undefined> {
     @retry="$emit('retry')"
   >
     <div class="px-1 py-0.5">
+      <ObsLegacyAddressNotice v-if="legacyDeadline" :allowed-until="legacyDeadline" class="m-2">
+        <template v-if="canCopyBridge" #action>
+          <Button variant="outline" data-obs-rotate @click="confirming = true">
+            {{ $t('dashboard.obs.required.bridge.rotate') }}
+          </Button>
+        </template>
+      </ObsLegacyAddressNotice>
+      <InlineNotice v-else-if="hidden" tone="info" class="m-2" data-obs-address-hidden>
+        {{ $t('dashboard.obs.required.bridge.hidden') }}
+        <template v-if="canCopyBridge" #action>
+          <Button variant="outline" data-obs-rotate @click="confirming = true">
+            {{ $t('dashboard.obs.required.bridge.rotate') }}
+          </Button>
+        </template>
+      </InlineNotice>
       <SummaryRow
         data-required-bridge
         :title="$t('dashboard.obs.required.bridge.name')"
@@ -148,5 +174,23 @@ async function bridgeAddress(): Promise<string | null | undefined> {
         </template>
       </SummaryRow>
     </div>
+    <ConfirmDialog
+      v-model:open="confirming"
+      :title="$t('dashboard.obs.required.bridge.rotateConfirm.title')"
+      :description="$t('dashboard.obs.required.bridge.rotateConfirm.description')"
+      :consequences="[$t('dashboard.obs.required.bridge.rotateConfirm.old')]"
+      :action="$t('dashboard.obs.required.bridge.rotateConfirm.action')"
+      :pending="rotating"
+      @confirm="rotate"
+    />
+    <SecretOnceDialog
+      :secret="revealed"
+      :title="$t('dashboard.obs.required.bridge.revealed.title')"
+      :description="$t('dashboard.obs.required.bridge.revealed.description')"
+      :warning="$t('dashboard.obs.required.bridge.revealed.warning')"
+      :copy-label="$t('dashboard.obs.required.bridge.revealed.copy')"
+      :done-label="$t('dashboard.obs.required.bridge.revealed.done')"
+      @done="done"
+    />
   </PanelCard>
 </template>

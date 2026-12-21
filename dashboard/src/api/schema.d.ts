@@ -53152,6 +53152,108 @@ export interface paths {
         patch?: never;
         trace?: never;
     };
+    "/api/v{version}/channels/{channelId}/moderation/nuke/confirmation": {
+        parameters: {
+            query?: never;
+            header?: never;
+            path?: never;
+            cookie?: never;
+        };
+        get?: never;
+        put?: never;
+        /**
+         * Step one of the LeadModerator nuke: the server issues a short-lived, one-use confirmation that names the
+         *     target and the channel count the nuke reaches (the origin channel only).
+         */
+        post: {
+            parameters: {
+                query?: never;
+                header?: never;
+                path: {
+                    channelId: string;
+                    version: string;
+                };
+                cookie?: never;
+            };
+            requestBody: {
+                content: {
+                    "application/json": components["schemas"]["NetworkNukeConfirmationRequest"];
+                    "text/json": components["schemas"]["NetworkNukeConfirmationRequest"];
+                    "application/*+json": components["schemas"]["NetworkNukeConfirmationRequest"];
+                };
+            };
+            responses: {
+                /** @description OK */
+                200: {
+                    headers: {
+                        [name: string]: unknown;
+                    };
+                    content: {
+                        "application/json": components["schemas"]["StatusResponseOfNetworkNukeConfirmation"];
+                    };
+                };
+                /** @description Bad Request */
+                400: {
+                    headers: {
+                        [name: string]: unknown;
+                    };
+                    content: {
+                        "application/json": components["schemas"]["StatusResponseOfObject"];
+                    };
+                };
+                /** @description Unauthorized */
+                401: {
+                    headers: {
+                        [name: string]: unknown;
+                    };
+                    content: {
+                        "application/json": components["schemas"]["StatusResponseOfObject"];
+                    };
+                };
+                /** @description Forbidden */
+                403: {
+                    headers: {
+                        [name: string]: unknown;
+                    };
+                    content: {
+                        "application/json": components["schemas"]["StatusResponseOfObject"];
+                    };
+                };
+                /** @description Not Found */
+                404: {
+                    headers: {
+                        [name: string]: unknown;
+                    };
+                    content: {
+                        "application/json": components["schemas"]["StatusResponseOfObject"];
+                    };
+                };
+                /** @description Too Many Requests */
+                429: {
+                    headers: {
+                        [name: string]: unknown;
+                    };
+                    content: {
+                        "application/json": components["schemas"]["StatusResponseOfObject"];
+                    };
+                };
+                /** @description Internal Server Error */
+                500: {
+                    headers: {
+                        [name: string]: unknown;
+                    };
+                    content: {
+                        "application/json": components["schemas"]["StatusResponseOfObject"];
+                    };
+                };
+            };
+        };
+        delete?: never;
+        options?: never;
+        head?: never;
+        patch?: never;
+        trace?: never;
+    };
     "/api/v{version}/channels/{channelId}/moderation/nuke": {
         parameters: {
             query?: never;
@@ -53252,8 +53354,8 @@ export interface paths {
         };
         put?: never;
         /**
-         * The LeadModerator platform nuke (moderation.md §3.4): bans the target across every tenant channel the
-         *     actor holds LeadModerator+ on. Requires explicit confirmation in the request body.
+         * The LeadModerator nuke (moderation.md §3.4): bans the target in the origin channel only. The body must
+         *     carry the confirmation the server issued for this actor, channel and target.
          */
         post: {
             parameters: {
@@ -64563,7 +64665,7 @@ export interface paths {
             path?: never;
             cookie?: never;
         };
-        /** The browser-source bridge install URL (mints the bridge credential on first ask). */
+        /** The bridge install address: shown in full only when this ask mints it, masked after that. */
         get: {
             parameters: {
                 query?: never;
@@ -64658,7 +64760,7 @@ export interface paths {
         };
         get?: never;
         put?: never;
-        /** Rotate the bridge credential; the previous setup URL stops authenticating immediately. */
+        /** Rotate the bridge credential and show the new address once; the previous one works for 15 minutes. */
         post: {
             parameters: {
                 query?: never;
@@ -89814,7 +89916,7 @@ export interface paths {
         };
         get?: never;
         put?: never;
-        /** Rotate the bridge credential; the previous one stops authenticating immediately. */
+        /** Rotate the bridge credential; the previous one stays valid for 15 minutes. */
         post: {
             parameters: {
                 query?: never;
@@ -100754,12 +100856,33 @@ export interface components {
             /** Format: date-time */
             createdAt: string;
         };
-        /** @description The nuke request — `RequireConfirmation` MUST be true (the single-confirmation guardrail). */
+        /** @description A server-issued, one-use nuke confirmation: the target, how many channels it reaches, and when it expires. */
+        NetworkNukeConfirmation: {
+            /**
+             * Format: ulid
+             * @description Owned identifier — a 26-character Crockford base32 ULID (the API-boundary encoding of the server's UUIDv7 storage key). Accepted inbound as either this ULID or a raw GUID string.
+             */
+            confirmationId: string;
+            targetTwitchUserId: string;
+            /** Format: int32 */
+            channelCount: number | string;
+            /** Format: date-time */
+            expiresAt: string;
+        };
+        /** @description Asks the server for a nuke confirmation: who would be banned. */
+        NetworkNukeConfirmationRequest: {
+            targetTwitchUserId: string;
+        };
+        /** @description The nuke request; `ConfirmationId` is the one the server issued for this actor, channel and target. */
         NetworkNukeRequest: {
             targetTwitchUserId: string;
             reason?: null | string;
             matchTerm?: null | string;
-            requireConfirmation: boolean;
+            /**
+             * Format: ulid
+             * @description Owned identifier — a 26-character Crockford base32 ULID (the API-boundary encoding of the server's UUIDv7 storage key). Accepted inbound as either this ULID or a raw GUID string.
+             */
+            confirmationId: string;
         };
         /**
          * @description Current now-playing state. ShuffleState and RepeatState
@@ -100853,9 +100976,14 @@ export interface components {
          * @default 0
          */
         ObsBatchExecution: number;
-        /** @description Everything the operator needs to install the browser-source bridge in OBS. */
+        /**
+         * @description Everything the operator needs to install the browser-source bridge in OBS. The bot keeps only a hash of the
+         *     token, so the full address is shown once (bool ObsBridgeSetupDto.IsRevealed): when it is minted or rotated. Any later
+         *     read returns the address with the token masked.
+         */
         ObsBridgeSetup: {
             bridgeUrl: string;
+            isRevealed: boolean;
         };
         /** @description One connected bridge's live status for a channel (obs-control.md §3.3). */
         ObsBridgeStatus: {
@@ -100905,6 +101033,9 @@ export interface components {
             lastConnectedAt?: null | string;
             lastError?: null | string;
             eventKinds: components["schemas"]["EventKind"][];
+            legacyBridgeAddressInUse: boolean;
+            /** Format: date-time */
+            legacyBridgeAddressAllowedUntil?: null | string;
         };
         /**
          * @description The connection state a moderator panel needs to know whether OBS is switched on, and nothing of the
@@ -108407,6 +108538,19 @@ export interface components {
         StatusResponseOfNetworkNukeBatch: {
             status?: string;
             data?: null | components["schemas"]["NetworkNukeBatch"];
+            message?: null | string;
+            /**
+             * @description The failure's machine-readable `Result.ErrorCode` (e.g. `PROVIDER_NOT_CONFIGURED`) — absent on
+             *     success. Without this the client can only key off the HTTP status, which collapses every 4xx/5xx cause
+             *     into one bucket; a caller that needs to branch on WHY (e.g. open a BYOC onboarding dialog instead of a
+             *     generic error toast) reads this field.
+             */
+            code?: null | string;
+            args?: null | unknown[];
+        };
+        StatusResponseOfNetworkNukeConfirmation: {
+            status?: string;
+            data?: null | components["schemas"]["NetworkNukeConfirmation"];
             message?: null | string;
             /**
              * @description The failure's machine-readable `Result.ErrorCode` (e.g. `PROVIDER_NOT_CONFIGURED`) — absent on

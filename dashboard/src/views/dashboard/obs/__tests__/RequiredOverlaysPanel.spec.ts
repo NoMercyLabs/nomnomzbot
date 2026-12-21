@@ -23,9 +23,16 @@ import en from '../i18n/en.json';
 import nl from '../i18n/nl.json';
 
 const SECRET = 'SECRET123';
-const BRIDGE_ADDRESS = `https://bot.example/obs-bridge?token=${SECRET}`;
+const BRIDGE_ADDRESS = `https://bot.example/obs-bridge#token=${SECRET}`;
+const MASKED_ADDRESS = 'https://bot.example/obs-bridge#token=********';
+const NEW_ADDRESS = 'https://bot.example/obs-bridge#token=NEWSECRET456';
 
-const held = { configWrite: true, bridgeOpen: 1 };
+const held = {
+  configWrite: true,
+  bridgeOpen: 1,
+  revealed: true,
+  legacyInUse: false,
+};
 
 vi.mock('@/composables/useCurrentChannel', () => ({
   useCurrentChannel: () => ({ channelId: ref('c1') }),
@@ -36,21 +43,39 @@ vi.mock('@/composables/useCan', () => ({
     known: ref(true),
     can: (key: string): boolean => key !== 'obs:config:write' || held.configWrite,
   }),
+  useChannelIdWhen: () => ref('c1'),
 }));
 
 vi.mock('@/api/client', () => ({
   client: {
     use: () => undefined,
     GET: async (path: string) => ({
-      data: {
-        data: path.endsWith('/obs/bridge/setup')
-          ? { bridgeUrl: BRIDGE_ADDRESS }
-          : { instanceCount: held.bridgeOpen, hasLeader: held.bridgeOpen > 0 },
-      },
+      data: { data: readBody(path) },
+      response: { status: 200, ok: true },
+    }),
+    POST: async () => ({
+      data: { data: { bridgeUrl: NEW_ADDRESS, isRevealed: true } },
       response: { status: 200, ok: true },
     }),
   },
 }));
+
+function readBody(path: string): Record<string, unknown> {
+  if (path.endsWith('/obs/bridge/setup')) {
+    return held.revealed
+      ? { bridgeUrl: BRIDGE_ADDRESS, isRevealed: true }
+      : { bridgeUrl: MASKED_ADDRESS, isRevealed: false };
+  }
+
+  if (path.endsWith('/obs/connection')) {
+    return {
+      legacyBridgeAddressInUse: held.legacyInUse,
+      legacyBridgeAddressAllowedUntil: '2027-02-19T00:00:00Z',
+    };
+  }
+
+  return { instanceCount: held.bridgeOpen, hasLeader: held.bridgeOpen > 0 };
+}
 
 const surface = (key: string, over: Record<string, unknown> = {}): RequiredOverlay =>
   ({
@@ -73,6 +98,8 @@ beforeEach(() => {
   written.length = 0;
   held.configWrite = true;
   held.bridgeOpen = 1;
+  held.revealed = true;
+  held.legacyInUse = false;
   i18n.global.mergeLocaleMessage('en', en);
   i18n.global.mergeLocaleMessage('en', overlaysEn);
 
@@ -244,12 +271,82 @@ describe('RequiredOverlaysPanel', () => {
     expect(row?.textContent).toContain(en.dashboard.obs.required.bridge.name);
     expect(row?.textContent).toContain(en.dashboard.obs.sources.loaded);
 
+    expect(document.body.innerHTML).not.toContain(SECRET);
+
     bridgeButton()?.click();
     await flushPromises();
     await copyFromDialog();
 
     expect(written).toEqual([BRIDGE_ADDRESS]);
+  });
+
+  it('shows a freshly made bridge address once in the secret dialog, then drops it', async () => {
+    open([surface('audio')]);
+    await flushPromises();
+
+    bridgeButton()?.click();
+    await flushPromises();
+    await copyFromDialog();
+
+    expect(document.querySelector('[data-secret]')?.textContent).toBe(BRIDGE_ADDRESS);
+
+    document.querySelector<HTMLButtonElement>('[data-secret-done]')!.click();
+    await flushPromises();
+
+    expect(document.querySelector('[data-secret]')).toBeNull();
     expect(document.body.innerHTML).not.toContain(SECRET);
+  });
+
+  it('never copies the masked bridge address and offers a new address instead', async () => {
+    held.revealed = false;
+    open([surface('audio')]);
+    await flushPromises();
+
+    bridgeButton()?.click();
+    await flushPromises();
+    await copyFromDialog();
+
+    expect(written).toEqual([]);
+    expect(document.querySelector('[data-obs-address-hidden]')).not.toBeNull();
+    expect(document.body.innerHTML).not.toContain('********');
+    expect(document.querySelector('[data-secret]')).toBeNull();
+  });
+
+  it('shows the new bridge address once after the rotate is confirmed', async () => {
+    held.revealed = false;
+    open([surface('audio')]);
+    await flushPromises();
+
+    bridgeButton()?.click();
+    await flushPromises();
+    await copyFromDialog();
+
+    document.querySelector<HTMLButtonElement>('[data-obs-rotate]')!.click();
+    await flushPromises();
+
+    document.querySelector<HTMLButtonElement>('[data-confirm-action]')!.click();
+    await flushPromises();
+
+    expect(document.querySelector('[data-secret]')?.textContent).toBe(NEW_ADDRESS);
+    expect(document.querySelector('[data-obs-address-hidden]')).toBeNull();
+  });
+
+  it('warns about the old address only while a browser source still uses it', async () => {
+    open([surface('audio')]);
+    await flushPromises();
+
+    expect(document.querySelector('[data-obs-legacy-address]')).toBeNull();
+
+    mounted?.unmount();
+    held.legacyInUse = true;
+    open([surface('audio')]);
+    await flushPromises();
+
+    const notice = document.querySelector('[data-obs-legacy-address]');
+
+    expect(notice?.textContent).toContain(en.dashboard.obs.required.bridge.legacy.title);
+    expect(notice?.textContent).toContain('2027');
+    expect(notice?.querySelector('[data-obs-rotate]')).not.toBeNull();
   });
 
   it('shows the bridge as not loaded when no bridge page is open in OBS', async () => {
