@@ -131,6 +131,13 @@ public sealed class StubIdentityResolver(Guid knownTenant, string twitchId)
         Task.FromResult(userId == knownTenant ? twitchId : null);
 }
 
+/// <summary>A fixed <see cref="ITwitchBotIdentity"/>: the platform bot's Twitch id, or null when none is registered.</summary>
+public sealed class StubBotIdentity(string? botTwitchId) : ITwitchBotIdentity
+{
+    public Task<string?> GetBotTwitchUserIdAsync(CancellationToken ct = default) =>
+        Task.FromResult(botTwitchId);
+}
+
 /// <summary>
 /// An <see cref="ITwitchTokenResolver"/> that only answers scope pre-checks (the sole method sub-clients call);
 /// token resolution itself is exercised in the transport tests, so those members fail loudly if a sub-client
@@ -139,6 +146,9 @@ public sealed class StubIdentityResolver(Guid knownTenant, string twitchId)
 public sealed class StubScopeTokenResolver(params string[] grantedScopes) : ITwitchTokenResolver
 {
     private readonly HashSet<string> _scopes = new(grantedScopes, StringComparer.OrdinalIgnoreCase);
+
+    /// <summary>The bot grant's scopes when it differs from the broadcaster's; null means the same set.</summary>
+    public string[]? BotScopes { get; init; }
 
     public Task<bool> HasScopeAsync(
         Guid broadcasterId,
@@ -156,7 +166,14 @@ public sealed class StubScopeTokenResolver(params string[] grantedScopes) : ITwi
         Guid channelId,
         string scope,
         CancellationToken ct = default
-    ) => Task.FromResult(_scopes.Contains(scope));
+    ) =>
+        Task.FromResult(
+            BotScopes switch
+            {
+                null => _scopes.Contains(scope),
+                _ => BotScopes.Contains(scope, StringComparer.OrdinalIgnoreCase),
+            }
+        );
 
     public Task<Result<TwitchAccessContext>> GetBotTokenAsync(CancellationToken ct = default) =>
         throw new NotSupportedException();

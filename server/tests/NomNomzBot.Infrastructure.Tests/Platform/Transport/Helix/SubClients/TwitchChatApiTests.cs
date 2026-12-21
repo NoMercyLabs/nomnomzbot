@@ -28,12 +28,112 @@ public class TwitchChatApiTests
     private static readonly Guid Tenant = Guid.Parse("0195e0d2-3333-7333-8333-000000000003");
     private const string TwitchId = "44322889";
 
+    private const string BotId = "99887766";
+
     private static TwitchChatApi Build(CapturingHelixTransport transport, params string[] scopes) =>
         new(
             transport,
             new StubIdentityResolver(Tenant, TwitchId),
-            new StubScopeTokenResolver(scopes)
+            new StubScopeTokenResolver(scopes),
+            new StubBotIdentity(null)
         );
+
+    private static TwitchChatApi BuildWithBot(
+        CapturingHelixTransport transport,
+        string? botTwitchId,
+        string[] botScopes,
+        string[] broadcasterScopes
+    ) =>
+        new(
+            transport,
+            new StubIdentityResolver(Tenant, TwitchId),
+            new StubScopeTokenResolver(broadcasterScopes) { BotScopes = botScopes },
+            new StubBotIdentity(botTwitchId)
+        );
+
+    // ── Sent as the bot moderator ──
+
+    [Fact]
+    public async Task SendAnnouncement_BotHoldsScope_SignsWithBotToken_AndBotModeratorId()
+    {
+        CapturingHelixTransport transport = new();
+        TwitchChatApi api = BuildWithBot(
+            transport,
+            BotId,
+            botScopes: [TwitchScopes.ModeratorManageAnnouncements],
+            broadcasterScopes: []
+        );
+
+        Result result = await api.SendAnnouncementAsync(Tenant, "hello", "blue");
+
+        result.IsSuccess.Should().BeTrue();
+        transport.LastRequest!.Auth.Should().Be(TwitchHelixAuth.App);
+        transport
+            .LastRequest.Query.Should()
+            .Contain(q => q.Key == "broadcaster_id" && q.Value == TwitchId)
+            .And.Contain(q => q.Key == "moderator_id" && q.Value == BotId);
+    }
+
+    [Fact]
+    public async Task SendShoutout_BotHoldsScope_SignsWithBotToken_AndBotModeratorId()
+    {
+        CapturingHelixTransport transport = new();
+        TwitchChatApi api = BuildWithBot(
+            transport,
+            BotId,
+            botScopes: [TwitchScopes.ModeratorManageShoutouts],
+            broadcasterScopes: []
+        );
+
+        Result result = await api.SendShoutoutAsync(Tenant, "98765");
+
+        result.IsSuccess.Should().BeTrue();
+        transport.LastRequest!.Auth.Should().Be(TwitchHelixAuth.App);
+        transport
+            .LastRequest.Query.Should()
+            .Contain(q => q.Key == "from_broadcaster_id" && q.Value == TwitchId)
+            .And.Contain(q => q.Key == "moderator_id" && q.Value == BotId);
+    }
+
+    [Fact]
+    public async Task SendAnnouncement_BotLacksScope_FallsBackToBroadcasterToken()
+    {
+        CapturingHelixTransport transport = new();
+        TwitchChatApi api = BuildWithBot(
+            transport,
+            BotId,
+            botScopes: [],
+            broadcasterScopes: [TwitchScopes.ModeratorManageAnnouncements]
+        );
+
+        Result result = await api.SendAnnouncementAsync(Tenant, "hello", null);
+
+        result.IsSuccess.Should().BeTrue();
+        transport.LastRequest!.Auth.Should().Be(TwitchHelixAuth.User);
+        transport
+            .LastRequest.Query.Should()
+            .Contain(q => q.Key == "moderator_id" && q.Value == TwitchId);
+    }
+
+    [Fact]
+    public async Task SendShoutout_NoPlatformBot_SignsAsBroadcasterOwner()
+    {
+        CapturingHelixTransport transport = new();
+        TwitchChatApi api = BuildWithBot(
+            transport,
+            botTwitchId: null,
+            botScopes: [TwitchScopes.ModeratorManageShoutouts],
+            broadcasterScopes: [TwitchScopes.ModeratorManageShoutouts]
+        );
+
+        Result result = await api.SendShoutoutAsync(Tenant, "98765");
+
+        result.IsSuccess.Should().BeTrue();
+        transport.LastRequest!.Auth.Should().Be(TwitchHelixAuth.User);
+        transport
+            .LastRequest.Query.Should()
+            .Contain(q => q.Key == "moderator_id" && q.Value == TwitchId);
+    }
 
     // ── Send Announcement ──
 
@@ -79,7 +179,8 @@ public class TwitchChatApiTests
         TwitchChatApi api = new(
             transport,
             new StubIdentityResolver(Guid.NewGuid(), "other"),
-            new StubScopeTokenResolver(TwitchScopes.ModeratorManageAnnouncements)
+            new StubScopeTokenResolver(TwitchScopes.ModeratorManageAnnouncements),
+            new StubBotIdentity(null)
         );
 
         Result result = await api.SendAnnouncementAsync(Tenant, "hi", null);

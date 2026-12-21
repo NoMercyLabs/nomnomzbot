@@ -25,12 +25,14 @@ namespace NomNomzBot.Infrastructure.Platform.Transport.Helix.SubClients;
 ///
 /// The moderator-scoped endpoints require both <c>broadcaster_id</c> and <c>moderator_id</c>. The tenant
 /// moderates their own channel with their own token, so the single resolved Twitch id is sent for both.
-/// Acting as the bot identity (a separate moderator id and token) is a future enhancement.
+/// Announcements and shoutouts are the exception: they go out as the bot moderator when its grant holds the
+/// scope, and fall back to the broadcaster otherwise.
 /// </summary>
 public sealed class TwitchChatApi(
     ITwitchHelixTransport transport,
     ITwitchIdentityResolver identity,
-    ITwitchTokenResolver tokens
+    ITwitchTokenResolver tokens,
+    ITwitchBotIdentity botIdentity
 ) : ITwitchChatApi
 {
     /// <summary>Twitch accepts at most 100 <c>user_id</c> values on Get User Chat Color.</summary>
@@ -44,13 +46,13 @@ public sealed class TwitchChatApi(
         CancellationToken ct = default
     )
     {
-        Result scope = await RequireScopeAsync(
+        Result<ModeratorSigner> signer = await ResolveSignerAsync(
             broadcasterId,
             TwitchScopes.ModeratorManageAnnouncements,
             ct
         );
-        if (scope.IsFailure)
-            return scope;
+        if (signer.IsFailure)
+            return signer;
 
         Result<string> channel = await ResolveAsync(broadcasterId, ct);
         if (channel.IsFailure)
@@ -59,9 +61,13 @@ public sealed class TwitchChatApi(
         TwitchHelixRequest request = new(
             HttpMethod.Post,
             "chat/announcements",
-            TwitchHelixAuth.User,
+            signer.Value.Auth,
             broadcasterId,
-            Query: [new("broadcaster_id", channel.Value), new("moderator_id", channel.Value)],
+            Query:
+            [
+                new("broadcaster_id", channel.Value),
+                new("moderator_id", signer.Value.ModeratorId ?? channel.Value),
+            ],
             Body: new SendAnnouncementBody(message, color),
             Priority: TwitchCallPriority.UserInteractive
         );
@@ -76,13 +82,13 @@ public sealed class TwitchChatApi(
         CancellationToken ct = default
     )
     {
-        Result scope = await RequireScopeAsync(
+        Result<ModeratorSigner> signer = await ResolveSignerAsync(
             broadcasterId,
             TwitchScopes.ModeratorManageShoutouts,
             ct
         );
-        if (scope.IsFailure)
-            return scope;
+        if (signer.IsFailure)
+            return signer;
 
         Result<string> channel = await ResolveAsync(broadcasterId, ct);
         if (channel.IsFailure)
@@ -91,13 +97,13 @@ public sealed class TwitchChatApi(
         TwitchHelixRequest request = new(
             HttpMethod.Post,
             "chat/shoutouts",
-            TwitchHelixAuth.User,
+            signer.Value.Auth,
             broadcasterId,
             Query:
             [
                 new("from_broadcaster_id", channel.Value),
                 new("to_broadcaster_id", toTwitchBroadcasterId),
-                new("moderator_id", channel.Value),
+                new("moderator_id", signer.Value.ModeratorId ?? channel.Value),
             ],
             Priority: TwitchCallPriority.UserInteractive
         );
@@ -353,6 +359,32 @@ public sealed class TwitchChatApi(
                 TwitchErrorCodes.NotFound
             ),
             false => Result.Success(channelId),
+        };
+    }
+
+    /// <summary>Who signs a moderator-scoped call: the bot (its own user id) or the broadcaster (id null).</summary>
+    private sealed record ModeratorSigner(TwitchHelixAuth Auth, string? ModeratorId);
+
+    /// <summary>
+    /// The bot signs when its grant holds <paramref name="scope"/> and a platform bot id exists. Otherwise the
+    /// broadcaster signs, as before; the bot-side scope gap is reported by the token resolver's own check.
+    /// </summary>
+    private async Task<Result<ModeratorSigner>> ResolveSignerAsync(
+        Guid broadcasterId,
+        string scope,
+        CancellationToken ct
+    )
+    {
+        bool botHoldsScope = await tokens.HasBotScopeAsync(broadcasterId, scope, ct);
+        string? botId = botHoldsScope ? await botIdentity.GetBotTwitchUserIdAsync(ct) : null;
+        if (botId is not null)
+            return Result.Success(new ModeratorSigner(TwitchHelixAuth.App, botId));
+
+        Result broadcasterScope = await RequireScopeAsync(broadcasterId, scope, ct);
+        return broadcasterScope.IsFailure switch
+        {
+            true => broadcasterScope.WithValue<ModeratorSigner>(default!),
+            false => Result.Success(new ModeratorSigner(TwitchHelixAuth.User, null)),
         };
     }
 
