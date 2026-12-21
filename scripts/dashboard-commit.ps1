@@ -47,9 +47,11 @@ if (-not $DryRun -and -not $MessageFile) { throw 'MessageFile is required unless
 # The linter fixes what it can in the slice's own files first, so a fixable rule never fails the gate
 # after minutes of type-check (2026-10-14: the same fixable annotation rule failed two gates in a row).
 $lintable = @($Paths | Where-Object { ($_ -match '^dashboard/.+\.(ts|vue)$' -or (Test-Path "$repo/$_" -PathType Container)) -and $_ -match '^dashboard/' -and (Test-Path "$repo/$_") } | ForEach-Object { $_ -replace '^dashboard/', '' })
-if ($lintable.Count -gt 0) {
+# A worktree without its own packages skips this step: there npx asks to install eslint and waits
+# for an answer that never comes (2026-12-21: three gates hung for 20 to 60 minutes on that question).
+if ($lintable.Count -gt 0 -and (Test-Path "$repo/dashboard/node_modules/.bin/eslint.cmd")) {
     Push-Location "$repo/dashboard"
-    npx eslint --fix @lintable | Out-Null
+    npx --no-install eslint --fix @lintable | Out-Null
     Pop-Location
 }
 
