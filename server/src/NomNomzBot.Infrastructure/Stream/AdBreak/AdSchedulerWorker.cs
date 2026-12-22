@@ -12,6 +12,7 @@
 using Microsoft.Extensions.Hosting;
 using Microsoft.Extensions.Logging;
 using NomNomzBot.Application.Abstractions.Pipeline;
+using NomNomzBot.Application.Common.Interfaces;
 
 namespace NomNomzBot.Infrastructure.Stream.AdBreak;
 
@@ -23,16 +24,19 @@ public sealed class AdSchedulerWorker : BackgroundService
     private readonly IAdSchedulerService _scheduler;
     private readonly TimeProvider _timeProvider;
     private readonly ILogger<AdSchedulerWorker> _logger;
+    private readonly IActiveInstanceGate? _instanceGate;
 
     public AdSchedulerWorker(
         IAdSchedulerService scheduler,
         TimeProvider timeProvider,
-        ILogger<AdSchedulerWorker> logger
+        ILogger<AdSchedulerWorker> logger,
+        IActiveInstanceGate? instanceGate = null
     )
     {
         _scheduler = scheduler;
         _timeProvider = timeProvider;
         _logger = logger;
+        _instanceGate = instanceGate;
     }
 
     protected override async Task ExecuteAsync(CancellationToken stoppingToken)
@@ -42,7 +46,7 @@ public sealed class AdSchedulerWorker : BackgroundService
         {
             try
             {
-                await _scheduler.ProcessAsync(stoppingToken);
+                await TickAsync(stoppingToken);
             }
             catch (OperationCanceledException) when (stoppingToken.IsCancellationRequested)
             {
@@ -53,5 +57,14 @@ public sealed class AdSchedulerWorker : BackgroundService
                 _logger.LogError(ex, "Ad scheduler pass failed");
             }
         }
+    }
+
+    // A standby colour of a blue/green deploy does not run ads; the active one does.
+    internal async Task TickAsync(CancellationToken cancellationToken)
+    {
+        if (_instanceGate is { IsActiveInstance: false })
+            return;
+
+        await _scheduler.ProcessAsync(cancellationToken);
     }
 }

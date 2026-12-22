@@ -1,88 +1,89 @@
 # Background workers and the run-once guard
 
-Checked 2026-12-21 from `server/src`. A search for classes that derive from `BackgroundService` or `IHostedService` finds 58 files (M = 58). Paths are under `server/src/NomNomzBot.`.
+Checked 2026-12-22 from `server/src`. A search for classes that derive from `BackgroundService` or `IHostedService` finds 60 files (M = 60). Paths are under `server/src/NomNomzBot.`.
 
 Marks:
-- guarded: the worker takes an `IRunOnceGuard` lease (`Application/Common/Interfaces/IRunOnceGuard.cs`), or stands down through `IActiveInstanceGate`, so two instances in a blue/green deploy run the job once.
+- guarded: the worker takes an `IRunOnceGuard` lease (`Application/Common/Interfaces/IRunOnceGuard.cs`), or stands down through `IActiveInstanceGate` (`Application/Common/Interfaces/IActiveInstanceGate.cs`), so two instances in a blue/green deploy run the job once.
 - safe: needs no guard; the reason is stated.
 - list only: a live connection worker. Stoney decides if it is once per deploy or once per instance. The code is left alone.
-- to do: not checked yet. Owner is WP-XTR-57.
 
-Count: guarded 23, safe 2, list only 0, to do 33. N of M done: 25 of 58 (guarded plus safe plus list only). The two folders of WP-XTR-07 (`Infrastructure/BackgroundServices`, `Infrastructure/Services`) are done: 7 of 7 files marked.
+Count: guarded 44, safe 14, list only 2, to do 0. N of M done: 60 of 60.
 
-## The two folders of WP-XTR-07
+The check `BackgroundWorkerListTests` (Infrastructure.Tests) fails when a worker file is not on this list, when a section count is wrong, and when a guarded worker names neither the gate nor the lease. A new worker is added to the right section below, with its reason.
 
-- Infrastructure/BackgroundServices/WebhookDeliveryWorker.cs: guarded (lease `webhook-delivery-drain`)
-- Infrastructure/BackgroundServices/OnboardedChannelSeedBackfillService.cs: guarded (lease `onboarded-channel-seed-backfill`, since WP-XTR-07)
-- Infrastructure/BackgroundServices/BotShutdownAnnouncementService.cs: safe (posts only when no successor waits)
-- Infrastructure/Services/Ipc/IpcDevModeListenerService.cs: safe (per-instance local IPC)
-- Infrastructure/BackgroundServices/BotLifecycleService.cs: guarded (stands down on a standby instance through `IActiveInstanceGate`; two-instance test in `BotLifecycleServiceSyncTests.cs`)
-- Infrastructure/BackgroundServices/MusicStatePollingService.cs: guarded (stands down on a standby instance through `IActiveInstanceGate`; two-instance test in `MusicStatePollingServiceTests.cs`)
+## Guarded (44)
 
-## Guarded (21)
+- Infrastructure/BackgroundServices/BotLifecycleService.cs: stands down on a standby instance (`IActiveInstanceGate`)
+- Infrastructure/BackgroundServices/GameWinChanceBackfillService.cs: lease `game-win-chance-backfill` (`IRunOnceGuard`)
+- Infrastructure/BackgroundServices/MusicStatePollingService.cs: stands down on a standby instance (`IActiveInstanceGate`)
+- Infrastructure/BackgroundServices/OnboardedChannelSeedBackfillService.cs: lease `onboarded-channel-seed-backfill`
+- Infrastructure/BackgroundServices/WatchTimeEarningWorker.cs: lease `watch-time-earning` (`IRunOnceGuard`)
+- Infrastructure/BackgroundServices/WebhookDeliveryWorker.cs: lease `webhook-delivery-drain`
+- Infrastructure/Chat/Kick/KickEventSubscriptionWorker.cs: a standby tick does nothing (`IActiveInstanceGate`)
+- Infrastructure/Chat/YouTube/YouTubeLiveChatPollWorker.cs: stands down on a standby instance (`IActiveInstanceGate`)
+- Infrastructure/Analytics/ChatterPresencePollService.cs: a standby tick does nothing (`IActiveInstanceGate`)
+- Infrastructure/Commands/Jobs/ScheduledPipelineExpiryService.cs: a standby tick does nothing (`IActiveInstanceGate`)
+- Infrastructure/Commands/Jobs/TimerService.cs: lease (`IRunOnceGuard`)
+- Infrastructure/Content/Widgets/InstalledWidgetSourceUpgradeWorker.cs: lease (`IRunOnceGuard`)
+- Infrastructure/CustomEvents/CustomDataPollHostedService.cs: lease (`IRunOnceGuard`)
+- Infrastructure/CustomEvents/CustomDataSocketHostedService.cs: lease (`IRunOnceGuard`)
+- Infrastructure/Discord/DiscordLiveRoleReconciliationHostedService.cs: lease (`IRunOnceGuard`)
+- Infrastructure/EventStore/EventJournalRetentionService.cs: lease (`IRunOnceGuard`)
+- Infrastructure/EventStore/EventStoreProjectionDriver.cs: lease (`IRunOnceGuard`)
+- Infrastructure/Games/LiveGameRunner.cs: lease (`IRunOnceGuard`)
+- Infrastructure/Giveaways/GiveawayAutoCloseWorker.cs: lease (`IRunOnceGuard`)
+- Infrastructure/Giveaways/GiveawayClaimSweepWorker.cs: lease (`IRunOnceGuard`)
+- Infrastructure/Identity/Jobs/CommunityStandingReconcileService.cs: a standby tick does nothing (`IActiveInstanceGate`)
+- Infrastructure/Identity/Jobs/ManagementRoleReconcileService.cs: a standby tick does nothing (`IActiveInstanceGate`)
+- Infrastructure/Identity/Jobs/UserProfileHydrationService.cs: a standby tick does nothing (`IActiveInstanceGate`)
+- Infrastructure/Moderation/AutoModQueueExpiryWorker.cs: lease (`IRunOnceGuard`)
+- Infrastructure/Moderation/Lockdown/LockdownExpiryWorker.cs: stands down on a standby instance (`IActiveInstanceGate`)
+- Infrastructure/Moderation/MassBan/MassBanExecutionWorker.cs: stands down on a standby instance (`IActiveInstanceGate`)
+- Infrastructure/Moderation/RaidDefence/RaidWaveSweepWorker.cs: a standby sweep does nothing (`IActiveInstanceGate`)
+- Infrastructure/Music/MusicHeldWriteFlushHostedService.cs: waits until the instance is active before it sends (`IActiveInstanceGate`)
+- Infrastructure/Platform/Eventing/TwitchEventSubHostedService.cs: is the gate itself (`IActiveInstanceGate`)
+- Infrastructure/Platform/Pipeline/WaitForEventTimeoutSweepWorker.cs: lease (`IRunOnceGuard`)
+- Infrastructure/Platform/Scheduling/IntegrationTokenBootSweepService.cs: stands down on a standby instance (`IActiveInstanceGate`)
+- Infrastructure/Platform/Scheduling/TokenRefreshService.cs: stands down on a standby instance (`IActiveInstanceGate`)
+- Infrastructure/Rewards/Jobs/RedemptionTimerExpiryService.cs: a standby tick does nothing (`IActiveInstanceGate`)
+- Infrastructure/Sound/SoundClipDurationRepairHostedService.cs: lease (`IRunOnceGuard`)
+- Infrastructure/Stream/AdBreak/AdBreakEndWorker.cs: a standby tick does nothing (`IActiveInstanceGate`)
+- Infrastructure/Stream/AdBreak/AdScheduleWorker.cs: a standby tick does nothing (`IActiveInstanceGate`)
+- Infrastructure/Stream/AdBreak/AdSchedulerWorker.cs: a standby tick does nothing (`IActiveInstanceGate`)
+- Infrastructure/Stream/AutoShoutout/AutoShoutoutWorker.cs: a standby tick does nothing (`IActiveInstanceGate`)
+- Infrastructure/Stream/Clips/ClipDetectorWorker.cs: a standby tick does nothing (`IActiveInstanceGate`)
+- Infrastructure/Stream/Jobs/StreamStatusPollingService.cs: stands down on a standby instance (`IActiveInstanceGate`)
+- Infrastructure/Stream/ShoutoutQueueWorker.cs: a standby tick does nothing (`IActiveInstanceGate`)
+- Infrastructure/Supporters/SupporterPollHostedService.cs: lease (`IRunOnceGuard`)
+- Infrastructure/Supporters/SupporterSocketHostedService.cs: lease (`IRunOnceGuard`)
+- Infrastructure/Widgets/MusicPlayerMigrationHostedService.cs: lease (`IRunOnceGuard`)
 
-- Infrastructure/Commands/Jobs/TimerService.cs
-- Infrastructure/Content/Widgets/InstalledWidgetSourceUpgradeWorker.cs
-- Infrastructure/EventStore/EventJournalRetentionService.cs
-- Infrastructure/Moderation/Lockdown/LockdownExpiryWorker.cs
-- Infrastructure/Moderation/MassBan/MassBanExecutionWorker.cs
-- Infrastructure/Platform/Eventing/TwitchEventSubHostedService.cs
-- Infrastructure/BackgroundServices/OnboardedChannelSeedBackfillService.cs
-- Infrastructure/BackgroundServices/WebhookDeliveryWorker.cs
-- Infrastructure/CustomEvents/CustomDataSocketHostedService.cs
-- Infrastructure/CustomEvents/CustomDataPollHostedService.cs
-- Infrastructure/Discord/DiscordLiveRoleReconciliationHostedService.cs
-- Infrastructure/Giveaways/GiveawayAutoCloseWorker.cs
-- Infrastructure/Giveaways/GiveawayClaimSweepWorker.cs
-- Infrastructure/Moderation/AutoModQueueExpiryWorker.cs
-- Infrastructure/Platform/Pipeline/WaitForEventTimeoutSweepWorker.cs
-- Infrastructure/Sound/SoundClipDurationRepairHostedService.cs
-- Infrastructure/Supporters/SupporterPollHostedService.cs
-- Infrastructure/Supporters/SupporterSocketHostedService.cs
-- Infrastructure/Widgets/MusicPlayerMigrationHostedService.cs
-- Infrastructure/EventStore/EventStoreProjectionDriver.cs
-- Infrastructure/Games/LiveGameRunner.cs
+## Safe (14)
 
-## To do, WP-XTR-57 (33)
+- Api/Configuration/SystemTrayHostedService.cs: the tray icon of this one process on this one desktop
+- Api/Hubs/Broadcasters/AdminHubStatusPublisher.cs: pushes only to the hub connections of its own node
+- Api/Hubs/Broadcasters/ChatSafetyStatusBroadcaster.cs: reads this node's meters and pushes to this node's connections
+- Api/Hubs/ObsBridgeRegistryHealService.cs: lists only this node's live bridges, and listing one twice changes nothing
+- Api/Hubs/Overlay/OverlayTokenSweepService.cs: closes only the connections of its own node
+- Infrastructure/BackgroundServices/BotShutdownAnnouncementService.cs: posts only when no successor waits
+- Infrastructure/Chat/Jobs/ChatDecorationRefreshService.cs: warms the cache of its own process
+- Infrastructure/Identity/Jobs/TenantAccessGrantExpiryService.cs: sets a revoke time that is the same on every run
+- Infrastructure/Music/SongRequestQueueRestoreHostedService.cs: refills the queue in the memory of its own process
+- Infrastructure/Platform/ChannelRegistry.cs: the channel cache of its own process, evicted by its own timer
+- Infrastructure/Platform/ChannelRegistryBootstrapService.cs: fills the channel cache of its own process
+- Infrastructure/Platform/Deployment/MdnsAdvertiserHostedService.cs: self-host only; announces the port of its own process on the LAN
+- Infrastructure/Services/Ipc/IpcDevModeListenerService.cs: per-instance local IPC
+- Infrastructure/Tts/TtsVoiceSampleWarmer.cs: makes a sample only when none is stored, with a free provider; a double run costs one more free clip
 
-- Api/Configuration/SystemTrayHostedService.cs
-- Api/Hubs/Broadcasters/AdminHubStatusPublisher.cs
-- Api/Hubs/Broadcasters/ChatSafetyStatusBroadcaster.cs
-- Api/Hubs/ObsBridgeRegistryHealService.cs
-- Api/Hubs/Overlay/OverlayTokenSweepService.cs
-- Infrastructure/Analytics/ChatterPresencePollService.cs
-- Infrastructure/Chat/Jobs/ChatDecorationRefreshService.cs
-- Infrastructure/Chat/Kick/KickEventSubscriptionWorker.cs
-- Infrastructure/Chat/YouTube/YouTubeLiveChatPollWorker.cs
-- Infrastructure/Commands/Jobs/ScheduledPipelineExpiryService.cs
-- Infrastructure/Discord/Gateway/DiscordPresenceGatewayHostedService.cs
-- Infrastructure/Identity/Jobs/CommunityStandingReconcileService.cs
-- Infrastructure/Identity/Jobs/ManagementRoleReconcileService.cs
-- Infrastructure/Identity/Jobs/TenantAccessGrantExpiryService.cs
-- Infrastructure/Identity/Jobs/UserProfileHydrationService.cs
-- Infrastructure/Moderation/RaidDefence/RaidWaveSweepWorker.cs
-- Infrastructure/Music/MusicHeldWriteFlushHostedService.cs
-- Infrastructure/Music/SongRequestQueueRestoreHostedService.cs
-- Infrastructure/Obs/Transport/ObsDirectConnectionKeeper.cs
-- Infrastructure/Platform/ChannelRegistry.cs
-- Infrastructure/Platform/ChannelRegistryBootstrapService.cs
-- Infrastructure/Platform/Deployment/MdnsAdvertiserHostedService.cs
-- Infrastructure/Platform/Scheduling/IntegrationTokenBootSweepService.cs
-- Infrastructure/Platform/Scheduling/TokenRefreshService.cs
-- Infrastructure/Rewards/Jobs/RedemptionTimerExpiryService.cs
-- Infrastructure/Stream/AdBreak/AdBreakEndWorker.cs
-- Infrastructure/Stream/AdBreak/AdScheduleWorker.cs
-- Infrastructure/Stream/AdBreak/AdSchedulerWorker.cs
-- Infrastructure/Stream/AutoShoutout/AutoShoutoutWorker.cs
-- Infrastructure/Stream/Clips/ClipDetectorWorker.cs
-- Infrastructure/Stream/Jobs/StreamStatusPollingService.cs
-- Infrastructure/Stream/ShoutoutQueueWorker.cs
-- Infrastructure/Tts/TtsVoiceSampleWarmer.cs
+## List only (2)
+
+- Infrastructure/Discord/Gateway/DiscordPresenceGatewayHostedService.cs: a live gateway connection; one per instance or one per deploy is Stoney's call
+- Infrastructure/Obs/Transport/ObsDirectConnectionKeeper.cs: a live connection to the streamer's OBS; one per instance or one per deploy is Stoney's call
 
 ## How the list was made
 
-Search for `: BackgroundService`, `, IHostedService` and `: IHostedService` in `server/src/**/*.cs`; for each file count `IRunOnceGuard`. The guard implementations themselves (`PostgresRunOnceGuard`, `NoOpRunOnceGuard`) are not workers.
+Search for `: BackgroundService`, `, IHostedService` and `: IHostedService` in `server/src/**/*.cs`; the check does the same search. The guard implementations themselves (`PostgresRunOnceGuard`, `NoOpRunOnceGuard`) are not workers.
 
 ## Proof that two instances run one job once
 
-`OnboardedChannelSeedBackfillServiceTests.Two_instances_over_one_database_backfill_each_channel_once` (Infrastructure.Tests) and `WebhookDeliveryWorkerTests` (two instances sharing one lease).
+`OnboardedChannelSeedBackfillServiceTests.Two_instances_over_one_database_backfill_each_channel_once` (Infrastructure.Tests), `WebhookDeliveryWorkerTests` (two instances sharing one lease), and `WorkerStandbyGateTests` (a standby colour does no work in a tick; the active colour does).

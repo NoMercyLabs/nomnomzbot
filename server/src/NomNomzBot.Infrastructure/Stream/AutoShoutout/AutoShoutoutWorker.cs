@@ -12,6 +12,7 @@
 using Microsoft.Extensions.Hosting;
 using Microsoft.Extensions.Logging;
 using NomNomzBot.Application.Abstractions.Pipeline;
+using NomNomzBot.Application.Common.Interfaces;
 
 namespace NomNomzBot.Infrastructure.Stream.AutoShoutout;
 
@@ -24,18 +25,21 @@ public sealed class AutoShoutoutWorker : BackgroundService
     private readonly IYouTubeAutoShoutoutScheduler _youTubeScheduler;
     private readonly TimeProvider _timeProvider;
     private readonly ILogger<AutoShoutoutWorker> _logger;
+    private readonly IActiveInstanceGate? _instanceGate;
 
     public AutoShoutoutWorker(
         IAutoShoutoutScheduler scheduler,
         IYouTubeAutoShoutoutScheduler youTubeScheduler,
         TimeProvider timeProvider,
-        ILogger<AutoShoutoutWorker> logger
+        ILogger<AutoShoutoutWorker> logger,
+        IActiveInstanceGate? instanceGate = null
     )
     {
         _scheduler = scheduler;
         _youTubeScheduler = youTubeScheduler;
         _timeProvider = timeProvider;
         _logger = logger;
+        _instanceGate = instanceGate;
     }
 
     protected override async Task ExecuteAsync(CancellationToken stoppingToken)
@@ -45,8 +49,7 @@ public sealed class AutoShoutoutWorker : BackgroundService
         {
             try
             {
-                await _scheduler.ProcessDueAsync(stoppingToken);
-                await _youTubeScheduler.ProcessDueAsync(stoppingToken);
+                await TickAsync(stoppingToken);
             }
             catch (OperationCanceledException) when (stoppingToken.IsCancellationRequested)
             {
@@ -57,5 +60,15 @@ public sealed class AutoShoutoutWorker : BackgroundService
                 _logger.LogError(ex, "Auto shoutout pass failed");
             }
         }
+    }
+
+    // A standby colour of a blue/green deploy sends no shoutouts; the active one does.
+    internal async Task TickAsync(CancellationToken cancellationToken)
+    {
+        if (_instanceGate is { IsActiveInstance: false })
+            return;
+
+        await _scheduler.ProcessDueAsync(cancellationToken);
+        await _youTubeScheduler.ProcessDueAsync(cancellationToken);
     }
 }

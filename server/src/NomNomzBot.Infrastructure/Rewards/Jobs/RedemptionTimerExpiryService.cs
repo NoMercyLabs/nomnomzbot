@@ -12,6 +12,7 @@
 using Microsoft.Extensions.DependencyInjection;
 using Microsoft.Extensions.Hosting;
 using Microsoft.Extensions.Logging;
+using NomNomzBot.Application.Common.Interfaces;
 using NomNomzBot.Application.Rewards.Services;
 
 namespace NomNomzBot.Infrastructure.Rewards.Jobs;
@@ -30,16 +31,19 @@ public sealed class RedemptionTimerExpiryService : BackgroundService
     private readonly IServiceScopeFactory _scopeFactory;
     private readonly TimeProvider _clock;
     private readonly ILogger<RedemptionTimerExpiryService> _logger;
+    private readonly IActiveInstanceGate? _instanceGate;
 
     public RedemptionTimerExpiryService(
         IServiceScopeFactory scopeFactory,
         TimeProvider clock,
-        ILogger<RedemptionTimerExpiryService> logger
+        ILogger<RedemptionTimerExpiryService> logger,
+        IActiveInstanceGate? instanceGate = null
     )
     {
         _scopeFactory = scopeFactory;
         _clock = clock;
         _logger = logger;
+        _instanceGate = instanceGate;
     }
 
     protected override async Task ExecuteAsync(CancellationToken stoppingToken)
@@ -72,6 +76,10 @@ public sealed class RedemptionTimerExpiryService : BackgroundService
     // Internal so tests can drive a single deterministic tick (InternalsVisibleTo is wired).
     internal async Task TickAsync(CancellationToken ct)
     {
+        // A standby colour of a blue/green deploy fulfils nothing; the active one does.
+        if (_instanceGate is { IsActiveInstance: false })
+            return;
+
         using IServiceScope scope = _scopeFactory.CreateScope();
         IRedemptionTimerService timers =
             scope.ServiceProvider.GetRequiredService<IRedemptionTimerService>();

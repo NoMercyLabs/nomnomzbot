@@ -11,6 +11,7 @@
 
 using Microsoft.Extensions.Hosting;
 using Microsoft.Extensions.Logging;
+using NomNomzBot.Application.Common.Interfaces;
 
 namespace NomNomzBot.Infrastructure.Stream.Clips;
 
@@ -22,16 +23,19 @@ public sealed class ClipDetectorWorker : BackgroundService
     private readonly IClipDetector _detector;
     private readonly TimeProvider _timeProvider;
     private readonly ILogger<ClipDetectorWorker> _logger;
+    private readonly IActiveInstanceGate? _instanceGate;
 
     public ClipDetectorWorker(
         IClipDetector detector,
         TimeProvider timeProvider,
-        ILogger<ClipDetectorWorker> logger
+        ILogger<ClipDetectorWorker> logger,
+        IActiveInstanceGate? instanceGate = null
     )
     {
         _detector = detector;
         _timeProvider = timeProvider;
         _logger = logger;
+        _instanceGate = instanceGate;
     }
 
     protected override async Task ExecuteAsync(CancellationToken stoppingToken)
@@ -41,7 +45,7 @@ public sealed class ClipDetectorWorker : BackgroundService
         {
             try
             {
-                await _detector.ProcessAsync(stoppingToken);
+                await TickAsync(stoppingToken);
             }
             catch (OperationCanceledException) when (stoppingToken.IsCancellationRequested)
             {
@@ -52,5 +56,14 @@ public sealed class ClipDetectorWorker : BackgroundService
                 _logger.LogError(ex, "Clip detection pass failed");
             }
         }
+    }
+
+    // A standby colour of a blue/green deploy reads no clips; the active one does.
+    internal async Task TickAsync(CancellationToken cancellationToken)
+    {
+        if (_instanceGate is { IsActiveInstance: false })
+            return;
+
+        await _detector.ProcessAsync(cancellationToken);
     }
 }
