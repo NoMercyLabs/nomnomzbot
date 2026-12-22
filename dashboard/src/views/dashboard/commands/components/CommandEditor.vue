@@ -37,6 +37,7 @@ import LabeledSwitch from '@/components/layout/LabeledSwitch.vue';
 import PanelCard from '@/components/layout/PanelCard.vue';
 import ReplyDeliveryField from '@/components/layout/ReplyDeliveryField.vue';
 import ReplyModeField from '@/components/layout/ReplyModeField.vue';
+import SegmentedControl from '@/components/layout/SegmentedControl.vue';
 import TemplateField from '@/components/layout/TemplateField.vue';
 import { Button } from '@/components/ui/button';
 import { Collapsible, CollapsibleContent, CollapsibleTrigger } from '@/components/ui/collapsible';
@@ -57,6 +58,7 @@ import { errorText } from '@/lib/errors';
 
 import CodeScriptPicker from './CodeScriptPicker.vue';
 import {
+  botReplyKindList,
   changeOf,
   draftOf,
   sameDraft,
@@ -162,6 +164,12 @@ const replyType = computed<string>({
     setKind(kinds.find((kind): boolean => kind === type) ?? 'text');
   },
 });
+const botReplyKindOptions = computed(() =>
+  botReplyKindList.map((value) => ({
+    value,
+    label: t(`dashboard.commands.editor.botReplyKinds.${value}`),
+  })),
+);
 // The reply lists of the channel's other random-reply commands, to start a list from.
 const sets = computed<ReplySet[]>(() =>
   (commands.data.value ?? [])
@@ -303,6 +311,7 @@ async function duplicate(): Promise<void> {
       description: props.row.description,
       isEnabled: false,
       speakWithTts: props.row.speakWithTts,
+      replyKind: props.row.replyKind,
     });
   } catch (error) {
     failure.value = errorText(error, t);
@@ -390,6 +399,19 @@ function remove(): void {
           :help="$t('dashboard.commands.editor.speakHelp')"
         />
       </ReplyModeField>
+
+      <!-- Chat can hide fun replies and keep the need-to-know ones; the streamer says which this command is. -->
+      <Field>
+        <div class="flex items-center gap-1.5">
+          <FieldLabel>{{ $t("dashboard.commands.editor.botReplyKind") }}</FieldLabel>
+          <FieldInfo>{{ $t("dashboard.commands.editor.botReplyKindHelp") }}</FieldInfo>
+        </div>
+        <SegmentedControl
+          v-model="draft.botReplyKind"
+          :label="$t('dashboard.commands.editor.botReplyKind')"
+          :options="botReplyKindOptions"
+        />
+      </Field>
 
       <Collapsible class="rounded-lg border border-border">
         <CollapsibleTrigger

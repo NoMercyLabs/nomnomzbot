@@ -39,10 +39,10 @@ function repliesByCommand(
   const grouped = new Map<string, ChatLine[]>();
 
   for (const line of lines) {
-    if (!line.answersMessageId || !commandIds.has(line.answersMessageId))
-      continue;
+    if (!line.answersMessageId || !commandIds.has(line.answersMessageId)) continue;
 
     const known = grouped.get(line.answersMessageId) ?? [];
+
     grouped.set(line.answersMessageId, [...known, line]);
   }
 
@@ -58,6 +58,7 @@ export function withCommandLines(
   outcomes: CommandOutcomes,
 ): ChatLine[] {
   const shown = lines.filter((line) => !hidesBotReply(line, display));
+
   if (!display.commandLines)
     return shown;
 

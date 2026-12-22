@@ -25,11 +25,10 @@ export const commandOutcomesKey = (channelId: string | null): KeyParts =>
 // A run with no asking message (a test fire from the dashboard) has no line to show it on.
 export function rememberCommandOutcome(
   queries: QueryClient,
-  channelId: string,
+  channelId: string | null,
   run: CommandExecutedPayload,
 ): void {
-  if (!run.messageId)
-    return;
+  if (!run.messageId || channelId === null) return;
 
   queries.setQueryData<CommandOutcomes>(commandOutcomesKey(channelId), (known) => ({
     ...known,

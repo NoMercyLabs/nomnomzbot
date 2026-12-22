@@ -92,6 +92,7 @@ export const channelHandlers: [
     event: 'CommandExecuted',
     handle: ({ queries, channelId }, run) => {
       rememberCommandOutcome(queries, channelId, run);
+
       if (!run.succeeded) return;
 
       queries.setQueryData<CommandListItem[]>(commandsKey(channelId), (rows) =>

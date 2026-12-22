@@ -772,6 +772,7 @@ async function confirmBan(): Promise<void> {
                   :line="item"
                   :display="display"
                   :compact="poppedOut"
+                  :viewer="viewerMode"
                 />
                 <ChatLine
                   v-else

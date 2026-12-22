@@ -12,7 +12,7 @@
 // A command message as one compact line: who, the command as a small chip, its arguments, and under it what
 // the run did. It shows "running" until the outcome arrives, then updates in place. Bot replies that answer the
 // command sit inside the line. A quiet muted row with a rail, so it never competes with the chat around it.
-import { useNow } from '@vueuse/core';
+import { useIntervalFn, useNow } from '@vueuse/core';
 import { computed } from 'vue';
 import { useI18n } from 'vue-i18n';
 
@@ -27,6 +27,8 @@ const props = defineProps<{
   line: ChatLine;
   display: ChatDisplay;
   compact?: boolean;
+  // A viewer sees what their own request did, never the setup behind it (pipeline name, a broken command).
+  viewer?: boolean;
 }>();
 
 const { t, te } = useI18n();
@@ -39,9 +41,9 @@ const outcome = computed(() =>
 const replies = computed<ChatLine[]>(() =>
   props.line.command?.replies ?? []);
 
-const now = useNow({ interval: 2_000 });
-const running = computed<boolean>(() =>
-  outcome.value === null && now.value.getTime() - Date.parse(props.line.timestamp) < runningLimitMs);
+const now = useNow({ scheduler: (tick: () => void) => useIntervalFn(tick, 2_000) });
+const waitedMs = computed<number>(() => now.value.getTime() - Date.parse(props.line.timestamp));
+const running = computed<boolean>(() => outcome.value === null && waitedMs.value < runningLimitMs);
 
 const commandText = computed<string>(() =>
   outcome.value?.commandName ?? props.line.message.split(' ')[0] ?? '');
@@ -53,17 +55,22 @@ const song = computed(() =>
 
 const refusal = computed<string | null>(() => {
   const code = song.value?.refusalCode;
+
   if (song.value?.queued !== false)
-    return outcome.value?.failure ? t(`dashboard.chat.command.failure.${outcome.value.failure}`) : null;
+    return outcome.value?.failure && !props.viewer
+      ? t(`dashboard.chat.command.failure.${outcome.value.failure}`)
+      : null;
 
   const key = `dashboard.chat.command.refusal.${code}`;
 
-  return te(key) ? t(key) : t('dashboard.chat.command.refusal.other');
+  return te(key)
+    ? t(key)
+    : t('dashboard.chat.command.refusal.other');
 });
 
 const effects = computed<string[]>(() =>
   (outcome.value?.effects ?? [])
-    .filter((effect) => effect !== 'song_request')
+    .filter((effect) => effect !== 'song_request' && !(props.viewer && effect === 'pipeline'))
     .map((effect) =>
       t(`dashboard.chat.command.effect.${effect}`, { name: outcome.value?.pipelineName ?? '' })));
 
@@ -99,7 +106,7 @@ const stamp = computed<string>(() =>
       </p>
       <p v-else-if="song?.queued" data-command-track class="text-foreground">
         <strong class="font-medium">{{ song.title }}</strong>
-        <span class="text-muted-foreground"> · {{ song.artist }}</span>
+        <span class="text-muted-foreground">{{ ' · ' + song.artist }}</span>
         <span v-if="song.position" class="ms-1 text-muted-foreground tabular-nums">{{
           $t('dashboard.chat.command.place', { position: song.position })
         }}</span>
