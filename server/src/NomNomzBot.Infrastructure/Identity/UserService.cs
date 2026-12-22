@@ -13,6 +13,7 @@ using Microsoft.EntityFrameworkCore;
 using Microsoft.Extensions.DependencyInjection;
 using NomNomzBot.Application.Abstractions.Auth;
 using NomNomzBot.Application.Abstractions.Persistence;
+using NomNomzBot.Application.Chat;
 using NomNomzBot.Application.Common.Models;
 using NomNomzBot.Application.Contracts.Authorization;
 using NomNomzBot.Application.Identity.Dtos;
@@ -331,10 +332,9 @@ public class UserService : IUserService
         // ChatMessage.UserId and WatchStreak.UserId are Twitch platform user IDs, not internal Guids.
         string twitchUserId = user.TwitchUserId!;
 
-        int messageCount = await _db.ChatMessages.CountAsync(
-            m => m.UserId == twitchUserId,
-            cancellationToken
-        );
+        int messageCount = await _db
+            .ChatMessages.WrittenByPeople()
+            .CountAsync(m => m.UserId == twitchUserId, cancellationToken);
 
         long watchSeconds = await _db
             .ViewerProfiles.Where(p => p.ViewerUserId == userGuid)
@@ -380,7 +380,8 @@ public class UserService : IUserService
 
         // Channels the user has sent messages in
         var messageData = await _db
-            .ChatMessages.Where(m => m.UserId == twitchUserId)
+            .ChatMessages.WrittenByPeople()
+            .Where(m => m.UserId == twitchUserId)
             .GroupBy(m => m.BroadcasterId)
             .Select(g => new
             {

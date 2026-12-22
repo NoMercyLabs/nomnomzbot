@@ -12,6 +12,7 @@
 using Microsoft.EntityFrameworkCore;
 using Newtonsoft.Json.Linq;
 using NomNomzBot.Application.Abstractions.Persistence;
+using NomNomzBot.Application.Chat;
 using NomNomzBot.Application.Commands.Dtos;
 using NomNomzBot.Application.Common.Models;
 using NomNomzBot.Application.Contracts.Analytics;
@@ -351,7 +352,8 @@ public sealed class ChannelAnalyticsService(IApplicationDbContext db, TimeProvid
         // Messages + unique chatters: ChatMessage.Provider is a real, first-class column populated by
         // every chat ingest path (Twitch EventSub, Kick webhook, YouTube poller) — no JSON parsing needed.
         List<(string Provider, string UserId)> chatRows = await db
-            .ChatMessages.Where(m =>
+            .ChatMessages.WrittenByPeople()
+            .Where(m =>
                 m.BroadcasterId == broadcasterId
                 && m.CreatedAt >= windowStart
                 && m.CreatedAt <= windowEnd
@@ -464,7 +466,8 @@ public sealed class ChannelAnalyticsService(IApplicationDbContext db, TimeProvid
         // distinct chatters when quarter hours of one local hour merge. The zone shift runs in memory
         // because SQL time-zone conversion is not available on both Postgres and SQLite.
         var quarters = await db
-            .ChatMessages.Where(m =>
+            .ChatMessages.WrittenByPeople()
+            .Where(m =>
                 m.BroadcasterId == broadcasterId
                 && m.CreatedAt >= windowStart
                 && m.CreatedAt < windowEnd

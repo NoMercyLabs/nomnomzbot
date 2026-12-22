@@ -12,6 +12,7 @@
 using System.Text.Json;
 using Microsoft.EntityFrameworkCore;
 using NomNomzBot.Application.Abstractions.Persistence;
+using NomNomzBot.Application.Chat;
 using NomNomzBot.Application.Common.Models;
 using NomNomzBot.Application.Contracts.Twitch;
 using NomNomzBot.Application.Moderation.Dtos;
@@ -134,6 +135,7 @@ public sealed class ShoutoutSuggestionService(
 
         List<string> otherPlatform = await db
             .ChatMessages.AsNoTracking()
+            .WrittenByPeople()
             .Where(m =>
                 m.BroadcasterId == channelId
                 && m.Provider != "twitch"
@@ -331,6 +333,7 @@ public sealed class ShoutoutSuggestionService(
     {
         var rows = await db
             .ChatMessages.AsNoTracking()
+            .WrittenByPeople()
             .Where(m =>
                 m.BroadcasterId == channelId
                 && m.Provider == "twitch"

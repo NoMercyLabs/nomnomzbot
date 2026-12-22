@@ -11,6 +11,7 @@
 
 using Microsoft.EntityFrameworkCore;
 using NomNomzBot.Application.Abstractions.Persistence;
+using NomNomzBot.Application.Chat;
 using NomNomzBot.Application.Dashboard.Dtos;
 using NomNomzBot.Application.Dashboard.Stats;
 
@@ -29,6 +30,7 @@ public sealed class ChatMetric(IApplicationDbContext db, StreamBanFilter bans)
         BannedPeople banned = await bans.ForChannelAsync(window.ChannelId, ct);
         List<string> userIds = await db
             .ChatMessages.AsNoTracking()
+            .WrittenByPeople()
             .InWindow(window)
             .WithoutBanned(banned)
             .Select(m => m.UserId)

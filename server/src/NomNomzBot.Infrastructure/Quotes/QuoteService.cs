@@ -11,11 +11,13 @@
 
 using Microsoft.EntityFrameworkCore;
 using NomNomzBot.Application.Abstractions.Persistence;
+using NomNomzBot.Application.Chat;
 using NomNomzBot.Application.Common.Models;
 using NomNomzBot.Application.Common.Picking;
 using NomNomzBot.Application.Contracts.EventStore;
 using NomNomzBot.Application.Quotes.Dtos;
 using NomNomzBot.Application.Quotes.Services;
+using NomNomzBot.Domain.Chat.Entities;
 using NomNomzBot.Domain.Platform.Events;
 using NomNomzBot.Domain.Platform.Interfaces;
 using NomNomzBot.Domain.Quotes.Entities;
@@ -405,11 +407,12 @@ public sealed class QuoteService : IQuoteService
             return null;
 
         string term = displayName.Trim().TrimStart('@').ToLowerInvariant();
+        IQueryable<ChatMessage> peopleLines = _db.ChatMessages.WrittenByPeople();
         List<Guid> matches = await _db
             .Users.Where(u =>
                 (u.UsernameNormalized == term || u.DisplayName.ToLower() == term)
                 && u.TwitchUserId != null
-                && _db.ChatMessages.Any(m =>
+                && peopleLines.Any(m =>
                     m.BroadcasterId == broadcasterId && m.UserId == u.TwitchUserId
                 )
             )

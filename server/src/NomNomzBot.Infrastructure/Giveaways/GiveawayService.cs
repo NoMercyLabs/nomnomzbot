@@ -14,6 +14,7 @@ using Microsoft.EntityFrameworkCore;
 using Microsoft.Extensions.Logging;
 using Newtonsoft.Json;
 using NomNomzBot.Application.Abstractions.Persistence;
+using NomNomzBot.Application.Chat;
 using NomNomzBot.Application.Common.Consequences;
 using NomNomzBot.Application.Common.Models;
 using NomNomzBot.Application.Contracts.Twitch;
@@ -728,6 +729,7 @@ public sealed class GiveawayService : IGiveawayService
             DateTime since = _clock.GetUtcNow().UtcDateTime - ActiveViewerWindow;
             var chatterKeys = await _db
                 .ChatMessages.AsNoTracking()
+                .WrittenByPeople()
                 .Where(m => m.BroadcasterId == giveaway.BroadcasterId && m.CreatedAt >= since)
                 .Select(m => new { m.Provider, m.UserId })
                 .Distinct()

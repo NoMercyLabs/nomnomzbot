@@ -10,6 +10,7 @@
 // -----------------------------------------------------------------------------
 
 using Microsoft.EntityFrameworkCore;
+using NomNomzBot.Application.Chat;
 using NomNomzBot.Application.Common.Models;
 using NomNomzBot.Application.Moderation.Services;
 using NomNomzBot.Domain.Chat.Events;
@@ -405,6 +406,7 @@ public sealed class RaidDefenceService(
             || message.IsSubscriber
             || await db
                 .ChatMessages.IgnoreQueryFilters()
+                .WrittenByPeople()
                 .AnyAsync(
                     m =>
                         m.BroadcasterId == message.BroadcasterId

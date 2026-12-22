@@ -17,6 +17,7 @@ using NomNomzBot.Api.Authorization;
 using NomNomzBot.Api.Identifiers;
 using NomNomzBot.Api.Models;
 using NomNomzBot.Application.Abstractions.Persistence;
+using NomNomzBot.Application.Chat;
 using NomNomzBot.Application.Chat.Services;
 using NomNomzBot.Application.Common.Models;
 using NomNomzBot.Application.Contracts.Twitch;
@@ -94,11 +95,11 @@ public class ViewerProfileController : BaseController
 
         List<ChatMessage> lines = await _db
             .ChatMessages.AsNoTracking()
+            .WrittenByPeople()
             .Where(m =>
                 m.BroadcasterId == broadcasterId
                 && m.UserId == twitchId
                 && m.DeletedAt == null
-                && m.Kind == "message"
                 && !m.IsCommand
             )
             .OrderByDescending(m => m.CreatedAt)

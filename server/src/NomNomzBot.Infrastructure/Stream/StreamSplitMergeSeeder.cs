@@ -13,6 +13,7 @@ using Microsoft.EntityFrameworkCore;
 using Microsoft.Extensions.Logging;
 using NomNomzBot.Application.Abstractions.Content;
 using NomNomzBot.Application.Abstractions.Persistence;
+using NomNomzBot.Application.Chat;
 using NomNomzBot.Application.Common.Models;
 using NomNomzBot.Application.Dashboard.Dtos;
 using NomNomzBot.Application.Dashboard.Services;
@@ -134,6 +135,7 @@ public sealed class StreamSplitMergeSeeder(
 
         bool chat = await db
             .ChatMessages.IgnoreQueryFilters()
+            .WrittenByPeople()
             .AnyAsync(
                 m => m.BroadcasterId == channelId && m.CreatedAt >= start && m.CreatedAt < end,
                 ct

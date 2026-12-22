@@ -293,6 +293,15 @@ describe('buildSlashTargets', () => {
 
     expect(result[0]?.lastMessageId).toBe('real');
   });
+
+  it('never names the bot as a person to time out, ban or delete', () => {
+    const result = buildSlashTargets([
+      line('real', 'u1'),
+      line('raid', 'bot', { botReplyKind: 'need_to_know' }),
+    ]);
+
+    expect(result.map((target) => target.userId)).toEqual(['u1']);
+  });
 });
 
 describe('isInterceptedSlash', () => {

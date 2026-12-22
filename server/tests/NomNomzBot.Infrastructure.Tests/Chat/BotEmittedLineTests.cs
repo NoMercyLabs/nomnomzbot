@@ -12,6 +12,7 @@
 using System.Globalization;
 using FluentAssertions;
 using NomNomzBot.Application.Contracts.Chat;
+using NomNomzBot.Domain.Chat.ValueObjects;
 
 namespace NomNomzBot.Infrastructure.Tests.Chat;
 
@@ -60,5 +61,31 @@ public sealed class BotEmittedLineTests
     {
         BotEmittedLine.IsMarked(BotEmittedLine.Marker + "leading").Should().BeTrue();
         BotEmittedLine.IsMarked("no marker here").Should().BeFalse();
+    }
+
+    [Fact]
+    public void Clean_gives_back_the_text_without_the_marks_the_send_path_added()
+    {
+        string sent = BotEmittedLine.Stamp("https://twitch.tv/x") + BotEmittedLine.VariationMarker;
+
+        BotEmittedLine.Clean(sent).Should().Be("https://twitch.tv/x");
+    }
+
+    [Fact]
+    public void Clean_drops_a_fragment_that_held_only_a_mark_and_keeps_the_emotes()
+    {
+        IReadOnlyList<ChatMessageFragment> clean = BotEmittedLine.Clean([
+            new() { Type = "text", Text = BotEmittedLine.Marker },
+            new()
+            {
+                Type = "emote",
+                Text = "stoney90Raid",
+                EmoteId = "e-1",
+            },
+            new() { Type = "text", Text = " go" + BotEmittedLine.VariationMarker },
+        ]);
+
+        clean.Select(fragment => fragment.Text).Should().Equal("stoney90Raid", " go");
+        clean[0].EmoteId.Should().Be("e-1");
     }
 }

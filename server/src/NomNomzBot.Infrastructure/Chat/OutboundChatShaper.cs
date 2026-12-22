@@ -27,7 +27,7 @@ public sealed class OutboundChatShaper : IOutboundChatShaper
     /// <summary>ZERO WIDTH SPACE (U+200B) — invisible, distinct from <see cref="BotEmittedLine.Marker"/>
     /// (U+2063 INVISIBLE SEPARATOR), so a repeated line posts as a byte-distinct-but-visually-identical
     /// message instead of colliding with Twitch's identical-consecutive-message rejection.</summary>
-    public const string VariationMarker = "​";
+    public const string VariationMarker = BotEmittedLine.VariationMarker;
 
     /// <summary>Separator between list entries (a queue, a leaderboard); a split lands here when it can.</summary>
     private const string EntrySeparator = " | ";

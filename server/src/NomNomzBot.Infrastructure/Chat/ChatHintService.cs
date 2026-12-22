@@ -11,6 +11,7 @@
 
 using Microsoft.EntityFrameworkCore;
 using NomNomzBot.Application.Abstractions.Persistence;
+using NomNomzBot.Application.Chat;
 using NomNomzBot.Application.Chat.Services;
 using NomNomzBot.Domain.Chat.Entities;
 
@@ -43,6 +44,7 @@ public sealed class ChatHintService(IApplicationDbContext db) : IChatHintService
         List<string> userIds = [.. messages.Select(m => m.UserId).Distinct()];
         IQueryable<ChatMessage> history = db
             .ChatMessages.IgnoreQueryFilters()
+            .WrittenByPeople()
             .Where(m => m.BroadcasterId == broadcasterId && userIds.Contains(m.UserId));
 
         Dictionary<Chatter, DateTime> ever = await EarliestAsync(history, ct);

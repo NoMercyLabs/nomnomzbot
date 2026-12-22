@@ -16,6 +16,7 @@ using NomNomzBot.Application.Common.Models;
 using NomNomzBot.Application.Dashboard.Dtos;
 using NomNomzBot.Application.Dashboard.Stats;
 using NomNomzBot.Domain.Chat.Entities;
+using NomNomzBot.Domain.Chat.ValueObjects;
 using NomNomzBot.Domain.Commands.Entities;
 using NomNomzBot.Domain.EventStore.Entities;
 using NomNomzBot.Domain.Identity.Entities;
@@ -410,6 +411,27 @@ public sealed class StreamStatsServiceTests
         stats
             .Followers.Should()
             .Be(3, "the follows before, after and on another channel are outside");
+    }
+
+    [Fact]
+    public async Task Timeouts_and_bot_lines_are_no_messages_and_no_chatters()
+    {
+        AuthDbContext db = await SeededAsync();
+        ChatMessage timeout = Chat("timeout-1", "bob", Started.AddMinutes(10));
+        timeout.Kind = "moderation";
+        timeout.NoticeType = "chat_clear_user";
+        ChatMessage botLine = Chat("bot-1", "nomnomzbot", Started.AddMinutes(11));
+        botLine.BotReplyKind = BotReplyKinds.NeedToKnow;
+        db.ChatMessages.AddRange(timeout, botLine);
+        await db.SaveChangesAsync();
+
+        Result<StreamStatsDto> result = await NewService(db, Ended.AddHours(1))
+            .GetAsync(Broadcaster, "s-1", null);
+
+        StreamStatsDto stats = result.Value;
+        stats.Chat!.Messages.Should().Be(3);
+        stats.Chat.UniqueChatters.Should().Be(2);
+        stats.TopChatters!.Select(c => (c.Name, c.Count)).Should().Equal(("alice", 2), ("bob", 1));
     }
 
     private static EventJournal ViewerSample(long position, DateTimeOffset at, int viewers) =>

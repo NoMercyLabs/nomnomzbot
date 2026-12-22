@@ -345,6 +345,7 @@
       },
       "line": {
         "actions": "Actions for {name}",
+        "bot": "Bot",
         "removed": "Removed message",
         "timedOut": "Timed out · {length}",
         "banned": "Banned",

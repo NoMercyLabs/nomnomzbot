@@ -44,10 +44,6 @@ public sealed class BotMessageTagLedger(TimeProvider clock) : IBotMessageTagLedg
 
     public BotMessageTag? Find(Guid broadcasterId, string echoText)
     {
-        // Only a line the bot stamped can be the bot's own: a viewer who types the same words gets no tag.
-        if (!BotEmittedLine.IsMarked(echoText))
-            return null;
-
         string echo = Normalize(echoText);
         if (echo.Length == 0 || !_byChannel.TryGetValue(broadcasterId, out List<Entry>? entries))
             return null;
@@ -63,10 +59,7 @@ public sealed class BotMessageTagLedger(TimeProvider clock) : IBotMessageTagLedg
                 ?.Tag;
     }
 
-    private static string Normalize(string text) =>
-        text.Replace(BotEmittedLine.Marker, string.Empty, StringComparison.Ordinal)
-            .Replace(OutboundChatShaper.VariationMarker, string.Empty, StringComparison.Ordinal)
-            .Trim();
+    private static string Normalize(string text) => BotEmittedLine.Clean(text).Trim();
 
     private sealed record Entry(string Text, BotMessageTag Tag, DateTimeOffset TaggedAt);
 }

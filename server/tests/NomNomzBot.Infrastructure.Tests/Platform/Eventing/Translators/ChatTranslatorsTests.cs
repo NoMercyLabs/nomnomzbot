@@ -12,6 +12,7 @@
 using System.Text.Json;
 using FluentAssertions;
 using Microsoft.Extensions.Time.Testing;
+using NomNomzBot.Application.Contracts.Chat;
 using NomNomzBot.Application.DTOs.Twitch.EventSub;
 using NomNomzBot.Domain.Chat.Events;
 using NomNomzBot.Domain.Chat.ValueObjects;
@@ -236,10 +237,10 @@ public sealed class ChatTranslatorsTests
     }
 
     [Fact]
-    public async Task ChatMessage_SuppressedByTheSelfEchoGuard_PublishesNothing()
+    public async Task ChatMessage_the_bot_sent_itself_is_published_only_as_a_bot_line_with_clean_text()
     {
         // S009: a line the bot itself emitted (the guard says so) must never re-enter as a fresh trigger —
-        // proven at the ingest seam by a guard stubbed to suppress, independent of WHY it suppresses.
+        // proven at the ingest seam by a guard stubbed to say so, independent of WHY it does.
         CapturingEventBus bus = new();
         NomNomzBot.Application.Contracts.Chat.IBotSelfEchoGuard guard =
             Substitute.For<NomNomzBot.Application.Contracts.Chat.IBotSelfEchoGuard>();
@@ -248,7 +249,7 @@ public sealed class ChatTranslatorsTests
                 Tenant,
                 AuthEnums.Platform.Twitch,
                 "555",
-                "!cmd try again",
+                BotEmittedLine.Stamp("!cmd try again"),
                 Arg.Any<CancellationToken>()
             )
             .Returns(true);
@@ -263,7 +264,7 @@ public sealed class ChatTranslatorsTests
         await translator.TranslateAsync(
             Notification(
                 "channel.chat.message",
-                """
+                $$"""
                 {
                     "broadcaster_user_id": "broadcaster-99",
                     "chatter_user_id": "555",
@@ -271,7 +272,10 @@ public sealed class ChatTranslatorsTests
                     "chatter_user_name": "Cool_User",
                     "message_id": "abc-123",
                     "message_type": "text",
-                    "message": { "text": "!cmd try again", "fragments": [ { "type": "text", "text": "!cmd try again" } ] },
+                    "message": {
+                        "text": "{{BotEmittedLine.Marker}}!cmd try again",
+                        "fragments": [ { "type": "text", "text": "{{BotEmittedLine.Marker}}!cmd try again" } ]
+                    },
                     "badges": []
                 }
                 """
@@ -281,6 +285,14 @@ public sealed class ChatTranslatorsTests
         bus.EventsOf<ChatMessageReceivedEvent>()
             .Should()
             .BeEmpty("the self-echo guard flagged this line as the bot's own voice");
+        ChatMessageReceivedEvent line = bus.EventsOf<BotChatLineReceivedEvent>()
+            .Should()
+            .ContainSingle()
+            .Subject.Line;
+        line.MessageId.Should().Be("abc-123");
+        line.UserDisplayName.Should().Be("Cool_User");
+        line.Message.Should().Be("!cmd try again");
+        line.Fragments.Should().ContainSingle().Which.Text.Should().Be("!cmd try again");
     }
 
     [Fact]

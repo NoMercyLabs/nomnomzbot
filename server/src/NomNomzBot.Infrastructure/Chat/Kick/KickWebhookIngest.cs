@@ -14,6 +14,7 @@ using System.Text.Json;
 using Microsoft.EntityFrameworkCore;
 using Microsoft.Extensions.Logging;
 using NomNomzBot.Application.Abstractions.Persistence;
+using NomNomzBot.Application.Contracts.Chat;
 using NomNomzBot.Application.Contracts.Kick;
 using NomNomzBot.Domain.Chat.Events;
 using NomNomzBot.Domain.Chat.ValueObjects;
@@ -246,16 +247,17 @@ public sealed class KickWebhookIngest : IKickWebhookIngest
 
         // S009 — a line the bot itself typed (a dedicated bot account, or a marked line on the self-host
         // owner account) must never re-enter as a fresh command trigger.
-        if (
-            await _selfEchoGuard.ShouldSuppressAsync(
-                tenantId,
-                AuthEnums.Platform.Kick,
-                senderKickIdText,
-                payload.Content ?? string.Empty,
-                ct
-            )
-        )
-            return;
+        string content = payload.Content ?? string.Empty;
+        bool isBotLine = await _selfEchoGuard.ShouldSuppressAsync(
+            tenantId,
+            AuthEnums.Platform.Kick,
+            senderKickIdText,
+            content,
+            ct
+        );
+
+        // Kick gives emote positions in the text as sent, so the fragments are cut before any mark is removed.
+        IReadOnlyList<ChatMessageFragment> fragments = BuildFragments(content, payload.Emotes);
 
         IReadOnlyList<string> badgeTypes =
         [
@@ -274,8 +276,8 @@ public sealed class KickWebhookIngest : IKickWebhookIngest
             UserId = KickId(senderKickId),
             UserDisplayName = payload.Sender.Username ?? string.Empty,
             UserLogin = Login(payload.Sender),
-            Message = payload.Content ?? string.Empty,
-            Fragments = BuildFragments(payload.Content ?? string.Empty, payload.Emotes),
+            Message = isBotLine ? BotEmittedLine.Clean(content) : content,
+            Fragments = isBotLine ? BotEmittedLine.Clean(fragments) : fragments,
             ColorHex = await _colors.ResolveAsync(
                 tenantId,
                 "kick",
@@ -295,6 +297,12 @@ public sealed class KickWebhookIngest : IKickWebhookIngest
                 senderKickId == broadcasterKickId
                 || badgeTypes.Contains("broadcaster", StringComparer.OrdinalIgnoreCase),
         };
+
+        if (isBotLine)
+        {
+            await _bus.PublishAsync(BotChatLineReceivedEvent.Of(received), ct);
+            return;
+        }
 
         // A relay account copies chat from another platform: its line is shown, never counted or run.
         if (

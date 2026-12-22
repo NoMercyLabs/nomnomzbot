@@ -33,8 +33,17 @@ public sealed class ChatMessageBroadcastHandler
     : IEventHandler<ChatMessageReceivedEvent>,
         IEventHandler<RelayedChatMessageReceivedEvent>,
         IEventHandler<HeldChatLineReplayedEvent>,
+        IEventHandler<BotChatLineReceivedEvent>,
         IOnboardingExemptHandler
 {
+    // Whose line it is decides where it goes: only a viewer's line reaches an overlay or carries hints.
+    private enum LineSource
+    {
+        Viewer,
+        Relayed,
+        Bot,
+    }
+
     private readonly IDashboardNotifier _notifier;
     private readonly IChatMessageDecorator _decorator;
     private readonly IHubUserEnricher _enricher;
@@ -78,24 +87,30 @@ public sealed class ChatMessageBroadcastHandler
     }
 
     public Task HandleAsync(ChatMessageReceivedEvent evt, CancellationToken ct = default) =>
-        BroadcastAsync(evt, relayed: false, ct);
+        BroadcastAsync(evt, LineSource.Viewer, ct);
 
     // A relayed line reaches the dashboard chat only, typed as relayed: no command flag, no first-message
     // hints, and never an overlay, so a combined chat on stream does not show the same line twice.
     public Task HandleAsync(RelayedChatMessageReceivedEvent evt, CancellationToken ct = default) =>
-        BroadcastAsync(evt.Line, relayed: true, ct);
+        BroadcastAsync(evt.Line, LineSource.Relayed, ct);
+
+    // The bot's own line reaches the dashboard chat only: an overlay never showed it, and it is no command.
+    public Task HandleAsync(BotChatLineReceivedEvent evt, CancellationToken ct = default) =>
+        BroadcastAsync(evt.Line, LineSource.Bot, ct);
 
     // An approved held line reaches the open dashboard chat the way a normal line does.
     public Task HandleAsync(HeldChatLineReplayedEvent evt, CancellationToken ct = default) =>
-        BroadcastAsync(evt.Line, relayed: false, ct);
+        BroadcastAsync(evt.Line, LineSource.Viewer, ct);
 
     private async Task BroadcastAsync(
         ChatMessageReceivedEvent evt,
-        bool relayed,
+        LineSource source,
         CancellationToken ct
     )
     {
-        if (_heldText is not null && await _heldText.IsLineHeldAsync(evt, ct))
+        bool fromViewer = source == LineSource.Viewer;
+        bool fromBot = source == LineSource.Bot;
+        if (!fromBot && _heldText is not null && await _heldText.IsLineHeldAsync(evt, ct))
             return;
 
         // One resolution for the chatter's role (Lead Moderator included) — the same mapping the command gate uses.
@@ -140,7 +155,11 @@ public sealed class ChatMessageBroadcastHandler
             badges = [];
         }
 
-        BotMessageTag? tag = _tags?.Find(evt.BroadcasterId, evt.Message);
+        BotMessageTag? tag = fromBot switch
+        {
+            true => BotMessageTag.OrNeedToKnow(_tags?.Find(evt.BroadcasterId, evt.Message)),
+            false => null,
+        };
         DashboardChatMessageDto dto = new(
             Id: evt.MessageId,
             ChannelId: evt.BroadcasterId.ToString(),
@@ -155,14 +174,14 @@ public sealed class ChatMessageBroadcastHandler
             IsModerator: evt.IsModerator,
             IsBroadcaster: evt.IsBroadcaster,
             IsCheer: evt.Bits > 0,
-            IsCommand: !relayed && IsCommandMessage(evt.BroadcasterId, evt.Message),
+            IsCommand: fromViewer && IsCommandMessage(evt.BroadcasterId, evt.Message),
             Badges: badges,
             BitsAmount: evt.Bits,
             Color: evt.ColorHex,
-            MessageType: relayed switch
+            MessageType: source switch
             {
-                true => RelayedChatMessageReceivedEvent.RelayedMessageType,
-                false => evt.MessageType,
+                LineSource.Relayed => RelayedChatMessageReceivedEvent.RelayedMessageType,
+                _ => evt.MessageType,
             },
             AnimationId: evt.AnimationId,
             ReplyToMessageId: evt.ReplyParentMessageId,
@@ -175,10 +194,10 @@ public sealed class ChatMessageBroadcastHandler
             Provider: evt.Provider,
             Paint: paint,
             IsArtist: evt.IsArtist,
-            Hints: relayed switch
+            Hints: fromViewer switch
             {
-                true => null,
-                false => await ResolveHintsAsync(evt, ct),
+                true => await ResolveHintsAsync(evt, ct),
+                false => null,
             },
             SourceChannelId: evt.SourceChannelId,
             SourceChannelName: evt.SourceChannelName,
@@ -189,7 +208,7 @@ public sealed class ChatMessageBroadcastHandler
         );
 
         await _notifier.SendChatMessageAsync(evt.BroadcasterId.ToString(), dto, ct);
-        if (relayed)
+        if (!fromViewer)
             return;
 
         // The line was removed (deleted, its chatter banned or purged, chat cleared) while it was still being

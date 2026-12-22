@@ -904,6 +904,52 @@ public sealed class ChatMessageBroadcastHandlerTests
     }
 
     [Fact]
+    public async Task A_bot_line_reaches_the_dashboard_marked_as_the_bots_and_never_an_overlay()
+    {
+        IDashboardNotifier notifier = Substitute.For<IDashboardNotifier>();
+        IChatMessageDecorator decorator = Substitute.For<IChatMessageDecorator>();
+        decorator
+            .DecorateAsync(Arg.Any<ChatMessageReceivedEvent>(), Arg.Any<CancellationToken>())
+            .Returns(new DecoratedChatMessage { Fragments = [] });
+        IWidgetNotifier widgets = Substitute.For<IWidgetNotifier>();
+        await using WidgetTestDbContext db = WidgetTestDbContext.New();
+        Guid channel = Guid.CreateVersion7();
+        ChatMessageBroadcastHandler handler = new(
+            notifier,
+            decorator,
+            Substitute.For<IHubUserEnricher>(),
+            Substitute.For<ISevenTvUserPaintResolver>(),
+            widgets,
+            db,
+            TimeProvider.System,
+            Substitute.For<IChannelRegistry>(),
+            new ChatHintService(db)
+        );
+
+        await handler.HandleAsync(
+            BotChatLineReceivedEvent.Of(Event(channel, "!raid https://twitch.tv/x", "bot-1"))
+        );
+
+        await notifier
+            .Received(1)
+            .SendChatMessageAsync(
+                channel.ToString(),
+                Arg.Is<DashboardChatMessageDto>(dto =>
+                    dto.Id == "bot-1"
+                    && dto.Message == "!raid https://twitch.tv/x"
+                    && dto.BotReplyKind == BotReplyKinds.NeedToKnow
+                    && dto.AnswersMessageId == null
+                    && !dto.IsCommand
+                    && dto.Hints == null
+                ),
+                Arg.Any<CancellationToken>()
+            );
+        await widgets
+            .DidNotReceiveWithAnyArgs()
+            .BroadcastOverlayEventAsync(default!, default!, Arg.Any<CancellationToken>());
+    }
+
+    [Fact]
     public async Task Message_starting_with_the_default_prefix_is_flagged_IsCommand()
     {
         IDashboardNotifier notifier = Substitute.For<IDashboardNotifier>();
