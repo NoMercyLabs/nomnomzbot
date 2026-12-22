@@ -1,0 +1,35 @@
+// -----------------------------------------------------------------------------
+//  Copyright (c) NoMercy Labs.
+//
+//  This file is part of NomNomzBot. You may use, change and share it for free,
+//  for any noncommercial purpose, under the PolyForm Noncommercial License
+//  1.0.0. You may not earn money with it. Distributed WITHOUT ANY WARRANTY.
+//  See LICENSE for details, and TRADEMARKS.md for the name and logo.
+//
+//  SPDX-License-Identifier: PolyForm-Noncommercial-1.0.0
+// -----------------------------------------------------------------------------
+
+namespace NomNomzBot.Application.Raids;
+
+/// <summary>
+/// The one rule for ending a broadcast during an outgoing raid: the stream stops only after Twitch committed
+/// the raid. A stop asked for while a raid is started and not committed is held, and the commit signal runs it.
+/// A cancelled raid, or no commit inside Twitch's raid window, drops the held stop and the stream keeps running.
+/// </summary>
+public interface IOutgoingRaidStreamGate
+{
+    /// <summary>A raid out of the channel started: the countdown runs and can still be cancelled.</summary>
+    void RaidStarted(Guid broadcasterId);
+
+    /// <summary>The raid was cancelled before it committed: a held stop is dropped.</summary>
+    void RaidCancelled(Guid broadcasterId);
+
+    /// <summary>Twitch committed the raid. True when a held stop is owed and the caller must stop the stream now.</summary>
+    bool RaidCommitted(Guid broadcasterId);
+
+    /// <summary>Decides what a step that ends the broadcast does now. <see cref="StreamStopDecision.Held"/> records the stop as owed.</summary>
+    StreamStopDecision RequestStreamStop(Guid broadcasterId);
+
+    /// <summary>The stream was stopped after the commit: a later stop for the same raid is a calm no-op.</summary>
+    void StreamStopped(Guid broadcasterId);
+}

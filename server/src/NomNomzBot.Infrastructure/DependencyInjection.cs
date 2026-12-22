@@ -522,6 +522,11 @@ public static class DependencyInjection
             Stream.RaidSuggestions.RaidScoringRulesStore
         >();
         services.AddScoped<Stream.RaidSuggestions.RaidSuggestionService>();
+        // A stream stop asked for during a raid countdown waits here, in memory, for Twitch's commit.
+        services.AddSingleton<
+            Application.Raids.IOutgoingRaidStreamGate,
+            Stream.OutgoingRaidStreamGate
+        >();
         // Who to shout out this stream: chatters who stream often. Twitch lookups and "Not now" dismissals
         // live in the singleton state so they outlive one request.
         services.AddSingleton<Stream.ShoutoutSuggestions.ShoutoutSuggestionState>();

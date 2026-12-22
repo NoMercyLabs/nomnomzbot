@@ -15,6 +15,7 @@ using NomNomzBot.Application.Abstractions.Pipeline;
 using NomNomzBot.Application.Common.Models;
 using NomNomzBot.Application.Obs.Dtos;
 using NomNomzBot.Application.Obs.Services;
+using NomNomzBot.Application.Raids;
 
 namespace NomNomzBot.Infrastructure.Obs.PipelineActions;
 
@@ -59,8 +60,9 @@ public sealed class ObsRecordingAction(IObsControlService obs) : ObsActionBase(o
     }
 }
 
-/// <summary>Streaming control. Config: <c>action: start|stop|toggle</c>.</summary>
-public sealed class ObsStreamingAction(IObsControlService obs) : ObsActionBase(obs)
+/// <summary>Streaming control. Config: <c>action: start|stop|toggle</c>. A stop during a started raid waits for its commit.</summary>
+public sealed class ObsStreamingAction(IObsControlService obs, IOutgoingRaidStreamGate raids)
+    : ObsActionBase(obs)
 {
     public override string ActionType => "obs_streaming";
 
@@ -81,15 +83,19 @@ public sealed class ObsStreamingAction(IObsControlService obs) : ObsActionBase(o
     )
     {
         string verb = Param(ctx, action, "action")?.Trim().ToLowerInvariant() ?? "toggle";
-        return Map(
-            ctx,
-            await Obs.SetStreamingAsync(
-                ctx.BroadcasterId,
-                ParseToggle(verb),
-                ctx.CancellationToken
-            ),
-            $"streaming {verb}"
+        ObsToggle toggle = ParseToggle(verb);
+        bool endsStream = RaidHeldStreamStop.EndsStream(toggle);
+        if (endsStream && RaidHeldStreamStop.Skip(raids, ctx.BroadcasterId) is { } skipped)
+            return skipped;
+
+        Result result = await Obs.SetStreamingAsync(
+            ctx.BroadcasterId,
+            toggle,
+            ctx.CancellationToken
         );
+        if (endsStream && result.IsSuccess)
+            raids.StreamStopped(ctx.BroadcasterId);
+        return Map(ctx, result, $"streaming {verb}");
     }
 }
 
@@ -161,8 +167,9 @@ public sealed class ObsVirtualCamAction(IObsControlService obs) : ObsActionBase(
     }
 }
 
-/// <summary>Raw OBS-WS request. Config: <c>request_type</c>, <c>request_data</c> (JSON object).</summary>
-public sealed class ObsRequestAction(IObsControlService obs) : ObsActionBase(obs)
+/// <summary>Raw OBS-WS request. Config: <c>request_type</c>, <c>request_data</c> (JSON object). A stream stop during a started raid waits for its commit.</summary>
+public sealed class ObsRequestAction(IObsControlService obs, IOutgoingRaidStreamGate raids)
+    : ObsActionBase(obs)
 {
     public override string ActionType => "obs_request";
 
@@ -190,6 +197,10 @@ public sealed class ObsRequestAction(IObsControlService obs) : ObsActionBase(obs
     {
         if (!TryRequire(ctx, action, "request_type", out string type, out ActionResult failure))
             return failure;
+        bool endsStream = RaidHeldStreamStop.EndsStream(type);
+        if (endsStream && RaidHeldStreamStop.Skip(raids, ctx.BroadcasterId) is { } skipped)
+            return skipped;
+
         Result<ObsResponse> response = await Obs.RequestAsync(
             ctx.BroadcasterId,
             new(type, ReadDataObject(action, "request_data")),
@@ -202,6 +213,8 @@ public sealed class ObsRequestAction(IObsControlService obs) : ObsActionBase(obs
             ctx.Variables["obs.last_error"] = response.Value.Error ?? "OBS rejected the request";
             return ActionResult.Failure(response.Value.Error ?? "OBS rejected the request");
         }
+        if (endsStream)
+            raids.StreamStopped(ctx.BroadcasterId);
         ctx.Variables["obs.response"] = JsonSerializer.Serialize(
             response.Value.ResponseData ?? new Dictionary<string, object?>()
         );
@@ -234,7 +247,8 @@ public sealed class ObsRequestAction(IObsControlService obs) : ObsActionBase(obs
 }
 
 /// <summary>Raw OBS-WS request batch. Config: <c>requests</c> (array), <c>execution?</c>, <c>halt_on_failure?</c>.</summary>
-public sealed class ObsRequestBatchAction(IObsControlService obs) : ObsActionBase(obs)
+public sealed class ObsRequestBatchAction(IObsControlService obs, IOutgoingRaidStreamGate raids)
+    : ObsActionBase(obs)
 {
     public override string ActionType => "obs_request_batch";
 
@@ -290,6 +304,23 @@ public sealed class ObsRequestBatchAction(IObsControlService obs) : ObsActionBas
             requests.Add(new(typeEl.GetString() ?? "", data));
         }
 
+        bool endsStream = requests.Exists(request =>
+            RaidHeldStreamStop.EndsStream(request.RequestType)
+        );
+        ActionResult? skipped = endsStream switch
+        {
+            true => RaidHeldStreamStop.Skip(raids, ctx.BroadcasterId),
+            false => null,
+        };
+        if (skipped is not null)
+        {
+            // The rest of the batch runs now; only the stream stop waits for the raid.
+            requests.RemoveAll(request => RaidHeldStreamStop.EndsStream(request.RequestType));
+            endsStream = false;
+            if (requests.Count == 0)
+                return skipped;
+        }
+
         string execution = Param(ctx, action, "execution")?.Trim().ToLowerInvariant() ?? "serial";
         ObsBatchExecution executionType = execution switch
         {
@@ -306,12 +337,19 @@ public sealed class ObsRequestBatchAction(IObsControlService obs) : ObsActionBas
         if (result.IsFailure)
             return FailFrom(ctx, result, "OBS batch failed");
         int failed = result.Value.Count(r => !r.Ok);
+        if (endsStream && failed == 0)
+            raids.StreamStopped(ctx.BroadcasterId);
         return (failed == 0) switch
         {
-            true => ActionResult.Success($"batch ok ({result.Value.Count} requests)"),
+            true => ActionResult.Success(
+                $"batch ok ({result.Value.Count} requests){HeldNote(skipped)}"
+            ),
             false => ActionResult.Failure($"{failed}/{result.Value.Count} batch requests failed"),
         };
     }
+
+    private static string HeldNote(ActionResult? skipped) =>
+        skipped is { Output: { } note } ? $"; {note}" : string.Empty;
 }
 
 /// <summary>Vendor plugin call. Config: <c>vendor</c>, <c>request_type</c>, <c>request_data?</c>.</summary>
