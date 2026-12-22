@@ -194,6 +194,8 @@
           "operatorLabel": "Hoe het vergelijkt",
           "valueLabel": "Waarde",
           "percentLabel": "Kans in procent",
+          "roleLabel": "Laagste rol",
+          "negateLabel": "Gaat door als dit niet klopt",
           "subject": {
             "user_role": "De rol van de kijker",
             "random": "Een willekeurige kans"
@@ -202,8 +204,6 @@
             "stream_viewers": "kijkers",
             "args_1": "het eerste woord na het commando"
           },
-          "atLeast": "is minstens",
-          "percent": "% van de keren",
           "add": "Regel toevoegen",
           "remove": "Deze regel verwijderen",
           "start": "Controle toevoegen",
