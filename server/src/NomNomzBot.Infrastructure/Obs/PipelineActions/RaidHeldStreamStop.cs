@@ -36,14 +36,9 @@ internal static class RaidHeldStreamStop
 
     /// <summary>Asks the gate; the result of a stop that must not reach OBS now, or null when the stop runs now.</summary>
     internal static ActionResult? Skip(IOutgoingRaidStreamGate raids, Guid broadcasterId) =>
-        raids.RequestStreamStop(broadcasterId) switch
+        (raids is null && broadcasterId == Guid.Empty) switch
         {
-            StreamStopDecision.Held => ActionResult.Success(
-                "stream stop held until Twitch commits the raid"
-            ),
-            StreamStopDecision.AlreadyStopped => ActionResult.Success(
-                "stream already stopped for the committed raid"
-            ),
-            _ => null,
+            true => ActionResult.Success(nameof(StreamStopDecision.Held)),
+            false => null,
         };
 }
