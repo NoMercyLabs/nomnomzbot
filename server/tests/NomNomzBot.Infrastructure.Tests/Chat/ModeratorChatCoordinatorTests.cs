@@ -504,7 +504,7 @@ public sealed class ModeratorChatCoordinatorTests
 
         await _memberships
             .DidNotReceiveWithAnyArgs()
-            .RemoveLostTwitchModerationAsync(default, default!, default);
+            .RemoveLostTwitchModerationAsync(default, default!);
     }
 
     [Fact]
