@@ -15,7 +15,7 @@ import { describe, expect, it } from 'vitest';
 import type { Plugin, UserConfig } from 'vite';
 
 import siteConfig, { siteDomain, sitePages } from '../../vite.site.config';
-import { siteFiles } from '../siteFiles';
+import { siteFiles, siteMeta } from '../siteFiles';
 
 type EmittedFile = { fileName: string; source: string };
 
@@ -127,6 +127,28 @@ describe('the public site build', () => {
     // The home page and a page without words of its own keep the home page's tags.
     expect(byName.get('index.html')).toBe(home);
     expect(byName.get('login.html')).toBe(home);
+  });
+
+  // The bot's server sends index.html for any address, so the app build needs the features page as a file too.
+  it('writes the features page with its own tags in the app build, which the bot serves', () => {
+    const plugin: Plugin = siteMeta('nomnomz.bot');
+    const transform = plugin.transformIndexHtml as (html: string) => string;
+    const home: string = transform('<head><!-- site:meta --></head>');
+    const files: EmittedFile[] = [];
+    const hook = plugin.generateBundle as unknown as {
+      handler: (this: unknown, options: unknown, bundle: Record<string, unknown>) => void;
+    };
+
+    hook.handler.call(
+      { emitFile: (file: EmittedFile) => files.push(file) },
+      {},
+      { 'index.html': { type: 'asset', source: home } },
+    );
+
+    expect(files.map((file) => file.fileName)).toEqual(['features.html']);
+    expect(files[0]?.source).toContain('<link rel="canonical" href="https://nomnomz.bot/features" />');
+    expect(files[0]?.source).toContain('<meta property="og:image" content="https://nomnomz.bot/og-features.png" />');
+    expect(files[0]?.source).not.toContain('og-image.png');
   });
 
   it('lists the pages with words of their own in a sitemap that robots.txt points at', () => {

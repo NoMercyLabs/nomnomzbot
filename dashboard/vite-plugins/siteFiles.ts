@@ -121,14 +121,6 @@ function homeTags(origin: string): string {
   return metaTags(origin, home);
 }
 
-// The same tags in the app's own page (index.html), which the bot's server sends for the homepage.
-export function siteMeta(domain: string): Plugin {
-  return {
-    name: 'nnz:site-meta',
-    transformIndexHtml: (html: string): string => html.replace(metaMarker, homeTags(`https://${domain}`)),
-  };
-}
-
 // The built page for one path: a page with words of its own gets its own tags in place of the home page's.
 function pageFor(origin: string, path: string, built: string): string {
   const own = pageMetas().find((page) => page.path === path);
@@ -136,6 +128,33 @@ function pageFor(origin: string, path: string, built: string): string {
   return own
     ? built.replace(homeTags(origin), metaTags(origin, own))
     : built;
+}
+
+// The same tags in the app's own page (index.html), which the bot's server sends for the homepage, and one
+// copy of that page per other page with words of its own, which the server sends for that page's address.
+export function siteMeta(domain: string): Plugin {
+  const origin: string = `https://${domain}`;
+
+  return {
+    name: 'nnz:site-meta',
+    transformIndexHtml: (html: string): string => html.replace(metaMarker, homeTags(origin)),
+    generateBundle: {
+      order: 'post',
+      handler(_options, bundle): void {
+        const page = bundle['index.html'];
+
+        if (page?.type !== 'asset') throw new Error('index.html is missing from the bundle');
+
+        for (const { path } of pageMetas().filter((meta) => meta.path !== '')) {
+          this.emitFile({
+            type: 'asset',
+            fileName: `${path}.html`,
+            source: pageFor(origin, path, String(page.source)),
+          });
+        }
+      },
+    },
+  };
 }
 
 // The pages a search engine should list: the ones with words of their own.

@@ -28,6 +28,7 @@ public sealed class DashboardShellFallbackTests : IAsyncLifetime
     private const string ShellBody = "<!doctype html><title>shell</title>";
     private const string PrivacyBody = "<!doctype html><h1>Privacy Policy</h1>";
     private const string TermsBody = "<!doctype html><h1>Terms of Service</h1>";
+    private const string FeaturesBody = "<!doctype html><title>features</title>";
     private const string ScriptBody = "// stand-in for the hashed dashboard script";
     private const string EditorBody = "<!doctype html><title>editor page</title>";
     private string _webRoot = string.Empty;
@@ -45,6 +46,7 @@ public sealed class DashboardShellFallbackTests : IAsyncLifetime
         await File.WriteAllTextAsync(Path.Combine(_webRoot, "index.html"), ShellBody);
         await File.WriteAllTextAsync(Path.Combine(_webRoot, "privacy-policy.html"), PrivacyBody);
         await File.WriteAllTextAsync(Path.Combine(_webRoot, "terms-of-service.html"), TermsBody);
+        await File.WriteAllTextAsync(Path.Combine(_webRoot, "features.html"), FeaturesBody);
         await File.WriteAllTextAsync(
             Path.Combine(_webRoot, "assets", "index-3KohvHdj.js"),
             ScriptBody
@@ -108,11 +110,13 @@ public sealed class DashboardShellFallbackTests : IAsyncLifetime
             .BeTrue("a reload must always land the latest deploy");
     }
 
-    // A policy checker reads the file without running the app, so each legal address has its own written page.
+    // A policy checker and a link preview read the file without running the app, so each of these addresses
+    // has its own written page: the legal text, or the page's own title, description and picture.
     [Theory]
     [InlineData("/privacy-policy", PrivacyBody)]
     [InlineData("/terms-of-service", TermsBody)]
-    public async Task A_legal_address_serves_its_own_written_page_and_never_stores_it(
+    [InlineData("/features", FeaturesBody)]
+    public async Task A_written_page_address_serves_its_own_page_and_never_stores_it(
         string address,
         string body
     )
@@ -163,6 +167,7 @@ public sealed class DashboardShellFallbackTests : IAsyncLifetime
             .Should()
             .Equal(
                 "https://bot.example/",
+                "https://bot.example/features",
                 "https://bot.example/privacy-policy",
                 "https://bot.example/terms-of-service"
             );

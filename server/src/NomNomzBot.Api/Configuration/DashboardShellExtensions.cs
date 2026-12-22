@@ -30,6 +30,15 @@ public static class DashboardShellExtensions
     /// <summary>The legal documents. The dashboard build writes each as a page that holds its full text.</summary>
     private static readonly string[] LegalPages = ["privacy-policy", "terms-of-service"];
 
+    /// <summary>
+    /// The public pages with a title, description and link preview picture of their own. The dashboard build
+    /// writes each as a copy of the shell that carries those tags.
+    /// </summary>
+    private static readonly string[] SitePages = ["features"];
+
+    /// <summary>Every address that has its own written page next to the shell.</summary>
+    private static readonly string[] WrittenPages = [.. SitePages, .. LegalPages];
+
     private const string EditorPath = "/editor";
 
     /// <summary>
@@ -122,7 +131,7 @@ public static class DashboardShellExtensions
                 ctx.Context.Response.Headers.CacheControl = StaticAssetCachePolicy.EntryPoint,
         };
 
-        foreach (string page in LegalPages)
+        foreach (string page in WrittenPages)
             endpoints.MapFallbackToFile($"/{page}", $"{page}.html", entryPoint);
 
         endpoints
@@ -145,7 +154,7 @@ public static class DashboardShellExtensions
     {
         XNamespace ns = "http://www.sitemaps.org/schemas/sitemap/0.9";
         string origin = CrawlerOrigin(request);
-        IEnumerable<XElement> urls = LegalPages
+        IEnumerable<XElement> urls = WrittenPages
             .Prepend(string.Empty)
             .Select(page => new XElement(ns + "url", new XElement(ns + "loc", $"{origin}/{page}")));
 
