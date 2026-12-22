@@ -608,7 +608,7 @@ In build order. One lane is built from top to bottom.
 
 #### Step 2, lane "speech, rewards and points"
 
-- **WP-COR-06b** Two requests that make the same wallet at the same time end with one wallet, not an error. Size S. Needs: none. Done when: a test that creates the same wallet twice at once ends with one wallet and both callers get it. Rows: none. Files: server/src/NomNomzBot.Infrastructure/Economy, server/tests/NomNomzBot.Infrastructure.Tests/Economy.
+- **WP-COR-06c** A ledger entry or a transfer that opens a wallet in the same race also ends with one wallet. Size S. Needs: none. Done when: a test posts two ledger entries at once for a viewer with no wallet and both succeed on one wallet; the same for a transfer. Rows: none. Files: server/src/NomNomzBot.Infrastructure/Economy, server/tests/NomNomzBot.Infrastructure.Tests/Economy.
 - **WP-SND-03b** The refund also covers a rejected or expired approval, a cleared overlay queue and a pipeline speech step. Size M, migration. Needs: none. Done when: a paid line that is rejected or expires in the approval queue, or is cleared before it played, triggers one refund, and a played line none, with a test per path; the approval row carries its source in both migration sets. Rows: none. Files: server/src/NomNomzBot.Infrastructure/Tts, server/src/NomNomzBot.Infrastructure/Tts/PipelineActions/PlayTtsAction.cs, server/src/NomNomzBot.Domain/Tts, server/src/NomNomzBot.Infrastructure/Platform/Persistence/Migrations, server/src/NomNomzBot.Migrations.Sqlite/Migrations, server/tests/NomNomzBot.Infrastructure.Tests/Tts.
 
 ### Packages of step 3
