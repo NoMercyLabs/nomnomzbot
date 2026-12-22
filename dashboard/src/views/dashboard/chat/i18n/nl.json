@@ -358,6 +358,14 @@
         "count": "{count}/{max}",
         "tooLong": "Een bericht is maximaal {max} tekens.",
         "failed": "Het bericht is niet verstuurd.",
+        "pending": {
+          "sending": "Wordt verstuurd",
+          "notSent": "Niet verstuurd",
+          "notSentBecause": "Niet verstuurd: {reason}",
+          "held": "Door AutoMod vastgehouden voor controle",
+          "retry": "Opnieuw proberen",
+          "dismiss": "Dit bericht weghalen"
+        },
         "placeholderBot": "Stuur een bericht als de bot",
         "sender": {
           "label": "Versturen als",

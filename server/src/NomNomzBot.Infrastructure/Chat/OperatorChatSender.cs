@@ -45,7 +45,7 @@ public sealed class OperatorChatSender : IOperatorChatSender
         _logger = logger;
     }
 
-    public async Task<Result> SendAsUserAsync(
+    public async Task<Result<string>> SendAsUserAsync(
         Guid operatorUserId,
         Guid broadcasterId,
         string message,
@@ -60,7 +60,10 @@ public sealed class OperatorChatSender : IOperatorChatSender
                 "OperatorChatSender: no Twitch channel id for tenant {BroadcasterId}, skipping",
                 broadcasterId
             );
-            return Result.Failure("Channel is not known locally.", TwitchErrorCodes.NotFound);
+            return Result.Failure<string>(
+                "Channel is not known locally.",
+                TwitchErrorCodes.NotFound
+            );
         }
 
         return await SendToTwitchChannelAsync(
@@ -72,7 +75,7 @@ public sealed class OperatorChatSender : IOperatorChatSender
         );
     }
 
-    public async Task<Result> SendToTwitchChannelAsync(
+    public async Task<Result<string>> SendToTwitchChannelAsync(
         Guid operatorUserId,
         string targetChannelId,
         string message,
@@ -85,7 +88,7 @@ public sealed class OperatorChatSender : IOperatorChatSender
         string? senderId = await _identity.GetTwitchUserIdAsync(operatorUserId, ct);
         if (string.IsNullOrEmpty(senderId))
         {
-            return Result.Failure(
+            return Result.Failure<string>(
                 "You have no linked Twitch identity to send as.",
                 TwitchErrorCodes.NoToken
             );
@@ -93,7 +96,7 @@ public sealed class OperatorChatSender : IOperatorChatSender
 
         if (!await _tokens.HasUserScopeAsync(operatorUserId, TwitchScopes.UserWriteChat, ct))
         {
-            return Result.Failure(
+            return Result.Failure<string>(
                 $"Missing required scope '{TwitchScopes.UserWriteChat}'.",
                 TwitchErrorCodes.MissingScope
             );
@@ -114,17 +117,40 @@ public sealed class OperatorChatSender : IOperatorChatSender
             OperatorUserId: operatorUserId
         );
 
-        Result result = await _transport.SendAsync(request, ct);
-        if (result.IsFailure)
+        Result<HelixSentChatMessage> result =
+            await _transport.SendWithResultAsync<HelixSentChatMessage>(request, ct);
+        Result<string> sent = result.IsSuccess switch
+        {
+            true => Outcome(result.Value),
+            false => Result.Failure<string>(
+                result.ErrorMessage,
+                result.ErrorCode,
+                result.ErrorDetail,
+                result.ErrorData
+            ),
+        };
+        if (sent.IsFailure)
         {
             _logger.LogWarning(
                 "OperatorChatSender: send by {OperatorUserId} to {BroadcasterId} failed: {Error}",
                 operatorUserId,
                 targetChannelId,
-                result.ErrorMessage
+                sent.ErrorMessage
             );
         }
 
-        return result;
+        return sent;
     }
+
+    // Twitch answers 200 for a message it then drops (AutoMod hold, slow mode, duplicate); that is no send.
+    private static Result<string> Outcome(HelixSentChatMessage answer) =>
+        answer switch
+        {
+            { IsSent: true, MessageId: { } messageId } => Result.Success(messageId),
+            { DropReason: { } drop } => Result.Failure<string>(drop.Message, drop.Code),
+            _ => Result.Failure<string>(
+                "Twitch did not send the message.",
+                TwitchErrorCodes.TwitchError
+            ),
+        };
 }

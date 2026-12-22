@@ -26,9 +26,10 @@ public interface IOperatorChatSender
     /// <summary>
     /// Sends <paramref name="message"/> to <paramref name="broadcasterId"/> as <paramref name="operatorUserId"/>.
     /// Optional <paramref name="replyToMessageId"/> makes it a reply. Returns a failure (never throws) when the
-    /// operator has no linked Twitch identity, the channel is unknown, or Twitch rejects the send.
+    /// operator has no linked Twitch identity, the channel is unknown, or Twitch rejects the send. The value is
+    /// Twitch's id of the sent message; a message Twitch dropped fails with the drop code (e.g. automod_held).
     /// </summary>
-    Task<Result> SendAsUserAsync(
+    Task<Result<string>> SendAsUserAsync(
         Guid operatorUserId,
         Guid broadcasterId,
         string message,
@@ -41,7 +42,7 @@ public interface IOperatorChatSender
     /// operator's <c>user:write:chat</c> scope: without it the result fails <c>missing_scope</c> naming the scope,
     /// and Twitch is never called.
     /// </summary>
-    Task<Result> SendToTwitchChannelAsync(
+    Task<Result<string>> SendToTwitchChannelAsync(
         Guid operatorUserId,
         string twitchChannelId,
         string message,

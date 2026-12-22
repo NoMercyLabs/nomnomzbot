@@ -358,6 +358,14 @@
         "count": "{count}/{max}",
         "tooLong": "A message is at most {max} characters.",
         "failed": "The message was not sent.",
+        "pending": {
+          "sending": "Sending",
+          "notSent": "Not sent",
+          "notSentBecause": "Not sent: {reason}",
+          "held": "Held by AutoMod for review",
+          "retry": "Retry",
+          "dismiss": "Remove this message"
+        },
         "placeholderBot": "Send a message as the bot",
         "sender": {
           "label": "Send as",
