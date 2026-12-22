@@ -626,7 +626,6 @@ In build order. One lane is built from top to bottom.
 - **WP-SND-07** A TTS request with no audio page open waits up to 2 minutes, then fails with a refund. Size M. Needs: WP-SND-03. Done when: With no source page, a paid request is held, then after the wait is refunded once and the viewer is told. Rows: L728 **S-UF-T9b**. Files: server/src/NomNomzBot.Infrastructure/Tts/PipelineActions/TtsSynthesizeAction.cs.
 - **WP-XTR-02** Watch time pays points again, and the rule in the form matches what runs. Size M. Needs: none. Done when: a test with a watch-time rule and a viewer present for N minutes shows the balance rising; a test that fails before the fix. Rows: X-07. Files: server/src/NomNomzBot.Infrastructure/Economy/CurrencyEarningService.cs, server/src/NomNomzBot.Infrastructure/BackgroundServices, dashboard/src/views/dashboard/economy.
 - **WP-XTR-04b** Count the saved games that still have no win chance, and fill them once with the catalog default. Size S. Needs: none. Done when: a read-only count is reported, and after the fill no enabled game has an empty win chance, with a test.
-- **WP-XTR-07b** Decide and guard BotLifecycleService and MusicStatePollingService: once per deploy or once per instance (listed in background-workers-run-once.md, not guarded). Size S. Needs: WP-XTR-07. Done when: each runs exactly once across two instances, with a test.
 
 ### Packages of step 3
 
