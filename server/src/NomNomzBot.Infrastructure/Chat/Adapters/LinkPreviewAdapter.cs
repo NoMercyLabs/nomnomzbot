@@ -131,7 +131,12 @@ public sealed class LinkPreviewAdapter : IChatDecorationAdapter
         && !string.IsNullOrWhiteSpace(fragment.Text)
         && fragment.Text.Split(' ').Any(IsHttpUrl);
 
+    // A word with a quote or an angle bracket is pasted markup (`src="https://…"/>`), never an address: those
+    // characters are not valid in one, and keeping them would put the markup's own end inside the link.
     private static bool IsHttpUrl(string word) =>
-        Uri.TryCreate(word, UriKind.Absolute, out Uri? uri)
+        word.IndexOfAny(MarkupCharacters) < 0
+        && Uri.TryCreate(word, UriKind.Absolute, out Uri? uri)
         && (uri.Scheme == Uri.UriSchemeHttp || uri.Scheme == Uri.UriSchemeHttps);
+
+    private static readonly char[] MarkupCharacters = ['"', '<', '>'];
 }

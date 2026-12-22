@@ -206,7 +206,7 @@ public sealed class HtmlFragmentAdapter : IChatDecorationAdapter
     }
 
     // Which link hosts survive: any host for a sender who may link anywhere, otherwise only the channel's allowlist.
-    private static Predicate<string> LinkRule(ChatDecorationContext context) =>
+    internal static Predicate<string> LinkRule(ChatDecorationContext context) =>
         context.SenderMayLinkExternally ? _ => true : context.LinkAllowlist.AllowsHost;
 
     // Best-scale emote url: prefer 3x, then 2x, then 1x; null when the emote carries no url at all.
