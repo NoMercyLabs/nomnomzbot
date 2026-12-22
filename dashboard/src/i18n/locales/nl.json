@@ -1389,6 +1389,8 @@
         "attention_spam_not_removed_open": "Chat openen",
         "attention_spotify_blocked_title":"Spotify heeft je muziek gepauzeerd tot {until}",
         "attention_spotify_blocked_message": "Spotify heeft je Spotify-app geblokkeerd na te veel verzoeken. Verzoeknummers en nu-speelt wachten tot dan. Wil je nu verder? Maak een nieuwe app in het Spotify Developer Dashboard en vul de Client ID en Client Secret in op de pagina Integraties.",
+        "attention_root_key_on_data_volume_title": "De sleutel van je opgeslagen tokens staat bij je data",
+        "attention_root_key_on_data_volume_message": "Er is geen ENCRYPTION_KEY ingesteld, dus de sleutel die je opgeslagen tokens opent is een bestand in de map keys van je datavolume. Een kopie van dat volume opent elk token. Houd die map buiten back-ups die je deelt. Zet bij een nieuwe installatie ENCRYPTION_KEY in de hostomgeving voor de eerste start.",
         "attention_audio_source_missing_title": "Geluiden hebben geen Audio-widget",
         "attention_audio_source_missing_message": "Voeg de Audio-widget toe als browserbron in OBS. Tot die tijd blijven geluiden stil.",
         "attention_audio_source_missing_live_title": "De Audio-bron ontbreekt",

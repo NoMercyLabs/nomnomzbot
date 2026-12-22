@@ -27,7 +27,7 @@ internal static class DataFolderKekStore
 
     public static byte[] LoadOrCreate(string directory, ILogger logger)
     {
-        string path = Path.Combine(directory, FileName);
+        string path = KeyPath(directory);
 
         if (File.Exists(path))
             return ReadKek(path);
@@ -54,6 +54,15 @@ internal static class DataFolderKekStore
         );
         return kek;
     }
+
+    /// <summary>When the root key file in <paramref name="directory"/> was written, or null when none exists.</summary>
+    internal static DateTime? KeptSince(string directory)
+    {
+        string path = KeyPath(directory);
+        return File.Exists(path) ? File.GetLastWriteTimeUtc(path) : null;
+    }
+
+    private static string KeyPath(string directory) => Path.Combine(directory, FileName);
 
     private static byte[] ReadKek(string path)
     {

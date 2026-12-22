@@ -1389,6 +1389,8 @@
         "attention_spam_not_removed_open": "Open Chat",
         "attention_spotify_blocked_title": "Spotify paused your music until {until}",
         "attention_spotify_blocked_message": "Spotify blocked your Spotify app after too many requests. Song requests and now playing wait until then. To continue now, make a new app in the Spotify Developer Dashboard and enter its Client ID and Client Secret on the Integrations page.",
+        "attention_root_key_on_data_volume_title": "The key to your saved tokens is stored with your data",
+        "attention_root_key_on_data_volume_message": "No ENCRYPTION_KEY is set, so the key that unlocks your saved tokens is a file in the keys folder of your data volume. A copy of that volume can open every token. Keep that folder out of backups you share. For new installs, set ENCRYPTION_KEY in the host environment before the first start.",
         "attention_audio_source_missing_title": "Sounds have no Audio widget",
         "attention_audio_source_missing_message": "Add the Audio widget as a browser source in OBS. Until then, sounds stay silent.",
         "attention_audio_source_missing_live_title": "The Audio source is missing",
