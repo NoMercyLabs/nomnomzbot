@@ -50,10 +50,6 @@ export const crudExceptions = {
       'nothing enforces it (grep of server/src finds no other reader). Real trust is the trust policy page, ' +
       'so an editor here would show a setting that does nothing.',
   },
-  'chat/settings': {
-    'PATCH /channels/{channelId}/chat/settings':
-      'Partial-update twin of the PUT route the dashboard calls for the same edit.',
-  },
   'obs/input-kinds': {
     'GET /channels/{channelId}/obs/input-kinds':
       'Prepared for the visual editor, which cannot add an OBS source yet; the call comes with that step.',

@@ -959,10 +959,7 @@ public sealed class ChatControllerTests
     {
         ChatControllerTestDbContext db = ChatControllerTestDbContext.New();
         ITwitchWhispersApi whispers = WhispersAnswering(
-            Result.Failure(
-                "Reconnect Twitch to allow whispers.",
-                TwitchErrorCodes.MissingScope
-            )
+            Result.Failure("Reconnect Twitch to allow whispers.", TwitchErrorCodes.MissingScope)
         );
         ChatController controller = Build(db, Substitute.For<IChatMessageDecorator>());
 

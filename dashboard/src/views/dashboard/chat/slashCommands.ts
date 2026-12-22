@@ -9,69 +9,41 @@
 //  SPDX-License-Identifier: PolyForm-Noncommercial-1.0.0
 // -----------------------------------------------------------------------------
 
-import type { BanInput, ChatLine, TimeoutInput, UnbanInput } from '@/api/chat';
+import type { BanInput, ChatLine, TimeoutInput, UnbanInput, WhisperInput } from '@/api/chat';
+import type { ChatIdentity } from '@/api/chatIdentity';
+import {
+  TwitchUserNotFoundError,
+  type CommunityMember,
+  type ModeratorChange,
+  type TwitchViewer,
+  type VipChange,
+} from '@/api/community';
+import type { StreamMarker } from '@/api/liveOps';
+import type { ChatModeChange, ChatSettings } from '@/api/modTools';
+import type { ShoutoutInput } from '@/api/people';
+import type { Commercial } from '@/api/schedule';
 
-// The slash commands the send box runs through the moderation hooks the dashboard already has. A line that
-// starts with "/" is never chat: it runs, or it is refused with a reason, and it never reaches the send call.
-export const slashCommands = [
-  { name: 'ban', hint: '<user> [reason]' },
-  { name: 'unban', hint: '<user>' },
-  { name: 'timeout', hint: '<user> [seconds] [reason]' },
-  { name: 'delete', hint: '<user>' },
-] as const satisfies readonly { name: string; hint: string }[];
-
-export type SlashCommandName = (typeof slashCommands)[number]['name'];
-
-// Twitch commands that exist but have no dashboard hook yet.
-const notYetAvailable: ReadonlySet<string> = new Set([
-  'untimeout',
-  'slow',
-  'slowoff',
-  'followers',
-  'followersoff',
-  'subscribers',
-  'subscribersoff',
-  'emoteonly',
-  'emoteonlyoff',
-  'uniquechat',
-  'uniquechatoff',
-  'clear',
-  'raid',
-  'unraid',
-  'shoutout',
-  'mod',
-  'unmod',
-  'vip',
-  'unvip',
-  'commercial',
-  'marker',
-  'announce',
-  'color',
-  'w',
-]);
-
-export const defaultTimeoutSeconds = 600;
-export const maxTimeoutSeconds = 1_209_600;
-
-export type SlashArgs = {
-  target: string;
-  seconds: number;
-  reason: string | null;
+// The calls the commands make, one per dashboard hook; the send box hands in the mutations it holds. Each one
+// reaches Twitch through the server, with the same permission check as its own dashboard page.
+export type SlashActions = {
+  ban: (input: BanInput) => Promise<void>;
+  unban: (input: UnbanInput) => Promise<void>;
+  timeout: (input: TimeoutInput) => Promise<void>;
+  remove: (messageId: string) => Promise<void>;
+  lookup: (login: string) => Promise<TwitchViewer>;
+  chatModes: (change: ChatModeChange) => Promise<ChatSettings>;
+  clear: () => Promise<void>;
+  raid: (targetTwitchBroadcasterId: string) => Promise<void>;
+  unraid: () => Promise<void>;
+  shoutout: (input: ShoutoutInput) => Promise<string>;
+  moderator: (change: ModeratorChange) => Promise<void>;
+  vip: (change: VipChange) => Promise<CommunityMember | null>;
+  commercial: (lengthSeconds: number) => Promise<Commercial | null>;
+  marker: (description: string | null) => Promise<StreamMarker | null>;
+  announce: (message: string) => Promise<void>;
+  color: (color: string) => Promise<ChatIdentity | null>;
+  whisper: (input: WhisperInput) => Promise<void>;
 };
-
-// A reason is an i18n key under dashboard.chat.composer.slash.reason, with its values.
-export type SlashReason = {
-  key: 'notSlash' | 'unknownCommand' | 'unavailable' | 'missingTarget' | 'badSeconds' | 'unknownTarget' | 'failed';
-  params: Record<string, string | number>;
-};
-
-export type SlashParse =
-  | {
-    ok: true;
-    command: SlashCommandName;
-    args: SlashArgs;
-  } |
-  { ok: false; reason: SlashReason };
 
 // One chatter the commands can name: the target's id, the names it answers to, and its latest message.
 export type SlashTarget = {
@@ -81,12 +53,406 @@ export type SlashTarget = {
   lastMessageId: string;
 };
 
+// A person a command acts on: someone in this chat, or a Twitch account found by its login.
+type SlashPerson = Pick<SlashTarget, 'userId' | 'displayName'>;
+
 // A ban the ban dialog is asked to confirm: from a chat line's menu, or from "/ban" in the send box.
 export type BanRequest = {
   userId: string;
   displayName: string;
   reason: string | null;
 };
+
+// A reason is an i18n key under dashboard.chat.composer.slash.reason, with its values.
+export type SlashReason = {
+  key: 'unknownCommand' | 'missingTarget' | 'missingText' | 'badNumber' | 'unknownTarget' | 'failed';
+  params: Record<string, string | number>;
+};
+
+type SlashOutcome =
+  | { done: true; params: Record<string, string> } |
+  { done: false; reason: SlashReason };
+
+type SlashContext = {
+  command: string;
+  words: readonly string[];
+  targets: readonly SlashTarget[];
+  actions: SlashActions;
+};
+
+type SlashCommand = {
+  name: string;
+  hint: string;
+  run: (context: SlashContext) => Promise<SlashOutcome>;
+};
+
+type NumberRange = { min: number; max: number };
+
+const timeoutRange = { min: 1, max: 1_209_600 } as const satisfies NumberRange;
+const slowRange = { min: 3, max: 120 } as const satisfies NumberRange;
+const followersRange = { min: 0, max: 129_600 } as const satisfies NumberRange;
+const commercialRange = { min: 1, max: 180 } as const satisfies NumberRange;
+
+const defaultTimeoutSeconds = 600;
+const defaultSlowSeconds = 30;
+const defaultCommercialSeconds = 30;
+
+// Twitch's /followers takes a plain number of minutes, or a number with one of these units.
+const minutesPerUnit = {
+  m: 1,
+  h: 60,
+  d: 1_440,
+  w: 10_080,
+} as const satisfies Record<string, number>;
+
+function done(params: Record<string, string> = {}) {
+  return { done: true, params } as const satisfies SlashOutcome;
+}
+
+function refuse(key: SlashReason['key'], params: SlashReason['params']) {
+  return { done: false, reason: { key, params } } as const satisfies SlashOutcome;
+}
+
+function textOf(words: readonly string[]): string | null {
+  const text = words.join(' ');
+
+  return text === ''
+    ? null
+    : text;
+}
+
+function inRange(value: number, range: NumberRange): number | null {
+  return Number.isInteger(value) && value >= range.min && value <= range.max
+    ? value
+    : null;
+}
+
+function numberOf(word: string | undefined, fallback: number, range: NumberRange): number | null {
+  return word === undefined
+    ? fallback
+    : inRange(Number(word), range);
+}
+
+function isMinuteUnit(unit: string): unit is keyof typeof minutesPerUnit {
+  return Object.hasOwn(minutesPerUnit, unit);
+}
+
+function minutesOf(word: string | undefined): number | null {
+  const match = /^(\d+)([a-z]+)?$/u.exec(word ?? '0');
+  const unit = match?.[2] ?? 'm';
+
+  if (!match || !isMinuteUnit(unit))
+    return null;
+
+  return inRange(Number(match[1]) * minutesPerUnit[unit], followersRange);
+}
+
+export function findTarget(targets: readonly SlashTarget[], name: string): SlashTarget | undefined {
+  const wanted = name.toLowerCase();
+
+  return targets.find((target) =>
+    target.username.toLowerCase() === wanted || target.displayName.toLowerCase() === wanted);
+}
+
+function nameIn(context: SlashContext): string {
+  return (context.words[0] ?? '').replace(/^@/u, '');
+}
+
+function findChatter(name: string, context: SlashContext): Promise<SlashTarget | null> {
+  return Promise.resolve(findTarget(context.targets, name) ?? null);
+}
+
+// Someone in this chat first; anyone else is asked of Twitch by login. An unknown login is no person.
+async function findPerson(name: string, context: SlashContext): Promise<SlashPerson | null> {
+  const chatter = findTarget(context.targets, name);
+
+  if (chatter)
+    return chatter;
+
+  try {
+    const viewer = await context.actions.lookup(name);
+
+    return { userId: viewer.id, displayName: viewer.displayName };
+  } catch (error) {
+    if (error instanceof TwitchUserNotFoundError)
+      return null;
+
+    throw error;
+  }
+}
+
+// Runs a command on the person named first, found the way `find` looks.
+async function actOn<P extends SlashPerson, T>(
+  context: SlashContext,
+  find: (name: string, context: SlashContext) => Promise<P | null>,
+  act: (person: P) => Promise<T>,
+): Promise<SlashOutcome> {
+  const name = nameIn(context);
+
+  if (name === '')
+    return refuse('missingTarget', { name: context.command });
+
+  const person = await find(name, context);
+
+  if (!person)
+    return refuse('unknownTarget', { name });
+
+  await act(person);
+
+  return done({ name: person.displayName });
+}
+
+function onPerson<T>(context: SlashContext, act: (person: SlashPerson) => Promise<T>) {
+  return actOn(context, findPerson, act);
+}
+
+// Only people in this chat: /ban goes through the confirm dialog, and /delete needs their latest line.
+function onChatter<T>(context: SlashContext, act: (person: SlashTarget) => Promise<T>) {
+  return actOn(context, findChatter, act);
+}
+
+function chatMode(name: string, change: ChatModeChange) {
+  return {
+    name,
+    hint: '',
+    run: async ({ actions }) => {
+      await actions.chatModes(change);
+
+      return done();
+    },
+  } as const satisfies SlashCommand;
+}
+
+// Every Twitch chat command the send box runs, grouped: people, chat modes, then the channel.
+const commands = [
+  {
+    name: 'ban',
+    hint: '<user> [reason]',
+    run: (context) =>
+      onChatter(context, (person) =>
+        context.actions.ban({
+          targetUserId: person.userId,
+          scope: 'this_channel',
+          reason: textOf(context.words.slice(1)),
+        })),
+  },
+  {
+    name: 'unban',
+    hint: '<user>',
+    run: (context) =>
+      onPerson(context, (person) =>
+        context.actions.unban({ targetUserId: person.userId, scope: 'this_channel' })),
+  },
+  {
+    name: 'timeout',
+    hint: '<user> [seconds] [reason]',
+    run: async (context) => {
+      const seconds = numberOf(context.words[1], defaultTimeoutSeconds, timeoutRange);
+
+      if (seconds === null)
+        return refuse('badNumber', timeoutRange);
+
+      return onPerson(context, (person) =>
+        context.actions.timeout({
+          targetUserId: person.userId,
+          durationSeconds: seconds,
+          reason: textOf(context.words.slice(2)),
+        }));
+    },
+  },
+  {
+    name: 'untimeout',
+    hint: '<user>',
+    run: (context) =>
+      onPerson(context, (person) =>
+        context.actions.unban({ targetUserId: person.userId, scope: 'this_channel' })),
+  },
+  {
+    name: 'delete',
+    hint: '<user>',
+    run: (context) =>
+      onChatter(context, (person) =>
+        context.actions.remove(person.lastMessageId)),
+  },
+  {
+    name: 'mod',
+    hint: '<user>',
+    run: (context) =>
+      onPerson(context, (person) =>
+        context.actions.moderator({ userId: person.userId, moderator: true })),
+  },
+  {
+    name: 'unmod',
+    hint: '<user>',
+    run: (context) =>
+      onPerson(context, (person) =>
+        context.actions.moderator({ userId: person.userId, moderator: false })),
+  },
+  {
+    name: 'vip',
+    hint: '<user>',
+    run: (context) =>
+      onPerson(context, (person) =>
+        context.actions.vip({ userId: person.userId, vip: true })),
+  },
+  {
+    name: 'unvip',
+    hint: '<user>',
+    run: (context) =>
+      onPerson(context, (person) =>
+        context.actions.vip({ userId: person.userId, vip: false })),
+  },
+  {
+    name: 'shoutout',
+    hint: '<user>',
+    run: (context) =>
+      onPerson(context, (person) =>
+        context.actions.shoutout({ targetTwitchUserId: person.userId })),
+  },
+  {
+    name: 'w',
+    hint: '<user> <message>',
+    run: async (context) => {
+      const message = textOf(context.words.slice(1));
+
+      if (message === null)
+        return refuse('missingText', { name: context.command });
+
+      return onPerson(context, (person) =>
+        context.actions.whisper({ toTwitchUserId: person.userId, message }));
+    },
+  },
+  {
+    name: 'slow',
+    hint: '[seconds]',
+    run: async ({ words, actions }) => {
+      const seconds = numberOf(words[0], defaultSlowSeconds, slowRange);
+
+      if (seconds === null)
+        return refuse('badNumber', slowRange);
+
+      await actions.chatModes({ slowMode: true, slowModeDelay: seconds });
+
+      return done({ seconds: String(seconds) });
+    },
+  },
+  chatMode('slowoff', { slowMode: false }),
+  {
+    name: 'followers',
+    hint: '[minutes, or 1h, 1d, 1w]',
+    run: async ({ words, actions }) => {
+      const minutes = minutesOf(words[0]);
+
+      if (minutes === null)
+        return refuse('badNumber', followersRange);
+
+      await actions.chatModes({ followersOnly: true, followersOnlyDuration: minutes });
+
+      return done({ minutes: String(minutes) });
+    },
+  },
+  chatMode('followersoff', { followersOnly: false }),
+  chatMode('subscribers', { subscriberOnly: true }),
+  chatMode('subscribersoff', { subscriberOnly: false }),
+  chatMode('emoteonly', { emotesOnly: true }),
+  chatMode('emoteonlyoff', { emotesOnly: false }),
+  chatMode('uniquechat', { uniqueChatMode: true }),
+  chatMode('uniquechatoff', { uniqueChatMode: false }),
+  {
+    name: 'clear',
+    hint: '',
+    run: async ({ actions }) => {
+      await actions.clear();
+
+      return done();
+    },
+  },
+  {
+    name: 'announce',
+    hint: '<message>',
+    run: async ({ command, words, actions }) => {
+      const message = textOf(words);
+
+      if (message === null)
+        return refuse('missingText', { name: command });
+
+      await actions.announce(message);
+
+      return done();
+    },
+  },
+  {
+    name: 'color',
+    hint: '<color>',
+    run: async ({ command, words, actions }) => {
+      const color = words[0];
+
+      if (color === undefined)
+        return refuse('missingText', { name: command });
+
+      await actions.color(color);
+
+      return done({ color });
+    },
+  },
+  {
+    name: 'raid',
+    hint: '<channel>',
+    run: (context) =>
+      onPerson(context, (person) =>
+        context.actions.raid(person.userId)),
+  },
+  {
+    name: 'unraid',
+    hint: '',
+    run: async ({ actions }) => {
+      await actions.unraid();
+
+      return done();
+    },
+  },
+  {
+    name: 'commercial',
+    hint: '[seconds]',
+    run: async ({ words, actions }) => {
+      const seconds = numberOf(words[0], defaultCommercialSeconds, commercialRange);
+
+      if (seconds === null)
+        return refuse('badNumber', commercialRange);
+
+      await actions.commercial(seconds);
+
+      return done({ seconds: String(seconds) });
+    },
+  },
+  {
+    name: 'marker',
+    hint: '[description]',
+    run: async ({ words, actions }) => {
+      await actions.marker(textOf(words));
+
+      return done();
+    },
+  },
+] as const satisfies readonly SlashCommand[];
+
+export type SlashCommandName = (typeof commands)[number]['name'];
+
+// What the "/" suggestions list: each command's name and the words it takes.
+export const slashCommands = commands.map(({ name, hint }) => ({ name, hint }));
+
+export type SlashResult =
+  | {
+    done: true;
+    key: SlashCommandName;
+    params: Record<string, string>;
+  } |
+  {
+    done: false;
+    reason: SlashReason;
+    // The platform's answer when a call was refused, so the send box can say why in its words.
+    error?: Error;
+  };
 
 export function isSlashLine(text: string): boolean {
   return text.startsWith('/');
@@ -113,127 +479,36 @@ export function buildSlashTargets(lines: readonly ChatLine[]): SlashTarget[] {
   return [...byUser.values()];
 }
 
-function refuse(key: SlashReason['key'], params: SlashReason['params'] = {}) {
-  return { ok: false, reason: { key, params } } as const satisfies SlashParse;
+function splitLine(text: string) {
+  const [head = '', ...words] = text.slice(1).trim().split(/\s+/u);
+
+  return { name: head.toLowerCase(), words };
 }
 
-function secondsOf(word: string | undefined): number | null {
-  if (word === undefined)
-    return defaultTimeoutSeconds;
-
-  const seconds = Number(word);
-
-  return Number.isInteger(seconds) && seconds >= 1 && seconds <= maxTimeoutSeconds
-    ? seconds
-    : null;
-}
-
-function isKnown(name: string): name is SlashCommandName {
-  return slashCommands.some((command) =>
+function commandNamed(name: string) {
+  return commands.find((command) =>
     command.name === name);
 }
 
-// True only for the names this send box owns: the commands it runs and the ones it reports as not yet available.
-// Any other "/" text (/me, /shrug) is ordinary chat and goes to the send call as before.
+// True only for the names this send box runs. Any other "/" text (/me, /shrug) is ordinary chat and goes to
+// the send call as before.
 export function isInterceptedSlash(text: string): boolean {
-  if (!isSlashLine(text))
-    return false;
-
-  const name = (text.slice(1).trim().split(/\s+/u)[0] ?? '').toLowerCase();
-
-  return isKnown(name) || notYetAvailable.has(name);
+  return isSlashLine(text) && commandNamed(splitLine(text).name) !== undefined;
 }
 
-export function parseSlash(text: string) {
-  if (!isSlashLine(text))
-    return refuse('notSlash');
+// "/ban <chatter> [reason]" asks the ban dialog to confirm; any other line asks nothing.
+export function askedBan(text: string, targets: readonly SlashTarget[]): BanRequest | null {
+  const { name, words } = splitLine(text);
+  const target = findTarget(targets, (words[0] ?? '').replace(/^@/u, ''));
 
-  const [head = '', ...words] = text.slice(1).trim().split(/\s+/u);
-  const name = head.toLowerCase();
-
-  if (notYetAvailable.has(name))
-    return refuse('unavailable', { name });
-
-  if (!isKnown(name))
-    return refuse('unknownCommand', { name });
-
-  const target = (words[0] ?? '').replace(/^@/u, '');
-
-  if (target === '')
-    return refuse('missingTarget', { name });
-
-  const hasSeconds = name === 'timeout';
-  const seconds = hasSeconds
-    ? secondsOf(words[1])
-    : defaultTimeoutSeconds;
-
-  if (seconds === null)
-    return refuse('badSeconds', { max: maxTimeoutSeconds });
-
-  const reason = words.slice(hasSeconds && words[1] !== undefined
-    ? 2
-    : 1).join(' ');
+  if (!isSlashLine(text) || name !== 'ban' || !target)
+    return null;
 
   return {
-    ok: true,
-    command: name,
-    args: {
-      target,
-      seconds,
-      reason: reason === ''
-        ? null
-        : reason,
-    },
-  } as const satisfies SlashParse;
-}
-
-// The calls a command makes, one per hook; the send box hands in the mutations it holds.
-export type SlashActions = {
-  ban: (input: BanInput) => Promise<void>;
-  unban: (input: UnbanInput) => Promise<void>;
-  timeout: (input: TimeoutInput) => Promise<void>;
-  remove: (messageId: string) => Promise<void>;
-};
-
-export type SlashResult =
-  | {
-    done: true;
-    key: SlashCommandName;
-    params: Record<string, string>;
-  } |
-  { done: false; reason: SlashReason };
-
-export function findTarget(targets: readonly SlashTarget[], name: string): SlashTarget | undefined {
-  const wanted = name.toLowerCase();
-
-  return targets.find((target) =>
-    target.username.toLowerCase() === wanted || target.displayName.toLowerCase() === wanted);
-}
-
-function call(
-  command: SlashCommandName,
-  args: SlashArgs,
-  target: SlashTarget,
-  actions: SlashActions,
-): Promise<void> {
-  switch (command) {
-    case 'ban':
-      return actions.ban({
-        targetUserId: target.userId,
-        scope: 'this_channel',
-        reason: args.reason,
-      });
-    case 'unban':
-      return actions.unban({ targetUserId: target.userId, scope: 'this_channel' });
-    case 'timeout':
-      return actions.timeout({
-        targetUserId: target.userId,
-        durationSeconds: args.seconds,
-        reason: args.reason,
-      });
-    case 'delete':
-      return actions.remove(target.lastMessageId);
-  }
+    userId: target.userId,
+    displayName: target.displayName,
+    reason: textOf(words.slice(1)),
+  };
 }
 
 // Runs one slash line. It always answers with a result and never throws, so the caller has no path that sends the
@@ -243,25 +518,36 @@ export async function runSlash(
   targets: readonly SlashTarget[],
   actions: SlashActions,
 ): Promise<SlashResult> {
-  const parsed = parseSlash(text);
+  const { name, words } = splitLine(text);
+  const command = commandNamed(name);
 
-  if (!parsed.ok)
-    return { done: false, reason: parsed.reason };
-
-  const target = findTarget(targets, parsed.args.target);
-
-  if (!target)
-    return { done: false, reason: { key: 'unknownTarget', params: { name: parsed.args.target } } };
+  if (!command)
+    return { done: false, reason: { key: 'unknownCommand', params: { name } } };
 
   try {
-    await call(parsed.command, parsed.args, target, actions);
-  } catch {
-    return { done: false, reason: { key: 'failed', params: { name: parsed.command } } };
-  }
+    const outcome = await command.run({
+      command: command.name,
+      words,
+      targets,
+      actions,
+    });
 
-  return {
-    done: true,
-    key: parsed.command,
-    params: { name: target.displayName },
-  };
+    return outcome.done
+      ? {
+          done: true,
+          key: command.name,
+          params: outcome.params,
+        }
+      : outcome;
+  } catch (error) {
+    const reason = { key: 'failed', params: { name: command.name } } as const satisfies SlashReason;
+
+    return error instanceof Error
+      ? {
+          done: false,
+          reason,
+          error,
+        }
+      : { done: false, reason };
+  }
 }
