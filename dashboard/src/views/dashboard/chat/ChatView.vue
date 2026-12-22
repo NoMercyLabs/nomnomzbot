@@ -277,15 +277,15 @@ watchEffect(() => {
 
 // The review-queue items that need a moderator show in the feed at their place in time (Stoney 2026-12-22:
 // "i need to be able to see all items that require my attention"). A viewer never sees them.
-const attentionShown = computed<boolean>(() =>
+const canSeeAttention = computed<boolean>(() =>
   !viewerMode.value && display.value.attention && access.can('moderation:queue:read'));
 const canResolve = computed<boolean>(() =>
   access.can('moderation:queue:resolve'));
-const attention = useChatAttention(channelId, attentionShown);
+const attention = useChatAttention(channelId, canSeeAttention);
 const decision = useQueueDecision(channelId);
 
 const withAttention = computed<ChatLineData[]>(() => {
-  const items = attentionShown.value
+  const items = canSeeAttention.value
     ? attention.data.value ?? []
     : [];
 
@@ -640,7 +640,7 @@ async function confirmBan(): Promise<void> {
           </template>
           <div class="relative flex h-full min-h-80 flex-col">
             <Button
-              v-if="!searching && openAttention.length > 0"
+              v-if="canSeeAttention && !searching && openAttention.length > 0"
               data-attention-jump
               variant="outline"
               size="sm"
