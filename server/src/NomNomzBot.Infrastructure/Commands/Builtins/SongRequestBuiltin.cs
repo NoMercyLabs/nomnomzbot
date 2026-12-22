@@ -81,6 +81,15 @@ public sealed class SongRequestBuiltin : IBuiltinCommand
         );
 
         if (requested.IsFailure)
+        {
+            context.SongRequest = new(
+                Queued: false,
+                requested.ErrorCode,
+                Title: null,
+                Artist: null,
+                Provider: null,
+                Position: null
+            );
             return Result.Success(
                 await new SongRequestRefusalReplies(_composer).RefusalReplyAsync(
                     new(
@@ -95,6 +104,7 @@ public sealed class SongRequestBuiltin : IBuiltinCommand
                     ct
                 )
             );
+        }
 
         MusicTrack track = requested.Value;
 
@@ -139,6 +149,18 @@ public sealed class SongRequestBuiltin : IBuiltinCommand
         // found in it (a provider that queues outside our list), the plain "Added" reply is the honest one.
         MusicQueue? queue = await _music.GetQueueAsync(context.BroadcasterId.ToString(), ct);
         int place = queue is null ? -1 : PlaceOf(queue, track, context);
+        context.SongRequest = new(
+            Queued: true,
+            RefusalCode: null,
+            track.Name,
+            track.Artist,
+            track.Provider,
+            place switch
+            {
+                < 0 => null,
+                _ => QueueNumbering.NumberOf(place),
+            }
+        );
         if (queue is null || place < 0)
             return Result.Success(
                 await ComposeAsync(

@@ -11,6 +11,7 @@
 
 using NomNomzBot.Application.Chat.Services;
 using NomNomzBot.Application.Common.Models;
+using NomNomzBot.Domain.Commands.ValueObjects;
 using NomNomzBot.Domain.Identity.Enums;
 
 namespace NomNomzBot.Application.Commands.Builtin;
@@ -153,4 +154,7 @@ public sealed class BuiltinCommandContext
     public bool SpeakWithTts { get; init; }
 
     public CancellationToken CancellationToken { get; init; }
+
+    /// <summary>Set by a song request built-in: the track it queued or why it refused. Read by the chat handler.</summary>
+    public SongRequestOutcome? SongRequest { get; set; }
 }

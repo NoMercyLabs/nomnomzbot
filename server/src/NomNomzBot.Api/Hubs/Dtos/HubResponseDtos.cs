@@ -81,12 +81,19 @@ public record ModActionDto(
     string BroadcasterId = ""
 );
 
+/// <summary>
+/// One command run. <paramref name="MessageId"/> is the chat message that asked for it, so the dashboard can
+/// draw the outcome on that line; empty when no chat message did.
+/// </summary>
 public record CommandExecutedDto(
     string BroadcasterId,
     string CommandName,
     string TriggeredByUserId,
     bool Succeeded,
-    string Timestamp
+    string Timestamp,
+    string MessageId,
+    string TriggeredByDisplayName,
+    CommandOutcomeDto Outcome
 );
 
 /// <summary>

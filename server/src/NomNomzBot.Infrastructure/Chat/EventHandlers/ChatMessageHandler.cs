@@ -44,6 +44,7 @@ using NomNomzBot.Domain.Identity.Entities;
 using NomNomzBot.Domain.Identity.Enums;
 using NomNomzBot.Domain.Moderation.Events;
 using NomNomzBot.Domain.Platform.Interfaces;
+using NomNomzBot.Infrastructure.Commands;
 using NomNomzBot.Infrastructure.CustomCode;
 using NomNomzBot.Infrastructure.Games;
 using NomNomzBot.Infrastructure.Moderation;
@@ -490,6 +491,8 @@ public sealed class ChatMessageHandler
             await PublishExecutedAsync(
                 @event,
                 commandName,
+                args,
+                CommandOutcomes.FromBuiltin(builtinCtx.SongRequest, FailureOf(builtinOutcome)),
                 builtinOutcome == BuiltinOutcome.Success,
                 cancellationToken
             );
@@ -671,6 +674,12 @@ public sealed class ChatMessageHandler
                 await PublishExecutedAsync(
                     @event,
                     command.Name,
+                    args,
+                    CommandOutcomes.FromPipeline(
+                        pipelineResult,
+                        command.PipelineName,
+                        pipelineSucceeded
+                    ),
                     pipelineSucceeded,
                     cancellationToken
                 );
@@ -699,7 +708,9 @@ public sealed class ChatMessageHandler
                             await PublishExecutedAsync(
                                 @event,
                                 command.Name,
-                                false,
+                                args,
+                                CommandOutcomes.Failed(CommandFailures.NothingRan),
+                                succeeded: false,
                                 cancellationToken
                             );
                         }
@@ -753,6 +764,11 @@ public sealed class ChatMessageHandler
                     await PublishExecutedAsync(
                         @event,
                         command.Name,
+                        args,
+                        CommandOutcomes.FromBuiltin(
+                            builtinFallbackCtx.SongRequest,
+                            FailureOf(builtinFallbackOutcome)
+                        ),
                         builtinFallbackOutcome == BuiltinOutcome.Success,
                         cancellationToken
                     );
@@ -813,10 +829,13 @@ public sealed class ChatMessageHandler
                         cancellationToken
                     );
 
+                bool replied = outcome.Succeeded(delivery);
                 await PublishExecutedAsync(
                     @event,
                     command.Name,
-                    outcome.Succeeded(delivery),
+                    args,
+                    CommandOutcomes.FromReply(outcome, replied),
+                    replied,
                     cancellationToken
                 );
             }
@@ -830,7 +849,14 @@ public sealed class ChatMessageHandler
                 @event.UserDisplayName,
                 @event.BroadcasterId
             );
-            await PublishExecutedAsync(@event, command.Name, false, cancellationToken);
+            await PublishExecutedAsync(
+                @event,
+                command.Name,
+                args,
+                CommandOutcomes.Failed(CommandFailures.Error),
+                succeeded: false,
+                cancellationToken
+            );
         }
     }
 
@@ -1203,7 +1229,14 @@ public sealed class ChatMessageHandler
         if (!succeeded)
             await SendPipelineFailureNoticeAsync(@event, ctx, ct);
 
-        await PublishExecutedAsync(@event, command.Name, succeeded, ct);
+        await PublishExecutedAsync(
+            @event,
+            command.Name,
+            args,
+            CommandOutcomes.Plain(succeeded),
+            succeeded,
+            ct
+        );
     }
 
     /// <summary>
@@ -1257,7 +1290,14 @@ public sealed class ChatMessageHandler
         if (!succeeded)
             await SendPipelineFailureNoticeAsync(@event, ctx, ct);
 
-        await PublishExecutedAsync(@event, command.Name, succeeded, ct);
+        await PublishExecutedAsync(
+            @event,
+            command.Name,
+            args,
+            CommandOutcomes.Plain(succeeded),
+            succeeded,
+            ct
+        );
     }
 
     /// <summary>
@@ -1446,6 +1486,14 @@ public sealed class ChatMessageHandler
         SendFailed,
     }
 
+    private static string? FailureOf(BuiltinOutcome outcome) =>
+        outcome switch
+        {
+            BuiltinOutcome.ExecutionFailed => CommandFailures.Error,
+            BuiltinOutcome.SendFailed => CommandFailures.ReplyNotSent,
+            _ => null,
+        };
+
     /// <summary>
     /// Publishes the single command-execution fact (<see cref="CommandExecutedEvent"/>) the hub broadcast,
     /// the use-count, and the analytics projections all fold from. A bus failure is logged and swallowed —
@@ -1454,6 +1502,8 @@ public sealed class ChatMessageHandler
     private async Task PublishExecutedAsync(
         ChatMessageReceivedEvent @event,
         string commandName,
+        string args,
+        CommandOutcome outcome,
         bool succeeded,
         CancellationToken ct
     )
@@ -1469,6 +1519,9 @@ public sealed class ChatMessageHandler
                     Username = @event.UserLogin,
                     UserDisplayName = @event.UserDisplayName,
                     Succeeded = succeeded,
+                    MessageId = @event.MessageId,
+                    Arguments = args,
+                    Outcome = outcome,
                 },
                 ct
             );
