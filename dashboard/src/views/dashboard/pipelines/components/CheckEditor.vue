@@ -23,7 +23,7 @@ import OptionSelect from '@/components/layout/OptionSelect.vue';
 import { Button } from '@/components/ui/button';
 import { Checkbox } from '@/components/ui/checkbox';
 import { Input } from '@/components/ui/input';
-import { Label } from '@/components/ui/label';
+import { FieldLabel } from '@/components/ui/field';
 import { merge } from '@/lib/array';
 
 import {
@@ -93,8 +93,12 @@ function setMatch(match: string): void {
     : 'all' });
 }
 
+function setRule(index: number, rule: CheckRule): void {
+  emit('change', withRule(props.check, index, rule));
+}
+
 function setSubject(index: number, subject: string): void {
-  emit('change', withRule(props.check, index, ruleFor(subject)));
+  setRule(index, ruleFor(subject));
 }
 
 function setField(
@@ -103,7 +107,7 @@ function setField(
   name: string,
   value: string | number | boolean,
 ): void {
-  emit('change', withRule(props.check, index, withField(rule, name, value)));
+  setRule(index, withField(rule, name, value));
 }
 
 function fieldId(index: number, name: string): string {
@@ -133,9 +137,9 @@ function fieldId(index: number, name: string): string {
       >
         <div class="flex min-w-0 flex-1 flex-wrap items-end gap-2">
           <div data-check-field="subject" class="flex min-w-40 flex-1 flex-col gap-1">
-            <Label :for="fieldId(index, 'subject')" class="text-xs text-muted-foreground">
+            <FieldLabel :for="fieldId(index, 'subject')" class="text-xs text-muted-foreground">
               {{ $t("dashboard.pipelines.workbench.check.subjectLabel") }}
-            </Label>
+            </FieldLabel>
             <OptionSelect
               :id="fieldId(index, 'subject')"
               data-check-subject
@@ -161,14 +165,14 @@ function fieldId(index: number, name: string): string {
               :model-value="fieldValue(rule, field.name) === true"
               @update:model-value="setField(index, rule, field.name, $event === true)"
             />
-            <Label
+            <FieldLabel
               :for="fieldId(index, field.name)"
               :class="field.input === 'toggle'
                 ? 'text-sm'
                 : 'text-xs text-muted-foreground'"
             >
               {{ $t(`dashboard.pipelines.workbench.check.${field.label}`) }}
-            </Label>
+            </FieldLabel>
             <OptionSelect
               v-if="field.input === 'select' && field.name === 'min_role'"
               :id="fieldId(index, field.name)"
