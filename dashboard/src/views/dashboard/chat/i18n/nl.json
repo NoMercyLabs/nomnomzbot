@@ -226,6 +226,7 @@
         "someone": "een moderator"
       },
       "redemption": {
+        "label": "Beloning ingewisseld",
         "redeemed": "heeft ingewisseld:",
         "cost": {
           "channel_points": "{amount} punten",
@@ -308,7 +309,6 @@
         "profileTip": "Open profiel"
       },
       "native": {
-        "by": "van {name}",
         "notice": {
           "sub": "Twitch-abonnement",
           "resub": "Twitch-abonnement verlengd",

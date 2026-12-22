@@ -226,6 +226,7 @@
         "someone": "a moderator"
       },
       "redemption": {
+        "label": "Reward redeemed",
         "redeemed": "redeemed",
         "cost": {
           "channel_points": "{amount} points",
@@ -308,7 +309,6 @@
         "profileTip": "Open profile"
       },
       "native": {
-        "by": "by {name}",
         "notice": {
           "sub": "Twitch subscription",
           "resub": "Twitch resubscription",
