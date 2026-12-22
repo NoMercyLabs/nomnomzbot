@@ -200,7 +200,17 @@ function detailOf(row: CommandListItem): string {
         v-if="rows.length === 0"
         kind="noMatch"
         :description="$t('dashboard.commands.list.noMatch')"
-      />
+      >
+        <template v-if="can('commands:write')" #action>
+          <Button
+            data-create-from-search
+            type="button"
+            size="sm"
+            variant="outline"
+            @click="emit('create')"
+          >{{ $t("dashboard.commands.list.createFromSearch") }}</Button>
+        </template>
+      </EmptyState>
       <SummaryRow
         v-for="row in rows"
         :key="row.id"

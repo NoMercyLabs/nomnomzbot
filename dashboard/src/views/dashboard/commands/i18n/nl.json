@@ -28,6 +28,7 @@
         "makeFirst": "Maak het eerste commando",
         "error": "De commando's konden niet laden.",
         "noMatch": "Geen commando past bij je zoekopdracht.",
+        "createFromSearch": "Maak een commando",
         "off": "Uit",
         "repeats": "Herhaalt {name}",
         "duplicates": "{count} van {total} kanaalcommando's herhalen een systeemcommando. Het systeemcommando antwoordt in plaats daarvan.",

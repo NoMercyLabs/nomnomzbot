@@ -444,6 +444,20 @@ describe('CommandsView list', () => {
     await type(search, 'zzz');
     expect(rowNames()).toEqual([]);
     expect(document.body.textContent).toContain('No command matches');
+    expect(document.body.querySelector('[data-create-from-search]')?.textContent?.trim()).toBe(
+      'Create a command',
+    );
+  });
+
+  it('offers no Create button while a search still matches a command', async () => {
+    await open();
+    const search = document.body.querySelector<HTMLInputElement>(
+      '[data-slot="search-field"] input',
+    )!;
+
+    await type(search, 'soc');
+
+    expect(document.body.querySelector('[data-create-from-search]')).toBeNull();
   });
 
   it('orders by most used first and by name when A to Z is chosen', async () => {
