@@ -1,0 +1,129 @@
+// -----------------------------------------------------------------------------
+//  Copyright (c) NoMercy Labs.
+//
+//  This file is part of NomNomzBot. You may use, change and share it for free,
+//  for any noncommercial purpose, under the PolyForm Noncommercial License
+//  1.0.0. You may not earn money with it. Distributed WITHOUT ANY WARRANTY.
+//  See LICENSE for details, and TRADEMARKS.md for the name and logo.
+//
+//  SPDX-License-Identifier: PolyForm-Noncommercial-1.0.0
+// -----------------------------------------------------------------------------
+
+import { mount } from '@vue/test-utils';
+import { describe, expect, it } from 'vitest';
+
+import type { ChatLine } from '@/api/chat';
+import { i18n } from '@/i18n';
+import appWords from '@/i18n/locales/en.json';
+import type { CommandOutcome, SongRequestResult } from '@/realtime/payloads';
+import { activityLine } from '@/realtime/redemptionLines';
+
+import { chatDisplayDefaults, type ChatDisplay } from '../chatDisplay';
+import { withCommandLines } from '../commandLines';
+import CommandLine from '../components/CommandLine.vue';
+import en from '../i18n/en.json';
+
+i18n.global.mergeLocaleMessage('en', appWords);
+i18n.global.mergeLocaleMessage('en', en);
+
+const display = { ...chatDisplayDefaults } as const satisfies ChatDisplay;
+
+const base = activityLine({
+  broadcasterId: 'c1',
+  redemptionId: 'r1',
+  userId: 'u1',
+  userLogin: 'moeh',
+  userDisplayName: 'Moeh',
+  userInput: null,
+  timestamp: '2026-12-22T20:00:00Z',
+} as Parameters<typeof activityLine>[0]);
+
+function line(overrides: Partial<ChatLine>): ChatLine {
+  return { ...base, redemption: undefined, ...overrides };
+}
+
+const track = {
+  queued: true,
+  refusalCode: null,
+  title: 'Tune',
+  artist: 'Artist',
+  provider: 'spotify',
+  position: 3,
+} as const satisfies SongRequestResult;
+
+const queued: CommandOutcome = {
+  commandName: 'sr',
+  arguments: 'tune',
+  succeeded: true,
+  effects: ['song_request'],
+  failure: null,
+  pipelineName: null,
+  songRequest: track,
+};
+
+const refused: CommandOutcome = {
+  ...queued,
+  succeeded: false,
+  songRequest: { ...track, queued: false, refusalCode: 'NOT_FOUND', title: null },
+};
+
+const ask = line({ id: 'ask', message: '!sr tune', isCommand: true });
+const need = line({ id: 'need', message: 'Queued', botReplyKind: 'need_to_know', answersMessageId: 'ask' });
+const fun = line({ id: 'fun', message: 'Nice!', botReplyKind: 'fun', answersMessageId: 'ask' });
+
+describe('command lines in the feed', () => {
+  it('turns a command message into a command line holding the live outcome', () => {
+    const [shown] = withCommandLines([ask], display, { ask: queued });
+
+    expect(shown?.command?.outcome).toEqual(queued);
+  });
+
+  it('bundles the bot replies into the command line and drops them as own lines', () => {
+    const shown = withCommandLines([ask, need, fun], display, {});
+
+    expect(shown.map((item) => item.id)).toEqual(['ask']);
+    expect(shown[0]?.command?.replies.map((reply) => reply.id)).toEqual(['need', 'fun']);
+  });
+
+  it('keeps replies as their own lines when bundling is off', () => {
+    const shown = withCommandLines([ask, need], { ...display, bundleReplies: false }, {});
+
+    expect(shown.map((item) => item.id)).toEqual(['ask', 'need']);
+  });
+
+  it('hides fun replies without hiding need-to-know ones', () => {
+    const shown = withCommandLines([need, fun], { ...display, funReplies: false }, {});
+
+    expect(shown.map((item) => item.id)).toEqual(['need']);
+  });
+
+  it('reads exactly as before with command lines off', () => {
+    const shown = withCommandLines([ask, need], { ...display, commandLines: false }, { ask: queued });
+
+    expect(shown).toEqual([ask, need]);
+  });
+});
+
+describe('a command line', () => {
+  function drawn(outcome: CommandOutcome | null) {
+    return mount(CommandLine, {
+      props: { line: { ...ask, command: { outcome, replies: [need] } }, display },
+      global: { plugins: [i18n], stubs: { UserName: true } },
+    });
+  }
+
+  it('shows the queued track and its place', () => {
+    const text = drawn(queued).get('[data-command-track]').text();
+
+    expect(text).toContain('Tune');
+    expect(text).toContain('Place 3 in the queue');
+  });
+
+  it('shows the refusal reason in plain words', () => {
+    expect(drawn(refused).get('[data-command-refusal]').text()).toBe('No track was found');
+  });
+
+  it('draws the bundled reply inside the line', () => {
+    expect(drawn(queued).get('[data-command-reply]').text()).toBe('Queued');
+  });
+});

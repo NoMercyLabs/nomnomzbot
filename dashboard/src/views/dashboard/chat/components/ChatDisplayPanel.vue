@@ -31,6 +31,7 @@ import ChatStatusSettings from './ChatStatusSettings.vue';
 type SwitchName =
   | 'badges' | 'avatars' | 'pronouns' | 'platform' | 'commands' | 'alternating' | 'narrow' | 'mentions' | 'htmlAsText' | 'relayed' |
   'attention' | 'streamStart' | 'links' | 'linkPreviews' | 'previewImages' |
+  'commandLines' | 'bundleReplies' | 'needToKnowReplies' | 'funReplies' |
   'hintFirstEver' | 'hintFirstOfDay' | 'hintFirstOfStream' | 'hintNewAccount' | 'hintMessageType';
 type SegmentName =
   'timestamps' | 'nameColors' | 'spacing' | 'rows' | 'emoteSize' | 'deleted' | 'newAccountDays';
@@ -85,6 +86,11 @@ const sections = [
     key: 'show',
     switches: ['attention', 'streamStart', 'badges', 'avatars', 'pronouns', 'platform', 'commands', 'relayed', 'htmlAsText'],
     segments: ['timestamps', 'nameColors'],
+  },
+  {
+    key: 'commandsAndReplies',
+    switches: ['commandLines', 'bundleReplies', 'needToKnowReplies', 'funReplies'],
+    segments: [],
   },
   {
     key: 'layout',

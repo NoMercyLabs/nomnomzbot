@@ -22,7 +22,7 @@ import {
 import { computed, toValue, type MaybeRefOrGetter } from 'vue';
 
 import { merge } from '@/lib/array';
-import type { ChatMessagePayload } from '@/realtime/payloads';
+import type { ChatMessagePayload, CommandOutcome } from '@/realtime/payloads';
 
 import { confirmSent, isAwaitingCopy } from './chatSent';
 import { client } from './client';
@@ -91,6 +91,17 @@ export type ChatLineSending = {
 // the receipt had none), so a copy that arrives later still takes its place.
 export type ChatLineUnconfirmed = { unconfirmed: { messageId: string | null } };
 
+// What the server adds to a bot line (its kind and the message it answers) and to a command message (its run).
+export type ChatLineBotFields = {
+  botReplyKind: string | null;
+  answersMessageId: string | null;
+  commandOutcome: CommandOutcome | null;
+};
+
+// A command message drawn as a command line: its outcome and the bot replies bundled into it. The feed
+// builds this; the server never sends it.
+export type ChatLineCommand = { command: { outcome: CommandOutcome | null; replies: ChatLine[] } };
+
 export type ChatLine =
   Omit<ChatMessagePayload, 'kind' | 'removed'> &
   Partial<Pick<ChatMessagePayload, 'kind' | 'removed'>> &
@@ -100,7 +111,9 @@ export type ChatLine =
   Partial<ChatLineAttention> &
   Partial<ChatLineStreamStart> &
   Partial<ChatLineSending> &
-  Partial<ChatLineUnconfirmed>;
+  Partial<ChatLineUnconfirmed> &
+  Partial<ChatLineBotFields> &
+  Partial<ChatLineCommand>;
 
 export const chatMessageMaxLength = 500;
 

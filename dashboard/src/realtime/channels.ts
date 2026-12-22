@@ -12,6 +12,7 @@
 import { toast } from 'vue-sonner';
 
 import { myChannelsQuery, type ChannelSummary } from '@/api/channels';
+import { rememberCommandOutcome } from '@/api/commandOutcomes';
 import { commandsKey, type CommandListItem } from '@/api/commands';
 import { shieldKey } from '@/api/shield';
 import { streamHistoryKey, streamInfoKey, type StreamInfo } from '@/api/stream';
@@ -90,6 +91,7 @@ export const channelHandlers: [
   {
     event: 'CommandExecuted',
     handle: ({ queries, channelId }, run) => {
+      rememberCommandOutcome(queries, channelId, run);
       if (!run.succeeded) return;
 
       queries.setQueryData<CommandListItem[]>(commandsKey(channelId), (rows) =>
