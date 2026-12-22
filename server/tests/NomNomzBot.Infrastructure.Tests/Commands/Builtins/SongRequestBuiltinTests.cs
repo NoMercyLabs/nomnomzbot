@@ -677,9 +677,19 @@ public sealed class SongRequestBuiltinTests
     // ─── Harness ──────────────────────────────────────────────────────────────
 
     /// <summary>Builds the builtin over the real composer and a music service whose queue is <paramref name="queue"/>.</summary>
-    private static SongRequestBuiltin BuildWithQueue(MusicQueue queue)
+    // The music service never returns a null queue; a bare substitute would, so every helper starts empty.
+    private static IMusicService MusicWithEmptyQueue()
     {
         IMusicService music = Substitute.For<IMusicService>();
+        music
+            .GetQueueAsync(Arg.Any<string>(), Arg.Any<CancellationToken>())
+            .Returns(new MusicQueue(null, []));
+        return music;
+    }
+
+    private static SongRequestBuiltin BuildWithQueue(MusicQueue queue)
+    {
+        IMusicService music = MusicWithEmptyQueue();
         music
             .RequestTrackAsync(
                 Broadcaster.ToString(),
@@ -735,7 +745,7 @@ public sealed class SongRequestBuiltinTests
         IChannelBuiltinReplyOverrides? channelReplies = null
     )
     {
-        IMusicService music = Substitute.For<IMusicService>();
+        IMusicService music = MusicWithEmptyQueue();
         music
             .RequestTrackAsync(
                 Broadcaster.ToString(),
@@ -764,7 +774,7 @@ public sealed class SongRequestBuiltinTests
         // MusicService records a request against the requester's platform id, but only if the caller hands
         // one over. A service that CAN record and a command that never says who asked look identical right
         // up until someone's anniversary arrives and their history turns out to be empty.
-        IMusicService music = Substitute.For<IMusicService>();
+        IMusicService music = MusicWithEmptyQueue();
         music
             .RequestTrackAsync(
                 Arg.Any<string>(),
@@ -815,7 +825,7 @@ public sealed class SongRequestBuiltinTests
         string expectedQuery
     )
     {
-        IMusicService music = Substitute.For<IMusicService>();
+        IMusicService music = MusicWithEmptyQueue();
         music
             .RequestTrackAsync(
                 Arg.Any<string>(),
@@ -945,7 +955,7 @@ public sealed class SongRequestBuiltinTests
 
     private static SongRequestBuiltin BuildWithBus(IEventBus bus, Result<MusicTrack> requestResult)
     {
-        IMusicService music = Substitute.For<IMusicService>();
+        IMusicService music = MusicWithEmptyQueue();
         music
             .RequestTrackAsync(
                 Broadcaster.ToString(),

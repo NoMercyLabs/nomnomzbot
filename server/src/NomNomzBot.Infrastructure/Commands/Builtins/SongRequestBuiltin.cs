@@ -147,8 +147,8 @@ public sealed class SongRequestBuiltin : IBuiltinCommand
 
         // The place and wait come from the real queue as it stands right now. When the request cannot be
         // found in it (a provider that queues outside our list), the plain "Added" reply is the honest one.
-        MusicQueue? queue = await _music.GetQueueAsync(context.BroadcasterId.ToString(), ct);
-        int place = queue is null ? -1 : PlaceOf(queue, track, context);
+        MusicQueue queue = await _music.GetQueueAsync(context.BroadcasterId.ToString(), ct);
+        int place = PlaceOf(queue, track, context);
         context.SongRequest = new(
             Queued: true,
             RefusalCode: null,
@@ -161,7 +161,7 @@ public sealed class SongRequestBuiltin : IBuiltinCommand
                 _ => QueueNumbering.NumberOf(place),
             }
         );
-        if (queue is null || place < 0)
+        if (place < 0)
             return Result.Success(
                 await ComposeAsync(
                     context,
