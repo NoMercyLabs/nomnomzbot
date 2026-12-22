@@ -62,6 +62,7 @@ import { merge } from '@/lib/array';
 import { firstEmptyCheck } from './components/checkRules';
 import InsertPoint from './components/InsertPoint.vue';
 import { focusFirstEmptyField, newAction, newBlock, type AddableBlock } from './components/newSteps';
+import { newPath } from './components/onlyIfLanes';
 import { STEP_SEARCH_KEY } from './components/stepGroups';
 import LiveRunConfirm from './components/LiveRunConfirm.vue';
 import LiveRunResult from './components/LiveRunResult.vue';
@@ -85,6 +86,7 @@ import {
   keyboardSpot,
   locateStep,
   type MoveDirection,
+  pathPosition,
   pathWeights,
   type StepLane,
   type StepNode,
@@ -349,6 +351,25 @@ function addTo(lane: StepLane, label: string): void {
   };
 
   void openPalette();
+}
+
+// A new path goes at the end of the switch or random block; one undo takes it back.
+function addPath(blockId: string): void {
+  const kind = draft.steps.value.find((each) =>
+    each.id === blockId)?.block_kind;
+
+  if (kind !== 'switch' && kind !== 'random_branch') return;
+
+  draft.add(
+    (mint) => newPath(kind, mint),
+    laneEnd(draft.steps.value, blockId, null),
+  );
+}
+
+// A path leaves with the steps inside it; one undo brings it back.
+function removePath(caseId: string): void {
+  draft.remove(caseId);
+  toastWithUndo(t(`${page}.removed`), draft.undo);
 }
 
 // The plus above a top-level step: the pick takes that step's place and the steps after it move down.
@@ -973,6 +994,8 @@ const leaveOpen = computed<boolean>({
               :marks="marks"
               @select="pick"
               @add-to="addTo"
+              @add-path="addPath"
+              @remove-path="removePath"
               @move="moveTo"
               @nudge="nudge"
             />
@@ -1024,6 +1047,7 @@ const leaveOpen = computed<boolean>({
         :earlier="earlier"
         :variables="variables"
         :sibling-weights="pathWeights(tree, selected.step.id)"
+        :sibling-position="pathPosition(tree, selected.step.id)"
         :tested="stepTested"
         :testing="stepTesting"
         @test="testStep"

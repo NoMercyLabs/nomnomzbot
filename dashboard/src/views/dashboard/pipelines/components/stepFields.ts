@@ -22,6 +22,7 @@ import {
 } from '@/api/pipelines';
 import type { TextOf } from '@/composables/useLocalizedText';
 
+import { pathShares } from './stepTree';
 import {
   fieldHelp,
   fieldLabel,
@@ -300,31 +301,40 @@ function choiceLabel(name: string, value: string, { t }: Words): string {
     : t(`${page}.blockField.${name}.${value}`);
 }
 
-// The share of the picks one path gets: its weight over the weights of all paths in its random branch, rounded
-// to a whole percent. No weight to share means no chance.
-export function chancePercent(siblingWeights: number[], weight: number): number {
-  const total = siblingWeights.reduce((sum, each) => sum + each, 0);
-
-  return total > 0 && weight > 0
-    ? Math.round((weight / total) * 100)
-    : 0;
+// The share of the picks the path at this position gets, in whole percents; the shares of all paths of the
+// random branch add up to 100 (the same shares the card shows). No weight to share means no chance.
+export function chancePercent(siblingWeights: number[], position: number): number {
+  return pathShares(siblingWeights)[position] ?? 0;
 }
 
-function weightHelp(step: PipelineStep, siblingWeights: number[], { t }: Words): string {
+// The first path with the step's weight, for a caller that does not know the position.
+function positionOf(step: PipelineStep, siblingWeights: number[]): number {
+  return siblingWeights.indexOf(Number(step.block_config?.weight ?? 1));
+}
+
+function weightHelp(
+  step: PipelineStep,
+  siblingWeights: number[],
+  position: number | undefined,
+  { t }: Words,
+): string {
   const help = t(`${page}.blockField.weight.help`);
 
   if (siblingWeights.length === 0)
     return help;
 
-  const chance = chancePercent(siblingWeights, Number(step.block_config?.weight ?? 1));
+  const percent = chancePercent(siblingWeights, position ?? positionOf(step, siblingWeights));
 
-  return `${t(`${page}.blockField.weight.chance`, { percent: chance })} ${help}`;
+  return `${t(`${page}.blockField.weight.chance`, { percent })} ${help}`;
 }
 
+// A path of a random block gets its share as a percent in the help; its place among the paths (position) makes
+// the shares add up to 100 when paths have the same weight.
 export function blockRows(
   step: PipelineStep,
   words: Words,
   siblingWeights: number[] = [],
+  position?: number,
 ): FieldRow[] {
   const config = step.block_config ?? {};
 
@@ -336,7 +346,7 @@ export function blockRows(
       control: field.control,
       value: config[field.name] ?? field.fallback,
       help: field.name === 'weight'
-        ? weightHelp(step, siblingWeights, words)
+        ? weightHelp(step, siblingWeights, position, words)
         : words.t(`${page}.blockField.${field.name}.help`),
       choices: (field.choices ?? []).map((value) =>
         ({ value, label: choiceLabel(field.name, value, words) })),

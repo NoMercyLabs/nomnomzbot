@@ -12,10 +12,12 @@
 // The lanes under a check or a block: each with its name, what taking it means, its steps (the slot) and a
 // button that adds a step at its end. The card fills in the steps, so a card and its lanes nest without a cycle.
 import Add from '~icons/nnz/add';
-import type { VNode } from 'vue';
+import Trash from '~icons/nnz/trash';
+import { computed, type VNode } from 'vue';
 
 import { Button } from '@/components/ui/button';
 
+import { canRemovePath } from './onlyIfLanes';
 import type { StepLane } from './stepTree';
 
 export type ShownLane = {
@@ -24,14 +26,23 @@ export type ShownLane = {
   meaning: string | null;
 };
 
-defineProps<{
+// canAddPath is true for a switch or random block, whose lanes are paths a person adds and removes.
+const props = defineProps<{
   lanes: ShownLane[];
   readOnly: boolean;
+  canAddPath?: boolean;
 }>();
 
 const emit = defineEmits<{
   add: [lane: StepLane, index: number];
+  addPath: [];
+  removePath: [lane: StepLane];
 }>();
+
+const editable = computed(() =>
+  props.canAddPath === true && !props.readOnly);
+const removable = computed(() =>
+  editable.value && canRemovePath(props.lanes.length));
 
 defineSlots<{
   default: (props: { lane: StepLane }) => VNode[];
@@ -53,6 +64,18 @@ defineSlots<{
       <span v-if="meaning" data-lane-meaning class="text-xs text-muted-foreground">
         {{ meaning }}
       </span>
+      <Button
+        v-if="removable"
+        data-path-remove
+        type="button"
+        variant="ghost"
+        size="icon"
+        class="size-6 text-muted-foreground hover:text-destructive"
+        :aria-label="$t('dashboard.pipelines.workbench.lane.removePath', { lane: title })"
+        @click="emit('removePath', lane)"
+      >
+        <Trash class="size-4" aria-hidden="true" />
+      </Button>
     </span>
     <slot :lane="lane" />
     <Button
@@ -68,4 +91,16 @@ defineSlots<{
       {{ $t("dashboard.pipelines.workbench.palette.addTo", { lane: title }) }}
     </Button>
   </div>
+  <Button
+    v-if="editable"
+    data-path-add
+    type="button"
+    variant="outline"
+    size="sm"
+    class="ml-4 w-fit"
+    @click="emit('addPath')"
+  >
+    <Add aria-hidden="true" />
+    {{ $t("dashboard.pipelines.workbench.lane.addPath") }}
+  </Button>
 </template>
