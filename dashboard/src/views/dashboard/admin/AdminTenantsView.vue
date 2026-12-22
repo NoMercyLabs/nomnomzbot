@@ -15,7 +15,7 @@
 // channel console; a viewer's row opens the detail beside the list (?user=). ?search= starts the search, so a
 // copied link reopens the same list.
 import { refDebounced, useLocalStorage } from '@vueuse/core';
-import { computed, ref, watch } from 'vue';
+import { computed, ref, useTemplateRef, watch } from 'vue';
 import { useI18n } from 'vue-i18n';
 import { useRoute, useRouter } from 'vue-router';
 
@@ -26,6 +26,7 @@ import type { FilterOption } from '@/components/layout/filterOption';
 import SidePanel from '@/components/layout/SidePanel.vue';
 import { usePanelState } from '@/composables/usePanelState';
 import { useQueryPane } from '@/composables/useQueryPane';
+import { useWheelSideways } from '@/composables/useWheelSideways';
 
 import AdminCollectionPage from './components/AdminCollectionPage.vue';
 import SupportContactPanel from './components/SupportContactPanel.vue';
@@ -47,6 +48,9 @@ const kind = useLocalStorage<string>('nnz.admin.kind', 'all');
 const status = useLocalStorage<string>('nnz.admin.status', 'all');
 const live = useLocalStorage<string>('nnz.admin.live', 'all');
 const page = ref(1);
+const filterRow = useTemplateRef<HTMLElement>('filterRow');
+
+useWheelSideways(filterRow);
 
 watch([typed, kind, status, live], () => {
   page.value = 1;
@@ -147,7 +151,7 @@ function open({ userId, channel }: AdminTenant): void {
     @retry="tenants.refetch()"
   >
     <template #bar>
-      <div class="flex min-w-0 flex-1 items-center gap-x-4 gap-y-2 max-md:flex-wrap md:overflow-x-auto md:scrollbar-none md:justify-end">
+      <div ref="filterRow" class="flex min-w-0 flex-1 items-center gap-x-4 gap-y-2 max-md:flex-wrap md:overflow-x-auto md:scrollbar-none md:justify-end">
         <div class="flex shrink-0 items-center gap-2">
           <span data-filter-label class="text-sm text-muted-foreground">
             {{ $t('dashboard.admin.tenants.filters.kindLabel') }}
