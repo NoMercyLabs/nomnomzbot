@@ -34,8 +34,11 @@ public sealed class IntegrationTokenVaultTests
 {
     private static readonly Guid Tenant = Guid.Parse("0192a000-0000-7000-8000-0000000000d4");
 
-    private static (IntegrationTokenVault Vault, AuthDbContext Db, RecordingEventBus Bus) Build() =>
-        Build(Guid.NewGuid().ToString());
+    internal static (
+        IntegrationTokenVault Vault,
+        AuthDbContext Db,
+        RecordingEventBus Bus
+    ) Build() => Build(Guid.NewGuid().ToString());
 
     private static (IntegrationTokenVault Vault, AuthDbContext Db, RecordingEventBus Bus) Build(
         string databaseName
