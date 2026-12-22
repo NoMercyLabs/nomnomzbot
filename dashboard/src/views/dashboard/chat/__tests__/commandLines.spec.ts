@@ -13,9 +13,10 @@ import { mount } from '@vue/test-utils';
 import { describe, expect, it } from 'vitest';
 
 import type { ChatLine } from '@/api/chat';
+import type { components } from '@/api/schema';
 import { i18n } from '@/i18n';
 import appWords from '@/i18n/locales/en.json';
-import type { CommandOutcome, SongRequestResult } from '@/realtime/payloads';
+import type { CommandOutcome } from '@/realtime/payloads';
 import { activityLine } from '@/realtime/redemptionLines';
 
 import { chatDisplayDefaults, type ChatDisplay } from '../chatDisplay';
@@ -53,7 +54,7 @@ const track = {
   artist: 'Artist',
   provider: 'spotify',
   position: 3,
-} as const satisfies SongRequestResult;
+} as const satisfies components['schemas']['SongRequestOutcome'];
 
 const queued: CommandOutcome = {
   commandName: 'sr',

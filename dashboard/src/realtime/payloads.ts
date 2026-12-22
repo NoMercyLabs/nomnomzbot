@@ -63,26 +63,8 @@ export type CommandExecutedPayload = {
   outcome: CommandOutcome;
 };
 
-// HubResponseDtos.cs: SongRequestOutcomeDto. The track a song request queued, or the music service's refusal code.
-export type SongRequestResult = {
-  queued: boolean;
-  refusalCode: string | null;
-  title: string | null;
-  artist: string | null;
-  provider: string | null;
-  position: number | null;
-};
-
-// CommandOutcomeDto: what a command run did. Live with the command-executed event, stored with the chat history.
-export type CommandOutcome = {
-  commandName: string;
-  arguments: string;
-  succeeded: boolean;
-  effects: string[];
-  failure: string | null;
-  pipelineName: string | null;
-  songRequest: SongRequestResult | null;
-};
+// What a command run did. The chat history carries the same shape, so the contract is its one source.
+export type CommandOutcome = components['schemas']['CommandOutcome'];
 
 // AlertDtos.cs: ChannelEventDto. The type is the method key the server gives the event.
 export type ChannelEventPayload = {

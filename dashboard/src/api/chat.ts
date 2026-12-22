@@ -91,13 +91,6 @@ export type ChatLineSending = {
 // the receipt had none), so a copy that arrives later still takes its place.
 export type ChatLineUnconfirmed = { unconfirmed: { messageId: string | null } };
 
-// What the server adds to a bot line (its kind and the message it answers) and to a command message (its run).
-export type ChatLineBotFields = {
-  botReplyKind: string | null;
-  answersMessageId: string | null;
-  commandOutcome: CommandOutcome | null;
-};
-
 // A command message drawn as a command line: its outcome and the bot replies bundled into it. The feed
 // builds this; the server never sends it.
 export type ChatLineCommand = { command: { outcome: CommandOutcome | null; replies: ChatLine[] } };
@@ -112,7 +105,6 @@ export type ChatLine =
   Partial<ChatLineStreamStart> &
   Partial<ChatLineSending> &
   Partial<ChatLineUnconfirmed> &
-  Partial<ChatLineBotFields> &
   Partial<ChatLineCommand>;
 
 export const chatMessageMaxLength = 500;
