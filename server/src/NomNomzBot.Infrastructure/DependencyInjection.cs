@@ -1091,7 +1091,7 @@ public static class DependencyInjection
             Application.Contracts.Twitch.WebApi.ITwitchWebApiGateway,
             Twitch.WebApi.TwitchWebApiGateway
         >(client => client.Timeout = Twitch.WebApi.TwitchWebApiGateway.Timeout);
-        services.AddHostedService<Twitch.WebApi.TwitchWebRecheckService>();
+        // TwitchWebRecheckService is started by the hosted-worker assembly scan above.
 
         // System OAuth-app credential resolver (onboarding keystone) — the single DB-vaulted-first → config
         // path the wizard saves to and the live OAuth flows read from. Singleton: creates its own scope per

@@ -174,6 +174,7 @@ public static class ChannelBlastRadiusSources
         Of(BlastRadiusCategoryKeys.ChannelIntegrations, db => db.DiscordLiveRoleConfigs),
         Of(BlastRadiusCategoryKeys.ChannelIntegrations, db => db.DiscordNotificationDispatches),
         Of(BlastRadiusCategoryKeys.ChannelIntegrations, db => db.DiscordPresencePosts),
+        Of(BlastRadiusCategoryKeys.ChannelIntegrations, db => db.TwitchWebCapabilityStates),
         Of(BlastRadiusCategoryKeys.ChannelIntegrations, db => db.ObsConnections),
         Of(BlastRadiusCategoryKeys.ChannelIntegrations, db => db.VtsConnections),
         Of(BlastRadiusCategoryKeys.ChannelIntegrations, db => db.SupporterConnections),

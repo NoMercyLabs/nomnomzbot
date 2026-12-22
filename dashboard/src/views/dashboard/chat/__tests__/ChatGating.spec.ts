@@ -86,6 +86,7 @@ const profile = {
 function bodyFor(path: string): unknown {
   const bySuffix: [string, unknown][] = [
     ['/chat-identity', identity],
+    ['/web-access', { hasToken: false, capabilities: [] }],
     ['/auth/me', { username: 'kitte' }],
     ['/profile', profile],
   ];

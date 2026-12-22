@@ -118,6 +118,9 @@ public class ChatIdentityController : BaseController
         );
 
     /// <summary>Remove the owner's Twitch web session token and every chat extra state.</summary>
+    [NotDestructive(
+        "Revokes the owner's own twitch_web vault connection and drops its capability health rows; nothing else references them, and saving a token again restores the feature."
+    )]
     [HttpDelete("web-access")]
     [RequireAction("chat:read")]
     [ProducesResponseType<StatusResponseDto<TwitchWebAccessDto>>(StatusCodes.Status200OK)]
