@@ -143,7 +143,7 @@ describe('event lines: who, what and how much', () => {
   });
 
   it('a gift bomb counts the subs', () => {
-    expect(amounts(mounted(giftBomb))).toEqual(['10 subs', 'Tier 1']);
+    expect(amounts(mounted(giftBomb))).toEqual(['10 Twitch subs', 'Tier 1']);
   });
 
   it('a cheer message is an event line with its Bits and its words', () => {
