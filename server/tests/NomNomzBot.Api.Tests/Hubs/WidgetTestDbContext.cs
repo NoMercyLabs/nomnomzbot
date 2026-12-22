@@ -136,6 +136,19 @@ internal sealed class WidgetTestDbContext : DbContext, IApplicationDbContext
             e.Ignore(c => c.User);
         });
 
+        // The overlay token sweep compares a page's channel token with the channel's current one.
+        b.Entity<Channel>(e =>
+        {
+            e.HasKey(channel => channel.Id);
+            e.Ignore(channel => channel.Tags);
+            e.Ignore(channel => channel.ContentLabels);
+            e.Ignore(channel => channel.User);
+            e.Ignore(channel => channel.Moderators);
+            e.Ignore(channel => channel.Streams);
+            e.Ignore(channel => channel.Events);
+            e.Ignore(channel => channel.PlatformConnections);
+        });
+
         b.Entity<AlertQueueEntry>(e => e.HasKey(a => a.Id));
 
         b.Entity<WidgetVersion>(e => e.HasKey(v => v.Id));
@@ -178,6 +191,7 @@ internal sealed class WidgetTestDbContext : DbContext, IApplicationDbContext
     private static readonly HashSet<Type> Mapped =
     [
         typeof(Widget),
+        typeof(Channel),
         typeof(RenderedAlertCapture),
         typeof(ChannelEvent),
         typeof(AlertQueueEntry),
@@ -206,7 +220,7 @@ internal sealed class WidgetTestDbContext : DbContext, IApplicationDbContext
     public DbSet<UserIdentity> UserIdentities => throw new NotSupportedException();
     public DbSet<ConsentRecord> ConsentRecords => throw new NotSupportedException();
     public DbSet<ErasureRequest> ErasureRequests => throw new NotSupportedException();
-    public DbSet<Channel> Channels => throw new NotSupportedException();
+    public DbSet<Channel> Channels => Set<Channel>();
     public DbSet<TenantLimitOverride> TenantLimitOverrides => throw new NotSupportedException();
     public DbSet<EntitlementGrant> EntitlementGrants => throw new NotSupportedException();
     public DbSet<PlatformConnection> PlatformConnections => throw new NotSupportedException();

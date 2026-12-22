@@ -45,10 +45,14 @@ public sealed class OverlayPresenceRegistry : IOverlayPresenceRegistry
         bool IsTtsSource = false
     );
 
-    /// <summary>A widget-scoped connection and the exact token it connected with, kept so a rotation can close it.</summary>
+    /// <summary>
+    /// A connection and the exact token it connected with, kept so a rotation can close it. A null
+    /// <see cref="WidgetId"/> means it came in on the channel-wide token.
+    /// </summary>
     public sealed record BoundConnection(
         string ConnectionId,
-        Guid WidgetId,
+        Guid BroadcasterId,
+        Guid? WidgetId,
         string Token,
         HubCallerContext Context
     );
@@ -57,17 +61,22 @@ public sealed class OverlayPresenceRegistry : IOverlayPresenceRegistry
         StringComparer.Ordinal
     );
 
-    /// <summary>Remembers the widget token a widget-scoped connection was admitted with.</summary>
+    /// <summary>Remembers the token a connection was admitted with. It does not count as an open widget.</summary>
     public void BindToken(
         string connectionId,
-        Guid widgetId,
+        Guid broadcasterId,
+        Guid? widgetId,
         string token,
         HubCallerContext context
-    ) => _bound[connectionId] = new(connectionId, widgetId, token, context);
+    ) => _bound[connectionId] = new(connectionId, broadcasterId, widgetId, token, context);
 
-    /// <summary>The token-bound connections of one widget, or of every widget when null.</summary>
-    public IReadOnlyList<BoundConnection> BoundConnections(Guid? widgetId) =>
-        _bound.Values.Where(b => widgetId is null || b.WidgetId == widgetId).ToArray();
+    /// <summary>The token-bound connections of one channel, or of every channel when null.</summary>
+    public IReadOnlyList<BoundConnection> BoundConnections(Guid? broadcasterId) =>
+        _bound
+            .Values.Where(connection =>
+                broadcasterId is null || connection.BroadcasterId == broadcasterId
+            )
+            .ToArray();
 
     private readonly object _audioLock = new();
     private readonly Dictionary<string, OverlayConnection> _overlays = new(StringComparer.Ordinal);

@@ -314,9 +314,9 @@ public sealed class WidgetServiceOverlayTokenRotationTests
     }
 
     /// <summary>The hub keeps the token a page connected with, so the scope must carry the token that was
-    /// presented: the retired one for a page on the old URL, the live one otherwise.</summary>
+    /// presented: the retired one for a page on the old URL, the live one or the channel token otherwise.</summary>
     [Fact]
-    public async Task Scope_carries_the_presented_widget_token()
+    public async Task Scope_carries_the_presented_token()
     {
         using WidgetSqliteTestDatabase database = WidgetSqliteTestDatabase.Open();
         FakeTimeProvider clock = new(new(2026, 9, 12, 12, 0, 0, TimeSpan.Zero));
@@ -339,6 +339,8 @@ public sealed class WidgetServiceOverlayTokenRotationTests
 
         (await reader.ResolveOverlayScopeAsync(oldToken))!.Token.Should().Be(oldToken);
         (await reader.ResolveOverlayScopeAsync(newToken))!.Token.Should().Be(newToken);
-        (await reader.ResolveOverlayScopeAsync("channel-wide-tok"))!.Token.Should().BeNull();
+        OverlayTokenScope? channelScope = await reader.ResolveOverlayScopeAsync("channel-wide-tok");
+        channelScope!.WidgetId.Should().BeNull();
+        channelScope.Token.Should().Be("channel-wide-tok");
     }
 }

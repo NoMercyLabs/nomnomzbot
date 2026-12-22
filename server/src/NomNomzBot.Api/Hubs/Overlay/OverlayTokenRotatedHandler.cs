@@ -15,8 +15,8 @@ using NomNomzBot.Domain.Widgets.Events;
 namespace NomNomzBot.Api.Hubs.Overlay;
 
 /// <summary>
-/// A rotation can retire a token at once (a second rotation drops the oldest one), so the widget's open pages
-/// are checked the moment the rotation happens, not only on the next timed sweep.
+/// A rotation can retire a token at once (a second rotation drops the oldest one, a new overlay key drops them
+/// all), so the channel's open pages are checked when it happens, not only on the next timed sweep.
 /// </summary>
 public sealed class OverlayTokenRotatedHandler(OverlayTokenSweeper sweeper)
     : IEventHandler<WidgetOverlayTokenRotatedEvent>
@@ -24,5 +24,5 @@ public sealed class OverlayTokenRotatedHandler(OverlayTokenSweeper sweeper)
     public async Task HandleAsync(
         WidgetOverlayTokenRotatedEvent @event,
         CancellationToken cancellationToken = default
-    ) => await sweeper.SweepAsync(@event.WidgetId, cancellationToken);
+    ) => await sweeper.SweepAsync(@event.BroadcasterId, cancellationToken);
 }
