@@ -3,12 +3,12 @@
 Checked 2026-12-21 from `server/src`. A search for classes that derive from `BackgroundService` or `IHostedService` finds 58 files (M = 58). Paths are under `server/src/NomNomzBot.`.
 
 Marks:
-- guarded: the worker takes an `IRunOnceGuard` lease (`Application/Common/Interfaces/IRunOnceGuard.cs`), so two instances in a blue/green deploy run the job once.
+- guarded: the worker takes an `IRunOnceGuard` lease (`Application/Common/Interfaces/IRunOnceGuard.cs`), or stands down through `IActiveInstanceGate`, so two instances in a blue/green deploy run the job once.
 - safe: needs no guard; the reason is stated.
 - list only: a live connection worker. Stoney decides if it is once per deploy or once per instance. The code is left alone.
 - to do: not checked yet. Owner is WP-XTR-57.
 
-Count: guarded 21, safe 2, list only 2, to do 33. N of M done: 25 of 58 (guarded plus safe plus list only). The two folders of WP-XTR-07 (`Infrastructure/BackgroundServices`, `Infrastructure/Services`) are done: 7 of 7 files marked.
+Count: guarded 23, safe 2, list only 0, to do 33. N of M done: 25 of 58 (guarded plus safe plus list only). The two folders of WP-XTR-07 (`Infrastructure/BackgroundServices`, `Infrastructure/Services`) are done: 7 of 7 files marked.
 
 ## The two folders of WP-XTR-07
 
@@ -16,8 +16,8 @@ Count: guarded 21, safe 2, list only 2, to do 33. N of M done: 25 of 58 (guarded
 - Infrastructure/BackgroundServices/OnboardedChannelSeedBackfillService.cs: guarded (lease `onboarded-channel-seed-backfill`, since WP-XTR-07)
 - Infrastructure/BackgroundServices/BotShutdownAnnouncementService.cs: safe (posts only when no successor waits)
 - Infrastructure/Services/Ipc/IpcDevModeListenerService.cs: safe (per-instance local IPC)
-- Infrastructure/BackgroundServices/BotLifecycleService.cs: list only (live chat connections, decision for Stoney)
-- Infrastructure/BackgroundServices/MusicStatePollingService.cs: list only (live Spotify polling, decision for Stoney)
+- Infrastructure/BackgroundServices/BotLifecycleService.cs: guarded (stands down on a standby instance through `IActiveInstanceGate`; two-instance test in `BotLifecycleServiceSyncTests.cs`)
+- Infrastructure/BackgroundServices/MusicStatePollingService.cs: guarded (stands down on a standby instance through `IActiveInstanceGate`; two-instance test in `MusicStatePollingServiceTests.cs`)
 
 ## Guarded (21)
 
