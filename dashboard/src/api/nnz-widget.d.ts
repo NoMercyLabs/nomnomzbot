@@ -271,6 +271,9 @@ interface NnzDashboardChatMessageDto {
   sourceBadges?: NnzChatBadgeDto[] | null;
   sourceChannelAvatarUrl?: string | null;
   animationId?: string | null;
+  botReplyKind?: string | null;
+  answersMessageId?: string | null;
+  commandOutcome?: NnzCommandOutcomeDto | null;
 }
 
 interface NnzChatClearedDto {
@@ -869,6 +872,17 @@ interface NnzChatHintsDto {
   accountCreatedAt?: string | null;
 }
 
+/** What a command run did, drawn on the line of the chat message that asked for it. The same shape goes out live (CommandExecutedDto) and with the stored chat history, so a reload shows the same line. */
+interface NnzCommandOutcomeDto {
+  commandName: string;
+  arguments: string;
+  succeeded: boolean;
+  effects: string[];
+  failure?: string | null;
+  pipelineName?: string | null;
+  songRequest?: NnzSongRequestOutcomeDto | null;
+}
+
 interface NnzHypeTrainContributionDto {
   userId: string;
   userLogin: string;
@@ -1055,6 +1069,16 @@ interface NnzChatLinkPreviewDto {
 interface NnzChatGifDto {
   gifId: string;
   url: string;
+}
+
+/** The track a song request queued, or the music service's refusal code. */
+interface NnzSongRequestOutcomeDto {
+  queued: boolean;
+  refusalCode?: string | null;
+  title?: string | null;
+  artist?: string | null;
+  provider?: string | null;
+  position?: number | null;
 }
 
 /** Who owns an emote. For a Twitch emote this is the owning channel (platform user id, login, display name). For a 7TV, BTTV or FFZ emote it is the uploader as that provider returns it. A field the provider or cache does not have is null. */
