@@ -16,6 +16,7 @@ using Microsoft.Extensions.Logging;
 using NomNomzBot.Application.Abstractions.Caching;
 using NomNomzBot.Application.Common.Models;
 using NomNomzBot.Application.Contracts.YouTube;
+using NomNomzBot.Infrastructure.Identity;
 using NomNomzBot.Infrastructure.Platform.Transport;
 
 namespace NomNomzBot.Infrastructure.Community;
@@ -31,7 +32,8 @@ public sealed class YouTubeMembersService(
     IHttpClientFactory httpClientFactory,
     IYouTubeAccessTokenProvider tokens,
     ICacheService cache,
-    ILogger<YouTubeMembersService> logger
+    ILogger<YouTubeMembersService> logger,
+    IProviderTokenRejections rejections
 ) : IYouTubeMembersService
 {
     private const string ApiBase = "https://www.googleapis.com/youtube/v3";
@@ -191,6 +193,7 @@ public sealed class YouTubeMembersService(
         try
         {
             HttpResponseMessage response = await _http.SendAsync(request, ct);
+            await rejections.ReportAsync(request, response, ct);
             if (!response.IsSuccessStatusCode)
             {
                 logger.LogDebug(

@@ -16,6 +16,7 @@ using NomNomzBot.Application.Abstractions.Caching;
 using NomNomzBot.Application.Common.Models;
 using NomNomzBot.Application.Contracts.YouTube;
 using NomNomzBot.Infrastructure.Community;
+using NomNomzBot.Infrastructure.Identity;
 using NomNomzBot.Infrastructure.Tests.Music;
 using NSubstitute;
 
@@ -99,7 +100,8 @@ public sealed class YouTubeMembersServiceTests
                 new SingleHandlerClientFactory(http),
                 tokens,
                 new FakeCache(),
-                NullLogger<YouTubeMembersService>.Instance
+                NullLogger<YouTubeMembersService>.Instance,
+                Substitute.For<IProviderTokenRejections>()
             ),
             http
         );

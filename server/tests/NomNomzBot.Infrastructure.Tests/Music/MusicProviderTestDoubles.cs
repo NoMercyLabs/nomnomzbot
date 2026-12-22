@@ -492,7 +492,8 @@ internal static class YouTubeProviderFactory
         IYouTubeApiKeyResolver? keyResolver = null,
         TimeProvider? time = null,
         IPlaybackInputSink? playback = null,
-        NomNomzBot.Infrastructure.Music.SponsorBlock.ISponsorBlockClient? sponsorBlock = null
+        NomNomzBot.Infrastructure.Music.SponsorBlock.ISponsorBlockClient? sponsorBlock = null,
+        NomNomzBot.Infrastructure.Identity.IProviderTokenRejections? rejections = null
     )
     {
         IConfiguration configuration = new ConfigurationBuilder()
@@ -545,7 +546,8 @@ internal static class YouTubeProviderFactory
                     factory,
                     time ?? TimeProvider.System
                 ),
-            NullLogger<YouTubeMusicProvider>.Instance
+            NullLogger<YouTubeMusicProvider>.Instance,
+            rejections ?? Substitute.For<NomNomzBot.Infrastructure.Identity.IProviderTokenRejections>()
         );
     }
 }
