@@ -25,8 +25,11 @@ public static class BridgeTokenSeal
 
     public static string Hash(string token) => AutomationApiTokenService.HashSecret(token);
 
-    /// <summary>Sets a new token on <paramref name="holder"/>; the current one, if any, stays valid for the grace.</summary>
-    public static void Issue(IBridgeTokenHolder holder, DateTime now)
+    /// <summary>
+    /// Stores the hash of a new token on <paramref name="holder"/> and returns the token, which is never stored.
+    /// The current one, if any, stays valid for the grace.
+    /// </summary>
+    public static string Issue(IBridgeTokenHolder holder, DateTime now)
     {
         if (holder.BridgeTokenHash is not null)
         {
@@ -35,8 +38,9 @@ public static class BridgeTokenSeal
         }
 
         string token = Guid.NewGuid().ToString();
-        holder.BridgeToken = token;
+        holder.BridgeToken = null;
         holder.BridgeTokenHash = Hash(token);
+        return token;
     }
 
     /// <summary>Loads every row with a plain token and fixes its hash; returns whether any row changed.</summary>

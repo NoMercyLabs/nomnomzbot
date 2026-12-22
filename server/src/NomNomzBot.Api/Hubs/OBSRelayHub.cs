@@ -25,7 +25,7 @@ namespace NomNomzBot.Api.Hubs;
 
 /// <summary>
 /// The OBS bridge relay (obs-control.md §4/§7): the browser-source bridge INSIDE OBS connects here
-/// with the channel's <c>BridgeToken</c> (query <c>?token=</c> — the token IS the credential; this
+/// with the channel's bridge token, matched by its hash (<see cref="Authenticate"/> — the token IS the credential; this
 /// hub never accepts a dashboard JWT), registers into the per-channel election, receives
 /// <c>ExecuteObsRequest</c> pushes when it is the leader, acks each command by id, and forwards the
 /// OBS events it sees as <see cref="ObsEventReceivedEvent"/> for the trigger surface.
@@ -117,8 +117,8 @@ public class OBSRelayHub : Hub<IOBSRelayClient>
         await RegisterAsync(connection, now);
     }
 
-    // The bridge token IS the tenant selector — the lookup ignores the (unset) tenant filter. The plain match
-    // stays until no running version writes the plain column alone (blue/green), then goes with that column.
+    // The bridge token IS the tenant selector — the lookup ignores the (unset) tenant filter. Only the hash is
+    // matched: the startup backfill hashed every older plain token, so the plain column can be emptied.
     private async Task<ObsConnection?> FindByTokenAsync(string token, DateTime now)
     {
         string hash = BridgeTokenSeal.Hash(token);
@@ -130,7 +130,6 @@ public class OBSRelayHub : Hub<IOBSRelayClient>
                 && (
                     c.BridgeTokenHash == hash
                     || (c.PreviousBridgeTokenHash == hash && c.PreviousBridgeTokenExpiresAt > now)
-                    || c.BridgeToken == token
                 )
             );
     }

@@ -150,7 +150,7 @@ public class VtsConnectionService : IVtsConnectionService
             c.Mode,
             c.Endpoint,
             HasPluginToken: c.PluginTokenCipher is not null,
-            HasBridgeToken: c.BridgeToken is not null,
+            HasBridgeToken: c.BridgeTokenHash is not null,
             c.EventSubscriptionsMask,
             c.IsEnabled,
             c.Status,

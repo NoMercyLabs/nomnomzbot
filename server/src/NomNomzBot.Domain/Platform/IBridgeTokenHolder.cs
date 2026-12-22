@@ -17,7 +17,7 @@ namespace NomNomzBot.Domain.Platform;
 /// </summary>
 public interface IBridgeTokenHolder
 {
-    /// <summary>The plain token. Kept until every running version matches on the hash, then emptied.</summary>
+    /// <summary>The plain token of rows made before the hash. Only the startup backfill reads it; a later migration empties it.</summary>
     string? BridgeToken { get; set; }
 
     /// <summary>Lowercase hex SHA-256 of the current token.</summary>

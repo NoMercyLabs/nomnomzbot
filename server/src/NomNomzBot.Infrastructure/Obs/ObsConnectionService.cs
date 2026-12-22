@@ -110,10 +110,10 @@ public class ObsConnectionService : IObsConnectionService
         if (connection is null)
             return Errors.NotFound<ObsBridgeSetupDto>("OBS connection", broadcasterId.ToString());
 
-        BridgeTokenSeal.Issue(connection, _clock.GetUtcNow().UtcDateTime);
+        string token = BridgeTokenSeal.Issue(connection, _clock.GetUtcNow().UtcDateTime);
         connection.LegacyBridgeAddressLastUsedAt = null;
         await _db.SaveChangesAsync(ct);
-        return Result.Success(RevealedSetup(connection, backendUrl));
+        return Result.Success(RevealedSetup(backendUrl, token));
     }
 
     public async Task<Result<ObsBridgeSetupDto>> GetBridgeSetupAsync(
@@ -131,9 +131,9 @@ public class ObsConnectionService : IObsConnectionService
         if (connection.BridgeTokenHash is not null)
             return Result.Success(MaskedSetup(backendUrl));
 
-        BridgeTokenSeal.Issue(connection, _clock.GetUtcNow().UtcDateTime);
+        string token = BridgeTokenSeal.Issue(connection, _clock.GetUtcNow().UtcDateTime);
         await _db.SaveChangesAsync(ct);
-        return Result.Success(RevealedSetup(connection, backendUrl));
+        return Result.Success(RevealedSetup(backendUrl, token));
     }
 
     public async Task<string?> GetPasswordForTransportAsync(
@@ -161,15 +161,8 @@ public class ObsConnectionService : IObsConnectionService
     private static string BridgeAddress(string backendUrl, string token) =>
         $"{backendUrl.TrimEnd('/')}/obs-bridge#token={token}";
 
-    private static ObsBridgeSetupDto RevealedSetup(ObsConnection connection, string backendUrl) =>
-        new(
-            BridgeAddress(
-                backendUrl,
-                connection.BridgeToken
-                    ?? throw new InvalidOperationException("A bridge token is issued first.")
-            ),
-            IsRevealed: true
-        );
+    private static ObsBridgeSetupDto RevealedSetup(string backendUrl, string token) =>
+        new(BridgeAddress(backendUrl, token), IsRevealed: true);
 
     private static ObsBridgeSetupDto MaskedSetup(string backendUrl) =>
         new(BridgeAddress(backendUrl, MaskedToken), IsRevealed: false);
@@ -180,7 +173,7 @@ public class ObsConnectionService : IObsConnectionService
             c.Host,
             c.Port,
             HasPassword: c.PasswordCipher is not null,
-            HasBridgeToken: c.BridgeToken is not null,
+            HasBridgeToken: c.BridgeTokenHash is not null,
             c.EventSubscriptionsMask,
             c.IsEnabled,
             c.LastConnectedAt,
