@@ -235,6 +235,8 @@ public sealed class PlayTtsActionTests
             BroadcasterId = Channel,
             TriggeredByUserId = "viewer-9",
             TriggeredByDisplayName = "viewer",
+            MessageId = "m1",
+            RawMessage = string.Empty,
             RedemptionId = "redemption-1",
             RewardId = "reward-1",
             CancellationToken = default,
