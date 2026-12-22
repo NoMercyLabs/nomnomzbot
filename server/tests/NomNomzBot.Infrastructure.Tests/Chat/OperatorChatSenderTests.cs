@@ -36,8 +36,11 @@ public sealed class OperatorChatSenderTests
         ITwitchHelixTransport transport = Substitute.For<ITwitchHelixTransport>();
         TwitchHelixRequest? sent = null;
         transport
-            .SendAsync(Arg.Do<TwitchHelixRequest>(r => sent = r), Arg.Any<CancellationToken>())
-            .Returns(Result.Success());
+            .SendWithResultAsync<HelixSentChatMessage>(
+                Arg.Do<TwitchHelixRequest>(r => sent = r),
+                Arg.Any<CancellationToken>()
+            )
+            .Returns(Result.Success(Accepted("tw-msg-9")));
 
         ITwitchIdentityResolver identity = Substitute.For<ITwitchIdentityResolver>();
         identity
@@ -54,9 +57,16 @@ public sealed class OperatorChatSenderTests
             NullLogger<OperatorChatSender>.Instance
         );
 
-        Result result = await sender.SendAsUserAsync(Operator, Broadcaster, "hey there", "reply-9");
+        Result<string> result = await sender.SendAsUserAsync(
+            Operator,
+            Broadcaster,
+            "hey there",
+            "reply-9"
+        );
 
+        // The answer carries Twitch's own message id, so the dashboard can match its pending line.
         result.IsSuccess.Should().BeTrue();
+        result.Value.Should().Be("tw-msg-9");
 
         // The request is the OPERATOR one — the transport resolves the operator's own token from OperatorUserId.
         sent.Should().NotBeNull();
@@ -94,7 +104,10 @@ public sealed class OperatorChatSenderTests
         result.ErrorCode.Should().Be(TwitchErrorCodes.NotFound);
         await transport
             .DidNotReceive()
-            .SendAsync(Arg.Any<TwitchHelixRequest>(), Arg.Any<CancellationToken>());
+            .SendWithResultAsync<HelixSentChatMessage>(
+                Arg.Any<TwitchHelixRequest>(),
+                Arg.Any<CancellationToken>()
+            );
     }
 
     [Fact]
@@ -122,7 +135,10 @@ public sealed class OperatorChatSenderTests
         result.ErrorCode.Should().Be(TwitchErrorCodes.NoToken);
         await transport
             .DidNotReceive()
-            .SendAsync(Arg.Any<TwitchHelixRequest>(), Arg.Any<CancellationToken>());
+            .SendWithResultAsync<HelixSentChatMessage>(
+                Arg.Any<TwitchHelixRequest>(),
+                Arg.Any<CancellationToken>()
+            );
     }
 
     [Fact]
@@ -131,8 +147,11 @@ public sealed class OperatorChatSenderTests
         ITwitchHelixTransport transport = Substitute.For<ITwitchHelixTransport>();
         TwitchHelixRequest? sent = null;
         transport
-            .SendAsync(Arg.Do<TwitchHelixRequest>(r => sent = r), Arg.Any<CancellationToken>())
-            .Returns(Result.Success());
+            .SendWithResultAsync<HelixSentChatMessage>(
+                Arg.Do<TwitchHelixRequest>(r => sent = r),
+                Arg.Any<CancellationToken>()
+            )
+            .Returns(Result.Success(Accepted("tw-msg-10")));
         ITwitchIdentityResolver identity = Substitute.For<ITwitchIdentityResolver>();
         identity.GetTwitchUserIdAsync(Operator, Arg.Any<CancellationToken>()).Returns("viewer-42");
         OperatorChatSender sender = new(
@@ -142,9 +161,15 @@ public sealed class OperatorChatSenderTests
             NullLogger<OperatorChatSender>.Instance
         );
 
-        Result result = await sender.SendToTwitchChannelAsync(Operator, "9001", "hello", null);
+        Result<string> result = await sender.SendToTwitchChannelAsync(
+            Operator,
+            "9001",
+            "hello",
+            null
+        );
 
         result.IsSuccess.Should().BeTrue();
+        result.Value.Should().Be("tw-msg-10");
         sent.Should().NotBeNull();
         sent!.Auth.Should().Be(TwitchHelixAuth.Operator);
         sent.OperatorUserId.Should().Be(Operator);
@@ -182,8 +207,59 @@ public sealed class OperatorChatSenderTests
         result.ErrorMessage.Should().Contain("user:write:chat");
         await transport
             .DidNotReceive()
-            .SendAsync(Arg.Any<TwitchHelixRequest>(), Arg.Any<CancellationToken>());
+            .SendWithResultAsync<HelixSentChatMessage>(
+                Arg.Any<TwitchHelixRequest>(),
+                Arg.Any<CancellationToken>()
+            );
     }
+
+    [Fact]
+    public async Task A_message_twitch_drops_for_automod_fails_with_the_automod_held_code()
+    {
+        ITwitchHelixTransport transport = Substitute.For<ITwitchHelixTransport>();
+        transport
+            .SendWithResultAsync<HelixSentChatMessage>(
+                Arg.Any<TwitchHelixRequest>(),
+                Arg.Any<CancellationToken>()
+            )
+            .Returns(
+                Result.Success(
+                    new HelixSentChatMessage
+                    {
+                        MessageId = string.Empty,
+                        IsSent = false,
+                        DropReason = new()
+                        {
+                            Code = TwitchErrorCodes.AutoModHeld,
+                            Message = "AutoMod is holding the message for review.",
+                        },
+                    }
+                )
+            );
+        ITwitchIdentityResolver identity = Substitute.For<ITwitchIdentityResolver>();
+        identity.GetTwitchUserIdAsync(Operator, Arg.Any<CancellationToken>()).Returns("viewer-42");
+        OperatorChatSender sender = new(
+            transport,
+            identity,
+            GrantedTokens(),
+            NullLogger<OperatorChatSender>.Instance
+        );
+
+        Result<string> result = await sender.SendToTwitchChannelAsync(
+            Operator,
+            "9001",
+            "hello",
+            null
+        );
+
+        // Twitch answers 200 here; the send still did not happen, so it must not read as sent.
+        result.IsFailure.Should().BeTrue();
+        result.ErrorCode.Should().Be(TwitchErrorCodes.AutoModHeld);
+        result.ErrorMessage.Should().Be("AutoMod is holding the message for review.");
+    }
+
+    private static HelixSentChatMessage Accepted(string messageId) =>
+        new() { MessageId = messageId, IsSent = true };
 
     private static ITwitchTokenResolver GrantedTokens()
     {
