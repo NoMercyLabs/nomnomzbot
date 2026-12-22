@@ -221,13 +221,34 @@ export function measurePhoneRules(limit: number): PhoneFinding[] {
     return false;
   };
 
+  // The part of a control its scrolling and cutting frames still show: a feed row scrolled out of its list sits
+  // under the header in layout, but no one can see or touch it there.
+  const seenBox = (control: Element): DOMRect => {
+    const box = control.getBoundingClientRect();
+    let top = box.top;
+    let bottom = box.bottom;
+
+    let parent = control.parentElement;
+
+    for (; parent !== null && parent !== main; parent = parent.parentElement) {
+      if (getComputedStyle(parent).overflowY === 'visible') continue;
+
+      const frame = parent.getBoundingClientRect();
+
+      top = Math.max(top, frame.top);
+      bottom = Math.min(bottom, frame.bottom);
+    }
+
+    return new DOMRect(box.left, top, box.width, Math.max(0, bottom - top));
+  };
+
   controls.forEach((control, i) => {
     for (const other of controls.slice(i + 1)) {
       if (floats(control) !== floats(other)) continue;
 
       const nested = control.contains(other) || other.contains(control);
-      const first = control.getBoundingClientRect();
-      const second = other.getBoundingClientRect();
+      const first = seenBox(control);
+      const second = seenBox(other);
       const smaller = Math.min(first.width * first.height, second.width * second.height);
 
       if (!nested && overlapArea(first, second) > smaller * 0.25) {
