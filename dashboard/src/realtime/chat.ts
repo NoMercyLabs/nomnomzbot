@@ -18,6 +18,7 @@ import {
   type ChatLine,
   type ChatLineMark,
 } from '@/api/chat';
+import { confirmSent } from '@/api/chatSent';
 import type { KeyParts } from '@/lib/array';
 
 import type { HubEventContext, HubEventHandler } from './hubEvent';
@@ -94,26 +95,6 @@ function withEmotes(
     : line;
 
   return inOrder(adoptChatFragments(feed, shown), shown);
-}
-
-// The server's copy of a line this browser sent takes the pending line's place and row key; a copy that
-// arrived first, before the send call answered, is dropped so the feed keeps one line. Null: no such line.
-export function confirmSent(feed: readonly ChatLine[], line: ChatLine): ChatLine[] | null {
-  const pending = feed.find((existing) =>
-    existing.sending?.messageId === line.id);
-
-  if (!pending)
-    return null;
-
-  const confirmed: ChatLine = { ...line, localKey: pending.localKey };
-
-  return feed
-    .filter((existing) =>
-      existing === pending || existing.id !== line.id)
-    .map((existing) =>
-      existing === pending
-        ? confirmed
-        : existing);
 }
 
 function joinFeed(queries: HubEventContext['queries'], feed: ChatLine[], line: ChatLine): ChatLine[] {

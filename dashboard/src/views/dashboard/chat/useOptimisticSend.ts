@@ -33,7 +33,7 @@ import { chatIdentityKey, type ChatIdentity } from '@/api/chatIdentity';
 import { ApiError } from '@/api/errors';
 import type { KeyParts } from '@/lib/array';
 import { errorText } from '@/lib/errors';
-import { confirmSent } from '@/realtime/chat';
+import { confirmSent, confirmWaitMs, twinOf } from '@/api/chatSent';
 import { emotesFromCatalog } from '@/realtime/redemptionEmotes';
 
 type Sending = ChatLineSending['sending'];
@@ -43,9 +43,6 @@ type Sender = {
   identity: ChatIdentity | null | undefined;
   user: CurrentUser;
 };
-
-// A sent line with no server copy by then is matched by its sender and exact text.
-export const confirmWaitMs = 10_000;
 
 const automodHeld = 'automod_held';
 
@@ -63,13 +60,15 @@ function isOwnLine(line: ChatLine, username: string): boolean {
   return !line.sending && line.username.toLowerCase() === username.toLowerCase();
 }
 
-function withoutSending(line: ChatLine): ChatLine {
-  const { sending: _sending, ...sent } = line;
+// The line shows as sent and keeps its receipt id, so a server copy that comes later still takes its place.
+function unconfirmed(line: ChatLine): ChatLine {
+  const { sending, ...sent } = line;
 
-  return sent;
+  return { ...sent, unconfirmed: { messageId: sending?.messageId ?? null } };
 }
 
-// Name, color and badges come from your own latest line here, else from your chat identity, else your account.
+// Name, color, badges, picture, pronouns and paint come from your own latest line here; name, color and
+// badges else from your chat identity, else your account.
 function pendingLine(
   channelId: string,
   message: string,
@@ -106,19 +105,11 @@ function pendingLine(
     timestamp: new Date().toISOString(),
     provider: 'twitch',
     isArtist: own?.isArtist ?? false,
+    avatarUrl: own?.avatarUrl ?? null,
+    pronouns: own?.pronouns ?? null,
+    paint: own?.paint ?? null,
     kind: 'message',
   };
-}
-
-// The newest line from about the same moment that is the sender's own and reads exactly the same. The server's
-// clock may place it above the pending line; an older line with the same words is not it.
-function sameLine(lines: readonly ChatLine[], pending: ChatLine): ChatLine | undefined {
-  const from = Date.parse(pending.timestamp) - confirmWaitMs;
-
-  return [...lines].reverse().find((line) =>
-    isOwnLine(line, pending.username) &&
-    line.message === pending.message &&
-    Date.parse(line.timestamp) >= from);
 }
 
 function replaceLine(lines: readonly ChatLine[], old: ChatLine, next: ChatLine): ChatLine[] {
@@ -137,10 +128,10 @@ function settleUnconfirmed(lines: ChatLine[], localKey: string): ChatLine[] {
   if (!pending?.sending)
     return lines;
 
-  const twin = sameLine(lines, pending);
+  const twin = twinOf(lines, pending);
 
   if (!twin)
-    return replaceLine(lines, pending, withoutSending(pending));
+    return replaceLine(lines, pending, unconfirmed(pending));
 
   const matched: ChatLine = { ...pending, sending: { ...pending.sending, messageId: twin.id } };
   const marked = replaceLine(lines, pending, matched);

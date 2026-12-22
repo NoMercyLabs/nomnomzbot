@@ -17,12 +17,14 @@ import { createApp } from 'vue';
 import { afterEach, beforeEach, describe, expect, it, vi } from 'vitest';
 
 import { currentUserQuery, type CurrentUser } from '@/api/auth';
-import { chatKey, type ChatLine } from '@/api/chat';
+import { chatHistoryOptions, chatKey, type ChatLine } from '@/api/chat';
+import { confirmWaitMs } from '@/api/chatSent';
+import type { components } from '@/api/schema';
 import { i18n } from '@/i18n';
 import type { ChatMessagePayload } from '@/realtime/payloads';
 import { FakeHubConnection, fakeSignalR } from '@/realtime/__tests__/fakeSignalR';
 
-import { confirmWaitMs, useOptimisticSend } from '../useOptimisticSend';
+import { useOptimisticSend } from '../useOptimisticSend';
 
 vi.mock('@microsoft/signalr', (importOriginal) =>
   fakeSignalR(importOriginal));
@@ -33,7 +35,15 @@ type Answer = {
   response: { ok: boolean; status: number };
 };
 
+type HistoryAnswer = {
+  data: { data: ChatMessagePayload[] };
+  response: { ok: boolean; status: number };
+};
+
+type ChatPaint = components['schemas']['ChatPaint'];
+
 const http = vi.hoisted(() => ({
+  GET: vi.fn<(path: string, init: unknown) => Promise<HistoryAnswer>>(),
   POST: vi.fn<(path: string, init: unknown) => Promise<Answer>>(),
   use: vi.fn<(middleware: unknown) => void>(),
 }));
@@ -137,6 +147,7 @@ function heldSend(): (answer: Answer) => void {
 beforeEach(() => {
   vi.resetModules();
   FakeHubConnection.instances = [];
+  http.GET.mockReset();
   http.POST.mockReset();
 });
 
@@ -262,5 +273,101 @@ describe('useOptimisticSend', () => {
     await vi.advanceTimersByTimeAsync(confirmWaitMs);
 
     expect(feed(queries).map((line) => line.id)).toEqual(['old-1', 'tw-3']);
+  });
+
+  it('swaps in a server copy that comes 90 seconds after the send, by the receipt id', async () => {
+    vi.useFakeTimers({ toFake: ['setTimeout'] });
+    http.POST.mockResolvedValueOnce(sentAnswer('tw-late'));
+    const { queries, outbox, hub } = await started();
+
+    outbox.send('!raid temptic404', null);
+    await vi.advanceTimersByTimeAsync(confirmWaitMs);
+    const early = feed(queries).at(-1);
+
+    await vi.advanceTimersByTimeAsync(80_000);
+    hub.receive('ChatMessage', chatLine('tw-late', '!raid temptic404', 'stoney_eagle'));
+
+    expect(feed(queries).map((line) => line.id)).toEqual(['old-1', 'tw-late']);
+    expect(feed(queries)[1]?.localKey).toBe(early?.localKey);
+    expect(feed(queries)[1]?.unconfirmed).toBeUndefined();
+  });
+
+  it('swaps in a late server copy by sender and text when the receipt had no id', async () => {
+    vi.useFakeTimers({ toFake: ['setTimeout'] });
+    http.POST.mockResolvedValueOnce({ response: ok });
+    const { queries, outbox, hub } = await started();
+
+    outbox.send('no id', null);
+    await vi.advanceTimersByTimeAsync(confirmWaitMs + 80_000);
+
+    hub.receive('ChatMessage', {
+      ...chatLine('tw-4', 'no id', 'stoney_eagle'),
+      timestamp: new Date().toISOString(),
+    });
+
+    expect(feed(queries).map((line) => line.id)).toEqual(['old-1', 'tw-4']);
+  });
+
+  it('keeps a later line with the same words once the early line has its copy', async () => {
+    vi.useFakeTimers({ toFake: ['setTimeout'] });
+    http.POST.mockResolvedValueOnce(sentAnswer('tw-late'));
+    const { queries, outbox, hub } = await started();
+
+    outbox.send('again', null);
+    await vi.advanceTimersByTimeAsync(confirmWaitMs);
+    hub.receive('ChatMessage', chatLine('tw-late', 'again', 'stoney_eagle'));
+    hub.receive('ChatMessage', chatLine('tw-next', 'again', 'stoney_eagle'));
+
+    expect(feed(queries).map((line) => line.id)).toEqual(['old-1', 'tw-late', 'tw-next']);
+  });
+
+  it('brings no second copy when the history loads again beside an early line', async () => {
+    vi.useFakeTimers({ toFake: ['setTimeout'] });
+    http.POST.mockResolvedValueOnce(sentAnswer('tw-late'));
+    const { queries, outbox } = await started();
+
+    outbox.send('!raid temptic404', null);
+    await vi.advanceTimersByTimeAsync(confirmWaitMs);
+
+    http.GET.mockResolvedValueOnce({
+      data: {
+        data: [
+          chatLine('old-1', 'hello'),
+          chatLine('tw-late', '!raid temptic404', 'stoney_eagle'),
+        ],
+      },
+      response: ok,
+    });
+
+    await queries.query({ ...chatHistoryOptions(queries, channel), staleTime: 0 });
+
+    expect(feed(queries).map((line) => line.id)).toEqual(['old-1', 'tw-late']);
+  });
+
+  it('gives the early line the avatar, pronouns and paint of your own latest line', async () => {
+    http.POST.mockResolvedValueOnce(sentAnswer('tw-5'));
+    const { queries, outbox } = await started();
+    const paint = {
+      id: 'p1',
+      name: 'Gold',
+      isImageOnly: false,
+    } as const satisfies ChatPaint;
+
+    queries.setQueryData<ChatLine[]>(chatKey(channel), [
+      {
+        ...chatLine('own-1', 'earlier', 'stoney_eagle'),
+        avatarUrl: 'https://cdn.example/stoney.png',
+        pronouns: 'he/him',
+        paint,
+      },
+    ]);
+
+    outbox.send('hi again', null);
+
+    const early = feed(queries).at(-1);
+
+    expect(early?.avatarUrl).toBe('https://cdn.example/stoney.png');
+    expect(early?.pronouns).toBe('he/him');
+    expect(early?.paint).toEqual(paint);
   });
 });
