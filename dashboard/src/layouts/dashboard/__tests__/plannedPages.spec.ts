@@ -55,7 +55,7 @@ const movedByOwner = [
 function withMoves(mode: NavMode, groups: Ledger[NavMode]): Ledger[NavMode] {
   const leaving = movedByOwner
     .filter((move) => move.from === mode)
-    .map((move) => move.entry.label);
+    .map<string>((move) => move.entry.label);
 
   return groups.map((group) => {
     const arriving = movedByOwner
