@@ -11,7 +11,6 @@
 
 using FluentAssertions;
 using Microsoft.EntityFrameworkCore;
-using Microsoft.Extensions.Time.Testing;
 using NomNomzBot.Application.Common.Models;
 using NomNomzBot.Application.Moderation.Services;
 using NomNomzBot.Domain.Moderation.Entities;
@@ -22,8 +21,8 @@ namespace NomNomzBot.Infrastructure.Tests.Moderation.MassBan;
 
 /// <summary>
 /// WP-MOD-04: the server wants the confirmed count of accounts before a mass ban (a missing or changed count is
-/// refused with nothing queued), any size runs after the confirm, and the notices of one sweep go out at the chat
-/// rate limit instead of all at once.
+/// refused with nothing queued), any size runs after the confirm, and the notices leave the request: the sweep
+/// answers at once and the background sends them at the chat rate limit.
 /// </summary>
 public sealed class MassBanConfirmAndNoticePaceTests
 {
@@ -103,76 +102,83 @@ public sealed class MassBanConfirmAndNoticePaceTests
     }
 
     [Fact]
-    public async Task Two_hundred_notices_in_a_raid_go_out_at_the_chat_rate_limit_not_at_once()
+    public async Task A_sweep_over_two_hundred_channels_answers_at_once_and_sends_no_notice_in_the_request()
     {
         MassBanTestWorld world = new();
         world.OwnChannel("own1", "stoney");
         for (int n = 0; n < 199; n++)
             world.ServedChannel($"c{n}", $"channel{n}");
 
+        Result<MassBanSweepResult> result = await world
+            .Consent()
+            .RequestAsync(MassBanTestWorld.Operator, "Stoney", Accounts(2), NoScope);
+
+        result.IsSuccess.Should().BeTrue(result.ErrorMessage);
+        result.Value.Channels.Should().HaveCount(200);
+        (await world.Db.MassBanBatches.CountAsync()).Should().Be(200);
+        (await world.Db.MassBanBatches.CountAsync(b => b.NoticeSentAt != null))
+            .Should()
+            .Be(0, "the notices wait for the background worker");
+        await world.Chat.DidNotReceiveWithAnyArgs().SendMessageAsync(default, default!);
+    }
+
+    [Fact]
+    public async Task The_background_sends_two_hundred_notices_at_twenty_per_thirty_seconds()
+    {
+        MassBanTestWorld world = new();
+        world.OwnChannel("own1", "stoney");
+        for (int n = 0; n < 199; n++)
+            world.ServedChannel($"c{n}", $"channel{n}");
+        await world
+            .Consent()
+            .RequestAsync(MassBanTestWorld.Operator, "Stoney", Accounts(2), NoScope);
+
         List<DateTimeOffset> sentAt = [];
         world
             .Chat.SendMessageAsync(Arg.Any<Guid>(), Arg.Any<string>(), Arg.Any<CancellationToken>())
             .Returns(_ =>
             {
-                lock (sentAt)
-                    sentAt.Add(world.Clock.GetUtcNow());
+                sentAt.Add(world.Clock.GetUtcNow());
                 return true;
             });
 
-        Task<Result<MassBanSweepResult>> sweep = world
-            .Consent()
-            .RequestAsync(MassBanTestWorld.Operator, "Stoney", Accounts(2), NoScope);
-        for (int step = 0; step < 2000 && !sweep.IsCompleted; step++)
+        int firstTick = await world.SendNoticesAsync();
+        for (int tick = 0; tick < 200 && sentAt.Count < 200; tick++)
         {
-            await Task.Delay(1);
-            world.Clock.Advance(TimeSpan.FromSeconds(1));
+            world.Clock.Advance(TimeSpan.FromSeconds(5));
+            await world.SendNoticesAsync();
         }
 
-        sweep.IsCompleted.Should().BeTrue("the pace delays must end once time passes");
-        (await sweep).IsSuccess.Should().BeTrue();
+        firstTick.Should().Be(20, "one window holds twenty notices");
         sentAt.Should().HaveCount(200);
-        // The clock moves on another thread while a send is recorded, so a recorded time can be a step late.
-        // The span from first to last is safe against that: 200 notices at 20 per 30 seconds need nine waits.
-        // The exact window is proven on the pacer alone, in the two tests below.
-        (sentAt.Max() - sentAt.Min())
+        for (int n = 20; n < sentAt.Count; n++)
+            (sentAt[n] - sentAt[n - 20])
+                .Should()
+                .BeGreaterThanOrEqualTo(
+                    TimeSpan.FromSeconds(30),
+                    "twenty notices already left inside the 30 seconds before notice " + n
+                );
+        (await world.Db.MassBanBatches.CountAsync(b => b.NoticeSentAt != null))
             .Should()
-            .BeGreaterThanOrEqualTo(
-                TimeSpan.FromSeconds(270),
-                "200 notices at 20 per 30 seconds cannot leave in less than nine windows"
-            );
+            .Be(200, "every sent notice is stamped on its batch");
     }
 
     [Fact]
-    public void The_pacer_lets_twenty_notices_out_at_once_and_holds_the_next()
+    public async Task A_notice_the_chat_refuses_is_not_stamped_and_does_not_use_a_slot()
     {
-        FakeTimeProvider clock = new();
-        MassBanNoticePacer pacer = new(clock);
+        MassBanTestWorld world = new();
+        world.OwnChannel("own1", "stoney");
+        world.Chat.SendMessageAsync(Arg.Any<Guid>(), Arg.Any<string>(), Arg.Any<CancellationToken>())
+            .Returns(false);
+        await world
+            .Consent()
+            .RequestAsync(MassBanTestWorld.Operator, "Stoney", Accounts(2), NoScope);
 
-        for (int n = 0; n < 20; n++)
-            pacer
-                .WaitForTurnAsync(CancellationToken.None)
-                .IsCompletedSuccessfully.Should()
-                .BeTrue();
+        (await world.SendNoticesAsync()).Should().Be(0);
 
-        pacer.WaitForTurnAsync(CancellationToken.None).IsCompleted.Should().BeFalse();
-    }
-
-    [Fact]
-    public async Task The_held_notice_goes_out_when_thirty_seconds_have_passed_and_not_before()
-    {
-        FakeTimeProvider clock = new();
-        MassBanNoticePacer pacer = new(clock);
-        for (int n = 0; n < 20; n++)
-            await pacer.WaitForTurnAsync(CancellationToken.None);
-        Task held = pacer.WaitForTurnAsync(CancellationToken.None);
-
-        clock.Advance(TimeSpan.FromSeconds(29));
-        await Task.Delay(50);
-        held.IsCompleted.Should().BeFalse("29 seconds is inside the window of the first notice");
-
-        clock.Advance(TimeSpan.FromSeconds(1));
-        await held.WaitAsync(TimeSpan.FromSeconds(5));
-        held.IsCompletedSuccessfully.Should().BeTrue();
+        (await world.Db.MassBanBatches.SingleAsync()).NoticeSentAt.Should().BeNull();
+        world.Chat.SendMessageAsync(Arg.Any<Guid>(), Arg.Any<string>(), Arg.Any<CancellationToken>())
+            .Returns(true);
+        (await world.SendNoticesAsync()).Should().Be(1, "the refused notice is tried again");
     }
 }

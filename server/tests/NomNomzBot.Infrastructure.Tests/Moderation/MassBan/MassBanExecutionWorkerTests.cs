@@ -63,6 +63,7 @@ public sealed class MassBanExecutionWorkerTests
         services.AddSingleton(guard);
         services.AddSingleton<ITwitchRateLimiter>(limiter);
         services.AddSingleton(world.Executor());
+        services.AddSingleton<IMassBanConsentService>(world.Consent());
         return new(
             services.BuildServiceProvider().GetRequiredService<IServiceScopeFactory>(),
             world.Clock,
@@ -76,6 +77,21 @@ public sealed class MassBanExecutionWorkerTests
         return await world
             .Db.MassBanBatches.SelectMany(b => b.Targets)
             .CountAsync(t => t.ProcessedAt != null);
+    }
+
+    [Fact]
+    public async Task A_tick_sends_the_waiting_notice_and_stamps_the_batch()
+    {
+        MassBanTestWorld world = await QueuedWorldAsync();
+        world.Chat.ClearReceivedCalls();
+
+        await WorkerFor(world, new(world.Clock)).TickAsync(CancellationToken.None);
+
+        world.Db.ChangeTracker.Clear();
+        (await world.Db.MassBanBatches.SingleAsync()).NoticeSentAt.Should().NotBeNull();
+        await world
+            .Chat.Received(1)
+            .SendMessageAsync(world.OwnChannelId, "line:started", Arg.Any<CancellationToken>());
     }
 
     [Fact]

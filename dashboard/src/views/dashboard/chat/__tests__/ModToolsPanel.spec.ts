@@ -66,6 +66,7 @@ const raid = {
   occurredAt: '2026-10-14T00:00:00Z',
 };
 
+let raidList: unknown[] = [raid];
 let removal = { enabled: false, applies: false };
 let everywhere = false;
 let lockdown: unknown[] = [];
@@ -76,7 +77,7 @@ function answerFor(path: string): unknown {
     return { enabled: everywhere };
 
   if (path.includes('raid-assessments'))
-    return [raid];
+    return raidList;
 
   if (path.includes('own-name-removal'))
     return removal;
@@ -116,6 +117,7 @@ beforeEach(() => {
   http.GET.mockReset();
   http.PUT.mockReset();
   http.POST.mockReset();
+  raidList = [raid];
   removal = { enabled: false, applies: false };
   everywhere = false;
   held.denied.clear();
@@ -233,6 +235,31 @@ describe('Mod tools', () => {
       '/api/v{version}/channels/{channelId}/moderation/actions/mass-ban',
       expect.objectContaining({
         body: { targets: [{ twitchUserId: '123' }], confirmedCount: 1 },
+      }),
+    );
+
+    wrapper.unmount();
+  });
+
+  it('sends the number the confirm showed, so a raid list that grew after the confirm opened is refused by the server', async () => {
+    const { wrapper, queries } = setup();
+
+    await flushPromises();
+    await wrapper.findAll('button').find((button) => button.text().includes('Mass ban'))?.trigger('click');
+    await flushPromises();
+
+    expect(document.body.textContent).toContain('Ban 1 different accounts');
+
+    raidList = [raid, { ...raid, id: 'raid2', raiderTwitchUserId: '456' }];
+    await queries.invalidateQueries();
+    await flushPromises();
+    await document.querySelector<HTMLButtonElement>('[data-confirm-action]')?.click();
+    await flushPromises();
+
+    expect(http.POST).toHaveBeenCalledWith(
+      '/api/v{version}/channels/{channelId}/moderation/actions/mass-ban',
+      expect.objectContaining({
+        body: { targets: [{ twitchUserId: '123' }, { twitchUserId: '456' }], confirmedCount: 1 },
       }),
     );
 

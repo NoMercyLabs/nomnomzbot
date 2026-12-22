@@ -283,6 +283,9 @@ internal sealed class MassBanTestWorld
 
     public void GoOffline(string twitchId) => _live.Remove(twitchId);
 
+    /// <summary>One background pass of the notice sender; returns how many notices went out.</summary>
+    public Task<int> SendNoticesAsync() => Consent().SendPendingNoticesAsync();
+
     public MassBanConsentService Consent() =>
         new(
             Planner(),
@@ -290,6 +293,7 @@ internal sealed class MassBanTestWorld
             Db,
             Composer,
             Chat,
+            new MassBanLiveChannels(Streams),
             Clock,
             NullLogger<MassBanConsentService>.Instance
         );

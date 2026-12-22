@@ -37,7 +37,8 @@ public sealed class MassBanExecutorTests
         new("1003", "storm"),
     ];
 
-    private static async Task QueueAsync(MassBanTestWorld world) =>
+    private static async Task QueueAsync(MassBanTestWorld world)
+    {
         (
             await world
                 .Consent()
@@ -45,6 +46,8 @@ public sealed class MassBanExecutorTests
         )
             .IsSuccess.Should()
             .BeTrue();
+        await world.SendNoticesAsync();
+    }
 
     [Fact]
     public async Task A_held_batch_waits_while_live_and_runs_once_the_stream_ends()
