@@ -155,6 +155,50 @@ describe('the stage of a features part', () => {
     expect(picture.attributes('data-picture-place')).toBe('dialog');
   });
 
+  // Stoney, 2026-12-22: "You did not validate mobile". A desktop page shrunk to a phone's width cannot be read.
+  describe('on a phone', () => {
+    beforeEach(() => {
+      vi.stubGlobal('matchMedia', (query: string) => ({ ...wideWindow(query), matches: false }));
+    });
+
+    it('runs the page live in a frame of a phone, where the dashboard draws its phone layout', async () => {
+      const chat = groupOf('chat');
+      const wrapper = stageOf(chat, featureOf(chat, 'quotes'));
+
+      await flushPromises();
+      const frame = wrapper.find('[data-feature-page]');
+
+      expect(frame.attributes('src')).toBe('/feature-preview.html?feature=quotes');
+      expect(frame.attributes('style')).toContain('width: 390px');
+      expect(frame.attributes('style')).toContain('height: 700px');
+      expect(wrapper.find('[data-feature-stage] .frame').attributes('style')).toContain('aspect-ratio: 390 / 700');
+    });
+
+    it('shows the picture taken of the phone layout, at the full width of the frame', async () => {
+      const chat = groupOf('chat');
+      const wrapper = stageOf(chat, featureOf(chat, 'quotes'));
+
+      await flushPromises();
+      const picture = wrapper.find('[data-feature-picture="quotes"]');
+
+      expect(picture.attributes('src')).toContain('/showcase/features/quotes.phone.webp');
+      expect(picture.attributes('style')).toContain('width: 100%');
+      expect(picture.attributes('data-picture-place')).toBe('page');
+    });
+
+    it('keeps the wide picture of a dialog, in the middle of the frame', async () => {
+      const build = groupOf('build');
+      const wrapper = stageOf(build, featureOf(build, 'gallery'));
+
+      await flushPromises();
+      const picture = wrapper.find('[data-feature-picture="gallery"]');
+
+      expect(picture.attributes('src')).toContain('/showcase/features/gallery.webp');
+      expect(picture.attributes('style')).toContain('width: 100%');
+      expect(picture.attributes('data-picture-place')).toBe('dialog');
+    });
+  });
+
   it('keeps the still picture for a feature that lives in a dialog', async () => {
     const build = groupOf('build');
     const wrapper = stageOf(build, featureOf(build, 'gallery'));

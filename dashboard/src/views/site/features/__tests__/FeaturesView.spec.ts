@@ -168,7 +168,7 @@ describe('the feature at work', () => {
     expect(on()).toEqual(['commands']);
 
     expect(part.find('[data-feature-picture="commands"]').attributes('src'))
-      .toContain('/showcase/features/commands.webp');
+      .toMatch(/\/showcase\/features\/commands\.(?:phone\.)?webp/);
   });
 });
 

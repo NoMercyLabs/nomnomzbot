@@ -45,7 +45,7 @@ function measure() {
     const from = stage.value?.querySelector(link.from);
     const to = stage.value?.querySelector(link.to);
     const shape = from && to
-      ? pointerPath(boxOf(from, frame), boxOf(to, frame), link.bend)
+      ? pointerPath(boxOf(from, frame), boxOf(to, frame), link.bend, link.anchor)
       : undefined;
 
     return shape

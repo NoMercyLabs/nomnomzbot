@@ -21,7 +21,7 @@ import { useBoxSize, useScreenFrom } from '@/composables/useLayout';
 import { lookup } from '@/lib/array';
 
 import LiveWidget from '../../components/LiveWidget.vue';
-import { askFor, FRAME, frameAddress, isReadyNote } from '../preview/featureFrame';
+import { askFor, FRAME, frameAddress, isReadyNote, PHONE_FRAME } from '../preview/featureFrame';
 import type { CatalogFeature, CatalogGroup } from './featureCatalog';
 import pictures from './featurePictures.json';
 
@@ -64,14 +64,39 @@ const shown = computed(() =>
 // A picture has the scale of the live page: its own width against the frame's, never stretched to fill (Stoney,
 // 2026-12-22: "remove the zoomed in dashboard images"). A page lies in the top left corner, as the live page does;
 // a dialog is narrower than a page and lies in the middle.
-function widthOf(feature: CatalogFeature): number {
-  const [own = FRAME.width] = lookup(pictures, feature.key) ?? [];
+// A narrow screen gets a frame the size of a phone, and each live page has a second picture of its phone layout
+// (<key>.phone.webp). A feature with no live page keeps its one picture there, in the middle.
+const wide = useScreenFrom('sidebar');
+const size = computed(() =>
+  wide.value
+    ? FRAME
+    : PHONE_FRAME);
 
-  return Math.min(1, own / FRAME.width);
+function ofPhone(feature: CatalogFeature): boolean {
+  return !wide.value && runs(feature);
+}
+
+function sourceOf(feature: CatalogFeature): string {
+  const kind = ofPhone(feature)
+    ? '.phone'
+    : '';
+
+  return `/showcase/features/${feature.key}${kind}.webp?v=${PICTURES}`;
+}
+
+function widthOf(feature: CatalogFeature): number {
+  if (ofPhone(feature))
+    return 1;
+
+  const [own = size.value.width] = lookup(pictures, feature.key) ?? [];
+
+  return Math.min(1, own / size.value.width);
 }
 
 function placeOf(feature: CatalogFeature) {
-  return widthOf(feature) < 0.9
+  const still = !wide.value && !runs(feature);
+
+  return still || widthOf(feature) < 0.9
     ? 'dialog'
     : 'page';
 }
@@ -84,18 +109,17 @@ function shareOf(feature: CatalogFeature): string {
 // "why did things get all static?"). The frame starts when the part comes near the screen, at the feature picked
 // then; a later pick moves the same frame to the new page, so nothing loads twice. The picture stands in until the
 // page has drawn, and stays the whole show where the page cannot run: no picture means no page, and reduced motion
-// or a narrow screen keeps the still.
+// keeps the still.
 const stage = useTemplateRef<HTMLElement>('stage');
 const frame = useTemplateRef<HTMLIFrameElement>('frame');
 const { width } = useBoxSize(stage);
 const reduced = usePreferredReducedMotion();
-const wide = useScreenFrom('sidebar');
 const near = ref(false);
 const started = ref<string>();
 const drawn = ref(false);
 // The feature whose page the frame shows now. A pick shows its picture first and the page once it has moved.
 const framed = ref<string>();
-const live = computed(() => near.value && wide.value && reduced.value !== 'reduce' && runs(props.picked));
+const live = computed(() => near.value && reduced.value !== 'reduce' && runs(props.picked));
 const onPage = computed(() => drawn.value && framed.value === props.picked.key);
 
 const { stop } = useIntersectionObserver(stage, ([entry]) => {
@@ -138,14 +162,15 @@ watch(() => props.picked, (feature) => {
     <!-- Every picture lies in one frame of one shape, so the screen does not move when another feature is picked. -->
     <div
       ref="stage"
-      class="frame relative aspect-16/10 overflow-clip rounded-xl"
+      class="frame relative mx-auto overflow-clip rounded-xl max-lg:max-w-sm"
       :class="flip ? 'rotate-1' : '-rotate-1'"
+      :style="{ aspectRatio: `${size.width} / ${size.height}` }"
     >
       <!-- list-order: the catalog's order; one shows at a time. -->
       <img
         v-for="feature in shown"
         :key="feature.key"
-        :src="`/showcase/features/${feature.key}.webp?v=${PICTURES}`"
+        :src="sourceOf(feature)"
         :alt="t('site.features.pictureOf', {
           feature: t(`site.features.groups.${group.key}.features.${feature.key}.name`),
         })"
@@ -170,9 +195,9 @@ watch(() => props.picked, (feature) => {
         class="page absolute left-0 top-0 origin-top-left border-0"
         :class="{ 'is-on': onPage }"
         :style="{
-          width: `${FRAME.width}px`,
-          height: `${FRAME.height}px`,
-          transform: `scale(${width / FRAME.width})`,
+          width: `${size.width}px`,
+          height: `${size.height}px`,
+          transform: `scale(${width / size.width})`,
         }"
       />
       <!-- A feature whose page has no picture yet shows the part's overlay, large. -->

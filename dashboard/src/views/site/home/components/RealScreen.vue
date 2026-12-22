@@ -98,7 +98,7 @@ function clock(seconds: number) {
     <div aria-hidden="true" class="glow absolute inset-[-6%] -z-10 rounded-full blur-[70px]" />
     <!-- On a phone the page is a wide strip to swipe, so its text stays readable; from md up it fits the column. -->
     <div class="scrollbar-none -mx-6 overflow-x-auto px-6 py-12 md:mx-0 md:overflow-visible md:p-0">
-      <div class="relative mx-auto w-[190%] md:w-full md:max-w-(--fit)" :style="{ '--fit': fitWidth }">
+      <div class="relative mx-auto w-[300%] md:w-full md:max-w-(--fit)" :style="{ '--fit': fitWidth }">
         <img
           :src="`/showcase/${area}-page.webp?v=${PICTURES}`"
           :width="SIZES[area][0]"

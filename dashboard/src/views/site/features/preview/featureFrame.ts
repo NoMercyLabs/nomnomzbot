@@ -14,6 +14,10 @@
 // The size the dashboard page is drawn at inside the frame; the stage scales it down to its own width.
 export const FRAME = { width: 1640, height: 1025 } as const;
 
+// The same on a narrow screen: the size of a phone, where the dashboard draws its phone layout. A desktop page
+// scaled down to a phone's width cannot be read.
+export const PHONE_FRAME = { width: 390, height: 700 } as const;
+
 // The frame says this once its page has drawn.
 export const readyNote = { nnzFeatureReady: true } as const;
 

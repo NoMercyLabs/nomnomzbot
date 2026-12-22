@@ -460,6 +460,9 @@ const features = await page.evaluate(() => window.showcase.features);
 const tallest = Math.round(desktop[0] / 1.6);
 // The size of the live frame on the features page (FRAME in src/views/site/features/preview/featureFrame.ts).
 const liveFrame = [1640, 1025];
+// The same on a narrow screen (PHONE_FRAME there). SHOWCASE_PHONE_ONLY=1 takes only these.
+const phoneFrame = [390, 700];
+const phoneOnly = process.env.SHOWCASE_PHONE_ONLY === '1';
 // The pictures that exist, with their sizes: the features page shows a picture only when it is listed here.
 const listed = join(dashboard, 'src', 'views', 'site', 'features', 'components', 'featurePictures.json');
 const sizes = JSON.parse(readFileSync(listed, 'utf8'));
@@ -497,13 +500,18 @@ for (const feature of features) {
       // A feature with a live page: the picture is that page's own first sight, at the frame's size, so the live
       // page takes over without a jump and no picture is ever stretched.
       if (!inDialog[feature] && feature !== 'codeEditor') {
-        await page.setViewportSize({ width: liveFrame[0], height: liveFrame[1] });
-        await page.goto(`${address}/feature-preview.html?feature=${feature}`, { waitUntil: 'load', timeout: 300_000 });
-        await page.waitForTimeout(3000);
-        await page.evaluate(() => document.activeElement?.blur?.());
-        const whole = { x: 0, y: 0, width: liveFrame[0], height: liveFrame[1] };
+        // Two pictures: the frame of a wide screen (<key>.webp) and the frame of a phone (<key>.phone.webp).
+        for (const [kind, [width, height]] of [['', liveFrame], ['.phone', phoneFrame]]) {
+          if (phoneOnly && kind === '') continue;
 
-        await writePage(feature, await shot(page, whole), join('features', feature));
+          await page.setViewportSize({ width, height });
+          await page.goto(`${address}/feature-preview.html?feature=${feature}`, { waitUntil: 'load', timeout: 300_000 });
+          await page.waitForTimeout(3000);
+          await page.evaluate(() => document.activeElement?.blur?.());
+
+          await writePage(feature, await shot(page, { x: 0, y: 0, width, height }), join('features', `${feature}${kind}`));
+        }
+
         sizes[feature] = [...liveFrame];
         break;
       }

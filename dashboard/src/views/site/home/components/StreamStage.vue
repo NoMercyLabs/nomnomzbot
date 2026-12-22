@@ -104,6 +104,9 @@ const botSources = computed(() =>
     label: t(`site.home.stage.widgetSources.${name}`),
   })));
 const baseSources = computed(() => list('baseSources'));
+// The dock holds a row for every overlay the stage can show, so the window keeps its height while sources come
+// and go (Stoney, 2026-12-22: "it does not grow or shrink when a source is added or removed").
+const spare = computed(() => Math.max(0, stageWidgets.length - botSources.value.length));
 const mixer = computed(() => list('mixerList'));
 const controls = computed(() => list('controlList'));
 // How loud each mixer channel is in the still (percent): desktop audio, the mic, the bot's voice.
@@ -169,7 +172,7 @@ const levels = [62, 78, 34];
           {{ scene }}
         </p>
       </section>
-      <section class="dock">
+      <section class="dock" data-stage-sources>
         <h4>{{ t('site.home.stage.sources') }}</h4>
         <!-- list-order: a still of OBS; sources show in stacking order, the selected one is picked -->
         <p
@@ -185,6 +188,7 @@ const levels = [62, 78, 34];
         <p v-for="source in baseSources" :key="source" class="truncate">
           {{ source }}
         </p>
+        <p v-for="row in spare" :key="row" data-stage-spare>&nbsp;</p>
       </section>
       <section class="dock">
         <h4>{{ t('site.home.stage.mixer') }}</h4>

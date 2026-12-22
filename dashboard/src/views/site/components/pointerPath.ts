@@ -21,10 +21,16 @@ export type Box = {
 
 // `from` and `to` are selectors inside the arrows' own stage. `bend` is how far the line bows out, as a share of its
 // length: positive bows to the right of the direction it travels, negative to the left.
+// `anchor` is where the line leaves and lands: 'center' leaves the box at the edge that faces the target and ends
+// on the target's middle, for a small target; 'sides' runs between the two facing sides of boxes that lie side by
+// side, and stops in front of the target, for a target with content of its own.
+export type PointerAnchor = 'center' | 'sides';
+
 export type PointerLink = {
   from: string;
   to: string;
   bend?: number;
+  anchor?: PointerAnchor;
 };
 
 export type PointerShape = { line: string; head: string };
@@ -41,8 +47,13 @@ function spot(x: number, y: number) {
   return `${x.toFixed(1)} ${y.toFixed(1)}`;
 }
 
-// Nothing to draw when the target lies inside the box itself.
-export function pointerPath(from: Box, to: Box, bend = 0.2): PointerShape | undefined {
+type Spot = { x: number; y: number };
+
+// The room between a box and the line's end, in px.
+const GAP = 8;
+
+// From the edge of the box that faces the target, to the target's middle.
+function centerEnds(from: Box, to: Box): [Spot, Spot] | undefined {
   const origin = centerOf(from);
   const end = centerOf(to);
   const dx = end.x - origin.x;
@@ -53,11 +64,44 @@ export function pointerPath(from: Box, to: Box, bend = 0.2): PointerShape | unde
     from.height / 2 / Math.abs(dy),
   );
 
-  if (!(reach < 1)) {
-    return undefined;
-  }
+  return reach < 1
+    ? [{ x: origin.x + dx * reach, y: origin.y + dy * reach }, end]
+    : undefined;
+}
 
-  const start = { x: origin.x + dx * reach, y: origin.y + dy * reach };
+// Between the middles of the two facing sides, a gap clear of each box.
+function sideEnds(from: Box, to: Box): [Spot, Spot] | undefined {
+  const rightward = to.x >= from.x + from.width + GAP * 2;
+  const leftward = to.x + to.width <= from.x - GAP * 2;
+
+  if (!rightward && !leftward)
+    return undefined;
+
+  const start = rightward
+    ? from.x + from.width + GAP
+    : from.x - GAP;
+  const end = rightward
+    ? to.x - GAP
+    : to.x + to.width + GAP;
+
+  return [{ x: start, y: centerOf(from).y }, { x: end, y: centerOf(to).y }];
+}
+
+// Nothing to draw when the target lies inside the box itself, or over it.
+export function pointerPath(
+  from: Box,
+  to: Box,
+  bend = 0.2,
+  anchor: PointerAnchor = 'center',
+): PointerShape | undefined {
+  const ends = anchor === 'sides'
+    ? sideEnds(from, to)
+    : centerEnds(from, to);
+
+  if (!ends)
+    return undefined;
+
+  const [start, end] = ends;
   const control = {
     x: (start.x + end.x) / 2 - (end.y - start.y) * bend,
     y: (start.y + end.y) / 2 + (end.x - start.x) * bend,

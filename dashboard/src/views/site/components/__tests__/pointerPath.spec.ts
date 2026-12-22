@@ -86,4 +86,38 @@ describe('the drawn arrow', () => {
       height: 0,
     })).toBeUndefined();
   });
+
+  // Stoney, 2026-12-22: "this arrow is really bad". It left a line of code in its middle and ended inside the form
+  // row, over the row's own value.
+  describe('between two boxes that lie side by side', () => {
+    const row = {
+      x: 400,
+      y: 100,
+      width: 300,
+      height: 50,
+    };
+
+    it('leaves the first box in the middle of the side that faces the other, clear of its edge', () => {
+      const shape = pointerPath(note, row, 0, 'sides');
+
+      expect(shape?.line.startsWith('M 108.0 20.0 ')).toBe(true);
+    });
+
+    it('ends in front of the other box, at the middle of its facing side, never inside it', () => {
+      const shape = pointerPath(note, row, 0, 'sides');
+
+      expect(shape?.line.endsWith(' 392.0 125.0')).toBe(true);
+    });
+
+    it('runs the other way when the target lies to the left', () => {
+      const shape = pointerPath(row, note, 0, 'sides');
+
+      expect(shape?.line.startsWith('M 392.0 125.0 ')).toBe(true);
+      expect(shape?.line.endsWith(' 108.0 20.0')).toBe(true);
+    });
+
+    it('draws nothing when the two boxes overlap sideways', () => {
+      expect(pointerPath(note, { ...row, x: 90 }, 0, 'sides')).toBeUndefined();
+    });
+  });
 });

@@ -16,8 +16,9 @@ Without an output folder the pictures land here. Name one or more areas to take 
 ## Feature pictures
 
 `features/<key>.webp` holds one picture per feature of the features page: the dashboard page that runs
-the feature, as the live frame of the features page first shows it, 1640x1025. A feature that lives in
-a dialog has a picture of the dialog at its own size. The page per feature is listed in
+the feature, as the live frame of the features page first shows it, 1640x1025. `features/<key>.phone.webp`
+is the same page in the frame of a narrow screen, 390x700 (`SHOWCASE_PHONE_ONLY=1` takes only these). A
+feature that lives in a dialog has one picture, of the dialog at its own size. The page per feature is listed in
 `src/views/site/features/components/featurePages.ts`.
 
 ```bash

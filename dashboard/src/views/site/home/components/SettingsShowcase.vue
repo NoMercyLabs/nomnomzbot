@@ -109,9 +109,12 @@ const fields = computed<WidgetSettingsField[]>(() =>
 const links = computed<PointerLink[]>(() =>
   latest.value && written.value.includes(latest.value)
     ? [{
-        from: `[data-line="${latest.value}"]`,
+        // From the end of the line's own text to the front of its row, so the line never crosses either of them.
+        from: `[data-line-text="${latest.value}"]`,
         to: `[data-setting="${latest.value}"]`,
-        bend: -0.25,
+        // It bows away from the hint box above the code.
+        bend: 0.18,
+        anchor: 'sides',
       }]
     : []);
 
@@ -160,7 +163,7 @@ async function save(): Promise<void> {
 
 <template>
   <div
-    class="relative grid items-center gap-x-12 gap-y-6 lg:grid-cols-[minmax(0,1.25fr)_minmax(0,0.75fr)]"
+    class="relative grid grid-cols-[minmax(0,1fr)] items-center gap-x-12 gap-y-6 lg:grid-cols-[minmax(0,1.25fr)_minmax(0,0.75fr)]"
     data-settings-demo
   >
     <PointerArrows :links="links" class="max-lg:hidden" />
@@ -176,7 +179,7 @@ async function save(): Promise<void> {
         </p>
       </div>
       <div
-        class="code brand-ink -rotate-1 p-4 font-mono"
+        class="code brand-ink scrollbar-none -rotate-1 overflow-x-auto p-4 font-mono"
         :style="{ background: CODE_COLORS.background, color: CODE_COLORS.text }"
       >
         <CodeLine :tokens="coloredLine(0)" class="px-2" />
@@ -192,7 +195,7 @@ async function save(): Promise<void> {
           :class="{ 'is-out': !written.includes(line.key) }"
           @click="toggle(line.key)"
         >
-          <CodeLine :tokens="coloredLine(index + 1)" />
+          <CodeLine :tokens="coloredLine(index + 1)" class="w-fit" :data-line-text="line.key" />
         </button>
         <CodeLine :tokens="coloredLine(lines.length + 1)" class="px-2" />
       </div>
@@ -246,5 +249,17 @@ async function save(): Promise<void> {
   min-height: clamp(16rem, 48svh, 26rem);
   /* The form's own groups set the curve (--radius-xl); the card around them adds its padding and border to it. */
   border-radius: calc(var(--radius-xl) + 0.5rem + 4px);
+  display: flex;
+  flex-direction: column;
+}
+/* The form fills the card, with its save bar on the card's bottom edge. In the dashboard that bar sticks to the
+   bottom of the window; here it would float over the demo and be cut off (Stoney, 2026-12-22), so it stays put. */
+.form :deep([data-slot='panel-card']) {
+  flex: 1;
+  height: auto;
+}
+.form :deep([data-slot='panel-card-footer']) {
+  position: static;
+  margin-top: auto;
 }
 </style>
