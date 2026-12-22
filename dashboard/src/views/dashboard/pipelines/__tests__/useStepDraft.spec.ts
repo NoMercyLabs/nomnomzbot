@@ -35,8 +35,16 @@ const pipeline = {
   id: 'p1',
   name: 'Roast',
   isEnabled: true,
+  updatedAt: '2026-12-22T10:00:00Z',
   graph: { steps: [step('a', 0), step('b', 1)] },
 } as unknown as Pipeline;
+
+// The same pipeline as another person saved it later, with other steps.
+const theirs = {
+  ...pipeline,
+  updatedAt: '2026-12-22T10:05:00Z',
+  graph: { steps: [step('c', 0)] },
+} as const satisfies Pipeline;
 
 function stepIds(steps: PipelineStep[]): (string | null)[] {
   return steps.map((item) =>
@@ -77,17 +85,93 @@ describe('the step draft', () => {
     expect(draft.dirty.value).toBe(true);
   });
 
-  it('takes the saved steps when the bot sends other steps', async () => {
+  it('takes the saved steps when the bot sends other steps and nothing is unsaved', async () => {
     const saved = shallowRef<Pipeline | undefined>(pipeline);
     const draft = useStepDraft(saved);
 
-    draft.remove('b');
-    saved.value = { ...pipeline, graph: { steps: [step('c', 0)] } };
+    saved.value = theirs;
     await nextTick();
 
     expect(stepIds(draft.steps.value)).toEqual(['c']);
     expect(draft.dirty.value).toBe(false);
     expect(draft.canUndo.value).toBe(false);
+    expect(draft.basedOn.value).toBe(theirs.updatedAt);
+  });
+
+  it('leaves unsaved steps and their undo alone when someone else saves, and asks', async () => {
+    const saved = shallowRef<Pipeline | undefined>(pipeline);
+    const draft = useStepDraft(saved);
+
+    draft.remove('b');
+    saved.value = theirs;
+    await nextTick();
+
+    expect(stepIds(draft.steps.value)).toEqual(['a']);
+    expect(draft.dirty.value).toBe(true);
+    expect(draft.canUndo.value).toBe(true);
+    expect(draft.basedOn.value).toBe(pipeline.updatedAt);
+    expect(draft.theirs.value?.updatedAt).toBe(theirs.updatedAt);
+
+    // Load theirs is one edit: one Undo brings the own steps back.
+    draft.loadTheirs();
+
+    expect(stepIds(draft.steps.value)).toEqual(['c']);
+    expect(draft.dirty.value).toBe(false);
+    expect(draft.theirs.value).toBeNull();
+    expect(draft.basedOn.value).toBe(theirs.updatedAt);
+
+    draft.undo();
+
+    expect(stepIds(draft.steps.value)).toEqual(['a']);
+    expect(draft.dirty.value).toBe(true);
+  });
+
+  it('keeps the own steps on keep mine, built on their version so the next save goes through', async () => {
+    const saved = shallowRef<Pipeline | undefined>(pipeline);
+    const draft = useStepDraft(saved);
+
+    draft.remove('b');
+    saved.value = theirs;
+    await nextTick();
+    draft.keepMine();
+
+    expect(stepIds(draft.steps.value)).toEqual(['a']);
+    expect(draft.dirty.value).toBe(true);
+    expect(draft.canUndo.value).toBe(true);
+    expect(draft.theirs.value).toBeNull();
+    expect(draft.basedOn.value).toBe(theirs.updatedAt);
+  });
+
+  it('asks the same question when a save is refused because a newer version exists', () => {
+    const saved = shallowRef<Pipeline | undefined>(pipeline);
+    const draft = useStepDraft(saved);
+
+    draft.remove('b');
+    draft.ask(theirs);
+
+    expect(stepIds(draft.steps.value)).toEqual(['a']);
+    expect(draft.canUndo.value).toBe(true);
+    expect(draft.theirs.value?.updatedAt).toBe(theirs.updatedAt);
+  });
+
+  it('reads its own save as no change by someone else', async () => {
+    const saved = shallowRef<Pipeline | undefined>(pipeline);
+    const draft = useStepDraft(saved);
+
+    draft.remove('b');
+
+    // The optimistic copy keeps the old version stamp; the answer of the server carries a new one.
+    await draft.keepOnFailure(async (steps) => {
+      saved.value = { ...pipeline, graph: { steps } };
+      await nextTick();
+      saved.value = { ...theirs, graph: { steps } };
+      await nextTick();
+    });
+
+    expect(stepIds(draft.steps.value)).toEqual(['a']);
+    expect(draft.dirty.value).toBe(false);
+    expect(draft.theirs.value).toBeNull();
+    expect(draft.basedOn.value).toBe(theirs.updatedAt);
   });
 
   it('makes a move one undo step, and redo applies it again', () => {
