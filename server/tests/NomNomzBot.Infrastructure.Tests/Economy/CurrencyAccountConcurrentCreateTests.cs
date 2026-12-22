@@ -18,6 +18,7 @@ using NomNomzBot.Application.DTOs.Economy;
 using NomNomzBot.Infrastructure.Economy;
 using NomNomzBot.Infrastructure.EventStore;
 using NomNomzBot.Infrastructure.Tests.EventStore;
+using NomNomzBot.Infrastructure.Tests.Platform.Transport.Helix;
 
 namespace NomNomzBot.Infrastructure.Tests.Economy;
 
@@ -104,7 +105,7 @@ public sealed class CurrencyAccountConcurrentCreateTests : IDisposable
                             db,
                             new TenantSequenceAllocator(db),
                             new EventStoreTestUnitOfWork(db),
-                            new NoOpEventBus(),
+                            new CapturingEventBus(),
                             Clock
                         );
                         return await sut.GetOrCreateAccountAsync(Channel, Viewer);
