@@ -124,6 +124,6 @@ public sealed class FederationInboundControllerTests
 
         ObjectResult objectResult = result.Should().BeOfType<ObjectResult>().Subject;
         objectResult.StatusCode.Should().Be(status);
-        objectResult.Value.Should().BeEquivalentTo(new FederationInboundRefusal(reason));
+        objectResult.Value.Should().BeEquivalentTo(new FederationRefusal(reason));
     }
 }
