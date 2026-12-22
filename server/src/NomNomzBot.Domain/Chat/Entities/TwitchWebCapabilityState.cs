@@ -9,6 +9,8 @@
 //  SPDX-License-Identifier: PolyForm-Noncommercial-1.0.0
 // -----------------------------------------------------------------------------
 
+using NomNomzBot.Domain.Platform;
+
 namespace NomNomzBot.Domain.Chat.Entities;
 
 /// <summary>
@@ -16,7 +18,7 @@ namespace NomNomzBot.Domain.Chat.Entities;
 /// capability was never checked. <see cref="ChangedAt"/> marks when the state last changed, so a notice
 /// about one broken spell keeps one key however many re-checks fail.
 /// </summary>
-public class TwitchWebCapabilityState
+public class TwitchWebCapabilityState : ITenantScoped
 {
     public long Id { get; set; }
     public Guid BroadcasterId { get; set; }
