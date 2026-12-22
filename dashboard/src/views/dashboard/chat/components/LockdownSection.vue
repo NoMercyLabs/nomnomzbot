@@ -14,7 +14,7 @@ import { useI18n } from 'vue-i18n';
 import { toast } from 'vue-sonner';
 
 import { useChannelAccess } from '@/api/access';
-import { useEndLockdown, useLockdown, useStartLockdown } from '@/api/lockdown';
+import { openWindows, useEndLockdown, useLockdown, useStartLockdown } from '@/api/lockdown';
 import { Button } from '@/components/ui/button';
 import { errorText } from '@/lib/errors';
 import { formatTime } from '@/lib/time';
@@ -33,7 +33,7 @@ const windows = useLockdown(() =>
 const start = useStartLockdown(() => props.channelId);
 const end = useEndLockdown(() => props.channelId);
 const active = computed(() =>
-  (windows.data.value ?? []).find((item) => item.platform === platform && !item.endedAt));
+  openWindows(windows.data.value).find((item) => item.platform === platform));
 const until = computed(() =>
   active.value
     ? formatTime(active.value.expiresAt, 'time', locale.value)
@@ -53,7 +53,13 @@ async function run(call: () => Promise<void>): Promise<void> {
 <template>
   <section v-if="canRead" class="grid gap-2" data-lockdown>
     <h3 class="text-sm font-semibold">{{ $t('dashboard.chat.modTools.lockdown.title') }}</h3>
-    <p class="text-sm text-muted-foreground">
+    <p
+      data-lockdown-state
+      class="text-sm"
+      :class="active
+        ? 'font-semibold text-destructive'
+        : 'text-muted-foreground'"
+    >
       {{ active
         ? $t('dashboard.chat.modTools.lockdown.active', { time: until })
         : $t('dashboard.chat.modTools.lockdown.idle') }}

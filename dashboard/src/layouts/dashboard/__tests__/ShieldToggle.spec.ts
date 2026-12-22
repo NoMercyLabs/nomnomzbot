@@ -76,8 +76,9 @@ describe('the Shield Mode toggle', () => {
     expect(classes.split(' ')).toEqual(expect.arrayContaining([
       'text-success',
       'border-success',
-      'aria-pressed:border-(--kit-danger)',
-      'aria-pressed:bg-(--kit-danger)',
+      'aria-pressed:border-destructive',
+      'aria-pressed:bg-destructive',
+      'aria-pressed:text-destructive-foreground',
     ]));
 
     expect(classes.split(' ')).not.toContain('text-(--kit-danger)');

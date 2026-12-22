@@ -16,7 +16,7 @@ import { afterEach, beforeEach, describe, expect, it, vi } from 'vitest';
 import { nextTick } from 'vue';
 import { createI18n } from 'vue-i18n';
 
-import { shieldKey } from '@/api/shield';
+import { adScheduleKey } from '@/api/stream';
 import globalEn from '@/i18n/locales/en.json';
 import { adBreakBegan } from '@/realtime/adBreak';
 import { dashboardHubStatus } from '@/realtime/hubStatus';
@@ -24,6 +24,7 @@ import { dashboardHubStatus } from '@/realtime/hubStatus';
 import { chatDisplayDefaults, type ChatDisplay } from '../chatDisplay';
 import ChatStatusStrip from '../components/ChatStatusStrip.vue';
 import en from '../i18n/en.json';
+import { switchableKinds } from '../statusStrip';
 
 type Reply = {
   data?: unknown;
@@ -230,12 +231,13 @@ describe('ChatStatusStrip', () => {
 
   it('shows the most important state and lists the other behind +1', async () => {
     schedule = { ...schedule, nextAdAt: startSeconds + threeMinutes };
-    shieldOn = true;
     const wrapper = setup();
 
     await flushPromises();
+    dashboardHubStatus.value = 'reconnecting';
+    await nextTick();
 
-    expect(stripOf(wrapper).attributes('data-kind')).toBe('adComing');
+    expect(stripOf(wrapper).attributes('data-kind')).toBe('connectionLost');
     expect(wrapper.find('[data-status-more]').text()).toBe('+1');
 
     await wrapper.find('[data-status-more]').trigger('click');
@@ -243,11 +245,11 @@ describe('ChatStatusStrip', () => {
     const rest = [...document.querySelectorAll('[data-status-rest] li')].map((row) =>
       row.getAttribute('data-kind'));
 
-    expect(rest).toEqual(['shieldOn']);
+    expect(rest).toEqual(['adComing']);
   });
 
   it('keeps a closed state hidden for this event and shows the next event', async () => {
-    shieldOn = true;
+    schedule = { ...schedule, nextAdAt: startSeconds + threeMinutes };
     const wrapper = setup();
 
     await flushPromises();
@@ -255,12 +257,21 @@ describe('ChatStatusStrip', () => {
 
     expect(stripOf(wrapper).exists()).toBe(false);
 
-    queries.setQueryData(shieldKey('channel'), false);
-    await nextTick();
-    queries.setQueryData(shieldKey('channel'), true);
+    queries.setQueryData(adScheduleKey('channel'), { ...schedule, nextAdAt: startSeconds + threeMinutes + 60 });
     await nextTick();
 
-    expect(stripOf(wrapper).attributes('data-kind')).toBe('shieldOn');
+    expect(stripOf(wrapper).attributes('data-kind')).toBe('adComing');
+  });
+
+  // Shield mode left the strip for the chat alarm (WP-CHT-11): no entry, and no box to switch it off.
+  it('has no shield mode entry while shield mode is on', async () => {
+    shieldOn = true;
+    const wrapper = setup();
+
+    await flushPromises();
+
+    expect(stripOf(wrapper).exists()).toBe(false);
+    expect(switchableKinds).toEqual(['adRunning', 'adComing', 'pollEnding', 'predictionLocking']);
   });
 
   it('never offers to close a lost connection', async () => {
@@ -275,7 +286,7 @@ describe('ChatStatusStrip', () => {
   });
 
   it('renders nothing with the setting off', async () => {
-    shieldOn = true;
+    schedule = { ...schedule, nextAdAt: startSeconds + threeMinutes };
     const wrapper = setup({ statusStrip: false });
 
     await flushPromises();
@@ -285,12 +296,13 @@ describe('ChatStatusStrip', () => {
 
   it('skips a kind that is switched off', async () => {
     schedule = { ...schedule, nextAdAt: startSeconds + threeMinutes };
-    shieldOn = true;
     const wrapper = setup({ statusHidden: ['adComing'] });
 
     await flushPromises();
+    dashboardHubStatus.value = 'reconnecting';
+    await nextTick();
 
-    expect(stripOf(wrapper).attributes('data-kind')).toBe('shieldOn');
+    expect(stripOf(wrapper).attributes('data-kind')).toBe('connectionLost');
     expect(wrapper.find('[data-status-more]').exists()).toBe(false);
   });
 });

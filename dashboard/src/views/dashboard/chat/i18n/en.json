@@ -17,15 +17,13 @@
           "adRunning": "Ad break running",
           "adComing": "Ad break in",
           "pollEnding": "Poll \"{title}\" ends in",
-          "predictionLocking": "Prediction \"{title}\" locks in",
-          "shieldOn": "Shield mode is on"
+          "predictionLocking": "Prediction \"{title}\" locks in"
         },
         "name": {
           "adRunning": "Ad break running",
           "adComing": "Ad break coming",
           "pollEnding": "Poll ending",
-          "predictionLocking": "Prediction locking",
-          "shieldOn": "Shield mode on"
+          "predictionLocking": "Prediction locking"
         },
         "snooze": "Snooze",
         "snoozeLong": "Snooze {minutes} min",
@@ -33,8 +31,23 @@
         "moreCount": "+{count}",
         "close": "Hide until the next one",
         "setting": "Show the status strip",
-        "settingHelp": "Ads, shield mode, polls and the connection, pinned above the chat.",
+        "settingHelp": "Ads, polls and the connection, pinned above the chat.",
         "kinds": "What the strip shows"
+      },
+      "alarm": {
+        "title": {
+          "shield": "Shield mode is on",
+          "lockdown": "Lockdown is on",
+          "both": "Shield mode and lockdown are on"
+        },
+        "short": {
+          "shield": "Shield on",
+          "lockdown": "Lockdown on",
+          "both": "Shield + lockdown on"
+        },
+        "started": "started {time}",
+        "startedBy": "started {time} by {name}",
+        "turnOff": "Turn off"
       },
       "external": {
         "crumb": "Twitch chat",

@@ -53,8 +53,9 @@ function writesPlainPageBody(path: string): boolean {
 function writesPlainFailure(path: string): boolean {
   const text: string = readFileSync(join(src, path), 'utf8');
 
+  // `text-destructive-foreground` is the text on a red fill, not a failure line, so it does not match.
   // Quoted attribute values are skipped whole, so a `>` inside v-if="list.length > 0" does not end the tag early.
-  return /<(?:p|span|div)\b(?:[^>"']|"[^"]*"|'[^']*')*?\bclass="[^"]*\btext-sm text-destructive\b/.test(text);
+  return /<(?:p|span|div)\b(?:[^>"']|"[^"]*"|'[^']*')*?\bclass="[^"]*\btext-sm text-destructive(?![\w-])/.test(text);
 }
 
 // Section 2a of frontend-vue-foundation.md: code lives by topic, never in a grab bag.

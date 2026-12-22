@@ -27,6 +27,8 @@ import {
   type ChatSettings,
 } from '@/api/modTools';
 import { useOwnNameSpamEverywhere } from '@/api/ownNameSpamEverywhere';
+import { useShieldMode } from '@/api/shield';
+import { channelIdWhen } from '@/composables/useCan';
 import LockdownSection from './LockdownSection.vue';
 import ProtectionStatusSection from './ProtectionStatusSection.vue';
 import SpamEverywhereSwitch from '@/components/spam/SpamEverywhereSwitch.vue';
@@ -69,6 +71,8 @@ const ownRemoval = useOwnNameSpamRemoval(() =>
 const saveOwnRemoval = useSetOwnNameSpamRemoval(() => props.channelId);
 const everywhere = useOwnNameSpamEverywhere();
 const everywhereOn = computed(() => everywhere.data.value?.enabled === true);
+const shield = useShieldMode(channelIdWhen(access, () =>
+  props.channelId, 'moderation:shieldmode:read'));
 
 // The plain switches first, then the ones that carry a number.
 const modeKeys = [
@@ -303,6 +307,9 @@ async function confirm(): Promise<void> {
             </p>
           </div>
         </template>
+        <InlineNotice v-if="shield.data.value === true" data-mod-tools-shield tone="error" compact>
+          {{ $t('dashboard.chat.alarm.title.shield') }}
+        </InlineNotice>
         <p class="text-xs text-muted-foreground">{{ $t('dashboard.chat.modTools.shieldNote') }}</p>
       </section>
       <ProtectionStatusSection v-if="canProtection" :channel-id="channelId" />

@@ -41,8 +41,10 @@ import { merge } from '@/lib/array';
 import { adBreakBegan } from './adBreak';
 import { channelPrefixes, configDomainKeys } from './configDomains';
 import type { HubEventHandler, QueryKeyBuilder } from './hubEvent';
+import { lockdownChanged } from './lockdownChanged';
 import { musicStateChanged } from './musicState';
 import { redemptionRedeemed, redemptionStatusChanged } from './redemptionQueue';
+import { shieldStarted } from './shieldStart';
 import type {
   ChannelEventPayload,
   ConfigChangedPayload,
@@ -168,4 +170,6 @@ export const liveHandlers = merge(eventHandlers, [
   permissionChanged,
   configChanged,
   adBreakBegan,
+  shieldStarted,
+  lockdownChanged,
 ]);
