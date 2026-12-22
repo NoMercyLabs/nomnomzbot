@@ -27,6 +27,7 @@ public interface IEventSubNotificationSink
         DateTimeOffset messageTimestamp,
         string subscriptionType,
         string subscriptionVersion,
+        string subscriptionId,
         string twitchBroadcasterUserId,
         JsonElement @event,
         CancellationToken ct

@@ -210,6 +210,7 @@ public sealed class WebSocketEventSubTransportChatOrderingTests
             DateTimeOffset messageTimestamp,
             string subscriptionType,
             string subscriptionVersion,
+            string subscriptionId,
             string twitchBroadcasterUserId,
             JsonElement @event,
             CancellationToken ct
@@ -224,6 +225,7 @@ public sealed class WebSocketEventSubTransportChatOrderingTests
                 MessageTimestamp = messageTimestamp,
                 SubscriptionType = subscriptionType,
                 SubscriptionVersion = subscriptionVersion,
+                SubscriptionId = subscriptionId,
                 BroadcasterId = Tenant,
                 TwitchBroadcasterUserId = twitchBroadcasterUserId,
                 Event = @event,

@@ -45,6 +45,7 @@ public sealed class ChatTranslatorsTests
             MessageTimestamp = new(2026, 6, 20, 11, 30, 0, TimeSpan.Zero),
             SubscriptionType = subscriptionType,
             SubscriptionVersion = "1",
+            SubscriptionId = "test-subscription",
             BroadcasterId = Tenant,
             TwitchBroadcasterUserId = "broadcaster-99",
             Event = doc.RootElement.Clone(),

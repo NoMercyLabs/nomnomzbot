@@ -596,6 +596,7 @@ public sealed class WebSocketEventSubTransport : IEventSubTransport, IViewerEven
         DateTimeOffset messageTimestamp,
         string subscriptionType,
         string subscriptionVersion,
+        string subscriptionId,
         string twitchBroadcasterUserId,
         JsonElement @event,
         CancellationToken ct
@@ -606,6 +607,7 @@ public sealed class WebSocketEventSubTransport : IEventSubTransport, IViewerEven
                 messageTimestamp,
                 subscriptionType,
                 subscriptionVersion,
+                subscriptionId,
                 twitchBroadcasterUserId,
                 @event,
                 ct
@@ -1078,6 +1080,7 @@ public sealed class WebSocketEventSubTransport : IEventSubTransport, IViewerEven
                         ParseTimestamp(envelope.Metadata.MessageTimestamp),
                         sub.Type,
                         sub.Version ?? "1",
+                        sub.Id ?? string.Empty,
                         ResolveTenantKey(sub, @event),
                         @event.Value,
                         ct

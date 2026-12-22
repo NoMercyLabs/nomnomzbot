@@ -28,6 +28,7 @@ public class EventSubInboxMessageConfiguration : IEntityTypeConfiguration<EventS
         builder.Property(e => e.MessageId).IsRequired().HasMaxLength(255);
         builder.Property(e => e.SubscriptionType).IsRequired().HasMaxLength(100);
         builder.Property(e => e.SubscriptionVersion).IsRequired().HasMaxLength(20);
+        builder.Property(e => e.SubscriptionId).IsRequired().HasMaxLength(255);
         builder.Property(e => e.TwitchBroadcasterUserId).IsRequired().HasMaxLength(255);
         builder.Property(e => e.EventJson).IsRequired();
 

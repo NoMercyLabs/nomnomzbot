@@ -42,6 +42,7 @@ public sealed class ChannelModerateTranslatorTests
             MessageTimestamp = new(2026, 6, 20, 11, 30, 0, TimeSpan.Zero),
             SubscriptionType = "channel.moderate",
             SubscriptionVersion = "2",
+            SubscriptionId = "test-subscription",
             BroadcasterId = tenant,
             TwitchBroadcasterUserId = "423374343",
             Event = doc.RootElement.Clone(),

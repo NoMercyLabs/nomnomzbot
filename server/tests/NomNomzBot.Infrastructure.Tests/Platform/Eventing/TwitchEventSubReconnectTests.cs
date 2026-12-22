@@ -1076,6 +1076,7 @@ public sealed class TwitchEventSubReconnectTests
             DateTimeOffset.UtcNow,
             "user.whisper.message",
             "1",
+            "test-subscription",
             "bot-999",
             payload.RootElement,
             CancellationToken.None
@@ -1103,6 +1104,7 @@ public sealed class TwitchEventSubReconnectTests
             DateTimeOffset.UtcNow,
             "channel.follow",
             "2",
+            "test-subscription",
             "stranger",
             payload.RootElement,
             CancellationToken.None
@@ -1153,6 +1155,7 @@ public sealed class TwitchEventSubReconnectTests
             DateTimeOffset.UtcNow,
             "user.whisper.message",
             "1",
+            "test-subscription",
             "streamer-1",
             payload.RootElement,
             CancellationToken.None
