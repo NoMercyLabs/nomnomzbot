@@ -53,7 +53,8 @@ export type LinkPart = {
   value: string;
 };
 
-const addressPattern = /https?:\/\/[^\s<>"']+/g;
+// An address ends at a space, a quote, an angle bracket, or the slash of a self-closing tag ("/>").
+const addressPattern = /https?:\/\/(?:(?!\/>)[^\s<>"'])+/g;
 const addressTail = /[.,;:!?)\]]+$/;
 const pasteAddressPath = /^https?:\/\/[^/]+\/api\//;
 
