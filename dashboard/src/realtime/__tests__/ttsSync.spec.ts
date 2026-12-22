@@ -13,7 +13,7 @@ import { QueryClient } from '@tanstack/vue-query';
 import { beforeEach, describe, expect, it, vi } from 'vitest';
 
 import { commandsKey } from '@/api/commands';
-import { ttsConfigKey } from '@/api/tts';
+import { ttsConfigKey, ttsHistoryKey } from '@/api/tts';
 
 import { FakeHubConnection, fakeSignalR } from './fakeSignalR';
 
@@ -51,6 +51,27 @@ describe('text to speech live sync', () => {
 
     expect(queries.getQueryState(ttsConfigKey('c1'))?.isInvalidated).toBe(true);
     expect(queries.getQueryState(commandsKey('c1'))?.isInvalidated).toBe(false);
+  });
+
+  it('a spoken line marks the history of its channel stale and leaves the tts config alone', async () => {
+    const [queries, connection] = await started();
+
+    queries.setQueryData(ttsHistoryKey('c1'), { pages: [{ items: [] }], pageParams: [null] });
+    queries.setQueryData(ttsHistoryKey('c2'), { pages: [{ items: [] }], pageParams: [null] });
+    queries.setQueryData(ttsConfigKey('c1'), { defaultVoiceId: 'a' });
+
+    connection.receive('TtsUtteranceSpoken', {
+      id: 7,
+      text: 'hello',
+      voiceId: 'v',
+      provider: 'p',
+      requestedByUserId: '1',
+      occurredAt: '2026-01-01T00:00:00Z',
+    });
+
+    expect(queries.getQueryState(ttsHistoryKey('c1'))?.isInvalidated).toBe(true);
+    expect(queries.getQueryState(ttsHistoryKey('c2'))?.isInvalidated).toBe(false);
+    expect(queries.getQueryState(ttsConfigKey('c1'))?.isInvalidated).toBe(false);
   });
 
   it('a change in another domain leaves the tts config alone', async () => {
