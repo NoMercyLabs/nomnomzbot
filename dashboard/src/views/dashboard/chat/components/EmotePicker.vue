@@ -32,6 +32,7 @@ import { Popover, PopoverAnchor, PopoverContent, PopoverTrigger } from '@/compon
 import { Separator } from '@/components/ui/separator';
 import { useCurrentChannel } from '@/composables/useCurrentChannel';
 import { usePhone } from '@/composables/useLayout';
+import { useWheelSideways } from '@/composables/useWheelSideways';
 import { lookup } from '@/lib/array';
 
 import type { Suggestion } from '../composerSuggest';
@@ -239,6 +240,10 @@ function isEmojiGroup(section: PickerSection): boolean {
 }
 
 const list = useTemplateRef('list');
+const rail = useTemplateRef<HTMLElement>('rail');
+
+useWheelSideways(rail);
+
 const active = ref('');
 const current = computed(() =>
   active.value || shownSections.value[0]?.id);
@@ -382,6 +387,7 @@ function closeTones(isOpen: boolean): void {
       <div class="flex h-80 gap-2 phone:h-auto phone:flex-col-reverse">
         <div data-picker-rail class="flex min-w-0 shrink-0 gap-1 phone:items-center">
           <nav
+            ref="rail"
             class="flex w-9 shrink-0 flex-col gap-0.5 overflow-y-auto scrollbar-none phone:w-auto phone:min-w-0
             phone:flex-1 phone:flex-row phone:overflow-x-auto phone:overflow-y-hidden"
             :aria-label="$t('dashboard.chat.picker.jump')"

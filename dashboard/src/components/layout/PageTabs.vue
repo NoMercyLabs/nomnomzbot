@@ -18,6 +18,7 @@ import type { PageTab } from '@/components/layout/pageTab';
 import { Tabs, TabsList, TabsTrigger } from '@/components/ui/tabs';
 import { usePageView } from '@/composables/usePageView';
 import { useScrollFade } from '@/composables/useScrollFade';
+import { useWheelSideways } from '@/composables/useWheelSideways';
 
 const props = defineProps<{ tabs: readonly PageTab<View>[] }>();
 
@@ -25,6 +26,8 @@ const values = computed(() => props.tabs.map((tab) => tab.value));
 const view = usePageView(values);
 const strip = useTemplateRef('strip');
 const fade = useScrollFade(() => strip.value?.$el);
+
+useWheelSideways(() => strip.value?.$el);
 
 // A long strip scrolls sideways; the open tab is brought into view, so a link to the last tab never hides it.
 watch(

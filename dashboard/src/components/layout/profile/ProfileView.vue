@@ -63,6 +63,7 @@ import { Tabs, TabsContent, TabsList, TabsTrigger } from '@/components/ui/tabs';
 import { useCurrentChannel } from '@/composables/useCurrentChannel';
 import { usePageView } from '@/composables/usePageView';
 import { useScrollFade } from '@/composables/useScrollFade';
+import { useWheelSideways } from '@/composables/useWheelSideways';
 import { merge } from '@/lib/array';
 
 import { ALL_TABS, BASE_TABS, type ProfileTab, SETTINGS_TABS } from './profileTabs';
@@ -107,6 +108,9 @@ const { channelId, current } = useCurrentChannel();
 
 const tabStrip = useTemplateRef<HTMLElement>('tabStrip');
 const tabFade = useScrollFade(tabStrip);
+
+useWheelSideways(tabStrip);
+
 const confirmBan = ref(false);
 const warnOpen = ref(false);
 

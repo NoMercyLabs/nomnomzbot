@@ -11,9 +11,11 @@
 <script setup lang="ts">
 // One tab per opened file over the code; the tab of the file in view is selected. A tab closes with its cross,
 // a middle click, or Delete on the focused tab, as in WebStorm.
+import { useTemplateRef } from 'vue';
 import Cross from '~icons/nnz/cross';
 
 import { Tabs, TabsList, TabsTrigger } from '@/components/ui/tabs';
+import { useWheelSideways } from '@/composables/useWheelSideways';
 
 const props = withDefaults(defineProps<{
   paths: readonly string[];
@@ -26,6 +28,9 @@ const props = withDefaults(defineProps<{
 const emit = defineEmits<{ close: [path: string] }>();
 
 const active = defineModel<string>({ required: true });
+const strip = useTemplateRef('strip');
+
+useWheelSideways(() => strip.value?.$el);
 
 function fileName(path: string): string {
   return path.slice(path.lastIndexOf('/') + 1);
@@ -36,7 +41,7 @@ function fileName(path: string): string {
   <Tabs v-model="active" activation-mode="manual">
     <!-- Concentric: the card is radius-xl with p-2, so the list is radius-md, and a tab sits p-0.5 inside it. -->
     <!-- data-scroll-strip: the list shrinks to the panel and scrolls (styles/frame.css), never draws over the side panel. -->
-    <TabsList class="max-w-full justify-start overflow-x-auto rounded-md p-0.5 scrollbar-none" data-scroll-strip>
+    <TabsList ref="strip" class="max-w-full justify-start overflow-x-auto rounded-md p-0.5 scrollbar-none" data-scroll-strip>
       <div
         v-for="path in paths"
         :key="path"

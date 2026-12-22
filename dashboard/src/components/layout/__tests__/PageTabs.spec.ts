@@ -127,6 +127,27 @@ describe('the page tabs', () => {
     expect(strip.classes()).not.toContain('mask-r-from-90%');
   });
 
+  // A mouse wheel only turns up and down; over a long strip it must move the tabs, not the page.
+  it('moves the strip sideways on a wheel turn', async () => {
+    const { wrapper } = await open('/');
+    const strip = wrapper.get('[data-slot="tabs"]');
+    const element = strip.element as HTMLElement;
+
+    Object.defineProperty(element, 'scrollWidth', { configurable: true, value: 500 });
+    Object.defineProperty(element, 'clientWidth', { configurable: true, value: 200 });
+    element.scrollLeft = 0;
+    const wheel = new WheelEvent('wheel', {
+      deltaY: 80,
+      bubbles: true,
+      cancelable: true,
+    });
+
+    element.dispatchEvent(wheel);
+
+    expect(element.scrollLeft).toBe(80);
+    expect(wheel.defaultPrevented).toBe(true);
+  });
+
   // At 390 px the last tab sat past the edge; opening it by link left the active tab out of sight.
   it('moves the strip to the active tab on open and when the tab changes', async () => {
     stubLayout();

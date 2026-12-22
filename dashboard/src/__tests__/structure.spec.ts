@@ -1497,3 +1497,36 @@ describe('row vocabulary', () => {
     expect(listLayoutStale(handRow, handRowAllowlist)).toEqual([]);
   });
 });
+
+// Stoney 2026-12-22: a strip that scrolls sideways moves on a plain wheel turn (useWheelSideways). A block
+// that scrolls both ways or holds many rows keeps the wheel for up and down, so it stays off the list.
+const sidewaysScroller = /overflow-x-(auto|scroll)/;
+const wheelSidewaysUser = /useWheelSideways\(/;
+const wheelStays = [
+  'components/ui/table/Table.vue',
+  'views/dashboard/scripts/components/FailedRunDialog.vue',
+  'views/site/home/components/SettingsShowcase.vue',
+] as const satisfies readonly string[];
+
+function stripsWithoutWheel(): string[] {
+  return allPaths(src)
+    .filter((path) => path.endsWith('.vue'))
+    .map((path) => relative(src, path).replace(/\\/g, '/'))
+    .filter((path) => !wheelStays.includes(path))
+    .filter((path) => {
+      const text: string = readFileSync(join(src, path), 'utf8');
+
+      return sidewaysScroller.test(text) && !wheelSidewaysUser.test(text);
+    });
+}
+
+describe('sideways strips', () => {
+  it('spots a strip and its wheel helper', () => {
+    expect(sidewaysScroller.test('class="flex overflow-x-auto"')).toBe(true);
+    expect(wheelSidewaysUser.test('useWheelSideways(strip);')).toBe(true);
+  });
+
+  it('moves every sideways strip on a wheel turn, except the blocks that keep it', () => {
+    expect(stripsWithoutWheel()).toEqual([]);
+  });
+});

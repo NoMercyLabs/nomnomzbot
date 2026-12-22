@@ -13,7 +13,7 @@
 // were last seen, and one stat for every number the API really returns. A stat with no data is left out.
 // Inside the dialog the name is the dialog's title; on a page it is a plain heading.
 import { injectDialogRootContext } from 'reka-ui';
-import { computed } from 'vue';
+import { computed, useTemplateRef } from 'vue';
 import { useI18n } from 'vue-i18n';
 
 import type { CommunityMember } from '@/api/community';
@@ -29,6 +29,7 @@ import StatusBadge from '@/components/layout/StatusBadge.vue';
 import { Avatar, AvatarFallback, AvatarImage } from '@/components/ui/avatar';
 import { Badge } from '@/components/ui/badge';
 import { DialogDescription, DialogTitle } from '@/components/ui/dialog';
+import { useWheelSideways } from '@/composables/useWheelSideways';
 import { agoText } from '@/lib/time';
 
 export type ProfilePreview = Pick<CommunityMember, 'displayName' | 'username' | 'profileImageUrl'>;
@@ -50,6 +51,9 @@ const props = defineProps<{
 
 const { t, n, locale } = useI18n();
 const inDialog = injectDialogRootContext(null) !== null;
+const statRow = useTemplateRef<HTMLElement>('statRow');
+
+useWheelSideways(statRow);
 
 const rootClass = computed<string | string[]>(() => {
   if (props.flush)
@@ -268,7 +272,7 @@ const stats = computed<Stat[]>(() => {
 
     <!-- What they did here: one tight row that scrolls sideways on a phone. -->
     <section v-if="stats.length > 0" data-profile-activity>
-      <div class="flex gap-4 overflow-x-auto scrollbar-none">
+      <div ref="statRow" class="flex gap-4 overflow-x-auto scrollbar-none">
         <div
           v-for="stat in stats"
           :key="stat.key"

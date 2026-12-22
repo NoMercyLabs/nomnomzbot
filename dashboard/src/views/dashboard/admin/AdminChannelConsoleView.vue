@@ -12,7 +12,7 @@
 // One channel's console (/app/admin/channels/:channelId/:tab?): the header, then one tab per source the bot
 // has today. The tab is in the address, so a reload or a copied link opens the same tab; an unknown tab
 // opens Summary. Later admin tabs mount here as one more entry of TABS.
-import { computed } from 'vue';
+import { computed, useTemplateRef } from 'vue';
 import { useI18n } from 'vue-i18n';
 import { useRoute, useRouter } from 'vue-router';
 
@@ -23,6 +23,7 @@ import PageHeader from '@/components/layout/PageHeader.vue';
 import PanelCard from '@/components/layout/PanelCard.vue';
 import { Tabs, TabsContent, TabsList, TabsTrigger } from '@/components/ui/tabs';
 import { usePanelState } from '@/composables/usePanelState';
+import { useWheelSideways } from '@/composables/useWheelSideways';
 
 import BillingChannelPanel from './components/BillingChannelPanel.vue';
 import ChannelAuditPanel from './components/ChannelAuditPanel.vue';
@@ -55,6 +56,9 @@ const TABS = [
 const { t } = useI18n();
 const route = useRoute();
 const router = useRouter();
+const tabStrip = useTemplateRef<HTMLElement>('tabStrip');
+
+useWheelSideways(tabStrip);
 
 const channelId = computed<string>(() => String(route.params.channelId));
 const activeTab = computed<(typeof TABS)[number]>(() =>
@@ -93,7 +97,7 @@ function openTab(tab: string | number): void {
         :tab="activeTab"
       />
       <Tabs :key="channelId" :model-value="activeTab" class="min-w-0 gap-3" @update:model-value="openTab">
-        <div class="max-w-full overflow-x-auto scrollbar-none">
+        <div ref="tabStrip" class="max-w-full overflow-x-auto scrollbar-none">
           <TabsList :aria-label="t('dashboard.admin.console.tabsLabel')">
             <TabsTrigger v-for="tab in TABS" :key="tab" :value="tab">
               {{ t(`dashboard.admin.console.tabs.${tab}`) }}

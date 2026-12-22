@@ -34,6 +34,7 @@ import VirtualList from '@/components/layout/VirtualList.vue';
 import { Button } from '@/components/ui/button';
 import { Skeleton } from '@/components/ui/skeleton';
 import { useScrollFade } from '@/composables/useScrollFade';
+import { useWheelSideways } from '@/composables/useWheelSideways';
 import { useCan } from '@/composables/useCan';
 import { useCurrentChannel } from '@/composables/useCurrentChannel';
 import { useProviderName } from '@/composables/useProviderName';
@@ -50,6 +51,9 @@ const SHOWN_STYLES = 2;
 const { t, te, locale } = useI18n();
 const chipRow = useTemplateRef('chipRow');
 const chipFade = useScrollFade(() => chipRow.value);
+
+useWheelSideways(() => chipRow.value);
+
 const providerName = useProviderName();
 const { channelId } = useCurrentChannel();
 const { can } = useCan();

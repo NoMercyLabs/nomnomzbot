@@ -12,11 +12,12 @@
 // The platform's defaults: what a channel follows until it sets its own value. One section per kind of
 // default, each its own PanelCard component (a new kind is one component added below). Every change shows
 // the counted blast radius first; the queries share the ['admin', 'platform-defaults'] prefix.
-import type { Component } from 'vue';
+import { type Component, useTemplateRef } from 'vue';
 
 import PageBody from '@/components/layout/PageBody.vue';
 import PageHeader from '@/components/layout/PageHeader.vue';
 import { Button } from '@/components/ui/button';
+import { useWheelSideways } from '@/composables/useWheelSideways';
 
 import PlatformActionDefaults from './components/PlatformActionDefaults.vue';
 import PlatformBuiltinReplyDefaults from './components/PlatformBuiltinReplyDefaults.vue';
@@ -30,6 +31,10 @@ const sections: { key: string; component: Component }[] = [
   { key: 'events', component: PlatformEventResponseDefaults },
   { key: 'voice', component: PlatformTtsVoiceDefault },
 ];
+
+const jumpMenu = useTemplateRef<HTMLElement>('jumpMenu');
+
+useWheelSideways(jumpMenu);
 
 function jumpTo(key: string): void {
   document.querySelector(`[data-section="${key}"]`)?.scrollIntoView({ behavior: 'smooth', block: 'start' });
@@ -46,6 +51,7 @@ function jumpTo(key: string): void {
       {{ $t("dashboard.admin.platformDefaults.explain") }}
     </p>
     <nav
+      ref="jumpMenu"
       data-jump-menu
       :aria-label="$t('dashboard.admin.spamDefaults.jumpTo')"
       class="sticky top-0 z-10 -mx-4 flex gap-2 overflow-x-auto scrollbar-none bg-background px-4 py-2 md:hidden"

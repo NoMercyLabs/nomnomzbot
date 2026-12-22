@@ -19,6 +19,7 @@ import { Tabs, TabsList, TabsTrigger } from '@/components/ui/tabs';
 import { type Board, useBoard } from '@/composables/useBoard';
 import { usePageView } from '@/composables/usePageView';
 import { useScrollFade } from '@/composables/useScrollFade';
+import { useWheelSideways } from '@/composables/useWheelSideways';
 
 import { boardKey, type BoardPanel } from './board';
 
@@ -47,6 +48,9 @@ const rowTemplate = computed<string>(() => `repeat(${props.rows}, minmax(min-con
 const root = useTemplateRef('root');
 const strip = useTemplateRef('strip');
 const fade = useScrollFade(() => strip.value?.$el);
+
+useWheelSideways(() => strip.value?.$el);
+
 const state = props.board ?? useBoard('board', root, () => props.panels);
 const wide = state.wide;
 const tabbed = state.tabbed;

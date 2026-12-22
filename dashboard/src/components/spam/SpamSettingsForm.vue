@@ -26,6 +26,7 @@ import { useCan } from '@/composables/useCan';
 import { usePlatformCan } from '@/composables/usePlatformCan';
 import { useRefusalLines } from '@/composables/useRefusalLines';
 import { useScrollFade } from '@/composables/useScrollFade';
+import { useWheelSideways } from '@/composables/useWheelSideways';
 import { lookup, merge } from '@/lib/array';
 
 import SpamSettingRow from './SpamSettingRow.vue';
@@ -70,6 +71,9 @@ const writable = computed<boolean>(() => can(props.action));
 
 const jumpStrip = useTemplateRef<HTMLElement>('jumpStrip');
 const jumpFade = useScrollFade(jumpStrip);
+
+useWheelSideways(jumpStrip);
+
 const draft = ref<Draft>({});
 const thresholds = ref<Draft>({});
 const saved = ref('');
