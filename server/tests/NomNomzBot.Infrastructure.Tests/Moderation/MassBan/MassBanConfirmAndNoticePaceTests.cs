@@ -49,9 +49,7 @@ public sealed class MassBanConfirmAndNoticePaceTests
         result.IsFailure.Should().BeTrue();
         result.ErrorCode.Should().Be("VALIDATION_FAILED");
         (await world.Db.MassBanBatches.CountAsync()).Should().Be(0);
-        await world
-            .Chat.DidNotReceiveWithAnyArgs()
-            .SendMessageAsync(default, default!, default);
+        await world.Chat.DidNotReceiveWithAnyArgs().SendMessageAsync(default, default!, default);
     }
 
     [Fact]

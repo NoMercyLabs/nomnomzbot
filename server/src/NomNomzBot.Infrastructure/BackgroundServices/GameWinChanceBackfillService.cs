@@ -52,7 +52,9 @@ public sealed class GameWinChanceBackfillService(
             );
             if (lease is null)
             {
-                logger.LogInformation("Game win chance backfill: another instance holds the lease.");
+                logger.LogInformation(
+                    "Game win chance backfill: another instance holds the lease."
+                );
                 return;
             }
 
@@ -80,7 +82,8 @@ public sealed class GameWinChanceBackfillService(
         );
 
         foreach (GameConfig game in empty)
-            game.WinChancePercent = GameService.CatalogWinChance(game.GameType) ?? game.WinChancePercent;
+            game.WinChancePercent =
+                GameService.CatalogWinChance(game.GameType) ?? game.WinChancePercent;
 
         if (count.Fillable > 0)
             await db.SaveChangesAsync(ct);
