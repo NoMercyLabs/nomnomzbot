@@ -119,6 +119,27 @@ public sealed class ChannelAnalyticsDailyProjectionTests
     }
 
     [Fact]
+    public async Task A_ten_gift_bomb_counts_ten_new_subscribers_once()
+    {
+        (ChannelAnalyticsDailyProjection sut, AuthDbContext db) = Build();
+
+        await sut.ApplyAsync(Event("GiftSubscriptionEvent", Channel, "{\"GiftCount\":10}"));
+
+        db.ChannelAnalyticsDailies.Single().NewSubscribers.Should().Be(10);
+    }
+
+    [Fact]
+    public async Task A_gift_bomb_adds_to_other_sub_events_of_the_same_day()
+    {
+        (ChannelAnalyticsDailyProjection sut, AuthDbContext db) = Build();
+
+        await sut.ApplyAsync(Event("NewSubscriptionEvent", Channel));
+        await sut.ApplyAsync(Event("GiftSubscriptionEvent", Channel, "{\"GiftCount\":10}"));
+
+        db.ChannelAnalyticsDailies.Single().NewSubscribers.Should().Be(11);
+    }
+
+    [Fact]
     public async Task A_failed_command_run_does_not_count_as_executed()
     {
         (ChannelAnalyticsDailyProjection sut, AuthDbContext db) = Build();
