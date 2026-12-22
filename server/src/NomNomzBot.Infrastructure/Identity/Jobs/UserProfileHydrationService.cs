@@ -14,6 +14,7 @@ using Microsoft.Extensions.DependencyInjection;
 using Microsoft.Extensions.Hosting;
 using Microsoft.Extensions.Logging;
 using NomNomzBot.Application.Abstractions.Persistence;
+using NomNomzBot.Application.Common.Interfaces;
 using NomNomzBot.Application.Common.Models;
 using NomNomzBot.Application.Contracts.Twitch;
 using NomNomzBot.Domain.Identity.Entities;
@@ -53,17 +54,20 @@ public sealed class UserProfileHydrationService : BackgroundService
 
     private readonly IServiceScopeFactory _scopeFactory;
     private readonly ILogger<UserProfileHydrationService> _logger;
+    private readonly IActiveInstanceGate? _instanceGate;
 
     // Latches the "waiting for onboarding" log so the dormant path logs once, not on every tick.
     private int _waitingLogged;
 
     public UserProfileHydrationService(
         IServiceScopeFactory scopeFactory,
-        ILogger<UserProfileHydrationService> logger
+        ILogger<UserProfileHydrationService> logger,
+        IActiveInstanceGate? instanceGate = null
     )
     {
         _scopeFactory = scopeFactory;
         _logger = logger;
+        _instanceGate = instanceGate;
     }
 
     protected override async Task ExecuteAsync(CancellationToken stoppingToken)
@@ -71,11 +75,11 @@ public sealed class UserProfileHydrationService : BackgroundService
         try
         {
             // Self-priming: drain the existing backlog on startup, then top up on every interval tick.
-            await RunOnceAsync(stoppingToken);
+            await TickAsync(stoppingToken);
 
             using PeriodicTimer timer = new(Interval);
             while (await timer.WaitForNextTickAsync(stoppingToken))
-                await RunOnceAsync(stoppingToken);
+                await TickAsync(stoppingToken);
         }
         catch (OperationCanceledException)
         {
@@ -83,8 +87,12 @@ public sealed class UserProfileHydrationService : BackgroundService
         }
     }
 
-    private async Task RunOnceAsync(CancellationToken ct)
+    // A standby colour of a blue/green deploy reads no Twitch profiles; the active one does.
+    internal async Task TickAsync(CancellationToken ct)
     {
+        if (_instanceGate is { IsActiveInstance: false })
+            return;
+
         await HydratePendingAsync(ct);
         await FollowRenamesAsync(ct);
     }

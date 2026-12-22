@@ -14,6 +14,7 @@ using Microsoft.Extensions.DependencyInjection;
 using Microsoft.Extensions.Hosting;
 using Microsoft.Extensions.Logging;
 using NomNomzBot.Application.Abstractions.Persistence;
+using NomNomzBot.Application.Common.Interfaces;
 using NomNomzBot.Application.Common.Models;
 using NomNomzBot.Application.Contracts.Authorization;
 
@@ -38,14 +39,17 @@ public sealed class CommunityStandingReconcileService : BackgroundService
 
     private readonly IServiceScopeFactory _scopeFactory;
     private readonly ILogger<CommunityStandingReconcileService> _logger;
+    private readonly IActiveInstanceGate? _instanceGate;
 
     public CommunityStandingReconcileService(
         IServiceScopeFactory scopeFactory,
-        ILogger<CommunityStandingReconcileService> logger
+        ILogger<CommunityStandingReconcileService> logger,
+        IActiveInstanceGate? instanceGate = null
     )
     {
         _scopeFactory = scopeFactory;
         _logger = logger;
+        _instanceGate = instanceGate;
     }
 
     protected override async Task ExecuteAsync(CancellationToken stoppingToken)
@@ -57,7 +61,7 @@ public sealed class CommunityStandingReconcileService : BackgroundService
         {
             try
             {
-                await ReconcileAllAsync(stoppingToken);
+                await TickAsync(stoppingToken);
             }
             catch (Exception ex) when (!stoppingToken.IsCancellationRequested)
             {
@@ -67,6 +71,15 @@ public sealed class CommunityStandingReconcileService : BackgroundService
                 );
             }
         }
+    }
+
+    // A standby colour of a blue/green deploy reads no Twitch lists; the active one does.
+    internal async Task TickAsync(CancellationToken ct)
+    {
+        if (_instanceGate is { IsActiveInstance: false })
+            return;
+
+        await ReconcileAllAsync(ct);
     }
 
     private async Task ReconcileAllAsync(CancellationToken ct)

@@ -12,6 +12,7 @@
 using Microsoft.Extensions.DependencyInjection;
 using Microsoft.Extensions.Hosting;
 using Microsoft.Extensions.Logging;
+using NomNomzBot.Application.Common.Interfaces;
 using NomNomzBot.Application.Moderation.Services;
 
 namespace NomNomzBot.Infrastructure.Moderation.RaidDefence;
@@ -19,7 +20,8 @@ namespace NomNomzBot.Infrastructure.Moderation.RaidDefence;
 /// <summary>Closes raid waves that went quiet. Restrictions stay until a person releases them.</summary>
 public sealed class RaidWaveSweepWorker(
     IServiceScopeFactory scopeFactory,
-    ILogger<RaidWaveSweepWorker> logger
+    ILogger<RaidWaveSweepWorker> logger,
+    IActiveInstanceGate? instanceGate = null
 ) : BackgroundService
 {
     private static readonly TimeSpan Every = TimeSpan.FromMinutes(1);
@@ -31,15 +33,24 @@ public sealed class RaidWaveSweepWorker(
         {
             try
             {
-                using IServiceScope scope = scopeFactory.CreateScope();
-                await scope
-                    .ServiceProvider.GetRequiredService<IRaidDefenceService>()
-                    .CloseQuietWavesAsync(stoppingToken);
+                await SweepOnceAsync(stoppingToken);
             }
             catch (Exception ex) when (!stoppingToken.IsCancellationRequested)
             {
                 logger.LogError(ex, "Raid wave sweep failed");
             }
         }
+    }
+
+    // A standby colour of a blue/green deploy closes no waves; the active one does.
+    internal async Task SweepOnceAsync(CancellationToken cancellationToken)
+    {
+        if (instanceGate is { IsActiveInstance: false })
+            return;
+
+        using IServiceScope scope = scopeFactory.CreateScope();
+        await scope
+            .ServiceProvider.GetRequiredService<IRaidDefenceService>()
+            .CloseQuietWavesAsync(cancellationToken);
     }
 }
