@@ -53,20 +53,34 @@ public sealed class CurrencyAccountService(
             return Result.Success(ToDto(existing, viewer));
 
         CurrencyConfig? config = await LoadConfigAsync(broadcasterId, ct);
-        return await unitOfWork.ExecuteInTransactionAsync(
-            async token =>
-            {
-                CurrencyAccount account = await CreateAccountAsync(
-                    broadcasterId,
-                    viewerUserId,
-                    config,
-                    token
-                );
-                await unitOfWork.SaveChangesAsync(token);
-                return Result.Success(ToDto(account, viewer));
-            },
-            ct
-        );
+        try
+        {
+            return await unitOfWork.ExecuteInTransactionAsync(
+                async token =>
+                {
+                    CurrencyAccount account = await CreateAccountAsync(
+                        broadcasterId,
+                        viewerUserId,
+                        config,
+                        token
+                    );
+                    await unitOfWork.SaveChangesAsync(token);
+                    return Result.Success(ToDto(account, viewer));
+                },
+                ct
+            );
+        }
+        catch (DbUpdateException ex)
+        {
+            // Lost the race to open this wallet: the unique (BroadcasterId, ViewerUserId) index rejected our
+            // insert and the transaction rolled back. The winner's wallet is committed - hand that one back.
+            foreach (EntityEntry entry in ex.Entries)
+                entry.State = EntityState.Detached;
+            CurrencyAccount? winner = await FindAccountAsync(broadcasterId, viewerUserId, ct);
+            if (winner is null)
+                throw;
+            return Result.Success(ToDto(winner, viewer));
+        }
     }
 
     public async Task<Result<long>> GetBalanceAsync(
