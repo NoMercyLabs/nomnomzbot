@@ -47,9 +47,7 @@
         },
         "started": "gestart {time}",
         "startedBy": "gestart {time} door {name}",
-        "turnOff": "Zet uit",
-        "panic": "Paniek",
-        "panicFailed": "De lockdown is niet gestart: {reason}"
+        "turnOff": "Zet uit"
       },
       "external": {
         "crumb": "Twitch-chat",

@@ -37,11 +37,7 @@ type Call = {
   body: unknown;
 };
 type Options = { body?: unknown };
-type Answer = {
-  data?: { data: unknown };
-  error?: unknown;
-  response: { status: number; ok: boolean };
-};
+type Answer = { data?: { data: unknown }; response: { status: number; ok: boolean } };
 
 const state = vi.hoisted(() => ({
   shieldOn: false,
@@ -51,11 +47,6 @@ const state = vi.hoisted(() => ({
     endedAt: null;
   }[],
   held: new Set<string>(),
-  startRefusal: null as {
-    title: string;
-    detail: string;
-    status: number;
-  } | null,
   calls: [] as {
     method: string;
     path: string;
@@ -102,11 +93,6 @@ vi.mock('@/api/client', () => ({
         path,
         body: options?.body,
       });
-
-      const refusal = state.startRefusal;
-
-      if (refusal !== null && path.endsWith('/spam-defense/lockdown'))
-        return { error: refusal, response: { status: refusal.status, ok: false } };
 
       return { data: { data: null }, response: ok };
     },
@@ -223,12 +209,7 @@ const callsTo = (method: string, path: string): Call[] =>
   state.calls.filter((call) =>
     call.method === method && call.path === path);
 
-const panicButton = (): HTMLElement | null =>
-  document.body.querySelector<HTMLElement>('[data-chat-panic]');
-const lockdownStartPath = '/api/v{version}/channels/{channelId}/spam-defense/lockdown';
-
 beforeEach(() => {
-  state.startRefusal = null;
   state.shieldOn = false;
   state.windows = [];
   state.held = new Set(moderatorKeys);
@@ -384,71 +365,36 @@ describe('the chat alarm', () => {
   });
 });
 
-// Stoney 2026-12-22: "i also need the panic button in the chat header".
-describe('the panic button', () => {
-  it('starts the lockdown with one press, and the alarm bar takes its place', async () => {
-    await open();
+// Stoney 2026-12-22: "i also need the panic button in the chat header". His panic button is the shield
+// toggle (2026-12-06); the pop-out and the OBS dock have no dashboard frame to carry it.
+describe('the shield toggle of a docked chat', () => {
+  const toggle = (): HTMLElement | null =>
+    document.body.querySelector<HTMLElement>('[data-dock-header] [data-slot="shield-toggle"]');
 
-    expect(document.body.querySelector('[data-chat-controls] [data-chat-panic]')).not.toBeNull();
-
-    state.windows = [lockdownWindow];
-    panicButton()?.click();
-    await settle();
-
-    expect(callsTo('POST', lockdownStartPath).map((call) =>
-      (call.body as { platform: string }).platform)).toEqual(['twitch']);
-
-    expect(alertText()).toBe('Lockdown is on');
-    expect(panicButton()).toBeNull();
-  });
-
-  it('is absent without the lockdown manage permission', async () => {
-    state.held.delete('spam:lockdown:manage');
-
-    await open();
-
-    expect(panicButton()).toBeNull();
-  });
-
-  it('is absent while shield mode is on', async () => {
-    state.shieldOn = true;
-
-    await open();
-
-    expect(panicButton()).toBeNull();
-  });
-
-  it('sits in the dock header bar, not inside its more menu', async () => {
+  it('sits in the dock header bar, outside its more menu, and one press turns shield mode on', async () => {
     await open(false, '/popout/chat');
 
-    const button = document.body.querySelector('[data-dock-header] [data-chat-panic]');
+    expect(toggle()).not.toBeNull();
+    expect(toggle()?.closest('[role="menu"]')).toBeNull();
 
-    expect(button).not.toBeNull();
-    expect(button?.closest('[role="menu"]')).toBeNull();
-    expect(button?.parentElement?.contains(document.body.querySelector('[data-dock-more]'))).toBe(true);
-  });
-
-  it('says in the header notice why the lockdown did not start', async () => {
-    state.startRefusal = {
-      title: 'Conflict',
-      detail: 'Spam defense is off for this channel.',
-      status: 409,
-    };
-
-    await open();
-    panicButton()?.click();
+    toggle()?.click();
     await settle();
 
-    const notice = document.body.querySelector('[data-panic-failed]')?.textContent ?? '';
-
-    expect(notice).toContain('The lockdown did not start:');
-    expect(notice).toContain('Spam defense is off for this channel.');
-    expect(panicButton()).not.toBeNull();
+    expect(callsTo('PATCH', shieldPath).map((call) =>
+      call.body)).toEqual([{ enabled: true }]);
   });
 
-  it('never shows in the viewer chat', async () => {
-    await open(true);
+  it('is absent for a person who may not change shield mode', async () => {
+    state.held.delete('moderation:shieldmode:write');
 
-    expect(panicButton()).toBeNull();
+    await open(false, '/popout/chat');
+
+    expect(toggle()).toBeNull();
+  });
+
+  it('is not doubled inside the dashboard, where the frame already carries it', async () => {
+    await open();
+
+    expect(document.body.querySelectorAll('[data-slot="shield-toggle"]')).toHaveLength(0);
   });
 });
