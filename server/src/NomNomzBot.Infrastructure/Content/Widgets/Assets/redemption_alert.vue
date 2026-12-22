@@ -150,16 +150,22 @@ function groupName(users: string[]): string {
   const others = users.length - 1;
   const first = users[0]!;
 
-  if (others === 0) return first;
+  if (others === 0)
+    return first;
 
-  return `${first} and ${others} ${others === 1 ? 'other' : 'others'}`;
+  const word = others === 1
+    ? 'other'
+    : 'others';
+
+  return `${first} and ${others} ${word}`;
 }
 
 function headline(card: Card): string {
   const template = settings.textTemplate || '{user} redeemed {reward}!';
 
   return template
-    .replaceAll('{user}', () => groupName(card.users))
+    .replaceAll('{user}', () =>
+      groupName(card.users))
     .replaceAll('{reward}', () => card.reward)
     .replaceAll('{cost}', String(card.cost))
     .replaceAll('{input}', () => card.input);
