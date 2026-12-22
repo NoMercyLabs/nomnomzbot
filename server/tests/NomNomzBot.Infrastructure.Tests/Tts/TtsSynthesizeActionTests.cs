@@ -374,6 +374,35 @@ public sealed class TtsSynthesizeActionTests
     }
 
     [Fact]
+    public async Task ExecuteAsync_PlayOnAudio_NoTtsSource_HoldsTwoMinutesOnAClockThatCountsNanoseconds()
+    {
+        NanosecondClock clock = new();
+        IOverlayPresenceRegistry presence = Substitute.For<IOverlayPresenceRegistry>();
+        presence.IsTtsSourceConnected(Channel).Returns(false);
+        (TtsSynthesizeAction action, _, _, _) = Build("Hello.", presence, clock: clock);
+
+        Task<ActionResult> run = action.ExecuteAsync(
+            Context(),
+            Action(("text", "Hello."), ("voice", "en-US-Guy"), ("play_on_audio", true))
+        );
+        await AdvanceUntilDoneAsync(clock, run, TimeSpan.FromSeconds(110));
+
+        run.IsCompleted.Should().BeFalse("the wait is two minutes on every clock resolution");
+
+        await AdvanceUntilDoneAsync(clock, run, TimeSpan.FromSeconds(20));
+        ActionResult result = await run;
+        result.Succeeded.Should().BeFalse();
+    }
+
+    /// <summary>A fake clock whose timestamp counts nanoseconds, like the clock of a Linux host.</summary>
+    private sealed class NanosecondClock : FakeTimeProvider
+    {
+        public override long TimestampFrequency => 1_000_000_000;
+
+        public override long GetTimestamp() => base.GetTimestamp() * 100;
+    }
+
+    [Fact]
     public async Task ExecuteAsync_PlayOnAudio_TtsPageOpensDuringTheWait_PlaysTheHeldLine()
     {
         FakeTimeProvider clock = new();
