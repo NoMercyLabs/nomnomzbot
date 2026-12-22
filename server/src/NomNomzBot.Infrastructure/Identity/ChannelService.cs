@@ -24,6 +24,8 @@ using NomNomzBot.Domain.Identity.Enums;
 using NomNomzBot.Domain.Identity.Events;
 using NomNomzBot.Domain.Platform.Events;
 using NomNomzBot.Domain.Platform.Interfaces;
+using NomNomzBot.Domain.Widgets.Entities;
+using NomNomzBot.Domain.Widgets.Events;
 using NomNomzBot.Infrastructure.BackgroundServices;
 
 namespace NomNomzBot.Infrastructure.Identity;
@@ -931,8 +933,32 @@ public class ChannelService : IChannelService
         if (channel is null)
             return Errors.ChannelNotFound<string>(broadcasterId);
 
+        // Deleted widgets rotate too, so a restored one never brings a revoked address back.
+        List<Widget> widgets = await _db
+            .Widgets.IgnoreQueryFilters()
+            .Where(widget => widget.BroadcasterId == broadcasterGuid)
+            .ToListAsync(cancellationToken);
+
         channel.OverlayToken = Guid.NewGuid().ToString();
+        foreach (Widget widget in widgets)
+        {
+            widget.OverlayToken = Widget.GenerateOverlayToken();
+            widget.PreviousOverlayToken = null;
+            widget.PreviousOverlayTokenExpiresAt = null;
+        }
         await _db.SaveChangesAsync(cancellationToken);
+
+        foreach (Widget widget in widgets)
+        {
+            await _eventBus.PublishAsync(
+                new WidgetOverlayTokenRotatedEvent
+                {
+                    BroadcasterId = broadcasterGuid,
+                    WidgetId = widget.Id,
+                },
+                cancellationToken
+            );
+        }
 
         return Result.Success(channel.OverlayToken);
     }

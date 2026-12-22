@@ -15,10 +15,10 @@ using NomNomzBot.Application.Abstractions.Persistence;
 namespace NomNomzBot.Api.Hubs.Overlay;
 
 /// <summary>
-/// Closes the overlay connections that still hold a widget token the widget no longer accepts. A token rotation
-/// keeps the old URL working for a grace window, but a page that connected on the old token must not stay live
-/// past it, and a second rotation retires the oldest token at once. Single replica, in memory, like the ticket
-/// service.
+/// Closes the overlay connections that still hold a token their widget or channel no longer accepts. A widget
+/// rotation keeps the old URL working for a grace window, but a page that connected on the old token must not
+/// stay live past it, and a second rotation retires the oldest token at once. A channel token has no grace.
+/// Single replica, in memory, like the ticket service.
 /// </summary>
 public sealed class OverlayTokenSweeper(
     OverlayPresenceRegistry presence,
@@ -34,17 +34,30 @@ public sealed class OverlayTokenSweeper(
         DateTime? DeletedAt
     );
 
-    /// <summary>Aborts every bound connection of one widget (or of all widgets when null) whose token is no longer valid; returns how many.</summary>
-    public async Task<int> SweepAsync(Guid? widgetId, CancellationToken cancellationToken)
+    /// <summary>Aborts every bound connection of one channel (or of all channels when null) whose token is no longer valid; returns how many.</summary>
+    public async Task<int> SweepAsync(Guid? broadcasterId, CancellationToken cancellationToken)
     {
         IReadOnlyList<OverlayPresenceRegistry.BoundConnection> bound = presence.BoundConnections(
-            widgetId
+            broadcasterId
         );
         if (bound.Count == 0)
             return 0;
 
+        using IServiceScope scope = scopeFactory.CreateScope();
+        IApplicationDbContext db =
+            scope.ServiceProvider.GetRequiredService<IApplicationDbContext>();
         Dictionary<Guid, AcceptedTokens> widgets = await LoadWidgetsAsync(
-            bound.Select(b => b.WidgetId).Distinct().ToList(),
+            db,
+            bound.Select(connection => connection.WidgetId).OfType<Guid>().Distinct().ToList(),
+            cancellationToken
+        );
+        Dictionary<Guid, string> channelTokens = await LoadChannelTokensAsync(
+            db,
+            bound
+                .Where(connection => connection.WidgetId is null)
+                .Select(connection => connection.BroadcasterId)
+                .Distinct()
+                .ToList(),
             cancellationToken
         );
         DateTime now = timeProvider.GetUtcNow().UtcDateTime;
@@ -52,7 +65,17 @@ public sealed class OverlayTokenSweeper(
         int closed = 0;
         foreach (OverlayPresenceRegistry.BoundConnection connection in bound)
         {
-            if (IsAccepted(widgets.GetValueOrDefault(connection.WidgetId), connection.Token, now))
+            bool accepted = connection.WidgetId switch
+            {
+                { } widgetId => IsAccepted(
+                    widgets.GetValueOrDefault(widgetId),
+                    connection.Token,
+                    now
+                ),
+                null => channelTokens.GetValueOrDefault(connection.BroadcasterId)
+                    == connection.Token,
+            };
+            if (accepted)
                 continue;
 
             connection.Context.Abort();
@@ -64,16 +87,12 @@ public sealed class OverlayTokenSweeper(
 
     // The sweep runs outside any request, so there is no tenant to filter by; a deleted widget is read too, so its
     // connections are closed rather than skipped.
-    private async Task<Dictionary<Guid, AcceptedTokens>> LoadWidgetsAsync(
+    private static Task<Dictionary<Guid, AcceptedTokens>> LoadWidgetsAsync(
+        IApplicationDbContext db,
         List<Guid> widgetIds,
         CancellationToken cancellationToken
-    )
-    {
-        using IServiceScope scope = scopeFactory.CreateScope();
-        IApplicationDbContext db =
-            scope.ServiceProvider.GetRequiredService<IApplicationDbContext>();
-
-        return await db
+    ) =>
+        db
             .Widgets.IgnoreQueryFilters()
             .AsNoTracking()
             .Where(w => widgetIds.Contains(w.Id))
@@ -85,7 +104,21 @@ public sealed class OverlayTokenSweeper(
                 w.DeletedAt
             ))
             .ToDictionaryAsync(w => w.Id, cancellationToken);
-    }
+
+    // Keeps the soft-delete filter, as the token lookup does: a deleted channel accepts no page.
+    private static Task<Dictionary<Guid, string>> LoadChannelTokensAsync(
+        IApplicationDbContext db,
+        List<Guid> broadcasterIds,
+        CancellationToken cancellationToken
+    ) =>
+        db
+            .Channels.AsNoTracking()
+            .Where(channel => broadcasterIds.Contains(channel.Id))
+            .ToDictionaryAsync(
+                channel => channel.Id,
+                channel => channel.OverlayToken,
+                cancellationToken
+            );
 
     private static bool IsAccepted(AcceptedTokens? widget, string token, DateTime now)
     {
