@@ -104,7 +104,7 @@ public sealed class ChatMessageHandlerReplyDeliveryTests
                 Arg.Is<CommandExecutedEvent>(e => e.CommandName == "train" && !e.Succeeded),
                 Arg.Any<CancellationToken>()
             );
-        await rig.Pipeline.DidNotReceiveWithAnyArgs().ExecuteAsync(default!, default);
+        await rig.Pipeline.DidNotReceiveWithAnyArgs().ExecuteAsync(default!);
     }
 
     [Fact]
@@ -146,7 +146,7 @@ public sealed class ChatMessageHandlerReplyDeliveryTests
             .Chat.DidNotReceiveWithAnyArgs()
             .SendReplyAsync(default, default!, default!, default!);
         rig.Overlay.Lines.Should().BeEmpty();
-        await rig.Pipeline.DidNotReceiveWithAnyArgs().ExecuteAsync(default!, default);
+        await rig.Pipeline.DidNotReceiveWithAnyArgs().ExecuteAsync(default!);
         await rig
             .Bus.Received(1)
             .PublishAsync(

@@ -325,7 +325,9 @@ public sealed class ChatMessageHandlerHeldApprovalTests
                 HeldState,
                 heldLines: ledger
             ));
-            services.AddSingleton(new ChatMessagePersistenceHandler(_db, HeldState));
+            services.AddSingleton(
+                new ChatMessagePersistenceHandler(_db, HeldState, heldLines: ledger)
+            );
             AddEventHandlers<ChatMessageHandler>(services);
             AddEventHandlers<ChatMessagePersistenceHandler>(services);
             services.AddSingleton<IEventHandler<ChatMessageReceivedEvent>>(OtherHandler);

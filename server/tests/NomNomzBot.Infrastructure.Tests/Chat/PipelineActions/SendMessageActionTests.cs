@@ -266,7 +266,7 @@ public sealed class SendMessageActionTests
 
         ActionResult result = await action.ExecuteAsync(
             BuildContext(),
-            RewardResponseStep("Thanks for the redeem", new(ReplyTarget.Chat))
+            RewardResponseStep("Thanks for the redeem", new())
         );
 
         result.Succeeded.Should().BeTrue();

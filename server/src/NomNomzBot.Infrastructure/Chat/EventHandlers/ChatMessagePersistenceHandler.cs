@@ -18,6 +18,7 @@ using NomNomzBot.Domain.Chat.Events;
 using NomNomzBot.Domain.Identity.Enums;
 using NomNomzBot.Domain.Moderation.Events;
 using NomNomzBot.Domain.Platform.Interfaces;
+using NomNomzBot.Infrastructure.Moderation;
 
 namespace NomNomzBot.Infrastructure.Chat.EventHandlers;
 
@@ -31,7 +32,8 @@ namespace NomNomzBot.Infrastructure.Chat.EventHandlers;
 public sealed class ChatMessagePersistenceHandler(
     IApplicationDbContext db,
     IHeldTextService? heldText = null,
-    IBotMessageTagLedger? tags = null
+    IBotMessageTagLedger? tags = null,
+    HeldChatLineLedger? heldLines = null
 )
     : IEventHandler<ChatMessageReceivedEvent>,
         IEventHandler<RelayedChatMessageReceivedEvent>,
@@ -88,7 +90,12 @@ public sealed class ChatMessagePersistenceHandler(
                 cancellationToken
             )
         )
+        {
+            // Persistence now reads the hold before the command handler does; an approval that lands between
+            // the two reads must still hand this line back, or it would run but never reach the history.
+            heldLines?.RememberDropped(@event);
             return;
+        }
 
         await SaveAsync(@event, messageType, cancellationToken);
     }
