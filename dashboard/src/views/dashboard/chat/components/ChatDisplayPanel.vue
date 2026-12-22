@@ -25,6 +25,7 @@ import { Button } from '@/components/ui/button';
 import { useCurrentChannel } from '@/composables/useCurrentChannel';
 
 import { chatDisplayDefaults, type ChatDisplay } from '../chatDisplay';
+import ChatStatusSettings from './ChatStatusSettings.vue';
 
 type SwitchName =
   | 'badges' | 'avatars' | 'platform' | 'commands' | 'alternating' | 'narrow' | 'mentions' | 'htmlAsText' | 'relayed' |
@@ -218,6 +219,7 @@ function reset(): void {
           </div>
         </RowGroup>
       </section>
+      <ChatStatusSettings v-model="display" />
     </div>
     <template #footer>
       <Check class="size-4 flex-none text-muted-foreground" aria-hidden="true" />
