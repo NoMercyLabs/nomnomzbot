@@ -9,12 +9,14 @@
 //  SPDX-License-Identifier: PolyForm-Noncommercial-1.0.0
 // -----------------------------------------------------------------------------
 
+using System.Text.Json;
 using FluentAssertions;
 using Microsoft.Extensions.Logging.Abstractions;
 using Microsoft.Extensions.Options;
 using Microsoft.Extensions.Time.Testing;
 using NomNomzBot.Application.Abstractions.Transport;
 using NomNomzBot.Application.Common.Models;
+using NomNomzBot.Application.Contracts.Chat;
 using NomNomzBot.Application.Contracts.Twitch;
 using NomNomzBot.Domain.Chat.Events;
 using NomNomzBot.Domain.Chat.Interfaces;
@@ -23,7 +25,11 @@ using NomNomzBot.Domain.Platform;
 using NomNomzBot.Domain.Platform.Interfaces;
 using NomNomzBot.Infrastructure.Chat;
 using NomNomzBot.Infrastructure.Platform;
+using NomNomzBot.Infrastructure.Platform.Eventing.Translators;
 using NomNomzBot.Infrastructure.Tests.Identity;
+using NomNomzBot.Infrastructure.Tests.Platform.Eventing.Translators;
+using NomNomzBot.Infrastructure.Tests.Platform.Security;
+using NomNomzBot.Infrastructure.Tests.Platform.Transport.Helix;
 using NomNomzBot.Infrastructure.Tests.Platform.Transport.Helix.SubClients.Fakes;
 using NSubstitute;
 
@@ -67,7 +73,7 @@ public sealed class HelixChatProviderTests
                 }
             ),
             NullLogger<HelixChatProvider>.Instance,
-            NomNomzBot.Infrastructure.Tests.Platform.Security.TestSanction.Held(),
+            TestSanction.Held(),
             NewRefusals(bus ?? Substitute.For<IEventBus>(), clock)
         );
         return (provider, transport);
@@ -300,7 +306,7 @@ public sealed class HelixChatProviderTests
 
         await provider.SendMessageAsync(Owner, "hi from the bot");
 
-        TwitchHelixRequest sent = (TwitchHelixRequest)transport.LastRequest!;
+        TwitchHelixRequest sent = transport.LastRequest!;
         sent.Auth.Should()
             .Be(
                 TwitchHelixAuth.App,
@@ -343,7 +349,7 @@ public sealed class HelixChatProviderTests
 
         await provider.SendMessageAsBroadcasterAsync(Owner, "big bird raid");
 
-        TwitchHelixRequest sent = (TwitchHelixRequest)transport.LastRequest!;
+        TwitchHelixRequest sent = transport.LastRequest!;
         sent.Auth.Should()
             .Be(
                 TwitchHelixAuth.User,
@@ -674,7 +680,7 @@ public sealed class HelixChatProviderTests
             DateTime.UtcNow,
             "user:bot"
         );
-        Microsoft.Extensions.Time.Testing.FakeTimeProvider clock = new();
+        FakeTimeProvider clock = new();
         HelixBadgeSendGate gate = new(clock);
 
         // A rejection gates the channel...
@@ -799,18 +805,13 @@ public sealed class HelixChatProviderTests
         );
         await db.SaveChangesAsync();
         (HelixChatProvider provider, CapturingHelixTransport transport) = Build(db);
-        NomNomzBot.Infrastructure.Chat.ChatPlatformRouter router = new(
+        ChatPlatformRouter router = new(
             [provider],
             db,
-            new NomNomzBot.Infrastructure.Chat.OutboundChatShaper(),
-            new NomNomzBot.Infrastructure.Chat.TokenBucketChatSendQueue(),
+            new OutboundChatShaper(),
+            new TokenBucketChatSendQueue(),
             [],
-            Microsoft
-                .Extensions
-                .Logging
-                .Abstractions
-                .NullLogger<NomNomzBot.Infrastructure.Chat.ChatPlatformRouter>
-                .Instance
+            NullLogger<ChatPlatformRouter>.Instance
         );
 
         bool sent = await router.SendMessageAsync(Owner, "Try !cmd again");
@@ -820,14 +821,13 @@ public sealed class HelixChatProviderTests
         capturedMessage
             .Should()
             .StartWith(
-                NomNomzBot.Application.Contracts.Chat.BotEmittedLine.Marker,
+                BotEmittedLine.Marker,
                 "the router must stamp every line it hands to the platform"
             );
 
         // The self-echo guard here is marker-aware only (no dedicated bot registered) — mirrors
         // BotSelfEchoGuard's real second signal without touching the DB tables this fake context lacks.
-        NomNomzBot.Application.Contracts.Chat.IBotSelfEchoGuard guard =
-            NSubstitute.Substitute.For<NomNomzBot.Application.Contracts.Chat.IBotSelfEchoGuard>();
+        IBotSelfEchoGuard guard = Substitute.For<IBotSelfEchoGuard>();
         guard
             .ShouldSuppressAsync(
                 Arg.Any<Guid>(),
@@ -836,20 +836,15 @@ public sealed class HelixChatProviderTests
                 Arg.Any<string>(),
                 Arg.Any<CancellationToken>()
             )
-            .Returns(callInfo =>
-                NomNomzBot.Application.Contracts.Chat.BotEmittedLine.IsMarked(
-                    callInfo.ArgAt<string>(3)
-                )
-            );
-        NomNomzBot.Infrastructure.Tests.Platform.Transport.Helix.CapturingEventBus bus = new();
-        NomNomzBot.Infrastructure.Platform.Eventing.Translators.ChannelChatMessageTranslator translator =
-            new(
-                bus,
-                TimeProvider.System,
-                Substitute.For<NomNomzBot.Domain.Platform.Interfaces.IChannelRegistry>(),
-                guard,
-                Platform.Eventing.Translators.PassThroughChatColors.Create()
-            );
+            .Returns(callInfo => BotEmittedLine.IsMarked(callInfo.ArgAt<string>(3)));
+        CapturingEventBus bus = new();
+        ChannelChatMessageTranslator translator = new(
+            bus,
+            TimeProvider.System,
+            Substitute.For<IChannelRegistry>(),
+            guard,
+            PassThroughChatColors.Create()
+        );
 
         string echoedPayload = $$"""
             {
@@ -859,15 +854,13 @@ public sealed class HelixChatProviderTests
                 "chatter_user_name": "Owner",
                 "message_id": "echo-1",
                 "message_type": "text",
-                "message": { "text": {{System.Text.Json.JsonSerializer.Serialize(
+                "message": { "text": {{JsonSerializer.Serialize(
                 capturedMessage
             )}} },
                 "badges": []
             }
             """;
-        using System.Text.Json.JsonDocument echoedDoc = System.Text.Json.JsonDocument.Parse(
-            echoedPayload
-        );
+        using JsonDocument echoedDoc = JsonDocument.Parse(echoedPayload);
         await translator.TranslateAsync(
             new()
             {
@@ -882,7 +875,7 @@ public sealed class HelixChatProviderTests
             }
         );
 
-        bus.EventsOf<NomNomzBot.Domain.Chat.Events.ChatMessageReceivedEvent>()
+        bus.EventsOf<ChatMessageReceivedEvent>()
             .Should()
             .BeEmpty(
                 "the exact line the router sent must not re-enter as a fresh trigger, self-host, no dedicated bot"
@@ -901,9 +894,7 @@ public sealed class HelixChatProviderTests
                 "badges": []
             }
             """;
-        using System.Text.Json.JsonDocument humanDoc = System.Text.Json.JsonDocument.Parse(
-            humanPayload
-        );
+        using JsonDocument humanDoc = JsonDocument.Parse(humanPayload);
         await translator.TranslateAsync(
             new()
             {
@@ -918,7 +909,7 @@ public sealed class HelixChatProviderTests
             }
         );
 
-        bus.EventsOf<NomNomzBot.Domain.Chat.Events.ChatMessageReceivedEvent>()
+        bus.EventsOf<ChatMessageReceivedEvent>()
             .Should()
             .ContainSingle(
                 "the owner's own real command on the same account must still be honoured"
@@ -952,7 +943,7 @@ public sealed class HelixChatProviderTests
                 }
             ),
             NullLogger<HelixChatProvider>.Instance,
-            NomNomzBot.Infrastructure.Tests.Platform.Security.TestSanction.Held(),
+            TestSanction.Held(),
             NewRefusals(Substitute.For<IEventBus>())
         );
 
@@ -988,7 +979,7 @@ public sealed class HelixChatProviderTests
                 }
             ),
             NullLogger<HelixChatProvider>.Instance,
-            NomNomzBot.Infrastructure.Tests.Platform.Security.TestSanction.Held(),
+            TestSanction.Held(),
             NewRefusals(Substitute.For<IEventBus>())
         );
 

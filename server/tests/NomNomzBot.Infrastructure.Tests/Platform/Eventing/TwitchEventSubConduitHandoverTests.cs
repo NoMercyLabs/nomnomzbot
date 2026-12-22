@@ -383,6 +383,7 @@ public sealed class TwitchEventSubConduitHandoverTests : IDisposable
             MessageTimestamp = DateTime.UtcNow,
             SubscriptionType = ChatTopic,
             SubscriptionVersion = "1",
+            SubscriptionId = "test-subscription",
             TwitchBroadcasterUserId = "1234",
             EventJson = "{}",
             ReceivedAt = DateTime.UtcNow,
