@@ -30,6 +30,8 @@ public class TtsApprovalQueueEntryConfiguration : IEntityTypeConfiguration<TtsAp
         builder.Property(e => e.Provider).HasMaxLength(20);
         builder.Property(e => e.Status).IsRequired().HasMaxLength(20);
         builder.Property(e => e.SourceMessageId).HasMaxLength(255);
+        builder.Property(e => e.RewardId).HasMaxLength(64);
+        builder.Property(e => e.RedemptionId).HasMaxLength(64);
 
         // [VC:JSON] TEXT-as-JSON on both Postgres and SQLite.
         builder

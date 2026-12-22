@@ -201,7 +201,16 @@ public sealed record TtsSpeakRequest(
 /// </summary>
 /// <param name="RewardId">The Twitch reward id the redemption belongs to.</param>
 /// <param name="RedemptionId">The Twitch redemption id to cancel.</param>
-public sealed record TtsRequestSource(string RewardId, string RedemptionId);
+/// <param name="RefundsOnRefusal">
+/// <c>false</c> when the caller settles the redemption itself if the line is refused right away (a pipeline run ends
+/// failed and its reward handler refunds and answers the viewer once). A line held for approval, or cleared from the
+/// overlay queue before it played, is refunded either way.
+/// </param>
+public sealed record TtsRequestSource(
+    string RewardId,
+    string RedemptionId,
+    bool RefundsOnRefusal = true
+);
 
 /// <summary>
 /// Emotes the caller knows sit in the text, named by the event that carried them (a streak message with another

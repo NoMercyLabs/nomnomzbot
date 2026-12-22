@@ -44,6 +44,7 @@ public class TtsConfigController : BaseController
     private readonly IWidgetService _widgetService;
     private readonly ITtsDispatchService _ttsDispatchService;
     private readonly IWidgetNotifier _overlayNotifier;
+    private readonly ITtsClearedQueueRefund _clearedQueueRefund;
 
     public TtsConfigController(
         ITtsConfigService ttsConfigService,
@@ -52,9 +53,11 @@ public class TtsConfigController : BaseController
         ICurrentUserService currentUser,
         IWidgetService widgetService,
         ITtsDispatchService ttsDispatchService,
-        IWidgetNotifier overlayNotifier
+        IWidgetNotifier overlayNotifier,
+        ITtsClearedQueueRefund clearedQueueRefund
     )
     {
+        _clearedQueueRefund = clearedQueueRefund;
         _ttsConfigService = ttsConfigService;
         _ttsLexiconService = ttsLexiconService;
         _db = db;
@@ -142,8 +145,13 @@ public class TtsConfigController : BaseController
     [HttpPost("playback/clear")]
     [RequireAction("tts:playback:control")]
     [ProducesResponseType<StatusResponseDto<object>>(StatusCodes.Status200OK)]
-    public Task<IActionResult> ClearPlayback(string channelId, CancellationToken ct) =>
-        SendPlaybackControlAsync(channelId, "clear", ct);
+    public async Task<IActionResult> ClearPlayback(string channelId, CancellationToken ct)
+    {
+        IActionResult sent = await SendPlaybackControlAsync(channelId, "clear", ct);
+        if (sent is OkObjectResult && Guid.TryParse(channelId, out Guid broadcasterId))
+            await _clearedQueueRefund.RefundClearedAsync(broadcasterId, ct);
+        return sent;
+    }
 
     /// <summary>Pause the overlay's TTS queue — the current utterance and everything behind it holds.</summary>
     [HttpPost("playback/pause")]
