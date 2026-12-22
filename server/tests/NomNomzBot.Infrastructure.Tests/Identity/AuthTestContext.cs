@@ -477,6 +477,11 @@ internal sealed class AuthDbContext : DbContext, IApplicationDbContext
             new NomNomzBot.Infrastructure.Platform.Persistence.Configurations.IdempotencyKeyConfiguration()
         );
 
+        // The real configuration, so the unique (BroadcasterId, Capability) index backs the health tests.
+        b.ApplyConfiguration(
+            new NomNomzBot.Infrastructure.Platform.Persistence.Configurations.TwitchWebCapabilityStateConfiguration()
+        );
+
         // Mapped standalone (navs ignored, Channel.Moderators is mapped above) so the
         // ChannelAccessService tests can exercise the moderator-grant branch of tenant resolution.
         b.Entity<ChannelModerator>().HasKey(e => new { e.ChannelId, e.UserId });
@@ -899,6 +904,8 @@ internal sealed class AuthDbContext : DbContext, IApplicationDbContext
     public DbSet<IamPrincipal> IamPrincipals => Set<IamPrincipal>();
     public DbSet<IamRoleAssignment> IamRoleAssignments => Set<IamRoleAssignment>();
     public DbSet<SecurityNotice> SecurityNotices => throw new NotSupportedException();
+    public DbSet<NomNomzBot.Domain.Chat.Entities.TwitchWebCapabilityState> TwitchWebCapabilityStates =>
+        Set<NomNomzBot.Domain.Chat.Entities.TwitchWebCapabilityState>();
     public DbSet<IamAuditLog> IamAuditLogs => Set<IamAuditLog>();
 
     // Economy — currency core (mapped so the economy-service tests can seed/query through this harness).

@@ -1098,6 +1098,23 @@ public static class DependencyInjection
             Identity.IntegrationTokenReadAudit
         >();
 
+        // Chat extras from Twitch's web API (WP-CHT-06): one gateway on its own short-timeout client, so a
+        // slow or broken web API never holds up anything else.
+        services.AddSingleton<Twitch.WebApi.TwitchWebCallBudget>();
+        services.AddScoped<
+            Application.Contracts.Twitch.WebApi.ITwitchWebTokenStore,
+            Twitch.WebApi.TwitchWebTokenStore
+        >();
+        services.AddScoped<
+            Application.Contracts.Twitch.WebApi.ITwitchWebCapabilityHealth,
+            Twitch.WebApi.TwitchWebCapabilityHealthStore
+        >();
+        services.AddHttpClient<
+            Application.Contracts.Twitch.WebApi.ITwitchWebApiGateway,
+            Twitch.WebApi.TwitchWebApiGateway
+        >(client => client.Timeout = Twitch.WebApi.TwitchWebApiGateway.Timeout);
+        services.AddHostedService<Twitch.WebApi.TwitchWebRecheckService>();
+
         // System OAuth-app credential resolver (onboarding keystone) — the single DB-vaulted-first → config
         // path the wizard saves to and the live OAuth flows read from. Singleton: creates its own scope per
         // read (IServiceScopeFactory) so it never shares a DbContext with its caller.

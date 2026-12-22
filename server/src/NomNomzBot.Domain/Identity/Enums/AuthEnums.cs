@@ -100,6 +100,12 @@ public static class AuthEnums
         public const string AzureTts = "azure_tts";
         public const string ElevenLabs = "elevenlabs";
         public const string Marketplace = "marketplace";
+
+        /// <summary>
+        /// The channel owner's own Twitch web session token, for the chat extras only Twitch's web API has.
+        /// A whole-account secret the owner opts in to; only the web-API gateway reads it.
+        /// </summary>
+        public const string TwitchWeb = "twitch_web";
     }
 
     /// <summary><c>IntegrationConnection.Status</c>.</summary>
