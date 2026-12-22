@@ -547,7 +547,8 @@ internal static class YouTubeProviderFactory
                     time ?? TimeProvider.System
                 ),
             NullLogger<YouTubeMusicProvider>.Instance,
-            rejections ?? Substitute.For<NomNomzBot.Infrastructure.Identity.IProviderTokenRejections>()
+            rejections
+                ?? Substitute.For<NomNomzBot.Infrastructure.Identity.IProviderTokenRejections>()
         );
     }
 }
