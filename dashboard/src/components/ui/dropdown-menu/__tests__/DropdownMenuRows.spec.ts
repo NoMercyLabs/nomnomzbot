@@ -88,4 +88,31 @@ describe('a dropdown menu row on a phone', () => {
     expect(panel?.querySelectorAll('[data-slot="dropdown-menu-item-chevron"]')).toHaveLength(1);
     expect(panel?.querySelector('[data-slot="dropdown-menu-item-chevron"]')?.getAttribute('aria-hidden')).toBe('true');
   });
+
+  // Stoney 2026-12-22, chat menu screenshot: "these are not extending the width correctly".
+  it('keeps the room for a check only on a checkbox row that shows a check', async () => {
+    const wrapper = mount(
+      {
+        render: () =>
+          h(DropdownMenu, null, () => [
+            h(DropdownMenuTrigger, { 'data-trigger': '' }, () => 'Open'),
+            h(DropdownMenuContent, null, () => [
+              h(DropdownMenuCheckboxItem, { 'data-testid': 'check' }, () => 'Check'),
+              h(DropdownMenuCheckboxItem, { 'data-testid': 'panel', opensPanel: true }, () => 'Panel'),
+            ]),
+          ]),
+      },
+      { attachTo: document.body },
+    );
+
+    await wrapper.get('[data-trigger]').trigger('keydown', { key: 'Enter' });
+    await flushPromises();
+
+    const check = document.body.querySelector('[data-testid="check"]');
+    const panel = document.body.querySelector('[data-testid="panel"]');
+
+    expect(check?.className).toContain('pr-8');
+    expect(panel?.className).toContain('pr-2');
+    expect(panel?.className).not.toContain('pr-8');
+  });
 });
