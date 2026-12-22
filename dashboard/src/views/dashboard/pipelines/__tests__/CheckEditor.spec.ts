@@ -14,10 +14,11 @@ import { afterEach, describe, expect, it } from 'vitest';
 
 import type { PipelineCheckGroup, PipelineStep } from '@/api/pipelines';
 import OptionSelect from '@/components/layout/OptionSelect.vue';
+import { Checkbox } from '@/components/ui/checkbox';
 import { i18n } from '@/i18n';
 
 import CheckEditor from '../components/CheckEditor.vue';
-import { emptyCheck, firstEmptyCheck } from '../components/checkRules';
+import { CONDITION_FIELDS, emptyCheck, firstEmptyCheck } from '../components/checkRules';
 import { newBlock } from '../components/newSteps';
 import { conditionSentence } from '../components/stepWords';
 import en from '../i18n/en.json';
@@ -128,6 +129,74 @@ describe('CheckEditor', () => {
 
     expect(lastCheck(wrapper).rules).toEqual([]);
     expect(wrapper.find('[data-check-empty]').exists()).toBe(true);
+  });
+});
+
+function fieldNames(wrapper: VueWrapper): string[] {
+  return wrapper.findAll('[data-check-field]:not([data-check-field="subject"])').map((field) =>
+    field.attributes('data-check-field')!);
+}
+
+function labelOf(wrapper: VueWrapper, name: string): string {
+  return wrapper.get(`[data-check-field="${name}"] label`).text();
+}
+
+describe('the fields of each condition kind, named from the descriptors', () => {
+  it('a role rule shows its one field, named', () => {
+    const wrapper = editor({
+      type: 'group',
+      match: 'all',
+      rules: [{ type: 'user_role', min_role: 'vip' }],
+    });
+
+    expect(fieldNames(wrapper)).toEqual(CONDITION_FIELDS.user_role.map((field) => field.name));
+    expect(labelOf(wrapper, 'min_role')).toBe('Lowest role');
+  });
+
+  it('a chance rule shows its one field, named', () => {
+    const wrapper = editor({
+      type: 'group',
+      match: 'all',
+      rules: [{ type: 'random', percent: 25 }],
+    });
+
+    expect(fieldNames(wrapper)).toEqual(CONDITION_FIELDS.random.map((field) => field.name));
+    expect(labelOf(wrapper, 'percent')).toBe('Chance in percent');
+  });
+
+  it('a comparison rule shows its four fields, named, and the last turns the rule around', async () => {
+    const wrapper = editor({
+      type: 'group',
+      match: 'all',
+      rules: [
+        {
+          type: 'comparison',
+          left: '{stream.viewers}',
+          operator: 'gt',
+          right: '10',
+          negate: false,
+        },
+      ],
+    });
+
+    expect(fieldNames(wrapper)).toEqual(CONDITION_FIELDS.comparison.map((field) => field.name));
+    expect(labelOf(wrapper, 'subject')).toBe('What to check');
+    expect(labelOf(wrapper, 'operator')).toBe('How it compares');
+    expect(labelOf(wrapper, 'right')).toBe('Value');
+    expect(labelOf(wrapper, 'negate')).toBe('Pass when this does not hold');
+
+    wrapper.getComponent(Checkbox).vm.$emit('update:modelValue', true);
+    await wrapper.vm.$nextTick();
+
+    expect(lastCheck(wrapper).rules).toEqual([
+      {
+        type: 'comparison',
+        left: '{stream.viewers}',
+        operator: 'gt',
+        right: '10',
+        negate: true,
+      },
+    ]);
   });
 });
 
