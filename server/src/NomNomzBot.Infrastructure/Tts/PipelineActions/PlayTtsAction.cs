@@ -545,11 +545,25 @@ public sealed class PlayTtsAction : ICommandAction
             Emotes: TtsViewerWords.EmotesIn(ctx.Variables, ctx.TriggeredByDisplayName),
             SceneToken: sceneToken,
             ProviderOverride: providerOverride,
-            BudgetShare: budgetShare
+            BudgetShare: budgetShare,
+            // The run's own reward handler refunds a refusal right away; the dispatcher refunds the later
+            // drops: a rejected or expired approval and a cleared overlay queue.
+            Source: PaidSourceOf(ctx)
         );
 
         return (request, null);
     }
+
+    private static TtsRequestSource? PaidSourceOf(PipelineExecutionContext ctx) =>
+        (ctx.RewardId, ctx.RedemptionId) switch
+        {
+            ({ Length: > 0 } rewardId, { Length: > 0 } redemptionId) => new TtsRequestSource(
+                rewardId,
+                redemptionId,
+                RefundsOnRefusal: false
+            ),
+            _ => null,
+        };
 
     /// <summary>
     /// Reads the <c>segments</c> field — a JSON array (or JSON text of one) of
