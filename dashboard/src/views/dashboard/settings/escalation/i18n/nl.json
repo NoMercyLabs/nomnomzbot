@@ -8,6 +8,16 @@
         "save": "Opslaan",
         "loadError": "Het escalatiebeleid kon niet worden geladen.",
         "saveError": "Het escalatiebeleid kon niet worden opgeslagen.",
+        "contentPurge": {
+          "title": "Timeouts en kijkerinhoud",
+          "description": "Een ban haalt altijd de nummers, spraakregels, media en beloningen van een kijker van de stream.",
+          "loadError": "De inhoudsinstelling kon niet worden geladen.",
+          "saveError": "De inhoudsinstelling kon niet worden opgeslagen.",
+          "field": {
+            "title": "Inhoud verwijderen bij een timeout",
+            "help": "Haal ook de nummers, spraakregels, media en beloningen van de kijker met timeout van de stream en stop een regel die nu speelt."
+          }
+        },
         "policy": {
           "title": "Beleid",
           "description": "Wanneer de ladder werkt en hoe lang een overtreding meetelt."

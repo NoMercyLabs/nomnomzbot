@@ -25,6 +25,7 @@ import { refusalProblems } from '@/lib/errors';
 
 import SettingsPageFrame from '../components/SettingsPageFrame.vue';
 
+import ContentPurgePanel from './components/ContentPurgePanel.vue';
 import LadderPanel from './components/LadderPanel.vue';
 import PolicyPanel from './components/PolicyPanel.vue';
 import { sameDraft, toChange, toDraft, type EscalationDraft } from './escalationDraft';
@@ -160,6 +161,7 @@ function submit(): void {
         <div class="grid gap-4">
           <PolicyPanel v-model="draft" :shipped="shipped" :limits="limits" :errors="rowErrors" />
           <LadderPanel v-model="draft" :limits="limits" :errors="rowErrors" />
+          <ContentPurgePanel />
         </div>
       </ReadOnlyScope>
     </div>

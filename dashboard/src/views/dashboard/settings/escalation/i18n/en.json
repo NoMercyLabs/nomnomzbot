@@ -8,6 +8,16 @@
         "save": "Save",
         "loadError": "The escalation policy could not be loaded.",
         "saveError": "The escalation policy could not be saved.",
+        "contentPurge": {
+          "title": "Timeouts and viewer content",
+          "description": "A ban always takes a viewer's songs, speech lines, media and redemptions off the stream.",
+          "loadError": "The content setting could not be loaded.",
+          "saveError": "The content setting could not be saved.",
+          "field": {
+            "title": "Remove content on a timeout",
+            "help": "Also take the timed-out viewer's songs, speech lines, media and redemptions off the stream, and stop a line that is playing."
+          }
+        },
         "policy": {
           "title": "Policy",
           "description": "When the ladder runs and how long an offense counts."

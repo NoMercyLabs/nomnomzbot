@@ -350,6 +350,33 @@ describe('Escalation policy page', () => {
   });
 });
 
+describe('Content purge switch', () => {
+  const purgePath = '/api/v{version}/channels/{channelId}/moderation/content-purge';
+
+  beforeEach(() => {
+    http.GET.mockImplementation(async (path: string) =>
+      path === purgePath
+        ? ok({ purgeOnTimeout: false })
+        : ok(stored),
+    );
+  });
+
+  it('sends the new value to the content purge route at once and not through Save', async () => {
+    await open();
+    const toggle = field('purgeOnTimeout').querySelector<HTMLElement>('[role="switch"]')!;
+
+    expect(toggle.getAttribute('aria-checked')).toBe('false');
+
+    toggle.click();
+    await flushPromises();
+
+    const call = http.PUT.mock.calls.find(([path]) => path === purgePath);
+
+    expect(call?.[1]).toMatchObject({ body: { purgeOnTimeout: true } });
+    expect(http.PUT.mock.calls.some(([path]) => path !== purgePath)).toBe(false);
+  });
+});
+
 describe('Escalation route', () => {
   it('the sidebar entry resolves to the page and is gated by the read right', () => {
     const entry = dashboardNav
