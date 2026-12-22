@@ -47,7 +47,7 @@ import {
   smallestUrl,
 } from '@/lib/assetCards';
 import { emoteVars, lineHeadClass, lineHints, messageEffect, shownNameColor, spacingPadding, splitMentions, type ChatDisplay } from '../chatDisplay';
-import { lineToneWash } from '../lineTone';
+import { lineOutline, lineRadius } from '../lineTone';
 import ChatFragments from './ChatFragments.vue';
 import ChatLineHeader from './ChatLineHeader.vue';
 import ChatLinkPreviews from './ChatLinkPreviews.vue';
@@ -136,7 +136,7 @@ const rowClass = computed<string[]>(() => {
   if (props.focus === 'on') {
     classes.push('bg-primary/8');
   } else if (highlighted.value) {
-    classes.push(lineToneWash.primary);
+    classes.push(lineOutline);
   } else if (mentionsMe.value && props.focus !== 'dim') {
     classes.push('bg-primary/10');
   } else if (ownChannel.value) {
@@ -344,8 +344,8 @@ function pick(event: MouseEvent): void {
     :data-own-channel="ownChannel ? 'true' : undefined"
     :data-effect="effect ?? undefined"
     :data-highlighted="highlighted ? 'true' : undefined"
-    class="group/line relative flex cursor-pointer gap-2 rounded-lg text-sm leading-(--line-h) hover:bg-muted focus-within:bg-muted"
-    :class="rowClass"
+    class="group/line relative flex cursor-pointer gap-2 text-sm leading-(--line-h) hover:bg-muted focus-within:bg-muted"
+    :class="[lineRadius, rowClass]"
     :style="lineStyle"
     @click="pick"
   >

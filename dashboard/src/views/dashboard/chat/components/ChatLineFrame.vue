@@ -16,7 +16,7 @@ import { computed } from 'vue';
 import { useTime } from '@/composables/useTime';
 
 import { spacingPadding, type ChatDisplay } from '../chatDisplay';
-import { lineToneWash, type LineTone } from '../lineTone';
+import { lineRadius, lineToneWash, type LineTone } from '../lineTone';
 import ChatLineHeader from './ChatLineHeader.vue';
 
 const props = withDefaults(
@@ -41,47 +41,50 @@ const showTime = computed<boolean>(() =>
 </script>
 
 <template>
-  <div
-    data-line-frame
-    :data-tone="tone"
-    class="relative flex gap-2 rounded-lg text-sm leading-(--line-h)"
-    :class="[
-      spacingPadding[display.spacing],
-      compact ? 'px-2' : 'px-3',
-      lineToneWash[tone],
-      { 'max-w-[65ch]': display.narrow },
-    ]"
-  >
-    <time
-      v-if="showTime && display.rows === 'one'"
-      class="flex-none text-muted-foreground tabular-nums"
-      :datetime="timestamp"
-    >{{ stamp }}</time>
-    <span
-      v-if="display.avatars"
-      data-avatar-place
-      aria-hidden="true"
-      class="flex-none"
-      :class="display.rows === 'two' ? 'mt-0.5 size-9' : 'size-6'"
-    />
-    <div class="min-w-0 flex-1">
-      <ChatLineHeader :tone="tone">
-        <template v-if="$slots.icon" #icon>
-          <slot name="icon" />
-        </template>
-        <template #label>
-          <span class="font-medium text-foreground"><slot name="label" /></span>
-        </template>
-        <template #meta>
-          <slot name="meta" />
-          <time
-            v-if="showTime && display.rows === 'two'"
-            class="tabular-nums"
-            :datetime="timestamp"
-          >{{ stamp }}</time>
-        </template>
-      </ChatLineHeader>
-      <slot />
+  <div class="py-0.5">
+    <div
+      data-line-frame
+      :data-tone="tone"
+      class="relative flex gap-2 text-sm leading-(--line-h)"
+      :class="[
+        lineRadius,
+        spacingPadding[display.spacing],
+        compact ? 'px-2' : 'px-3',
+        lineToneWash[tone],
+        { 'max-w-[65ch]': display.narrow },
+      ]"
+    >
+      <time
+        v-if="showTime && display.rows === 'one'"
+        class="flex-none text-muted-foreground tabular-nums"
+        :datetime="timestamp"
+      >{{ stamp }}</time>
+      <span
+        v-if="display.avatars"
+        data-avatar-place
+        aria-hidden="true"
+        class="flex-none"
+        :class="display.rows === 'two' ? 'mt-0.5 size-9' : 'size-6'"
+      />
+      <div class="min-w-0 flex-1">
+        <ChatLineHeader :tone="tone">
+          <template v-if="$slots.icon" #icon>
+            <slot name="icon" />
+          </template>
+          <template #label>
+            <span class="font-medium text-foreground"><slot name="label" /></span>
+          </template>
+          <template #meta>
+            <slot name="meta" />
+            <time
+              v-if="showTime && display.rows === 'two'"
+              class="tabular-nums"
+              :datetime="timestamp"
+            >{{ stamp }}</time>
+          </template>
+        </ChatLineHeader>
+        <slot />
+      </div>
     </div>
   </div>
 </template>
