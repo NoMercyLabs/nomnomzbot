@@ -19,6 +19,7 @@ import { VitePWA } from 'vite-plugin-pwa';
 
 import { botProxy } from './vite-plugins/botRoots';
 import { designerIcons } from './vite-plugins/designerIcons';
+import { codeEditorAliases, codeEditorPlugins } from './vite-plugins/codeEditorBuild';
 import { esmInsteadOfUmd } from './vite-plugins/esmInsteadOfUmd';
 import { hmrPageHost } from './vite-plugins/hmrPageHost';
 import { legalPages } from './vite-plugins/legalPages';
@@ -177,7 +178,7 @@ export default defineConfig({
     },
   },
   // A worker is built apart from the page, with its own plugins.
-  worker: { plugins: () => [esmInsteadOfUmd(), strictLint()] },
+  worker: { plugins: codeEditorPlugins },
   // 5090 is the registered OAuth origin; the proxy keeps the refresh cookie same-origin.
   // xfwd tells the bot the address the browser used (a phone on the network is not localhost), so its
   // sign-in callback and its refresh origin check match that address.
@@ -194,15 +195,7 @@ export default defineConfig({
   resolve: {
     alias: [
       { find: '@', replacement: fileURLToPath(new URL('./src', import.meta.url)) },
-      // monaco-vim's browser build is a UMD file that calls require(); its ES module build is the one to load.
-      // Its exports map hides that file, so the alias names it by path.
-      {
-        find: /^monaco-vim$/,
-        replacement: fileURLToPath(new URL('./node_modules/monaco-vim/dist/index.mjs', import.meta.url)),
-      },
-      // monaco-vim asks for the old deep paths ("monaco-editor/esm/vs/editor/editor.api"); monaco-editor 0.58
-      // exports them as "monaco-editor/editor/editor.api.js", the same module the editor itself loads.
-      { find: /^monaco-editor\/esm\/vs\/(.+?)(?:\.js)?$/, replacement: 'monaco-editor/$1.js' },
+      ...codeEditorAliases,
     ],
   },
   // The code editor's web workers import these. Found only when a worker first loads, they made the dev

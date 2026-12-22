@@ -15,6 +15,7 @@ import { defineConfig } from 'vite';
 import vue from '@vitejs/plugin-vue';
 import tailwindcss from '@tailwindcss/vite';
 
+import { codeEditorAliases, codeEditorPlugins } from './vite-plugins/codeEditorBuild';
 import { designerIcons } from './vite-plugins/designerIcons';
 import { siteFiles } from './vite-plugins/siteFiles';
 import { widgetDemoSdk } from './vite-plugins/widgetDemoSdk';
@@ -35,7 +36,11 @@ export default defineConfig({
     designerIcons(),
     siteFiles(siteDomain, sitePages),
     widgetDemoSdk(),
+    // The live feature pages hold the real dashboard pages, and those hold the code editor.
+    ...codeEditorPlugins(),
   ],
+  // A worker is built apart from the page, with its own plugins (the code editor's workers).
+  worker: { plugins: codeEditorPlugins },
   build: {
     outDir: 'dist-site',
     emptyOutDir: true,
@@ -48,8 +53,6 @@ export default defineConfig({
     },
   },
   resolve: {
-    alias: {
-      '@': resolve('src'),
-    },
+    alias: [{ find: '@', replacement: resolve('src') }, ...codeEditorAliases],
   },
 });

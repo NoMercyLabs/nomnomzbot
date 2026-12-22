@@ -11,7 +11,6 @@
 
 import { createRequire } from 'node:module';
 import { dirname, join } from 'node:path';
-import { fileURLToPath } from 'node:url';
 
 import strict from '@nomercy-entertainment/strict-typescript';
 import type { Linter } from 'eslint';
@@ -23,7 +22,8 @@ const BLOCKS = 'strict-lint:blocks';
 const EMPTY = 'strict-lint:empty';
 
 const require = createRequire(import.meta.url);
-const folder = fileURLToPath(new URL('./strict-lint/', import.meta.url));
+// The folder name, not a URL: a unit test that loads a build config gives this module no file URL.
+const folder = join(import.meta.dirname, 'strict-lint');
 const eslintRoot = dirname(require.resolve('eslint/package.json'));
 
 const NODE_PARTS = join(folder, 'node-parts.cjs');
