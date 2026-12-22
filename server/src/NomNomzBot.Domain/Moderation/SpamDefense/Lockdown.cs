@@ -43,6 +43,22 @@ public enum LockdownControl
 }
 
 /// <summary>
+/// The channel's own output a raid would hijack. Lockdown silences each of these while its window is
+/// open, on every platform at once, because they all reach the stream itself.
+/// </summary>
+public enum LockdownOutput
+{
+    /// <summary>Follow, raid, sub and every other on-stream alert.</summary>
+    Alerts,
+
+    /// <summary>Text-to-speech lines read out on stream.</summary>
+    Tts,
+
+    /// <summary>Chat lines shown in the chat overlay.</summary>
+    OverlayChat,
+}
+
+/// <summary>
 /// What one platform can actually do. Lockdown is a per-platform capability map, not one uniform
 /// action: where a platform offers nothing pre-emptive we are honestly reactive there, and say so,
 /// rather than implying cover we do not have.
@@ -179,6 +195,13 @@ public sealed class LockdownWindow
     public IReadOnlyList<EngagedControl> Engaged => _engaged;
 
     public bool IsActive(DateTimeOffset now) => EndedAt is null && now < ExpiresAt;
+
+    /// <summary>
+    /// Whether this window keeps <paramref name="output"/> off the stream right now. Every output comes
+    /// back the moment the window ends, even while a room setting still waits to be put back.
+    /// </summary>
+    public bool Silences(LockdownOutput output, DateTimeOffset now) =>
+        Enum.IsDefined(output) && IsActive(now);
 
     /// <summary>
     /// Work out what can be tightened here. Requested controls the platform does not support come back
