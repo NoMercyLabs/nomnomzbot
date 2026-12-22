@@ -25,6 +25,7 @@ import { Button } from '@/components/ui/button';
 import { useCurrentChannel } from '@/composables/useCurrentChannel';
 
 import { chatDisplayDefaults, type ChatDisplay } from '../chatDisplay';
+import ChatEventsSettings from './ChatEventsSettings.vue';
 import ChatStatusSettings from './ChatStatusSettings.vue';
 
 type SwitchName =
@@ -227,6 +228,7 @@ function reset(): void {
           </div>
         </RowGroup>
       </section>
+      <ChatEventsSettings />
       <ChatStatusSettings v-model="display" />
     </div>
     <template #footer>

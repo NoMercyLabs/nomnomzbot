@@ -308,6 +308,83 @@
         "profile": "Open profiel van {name}",
         "profileTip": "Open profiel"
       },
+      "event": {
+        "settings": {
+          "title": "Gebeurtenissen",
+          "show": "Gebeurtenissen in de chat tonen",
+          "showHelp": "Raids, subs, cheers en andere gebeurtenissen vallen op in de chat, de grootste het meest.",
+          "group": {
+            "raids": "Raids",
+            "hypeTrain": "Hype trains",
+            "subs": "Subs en cadeausubs",
+            "cheers": "Cheers en donaties",
+            "redemptions": "Ingewisselde beloningen",
+            "follows": "Volgers",
+            "shoutouts": "Shoutouts",
+            "polls": "Polls en voorspellingen",
+            "roles": "Nieuwe moderators en VIP's",
+            "adBreaks": "Reclamepauzes",
+            "milestones": "Kijkreeksen en jubilea"
+          }
+        },
+        "kind": {
+          "raid": "Raid",
+          "unraid": "Raid geannuleerd",
+          "hypeTrainBegin": "Hype train gestart",
+          "hypeTrainLevel": "Hype train een niveau hoger",
+          "hypeTrainEnd": "Hype train afgelopen",
+          "giftBomb": "Cadeausubs",
+          "subGift": "Cadeausub",
+          "sub": "Abonnement",
+          "resub": "Abonnement verlengd",
+          "upgrade": "Sub-upgrade",
+          "payItForward": "Doorgeven",
+          "cheer": "Cheer",
+          "bitsBadge": "Bits-badge",
+          "charity": "Donatie aan een goed doel",
+          "redemption": "Beloning ingewisseld",
+          "follow": "Nieuwe volger",
+          "shoutoutReceived": "Shoutout gekregen",
+          "shoutoutSent": "Shoutout gegeven",
+          "pollBegin": "Poll gestart",
+          "pollEnd": "Poll afgelopen",
+          "predictionBegin": "Voorspelling gestart",
+          "predictionLock": "Voorspelling gesloten",
+          "predictionEnd": "Voorspelling afgelopen",
+          "moderatorAdded": "Nieuwe moderator",
+          "moderatorRemoved": "Moderator verwijderd",
+          "vipAdded": "Nieuwe VIP",
+          "vipRemoved": "VIP verwijderd",
+          "adBreak": "Reclamepauze",
+          "watchStreak": "Kijkreeks",
+          "modiversary": "Moderatorjubileum",
+          "giftedDrops": "Cadeau-Drops"
+        },
+        "verb": {
+          "raid": "raidde met",
+          "giftBomb": "gaf",
+          "subGift": "gaf een sub aan",
+          "sub": "abonneerde",
+          "resub": "verlengde het abonnement",
+          "cheer": "cheerde",
+          "redemption": "wisselde in",
+          "follow": "volgt nu",
+          "shoutoutReceived": "gaf jou een shoutout naar",
+          "shoutoutSent": "kreeg jouw shoutout",
+          "moderatorAdded": "is nu moderator",
+          "moderatorRemoved": "is geen moderator meer",
+          "vipAdded": "is nu VIP",
+          "vipRemoved": "is geen VIP meer"
+        },
+        "amount": {
+          "viewers": "{count} kijker | {count} kijkers",
+          "bits": "{count} Bit | {count} Bits",
+          "gifts": "{count} sub | {count} subs",
+          "months": "{count} maand | {count} maanden",
+          "level": "niveau {count} | niveau {count}",
+          "tier": "Tier {tier}"
+        }
+      },
       "native": {
         "notice": {
           "sub": "Twitch-abonnement",

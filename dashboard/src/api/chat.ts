@@ -52,6 +52,18 @@ export type ChatLineRedemption = {
   };
 };
 
+// A channel event the hub pushed (a follow, a hype train, a poll), shown as a chat line. It is built from a
+// live hub event, so a line from the stored history never carries one.
+export type ChatLineEvent = {
+  event: {
+    type: string;
+    amount: number | null;
+    title: string | null;
+    tier: string | null;
+    months: number | null;
+  };
+};
+
 // A review-queue item shown as a chat line for the moderators: held, flagged, and later resolved.
 export type ChatLineAttention = { attention: components['schemas']['ModerationQueueItem'] };
 
@@ -76,6 +88,7 @@ export type ChatLine =
   Partial<Pick<ChatMessagePayload, 'kind' | 'removed'>> &
   Partial<Pick<ChatLineMark, 'timeoutSeconds'>> &
   Partial<ChatLineRedemption> &
+  Partial<ChatLineEvent> &
   Partial<ChatLineAttention> &
   Partial<ChatLineSending>;
 

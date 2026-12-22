@@ -1,0 +1,236 @@
+// -----------------------------------------------------------------------------
+//  Copyright (c) NoMercy Labs.
+//
+//  This file is part of NomNomzBot. You may use, change and share it for free,
+//  for any noncommercial purpose, under the PolyForm Noncommercial License
+//  1.0.0. You may not earn money with it. Distributed WITHOUT ANY WARRANTY.
+//  See LICENSE for details, and TRADEMARKS.md for the name and logo.
+//
+//  SPDX-License-Identifier: PolyForm-Noncommercial-1.0.0
+// -----------------------------------------------------------------------------
+
+// Stoney 2026-12-22: "i want all events to stand out from a normal chat message so if i don't want to hear
+// rewards myself i still see them visually with importance". Each event draws as an event line of its level.
+import { QueryClient, VueQueryPlugin } from '@tanstack/vue-query';
+import { mount, type VueWrapper } from '@vue/test-utils';
+import { createPinia } from 'pinia';
+import { describe, expect, it } from 'vitest';
+import { createMemoryHistory, createRouter } from 'vue-router';
+
+import type { ChatLine } from '@/api/chat';
+import { i18n } from '@/i18n';
+import appWords from '@/i18n/locales/en.json';
+import { channelEventLine } from '@/realtime/channelEventLines';
+import { eventBaseLine, rewardLine } from '@/realtime/redemptionLines';
+
+import { chatDisplayDefaults } from '../chatDisplay';
+import { chatEventOf, eventGroups } from '../chatEvents';
+import EventLine from '../components/EventLine.vue';
+import { keepsLine, shownEvent, type ChatEventDisplay } from '../eventDisplay';
+import en from '../i18n/en.json';
+import { lineToneLoud, lineToneWash } from '../lineTone';
+
+i18n.global.mergeLocaleMessage('en', appWords);
+i18n.global.mergeLocaleMessage('en', en);
+
+const who = {
+  userId: 'u1',
+  displayName: 'Supporter',
+  username: 'supporter',
+  channelId: 'c1',
+  timestamp: '2026-12-22T20:00:00Z',
+  message: '',
+  color: null,
+};
+
+const notice = (noticeType: string, fields: Partial<ChatLine>): ChatLine => ({
+  ...eventBaseLine(`notice:${noticeType}`, who),
+  kind: 'notice',
+  noticeType,
+  ...fields,
+});
+
+const hubEvent = (type: string, data: Record<string, string | number>): ChatLine | null =>
+  channelEventLine({
+    type,
+    broadcasterId: 'c1',
+    userId: 'u1',
+    userDisplayName: 'Supporter',
+    data,
+    timestamp: '2026-12-22T20:00:00Z',
+  });
+
+const raid = notice('raid', { raidViewerCount: 120 });
+const resub = notice('resub', {
+  subTier: '1000',
+  cumulativeMonths: 14,
+  message: 'love the stream',
+});
+const giftBomb = notice('community_sub_gift', { giftCount: 10, subTier: '1000' });
+const cheer: ChatLine = {
+  ...eventBaseLine('m-cheer', { ...who, message: 'Cheer500 go go' }),
+  kind: 'message',
+  isCheer: true,
+  bitsAmount: 500,
+};
+const redemption = rewardLine({
+  broadcasterId: 'c1',
+  rewardId: 'rw',
+  rewardTitle: 'Hydrate',
+  redemptionId: 'r1',
+  userId: 'u1',
+  userDisplayName: 'Supporter',
+  cost: 500,
+  userInput: null,
+  timestamp: '2026-12-22T20:00:00Z',
+});
+const follow = hubEvent('follow', { displayName: 'Supporter' });
+const hypeLevel = hubEvent('hype_train_progress', { level: 3 });
+const poll = hubEvent('poll_begin', { title: 'Next game?' });
+
+function mounted(line: ChatLine): VueWrapper {
+  const event = chatEventOf(line);
+
+  if (!event)
+    throw new Error(`${line.id} is no event`);
+
+  const queries = new QueryClient();
+  const router = createRouter({
+    history: createMemoryHistory(),
+    routes: [{ path: '/', component: { render: () => null } }],
+  });
+
+  return mount(EventLine, {
+    props: {
+      line,
+      event,
+      display: chatDisplayDefaults,
+    },
+    global: { plugins: [i18n, createPinia(), router, [VueQueryPlugin, { queryClient: queries }]] },
+  });
+}
+
+const frameClasses = (wrapper: VueWrapper): string[] =>
+  wrapper.get('[data-line-frame]').classes();
+
+const amounts = (wrapper: VueWrapper): string[] =>
+  wrapper.findAll('[data-event-amount]').map((amount) =>
+    amount.text());
+
+describe('event lines: who, what and how much', () => {
+  it('a raid names the raider, says raided and sets the viewers apart', () => {
+    const wrapper = mounted(raid);
+
+    expect(wrapper.get('[data-line-label]').text()).toBe('Raid');
+    expect(wrapper.get('[data-event-verb]').text()).toBe('raided with');
+    expect(wrapper.get('p.wrap-anywhere').text()).toMatch(/^Supporter/);
+    expect(amounts(wrapper)).toEqual(['120 viewers']);
+  });
+
+  it('a resub sets the tier and months apart and keeps the chatter\'s words', () => {
+    const wrapper = mounted(resub);
+
+    expect(amounts(wrapper)).toEqual(['Tier 1', '14 months']);
+    expect(wrapper.get('[data-event-message]').text()).toBe('love the stream');
+  });
+
+  it('a gift bomb counts the subs', () => {
+    expect(amounts(mounted(giftBomb))).toEqual(['10 subs', 'Tier 1']);
+  });
+
+  it('a cheer message is an event line with its Bits and its words', () => {
+    const wrapper = mounted(cheer);
+
+    expect(amounts(wrapper)).toEqual(['500 Bits']);
+    expect(wrapper.get('[data-event-message]').text()).toBe('Cheer500 go go');
+  });
+
+  it('a redemption names the reward and its cost', () => {
+    const wrapper = mounted(redemption);
+
+    expect(wrapper.get('[data-event-title]').text()).toBe('Hydrate');
+    expect(amounts(wrapper)).toEqual(['500 points']);
+  });
+
+  it('a follow says who followed', () => {
+    expect(mounted(follow as ChatLine).get('[data-event-verb]').text()).toBe('followed');
+  });
+
+  it('a hype train level up names the level', () => {
+    expect(amounts(mounted(hypeLevel as ChatLine))).toEqual(['level 3']);
+  });
+
+  it('a poll shows its question', () => {
+    expect(mounted(poll as ChatLine).get('[data-event-title]').text()).toBe('Next game?');
+  });
+});
+
+describe('event levels', () => {
+  it.each([
+    [raid, 'loud'],
+    [giftBomb, 'loud'],
+    [hypeLevel, 'loud'],
+    [resub, 'clear'],
+    [cheer, 'clear'],
+    [redemption, 'clear'],
+    [follow, 'quiet'],
+    [poll, 'quiet'],
+  ])('%#: the line carries its level', (line, level) => {
+    expect(mounted(line as ChatLine).get('[data-line-frame]').element.parentElement?.dataset.eventLevel)
+      .toBe(level);
+  });
+
+  it('a cheer of 1000 Bits is loud', () => {
+    expect(chatEventOf({ ...cheer, bitsAmount: 1000 })?.level).toBe('loud');
+  });
+
+  it('a loud line has the stronger tint and the ring; a quiet one has neither', () => {
+    const loud = frameClasses(mounted(raid));
+    const quiet = frameClasses(mounted(follow as ChatLine));
+
+    const loudClasses = lineToneLoud.primary.split(' ');
+    const quietClasses = lineToneWash.neutral.split(' ');
+
+    expect(loud).toEqual(expect.arrayContaining(loudClasses));
+    expect(quiet).toEqual(expect.arrayContaining(quietClasses));
+    expect(quiet).not.toContain('ring-1');
+  });
+
+  it('a loud and a clear label are semibold; a quiet label is medium', () => {
+    expect(mounted(raid).get('[data-line-label]').classes()).toContain('font-semibold');
+    expect(mounted(follow as ChatLine).get('[data-line-label]').classes()).toContain('font-medium');
+  });
+});
+
+describe('event switches', () => {
+  const lines = [raid, resub, giftBomb, cheer, redemption, follow, hypeLevel, poll] as ChatLine[];
+  const allOn = { show: true, hidden: [] } as const satisfies ChatEventDisplay;
+  const eventsOff = { show: false, hidden: [] } as const satisfies ChatEventDisplay;
+  const everyGroupOff = { show: true, hidden: eventGroups } as const satisfies ChatEventDisplay;
+
+  it('every line draws as an event while events are on', () => {
+    expect(lines.filter((line) =>
+      shownEvent(line, allOn) !== null)).toHaveLength(lines.length);
+  });
+
+  it('a group switched off draws none of its lines as events and drops the hub-only ones', () => {
+    const noFollows = { show: true, hidden: ['follows'] } as const satisfies ChatEventDisplay;
+
+    expect(shownEvent(follow as ChatLine, noFollows)).toBeNull();
+    expect(keepsLine(follow as ChatLine, noFollows)).toBe(false);
+    expect(shownEvent(raid, noFollows)?.kind).toBe('raid');
+  });
+
+  it.each([
+    ['events off', eventsOff],
+    ['every group off', everyGroupOff],
+  ])('%s: the feed is the old feed, drawn the old way', (_name, display) => {
+    const kept = lines.filter((line) =>
+      keepsLine(line, display));
+
+    expect(kept).toEqual([raid, resub, giftBomb, cheer, redemption]);
+
+    expect(kept.filter((line) =>
+      shownEvent(line, display) !== null)).toEqual([]);
+  });
+});

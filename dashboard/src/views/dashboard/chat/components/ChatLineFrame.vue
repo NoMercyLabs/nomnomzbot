@@ -16,7 +16,8 @@ import { computed } from 'vue';
 import { useTime } from '@/composables/useTime';
 
 import { spacingPadding, type ChatDisplay } from '../chatDisplay';
-import { lineRadius, lineToneWash, type LineTone } from '../lineTone';
+import type { EventLevel } from '../chatEvents';
+import { lineRadius, lineToneLoud, lineToneWash, type LineTone } from '../lineTone';
 import ChatLineHeader from './ChatLineHeader.vue';
 
 const props = withDefaults(
@@ -25,9 +26,33 @@ const props = withDefaults(
     timestamp: string;
     tone?: LineTone;
     compact?: boolean;
+    // An event line's importance; a loud one takes the stronger tint and the ring.
+    level?: EventLevel;
+    // A reward's own color, behind the line instead of the tone's tint.
+    tint?: string | null;
   }>(),
-  { tone: 'neutral', compact: false },
+  {
+    tone: 'neutral',
+    compact: false,
+    level: undefined,
+    tint: null,
+  },
 );
+
+const wash = computed<string>(() =>
+  props.level === 'loud'
+    ? lineToneLoud[props.tone]
+    : lineToneWash[props.tone]);
+
+const tintStyle = computed(() =>
+  props.tint
+    ? { backgroundColor: `color-mix(in oklab, ${props.tint} 15%, transparent)` }
+    : undefined);
+
+const labelWeight = computed<string>(() =>
+  props.level === 'clear' || props.level === 'loud'
+    ? 'font-semibold'
+    : 'font-medium');
 
 const clock = useTime();
 
@@ -50,9 +75,10 @@ const showTime = computed<boolean>(() =>
         lineRadius,
         spacingPadding[display.spacing],
         compact ? 'px-2' : 'px-3',
-        lineToneWash[tone],
+        wash,
         { 'max-w-[65ch]': display.narrow },
       ]"
+      :style="tintStyle"
     >
       <time
         v-if="showTime && display.rows === 'one'"
@@ -72,7 +98,7 @@ const showTime = computed<boolean>(() =>
             <slot name="icon" />
           </template>
           <template #label>
-            <span class="font-medium text-foreground"><slot name="label" /></span>
+            <span data-line-label class="text-foreground" :class="labelWeight"><slot name="label" /></span>
           </template>
           <template #meta>
             <slot name="meta" />

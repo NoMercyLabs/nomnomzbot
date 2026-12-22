@@ -281,6 +281,11 @@ const KINDS: Record<string, ActivityKind> = {
 
 const OTHER: ActivityKind = { icon: Megaphone, label: 'other' };
 
+// The icon of an event type, so the chat feed draws an event with the same icon as the activity feed.
+export function activityIcon(type: string): Component {
+  return (KINDS[type] ?? OTHER).icon;
+}
+
 export function describeActivity(event: ActivityEvent) {
   const kind = KINDS[event.type] ?? OTHER;
   const data = parseActivityData(event.data);
