@@ -94,6 +94,13 @@ vi.mock('@/api/client', () => ({
       if (path.endsWith('/auth/me'))
         return { data: { data: { username: 'viewer_me', displayName: 'Viewer_Me' } }, response: { status: 200, ok: true } };
 
+      if (path.endsWith('/viewer/me/commands')) {
+        return {
+          data: { data: [{ name: 'hug' }, { name: '!sr' }] },
+          response: { status: 200, ok: true },
+        };
+      }
+
       return path.endsWith('/chat/viewer/emotes')
         ? { data: { data: [] }, response: { status: 200, ok: true } }
         : { data: { data: history }, response: { status: 200, ok: true } };
@@ -235,6 +242,28 @@ describe('the viewer chat page', () => {
     expect(document.body.querySelector('[data-mod-tools-toggle]')).toBeNull();
     expect(document.body.querySelector('[data-identity-toggle]')).toBeNull();
     expect(document.body.querySelector('[data-mod-tools-panel]')).toBeNull();
+  });
+
+  // Stoney 2026-12-22: autocomplete for channel commands. A viewer is offered the commands the bot says they may
+  // run, by name; the channel's command replies are a moderator read, so no argument hint shows.
+  it('offers the commands the bot lists for the viewer after an exclamation mark, without reading replies', async () => {
+    await open();
+
+    const editor = (document.body.querySelector('[data-composer]') as HTMLElement & { editor: Editor }).editor;
+
+    editor.commands.setContent('!');
+    editor.commands.insertContent('s');
+    await settle();
+
+    const offered = [...document.body.querySelectorAll<HTMLElement>('[data-suggestion]')].map((option) =>
+      option.dataset.suggestion);
+
+    expect(offered).toEqual(['!sr']);
+
+    const asked = calls.filter((call) =>
+      call.method === 'GET' && call.path.endsWith('/channels/{channelId}/commands'));
+
+    expect(asked).toEqual([]);
   });
 
   it('sends a typed message to the viewer endpoint with no sender identity', async () => {

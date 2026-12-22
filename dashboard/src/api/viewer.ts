@@ -104,6 +104,36 @@ export function useViewerQueue(
   );
 }
 
+export type ViewerCommand = components['schemas']['ViewerCommand'];
+
+export const viewerCommandsKey = (channelId: string | null): KeyParts => [
+  'channels',
+  channelId,
+  'viewer',
+  'commands',
+];
+
+// The enabled commands the signed-in person may run in the channel, by name: the bot filters by their level.
+export function useViewerCommands(
+  channelId: MaybeRefOrGetter<string | null>,
+): UseQueryReturnType<ViewerCommand[], Error> {
+  return channelQuery(
+    channelId,
+    viewerCommandsKey,
+    async (id: string): Promise<ViewerCommand[]> => {
+      const { data, error, response } = await client.GET(
+        '/api/v{version}/channels/{channelId}/viewer/me/commands',
+        { params: { path: { version, channelId: id } } },
+      );
+
+      if (error !== undefined)
+        throw failed('commands', response.status, error);
+
+      return data?.data ?? [];
+    },
+  );
+}
+
 export type WatchedChannel = components['schemas']['WatchedChannel'];
 
 export const watchedChannelsKey: KeyParts = ['viewer', 'watched-channels'];

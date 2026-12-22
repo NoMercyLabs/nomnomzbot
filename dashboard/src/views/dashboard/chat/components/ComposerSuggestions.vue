@@ -48,7 +48,7 @@ const emit = defineEmits<{ pick: [suggestion: Suggestion] }>();
         class="size-6 flex-none object-contain"
       />
       <span v-else-if="suggestion.kind === 'emoji'" class="flex size-6 flex-none items-center justify-center text-lg" aria-hidden="true">{{ suggestion.insert }}</span>
-      <!-- A command row is the name in full, then its arguments; the list after "/" holds nothing but commands. -->
+      <!-- A command row is the name in full, then its arguments. A command or chatter list is all one kind, so no kind word. -->
       <template v-if="suggestion.kind === 'command'">
         <span class="flex-none">{{ suggestion.label }}</span>
         <span class="min-w-0 flex-1 truncate text-end text-xs text-muted-foreground">{{ suggestion.hint }}</span>
@@ -57,7 +57,7 @@ const emit = defineEmits<{ pick: [suggestion: Suggestion] }>();
         <span class="min-w-0 flex-1 truncate">{{ suggestion.label }}</span>
         <span v-if="suggestion.hint" class="min-w-0 truncate text-xs text-muted-foreground">{{ suggestion.hint }}</span>
       </template>
-      <span v-if="suggestion.kind !== 'command'" data-suggestion-kind class="flex-none text-xs text-muted-foreground">{{
+      <span v-if="suggestion.kind === 'emote' || suggestion.kind === 'emoji'" data-suggestion-kind class="flex-none text-xs text-muted-foreground">{{
         suggestion.provider
           ? $t(`asset.providers.${suggestion.provider}`)
           : $t(`dashboard.chat.composer.kind.${suggestion.kind}`)

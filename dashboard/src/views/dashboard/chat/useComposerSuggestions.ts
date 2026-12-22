@@ -15,23 +15,30 @@ import type { ChatEmoteEntry } from '@/api/chat';
 import { merge } from '@/lib/array';
 
 import {
+  argumentSuggestions,
+  channelCommandSuggestions,
   chatterSuggestions,
   commandSuggestions,
   emojiSuggestions,
   emoteSuggestions,
   suggestionLimit,
   tokenAt,
+  type ArgumentHints,
+  type ChannelCommand,
   type Suggestion,
 } from './composerSuggest';
 import { loadEmoji, type EmojiEntry } from './emojiCatalog';
 
-// The list the composer offers for the word at the caret: emotes then emoji after ":", chatters after "@".
+// The list the composer offers for the word at the caret: emotes then emoji after ":", chatters after "@",
+// the channel's commands after "!" and the chatters again after a command that takes a user.
 // Escape hides it until the text changes; each new word starts at the top of the list.
 export function useComposerSuggestions(
   text: Ref<string>,
   caret: Ref<number>,
   emotes: MaybeRefOrGetter<readonly ChatEmoteEntry[]>,
   chatters: MaybeRefOrGetter<readonly string[]>,
+  commands: MaybeRefOrGetter<readonly ChannelCommand[]>,
+  hints: MaybeRefOrGetter<ArgumentHints>,
 ) {
   const emoji = shallowRef<EmojiEntry[]>([]);
   const dismissed = ref(false);
@@ -62,6 +69,18 @@ export function useComposerSuggestions(
 
     if (found.trigger === '/')
       return commandSuggestions(found.query);
+
+    if (found.trigger === '!')
+      return channelCommandSuggestions(toValue(commands), found.query, toValue(hints));
+
+    if (found.trigger === 'argument') {
+      return argumentSuggestions(
+        toValue(commands),
+        found.command,
+        toValue(chatters),
+        found.query,
+      );
+    }
 
     if (found.trigger === '@')
       return chatterSuggestions(toValue(chatters), found.query);
