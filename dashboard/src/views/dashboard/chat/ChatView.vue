@@ -638,13 +638,14 @@ async function confirmBan(): Promise<void> {
               {{ $t('dashboard.chat.viewer.clearFocus', { name: focusedName }) }}
             </Button>
           </template>
-          <div class="relative flex h-full min-h-80 flex-col">
+          <div class="flex h-full min-h-80 flex-col gap-2">
+            <!-- In its own row above the feed, so it never covers a line or its controls. -->
             <Button
               v-if="canSeeAttention && !searching && openAttention.length > 0"
               data-attention-jump
               variant="outline"
               size="sm"
-              class="absolute top-3 left-1/2 z-10 -translate-x-1/2 border-warning shadow-md"
+              class="flex-none self-center border-warning"
               @click="jumpToAttention"
             >
               {{ $t('dashboard.chat.attention.open', { count: openAttention.length }) }}
