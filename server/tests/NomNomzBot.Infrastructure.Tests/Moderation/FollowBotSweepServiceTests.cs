@@ -47,6 +47,8 @@ public class FollowBotSweepServiceTests : IDisposable
     private readonly SqliteConnection _connection;
     private readonly FakeTimeProvider _time = new(Now);
     private readonly ITwitchUsersApi _twitch = Substitute.For<ITwitchUsersApi>();
+    private readonly ITwitchModerationApi _moderation = Substitute.For<ITwitchModerationApi>();
+    private readonly ITwitchChannelsApi _channels = Substitute.For<ITwitchChannelsApi>();
     private readonly Dictionary<string, TwitchUser> _profiles = [];
 
     public FollowBotSweepServiceTests()
@@ -89,6 +91,25 @@ public class FollowBotSweepServiceTests : IDisposable
                 Arg.Any<CancellationToken>()
             )
             .Returns(Result.Success());
+        _moderation
+            .BanUserAsync(
+                Arg.Any<Guid>(),
+                Arg.Any<string>(),
+                Arg.Any<string?>(),
+                Arg.Any<CancellationToken>()
+            )
+            .Returns(call =>
+                Result.Success(
+                    new TwitchBanResult("chan-ext", "chan-ext", call.ArgAt<string>(1), Now, null)
+                )
+            );
+        _channels
+            .GetChannelFollowerAsync(
+                Arg.Any<Guid>(),
+                Arg.Any<string>(),
+                Arg.Any<CancellationToken>()
+            )
+            .Returns(Result.Success<TwitchChannelFollower?>(null));
     }
 
     public void Dispose() => _connection.Dispose();
@@ -154,7 +175,7 @@ public class FollowBotSweepServiceTests : IDisposable
     private static SpamDefenseSettings Live => new() { DryRun = false };
 
     private FollowBotSweepService NewSweep(AppDbContext db) =>
-        new(db, _twitch, _time, NullLogger<FollowBotSweepService>.Instance);
+        new(db, _twitch, _moderation, _channels, _time, NullLogger<FollowBotSweepService>.Instance);
 
     private async Task<List<FollowBotBlock>> StoredBlocksAsync()
     {
@@ -388,6 +409,46 @@ public class FollowBotSweepServiceTests : IDisposable
         outcome.Blocked.Should().Be(1);
         outcome.Failed.Should().Be(1);
         (await StoredBlocksAsync()).Select(r => r.SubjectPlatformUserId).Should().Equal("1002");
+    }
+
+    [Fact]
+    public async Task AProvenAccount_IsBannedWithReasonFollowBot_AndItsFollowIsReadAfterTheBlock()
+    {
+        AddBot("1001");
+        AddRealViewer("2001");
+
+        using AppDbContext db = NewDbContext();
+        FollowBotSweepOutcome outcome = await NewSweep(db)
+            .SweepAsync(Channel, Window("1001", "2001"), Live);
+
+        outcome.Should().Be(new FollowBotSweepOutcome(2, 1, 1, 0, false));
+        await _moderation
+            .Received(1)
+            .BanUserAsync(Channel, "1001", "follow bot", Arg.Any<CancellationToken>());
+        await _moderation
+            .DidNotReceive()
+            .BanUserAsync(Channel, "2001", Arg.Any<string?>(), Arg.Any<CancellationToken>());
+        await _channels
+            .Received(1)
+            .GetChannelFollowerAsync(Channel, "1001", Arg.Any<CancellationToken>());
+        (await StoredBlocksAsync()).Should().ContainSingle(r => r.SubjectPlatformUserId == "1001");
+    }
+
+    [Fact]
+    public async Task ABanTwitchRefuses_IsReportedAsFailed_AndLeavesNoRow()
+    {
+        AddBot("1001");
+        _moderation
+            .BanUserAsync(Channel, "1001", Arg.Any<string?>(), Arg.Any<CancellationToken>())
+            .Returns(Result.Failure<TwitchBanResult>("twitch said no"));
+
+        using AppDbContext db = NewDbContext();
+        FollowBotSweepOutcome outcome = await NewSweep(db)
+            .SweepAsync(Channel, Window("1001"), Live);
+
+        outcome.Blocked.Should().Be(0);
+        outcome.Failed.Should().Be(1);
+        (await StoredBlocksAsync()).Should().BeEmpty();
     }
 
     // ---- Dry run and the observation window ----------------------------------------------------
