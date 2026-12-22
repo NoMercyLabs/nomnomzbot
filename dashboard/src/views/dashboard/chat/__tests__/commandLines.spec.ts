@@ -38,8 +38,12 @@ const base = activityLine({
   timestamp: '2026-12-22T20:00:00Z',
 } as Parameters<typeof activityLine>[0]);
 
-function line(overrides: Partial<ChatLine>): ChatLine {
-  return { ...base, redemption: undefined, ...overrides };
+function line(overrides: Partial<ChatLine>) {
+  return {
+    ...base,
+    redemption: undefined,
+    ...overrides,
+  } as const satisfies ChatLine;
 }
 
 const track = {
@@ -64,12 +68,31 @@ const queued: CommandOutcome = {
 const refused: CommandOutcome = {
   ...queued,
   succeeded: false,
-  songRequest: { ...track, queued: false, refusalCode: 'NOT_FOUND', title: null },
+  songRequest: {
+    ...track,
+    queued: false,
+    refusalCode: 'NOT_FOUND',
+    title: null,
+  },
 };
 
-const ask = line({ id: 'ask', message: '!sr tune', isCommand: true });
-const need = line({ id: 'need', message: 'Queued', botReplyKind: 'need_to_know', answersMessageId: 'ask' });
-const fun = line({ id: 'fun', message: 'Nice!', botReplyKind: 'fun', answersMessageId: 'ask' });
+const ask = line({
+  id: 'ask',
+  message: '!sr tune',
+  isCommand: true,
+});
+const need = line({
+  id: 'need',
+  message: 'Queued',
+  botReplyKind: 'need_to_know',
+  answersMessageId: 'ask',
+});
+const fun = line({
+  id: 'fun',
+  message: 'Nice!',
+  botReplyKind: 'fun',
+  answersMessageId: 'ask',
+});
 
 describe('command lines in the feed', () => {
   it('turns a command message into a command line holding the live outcome', () => {
@@ -98,7 +121,8 @@ describe('command lines in the feed', () => {
   });
 
   it('reads exactly as before with command lines off', () => {
-    const shown = withCommandLines([ask, need], { ...display, commandLines: false }, { ask: queued });
+    const off = { ...display, commandLines: false };
+    const shown = withCommandLines([ask, need], off, { ask: queued });
 
     expect(shown).toEqual([ask, need]);
   });
@@ -125,5 +149,34 @@ describe('a command line', () => {
 
   it('draws the bundled reply inside the line', () => {
     expect(drawn(queued).get('[data-command-reply]').text()).toBe('Queued');
+  });
+
+  const setup: CommandOutcome = {
+    ...queued,
+    succeeded: false,
+    effects: ['pipeline'],
+    failure: 'error',
+    pipelineName: 'Raid flow',
+    songRequest: null,
+  };
+
+  function drawnFor(viewer: boolean) {
+    return mount(CommandLine, {
+      props: {
+        line: { ...ask, command: { outcome: setup, replies: [] } },
+        display,
+        viewer,
+      },
+      global: { plugins: [i18n], stubs: { UserName: true } },
+    });
+  }
+
+  it('shows a moderator the failure behind a command', () => {
+    expect(drawnFor(false).get('[data-command-refusal]').text()).toBe('The command failed');
+  });
+
+  it('shows a viewer neither the failure nor the pipeline name', () => {
+    expect(drawnFor(true).text()).not.toContain('Raid flow');
+    expect(drawnFor(true).find('[data-command-refusal]').exists()).toBe(false);
   });
 });

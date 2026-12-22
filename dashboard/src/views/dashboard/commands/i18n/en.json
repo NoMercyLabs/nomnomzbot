@@ -52,6 +52,12 @@
         "replyPlaceholder": "What the bot says in chat",
         "speak": "Read it aloud",
         "speakHelp": "The reply also plays as speech on your stream.",
+        "botReplyKind": "Chat importance",
+        "botReplyKindHelp": "Need to know replies always stay in the dashboard chat. Fun replies can be hidden there.",
+        "botReplyKinds": {
+          "need_to_know": "Need to know",
+          "fun": "Fun"
+        },
         "replyType": "Reply type",
         "typeText": "Text",
         "typeRandomReply": "Random reply",

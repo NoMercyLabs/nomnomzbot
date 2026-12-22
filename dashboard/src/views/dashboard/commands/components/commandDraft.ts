@@ -20,6 +20,19 @@ import {
 } from '@/components/layout/replyMode';
 
 import { rungNames } from '@/api/permissions';
+import { botReplyKinds } from '@/views/dashboard/chat/commandLines';
+
+export type BotReplyKind = (typeof botReplyKinds)[keyof typeof botReplyKinds];
+
+export const botReplyKindList = [
+  botReplyKinds.needToKnow,
+  botReplyKinds.fun,
+] as const satisfies readonly BotReplyKind[];
+
+// A command the bot has no kind for (an older row) counts as need to know, like the bot does.
+function botReplyKindOf(raw: string | undefined): BotReplyKind {
+  return botReplyKindList.find((kind): boolean => kind === raw) ?? botReplyKinds.needToKnow;
+}
 
 export const prefixModes = ['Default', 'Custom', 'None'] as const;
 export const matchModes = ['StartsWith', 'Exact', 'Contains', 'Regex'] as const;
@@ -53,6 +66,7 @@ export interface CommandDraft {
   codeScriptId: string;
   speakWithTts: boolean;
   replyDelivery: ReplyDelivery;
+  botReplyKind: BotReplyKind;
   minPermissionLevel: string;
   cooldownSeconds: number;
   userCooldownSeconds: number;
@@ -91,6 +105,7 @@ export function draftOf(row: CommandListItem): CommandDraft {
     codeScriptId: row.codeScriptId ?? '',
     speakWithTts: row.speakWithTts ?? false,
     replyDelivery: deliveryOf(row.replyDelivery),
+    botReplyKind: botReplyKindOf(row.replyKind),
     minPermissionLevel: canonicalLevel(row.minPermissionLevel),
     cooldownSeconds: Number(row.cooldownSeconds),
     userCooldownSeconds: Number(row.userCooldownSeconds),
@@ -157,6 +172,10 @@ export function changeOf(draft: CommandDraft, row: CommandListItem): CommandChan
     change.replyDelivery = deliveryToSave(draft.replyDelivery);
   }
 
+  if (draft.botReplyKind !== saved.botReplyKind) {
+    change.replyKind = draft.botReplyKind;
+  }
+
   if (draft.prefixMode !== saved.prefixMode) {
     change.prefixMode = draft.prefixMode;
   }
@@ -206,6 +225,7 @@ export function sameDraft(left: CommandDraft, right: CommandDraft): boolean {
     left.codeScriptId === right.codeScriptId &&
     left.speakWithTts === right.speakWithTts &&
     sameDelivery(left.replyDelivery, right.replyDelivery) &&
+    left.botReplyKind === right.botReplyKind &&
     left.minPermissionLevel === right.minPermissionLevel &&
     left.cooldownSeconds === right.cooldownSeconds &&
     left.userCooldownSeconds === right.userCooldownSeconds
