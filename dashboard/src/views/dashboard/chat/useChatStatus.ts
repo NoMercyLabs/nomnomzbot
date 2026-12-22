@@ -9,15 +9,15 @@
 //  SPDX-License-Identifier: PolyForm-Noncommercial-1.0.0
 // -----------------------------------------------------------------------------
 
-import { useQuery } from '@tanstack/vue-query';
 import { useIntervalFn, useNow } from '@vueuse/core';
-import { computed, ref, toValue, watch, type MaybeRefOrGetter, type Ref } from 'vue';
+import { computed, ref, watch, type MaybeRefOrGetter, type Ref } from 'vue';
 
 import { useChannelAccess } from '@/api/access';
 import { usePolls, usePredictions } from '@/api/liveOps';
-import { useShieldMode } from '@/api/shield';
 import { useAdSchedule, useSnoozeAd } from '@/api/stream';
+import { channelIdWhen } from '@/composables/useCan';
 import { adBreakKey, type AdBreak } from '@/realtime/adBreak';
+import { useHubCache } from '@/realtime/hubCache';
 import { useHubStatus } from '@/realtime/hubStatus';
 
 import type { ChatDisplay } from './chatDisplay';
@@ -28,19 +28,6 @@ import {
   type StatusFacts,
   type StatusItem,
 } from './statusStrip';
-
-// Only the hub writes the started ad break; this reads it from the cache and never asks the server.
-function useAdBreak(channelId: Ref<string | null>) {
-  return useQuery<AdBreak | null>({
-    queryKey: computed(() =>
-      adBreakKey(channelId.value)),
-    queryFn: () =>
-      null,
-    staleTime: Infinity,
-    enabled: computed(() =>
-      channelId.value !== null),
-  });
-}
 
 // The hub is "offline" before its first start too, so only a drop after a connection counts as lost.
 function useHubDown(): Ref<boolean> {
@@ -64,15 +51,11 @@ export function useChatStatus(
 ) {
   const access = useChannelAccess(channelId);
   const allowed = (actionKey: string) =>
-    computed(() =>
-      access.can(actionKey)
-        ? toValue(channelId)
-        : null);
+    channelIdWhen(access, channelId, actionKey);
 
   const adsId = allowed('live-ops:ads:read');
   const adSchedule = useAdSchedule(adsId);
-  const adBreak = useAdBreak(adsId);
-  const shield = useShieldMode(allowed('moderation:shieldmode:read'));
+  const adBreak = useHubCache<AdBreak>(adBreakKey, adsId);
   const polls = usePolls(allowed('live-ops:polls:read'));
   const predictions = usePredictions(allowed('live-ops:predictions:read'));
   const snooze = useSnoozeAd(channelId);
@@ -84,7 +67,6 @@ export function useChatStatus(
     now: now.value.getTime(),
     adSchedule: adSchedule.data.value ?? null,
     adBreak: adBreak.data.value ?? null,
-    shieldOn: shield.data.value === true,
     polls: polls.data.value ?? [],
     predictions: predictions.data.value ?? [],
     hubDown: hubDown.value,

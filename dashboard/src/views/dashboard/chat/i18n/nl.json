@@ -17,15 +17,13 @@
           "adRunning": "Reclame loopt",
           "adComing": "Reclame over",
           "pollEnding": "Peiling \"{title}\" sluit over",
-          "predictionLocking": "Voorspelling \"{title}\" sluit over",
-          "shieldOn": "Schildmodus staat aan"
+          "predictionLocking": "Voorspelling \"{title}\" sluit over"
         },
         "name": {
           "adRunning": "Reclame loopt",
           "adComing": "Reclame komt eraan",
           "pollEnding": "Peiling sluit",
-          "predictionLocking": "Voorspelling sluit",
-          "shieldOn": "Schildmodus aan"
+          "predictionLocking": "Voorspelling sluit"
         },
         "snooze": "Uitstellen",
         "snoozeLong": "Stel {minutes} min uit",
@@ -33,8 +31,23 @@
         "moreCount": "+{count}",
         "close": "Verberg tot de volgende",
         "setting": "Toon de statusbalk",
-        "settingHelp": "Reclame, schildmodus, peilingen en de verbinding, vast boven de chat.",
+        "settingHelp": "Reclame, peilingen en de verbinding, vast boven de chat.",
         "kinds": "Wat de balk toont"
+      },
+      "alarm": {
+        "title": {
+          "shield": "Schildmodus staat aan",
+          "lockdown": "Lockdown staat aan",
+          "both": "Schildmodus en lockdown staan aan"
+        },
+        "short": {
+          "shield": "Schild aan",
+          "lockdown": "Lockdown aan",
+          "both": "Schild + lockdown aan"
+        },
+        "started": "gestart {time}",
+        "startedBy": "gestart {time} door {name}",
+        "turnOff": "Zet uit"
       },
       "external": {
         "crumb": "Twitch-chat",

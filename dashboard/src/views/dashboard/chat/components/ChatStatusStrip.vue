@@ -41,13 +41,11 @@ const snoozeMinutes = SNOOZE_SECONDS / 60;
 const dotColors = {
   warning: 'bg-warning',
   destructive: 'bg-destructive',
-  success: 'bg-success',
 } as const satisfies Record<StatusColor, string>;
 
 const strongTints = {
   warning: 'bg-warning/10',
   destructive: 'bg-destructive/10',
-  success: 'bg-success/10',
 } as const satisfies Record<StatusColor, string>;
 
 function surfaceClass(tone: StatusTone, color: StatusColor): string {

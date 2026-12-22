@@ -9,7 +9,7 @@
 //  SPDX-License-Identifier: PolyForm-Noncommercial-1.0.0
 // -----------------------------------------------------------------------------
 
-import { computed, type ComputedRef } from 'vue';
+import { computed, toValue, type ComputedRef, type MaybeRefOrGetter } from 'vue';
 
 import { useChannelAccess, type ChannelAccess } from '@/api/access';
 
@@ -28,10 +28,18 @@ export function useCan(): ChannelAccess {
 // this id stays off for a moderator, so a read the role may not make never shows a load error.
 export function useChannelIdWhen(actionKey: string): ComputedRef<string | null> {
   const { channelId } = useCurrentChannel();
-  const { can } = useChannelAccess(channelId);
 
+  return channelIdWhen(useChannelAccess(channelId), channelId, actionKey);
+}
+
+// The same for a given channel and its access: the id while `actionKey` is held there, else null.
+export function channelIdWhen(
+  access: ChannelAccess,
+  channelId: MaybeRefOrGetter<string | null>,
+  actionKey: string,
+): ComputedRef<string | null> {
   return computed(() =>
-    can(actionKey)
-      ? channelId.value
+    access.can(actionKey)
+      ? toValue(channelId)
       : null);
 }

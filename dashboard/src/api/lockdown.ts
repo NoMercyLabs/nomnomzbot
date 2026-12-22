@@ -40,6 +40,12 @@ async function readLockdown(channelId: string): Promise<LockdownWindow[]> {
   return data?.data ?? [];
 }
 
+// The windows a moderator has not ended: the room is still tightened.
+export function openWindows(windows: readonly LockdownWindow[] | undefined): LockdownWindow[] {
+  return (windows ?? []).filter((window) =>
+    !window.endedAt);
+}
+
 // Every window not yet fully restored; an empty list means the room is back to normal.
 export function useLockdown(channelId: MaybeRefOrGetter<string | null>) {
   return channelQuery(channelId, lockdownKey, readLockdown);

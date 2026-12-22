@@ -65,7 +65,9 @@ import ChatComposer from './components/ChatComposer.vue';
 import ChatDisplayPanel from './components/ChatDisplayPanel.vue';
 import ChatIdentityPanel from './components/ChatIdentityPanel.vue';
 import ChatLine from './components/ChatLine.vue';
+import ChatShieldAlarm from './components/ChatShieldAlarm.vue';
 import ChatStatusStrip from './components/ChatStatusStrip.vue';
+import { useChatAlarm } from './useChatAlarm';
 import RedemptionLine from './components/RedemptionLine.vue';
 import ModToolsPanel from './components/ModToolsPanel.vue';
 import ViewerPanel from './components/ViewerPanel.vue';
@@ -91,6 +93,11 @@ const channelId = computed(() =>
   namedChannel
     ? namedChannel.data.value?.broadcasterId ?? null
     : openChannelId.value);
+
+const alarm = useChatAlarm(() =>
+  viewerRoute
+    ? null
+    : channelId.value);
 
 const history = viewerRoute
   ? useViewerChatHistory(channelId)
@@ -626,11 +633,14 @@ async function confirmBan(): Promise<void> {
           />
         </div>
         <PanelCard
-          :class="docked ? 'min-h-0 flex-1' : ['min-h-96 flex-1', { 'lg:w-96 2xl:w-md lg:flex-none': playerShown }]"
+          :class="[docked ? 'min-h-0 flex-1' : ['min-h-96 flex-1', { 'lg:w-96 2xl:w-md lg:flex-none': playerShown }], {
+            'outline-2 -outline-offset-2 outline-destructive': alarm.kind.value,
+          }]"
           tier="lead"
           :headless="docked"
           :flush="docked"
           v-bind="feedPanel"
+          :state="alarm.feedState(feedPanel.state)"
           @retry="retryFeed"
         >
           <template v-if="focusedUserId !== null && !docked" #actions>
@@ -639,7 +649,16 @@ async function confirmBan(): Promise<void> {
               {{ $t('dashboard.chat.viewer.clearFocus', { name: focusedName }) }}
             </Button>
           </template>
-          <div class="flex h-full min-h-80 flex-col gap-2">
+          <div class="flex h-full min-h-80 flex-col gap-2" :class="{ 'bg-destructive/8': alarm.kind.value }">
+            <ChatShieldAlarm
+              v-if="alarm.kind.value"
+              :kind="alarm.kind.value"
+              :since="alarm.since.value"
+              :by="alarm.by.value"
+              :can-turn-off="alarm.canTurnOff.value"
+              :turning-off="alarm.turningOff.value"
+              @turn-off="alarm.turnOff"
+            />
             <ChatStatusStrip :channel-id="viewerRoute ? null : channelId" :display="display" />
             <!-- In its own row above the feed, so it never covers a line or its controls. -->
             <Button
