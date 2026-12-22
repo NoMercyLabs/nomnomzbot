@@ -231,7 +231,12 @@
         "someone": "een moderator"
       },
       "command": {
-        "label": "Commando",
+        "title": {
+          "songQueued": "Nummer in de wachtrij",
+          "songRefused": "Nummerverzoek geweigerd",
+          "sound": "Geluid afgespeeld",
+          "overlay": "Overlay getoond"
+        },
         "running": "Bezig",
         "noOutcome": "Geen resultaat",
         "place": "Plek {position} in de wachtrij",

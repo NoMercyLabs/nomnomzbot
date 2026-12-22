@@ -231,7 +231,12 @@
         "someone": "a moderator"
       },
       "command": {
-        "label": "Command",
+        "title": {
+          "songQueued": "Song queued",
+          "songRefused": "Song request refused",
+          "sound": "Sound played",
+          "overlay": "Overlay shown"
+        },
         "running": "Running",
         "noOutcome": "No result",
         "place": "Place {position} in the queue",
