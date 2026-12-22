@@ -137,6 +137,7 @@ function openBanConfirm(): void {
   shownCount.value = targets.value.length;
   dialog.value = 'ban';
 }
+
 const failed = ref(false);
 
 function toggle(mode: Mode, value: boolean): void {

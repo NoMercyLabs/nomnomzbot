@@ -202,7 +202,7 @@ public sealed class MassBanConsentService : IMassBanConsentService
         List<string> held =
         [
             .. batches
-                .Where(b => b.HoldWhileLive && b.ApprovedAt == null)
+                .Where(b => b is { HoldWhileLive: true, ApprovedAt: null })
                 .Select(b => b.ChannelTwitchId),
         ];
         if (held.Count == 0)
@@ -216,8 +216,7 @@ public sealed class MassBanConsentService : IMassBanConsentService
     private static string NoticeSlot(MassBanBatch batch, HashSet<string>? live)
     {
         bool awaiting =
-            batch.HoldWhileLive
-            && batch.ApprovedAt == null
+            batch is { HoldWhileLive: true, ApprovedAt: null }
             && (live is null || live.Contains(batch.ChannelTwitchId));
         return (awaiting, batch.Action == MassBanAction.Ban) switch
         {
