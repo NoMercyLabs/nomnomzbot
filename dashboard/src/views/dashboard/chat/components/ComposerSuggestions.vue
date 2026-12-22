@@ -48,9 +48,16 @@ const emit = defineEmits<{ pick: [suggestion: Suggestion] }>();
         class="size-6 flex-none object-contain"
       />
       <span v-else-if="suggestion.kind === 'emoji'" class="flex size-6 flex-none items-center justify-center text-lg" aria-hidden="true">{{ suggestion.insert }}</span>
-      <span class="min-w-0 flex-1 truncate">{{ suggestion.label }}</span>
-      <span v-if="suggestion.hint" class="min-w-0 truncate text-xs text-muted-foreground">{{ suggestion.hint }}</span>
-      <span class="flex-none text-xs text-muted-foreground">{{
+      <!-- A command row is the name in full, then its arguments; the list after "/" holds nothing but commands. -->
+      <template v-if="suggestion.kind === 'command'">
+        <span class="flex-none">{{ suggestion.label }}</span>
+        <span class="min-w-0 flex-1 truncate text-end text-xs text-muted-foreground">{{ suggestion.hint }}</span>
+      </template>
+      <template v-else>
+        <span class="min-w-0 flex-1 truncate">{{ suggestion.label }}</span>
+        <span v-if="suggestion.hint" class="min-w-0 truncate text-xs text-muted-foreground">{{ suggestion.hint }}</span>
+      </template>
+      <span v-if="suggestion.kind !== 'command'" data-suggestion-kind class="flex-none text-xs text-muted-foreground">{{
         suggestion.provider
           ? $t(`asset.providers.${suggestion.provider}`)
           : $t(`dashboard.chat.composer.kind.${suggestion.kind}`)

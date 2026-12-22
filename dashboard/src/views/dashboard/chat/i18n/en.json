@@ -382,8 +382,7 @@
         "suggestions": "Suggestions",
         "kind": {
           "emoji": "Emoji",
-          "chatter": "Chatter",
-          "command": "Command"
+          "chatter": "Chatter"
         },
         "slash": {
           "reason": {
