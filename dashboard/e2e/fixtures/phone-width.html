@@ -1,0 +1,22 @@
+<!doctype html>
+<html lang="en">
+  <head>
+    <meta charset="UTF-8" />
+    <meta name="viewport" content="width=device-width, initial-scale=1.0" />
+    <title>Phone width</title>
+    <style>
+      html,
+      body,
+      #app {
+        margin: 0;
+        height: 100%;
+      }
+    </style>
+  </head>
+  <body>
+    <div id="app"></div>
+    <!-- The frame's sticky footer below the tablet width, where a page's create and save buttons move to. -->
+    <div data-slot="frame-action-footer" style="position: fixed; right: 0; bottom: 0; left: 0"></div>
+    <script type="module" src="./phone-width.ts"></script>
+  </body>
+</html>
