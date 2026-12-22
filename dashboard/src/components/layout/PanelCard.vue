@@ -158,7 +158,8 @@ watch(
     class="flex min-h-0 min-w-0 flex-col text-card-foreground"
     :class="rootClass"
   >
-    <!-- The title keeps its whole width; actions sit beside it when they fit, else on their own row.
+    <!-- The title keeps its whole width; actions sit beside it when they fit, else on their own row, which they fill
+         (the tiny grow leaves the shared row's room to the title).
          The description runs the full width below. -->
     <header
       v-if="!headless"
@@ -180,7 +181,7 @@ watch(
       <div
         v-if="$slots.actions || drawerClose.shown.value"
         data-slot="panel-actions"
-        class="flex max-w-full min-w-0 flex-wrap items-center gap-2"
+        class="flex max-w-full min-w-0 grow-[0.001] flex-wrap items-center gap-2"
       >
         <slot name="actions" />
         <Button

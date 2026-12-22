@@ -31,10 +31,17 @@ describe('PageHeader actions group', () => {
     const row = wrapper.get('header > div').classes();
 
     expect(classes).toContain('max-md:ml-auto');
-    expect(classes).toContain('max-md:flex-nowrap');
     expect(classes).toContain('max-md:w-auto');
     expect(row).toContain('max-md:min-h-12');
     expect(row).not.toContain('max-md:flex-nowrap');
+  });
+
+  // Stoney, 2026-12-22: a row of header buttons that never wrapped made Overlays 402 px wide on a 390 px phone.
+  it('wraps the actions on a phone and keeps them inside the screen width', () => {
+    expect(classes).toContain('flex-wrap');
+    expect(classes).not.toContain('max-md:flex-nowrap');
+    expect(classes).not.toContain('max-md:shrink-0');
+    expect(classes).toContain('max-md:max-w-full');
   });
 
   it('keeps the wide layout: wrapping lines in a narrow pane, one right-aligned row from @2xl', () => {

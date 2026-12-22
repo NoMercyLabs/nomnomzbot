@@ -72,11 +72,12 @@ const search = defineModel<string>({ default: '' });
   >
     <template #actions>
       <slot name="actions" />
-      <!-- Concentric with the panel corner: 8px from the top and the right, so a 20 - 8 = 12px radius. -->
+      <!-- Concentric with the panel corner: 8px from the top and the right, so a 20 - 8 = 12px radius.
+           A phone fills the controls row with it: beside a sort when both fit, else the whole row. -->
       <SearchField
         v-if="placeholder !== undefined"
         v-model="search"
-        class="-mr-2 w-52 rounded-xl"
+        class="-mr-2 w-52 rounded-xl max-md:w-auto max-md:min-w-0 max-md:flex-[1_1_9rem]"
         :placeholder="placeholder"
         @keydown.enter="$emit('enter')"
       />
