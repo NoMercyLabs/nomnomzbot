@@ -382,6 +382,7 @@ public sealed class CommandInvoker(
                 OverlayText = rendered.OverlayText,
                 Delivery = delivery,
                 RequestedBy = context.DisplayName,
+                Kind = command.ReplyKind,
             },
             cancellationToken
         );

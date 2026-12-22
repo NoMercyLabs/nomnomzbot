@@ -193,6 +193,7 @@ public sealed class CommandPresetService(
         command.CustomPrefix = null;
         command.MatchMode = preset.MatchMode;
         command.MatchPattern = null;
+        command.ReplyKind = preset.ReplyKind;
     }
 
     /// <summary>

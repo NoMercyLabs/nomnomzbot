@@ -809,6 +809,7 @@ public sealed class ChatMessageHandler
                         Delivery = delivery,
                         Origin = OriginOf(@event, threaded: true),
                         RequestedBy = @event.UserDisplayName,
+                        Kind = command.ReplyKind,
                     },
                     cancellationToken
                 );

@@ -2186,6 +2186,10 @@ public static class DependencyInjection
             ChannelGatedEmoteDetector
         >();
         services.AddScoped<Application.Chat.Services.IReplyDispatcher, ReplyDispatcher>();
+        services.AddSingleton<
+            Application.Chat.Services.IBotMessageTagLedger,
+            BotMessageTagLedger
+        >();
 
         // Kick transport + token custody (slice 3b-2c): the client is stateless HTTP over api.kick.com
         // (singleton); the token provider resolves the tenant's vaulted Kick connection and refreshes

@@ -123,7 +123,10 @@ public static class ChatHistoryMapper
                     SourceBadges: decorated
                         .SourceBadges?.Select(ChatFragmentMapper.MapBadge)
                         .ToList(),
-                    SourceChannelAvatarUrl: sourceChannel?.AvatarUrl
+                    SourceChannelAvatarUrl: sourceChannel?.AvatarUrl,
+                    BotReplyKind: row.BotReplyKind,
+                    AnswersMessageId: row.AnswersMessageId,
+                    CommandOutcome: CommandOutcomeDto.FromStored(row.CommandOutcomeJson)
                 )
             );
         }

@@ -42,4 +42,12 @@ public record CommandOutcomeDto(
             outcome.PipelineName,
             outcome.SongRequest is { } song ? SongRequestOutcomeDto.From(song) : null
         );
+
+    /// <summary>The run kept on a chat message row; null when the row holds none.</summary>
+    public static CommandOutcomeDto? FromStored(string? json) =>
+        StoredCommandRun.FromJson(json) switch
+        {
+            { } run => From(run.CommandName, run.Arguments, run.Succeeded, run.Outcome),
+            null => null,
+        };
 }

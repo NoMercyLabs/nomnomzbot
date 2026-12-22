@@ -10,6 +10,7 @@
 // -----------------------------------------------------------------------------
 
 using NomNomzBot.Application.Commands.Dtos;
+using NomNomzBot.Domain.Chat.ValueObjects;
 
 namespace NomNomzBot.Infrastructure.Commands.Presets;
 
@@ -20,7 +21,7 @@ namespace NomNomzBot.Infrastructure.Commands.Presets;
 /// </summary>
 internal static class FunCommandPresets
 {
-    public static readonly IReadOnlyList<CreateCommandDto> All =
+    private static readonly CreateCommandDto[] Presets =
     [
         new()
         {
@@ -79,6 +80,12 @@ internal static class FunCommandPresets
                 "{args} deserves a round of applause! 👏",
             ],
         },
+    ];
+
+    // Declared after Presets: static fields start in textual order. Every preset is a joke or a game.
+    public static readonly IReadOnlyList<CreateCommandDto> All =
+    [
+        .. Presets.Select(preset => preset with { ReplyKind = BotReplyKinds.Fun }),
     ];
 
     public static CreateCommandDto? Find(string key) =>

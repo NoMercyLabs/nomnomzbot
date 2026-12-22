@@ -1103,6 +1103,10 @@ namespace NomNomzBot.Migrations.Sqlite.Migrations
                         .HasMaxLength(20)
                         .HasColumnType("TEXT");
 
+                    b.Property<string>("AnswersMessageId")
+                        .HasMaxLength(255)
+                        .HasColumnType("TEXT");
+
                     b.Property<string>("Badges")
                         .IsRequired()
                         .HasColumnType("TEXT");
@@ -1110,12 +1114,19 @@ namespace NomNomzBot.Migrations.Sqlite.Migrations
                     b.Property<int?>("BitsAmount")
                         .HasColumnType("INTEGER");
 
+                    b.Property<string>("BotReplyKind")
+                        .HasMaxLength(20)
+                        .HasColumnType("TEXT");
+
                     b.Property<Guid>("BroadcasterId")
                         .HasColumnType("TEXT")
                         .UseCollation("NOCASE");
 
                     b.Property<string>("ColorHex")
                         .HasMaxLength(7)
+                        .HasColumnType("TEXT");
+
+                    b.Property<string>("CommandOutcomeJson")
                         .HasColumnType("TEXT");
 
                     b.Property<DateTime>("CreatedAt")
@@ -1698,6 +1709,13 @@ namespace NomNomzBot.Migrations.Sqlite.Migrations
                     b.Property<string>("ReplyDelivery")
                         .HasColumnType("TEXT")
                         .HasColumnName("ReplyDeliveryJson");
+
+                    b.Property<string>("ReplyKind")
+                        .IsRequired()
+                        .ValueGeneratedOnAdd()
+                        .HasMaxLength(20)
+                        .HasColumnType("TEXT")
+                        .HasDefaultValue("need_to_know");
 
                     b.Property<bool>("SpeakWithTts")
                         .ValueGeneratedOnAdd()

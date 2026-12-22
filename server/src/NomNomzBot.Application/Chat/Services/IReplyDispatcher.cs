@@ -9,6 +9,7 @@
 //  SPDX-License-Identifier: PolyForm-Noncommercial-1.0.0
 // -----------------------------------------------------------------------------
 
+using NomNomzBot.Domain.Chat.ValueObjects;
 using NomNomzBot.Domain.Commands.ValueObjects;
 
 namespace NomNomzBot.Application.Chat.Services;
@@ -59,6 +60,12 @@ public sealed record ReplyRequest
     /// the channel's own emotes the bot cannot use goes out from the streamer's account.
     /// </summary>
     public bool KeepsBotVoice { get; init; }
+
+    /// <summary>
+    /// The kind of this reply (<see cref="BotReplyKinds"/>), set by the source that makes it. The chat leg tags
+    /// the sent text with it, so the chat history and the live feed can tell a fun reply from a need-to-know one.
+    /// </summary>
+    public string Kind { get; init; } = BotReplyKinds.NeedToKnow;
 }
 
 /// <summary>The inbound message a reply answers: the platform it arrived on and who wrote it.</summary>

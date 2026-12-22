@@ -12,6 +12,7 @@
 using System.ComponentModel.DataAnnotations;
 using System.ComponentModel.DataAnnotations.Schema;
 using NomNomzBot.Domain.Billing;
+using NomNomzBot.Domain.Chat.ValueObjects;
 using NomNomzBot.Domain.Commands.Enums;
 using NomNomzBot.Domain.Commands.ValueObjects;
 using NomNomzBot.Domain.Identity.Entities;
@@ -122,6 +123,13 @@ public class Command : SoftDeletableEntity, ITenantScoped, IBindingTargetHolder
     /// written before this setting existed behaves exactly as it did.
     /// </summary>
     public ReplyDelivery? ReplyDelivery { get; set; }
+
+    /// <summary>
+    /// The kind of this command's chat reply (<c>BotReplyKinds</c>): need_to_know, or fun for a joke or a game.
+    /// The chat can hide fun replies; it never hides a need-to-know one.
+    /// </summary>
+    [MaxLength(20)]
+    public string ReplyKind { get; set; } = BotReplyKinds.NeedToKnow;
 
     /// <summary>True for built-in platform commands; false for broadcaster-authored ones.</summary>
     public bool IsPlatform { get; set; }
