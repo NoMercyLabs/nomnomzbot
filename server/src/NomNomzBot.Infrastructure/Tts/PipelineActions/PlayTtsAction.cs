@@ -475,7 +475,7 @@ public sealed class PlayTtsAction : ICommandAction
                 ctx.BroadcasterId,
                 ctx.CancellationToken
             );
-            if (config.IsSuccess && config.Value.ReadUsernames)
+            if (config is { IsSuccess: true, Value.ReadUsernames: true })
                 text = $"{ctx.TriggeredByDisplayName} says {text}";
         }
 
@@ -794,7 +794,7 @@ internal static class TtsReadingRules
         if (config is null)
             return false;
         Result<TtsConfigDto> read = await config.GetConfigAsync(broadcasterId, ct);
-        return read.IsSuccess && read.Value.SkipBotMessages;
+        return read is { IsSuccess: true, Value.SkipBotMessages: true };
     }
 
     /// <summary>
@@ -826,7 +826,7 @@ internal static class TtsReadingRules
         if (config is null)
             return false;
         Result<TtsConfigDto> read = await config.GetConfigAsync(broadcasterId, ct);
-        return read.IsSuccess && !read.Value.ReadUsernames;
+        return read is { IsSuccess: true, Value.ReadUsernames: false };
     }
 
     /// <summary>The text with each whole-word occurrence of the names removed and the gaps closed.</summary>
