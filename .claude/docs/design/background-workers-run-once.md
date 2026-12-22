@@ -11,7 +11,7 @@ Count: guarded 44, safe 14, list only 2, to do 0. N of M done: 60 of 60.
 
 The check `BackgroundWorkerListTests` (Infrastructure.Tests) fails when a worker file is not on this list, when a section count is wrong, and when a guarded worker names neither the gate nor the lease. A new worker is added to the right section below, with its reason.
 
-## Guarded (44)
+## Guarded (45)
 
 - Infrastructure/BackgroundServices/BotLifecycleService.cs: stands down on a standby instance (`IActiveInstanceGate`)
 - Infrastructure/BackgroundServices/GameWinChanceBackfillService.cs: lease `game-win-chance-backfill` (`IRunOnceGuard`)
@@ -56,6 +56,7 @@ The check `BackgroundWorkerListTests` (Infrastructure.Tests) fails when a worker
 - Infrastructure/Stream/ShoutoutQueueWorker.cs: a standby tick does nothing (`IActiveInstanceGate`)
 - Infrastructure/Supporters/SupporterPollHostedService.cs: lease (`IRunOnceGuard`)
 - Infrastructure/Supporters/SupporterSocketHostedService.cs: lease (`IRunOnceGuard`)
+- Infrastructure/Tts/TtsApprovalExpiryWorker.cs: lease `tts-approval-expiry` (`IRunOnceGuard`); the row is closed before the refund, so a line is refunded once
 - Infrastructure/Widgets/MusicPlayerMigrationHostedService.cs: lease (`IRunOnceGuard`)
 
 ## Safe (14)
