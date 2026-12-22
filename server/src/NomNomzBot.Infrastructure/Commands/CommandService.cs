@@ -108,6 +108,16 @@ public class CommandService : ICommandService
         if (exists)
             return Errors.AlreadyExists("command", name).ToTyped<CommandDto>();
 
+        Result aliasesOk = await EnsureAliasesFreeAsync(
+            broadcaster,
+            null,
+            nameNormalized,
+            request.Aliases,
+            cancellationToken
+        );
+        if (aliasesOk.IsFailure)
+            return aliasesOk.ToTyped<CommandDto>();
+
         // custom_commands is NEAR_FREE (S-BUDGETS-a): one DB row, checked against the registry's uniform
         // safety baseline via the quota seam — never tier-scaled, self-host included. The count comes from
         // the same GetCurrentCountAsync the read-only usage report (S-BUDGETS-b1) uses, so the two can never
@@ -291,6 +301,8 @@ public class CommandService : ICommandService
         if (targetOk.IsFailure)
             return targetOk.ToTyped<CommandDto>();
 
+        string? renamedTo = null;
+        string effectiveNameNormalized = command.NameNormalized;
         if (request.Name is not null)
         {
             Result<string> normalizedRename = await NormalizeAndValidateNameAsync(
@@ -318,9 +330,29 @@ public class CommandService : ICommandService
                         .AlreadyExists("command", normalizedRename.Value)
                         .ToTyped<CommandDto>();
 
-                command.Name = normalizedRename.Value;
-                command.NameNormalized = renamedNormalized;
+                renamedTo = normalizedRename.Value;
+                effectiveNameNormalized = renamedNormalized;
             }
+        }
+
+        // Checked before any mutation, like the other guards, so a refusal leaves the tracked row untouched.
+        if (request.Aliases is not null || renamedTo is not null)
+        {
+            Result aliasesOk = await EnsureAliasesFreeAsync(
+                broadcaster,
+                command.Id,
+                effectiveNameNormalized,
+                request.Aliases ?? command.Aliases,
+                cancellationToken
+            );
+            if (aliasesOk.IsFailure)
+                return aliasesOk.ToTyped<CommandDto>();
+        }
+
+        if (renamedTo is not null)
+        {
+            command.Name = renamedTo;
+            command.NameNormalized = effectiveNameNormalized;
         }
 
         if (request.Tier is not null)
@@ -579,6 +611,39 @@ public class CommandService : ICommandService
         return Result.Success(
             new PagedList<CommandListItem>(items, pagination.Page, pagination.PageSize, total)
         );
+    }
+
+    /// <summary>
+    /// Refuses an alias that equals the command's own name, another command's name or another command's alias
+    /// in the same channel (without case): chat would reach two commands by one word.
+    /// </summary>
+    private async Task<Result> EnsureAliasesFreeAsync(
+        Guid broadcaster,
+        Guid? ownId,
+        string ownNameNormalized,
+        List<string>? aliases,
+        CancellationToken cancellationToken
+    )
+    {
+        if (aliases is not { Count: > 0 })
+            return Result.Success();
+
+        var others = await _db
+            .Commands.Where(c => c.BroadcasterId == broadcaster && c.Id != ownId)
+            .Select(c => new { c.NameNormalized, c.Aliases })
+            .ToListAsync(cancellationToken);
+        HashSet<string> taken = new(StringComparer.OrdinalIgnoreCase) { ownNameNormalized };
+        foreach (var other in others)
+        {
+            taken.Add(other.NameNormalized);
+            taken.UnionWith(other.Aliases);
+        }
+
+        string? clash = aliases.Find(alias => taken.Contains(alias.Trim()));
+        if (clash is null)
+            return Result.Success();
+
+        return Errors.AlreadyExists("command or alias", clash.Trim());
     }
 
     /// <summary>
