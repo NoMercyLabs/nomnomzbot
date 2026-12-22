@@ -17,8 +17,7 @@ namespace NomNomzBot.Application.Contracts.Chat;
 /// identical to the last one actually sent on the same <c>queueKey</c> — appends an
 /// invisible trailing variation so Twitch's identical-consecutive-message rejection never eats a
 /// legitimately repeated line. The <see cref="BotEmittedLine"/> marker a caller already stamped on the
-/// message rides the first chunk only and is never counted against the platform's character budget —
-/// it must survive chunking so the loop guard keeps working on every chunk that reaches ingest.
+/// message goes on every chunk, inside the budget, so the loop guard recognizes each one at ingest.
 /// </summary>
 public interface IOutboundChatShaper
 {

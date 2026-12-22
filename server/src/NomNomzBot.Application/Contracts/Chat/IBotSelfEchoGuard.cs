@@ -17,17 +17,14 @@ namespace NomNomzBot.Application.Contracts.Chat;
 /// The self-trigger guard (S009): decides, for one inbound chat line on one ingest, whether it is a line
 /// the BOT ITSELF put in chat rather than a real chatter — so the three ingests (Twitch EventSub, Kick
 /// webhook, YouTube poller) never hand a bot-authored line to <c>ChatMessageHandler</c> as a fresh command
-/// trigger, but publish it as <c>BotChatLineReceivedEvent</c> for the chat history and the dashboard. Two independent signals feed the decision, because self-host (D5) rules out "ignore the
-/// streamer's own account": until a dedicated bot account is connected, the bot TYPES AS the streamer's own
-/// account, and that account's real human lines must still be honoured as commands.
+/// trigger, but publish it as <c>BotChatLineReceivedEvent</c> for the chat history and the dashboard. This is
+/// the only place that reads the mark. The sender decides, on the same provider as the inbound line:
 ///
-/// 1. Sender-identity match — the tenant's resolved bot identity (a connected per-channel custom bot, else
-///    the shared platform bot, else none) on the SAME provider as the inbound line. A dedicated bot's line
-///    is always the bot's, on every provider, independent of content.
-/// 2. The emitted-line marker (<see cref="BotEmittedLine"/>) — content carried on every line the bot itself
-///    sent, present regardless of which account signed the send. This is the ONLY signal available for the
-///    self-host case: same account, but a bot-emitted line carries the marker while a human-typed line does
-///    not.
+/// 1. A bot account (the channel's custom bot, else that platform's shared bot): always the bot's line.
+/// 2. An account the bot shares with a person (the channel's own account, or the shared bot in a channel with
+///    a custom bot): the bot's line only when it carries the <see cref="BotEmittedLine"/> mark.
+/// 3. Any other account: never the bot's line. Anybody can paste the mark, so it means nothing there; the line
+///    goes on as typed, because the spam check must see its hidden characters.
 /// </summary>
 public interface IBotSelfEchoGuard
 {
@@ -46,8 +43,7 @@ public interface IBotSelfEchoGuard
 
 /// <summary>
 /// Cache-invalidation seam for <see cref="IBotSelfEchoGuard"/>'s per-tenant bot-identity resolution — split
-/// out so the scoped event handlers that react to <c>BotAccountAuthorizedEvent</c> /
-/// <c>BotAccountDisconnectedEvent</c> can evict the singleton guard's cache without depending on its full
+/// out so the scoped event handlers that react to a bot account or a Kick bot connection changing can evict the singleton guard's cache without depending on its full
 /// (async, DB-touching) surface.
 /// </summary>
 public interface IBotIdentityCacheInvalidation
@@ -61,11 +57,10 @@ public interface IBotIdentityCacheInvalidation
 
 /// <summary>
 /// The content marker every bot-emitted chat line carries (D5's "user-defined line prefix" mechanism,
-/// generalized to a fixed invisible marker): an <c>INVISIBLE SEPARATOR</c> (U+2063) that never renders and
-/// never collides with anything a human would type, so a bot-emitted line remains recognizable as the
-/// bot's own voice even when it rides the SAME account a human also chats from (self-host, no dedicated bot
-/// connected). The send path stamps every outgoing line with this marker; the guard checks for its
-/// presence to distinguish "the bot said this" from "the streamer typed this".
+/// generalized to a fixed invisible marker): an <c>INVISIBLE SEPARATOR</c> (U+2063) that never renders, so a
+/// bot-emitted line remains recognizable as the bot's own voice even when it rides the SAME account a human
+/// also chats from (self-host, no dedicated bot connected). The send path stamps every outgoing line with it.
+/// It is no proof on its own, since a viewer can paste it: ask <see cref="IBotSelfEchoGuard"/>.
 /// </summary>
 public static class BotEmittedLine
 {

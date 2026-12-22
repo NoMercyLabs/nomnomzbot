@@ -251,6 +251,24 @@ public sealed class IntegrationTokenVaultTests
     }
 
     [Fact]
+    public async Task Reconnecting_with_another_account_stores_that_accounts_id_and_an_unknown_id_keeps_it()
+    {
+        (IntegrationTokenVault vault, AuthDbContext db, _) = Build();
+        UpsertConnectionDto kickBot = TwitchConnect() with
+        {
+            Provider = AuthEnums.IntegrationProvider.KickBot,
+            ProviderAccountId = "kick-bot-1",
+        };
+        await vault.UpsertConnectionAsync(kickBot);
+
+        await vault.UpsertConnectionAsync(kickBot with { ProviderAccountId = "kick-bot-2" });
+        await vault.UpsertConnectionAsync(kickBot with { ProviderAccountId = null });
+
+        IntegrationConnection stored = await db.IntegrationConnections.AsNoTracking().SingleAsync();
+        stored.ProviderAccountId.Should().Be("kick-bot-2");
+    }
+
+    [Fact]
     public async Task StoreTokens_SetsConnectedStatus_AndEmitsRefreshedEvent()
     {
         (IntegrationTokenVault vault, AuthDbContext db, RecordingEventBus bus) = Build();

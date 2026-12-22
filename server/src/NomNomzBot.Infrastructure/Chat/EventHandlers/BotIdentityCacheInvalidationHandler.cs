@@ -10,7 +10,9 @@
 // -----------------------------------------------------------------------------
 
 using NomNomzBot.Application.Contracts.Chat;
+using NomNomzBot.Domain.Identity.Enums;
 using NomNomzBot.Domain.Identity.Events;
+using NomNomzBot.Domain.Integrations.Events;
 using NomNomzBot.Domain.Platform.Interfaces;
 
 namespace NomNomzBot.Infrastructure.Chat.EventHandlers;
@@ -20,10 +22,14 @@ namespace NomNomzBot.Infrastructure.Chat.EventHandlers;
 /// disconnects (S009). <c>BroadcasterId == Guid.Empty</c> is the shared-platform-bot sentinel (schema
 /// platform-conventions §2.0) — that bot applies to every tenant without a custom bot, so it evicts the
 /// whole cache; a non-empty <c>BroadcasterId</c> is a per-channel custom bot and evicts only that tenant.
+/// A channel's Kick bot is an integration connection, not a bot account, so its connection events count too.
 /// </summary>
 public sealed class BotIdentityCacheInvalidationHandler(IBotIdentityCacheInvalidation cache)
     : IEventHandler<BotAccountAuthorizedEvent>,
-        IEventHandler<BotAccountDisconnectedEvent>
+        IEventHandler<BotAccountDisconnectedEvent>,
+        IEventHandler<IntegrationConnectedEvent>,
+        IEventHandler<IntegrationDisconnectedEvent>,
+        IEventHandler<IntegrationTokenRefreshedEvent>
 {
     public Task HandleAsync(
         BotAccountAuthorizedEvent @event,
@@ -40,6 +46,29 @@ public sealed class BotIdentityCacheInvalidationHandler(IBotIdentityCacheInvalid
     )
     {
         Invalidate(@event.BroadcasterId);
+        return Task.CompletedTask;
+    }
+
+    public Task HandleAsync(
+        IntegrationConnectedEvent @event,
+        CancellationToken cancellationToken = default
+    ) => OnConnectionChangedAsync(@event.BroadcasterId, @event.Provider);
+
+    public Task HandleAsync(
+        IntegrationDisconnectedEvent @event,
+        CancellationToken cancellationToken = default
+    ) => OnConnectionChangedAsync(@event.BroadcasterId, @event.Provider);
+
+    public Task HandleAsync(
+        IntegrationTokenRefreshedEvent @event,
+        CancellationToken cancellationToken = default
+    ) => OnConnectionChangedAsync(@event.BroadcasterId, @event.Provider);
+
+    private Task OnConnectionChangedAsync(Guid broadcasterId, string provider)
+    {
+        if (provider == AuthEnums.IntegrationProvider.KickBot)
+            Invalidate(broadcasterId);
+
         return Task.CompletedTask;
     }
 

@@ -626,6 +626,8 @@ public sealed class YouTubeLiveChatPollWorkerTests
     [Fact]
     public async Task A_dedicated_bots_line_is_published_only_as_a_bot_line()
     {
+        using SelfEchoGuardDatabase guards = new();
+        guards.AddSharedBot(AuthEnums.Platform.YouTube, "UCauthor-m-1");
         (
             YouTubeLiveChatPollWorker worker,
             ScriptedLiveChatClient client,
@@ -633,12 +635,7 @@ public sealed class YouTubeLiveChatPollWorkerTests
             _,
             FakeTimeProvider time,
             _
-        ) = await BuildConnectedAsync(
-            selfEchoGuard: new()
-            {
-                DedicatedBotIdentity = (AuthEnums.Platform.YouTube, "UCauthor-m-1"),
-            }
-        );
+        ) = await BuildConnectedAsync(selfEchoGuard: guards.Guard);
 
         client.LivenessResults.Enqueue(
             Result.Success<IReadOnlyList<YouTubeActiveChat>>([new("b1", "chat-1", "Live!")])
@@ -673,6 +670,8 @@ public sealed class YouTubeLiveChatPollWorkerTests
         // The sender id "UCauthor-m-1" is registered as a TWITCH bot, not a YouTube one — the guard must
         // key its identity match on (provider, senderId) together, or an id collision across platforms
         // would cross-amplify the suppression.
+        using SelfEchoGuardDatabase guards = new();
+        guards.AddSharedBot(AuthEnums.Platform.Twitch, "UCauthor-m-1");
         (
             YouTubeLiveChatPollWorker worker,
             ScriptedLiveChatClient client,
@@ -680,12 +679,7 @@ public sealed class YouTubeLiveChatPollWorkerTests
             _,
             FakeTimeProvider time,
             _
-        ) = await BuildConnectedAsync(
-            selfEchoGuard: new()
-            {
-                DedicatedBotIdentity = (AuthEnums.Platform.Twitch, "UCauthor-m-1"),
-            }
-        );
+        ) = await BuildConnectedAsync(selfEchoGuard: guards.Guard);
 
         client.LivenessResults.Enqueue(
             Result.Success<IReadOnlyList<YouTubeActiveChat>>([new("b1", "chat-1", "Live!")])
@@ -714,15 +708,16 @@ public sealed class YouTubeLiveChatPollWorkerTests
     {
         // D5: with no dedicated bot connected the bot types as the streamer's own YouTube account — a
         // real command from that account (no marker) must publish, but a BOT-EMITTED line on the SAME
-        // account (carrying the marker) must not.
+        // account (carrying the marker) must not. The mark from any other account means nothing.
+        using SelfEchoGuardDatabase guards = new();
         (
             YouTubeLiveChatPollWorker worker,
             ScriptedLiveChatClient client,
             RecordingEventBus bus,
-            _,
+            AuthDbContext db,
             FakeTimeProvider time,
             _
-        ) = await BuildConnectedAsync();
+        ) = await BuildConnectedAsync(selfEchoGuard: guards.Guard);
 
         client.LivenessResults.Enqueue(
             Result.Success<IReadOnlyList<YouTubeActiveChat>>([new("b1", "chat-1", "Live!")])
@@ -734,8 +729,9 @@ public sealed class YouTubeLiveChatPollWorkerTests
             Result.Success(
                 new YouTubeLiveChatPage(
                     [
-                        Message("m-1", BotEmittedLine.Marker + "Try !cmd again", isOwner: true),
-                        Message("m-2", "!cmd", isOwner: true),
+                        OwnerMessage("m-1", BotEmittedLine.Marker + "Try !cmd again"),
+                        OwnerMessage("m-2", "!cmd"),
+                        Message("m-3", BotEmittedLine.Marker + "!cmd"),
                     ],
                     "tok-2",
                     1000
@@ -744,17 +740,19 @@ public sealed class YouTubeLiveChatPollWorkerTests
         );
 
         await worker.TickAsync(CancellationToken.None);
+        await CopyTenantAsync(db, guards);
         await worker.TickAsync(CancellationToken.None);
         time.Advance(TimeSpan.FromSeconds(6));
         await worker.TickAsync(CancellationToken.None);
 
-        bus.Published.OfType<ChatMessageReceivedEvent>()
+        bus.Published.OfType<BotChatLineReceivedEvent>()
+            .Select(e => e.Line.MessageId)
             .Should()
-            .ContainSingle(
-                "the marked line is the bot's own echo; the un-marked line is the owner's real command"
-            )
-            .Which.MessageId.Should()
-            .Be("m-2");
+            .Equal("m-1");
+        bus.Published.OfType<ChatMessageReceivedEvent>()
+            .Select(e => (e.MessageId, e.Message))
+            .Should()
+            .Equal(("m-2", "!cmd"), ("m-3", BotEmittedLine.Marker + "!cmd"));
     }
 
     /// <summary>
@@ -766,6 +764,7 @@ public sealed class YouTubeLiveChatPollWorkerTests
     [Fact]
     public async Task A_line_the_router_actually_sent_does_not_retrigger_on_youtubes_own_ingest()
     {
+        using SelfEchoGuardDatabase guards = new();
         (
             YouTubeLiveChatPollWorker worker,
             ScriptedLiveChatClient client,
@@ -773,7 +772,7 @@ public sealed class YouTubeLiveChatPollWorkerTests
             AuthDbContext db,
             FakeTimeProvider time,
             YouTubeLiveChatSessionRegistry sessions
-        ) = await BuildConnectedAsync();
+        ) = await BuildConnectedAsync(selfEchoGuard: guards.Guard);
 
         client.LivenessResults.Enqueue(
             Result.Success<IReadOnlyList<YouTubeActiveChat>>([new("b1", "chat-1", "Live!")])
@@ -783,11 +782,8 @@ public sealed class YouTubeLiveChatPollWorkerTests
         );
 
         await worker.TickAsync(CancellationToken.None); // liveness → live, tenant provisioned
+        Channel tenant = await CopyTenantAsync(db, guards);
         await worker.TickAsync(CancellationToken.None); // bootstrap page
-
-        Channel tenant = await db
-            .Channels.IgnoreQueryFilters()
-            .SingleAsync(c => c.Provider == AuthEnums.Platform.YouTube);
 
         IYouTubeLiveChatBanLedger bans = NSubstitute.Substitute.For<IYouTubeLiveChatBanLedger>();
         YouTubeChatPlatform platform = new(
@@ -821,11 +817,7 @@ public sealed class YouTubeLiveChatPollWorkerTests
         time.Advance(TimeSpan.FromSeconds(6));
         client.PageResults.Enqueue(
             Result.Success(
-                new YouTubeLiveChatPage(
-                    [Message("m-echo", capturedMessage, isOwner: true)],
-                    "tok-3",
-                    1000
-                )
+                new YouTubeLiveChatPage([OwnerMessage("m-echo", capturedMessage)], "tok-3", 1000)
             )
         );
         await worker.TickAsync(CancellationToken.None);
@@ -1316,7 +1308,7 @@ public sealed class YouTubeLiveChatPollWorkerTests
         YouTubeLiveChatSessionRegistry Sessions
     )> BuildConnectedAsync(
         string? accessToken = "bearer-token",
-        FakeBotSelfEchoGuard? selfEchoGuard = null,
+        IBotSelfEchoGuard? selfEchoGuard = null,
         IActiveInstanceGate? instanceGate = null,
         string? relayAuthorId = null
     )
@@ -1377,7 +1369,7 @@ public sealed class YouTubeLiveChatPollWorkerTests
             }
         );
         services.AddSingleton(registry);
-        services.AddSingleton<IBotSelfEchoGuard>(selfEchoGuard ?? new FakeBotSelfEchoGuard());
+        services.AddSingleton(selfEchoGuard ?? NSubstitute.Substitute.For<IBotSelfEchoGuard>());
         // Sticker-image resolution (S-YT-STICKER-IMAGE) is irrelevant to this worker-seam suite — a no-op
         // stand-in keeps every existing case's DI intact without pulling in the asset-upload machinery.
         services.AddSingleton<IYouTubeSuperStickerAssetResolver>(new NoOpStickerAssetResolver());
@@ -1589,35 +1581,24 @@ public sealed class YouTubeLiveChatPollWorkerTests
         ) => Task.FromResult<string?>(null);
     }
 
-    /// <summary>
-    /// A hand-written <see cref="IBotSelfEchoGuard"/> double mirroring the real
-    /// <c>BotSelfEchoGuard</c>'s two-signal decision (identity match on (provider, senderId), else the
-    /// <see cref="BotEmittedLine"/> marker) WITHOUT touching the DB — the test fake <c>AuthDbContext</c>
-    /// used across this suite deliberately does not support <c>ChannelBotAuthorizations</c>/
-    /// <c>BotAccounts</c> (see <c>Identity/AuthTestContext.cs</c>); the DB-backed resolution itself is
-    /// proven separately in <c>BotSelfEchoGuardTests</c>.
-    /// </summary>
-    private sealed class FakeBotSelfEchoGuard : IBotSelfEchoGuard
-    {
-        public (string Provider, string SenderId)? DedicatedBotIdentity { get; init; }
-
-        public Task<bool> ShouldSuppressAsync(
-            Guid tenantId,
-            string provider,
-            string senderId,
-            string message,
-            CancellationToken cancellationToken = default
-        )
+    /// <summary>A line of the streamer's own YouTube account, the account the bot sends from there.</summary>
+    private static YouTubeLiveChatMessage OwnerMessage(string id, string text) =>
+        Message(id, text, isOwner: true) with
         {
-            if (
-                DedicatedBotIdentity is { } identity
-                && string.Equals(identity.Provider, provider, StringComparison.OrdinalIgnoreCase)
-                && string.Equals(identity.SenderId, senderId, StringComparison.Ordinal)
-            )
-                return Task.FromResult(true);
+            AuthorChannelId = "UCstreamer",
+        };
 
-            return Task.FromResult(BotEmittedLine.IsMarked(message));
-        }
+    /// <summary>Copies the YouTube channel the first tick provisioned into the real guard's database.</summary>
+    private static async Task<Channel> CopyTenantAsync(
+        AuthDbContext db,
+        SelfEchoGuardDatabase guards
+    )
+    {
+        Channel tenant = await db
+            .Channels.IgnoreQueryFilters()
+            .SingleAsync(c => c.Provider == AuthEnums.Platform.YouTube);
+        guards.AddChannel(tenant.Id, tenant.Provider, tenant.ExternalChannelId!);
+        return tenant;
     }
 
     /// <summary>
