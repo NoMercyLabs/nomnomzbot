@@ -37,7 +37,7 @@ namespace NomNomzBot.Infrastructure.Tests.Moderation;
 
 /// <summary>
 /// The wiring between the chat handler, the enforcement arm and the campaign record: an account is
-/// listed as actioned only when the bot's own timeout succeeded at the platform. Everything else is the
+/// listed as actioned only when the bot's own ban or timeout succeeded at the platform. Everything else is the
 /// real chain over an in-memory database; only the platform edges and the per-message verdict are fakes.
 /// </summary>
 public class SpamDefenseHandlerCampaignTests : IDisposable
@@ -58,11 +58,11 @@ public class SpamDefenseHandlerCampaignTests : IDisposable
     private readonly SpamDefenseHandler _handler;
 
     private readonly OutboundSanctionAccessor _sanctions = new();
-    private OutboundSanction? _sanctionAtTimeout;
+    private OutboundSanction? _sanctionAtAccountAction;
     private OutboundSanction? _sanctionAtDelete;
 
     private SpamDecision _decision = new(SpamOutcome.None, SpamOutcome.None, false, "ordinary");
-    private bool _timeoutSucceeds = true;
+    private bool _accountActionSucceeds = true;
     private string _skeleton = Skeleton;
 
     public SpamDefenseHandlerCampaignTests()
@@ -115,17 +115,17 @@ public class SpamDefenseHandlerCampaignTests : IDisposable
                 Arg.Any<string?>(),
                 Arg.Any<CancellationToken>()
             )
-            .Returns(_ =>
-            {
-                _sanctionAtTimeout = _sanctions.Current;
-                return Task.FromResult(
-                    _timeoutSucceeds switch
-                    {
-                        true => Result.Success(new ModerationActionResult(true, null)),
-                        false => Result.Failure<ModerationActionResult>("twitch_unavailable"),
-                    }
-                );
-            });
+            .Returns(_ => AccountActionAsync());
+        _moderation
+            .BanAsync(
+                Arg.Any<string>(),
+                Arg.Any<Guid>(),
+                Arg.Any<string>(),
+                Arg.Any<string?>(),
+                Arg.Any<string?>(),
+                Arg.Any<CancellationToken>()
+            )
+            .Returns(_ => AccountActionAsync());
 
         _moderation
             .GetAutomodConfigAsync(Arg.Any<string>(), Arg.Any<CancellationToken>())
@@ -194,6 +194,44 @@ public class SpamDefenseHandlerCampaignTests : IDisposable
                 NullLogger<SpamDefenseRunner>.Instance
             )
         );
+    }
+
+    /// <summary>The platform's answer to a timeout or a ban, captured under the sanction it ran in.</summary>
+    private Task<Result<ModerationActionResult>> AccountActionAsync()
+    {
+        _sanctionAtAccountAction = _sanctions.Current;
+        return Task.FromResult(
+            _accountActionSucceeds switch
+            {
+                true => Result.Success(new ModerationActionResult(true, null)),
+                false => Result.Failure<ModerationActionResult>("twitch_unavailable"),
+            }
+        );
+    }
+
+    private async Task AssertNoAccountActionedAsync()
+    {
+        await _moderation
+            .DidNotReceive()
+            .TimeoutAsync(
+                Arg.Any<string>(),
+                Arg.Any<Guid>(),
+                Arg.Any<string>(),
+                Arg.Any<int>(),
+                Arg.Any<string?>(),
+                Arg.Any<string?>(),
+                Arg.Any<CancellationToken>()
+            );
+        await _moderation
+            .DidNotReceive()
+            .BanAsync(
+                Arg.Any<string>(),
+                Arg.Any<Guid>(),
+                Arg.Any<string>(),
+                Arg.Any<string?>(),
+                Arg.Any<string?>(),
+                Arg.Any<CancellationToken>()
+            );
     }
 
     private AppDbContext NewDbContext() =>
@@ -270,13 +308,13 @@ public class SpamDefenseHandlerCampaignTests : IDisposable
 
         await ChatAsync("stranger0");
 
-        _sanctionAtTimeout.Should().NotBeNull();
+        _sanctionAtAccountAction.Should().NotBeNull();
         _sanctionAtDelete.Should().NotBeNull();
         _sanctions.Current.Should().BeNull();
     }
 
     [Fact]
-    public async Task AFailedTimeout_NeverListsTheAccountAsActioned()
+    public async Task AFailedBan_NeverListsTheAccountAsActioned()
     {
         await QualifyCampaignAsync();
         _decision = new SpamDecision(
@@ -285,26 +323,25 @@ public class SpamDefenseHandlerCampaignTests : IDisposable
             false,
             "campaign member"
         );
-        _timeoutSucceeds = false;
+        _accountActionSucceeds = false;
 
         await ChatAsync("stranger0");
 
         await _moderation
             .Received(1)
-            .TimeoutAsync(
+            .BanAsync(
                 Channel.ToString(),
                 Owner,
                 "stranger0",
-                Arg.Any<int>(),
                 Arg.Any<string?>(),
                 Arg.Any<string?>(),
                 Arg.Any<CancellationToken>()
             );
-        Stored().ActionedAccountIds.Should().BeEmpty("the platform refused the timeout");
+        Stored().ActionedAccountIds.Should().BeEmpty("the platform refused the ban");
     }
 
     [Fact]
-    public async Task ASuccessfulTimeout_IsTheOnlyThingTheClearedCampaignUndoes()
+    public async Task ASuccessfulBan_IsTheOnlyThingTheClearedCampaignUndoes()
     {
         await QualifyCampaignAsync();
         _decision = new SpamDecision(
@@ -315,7 +352,7 @@ public class SpamDefenseHandlerCampaignTests : IDisposable
         );
         await ChatAsync("stranger0");
 
-        // stranger1: a human moderator got there first, so the bot's timeout is refused and nothing
+        // stranger1: a human moderator got there first, so the bot's ban is refused and nothing
         // the bot did is on record for them.
         _decision = new SpamDecision(
             SpamOutcome.None,
@@ -323,9 +360,9 @@ public class SpamDefenseHandlerCampaignTests : IDisposable
             false,
             "moderator got there"
         );
-        _timeoutSucceeds = false;
+        _accountActionSucceeds = false;
         await ChatAsync("stranger1");
-        _timeoutSucceeds = true;
+        _accountActionSucceeds = true;
 
         Stored().ActionedAccountIds.Should().Be("stranger0");
 
@@ -354,7 +391,7 @@ public class SpamDefenseHandlerCampaignTests : IDisposable
     }
 
     [Fact]
-    public async Task AQualifiedCampaign_EscalatesItsOwnMember_EvenWhenTheMessageAloneIsHarmless()
+    public async Task AQualifiedCampaign_BansItsOwnMemberAtOnce_EvenWhenTheMessageAloneIsHarmless()
     {
         await QualifyCampaignAsync();
         _decision = new SpamDecision(SpamOutcome.None, SpamOutcome.None, false, "ordinary");
@@ -363,10 +400,20 @@ public class SpamDefenseHandlerCampaignTests : IDisposable
 
         await _moderation
             .Received(1)
-            .TimeoutAsync(
+            .BanAsync(
                 Channel.ToString(),
                 Owner,
                 "stranger0",
+                Arg.Is<string?>(reason => reason is not null && reason.Contains("campaign")),
+                Arg.Any<string?>(),
+                Arg.Any<CancellationToken>()
+            );
+        await _moderation
+            .DidNotReceive()
+            .TimeoutAsync(
+                Arg.Any<string>(),
+                Arg.Any<Guid>(),
+                Arg.Any<string>(),
                 Arg.Any<int>(),
                 Arg.Any<string?>(),
                 Arg.Any<string?>(),
@@ -390,6 +437,7 @@ public class SpamDefenseHandlerCampaignTests : IDisposable
                     d.Outcome == SpamOutcome.DeleteAndEscalate
                     && d.WouldHaveBeen == SpamOutcome.DeleteAndEscalate
                     && !d.IsDryRun
+                    && d.Certain
                 ),
                 Arg.Any<CancellationToken>()
             );
@@ -405,17 +453,7 @@ public class SpamDefenseHandlerCampaignTests : IDisposable
 
         await ChatAsyncAs("regular0", SpamTrustTier.Established);
 
-        await _moderation
-            .DidNotReceive()
-            .TimeoutAsync(
-                Arg.Any<string>(),
-                Arg.Any<Guid>(),
-                "regular0",
-                Arg.Any<int>(),
-                Arg.Any<string?>(),
-                Arg.Any<string?>(),
-                Arg.Any<CancellationToken>()
-            );
+        await AssertNoAccountActionedAsync();
         await _twitch
             .DidNotReceive()
             .DeleteChatMessageAsOperatorAsync(
@@ -442,17 +480,7 @@ public class SpamDefenseHandlerCampaignTests : IDisposable
 
         await ChatAsync("stranger0");
 
-        await _moderation
-            .DidNotReceive()
-            .TimeoutAsync(
-                Arg.Any<string>(),
-                Arg.Any<Guid>(),
-                Arg.Any<string>(),
-                Arg.Any<int>(),
-                Arg.Any<string?>(),
-                Arg.Any<string?>(),
-                Arg.Any<CancellationToken>()
-            );
+        await AssertNoAccountActionedAsync();
         await _twitch
             .DidNotReceive()
             .DeleteChatMessageAsOperatorAsync(
@@ -484,17 +512,7 @@ public class SpamDefenseHandlerCampaignTests : IDisposable
 
         await ChatAsync("stranger0");
 
-        await _moderation
-            .DidNotReceive()
-            .TimeoutAsync(
-                Arg.Any<string>(),
-                Arg.Any<Guid>(),
-                Arg.Any<string>(),
-                Arg.Any<int>(),
-                Arg.Any<string?>(),
-                Arg.Any<string?>(),
-                Arg.Any<CancellationToken>()
-            );
+        await AssertNoAccountActionedAsync();
         await _spamDefense
             .DidNotReceive()
             .RecordCampaignEscalationAsync(

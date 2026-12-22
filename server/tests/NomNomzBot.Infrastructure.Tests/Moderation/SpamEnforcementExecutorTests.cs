@@ -308,6 +308,147 @@ public class SpamEnforcementExecutorTests : IDisposable
     }
 
     [Fact]
+    public async Task AConfirmedHateRaidSender_IsBannedAtOnce_NeverDeletedThenLaddered()
+    {
+        _moderation
+            .BanAsync(
+                Arg.Any<string>(),
+                Arg.Any<Guid>(),
+                Arg.Any<string>(),
+                Arg.Any<string?>(),
+                Arg.Any<string?>(),
+                Arg.Any<CancellationToken>()
+            )
+            .Returns(_ => Task.FromResult(Result.Success(new ModerationActionResult(true, null))));
+        IViolationEscalationService escalation = ViolationEscalationDoubles.Handled("timeout");
+        SpamDecision decision = SpamEnforcement.EscalateForCampaign(
+            SpamEnforcement.Decide(SpamConfidence.Zero, SpamTrustTier.Newcomer, dryRun: false),
+            SpamTrustTier.Newcomer
+        );
+
+        SpamEnforcementOutcome outcome = await ExecuteAsync(decision, escalation: escalation);
+
+        outcome.DeletedMessage.Should().BeTrue();
+        outcome.TimedOutAccount.Should().BeTrue("the platform confirmed the ban");
+        await _moderation
+            .Received(1)
+            .BanAsync(
+                Channel.ToString(),
+                Owner,
+                "viewer-1",
+                decision.Reason,
+                Arg.Any<string?>(),
+                Arg.Any<CancellationToken>()
+            );
+        await escalation
+            .DidNotReceive()
+            .TryEscalateAsync(
+                Arg.Any<Guid>(),
+                Arg.Any<string>(),
+                Arg.Any<string>(),
+                Arg.Any<string>(),
+                Arg.Any<string>(),
+                Arg.Any<CancellationToken>()
+            );
+        await AssertNoTimeoutIssued();
+    }
+
+    [Fact]
+    public async Task ARefusedBan_IsReportedWithThePlatformsReason_AndNeverCountedAsDone()
+    {
+        _moderation
+            .BanAsync(
+                Arg.Any<string>(),
+                Arg.Any<Guid>(),
+                Arg.Any<string>(),
+                Arg.Any<string?>(),
+                Arg.Any<string?>(),
+                Arg.Any<CancellationToken>()
+            )
+            .Returns(_ =>
+                Task.FromResult(Result.Failure<ModerationActionResult>("Cannot ban a moderator."))
+            );
+
+        SpamEnforcementOutcome outcome = await ExecuteAsync(
+            SpamEnforcement.EscalateForCampaign(
+                SpamEnforcement.Decide(SpamConfidence.Zero, SpamTrustTier.Newcomer, dryRun: false),
+                SpamTrustTier.Newcomer
+            )
+        );
+
+        outcome.TimedOutAccount.Should().BeFalse("the platform refused the ban");
+        outcome.Skipped.Should().Contain("Cannot ban a moderator.");
+        await AssertNoTimeoutIssued();
+    }
+
+    [Fact]
+    public async Task AConfirmedHateRaidSenderOnAnotherPlatform_IsBannedThroughTheSeam_NotTimedOut()
+    {
+        _origin
+            .BanUserAsync(
+                Arg.Any<Guid>(),
+                Arg.Any<string>(),
+                Arg.Any<string>(),
+                Arg.Any<string?>(),
+                Arg.Any<CancellationToken>()
+            )
+            .Returns(_ => Task.FromResult(InboundModerationOutcome.Done()));
+        SpamDecision decision = SpamEnforcement.EscalateForCampaign(
+            SpamEnforcement.Decide(SpamConfidence.Zero, SpamTrustTier.Newcomer, dryRun: false),
+            SpamTrustTier.Newcomer
+        );
+
+        SpamEnforcementOutcome outcome = await ExecuteAsync(decision, provider: "kick");
+
+        outcome.DeletedMessage.Should().BeTrue();
+        outcome.TimedOutAccount.Should().BeTrue("kick confirmed the ban");
+        await _origin
+            .Received(1)
+            .BanUserAsync(
+                Channel,
+                "kick",
+                "viewer-1",
+                decision.Reason,
+                Arg.Any<CancellationToken>()
+            );
+        await _origin
+            .DidNotReceive()
+            .TimeoutUserAsync(
+                Arg.Any<Guid>(),
+                Arg.Any<string>(),
+                Arg.Any<string>(),
+                Arg.Any<int>(),
+                Arg.Any<string?>(),
+                Arg.Any<CancellationToken>()
+            );
+    }
+
+    [Fact]
+    public async Task ARefusedSeamBan_IsReportedWithTheSeamsReason_AndNeverCountedAsDone()
+    {
+        _origin
+            .BanUserAsync(
+                Arg.Any<Guid>(),
+                Arg.Any<string>(),
+                Arg.Any<string>(),
+                Arg.Any<string?>(),
+                Arg.Any<CancellationToken>()
+            )
+            .Returns(_ => Task.FromResult(InboundModerationOutcome.Failed("kick refused the ban")));
+
+        SpamEnforcementOutcome outcome = await ExecuteAsync(
+            SpamEnforcement.EscalateForCampaign(
+                SpamEnforcement.Decide(SpamConfidence.Zero, SpamTrustTier.Newcomer, dryRun: false),
+                SpamTrustTier.Newcomer
+            ),
+            provider: "kick"
+        );
+
+        outcome.TimedOutAccount.Should().BeFalse("kick refused the ban");
+        outcome.Skipped.Should().Contain("kick refused the ban");
+    }
+
+    [Fact]
     public async Task ANonTwitchMessage_IsRemovedAndTimedOutOnItsOwnPlatformThroughTheSeam_NeverHelix()
     {
         _heatTimeoutSeconds = 900;
