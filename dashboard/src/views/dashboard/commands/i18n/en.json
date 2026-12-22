@@ -28,6 +28,7 @@
         "makeFirst": "Make the first command",
         "error": "The commands could not load.",
         "noMatch": "No command matches your search.",
+        "createFromSearch": "Create a command",
         "off": "Off",
         "repeats": "Repeats {name}",
         "duplicates": "{count} of {total} channel commands repeat a system command. The system command answers instead.",
