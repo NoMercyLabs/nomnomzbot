@@ -41,6 +41,8 @@ jobs:
         env:
           BEFORE: ${{ github.event_name == 'pull_request' && github.event.pull_request.base.sha || github.event.before }}
         run: |
+          # A ci/<lane> check judges everything the lane adds to master, not only its last push.
+          case "$GITHUB_REF" in refs/heads/ci/*) BEFORE="" ;; esac
           if [ -z "$BEFORE" ] || ! git cat-file -e "$BEFORE^{commit}" 2>/dev/null; then BEFORE="$(git merge-base origin/master HEAD)"; fi
           files="$(git diff --name-only "$BEFORE" HEAD)"
           both="$(echo "$files" | grep -cE '^(\.github/|Dockerfile|docker-compose)' || true)"
