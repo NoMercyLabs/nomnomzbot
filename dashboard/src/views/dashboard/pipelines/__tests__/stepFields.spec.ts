@@ -417,8 +417,11 @@ describe('the step form rows', () => {
     const saying = {
       ...words,
       t: (key: string, named: Record<string, string | number> = {}) => {
-        if (named.percent !== undefined)
-          percents.push(named.percent);
+        const { percent } = named;
+
+        if (percent !== undefined) {
+          percents.push(percent);
+        }
 
         return key;
       },

@@ -238,12 +238,22 @@ function blockWithPaths(kind: 'random_branch' | 'switch'): Pipeline {
     ? 'random_case'
     : 'switch_case';
   const path = (id: string, order: number, config: PipelineStep['block_config']) =>
-    step({ id, parent_step_id: 'block', block_kind: caseKind, order, block_config: config });
+    step({
+      id,
+      parent_step_id: 'block',
+      block_kind: caseKind,
+      order,
+      block_config: config,
+    });
   const steps = [
     step({ id: 'block', block_kind: kind }),
     path('first', 0, { weight: 1, match: 'a' }),
     path('second', 1, { weight: 3, match: 'b' }),
-    step({ id: 'say', parent_step_id: 'first', order: 0 }),
+    step({
+      id: 'say',
+      parent_step_id: 'first',
+      order: 0,
+    }),
   ];
 
   return { id: 'p1', graph: { steps } } as unknown as Pipeline;
@@ -264,10 +274,12 @@ describe('adding and removing a path of a check', () => {
     { kind: 'random_branch', caseKind: 'random_case' },
     { kind: 'switch', caseKind: 'switch_case' },
   ] as const)('adds a $caseKind at the end of the $kind and one undo takes it back', ({ kind, caseKind }) => {
-    const draft = useStepDraft(shallowRef(blockWithPaths(kind)));
+    const saved = shallowRef(blockWithPaths(kind));
+    const draft = useStepDraft(saved);
+    const end = laneEnd(draft.steps.value, 'block', null);
 
     const added = draft.add((mint) =>
-      newPath(kind, mint), laneEnd(draft.steps.value, 'block', null));
+      newPath(kind, mint), end);
     const path = draft.steps.value.find((each) =>
       each.id === added);
 
@@ -282,14 +294,14 @@ describe('adding and removing a path of a check', () => {
   });
 
   it('starts a new random path at weight 1', () => {
-    const path = newPath('random_branch', () =>
-      'new')[0];
+    const [path] = newPath('random_branch', () => 'new');
 
     expect(path?.block_config).toEqual({ weight: 1 });
   });
 
   it('removes a path with its steps, numbers the paths again, and one undo brings them back', () => {
-    const draft = useStepDraft(shallowRef(blockWithPaths('random_branch')));
+    const saved = shallowRef(blockWithPaths('random_branch'));
+    const draft = useStepDraft(saved);
 
     draft.remove('first');
 

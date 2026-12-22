@@ -48,12 +48,21 @@ function pathLane(id: string, share: number): ShownLane {
     share,
   } as const satisfies StepLane;
 
-  return { lane, title: `Path ${id}, ${share}%`, meaning: null };
+  return {
+    lane,
+    title: `Path ${id}, ${share}%`,
+    meaning: null,
+  };
 }
 
 function mountLanes(lanes: ShownLane[], over: { readOnly?: boolean; canAddPath?: boolean } = {}) {
   return mount(CheckLanes, {
-    props: { lanes, readOnly: false, canAddPath: true, ...over },
+    props: {
+      lanes,
+      readOnly: false,
+      canAddPath: true,
+      ...over,
+    },
     global: { plugins: [i18n] },
   });
 }
