@@ -18,6 +18,11 @@ export const crudExceptions = {
       'Sign-in code exchange for the mobile and SPA flow; the dashboard signs in through the ' +
       'server redirect built in api/signIn.ts, and this is not data a person manages.',
   },
+  'federation/inbound': {
+    'POST /federation/inbound':
+      'Server-to-server: a federation peer posts its signed events here (WP-XTR-12); no person calls it ' +
+      'from the dashboard.',
+  },
   'integrations/spotify/credentials': {
     'DELETE /channels/{channelId}/integrations/spotify/credentials':
       'Spotify has no shared app to fall back on (owner 2026-12-07), so a channel without its own app cannot ' +
