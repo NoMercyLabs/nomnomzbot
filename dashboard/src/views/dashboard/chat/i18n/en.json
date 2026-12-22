@@ -380,6 +380,10 @@
         "label": "Message",
         "placeholder": "Send a message as you",
         "suggestions": "Suggestions",
+        "argument": {
+          "user": "user",
+          "text": "text"
+        },
         "kind": {
           "emoji": "Emoji",
           "chatter": "Chatter"

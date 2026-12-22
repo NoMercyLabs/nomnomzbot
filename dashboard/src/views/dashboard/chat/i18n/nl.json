@@ -380,6 +380,10 @@
         "label": "Bericht",
         "placeholder": "Stuur een bericht als jezelf",
         "suggestions": "Suggesties",
+        "argument": {
+          "user": "gebruiker",
+          "text": "tekst"
+        },
         "kind": {
           "emoji": "Emoji",
           "chatter": "Chatter"

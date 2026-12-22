@@ -70,6 +70,7 @@ const moderatorKeys = [
   'economy:config:read',
   'twitch:diagnostics:read',
   'channelbot:read',
+  'commands:read',
 ];
 let heldKeys: string[] = moderatorKeys;
 // The search answer per `before` cursor; the first page has no cursor. A cursor with no page fails.
@@ -80,6 +81,16 @@ let queueItems: ReviewQueueItem[] = [];
 let favoriteList: Record<string, unknown>[] = [];
 let htmlFeatureOn: boolean = false;
 let canSendAsBot: boolean = false;
+
+// What the server says the caller may run now: the enabled commands at or under the caller's level, by name.
+const runnableCommands = ['hug', 'ping', 'say', '!sr'].map((name) => ({ name }));
+// The channel's own commands as the commands page reads them; "hush" is one the caller may not run.
+const channelCommands = [
+  { name: 'hug', templateResponse: '{user.name} gives {args} a big warm hug!' },
+  { name: 'ping', templateResponse: 'Pong!' },
+  { name: 'say', templateResponse: '{args.rest}' },
+  { name: 'hush', templateResponse: '{target} is quiet.' },
+];
 
 const emoteList: ChatEmoteEntry[] = ['bigCat', 'catKISS', 'catJAM', 'Kappa'].map((code) => ({
   id: `id-${code}`,
@@ -210,6 +221,16 @@ vi.mock('@/api/client', () => ({
 
       if (path.endsWith('/chat/emotes'))
         return { data: { data: emoteList }, response: { status: 200, ok: true } };
+
+      if (path.endsWith('/viewer/me/commands'))
+        return { data: { data: runnableCommands }, response: { status: 200, ok: true } };
+
+      if (path.endsWith('/channels/{channelId}/commands')) {
+        return {
+          data: { data: channelCommands, hasMore: false },
+          response: { status: 200, ok: true },
+        };
+      }
 
       if (path.endsWith('/favorite-emotes'))
         return { data: { data: [...favoriteList] }, response: { status: 200, ok: true } };
@@ -2211,6 +2232,81 @@ describe('ChatView composer suggestions', () => {
 
     await type('hi @ston');
     expect(offered()).toEqual(['@Stoney_Eagle']);
+  });
+
+  // Stoney 2026-12-22 (translated from Dutch): "autocomplete for channel commands and help for arguments where
+  // possible, like !hug @username will show hug, then tab will show the user suggestions".
+  it('offers the commands the caller may run after an exclamation mark, and not the ones held back', async () => {
+    await open();
+    await type('!hu');
+    expect(offered()).toEqual(['!hug']);
+  });
+
+  it('takes the command on Tab, then lists the chatters at once and takes one with a second Tab', async () => {
+    await open();
+    await type('!hu');
+    await key('Tab');
+    expect(typed()).toBe('!hug ');
+    expect(offered().slice(0, 2)).toEqual(['@Alice', '@Bob']);
+
+    await key('Tab');
+    expect(typed()).toBe('!hug @Alice ');
+    expect(options()).toEqual([]);
+    expect(writes()).toEqual([]);
+  });
+
+  it('narrows the chatters by the letters typed after the command, without an at sign', async () => {
+    await open();
+    await type('!hug bob');
+    expect(offered()).toEqual(['@Bob']);
+
+    await key('Enter');
+    expect(typed()).toBe('!hug @Bob ');
+  });
+
+  it('closes the list after a command that takes no argument', async () => {
+    await open();
+    await type('!pin');
+    await key('Tab');
+    expect(typed()).toBe('!ping ');
+    expect(options()).toEqual([]);
+  });
+
+  it('shows what comes next on a command row: a user, other words, or nothing', async () => {
+    await open();
+    await type('!s');
+
+    const hintOf = (name: string): string | undefined => {
+      const row = options().find((option) => option.dataset.suggestion === name);
+
+      return row?.querySelectorAll('span')[1]?.textContent?.trim();
+    };
+
+    expect(hintOf('!say')).toBe('<text>');
+    expect(hintOf('!sr')).toBe('');
+
+    await type('!hu');
+    expect(hintOf('!hug')).toBe('<user>');
+  });
+
+  // Same reason as the command rows: every row of a chatter list is a chatter, so the word says nothing.
+  it('shows a chatter as the name alone, with no kind word', async () => {
+    await open();
+    await type('!hug ');
+
+    const first = options()[0]!;
+
+    expect(first.dataset.suggestion).toBe('@Alice');
+    expect(first.querySelector('[data-suggestion-kind]')).toBeNull();
+  });
+
+  it('leaves the colon, slash and at sign lists as they were', async () => {
+    await open();
+    await type('/time');
+    expect(offered()).toContain('/timeout');
+
+    await type('thanks @al');
+    expect(offered()).toEqual(['@Alice']);
   });
 
   it('closes the list on Escape and keeps the reply that is open', async () => {

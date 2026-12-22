@@ -60,7 +60,7 @@ import { lookup as tableEntry, merge } from '@/lib/array';
 import { claimError, errorText } from '@/lib/errors';
 
 import { ChatInput, EmoteNode, type EmoteImage } from '../chatEditor';
-import { emoteSuggestion, type Suggestion } from '../composerSuggest';
+import { emoteSuggestion, type ArgumentHints, type Suggestion } from '../composerSuggest';
 import {
   askedBan,
   type BanRequest,
@@ -69,6 +69,7 @@ import {
   type SlashActions,
   type SlashTarget,
 } from '../slashCommands';
+import { useChannelCommands } from '../useChannelCommands';
 import { useComposerSuggestions } from '../useComposerSuggestions';
 import { useOptimisticSend } from '../useOptimisticSend';
 import { useSentHistory } from '../useSentHistory';
@@ -179,11 +180,22 @@ function readEmotesAgain(): void {
   }
 }
 
+const commands = useChannelCommands(
+  () => props.channelId,
+  () => !props.viewer && access.can('commands:read'),
+);
+const argumentHints = computed<ArgumentHints>(() => ({
+  none: '',
+  user: `<${t('dashboard.chat.composer.argument.user')}>`,
+  text: `<${t('dashboard.chat.composer.argument.text')}>`,
+}));
 const list = useComposerSuggestions(
   text,
   caret,
   () => emotes.data.value ?? [],
   () => props.chatters,
+  commands,
+  argumentHints,
 );
 const listOpen = computed(() => list.suggestions.value.length > 0 && threadTarget.value === null);
 const history = useSentHistory();
@@ -270,7 +282,7 @@ function piece(box: Editor, at: number, insert: string): JSONContent[] {
     : [word, { type: 'text', text: ' ' }];
 }
 
-// The pick replaces the typed ":" or "@" word.
+// The pick replaces the typed word, its ":", "@", "/" or "!" included.
 function choose(suggestion: Suggestion): void {
   const found = list.token.value;
   const box = editor.value;
@@ -278,7 +290,7 @@ function choose(suggestion: Suggestion): void {
   if (!found || !box) return;
 
   const to = box.state.selection.from;
-  const typed = { from: to - found.query.length - 1, to };
+  const typed = { from: to - (caret.value - found.start), to };
 
   const word = piece(box, to, suggestion.insert);
 

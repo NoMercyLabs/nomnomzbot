@@ -18,6 +18,18 @@ import { slashCommands } from './slashCommands';
 
 export type SuggestionKind = 'emote' | 'emoji' | 'chatter' | 'command';
 
+// What a channel command takes after its name, read from its replies: nothing, a user, or other words.
+export type CommandArgument = 'none' | 'user' | 'text';
+
+export type ChannelCommand = {
+  // The bare word a chatter types after "!".
+  name: string;
+  argument: CommandArgument;
+};
+
+// The argument as the composer shows it on a command row, one word per kind.
+export type ArgumentHints = Record<CommandArgument, string>;
+
 export type Suggestion = {
   kind: SuggestionKind;
   label: string;
@@ -30,30 +42,56 @@ export type Suggestion = {
   skins: readonly string[];
 };
 
-// The word being typed at the caret: ":" + 2 letters asks for emotes and emoji, "@" + 1 letter for a chatter.
+// The word being typed at the caret: ":" + 2 letters asks for emotes and emoji, "@" + 1 letter for a chatter,
+// "!" + 1 letter for a channel command, and the word after a typed command for its first argument.
 export type SuggestToken = {
-  trigger: ':' | '@' | '/';
+  trigger: ':' | '@' | '/' | '!' | 'argument';
   query: string;
   start: number;
+  // The command an argument belongs to; only an argument token has one.
+  command?: string;
 };
 
 export const suggestionLimit = 12;
 
-// "/" asks for a command only as the first word of the line.
-const tokenPattern = /(?:^|\s)([:@])([\p{L}\p{N}_]*)$|^([/])([a-z]*)$/iu;
+// "/" and "!" ask for a command only as the first word of the line.
+const tokenPattern = /(?:^|\s)([:@])([\p{L}\p{N}_]*)$|^([/!])([\p{L}\p{N}_]*)$/u;
+const argumentPattern = /^!([\p{L}\p{N}_]+) ([\p{L}\p{N}_]*)$/u;
 const minimumQuery = {
   ':': 2,
   '@': 1,
   '/': 0,
+  '!': 1,
+  argument: 0,
 } as const satisfies Record<SuggestToken['trigger'], number>;
 
+function argumentTokenAt(head: string, caret: number) {
+  const found = argumentPattern.exec(head);
+
+  if (!found)
+    return null;
+
+  const [, command = '', query = ''] = found;
+
+  return {
+    trigger: 'argument',
+    query,
+    start: caret - query.length,
+    command,
+  } as const satisfies SuggestToken;
+}
+
 export function tokenAt(text: string, caret: number) {
-  const found = tokenPattern.exec(text.slice(0, caret));
+  const head = text.slice(0, caret);
+  const found = tokenPattern.exec(head);
   const match = found && [found[0], found[1] ?? found[3], found[2] ?? found[4]];
-  const trigger = match?.[1] as SuggestToken['trigger'] | undefined;
+  const trigger = match?.[1] as Exclude<SuggestToken['trigger'], 'argument'> | undefined;
   const query = match?.[2] ?? '';
 
-  if (!trigger || query.length < minimumQuery[trigger])
+  if (!trigger)
+    return argumentTokenAt(head, caret);
+
+  if (query.length < minimumQuery[trigger])
     return null;
 
   return {
@@ -61,6 +99,21 @@ export function tokenAt(text: string, caret: number) {
     query,
     start: caret - query.length - 1,
   } as const satisfies SuggestToken;
+}
+
+// A reply that names the argument or a target takes a user; any other argument variable takes other words.
+const userVariable = /\{(?:args|target(?:\.[^}]*)?)\}/iu;
+const textVariable = /\{args\.[^}]*\}/iu;
+
+export function argumentOf(replies: readonly string[]): CommandArgument {
+  if (replies.some((reply) =>
+    userVariable.test(reply)))
+    return 'user';
+
+  return replies.some((reply) =>
+    textVariable.test(reply))
+    ? 'text'
+    : 'none';
 }
 
 // As the Twitch and 7TV composers rank: a match at the start first, then the shorter word, then A to Z.
@@ -172,11 +225,51 @@ export function commandSuggestions(query: string): Suggestion[] {
     }));
 }
 
+// The "!" list: the commands whose name starts with the query, A to Z, each with the argument it takes.
+export function channelCommandSuggestions(
+  commands: readonly ChannelCommand[],
+  query: string,
+  hints: ArgumentHints,
+): Suggestion[] {
+  return commands
+    .filter((command) =>
+      command.name.toLowerCase().startsWith(query.toLowerCase()))
+    .sort((a, b) =>
+      compareText(a.name, b.name))
+    .slice(0, suggestionLimit)
+    .map((command) => ({
+      kind: 'command',
+      label: `!${command.name}`,
+      insert: `!${command.name}`,
+      hint: hints[command.argument],
+      image: null,
+      provider: null,
+      skins: [],
+    }));
+}
+
+// The names after a user-taking command: the chatters for the word typed, or all in the given order when none is.
+export function argumentSuggestions(
+  commands: readonly ChannelCommand[],
+  command: string,
+  names: readonly string[],
+  query: string,
+): Suggestion[] {
+  const taken = commands.find((candidate) =>
+    candidate.name.toLowerCase() === command.toLowerCase());
+
+  return taken?.argument === 'user'
+    ? chatterSuggestions(names, query)
+    : [];
+}
+
 export function chatterSuggestions(names: readonly string[], query: string): Suggestion[] {
-  return names
-    .filter((name) =>
-      holds(name, query))
-    .sort(rankBy(query))
+  const hits = names.filter((name) =>
+    holds(name, query));
+
+  return (query === ''
+    ? hits
+    : hits.sort(rankBy(query)))
     .slice(0, suggestionLimit)
     .map((name) => ({
       kind: 'chatter',
