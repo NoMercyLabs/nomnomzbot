@@ -12235,6 +12235,10 @@ namespace NomNomzBot.Migrations.Sqlite.Migrations
                         .HasMaxLength(20)
                         .HasColumnType("TEXT");
 
+                    b.Property<string>("RedemptionId")
+                        .HasMaxLength(64)
+                        .HasColumnType("TEXT");
+
                     b.Property<string>("RequestedByDisplayName")
                         .HasMaxLength(255)
                         .HasColumnType("TEXT");
@@ -12254,6 +12258,10 @@ namespace NomNomzBot.Migrations.Sqlite.Migrations
                     b.Property<Guid?>("ReviewedByUserId")
                         .HasColumnType("TEXT")
                         .UseCollation("NOCASE");
+
+                    b.Property<string>("RewardId")
+                        .HasMaxLength(64)
+                        .HasColumnType("TEXT");
 
                     b.Property<string>("SourceMessageId")
                         .HasMaxLength(255)

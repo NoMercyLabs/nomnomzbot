@@ -77,6 +77,14 @@ public class TtsApprovalQueueEntry : SoftDeletableEntity, ITenantScoped
 
     public Guid? StreamId { get; set; }
 
+    /// <summary>The Twitch reward the line was paid with; null for a chat line. Rejecting or expiring a paid line refunds it.</summary>
+    [MaxLength(64)]
+    public string? RewardId { get; set; }
+
+    /// <summary>The Twitch redemption to cancel (refund) when the line is rejected or expires; null for a chat line.</summary>
+    [MaxLength(64)]
+    public string? RedemptionId { get; set; }
+
     /// <summary>Viewer names the request carried, so an approved playback cleans them like a direct one; empty when none.</summary>
     public List<string> SpokenNames { get; set; } = [];
 
