@@ -130,6 +130,15 @@ describe('parsing', () => {
     assert.deepEqual(plan().get('WP-S-01').flags, ['migration']);
     assert.equal(plan().size, 8);
   });
+
+  it('reads a follow-up package whose id ends in a small letter', () => {
+    const text = [
+      '## The packages',
+      '#### Step 2, lane "speech"',
+      '- **WP-XTR-04b** Fill the saved games. Size S. Needs: none. Done when: no game is empty. Rows: none. Files: server/A.cs.',
+    ].join('\n');
+    assert.deepEqual(loadPlan(`\n${text}`).get('WP-XTR-04b')?.files, ['server/A.cs']);
+  });
 });
 
 describe('row resolving', () => {

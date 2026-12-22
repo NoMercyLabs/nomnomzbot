@@ -113,7 +113,7 @@ export function loadPlan(planText) {
   for (const line of planText.slice(start < 0 ? 0 : start).split(/\r?\n/)) {
     const heading = /^#### (.+)$/.exec(line);
     if (heading) lane = heading[1];
-    const entry = /^- \*\*([A-Z]+-[A-Z0-9-]+)\*\* (.+)$/.exec(line);
+    const entry = /^- \*\*([A-Z]+-[A-Z0-9-]+[a-z]?)\*\* (.+)$/.exec(line);
     if (entry && lane) packages.set(entry[1], parsePackageLine(entry[1], entry[2], lane));
   }
   return packages;
