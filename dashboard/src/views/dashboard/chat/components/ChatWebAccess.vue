@@ -49,9 +49,11 @@ function clearToken(): void {
 </script>
 
 <template>
-  <section class="flex flex-col gap-2" data-test="web-access">
+  <section class="flex flex-col gap-3 border-t pt-6" data-test="web-access">
     <h3 class="text-sm font-medium">{{ $t('dashboard.chat.identity.web.title') }}</h3>
-    <p class="text-sm text-muted-foreground">{{ $t('dashboard.chat.identity.web.description') }}</p>
+    <p class="text-sm text-muted-foreground text-pretty">
+      {{ $t('dashboard.chat.identity.web.description') }}
+    </p>
 
     <template v-if="access.hasToken">
       <p class="text-sm" data-test="web-saved">{{ $t('dashboard.chat.identity.web.saved') }}</p>
@@ -75,7 +77,7 @@ function clearToken(): void {
       </Button>
     </template>
 
-    <form v-else class="flex flex-col gap-2" @submit.prevent="submit">
+    <form v-else class="flex flex-col gap-3" @submit.prevent="submit">
       <InlineNotice tone="warning" data-test="web-warning">
         {{ $t('dashboard.chat.identity.web.warning') }}
       </InlineNotice>
@@ -90,7 +92,9 @@ function clearToken(): void {
           data-test="web-token"
         />
       </Field>
-      <p class="text-xs text-muted-foreground">{{ $t('dashboard.chat.identity.web.howTo') }}</p>
+      <p class="text-sm text-muted-foreground text-pretty">
+        {{ $t('dashboard.chat.identity.web.howTo') }}
+      </p>
       <Button
         type="submit"
         variant="outline"

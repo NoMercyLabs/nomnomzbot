@@ -197,6 +197,19 @@ function emoteAssetCard(emote: EmoteFacts, title: string, image: string, t: Tran
   } as const satisfies AssetCard;
 }
 
+// The set ids are the platform's own words. A known one has a translated title; any other has none.
+export function badgeTitle(
+  setId: string,
+  t: Translate,
+  te: (key: string) => boolean,
+): string | null {
+  const key = `profile.public.badges.${setId}`;
+
+  return te(key)
+    ? t(key)
+    : null;
+}
+
 // The server sends a badge's set and version; badge info is the number Twitch adds, such as subscribed months.
 export function badgeCard(badge: Badge, t: Translate): AssetCard | null {
   const image = largestUrl(badge.urls);
