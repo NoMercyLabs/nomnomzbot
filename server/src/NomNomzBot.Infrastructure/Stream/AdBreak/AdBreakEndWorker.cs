@@ -12,6 +12,7 @@
 using Microsoft.Extensions.Hosting;
 using Microsoft.Extensions.Logging;
 using NomNomzBot.Application.Abstractions.Pipeline;
+using NomNomzBot.Application.Common.Interfaces;
 
 namespace NomNomzBot.Infrastructure.Stream.AdBreak;
 
@@ -23,16 +24,19 @@ public sealed class AdBreakEndWorker : BackgroundService
     private readonly IAdBreakEndScheduler _scheduler;
     private readonly TimeProvider _timeProvider;
     private readonly ILogger<AdBreakEndWorker> _logger;
+    private readonly IActiveInstanceGate? _instanceGate;
 
     public AdBreakEndWorker(
         IAdBreakEndScheduler scheduler,
         TimeProvider timeProvider,
-        ILogger<AdBreakEndWorker> logger
+        ILogger<AdBreakEndWorker> logger,
+        IActiveInstanceGate? instanceGate = null
     )
     {
         _scheduler = scheduler;
         _timeProvider = timeProvider;
         _logger = logger;
+        _instanceGate = instanceGate;
     }
 
     protected override async Task ExecuteAsync(CancellationToken stoppingToken)
@@ -42,7 +46,7 @@ public sealed class AdBreakEndWorker : BackgroundService
         {
             try
             {
-                await _scheduler.ProcessDueAsync(stoppingToken);
+                await TickAsync(stoppingToken);
             }
             catch (OperationCanceledException) when (stoppingToken.IsCancellationRequested)
             {
@@ -53,5 +57,14 @@ public sealed class AdBreakEndWorker : BackgroundService
                 _logger.LogError(ex, "Ad break end pass failed");
             }
         }
+    }
+
+    // A standby colour of a blue/green deploy does not end ad breaks; the active one does.
+    internal async Task TickAsync(CancellationToken cancellationToken)
+    {
+        if (_instanceGate is { IsActiveInstance: false })
+            return;
+
+        await _scheduler.ProcessDueAsync(cancellationToken);
     }
 }

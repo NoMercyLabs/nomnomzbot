@@ -14,6 +14,7 @@ using Microsoft.Extensions.DependencyInjection;
 using Microsoft.Extensions.Hosting;
 using Microsoft.Extensions.Logging;
 using NomNomzBot.Application.Abstractions.Persistence;
+using NomNomzBot.Application.Common.Interfaces;
 using NomNomzBot.Application.Common.Models;
 using NomNomzBot.Application.Contracts.Twitch;
 using NomNomzBot.Domain.Analytics.Entities;
@@ -45,15 +46,18 @@ public sealed class ChatterPresencePollService : BackgroundService
     private readonly TimeProvider _timeProvider;
     private readonly ILogger<ChatterPresencePollService> _logger;
     private readonly AbsentRequesterSweep _absentRequesters;
+    private readonly IActiveInstanceGate? _instanceGate;
     private readonly HashSet<Guid> _missingScopeLogged = [];
 
     public ChatterPresencePollService(
         IServiceScopeFactory scopeFactory,
         TimeProvider timeProvider,
         ILogger<ChatterPresencePollService> logger,
-        AbsentRequesterSweep absentRequesters
+        AbsentRequesterSweep absentRequesters,
+        IActiveInstanceGate? instanceGate = null
     )
     {
+        _instanceGate = instanceGate;
         _absentRequesters = absentRequesters;
         _scopeFactory = scopeFactory;
         _timeProvider = timeProvider;
@@ -67,19 +71,28 @@ public sealed class ChatterPresencePollService : BackgroundService
         {
             try
             {
-                using IServiceScope scope = _scopeFactory.CreateScope();
-                await PollLiveChannelsAsync(
-                    scope.ServiceProvider.GetRequiredService<IApplicationDbContext>(),
-                    scope.ServiceProvider.GetRequiredService<ITwitchChatAssetsApi>(),
-                    scope.ServiceProvider.GetRequiredService<ViewerResolver>(),
-                    stoppingToken
-                );
+                await TickAsync(stoppingToken);
             }
             catch (Exception ex) when (!stoppingToken.IsCancellationRequested)
             {
                 _logger.LogError(ex, "Chatter presence: tick failed; retrying next interval.");
             }
         }
+    }
+
+    // A standby colour of a blue/green deploy reads no chatter lists; the active one does.
+    internal async Task TickAsync(CancellationToken cancellationToken)
+    {
+        if (_instanceGate is { IsActiveInstance: false })
+            return;
+
+        using IServiceScope scope = _scopeFactory.CreateScope();
+        await PollLiveChannelsAsync(
+            scope.ServiceProvider.GetRequiredService<IApplicationDbContext>(),
+            scope.ServiceProvider.GetRequiredService<ITwitchChatAssetsApi>(),
+            scope.ServiceProvider.GetRequiredService<ViewerResolver>(),
+            cancellationToken
+        );
     }
 
     /// <summary>Stamps the chatters of every enabled, onboarded, live channel. Returns how many channels were read.</summary>

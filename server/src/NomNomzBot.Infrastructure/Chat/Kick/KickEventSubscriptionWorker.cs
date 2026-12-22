@@ -14,6 +14,7 @@ using Microsoft.Extensions.DependencyInjection;
 using Microsoft.Extensions.Hosting;
 using Microsoft.Extensions.Logging;
 using NomNomzBot.Application.Abstractions.Persistence;
+using NomNomzBot.Application.Common.Interfaces;
 using NomNomzBot.Application.Common.Models;
 using NomNomzBot.Application.Contracts.Kick;
 using NomNomzBot.Application.Identity.Services;
@@ -60,6 +61,7 @@ public sealed class KickEventSubscriptionWorker : BackgroundService
     private readonly IKickApiClient _client;
     private readonly TimeProvider _clock;
     private readonly ILogger<KickEventSubscriptionWorker> _logger;
+    private readonly IActiveInstanceGate? _instanceGate;
 
     // Per-tenant scope-failure backoff, touched only from the single tick loop (and tests).
     private readonly Dictionary<Guid, DateTime> _backoffUntilUtc = [];
@@ -68,13 +70,15 @@ public sealed class KickEventSubscriptionWorker : BackgroundService
         IServiceScopeFactory scopeFactory,
         IKickApiClient client,
         TimeProvider clock,
-        ILogger<KickEventSubscriptionWorker> logger
+        ILogger<KickEventSubscriptionWorker> logger,
+        IActiveInstanceGate? instanceGate = null
     )
     {
         _scopeFactory = scopeFactory;
         _client = client;
         _clock = clock;
         _logger = logger;
+        _instanceGate = instanceGate;
     }
 
     protected override async Task ExecuteAsync(CancellationToken stoppingToken)
@@ -105,6 +109,10 @@ public sealed class KickEventSubscriptionWorker : BackgroundService
     // InternalsVisibleTo(NomNomzBot.Infrastructure.Tests) is already wired for exactly this seam.
     internal async Task TickAsync(CancellationToken ct)
     {
+        // A standby colour of a blue/green deploy subscribes to nothing; the active one does.
+        if (_instanceGate is { IsActiveInstance: false })
+            return;
+
         using IServiceScope scope = _scopeFactory.CreateScope();
         IApplicationDbContext db =
             scope.ServiceProvider.GetRequiredService<IApplicationDbContext>();
