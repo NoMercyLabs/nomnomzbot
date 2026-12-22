@@ -17,6 +17,7 @@ using NomNomzBot.Application.Contracts.Twitch;
 using NomNomzBot.Application.Identity.Services;
 using NomNomzBot.Application.Moderation.Services;
 using NomNomzBot.Infrastructure.Moderation;
+using NomNomzBot.Infrastructure.Moderation.MassBan;
 using NSubstitute;
 
 namespace NomNomzBot.Infrastructure.Tests.Moderation;
@@ -34,20 +35,36 @@ public sealed class OperatorNetworkBanServiceTests
         ITwitchModeratorsApi moderators,
         ITwitchModerationApi moderation,
         IApplicationDbContext? db = null
-    ) =>
-        new(
-            new OperatorModeratedChannelResolver(
+    )
+    {
+        IApplicationDbContext context = db ?? ModerationServiceTestDbContext.New();
+        ITwitchStreamsApi streams = Substitute.For<ITwitchStreamsApi>();
+        streams
+            .GetStreamsAsync(
+                Arg.Any<TwitchStreamsFilter>(),
+                Arg.Any<TwitchPageRequest>(),
+                Arg.Any<CancellationToken>()
+            )
+            .Returns(Result.Success(new TwitchPage<TwitchStream>([], null, 0)));
+        return new(
+            new MassBanChannelPlanner(
+                new OperatorModeratedChannelResolver(access, moderators, context),
                 access,
-                moderators,
-                db ?? ModerationServiceTestDbContext.New()
+                new MassBanLiveChannels(streams),
+                context,
+                TimeProvider.System
             ),
             moderation,
             NullLogger<OperatorNetworkBanService>.Instance
         );
+    }
 
     private static readonly Guid OwnChannel = Guid.NewGuid();
 
-    /// <summary>The operator owns "stoney" (Twitch id own1) and moderates alpha (b1) and bravo (b2).</summary>
+    /// <summary>
+    /// The operator owns "stoney" (Twitch id own1) and moderates alpha (b1, the streamer opted in), bravo (b2, the
+    /// operator recorded the streamer's yes) and charlie (b3, nobody opted in).
+    /// </summary>
     private static (
         IChannelAccessService Access,
         ITwitchModeratorsApi Moderators,
@@ -69,9 +86,13 @@ public sealed class OperatorNetworkBanServiceTests
             .Returns(
                 Result.Success(
                     new TwitchPage<TwitchModeratedChannel>(
-                        [new("b1", "alpha", "Alpha"), new("b2", "bravo", "Bravo")],
+                        [
+                            new("b1", "alpha", "Alpha"),
+                            new("b2", "bravo", "Bravo"),
+                            new("b3", "charlie", "Charlie"),
+                        ],
                         NextCursor: null,
-                        Total: 2
+                        Total: 3
                     )
                 )
             );
@@ -84,6 +105,44 @@ public sealed class OperatorNetworkBanServiceTests
                 TwitchChannelId = "own1",
                 Name = "stoney",
                 NameNormalized = "stoney",
+            }
+        );
+        db.Channels.Add(
+            new()
+            {
+                Id = Guid.NewGuid(),
+                TwitchChannelId = "b1",
+                Name = "alpha",
+                NameNormalized = "alpha",
+                AcceptsModeratorMassBans = true,
+            }
+        );
+        db.Channels.Add(
+            new()
+            {
+                Id = Guid.NewGuid(),
+                TwitchChannelId = "b2",
+                Name = "bravo",
+                NameNormalized = "bravo",
+            }
+        );
+        db.Channels.Add(
+            new()
+            {
+                Id = Guid.NewGuid(),
+                TwitchChannelId = "b3",
+                Name = "charlie",
+                NameNormalized = "charlie",
+            }
+        );
+        db.ModeratorMassBanOptIns.Add(
+            new()
+            {
+                OperatorUserId = Operator,
+                BroadcasterTwitchId = "b2",
+                BroadcasterLogin = "bravo",
+                Note = "asked in Discord",
+                RecordedAt = DateTime.UtcNow,
             }
         );
         db.SaveChanges();
@@ -140,6 +199,14 @@ public sealed class OperatorNetworkBanServiceTests
             .Value.Channels.Single(c => c.BroadcasterLogin == "bravo")
             .Error.Should()
             .Be("Missing scope.");
+        await moderation
+            .DidNotReceive()
+            .AddBlockedTermAsOperatorAsync(
+                Arg.Any<Guid>(),
+                "b3",
+                Arg.Any<string>(),
+                Arg.Any<CancellationToken>()
+            );
         await moderation
             .Received(1)
             .AddBlockedTermAsOperatorAsync(
@@ -266,6 +333,14 @@ public sealed class OperatorNetworkBanServiceTests
                 Arg.Any<Guid>(),
                 "b2",
                 Arg.Any<string>(),
+                Arg.Any<CancellationToken>()
+            );
+        await moderation
+            .DidNotReceive()
+            .GetBlockedTermsAsOperatorAsync(
+                Arg.Any<Guid>(),
+                "b3",
+                Arg.Any<TwitchPageRequest>(),
                 Arg.Any<CancellationToken>()
             );
     }
