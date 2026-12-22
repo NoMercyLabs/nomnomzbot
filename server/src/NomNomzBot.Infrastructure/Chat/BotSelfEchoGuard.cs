@@ -19,18 +19,16 @@ using NomNomzBot.Domain.Identity.Enums;
 namespace NomNomzBot.Infrastructure.Chat;
 
 /// <summary>
-/// <see cref="IBotSelfEchoGuard"/>: singleton so the resolved per-tenant bot identity survives across the
-/// scoped DbContext each ingest call runs under (mirrors <c>ChannelRegistry</c>'s scope-factory pattern).
-/// Resolution order per tenant: an active <c>ChannelBotAuthorization</c> (a connected per-channel custom
-/// bot) wins; otherwise the shared platform bot (if connected) applies to every tenant that has no custom
-/// bot; otherwise there is no dedicated bot identity (self-host, bot types as the streamer's own account —
-/// only <see cref="BotEmittedLine"/> can catch that case). Cached once per tenant and evicted by
-/// <see cref="InvalidateTenant"/> / <see cref="InvalidateAll"/> when a bot connects or disconnects.
+/// <see cref="IBotSelfEchoGuard"/>: singleton so the accounts the bot sends from survive across the scoped
+/// DbContext each ingest call runs under (mirrors <c>ChannelRegistry</c>'s scope-factory pattern).
+/// The accounts of one tenant are its own custom bots (a <c>ChannelBotAuthorization</c> or a Kick bot
+/// connection), the shared bot of each platform, and the channel's own account. Cached once per tenant and
+/// evicted by <see cref="InvalidateTenant"/> / <see cref="InvalidateAll"/> when a bot connects or disconnects.
 /// </summary>
 public sealed class BotSelfEchoGuard : IBotSelfEchoGuard, IBotIdentityCacheInvalidation
 {
     private readonly IServiceScopeFactory _scopeFactory;
-    private readonly ConcurrentDictionary<Guid, BotIdentity?> _perTenant = new();
+    private readonly ConcurrentDictionary<Guid, SigningAccounts> _perTenant = new();
 
     public BotSelfEchoGuard(IServiceScopeFactory scopeFactory)
     {
@@ -45,31 +43,72 @@ public sealed class BotSelfEchoGuard : IBotSelfEchoGuard, IBotIdentityCacheInval
         CancellationToken cancellationToken = default
     )
     {
-        BotIdentity? identity = await ResolveIdentityAsync(tenantId, cancellationToken);
-        if (
-            identity is { } botIdentity
-            && string.Equals(botIdentity.Provider, provider, StringComparison.OrdinalIgnoreCase)
-            && string.Equals(botIdentity.SenderId, senderId, StringComparison.Ordinal)
-        )
-            return true;
+        SigningAccounts accounts = await ResolveAccountsAsync(tenantId, cancellationToken);
+        Account sender = Account.Of(provider, senderId);
 
-        return BotEmittedLine.IsMarked(message);
+        return accounts.Bots.Contains(sender)
+            || (accounts.SharedWithPeople.Contains(sender) && BotEmittedLine.IsMarked(message));
     }
 
     public void InvalidateTenant(Guid tenantId) => _perTenant.TryRemove(tenantId, out _);
 
     public void InvalidateAll() => _perTenant.Clear();
 
-    private async Task<BotIdentity?> ResolveIdentityAsync(Guid tenantId, CancellationToken ct)
+    private async Task<SigningAccounts> ResolveAccountsAsync(Guid tenantId, CancellationToken ct)
     {
-        if (_perTenant.TryGetValue(tenantId, out BotIdentity? cached))
+        if (_perTenant.TryGetValue(tenantId, out SigningAccounts? cached))
             return cached;
 
         using IServiceScope scope = _scopeFactory.CreateScope();
         IApplicationDbContext db =
             scope.ServiceProvider.GetRequiredService<IApplicationDbContext>();
 
-        BotIdentity? resolved = await db
+        List<Account> own = await OwnAccountsAsync(db, tenantId, ct);
+        List<Account> custom = await CustomBotsAsync(db, tenantId, ct);
+        List<Account> shared = await SharedBotsAsync(db, ct);
+
+        // A shared bot can still sign for a channel with its own bot, but a person may also chat from it there.
+        HashSet<string> customPlatforms = [.. custom.Select(account => account.Provider)];
+        ILookup<bool, Account> sharedByRole = shared.ToLookup(account =>
+            customPlatforms.Contains(account.Provider)
+        );
+
+        // The streamer types from the own account, so it never counts as a bot account.
+        SigningAccounts resolved = new(
+            Bots: [.. custom.Concat(sharedByRole[false]).Except(own)],
+            SharedWithPeople: [.. own.Concat(sharedByRole[true])]
+        );
+
+        _perTenant[tenantId] = resolved;
+        return resolved;
+    }
+
+    private static async Task<List<Account>> OwnAccountsAsync(
+        IApplicationDbContext db,
+        Guid tenantId,
+        CancellationToken ct
+    )
+    {
+        var rows = await db
+            .Channels.IgnoreQueryFilters()
+            .Where(c => c.Id == tenantId)
+            .Select(c => new { c.Provider, SenderId = c.TwitchChannelId ?? c.ExternalChannelId })
+            .ToListAsync(ct);
+
+        return
+        [
+            .. rows.Where(row => !string.IsNullOrEmpty(row.SenderId))
+                .Select(row => Account.Of(row.Provider, row.SenderId ?? string.Empty)),
+        ];
+    }
+
+    private static async Task<List<Account>> CustomBotsAsync(
+        IApplicationDbContext db,
+        Guid tenantId,
+        CancellationToken ct
+    )
+    {
+        var bots = await db
             .ChannelBotAuthorizations.IgnoreQueryFilters()
             .Where(a => a.BroadcasterId == tenantId && a.IsActive && a.DeletedAt == null)
             .Join(
@@ -86,10 +125,35 @@ public sealed class BotSelfEchoGuard : IBotSelfEchoGuard, IBotIdentityCacheInval
                     }
             )
             .Where(x => x.IsActive && x.DeletedAt == null)
-            .Select(x => new BotIdentity(x.Platform, x.BotUserId))
-            .FirstOrDefaultAsync(ct);
+            .Select(x => new { x.Platform, x.BotUserId })
+            .ToListAsync(ct);
 
-        resolved ??= await db
+        List<string?> kickBots = await db
+            .IntegrationConnections.IgnoreQueryFilters()
+            .Where(c =>
+                c.BroadcasterId == tenantId
+                && c.Provider == AuthEnums.IntegrationProvider.KickBot
+                && c.Status != AuthEnums.IntegrationStatus.Revoked
+                && c.DeletedAt == null
+            )
+            .Select(c => c.ProviderAccountId)
+            .ToListAsync(ct);
+
+        return
+        [
+            .. bots.Select(bot => Account.Of(bot.Platform, bot.BotUserId)),
+            .. kickBots
+                .OfType<string>()
+                .Select(accountId => Account.Of(AuthEnums.Platform.Kick, accountId)),
+        ];
+    }
+
+    private static async Task<List<Account>> SharedBotsAsync(
+        IApplicationDbContext db,
+        CancellationToken ct
+    )
+    {
+        var bots = await db
             .BotAccounts.IgnoreQueryFilters()
             .Where(b =>
                 b.IdentityType == AuthEnums.BotIdentityType.Shared
@@ -97,12 +161,18 @@ public sealed class BotSelfEchoGuard : IBotSelfEchoGuard, IBotIdentityCacheInval
                 && b.DeletedAt == null
                 && b.ConnectionId != null
             )
-            .Select(b => new BotIdentity(b.Platform, b.BotUserId))
-            .FirstOrDefaultAsync(ct);
+            .Select(b => new { b.Platform, b.BotUserId })
+            .ToListAsync(ct);
 
-        _perTenant[tenantId] = resolved;
-        return resolved;
+        return [.. bots.Select(bot => Account.Of(bot.Platform, bot.BotUserId))];
     }
 
-    private sealed record BotIdentity(string Provider, string SenderId);
+    private readonly record struct Account(string Provider, string SenderId)
+    {
+        public static Account Of(string provider, string senderId) =>
+            new(provider.ToLowerInvariant(), senderId);
+    }
+
+    /// <summary>The accounts the bot sends from in one channel: every line of the first kind is the bot's.</summary>
+    private sealed record SigningAccounts(HashSet<Account> Bots, HashSet<Account> SharedWithPeople);
 }

@@ -16,8 +16,7 @@ namespace NomNomzBot.Infrastructure.Tests.Chat;
 
 /// <summary>
 /// Proves S010's outbound shaping: per-platform word-boundary chunking that loses no text, the
-/// <see cref="BotEmittedLine"/> loop-guard marker surviving chunking without counting against the
-/// visible-character budget, and the trailing invisible variation on a verbatim-repeated line.
+/// <see cref="BotEmittedLine"/> loop-guard marker on every chunk inside the budget, and the trailing invisible variation on a verbatim-repeated line.
 /// </summary>
 public sealed class OutboundChatShaperTests
 {
@@ -74,25 +73,23 @@ public sealed class OutboundChatShaperTests
     }
 
     [Fact]
-    public void The_bot_emitted_marker_rides_only_the_first_chunk_and_is_not_counted_against_the_budget()
+    public void Every_part_of_a_marked_line_carries_the_marker_and_fits_the_limit_with_it()
     {
         OutboundChatShaper shaper = new();
-        string body = string.Join(" ", Enumerable.Range(1, 130).Select(i => $"word{i}"));
+        // One unbroken word fills each part to the last character, so a marker with no room would show.
+        string body = new('a', 1200);
         string stamped = BotEmittedLine.Stamp(body);
 
         IReadOnlyList<string> chunks = shaper.Shape("twitch", QueueKey, stamped);
 
-        Assert.StartsWith(BotEmittedLine.Marker, chunks[0]);
-        Assert.True(BotEmittedLine.IsMarked(chunks[0]));
-        Assert.All(chunks.Skip(1), c => Assert.False(BotEmittedLine.IsMarked(c)));
-        // Stripping the marker back out reproduces the exact original body — it was never truncated
-        // to make room for the (1-character) marker.
-        string reassembled = string.Join(
-            " ",
-            chunks.Select((c, i) => i == 0 ? c[BotEmittedLine.Marker.Length..] : c)
+        Assert.True(chunks.Count > 1);
+        // Ordinal: a culture-aware comparison ignores the invisible marker and would always pass.
+        Assert.All(
+            chunks,
+            c => Assert.StartsWith(BotEmittedLine.Marker, c, StringComparison.Ordinal)
         );
-        Assert.Equal(body, reassembled);
         Assert.All(chunks, c => Assert.True(c.Length <= 500));
+        Assert.Equal(body, string.Concat(chunks.Select(BotEmittedLine.Clean)));
     }
 
     private static readonly string[] ViewerQueue =
@@ -129,7 +126,7 @@ public sealed class OutboundChatShaperTests
         // Counted exactly as sent: the marker is a real character Twitch counts.
         Assert.All(chunks, c => Assert.True(c.Length <= 500));
         // Every later chunk starts at the start of an entry, and every chunk ends at the end of one.
-        Assert.All(chunks.Skip(1), c => Assert.True(c[0] == '#' && char.IsDigit(c[1])));
+        Assert.All(chunks.Skip(1), c => Assert.Matches("^#[0-9]", BotEmittedLine.Clean(c)));
         Assert.All(
             chunks,
             c =>
@@ -138,11 +135,7 @@ public sealed class OutboundChatShaperTests
                 Assert.True(tail.EndsWith("min)") || tail.EndsWith("min) again"));
             }
         );
-        string reassembled = string.Join(
-            " | ",
-            chunks.Select((c, i) => i == 0 ? c[BotEmittedLine.Marker.Length..] : c)
-        );
-        Assert.Equal(body, reassembled);
+        Assert.Equal(body, string.Join(" | ", chunks.Select(BotEmittedLine.Clean)));
     }
 
     [Fact]

@@ -10,235 +10,252 @@
 // -----------------------------------------------------------------------------
 
 using FluentAssertions;
-using Microsoft.Data.Sqlite;
 using Microsoft.EntityFrameworkCore;
-using Microsoft.Extensions.DependencyInjection;
 using NomNomzBot.Application.Contracts.Chat;
 using NomNomzBot.Domain.Identity.Entities;
 using NomNomzBot.Domain.Identity.Enums;
-using NomNomzBot.Infrastructure.Chat;
+using NomNomzBot.Domain.Integrations.Entities;
+using NomNomzBot.Domain.Integrations.Events;
+using NomNomzBot.Infrastructure.Chat.EventHandlers;
 using NomNomzBot.Infrastructure.Platform.Persistence;
 
 namespace NomNomzBot.Infrastructure.Tests.Chat;
 
 /// <summary>
-/// Proves <see cref="BotSelfEchoGuard"/>'s own DB-backed identity resolution against the REAL
-/// <see cref="AppDbContext"/> (the Kick/YouTube ingest tests stand in a hand-written double instead,
-/// because the fake <c>AuthDbContext</c> they share does not model <c>BotAccount</c>/
-/// <c>ChannelBotAuthorization</c>): a connected per-channel custom bot wins over the shared bot, the
-/// shared bot applies only when no custom bot is connected, no bot at all resolves to "no identity" (the
-/// self-host case), and the cache is evicted on connect/disconnect rather than serving a stale answer.
+/// Proves which inbound lines are the bot's own, against the real database: a line of a bot account always is,
+/// a line of an account the bot shares with a person is only when it carries the mark, and nobody else's line
+/// ever is, mark or not. Also proves a bot that connects or disconnects changes the answer at once.
 /// </summary>
 public sealed class BotSelfEchoGuardTests : IDisposable
 {
-    private static readonly Guid TenantA = Guid.Parse("0199c000-0000-7000-8000-0000000000c1");
-    private static readonly Guid TenantB = Guid.Parse("0199c000-0000-7000-8000-0000000000c2");
+    private static readonly Guid Twitch = Guid.Parse("0199c000-0000-7000-8000-0000000000c1");
+    private static readonly Guid OtherTwitch = Guid.Parse("0199c000-0000-7000-8000-0000000000c2");
+    private static readonly Guid Kick = Guid.Parse("0199c000-0000-7000-8000-0000000000c3");
+    private static readonly Guid YouTube = Guid.Parse("0199c000-0000-7000-8000-0000000000c4");
 
-    private readonly SqliteConnection _connection;
-    private readonly ServiceProvider _provider;
+    private const string Marked = BotEmittedLine.Marker + "!cmd";
+
+    private readonly SelfEchoGuardDatabase _database = new();
 
     public BotSelfEchoGuardTests()
     {
-        _connection = new("DataSource=:memory:");
-        _connection.Open();
-
-        ServiceCollection services = new();
-        services.AddDbContext<AppDbContext>(options => options.UseSqlite(_connection));
-        services.AddScoped<NomNomzBot.Application.Abstractions.Persistence.IApplicationDbContext>(
-            sp => sp.GetRequiredService<AppDbContext>()
-        );
-        _provider = services.BuildServiceProvider();
-
-        using IServiceScope scope = _provider.CreateScope();
-        AppDbContext db = scope.ServiceProvider.GetRequiredService<AppDbContext>();
-        db.Database.EnsureCreated();
-        // This suite only needs Channel/BotAccount/ChannelBotAuthorization graphs; skip the FK-enforced
-        // User row a Channel normally requires (the same posture AuthTestContext takes for partial graphs).
-        db.Database.ExecuteSqlRaw("PRAGMA foreign_keys = OFF;");
-        db.Channels.AddRange(
-            new Channel
-            {
-                Id = TenantA,
-                OwnerUserId = Guid.NewGuid(),
-                Provider = AuthEnums.Platform.Twitch,
-                ExternalChannelId = "tenant-a-ext",
-                Name = "tenant-a",
-                NameNormalized = "tenant-a",
-            },
-            new Channel
-            {
-                Id = TenantB,
-                OwnerUserId = Guid.NewGuid(),
-                Provider = AuthEnums.Platform.Twitch,
-                ExternalChannelId = "tenant-b-ext",
-                Name = "tenant-b",
-                NameNormalized = "tenant-b",
-            }
-        );
-        db.SaveChanges();
+        _database.AddChannel(Twitch, AuthEnums.Platform.Twitch, "owner-twitch");
+        _database.AddChannel(OtherTwitch, AuthEnums.Platform.Twitch, "other-owner");
+        _database.AddChannel(Kick, AuthEnums.Platform.Kick, "owner-kick");
+        _database.AddChannel(YouTube, AuthEnums.Platform.YouTube, "owner-youtube");
     }
 
-    private AppDbContext NewDbContext() =>
-        new(new DbContextOptionsBuilder<AppDbContext>().UseSqlite(_connection).Options);
+    private static readonly string[] AllPlatforms =
+    [
+        AuthEnums.Platform.Twitch,
+        AuthEnums.Platform.Kick,
+        AuthEnums.Platform.YouTube,
+    ];
 
-    private BotSelfEchoGuard NewGuard() =>
-        new(_provider.GetRequiredService<IServiceScopeFactory>());
+    public static TheoryData<string> Platforms => [.. AllPlatforms];
 
-    [Fact]
-    public async Task No_bot_connected_never_suppresses_an_unmarked_line()
+    private static Guid TenantOn(string provider) =>
+        provider switch
+        {
+            AuthEnums.Platform.Kick => Kick,
+            AuthEnums.Platform.YouTube => YouTube,
+            _ => Twitch,
+        };
+
+    private Task<bool> IsBotLineAsync(string provider, string senderId, string message) =>
+        _database.Guard.ShouldSuppressAsync(TenantOn(provider), provider, senderId, message);
+
+    [Theory]
+    [MemberData(nameof(Platforms))]
+    public async Task A_viewers_marked_line_is_a_viewer_line(string provider)
     {
-        BotSelfEchoGuard guard = NewGuard();
+        _database.AddSharedBot(AuthEnums.Platform.Twitch, "shared-bot");
 
-        bool suppressed = await guard.ShouldSuppressAsync(
-            TenantA,
-            AuthEnums.Platform.Twitch,
-            "555",
-            "!cmd"
-        );
-
-        suppressed
+        (await IsBotLineAsync(provider, "viewer-1", Marked))
             .Should()
-            .BeFalse("self-host with no dedicated bot must honour the streamer's own line");
+            .BeFalse(
+                "anybody can paste the mark; only an account the bot sends from makes it count"
+            );
+    }
+
+    [Theory]
+    [MemberData(nameof(Platforms))]
+    public async Task The_owners_line_is_the_bots_only_when_it_carries_the_mark(string provider)
+    {
+        (await IsBotLineAsync(provider, $"owner-{provider}", Marked)).Should().BeTrue();
+        (await IsBotLineAsync(provider, $"owner-{provider}", "!cmd"))
+            .Should()
+            .BeFalse("the streamer types commands on that same account");
     }
 
     [Fact]
-    public async Task The_shared_bots_line_is_suppressed_for_a_tenant_with_no_custom_bot()
+    public async Task Another_channels_owner_is_a_viewer_here()
     {
-        await using AppDbContext db = NewDbContext();
-        db.BotAccounts.Add(
-            new()
+        (await IsBotLineAsync(AuthEnums.Platform.Twitch, "other-owner", Marked)).Should().BeFalse();
+    }
+
+    [Theory]
+    [MemberData(nameof(Platforms))]
+    public async Task A_custom_bots_line_is_always_the_bots(string provider)
+    {
+        _database.AddCustomBot(TenantOn(provider), provider, "custom-bot");
+
+        (await IsBotLineAsync(provider, "custom-bot", "no mark")).Should().BeTrue();
+        (await IsBotLineAsync(provider, "custom-bot", Marked)).Should().BeTrue();
+    }
+
+    [Theory]
+    [MemberData(nameof(Platforms))]
+    public async Task A_shared_bot_is_recognized_on_its_own_platform_beside_shared_bots_elsewhere(
+        string provider
+    )
+    {
+        foreach (string platform in AllPlatforms)
+            _database.AddSharedBot(platform, $"shared-{platform}");
+
+        (await IsBotLineAsync(provider, $"shared-{provider}", "no mark")).Should().BeTrue();
+    }
+
+    [Theory]
+    [InlineData(AuthEnums.Platform.Kick)]
+    [InlineData(AuthEnums.Platform.YouTube)]
+    public async Task A_custom_bot_on_twitch_does_not_hide_the_shared_bot_of_another_platform(
+        string provider
+    )
+    {
+        _database.AddCustomBot(TenantOn(provider), AuthEnums.Platform.Twitch, "custom-bot");
+        _database.AddSharedBot(provider, "shared-bot");
+
+        (await IsBotLineAsync(provider, "shared-bot", "no mark")).Should().BeTrue();
+    }
+
+    [Fact]
+    public async Task A_bot_account_on_another_platform_is_a_viewer_here()
+    {
+        _database.AddSharedBot(AuthEnums.Platform.Twitch, "678");
+
+        (await IsBotLineAsync(AuthEnums.Platform.Kick, "678", Marked)).Should().BeFalse();
+    }
+
+    [Fact]
+    public async Task Beside_a_custom_bot_the_shared_bot_only_speaks_for_the_channel_when_marked()
+    {
+        _database.AddSharedBot(AuthEnums.Platform.Twitch, "shared-bot");
+        _database.AddCustomBot(Twitch, AuthEnums.Platform.Twitch, "custom-bot");
+
+        (await IsBotLineAsync(AuthEnums.Platform.Twitch, "shared-bot", "x")).Should().BeFalse();
+        (await IsBotLineAsync(AuthEnums.Platform.Twitch, "shared-bot", Marked))
+            .Should()
+            .BeTrue("the send falls back to the shared bot when the custom one cannot sign");
+        (
+            await _database.Guard.ShouldSuppressAsync(
+                OtherTwitch,
+                AuthEnums.Platform.Twitch,
+                "shared-bot",
+                "x"
+            )
+        )
+            .Should()
+            .BeTrue("another channel without a custom bot still speaks through the shared bot");
+    }
+
+    [Fact]
+    public async Task An_owner_account_registered_as_the_bot_can_still_type_commands()
+    {
+        _database.AddCustomBot(Twitch, AuthEnums.Platform.Twitch, "owner-twitch");
+
+        (await IsBotLineAsync(AuthEnums.Platform.Twitch, "owner-twitch", "!cmd"))
+            .Should()
+            .BeFalse();
+        (await IsBotLineAsync(AuthEnums.Platform.Twitch, "owner-twitch", Marked)).Should().BeTrue();
+    }
+
+    [Fact]
+    public async Task A_kick_bot_that_connects_and_disconnects_changes_the_answer_at_once()
+    {
+        BotIdentityCacheInvalidationHandler handler = new(_database.Guard);
+        (await IsBotLineAsync(AuthEnums.Platform.Kick, "kick-bot-1", "x")).Should().BeFalse();
+
+        _database.AddKickBotConnection(Kick, "kick-bot-1");
+        await handler.HandleAsync(
+            new IntegrationConnectedEvent
             {
-                IdentityType = AuthEnums.BotIdentityType.Shared,
-                Platform = AuthEnums.Platform.Twitch,
-                BotUserId = "shared-bot-1",
-                BotUsername = "NomNomzBot",
-                IsActive = true,
+                BroadcasterId = Kick,
                 ConnectionId = Guid.NewGuid(),
+                Provider = AuthEnums.IntegrationProvider.KickBot,
+                ProviderAccountId = "kick-bot-1",
             }
         );
-        await db.SaveChangesAsync();
-        BotSelfEchoGuard guard = NewGuard();
+        (await IsBotLineAsync(AuthEnums.Platform.Kick, "kick-bot-1", "x")).Should().BeTrue();
 
-        bool suppressed = await guard.ShouldSuppressAsync(
-            TenantA,
-            AuthEnums.Platform.Twitch,
-            "shared-bot-1",
-            "any text"
+        await ChangeKickBotAsync(connection =>
+            connection.Status = AuthEnums.IntegrationStatus.Revoked
         );
-
-        suppressed
-            .Should()
-            .BeTrue("the connected shared bot applies to every tenant without a custom bot");
-    }
-
-    [Fact]
-    public async Task A_connected_custom_bot_wins_over_the_shared_bot_for_its_own_tenant()
-    {
-        await using AppDbContext db = NewDbContext();
-        db.BotAccounts.Add(
-            new()
+        await handler.HandleAsync(
+            new IntegrationDisconnectedEvent
             {
-                IdentityType = AuthEnums.BotIdentityType.Shared,
-                Platform = AuthEnums.Platform.Twitch,
-                BotUserId = "shared-bot-1",
-                BotUsername = "NomNomzBot",
-                IsActive = true,
+                BroadcasterId = Kick,
                 ConnectionId = Guid.NewGuid(),
+                Provider = AuthEnums.IntegrationProvider.KickBot,
+                Reason = "user",
             }
         );
-        BotAccount customBot = new()
+        (await IsBotLineAsync(AuthEnums.Platform.Kick, "kick-bot-1", Marked)).Should().BeFalse();
+
+        // A reconnect of the same row publishes no connected event, only the stored tokens.
+        await ChangeKickBotAsync(connection =>
         {
-            IdentityType = AuthEnums.BotIdentityType.Custom,
-            Platform = AuthEnums.Platform.Twitch,
-            BotUserId = "custom-bot-1",
-            BotUsername = "StreamerBot",
-            IsActive = true,
-            ConnectionId = Guid.NewGuid(),
-        };
-        db.BotAccounts.Add(customBot);
-        db.ChannelBotAuthorizations.Add(
-            new()
+            connection.Status = AuthEnums.IntegrationStatus.Connected;
+            connection.ProviderAccountId = "kick-bot-2";
+        });
+        await handler.HandleAsync(
+            new IntegrationTokenRefreshedEvent
             {
-                BroadcasterId = TenantA,
-                BotAccountId = customBot.Id,
-                AuthorizedAt = DateTime.UtcNow,
-                IsActive = true,
+                BroadcasterId = Kick,
+                ConnectionId = Guid.NewGuid(),
+                Provider = AuthEnums.IntegrationProvider.KickBot,
+                ExpiresAt = DateTime.UtcNow,
             }
         );
-        await db.SaveChangesAsync();
-        BotSelfEchoGuard guard = NewGuard();
-
-        (await guard.ShouldSuppressAsync(TenantA, AuthEnums.Platform.Twitch, "custom-bot-1", "x"))
-            .Should()
-            .BeTrue("the tenant's own custom bot wins");
-        (await guard.ShouldSuppressAsync(TenantA, AuthEnums.Platform.Twitch, "shared-bot-1", "x"))
-            .Should()
-            .BeFalse("the shared bot's identity does not apply once a custom bot is connected");
-        (await guard.ShouldSuppressAsync(TenantB, AuthEnums.Platform.Twitch, "shared-bot-1", "x"))
-            .Should()
-            .BeTrue("a DIFFERENT tenant with no custom bot still falls back to the shared bot");
+        (await IsBotLineAsync(AuthEnums.Platform.Kick, "kick-bot-2", "x")).Should().BeTrue();
     }
 
     [Fact]
-    public async Task The_emitted_line_marker_suppresses_regardless_of_sender_identity()
+    public async Task A_custom_bot_that_disconnects_becomes_a_viewer_at_once()
     {
-        BotSelfEchoGuard guard = NewGuard();
+        _database.AddCustomBot(Twitch, AuthEnums.Platform.Twitch, "custom-bot");
+        (await IsBotLineAsync(AuthEnums.Platform.Twitch, "custom-bot", "x")).Should().BeTrue();
 
-        bool suppressed = await guard.ShouldSuppressAsync(
-            TenantA,
-            AuthEnums.Platform.Twitch,
-            "555", // the streamer's own account, self-host, no dedicated bot
-            BotEmittedLine.Marker + "Try !cmd again"
-        );
+        await using (AppDbContext db = _database.NewContext())
+        {
+            ChannelBotAuthorization authorization = await db
+                .ChannelBotAuthorizations.IgnoreQueryFilters()
+                .SingleAsync();
+            authorization.IsActive = false;
+            await db.SaveChangesAsync();
+        }
+        ((IBotIdentityCacheInvalidation)_database.Guard).InvalidateTenant(Twitch);
 
-        suppressed.Should().BeTrue("the marker alone identifies a bot-emitted line on any account");
+        (await IsBotLineAsync(AuthEnums.Platform.Twitch, "custom-bot", Marked)).Should().BeFalse();
     }
 
     [Fact]
-    public async Task Disconnecting_a_custom_bot_evicts_its_tenants_cached_identity()
+    public async Task A_shared_bot_that_connects_is_known_to_every_channel_at_once()
     {
-        await using AppDbContext db = NewDbContext();
-        BotAccount customBot = new()
-        {
-            IdentityType = AuthEnums.BotIdentityType.Custom,
-            Platform = AuthEnums.Platform.Twitch,
-            BotUserId = "custom-bot-1",
-            BotUsername = "StreamerBot",
-            IsActive = true,
-            ConnectionId = Guid.NewGuid(),
-        };
-        db.BotAccounts.Add(customBot);
-        ChannelBotAuthorization authorization = new()
-        {
-            BroadcasterId = TenantA,
-            BotAccountId = customBot.Id,
-            AuthorizedAt = DateTime.UtcNow,
-            IsActive = true,
-        };
-        db.ChannelBotAuthorizations.Add(authorization);
-        await db.SaveChangesAsync();
-        BotSelfEchoGuard guard = NewGuard();
+        (await IsBotLineAsync(AuthEnums.Platform.Twitch, "shared-bot", "x")).Should().BeFalse();
 
-        // Warms the per-tenant cache with "custom-bot-1 is the bot here".
-        (await guard.ShouldSuppressAsync(TenantA, AuthEnums.Platform.Twitch, "custom-bot-1", "x"))
-            .Should()
-            .BeTrue();
+        _database.AddSharedBot(AuthEnums.Platform.Twitch, "shared-bot");
+        ((IBotIdentityCacheInvalidation)_database.Guard).InvalidateAll();
 
-        // The bot disconnects — a real caller would flip IsActive and publish
-        // BotAccountDisconnectedEvent; here the cache eviction is exercised directly, the same call
-        // BotIdentityCacheInvalidationHandler makes on that event.
-        authorization.IsActive = false;
-        await db.SaveChangesAsync();
-        ((IBotIdentityCacheInvalidation)guard).InvalidateTenant(TenantA);
-
-        (await guard.ShouldSuppressAsync(TenantA, AuthEnums.Platform.Twitch, "custom-bot-1", "x"))
-            .Should()
-            .BeFalse("the stale cached identity must not keep suppressing after disconnect");
+        (await IsBotLineAsync(AuthEnums.Platform.Twitch, "shared-bot", "x")).Should().BeTrue();
     }
 
-    public void Dispose()
+    private async Task ChangeKickBotAsync(Action<IntegrationConnection> change)
     {
-        _provider.Dispose();
-        _connection.Dispose();
+        await using AppDbContext db = _database.NewContext();
+        change(await db.IntegrationConnections.IgnoreQueryFilters().SingleAsync());
+        await db.SaveChangesAsync();
     }
+
+    public void Dispose() => _database.Dispose();
 }

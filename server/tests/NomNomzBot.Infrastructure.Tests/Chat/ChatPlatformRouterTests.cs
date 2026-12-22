@@ -274,13 +274,9 @@ public sealed class ChatPlatformRouterTests
 
         Assert.True(sent);
         Assert.True(captured.Count > 1);
-        Assert.All(captured, c => Assert.True(c.Replace(BotEmittedLine.Marker, "").Length <= 500));
-        // The marker rides only the first chunk...
-        Assert.True(BotEmittedLine.IsMarked(captured[0]));
-        Assert.All(captured.Skip(1), c => Assert.False(BotEmittedLine.IsMarked(c)));
-        // ...and still trips the loop guard's own detection mechanism if that chunk is fed back through
-        // ingest — the exact signal IBotSelfEchoGuard falls back to for the self-host (same-account) case.
-        Assert.True(BotEmittedLine.IsMarked(captured[0]));
+        Assert.All(captured, c => Assert.True(c.Length <= 500));
+        // Every part comes back through ingest as its own line, so every part must be known as the bot's.
+        Assert.All(captured, c => Assert.True(BotEmittedLine.IsMarked(c)));
     }
 
     [Fact]

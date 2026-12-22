@@ -69,7 +69,7 @@ public sealed class KickWebhookIngestTests
     /// the same Kick redelivery. Omit it and each test gets its own isolated database, as before.
     /// </param>
     private static (KickWebhookIngest Ingest, AuthDbContext Db, RecordingEventBus Bus) Build(
-        FakeBotSelfEchoGuard? guard = null,
+        IBotSelfEchoGuard? guard = null,
         string? databaseName = null,
         bool throwOnPublish = false,
         NomNomzBot.Domain.Platform.Interfaces.IChannelRegistry? registry = null,
@@ -110,7 +110,7 @@ public sealed class KickWebhookIngestTests
     private static KickWebhookIngest BuildIngest(
         AuthDbContext db,
         RecordingEventBus bus,
-        FakeBotSelfEchoGuard? guard,
+        IBotSelfEchoGuard? guard,
         NomNomzBot.Domain.Platform.Interfaces.IChannelRegistry? registry = null,
         TimeProvider? clock = null
     ) =>
@@ -120,40 +120,16 @@ public sealed class KickWebhookIngestTests
             registry ?? Substitute.For<NomNomzBot.Domain.Platform.Interfaces.IChannelRegistry>(),
             clock ?? TimeProvider.System,
             NullLogger<KickWebhookIngest>.Instance,
-            guard ?? new FakeBotSelfEchoGuard(),
+            guard ?? Substitute.For<IBotSelfEchoGuard>(),
             Platform.Eventing.Translators.PassThroughChatColors.Create()
         );
 
-    /// <summary>
-    /// A hand-written <see cref="IBotSelfEchoGuard"/> double mirroring the real
-    /// <c>BotSelfEchoGuard</c>'s two-signal decision (identity match on (provider, senderId), else the
-    /// <see cref="BotEmittedLine"/> marker) WITHOUT touching the DB — the test fake
-    /// <c>AuthDbContext</c> used across this suite deliberately does not support
-    /// <c>ChannelBotAuthorizations</c>/<c>BotAccounts</c> (see <c>Identity/AuthTestContext.cs</c>), so the
-    /// DB-backed resolution itself is proven separately in <c>BotSelfEchoGuardTests</c>. This double lets
-    /// each S009 test configure exactly the identity (or none) the scenario needs.
-    /// </summary>
-    private sealed class FakeBotSelfEchoGuard : IBotSelfEchoGuard
+    /// <summary>The real guard's database with this suite's channel; its own Kick account is 12345.</summary>
+    private static SelfEchoGuardDatabase GuardDatabase()
     {
-        public (string Provider, string SenderId)? DedicatedBotIdentity { get; init; }
-
-        public Task<bool> ShouldSuppressAsync(
-            Guid tenantId,
-            string provider,
-            string senderId,
-            string message,
-            CancellationToken cancellationToken = default
-        )
-        {
-            if (
-                DedicatedBotIdentity is { } identity
-                && string.Equals(identity.Provider, provider, StringComparison.OrdinalIgnoreCase)
-                && string.Equals(identity.SenderId, senderId, StringComparison.Ordinal)
-            )
-                return Task.FromResult(true);
-
-            return Task.FromResult(BotEmittedLine.IsMarked(message));
-        }
+        SelfEchoGuardDatabase guards = new();
+        guards.AddChannel(Tenant, AuthEnums.Platform.Kick, "12345");
+        return guards;
     }
 
     // ─── chat.message.sent ───────────────────────────────────────────────────
@@ -253,13 +229,10 @@ public sealed class KickWebhookIngestTests
     [Fact]
     public async Task A_dedicated_bot_accounts_line_is_published_only_as_a_bot_line()
     {
-        (KickWebhookIngest ingest, _, RecordingEventBus bus) = Build(
-            new()
-            {
-                // the SAME sender id ChatBody carries, on Kick — the connected dedicated bot's identity.
-                DedicatedBotIdentity = (AuthEnums.Platform.Kick, "678"),
-            }
-        );
+        using SelfEchoGuardDatabase guards = GuardDatabase();
+        // the SAME sender id ChatBody carries, on Kick — the connected dedicated bot's identity.
+        guards.AddKickBotConnection(Tenant, "678");
+        (KickWebhookIngest ingest, _, RecordingEventBus bus) = Build(guards.Guard);
 
         await ingest.HandleAsync("chat.message.sent", ChatBody);
 
@@ -279,9 +252,9 @@ public sealed class KickWebhookIngestTests
         // The bot account's sender id "678" is registered as a TWITCH bot, not a Kick one — the guard must
         // key its identity match on (provider, senderId) together, never senderId alone, or a numeric-id
         // collision across platforms would cross-amplify the suppression.
-        (KickWebhookIngest ingest, _, RecordingEventBus bus) = Build(
-            new() { DedicatedBotIdentity = (AuthEnums.Platform.Twitch, "678") }
-        );
+        using SelfEchoGuardDatabase guards = GuardDatabase();
+        guards.AddSharedBot(AuthEnums.Platform.Twitch, "678");
+        (KickWebhookIngest ingest, _, RecordingEventBus bus) = Build(guards.Guard);
         await ingest.HandleAsync("chat.message.sent", ChatBody);
 
         bus.Published.OfType<ChatMessageReceivedEvent>()
@@ -290,11 +263,39 @@ public sealed class KickWebhookIngestTests
     }
 
     [Fact]
+    public async Task A_viewers_marked_line_arrives_as_typed_as_a_normal_chat_message()
+    {
+        using SelfEchoGuardDatabase guards = GuardDatabase();
+        (KickWebhookIngest ingest, _, RecordingEventBus bus) = Build(guards.Guard);
+
+        await ingest.HandleAsync(
+            "chat.message.sent",
+            $$"""
+            {
+              "message_id": "kick-msg-marked",
+              "broadcaster": {{Broadcaster}},
+              "sender": { "user_id": 678, "username": "ChatterBoi", "channel_slug": "chatterboi" },
+              "content": "{{BotEmittedLine.Marker}}!cmd",
+              "created_at": "2026-07-11T12:34:56Z"
+            }
+            """
+        );
+
+        bus.Published.OfType<ChatMessageReceivedEvent>()
+            .Should()
+            .ContainSingle("the mark means nothing from an account the bot never sends from")
+            .Which.Message.Should()
+            .Be(BotEmittedLine.Marker + "!cmd", "the spam check needs to see the hidden character");
+        bus.Published.OfType<BotChatLineReceivedEvent>().Should().BeEmpty();
+    }
+
+    [Fact]
     public async Task Self_host_owner_typing_a_command_is_honoured_with_no_dedicated_bot_connected()
     {
         // D5: before a dedicated bot is connected the bot types as the streamer's OWN account, so the
         // owner's real human line — sender id equals the broadcaster's own kick id — must still publish.
-        (KickWebhookIngest ingest, _, RecordingEventBus bus) = Build();
+        using SelfEchoGuardDatabase guards = GuardDatabase();
+        (KickWebhookIngest ingest, _, RecordingEventBus bus) = Build(guards.Guard);
         const string ownerChatBody = """
             {
               "message_id": "kick-msg-owner",
@@ -323,8 +324,9 @@ public sealed class KickWebhookIngestTests
     public async Task A_marked_line_on_the_self_hosted_owner_account_does_not_retrigger()
     {
         // Same account as above, but this time the line carries the bot-emitted marker (as a bot-sent
-        // reply would) — proving the marker alone suppresses even with no dedicated bot connected.
-        (KickWebhookIngest ingest, _, RecordingEventBus bus) = Build();
+        // reply would) — on the owner's own account the marker tells the two apart, with no dedicated bot.
+        using SelfEchoGuardDatabase guards = GuardDatabase();
+        (KickWebhookIngest ingest, _, RecordingEventBus bus) = Build(guards.Guard);
         string ownerChatBody = $$"""
             {
               "message_id": "kick-msg-owner-echo",
@@ -359,7 +361,8 @@ public sealed class KickWebhookIngestTests
     [Fact]
     public async Task A_line_the_router_actually_sent_does_not_retrigger_on_kicks_own_ingest()
     {
-        (KickWebhookIngest ingest, AuthDbContext db, RecordingEventBus bus) = Build();
+        using SelfEchoGuardDatabase guards = GuardDatabase();
+        (KickWebhookIngest ingest, AuthDbContext db, RecordingEventBus bus) = Build(guards.Guard);
 
         NomNomzBot.Application.Contracts.Kick.IKickAccessTokenProvider tokens =
             Substitute.For<NomNomzBot.Application.Contracts.Kick.IKickAccessTokenProvider>();

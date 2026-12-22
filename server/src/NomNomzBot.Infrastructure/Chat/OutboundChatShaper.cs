@@ -48,15 +48,8 @@ public sealed class OutboundChatShaper : IOutboundChatShaper
             - Math.Max(BotEmittedLine.Marker.Length, VariationMarker.Length);
         List<string> chunks = ChunkByWordBoundary(variedBody, limit);
 
-        if (hasMarker)
-        {
-            if (chunks.Count == 0)
-                chunks.Add(BotEmittedLine.Marker);
-            else
-                chunks[0] = BotEmittedLine.Marker + chunks[0];
-        }
-
-        return chunks;
+        // Each chunk comes back at ingest as its own line, so each one needs the marker.
+        return hasMarker ? [.. chunks.Select(BotEmittedLine.Stamp)] : chunks;
     }
 
     private string VaryIfRepeated(string queueKey, string body)

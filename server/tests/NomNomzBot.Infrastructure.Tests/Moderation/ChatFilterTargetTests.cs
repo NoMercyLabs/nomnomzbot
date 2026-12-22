@@ -23,6 +23,7 @@ using NomNomzBot.Application.Moderation.Services;
 using NomNomzBot.Domain.Chat.Events;
 using NomNomzBot.Domain.Commands.Enums;
 using NomNomzBot.Domain.Commands.ValueObjects;
+using NomNomzBot.Domain.Identity.Enums;
 using NomNomzBot.Domain.Moderation.Entities;
 using NomNomzBot.Domain.Moderation.Enums;
 using NomNomzBot.Infrastructure.Moderation.EventHandlers;
@@ -49,6 +50,7 @@ public sealed class ChatFilterTargetTests
         ChatFilterExecutionHandler Handler,
         EventStoreTestDbContext Db,
         ITwitchModerationApi Moderation,
+        IInboundOriginModerator OriginModerator,
         ICommandInvoker Invoker
     );
 
@@ -80,6 +82,16 @@ public sealed class ChatFilterTargetTests
             )
             .Returns(Result.Success(new TwitchBanResult("tw-chan", "mod", ViewerId, T0, null)));
 
+        IInboundOriginModerator originModerator = Substitute.For<IInboundOriginModerator>();
+        originModerator
+            .DeleteMessageAsync(
+                Arg.Any<Guid>(),
+                Arg.Any<string>(),
+                Arg.Any<string>(),
+                Arg.Any<CancellationToken>()
+            )
+            .Returns(InboundModerationOutcome.Done());
+
         ICommandInvoker invoker = Substitute.For<ICommandInvoker>();
         invoker
             .InvokeAsync(
@@ -93,7 +105,7 @@ public sealed class ChatFilterTargetTests
         ChatFilterExecutionHandler handler = new(
             db,
             moderation,
-            Substitute.For<IInboundOriginModerator>(),
+            originModerator,
             Substitute.For<IModerationEscalationService>(),
             Substitute.For<IModerationQueueService>(),
             Substitute.For<IUserService>(),
@@ -102,12 +114,16 @@ public sealed class ChatFilterTargetTests
             invoker,
             NullLogger<ChatFilterExecutionHandler>.Instance
         );
-        return new(handler, db, moderation, invoker);
+        return new(handler, db, moderation, originModerator, invoker);
     }
 
-    private static ChatMessageReceivedEvent Message(string text) =>
+    private static ChatMessageReceivedEvent Message(
+        string text,
+        string provider = AuthEnums.Platform.Twitch
+    ) =>
         new()
         {
+            Provider = provider,
             MessageId = "msg-9",
             BroadcasterId = Channel,
             TwitchBroadcasterId = "tw-chan",
@@ -266,32 +282,41 @@ public sealed class ChatFilterTargetTests
             );
     }
 
-    [Fact]
-    public async Task A_line_the_bot_itself_stamped_never_matches_so_a_target_cannot_loop_back()
+    /// <summary>
+    /// The bot's own line never arrives as a chat message event, so a mark here was typed by a viewer: it hides
+    /// nothing, neither in front of the line nor inside the filtered word.
+    /// </summary>
+    [Theory]
+    [InlineData(AuthEnums.Platform.Twitch, BotEmittedLine.Marker + "a spoiler")]
+    [InlineData(AuthEnums.Platform.Twitch, "a spoi" + BotEmittedLine.Marker + "ler")]
+    [InlineData(AuthEnums.Platform.Kick, BotEmittedLine.Marker + "a spoiler")]
+    [InlineData(AuthEnums.Platform.YouTube, BotEmittedLine.Marker + "a spoiler")]
+    public async Task A_viewers_marked_line_is_moderated_on_the_platform_it_came_from(
+        string provider,
+        string text
+    )
     {
         Rig rig = Build();
-        await SeedAsync(
-            rig.Db,
-            ChatFilterAction.Delete,
-            new(BindingTargetKind.Command, "0192a000-0000-7000-8000-00000000d002")
-        );
+        await SeedAsync(rig.Db, ChatFilterAction.Delete, null);
 
-        await rig.Handler.HandleAsync(Message(BotEmittedLine.Stamp("a spoiler from the bot")));
+        await rig.Handler.HandleAsync(Message(text, provider));
 
-        await rig
-            .Moderation.DidNotReceive()
-            .DeleteChatMessageAsync(
-                Arg.Any<Guid>(),
-                Arg.Any<string>(),
-                Arg.Any<CancellationToken>()
-            );
-        await rig
-            .Invoker.DidNotReceive()
-            .InvokeAsync(
-                Arg.Any<Guid>(),
-                Arg.Any<BindingTarget>(),
-                Arg.Any<InvocationContext>(),
-                Arg.Any<CancellationToken>()
-            );
+        List<string> deletedOn =
+        [
+            .. rig
+                .Moderation.ReceivedCalls()
+                .Where(c =>
+                    c.GetMethodInfo().Name == nameof(ITwitchModerationApi.DeleteChatMessageAsync)
+                )
+                .Select(_ => AuthEnums.Platform.Twitch),
+            .. rig
+                .OriginModerator.ReceivedCalls()
+                .Where(c =>
+                    c.GetMethodInfo().Name == nameof(IInboundOriginModerator.DeleteMessageAsync)
+                )
+                .Select(c => (string)c.GetArguments()[1]!),
+        ];
+        deletedOn.Should().Equal(provider);
+        (await rig.Db.ChatFilters.SingleAsync()).MatchCount.Should().Be(1);
     }
 }
