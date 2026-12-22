@@ -148,7 +148,7 @@ describe('a command line', () => {
   });
 
   it('draws the bundled reply inside the line', () => {
-    expect(drawn(queued).get('[data-command-reply]').text()).toBe('Queued');
+    expect(drawn(queued).get('[data-command-reply]').text()).toContain('Queued');
   });
 
   const setup: CommandOutcome = {
@@ -178,5 +178,37 @@ describe('a command line', () => {
   it('shows a viewer neither the failure nor the pipeline name', () => {
     expect(drawnFor(true).text()).not.toContain('Raid flow');
     expect(drawnFor(true).find('[data-command-refusal]').exists()).toBe(false);
+  });
+});
+
+describe('a command line is a normal line with a header and a highlight', () => {
+  function framed(outcome: CommandOutcome | null, replies: ChatLine[]) {
+    return mount(CommandLine, {
+      props: { line: { ...ask, command: { outcome, replies } }, display },
+      global: { plugins: [i18n], stubs: { UserName: true } },
+    });
+  }
+
+  it('draws through the shared frame under a Command header', () => {
+    const wrapper = framed(queued, [need]);
+
+    expect(wrapper.find('[data-line-frame]').exists()).toBe(true);
+    expect(wrapper.get('[data-line-header]').text()).toContain('Command');
+  });
+
+  it('takes the warning tone for a refused request and stays neutral for a queued one', () => {
+    expect(framed(refused, []).get('[data-line-frame]').attributes('data-tone')).toBe('warning');
+    expect(framed(queued, []).get('[data-line-frame]').attributes('data-tone')).toBe('neutral');
+  });
+
+  it('tells a need-to-know reply from a fun one by weight and by words for screen readers', () => {
+    const replies = framed(queued, [need, fun]).findAll('[data-command-reply]');
+
+    expect(replies.map((reply) => reply.classes('text-muted-foreground'))).toEqual([false, true]);
+
+    expect(replies.map((reply) => reply.get('.sr-only').text())).toEqual([
+      'Bot reply, need to know',
+      'Bot reply, fun',
+    ]);
   });
 });

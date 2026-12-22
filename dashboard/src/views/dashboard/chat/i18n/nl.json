@@ -236,6 +236,7 @@
         "someone": "een moderator"
       },
       "command": {
+        "label": "Commando",
         "running": "Bezig",
         "noOutcome": "Geen resultaat",
         "place": "Plek {position} in de wachtrij",
