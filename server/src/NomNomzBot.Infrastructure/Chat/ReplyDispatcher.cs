@@ -54,7 +54,7 @@ public sealed class ReplyDispatcher(
     {
         ReplyOrigin? origin = request.Origin;
         if (origin is null)
-            return await SendOnChannelChatAsync(request, ct);
+            return await chat.SendMessageAsync(request.BroadcasterId, request.Text, ct);
 
         if (string.IsNullOrEmpty(origin.MessageId))
             return (
