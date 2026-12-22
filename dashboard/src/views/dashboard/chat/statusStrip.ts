@@ -20,12 +20,11 @@ export type StatusKind =
   'adRunning' |
   'adComing' |
   'pollEnding' |
-  'predictionLocking' |
-  'shieldOn';
+  'predictionLocking';
 
 // calm: a dot in the state color only. strong: the strip takes a light tint of it too.
 export type StatusTone = 'calm' | 'strong';
-export type StatusColor = 'warning' | 'destructive' | 'success';
+export type StatusColor = 'warning' | 'destructive';
 export type StatusAction = 'snooze';
 
 // What the page knows now; every source reads only this.
@@ -33,7 +32,6 @@ export type StatusFacts = {
   now: number;
   adSchedule: AdSchedule | null;
   adBreak: AdBreak | null;
-  shieldOn: boolean;
   polls: readonly Poll[];
   predictions: readonly Prediction[];
   hubDown: boolean;
@@ -184,17 +182,6 @@ export const statusSources = [
     color: 'warning',
     pinned: false,
     read: readPredictionLocking,
-  },
-  {
-    kind: 'shieldOn',
-    priority: 40,
-    tone: 'calm',
-    color: 'success',
-    pinned: false,
-    read: ({ shieldOn }) =>
-      shieldOn
-        ? { id: 'shieldOn', endsAt: null }
-        : null,
   },
 ] as const satisfies readonly StatusSource[];
 
