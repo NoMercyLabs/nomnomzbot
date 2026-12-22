@@ -122029,6 +122029,10 @@
               }
             ]
           },
+          "replyKind": {
+            "type": "string",
+            "description": "The kind of the reply: need_to_know or fun."
+          },
           "target": {
             "oneOf": [
               {
@@ -122187,6 +122191,10 @@
               }
             ]
           },
+          "replyKind": {
+            "type": "string",
+            "description": "The kind of the reply: need_to_know or fun."
+          },
           "target": {
             "oneOf": [
               {
@@ -122200,6 +122208,56 @@
           }
         },
         "description": "Lightweight command info for list views — includes the response text and pipeline id so the edit\n            form can pre-fill without a separate detail fetch."
+      },
+      "CommandOutcome": {
+        "required": [
+          "commandName",
+          "arguments",
+          "succeeded",
+          "effects",
+          "songRequest"
+        ],
+        "type": "object",
+        "properties": {
+          "commandName": {
+            "type": "string"
+          },
+          "arguments": {
+            "type": "string"
+          },
+          "succeeded": {
+            "type": "boolean"
+          },
+          "effects": {
+            "type": "array",
+            "items": {
+              "type": "string"
+            }
+          },
+          "failure": {
+            "type": [
+              "null",
+              "string"
+            ]
+          },
+          "pipelineName": {
+            "type": [
+              "null",
+              "string"
+            ]
+          },
+          "songRequest": {
+            "oneOf": [
+              {
+                "type": "null"
+              },
+              {
+                "$ref": "#/components/schemas/SongRequestOutcome"
+              }
+            ]
+          }
+        },
+        "description": "What a command run did, drawn on the line of the chat message that asked for it. The same shape goes out live\n(CommandExecutedDto) and with the stored chat history, so a reload shows the same line."
       },
       "CommandPreset": {
         "required": [
@@ -123076,6 +123134,11 @@
                 "$ref": "#/components/schemas/ReplyDelivery"
               }
             ]
+          },
+          "replyKind": {
+            "pattern": "^(need_to_know|fun)$",
+            "type": "string",
+            "description": "The kind of the reply: need_to_know (default) or fun for a joke or a game."
           },
           "target": {
             "oneOf": [
@@ -124921,6 +124984,28 @@
             "type": [
               "null",
               "string"
+            ]
+          },
+          "botReplyKind": {
+            "type": [
+              "null",
+              "string"
+            ]
+          },
+          "answersMessageId": {
+            "type": [
+              "null",
+              "string"
+            ]
+          },
+          "commandOutcome": {
+            "oneOf": [
+              {
+                "type": "null"
+              },
+              {
+                "$ref": "#/components/schemas/CommandOutcome"
+              }
             ]
           }
         },
@@ -144410,6 +144495,51 @@
           }
         },
         "description": "Request to add a song to the queue."
+      },
+      "SongRequestOutcome": {
+        "required": [
+          "queued"
+        ],
+        "type": "object",
+        "properties": {
+          "queued": {
+            "type": "boolean"
+          },
+          "refusalCode": {
+            "type": [
+              "null",
+              "string"
+            ]
+          },
+          "title": {
+            "type": [
+              "null",
+              "string"
+            ]
+          },
+          "artist": {
+            "type": [
+              "null",
+              "string"
+            ]
+          },
+          "provider": {
+            "type": [
+              "null",
+              "string"
+            ]
+          },
+          "position": {
+            "pattern": "^-?(?:0|[1-9]\\d*)$",
+            "type": [
+              "null",
+              "integer",
+              "string"
+            ],
+            "format": "int32"
+          }
+        },
+        "description": "The track a song request queued, or the music service's refusal code."
       },
       "SongRequestPage": {
         "required": [
@@ -166684,6 +166814,14 @@
                 "$ref": "#/components/schemas/ReplyDelivery"
               }
             ]
+          },
+          "replyKind": {
+            "pattern": "^(need_to_know|fun)$",
+            "type": [
+              "null",
+              "string"
+            ],
+            "description": "The kind of the reply (need_to_know or fun); omitted leaves the current setting."
           },
           "target": {
             "oneOf": [

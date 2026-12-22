@@ -98058,6 +98058,8 @@ export interface components {
              */
             codeScriptId?: null | string;
             replyDelivery?: null | components["schemas"]["ReplyDelivery"];
+            /** @description The kind of the reply: need_to_know or fun. */
+            replyKind?: string;
             target?: null | components["schemas"]["BindingTarget"];
         };
         /**
@@ -98104,7 +98106,22 @@ export interface components {
              */
             codeScriptId?: null | string;
             replyDelivery?: null | components["schemas"]["ReplyDelivery"];
+            /** @description The kind of the reply: need_to_know or fun. */
+            replyKind?: string;
             target?: null | components["schemas"]["BindingTarget"];
+        };
+        /**
+         * @description What a command run did, drawn on the line of the chat message that asked for it. The same shape goes out live
+         *     (CommandExecutedDto) and with the stored chat history, so a reload shows the same line.
+         */
+        CommandOutcome: {
+            commandName: string;
+            arguments: string;
+            succeeded: boolean;
+            effects: string[];
+            failure?: null | string;
+            pipelineName?: null | string;
+            songRequest: null | components["schemas"]["SongRequestOutcome"];
         };
         /**
          * @description One fun-command preset exactly as a reset writes it back — every field a reset restores, so the dashboard
@@ -98371,6 +98388,8 @@ export interface components {
             isEnabled?: boolean;
             speakWithTts?: boolean;
             replyDelivery?: null | components["schemas"]["ReplyDelivery"];
+            /** @description The kind of the reply: need_to_know (default) or fun for a joke or a game. */
+            replyKind?: string;
             target?: null | components["schemas"]["BindingTarget"];
         };
         CreateContentDefinitionRequest: {
@@ -98933,6 +98952,9 @@ export interface components {
             sourceBadges?: null | components["schemas"]["ChatBadge"][];
             sourceChannelAvatarUrl?: null | string;
             animationId?: null | string;
+            botReplyKind?: null | string;
+            answersMessageId?: null | string;
+            commandOutcome?: null | components["schemas"]["CommandOutcome"];
         };
         /**
          * @description Snapshot of a channel's current state, returned by GET /api/v1/dashboard/{broadcasterId}/stats.
@@ -105517,6 +105539,16 @@ export interface components {
         SongRequest: {
             query: string;
             requestedBy?: null | string;
+        };
+        /** @description The track a song request queued, or the music service's refusal code. */
+        SongRequestOutcome: {
+            queued: boolean;
+            refusalCode?: null | string;
+            title?: null | string;
+            artist?: null | string;
+            provider?: null | string;
+            /** Format: int32 */
+            position?: null | number | string;
         };
         /**
          * @description The channel context a public SR-page token resolves to (music-sr.md §3.7) — everything the anonymous
@@ -113308,6 +113340,8 @@ export interface components {
             isEnabled?: null | boolean;
             speakWithTts?: null | boolean;
             replyDelivery?: null | components["schemas"]["ReplyDelivery"];
+            /** @description The kind of the reply (need_to_know or fun); omitted leaves the current setting. */
+            replyKind?: null | string;
             target?: null | components["schemas"]["BindingTarget"];
         };
         UpdateDiscordLiveRoleConfigRequest: {
