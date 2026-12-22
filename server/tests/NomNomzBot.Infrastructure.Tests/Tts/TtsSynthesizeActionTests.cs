@@ -381,12 +381,15 @@ public sealed class TtsSynthesizeActionTests
         IOverlayPresenceRegistry presence = Substitute.For<IOverlayPresenceRegistry>();
         presence.IsTtsSourceConnected(Channel).Returns(_ => open);
         ISoundClipOverlayNotifier overlay = Substitute.For<ISoundClipOverlayNotifier>();
+        IChannelAudioMixService mix = Substitute.For<IChannelAudioMixService>();
+        mix.GetAsync(Channel, Arg.Any<CancellationToken>())
+            .Returns(Result.Success(new ChannelAudioMixDto(MasterVolume: 50, TtsVolume: 80)));
         (
             TtsSynthesizeAction action,
             ITtsService tts,
             ITtsConfigService config,
             ISoundClipStore store
-        ) = Build("Hello.", presence, overlay, clock: clock);
+        ) = Build("Hello.", presence, overlay, mix, clock);
         MockVoiceExists(config, "en-US-Guy");
         tts.SynthesizeAsync("Hello.", "en-US-Guy", ct: Arg.Any<CancellationToken>())
             .Returns(new TtsResult([1, 2], 1500, "en-US-Guy", "azure"));
@@ -409,8 +412,7 @@ public sealed class TtsSynthesizeActionTests
         );
         await AdvanceUntilDoneAsync(clock, run, TimeSpan.FromSeconds(30));
         run.IsCompleted.Should().BeFalse();
-        await tts.DidNotReceiveWithAnyArgs()
-            .SynthesizeAsync(default!, default!, default, default, default);
+        await tts.DidNotReceiveWithAnyArgs().SynthesizeAsync(default!, default!);
 
         open = true;
         await AdvanceUntilDoneAsync(clock, run, TimeSpan.FromSeconds(30));
