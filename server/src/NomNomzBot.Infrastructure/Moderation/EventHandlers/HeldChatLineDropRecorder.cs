@@ -24,8 +24,8 @@ public sealed class HeldChatLineDropRecorder(IHeldTextService heldText, HeldChat
     : IEventHandler<ChatMessageReceivedEvent>,
         IOrderedEventHandler
 {
-    /// <summary>Runs after the chat filter (which writes its hold row) and before the feed handlers.</summary>
-    public int Order => -50;
+    /// <summary>Runs after the chat filter (which writes its hold row) and before the history (-50) and the feed.</summary>
+    public int Order => -60;
 
     public async Task HandleAsync(ChatMessageReceivedEvent @event, CancellationToken ct = default)
     {

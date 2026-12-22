@@ -713,7 +713,7 @@ public sealed class ChatControllerTests
         DashboardChatMessageDto ask = history.Single(m => m.Id == "msg-ask");
         ask.BotReplyKind.Should().BeNull();
         ask.CommandOutcome.Should()
-            .Be(
+            .BeEquivalentTo(
                 new CommandOutcomeDto(
                     "sr",
                     "daylight",

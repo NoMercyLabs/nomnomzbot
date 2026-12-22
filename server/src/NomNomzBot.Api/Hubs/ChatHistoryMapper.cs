@@ -82,6 +82,14 @@ public static class ChatHistoryMapper
                 false => await enricher.EnrichAsync(broadcasterId, row.SourceChannelId, ct),
             };
 
+            // The same audience split as the hints: no hint service means a viewer or an overlay.
+            CommandOutcomeDto? stored = CommandOutcomeDto.FromStored(row.CommandOutcomeJson);
+            CommandOutcomeDto? outcome = (hintService is null) switch
+            {
+                true => stored?.ForViewer(),
+                false => stored,
+            };
+
             messages.Add(
                 new(
                     Id: row.Id,
@@ -126,7 +134,7 @@ public static class ChatHistoryMapper
                     SourceChannelAvatarUrl: sourceChannel?.AvatarUrl,
                     BotReplyKind: row.BotReplyKind,
                     AnswersMessageId: row.AnswersMessageId,
-                    CommandOutcome: CommandOutcomeDto.FromStored(row.CommandOutcomeJson)
+                    CommandOutcome: outcome
                 )
             );
         }

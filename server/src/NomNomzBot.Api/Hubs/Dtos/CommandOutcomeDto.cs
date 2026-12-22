@@ -43,6 +43,9 @@ public record CommandOutcomeDto(
             outcome.SongRequest is { } song ? SongRequestOutcomeDto.From(song) : null
         );
 
+    /// <summary>The same outcome without the setup details: why it failed and which pipeline ran.</summary>
+    public CommandOutcomeDto ForViewer() => this with { Failure = null, PipelineName = null };
+
     /// <summary>The run kept on a chat message row; null when the row holds none.</summary>
     public static CommandOutcomeDto? FromStored(string? json) =>
         StoredCommandRun.FromJson(json) switch

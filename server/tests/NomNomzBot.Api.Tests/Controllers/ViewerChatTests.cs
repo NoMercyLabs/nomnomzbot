@@ -31,6 +31,7 @@ using NomNomzBot.Application.Contracts.Twitch;
 using NomNomzBot.Application.Identity.Services;
 using NomNomzBot.Domain.Chat.Events;
 using NomNomzBot.Domain.Chat.Interfaces;
+using NomNomzBot.Domain.Commands.ValueObjects;
 using NomNomzBot.Domain.Platform.Interfaces;
 using NomNomzBot.Infrastructure.Chat;
 using NSubstitute;
@@ -178,6 +179,41 @@ public sealed class ViewerChatTests
         StatusResponseDto<List<DashboardChatMessageDto>> body =
             (StatusResponseDto<List<DashboardChatMessageDto>>)((OkObjectResult)result).Value!;
         body.Data!.Single().Hints.Should().BeNull();
+    }
+
+    [Fact]
+    public async Task Recent_chat_keeps_the_command_result_but_not_the_failure_or_the_pipeline_for_a_viewer()
+    {
+        ChatControllerTestDbContext db = ChatControllerTestDbContext.New();
+        Domain.Chat.Entities.ChatMessage row = Row("m1", 0, deleted: false);
+        row.CommandOutcomeJson = new StoredCommandRun(
+            "hype",
+            "now",
+            false,
+            new()
+            {
+                Effects = [CommandEffects.Pipeline],
+                Failure = CommandFailures.Error,
+                PipelineName = "hype-pipeline",
+            }
+        ).ToJson();
+        db.ChatMessages.Add(row);
+        await db.SaveChangesAsync();
+        ViewerChatController controller = BuildController(
+            db,
+            Substitute.For<IOperatorChatSender>()
+        );
+
+        IActionResult result = await controller.GetMessages(Channel.ToString());
+
+        StatusResponseDto<List<DashboardChatMessageDto>> body =
+            (StatusResponseDto<List<DashboardChatMessageDto>>)((OkObjectResult)result).Value!;
+        CommandOutcomeDto outcome = body.Data!.Single().CommandOutcome!;
+        outcome.CommandName.Should().Be("hype");
+        outcome.Succeeded.Should().BeFalse();
+        outcome.Effects.Should().Equal(CommandEffects.Pipeline);
+        outcome.Failure.Should().BeNull();
+        outcome.PipelineName.Should().BeNull();
     }
 
     [Fact]

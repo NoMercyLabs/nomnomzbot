@@ -146,6 +146,18 @@ public sealed class ChatMessageHandler
             return;
         }
 
+        // The history handler read the hold first and dropped this line; an approval landed since. Hand the
+        // line back through the replay, so it reaches the history and the command path once.
+        ChatMessageReceivedEvent? released = _heldLines?.Claim(
+            @event.BroadcasterId,
+            @event.MessageId
+        );
+        if (released is not null)
+        {
+            await _eventBus.PublishAsync(HeldChatLineReplayedEvent.Of(released), cancellationToken);
+            return;
+        }
+
         if (_heldLines?.MayRun(@event) == false)
             return;
 

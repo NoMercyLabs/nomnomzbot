@@ -75,6 +75,7 @@ public sealed class ChatMessagePersistenceHandler(
         if (@event.BroadcasterId == Guid.Empty || string.IsNullOrEmpty(@event.MessageId))
             return;
 
+        // HeldChatLineDropRecorder ran first and remembers the line, so an approval still brings it back.
         if (heldText is not null && await heldText.IsLineHeldAsync(@event, cancellationToken))
             return;
 
