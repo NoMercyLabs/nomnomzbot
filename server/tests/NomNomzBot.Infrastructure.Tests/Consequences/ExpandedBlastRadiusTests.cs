@@ -25,6 +25,7 @@ using NomNomzBot.Application.Contracts.Webhooks;
 using NomNomzBot.Application.CustomEvents.Services;
 using NomNomzBot.Application.Economy.Services;
 using NomNomzBot.Application.Identity.Services;
+using NomNomzBot.Application.Integrations.Services;
 using NomNomzBot.Application.PickLists.Services;
 using NomNomzBot.Application.Rewards.Services;
 using NomNomzBot.Application.Services;
@@ -927,7 +928,8 @@ public class ExpandedBlastRadiusTests
             Substitute.For<IUnitOfWork>(),
             Substitute.For<IEventBus>(),
             Clock,
-            new PipelineStepReferenceScanner(db)
+            new PipelineStepReferenceScanner(db),
+            Substitute.For<IProviderTokenRevocationService>()
         );
 
     // ── Integrations: the silent killer ──────────────────────────────────────

@@ -19,6 +19,7 @@ using NomNomzBot.Application.Identity.Dtos;
 using NomNomzBot.Application.Identity.Services;
 using NomNomzBot.Application.Integrations.Dtos;
 using NomNomzBot.Application.Integrations.Services;
+using NomNomzBot.Application.Services;
 using NomNomzBot.Domain.Identity.Enums;
 using NomNomzBot.Domain.Platform.Entities;
 using NomNomzBot.Infrastructure.Identity;
@@ -210,6 +211,24 @@ public sealed class ChannelTokenRevocationServiceTests
             .Where(c => c.Id == connectionId)
             .Select(c => c.Status)
             .SingleAsync();
+
+    private sealed class PassthroughScopeGrant : IScopeGrantService
+    {
+        public IReadOnlyList<string> RequiredScopesFor(string featureKey) => [];
+
+        public Task<Result<ScopeGrantState>> EnsureFeatureScopesAsync(
+            Guid broadcasterId,
+            string featureKey,
+            string? baseUrl = null,
+            CancellationToken cancellationToken = default
+        ) => Task.FromResult(Result.Success(new ScopeGrantState(true, null, [])));
+
+        public Task<Result<IReadOnlyList<string>>> ReconcileGrantedScopesAsync(
+            Guid connectionId,
+            IReadOnlyList<string> actualScopes,
+            CancellationToken cancellationToken = default
+        ) => Task.FromResult(Result.Success<IReadOnlyList<string>>([]));
+    }
 
     private sealed record RevokeCall(string Provider, string StatusAtCall, bool TokenReadable);
 

@@ -208,7 +208,9 @@ public sealed class OAuthForwardedOriginTests
             Substitute.For<IIntegrationTokenVault>(),
             Substitute.For<IIntegrationBlastRadiusService>(),
             Substitute.For<IStreamingPlatformService>(),
-            Substitute.For<IAuthService>()
+            Substitute.For<IAuthService>(),
+            Substitute.For<IProviderTokenRevocationService>(),
+            Substitute.For<IChannelTokenRevocationService>()
         )
         {
             ControllerContext = ForwardedContext(),
@@ -252,7 +254,9 @@ public sealed class OAuthForwardedOriginTests
             Substitute.For<IIntegrationTokenVault>(),
             Substitute.For<IIntegrationBlastRadiusService>(),
             Substitute.For<IStreamingPlatformService>(),
-            Substitute.For<IAuthService>()
+            Substitute.For<IAuthService>(),
+            Substitute.For<IProviderTokenRevocationService>(),
+            Substitute.For<IChannelTokenRevocationService>()
         )
         {
             ControllerContext = ForwardedContext(),
