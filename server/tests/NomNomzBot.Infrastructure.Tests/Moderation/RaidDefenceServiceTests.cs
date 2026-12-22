@@ -119,7 +119,7 @@ public sealed class RaidDefenceServiceTests : IDisposable
         _bus.EventsOf<RaidWaveSuspectedEvent>().Should().BeEmpty();
 
         _clock.Advance(TimeSpan.FromMinutes(11));
-        (await NewService().CloseQuietWavesAsync(default)).Should().Be(1);
+        (await NewService().CloseQuietWavesAsync()).Should().Be(1);
 
         using AppDbContext db = NewDb();
         RaidWave wave = await db.RaidWaves.Include(w => w.Members).SingleAsync();
@@ -134,7 +134,7 @@ public sealed class RaidDefenceServiceTests : IDisposable
         await PostHateRaidAsync(20);
 
         await Restricts(20);
-        await _twitch.DidNotReceiveWithAnyArgs().BanUserAsync(default, default!, default, default);
+        await _twitch.DidNotReceiveWithAnyArgs().BanUserAsync(default, default!, default);
         await using AppDbContext db = NewDb();
         RaidWave wave = await db.RaidWaves.Include(w => w.Members).SingleAsync();
         wave.State.Should().Be(RaidWaveStates.Suspected);
@@ -149,8 +149,8 @@ public sealed class RaidDefenceServiceTests : IDisposable
         _bus.EventsOf<RaidWaveSuspectedEvent>().Should().ContainSingle();
 
         RaidSilenceGate gate = new(db);
-        (await gate.IsSilencedAsync(Tenant, StrangerId(0), default)).Should().BeTrue();
-        (await gate.IsSilencedAsync(Tenant, "someone-else", default)).Should().BeFalse();
+        (await gate.IsSilencedAsync(Tenant, StrangerId(0))).Should().BeTrue();
+        (await gate.IsSilencedAsync(Tenant, "someone-else")).Should().BeFalse();
     }
 
     [Fact]
@@ -198,7 +198,7 @@ public sealed class RaidDefenceServiceTests : IDisposable
         await PostHateRaidAsync(20);
         Guid waveId = await WaveIdAsync();
 
-        Result<int> released = await NewService().ReleaseAllAsync(Tenant, waveId, "mod-1", default);
+        Result<int> released = await NewService().ReleaseAllAsync(Tenant, waveId, "mod-1");
 
         released.IsSuccess.Should().BeTrue();
         released.Value.Should().Be(20);
@@ -214,9 +214,7 @@ public sealed class RaidDefenceServiceTests : IDisposable
         wave.DecidedBy.Should().Be("mod-1");
         wave.ShieldStartedByBot.Should().BeFalse();
         wave.Members.Should().OnlyContain(m => m.ReleasedAt != null && m.ReleasedBy == "mod-1");
-        (await new RaidSilenceGate(db).IsSilencedAsync(Tenant, StrangerId(0), default))
-            .Should()
-            .BeFalse();
+        (await new RaidSilenceGate(db).IsSilencedAsync(Tenant, StrangerId(0))).Should().BeFalse();
     }
 
     [Fact]
@@ -226,9 +224,7 @@ public sealed class RaidDefenceServiceTests : IDisposable
         _clock.Advance(TimeSpan.FromMinutes(5));
 
         await Restricts(0);
-        await _twitch
-            .DidNotReceiveWithAnyArgs()
-            .UpdateShieldModeStatusAsync(default, default, default);
+        await _twitch.DidNotReceiveWithAnyArgs().UpdateShieldModeStatusAsync(default, default);
         await using AppDbContext db = NewDb();
         (await db.RaidWaveMembers.CountAsync()).Should().Be(0);
     }
@@ -260,9 +256,7 @@ public sealed class RaidDefenceServiceTests : IDisposable
         await PostHateRaidAsync(20);
 
         await using AppDbContext db = NewDb();
-        (await new RaidSilenceGate(db).IsSilencedAsync(Tenant, StrangerId(3), default))
-            .Should()
-            .BeTrue();
+        (await new RaidSilenceGate(db).IsSilencedAsync(Tenant, StrangerId(3))).Should().BeTrue();
         (await db.RaidWaveMembers.CountAsync(m => m.RestrictApplied)).Should().Be(0);
         List<RaidDefenceActionFailedEvent> alerts = _bus.EventsOf<RaidDefenceActionFailedEvent>()
             .Where(e => e.Action == "restrict")
@@ -279,7 +273,7 @@ public sealed class RaidDefenceServiceTests : IDisposable
         Guid waveId = await WaveIdAsync();
 
         _windows = new();
-        Result<int> released = await NewService().ReleaseAllAsync(Tenant, waveId, "mod-1", default);
+        Result<int> released = await NewService().ReleaseAllAsync(Tenant, waveId, "mod-1");
 
         released.Value.Should().Be(20);
         await using AppDbContext db = NewDb();
@@ -346,7 +340,7 @@ public sealed class RaidDefenceServiceTests : IDisposable
         if (expected == 0)
             return _twitch
                 .DidNotReceiveWithAnyArgs()
-                .AddSuspiciousStatusAsync(default, default!, default!, default);
+                .AddSuspiciousStatusAsync(default, default!, default!);
 
         return _twitch
             .Received(expected)
@@ -391,11 +385,10 @@ public sealed class RaidDefenceServiceTests : IDisposable
                 BroadcasterId = Tenant,
                 TwitchBroadcasterUserId = "broadcaster-99",
                 Event = doc.RootElement.Clone(),
-            },
-            default
+            }
         );
         RaidEvent raid = raidBus.EventsOf<RaidEvent>().Single();
-        await NewService().OpenForRaidAsync(raid, default);
+        await NewService().OpenForRaidAsync(raid);
     }
 
     private async Task ChatAsync(string login, string text, string? userId = null)
@@ -416,7 +409,7 @@ public sealed class RaidDefenceServiceTests : IDisposable
             IsModerator = false,
             IsBroadcaster = false,
         };
-        await NewService().ObserveChatAsync(message, default);
+        await NewService().ObserveChatAsync(message);
     }
 
     private async Task SeedEarlierChatAsync(string userId)
