@@ -35,6 +35,7 @@ import {
   type ChatLine as ChatLineData,
 } from '@/api/chat';
 import { attentionLine, useChatAttention } from '@/api/chatAttention';
+import { useBotStatus } from '@/api/home';
 import { useStreamInfo } from '@/api/stream';
 import { useViewerChannel } from '@/api/viewer';
 import { claimError } from '@/lib/errors';
@@ -229,10 +230,25 @@ const linesById = computed(() =>
   new Map(lines.value.map((line) =>
     [line.id, line])));
 
-// The names "@" offers in the composer: everyone in the loaded chat, the latest speaker first.
-const chatters = computed<string[]>(() =>
-  [...new Set([...lines.value].reverse().map((line) =>
-    line.displayName))]);
+// The bot is in every chat of its channel, also when no line of it is loaded. Only who may read it asks.
+const botStatus = useBotStatus(() =>
+  !viewerRoute && access.can('channelbot:read')
+    ? channelId.value
+    : null);
+
+// The names "@" offers in the composer: everyone in the loaded chat, the latest speaker first, then the
+// streamer and the bot, who are always here.
+const chatters = computed<string[]>(() => {
+  const spoke = [...new Set([...lines.value].reverse().map((line) =>
+    line.displayName))];
+  const known = new Set(spoke.map((name) =>
+    name?.toLowerCase()));
+  const alwaysHere = [current.value?.displayName, botStatus.data.value?.displayName]
+    .filter((name): name is string =>
+      name !== undefined && name !== null && name !== '' && !known.has(name.toLowerCase()));
+
+  return [...spoke, ...new Set(alwaysHere)];
+});
 
 // The people a slash command can name: each chatter once, with their latest message for /delete.
 const slashTargets = computed<SlashTarget[]>(() =>

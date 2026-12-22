@@ -69,6 +69,7 @@ const moderatorKeys = [
   'moderation:delete_message',
   'economy:config:read',
   'twitch:diagnostics:read',
+  'channelbot:read',
 ];
 let heldKeys: string[] = moderatorKeys;
 // The search answer per `before` cursor; the first page has no cursor. A cursor with no page fails.
@@ -212,6 +213,20 @@ vi.mock('@/api/client', () => ({
 
       if (path.endsWith('/favorite-emotes'))
         return { data: { data: [...favoriteList] }, response: { status: 200, ok: true } };
+
+      if (path.endsWith('/bot/status')) {
+        return {
+          data: {
+            data: {
+              connected: true,
+              login: 'nomzbot',
+              displayName: 'NomzBot',
+              usesSharedBot: true,
+            },
+          },
+          response: { status: 200, ok: true },
+        };
+      }
 
       if (path.endsWith('/community/{userId}'))
         return { data: { data: memberOf(options) }, response: { status: 200, ok: true } };
@@ -2181,6 +2196,21 @@ describe('ChatView composer suggestions', () => {
 
     await key('Tab');
     expect(typed()).toBe('thanks @Alice ');
+  });
+
+  // Stoney 2026-12-22: "i don't have any messages from the bot visible so autocomplete does not offer the
+  // bot user". The bot and the streamer are in every chat, so "@" offers them with no line of theirs loaded.
+  it('offers the bot and the streamer after an at sign when neither has a line in the feed', async () => {
+    await open();
+
+    await type('!warcrime @nom');
+    expect(offered()).toEqual(['@NomzBot']);
+
+    await key('Tab');
+    expect(typed()).toBe('!warcrime @NomzBot ');
+
+    await type('hi @ston');
+    expect(offered()).toEqual(['@Stoney_Eagle']);
   });
 
   it('closes the list on Escape and keeps the reply that is open', async () => {
