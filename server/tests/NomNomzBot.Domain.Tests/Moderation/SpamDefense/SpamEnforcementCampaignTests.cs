@@ -58,7 +58,8 @@ public class SpamEnforcementCampaignTests
         escalated.WouldHaveBeen.Should().Be(SpamOutcome.DeleteAndEscalate);
         escalated.IsDryRun.Should().BeFalse();
         escalated.TouchesAccount.Should().BeTrue();
-        escalated.Reason.Should().Contain("campaign");
+        escalated.Certain.Should().BeTrue("a confirmed campaign's own message is banned at once");
+        escalated.Reason.Should().Contain("campaign").And.Contain("banned");
     }
 
     [Theory]
@@ -90,7 +91,7 @@ public class SpamEnforcementCampaignTests
     }
 
     [Fact]
-    public void ADecisionThatAlreadyEscalates_IsReturnedUnchanged()
+    public void ADecisionThatAlreadyEscalates_IsRaisedToAConfirmedBan()
     {
         SpamDecision perMessage = SpamEnforcement.Decide(
             SpamConfidence.High,
@@ -98,9 +99,13 @@ public class SpamEnforcementCampaignTests
             dryRun: false
         );
 
-        SpamEnforcement
-            .EscalateForCampaign(perMessage, SpamTrustTier.Untrusted)
-            .Should()
-            .Be(perMessage);
+        SpamDecision escalated = SpamEnforcement.EscalateForCampaign(
+            perMessage,
+            SpamTrustTier.Untrusted
+        );
+
+        escalated.Outcome.Should().Be(SpamOutcome.DeleteAndEscalate);
+        escalated.Certain.Should().BeTrue("the campaign confirms what the line alone suspected");
+        escalated.Reason.Should().Contain("campaign");
     }
 }
