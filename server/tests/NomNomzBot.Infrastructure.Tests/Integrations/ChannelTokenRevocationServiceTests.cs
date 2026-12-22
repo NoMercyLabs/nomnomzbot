@@ -20,8 +20,10 @@ using NomNomzBot.Application.Identity.Services;
 using NomNomzBot.Application.Integrations.Dtos;
 using NomNomzBot.Application.Integrations.Services;
 using NomNomzBot.Application.Services;
+using NomNomzBot.Domain.Automation.Entities;
 using NomNomzBot.Domain.Identity.Enums;
 using NomNomzBot.Domain.Platform.Entities;
+using NomNomzBot.Infrastructure.AutomationApi;
 using NomNomzBot.Infrastructure.Identity;
 using NomNomzBot.Infrastructure.Integrations;
 using NomNomzBot.Infrastructure.Tests.Identity;
@@ -158,6 +160,54 @@ public sealed class ChannelTokenRevocationServiceTests
         result.Value.ConnectionsRevoked.Should().Be(0);
         result.Value.ProviderRevokeFailures.Should().BeEmpty();
     }
+
+    [Fact]
+    public async Task RevokeAll_ends_every_automation_api_token_of_the_channel_and_leaves_other_channels_alone()
+    {
+        AuthDbContext db = AuthTestBuilder.NewContext();
+        IIntegrationTokenVault vault = NewVault(db);
+        db.AutomationApiTokens.AddRange(
+            AutomationToken(Tenant, "stream-deck", "secret-one"),
+            AutomationToken(Tenant, "script", "secret-two"),
+            AutomationToken(OtherTenant, "other", "secret-other")
+        );
+        await db.SaveChangesAsync();
+        AutomationTokenAuthenticator authenticator = new(db, TimeProvider.System);
+        (await authenticator.AuthenticateAsync("secret-one")).IsSuccess.Should().BeTrue();
+        ChannelTokenRevocationService service = new(
+            db,
+            vault,
+            new RecordingProviderRevocation(db, vault),
+            Substitute.For<IDiscordGuildService>()
+        );
+
+        Result<ChannelTokenRevocationDto> result = await service.RevokeAllAsync(Tenant);
+
+        result.IsSuccess.Should().BeTrue(result.ErrorMessage);
+        (await authenticator.AuthenticateAsync("secret-one")).IsFailure.Should().BeTrue();
+        (await authenticator.AuthenticateAsync("secret-two")).IsFailure.Should().BeTrue();
+        (await authenticator.AuthenticateAsync("secret-other")).IsSuccess.Should().BeTrue();
+        List<AutomationApiToken> rows = await db
+            .AutomationApiTokens.IgnoreQueryFilters()
+            .AsNoTracking()
+            .Where(t => t.BroadcasterId == Tenant)
+            .ToListAsync();
+        rows.Should().OnlyContain(t => t.RevokedAt != null);
+    }
+
+    private static AutomationApiToken AutomationToken(
+        Guid broadcasterId,
+        string name,
+        string secret
+    ) =>
+        new()
+        {
+            BroadcasterId = broadcasterId,
+            Name = name,
+            TokenHash = AutomationApiTokenService.HashSecret(secret),
+            TokenPrefix = secret[..6],
+            CreatedByUserId = Guid.CreateVersion7(),
+        };
 
     private static IIntegrationTokenVault NewVault(AuthDbContext db)
     {

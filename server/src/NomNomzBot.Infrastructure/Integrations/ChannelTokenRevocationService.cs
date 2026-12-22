@@ -17,6 +17,7 @@ using NomNomzBot.Application.Identity.Dtos;
 using NomNomzBot.Application.Identity.Services;
 using NomNomzBot.Application.Integrations.Dtos;
 using NomNomzBot.Application.Integrations.Services;
+using NomNomzBot.Domain.Automation.Entities;
 using NomNomzBot.Domain.Identity.Enums;
 using NomNomzBot.Domain.Platform.Entities;
 
@@ -25,7 +26,7 @@ namespace NomNomzBot.Infrastructure.Integrations;
 /// <summary>
 /// The channel kill switch. Discord servers go through the Discord disconnect (it revokes at Discord and in the
 /// vault); every other live vault connection is revoked at its provider and then locally. The legacy copies of
-/// the tokens in the Services table are cleared last. A provider that refuses is reported, never a blocker.
+/// the tokens in the Services table are cleared and the automation API tokens are revoked last. A provider that refuses is reported, never a blocker.
 /// </summary>
 public sealed class ChannelTokenRevocationService : IChannelTokenRevocationService
 {
@@ -104,7 +105,28 @@ public sealed class ChannelTokenRevocationService : IChannelTokenRevocationServi
         }
 
         await ClearLegacyServiceTokensAsync(broadcasterId, cancellationToken);
+        await RevokeAutomationApiTokensAsync(broadcasterId, cancellationToken);
         return Result.Success(new ChannelTokenRevocationDto(revoked, providerFailures));
+    }
+
+    private async Task RevokeAutomationApiTokensAsync(
+        Guid broadcasterId,
+        CancellationToken cancellationToken
+    )
+    {
+        List<AutomationApiToken> apiTokens = await _db
+            .AutomationApiTokens.IgnoreQueryFilters()
+            .Where(token =>
+                token.BroadcasterId == broadcasterId
+                && token.RevokedAt == null
+                && token.DeletedAt == null
+            )
+            .ToListAsync(cancellationToken);
+        DateTime revokedAt = DateTime.UtcNow;
+        foreach (AutomationApiToken apiToken in apiTokens)
+            apiToken.RevokedAt = revokedAt;
+
+        await _db.SaveChangesAsync(cancellationToken);
     }
 
     private async Task ClearLegacyServiceTokensAsync(
