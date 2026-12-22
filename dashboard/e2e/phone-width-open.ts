@@ -11,21 +11,14 @@
 
 // The pages that still break a failing phone rule, as "<rule> <route name>". This list may only shrink: a fixed
 // page fails the test until its line is removed, and a new break fails it until the page is fixed. The two editors
-// (pipeline, visual editor) are desktop tools; the rest wait for page work (phone-sweep findings, 2026-12-22).
+// (pipeline, visual editor) are desktop tools and stay open (phone-sweep findings, 2026-12-22).
 const bothPointers: readonly string[] = [
   'a-wider dashboard-pipeline',
   'a-wider dashboard-visual-editor',
-  'b-tall-header dashboard-catalog',
-  'b-tall-header dashboard-home',
-  'b-tall-header dashboard-obs',
-  'b-tall-header dashboard-overlays',
   'b-tall-header dashboard-pipeline',
 ];
 
-// A mouse also shows the chat's dock and pop-out buttons, which push its controls onto a second row.
-const fineOnly = ['b-tall-header dashboard-chat', 'b-tall-header dashboard-viewer-chat'];
-
 export const stillOpen = {
-  fine: bothPointers.concat(fineOnly),
+  fine: bothPointers,
   coarse: bothPointers,
 } as const satisfies Record<'fine' | 'coarse', readonly string[]>;

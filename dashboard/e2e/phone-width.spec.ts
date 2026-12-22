@@ -129,10 +129,12 @@ test.describe('the pages Stoney reported', () => {
   test.use({ viewport: PHONE, hasTouch: true });
 
   for (const path of ['/app/obs', '/app/overlays']) {
-    test(`${path} keeps every header button on the screen`, async ({ page }) => {
+    // A page action sits in the header or, on a phone, in the sticky action footer.
+    test(`${path} keeps every page action on the screen`, async ({ page }) => {
       await openApp(page);
       await visit(page, path);
-      const rightEdges = await page.locator('[data-slot="page-actions"] button').evaluateAll((buttons) =>
+      const actions = page.locator('[data-slot="page-actions"] button, [data-slot="page-action-footer"] button');
+      const rightEdges = await actions.evaluateAll((buttons) =>
         buttons.map((button) => Math.round(button.getBoundingClientRect().right)));
 
       expect(rightEdges.length).toBeGreaterThan(0);

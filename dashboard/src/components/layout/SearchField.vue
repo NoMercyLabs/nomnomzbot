@@ -32,7 +32,7 @@ useShortcut(shortcut, () => {
 </script>
 
 <template>
-  <InputGroup data-slot="search-field" :class="cn('w-full', props.class)">
+  <InputGroup data-slot="search-field" :class="cn('@container/search w-full', props.class)">
     <InputGroupAddon>
       <SearchIcon />
     </InputGroupAddon>
@@ -44,7 +44,8 @@ useShortcut(shortcut, () => {
       :aria-label="placeholder"
       @keydown.escape="input?.$el.blur()"
     />
-    <InputGroupAddon align="inline-end">
+    <!-- A field under 12rem gives the key cap's room to the placeholder. -->
+    <InputGroupAddon align="inline-end" class="@max-[12rem]/search:hidden">
       <!-- A quiet key cap: an outline, not a filled block, curved to the field around it
         (16px minus the 8px inset). The addon rounds key caps itself, so this radius must win. -->
       <Kbd class="rounded-[calc(var(--radius-md)-8px)]! border border-border bg-transparent">

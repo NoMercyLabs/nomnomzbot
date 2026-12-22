@@ -485,6 +485,32 @@ describe('ChatView', () => {
     expect(writeText).toHaveBeenCalledWith(`${location.origin}/popout/chat`);
   });
 
+  // Stoney 2026-12-22, on the 390 wide chat header: "do i really need to call the button stack out?"
+  it('pops the chat out from the More menu of a narrow header', async () => {
+    const popup = vi.spyOn(window, 'open').mockReturnValue(null);
+
+    await open();
+    openMenu(document.body.querySelector<HTMLElement>('[data-chat-more]')!);
+    await settle();
+    document.body.querySelector<HTMLElement>('[data-more-popout]')!.click();
+
+    expect(popup).toHaveBeenCalledWith('/popout/chat', 'nnz-chat', 'popup,width=440,height=760');
+    popup.mockRestore();
+  });
+
+  it('copies the dock address from the More menu of a narrow header', async () => {
+    const writeText = vi.fn<(text: string) => Promise<void>>(async () => undefined);
+
+    Object.defineProperty(navigator, 'clipboard', { value: { writeText }, configurable: true });
+    await open();
+    openMenu(document.body.querySelector<HTMLElement>('[data-chat-more]')!);
+    await settle();
+    document.body.querySelector<HTMLElement>('[data-more-dock-link]')!.click();
+    await flushPromises();
+
+    expect(writeText).toHaveBeenCalledWith(`${location.origin}/popout/chat`);
+  });
+
   it('offers no Pop out and no dock link inside the popped-out window', async () => {
     await open('/popout/chat');
 

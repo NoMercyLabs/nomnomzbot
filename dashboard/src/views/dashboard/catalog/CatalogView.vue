@@ -13,6 +13,7 @@
 // One section component per area lives in ./components; this page only owns the header and the tabs.
 import { useI18n } from 'vue-i18n';
 
+import PageActionFooter from '@/components/layout/PageActionFooter.vue';
 import PageHeader from '@/components/layout/PageHeader.vue';
 import PageTabs from '@/components/layout/PageTabs.vue';
 import StatusBadge from '@/components/layout/StatusBadge.vue';
@@ -88,9 +89,12 @@ const { tabs, view } = useTabbedPage(VIEWS, specs);
         <StatusBadge tone="live" :label="t('dashboard.catalog.status.live')" />
       </template>
       <template #meta>{{ t('dashboard.catalog.meta') }}</template>
+      <!-- Page-level Discard and Save: on a phone they wait in the sticky action footer. -->
       <template #actions>
-        <Button variant="outline">{{ t('dashboard.catalog.outline') }}</Button>
-        <Button>{{ t('dashboard.catalog.primary') }}</Button>
+        <PageActionFooter>
+          <Button class="max-md:flex-1" variant="outline">{{ t('dashboard.catalog.outline') }}</Button>
+          <Button class="max-md:flex-1">{{ t('dashboard.catalog.primary') }}</Button>
+        </PageActionFooter>
       </template>
       <template #bar><PageTabs :tabs="tabs" /></template>
     </PageHeader>

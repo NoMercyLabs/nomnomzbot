@@ -29,6 +29,7 @@ import {
 import { useObsStats, useObsVirtualCam } from '@/api/obsOutputs';
 import { useRequiredOverlays, useWidgets, withoutRequired, type Widget } from '@/api/widgets';
 import { boardColumns } from '@/components/layout/board';
+import PageActionFooter from '@/components/layout/PageActionFooter.vue';
 import PageBody from '@/components/layout/PageBody.vue';
 import PageHeader from '@/components/layout/PageHeader.vue';
 import PageTabs from '@/components/layout/PageTabs.vue';
@@ -211,13 +212,22 @@ function retry(): void {
         {{ overallText }}
       </span>
     </template>
+    <!-- On a phone the status keeps the title row; the install action waits in the sticky footer. -->
     <template v-if="canOfferInstall" #actions>
-      <span v-if="!canInstall" data-obs-install-needs class="text-sm text-muted-foreground">
-        {{ $t('dashboard.obs.install.needsBridge') }}
-      </span>
-      <Button data-obs-install size="sm" :disabled="!canInstall" @click="installing = true">
-        {{ $t('dashboard.obs.install.action') }}
-      </Button>
+      <PageActionFooter>
+        <span v-if="!canInstall" data-obs-install-needs class="text-sm text-muted-foreground">
+          {{ $t('dashboard.obs.install.needsBridge') }}
+        </span>
+        <Button
+          data-obs-install
+          class="max-md:w-full"
+          size="sm"
+          :disabled="!canInstall"
+          @click="installing = true"
+        >
+          {{ $t('dashboard.obs.install.action') }}
+        </Button>
+      </PageActionFooter>
     </template>
     <template v-if="tabs.length > 1" #bar>
       <PageTabs :tabs="tabs" />
