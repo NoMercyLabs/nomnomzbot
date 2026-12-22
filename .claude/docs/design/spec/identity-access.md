@@ -305,7 +305,7 @@ Platform peer reads need `audit:read`. Peer writes (trust, revoke, key changes) 
 
 ### Handshake and signed transport (WP-XTR-12)
 
-Status: design, not built. Owner decision 2026-12-21, verbatim: "i think the saas can function as origin for the handshakes just like it does for the streamdeck plugin".
+Status: server side built (origin routes, handshake client, inbound endpoint, outbound sender, their tests). Not built yet: the three dashboard routes, the well-known descriptor route, manual import, and the federation page. Owner decision 2026-12-21, verbatim: "i think the saas can function as origin for the handshakes just like it does for the streamdeck plugin".
 So the hosted server is the meeting place for two servers. The model is the Stream Deck device pairing in `AutomationPairingService` (`integrations.md`, D2 and P3).
 
 **Words.**

@@ -9,10 +9,7 @@
 //  SPDX-License-Identifier: PolyForm-Noncommercial-1.0.0
 // -----------------------------------------------------------------------------
 
-using System.Security.Cryptography;
-using System.Text;
 using Microsoft.EntityFrameworkCore;
-using Newtonsoft.Json;
 using NomNomzBot.Application.Abstractions.Persistence;
 using NomNomzBot.Application.Common.Models;
 using NomNomzBot.Application.Contracts.Federation;
@@ -44,19 +41,12 @@ public sealed class FederationEventSigner(
                 Result.Failure<FederationSignature>(key.ErrorMessage, key.ErrorCode)
             );
 
-        using RSA rsa = RSA.Create();
-        rsa.ImportFromPem(key.Value.PrivateKeyPem);
-        byte[] signature = rsa.SignData(
-            CanonicalBytes(envelope),
-            HashAlgorithmName.SHA256,
-            RSASignaturePadding.Pkcs1
-        );
         return Task.FromResult(
             Result.Success(
                 new FederationSignature(
                     key.Value.KeyId,
                     FederationKeyAlgorithm.RsaSha256,
-                    Convert.ToBase64String(signature)
+                    FederationRsa.Sign(key.Value.PrivateKeyPem, CanonicalBytes(envelope))
                 )
             )
         );
@@ -85,23 +75,10 @@ public sealed class FederationEventSigner(
         if (key.ValidFrom > now || (key.ValidTo is { } validTo && validTo < now))
             return Result.Failure("Signing key outside its validity window.", "key_unknown");
 
-        byte[] signatureBytes;
-        try
-        {
-            signatureBytes = Convert.FromBase64String(signature.SignatureBase64);
-        }
-        catch (FormatException)
-        {
-            return Result.Failure("Malformed signature.", "signature_invalid");
-        }
-
-        using RSA rsa = RSA.Create();
-        rsa.ImportFromPem(key.PublicKey);
-        bool valid = rsa.VerifyData(
+        bool valid = FederationRsa.Verify(
+            key.PublicKey,
             CanonicalBytes(envelope),
-            signatureBytes,
-            HashAlgorithmName.SHA256,
-            RSASignaturePadding.Pkcs1
+            signature.SignatureBase64
         );
         return valid switch
         {
@@ -111,21 +88,20 @@ public sealed class FederationEventSigner(
     }
 
     /// <summary>Deterministic sorted-key UTF-8 JSON over the envelope's signable fields.</summary>
-    private static byte[] CanonicalBytes(FederationEventEnvelope e)
-    {
-        SortedDictionary<string, string?> fields = new(StringComparer.Ordinal)
-        {
-            ["eventId"] = e.EventId.ToString(),
-            ["federatedEventType"] = e.FederatedEventType,
-            ["occurredAt"] = e.OccurredAt.ToUnixTimeMilliseconds().ToString(),
-            ["originBroadcasterId"] = e.OriginBroadcasterId?.ToString(),
-            ["originInstanceId"] = e.OriginInstanceId,
-            ["payloadJson"] = e.PayloadJson,
-            ["schemaVersion"] = e.SchemaVersion.ToString(),
-            ["targetBroadcasterId"] = e.TargetBroadcasterId?.ToString(),
-        };
-        return Encoding.UTF8.GetBytes(JsonConvert.SerializeObject(fields));
-    }
+    private static byte[] CanonicalBytes(FederationEventEnvelope e) =>
+        FederationRsa.CanonicalBytes(
+            new(StringComparer.Ordinal)
+            {
+                ["eventId"] = e.EventId.ToString(),
+                ["federatedEventType"] = e.FederatedEventType,
+                ["occurredAt"] = e.OccurredAt.ToUnixTimeMilliseconds().ToString(),
+                ["originBroadcasterId"] = e.OriginBroadcasterId?.ToString(),
+                ["originInstanceId"] = e.OriginInstanceId,
+                ["payloadJson"] = e.PayloadJson,
+                ["schemaVersion"] = e.SchemaVersion.ToString(),
+                ["targetBroadcasterId"] = e.TargetBroadcasterId?.ToString(),
+            }
+        );
 }
 
 /// <summary>
