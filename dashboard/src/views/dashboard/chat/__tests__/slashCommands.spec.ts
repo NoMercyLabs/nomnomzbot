@@ -12,9 +12,19 @@
 import { describe, expect, it, vi } from 'vitest';
 
 import type { ChatLine } from '@/api/chat';
+import { TwitchUserNotFoundError } from '@/api/community';
+import { ApiError } from '@/api/errors';
 
 import { tokenAt } from '../composerSuggest';
-import { buildSlashTargets, isInterceptedSlash, parseSlash, runSlash, type SlashActions, type SlashTarget } from '../slashCommands';
+import {
+  askedBan,
+  buildSlashTargets,
+  isInterceptedSlash,
+  runSlash,
+  slashCommands,
+  type SlashActions,
+  type SlashTarget,
+} from '../slashCommands';
 
 const targets: SlashTarget[] = [{
   userId: 'u1',
@@ -23,91 +33,223 @@ const targets: SlashTarget[] = [{
   lastMessageId: 'm9',
 }];
 
-const actions = () => ({
-  ban: vi.fn<SlashActions['ban']>().mockResolvedValue(undefined),
-  unban: vi.fn<SlashActions['unban']>().mockResolvedValue(undefined),
-  timeout: vi.fn<SlashActions['timeout']>().mockResolvedValue(undefined),
-  remove: vi.fn<SlashActions['remove']>().mockResolvedValue(undefined),
-}) as const satisfies SlashActions;
+// A name nobody typed in this chat: the fake Twitch lookup knows it by its login.
+const stranger = {
+  id: 'tw-77',
+  login: 'far_away',
+  displayName: 'Far_Away',
+  createdAt: '2020-01-01T00:00:00Z',
+};
 
-describe('parseSlash', () => {
-  it('reads a timeout with seconds and a reason', () => {
-    expect(parseSlash('/timeout @Bob 30 too loud')).toEqual({
-      ok: true,
-      command: 'timeout',
-      args: {
-        target: 'Bob',
-        seconds: 30,
-        reason: 'too loud',
-      },
-    });
-  });
+type Payload = Parameters<SlashActions[keyof SlashActions]>[number];
 
-  it('defaults a timeout to 600 seconds', () => {
-    expect(parseSlash('/timeout bob')).toMatchObject({ ok: true, args: { seconds: 600, reason: null } });
-  });
+// The fake platform: every call lands in `sent` as [action, payload], the way the server receives it.
+function platform() {
+  const sent: [string, Payload | undefined][] = [];
 
-  it('refuses a bad number of seconds', () => {
-    expect(parseSlash('/timeout bob 0')).toMatchObject({ ok: false, reason: { key: 'badSeconds' } });
-  });
+  function record<T extends Payload>(action: string) {
+    return async (payload?: T): Promise<void> => {
+      await Promise.resolve();
+      sent.push([action, payload]);
+    };
+  }
 
-  it('says a known Twitch command is not available yet', () => {
-    expect(parseSlash('/slow 30')).toMatchObject({ ok: false, reason: { key: 'unavailable' } });
-  });
+  function answer<T extends Payload, R>(action: string, reply: R) {
+    return async (payload: T): Promise<R> => {
+      await record<T>(action)(payload);
 
-  it('refuses an unknown command and a missing name', () => {
-    expect(parseSlash('/nope')).toMatchObject({ ok: false, reason: { key: 'unknownCommand' } });
-    expect(parseSlash('/ban')).toMatchObject({ ok: false, reason: { key: 'missingTarget' } });
-  });
-});
+      return reply;
+    };
+  }
 
-describe('runSlash', () => {
-  it('bans the resolved user id', async () => {
-    const calls = actions();
+  const actions = {
+    ban: vi.fn<SlashActions['ban']>(record('ban')),
+    unban: vi.fn<SlashActions['unban']>(record('unban')),
+    timeout: vi.fn<SlashActions['timeout']>(record('timeout')),
+    remove: vi.fn<SlashActions['remove']>(record('remove')),
+    lookup: vi.fn<SlashActions['lookup']>(async (login) => {
+      await Promise.resolve();
 
-    const result = await runSlash('/ban viewer_one spam', targets, calls);
+      if (login !== stranger.login)
+        throw new TwitchUserNotFoundError('twitch user not found');
 
-    expect(result.done).toBe(true);
+      return stranger;
+    }),
+    chatModes: vi.fn<SlashActions['chatModes']>(record('chatModes')),
+    clear: vi.fn<SlashActions['clear']>(record('clear')),
+    raid: vi.fn<SlashActions['raid']>(record('raid')),
+    unraid: vi.fn<SlashActions['unraid']>(record('unraid')),
+    shoutout: vi.fn<SlashActions['shoutout']>(answer('shoutout', 'helix')),
+    moderator: vi.fn<SlashActions['moderator']>(record('moderator')),
+    vip: vi.fn<SlashActions['vip']>(answer('vip', null)),
+    commercial: vi.fn<SlashActions['commercial']>(answer('commercial', null)),
+    marker: vi.fn<SlashActions['marker']>(answer('marker', null)),
+    announce: vi.fn<SlashActions['announce']>(record('announce')),
+    color: vi.fn<SlashActions['color']>(answer('color', null)),
+    whisper: vi.fn<SlashActions['whisper']>(record('whisper')),
+  } as const satisfies SlashActions;
 
-    expect(calls.ban).toHaveBeenCalledWith({
+  return { sent, actions };
+}
+
+describe('runSlash: every Twitch command reaches the platform', () => {
+  it.each([
+    ['/ban viewer_one spam', 'ban', {
       targetUserId: 'u1',
       scope: 'this_channel',
       reason: 'spam',
+    }],
+    ['/unban viewer_one', 'unban', { targetUserId: 'u1', scope: 'this_channel' }],
+    ['/untimeout @Viewer_One', 'unban', { targetUserId: 'u1', scope: 'this_channel' }],
+    ['/timeout viewer_one 30 too loud', 'timeout', {
+      targetUserId: 'u1',
+      durationSeconds: 30,
+      reason: 'too loud',
+    }],
+    ['/timeout viewer_one', 'timeout', {
+      targetUserId: 'u1',
+      durationSeconds: 600,
+      reason: null,
+    }],
+    ['/delete Viewer_One', 'remove', 'm9'],
+    ['/slow', 'chatModes', { slowMode: true, slowModeDelay: 30 }],
+    ['/slow 10', 'chatModes', { slowMode: true, slowModeDelay: 10 }],
+    ['/slowoff', 'chatModes', { slowMode: false }],
+    ['/followers', 'chatModes', { followersOnly: true, followersOnlyDuration: 0 }],
+    ['/followers 15', 'chatModes', { followersOnly: true, followersOnlyDuration: 15 }],
+    ['/followers 2h', 'chatModes', { followersOnly: true, followersOnlyDuration: 120 }],
+    ['/followers 1w', 'chatModes', { followersOnly: true, followersOnlyDuration: 10_080 }],
+    ['/followersoff', 'chatModes', { followersOnly: false }],
+    ['/subscribers', 'chatModes', { subscriberOnly: true }],
+    ['/subscribersoff', 'chatModes', { subscriberOnly: false }],
+    ['/emoteonly', 'chatModes', { emotesOnly: true }],
+    ['/emoteonlyoff', 'chatModes', { emotesOnly: false }],
+    ['/uniquechat', 'chatModes', { uniqueChatMode: true }],
+    ['/uniquechatoff', 'chatModes', { uniqueChatMode: false }],
+    ['/clear', 'clear', undefined],
+    ['/raid far_away', 'raid', 'tw-77'],
+    ['/unraid', 'unraid', undefined],
+    ['/shoutout viewer_one', 'shoutout', { targetTwitchUserId: 'u1' }],
+    ['/mod far_away', 'moderator', { userId: 'tw-77', moderator: true }],
+    ['/unmod viewer_one', 'moderator', { userId: 'u1', moderator: false }],
+    ['/vip viewer_one', 'vip', { userId: 'u1', vip: true }],
+    ['/unvip far_away', 'vip', { userId: 'tw-77', vip: false }],
+    ['/commercial', 'commercial', 30],
+    ['/commercial 90', 'commercial', 90],
+    ['/marker', 'marker', null],
+    ['/marker big play', 'marker', 'big play'],
+    ['/announce raid in five', 'announce', 'raid in five'],
+    ['/color HotPink', 'color', 'HotPink'],
+    ['/w far_away see you there', 'whisper', { toTwitchUserId: 'tw-77', message: 'see you there' }],
+  ])('%s sends %s', async (line, action, payload) => {
+    const { sent, actions } = platform();
+
+    const result = await runSlash(line, targets, actions);
+
+    expect(result.done).toBe(true);
+    expect(sent).toEqual([[action, payload]]);
+  });
+
+  it('names who it acted on, found in chat or on Twitch', async () => {
+    const { actions } = platform();
+
+    expect(await runSlash('/vip far_away', targets, actions)).toEqual({
+      done: true,
+      key: 'vip',
+      params: { name: 'Far_Away' },
     });
   });
 
-  it('deletes the latest message of the user', async () => {
-    const calls = actions();
+  it('says the values it set', async () => {
+    const { actions } = platform();
 
-    await runSlash('/delete Viewer_One', targets, calls);
-
-    expect(calls.remove).toHaveBeenCalledWith('m9');
+    expect(await runSlash('/slow 45', targets, actions)).toEqual({
+      done: true,
+      key: 'slow',
+      params: { seconds: '45' },
+    });
   });
 
-  it('refuses an unknown user without calling anything', async () => {
-    const calls = actions();
+  it('runs every Twitch command, none is left as "not available"', () => {
+    const names = slashCommands.map((command) =>
+      command.name);
 
-    const result = await runSlash('/ban ghost', targets, calls);
+    expect(names).toEqual(expect.arrayContaining([
+      'untimeout',
+      'slow',
+      'slowoff',
+      'followers',
+      'followersoff',
+      'subscribers',
+      'subscribersoff',
+      'emoteonly',
+      'emoteonlyoff',
+      'uniquechat',
+      'uniquechatoff',
+      'clear',
+      'raid',
+      'unraid',
+      'shoutout',
+      'mod',
+      'unmod',
+      'vip',
+      'unvip',
+      'commercial',
+      'marker',
+      'announce',
+      'color',
+      'w',
+    ]));
+  });
+});
 
-    expect(result).toMatchObject({ done: false, reason: { key: 'unknownTarget' } });
-    expect(calls.ban).not.toHaveBeenCalled();
+describe('runSlash: refusals say why and send nothing', () => {
+  it.each([
+    ['/nope', { key: 'unknownCommand', params: { name: 'nope' } }],
+    ['/ban', { key: 'missingTarget', params: { name: 'ban' } }],
+    ['/timeout viewer_one 0', { key: 'badNumber', params: { min: 1, max: 1_209_600 } }],
+    ['/slow 1', { key: 'badNumber', params: { min: 3, max: 120 } }],
+    ['/followers 4y', { key: 'badNumber', params: { min: 0, max: 129_600 } }],
+    ['/commercial 500', { key: 'badNumber', params: { min: 1, max: 180 } }],
+    ['/announce', { key: 'missingText', params: { name: 'announce' } }],
+    ['/color', { key: 'missingText', params: { name: 'color' } }],
+    ['/w viewer_one', { key: 'missingText', params: { name: 'w' } }],
+    ['/vip ghost', { key: 'unknownTarget', params: { name: 'ghost' } }],
+    ['/delete far_away', { key: 'unknownTarget', params: { name: 'far_away' } }],
+  ])('%s is refused', async (line, reason) => {
+    const { sent, actions } = platform();
+
+    const result = await runSlash(line, targets, actions);
+
+    expect(result).toEqual({ done: false, reason });
+    expect(sent).toEqual([]);
   });
 
-  it('reports a failing call as a refusal, never a throw', async () => {
-    const calls = actions();
+  it('carries the platform answer of a refused call', async () => {
+    const { actions } = platform();
+    const refusal = new ApiError('chat whisper', 403, { detail: 'Reconnect Twitch to allow whispers.' });
 
-    calls.timeout.mockRejectedValue(new Error('403'));
+    actions.whisper.mockRejectedValue(refusal);
 
-    expect(await runSlash('/timeout viewer_one', targets, calls)).toMatchObject({
+    expect(await runSlash('/w viewer_one hi', targets, actions)).toEqual({
       done: false,
-      reason: { key: 'failed' },
+      reason: { key: 'failed', params: { name: 'w' } },
+      error: refusal,
+    });
+  });
+});
+
+describe('askedBan', () => {
+  it('asks the ban dialog for a chatter with the reason', () => {
+    expect(askedBan('/ban Viewer_One spam bot', targets)).toEqual({
+      userId: 'u1',
+      displayName: 'Viewer_One',
+      reason: 'spam bot',
     });
   });
 
-  it.each(['/nope', '/slow 5', '/ban', '/ban ghost'])('%s never succeeds as a send', async (line) => {
-    const result = await runSlash(line, targets, actions());
-
-    expect(result.done).toBe(false);
+  it.each(['/ban ghost', '/timeout viewer_one', 'ban viewer_one'])('%s asks nothing', (line) => {
+    expect(askedBan(line, targets)).toBeNull();
   });
 });
 
@@ -140,7 +282,7 @@ describe('buildSlashTargets', () => {
 });
 
 describe('isInterceptedSlash', () => {
-  it.each(['/ban bob', '/slow 5', '/TIMEOUT bob'])('%s is a command line', (text) => {
+  it.each(['/ban bob', '/slow 5', '/TIMEOUT bob', '/w bob hi'])('%s is a command line', (text) => {
     expect(isInterceptedSlash(text)).toBe(true);
   });
 
