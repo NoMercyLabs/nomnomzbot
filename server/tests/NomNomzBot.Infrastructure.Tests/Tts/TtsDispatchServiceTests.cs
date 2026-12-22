@@ -18,6 +18,7 @@ using Microsoft.Extensions.Time.Testing;
 using NomNomzBot.Application.Common.Models;
 using NomNomzBot.Application.Contracts.Billing;
 using NomNomzBot.Application.Contracts.Tts;
+using NomNomzBot.Application.Rewards.Services;
 using NomNomzBot.Application.DTOs.Billing;
 using NomNomzBot.Application.Sound.Services;
 using NomNomzBot.Application.Tts.Dtos;
@@ -537,7 +538,8 @@ public sealed class TtsDispatchServiceTests
         IUsageMeteringService? usage = null,
         ITtsSceneReservation? sceneReservation = null,
         IReadOnlyList<TtsProviderBudgetStatusDto>? providerBudgets = null,
-        IReadOnlyList<string>? fallbackProviders = null
+        IReadOnlyList<string>? fallbackProviders = null,
+        IRewardService? rewards = null
     )
     {
         TtsTestDbContext db = TtsTestDbContext.New();
@@ -649,7 +651,8 @@ public sealed class TtsDispatchServiceTests
             reservation,
             clock,
             NullLogger<TtsDispatchService>.Instance,
-            random
+            random,
+            rewards
         );
         return new()
         {
@@ -1239,6 +1242,143 @@ public sealed class TtsDispatchServiceTests
 
         paid.IsSuccess.Should().BeTrue();
         (await h.Db.TtsUsageRecords.CountAsync()).Should().Be(1);
+    }
+
+    private static TtsSpeakRequest PaidRedemption(string text) =>
+        SpeakAsViewer(text) with
+        {
+            AlreadyPaid = true,
+            Source = new TtsRequestSource("reward-1", "redemption-1"),
+        };
+
+    private static IRewardService RefundableRewards()
+    {
+        IRewardService rewards = Substitute.For<IRewardService>();
+        rewards
+            .SetRedemptionStatusAsync(
+                Arg.Any<string>(),
+                Arg.Any<string>(),
+                Arg.Any<string>(),
+                Arg.Any<string?>(),
+                Arg.Any<CancellationToken>()
+            )
+            .Returns(Result.Success());
+        return rewards;
+    }
+
+    [Fact]
+    public async Task A_paid_redemption_the_dispatcher_refuses_is_refunded_once()
+    {
+        IRewardService rewards = RefundableRewards();
+        Harness h = Build(enabled: false, rewards: rewards);
+
+        Result<TtsDispatchOutcome> result = await h.Service.RequestSpeakAsync(
+            PaidRedemption("read my reward")
+        );
+
+        result.ErrorCode.Should().Be("FEATURE_DISABLED");
+        await rewards
+            .Received(1)
+            .SetRedemptionStatusAsync(
+                Tenant.ToString(),
+                "redemption-1",
+                "CANCELED",
+                "reward-1",
+                Arg.Any<CancellationToken>()
+            );
+    }
+
+    [Fact]
+    public async Task A_paid_redemption_that_is_played_is_not_refunded()
+    {
+        IRewardService rewards = RefundableRewards();
+        Harness h = Build(rewards: rewards);
+
+        Result<TtsDispatchOutcome> result = await h.Service.RequestSpeakAsync(
+            PaidRedemption("read my reward")
+        );
+
+        result.IsSuccess.Should().BeTrue();
+        await rewards
+            .DidNotReceiveWithAnyArgs()
+            .SetRedemptionStatusAsync(default!, default!, default!, default, default);
+    }
+
+    [Fact]
+    public async Task A_refused_request_with_no_source_refunds_nothing()
+    {
+        IRewardService rewards = RefundableRewards();
+        Harness h = Build(enabled: false, rewards: rewards);
+
+        Result<TtsDispatchOutcome> result = await h.Service.RequestSpeakAsync(
+            SpeakAsViewer("chat line")
+        );
+
+        result.IsFailure.Should().BeTrue();
+        await rewards
+            .DidNotReceiveWithAnyArgs()
+            .SetRedemptionStatusAsync(default!, default!, default!, default, default);
+    }
+
+    [Fact]
+    public async Task A_failing_refund_does_not_change_the_refusal_the_caller_sees()
+    {
+        IRewardService rewards = Substitute.For<IRewardService>();
+        rewards
+            .SetRedemptionStatusAsync(
+                Arg.Any<string>(),
+                Arg.Any<string>(),
+                Arg.Any<string>(),
+                Arg.Any<string?>(),
+                Arg.Any<CancellationToken>()
+            )
+            .Returns(Result.Failure("Helix is down", "UPSTREAM"));
+        Harness h = Build(enabled: false, rewards: rewards);
+
+        Result<TtsDispatchOutcome> result = await h.Service.RequestSpeakAsync(
+            PaidRedemption("read my reward")
+        );
+
+        result.ErrorCode.Should().Be("FEATURE_DISABLED");
+    }
+
+    [Fact]
+    public async Task A_paid_redemption_the_dispatcher_refuses_is_refunded_once_on_the_prepared_path()
+    {
+        IRewardService rewards = RefundableRewards();
+        Harness h = Build(enabled: false, rewards: rewards);
+
+        Result<TtsDispatchOutcome> result = await h.Service.RequestPreparedSpeakAsync(
+            PaidRedemption("read my reward"),
+            null
+        );
+
+        result.IsFailure.Should().BeTrue();
+        await rewards
+            .Received(1)
+            .SetRedemptionStatusAsync(
+                Tenant.ToString(),
+                "redemption-1",
+                "CANCELED",
+                "reward-1",
+                Arg.Any<CancellationToken>()
+            );
+    }
+
+    [Fact]
+    public async Task A_paid_redemption_held_for_approval_is_not_refunded_yet()
+    {
+        IRewardService rewards = RefundableRewards();
+        Harness h = Build(modApprovalRequired: true, rewards: rewards);
+
+        Result<TtsDispatchOutcome> result = await h.Service.RequestSpeakAsync(
+            PaidRedemption("read my reward")
+        );
+
+        result.Value.Disposition.Should().Be(TtsDispatchDisposition.Queued);
+        await rewards
+            .DidNotReceiveWithAnyArgs()
+            .SetRedemptionStatusAsync(default!, default!, default!, default, default);
     }
 
     [Fact]

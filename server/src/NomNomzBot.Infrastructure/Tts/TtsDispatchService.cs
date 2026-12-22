@@ -15,6 +15,7 @@ using NomNomzBot.Application.Abstractions.Persistence;
 using NomNomzBot.Application.Common.Models;
 using NomNomzBot.Application.Contracts.Billing;
 using NomNomzBot.Application.Contracts.Tts;
+using NomNomzBot.Application.Rewards.Services;
 using NomNomzBot.Application.Sound.Services;
 using NomNomzBot.Application.Tts.Dtos;
 using NomNomzBot.Application.Tts.Services;
@@ -58,6 +59,7 @@ public sealed class TtsDispatchService : ITtsDispatchService
     private readonly ITtsSceneReservation _sceneReservation;
     private readonly TimeProvider _clock;
     private readonly Random _random;
+    private readonly IRewardService? _rewards;
     private readonly ILogger<TtsDispatchService> _logger;
     private readonly SemaphoreSlim _preparationGate = new(1, 1);
 
@@ -77,9 +79,11 @@ public sealed class TtsDispatchService : ITtsDispatchService
         ITtsSceneReservation sceneReservation,
         TimeProvider clock,
         ILogger<TtsDispatchService> logger,
-        Random? random = null
+        Random? random = null,
+        IRewardService? rewards = null
     )
     {
+        _rewards = rewards;
         _tts = tts;
         _byokProviders = byokProviders;
         _config = config;
@@ -336,6 +340,60 @@ public sealed class TtsDispatchService : ITtsDispatchService
     }
 
     private async Task<Result<TtsDispatchOutcome>> RequestSpeakCoreAsync(
+        TtsSpeakRequest request,
+        TtsPreparedClip? prepared,
+        CancellationToken ct
+    )
+    {
+        Result<TtsDispatchOutcome> outcome = await DispatchAsync(request, prepared, ct);
+        if (outcome.IsFailure)
+            await RefundPaidRedemptionAsync(request, outcome.ErrorMessage, ct);
+        return outcome;
+    }
+
+    /// <summary>
+    /// A paid redemption the dispatcher refused gets its points back: one cancel per request, since every
+    /// refusal leaves through <see cref="RequestSpeakCoreAsync"/> once. A failed cancel is logged, never thrown.
+    /// </summary>
+    private async Task RefundPaidRedemptionAsync(
+        TtsSpeakRequest request,
+        string? reason,
+        CancellationToken ct
+    )
+    {
+        if (request.Source is null || _rewards is null)
+            return;
+
+        try
+        {
+            Result refunded = await _rewards.SetRedemptionStatusAsync(
+                request.BroadcasterId.ToString(),
+                request.Source.RedemptionId,
+                "CANCELED",
+                request.Source.RewardId,
+                ct
+            );
+            if (refunded.IsFailure)
+                _logger.LogWarning(
+                    "Redemption {RedemptionId} in {Channel} was not refunded after TTS refused it: {Error}",
+                    request.Source.RedemptionId,
+                    request.BroadcasterId,
+                    refunded.ErrorMessage
+                );
+        }
+        catch (Exception ex)
+        {
+            _logger.LogError(
+                ex,
+                "Refund of redemption {RedemptionId} in {Channel} failed after TTS refused it ({Reason})",
+                request.Source.RedemptionId,
+                request.BroadcasterId,
+                reason
+            );
+        }
+    }
+
+    private async Task<Result<TtsDispatchOutcome>> DispatchAsync(
         TtsSpeakRequest request,
         TtsPreparedClip? prepared,
         CancellationToken ct

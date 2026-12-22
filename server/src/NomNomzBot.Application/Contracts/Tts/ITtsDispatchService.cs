@@ -166,6 +166,9 @@ public sealed record TtsQueueEntryDto(
 /// request (a shoutout, a chat <c>!tts</c>) can never insert its clip ahead of or between the sequence's
 /// own remaining lines.
 /// </param>
+/// <param name="Source">
+/// The paid redemption this line speaks for, if any; a refused request refunds it (see <see cref="TtsRequestSource"/>).
+/// </param>
 public sealed record TtsSpeakRequest(
     Guid BroadcasterId,
     Guid RequestedByUserId,
@@ -188,8 +191,17 @@ public sealed record TtsSpeakRequest(
     TtsSpokenEmotes? Emotes = null,
     string? SceneToken = null,
     string? ProviderOverride = null,
-    string? BudgetShare = null
+    string? BudgetShare = null,
+    TtsRequestSource? Source = null
 );
+
+/// <summary>
+/// The paid channel point redemption a request speaks for. When the dispatcher refuses or drops the line, it
+/// cancels this redemption once so the viewer gets the points back; a line that plays is left alone.
+/// </summary>
+/// <param name="RewardId">The Twitch reward id the redemption belongs to.</param>
+/// <param name="RedemptionId">The Twitch redemption id to cancel.</param>
+public sealed record TtsRequestSource(string RewardId, string RedemptionId);
 
 /// <summary>
 /// Emotes the caller knows sit in the text, named by the event that carried them (a streak message with another

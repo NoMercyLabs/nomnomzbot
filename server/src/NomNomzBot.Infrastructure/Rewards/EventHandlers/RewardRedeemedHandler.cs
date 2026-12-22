@@ -652,7 +652,8 @@ public sealed class RewardRedeemedHandler
                 StreamId: null,
                 Speaker: TtsSpeaker.Viewer,
                 SpokenNames: [@event.UserDisplayName],
-                AlreadyPaid: true
+                AlreadyPaid: true,
+                Source: new TtsRequestSource(@event.RewardId, @event.RedemptionId)
             ),
             cancellationToken
         );

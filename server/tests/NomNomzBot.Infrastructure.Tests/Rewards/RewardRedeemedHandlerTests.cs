@@ -278,6 +278,7 @@ public sealed partial class RewardRedeemedHandlerTests
                     && r.Text == "hello chat"
                     && r.Speaker == TtsSpeaker.Viewer
                     && r.AlreadyPaid
+                    && r.Source == new TtsRequestSource("tw-tts-1", "redemption-1")
                     && r.RequestedByTwitchUserId == ViewerTwitchId
                     && r.RequestedByUserId == ViewerUserId
                 ),
