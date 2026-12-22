@@ -12,9 +12,14 @@
 // The flat step list the bot stores, read as the tree the engine walks (PipelineEngine.ExecuteBlockAsync):
 // if and try split their children by branch then/else, switch and random_branch hold one case step per
 // lane, and loop and detached_step run all their children as one lane.
+import type { InjectionKey, Ref } from 'vue';
+
 import type { BlockKind, PipelineStep } from '@/api/pipelines';
 
 import type { Spot } from './stepEdits';
+
+// Set by the page: true folds the lanes of every card, false opens them all; one card still folds on its own.
+export const FOLD_ALL: InjectionKey<Ref<boolean>> = Symbol('fold-all');
 
 export type LaneKind = 'yes' | 'no' | 'works' | 'fails' | 'each' | 'case' | 'path' | 'alone';
 
@@ -26,6 +31,8 @@ export type StepLane = {
   // Where a step added to this lane goes: under the block or its case step, on the block's branch.
   parentId: string | null;
   branch: string | null;
+  // A random path's whole-percent share of the picks; the shares of one random branch add up to 100.
+  share: number | null;
 };
 
 export type StepNode = {
@@ -90,6 +97,59 @@ function nodesOf(steps: PipelineStep[], groups: Siblings, start: Place): StepNod
     nodeOf(step, groups, { number: `${start.number}${index + 1}`, key: `${start.key}${index + 1}` }));
 }
 
+function weightOf(head: PipelineStep): number {
+  return Number(head.block_config?.weight ?? 1);
+}
+
+// Whole percents of the weights that add up to 100: each takes its rounded-down share, and the points left go to
+// the largest remainders. No weight to share gives every path 0.
+export function pathShares(weights: number[]): number[] {
+  const total = weights.reduce((sum, weight) =>
+    sum + Math.max(weight, 0), 0);
+
+  if (total <= 0)
+    return weights.map(() =>
+      0);
+
+  const exact = weights.map((weight) =>
+    (Math.max(weight, 0) / total) * 100);
+  const shares = exact.map((value) =>
+    Math.floor(value));
+  const left = 100 - shares.reduce((sum, share) =>
+    sum + share, 0);
+  const byRemainder = exact
+    .map((value, index) =>
+      ({ index, rest: value - Math.floor(value) }))
+    .sort((first, second) =>
+      second.rest - first.rest);
+
+  for (const { index } of byRemainder.slice(0, left)) {
+    shares[index] = (shares[index] ?? 0) + 1;
+  }
+
+  return shares;
+}
+
+function caseLanes(step: PipelineStep, groups: Siblings, place: Place): StepLane[] {
+  const children = childrenOf(step, groups);
+  const random = step.block_kind === 'random_branch';
+  const shares = pathShares(children.map(weightOf));
+
+  return children.map((head, lane) =>
+    ({
+      kind: random
+        ? 'path'
+        : 'case',
+      head,
+      nodes: nodesOf(childrenOf(head, groups), groups, laneStart(place, lane)),
+      parentId: head.id,
+      branch: null,
+      share: random
+        ? (shares[lane] ?? 0)
+        : null,
+    }));
+}
+
 function lanesOf(step: PipelineStep, groups: Siblings, place: Place): StepLane[] {
   const children = childrenOf(step, groups);
 
@@ -104,23 +164,13 @@ function lanesOf(step: PipelineStep, groups: Siblings, place: Place): StepLane[]
         nodes: nodesOf(inLane, groups, laneStart(place, lane)),
         parentId: step.id,
         branch: BRANCH_OF[kind],
+        share: null,
       };
     });
   }
 
-  if (step.block_kind === 'switch' || step.block_kind === 'random_branch') {
-    const kind = step.block_kind === 'switch'
-      ? 'case'
-      : 'path';
-
-    return children.map((head, lane) => ({
-      kind,
-      head,
-      nodes: nodesOf(childrenOf(head, groups), groups, laneStart(place, lane)),
-      parentId: head.id,
-      branch: null,
-    }));
-  }
+  if (step.block_kind === 'switch' || step.block_kind === 'random_branch')
+    return caseLanes(step, groups, place);
 
   if (step.block_kind === 'loop' || step.block_kind === 'detached_step') {
     const kind = step.block_kind === 'loop'
@@ -133,6 +183,7 @@ function lanesOf(step: PipelineStep, groups: Siblings, place: Place): StepLane[]
       nodes: nodesOf(children, groups, laneStart(place, 0)),
       parentId: step.id,
       branch: null,
+      share: null,
     }];
   }
 
@@ -182,8 +233,10 @@ export function pathWeights(nodes: StepNode[], caseId: string | null): number[] 
   const branch = findWhere(nodes, (node: StepNode) =>
     node.step.block_kind === 'random_branch' && node.lanes.some((lane) => lane.head?.id === caseId));
 
-  return (branch?.lanes ?? []).map((lane) =>
-    Number(lane.head?.block_config?.weight ?? 1));
+  return (branch?.lanes ?? []).flatMap((lane) =>
+    lane.head
+      ? [weightOf(lane.head)]
+      : []);
 }
 
 export function findStepNode(nodes: StepNode[], id: string): StepNode | undefined {

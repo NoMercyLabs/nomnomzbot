@@ -2289,3 +2289,110 @@ describe('the unsaved draft in this browser', () => {
     expect(dirty.defaultPrevented).toBe(true);
   });
 });
+
+describe('an "only if" step', () => {
+  // 1 say hi to mods, only if a mod; 2 wait with no seconds set.
+  const onlyIf = [
+    step({
+      id: 'greet',
+      condition: { type: 'user_role', min_role: 'moderator' },
+      action: { type: 'send_message', message: 'hi mods' },
+    }),
+    step({
+      id: 'pause',
+      order: 1,
+      action: { type: 'wait' },
+    }),
+  ];
+  const kept = pipeline.graph;
+
+  beforeEach(() => {
+    pipeline.graph = { steps: onlyIf };
+  });
+
+  afterEach(() => {
+    pipeline.graph = kept;
+  });
+
+  const lanesOf = (id: string): HTMLElement[] =>
+    [...card(id).querySelectorAll<HTMLElement>('[data-step-lane]')];
+  const meaningOf = (id: string, lane: number): string | undefined =>
+    lanesOf(id)[lane]?.querySelector('[data-lane-meaning]')?.textContent?.trim();
+
+  it('opens with a Yes lane that runs the step and a No lane that skips it', async () => {
+    await open();
+
+    expect(lanesOf('greet').map((lane) =>
+      lane.dataset.laneKind)).toEqual(['yes', 'no']);
+
+    expect(meaningOf('greet', 0)).toBe('Runs this step.');
+    expect(meaningOf('greet', 1)).toBe('Skips this step. The run goes on.');
+    expect(saveButton().disabled).toBe(true);
+  });
+
+  it('saves the same "only if" it opened with, beside an other change', async () => {
+    await open();
+    await press('[data-step-id="pause"] button');
+    await type('seconds', '5');
+    await press('[data-workbench-save]');
+
+    const sent = save.mutateAsync.mock.calls[0]?.[0].graph?.steps;
+
+    expect(sent?.[0]).toEqual(onlyIf[0]);
+
+    expect(sent?.map((each) =>
+      each.block_kind)).toEqual([null, null]);
+  });
+
+  it('turns into a real check when a step goes under No, and one Undo takes it back', async () => {
+    await open();
+    await press('[data-step-id="greet"] [data-lane-kind="no"] [data-lane-add]');
+    await press('[data-palette-action="wait"]');
+
+    const check = cards().find((each) =>
+      each.dataset.stepNumber === '1');
+
+    expect(numbers()).toEqual(['1', '1.1', '1.1', '2']);
+    expect(check?.querySelector('[data-step-title]')?.textContent?.trim()).toBe('If, otherwise');
+    expect(card('greet').dataset.stepNumber).toBe('1.1');
+    expect(card('greet').querySelector('[data-step-condition]')).toBeNull();
+
+    await press('[data-workbench-undo]');
+
+    expect(numbers()).toEqual(['1', '2']);
+
+    expect(lanesOf('greet').map((lane) =>
+      lane.dataset.laneKind)).toEqual(['yes', 'no']);
+
+    expect(saveButton().disabled).toBe(true);
+  });
+
+  it('folds the lanes of a check and opens them again', async () => {
+    await open();
+    await press('[data-step-id="greet"] [data-check-fold]');
+
+    expect(lanesOf('greet')).toEqual([]);
+
+    await press('[data-step-id="greet"] [data-check-fold]');
+
+    expect(lanesOf('greet')).toHaveLength(2);
+  });
+
+  it('folds every check at once', async () => {
+    await open();
+    await press('[data-workbench-fold-all]');
+
+    expect(document.body.querySelectorAll('[data-step-lane]')).toHaveLength(0);
+  });
+
+  it('says on the card where the run stops', async () => {
+    pipeline.graph = { steps: [{ ...onlyIf[0]!, stop_on_match: true }, onlyIf[1]!] };
+    await open();
+
+    expect(card('greet').querySelector('[data-step-stops]')?.textContent?.trim()).toBe(
+      'The run stops here when the check passes.',
+    );
+
+    expect(card('pause').querySelector('[data-step-stops]')).toBeNull();
+  });
+});

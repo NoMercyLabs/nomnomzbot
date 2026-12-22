@@ -26,7 +26,7 @@ import { merge } from '@/lib/array';
 import { humanize } from '@/lib/text';
 
 import { checkOf, subjectOf } from './checkRules';
-import type { StepLane } from './stepTree';
+import type { LaneKind, StepLane } from './stepTree';
 
 export type Words = {
   t: (key: string, named?: Record<string, string | number>) => string;
@@ -205,10 +205,38 @@ export function laneTitle(lane: StepLane, index: number, { t }: Words): string {
       : t(`${page}.lane.case`, { match: valueText(lane.head?.block_config?.match) ?? '' });
   }
 
-  if (lane.kind === 'path')
-    return t(`${page}.lane.path`, { letter: String.fromCharCode(65 + index) });
+  if (lane.kind === 'path') {
+    return t(`${page}.lane.path`, {
+      letter: String.fromCharCode(65 + index),
+      percent: lane.share ?? 0,
+    });
+  }
 
   return t(`${page}.lane.${lane.kind}`);
+}
+
+const LANE_MEANINGS = ['yes', 'no', 'works', 'fails'] as const satisfies LaneKind[];
+
+// What taking the lane means. The lanes of an "only if" step say what happens to that step itself.
+export function laneMeaning(lane: StepLane, onlyIf: boolean, { t }: Words): string | null {
+  if (onlyIf)
+    return t(`${page}.lane.meaning.onlyIf.${lane.kind}`);
+
+  return LANE_MEANINGS.some((kind) =>
+    kind === lane.kind)
+    ? t(`${page}.lane.meaning.${lane.kind}`)
+    : null;
+}
+
+// Where the run ends at this step, or that it goes on after an error; null when the step says nothing of it.
+export function runEnd(step: PipelineStep, { t }: Words): string | null {
+  if (step.block_kind === null && step.action.type === 'stop')
+    return t(`${page}.ends.stop`);
+
+  if (step.stop_on_match && step.condition !== null)
+    return t(`${page}.ends.match`);
+
+  return null;
 }
 
 function sourcesOf(kind: StartSource['kind'], names: string[]): StartSource[] {

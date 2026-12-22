@@ -113,7 +113,46 @@ describe('the step tree', () => {
     ]);
 
     expect(lanesAt(tree, 0).map((lane, index) =>
-      laneTitle(lane, index, words))).toEqual(['Path A', 'Path B']);
+      laneTitle(lane, index, words))).toEqual(['Path A, 75%', 'Path B, 25%']);
+  });
+
+  it('gives random paths whole percents that add up to 100', () => {
+    const paths = [0, 1, 2].map((order) =>
+      step({
+        id: `p${order}`,
+        parent_step_id: 'rnd',
+        order,
+        block_kind: 'random_case',
+        block_config: { weight: 1 },
+      }));
+    const tree = buildStepTree([step({ id: 'rnd', block_kind: 'random_branch' }), ...paths]);
+    const shares = lanesAt(tree, 0).map((lane) =>
+      lane.share);
+
+    expect(shares).toEqual([34, 33, 33]);
+  });
+
+  it('gives no share to a lane that is no random path, and 0 to paths without weight', () => {
+    const tree = buildStepTree([
+      step({ id: 'rnd', block_kind: 'random_branch' }),
+      step({
+        id: 'p1',
+        parent_step_id: 'rnd',
+        block_kind: 'random_case',
+        block_config: { weight: 0 },
+      }),
+      step({
+        id: 'check',
+        order: 1,
+        block_kind: 'if',
+      }),
+    ]);
+
+    expect(lanesAt(tree, 0).map((lane) =>
+      lane.share)).toEqual([0]);
+
+    expect(lanesAt(tree, 1).map((lane) =>
+      lane.share)).toEqual([null, null]);
   });
 
   it('splits a try into It works and It fails by branch, and a loop into one lane', () => {

@@ -156,8 +156,28 @@
           "alone": "On its own",
           "case": "When it is {match}",
           "otherwise": "Otherwise",
-          "path": "Path {letter}",
-          "empty": "Nothing extra. Goes on to the next step."
+          "path": "Path {letter}, {percent}%",
+          "empty": "Nothing extra. Goes on to the next step.",
+          "meaning": {
+            "yes": "When the check passes.",
+            "no": "When the check does not pass.",
+            "works": "When every step runs without an error.",
+            "fails": "When a step fails.",
+            "onlyIf": {
+              "yes": "Runs this step.",
+              "no": "Skips this step. The run goes on."
+            }
+          }
+        },
+        "ends": {
+          "match": "The run stops here when the check passes.",
+          "stop": "The run stops here."
+        },
+        "fold": {
+          "close": "Fold the lanes of step {number}",
+          "open": "Open the lanes of step {number}",
+          "closeAll": "Fold all lanes",
+          "openAll": "Open all lanes"
         },
         "drag": {
           "handle": "Move step {number}",

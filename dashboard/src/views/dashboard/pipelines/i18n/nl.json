@@ -156,8 +156,28 @@
           "alone": "Los",
           "case": "Als het {match} is",
           "otherwise": "Anders",
-          "path": "Pad {letter}",
-          "empty": "Niets extra. Gaat door naar de volgende stap."
+          "path": "Pad {letter}, {percent}%",
+          "empty": "Niets extra. Gaat door naar de volgende stap.",
+          "meaning": {
+            "yes": "Als de controle slaagt.",
+            "no": "Als de controle niet slaagt.",
+            "works": "Als elke stap zonder fout loopt.",
+            "fails": "Als een stap mislukt.",
+            "onlyIf": {
+              "yes": "Voert deze stap uit.",
+              "no": "Slaat deze stap over. De run gaat door."
+            }
+          }
+        },
+        "ends": {
+          "match": "De run stopt hier als de controle slaagt.",
+          "stop": "De run stopt hier."
+        },
+        "fold": {
+          "close": "Banen van stap {number} inklappen",
+          "open": "Banen van stap {number} openen",
+          "closeAll": "Alle banen inklappen",
+          "openAll": "Alle banen openen"
         },
         "drag": {
           "handle": "Stap {number} verplaatsen",

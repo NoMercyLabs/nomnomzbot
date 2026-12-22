@@ -16,6 +16,8 @@ import type { JsonObject } from '@/lib/json';
 import type { PipelineCondition, PipelineStep } from '@/api/pipelines';
 import { merge } from '@/lib/array';
 
+import { asRealCheck } from './onlyIfLanes';
+
 export type MintId = () => string;
 
 // A place in one lane: the parent block and branch, and the order the step takes there.
@@ -121,8 +123,21 @@ export function laneEnd(
 }
 
 // New steps placed at the spot: the first is the step itself, the rest sit inside it. The later steps of the
-// lane move down one.
+// lane move down one. A spot under an "only if" step turns it into a real check first, in the same list, so the
+// whole change is one undo step; the new steps then go to the end of that check's lane.
 export function insertSteps(
+  steps: PipelineStep[],
+  added: PipelineStep[],
+  spot: Spot,
+): PipelineStep[] {
+  const real = asRealCheck(steps, spot.parentId);
+
+  return real
+    ? placeSteps(real.steps, added, laneEnd(real.steps, real.checkId, spot.branch))
+    : placeSteps(steps, added, spot);
+}
+
+function placeSteps(
   steps: PipelineStep[],
   added: PipelineStep[],
   spot: Spot,

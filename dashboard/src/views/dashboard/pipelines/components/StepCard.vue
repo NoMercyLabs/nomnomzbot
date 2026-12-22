@@ -12,10 +12,11 @@
 // One step on the canvas (5-workbench.html:58-108). The shape says what it is: a circle runs an action, a
 // diamond is a check that splits the flow into lanes. A check's lanes hold their own numbered steps (3.1, 3.2),
 // and each lane ends in a button that adds a step to it.
-import Add from '~icons/nnz/add';
 import CornerDownRight from '~icons/nnz/arrow-forward-down';
+import ChevronDown from '~icons/nnz/chevron-down';
 import GrabDots from '~icons/nnz/grab-dots';
-import { computed } from 'vue';
+import StopSign from '~icons/nnz/stop-sign';
+import { computed, inject, ref, watch } from 'vue';
 import { useI18n } from 'vue-i18n';
 
 import type { PipelineActionDescriptor } from '@/api/pipelines';
@@ -23,16 +24,20 @@ import StatusBadge, { type StatusTone } from '@/components/layout/StatusBadge.vu
 import { Button } from '@/components/ui/button';
 import { useLocalizedText } from '@/composables/useLocalizedText';
 
+import CheckLanes, { type ShownLane } from './CheckLanes.vue';
+import { isOnlyIf, onlyIfLanes } from './onlyIfLanes';
 import type { Spot } from './stepEdits';
 import { stepProblems } from './stepFields';
 import { actionIcon, blockIcon } from './stepIcons';
 import { runOf, type RunMarks, type StepRunState } from './stepRun';
-import type { MoveDirection, StepLane, StepNode } from './stepTree';
+import { FOLD_ALL, type MoveDirection, type StepLane, type StepNode } from './stepTree';
 import { vLaneDrag, type LaneDrag } from './useStepDrag';
 import {
   conditionSentence,
+  laneMeaning,
   laneTitle,
   missingFields,
+  runEnd,
   stepSentence,
   stepSetting,
   stepTitle,
@@ -114,6 +119,37 @@ function laneName(lane: StepLane, index: number): string {
   return laneTitle(lane, index, { t, te });
 }
 
+// A plain step with its own check shows the Yes and No of that check; adding to one makes it a real check.
+const onlyIf = computed(() => isOnlyIf(step.value));
+const lanes = computed(() =>
+  onlyIf.value
+    ? onlyIfLanes(step.value)
+    : props.node.lanes);
+const shownLanes = computed(() =>
+  lanes.value.map((lane, index) =>
+    ({
+      lane,
+      title: laneName(lane, index),
+      meaning: laneMeaning(lane, onlyIf.value, { t, te }),
+    }) as const satisfies ShownLane));
+const ends = computed(() => runEnd(step.value, { t, te }));
+
+// Each card folds its own lanes; the page's fold-all sets every card at once.
+const foldAll = inject(FOLD_ALL, ref(false));
+const folded = ref(foldAll.value);
+
+watch(foldAll, (all: boolean) => {
+  folded.value = all;
+});
+
+const foldLabel = computed(() => {
+  const action = folded.value
+    ? 'open'
+    : 'close';
+
+  return t(`dashboard.pipelines.workbench.fold.${action}`, { number: props.node.number });
+});
+
 // Each lane takes drops; a viewer without write access has none.
 function dragOf(lane: StepLane) {
   return {
@@ -172,8 +208,17 @@ function addTo(lane: StepLane, index: number): void {
           </span>
           <span v-if="sentence" class="text-sm text-muted-foreground">{{ sentence }}</span>
           <span v-if="setting" data-step-detail class="truncate text-sm">{{ setting }}</span>
-          <span v-if="condition" data-step-condition class="text-xs text-muted-foreground">
+          <span
+            v-if="condition"
+            data-step-condition
+            class="flex items-center gap-1.5 text-xs text-muted-foreground"
+          >
+            <span v-if="onlyIf" class="size-2 shrink-0 rotate-45 border border-current" aria-hidden="true" />
             {{ condition }}
+          </span>
+          <span v-if="ends" data-step-stops class="flex items-center gap-1.5 text-xs font-medium">
+            <StopSign class="size-3.5 shrink-0" aria-hidden="true" />
+            {{ ends }}
           </span>
           <span
             v-if="missing.length > 0"
@@ -240,19 +285,30 @@ function addTo(lane: StepLane, index: number): void {
       >
         <GrabDots class="size-5" aria-hidden="true" />
       </Button>
+      <Button
+        v-if="lanes.length > 0"
+        data-check-fold
+        type="button"
+        variant="ghost"
+        size="icon"
+        class="text-muted-foreground"
+        :aria-expanded="!folded"
+        :aria-label="foldLabel"
+        @click="folded = !folded"
+      >
+        <ChevronDown class="size-5 transition-transform" :class="folded && '-rotate-90'" aria-hidden="true" />
+      </Button>
     </div>
-    <div
-      v-for="(lane, index) in node.lanes"
-      :key="index"
-      data-step-lane
-      :data-lane-kind="lane.kind"
-      class="ml-4 flex flex-col gap-2 border-l-2 pl-4"
+    <CheckLanes
+      v-if="!folded"
+      v-slot="{ lane }"
+      :lanes="shownLanes"
+      :read-only="readOnly"
+      @add="addTo"
     >
-      <span class="w-fit rounded-full bg-muted px-2.5 py-0.5 text-xs font-semibold">
-        {{ laneName(lane, index) }}
-      </span>
-      <!-- Always rendered, so a step can be dropped into a lane that has none yet. -->
-      <ol v-lane-drag="dragOf(lane)" class="flex flex-col gap-2">
+      <!-- Always rendered, so a step can be dropped into a lane that has none yet. An "only if" lane holds no
+           steps of its own until a step is added through its button. -->
+      <ol v-if="!onlyIf" v-lane-drag="dragOf(lane)" class="flex flex-col gap-2">
         <StepCard
           v-for="child in lane.nodes"
           :key="child.key"
@@ -275,19 +331,7 @@ function addTo(lane: StepLane, index: number): void {
           {{ $t("dashboard.pipelines.workbench.lane.empty") }}
         </li>
       </ol>
-      <Button
-        v-if="!readOnly"
-        data-lane-add
-        type="button"
-        variant="ghost"
-        size="sm"
-        class="w-fit"
-        @click="addTo(lane, index)"
-      >
-        <Add aria-hidden="true" />
-        {{ $t("dashboard.pipelines.workbench.palette.addTo", { lane: laneName(lane, index) }) }}
-      </Button>
-    </div>
+    </CheckLanes>
   </li>
 </template>
 

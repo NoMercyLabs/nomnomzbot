@@ -20,7 +20,7 @@ import Flag from '~icons/nnz/flag';
 import Lightning from '~icons/nnz/lightning';
 import Play from '~icons/nnz/play';
 import { toast } from 'vue-sonner';
-import { computed, nextTick, ref, shallowRef, useTemplateRef, watch } from 'vue';
+import { computed, nextTick, provide, ref, shallowRef, useTemplateRef, watch } from 'vue';
 import { useI18n } from 'vue-i18n';
 import { onBeforeRouteLeave, useRoute, useRouter } from 'vue-router';
 
@@ -77,6 +77,7 @@ import TestRunInput from './components/TestRunInput.vue';
 import {
   buildStepTree,
   findNode,
+  FOLD_ALL,
   findStepNode,
   keyboardSpot,
   locateStep,
@@ -306,6 +307,19 @@ const variables = computed(() => {
   return Array.from(merge(inputNames.value, declared));
 });
 const palette = useTemplateRef<InstanceType<typeof StepPalette>>('palette');
+
+// Folds or opens the lanes of every card at once, so a long pipeline reads as its top steps.
+const foldAll = ref(false);
+
+provide(FOLD_ALL, foldAll);
+
+const foldAllLabel = computed(() => {
+  const action = foldAll.value
+    ? 'openAll'
+    : 'closeAll';
+
+  return t(`${page}.fold.${action}`);
+});
 
 // The lane the person chose to add to, with its words; none adds at the end of the top level.
 const target = ref<{ lane: StepLane; label: string } | null>(null);
@@ -854,13 +868,26 @@ const leaveOpen = computed<boolean>({
         </InlineNotice>
         <LiveRunResult v-if="lastRun?.mode === 'live'" :run="lastRun" />
         <PipelineInputsEditor v-model="inputDraft" :read-only="!canWrite" />
-        <p
-          data-workbench-start
-          class="flex w-fit items-center gap-2 rounded-full border bg-muted px-3 py-1.5 text-sm"
-        >
-          <Lightning class="size-4 shrink-0" aria-hidden="true" />
-          {{ starts }}
-        </p>
+        <div class="flex flex-wrap items-center justify-between gap-2">
+          <p
+            data-workbench-start
+            class="flex w-fit items-center gap-2 rounded-full border bg-muted px-3 py-1.5 text-sm"
+          >
+            <Lightning class="size-4 shrink-0" aria-hidden="true" />
+            {{ starts }}
+          </p>
+          <Button
+            v-if="tree.length > 0"
+            data-workbench-fold-all
+            type="button"
+            variant="ghost"
+            size="sm"
+            :aria-pressed="foldAll"
+            @click="foldAll = !foldAll"
+          >
+            {{ foldAllLabel }}
+          </Button>
+        </div>
         <ol
           v-if="tree.length > 0"
           v-lane-drag="{ parentId: null, branch: null, enabled: canWrite, onMove: moveTo }"
