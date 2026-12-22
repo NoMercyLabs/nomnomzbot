@@ -15,13 +15,17 @@
 import { useIntervalFn, useNow } from '@vueuse/core';
 import { computed } from 'vue';
 import { useI18n } from 'vue-i18n';
+import ChatBot from '~icons/nnz/chat-bot';
+import Smile from '~icons/nnz/smile';
+import Terminal from '~icons/nnz/terminal';
 
 import type { ChatLine } from '@/api/chat';
 import UserName from '@/components/layout/UserName.vue';
-import { useTime } from '@/composables/useTime';
 
-import { spacingPadding, type ChatDisplay } from '../chatDisplay';
+import type { ChatDisplay } from '../chatDisplay';
 import { botReplyKinds } from '../commandLines';
+import type { LineTone } from '../lineTone';
+import ChatLineFrame from './ChatLineFrame.vue';
 
 const props = defineProps<{
   line: ChatLine;
@@ -74,58 +78,68 @@ const effects = computed<string[]>(() =>
     .map((effect) =>
       t(`dashboard.chat.command.effect.${effect}`, { name: outcome.value?.pipelineName ?? '' })));
 
-const clock = useTime();
-const stamp = computed<string>(() =>
-  props.display.timestamps === '12'
-    ? clock.time12(props.line.timestamp)
-    : clock.time24(props.line.timestamp));
+// A refused or failed command is the one thing on this line worth a warm tint.
+const tone = computed<LineTone>(() =>
+  refusal.value === null
+    ? 'neutral'
+    : 'warning');
+
+const kindOf = (reply: ChatLine) =>
+  reply.botReplyKind ?? botReplyKinds.needToKnow;
+
+const isFun = (reply: ChatLine): boolean =>
+  reply.botReplyKind === botReplyKinds.fun;
 </script>
 
 <template>
-  <div
+  <ChatLineFrame
     :data-line-id="line.id"
     data-command-line
-    class="flex gap-2 border-s-2 border-border text-sm/6"
-    :class="[spacingPadding[display.spacing], compact ? 'px-2' : 'px-3']"
+    :display="display"
+    :timestamp="line.timestamp"
+    :tone="tone"
+    :compact="compact"
   >
-    <time
-      v-if="display.timestamps !== 'off'"
-      class="flex-none text-muted-foreground tabular-nums"
-      :datetime="line.timestamp"
-    >{{ stamp }}</time>
-    <div class="min-w-0 flex-1 wrap-anywhere">
-      <p class="text-muted-foreground">
-        <UserName :user-id="line.userId" :name="line.displayName" class="text-foreground" />
-        <code data-command-name class="mx-1 rounded-sm bg-muted px-1 font-mono text-xs text-foreground">{{
-          commandText
-        }}</code>
-        <span data-command-arguments>{{ argumentsText }}</span>
-      </p>
-      <p v-if="running" data-command-running class="text-muted-foreground">
-        {{ $t('dashboard.chat.command.running') }}
-      </p>
-      <p v-else-if="song?.queued" data-command-track class="text-foreground">
-        <strong class="font-medium">{{ song.title }}</strong>
-        <span class="text-muted-foreground">{{ ' · ' + song.artist }}</span>
-        <span v-if="song.position" class="ms-1 text-muted-foreground tabular-nums">{{
-          $t('dashboard.chat.command.place', { position: song.position })
-        }}</span>
-      </p>
-      <p v-else-if="refusal" data-command-refusal class="text-destructive/80">
-        {{ refusal }}
-      </p>
-      <p v-else-if="effects.length > 0" data-command-effects class="text-muted-foreground">
-        {{ effects.join(' · ') }}
-      </p>
-      <p
-        v-for="reply in replies"
-        :key="reply.id"
-        data-command-reply
-        :data-kind="reply.botReplyKind ?? botReplyKinds.needToKnow"
-        :class="reply.botReplyKind === botReplyKinds.fun ? 'text-muted-foreground' : 'text-foreground'"
-      >
-        {{ reply.message }}
-      </p>
-    </div>
-  </div>
+    <template #icon>
+      <Terminal class="size-4" />
+    </template>
+    <template #label>
+      {{ $t('dashboard.chat.command.label') }}
+    </template>
+    <p class="wrap-anywhere">
+      <UserName :user-id="line.userId" :name="line.displayName" />
+      <code data-command-name class="mx-1 rounded-sm bg-muted px-1 font-mono text-xs">{{
+        commandText
+      }}</code>
+      <span data-command-arguments>{{ argumentsText }}</span>
+    </p>
+    <p v-if="running" data-command-running class="text-muted-foreground">
+      {{ $t('dashboard.chat.command.running') }}
+    </p>
+    <p v-else-if="song?.queued" data-command-track>
+      <strong class="font-medium">{{ song.title }}</strong>
+      <span class="text-muted-foreground">{{ ' · ' + song.artist }}</span>
+      <span v-if="song.position" class="text-muted-foreground tabular-nums">{{
+        ' · ' + $t('dashboard.chat.command.place', { position: song.position })
+      }}</span>
+    </p>
+    <p v-else-if="refusal" data-command-refusal class="font-medium">
+      {{ refusal }}
+    </p>
+    <p v-else-if="effects.length > 0" data-command-effects class="text-muted-foreground">
+      {{ effects.join(' · ') }}
+    </p>
+    <p
+      v-for="reply in replies"
+      :key="reply.id"
+      data-command-reply
+      :data-kind="kindOf(reply)"
+      class="mt-0.5 flex items-start gap-1.5 wrap-anywhere"
+      :class="isFun(reply) ? 'text-xs/5 text-muted-foreground' : 'font-medium'"
+    >
+      <component :is="isFun(reply) ? Smile : ChatBot" class="mt-0.5 size-4 flex-none" aria-hidden="true" />
+      <span class="sr-only">{{ $t(`dashboard.chat.command.replyKind.${kindOf(reply)}`) }}</span>
+      <span class="min-w-0 text-pretty">{{ reply.message }}</span>
+    </p>
+  </ChatLineFrame>
 </template>

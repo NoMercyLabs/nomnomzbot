@@ -231,6 +231,7 @@
         "someone": "a moderator"
       },
       "command": {
+        "label": "Command",
         "running": "Running",
         "noOutcome": "No result",
         "place": "Place {position} in the queue",
