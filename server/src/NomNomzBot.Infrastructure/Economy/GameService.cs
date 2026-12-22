@@ -60,6 +60,10 @@ public sealed class GameService(
         ("raffle", GameCategory.Gambling, null, null, null),
     ];
 
+    /// <summary>The catalog win chance of a game type, or null when the type has none (or is unknown).</summary>
+    public static decimal? CatalogWinChance(string gameType) =>
+        DefaultGames.FirstOrDefault(g => g.GameType == gameType).WinChance;
+
     // Heist and Crash were removed on 2026-11-26; a channel seeded before then still holds their config rows,
     // which are never listed again.
     private static readonly string[] RemovedGames = ["heist", "crash"];
