@@ -14,8 +14,8 @@ import { describe, expect, it, vi } from 'vitest';
 import { createUnsavedGuard, type UnsavedSource } from '@/composables/useUnsavedGuard';
 
 function editor(saved: boolean) {
-  const save = vi.fn(() => Promise.resolve(saved));
-  const discard = vi.fn();
+  const save = vi.fn<() => Promise<boolean>>(() => Promise.resolve(saved));
+  const discard = vi.fn<() => void>();
 
   return {
     source: {

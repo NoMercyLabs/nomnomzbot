@@ -148,11 +148,12 @@ public sealed class ModerationControllerImpersonationLimitsTests
         await using ApiTestDbContext db = ApiTestDbContext.New();
         IMassBanConsentService massBan = Substitute.For<IMassBanConsentService>();
         massBan
-            .RequestAsync(
+            .RequestConfirmedAsync(
                 Arg.Any<Guid>(),
                 Arg.Any<string>(),
                 Arg.Any<IReadOnlyList<MassBanTarget>>(),
                 Arg.Any<MassBanScope>(),
+                Arg.Any<int?>(),
                 Arg.Any<CancellationToken>()
             )
             .Returns(Result.Success(new MassBanSweepResult([])));

@@ -29,7 +29,7 @@ afterEach(() => {
   document.body.innerHTML = '';
 });
 
-const saved = vi.fn();
+const saved = vi.fn<(text: string) => void>();
 
 // An editor like the quote editor: a text it can save, and what it sent last.
 const TypingEditor = defineComponent({
@@ -218,7 +218,7 @@ describe('a settings page that holds typed work', () => {
 
 describe('a form dialog that holds typed work', () => {
   function dialog(open: boolean) {
-    const closed = vi.fn();
+    const closed = vi.fn<(open: boolean) => void>();
 
     mounted = mount(FormDialog, {
       props: {
@@ -279,7 +279,7 @@ describe('a form dialog that holds typed work', () => {
 
   it('Save in the ask sends the form and leaves the dialog for its owner to close', async () => {
     const closed = dialog(true);
-    const submitted = vi.fn();
+    const submitted = vi.fn<() => void>();
 
     mounted?.setProps({ onSubmit: submitted });
     await flushPromises();
