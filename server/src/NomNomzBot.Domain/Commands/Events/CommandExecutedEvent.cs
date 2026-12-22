@@ -12,6 +12,7 @@
 namespace NomNomzBot.Domain.Commands.Events;
 
 using Platform;
+using ValueObjects;
 
 /// <summary>
 /// Published by the chat hot path after every command execution — builtin, template response, and
@@ -35,4 +36,13 @@ public sealed class CommandExecutedEvent : DomainEventBase
 
     /// <summary>True when the command ran without an error.</summary>
     public required bool Succeeded { get; init; }
+
+    /// <summary>The platform id of the chat message that asked for the command; empty when none did.</summary>
+    public string MessageId { get; init; } = string.Empty;
+
+    /// <summary>The text after the command trigger.</summary>
+    public string Arguments { get; init; } = string.Empty;
+
+    /// <summary>What the run did, as far as the run knows it.</summary>
+    public CommandOutcome Outcome { get; init; } = new();
 }
