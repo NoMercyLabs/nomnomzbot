@@ -354,7 +354,8 @@ function groupName(members: Member[]): string {
 
   const first = members[0]!.user;
 
-  if (others === 0) return first;
+  if (others === 0)
+    return first;
 
   return `${first} and ${plural(others, 'other')}`;
 }
@@ -377,7 +378,12 @@ function enqueue(type: AlertType, alert: Alert): void {
     return;
   }
 
-  const queued: Queued = { type, alert, members: [member], card: { title: '' } };
+  const queued: Queued = {
+    type,
+    alert,
+    members: [member],
+    card: { title: '' },
+  };
 
   queued.card = cardOfQueued(queued);
   queue.push(queued);
@@ -469,10 +475,12 @@ function onRetract(data: NnzWidgetEventMap['retract']): void {
 
   queue.forEach((waiting) => {
     waiting.members = waiting.members.filter((member) => member.userId !== author);
+
     waiting.card = waiting.members.length > 0
       ? cardOfQueued(waiting)
       : waiting.card;
   });
+
   queue.splice(0, queue.length, ...queue.filter((waiting) => waiting.members.length > 0));
 
   if (current.value && currentUserIds.includes(author)) {
