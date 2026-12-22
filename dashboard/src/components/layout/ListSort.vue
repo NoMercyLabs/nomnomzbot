@@ -41,9 +41,12 @@ const flipLabel = computed<string>(() =>
 </script>
 
 <template>
-  <div data-list-sort class="flex items-center gap-1">
-    <SegmentedControl v-model="key" :label="label" :options="options" />
-    <IconAction data-list-sort-flip :label="flipLabel" @click="$emit('flip')">
+  <!-- The keys give up room before the direction button does: on a phone they wrap, the button stays in sight. -->
+  <div data-list-sort class="flex max-w-full items-center gap-1">
+    <div class="min-w-0">
+      <SegmentedControl v-model="key" :label="label" :options="options" />
+    </div>
+    <IconAction data-list-sort-flip class="shrink-0" :label="flipLabel" @click="$emit('flip')">
       <IconArrowUp v-if="direction === 'asc'" class="size-5" aria-hidden="true" />
       <IconArrowDown v-else class="size-5" aria-hidden="true" />
     </IconAction>
