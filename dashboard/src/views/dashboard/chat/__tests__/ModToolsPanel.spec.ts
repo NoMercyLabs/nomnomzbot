@@ -250,7 +250,13 @@ describe('Mod tools', () => {
 
     expect(document.body.textContent).toContain('Ban 1 different accounts');
 
-    raidList = [raid, { ...raid, id: 'raid2', raiderTwitchUserId: '456' }];
+    const second = {
+      ...raid,
+      id: 'raid2',
+      raiderTwitchUserId: '456',
+    };
+
+    raidList = [raid, second];
     await queries.invalidateQueries();
     await flushPromises();
     await document.querySelector<HTMLButtonElement>('[data-confirm-action]')?.click();
