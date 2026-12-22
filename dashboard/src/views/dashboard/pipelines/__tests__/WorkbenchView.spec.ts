@@ -1832,6 +1832,11 @@ describe('the Runs view, live runs', () => {
   });
 });
 
+// Sortable lifts the card first: the lane notes where it sat, to put it back for Vue at the drop.
+function lift(lane: HTMLElement, item: HTMLElement): void {
+  Sortable.get(lane)!.option('onStart')!({ item } as unknown as Sortable.SortableEvent);
+}
+
 const handleOf = (id: string): HTMLButtonElement =>
   card(id).querySelector<HTMLButtonElement>('[data-step-handle]')!;
 
@@ -1928,14 +1933,14 @@ describe('moving a step', () => {
     const yes = card('hi').parentElement!;
     const no = card('check').querySelector<HTMLElement>('[data-lane-kind="no"] ol')!;
 
+    lift(top, card('pause'));
     yes.append(card('pause'));
 
     Sortable.get(top)!.option('onEnd')!({
       item: card('pause'),
       from: top,
       to: no,
-      oldIndex: 1,
-      newIndex: 0,
+      newDraggableIndex: 0,
     } as unknown as Sortable.SortableEvent);
 
     await flushPromises();
@@ -2030,12 +2035,12 @@ describe('a moved step shows its own data', () => {
 
     const top = card('alpha').parentElement!;
 
+    lift(top, card('alpha'));
     Sortable.get(top)!.option('onEnd')!({
       item: card('alpha'),
       from: top,
       to: top,
-      oldIndex: 0,
-      newIndex: 2,
+      newDraggableIndex: 2,
     } as unknown as Sortable.SortableEvent);
 
     await flushPromises();
@@ -2063,12 +2068,12 @@ describe('a moved step shows its own data', () => {
 
     const top = card('alpha').parentElement!;
 
+    lift(top, card('alpha'));
     Sortable.get(top)!.option('onEnd')!({
       item: card('alpha'),
       from: top,
       to: top,
-      oldIndex: 0,
-      newIndex: 2,
+      newDraggableIndex: 2,
     } as unknown as Sortable.SortableEvent);
 
     await flushPromises();

@@ -142,7 +142,7 @@ describe('StepPalette search', () => {
 
   it('finds a step by its description too', async () => {
     await openLibrary();
-    await search('another channel');
+    await search('give another channel');
 
     expect(shown()).toEqual(['shoutout']);
   });

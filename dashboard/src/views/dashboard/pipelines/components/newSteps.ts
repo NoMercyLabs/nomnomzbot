@@ -52,6 +52,22 @@ function caseOf(fields: CaseOf, mint: MintId): PipelineStep {
   return blank(mint(), fields);
 }
 
+const TYPED_FIELDS = [
+  '[data-step-field] textarea',
+  '[data-step-field] input:not([type="checkbox"]):not([type="radio"]):not([type="hidden"])',
+].join(', ');
+
+type TypedField = HTMLInputElement | HTMLTextAreaElement;
+
+// A new step opens with its first field still to fill focused, so the person types at once.
+export function focusFirstEmptyField(details: ParentNode | null): void {
+  const fields = details?.querySelectorAll<TypedField>(TYPED_FIELDS) ?? [];
+  const empty = [...fields].find((field) =>
+    field.value === '' && !field.disabled);
+
+  empty?.focus();
+}
+
 export function newAction(type: string, mint: MintId): PipelineStep[] {
   return [blank(mint(), { action: { type } })];
 }

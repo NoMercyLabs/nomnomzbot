@@ -501,7 +501,31 @@
           "addEnd": "Add a step at the end",
           "addTo": "Add a step to {lane}",
           "target": "Adds to {lane} of step {number}",
-          "release": "Add at the end instead"
+          "release": "Add at the end instead",
+          "insert": "Add a step before step {number}",
+          "before": "Adds before step {number}",
+          "words": {
+            "send_message": "say, chat, post, write, talk, text",
+            "send_reply": "answer, respond, reply to",
+            "send_whisper": "dm, private message, direct message",
+            "announce": "highlight, announcement, shout in chat",
+            "play_tts": "speak, read aloud, tts, voice",
+            "shoutout": "shout, so, promote, give a shoutout",
+            "start_raid": "raid, send viewers",
+            "play_sound": "sound effect, sound alert, play audio",
+            "play_track_once": "play song, play a song, play music, play track",
+            "song_request": "song request, queue song, add song, sr",
+            "song_skip": "next song, skip track",
+            "music_play": "resume music, continue music",
+            "music_pause": "pause music, stop music",
+            "timeout": "mute user, silence",
+            "ban": "block user, kick",
+            "wait": "delay, sleep, pause for",
+            "set_variable": "remember, store, save value",
+            "run_code": "code, javascript, script",
+            "run_pipeline": "call pipeline, start pipeline",
+            "show_media": "show image, show video, gif"
+          }
         },
         "draft": {
           "message": "You have unsaved changes from {time}. Restore or discard?",

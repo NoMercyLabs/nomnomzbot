@@ -501,7 +501,31 @@
           "addEnd": "Een stap aan het eind toevoegen",
           "addTo": "Een stap toevoegen aan {lane}",
           "target": "Voegt toe aan {lane} van stap {number}",
-          "release": "Toch aan het eind toevoegen"
+          "release": "Toch aan het eind toevoegen",
+          "insert": "Een stap toevoegen voor stap {number}",
+          "before": "Voegt toe voor stap {number}",
+          "words": {
+            "send_message": "zeg, zeggen, chat, bericht, typ, praat",
+            "send_reply": "antwoord, antwoorden, reageer",
+            "send_whisper": "dm, privébericht, fluister",
+            "announce": "aankondiging, uitlichten, roep in chat",
+            "play_tts": "spreek, voorlezen, tts, stem",
+            "shoutout": "shout, so, promoot, geef een shoutout",
+            "start_raid": "raid, kijkers sturen",
+            "play_sound": "geluidseffect, geluid afspelen",
+            "play_track_once": "speel nummer, nummer afspelen, muziek afspelen, speel liedje",
+            "song_request": "verzoeknummer, nummer in de wachtrij, nummer toevoegen, sr",
+            "song_skip": "volgend nummer, nummer overslaan",
+            "music_play": "muziek hervatten, muziek verder",
+            "music_pause": "muziek pauzeren, muziek stoppen",
+            "timeout": "gebruiker dempen, stilzetten",
+            "ban": "gebruiker blokkeren, verbannen",
+            "wait": "vertraging, wacht, pauze van",
+            "set_variable": "onthoud, opslaan, waarde bewaren",
+            "run_code": "code, javascript, script",
+            "run_pipeline": "pipeline aanroepen, pipeline starten",
+            "show_media": "afbeelding tonen, video tonen, gif"
+          }
         },
         "draft": {
           "message": "Je hebt niet-opgeslagen wijzigingen van {time}. Herstellen of weggooien?",

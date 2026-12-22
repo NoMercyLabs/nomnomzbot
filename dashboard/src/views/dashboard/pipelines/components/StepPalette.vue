@@ -12,7 +12,7 @@
 // Every step a person can add (5-workbench.html:211-235): the checks and groups first, then each catalog
 // category with its actions by name. A search on top narrows all of them; a pick adds the step.
 import Cross from '~icons/nnz/cross';
-import { computed, useTemplateRef } from 'vue';
+import { computed, ref, useTemplateRef } from 'vue';
 import { useI18n } from 'vue-i18n';
 
 import type { PipelineActionDescriptor } from '@/api/pipelines';
@@ -34,17 +34,19 @@ import { useLocalizedText } from '@/composables/useLocalizedText';
 import { useShortcut } from '@/composables/useShortcut';
 
 import { ADDABLE_BLOCKS, type AddableBlock } from './newSteps';
-import { actionGroups } from './stepGroups';
+import { actionGroups, rankedGroups, STEP_SEARCH_KEY } from './stepGroups';
 import { blockIcon } from './stepIcons';
 
-const props = defineProps<{
+const props = withDefaults(defineProps<{
   actions: PipelineActionDescriptor[];
   readOnly: boolean;
-  // Where a pick goes, in words, when the person chose a lane; null adds at the end.
+  // Where a pick goes, in words, when the person chose a spot; null adds at the end.
   target: string | null;
-}>();
+  // A page that keeps the palette in a closed drawer answers "/" itself, so the key also opens it.
+  searchKey?: boolean;
+}>(), { searchKey: true });
 
-defineEmits<{
+const emit = defineEmits<{
   block: [kind: AddableBlock];
   action: [type: string];
   release: [];
@@ -70,7 +72,10 @@ const blocks = computed(() =>
     (block) => block.title,
   ));
 
-const groups = computed(() =>
+// What the person typed in the search; the best match of a search comes first.
+const search = ref('');
+
+const sortedGroups = computed(() =>
   sort.sorted(
     actionGroups(props.actions, {
       t,
@@ -81,6 +86,9 @@ const groups = computed(() =>
     (group) => group.heading,
   ));
 
+const groups = computed(() =>
+  rankedGroups(sortedGroups.value, search.value));
+
 const root = useTemplateRef<InstanceType<typeof PanelCard>>('root');
 
 // The page opens the palette to add a step; the search takes the keys at once.
@@ -88,10 +96,20 @@ function focus(): void {
   root.value?.$el.querySelector('input')?.focus();
 }
 
-// The step search is the search of this page, so it answers "/" like every list search.
-const shortcut = { key: '/', label: 'common.shortcuts.search' } as const;
+// A pick empties the search (the list does too), so the next add starts from the whole library.
+function pickAction(type: string): void {
+  search.value = '';
+  emit('action', type);
+}
 
-useShortcut(shortcut, focus);
+function pickBlock(kind: AddableBlock): void {
+  search.value = '';
+  emit('block', kind);
+}
+
+// The step search is the search of this page, so it answers "/" like every list search.
+if (props.searchKey)
+  useShortcut(STEP_SEARCH_KEY, focus);
 
 defineExpose({ focus });
 </script>
@@ -112,9 +130,12 @@ defineExpose({ focus });
       class="flex h-full min-h-0 flex-col"
     >
       <Command class="min-h-0 flex-1 bg-transparent">
-        <CommandInput :placeholder="$t('dashboard.pipelines.workbench.palette.find')">
+        <CommandInput
+          :placeholder="$t('dashboard.pipelines.workbench.palette.find')"
+          @update:model-value="search = String($event)"
+        >
           <!-- The same quiet key cap as SearchField, curved to this field (8px minus the 4px inset). -->
-          <Kbd class="rounded-sm! border border-border bg-transparent">{{ shortcut.key }}</Kbd>
+          <Kbd class="rounded-sm! border border-border bg-transparent">{{ STEP_SEARCH_KEY.key }}</Kbd>
         </CommandInput>
         <p
           v-if="target"
@@ -141,7 +162,7 @@ defineExpose({ focus });
               :key="block.kind"
               :data-palette-block="block.kind"
               :value="block.title"
-              @select="$emit('block', block.kind)"
+              @select="pickBlock(block.kind)"
             >
               <component :is="block.icon" aria-hidden="true" />
               {{ block.title }}
@@ -158,10 +179,18 @@ defineExpose({ focus });
               :key="row.type"
               :data-palette-action="row.type"
               :value="`${row.title} ${group.heading}`"
-              @select="$emit('action', row.type)"
+              class="items-start"
+              @select="pickAction(row.type)"
             >
-              <component :is="group.icon" aria-hidden="true" />
-              {{ row.title }}
+              <component :is="group.icon" class="mt-0.5" aria-hidden="true" />
+              <span class="flex min-w-0 flex-col">
+                <span>{{ row.title }}</span>
+                <span v-if="row.about" data-palette-about class="line-clamp-2 text-xs text-muted-foreground">
+                  {{ row.about }}
+                </span>
+                <!-- The list search reads the row's text: the category and everyday words find it too. -->
+                <span class="hidden"> {{ group.heading }} {{ row.words.join(' ') }}</span>
+              </span>
             </CommandItem>
           </CommandGroup>
         </CommandList>

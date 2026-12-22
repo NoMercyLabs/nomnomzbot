@@ -19,6 +19,7 @@ import Redo from '~icons/nnz/arrow-forward-up';
 import Flag from '~icons/nnz/flag';
 import Lightning from '~icons/nnz/lightning';
 import Play from '~icons/nnz/play';
+import { until } from '@vueuse/core';
 import { toast } from 'vue-sonner';
 import { computed, nextTick, provide, ref, shallowRef, useTemplateRef, watch } from 'vue';
 import { useI18n } from 'vue-i18n';
@@ -59,7 +60,9 @@ import { useShortcut } from '@/composables/useShortcut';
 import { merge } from '@/lib/array';
 
 import { firstEmptyCheck } from './components/checkRules';
-import { newAction, newBlock, type AddableBlock } from './components/newSteps';
+import InsertPoint from './components/InsertPoint.vue';
+import { focusFirstEmptyField, newAction, newBlock, type AddableBlock } from './components/newSteps';
+import { STEP_SEARCH_KEY } from './components/stepGroups';
 import LiveRunConfirm from './components/LiveRunConfirm.vue';
 import LiveRunResult from './components/LiveRunResult.vue';
 import PipelineDeleteButton from './components/PipelineDeleteButton.vue';
@@ -84,6 +87,7 @@ import {
   type MoveDirection,
   pathWeights,
   type StepLane,
+  type StepNode,
 } from './components/stepTree';
 import { startSources } from './components/stepWords';
 import { vLaneDrag } from './components/useStepDrag';
@@ -321,8 +325,9 @@ const foldAllLabel = computed(() => {
   return t(`${page}.fold.${action}`);
 });
 
-// The lane the person chose to add to, with its words; none adds at the end of the top level.
-const target = ref<{ lane: StepLane; label: string } | null>(null);
+// The spot the person chose to add at (a lane end or before a step), with its words; none adds at the end of
+// the top level. The spot is read at the pick, so it follows the steps as they are then.
+const target = ref<{ spot: () => Spot; label: string } | null>(null);
 
 watch(paletteOpen, (open: boolean) => {
   if (!open) {
@@ -337,20 +342,37 @@ async function openPalette(): Promise<void> {
 }
 
 function addTo(lane: StepLane, label: string): void {
-  target.value = { lane, label };
+  target.value = {
+    spot: () =>
+      laneEnd(draft.steps.value, lane.parentId, lane.branch),
+    label,
+  };
   void openPalette();
 }
 
-function spot(): Spot | undefined {
-  const lane = target.value?.lane;
-
-  return lane
-    ? laneEnd(draft.steps.value, lane.parentId, lane.branch)
-    : undefined;
+// The plus above a top-level step: the pick takes that step's place and the steps after it move down.
+function insertBefore(node: StepNode): void {
+  target.value = {
+    spot: () =>
+      ({
+        parentId: null,
+        branch: null,
+        order: node.step.order,
+      }),
+    label: t(`${page}.palette.before`, { number: node.number }),
+  };
+  void openPalette();
 }
 
-// A new step opens in the details at once, so it is clear where to set it up.
-function added(id: string | null): void {
+// The step search answers "/" here, so the key also opens the palette from its closed drawer.
+useShortcut(STEP_SEARCH_KEY, () => {
+  if (canWrite.value) {
+    void openPalette();
+  }
+});
+
+// A new step opens in the details at once, with its first empty field ready to type in.
+async function added(id: string | null): Promise<void> {
   const node = id === null
     ? undefined
     : findStepNode(tree.value, id);
@@ -358,20 +380,27 @@ function added(id: string | null): void {
   paletteOpen.value = false;
   target.value = null;
   pane.select(node?.step.id);
+
+  if (!node) return;
+
+  // The open step lives in the address, so the details show it once the route has moved.
+  await until(selectedKey).toBe(node.key, { timeout: 1000 });
+  await nextTick();
+  focusFirstEmptyField(document.querySelector('[data-step-inspector]'));
 }
 
 function addAction(type: string): void {
   const make = (mint: MintId): PipelineStep[] => newAction(type, mint);
-  const id = draft.add(make, spot());
+  const id = draft.add(make, target.value?.spot());
 
-  added(id);
+  void added(id);
 }
 
 function addBlock(kind: AddableBlock): void {
   const make = (mint: MintId): PipelineStep[] => newBlock(kind, mint);
-  const id = draft.add(make, spot());
+  const id = draft.add(make, target.value?.spot());
 
-  added(id);
+  void added(id);
 }
 
 // The test run dry-runs the draft as it is now: side effects are only recorded. Its marks show on the canvas
@@ -797,6 +826,7 @@ const leaveOpen = computed<boolean>({
         :actions="catalog.data.value?.actions ?? []"
         :read-only="!canWrite"
         :target="target?.label ?? null"
+        :search-key="false"
         @action="addAction"
         @block="addBlock"
         @release="target = null"
@@ -893,19 +923,25 @@ const leaveOpen = computed<boolean>({
           v-lane-drag="{ parentId: null, branch: null, enabled: canWrite, onMove: moveTo }"
           class="flex flex-col gap-2"
         >
-          <StepCard
-            v-for="node in tree"
-            :key="node.key"
-            :node="node"
-            :selected-key="selectedKey"
-            :descriptors="descriptors"
-            :read-only="!canWrite"
-            :marks="marks"
-            @select="pick"
-            @add-to="addTo"
-            @move="moveTo"
-            @nudge="nudge"
-          />
+          <template v-for="node in tree" :key="node.key">
+            <InsertPoint
+              v-if="canWrite"
+              :data-insert-before="node.step.id"
+              :number="node.number"
+              @insert="insertBefore(node)"
+            />
+            <StepCard
+              :node="node"
+              :selected-key="selectedKey"
+              :descriptors="descriptors"
+              :read-only="!canWrite"
+              :marks="marks"
+              @select="pick"
+              @add-to="addTo"
+              @move="moveTo"
+              @nudge="nudge"
+            />
+          </template>
         </ol>
         <p v-else class="text-sm text-muted-foreground">
           {{ $t("dashboard.pipelines.workbench.empty") }}

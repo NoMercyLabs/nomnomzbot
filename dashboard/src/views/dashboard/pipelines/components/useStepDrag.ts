@@ -26,22 +26,31 @@ export type LaneDrag = {
 
 const lanes = new WeakMap<Element, LaneDrag>();
 
-// Sortable counts only the cards, so a lane holding just its "nothing extra" line still takes a drop at 0.
+// Where a lifted card sat: the node after it. A lane also holds plus buttons and Vue's own markers, so only
+// that exact node puts the card back where Vue left it.
+const homes = new WeakMap<HTMLElement, Node | null>();
+
+function lifted(event: SortableEvent): void {
+  homes.set(event.item, event.item.nextSibling);
+}
+
+// The drop counts only the cards (newDraggableIndex), so a plus button or the "nothing extra" line of an empty
+// lane never shifts the spot.
 function dropped(event: SortableEvent): void {
   const { item, from, to } = event;
 
-  item.remove();
-  from.insertBefore(item, from.children[event.oldIndex ?? 0] ?? null);
+  from.insertBefore(item, homes.get(item) ?? null);
+  homes.delete(item);
 
   const lane = lanes.get(to);
   const id = item.dataset.stepId;
 
-  if (!lane || !id || event.newIndex === undefined) return;
+  if (!lane || !id || event.newDraggableIndex === undefined) return;
 
   lane.onMove(id, {
     parentId: lane.parentId,
     branch: lane.branch,
-    order: event.newIndex,
+    order: event.newDraggableIndex,
   });
 }
 
@@ -63,6 +72,7 @@ export const vLaneDrag = {
       ghostClass: 'step-ghost',
       chosenClass: 'step-chosen',
       disabled: !binding.value.enabled,
+      onStart: lifted,
       onEnd: dropped,
     });
   },
