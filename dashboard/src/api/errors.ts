@@ -378,6 +378,8 @@ export const apiOperations = {
   'suspicious status': 'moderation',
   'escalation policy': 'moderation',
   'save escalation policy': 'moderation',
+  'content purge setting': 'moderation',
+  'save content purge setting': 'moderation',
   'spam defense policy': 'moderation',
   'spam defense defaults': 'moderation',
   'save spam defense policy': 'moderation',
