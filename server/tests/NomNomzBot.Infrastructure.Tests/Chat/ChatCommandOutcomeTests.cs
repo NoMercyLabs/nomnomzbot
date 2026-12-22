@@ -154,6 +154,10 @@ public sealed class ChatCommandOutcomeTests
                 Message = $"!{songRequest.BuiltinKey} {query}",
                 Fragments = [],
                 Badges = [],
+                IsSubscriber = false,
+                IsVip = false,
+                IsModerator = false,
+                IsBroadcaster = false,
             },
             CancellationToken.None
         );
