@@ -160,12 +160,13 @@ const panels = computed(() => allPanels.value.filter((panel) => can(panelKeys[pa
       <ul
         v-if="live"
         data-slot="stream-line"
-        class="flex min-w-0 flex-wrap items-center gap-x-6 gap-y-1 text-muted-foreground"
+        class="flex min-w-0 flex-wrap items-center gap-x-6 gap-y-1 text-muted-foreground @max-md:gap-x-4"
       >
+        <!-- A narrow header keeps the icons and numbers on one row; the words stay for screen readers. -->
         <li v-for="stat in liveStats" :key="stat.key" class="flex items-center gap-1.5">
           <component :is="stat.icon" class="size-4" aria-hidden="true" />
           <b class="font-semibold tabular-nums text-foreground">{{ stat.value }}</b>
-          <span>{{ t(`dashboard.home.liveStats.${stat.key}`) }}</span>
+          <span class="@max-md:sr-only">{{ t(`dashboard.home.liveStats.${stat.key}`) }}</span>
         </li>
         <li v-if="category" class="flex min-w-0 max-w-full">
           <Badge
