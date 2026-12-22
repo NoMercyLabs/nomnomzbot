@@ -26,7 +26,6 @@ using NomNomzBot.Domain.Chat.Interfaces;
 using NomNomzBot.Domain.Music.Interfaces;
 using NomNomzBot.Domain.Platform.Interfaces;
 using NomNomzBot.Domain.Widgets.Entities;
-using NomNomzBot.Domain.Widgets.Events;
 using NomNomzBot.Infrastructure.Commands;
 using NomNomzBot.Infrastructure.Content.Widgets;
 using NomNomzBot.Infrastructure.Identity;
@@ -147,27 +146,21 @@ public sealed class ChannelOverlayKeyRevokesEveryAddressTests : IDisposable
             scope!.BroadcasterId.Should().Be(OtherChannelId);
         }
 
-        _eventBus
-            .Published.OfType<WidgetOverlayTokenRotatedEvent>()
-            .Should()
-            .NotContain(rotated => rotated.WidgetId == other.Id);
+        _eventBus.Published.Should().OnlyContain(rotated => rotated.BroadcasterId == ChannelId);
     }
 
-    [Fact]
-    public async Task Each_widget_of_the_channel_announces_its_rotation_so_its_open_pages_close()
+    [Theory]
+    [InlineData(0)]
+    [InlineData(3)]
+    public async Task A_new_key_announces_one_rotation_for_the_whole_channel(int widgetCount)
     {
         await SeedChannelAsync(ChannelId, ChannelToken);
-        Widget alerts = await SeedWidgetAsync(ChannelId, "Alerts");
-        Widget chat = await SeedWidgetAsync(ChannelId, "Chat");
+        for (int number = 1; number <= widgetCount; number++)
+            await SeedWidgetAsync(ChannelId, $"Widget {number}");
 
         await RotateChannelKeyAsync();
 
-        List<WidgetOverlayTokenRotatedEvent> rotations =
-        [
-            .. _eventBus.Published.OfType<WidgetOverlayTokenRotatedEvent>(),
-        ];
-        rotations.Select(rotated => rotated.WidgetId).Should().BeEquivalentTo([alerts.Id, chat.Id]);
-        rotations.Should().OnlyContain(rotated => rotated.BroadcasterId == ChannelId);
+        _eventBus.Published.Should().ContainSingle().Which.BroadcasterId.Should().Be(ChannelId);
     }
 
     private async Task<string> RotateChannelKeyAsync()
