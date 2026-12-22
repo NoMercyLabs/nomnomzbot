@@ -19,6 +19,7 @@ using NomNomzBot.Application.Contracts.EventStore;
 using NomNomzBot.Application.Contracts.Twitch;
 using NomNomzBot.Application.DTOs.Twitch.EventSub;
 using NomNomzBot.Domain.Chat.Events;
+using NomNomzBot.Domain.Rewards.Events;
 using NomNomzBot.Domain.Twitch.Events;
 using NomNomzBot.Infrastructure.EventStore;
 using NomNomzBot.Infrastructure.Platform.Eventing;
@@ -291,6 +292,40 @@ public sealed class NotificationDispatcherTests
         translator
             .Calls.Should()
             .Be(1, "one real-world event must produce exactly one fan-out, not two");
+    }
+
+    [Fact]
+    public async Task Dispatch_FourIdenticalCheers_OnOneSubscription_PublishFourCheerEvents()
+    {
+        // Live 2026-12-20: a viewer cheered 1 bit four times with the same text. channel.cheer carries no
+        // per-occurrence field, so the four payloads are byte-identical; they arrived on ONE subscription
+        // under four message ids. Four real cheers must give four CheerEvents (reply, alert, points).
+        using SqliteTestDatabase database = SqliteTestDatabase.Open();
+        Guid tenant = Guid.NewGuid();
+        CapturingEventBus bus = new();
+
+        await using EventStoreTestDbContext db = database.NewContext();
+        NotificationDispatcher dispatcher = new(
+            NewJournal(db),
+            bus,
+            new EventSubTranslatorRegistry([new ChannelCheerTranslator(bus, Clock)]),
+            NewSuppressor(db),
+            Clock,
+            NullLogger<NotificationDispatcher>.Instance
+        );
+        const string cheer = """
+            {"is_anonymous":false,"user_id":"1234","user_login":"codedrift","user_name":"theCodeDrift","broadcaster_user_id":"twitch-123","message":"Cheer1 again","bits":1}
+            """;
+
+        foreach (string messageId in new[] { "cheer-1", "cheer-2", "cheer-3", "cheer-4" })
+            await dispatcher.DispatchAsync(
+                Notification(tenant, messageId, type: "channel.cheer", payload: cheer)
+            );
+
+        bus.EventsOf<CheerEvent>()
+            .Should()
+            .HaveCount(4, "four real cheers on one subscription are four events, not one")
+            .And.AllSatisfy(cheered => cheered.Bits.Should().Be(1));
     }
 
     [Fact]
