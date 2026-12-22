@@ -15,7 +15,7 @@ import { afterEach, beforeEach, describe, expect, it, vi } from 'vitest';
 import { createMemoryHistory, createRouter } from 'vue-router';
 
 import { i18n } from '@/i18n';
-import { settingsNav } from '@/layouts/dashboard/settingsNavigation';
+import { dashboardNav } from '@/layouts/dashboard/navigation';
 
 import { dashboardSettingsRoutes } from '../../route';
 import YourDataView from '../YourDataView.vue';
@@ -296,8 +296,9 @@ describe('Your data erasure', () => {
 });
 
 describe('Your data route', () => {
+  // The entry is in the person's own menu of the dashboard sidebar since WP-SHR-94.
   it('opens the real page from the sidebar entry, not a coming-soon scaffold', async () => {
-    const entry = settingsNav
+    const entry = dashboardNav
       .flatMap((group) => group.entries)
       .find((item) => item.route === 'dashboard-settings-your-data');
     const record = dashboardSettingsRoutes.find((route) => route.name === 'dashboard-settings-your-data');
@@ -311,7 +312,6 @@ describe('Your data route', () => {
     expect(router.resolve({ name: 'dashboard-settings-your-data' }).path).toBe('/app/settings/your-data');
 
     expect(record?.meta).toEqual({
-      navMode: 'settings',
       open: true,
       titleKey: 'frame.nav.settingsPages.yourData',
     });
