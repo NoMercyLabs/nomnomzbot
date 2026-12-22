@@ -92,18 +92,7 @@ public sealed class ChatMessageBroadcastHandler
         CancellationToken ct
     )
     {
-        if (
-            _heldText is not null
-            && evt.Provider == AuthEnums.Platform.Twitch
-            && !string.IsNullOrWhiteSpace(evt.Message)
-            && await _heldText.IsChatLineHeldAsync(
-                evt.BroadcasterId,
-                evt.UserId,
-                evt.Message,
-                evt.OccurredAt,
-                ct
-            )
-        )
+        if (_heldText is not null && await _heldText.IsLineHeldAsync(evt, ct))
             return;
 
         // One resolution for the chatter's role (Lead Moderator included) — the same mapping the command gate uses.

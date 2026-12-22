@@ -29,8 +29,12 @@ public sealed class SpamDefenseHandler(SpamDefenseRunner runner)
     : IEventHandler<ChatMessageReceivedEvent>,
         // Exempt from the onboarding gate on purpose: a moderator watching a channel that never onboarded
         // still moderates it, and the enforcement executor carries the verdict out as that moderator.
-        IOnboardingExemptHandler
+        IOnboardingExemptHandler,
+        IOrderedEventHandler
 {
+    /// <summary>Writes its hold row before every handler that reads the hold, which have order -50 or more.</summary>
+    public int Order => -100;
+
     public async Task HandleAsync(ChatMessageReceivedEvent @event, CancellationToken ct) =>
         await runner.RunAsync(
             new SpamSubject(
