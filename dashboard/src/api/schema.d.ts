@@ -38786,6 +38786,112 @@ export interface paths {
         patch?: never;
         trace?: never;
     };
+    "/api/v{version}/federation/inbound": {
+        parameters: {
+            query?: never;
+            header?: never;
+            path?: never;
+            cookie?: never;
+        };
+        get?: never;
+        put?: never;
+        /** Receive one signed federation envelope from a peer server. */
+        post: {
+            parameters: {
+                query?: never;
+                header?: {
+                    "X-Federation-Instance"?: string;
+                    "X-Federation-Key-Id"?: string;
+                    "X-Federation-Algorithm"?: string;
+                    "X-Federation-Signature"?: string;
+                };
+                path: {
+                    version: string;
+                };
+                cookie?: never;
+            };
+            requestBody: {
+                content: {
+                    "application/json": components["schemas"]["FederationEventEnvelope"];
+                    "text/json": components["schemas"]["FederationEventEnvelope"];
+                    "application/*+json": components["schemas"]["FederationEventEnvelope"];
+                };
+            };
+            responses: {
+                /** @description Accepted */
+                202: {
+                    headers: {
+                        [name: string]: unknown;
+                    };
+                    content: {
+                        "text/plain": components["schemas"]["FederationInboundOutcome"];
+                        "application/json": components["schemas"]["FederationInboundOutcome"];
+                        "text/json": components["schemas"]["FederationInboundOutcome"];
+                    };
+                };
+                /** @description Unauthorized */
+                401: {
+                    headers: {
+                        [name: string]: unknown;
+                    };
+                    content: {
+                        "text/plain": components["schemas"]["FederationRefusal"];
+                        "application/json": components["schemas"]["FederationRefusal"];
+                        "text/json": components["schemas"]["FederationRefusal"];
+                    };
+                };
+                /** @description Forbidden */
+                403: {
+                    headers: {
+                        [name: string]: unknown;
+                    };
+                    content: {
+                        "text/plain": components["schemas"]["FederationRefusal"];
+                        "application/json": components["schemas"]["FederationRefusal"];
+                        "text/json": components["schemas"]["FederationRefusal"];
+                    };
+                };
+                /** @description Conflict */
+                409: {
+                    headers: {
+                        [name: string]: unknown;
+                    };
+                    content: {
+                        "text/plain": components["schemas"]["FederationRefusal"];
+                        "application/json": components["schemas"]["FederationRefusal"];
+                        "text/json": components["schemas"]["FederationRefusal"];
+                    };
+                };
+                /** @description Unprocessable Entity */
+                422: {
+                    headers: {
+                        [name: string]: unknown;
+                    };
+                    content: {
+                        "text/plain": components["schemas"]["FederationRefusal"];
+                        "application/json": components["schemas"]["FederationRefusal"];
+                        "text/json": components["schemas"]["FederationRefusal"];
+                    };
+                };
+                /** @description Too Many Requests */
+                429: {
+                    headers: {
+                        [name: string]: unknown;
+                    };
+                    content: {
+                        "text/plain": components["schemas"]["FederationRefusal"];
+                        "application/json": components["schemas"]["FederationRefusal"];
+                        "text/json": components["schemas"]["FederationRefusal"];
+                    };
+                };
+            };
+        };
+        delete?: never;
+        options?: never;
+        head?: never;
+        patch?: never;
+        trace?: never;
+    };
     "/api/v{version}/channels/{channelId}/economy/games": {
         parameters: {
             query?: never;
@@ -99352,6 +99458,48 @@ export interface components {
             entitlementReason?: null | string;
             requiredTier?: null | string;
         };
+        /**
+         * @description The signed cross-instance message (federation-oidc.md §4). The body is serialized canonically (sorted keys,
+         *     UTF-8) for signature stability. Guid FederationEventEnvelope.EventId is the end-to-end dedupe key (== EventJournal.EventId).
+         */
+        FederationEventEnvelope: {
+            /**
+             * Format: ulid
+             * @description Owned identifier — a 26-character Crockford base32 ULID (the API-boundary encoding of the server's UUIDv7 storage key). Accepted inbound as either this ULID or a raw GUID string.
+             */
+            eventId: string;
+            originInstanceId: string;
+            /**
+             * Format: ulid
+             * @description Owned identifier — a 26-character Crockford base32 ULID (the API-boundary encoding of the server's UUIDv7 storage key). Accepted inbound as either this ULID or a raw GUID string.
+             */
+            originBroadcasterId?: null | string;
+            /**
+             * Format: ulid
+             * @description Owned identifier — a 26-character Crockford base32 ULID (the API-boundary encoding of the server's UUIDv7 storage key). Accepted inbound as either this ULID or a raw GUID string.
+             */
+            targetBroadcasterId?: null | string;
+            federatedEventType: string;
+            /** Format: int32 */
+            schemaVersion: number | string;
+            payloadJson: string;
+            /** Format: date-time */
+            occurredAt: string;
+        };
+        /**
+         * @description The result of an accepted inbound envelope: its journal id, allocated stream position, and whether at
+         *                 least one local channel actually applied the claim (false = accepted-but-noop, no channel opted in).
+         */
+        FederationInboundOutcome: {
+            /**
+             * Format: ulid
+             * @description Owned identifier — a 26-character Crockford base32 ULID (the API-boundary encoding of the server's UUIDv7 storage key). Accepted inbound as either this ULID or a raw GUID string.
+             */
+            eventId: string;
+            /** Format: int64 */
+            streamPosition: number | string;
+            applied: boolean;
+        };
         FederationPeer: {
             /**
              * Format: ulid
@@ -99388,6 +99536,10 @@ export interface components {
             /** Format: date-time */
             validTo?: null | string;
             isActive: boolean;
+        };
+        /** @description The body every refused federation call answers with: the reason code only. */
+        FederationRefusal: {
+            reason: string;
         };
         FileResult: {
             contentType?: null | string;

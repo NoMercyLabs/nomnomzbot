@@ -46479,6 +46479,194 @@
         }
       }
     },
+    "/api/v{version}/federation/inbound": {
+      "post": {
+        "tags": [
+          "Federation"
+        ],
+        "summary": "Receive one signed federation envelope from a peer server.",
+        "parameters": [
+          {
+            "name": "X-Federation-Instance",
+            "in": "header",
+            "schema": {
+              "type": "string"
+            }
+          },
+          {
+            "name": "X-Federation-Key-Id",
+            "in": "header",
+            "schema": {
+              "type": "string"
+            }
+          },
+          {
+            "name": "X-Federation-Algorithm",
+            "in": "header",
+            "schema": {
+              "type": "string"
+            }
+          },
+          {
+            "name": "X-Federation-Signature",
+            "in": "header",
+            "schema": {
+              "type": "string"
+            }
+          },
+          {
+            "name": "version",
+            "in": "path",
+            "required": true,
+            "schema": {
+              "type": "string"
+            }
+          }
+        ],
+        "requestBody": {
+          "content": {
+            "application/json": {
+              "schema": {
+                "$ref": "#/components/schemas/FederationEventEnvelope"
+              }
+            },
+            "text/json": {
+              "schema": {
+                "$ref": "#/components/schemas/FederationEventEnvelope"
+              }
+            },
+            "application/*+json": {
+              "schema": {
+                "$ref": "#/components/schemas/FederationEventEnvelope"
+              }
+            }
+          },
+          "required": true
+        },
+        "responses": {
+          "202": {
+            "description": "Accepted",
+            "content": {
+              "text/plain": {
+                "schema": {
+                  "$ref": "#/components/schemas/FederationInboundOutcome"
+                }
+              },
+              "application/json": {
+                "schema": {
+                  "$ref": "#/components/schemas/FederationInboundOutcome"
+                }
+              },
+              "text/json": {
+                "schema": {
+                  "$ref": "#/components/schemas/FederationInboundOutcome"
+                }
+              }
+            }
+          },
+          "401": {
+            "description": "Unauthorized",
+            "content": {
+              "text/plain": {
+                "schema": {
+                  "$ref": "#/components/schemas/FederationRefusal"
+                }
+              },
+              "application/json": {
+                "schema": {
+                  "$ref": "#/components/schemas/FederationRefusal"
+                }
+              },
+              "text/json": {
+                "schema": {
+                  "$ref": "#/components/schemas/FederationRefusal"
+                }
+              }
+            }
+          },
+          "403": {
+            "description": "Forbidden",
+            "content": {
+              "text/plain": {
+                "schema": {
+                  "$ref": "#/components/schemas/FederationRefusal"
+                }
+              },
+              "application/json": {
+                "schema": {
+                  "$ref": "#/components/schemas/FederationRefusal"
+                }
+              },
+              "text/json": {
+                "schema": {
+                  "$ref": "#/components/schemas/FederationRefusal"
+                }
+              }
+            }
+          },
+          "409": {
+            "description": "Conflict",
+            "content": {
+              "text/plain": {
+                "schema": {
+                  "$ref": "#/components/schemas/FederationRefusal"
+                }
+              },
+              "application/json": {
+                "schema": {
+                  "$ref": "#/components/schemas/FederationRefusal"
+                }
+              },
+              "text/json": {
+                "schema": {
+                  "$ref": "#/components/schemas/FederationRefusal"
+                }
+              }
+            }
+          },
+          "422": {
+            "description": "Unprocessable Entity",
+            "content": {
+              "text/plain": {
+                "schema": {
+                  "$ref": "#/components/schemas/FederationRefusal"
+                }
+              },
+              "application/json": {
+                "schema": {
+                  "$ref": "#/components/schemas/FederationRefusal"
+                }
+              },
+              "text/json": {
+                "schema": {
+                  "$ref": "#/components/schemas/FederationRefusal"
+                }
+              }
+            }
+          },
+          "429": {
+            "description": "Too Many Requests",
+            "content": {
+              "text/plain": {
+                "schema": {
+                  "$ref": "#/components/schemas/FederationRefusal"
+                }
+              },
+              "application/json": {
+                "schema": {
+                  "$ref": "#/components/schemas/FederationRefusal"
+                }
+              },
+              "text/json": {
+                "schema": {
+                  "$ref": "#/components/schemas/FederationRefusal"
+                }
+              }
+            }
+          }
+        }
+      }
+    },
     "/api/v{version}/channels/{channelId}/economy/games": {
       "get": {
         "tags": [
@@ -127047,6 +127235,89 @@
         },
         "description": "The enablement status of a single channel feature. Two independent axes the client must not conflate:\nbool FeatureStatusDto.IsEnabled is the channel's OWN opt-in choice (row on, or the catalogue default), while\nbool FeatureStatusDto.Entitled is whether the channel's tier / deployment / platform flag even ALLOWS the feature. A\nfeature is actually usable iff `Entitled &amp;&amp; IsEnabled`; a not-entitled feature can still read\nopt-in ON (legacy state), so the dashboard shows \"Upgrade to unlock\" (see string? FeatureStatusDto.RequiredTier) rather\nthan a toggle. An ungated feature is always bool FeatureStatusDto.Entitled."
       },
+      "FederationEventEnvelope": {
+        "required": [
+          "eventId",
+          "originInstanceId",
+          "federatedEventType",
+          "schemaVersion",
+          "payloadJson",
+          "occurredAt"
+        ],
+        "type": "object",
+        "properties": {
+          "eventId": {
+            "type": "string",
+            "description": "Owned identifier — a 26-character Crockford base32 ULID (the API-boundary encoding of the server's UUIDv7 storage key). Accepted inbound as either this ULID or a raw GUID string.",
+            "format": "ulid"
+          },
+          "originInstanceId": {
+            "type": "string"
+          },
+          "originBroadcasterId": {
+            "type": [
+              "null",
+              "string"
+            ],
+            "description": "Owned identifier — a 26-character Crockford base32 ULID (the API-boundary encoding of the server's UUIDv7 storage key). Accepted inbound as either this ULID or a raw GUID string.",
+            "format": "ulid"
+          },
+          "targetBroadcasterId": {
+            "type": [
+              "null",
+              "string"
+            ],
+            "description": "Owned identifier — a 26-character Crockford base32 ULID (the API-boundary encoding of the server's UUIDv7 storage key). Accepted inbound as either this ULID or a raw GUID string.",
+            "format": "ulid"
+          },
+          "federatedEventType": {
+            "type": "string"
+          },
+          "schemaVersion": {
+            "pattern": "^-?(?:0|[1-9]\\d*)$",
+            "type": [
+              "integer",
+              "string"
+            ],
+            "format": "int32"
+          },
+          "payloadJson": {
+            "type": "string"
+          },
+          "occurredAt": {
+            "type": "string",
+            "format": "date-time"
+          }
+        },
+        "description": "The signed cross-instance message (federation-oidc.md §4). The body is serialized canonically (sorted keys,\nUTF-8) for signature stability. Guid FederationEventEnvelope.EventId is the end-to-end dedupe key (== EventJournal.EventId)."
+      },
+      "FederationInboundOutcome": {
+        "required": [
+          "eventId",
+          "streamPosition",
+          "applied"
+        ],
+        "type": "object",
+        "properties": {
+          "eventId": {
+            "type": "string",
+            "description": "Owned identifier — a 26-character Crockford base32 ULID (the API-boundary encoding of the server's UUIDv7 storage key). Accepted inbound as either this ULID or a raw GUID string.",
+            "format": "ulid"
+          },
+          "streamPosition": {
+            "pattern": "^-?(?:0|[1-9]\\d*)$",
+            "type": [
+              "integer",
+              "string"
+            ],
+            "format": "int64"
+          },
+          "applied": {
+            "type": "boolean"
+          }
+        },
+        "description": "The result of an accepted inbound envelope: its journal id, allocated stream position, and whether at\n            least one local channel actually applied the claim (false = accepted-but-noop, no channel opted in)."
+      },
       "FederationPeer": {
         "required": [
           "id",
@@ -127149,6 +127420,18 @@
             "type": "boolean"
           }
         }
+      },
+      "FederationRefusal": {
+        "required": [
+          "reason"
+        ],
+        "type": "object",
+        "properties": {
+          "reason": {
+            "type": "string"
+          }
+        },
+        "description": "The body every refused federation call answers with: the reason code only."
       },
       "FileResult": {
         "type": "object",
