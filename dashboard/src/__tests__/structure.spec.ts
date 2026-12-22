@@ -415,14 +415,17 @@ describe('folder layout', () => {
   // from my designer". Icons come from the designer pack (`~icons/nnz/<name>`, assets/icons/line); brand
   // logos from simple-icons, drawn by PlatformLogo from the library's own path. Lucide stays only inside
   // the shadcn-vue CLI output. A hand-drawn svg is a guess.
+  // Not an icon, so allowed: the public site's arrow layer, whose lines are computed between two measured parts
+  // (Stoney, 2026-12-22: "draw an arrow from A to B and have JavaScript or CSS do the calculation").
   it('takes every icon from the designer pack: no Lucide import and no hand-drawn svg', () => {
+    const computed = ['components/layout/PlatformLogo.vue', 'views/site/components/PointerArrows.vue'];
     const own = allPaths(src)
       .map((path) => relative(src, path).replace(/\\/g, '/'))
       .filter((path) => /\.(vue|ts)$/.test(path) && !path.startsWith('components/ui/'));
     const offenders: string[] = own.filter((path) => {
       const text: string = readFileSync(join(src, path), 'utf8');
       const drawn =
-        path !== 'components/layout/PlatformLogo.vue' &&
+        !computed.includes(path) &&
         path.endsWith('.vue') &&
         /<svg\b/.test(text);
 

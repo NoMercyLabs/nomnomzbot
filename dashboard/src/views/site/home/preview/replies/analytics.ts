@@ -166,6 +166,9 @@ const chatHours = {
   }),
 };
 
+// The same sample numbers, for the home page's own analytics screen.
+export { chatHours as sampleChatHours, days as sampleDays };
+
 export const analyticsReplies: FakeReply[] = [
   get(`${channelPath}/analytics/channel/summary`, (url) =>
     one(summary(url))),

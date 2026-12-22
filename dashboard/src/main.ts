@@ -20,6 +20,7 @@ import { i18n, startLocale } from './i18n';
 import { useReadability } from './composables/useReadability';
 import { applyAccent, defaultAccent } from './lib/accent';
 import router from './router';
+import { installScrollRestoration } from './router/scrollRestoration';
 
 // The approved pink stands in until the channel color is known.
 applyAccent(defaultAccent);
@@ -32,6 +33,7 @@ app.use(createPinia());
 // The library adds its Vue DevTools panel in development builds only.
 app.use(VueQueryPlugin, { queryClient, enableDevtoolsV6Plugin: true });
 app.use(i18n);
+installScrollRestoration(app, router);
 app.use(router);
 
 await startLocale();

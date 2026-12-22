@@ -34,6 +34,7 @@ export const retiredWords = [
 export const allowedRetiredValues = [
   // The chat command a moderator types is "!permit": the user never reads it as a word of ours.
   '/src/i18n/schema/en.json::builtin.reply.permit.grantedsongrequest.description',
+  '/src/views/site/features/i18n/en.json::site.features.groups.mods.features.permits.text',
 ] as const satisfies readonly string[];
 
 // English words files only: the shared one, the schema one and each page's own.

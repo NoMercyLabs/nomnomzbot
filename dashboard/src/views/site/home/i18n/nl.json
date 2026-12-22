@@ -1,8 +1,9 @@
 {
   "site": {
     "home": {
-      "title": "NomNomzBot: run je stream, niet je administratie",
-      "description": "Een gratis streambot voor Twitch, Kick en YouTube. Commando's, overlays, beloningen, muziek en moderatie in één dashboard. Host hem gratis zelf.",
+      "title": "NomNomzBot: streamen wordt makkelijk, ook het moeilijke deel",
+      "description": "Een streambot voor Twitch, Kick en YouTube die beginnen makkelijk maakt. Overlays, commando's, moderatie, beloningen en muziek in één dashboard. Host hem zelf en elke functie is gratis.",
+      "shareAlt": "De homepage van NomNomzBot. De kop zegt: Streamen wordt makkelijk. Ook het moeilijke deel.",
       "brand": "NomNomzBot",
       "signIn": "Inloggen",
       "openDashboard": "Naar het dashboard",
@@ -18,21 +19,19 @@
       "nav": {
         "label": "Hoofdmenu",
         "features": "Functies",
-        "deploy": "Zelf hosten",
-        "integrations": "Koppelingen",
         "open": "Menu openen",
         "close": "Menu sluiten"
       },
       "hero": {
-        "title": "Run je stream. Sla het gedoe over.",
-        "titleLead": "Run je",
-        "titleAccent": "stream.",
-        "titleTail": "Sla het gedoe over.",
-        "subtitle": "NomNomzBot beantwoordt de chat, speelt je overlays af en houdt spam buiten. Hij bedient Twitch, Kick en YouTube vanuit één dashboard.",
+        "title": "Streamen wordt makkelijk. Ook het moeilijke deel.",
+        "titleLead": "Streamen wordt",
+        "titleAccent": "makkelijk.",
+        "titleTail": "Ook het moeilijke deel.",
+        "subtitle": "Nieuw met streamen? NomNomzBot zet je overlays klaar, beantwoordt je chat en houdt spam buiten. Wil je meer, dan zijn de geavanceerde tools net zo makkelijk.",
         "points": [
-          "Gratis en zonder limiet: host hem zelf, openbare code, geen gebruikerslimiet, geen creditcard.",
-          "Twitch, Kick en YouTube tegelijk, vanuit één dashboard.",
-          "Bouw je eigen overlays in Vue, TypeScript of gewone HTML."
+          "Kant-en-klare overlays die met één klik in je OBS staan.",
+          "Een visuele editor en een code-editor voor als je meer wilt.",
+          "Host hem zelf en elke functie is gratis. De gehoste versie krijgt een gratis basislaag."
         ],
         "finePrint": "De code is openbaar onder de PolyForm Noncommercial-licentie."
       },
@@ -44,9 +43,18 @@
           "caption": "Een code-editor met een live voorbeeld dat meeloopt terwijl je typt, en testevents om af te vuren.",
           "headline": "Maak een overlay die van jou is",
           "points": [
+            "De instellingen in je code worden een formulier in je dashboard.",
             "Autocomplete voor alles wat de bot weet.",
-            "Een live voorbeeld dat meeloopt terwijl je typt, met testevents om erin af te vuren.",
-            "De instellingen in je code worden een formulier in je dashboard."
+            "Een live voorbeeld dat meeloopt terwijl je typt, met testevents om erin af te vuren."
+          ],
+          "extrasLabel": "Zit er ook in:",
+          "extras": [
+            "Meerdere bestanden, in tabbladen",
+            "Zoeken in elk bestand",
+            "Een lijst met problemen",
+            "Een console",
+            "Versiegeschiedenis",
+            "Vim-toetsen"
           ],
           "scene": { "kind": "code", "rows": [] }
         },
@@ -75,10 +83,41 @@
           "caption": "Gelaagde spamverdediging met vertrouwensniveaus, filters en standaard een proefmodus.",
           "headline": "Modereer zonder op de chat te passen",
           "points": [
-            "Geeft herhaalde spam zelf een time-out, van een waarschuwing tot een ban.",
-            "Probeer het eerst in de kijkmodus.",
-            "Kijkers verdienen eerst vertrouwen voordat ze links mogen plaatsen."
+            "Bant bots die volgers verkopen zodra ze iets plaatsen.",
+            "Houdt de link van een nieuwe kijker vast voor je mods. Vaste kijkers plaatsen vrij.",
+            "Probeer het eerst in de kijkmodus."
           ],
+          "play": {
+            "hint": "Wie plaatst er iets in je chat?",
+            "watch": "Kijkmodus",
+            "quiet": "Een rustige chat. Kies wie iets plaatst.",
+            "cast": {
+              "seller": {
+                "who": "Een volgersverkoper",
+                "name": "best_viewers_bot",
+                "text": "Koop volgers en kijkers op viewer-shop.example",
+                "acted": "Bot: bericht verwijderd, account gebannen",
+                "watched": "Bot kijkt mee: zou het verwijderen en het account bannen",
+                "why": "Een advertentie die volgers verkoopt is een bot. Geen waarschuwing, geen time-out: meteen gebannen."
+              },
+              "newcomer": {
+                "who": "Een nieuwe kijker met een link",
+                "name": "viewer_204",
+                "text": "kijk op mijn pagina: my-page.example",
+                "acted": "Bot: bericht verwijderd en vastgehouden voor je mods",
+                "watched": "Bot kijkt mee: zou het verwijderen en vasthouden voor je mods",
+                "why": "Een nieuwe kijker heeft links nog niet verdiend. Het account blijft ongemoeid, en een mod kan het bericht terugzetten."
+              },
+              "regular": {
+                "who": "Een vaste kijker met een link",
+                "name": "chat_fan99",
+                "text": "kijk op mijn pagina: my-page.example",
+                "acted": "Bot: niets te doen, het bericht blijft staan",
+                "watched": "Bot: niets te doen, het bericht blijft staan",
+                "why": "Een vaste kijker heeft vertrouwen verdiend. De bot straft een vaste kijker nooit uit zichzelf."
+              }
+            }
+          },
           "scene": { "kind": "list", "rows": [
             { "text": "viewer_204", "sub": "Plaatste 6 keer dezelfde link", "action": "Timeout", "tone": "danger" },
             { "text": "nite_owl22", "sub": "Nieuw account, eerste bericht", "action": "Volgen" },
@@ -98,6 +137,18 @@
             "Klik op Aan scène toevoegen en de bot zet hem voor je in OBS."
           ],
           "click": "Eén klik",
+          "byHand": {
+            "label": "Met de hand",
+            "steps": [
+              "Kopieer het adres",
+              "Voeg een browserbron toe",
+              "Plak het adres",
+              "Typ de breedte en hoogte",
+              "Zet de audiovakjes goed"
+            ]
+          },
+          "byBot": { "label": "Met NomNomzBot", "text": "Kies een scène. Klik één keer." },
+          "looks": "Eén overlay, jouw stijl:",
           "scene": { "kind": "list", "rows": [
             { "text": "Now Playing", "sub": "Lofi Hours · gevraagd door pixel_fox", "action": "Live" },
             { "text": "crumb_tv heeft een sub op Twitch", "sub": "Melding gespeeld · voorgelezen", "action": "Live" },
@@ -116,6 +167,32 @@
             "Zie wie het meest chat.",
             "Krijg een terugblik op elke stream."
           ],
+          "play": {
+            "rangeLabel": "Kijk terug over",
+            "ranges": { "r30": "30 dagen", "r90": "90 dagen", "r365": "Een jaar" },
+            "kpi": {
+              "streams": "Streams",
+              "chat": "Chatregels",
+              "follows": "Nieuwe volgers",
+              "peak": "Piek aan kijkers"
+            },
+            "grid": "Chatregels voor elke weekdag en elk uur",
+            "cell": "{day}, {from} tot {to}",
+            "lines": "chatregels",
+            "extrasLabel": "Ook geteld:",
+            "extras": [
+              "Elke stream apart",
+              "Topchatters",
+              "Gebruikte commando's",
+              "Ingewisselde beloningen",
+              "Verzoeknummers",
+              "Gecheerde bits"
+            ],
+            "next": {
+              "label": "Hierna:",
+              "text": "Stel je cijfers een vraag, zoals wat een raid met je kijkers doet."
+            }
+          },
           "scene": { "kind": "bars", "rows": [
             { "text": "18:00", "value": "35", "sub": "212" },
             { "text": "19:00", "value": "58", "sub": "348" },
@@ -135,6 +212,11 @@
             "Lees het antwoord voor.",
             "Start een hele flow met één commando."
           ],
+          "play": {
+            "hint": "Stuur een commando:",
+            "written": "Het antwoord dat jij schreef",
+            "spoken": "Wordt ook voorgelezen op stream"
+          },
           "scene": { "kind": "chat", "rows": [
             { "who": "viewer_87", "text": "!socials" },
             { "who": "NomNomzBot", "text": "Volg ons op X en Kick, links in het paneel hieronder.", "tone": "bot" },
@@ -203,6 +285,23 @@
         "label": "Een kijkje in het dashboard",
         "sampleOf": "Voorbeeldgegevens voor het verzonnen kanaal {channel}."
       },
+      "settingsDemo": {
+        "title": "Schrijf één regel. Krijg een instelling.",
+        "body": "Elke regel die je in de code van een overlay schrijft, wordt een veld in het instellingenformulier. Haal de regel weg en het veld is weg.",
+        "codeLabel": "Jij schrijft dit:",
+        "formLabel": "De bot bouwt dit:",
+        "hint": "Klik op een regel om hem weg te halen of terug te zetten",
+        "note": "Een demo. In de editor volgt het formulier je code op dezelfde manier, terwijl je typt.",
+        "formTitle": "Widget-instellingen",
+        "group": "Uiterlijk",
+        "showArt": "Toon albumhoes",
+        "empty": "Nog geen instellingen. Klik op een regel om er een toe te voegen.",
+        "unsaved": "Niet-opgeslagen wijzigingen",
+        "allSaved": "Alles opgeslagen.",
+        "saved": "Opgeslagen.",
+        "failed": "Niet opgeslagen.",
+        "save": "Instellingen opslaan"
+      },
       "features": {
         "title": "Wat het dashboard je geeft",
         "sampleNote": "Elke naam op deze pagina is verzonnen.",
@@ -231,12 +330,60 @@
         "scenes": "Scènes",
         "sceneList": ["Begint zo", "Gewoon kletsen", "Gamen", "Zo terug", "Einde"],
         "sources": "Bronnen",
-        "sourceList": ["NomNomzBot · Chatbox", "NomNomzBot · Meldingen", "NomNomzBot · Doelbalk", "NomNomzBot · Nu speelt", "Webcam", "Game-opname", "Achtergrond"],
+        "widgetSources": {
+          "chat_box": "NomNomzBot · Chatbox",
+          "alerts": "NomNomzBot · Meldingen",
+          "goal_bar": "NomNomzBot · Doelbalk",
+          "now_playing": "NomNomzBot · Nu speelt"
+        },
+        "baseSources": ["Webcam", "Game-opname", "Achtergrond"],
         "mixer": "Audiomixer",
         "mixerList": ["Bureaubladaudio", "Mic/Aux", "NomNomzBot · Botaudio"],
         "controls": "Bediening",
         "controlList": ["Streamen stoppen", "Opname starten", "Studiomodus", "Instellingen"],
         "status": "LIVE 01:24:13  ·  CPU 3,1%  ·  60,00 / 60,00 FPS"
+      },
+      "oneClick": {
+        "title": "Kies het. Klik erop. Het staat op je stream.",
+        "body": "Nieuw met streamen? Je hoeft OBS niet eerst te leren. Kies een overlay en de bot zet hem in je scène.",
+        "shelf": "Probeer het zelf",
+        "add": "Zet in mijn OBS",
+        "remove": "Weghalen",
+        "onStream": "Op je stream",
+        "empty": "Deze stream heeft nog geen overlays. Voeg er een toe.",
+        "note": "Een demo met verzonnen gegevens. In de bot zet dezelfde klik de overlay in je echte OBS.",
+        "items": {
+          "chat_box": { "name": "Chatbox", "text": "Je chat, in beeld." },
+          "alerts": { "name": "Meldingen", "text": "Volgers, Twitch-subs en raids komen in beeld." },
+          "now_playing": { "name": "Nu speelt", "text": "Het nummer, en wie erom vroeg." },
+          "goal_bar": { "name": "Doelbalk", "text": "Een doel dat je kijkers samen vullen." }
+        }
+      },
+      "ladder": {
+        "title": "Begin makkelijk. Ga zo ver als je wilt.",
+        "promise": "Het is bij elke stap dezelfde overlay. Je begint nooit opnieuw.",
+        "steps": {
+          "pick": {
+            "when": "Op dag één",
+            "title": "Kies hem",
+            "text": "Kies een kant-en-klare overlay. Eén klik en de bot zet hem in je OBS."
+          },
+          "tune": {
+            "when": "Als je jouw kleuren wilt",
+            "title": "Stel hem af",
+            "text": "Kies een thema, jouw kleur en wat hij laat zien, in een gewoon formulier. Geen code."
+          },
+          "drag": {
+            "when": "Als je het op jouw manier wilt",
+            "title": "Sleep hem",
+            "text": "Verplaats hem en maak hem groter of kleiner op een beeld van je stream, in de visuele editor. Geen code. Probeer het: sleep een overlay op de stream hierboven."
+          },
+          "code": {
+            "when": "Als je alles wilt",
+            "title": "Codeer hem",
+            "text": "Open dezelfde overlay als code: Vue, TypeScript of gewone HTML, met een live voorbeeld terwijl je typt."
+          }
+        }
       },
       "deploy": {
         "title": "Draai het op jouw manier",
@@ -252,25 +399,37 @@
           "title": "Gehost door NoMercy Labs",
           "tag": "In ontwikkeling",
           "point1": "Geen server nodig: log in en ga live",
-          "point2": "Hetzelfde dashboard, dezelfde functies",
+          "point2": "Een gratis basislaag met de kernfuncties; betaalde lagen voegen de rest toe",
           "point3": "Je kijkers loggen één keer in en gebruiken hetzelfde gratis account in elk kanaal waar de bot draait"
         },
         "note": "Je mag geen geld verdienen met NomNomzBot: niet verkopen, en geen betaalde hosting of betaalde dienst erop bouwen. Dat recht is voorbehouden aan NoMercy Labs. Overlay-widgets, assets en ontwerpen die je zelf maakt, mag je wel verkopen. Voor jezelf, je vrienden en je community draaien is gratis, voor altijd."
       },
       "integrations": {
         "title": "Werkt samen met wat je stream al gebruikt",
-        "spotify": "Spotify",
-        "discord": "Discord",
-        "youtube": "YouTube",
-        "tts": "Azure & ElevenLabs TTS",
-        "obs": "OBS"
+        "groups": [
+          { "label": "Waar je streamt", "names": ["Twitch", "YouTube", "Kick"] },
+          { "label": "Je streamtools", "names": ["OBS", "VTube Studio", "Stream Deck"] },
+          { "label": "Muziek en stem", "names": ["Spotify", "YouTube-muziek", "Azure-stemmen", "ElevenLabs-stemmen"] },
+          { "label": "Je community", "names": ["Discord", "7TV", "BetterTTV", "FrankerFaceZ"] },
+          { "label": "Je supporters", "names": ["Ko-fi", "Patreon", "Buy Me a Coffee", "Fourthwall", "Shopify", "TreatStream"] },
+          { "label": "Al het andere", "names": ["Webhooks in", "Webhooks uit", "Je eigen scripts"] }
+        ]
+      },
+      "more": {
+        "title": "Dat is niet alles.",
+        "text": "Deze pagina laat een handvol zien. De bot doet {count} dingen voor je stream, gesorteerd op wat je wilt doen.",
+        "link": "Bekijk alle functies",
+        "parts": [
+          "Ga live", "Praat met je chat", "Houd je chat veilig", "Beloon je kijkers",
+          "Voeg muziek en stem toe", "Maak het van jou", "Ken je cijfers", "Koppel je tools"
+        ]
       },
       "cta": {
-        "title": "Jouw stream. Jouw bot. Gratis, voor altijd.",
+        "title": "Jouw stream. Jouw bot. Gratis als je hem zelf host.",
         "body": "Draai hem op je eigen computer. Hij heeft niets nodig van onze servers."
       },
       "footer": {
-        "text": "© NoMercy Labs. Gratis te gebruiken, met openbare code (PolyForm Noncommercial).",
+        "text": "© NoMercy Labs. Gratis zelf te hosten, met openbare code (PolyForm Noncommercial).",
         "privacy": "Privacybeleid",
         "terms": "Gebruiksvoorwaarden"
       }

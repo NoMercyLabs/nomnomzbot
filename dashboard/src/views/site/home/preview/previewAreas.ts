@@ -56,8 +56,8 @@ export const areaPages = {
   },
   moderation: { path: '/app/settings/spam-defense' },
   widgets: { path: `/app/overlays?id=${widgetIdOf('Now Playing')}` },
-  analytics: { path: '/app/analytics' },
-  commands: { path: '/app/commands?command=narrator' },
+  analytics: { path: '/app/analytics?view=chat' },
+  commands: { path: '/app/commands?command=hello' },
   loyalty: { path: `/app/channel-points?reward=${featherRewardId}` },
   music: { path: '/app/music' },
   platforms: { path: '/app/settings/integrations' },
@@ -87,12 +87,14 @@ export const groupPages = {
     path: `/app/overlays?id=${widgetIdOf('Event Ticker')}`,
     source: 'overlays',
   },
+  // The overview: the page with the most on it stands behind the home page's analytics screen (Stoney, 2026-12-22:
+  // "it needs to be better dressed up").
   analytics: {
-    path: '/app/analytics?view=chat',
+    path: '/app/analytics',
     source: 'analytics',
   },
   commands: {
-    path: '/app/commands?command=trial',
+    path: '/app/commands?command=socials',
     source: 'commands',
   },
   loyalty: {
@@ -108,3 +110,15 @@ export const groupPages = {
     source: 'obs',
   },
 } as const satisfies Record<PreviewArea, GroupPage>;
+
+// One more picture of an area's page, in another state (<area>-<name>-page.webp). The home page fades between an
+// area's frames, so the page under a demo follows the demo.
+export type PageFrame = AreaPage & { area: PreviewArea; name: string };
+
+// The commands page with each command the home page lets a visitor send open in turn.
+export const pageFrames = ['socials', 'so', 'deaths', 'love'].map((name) =>
+  ({
+    area: 'commands',
+    name,
+    path: `/app/commands?command=${name}`,
+  }) as const satisfies PageFrame);

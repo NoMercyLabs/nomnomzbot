@@ -1,0 +1,173 @@
+{
+  "site": {
+    "features": {
+      "pageTitle": "NomNomzBot features: everything it does for your stream",
+      "description": "Every NomNomzBot feature at work on a sample channel: overlays, chat commands, moderation, rewards, music, the overlay editors, stats, and connections. Click through each one.",
+      "shareAlt": "The NomNomzBot features page. Its headline says: Everything it does. Sorted by what you want to do.",
+      "title": "Everything it does. Sorted by what you want to do.",
+      "titleLead": "Everything it does.",
+      "titleTail": "Sorted by what you want to do.",
+      "subtitle": "New to streaming? Turn on “Just the basics” and read only what works out of the box.",
+      "home": "Home",
+      "search": {
+        "label": "Search the features",
+        "placeholder": "Search, for example “song” or “spam”",
+        "clear": "Clear the search",
+        "none": "Nothing matches “{query}”."
+      },
+      "filter": {
+        "label": "How much to show",
+        "all": "Everything",
+        "ready": "Just the basics"
+      },
+      "level": {
+        "ready": "Works out of the box",
+        "more": "For when you want more"
+      },
+      "jump": "Jump to a part",
+      "count": "{count} feature | {count} features",
+      "showAll": "Show all {count}",
+      "showLess": "Show fewer",
+      "pictureOf": "The dashboard page for “{feature}”, filled with a sample channel",
+      "pageOf": "The dashboard page for “{feature}”, live with a sample channel. You can click through it.",
+      "freeNote":"Self-host it and every feature on this page is free. The hosted version gets a free base tier; paid tiers add the rest.",
+      "groups": {
+        "live": {
+          "title": "Go live",
+          "text": "Your stream looks right and stays under control from minute one.",
+          "features": {
+            "overlays": { "name": "Ready-made overlays", "text": "A chat box, alerts, goals, a song bar, and more. One click puts one in your OBS." },
+            "obs": { "name": "OBS control", "text": "Switch scenes, mute inputs, and show or hide sources from the dashboard." },
+            "streamInfo": { "name": "Title and category", "text": "Change your title, category, and tags without leaving the dashboard." },
+            "platforms": { "name": "Twitch, Kick, and YouTube at once", "text": "One chat, one bot, and one dashboard for every platform you stream on." },
+            "livePage": { "name": "One page while you are live", "text": "Stream health, what just happened, and your chat, side by side." },
+            "adScheduler": { "name": "Ads at a good moment", "text": "The bot starts or snoozes an ad by how busy your chat is, and shows when the next one comes." },
+            "vtube": { "name": "VTube Studio", "text": "Chat events fire hotkeys and expressions on your model." },
+            "guestStar": { "name": "Guest Star", "text": "Invite guests, fill the slots, and change the settings of Twitch Guest Star." }
+          }
+        },
+        "chat": {
+          "title": "Talk with your chat",
+          "text": "The bot answers what you get asked every stream, so you can keep playing.",
+          "features": {
+            "builtins": { "name": "Built-in commands", "text": "Uptime, follow age, quotes, song requests, and more work from the first minute." },
+            "commands": { "name": "Your own commands", "text": "Write a reply once. The bot fills in the viewer’s name, a dice roll, or a quote." },
+            "eventReplies": { "name": "Thank-yous", "text": "The bot thanks a follow, a Twitch sub, a cheer, or a raid in chat, on screen, or both." },
+            "timers": { "name": "Timers", "text": "Post a reminder every few minutes, or after a number of chat messages." },
+            "quotes": { "name": "Quotes", "text": "Save the best lines from your stream and let chat call them back." },
+            "polls": { "name": "Polls", "text": "Ask your chat a question and show the result." },
+            "pickLists": { "name": "Random responses", "text": "Keep a list of lines, and let a reply pick one at random each time." },
+            "voiceTriggers": { "name": "Voice triggers", "text": "Say a phrase on stream and the bot acts on it." }
+          }
+        },
+        "welcome": {
+          "title": "Make viewers feel at home",
+          "text": "The bot notices who is new, who came back, and who you should meet.",
+          "features": {
+            "greetings": { "name": "Greetings", "text": "The bot greets a first message, a return after a break, and a watch streak." },
+            "shoutouts": { "name": "Shoutouts", "text": "A streamer you know says hi, and the bot shouts them out. Add a clip with !soclip." },
+            "lurk": { "name": "Lurk", "text": "A viewer types !lurk to say they stay but go quiet, and !unlurk when they are back." },
+            "people": { "name": "Viewer cards", "text": "Find any viewer and see their chat, points, moderation history, and data on one card." },
+            "personality": { "name": "Bot personality", "text": "Pick the tone the bot answers in, from plain to playful." }
+          }
+        },
+        "safe": {
+          "title": "Keep your chat safe",
+          "text": "You do not need to know how to moderate. The bot starts careful and you stay in charge.",
+          "features": {
+            "spam": { "name": "Spam defense", "text": "Catches link spam and bot waves. Start in watch-only mode and see what it would do." },
+            "trust": { "name": "Trust that grows", "text": "New viewers earn trust over time before they can post links." },
+            "automod": { "name": "AutoMod levels", "text": "Set the four Twitch AutoMod filters from the dashboard and save them in one go." },
+            "blockedTerms": { "name": "Blocked words", "text": "Add or remove the words Twitch holds back from your chat." },
+            "chatFilters": { "name": "Your own filters", "text": "Filter by a word list, a pattern, or a link rule. Each filter has its own action." },
+            "steps": { "name": "Fair steps", "text": "A warning first, then a timeout, then a ban. You set the steps." },
+            "massBan": { "name": "Mass ban, on your say", "text": "A mass ban from a moderator waits until after the stream. You let it run now with !allow massban." }
+          }
+        },
+        "mods": {
+          "title": "Moderate as a team",
+          "text": "Your moderators get real tools, and you decide who may use which one.",
+          "features": {
+            "chatConsole": { "name": "Chat console", "text": "Read the chat, answer as yourself or as the bot, delete a line, or ban, on one page." },
+            "queue": { "name": "One review list", "text": "Held messages, reports, and unban requests wait in one place." },
+            "reports": { "name": "Viewer reports", "text": "Viewers report a problem. A moderator dismisses it or passes it up." },
+            "banned": { "name": "Ban list", "text": "Everyone who is banned, on Twitch and on YouTube, with an unban button." },
+            "history": { "name": "A record of every action", "text": "See who did what, and on which platform." },
+            "roles": { "name": "Roles and permissions", "text": "Decide what each moderator may do, action by action." },
+            "permits": { "name": "Individual permissions", "text": "Lend a role or one action for a while: !permit {'@'}viewer moderator 30. Take it back with !unpermit." },
+            "whitelist": { "name": "Whitelist", "text": "Give a viewer the command rights of a Twitch sub, a VIP, or a moderator, with !whitelist." }
+          }
+        },
+        "loyalty": {
+          "title": "Reward your viewers",
+          "text": "Give people a reason to come back and something to do while they watch.",
+          "features": {
+            "rewards": { "name": "Channel point rewards", "text": "Make rewards and handle what viewers redeem in one list." },
+            "games": { "name": "Chat games", "text": "Games your viewers play from chat, with their points at stake." },
+            "giveaways": { "name": "Giveaways", "text": "Open one, collect the entries, and draw a winner." },
+            "leaderboards": { "name": "Leaderboards", "text": "Show who watches, chats, and gives the most." },
+            "currency": { "name": "Your own currency", "text": "Viewers earn it by watching and chatting. You name it." },
+            "store": { "name": "A store", "text": "Viewers spend their currency on things you set up." }
+          }
+        },
+        "sound": {
+          "title": "Add music and voice",
+          "text": "Let your viewers pick the music and hear the chat out loud.",
+          "features": {
+            "songRequests": { "name": "Song requests", "text": "From Spotify and YouTube, with a fair queue so no one viewer takes over." },
+            "tts": { "name": "Text to speech", "text": "Chat messages read aloud on stream." },
+            "sounds": { "name": "Sound clips", "text": "Play a sound from a command, a reward, or a button." },
+            "voices": { "name": "A voice for each viewer", "text": "Every viewer can pick the voice that reads their messages." },
+            "mediaShare": { "name": "Media share", "text": "Viewers send clips, you approve them, and the overlay plays them." }
+          }
+        },
+        "build": {
+          "title": "Make it yours",
+          "text": "For when ready-made is not enough. Every tool here starts from something that already works.",
+          "features": {
+            "gallery": { "name": "The gallery", "text": "Browse ready-made overlays and add one to your bot with one click." },
+            "visualEditor": { "name": "Visual editor", "text": "Move and resize overlays on a picture of your stream. No code." },
+            "codeEditor": { "name": "Code editor", "text": "Write overlays in Vue, TypeScript, or plain HTML, with a live preview and test events." },
+            "pipelines": { "name": "Pipelines", "text": "Build a reaction as steps: check a condition, then act. Test it before it goes live." },
+            "scripts": { "name": "Scripts", "text": "Write your own logic in a safe sandbox, with versions and a way back." },
+            "webhooks": { "name": "Webhooks", "text": "Send your channel’s events to another service, or let a service send events in." },
+            "customFeeds": { "name": "Custom event feeds", "text": "Turn a sensor, a ticker, or an app into an event that fires your overlays and pipelines." }
+          }
+        },
+        "numbers": {
+          "title": "Know your numbers",
+          "text": "See what works, without a spreadsheet.",
+          "features": {
+            "streamStats": { "name": "Stream stats", "text": "Every stream gets its own numbers, with trends by day." },
+            "chatStats": { "name": "Chat activity", "text": "See your busiest hours and who chats the most." },
+            "recap": { "name": "Stream recap", "text": "A summary of the stream when it ends." },
+            "eventJournal": { "name": "What happened", "text": "A record in plain words of everything that happened in your channel." }
+          }
+        },
+        "connect": {
+          "title": "Connect your tools",
+          "text": "The bot works with what your stream already runs on.",
+          "features": {
+            "discord": { "name": "Discord", "text": "Tell your server you are live and hand out roles." },
+            "spotify": { "name": "Spotify", "text": "Control the music and show the song on stream." },
+            "streamDeck": { "name": "Stream Deck", "text": "Run bot actions from the keys on your desk." },
+            "supporters": { "name": "Supporter feeds", "text": "Tips and memberships from Ko-fi, Patreon, and more become alerts." },
+            "ownBot": { "name": "Your own bot name", "text": "Let the bot chat from your own bot account. Viewers see its name and picture." },
+            "federation": { "name": "Shared lists", "text": "Share ban and trust lists with bots you trust, or accept theirs. You choose each one." }
+          }
+        },
+        "yours": {
+          "title": "Stay in charge",
+          "text": "It is your channel. You pick what runs, and your data stays yours.",
+          "features": {
+            "basics": { "name": "Channel basics", "text": "Set the command prefix, the language, the time zone, and what runs while you are offline." },
+            "featureSwitches": { "name": "Feature switches", "text": "Turn on only the parts of the bot your channel uses." },
+            "yourData": { "name": "Your data", "text": "Download what the bot holds about you, change what you agreed to, or erase it." },
+            "channelManagement": { "name": "Leave or reset", "text": "Make the bot leave your channel, reset its settings, or delete the channel." },
+            "resourceLimits": { "name": "Limits in plain sight", "text": "See how much storage and speech time your channel uses, and what the limit is." }
+          }
+        }
+      }
+    }
+  }
+}

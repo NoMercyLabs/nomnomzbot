@@ -10,8 +10,8 @@
 // -----------------------------------------------------------------------------
 
 // Takes the home page pictures again (public/showcase/README.md).
-// node scripts/capture-showcase.mjs <dev server address> [output folder] [area ...]
-import { readFileSync, writeFileSync } from 'node:fs';
+// node scripts/capture-showcase.mjs <dev server address> [output folder] [area or area-kind ...]
+import { copyFileSync, mkdirSync, readFileSync, writeFileSync } from 'node:fs';
 import { join } from 'node:path';
 import { fileURLToPath } from 'node:url';
 
@@ -64,6 +64,56 @@ const recap = {
   commandsRun: { total: 188, top: [{ name: '!hug', count: 37 }] },
 };
 
+// The overlay the home page's code editor picture shows: short enough that all of it is in view, and with no file
+// header (Stoney, 2026-12-22: "the whole code fits within the 35 lines and without copyright header"). It is real
+// overlay code: the editor builds its settings form and the preview runs it on the recap below.
+const shortRecap = `<script setup lang="ts">
+import { ref } from 'vue';
+
+const settings = NomNomz.defineSettings({
+  title: field.text('Thanks for watching!', { label: 'Title' }),
+  showChatters: field.toggle(true, { label: 'Top chatters' }),
+  accentColor: field.color('#ff2d6f', { label: 'Accent color' }),
+});
+const recap = ref<NnzStreamStatsDto>();
+
+NomNomz.on('raid_recap.show', (stats) => {
+  recap.value = stats;
+});
+</script>
+
+<template>
+  <section v-if="recap" class="nnz-widget nnz-card recap">
+    <h1>{{ settings.title }}</h1>
+    <p>{{ recap.peakViewers }} peak viewers</p>
+    <p>{{ recap.followers }} new followers</p>
+    <ol v-if="settings.showChatters && recap.topChatters">
+      <li v-for="chatter in recap.topChatters" :key="chatter.name">
+        {{ chatter.name }}: {{ chatter.count }} messages
+      </li>
+    </ol>
+  </section>
+</template>
+
+<style scoped>
+.recap {
+  width: 28rem;
+  zoom: 2.4;
+}
+</style>
+`;
+// The settings form of that code, as the bot answers it once the code is saved.
+const plain = (text) => ({ key: '', text });
+const shortRecapForm = {
+  widgetKey: 'raid_recap',
+  name: 'Raid Recap',
+  fields: [
+    { key: 'title', label: plain('Title'), type: 'text', group: plain('Settings'), default: 'Thanks for watching!' },
+    { key: 'showChatters', label: plain('Top chatters'), type: 'bool', group: plain('Settings'), default: true },
+    { key: 'accentColor', label: plain('Accent color'), type: 'color', group: plain('Settings'), default: '#ff2d6f' },
+  ],
+};
+
 const editors = {
   hero: {
     file: 'drop_game.vue',
@@ -79,7 +129,8 @@ const editors = {
     ],
   },
   group: {
-    file: 'raid_recap.vue',
+    source: shortRecap,
+    schema: shortRecapForm,
     events: [['raid_recap.show', recap, 6000]],
   },
 };
@@ -189,9 +240,13 @@ function paddedContent(element, { pad, skipHeader }) {
   const cards = [...element.querySelectorAll('*')].filter(
     (node) => !header?.contains(node) && painted(node),
   );
-  const boxes = (cards.length ? cards : [element])
+  const shown = (box) => box.width && box.height && box.right > 0 && box.left < innerWidth;
+  const under = (cards.length ? cards : [element])
     .map((node) => node.getBoundingClientRect())
-    .filter((box) => box.width && box.height && box.top >= below && box.right > 0 && box.left < innerWidth);
+    .filter((box) => shown(box) && box.top >= below);
+  // A page whose first part is the page itself has nothing under a header: the picture is the whole part.
+  if (under.length === 0 && header) header.style.visibility = '';
+  const boxes = under.length ? under : [element.getBoundingClientRect()];
   const left = Math.min(...boxes.map((box) => box.left));
   const top = Math.min(...boxes.map((box) => box.top));
   const right = Math.max(...boxes.map((box) => box.right));
@@ -241,7 +296,11 @@ function stageHtml(main, peek) {
   </body></html>`;
 }
 
-const browser = await chromium.launch();
+// The visual editor draws each overlay in a closed frame; its sample pictures come from this dev server, which the
+// browser otherwise refuses a closed frame as a local address.
+const browser = await chromium.launch({
+  args: ['--disable-features=LocalNetworkAccessChecks,PrivateNetworkAccessChecks,BlockInsecurePrivateNetworkRequests'],
+});
 const page = await browser.newPage({ viewport: { width: 1920, height: 1080 }, deviceScaleFactor: 2, colorScheme: 'dark' });
 const stage = await browser.newPage({ viewport: { width: 1920, height: 1080 } });
 
@@ -261,6 +320,8 @@ await page.route('**/overlay/drop-packs/**', (route) =>
 
 // The whole editor: the files, the code and the preview; the problems and the minimap are closed.
 await page.addInitScript(() => {
+  // The pictures are English, whatever language the machine that takes them speaks.
+  localStorage.setItem('nnz.locale', 'en');
   localStorage.setItem('nnz.editor.tool.bottom', 'none');
   localStorage.setItem('nnz.editor.minimap', 'false');
   localStorage.setItem('nnz.editor.asideWidth', '560');
@@ -270,7 +331,7 @@ await page.addInitScript(() => {
 
 // The page part on its own, at its own shape, with no staged backdrop: the home page shows it as it is, since the
 // page is its own frame (Stoney, 2026-12-09: "They don't need another frame").
-async function writePage(area, main) {
+async function writePage(area, main, name = `${area}-page`) {
   const width = Math.round(main.width);
   const height = Math.round(main.width / main.ratio);
 
@@ -284,7 +345,7 @@ async function writePage(area, main) {
     clip: { x: 0, y: 0, width, height, scale: 2 },
   });
 
-  writeFileSync(join(output, `${area}-page.webp`), Buffer.from(data, 'base64'));
+  writeFileSync(join(output, `${name}.webp`), Buffer.from(data, 'base64'));
   await stage.setViewportSize({ width: 1920, height: 1080 });
   console.log('taken', area, 'page', `${width}x${height}`);
 }
@@ -299,8 +360,11 @@ await open();
 
 const pages = await page.evaluate(() => window.showcase.views);
 
-for (const { area, kind } of pages) {
-  if (areas.length > 0 && !areas.includes(area)) continue;
+for (const { area, kind, frame } of pages) {
+  // An area names all its pictures; "editor-group" names one, and "commands-frames" the area's frames.
+  const asked = frame ? `${area}-frames` : `${area}-${kind}`;
+
+  if (areas.length > 0 && !areas.includes(area) && !areas.includes(asked)) continue;
 
   const view = views[`${area}-${kind}`] ?? defaultView;
 
@@ -313,13 +377,14 @@ for (const { area, kind } of pages) {
 
   if (editor) {
     await page.evaluate((data) => window.showcase.useEditorData(data), {
-      source: readFileSync(join(widgets, 'Assets', editor.file), 'utf8'),
+      source: editor.source ?? readFileSync(join(widgets, 'Assets', editor.file), 'utf8'),
       types,
+      schema: editor.schema,
       samples: Object.fromEntries(editor.events.map(([type, data]) => [type, data])),
     });
   }
 
-  await page.evaluate(([name, view]) => window.showcase.draw(name, view), [area, kind]);
+  await page.evaluate(([name, view, state]) => window.showcase.draw(name, view, state), [area, kind, frame]);
 
   if (editor) {
     await page.locator('[data-preview-frame]').waitFor({ timeout: 60_000 });
@@ -349,6 +414,13 @@ for (const { area, kind } of pages) {
   }
 
   const main = await shot(page, await boxOf(page, view.main, desktop));
+
+  // A frame is the page part alone, beside the area's own page picture.
+  if (frame) {
+    await writePage(`${area}-${frame}`, main);
+    continue;
+  }
+
   // boxOf hid the page header for the rim; the peek may need a button in it.
   await page.evaluate(() => {
     const header = document.querySelector('main')?.firstElementChild;
@@ -380,5 +452,81 @@ for (const { area, kind } of pages) {
     await writePage(area, main);
   }
 }
+
+// The features page: one picture per feature, the page under its header ("features" names them all,
+// "feature-quotes" one). They land in the folder `features` of the output folder.
+const features = await page.evaluate(() => window.showcase.features);
+// A long page shows its top: the features page frames every picture alike, 16 wide and 10 high.
+const tallest = Math.round(desktop[0] / 1.6);
+// The size of the live frame on the features page (FRAME in src/views/site/features/preview/featureFrame.ts).
+const liveFrame = [1640, 1025];
+// The pictures that exist, with their sizes: the features page shows a picture only when it is listed here.
+const listed = join(dashboard, 'src', 'views', 'site', 'features', 'components', 'featurePictures.json');
+const sizes = JSON.parse(readFileSync(listed, 'utf8'));
+
+// A feature that lives in a dialog: the buttons that open it, in order; the picture is the dialog.
+const inDialog = {
+  gallery: (shown) => [
+    shown.locator('[data-slot="page-create"] button').first(),
+    shown.getByRole('button', { name: 'Choose from the catalog' }),
+  ],
+  recap: (shown) => [shown.locator('[data-recap-open]').first()],
+};
+
+async function featureBox(feature) {
+  const openers = inDialog[feature];
+
+  if (!openers) return boxOf(page, 'body', desktop);
+
+  for (const opener of openers(page)) {
+    await opener.click();
+    await page.waitForTimeout(1500);
+  }
+
+  return page.locator('[role="dialog"]').first().boundingBox();
+}
+
+mkdirSync(join(output, 'features'), { recursive: true });
+
+for (const feature of features) {
+  if (areas.length > 0 && !areas.includes('features') && !areas.includes(`feature-${feature}`)) continue;
+
+  // The dev server loads the page again when a source file changes under it; such a picture is taken once more.
+  for (const attempt of [1, 2, 3]) {
+    try {
+      // A feature with a live page: the picture is that page's own first sight, at the frame's size, so the live
+      // page takes over without a jump and no picture is ever stretched.
+      if (!inDialog[feature] && feature !== 'codeEditor') {
+        await page.setViewportSize({ width: liveFrame[0], height: liveFrame[1] });
+        await page.goto(`${address}/feature-preview.html?feature=${feature}`, { waitUntil: 'load', timeout: 300_000 });
+        await page.waitForTimeout(3000);
+        await page.evaluate(() => document.activeElement?.blur?.());
+        const whole = { x: 0, y: 0, width: liveFrame[0], height: liveFrame[1] };
+
+        await writePage(feature, await shot(page, whole), join('features', feature));
+        sizes[feature] = [...liveFrame];
+        break;
+      }
+
+      await page.setViewportSize({ width: desktop[0], height: desktop[1] });
+      await open();
+      await page.evaluate((key) => window.showcase.drawFeature(key), feature);
+      const box = await featureBox(feature);
+      const height = Math.min(box.height, tallest);
+
+      await writePage(feature, await shot(page, { ...box, height }), join('features', feature));
+      sizes[feature] = [Math.round(box.width), Math.round(height)];
+      break;
+    } catch (error) {
+      console.log('again', feature, attempt, String(error).slice(0, 120));
+    }
+  }
+}
+
+// The code editor's feature picture is the home page's own editor picture: one editor, one picture of it.
+copyFileSync(join(output, 'editor-page.webp'), join(output, 'features', 'codeEditor.webp'));
+sizes.codeEditor = [1640, 922];
+
+writeFileSync(listed, `${JSON.stringify(sizes, null, 2)}\n`);
 
 await browser.close();

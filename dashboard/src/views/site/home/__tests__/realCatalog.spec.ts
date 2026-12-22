@@ -30,7 +30,7 @@ import galleryCapture from '../preview/fixtures/widget-gallery.json';
 import widgetsCapture from '../preview/fixtures/widgets.json';
 import economyRules from '../preview/fixtures/economy-earning-rules.json';
 import type { Json } from '../preview/fakeApi';
-import { sampleCustomCommands } from '../preview/replies/commands';
+import { sampleCustomCommands } from '../preview/sampleCommands';
 import { sampleReplies } from '../preview/sampleReplies';
 
 // The oracle is the checked-in capture of a fresh NomNomzBot install (preview/fixtures/*.json): every list

@@ -10,7 +10,7 @@
 // -----------------------------------------------------------------------------
 
 // Measures the area each homepage live widget draws in over one full loop of its scene, and saves it to
-// src/views/site/home/widgetAreas.json. The homepage shows each widget at that fixed area, so a widget never
+// src/views/site/components/widgetAreas.json. The homepage shows each widget at that fixed area, so a widget never
 // zooms or jumps while its content grows (Stoney, 2026-12-09, video of the chat box zooming in the OBS window).
 // It also takes the picture that stands in until the live widget runs (public/brand/live, posterOf in
 // widgetArea.ts): the same page cut to the same area, at the moment the homepage swaps the two.
@@ -25,7 +25,7 @@ import { chromium } from '@playwright/test';
 import sharp from 'sharp';
 
 const dashboard = fileURLToPath(new URL('..', import.meta.url));
-const home = join(dashboard, 'src', 'views', 'site', 'home');
+const home = join(dashboard, 'src', 'views', 'site', 'components');
 const output = join(home, 'widgetAreas.json');
 const pictures = join(dashboard, 'public', 'brand', 'live');
 const picturesOnly = process.argv.includes('--pictures');

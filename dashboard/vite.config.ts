@@ -165,12 +165,14 @@ export default defineConfig({
       },
     }),
   ],
-  // The app, and the page that runs one real widget live for the homepage (src/widget-demo).
+  // The app, the page that runs one real widget live for the homepage (src/widget-demo), and the page that runs one
+  // real dashboard page live for the features page (src/views/site/features/preview).
   build: {
     rollupOptions: {
       input: {
         main: fileURLToPath(new URL('./index.html', import.meta.url)),
         'widget-demo': fileURLToPath(new URL('./widget-demo.html', import.meta.url)),
+        'feature-preview': fileURLToPath(new URL('./feature-preview.html', import.meta.url)),
       },
     },
   },

@@ -14,6 +14,7 @@ import { createApp } from 'vue';
 import './styles/main.css';
 import { applyAccent, defaultAccent } from './lib/accent';
 import { i18n, startLocale } from './i18n';
+import { installScrollRestoration } from './router/scrollRestoration';
 import { createSiteRouter } from './router/siteOnly';
 import { followSiteTitle } from './router/siteTitle';
 import SiteApp from './SiteApp.vue';
@@ -27,6 +28,7 @@ const app = createApp(SiteApp);
 const router = createSiteRouter();
 
 app.use(i18n);
+installScrollRestoration(app, router);
 app.use(router);
 followSiteTitle(router);
 

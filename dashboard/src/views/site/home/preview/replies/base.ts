@@ -14,7 +14,7 @@ import type { RouteRecordRaw } from 'vue-router';
 import { merge } from '@/lib/array';
 import { dashboardRoutes } from '@/router/dashboard';
 
-import { sampleChannel } from '../../sampleChannel';
+import { sampleChannel } from '../sampleChannel';
 import type { FakeReply } from '../fakeApi';
 import { ownerActionKeys } from './actionKeys';
 import { channelPath, get, list, minutesAgo, one, sampleChannelId } from './shape';

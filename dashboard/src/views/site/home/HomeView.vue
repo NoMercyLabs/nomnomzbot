@@ -15,67 +15,71 @@
 // request: its previews are filled from the sample file.
 import { useI18n } from 'vue-i18n';
 
-import { legalPaths } from '@/views/site/legal/legalFacts';
+import '../components/brand.css';
+import HomeSignIn from '../components/HomeSignIn.vue';
+import SiteFooter from '../components/SiteFooter.vue';
+import SiteHeader from '../components/SiteHeader.vue';
+import BrandHero from './components/BrandHero.vue';
+import ConnectsSection from './components/ConnectsSection.vue';
+import DeploySection from './components/DeploySection.vue';
+import FeatureGroups from './components/FeatureGroups.vue';
+import MoreFeatures from './components/MoreFeatures.vue';
+import SkillLadder from './components/SkillLadder.vue';
+import StageDemo from './components/StageDemo.vue';
+import TickerBand from './components/TickerBand.vue';
 
-import DeploySection from './DeploySection.vue';
-import FeatureGroups from './FeatureGroups.vue';
-import HomeHeader from './HomeHeader.vue';
-import HomeSignIn from './HomeSignIn.vue';
-import './brand.css';
-import BrandHero from './BrandHero.vue';
-import StreamStage from './StreamStage.vue';
-import TickerBand from './TickerBand.vue';
-
-const integrations: string[] = ['spotify', 'discord', 'youtube', 'tts', 'obs'];
 const { t } = useI18n();
 </script>
 
 <template>
-  <div class="brand overflow-x-clip">
+  <!-- Every section is one screen of its own (brand-screen); none rides into the next. -->
+  <div class="brand brand-snap overflow-x-clip">
     <div class="relative">
-      <!-- From 1800px wide the page grows with the window, so a big screen is used, not a strip in its middle. -->
-      <div class="absolute inset-x-0 top-0 z-30 mx-auto max-w-6xl px-6 py-8 min-[112.5rem]:max-w-[min(120rem,88vw)]">
-        <HomeHeader />
+      <div class="brand-wrap absolute inset-x-0 top-0 z-30 py-6">
+        <SiteHeader />
       </div>
       <BrandHero />
     </div>
 
-    <!-- The stage rides up into the hero, so the overlays on it are the first thing under the title. -->
-    <div class="relative z-10 mx-auto -mt-24 max-w-5xl px-6 min-[112.5rem]:max-w-[min(100rem,70vw)]">
-      <StreamStage />
-    </div>
+    <section class="brand-screen">
+      <div class="brand-wrap">
+        <StageDemo />
+      </div>
+    </section>
 
-    <!-- A lime band of bot events, slapped across the page at a tilt. -->
-    <div class="band my-24 -rotate-2 border-y-4 border-(--brand-ink) bg-(--brand-lime) py-3">
-      <TickerBand />
-    </div>
+    <!-- The ladder's screen ends on a lime band of bot events, slapped across the page at a tilt. -->
+    <section class="brand-screen gap-[clamp(1.5rem,5svh,3rem)]">
+      <div class="brand-wrap is-stage">
+        <SkillLadder />
+      </div>
+      <div class="band -rotate-2 border-y-4 border-(--brand-ink) bg-(--brand-lime) py-3">
+        <TickerBand />
+      </div>
+    </section>
 
-    <div class="mx-auto flex w-full max-w-6xl flex-col gap-16 px-6 pb-8 min-[112.5rem]:max-w-[min(120rem,88vw)]">
-      <main class="flex flex-col gap-24 md:gap-32">
-        <section class="flex flex-col items-center gap-4 text-center">
-          <p class="text-balance text-3xl font-extrabold tracking-tight sm:text-5xl">
+    <main>
+      <FeatureGroups />
+      <ConnectsSection />
+      <MoreFeatures />
+
+      <section class="brand-screen">
+        <div class="brand-wrap flex flex-col gap-[clamp(1.25rem,4.5svh,4rem)]">
+          <p
+            class="text-balance text-center text-3xl font-extrabold tracking-tight
+              sm:text-[clamp(1.875rem,5.4svh,3rem)] sm:leading-none"
+          >
             {{ t('site.home.audience.line') }}
           </p>
-          <p class="text-sm text-(--brand-muted)">{{ t('site.home.features.sampleNote') }}</p>
-        </section>
-        <FeatureGroups />
-        <DeploySection />
+          <DeploySection />
+        </div>
+      </section>
+    </main>
 
-        <section id="integrations" class="flex scroll-mt-6 flex-col items-center gap-3 text-center">
-          <p class="text-sm text-muted-foreground">{{ t('site.home.integrations.title') }}</p>
-          <ul class="flex flex-wrap justify-center gap-2">
-            <li
-              v-for="(name, index) in integrations"
-              :key="name"
-              class="brand-sticker px-4 py-1.5 text-sm font-extrabold"
-              :style="{ transform: `rotate(${index % 2 === 0 ? -2 : 2}deg)` }"
-            >
-              {{ t(`site.home.integrations.${name}`) }}
-            </li>
-          </ul>
-        </section>
-
-        <section class="relative isolate">
+    <!-- The last screen: the closing call in its middle, the footer on its bottom edge. -->
+    <div class="brand-screen justify-between gap-12 pb-8">
+      <span aria-hidden="true" />
+      <section class="brand-wrap">
+        <div class="relative isolate">
           <img
             src="/brand/splash.webp"
             alt=""
@@ -97,28 +101,10 @@ const { t } = useI18n();
             <p class="text-lg font-semibold">{{ t('site.home.cta.body') }}</p>
             <HomeSignIn size="lg" show-note self-host-when-closed class="brand-button" />
           </div>
-        </section>
-      </main>
+        </div>
+      </section>
 
-      <footer
-        class="flex flex-wrap items-center justify-between gap-2 border-t border-border pt-4 text-sm text-muted-foreground"
-      >
-        <span>{{ t('site.home.footer.text') }}</span>
-        <nav class="flex flex-wrap gap-4" data-legal-links>
-          <RouterLink class="hover:text-foreground" :to="`/${legalPaths.privacy}`">{{
-            t('site.home.footer.privacy')
-          }}</RouterLink>
-          <RouterLink class="hover:text-foreground" :to="`/${legalPaths.terms}`">{{
-            t('site.home.footer.terms')
-          }}</RouterLink>
-        </nav>
-        <a
-          class="hover:text-foreground"
-          :href="t('site.home.githubUrl')"
-          target="_blank"
-          rel="noopener"
-        >{{ t('site.home.github') }}</a>
-      </footer>
+      <SiteFooter />
     </div>
   </div>
 </template>

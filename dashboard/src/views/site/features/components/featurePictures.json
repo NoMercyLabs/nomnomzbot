@@ -1,0 +1,278 @@
+{
+  "overlays": [
+    1640,
+    1025
+  ],
+  "obs": [
+    1640,
+    1025
+  ],
+  "platforms": [
+    1640,
+    1025
+  ],
+  "commands": [
+    1640,
+    1025
+  ],
+  "spam": [
+    1640,
+    1025
+  ],
+  "steps": [
+    1640,
+    1025
+  ],
+  "rewards": [
+    1640,
+    1025
+  ],
+  "currency": [
+    1640,
+    1025
+  ],
+  "store": [
+    1640,
+    1025
+  ],
+  "songRequests": [
+    1640,
+    1025
+  ],
+  "tts": [
+    1640,
+    1025
+  ],
+  "voices": [
+    1640,
+    1025
+  ],
+  "pipelines": [
+    1640,
+    1025
+  ],
+  "streamStats": [
+    1640,
+    1025
+  ],
+  "chatStats": [
+    1640,
+    1025
+  ],
+  "spotify": [
+    1640,
+    1025
+  ],
+  "codeEditor": [
+    1640,
+    922
+  ],
+  "streamInfo": [
+    1640,
+    1025
+  ],
+  "livePage": [
+    1640,
+    1025
+  ],
+  "vtube": [
+    1640,
+    1025
+  ],
+  "builtins": [
+    1640,
+    1025
+  ],
+  "eventReplies": [
+    1640,
+    1025
+  ],
+  "timers": [
+    1640,
+    1025
+  ],
+  "quotes": [
+    1640,
+    1025
+  ],
+  "polls": [
+    1640,
+    1025
+  ],
+  "voiceTriggers": [
+    1640,
+    1025
+  ],
+  "trust": [
+    1640,
+    1025
+  ],
+  "queue": [
+    1640,
+    1025
+  ],
+  "history": [
+    1640,
+    1025
+  ],
+  "roles": [
+    1640,
+    1025
+  ],
+  "games": [
+    1640,
+    1025
+  ],
+  "giveaways": [
+    1640,
+    1025
+  ],
+  "leaderboards": [
+    1640,
+    1025
+  ],
+  "sounds": [
+    1640,
+    1025
+  ],
+  "mediaShare": [
+    1640,
+    1025
+  ],
+  "scripts": [
+    1640,
+    1025
+  ],
+  "recap": [
+    896,
+    651
+  ],
+  "streamDeck": [
+    1640,
+    1025
+  ],
+  "supporters": [
+    1640,
+    1025
+  ],
+  "visualEditor": [
+    1640,
+    1025
+  ],
+  "discord": [
+    1640,
+    1025
+  ],
+  "gallery": [
+    800,
+    543
+  ],
+  "chatConsole": [
+    1640,
+    1025
+  ],
+  "people": [
+    1640,
+    1025
+  ],
+  "permits": [
+    1640,
+    1025
+  ],
+  "automod": [
+    1640,
+    1025
+  ],
+  "blockedTerms": [
+    1640,
+    1025
+  ],
+  "chatFilters": [
+    1640,
+    1025
+  ],
+  "banned": [
+    1640,
+    1025
+  ],
+  "reports": [
+    1640,
+    1025
+  ],
+  "shoutouts": [
+    1640,
+    1025
+  ],
+  "adScheduler": [
+    1640,
+    1025
+  ],
+  "greetings": [
+    1640,
+    1025
+  ],
+  "personality": [
+    1640,
+    1025
+  ],
+  "basics": [
+    1640,
+    1025
+  ],
+  "ownBot": [
+    1640,
+    1025
+  ],
+  "guestStar": [
+    1640,
+    1025
+  ],
+  "webhooks": [
+    1640,
+    1025
+  ],
+  "customFeeds": [
+    1640,
+    1025
+  ],
+  "pickLists": [
+    1640,
+    1025
+  ],
+  "federation": [
+    1640,
+    1025
+  ],
+  "yourData": [
+    1640,
+    1025
+  ],
+  "eventJournal": [
+    1640,
+    1025
+  ],
+  "channelManagement": [
+    1640,
+    1025
+  ],
+  "featureSwitches": [
+    1640,
+    1025
+  ],
+  "resourceLimits": [
+    1640,
+    1025
+  ],
+  "lurk": [
+    1640,
+    1025
+  ],
+  "whitelist": [
+    1640,
+    1025
+  ],
+  "massBan": [
+    1640,
+    1025
+  ]
+}

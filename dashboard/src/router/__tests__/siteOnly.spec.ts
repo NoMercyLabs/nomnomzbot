@@ -17,6 +17,7 @@ import { createMemoryHistory, createRouter, RouterView, type Router } from 'vue-
 import { i18n, setLocale } from '@/i18n';
 import { siteOnlyRoutes } from '@/router/siteOnly';
 import { followSiteTitle } from '@/router/siteTitle';
+import dutchHome from '@/views/site/home/i18n/nl.json';
 
 import { sitePages } from '../../../vite.site.config';
 
@@ -56,14 +57,14 @@ afterEach(() => {
 });
 
 describe('the public site router', () => {
-  it('has the home page, the login page and the not-found page, and nothing else', () => {
+  it('has the home, features, login and not-found pages, and nothing else', () => {
     const router: Router = createRouter({ history: createMemoryHistory(), routes: siteOnlyRoutes });
     const names = router
       .getRoutes()
       .map((route) => String(route.name ?? ''))
       .filter(Boolean);
 
-    expect(names.sort()).toEqual(['home', 'login', 'not-found']);
+    expect(names.sort()).toEqual(['features', 'home', 'login', 'not-found']);
   });
 
   // The static host answers 404 for a path without its own file, so the build config lists every real page.
@@ -113,12 +114,12 @@ describe('the public site router', () => {
     mount(Shell, { global: { plugins: [router, i18n] } });
     await flushPromises();
 
-    expect(document.title).toBe('NomNomzBot: run your stream, not your admin work');
+    expect(document.title).toBe('NomNomzBot: streaming made easy, even the hard parts');
 
     await setLocale('nl');
     await flushPromises();
 
-    expect(document.title).toBe('NomNomzBot: run je stream, niet je administratie');
+    expect(document.title).toBe(dutchHome.site.home.title);
     await setLocale('en');
   });
 

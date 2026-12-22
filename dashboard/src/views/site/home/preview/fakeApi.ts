@@ -11,12 +11,14 @@
 
 // The fake data layer of the home page previews. The previews mount the real dashboard pages; those
 // pages read through the typed api client. While a preview is open, one client middleware answers
-// every request from the sample table below, so nothing leaves the browser. A path the table does not
-// know gets a plain 404, and the page shows the error state it would show for any missing data.
+// every request from the sample table below, so nothing leaves the browser. A read the table does not
+// know gets a plain 404, and the page shows the error state it would show for any missing data. A change
+// (a switch, a save, a delete) is kept in memory (edits.ts) and answered as saved, so a visitor can try the page.
 // This layer is the one place outside src/api that holds the client: it is a client middleware, not a reader.
 // eslint-disable-next-line no-restricted-imports
 import { client } from '@/api/client';
 
+import { keepEdit, savedRecord, withEdits } from './edits';
 import { sampleReplies } from './sampleReplies';
 
 // The plain values a JSON answer is made of.
@@ -58,14 +60,47 @@ function json(status: number, body: Json): Response {
   });
 }
 
-// The first sample reply for a request, or null when none fits.
-export function answer(method: string, url: URL): Response | null {
+function replyFor(method: string, path: string): FakeReply | undefined {
   const fits = (reply: FakeReply): boolean =>
-    reply.method === method && toPattern(reply.path).test(url.pathname);
-  const found = extraReplies.find(fits) ?? sampleReplies.find(fits);
+    reply.method === method && toPattern(reply.path).test(path);
 
-  if (found)
-    return json(200, found.body(url));
+  return extraReplies.find(fits) ?? sampleReplies.find(fits);
+}
+
+// What the sample holds at an address, with the visitor's changes: the record a change is saved into.
+function recordAt(url: URL): Json | undefined {
+  const body = replyFor('GET', url.pathname)?.body(url);
+
+  return typeof body === 'object' && body !== null && 'data' in body
+    ? body.data
+    : undefined;
+}
+
+// A change the sample has no answer of its own for: it is kept, and the bot's "saved" answer goes back.
+function saved(method: string, url: URL, sent: Json): Response {
+  keepEdit(method, url.pathname, sent);
+
+  const data = method === 'DELETE'
+    ? null
+    : savedRecord(url.pathname, sent, recordAt(url));
+
+  return json(200, { status: 'success', data });
+}
+
+// The sample's answer to a request, or null when none fits. `sent` is the body of a change.
+export function answer(method: string, url: URL, sent: Json = null): Response | null {
+  const found = replyFor(method, url.pathname);
+
+  if (found) {
+    const body = found.body(url);
+
+    return json(200, method === 'GET'
+      ? withEdits(url.pathname, body)
+      : body);
+  }
+
+  if (method !== 'GET')
+    return saved(method, url, sent);
 
   unmatched.push(`${method} ${url.pathname}`);
 
@@ -76,11 +111,19 @@ export function answer(method: string, url: URL): Response | null {
   return json(404, { title: 'Not part of the sample', status: 404 });
 }
 
+// The body of a change; a read, an upload or an empty body sends nothing the sample can keep.
+async function sentBy(request: Request): Promise<Json> {
+  if (request.method === 'GET')
+    return null;
+
+  return request.clone().json().then((body: Json) => body, () => null);
+}
+
 // Starts answering. The returned function stops it; calls are counted, so two open previews share one layer.
 let users = 0;
 const middleware = {
-  onRequest({ request }: { request: Request }) {
-    return answer(request.method, new URL(request.url)) ?? undefined;
+  async onRequest({ request }: { request: Request }) {
+    return answer(request.method, new URL(request.url), await sentBy(request)) ?? undefined;
   },
 };
 

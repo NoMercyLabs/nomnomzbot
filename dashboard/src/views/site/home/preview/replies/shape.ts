@@ -9,7 +9,7 @@
 //  SPDX-License-Identifier: PolyForm-Noncommercial-1.0.0
 // -----------------------------------------------------------------------------
 
-import { sampleChannel } from '../../sampleChannel';
+import { sampleChannel } from '../sampleChannel';
 import type { FakeReply, Json } from '../fakeApi';
 
 // The invented channel every preview belongs to. Its id is no real channel id.

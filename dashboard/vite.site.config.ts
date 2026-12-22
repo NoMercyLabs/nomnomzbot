@@ -26,7 +26,7 @@ import { widgetDemoSdk } from './vite-plugins/widgetDemoSdk';
 export const siteDomain: string = 'nomnomz.bot';
 
 // The router's real pages besides the home page: each gets its own file, so the host answers 200 for it.
-export const sitePages = ['login'] as const;
+export const sitePages = ['features', 'login'] as const;
 
 export default defineConfig({
   plugins: [
@@ -39,7 +39,13 @@ export default defineConfig({
   build: {
     outDir: 'dist-site',
     emptyOutDir: true,
-    rollupOptions: { input: { site: resolve('site.html'), 'widget-demo': resolve('widget-demo.html') } },
+    rollupOptions: {
+      input: {
+        site: resolve('site.html'),
+        'widget-demo': resolve('widget-demo.html'),
+        'feature-preview': resolve('feature-preview.html'),
+      },
+    },
   },
   resolve: {
     alias: {

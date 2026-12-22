@@ -16,42 +16,15 @@
 import type { JsonObject } from '@/lib/json';
 import { items as storeItems } from '@/views/site/home/preview/replies/economy';
 import { nowPlaying, tracks } from '@/views/site/home/preview/replies/music';
-import { sampleChannel, sampleColor } from '@/views/site/home/sampleChannel';
-
-const CDN = 'https://static-cdn.jtvnw.net';
-const BOT = {
-  name: 'NomNomzBot',
-  color: '#FF2D6F',
-  avatarUrl: '/brand/appicon.webp',
-};
-const badgeSets = {
-  broadcaster: '5527c58c-fb7d-422d-b71b-f309dcb85cc1',
-  moderator: '3267646d-33f0-4b17-b3df-f923a41db1d0',
-  vip: 'b817aba4-fad8-49e2-b88a-7cc744dfa6ec',
-  subscriber: '5d9f2208-5dd8-11e7-8513-2ff4adfae661',
-} as const;
-
-type Role = keyof typeof badgeSets;
-
-const roles = {
-  [sampleChannel.handle]: 'broadcaster',
-  [BOT.name]: 'moderator',
-  mod_kris: 'moderator',
-  nite_owl22: 'vip',
-  daisy_plays: 'subscriber',
-} as const satisfies Record<string, Role>;
-
-// Twitch's default profile picture: a white head and shoulders on the viewer's chat color. Drawn here, because
-// Twitch only has it in its own colors and the sample viewers use the page's colors.
-function silhouette(name: string): string {
-  const color = sampleColor(name) ?? '#9147FF';
-  const drawing = '<svg xmlns="http://www.w3.org/2000/svg" viewBox="0 0 60 60">' +
-    `<path fill="${color}" d="M0 0h60v60H0z"/>` +
-    '<circle cx="30" cy="23" r="10" fill="none" stroke="#fff" stroke-width="4"/>' +
-    '<path d="M13 49c2-9 9-13 17-13s15 4 17 13" fill="none" stroke="#fff" stroke-width="4"/></svg>';
-
-  return `data:image/svg+xml,${encodeURIComponent(drawing)}`;
-}
+import { sampleChannel, sampleColor } from '@/views/site/home/preview/sampleChannel';
+import {
+  avatarOf,
+  badgeUrls,
+  BOT,
+  roleOf,
+  silhouette,
+  type Role,
+} from '@/views/site/home/preview/sampleViewers';
 
 /** One step of a demo: an event the widget hears, then a wait in ms before the next. */
 export type Step = {
@@ -66,19 +39,17 @@ function badgeOf(role: Role | undefined) {
   if (!role)
     return [];
 
-  const urls = { 1: `${CDN}/badges/v1/${badgeSets[role]}/1`, 2: `${CDN}/badges/v1/${badgeSets[role]}/2` };
-
   return [{
     setId: role,
     id: '1',
-    urls,
+    urls: badgeUrls(role),
   }];
 }
 
 type ReplyTo = { to: string; body: string };
 
 function say(name: string, text: string, after: number, reply?: ReplyTo): Step {
-  const role = roles[name];
+  const role = roleOf(name);
   const isBot = name === BOT.name;
 
   next += 1;
@@ -102,9 +73,7 @@ function say(name: string, text: string, after: number, reply?: ReplyTo): Step {
       color: isBot
         ? BOT.color
         : sampleColor(name),
-      avatarUrl: isBot
-        ? BOT.avatarUrl
-        : silhouette(name),
+      avatarUrl: avatarOf(name),
       timestamp: new Date().toISOString(),
       messageType: 'text',
       provider: 'twitch',
@@ -332,7 +301,7 @@ export const scenes: Record<string, Scene> = {
   sr_queue: { steps: songQueue },
   // Three messages at most, so a chat stays a short stack beside the page and the stream, never the full height.
   chat_box: { settings: chatSettings, steps: () => commandsChat() },
-  // The commands page shows !trial selected, with !bonk and !8ball in the list.
+  // The commands page lists !love, !deaths and !8ball.
   commands: { settings: chatSettings, steps: () => commandsChat() },
   // The moderation section's ladder (site.home.areas.moderation.scene.rows): the same four viewers, the same outcomes.
   moderation: { settings: chatSettings, steps: () => moderationChat() },
@@ -340,10 +309,10 @@ export const scenes: Record<string, Scene> = {
 
 function commandsChat(): Step[] {
   return [
-    say('toast_goblin', '!trial nite_owl22', 900),
-    bot('The court finds nite_owl22 87% guilty. Evidence: "i did not eat the last cookie"', 'toast_goblin', '!trial nite_owl22', 1700),
-    say('nite_owl22', '!bonk toast_goblin', 900),
-    bot('nite_owl22 bonks toast_goblin! Bonks so far: 315', 'nite_owl22', '!bonk toast_goblin', 1700),
+    say('toast_goblin', '!love nite_owl22', 900),
+    bot('There is 87% love between toast_goblin and nite_owl22.', 'toast_goblin', '!love nite_owl22', 1700),
+    say('nite_owl22', '!deaths', 900),
+    bot('crumb_tv has died 13 times so far.', 'nite_owl22', '!deaths', 1700),
     say('daisy_plays', '!8ball will the overlay ship today?', 900),
     bot('Signs point to yes.', 'daisy_plays', '!8ball will the overlay ship today?', 2400),
   ];

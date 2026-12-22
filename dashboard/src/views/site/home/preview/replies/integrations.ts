@@ -9,7 +9,7 @@
 //  SPDX-License-Identifier: PolyForm-Noncommercial-1.0.0
 // -----------------------------------------------------------------------------
 
-import { sampleChannel } from '../../sampleChannel';
+import { sampleChannel } from '../sampleChannel';
 import type { FakeReply } from '../fakeApi';
 import integrationsCapture from '../fixtures/integrations.json';
 import integrationsSpotify from '../fixtures/integrations-spotify.json';
@@ -73,10 +73,10 @@ export const integrationReplies: FakeReply[] = [
     status: 'success',
     data: {
       connected: true,
-      login: null,
-      displayName: null,
+      login: 'snack_helper',
+      displayName: 'Snack Helper',
       profileImageUrl: null,
-      usesSharedBot: true,
+      usesSharedBot: false,
     },
   }),
 ];

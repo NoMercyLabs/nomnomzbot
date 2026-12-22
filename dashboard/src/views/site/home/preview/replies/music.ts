@@ -13,7 +13,7 @@ import { merge } from '@/lib/array';
 
 import type { FakeReply } from '../fakeApi';
 import musicConfig from '../fixtures/music-config.json';
-import { sampleColor } from '../../sampleChannel';
+import { sampleColor } from '../sampleChannel';
 import { channelPath, fixture, get, one, minutesAgo } from './shape';
 
 const music = `${channelPath}/music`;

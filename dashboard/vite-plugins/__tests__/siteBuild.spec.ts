@@ -91,4 +91,62 @@ describe('the public site build', () => {
     expect(html).toContain('<meta property="og:url" content="https://nomnomz.bot/" />');
     expect(html).not.toContain('site:meta');
   });
+
+  it('gives a link preview everything it shows: both card kinds, a picture with its size and its words', () => {
+    const transform = siteFiles('nomnomz.bot', []).transformIndexHtml as (html: string) => string;
+    const html: string = transform('<head><!-- site:meta --></head>');
+    const words = JSON.parse(readFileSync('./src/views/site/home/i18n/en.json', 'utf8')) as {
+      site: { home: { title: string; shareAlt: string } };
+    };
+
+    expect(html).toContain('<meta property="og:image" content="https://nomnomz.bot/og-image.png" />');
+    expect(html).toContain(`<meta property="og:image:alt" content="${words.site.home.shareAlt}" />`);
+    expect(html).toContain('<meta property="og:locale" content="en_US" />');
+    expect(html).toContain('<meta name="twitter:card" content="summary_large_image" />');
+    expect(html).toContain(`<meta name="twitter:title" content="${words.site.home.title}" />`);
+    expect(html).toContain('<meta name="twitter:image" content="https://nomnomz.bot/og-image.png" />');
+  });
+
+  it('gives the features page its own title, description, address and picture', () => {
+    const words = JSON.parse(readFileSync('./src/views/site/features/i18n/en.json', 'utf8')) as {
+      site: { features: { pageTitle: string; description: string } };
+    };
+    const plugin: Plugin = siteFiles('nomnomz.bot', ['features', 'login']);
+    const transform = plugin.transformIndexHtml as (html: string) => string;
+    const home: string = transform('<head><!-- site:meta --></head>');
+    const { files } = emittedBy(plugin, home);
+    const byName: Map<string, string> = new Map(files.map((file) => [file.fileName, file.source]));
+    const features: string = byName.get('features.html') ?? '';
+
+    expect(features).toContain(`<title>${words.site.features.pageTitle}</title>`);
+    expect(features).toContain(`<meta name="description" content="${words.site.features.description}" />`);
+    expect(features).toContain('<link rel="canonical" href="https://nomnomz.bot/features" />');
+    expect(features).toContain('<meta property="og:url" content="https://nomnomz.bot/features" />');
+    expect(features).toContain('<meta property="og:image" content="https://nomnomz.bot/og-features.png" />');
+    expect(features).not.toContain('og-image.png');
+    // The home page and a page without words of its own keep the home page's tags.
+    expect(byName.get('index.html')).toBe(home);
+    expect(byName.get('login.html')).toBe(home);
+  });
+
+  it('lists the pages with words of their own in a sitemap that robots.txt points at', () => {
+    const { files } = emittedBy(siteFiles('nomnomz.bot', ['features', 'login']), 'page');
+    const byName: Map<string, string> = new Map(files.map((file) => [file.fileName, file.source]));
+    const sitemap: string = byName.get('sitemap.xml') ?? '';
+
+    expect(sitemap).toContain('<loc>https://nomnomz.bot/</loc>');
+    expect(sitemap).toContain('<loc>https://nomnomz.bot/features</loc>');
+    expect(sitemap).not.toContain('login');
+    expect(byName.get('robots.txt')).toContain('Sitemap: https://nomnomz.bot/sitemap.xml');
+  });
+
+  it('has every link preview picture in the public folder at 1200 by 630', () => {
+    const sizes: number[][] = ['og-image.png', 'og-features.png'].map((name) => {
+      const header: Buffer = readFileSync(`./public/${name}`).subarray(16, 24);
+
+      return [header.readUInt32BE(0), header.readUInt32BE(4)];
+    });
+
+    expect(sizes).toEqual([[1200, 630], [1200, 630]]);
+  });
 });

@@ -1,0 +1,40 @@
+<!doctype html>
+<!--
+  Copyright (c) NoMercy Labs.
+
+  This file is part of NomNomzBot. You may use, change and share it for free,
+  for any noncommercial purpose, under the PolyForm Noncommercial License
+  1.0.0. You may not earn money with it. Distributed WITHOUT ANY WARRANTY.
+  See LICENSE for details, and TRADEMARKS.md for the name and logo.
+
+  SPDX-License-Identifier: PolyForm-Noncommercial-1.0.0
+-->
+<!-- One real dashboard page on the sample channel, framed by the features page
+     (src/views/site/features/preview/main.ts). Open /feature-preview.html?feature=quotes . -->
+<html lang="en" class="dark">
+  <head>
+    <meta charset="UTF-8" />
+    <meta name="color-scheme" content="dark" />
+    <meta name="robots" content="noindex" />
+    <style>
+      html {
+        background: oklch(0.177638 0 0);
+      }
+      /* The dev server's own floating button is not part of the product. */
+      [id^='vue-devtools'],
+      .vue-devtools__anchor {
+        display: none !important;
+      }
+      #preview {
+        width: 100vw;
+        height: 100vh;
+        overflow: hidden;
+      }
+    </style>
+    <title>NomNomzBot feature preview</title>
+  </head>
+  <body>
+    <div id="preview"></div>
+    <script type="module" src="/src/views/site/features/preview/main.ts"></script>
+  </body>
+</html>

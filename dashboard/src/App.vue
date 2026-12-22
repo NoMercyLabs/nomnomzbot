@@ -13,9 +13,11 @@ import { useBackCloses } from '@/composables/useBackCloses';
 import { useRouter } from 'vue-router';
 
 import { usePwaUpdate } from '@/composables/usePwaUpdate';
+import { useWindowScroll } from '@/router/scrollRestoration';
 
 useBackCloses();
 usePwaUpdate(useRouter());
+useWindowScroll();
 </script>
 
 <template>

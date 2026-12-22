@@ -1,0 +1,8 @@
+{
+  "providers": ["edge", "azure", "elevenlabs"],
+  "modes": ["self_host", "byok"],
+  "minPermissions": ["everyone", "subscribers", "vip", "moderators", "broadcaster"],
+  "maxCharactersLimit": 500,
+  "cooldownSecondsDefault": 0,
+  "cooldownSecondsMax": 3600
+}

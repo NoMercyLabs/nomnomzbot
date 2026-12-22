@@ -9,7 +9,7 @@
 //  SPDX-License-Identifier: PolyForm-Noncommercial-1.0.0
 // -----------------------------------------------------------------------------
 
-import { flushPromises, mount, type VueWrapper } from '@vue/test-utils';
+import { enableAutoUnmount, flushPromises, mount, type VueWrapper } from '@vue/test-utils';
 import { afterEach, beforeEach, describe, expect, it, vi } from 'vitest';
 import { createMemoryHistory, createRouter, type Router } from 'vue-router';
 import { defineComponent } from 'vue';
@@ -24,6 +24,9 @@ import {
   previewAreas,
   type PreviewArea,
 } from '../preview/previewAreas';
+
+// The feature story tells every area but the connections page (Stoney, 2026-12-22: OBS is told in the first folds).
+const shownAreas = previewAreas.filter((area) => area !== 'platforms');
 
 const Shell = defineComponent({ components: { RouterView }, template: '<RouterView />' });
 
@@ -50,12 +53,16 @@ afterEach(() => {
   document.body.innerHTML = '';
 });
 
+// A page left mounted keeps its timers and would patch nodes the cleanup above already removed.
+// Registered last, so it runs first: the page unmounts before the body is emptied.
+enableAutoUnmount(afterEach);
+
 describe('the site root', () => {
   it('shows the home page instead of redirecting to sign in', async () => {
     const { wrapper, router } = await openRoot();
 
     expect(router.currentRoute.value.name).toBe('home');
-    expect(wrapper.find('h1').text()).toBe('Run your stream. Skip the busywork.');
+    expect(wrapper.find('h1').text()).toBe('Streaming made easy. Even the hard parts.');
   });
 
   it('never sends a visitor to the app while sign-in is closed', async () => {
@@ -64,20 +71,17 @@ describe('the site root', () => {
     expect(wrapper.findAll('a').some((link) => link.attributes('href') === '/app')).toBe(false);
   });
 
-  it('points every in-page header link at a section that exists on the page', async () => {
-    const { wrapper } = await openRoot();
+  // Stoney, 2026-12-22: the links to the self-host and integrations sections "doesn't matter anymore".
+  it('points the header at the features page, and at no section of the home page', async () => {
+    const { wrapper, router } = await openRoot();
 
-    const targets: string[] = wrapper
+    const targets = wrapper
       .findAll('header nav a')
       .map((link) => link.attributes('href') ?? '')
-      .filter((href) => href.startsWith('#'));
+      .filter((href) => href.startsWith('/'));
 
-    expect(targets).toEqual(['#features', '#deploy', '#integrations']);
-
-    const missing = targets.filter((target) =>
-      !wrapper.find(target).exists());
-
-    expect(missing).toEqual([]);
+    expect(targets).toEqual(['/features']);
+    expect(router.resolve('/features').name).toBe('features');
   });
 
   // Stoney 2026-10-13, on a phone (translated from Dutch): "it is not really user-friendly on mobile, is it."
@@ -96,8 +100,6 @@ describe('the site root', () => {
 
     expect(links).toEqual([
       'Features',
-      'Self-host',
-      'Integrations',
       'Documentation',
       'GitHub',
     ]);
@@ -134,7 +136,7 @@ describe('the site root', () => {
     const pageOf = (area: PreviewArea) => `/showcase/${area}-page.webp`;
     const fileOf = (src: string | undefined) => src?.split('?')[0];
 
-    expect(images.map((image) => fileOf(image.attributes('src'))).sort()).toEqual(previewAreas.map(pageOf).sort());
+    expect(images.map((image) => fileOf(image.attributes('src'))).sort()).toEqual(shownAreas.map(pageOf).sort());
 
     // Each address carries the pictures' version, so a new capture is never shown from an old cache.
     for (const image of images) {
@@ -170,7 +172,7 @@ describe('the feature groups', () => {
     const areas = groups.map((group) => group.attributes('data-feature-group'));
 
     // Each area once, in whatever order the sections are built.
-    expect([...areas].sort()).toEqual([...previewAreas].sort());
+    expect([...areas].sort()).toEqual([...shownAreas].sort());
 
     for (const group of groups) {
       const area = group.attributes('data-feature-group') as PreviewArea;
@@ -186,8 +188,8 @@ describe('the feature groups', () => {
 
       expect(points).toEqual(copy.points);
       expect(copy.points).toHaveLength(3);
-      // The page has one loud action, the sign-in; a section never adds its own.
-      expect(group.findAll('a, button')).toHaveLength(0);
+      // The page has one loud action, the sign-in; a section never adds its own. A demo to play with is no action.
+      expect(group.findAll('a, button:not([data-demo])')).toHaveLength(0);
     }
   });
 
@@ -202,11 +204,100 @@ describe('the feature groups', () => {
     expect(words.site.home.hero.finePrint).not.toMatch(/credit card|seat/i);
   });
 
+  // Stoney, 2026-12-22: "the unlimited free version is the self-hosted version. The SaaS version is not fully free."
+  it('promise every feature for free only to a self-hoster, and a free base tier on the hosted version', async () => {
+    const { wrapper } = await openRoot();
+    const hero = wrapper.find('[data-slot="hero"]');
+    const freeClaims = hero
+      .findAll('[data-slot="point"]')
+      .map((item) => item.text())
+      .filter((point) => /free/i.test(point));
+
+    expect(freeClaims).toEqual([
+      'Self-host it and every feature is free. The hosted version gets a free base tier.',
+    ]);
+
+    expect(wrapper.find('#deploy').text()).toContain(
+      'A free base tier with the core features; paid tiers add the rest',
+    );
+
+    expect(wrapper.text()).not.toContain('Free, forever.');
+  });
+
   it('say once, above the groups, that the channel and the viewers are invented', async () => {
     const { wrapper } = await openRoot();
 
     expect(wrapper.text()).toContain(words.site.home.features.sampleNote);
     expect(wrapper.text()).toContain('crumb_tv');
+  });
+});
+
+// Stoney, 2026-12-22: "you click add it to my OBS, and everything is handled for the user".
+describe('the one-click demo', () => {
+  const onStream = (wrapper: VueWrapper) =>
+    wrapper.findAll('[data-stage-widget]').map((widget) => widget.attributes('data-stage-widget'));
+  const sources = (wrapper: VueWrapper) =>
+    wrapper.findAll('[data-stage-source]').map((source) => source.text());
+
+  it('puts an overlay on the stream and lists its OBS source when its shelf card is clicked', async () => {
+    const { wrapper } = await openRoot();
+    const card = wrapper.find('[data-shelf-item="chat_box"]');
+
+    expect(card.text()).toContain(words.site.home.oneClick.add);
+
+    await card.trigger('click');
+
+    expect(onStream(wrapper)).toEqual(['chat_box']);
+    expect(sources(wrapper)).toEqual([words.site.home.stage.widgetSources.chat_box]);
+    expect(card.attributes('aria-pressed')).toBe('true');
+    expect(card.text()).toContain(words.site.home.oneClick.remove);
+  });
+
+  it('takes the overlay and its source away again on a second click, and says the stream is empty', async () => {
+    const { wrapper } = await openRoot();
+    const card = wrapper.find('[data-shelf-item="chat_box"]');
+
+    await card.trigger('click');
+    await card.trigger('click');
+
+    expect(onStream(wrapper)).toEqual([]);
+    expect(sources(wrapper)).toEqual([]);
+    expect(card.attributes('aria-pressed')).toBe('false');
+    expect(wrapper.find('[data-stage-demo]').text()).toContain(words.site.home.oneClick.empty);
+  });
+
+  // Stoney, 2026-12-22: "making advanced stuff just as easy as getting started".
+  it('shows the road from a picked overlay to a tuned and a dragged one to code, in that order', async () => {
+    const { wrapper } = await openRoot();
+    const steps = wrapper.findAll('[data-ladder-step]');
+    const copy = words.site.home.ladder.steps;
+
+    expect(steps.map((step) => step.attributes('data-ladder-step'))).toEqual(['pick', 'tune', 'drag', 'code']);
+
+    // The card's own lines only: the code step holds a span per colored word.
+    expect(steps.map((step) => step.find(':scope > span:nth-of-type(2)').text())).toEqual([
+      copy.pick.title,
+      copy.tune.title,
+      copy.drag.title,
+      copy.code.title,
+    ]);
+
+    expect(wrapper.find('[data-skill-ladder]').text()).toContain(words.site.home.ladder.promise);
+  });
+
+  it('stacks a newer source on top and selects it, as OBS does', async () => {
+    const { wrapper } = await openRoot();
+
+    await wrapper.find('[data-shelf-item="goal_bar"]').trigger('click');
+    await wrapper.find('[data-shelf-item="alerts"]').trigger('click');
+
+    expect(sources(wrapper)).toEqual([
+      words.site.home.stage.widgetSources.alerts,
+      words.site.home.stage.widgetSources.goal_bar,
+    ]);
+
+    expect(wrapper.find('[data-stage-source="alerts"]').classes()).toContain('picked');
+    expect(wrapper.find('[data-stage-source="goal_bar"]').classes()).not.toContain('picked');
   });
 });
 
@@ -224,7 +315,7 @@ describe.each([false, true])('with sign-in open = %s', (open) => {
 
     expect(isSignInOpen()).toBe(open);
     expect(wrapper.find('h1').text()).toBe(words.site.home.hero.title);
-    expect(wrapper.findAll('[data-feature-group]')).toHaveLength(previewAreas.length);
+    expect(wrapper.findAll('[data-feature-group]')).toHaveLength(shownAreas.length);
   });
 
   it('shows a link to the sign-in page when sign-in is open and a disabled button when it is closed', async () => {

@@ -9,6 +9,9 @@
   SPDX-License-Identifier: PolyForm-Noncommercial-1.0.0
 -->
 <script setup lang="ts">
+import { useWindowScroll } from './router/scrollRestoration';
+
+useWindowScroll();
 </script>
 
 <template>

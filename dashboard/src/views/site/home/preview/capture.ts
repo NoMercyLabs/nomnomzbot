@@ -12,12 +12,22 @@
 import '@/styles/main.css';
 
 import { applyAccent, defaultAccent } from '@/lib/accent';
+import { keysOf, merge } from '@/lib/array';
+import { featurePages, type FeatureKey } from '@/views/site/features/components/featurePages';
 import { startLocale } from '@/i18n';
 
 import { extraReplies, startFakeApi, type FakeReply, type Json } from './fakeApi';
 import { channelPath, get, list, minutesAgo, one } from './replies/shape';
 import { createPreviewApp, type PreviewApp } from './previewApp';
-import { areaPages, groupPages, previewAreas, type PreviewArea, type ShowcaseKind } from './previewAreas';
+import {
+  areaPages,
+  groupPages,
+  pageFrames,
+  previewAreas,
+  type AreaPage,
+  type PreviewArea,
+  type ShowcaseKind,
+} from './previewAreas';
 
 // Development only (capture.html). Draws the page of one showcase view into the whole window, with the same sample
 // answers the home page uses, so a screenshot of the window is the picture the home page then shows.
@@ -32,9 +42,16 @@ export type EditorData = {
   source: string;
   types: string;
   samples: Json;
+  // The settings form of the source, when it is not one of the bot's own overlays.
+  schema?: Json;
 };
 
-function useEditorData({ source, types, samples }: EditorData): void {
+function useEditorData({
+  source,
+  types,
+  samples,
+  schema,
+}: EditorData): void {
   const project = {
     files: { 'index.vue': source },
     manifest: {
@@ -61,25 +78,61 @@ function useEditorData({ source, types, samples }: EditorData): void {
     },
   ];
 
+  if (schema) {
+    replies.push(get(`${channelPath}/widgets/*/settings-schema`, {
+      status: 'ok',
+      data: schema,
+      args: [],
+    }));
+  }
+
   extraReplies.splice(0, extraReplies.length, ...replies);
 }
 
-async function draw(area: PreviewArea, kind: CaptureKind): Promise<string> {
-  current?.app.unmount();
+function pageOf(area: PreviewArea, kind: CaptureKind, frame?: string): AreaPage {
+  const framed = pageFrames.find((entry) => entry.area === area && entry.name === frame);
 
-  const page = kind === 'hero'
+  if (framed)
+    return framed;
+
+  return kind === 'hero'
     ? areaPages[area]
     : groupPages[area];
+}
+
+async function draw(area: PreviewArea, kind: CaptureKind, frame?: string): Promise<string> {
+  const page = pageOf(area, kind, frame);
 
   // The hero view carries the sidebar, like the picture under the hero; the group views do not, like theirs.
-  current = createPreviewApp(page.path, kind === 'hero');
+  const preview = await open(page.path, kind === 'hero');
+
+  if ('code' in page) {
+    await preview.router.push(`${page.path}&code=open`);
+  }
+
+  await settle();
+
+  return page.path;
+}
+
+// The page of one feature of the features page, without the sidebar.
+async function drawFeature(feature: FeatureKey): Promise<string> {
+  await open(featurePages[feature], false);
+  await settle();
+
+  return featurePages[feature];
+}
+
+async function open(path: string, withSidebar: boolean): Promise<PreviewApp> {
+  current?.app.unmount();
+  current = createPreviewApp(path, withSidebar);
   current.app.mount('#capture');
   await current.router.isReady();
 
-  if ('code' in page) {
-    await current.router.push(`${page.path}&code=open`);
-  }
+  return current;
+}
 
+async function settle(): Promise<void> {
   // A page may focus its search box when it opens; a still picture has no blinking cursor.
   const blur = window.setInterval(() => {
     if (document.activeElement instanceof HTMLElement) {
@@ -89,22 +142,36 @@ async function draw(area: PreviewArea, kind: CaptureKind): Promise<string> {
 
   await new Promise((resolve) => window.setTimeout(resolve, settleMs));
   window.clearInterval(blur);
-
-  return page.path;
 }
 
 applyAccent(defaultAccent);
 startFakeApi();
 await startLocale();
 
-const views = previewAreas.flatMap((area) => [
-  { area, kind: 'hero' as const },
-  { area, kind: 'group' as const },
-]);
+type CaptureView = {
+  area: PreviewArea;
+  kind: CaptureKind;
+  frame?: string;
+};
+
+// Every picture to take: the two views of each area, then each area's frames (drawn as its group view, no sidebar).
+const views: readonly CaptureView[] = merge(
+  previewAreas.flatMap((area) => [
+    { area, kind: 'hero' as const },
+    { area, kind: 'group' as const },
+  ]),
+  pageFrames.map((entry) => ({
+    area: entry.area,
+    kind: 'group' as const,
+    frame: entry.name,
+  })),
+);
 
 Object.assign(window, {
   showcase: {
     draw,
+    drawFeature,
+    features: keysOf(featurePages),
     views,
     useEditorData,
   },

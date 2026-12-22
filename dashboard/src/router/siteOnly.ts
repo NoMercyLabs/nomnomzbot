@@ -11,17 +11,18 @@
 
 import { createRouter, createWebHistory, type RouteRecordRaw, type Router } from 'vue-router';
 
+import { featuresRoute } from '@/views/site/features/route';
 import { homeRoute } from '@/views/site/home/route';
 import { loginRoute } from '@/views/site/login/route';
 import { notFoundRoute } from '@/views/site/not-found/route';
 
-// The public site build (static hosting, no bot behind it): the home page, the "Coming soon" login and a
-// not-found page. The app and the setup wizard need a bot, so their paths lead back to the home page.
+// The public site build (static hosting, no bot behind it): the home page, the features page, the "Coming soon"
+// login and a not-found page. The app and the setup wizard need a bot, so their paths lead back to the home page.
 export const siteOnlyRoutes: RouteRecordRaw[] = [
   {
     path: '/',
     component: () => import('@/layouts/SiteLayout.vue'),
-    children: [homeRoute, loginRoute],
+    children: [homeRoute, featuresRoute, loginRoute],
   },
   { path: '/app/:rest(.*)*', redirect: '/' },
   { path: '/setup', redirect: '/' },

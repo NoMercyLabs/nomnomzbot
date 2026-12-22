@@ -1,0 +1,173 @@
+{
+  "site": {
+    "features": {
+      "pageTitle": "NomNomzBot-functies: alles wat hij voor je stream doet",
+      "description": "Elke functie van NomNomzBot aan het werk op een voorbeeldkanaal: overlays, chatcommando's, moderatie, beloningen, muziek, de overlay-editors, statistieken en koppelingen. Klik ze allemaal door.",
+      "shareAlt": "De functiepagina van NomNomzBot. De kop zegt: Alles wat hij doet. Gesorteerd op wat jij wilt doen.",
+      "title": "Alles wat hij doet. Gesorteerd op wat jij wilt doen.",
+      "titleLead": "Alles wat hij doet.",
+      "titleTail": "Gesorteerd op wat jij wilt doen.",
+      "subtitle": "Nieuw met streamen? Zet “Alleen de basis” aan en lees alleen wat meteen werkt.",
+      "home": "Home",
+      "search": {
+        "label": "Zoek in de functies",
+        "placeholder": "Zoek, bijvoorbeeld “nummer” of “spam”",
+        "clear": "Zoekopdracht wissen",
+        "none": "Niets gevonden voor “{query}”."
+      },
+      "filter": {
+        "label": "Hoeveel je wilt zien",
+        "all": "Alles",
+        "ready": "Alleen de basis"
+      },
+      "level": {
+        "ready": "Werkt meteen",
+        "more": "Voor als je meer wilt"
+      },
+      "jump": "Spring naar een onderdeel",
+      "count": "{count} functie | {count} functies",
+      "showAll": "Toon alle {count}",
+      "showLess": "Toon minder",
+      "pictureOf": "De dashboardpagina voor “{feature}”, gevuld met een voorbeeldkanaal",
+      "pageOf": "De dashboardpagina voor “{feature}”, live met een voorbeeldkanaal. Je kunt erin rondklikken.",
+      "freeNote":"Host hem zelf en elke functie op deze pagina is gratis. De gehoste versie krijgt een gratis basislaag; betaalde lagen voegen de rest toe.",
+      "groups": {
+        "live": {
+          "title": "Ga live",
+          "text": "Je stream ziet er goed uit en blijft onder controle vanaf de eerste minuut.",
+          "features": {
+            "overlays": { "name": "Kant-en-klare overlays", "text": "Een chatbox, meldingen, doelen, een muziekbalk en meer. Eén klik zet er een in je OBS." },
+            "obs": { "name": "OBS-bediening", "text": "Wissel van scène, demp ingangen en toon of verberg bronnen vanuit het dashboard." },
+            "streamInfo": { "name": "Titel en categorie", "text": "Pas je titel, categorie en tags aan zonder het dashboard te verlaten." },
+            "platforms": { "name": "Twitch, Kick en YouTube tegelijk", "text": "Eén chat, één bot en één dashboard voor elk platform waarop je streamt." },
+            "livePage": { "name": "Eén pagina terwijl je live bent", "text": "De staat van je stream, wat er net gebeurde en je chat, naast elkaar." },
+            "adScheduler": { "name": "Reclame op een goed moment", "text": "De bot start een reclame of stelt hem uit op basis van hoe druk je chat is, en laat zien wanneer de volgende komt." },
+            "vtube": { "name": "VTube Studio", "text": "Chatgebeurtenissen starten sneltoetsen en expressies op je model." },
+            "guestStar": { "name": "Guest Star", "text": "Nodig gasten uit, vul de plekken en pas de instellingen van Twitch Guest Star aan." }
+          }
+        },
+        "chat": {
+          "title": "Praat met je chat",
+          "text": "De bot beantwoordt wat je elke stream gevraagd wordt, zodat jij kunt doorspelen.",
+          "features": {
+            "builtins": { "name": "Ingebouwde commando's", "text": "Uptime, follow age, quotes, songverzoeken en meer werken vanaf de eerste minuut." },
+            "commands": { "name": "Je eigen commando's", "text": "Schrijf een antwoord één keer. De bot vult de naam van de kijker, een dobbelsteenworp of een quote in." },
+            "eventReplies": { "name": "Bedankjes", "text": "De bot bedankt voor een follow, een Twitch-sub, een cheer of een raid in de chat, in beeld, of allebei." },
+            "timers": { "name": "Timers", "text": "Plaats elke paar minuten een herinnering, of na een aantal chatberichten." },
+            "quotes": { "name": "Quotes", "text": "Bewaar de beste uitspraken van je stream en laat de chat ze terughalen." },
+            "polls": { "name": "Polls", "text": "Stel je chat een vraag en toon de uitslag." },
+            "pickLists": { "name": "Willekeurige reacties", "text": "Bewaar een lijst met regels en laat een antwoord er elke keer willekeurig één kiezen." },
+            "voiceTriggers": { "name": "Spraaktriggers", "text": "Zeg een zin op stream en de bot doet er iets mee." }
+          }
+        },
+        "welcome": {
+          "title": "Laat kijkers zich thuis voelen",
+          "text": "De bot merkt wie nieuw is, wie terugkomt en wie je moet leren kennen.",
+          "features": {
+            "greetings": { "name": "Begroetingen", "text": "De bot begroet een eerste bericht, een terugkeer na een pauze en een kijkreeks." },
+            "shoutouts": { "name": "Shoutouts", "text": "Een streamer die je kent zegt hoi, en de bot geeft een shoutout. Voeg een clip toe met !soclip." },
+            "lurk": { "name": "Lurken", "text": "Een kijker typt !lurk om te zeggen dat hij blijft maar stil is, en !unlurk als hij terug is." },
+            "people": { "name": "Kijkerkaarten", "text": "Zoek een kijker op en zie zijn chat, punten, moderatiegeschiedenis en gegevens op één kaart." },
+            "personality": { "name": "Botpersoonlijkheid", "text": "Kies de toon waarin de bot antwoordt, van zakelijk tot speels." }
+          }
+        },
+        "safe": {
+          "title": "Houd je chat veilig",
+          "text": "Je hoeft niet te weten hoe modereren werkt. De bot begint voorzichtig en jij houdt de regie.",
+          "features": {
+            "spam": { "name": "Spamverdediging", "text": "Vangt linkspam en botgolven. Begin in de meekijkstand en zie wat hij zou doen." },
+            "trust": { "name": "Vertrouwen dat groeit", "text": "Nieuwe kijkers bouwen vertrouwen op voordat ze links mogen plaatsen." },
+            "automod": { "name": "AutoMod-niveaus", "text": "Stel de vier AutoMod-filters van Twitch in vanuit het dashboard en sla ze in één keer op." },
+            "blockedTerms": { "name": "Geblokkeerde woorden", "text": "Voeg woorden toe die Twitch uit je chat houdt, of haal ze weg." },
+            "chatFilters": { "name": "Je eigen filters", "text": "Filter op een woordenlijst, een patroon of een linkregel. Elk filter heeft zijn eigen actie." },
+            "steps": { "name": "Eerlijke stappen", "text": "Eerst een waarschuwing, dan een time-out, dan een ban. Jij bepaalt de stappen." },
+            "massBan": { "name": "Massaban, als jij het zegt", "text": "Een massaban van een moderator wacht tot na de stream. Jij laat hem nu lopen met !allow massban." }
+          }
+        },
+        "mods": {
+          "title": "Modereer als team",
+          "text": "Je moderators krijgen echt gereedschap, en jij bepaalt wie wat mag gebruiken.",
+          "features": {
+            "chatConsole": { "name": "Chatconsole", "text": "Lees de chat, antwoord als jezelf of als de bot, verwijder een regel of ban, op één pagina." },
+            "queue": { "name": "Eén controlelijst", "text": "Vastgehouden berichten, meldingen en unban-verzoeken wachten op één plek." },
+            "reports": { "name": "Meldingen van kijkers", "text": "Kijkers melden een probleem. Een moderator wijst het af of geeft het door." },
+            "banned": { "name": "Banlijst", "text": "Iedereen die gebannen is, op Twitch en op YouTube, met een knop om de ban op te heffen." },
+            "history": { "name": "Een overzicht van elke actie", "text": "Zie wie wat deed, en op welk platform." },
+            "roles": { "name": "Rollen en rechten", "text": "Bepaal per actie wat elke moderator mag doen." },
+            "permits": { "name": "Individuele toestemmingen", "text": "Leen een rol of één actie een tijdje uit: !permit {'@'}kijker moderator 30. Neem hem terug met !unpermit." },
+            "whitelist": { "name": "Whitelist", "text": "Geef een kijker de commandorechten van een Twitch-sub, een VIP of een moderator, met !whitelist." }
+          }
+        },
+        "loyalty": {
+          "title": "Beloon je kijkers",
+          "text": "Geef mensen een reden om terug te komen en iets te doen terwijl ze kijken.",
+          "features": {
+            "rewards": { "name": "Kanaalpuntbeloningen", "text": "Maak beloningen en handel wat kijkers inwisselen af in één lijst." },
+            "games": { "name": "Chatspellen", "text": "Spellen die je kijkers vanuit de chat spelen, met hun punten als inzet." },
+            "giveaways": { "name": "Weggeefacties", "text": "Open er een, verzamel de inzendingen en trek een winnaar." },
+            "leaderboards": { "name": "Ranglijsten", "text": "Laat zien wie het meest kijkt, chat en geeft." },
+            "currency": { "name": "Je eigen valuta", "text": "Kijkers verdienen hem door te kijken en te chatten. Jij geeft hem een naam." },
+            "store": { "name": "Een winkel", "text": "Kijkers geven hun valuta uit aan dingen die jij instelt." }
+          }
+        },
+        "sound": {
+          "title": "Voeg muziek en stem toe",
+          "text": "Laat je kijkers de muziek kiezen en de chat hardop horen.",
+          "features": {
+            "songRequests": { "name": "Verzoeknummers", "text": "Van Spotify en YouTube, met een eerlijke wachtrij zodat geen enkele kijker alles overneemt." },
+            "tts": { "name": "Tekst naar spraak", "text": "Chatberichten worden hardop voorgelezen op stream." },
+            "sounds": { "name": "Geluidsfragmenten", "text": "Speel een geluid af vanuit een commando, een beloning of een knop." },
+            "voices": { "name": "Een stem voor elke kijker", "text": "Elke kijker kan de stem kiezen die zijn berichten voorleest." },
+            "mediaShare": { "name": "Media delen", "text": "Kijkers sturen clips in, jij keurt ze goed en de overlay speelt ze af." }
+          }
+        },
+        "build": {
+          "title": "Maak het van jou",
+          "text": "Voor als kant-en-klaar niet genoeg is. Elk gereedschap hier begint bij iets dat al werkt.",
+          "features": {
+            "gallery": { "name": "De galerij", "text": "Blader door kant-en-klare overlays en voeg er een met één klik toe aan je bot." },
+            "visualEditor": { "name": "Visuele editor", "text": "Verplaats overlays en maak ze groter of kleiner op een beeld van je stream. Geen code." },
+            "codeEditor": { "name": "Code-editor", "text": "Schrijf overlays in Vue, TypeScript of gewone HTML, met een live voorbeeld en testgebeurtenissen." },
+            "pipelines": { "name": "Pipelines", "text": "Bouw een reactie in stappen: controleer een voorwaarde en handel dan. Test hem voordat hij live gaat." },
+            "scripts": { "name": "Scripts", "text": "Schrijf je eigen logica in een veilige zandbak, met versies en een weg terug." },
+            "webhooks": { "name": "Webhooks", "text": "Stuur de gebeurtenissen van je kanaal naar een andere dienst, of laat een dienst gebeurtenissen insturen." },
+            "customFeeds": { "name": "Eigen gebeurtenisfeeds", "text": "Maak van een sensor, een ticker of een app een gebeurtenis die je overlays en pipelines start." }
+          }
+        },
+        "numbers": {
+          "title": "Ken je cijfers",
+          "text": "Zie wat werkt, zonder spreadsheet.",
+          "features": {
+            "streamStats": { "name": "Streamcijfers", "text": "Elke stream krijgt zijn eigen cijfers, met trends per dag." },
+            "chatStats": { "name": "Chatactiviteit", "text": "Zie je drukste uren en wie het meest chat." },
+            "recap": { "name": "Streamoverzicht", "text": "Een samenvatting van de stream zodra hij eindigt." },
+            "eventJournal": { "name": "Wat er gebeurde", "text": "Een overzicht in gewone woorden van alles wat er in je kanaal gebeurde." }
+          }
+        },
+        "connect": {
+          "title": "Koppel je tools",
+          "text": "De bot werkt met wat je stream nu al gebruikt.",
+          "features": {
+            "discord": { "name": "Discord", "text": "Vertel je server dat je live bent en deel rollen uit." },
+            "spotify": { "name": "Spotify", "text": "Bedien de muziek en toon het nummer op stream." },
+            "streamDeck": { "name": "Stream Deck", "text": "Start botacties met de toetsen op je bureau." },
+            "supporters": { "name": "Supporterfeeds", "text": "Fooien en lidmaatschappen van Ko-fi, Patreon en meer worden meldingen." },
+            "ownBot": { "name": "Je eigen botnaam", "text": "Laat de bot chatten vanaf je eigen botaccount. Kijkers zien zijn naam en plaatje." },
+            "federation": { "name": "Gedeelde lijsten", "text": "Deel ban- en vertrouwenslijsten met bots die je vertrouwt, of neem die van hen over. Jij kiest per lijst." }
+          }
+        },
+        "yours": {
+          "title": "Houd zelf de regie",
+          "text": "Het is jouw kanaal. Jij kiest wat er draait, en je gegevens blijven van jou.",
+          "features": {
+            "basics": { "name": "Kanaalbasis", "text": "Stel het commandoteken, de taal, de tijdzone en wat er draait als je offline bent in." },
+            "featureSwitches": { "name": "Functieschakelaars", "text": "Zet alleen de onderdelen van de bot aan die je kanaal gebruikt." },
+            "yourData": { "name": "Jouw gegevens", "text": "Download wat de bot over je bewaart, pas aan waar je mee instemde, of wis het." },
+            "channelManagement": { "name": "Weggaan of resetten", "text": "Laat de bot je kanaal verlaten, zet de instellingen terug of verwijder het kanaal." },
+            "resourceLimits": { "name": "Limieten in beeld", "text": "Zie hoeveel opslag en spreektijd je kanaal gebruikt, en wat de limiet is." }
+          }
+        }
+      }
+    }
+  }
+}

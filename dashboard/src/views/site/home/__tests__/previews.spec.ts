@@ -21,7 +21,7 @@ import {
   type PreviewArea,
 } from '../preview/previewAreas';
 import { sampleReplies } from '../preview/sampleReplies';
-import { sampleChannel } from '../sampleChannel';
+import { sampleChannel } from '../preview/sampleChannel';
 
 // The text each real page shows once the sample has filled it. It comes from the sample records, so a page that
 // stopped reading them, or a record that stopped matching, fails here.
@@ -30,8 +30,8 @@ const shown = {
   pipelines: 'Raid response',
   moderation: 'Spam defense',
   widgets: 'track saved changed',
-  analytics: 'Peak viewers',
-  commands: '!narratorEnabled',
+  analytics: 'Busy days and hours',
+  commands: '!helloEnabled',
   loyalty: 'Steal the Lucky Feather',
   music: 'Paper Lanterns',
   platforms: 'Connected services',
@@ -57,8 +57,8 @@ const shownInGroup = {
   editor: 'Reacts to 1 event',
   pipelines: 'Big raid welcome',
   widgets: 'Reacts to 10 events',
-  commands: '!trialEnabled',
-  analytics: 'Busy days and hours',
+  commands: '!socialsEnabled',
+  analytics: 'Peak viewers',
   loyalty: 'Name a variable',
   moderation: 'Escalation ladder',
   music: 'it compiled on the first try',

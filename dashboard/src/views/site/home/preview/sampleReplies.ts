@@ -13,8 +13,13 @@ import { merge } from '@/lib/array';
 
 import { analyticsReplies } from './replies/analytics';
 import { baseReplies } from './replies/base';
+import { clickThroughReplies } from './replies/clickThroughs';
 import { commandReplies } from './replies/commands';
 import { economyReplies } from './replies/economy';
+import { chatPageReplies } from './replies/featurePagesChat';
+import { modPageReplies } from './replies/featurePagesMods';
+import { settingsPageReplies } from './replies/featurePagesSettings';
+import { toolPageReplies } from './replies/featurePagesTools';
 import { integrationReplies } from './replies/integrations';
 import { moderationReplies } from './replies/moderation';
 import { musicReplies } from './replies/music';
@@ -39,4 +44,9 @@ export const sampleReplies = merge(
   musicReplies,
   ttsReplies,
   integrationReplies,
+  chatPageReplies,
+  toolPageReplies,
+  modPageReplies,
+  settingsPageReplies,
+  clickThroughReplies,
 );

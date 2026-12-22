@@ -16,6 +16,7 @@ import { createMemoryHistory, createRouter, RouterView, type Router } from 'vue-
 
 import { i18n } from '@/i18n';
 import { dashboardChannelRoutes, dashboardRoutes } from '@/router/dashboard';
+import { popoutRoutes } from '@/router/popout';
 
 import PreviewRoot from './PreviewRoot.vue';
 
@@ -56,6 +57,8 @@ export function createPreviewApp(path: string, shell: boolean): PreviewApp {
         component: RouterView,
         children: dashboardChannelRoutes.children,
       },
+      // A page that offers its own window (the chat) names this route, so it must resolve as well.
+      popoutRoutes,
     ],
   });
   const app = createApp(PreviewRoot, { shell });

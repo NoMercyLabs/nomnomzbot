@@ -9,8 +9,9 @@
 //  SPDX-License-Identifier: PolyForm-Noncommercial-1.0.0
 // -----------------------------------------------------------------------------
 
-// The link preview picture (public/og-image.png, 1200 × 630): the homepage hero as a visitor first sees it,
-// without the navigation. Run it again when the hero changes:
+// The link preview pictures (1200 × 630): the top of each public page with tags of its own (vite-plugins/
+// siteFiles.ts), as a visitor first sees it, without the navigation. public/og-image.png is the home page,
+// public/og-features.png the features page. Run it again when the top of a page changes:
 //   node scripts/capture-og-image.mjs [address]
 import { join } from 'node:path';
 import { fileURLToPath } from 'node:url';
@@ -27,8 +28,16 @@ const page = await browser.newPage({
   reducedMotion: 'reduce',
 });
 
-await page.goto(address, { waitUntil: 'networkidle' });
-await page.addStyleTag({ content: 'header, #__vue-devtools-container__ { visibility: hidden !important; }' });
-await page.waitForTimeout(2000);
-await page.screenshot({ path: join(dashboard, 'public', 'og-image.png') });
+const pictures = [
+  ['', 'og-image.png'],
+  ['features', 'og-features.png'],
+];
+
+for (const [path, file] of pictures) {
+  await page.goto(`${address}/${path}`, { waitUntil: 'networkidle' });
+  await page.addStyleTag({ content: 'header, #__vue-devtools-container__ { visibility: hidden !important; }' });
+  await page.waitForTimeout(2000);
+  await page.screenshot({ path: join(dashboard, 'public', file) });
+}
+
 await browser.close();

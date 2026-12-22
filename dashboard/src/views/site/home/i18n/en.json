@@ -1,8 +1,9 @@
 {
   "site": {
     "home": {
-      "title": "NomNomzBot: run your stream, not your admin work",
-      "description": "A free stream bot for Twitch, Kick, and YouTube. Commands, overlays, rewards, music, and moderation in one dashboard. Self-host it for free.",
+      "title": "NomNomzBot: streaming made easy, even the hard parts",
+      "description": "A stream bot for Twitch, Kick, and YouTube that makes starting easy. Overlays, commands, moderation, rewards, and music in one dashboard. Self-host it and every feature is free.",
+      "shareAlt": "The NomNomzBot home page. Its headline says: Streaming made easy. Even the hard parts.",
       "brand": "NomNomzBot",
       "signIn": "Sign in",
       "openDashboard": "Open dashboard",
@@ -18,21 +19,19 @@
       "nav": {
         "label": "Main",
         "features": "Features",
-        "deploy": "Self-host",
-        "integrations": "Integrations",
         "open": "Open menu",
         "close": "Close menu"
       },
       "hero": {
-        "title": "Run your stream. Skip the busywork.",
-        "titleLead": "Run your",
-        "titleAccent": "stream.",
-        "titleTail": "Skip the busywork.",
-        "subtitle": "NomNomzBot answers chat, plays your overlays, and keeps the spam out. It runs Twitch, Kick, and YouTube from one dashboard.",
+        "title": "Streaming made easy. Even the hard parts.",
+        "titleLead": "Streaming made",
+        "titleAccent": "easy.",
+        "titleTail": "Even the hard parts.",
+        "subtitle": "New to streaming? NomNomzBot sets up your overlays, answers your chat, and keeps the spam out. When you want more, the advanced tools are just as easy.",
         "points": [
-          "Free with no limits: self-host it, public code, no seats, no credit card.",
-          "Twitch, Kick, and YouTube at the same time, from one dashboard.",
-          "Build your own overlays in Vue, TypeScript, or plain HTML."
+          "Ready-made overlays that land in your OBS with one click.",
+          "A visual editor and a code editor for when you want more.",
+          "Self-host it and every feature is free. The hosted version gets a free base tier."
         ],
         "finePrint": "The code is public under the PolyForm Noncommercial license."
       },
@@ -44,9 +43,18 @@
           "caption": "A code editor with a live preview that runs while you type, and test events to fire into it.",
           "headline": "Make an overlay that is yours",
           "points": [
+            "The settings you declare become a form on your dashboard.",
             "Autocomplete for everything the bot knows.",
-            "A live preview that runs while you type, with test events to fire into it.",
-            "The settings you declare become a form on your dashboard."
+            "A live preview that runs while you type, with test events to fire into it."
+          ],
+          "extrasLabel": "Also inside:",
+          "extras": [
+            "Many files, in tabs",
+            "Search in every file",
+            "A list of problems",
+            "A console",
+            "Version history",
+            "Vim keys"
           ],
           "scene": { "kind": "code", "rows": [] }
         },
@@ -75,10 +83,41 @@
           "caption": "Layered spam defense with trust tiers, filters, and a dry-run default.",
           "headline": "Moderate without babysitting the chat",
           "points": [
-            "Times out repeat spam on its own, stepping from a warning up to a ban.",
-            "Try it in watch-only mode first.",
-            "Viewers earn trust over time before they can post links."
+            "Bans bots that sell followers the moment they post.",
+            "Holds a new viewer's link for your mods. Regulars post freely.",
+            "Try it in watch-only mode first."
           ],
+          "play": {
+            "hint": "Who posts in your chat?",
+            "watch": "Watch-only mode",
+            "quiet": "A quiet chat. Pick who posts.",
+            "cast": {
+              "seller": {
+                "who": "A follower seller",
+                "name": "best_viewers_bot",
+                "text": "Buy followers and viewers at viewer-shop.example",
+                "acted": "Bot: message removed, account banned",
+                "watched": "Bot is watching: would remove it and ban the account",
+                "why": "An advert that sells followers is a bot. No warning, no timeout: banned at once."
+              },
+              "newcomer": {
+                "who": "A new viewer with a link",
+                "name": "viewer_204",
+                "text": "look at my page: my-page.example",
+                "acted": "Bot: message removed and held for your mods",
+                "watched": "Bot is watching: would remove it and hold it for your mods",
+                "why": "A new viewer has not earned links yet. The account is not touched, and a mod can put the message back."
+              },
+              "regular": {
+                "who": "A regular with a link",
+                "name": "chat_fan99",
+                "text": "look at my page: my-page.example",
+                "acted": "Bot: nothing to do, the message stays",
+                "watched": "Bot: nothing to do, the message stays",
+                "why": "A regular earned their trust over time. The bot never punishes a regular by itself."
+              }
+            }
+          },
           "scene": { "kind": "list", "rows": [
             { "text": "viewer_204", "sub": "Posted the same link 6 times", "action": "Timeout", "tone": "danger" },
             { "text": "nite_owl22", "sub": "New account, first message", "action": "Watch" },
@@ -98,6 +137,18 @@
             "Click Add to scene and the bot puts it in OBS for you."
           ],
           "click": "One click",
+          "byHand": {
+            "label": "By hand",
+            "steps": [
+              "Copy the address",
+              "Add a browser source",
+              "Paste the address",
+              "Type the width and height",
+              "Set the audio boxes"
+            ]
+          },
+          "byBot": { "label": "With NomNomzBot", "text": "Pick a scene. Click once." },
+          "looks": "One overlay, your look:",
           "scene": { "kind": "list", "rows": [
             { "text": "Now Playing", "sub": "Lofi Hours · asked by pixel_fox", "action": "Live" },
             { "text": "crumb_tv subscribed on Twitch", "sub": "Alert played · read aloud", "action": "Live" },
@@ -116,6 +167,32 @@
             "See who chats the most.",
             "Get a recap of every stream."
           ],
+          "play": {
+            "rangeLabel": "Look back over",
+            "ranges": { "r30": "30 days", "r90": "90 days", "r365": "A year" },
+            "kpi": {
+              "streams": "Streams",
+              "chat": "Chat lines",
+              "follows": "New followers",
+              "peak": "Peak viewers"
+            },
+            "grid": "Chat lines for every weekday and hour",
+            "cell": "{day}, {from} to {to}",
+            "lines": "chat lines",
+            "extrasLabel": "Also counted:",
+            "extras": [
+              "Every stream on its own",
+              "Top chatters",
+              "Commands used",
+              "Rewards claimed",
+              "Song requests",
+              "Bits cheered"
+            ],
+            "next": {
+              "label": "Next up:",
+              "text": "Ask your numbers a question, such as what a raid does to your viewers."
+            }
+          },
           "scene": { "kind": "bars", "rows": [
             { "text": "18:00", "value": "35", "sub": "212" },
             { "text": "19:00", "value": "58", "sub": "348" },
@@ -135,6 +212,11 @@
             "Read the reply aloud.",
             "Start a whole flow from one command."
           ],
+          "play": {
+            "hint": "Send a command:",
+            "written": "The reply you wrote",
+            "spoken": "Also read aloud on stream"
+          },
           "scene": { "kind": "chat", "rows": [
             { "who": "viewer_87", "text": "!socials" },
             { "who": "NomNomzBot", "text": "Follow on X and Kick, links in the panel below.", "tone": "bot" },
@@ -203,6 +285,23 @@
         "label": "A look inside the dashboard",
         "sampleOf": "Sample data for the made-up channel {channel}."
       },
+      "settingsDemo": {
+        "title": "Write one line. Get a setting.",
+        "body": "Each line you write in an overlay's code becomes a field in its settings form. Take the line out and the field is gone.",
+        "codeLabel": "You write this:",
+        "formLabel": "The bot builds this:",
+        "hint": "Click a line to take it out or put it back",
+        "note": "A demo. In the editor the form follows your code the same way, while you type.",
+        "formTitle": "Widget settings",
+        "group": "Appearance",
+        "showArt": "Show album art",
+        "empty": "No settings yet. Click a line to add one.",
+        "unsaved": "Unsaved changes",
+        "allSaved": "All saved.",
+        "saved": "Saved.",
+        "failed": "Not saved.",
+        "save": "Save settings"
+      },
       "features": {
         "title": "What the dashboard gives you",
         "sampleNote": "Every name on this page is made up.",
@@ -231,12 +330,60 @@
         "scenes": "Scenes",
         "sceneList": ["Starting soon", "Just chatting", "Gaming", "Be right back", "Ending"],
         "sources": "Sources",
-        "sourceList": ["NomNomzBot · Chat Box", "NomNomzBot · Alerts", "NomNomzBot · Goal Bar", "NomNomzBot · Now Playing", "Webcam", "Game Capture", "Background"],
+        "widgetSources": {
+          "chat_box": "NomNomzBot · Chat Box",
+          "alerts": "NomNomzBot · Alerts",
+          "goal_bar": "NomNomzBot · Goal Bar",
+          "now_playing": "NomNomzBot · Now Playing"
+        },
+        "baseSources": ["Webcam", "Game Capture", "Background"],
         "mixer": "Audio Mixer",
         "mixerList": ["Desktop Audio", "Mic/Aux", "NomNomzBot · Bot Audio"],
         "controls": "Controls",
         "controlList": ["Stop Streaming", "Start Recording", "Studio Mode", "Settings"],
         "status": "LIVE 01:24:13  ·  CPU 3.1%  ·  60.00 / 60.00 FPS"
+      },
+      "oneClick": {
+        "title": "Pick it. Click it. It is on your stream.",
+        "body": "New to streaming? You do not need to learn OBS first. Pick an overlay and the bot places it in your scene.",
+        "shelf": "Try it yourself",
+        "add": "Add to my OBS",
+        "remove": "Remove",
+        "onStream": "On your stream",
+        "empty": "This stream has no overlays yet. Add one.",
+        "note": "A demo with made-up data. In the bot, the same click places the overlay in your real OBS.",
+        "items": {
+          "chat_box": { "name": "Chat box", "text": "Your chat, on screen." },
+          "alerts": { "name": "Alerts", "text": "Follows, Twitch subs and raids pop up." },
+          "now_playing": { "name": "Now playing", "text": "The song, and who asked for it." },
+          "goal_bar": { "name": "Goal bar", "text": "A goal your viewers fill together." }
+        }
+      },
+      "ladder": {
+        "title": "Start easy. Go as far as you want.",
+        "promise": "It is the same overlay at every step. You never start over.",
+        "steps": {
+          "pick": {
+            "when": "On day one",
+            "title": "Pick it",
+            "text": "Choose a ready-made overlay. One click and the bot puts it in your OBS."
+          },
+          "tune": {
+            "when": "When you want your colors",
+            "title": "Tune it",
+            "text": "Pick a theme, your color and what it shows, in a plain form. No code."
+          },
+          "drag": {
+            "when": "When you want it your way",
+            "title": "Drag it",
+            "text": "Move it and resize it on a picture of your stream, in the visual editor. No code. Try it: drag an overlay on the stream above."
+          },
+          "code": {
+            "when": "When you want everything",
+            "title": "Code it",
+            "text": "Open the same overlay as code: Vue, TypeScript, or plain HTML, with a live preview while you type."
+          }
+        }
       },
       "deploy": {
         "title": "Run it your way",
@@ -252,25 +399,37 @@
           "title": "Hosted by NoMercy Labs",
           "tag": "In development",
           "point1": "No server to run: sign in and go live",
-          "point2": "Same dashboard, same feature set",
+          "point2": "A free base tier with the core features; paid tiers add the rest",
           "point3": "Your viewers sign in once and use the same free account in every channel the bot runs in"
         },
         "note": "You may not earn money with NomNomzBot: no selling it, and no paid hosting or paid service built on it. That right is reserved to NoMercy Labs. Overlay widgets, assets and designs you make are yours to sell. Running it for yourself, your friends and your community is free, forever."
       },
       "integrations": {
         "title": "Connects to what your stream already runs on",
-        "spotify": "Spotify",
-        "discord": "Discord",
-        "youtube": "YouTube",
-        "tts": "Azure & ElevenLabs TTS",
-        "obs": "OBS"
+        "groups": [
+          { "label": "Where you stream", "names": ["Twitch", "YouTube", "Kick"] },
+          { "label": "Your stream tools", "names": ["OBS", "VTube Studio", "Stream Deck"] },
+          { "label": "Music and voice", "names": ["Spotify", "YouTube music", "Azure voices", "ElevenLabs voices"] },
+          { "label": "Your community", "names": ["Discord", "7TV", "BetterTTV", "FrankerFaceZ"] },
+          { "label": "Your supporters", "names": ["Ko-fi", "Patreon", "Buy Me a Coffee", "Fourthwall", "Shopify", "TreatStream"] },
+          { "label": "Anything else", "names": ["Webhooks in", "Webhooks out", "Your own scripts"] }
+        ]
+      },
+      "more": {
+        "title": "That is not all.",
+        "text": "This page shows a handful. The bot does {count} things for your stream, sorted by what you want to do.",
+        "link": "See all the features",
+        "parts": [
+          "Go live", "Talk with your chat", "Keep your chat safe", "Reward your viewers",
+          "Add music and voice", "Make it yours", "Know your numbers", "Connect your tools"
+        ]
       },
       "cta": {
-        "title": "Your stream. Your bot. Free, forever.",
+        "title": "Your stream. Your bot. Free when you host it.",
         "body": "Run it on your own computer. It needs nothing from our servers."
       },
       "footer": {
-        "text": "© NoMercy Labs. Free to use, with public code (PolyForm Noncommercial).",
+        "text": "© NoMercy Labs. Free to self-host, with public code (PolyForm Noncommercial).",
         "privacy": "Privacy Policy",
         "terms": "Terms of Service"
       }
