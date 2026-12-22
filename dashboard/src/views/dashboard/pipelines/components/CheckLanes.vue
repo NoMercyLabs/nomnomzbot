@@ -12,7 +12,7 @@
 // The lanes under a check or a block: each with its name, what taking it means, its steps (the slot) and a
 // button that adds a step at its end. The card fills in the steps, so a card and its lanes nest without a cycle.
 import Add from '~icons/nnz/add';
-import Trash from '~icons/nnz/trash';
+import Minus from '~icons/nnz/remove';
 import { computed, type VNode } from 'vue';
 
 import { Button } from '@/components/ui/button';
@@ -70,11 +70,11 @@ defineSlots<{
         type="button"
         variant="ghost"
         size="icon"
-        class="size-6 text-muted-foreground hover:text-destructive"
+        class="size-6 text-muted-foreground"
         :aria-label="$t('dashboard.pipelines.workbench.lane.removePath', { lane: title })"
         @click="emit('removePath', lane)"
       >
-        <Trash class="size-4" aria-hidden="true" />
+        <Minus class="size-4" aria-hidden="true" />
       </Button>
     </span>
     <slot :lane="lane" />
