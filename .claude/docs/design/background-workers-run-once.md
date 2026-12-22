@@ -1,13 +1,13 @@
 # Background workers and the run-once guard
 
-Checked 2026-12-22 from `server/src`. A search for classes that derive from `BackgroundService` or `IHostedService` finds 60 files (M = 60). Paths are under `server/src/NomNomzBot.`.
+Checked 2026-12-22 from `server/src`. A search for classes that derive from `BackgroundService` or `IHostedService` finds 62 files (M = 62). Paths are under `server/src/NomNomzBot.`.
 
 Marks:
 - guarded: the worker takes an `IRunOnceGuard` lease (`Application/Common/Interfaces/IRunOnceGuard.cs`), or stands down through `IActiveInstanceGate` (`Application/Common/Interfaces/IActiveInstanceGate.cs`), so two instances in a blue/green deploy run the job once.
 - safe: needs no guard; the reason is stated.
 - list only: a live connection worker. Stoney decides if it is once per deploy or once per instance. The code is left alone.
 
-Count: guarded 44, safe 14, list only 2, to do 0. N of M done: 60 of 60.
+Count: guarded 45, safe 15, list only 2, to do 0. N of M done: 62 of 62.
 
 The check `BackgroundWorkerListTests` (Infrastructure.Tests) fails when a worker file is not on this list, when a section count is wrong, and when a guarded worker names neither the gate nor the lease. A new worker is added to the right section below, with its reason.
 
@@ -59,7 +59,7 @@ The check `BackgroundWorkerListTests` (Infrastructure.Tests) fails when a worker
 - Infrastructure/Tts/TtsApprovalExpiryWorker.cs: lease `tts-approval-expiry` (`IRunOnceGuard`); the row is closed before the refund, so a line is refunded once
 - Infrastructure/Widgets/MusicPlayerMigrationHostedService.cs: lease (`IRunOnceGuard`)
 
-## Safe (14)
+## Safe (15)
 
 - Api/Configuration/SystemTrayHostedService.cs: the tray icon of this one process on this one desktop
 - Api/Hubs/Broadcasters/AdminHubStatusPublisher.cs: pushes only to the hub connections of its own node
@@ -75,6 +75,7 @@ The check `BackgroundWorkerListTests` (Infrastructure.Tests) fails when a worker
 - Infrastructure/Platform/Deployment/MdnsAdvertiserHostedService.cs: self-host only; announces the port of its own process on the LAN
 - Infrastructure/Services/Ipc/IpcDevModeListenerService.cs: per-instance local IPC
 - Infrastructure/Tts/TtsVoiceSampleWarmer.cs: makes a sample only when none is stored, with a free provider; a double run costs one more free clip
+- Infrastructure/Twitch/WebApi/TwitchWebRecheckService.cs: runs only the read-only probe of a broken capability; a second probe in the same minute reads the same answer and sets the same state
 
 ## List only (2)
 
