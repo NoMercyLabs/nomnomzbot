@@ -38,7 +38,6 @@ import {
   useUnbanUser,
   useSendAnnouncement,
   useSendChat,
-  useSendViewerChat,
   useSendWhisper,
   useViewerChatEmotes,
   type ChatLine,
@@ -71,6 +70,7 @@ import {
   type SlashTarget,
 } from '../slashCommands';
 import { useComposerSuggestions } from '../useComposerSuggestions';
+import { useOptimisticSend } from '../useOptimisticSend';
 import { useSentHistory } from '../useSentHistory';
 import ComposerSuggestions from './ComposerSuggestions.vue';
 import ChatThreadPopup from './ChatThreadPopup.vue';
@@ -108,9 +108,13 @@ const emoteChannel = (): string | null =>
   canReadEmotes.value
     ? props.channelId
     : null;
-const sender = props.viewer
-  ? useSendViewerChat(() => props.channelId)
-  : useSendChat(() => props.channelId);
+const botSender = useSendChat(() =>
+  props.channelId);
+// Your own messages show in the feed at once; a bot send waits for the server, as its name is not known here.
+const optimistic = useOptimisticSend(() =>
+  props.channelId, props.viewer
+  ? 'viewer'
+  : 'operator');
 const listId = useId();
 
 // You is the default. Bot is offered only when the server says this caller may send as the channel's own bot.
@@ -400,7 +404,7 @@ function onKey(event: KeyboardEvent): boolean {
 const tooLong = computed(() => text.value.length > chatMessageMaxLength);
 const showCount = computed(() => text.value.length > COUNT_FROM);
 const canSend = computed(
-  () => text.value.trim() !== '' && !tooLong.value && !sender.isPending.value && !running.value,
+  () => text.value.trim() !== '' && !tooLong.value && !botSender.isPending.value && !running.value,
 );
 const problem = computed<string>(() => {
   if (tooLong.value)
@@ -479,6 +483,13 @@ async function runCommand(): Promise<void> {
   editor.value?.commands.clearContent(true);
 }
 
+function clearSent(): void {
+  history.record(text.value);
+  editor.value?.commands.clearContent(true);
+  replyTo.value = null;
+  threadTarget.value = null;
+}
+
 async function submit(): Promise<void> {
   if (!canSend.value) return;
 
@@ -497,19 +508,22 @@ async function submit(): Promise<void> {
     return;
   }
 
+  if (senderIdentity.value === 'you') {
+    if (optimistic.send(text.value, replyTo.value)) {
+      clearSent();
+    }
+
+    return;
+  }
+
   try {
-    await sender.mutateAsync({
+    await botSender.mutateAsync({
       message: text.value,
-      ...(props.viewer
-        ? {}
-        : { senderIdentity: senderIdentity.value }),
+      senderIdentity: 'bot',
       replyToMessageId: replyTo.value?.id ?? null,
     });
 
-    history.record(text.value);
-    editor.value?.commands.clearContent(true);
-    replyTo.value = null;
-    threadTarget.value = null;
+    clearSent();
   } catch (error: unknown) {
     claimError(error);
     failed.value = true;
@@ -600,7 +614,7 @@ async function submit(): Promise<void> {
         {{ $t('dashboard.chat.composer.count', { count: text.length, max: chatMessageMaxLength }) }}
       </span>
       <Button type="submit" :disabled="!canSend">
-        <Spinner v-if="sender.isPending.value" />
+        <Spinner v-if="botSender.isPending.value" />
         {{ $t('dashboard.chat.composer.send') }}
       </Button>
     </div>

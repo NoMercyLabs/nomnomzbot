@@ -683,7 +683,7 @@ async function confirmBan(): Promise<void> {
               :stick="!searching"
               :pause-on-hover="poppedOut"
               :items="feedLines"
-              :item-key="(line: ChatLineData) => line.id"
+              :item-key="(line: ChatLineData) => line.localKey ?? line.id"
               :estimate-size="40"
               :label="searching ? $t('dashboard.chat.search.label') : $t('dashboard.chat.feed.label')"
             >

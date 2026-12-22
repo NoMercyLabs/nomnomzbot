@@ -156,7 +156,9 @@ public class ViewerChatController : BaseController
     [RequireAction("chat:viewer:send")]
     [EnableRateLimiting(RateLimitPolicyNames.ViewerChatSend)]
     [HttpPost("messages")]
-    [ProducesResponseType<StatusResponseDto<bool>>(StatusCodes.Status200OK)]
+    [ProducesResponseType<StatusResponseDto<ChatController.ChatSendReceiptDto>>(
+        StatusCodes.Status200OK
+    )]
     public async Task<IActionResult> SendMessage(
         string channelId,
         [FromBody] ViewerChatSendRequest request,
@@ -175,17 +177,17 @@ public class ViewerChatController : BaseController
         if (!Guid.TryParse(_currentUser.UserId, out Guid viewerUserId))
             return UnauthenticatedResponse();
 
-        Result result = await _sender.SendAsUserAsync(
+        Result<string> result = await _sender.SendAsUserAsync(
             viewerUserId,
             broadcasterId,
             message,
             request.ReplyToMessageId,
             ct
         );
-        if (result.IsFailure)
-            return TwitchResultResponse(result);
 
-        return Ok(new StatusResponseDto<bool> { Data = true });
+        return TwitchResultResponse(
+            result.Map(messageId => new ChatController.ChatSendReceiptDto(messageId))
+        );
     }
 
     /// <summary>The emotes you can use in this channel: Twitch global + channel, your own, and BTTV/FFZ/7TV.</summary>

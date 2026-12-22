@@ -49,6 +49,7 @@ import {
 import { emoteVars, lineHints, messageEffect, shownNameColor, spacingPadding, splitMentions, type ChatDisplay } from '../chatDisplay';
 import ChatFragments from './ChatFragments.vue';
 import ChatNativeLine from './ChatNativeLine.vue';
+import ChatSendStatus from './ChatSendStatus.vue';
 import ChatSourceAvatar from './ChatSourceAvatar.vue';
 
 const props = defineProps<{
@@ -397,8 +398,10 @@ function pick(event: MouseEvent): void {
       >{{ powerUp }}</p>
       <p
         class="wrap-anywhere"
-        :class="{ 'text-muted-foreground': line.removed, 'line-through': struck }"
+        :class="{ 'text-muted-foreground': line.removed || line.sending, 'line-through': struck }"
+        :data-sending="line.sending?.state"
       >
+        <span v-if="line.sending?.state === 'pending'" class="sr-only">{{ $t('dashboard.chat.composer.pending.sending') }}</span>
         <!-- The name's focus ring reaches 6px past its letters, so it keeps 8px from the marks and the message. -->
         <span
           data-line-head
@@ -450,11 +453,12 @@ function pick(event: MouseEvent): void {
           $t('dashboard.chat.display.deletedTag')
         }}</span>
       </p>
+      <ChatSendStatus v-if="line.sending && line.sending.state !== 'pending'" :line="line" :sending="line.sending" />
       <!-- At the row's top-right corner, above the row: never over this line or a name, and touching the row
            so the hover holds on the way up (owner 2026-10-13 and 2026-10-14). Its own layer and `invisible`
            when hidden: a fast sweep left half-painted trays over the row above (owner 2026-10-14). -->
       <div
-        v-if="!line.removed && hasActions"
+        v-if="!line.removed && !line.sending && hasActions"
         :class="compact ? 'right-1' : 'right-3'"
         class="absolute bottom-full z-10 translate-y-0.5 flex items-center border invisible opacity-0 will-change-[opacity] group-hover/line:visible group-hover/line:opacity-100 group-focus-within/line:visible group-focus-within/line:opacity-100 has-aria-expanded:visible has-aria-expanded:opacity-100"
         data-tray
