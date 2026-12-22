@@ -79,6 +79,10 @@
         "badgeNote": "Badges come from this channel and from Twitch. You choose which ones show on Twitch, in Chat Identity beside the chat box.",
         "chooseBadges": "Choose on Twitch"
       },
+      "link": {
+        "opens": "Opens {host} in a new tab",
+        "copy": "Copy link"
+      },
       "display": {
         "toggle": "Display",
         "title": "Display",
@@ -90,6 +94,7 @@
         "section": {
           "show": "Show",
           "layout": "Layout",
+          "links": "Links",
           "emotes": "Emotes",
           "deleted": "Mentions and deleted messages",
           "hints": "Hints on messages"
@@ -111,6 +116,9 @@
           "htmlAsText": "Show HTML as plain text",
           "relayed": "Show relayed lines",
           "attention": "Show items that need my attention",
+          "links": "Make links clickable",
+          "linkPreviews": "Show link previews",
+          "previewImages": "Show preview images",
           "hintFirstEver": "First time the bot sees this viewer",
           "hintFirstOfDay": "First message of the day",
           "hintFirstOfStream": "First message of the stream",
@@ -121,7 +129,8 @@
         "help": {
           "htmlAsText": "Shows the code of an HTML message instead of drawing it.",
           "relayed": "Shows the copies a relay bot posts from another platform. Combined chat already shows the originals.",
-          "attention": "Held messages and flagged chatters show in the chat until they are handled. The review queue keeps them either way."
+          "attention": "Held messages and flagged chatters show in the chat until they are handled. The review queue keeps them either way.",
+          "previewImages": "The picture loads straight from the linked site."
         },
         "off": "Off",
         "hour24": "24-hour",

@@ -191,9 +191,11 @@ describe('the preview card of a link', () => {
     expect(card.text()).toContain('github.com');
     expect(card.find('[data-link-preview-title]').text()).toBe('nomercy-ffmpeg');
     expect(card.find('[data-link-preview-description]').text()).toBe('FFmpeg builds for NoMercy');
+
     expect(card.find('[data-link-preview-image]').attributes('src')).toBe(
       'https://opengraph.githubassets.com/1/nomercy-ffmpeg',
     );
+
     expect(card.find('[data-link-preview-image]').attributes('loading')).toBe('lazy');
   });
 

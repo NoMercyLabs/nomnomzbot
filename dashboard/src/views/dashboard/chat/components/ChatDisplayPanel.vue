@@ -29,7 +29,7 @@ import ChatStatusSettings from './ChatStatusSettings.vue';
 
 type SwitchName =
   | 'badges' | 'avatars' | 'platform' | 'commands' | 'alternating' | 'narrow' | 'mentions' | 'htmlAsText' | 'relayed' |
-  'attention' |
+  'attention' | 'links' | 'linkPreviews' | 'previewImages' |
   'hintFirstEver' | 'hintFirstOfDay' | 'hintFirstOfStream' | 'hintNewAccount' | 'hintMessageType';
 type SegmentName =
   'timestamps' | 'nameColors' | 'spacing' | 'rows' | 'emoteSize' | 'deleted' | 'newAccountDays';
@@ -96,6 +96,11 @@ const sections = [
     segments: ['newAccountDays'],
   },
   {
+    key: 'links',
+    switches: ['links', 'linkPreviews', 'previewImages'],
+    segments: [],
+  },
+  {
     key: 'emotes',
     switches: [],
     segments: ['emoteSize'],
@@ -110,6 +115,9 @@ const sections = [
   switches: readonly SwitchName[];
   segments: readonly SegmentName[];
 }[];
+
+// The switches that carry a line of help under their name, under dashboard.chat.display.help.
+const helped = new Set<SwitchName>(['htmlAsText', 'relayed', 'attention', 'previewImages']);
 
 function choices(name: SegmentName): { value: string; label: string }[] {
   const keys: Record<string, string> = segmentKeys[name];
@@ -193,7 +201,7 @@ function reset(): void {
             :key="name"
             :data-option="name"
             :title="$t(`dashboard.chat.display.option.${name}`)"
-            :description="name === 'htmlAsText' || name === 'relayed' || name === 'attention'
+            :description="helped.has(name)
               ? $t(`dashboard.chat.display.help.${name}`)
               : undefined"
             :model-value="display[name]"

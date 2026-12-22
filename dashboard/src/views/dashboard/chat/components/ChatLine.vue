@@ -48,6 +48,7 @@ import {
 } from '@/lib/assetCards';
 import { emoteVars, lineHints, messageEffect, shownNameColor, spacingPadding, splitMentions, type ChatDisplay } from '../chatDisplay';
 import ChatFragments from './ChatFragments.vue';
+import ChatLinkPreviews from './ChatLinkPreviews.vue';
 import ChatNativeLine from './ChatNativeLine.vue';
 import ChatSourceAvatar from './ChatSourceAvatar.vue';
 
@@ -441,11 +442,18 @@ function pick(event: MouseEvent): void {
             :datetime="line.timestamp"
           >{{ time }}</time>
         </span>
-        <ChatFragments :fragments="line.fragments" :display="display" :me="me" @image="openImage" />
+        <ChatFragments
+          :fragments="line.fragments"
+          :display="display"
+          :me="me"
+          :removed="Boolean(line.removed)"
+          @image="openImage"
+        />
         <span v-if="shownDeleted" data-deleted-tag class="ml-1 text-muted-foreground">{{
           $t('dashboard.chat.display.deletedTag')
         }}</span>
       </p>
+      <ChatLinkPreviews v-if="!line.removed" :fragments="line.fragments" :display="display" />
       <!-- At the row's top-right corner, above the row: never over this line or a name, and touching the row
            so the hover holds on the way up (owner 2026-10-13 and 2026-10-14). Its own layer and `invisible`
            when hidden: a fast sweep left half-painted trays over the row above (owner 2026-10-14). -->
