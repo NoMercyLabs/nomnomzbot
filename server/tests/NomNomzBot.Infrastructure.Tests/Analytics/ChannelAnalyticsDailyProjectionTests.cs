@@ -495,7 +495,7 @@ public sealed class ChannelAnalyticsDailyProjectionTests
     }
 
     private static string ChatterIdentityHashFor(string userId) =>
-        NomNomzBot.Infrastructure.Analytics.ChatterIdentityHash.Compute("twitch", userId);
+        ChatterIdentityHash.Compute("twitch", userId);
 
     private static SqliteConnection OpenSharedCacheKeepAlive(string dbName)
     {

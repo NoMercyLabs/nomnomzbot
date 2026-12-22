@@ -173,7 +173,7 @@ public sealed class FollowBotSweepService
             accountId,
             ct
         );
-        if (follow.IsSuccess && follow.Value is not null)
+        if (follow is { IsSuccess: true, Value: not null })
             _logger.LogWarning(
                 "Follow-bot account {Account} still follows {Channel} after block and ban",
                 accountId,
