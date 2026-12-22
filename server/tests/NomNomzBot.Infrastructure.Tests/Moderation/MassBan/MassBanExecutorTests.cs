@@ -389,7 +389,7 @@ public sealed class MassBanExecutorTests
         (await world.Db.MassBanBatches.CountAsync(b => b.CompletedAt != null)).Should().Be(2);
         await world
             .Chat.Received(1)
-            .SendMessageAsync(live, "line:completed", Arg.Any<CancellationToken>());
+            .SendMessageAsync(live, "line:completedrestrict", Arg.Any<CancellationToken>());
         // Every served channel is told when a batch starts (S-MOD-NOTICE-ALL-PATHS), so the own
         // channel was told too and hears the closing line as well.
         await world

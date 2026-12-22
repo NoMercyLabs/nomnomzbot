@@ -39,6 +39,9 @@ public sealed class MassBanExecutor
     // Twitch suspicious-user status: the account's messages are hidden from chat until a moderator acts.
     internal const string Restricted = "RESTRICTED";
 
+    private const string MissingGrantReason =
+        $"Missing required scope '{TwitchScopes.ModeratorManageSuspiciousUsers}'.";
+
     // Unfinished batches looked at per run; plenty for one sweep across every channel a moderator can hold.
     private const int MaxCandidates = 200;
 
@@ -49,6 +52,8 @@ public sealed class MassBanExecutor
     private readonly IBuiltinResponseComposer _composer;
     private readonly IChatProvider _chat;
     private readonly IOutboundSanctionAccessor _sanctions;
+    private readonly ITwitchTokenResolver _tokens;
+    private readonly IScopeNotificationService _scopeNotices;
     private readonly TimeProvider _clock;
     private readonly ILogger<MassBanExecutor> _logger;
 
@@ -60,10 +65,14 @@ public sealed class MassBanExecutor
         IBuiltinResponseComposer composer,
         IChatProvider chat,
         IOutboundSanctionAccessor sanctions,
+        ITwitchTokenResolver tokens,
+        IScopeNotificationService scopeNotices,
         TimeProvider clock,
         ILogger<MassBanExecutor> logger
     )
     {
+        _tokens = tokens;
+        _scopeNotices = scopeNotices;
         _db = db;
         _moderation = moderation;
         _channelAccess = channelAccess;
@@ -91,6 +100,12 @@ public sealed class MassBanExecutor
         // The recorded action and the server's own-channel finding must both say ban; anything else restricts.
         bool bansHere =
             batch.Action == MassBanAction.Ban && await IsOperatorsOwnChannelAsync(batch, ct);
+        if (!bansHere && !await HoldsRestrictGrantAsync(batch.OperatorUserId, ct))
+        {
+            await StopForMissingGrantAsync(batch, ct);
+            return 0;
+        }
+
         // The worker has no HTTP request to inherit a sanction from; the moderator who asked for the batch
         // through moderation:ban is the basis, so every ban carries their id to the outbound guard.
         using (
@@ -167,6 +182,76 @@ public sealed class MassBanExecutor
             ct
         );
         return ownChannelId != Guid.Empty && ownChannelId == channelId;
+    }
+
+    private Task<bool> HoldsRestrictGrantAsync(Guid operatorUserId, CancellationToken ct) =>
+        _tokens.HasUserScopeAsync(operatorUserId, TwitchScopes.ModeratorManageSuspiciousUsers, ct);
+
+    // Without the grant every call would fail the same way: no call is made, each of the moderator's open restrict
+    // batches is closed with one reason, and the moderator hears it once in their own channel.
+    private async Task StopForMissingGrantAsync(MassBanBatch batch, CancellationToken ct)
+    {
+        List<MassBanBatch> stopped = await _db
+            .MassBanBatches.Include(b => b.Targets)
+            .Where(b =>
+                b.OperatorUserId == batch.OperatorUserId
+                && b.CompletedAt == null
+                && b.DeclinedAt == null
+                && (b.Id == batch.Id || b.Action == MassBanAction.Restrict)
+            )
+            .ToListAsync(ct);
+        DateTime now = _clock.GetUtcNow().UtcDateTime;
+        foreach (MassBanBatch open in stopped)
+        {
+            foreach (MassBanBatchTarget target in open.Targets.Where(t => t.ProcessedAt == null))
+            {
+                target.Error = MissingGrantReason;
+                target.NextAttemptAt = null;
+                target.ProcessedAt = now;
+            }
+            open.CompletedAt = now;
+        }
+        await _db.SaveChangesAsync(ct);
+        _logger.LogWarning(
+            "Mass ban by {Operator}: {Batches} restrict batches stopped, the Twitch grant {Scope} is missing",
+            batch.OperatorUserId,
+            stopped.Count,
+            TwitchScopes.ModeratorManageSuspiciousUsers
+        );
+        await TellMissingGrantAsync(batch, stopped.Count, ct);
+    }
+
+    private async Task TellMissingGrantAsync(MassBanBatch batch, int channels, CancellationToken ct)
+    {
+        Guid ownChannelId = await _channelAccess.ResolveOwnChannelAsync(
+            batch.OperatorUserId.ToString(),
+            ct
+        );
+        if (ownChannelId == Guid.Empty)
+            return;
+
+        // The dashboard lists the gap with its grant button; the chat line points the moderator there.
+        await _scopeNotices.RecordMissingScopeAsync(
+            ownChannelId,
+            TwitchScopes.ModeratorManageSuspiciousUsers,
+            feature: null,
+            ct
+        );
+        string message = await ComposeLineAsync(
+            ownChannelId,
+            BuiltinResponseSlots.MassBan.RestrictGrantMissing,
+            new Dictionary<string, string>
+            {
+                ["massban.moderator"] = batch.OperatorDisplayName,
+                ["massban.count"] = channels.ToString(CultureInfo.InvariantCulture),
+            },
+            ct
+        );
+        if (message.Length == 0 || !await _chat.SendMessageAsync(ownChannelId, message, ct))
+            _logger.LogWarning(
+                "Mass ban by {Operator}: the missing-grant line was not sent",
+                batch.OperatorUserId
+            );
     }
 
     private async Task BanAsync(
@@ -290,31 +375,19 @@ public sealed class MassBanExecutor
         if (batch.NoticeSentAt is null || batch.ChannelId is not { } channelId)
             return;
 
-        string personality =
-            await _db
-                .Channels.AsNoTracking()
-                .Where(c => c.Id == channelId)
-                .Select(c => c.Personality)
-                .FirstOrDefaultAsync(ct)
-            ?? PersonalityTone.Informative;
         int banned = batch.Targets.Count(t => t.Banned);
-        string message = await _composer.ComposeAsync(
-            new BuiltinResponseRequest
+        string slot = (batch.Action == MassBanAction.Ban) switch
+        {
+            true => BuiltinResponseSlots.MassBan.Completed,
+            false => BuiltinResponseSlots.MassBan.CompletedRestrict,
+        };
+        string message = await ComposeLineAsync(
+            channelId,
+            slot,
+            new Dictionary<string, string>
             {
-                BroadcasterId = channelId,
-                Personality = personality,
-                BuiltinKey = BuiltinResponseSlots.MassBan.Key,
-                Slot = BuiltinResponseSlots.MassBan.Completed,
-                NeutralFallback =
-                    ToneTemplateCatalog.ShippedTemplate(
-                        BuiltinResponseSlots.MassBan.Key,
-                        BuiltinResponseSlots.MassBan.Completed
-                    ) ?? string.Empty,
-                Variables = new Dictionary<string, string>
-                {
-                    ["massban.banned"] = banned.ToString(CultureInfo.InvariantCulture),
-                    ["massban.count"] = batch.Targets.Count.ToString(CultureInfo.InvariantCulture),
-                },
+                ["massban.banned"] = banned.ToString(CultureInfo.InvariantCulture),
+                ["massban.count"] = batch.Targets.Count.ToString(CultureInfo.InvariantCulture),
             },
             ct
         );
@@ -324,5 +397,35 @@ public sealed class MassBanExecutor
                 batch.ChannelLogin,
                 banned
             );
+    }
+
+    private async Task<string> ComposeLineAsync(
+        Guid channelId,
+        string slot,
+        Dictionary<string, string> variables,
+        CancellationToken ct
+    )
+    {
+        string personality =
+            await _db
+                .Channels.AsNoTracking()
+                .Where(c => c.Id == channelId)
+                .Select(c => c.Personality)
+                .FirstOrDefaultAsync(ct)
+            ?? PersonalityTone.Informative;
+        return await _composer.ComposeAsync(
+            new BuiltinResponseRequest
+            {
+                BroadcasterId = channelId,
+                Personality = personality,
+                BuiltinKey = BuiltinResponseSlots.MassBan.Key,
+                Slot = slot,
+                NeutralFallback =
+                    ToneTemplateCatalog.ShippedTemplate(BuiltinResponseSlots.MassBan.Key, slot)
+                    ?? string.Empty,
+                Variables = variables,
+            },
+            ct
+        );
     }
 }

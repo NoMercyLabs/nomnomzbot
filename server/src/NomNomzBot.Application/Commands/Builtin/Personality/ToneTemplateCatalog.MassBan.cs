@@ -39,7 +39,7 @@ public static partial class ToneTemplateCatalog
             BuiltinResponseSlots.Allow.Key,
             BuiltinResponseSlots.Allow.Approved,
             ["massban.count"],
-            "Mass ban approved. {massban.count} accounts will be banned now."
+            "Approved. {massban.count} accounts will be restricted now."
         );
 
         AddFormal(
@@ -61,7 +61,7 @@ public static partial class ToneTemplateCatalog
             BuiltinResponseSlots.Disallow.Key,
             BuiltinResponseSlots.Disallow.Declined,
             ["massban.count"],
-            "Mass ban declined. The {massban.count} accounts will not be banned in this channel."
+            "Declined. The {massban.count} accounts will not be restricted in this channel."
         );
 
         AddFormal(
@@ -69,10 +69,36 @@ public static partial class ToneTemplateCatalog
             BuiltinResponseSlots.MassBan.Key,
             BuiltinResponseSlots.MassBan.Request,
             ["massban.channel", "massban.moderator", "massban.count", "prefix"],
-            "@{massban.channel} Moderator {massban.moderator} has requested a ban of {massban.count} accounts "
-                + "linked to a bot attack. Because the stream is live, no action has been taken yet. The broadcaster, "
-                + "a lead moderator or an editor can type {prefix}allow massban to ban them now, or {prefix}disallow "
-                + "massban to decline. Without a response, the bans run when the stream ends."
+            "@{massban.channel} Moderator {massban.moderator} has asked to restrict {massban.count} accounts "
+                + "linked to a bot attack. A restricted account's messages stay hidden until a moderator acts. "
+                + "Because the stream is live, no action has been taken yet. The broadcaster, a lead moderator or an "
+                + "editor can type {prefix}allow massban to restrict them now, or {prefix}disallow massban to "
+                + "decline. Without a response, they are restricted when the stream ends."
+        );
+        AddFormal(
+            catalog,
+            BuiltinResponseSlots.MassBan.Key,
+            BuiltinResponseSlots.MassBan.StartedRestrict,
+            ["massban.channel", "massban.moderator", "massban.count"],
+            "@{massban.channel} Moderator {massban.moderator} has started to restrict {massban.count} accounts "
+                + "in this channel. A restricted account's messages stay hidden until a moderator acts. No approval "
+                + "is needed here."
+        );
+        AddFormal(
+            catalog,
+            BuiltinResponseSlots.MassBan.Key,
+            BuiltinResponseSlots.MassBan.CompletedRestrict,
+            ["massban.banned", "massban.count"],
+            "Restrict complete: {massban.banned} of {massban.count} accounts restricted."
+        );
+        AddFormal(
+            catalog,
+            BuiltinResponseSlots.MassBan.Key,
+            BuiltinResponseSlots.MassBan.RestrictGrantMissing,
+            ["massban.moderator", "massban.count"],
+            "@{massban.moderator} The mass ban could not restrict anyone in {massban.count} other channels: the "
+                + "Twitch permission to restrict accounts is missing. Grant it again on the dashboard, where it is "
+                + "listed under missing permissions."
         );
         AddFormal(
             catalog,

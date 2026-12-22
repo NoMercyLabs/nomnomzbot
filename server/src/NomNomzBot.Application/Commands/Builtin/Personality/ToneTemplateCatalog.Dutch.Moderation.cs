@@ -202,7 +202,7 @@ public static partial class ToneTemplateCatalog
             catalog,
             BuiltinResponseSlots.Allow.Key,
             BuiltinResponseSlots.Allow.Approved,
-            "Mass ban goedgekeurd. {massban.count} accounts worden nu gebanned."
+            "Goedgekeurd. {massban.count} accounts worden nu beperkt."
         );
 
         AddDutchFormal(
@@ -221,18 +221,40 @@ public static partial class ToneTemplateCatalog
             catalog,
             BuiltinResponseSlots.Disallow.Key,
             BuiltinResponseSlots.Disallow.Declined,
-            "Mass ban afgewezen. De {massban.count} accounts worden in dit kanaal niet gebanned."
+            "Afgewezen. De {massban.count} accounts worden in dit kanaal niet beperkt."
         );
 
         AddDutchFormal(
             catalog,
             BuiltinResponseSlots.MassBan.Key,
             BuiltinResponseSlots.MassBan.Request,
-            "@{massban.channel} Moderator {massban.moderator} heeft een ban aangevraagd voor {massban.count} "
-                + "accounts die bij een botaanval horen. Omdat de stream live is, is er nog niets gedaan. De "
-                + "broadcaster, een lead moderator of een editor kan {prefix}allow massban typen om ze nu te "
-                + "bannen, of {prefix}disallow massban om te weigeren. Zonder reactie worden de bans "
-                + "uitgevoerd als de stream eindigt."
+            "@{massban.channel} Moderator {massban.moderator} wil {massban.count} accounts beperken die bij "
+                + "een botaanval horen. De berichten van een beperkt account blijven verborgen tot een moderator "
+                + "iets doet. Omdat de stream live is, is er nog niets gedaan. De broadcaster, een lead moderator "
+                + "of een editor kan {prefix}allow massban typen om ze nu te beperken, of {prefix}disallow massban "
+                + "om te weigeren. Zonder reactie worden ze beperkt als de stream eindigt."
+        );
+        AddDutchFormal(
+            catalog,
+            BuiltinResponseSlots.MassBan.Key,
+            BuiltinResponseSlots.MassBan.StartedRestrict,
+            "@{massban.channel} Moderator {massban.moderator} is gestart met het beperken van {massban.count} "
+                + "accounts in dit kanaal. De berichten van een beperkt account blijven verborgen tot een "
+                + "moderator iets doet. Hier is geen goedkeuring nodig."
+        );
+        AddDutchFormal(
+            catalog,
+            BuiltinResponseSlots.MassBan.Key,
+            BuiltinResponseSlots.MassBan.CompletedRestrict,
+            "Beperken voltooid: {massban.banned} van {massban.count} accounts beperkt."
+        );
+        AddDutchFormal(
+            catalog,
+            BuiltinResponseSlots.MassBan.Key,
+            BuiltinResponseSlots.MassBan.RestrictGrantMissing,
+            "@{massban.moderator} De mass ban kon in {massban.count} andere kanalen niemand beperken: de "
+                + "Twitch-toestemming om accounts te beperken ontbreekt. Geef die opnieuw op het dashboard, waar "
+                + "hij bij de ontbrekende toestemmingen staat."
         );
         AddDutchFormal(
             catalog,

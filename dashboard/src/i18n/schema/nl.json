@@ -33,7 +33,7 @@
       },
       "allow": {
         "approved": {
-          "description": "De streamer, een hoofdmoderator of een editor heeft de massaban goedgekeurd; de bans starten nu.",
+          "description": "De streamer, een hoofdmoderator of een editor heeft de massaban goedgekeurd; de accounts worden nu beperkt.",
           "label": "Goedgekeurd"
         },
         "nothingpending": {
@@ -273,7 +273,7 @@
       },
       "disallow": {
         "declined": {
-          "description": "De massaban is afgewezen; de accounts blijven hier ongebanned.",
+          "description": "De massaban is afgewezen; de accounts worden hier niet beperkt.",
           "label": "Afgewezen"
         },
         "nothingpending": {
@@ -524,13 +524,25 @@
           "description": "De goedgekeurde massaban is klaar.",
           "label": "Afgerond"
         },
+        "completedrestrict": {
+          "description": "Een massaban uit een ander kanaal is klaar met het beperken van accounts hier.",
+          "label": "Beperken afgerond"
+        },
         "request": {
-          "description": "Het kanaal is live, dus de massaban van een moderator wacht. De bot vraagt de streamer, een hoofdmoderator of een editor om toe te staan of af te wijzen.",
+          "description": "Het kanaal is live, dus de massaban van een moderator uit een ander kanaal wacht. De bot vraagt de streamer, een hoofdmoderator of een editor om het beperken toe te staan of af te wijzen.",
           "label": "Verzoek om goedkeuring"
+        },
+        "restrictgrantmissing": {
+          "description": "De Twitch-toestemming van de moderator om accounts te beperken ontbreekt, dus geen ander kanaal is beperkt. De bot vertelt de moderator in het eigen kanaal waar die te geven is.",
+          "label": "Toestemming om te beperken ontbreekt"
         },
         "started": {
           "description": "De massaban van een moderator had geen goedkeuring nodig en is gestart. De bot vertelt de streamer wie hem startte en hoeveel accounts hij bant.",
           "label": "Gestart"
+        },
+        "startedrestrict": {
+          "description": "Een massaban uit een ander kanaal had geen goedkeuring nodig en is gestart. De bot vertelt de streamer wie hem startte en hoeveel accounts hij beperkt.",
+          "label": "Beperken gestart"
         }
       },
       "media": {
@@ -1327,7 +1339,7 @@
         "leaderboard_count": "Hoeveel items er staan",
         "leaderboard_list": "De beste items",
         "leaderboard_metric": "Waarop de ranglijst rangschikt",
-        "massban_banned": "Hoeveel accounts gebanned zijn",
+        "massban_banned": "Hoeveel accounts gebanned of beperkt zijn",
         "massban_channel": "Het kanaal dat gevraagd wordt",
         "massban_count": "Hoeveel accounts op de lijst staan",
         "massban_moderator": "De moderator die de massaban aanvroeg",

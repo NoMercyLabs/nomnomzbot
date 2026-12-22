@@ -56,5 +56,14 @@ public static partial class BuiltinResponseSlots
 
         /// <summary>An approved mass ban has finished.</summary>
         public const string Completed = "completed";
+
+        /// <summary>A restrict in another channel that needs no approval has started.</summary>
+        public const string StartedRestrict = "startedrestrict";
+
+        /// <summary>A restrict in another channel has finished.</summary>
+        public const string CompletedRestrict = "completedrestrict";
+
+        /// <summary>The moderator's own channel hears that the Twitch grant to restrict accounts is missing.</summary>
+        public const string RestrictGrantMissing = "restrictgrantmissing";
     }
 }

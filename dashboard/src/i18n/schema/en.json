@@ -33,7 +33,7 @@
       },
       "allow": {
         "approved": {
-          "description": "The streamer, a lead moderator or an editor approved the mass ban; the bans start now.",
+          "description": "The streamer, a lead moderator or an editor approved the mass ban; the accounts are restricted now.",
           "label": "Approved"
         },
         "nothingpending": {
@@ -273,7 +273,7 @@
       },
       "disallow": {
         "declined": {
-          "description": "The mass ban was declined; the accounts stay unbanned here.",
+          "description": "The mass ban was declined; the accounts are not restricted here.",
           "label": "Declined"
         },
         "nothingpending": {
@@ -524,13 +524,25 @@
           "description": "The approved mass ban has finished.",
           "label": "Completed"
         },
+        "completedrestrict": {
+          "description": "A mass ban from another channel has finished restricting accounts here.",
+          "label": "Restrict completed"
+        },
         "request": {
-          "description": "The channel is live, so a moderator's mass ban waits. The bot asks the streamer, a lead moderator or an editor to allow or decline it.",
+          "description": "The channel is live, so a moderator's mass ban from another channel waits. The bot asks the streamer, a lead moderator or an editor to allow or decline the restrict.",
           "label": "Approval request"
+        },
+        "restrictgrantmissing": {
+          "description": "The moderator's Twitch permission to restrict accounts is missing, so no other channel was restricted. The bot tells the moderator in their own channel where to grant it.",
+          "label": "Restrict permission missing"
         },
         "started": {
           "description": "A moderator's mass ban needed no approval and has started. The bot tells the streamer who started it and how many accounts it bans.",
           "label": "Started"
+        },
+        "startedrestrict": {
+          "description": "A mass ban from another channel needed no approval and has started. The bot tells the streamer who started it and how many accounts it restricts.",
+          "label": "Restrict started"
         }
       },
       "media": {
@@ -1327,7 +1339,7 @@
         "leaderboard_count": "How many entries are listed",
         "leaderboard_list": "The top entries",
         "leaderboard_metric": "What the leaderboard ranks",
-        "massban_banned": "How many accounts were banned",
+        "massban_banned": "How many accounts were banned or restricted",
         "massban_channel": "The channel that is asked",
         "massban_count": "How many accounts are on the list",
         "massban_moderator": "The moderator who requested the mass ban",

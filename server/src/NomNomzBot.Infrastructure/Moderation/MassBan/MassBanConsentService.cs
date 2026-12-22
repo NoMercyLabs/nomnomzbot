@@ -362,10 +362,11 @@ public sealed class MassBanConsentService : IMassBanConsentService
             return channel.Status;
 
         bool awaiting = channel.Status == MassBanChannelStatus.AwaitingApproval;
-        string slot = awaiting switch
+        string slot = (awaiting, batch.Action == MassBanAction.Ban) switch
         {
-            true => BuiltinResponseSlots.MassBan.Request,
-            false => BuiltinResponseSlots.MassBan.Started,
+            (true, _) => BuiltinResponseSlots.MassBan.Request,
+            (false, true) => BuiltinResponseSlots.MassBan.Started,
+            (false, false) => BuiltinResponseSlots.MassBan.StartedRestrict,
         };
         bool sent = await SendNoticeAsync(channel.ServedChannel, batch, count, slot, ct);
         if (!sent)

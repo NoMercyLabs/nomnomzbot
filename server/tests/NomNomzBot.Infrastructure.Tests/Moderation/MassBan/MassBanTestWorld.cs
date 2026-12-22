@@ -156,7 +156,28 @@ internal sealed class MassBanTestWorld
             .Returns(call => "line:" + call.Arg<BuiltinResponseRequest>().Slot);
         Chat.SendMessageAsync(Arg.Any<Guid>(), Arg.Any<string>(), Arg.Any<CancellationToken>())
             .Returns(true);
+        Tokens
+            .HasUserScopeAsync(Arg.Any<Guid>(), Arg.Any<string>(), Arg.Any<CancellationToken>())
+            .Returns(true);
+        ScopeNotices
+            .RecordMissingScopeAsync(
+                Arg.Any<Guid>(),
+                Arg.Any<string>(),
+                Arg.Any<string?>(),
+                Arg.Any<CancellationToken>()
+            )
+            .Returns(Result.Success(true));
     }
+
+    /// <summary>The moderator's Twitch grant lacks moderator:manage:suspicious_users.</summary>
+    public void WithoutRestrictGrant() =>
+        Tokens
+            .HasUserScopeAsync(
+                Operator,
+                TwitchScopes.ModeratorManageSuspiciousUsers,
+                Arg.Any<CancellationToken>()
+            )
+            .Returns(false);
 
     public Guid OwnChannelId { get; } = Guid.NewGuid();
     public ModerationServiceTestDbContext Db { get; } = ModerationServiceTestDbContext.New();
@@ -167,6 +188,9 @@ internal sealed class MassBanTestWorld
     public IBuiltinResponseComposer Composer { get; } = Substitute.For<IBuiltinResponseComposer>();
     public IChatProvider Chat { get; } = Substitute.For<IChatProvider>();
     public OutboundSanctionAccessor Sanctions { get; } = new();
+    public ITwitchTokenResolver Tokens { get; } = Substitute.For<ITwitchTokenResolver>();
+    public IScopeNotificationService ScopeNotices { get; } =
+        Substitute.For<IScopeNotificationService>();
     public FakeTimeProvider Clock { get; } =
         new(new DateTimeOffset(2026, 10, 5, 22, 0, 0, TimeSpan.Zero));
 
@@ -279,6 +303,8 @@ internal sealed class MassBanTestWorld
             Composer,
             Chat,
             Sanctions,
+            Tokens,
+            ScopeNotices,
             Clock,
             NullLogger<MassBanExecutor>.Instance
         );

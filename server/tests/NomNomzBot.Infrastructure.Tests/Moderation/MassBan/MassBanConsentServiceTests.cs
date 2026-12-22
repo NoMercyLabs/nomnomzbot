@@ -116,8 +116,15 @@ public sealed class MassBanConsentServiceTests
             .Chat.Received(1)
             .SendMessageAsync(liveServed, "line:request", Arg.Any<CancellationToken>());
         await world
-            .Chat.Received(3)
-            .SendMessageAsync(Arg.Any<Guid>(), "line:started", Arg.Any<CancellationToken>());
+            .Chat.Received(1)
+            .SendMessageAsync(world.OwnChannelId, "line:started", Arg.Any<CancellationToken>());
+        await world
+            .Chat.Received(2)
+            .SendMessageAsync(
+                Arg.Is<Guid>(id => id != world.OwnChannelId),
+                "line:startedrestrict",
+                Arg.Any<CancellationToken>()
+            );
         List<BuiltinResponseRequest> notices =
         [
             .. world
