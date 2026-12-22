@@ -46,6 +46,14 @@
         "disconnect": "Ontkoppelen",
         "atLeast": "minstens {count}",
         "disconnected": "{name} is ontkoppeld.",
+        "revokeAll": {
+          "action": "Alle toegang terugnemen",
+          "hint": "Ontkoppel alle diensten tegelijk en neem de toegang terug die de bot kreeg.",
+          "title": "Alle toegang terugnemen?",
+          "description": "Elke gekoppelde dienst wordt ontkoppeld en de toegang wordt bij de aanbieder teruggenomen. Je logt opnieuw in om ze weer te koppelen.",
+          "done": "Alle toegang is teruggenomen.",
+          "partial": "De toegang is hier verwijderd, maar kon niet worden teruggenomen bij {list}. Verwijder deze app in de instellingen van die dienst."
+        },
         "confirm": {
           "title": "{name} ontkoppelen?",
           "description": "Deze onderdelen van je kanaal werken niet meer tot je opnieuw koppelt.",

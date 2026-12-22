@@ -146,6 +146,31 @@ export function useDisconnectIntegration(
   });
 }
 
+// The kill switch: every stored token of the channel is revoked at its provider and removed here.
+export function useRevokeAllIntegrations(
+  channelId: MaybeRefOrGetter<string | null>,
+): UseMutationReturnType<string[], Error, void, undefined> {
+  const queries = useQueryClient();
+
+  return useMutation<string[], Error, void, undefined>({
+    mutationFn: async (): Promise<string[]> => {
+      const { data, error, response } = await client.DELETE(
+        '/api/v{version}/channels/{channelId}/integrations',
+        { params: { path: { channelId: toValue(channelId) as string, version } } },
+      );
+
+      if (error !== undefined)
+        throw refusal('revoke all integrations', error, response.status);
+
+      return data?.data?.providerRevokeFailures ?? [];
+    },
+    onSuccess: async (): Promise<void> => {
+      await queries.invalidateQueries({ queryKey: integrationsKey(toValue(channelId)) });
+      await queries.invalidateQueries({ queryKey: connectionsKey(toValue(channelId)) });
+    },
+  });
+}
+
 // The permissions a connected service can add later, each asked for on its own (server OAuthProviderRegistry).
 // The bot asks again for what the channel already allowed, so adding one never takes another away.
 export const extraScopeSets: Record<string, readonly string[]> = {

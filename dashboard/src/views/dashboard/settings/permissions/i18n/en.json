@@ -232,6 +232,7 @@
           "guest_star_read": "See Guest Star",
           "guest_star_write": "Run Guest Star",
           "integration_read": "See the integrations",
+          "integration_revoke_all": "Take back all access of the integrations",
           "integration_write": "Connect and disconnect integrations",
           "live_ops_ads_read": "See the ad schedule",
           "live_ops_ads_write": "Run or snooze an ad",

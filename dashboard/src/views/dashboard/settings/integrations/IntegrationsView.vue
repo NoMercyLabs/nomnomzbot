@@ -25,6 +25,7 @@ import {
   useDisconnectBlastRadius,
   useDisconnectIntegration,
   useIntegrations,
+  useRevokeAllIntegrations,
   useSpotifyCredentials,
   type BlastRadius,
   type ChannelIntegration,
@@ -61,11 +62,13 @@ const connect = useConnectProvider(channelId);
 const connectWindow = useConnectWindow(channelId);
 const impact = useDisconnectBlastRadius(channelId);
 const disconnect = useDisconnectIntegration(channelId);
+const revokeAll = useRevokeAllIntegrations(channelId);
 
 const spotifyApp = useSpotifyCredentials(channelId);
 
 const error = ref<string | undefined>(undefined);
 const leaving = ref<ChannelIntegration | null>(null);
+const revokingAll = ref(false);
 const consequences = ref<string[]>([]);
 
 // The service that needs a detail (an app, a shop name) before its sign-in page opens.
@@ -338,6 +341,31 @@ function setLeavingOpen(open: boolean): void {
     leaving.value = null;
   }
 }
+
+// The list was read before the take-back, so each failed provider still has its display name.
+function namesOf(providerIds: string[]): string {
+  return providerIds
+    .map((id) => rows.value.find((row) => row.id === id)?.name ?? id)
+    .join(', ');
+}
+
+async function confirmRevokeAll(): Promise<void> {
+  error.value = undefined;
+
+  try {
+    const failures = await revokeAll.mutateAsync();
+
+    if (failures.length === 0) {
+      toast.success(t('dashboard.settings.integrations.revokeAll.done'));
+    } else {
+      toast.warning(t('dashboard.settings.integrations.revokeAll.partial', { list: namesOf(failures) }));
+    }
+  } catch (failure) {
+    error.value = errorText(failure, t);
+  }
+
+  revokingAll.value = false;
+}
 </script>
 
 <template>
@@ -424,6 +452,24 @@ function setLeavingOpen(open: boolean): void {
             </ConnectionRow>
           </RowGroup>
         </section>
+        <section
+          v-if="can('integration:revoke-all')"
+          class="flex flex-wrap items-center justify-between gap-3 border-t pt-4"
+          data-slot="revoke-all"
+        >
+          <p class="m-0 max-w-prose text-sm text-muted-foreground">
+            {{ $t('dashboard.settings.integrations.revokeAll.hint') }}
+          </p>
+          <Button
+            variant="outline"
+            size="sm"
+            class="text-destructive hover:text-destructive"
+            data-action="revoke-all"
+            @click="revokingAll = true"
+          >
+            {{ $t('dashboard.settings.integrations.revokeAll.action') }}
+          </Button>
+        </section>
       </div>
       <InlineNotice v-if="error" tone="error" compact class="px-3 pt-3">{{ error }}</InlineNotice>
     </PanelCard>
@@ -452,6 +498,14 @@ function setLeavingOpen(open: boolean): void {
       :pending="disconnect.isPending.value"
       @update:open="setLeavingOpen"
       @confirm="confirmLeave"
+    />
+    <ConfirmDialog
+      v-model:open="revokingAll"
+      :title="$t('dashboard.settings.integrations.revokeAll.title')"
+      :description="$t('dashboard.settings.integrations.revokeAll.description')"
+      :action="$t('dashboard.settings.integrations.revokeAll.action')"
+      :pending="revokeAll.isPending.value"
+      @confirm="confirmRevokeAll"
     />
   </SettingsPageFrame>
 </template>

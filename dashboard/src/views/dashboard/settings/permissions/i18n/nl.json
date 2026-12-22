@@ -232,6 +232,7 @@
           "guest_star_read": "Guest Star bekijken",
           "guest_star_write": "Guest Star bedienen",
           "integration_read": "De koppelingen bekijken",
+          "integration_revoke_all": "Alle toegang van de koppelingen terugnemen",
           "integration_write": "Koppelingen maken en verbreken",
           "live_ops_ads_read": "Het reclameschema bekijken",
           "live_ops_ads_write": "Een reclame starten of uitstellen",

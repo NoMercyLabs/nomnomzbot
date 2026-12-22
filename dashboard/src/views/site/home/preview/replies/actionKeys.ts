@@ -83,6 +83,7 @@ export const ownerActionKeys = [
   'guest-star:read',
   'guest-star:write',
   'integration:read',
+  'integration:revoke-all',
   'integration:write',
   'live-ops:ads:read',
   'live-ops:ads:write',

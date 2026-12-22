@@ -44,6 +44,13 @@ const http = vi.hoisted(() => ({
 
 vi.mock('@/api/client', () => ({ client: http }));
 
+const toasts = vi.hoisted(() => ({
+  success: vi.fn<(message: string) => void>(),
+  warning: vi.fn<(message: string) => void>(),
+}));
+
+vi.mock('vue-sonner', () => ({ toast: toasts }));
+
 vi.mock('@/composables/useCurrentChannel', () => ({
   useCurrentChannel: () => ({ channelId: computed(() => 'c1') }),
 }));
@@ -604,6 +611,79 @@ describe('Integrations page', () => {
     await click(confirm ?? null);
 
     expect(document.body.querySelector('[role="alert"]')?.textContent).toContain('Still in use.');
+  });
+
+  describe('take back all access', () => {
+    const words = en.dashboard.settings.integrations.revokeAll;
+    const listReads = (): number => http.GET.mock.calls.filter(([path]) => path === base).length;
+    const revokeButton = (): HTMLElement | null =>
+      document.body.querySelector<HTMLElement>('[data-action="revoke-all"]');
+    const confirmButton = (): Element | null =>
+      [...document.body.querySelectorAll('[role="alertdialog"] button')]
+        .find((button) => button.textContent?.trim() === words.action) ?? null;
+
+    beforeEach(() => {
+      held = [...held, 'integration:revoke-all'];
+      toasts.success.mockReset();
+      toasts.warning.mockReset();
+    });
+
+    it('asks first, then sends one delete for the channel and reads the list again', async () => {
+      await open();
+
+      const readsBefore = listReads();
+
+      await click(revokeButton());
+
+      expect(http.DELETE).not.toHaveBeenCalled();
+      expect(document.body.querySelector('[role="alertdialog"]')?.textContent).toContain(words.description);
+
+      await click(confirmButton());
+
+      expect(http.DELETE.mock.calls).toEqual([[base, { params: { path: { channelId: 'c1', version: '1' } } }]]);
+      expect(listReads()).toBe(readsBefore + 1);
+    });
+
+    it('names the services where the take-back failed, and says what to do', async () => {
+      await open();
+
+      http.DELETE.mockResolvedValueOnce({
+        data: { data: { connectionsRevoked: 3, providerRevokeFailures: ['spotify', 'youtube'] } },
+        response: { ok: true, status: 200 },
+      });
+
+      await click(revokeButton());
+      await click(confirmButton());
+
+      expect(toasts.warning.mock.calls).toEqual([[
+        'Access is removed here, but it could not be taken back at Spotify, YouTube. ' +
+        'Remove this app in the settings of that service.',
+      ]]);
+
+      expect(toasts.success).not.toHaveBeenCalled();
+    });
+
+    it('shows the reason when the server refuses', async () => {
+      await open();
+
+      http.DELETE.mockResolvedValueOnce({
+        error: { detail: 'Only the broadcaster may do this.' },
+        response: { ok: false, status: 403 },
+      });
+
+      await click(revokeButton());
+      await click(confirmButton());
+
+      expect(document.body.querySelector('[role="alert"]')?.textContent)
+        .toContain('Only the broadcaster may do this.');
+    });
+
+    it('is absent without the permission', async () => {
+      held = ['integration:read', 'integration:write', 'twitch:diagnostics:read'];
+      await open();
+
+      expect(revokeButton()).toBeNull();
+    });
   });
 
   it('shows the error state when the list cannot load', async () => {

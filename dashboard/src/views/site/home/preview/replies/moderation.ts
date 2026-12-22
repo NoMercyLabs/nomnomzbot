@@ -22,6 +22,8 @@ export const moderationReplies: FakeReply[] = [
   get(`${channelPath}/spam-defense/policy`, fixture(spamPolicy)),
   get(`${channelPath}/spam-defense/defaults`, fixture(spamPolicy)),
   get(`${channelPath}/moderation/escalation`, fixture(escalation)),
+  // A timeout leaves the viewer's content on the stream until the owner turns the purge on.
+  get(`${channelPath}/moderation/content-purge`, one({ purgeOnTimeout: false })),
   // The reader's own choice for every channel they moderate; off, as it is until someone turns it on.
   get('/api/v1/users/me/own-name-spam-removal', one({ enabled: false })),
 ];

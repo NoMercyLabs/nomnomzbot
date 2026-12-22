@@ -46,6 +46,14 @@
         "disconnect": "Disconnect",
         "atLeast": "at least {count}",
         "disconnected": "{name} is disconnected.",
+        "revokeAll": {
+          "action": "Take back all access",
+          "hint": "Disconnect every service at once and take back the access the bot was given.",
+          "title": "Take back all access?",
+          "description": "Every connected service is disconnected and its access is taken back at the provider. You sign in again to reconnect each one.",
+          "done": "All access is taken back.",
+          "partial": "Access is removed here, but it could not be taken back at {list}. Remove this app in the settings of that service."
+        },
         "confirm": {
           "title": "Disconnect {name}?",
           "description": "These parts of your channel stop working until you connect it again.",
