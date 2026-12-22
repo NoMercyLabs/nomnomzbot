@@ -92,8 +92,7 @@ public sealed class FederationHandshakeTests
                 new DeploymentContext(originMode),
                 clock
             ),
-            new DeploymentContext(originMode),
-            clock
+            new DeploymentContext(originMode)
         );
         RoutingHttpHandler wire = new((request, body) => RouteToOriginAsync(origin, request, body));
         return new()
