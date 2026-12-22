@@ -11,6 +11,7 @@
 
 using System.Text.Json;
 using FluentAssertions;
+using Microsoft.Extensions.Time.Testing;
 using NomNomzBot.Application.Abstractions.Pipeline;
 using NomNomzBot.Application.Abstractions.Templating;
 using NomNomzBot.Application.Common.Models;
@@ -20,7 +21,6 @@ using NomNomzBot.Application.Tts.Services;
 using NomNomzBot.Application.Widgets.Services;
 using NomNomzBot.Infrastructure.Tts;
 using NomNomzBot.Infrastructure.Tts.PipelineActions;
-using Microsoft.Extensions.Time.Testing;
 using NSubstitute;
 
 namespace NomNomzBot.Infrastructure.Tests.Tts;
@@ -427,11 +427,7 @@ public sealed class TtsSynthesizeActionTests
     }
 
     /// <summary>Moves the fake clock in one second steps until the run ends or the span is used up.</summary>
-    private static async Task AdvanceUntilDoneAsync(
-        FakeTimeProvider clock,
-        Task run,
-        TimeSpan span
-    )
+    private static async Task AdvanceUntilDoneAsync(FakeTimeProvider clock, Task run, TimeSpan span)
     {
         for (int second = 0; second < (int)span.TotalSeconds && !run.IsCompleted; second++)
         {

@@ -122,9 +122,7 @@ public sealed class CurrencyAccountConcurrentCreateTests : IDisposable
             .HaveCount(1, "every caller gets the same wallet");
 
         using EventStoreTestDbContext verify = NewContext();
-        (await verify.CurrencyAccounts.CountAsync(a => a.BroadcasterId == Channel))
-            .Should()
-            .Be(1);
+        (await verify.CurrencyAccounts.CountAsync(a => a.BroadcasterId == Channel)).Should().Be(1);
         (await verify.CurrencyLedgerEntries.CountAsync(e => e.BroadcasterId == Channel))
             .Should()
             .Be(1, "only the winner writes the opening entry");
