@@ -254,7 +254,7 @@ public static class ChatHtmlSanitizer
         // lost its src here, and drop the whole element once sanitisation of that node finishes. The one sanitiser
         // serves every channel's chat at once, so the record is thread-safe, and weak so a finished message's DOM is
         // not kept alive by it.
-        ConditionalWeakTable<AngleSharp.Dom.IElement, object> elementsWithDroppedUrl = new();
+        ConditionalWeakTable<IElement, object> elementsWithDroppedUrl = new();
         sanitizer.RemovingAttribute += (_, e) =>
         {
             if (e.Attribute.Name == "src" && e.Tag.TagName == "IMG")
@@ -262,7 +262,7 @@ public static class ChatHtmlSanitizer
         };
         sanitizer.PostProcessNode += (_, e) =>
         {
-            if (e.Node is not AngleSharp.Dom.IElement element)
+            if (e.Node is not IElement element)
                 return;
 
             if (elementsWithDroppedUrl.TryGetValue(element, out object? _))
@@ -289,7 +289,7 @@ public static class ChatHtmlSanitizer
         return sanitizer;
     }
 
-    private static void LimitSizes(AngleSharp.Dom.IElement element)
+    private static void LimitSizes(IElement element)
     {
         string? style = element.GetAttribute("style");
         if (style is not null)
