@@ -115,7 +115,7 @@ function pendingLine(
 function sameLine(lines: readonly ChatLine[], pending: ChatLine): ChatLine | undefined {
   const from = Date.parse(pending.timestamp) - confirmWaitMs;
 
-  return lines.findLast((line) =>
+  return [...lines].reverse().find((line) =>
     isOwnLine(line, pending.username) &&
     line.message === pending.message &&
     Date.parse(line.timestamp) >= from);
@@ -235,7 +235,7 @@ export function useOptimisticSend(channelId: () => string | null, feed: SendFeed
 
     const catalog = queries.getQueryData<ChatEmoteEntry[]>(emotesKey(feed, channel)) ?? [];
     const sender = {
-      own: linesOf(channel).findLast((line) =>
+      own: [...linesOf(channel)].reverse().find((line) =>
         isOwnLine(line, user.username)),
       identity: queries.getQueryData<ChatIdentity | null>(chatIdentityKey(channel)),
       user,
