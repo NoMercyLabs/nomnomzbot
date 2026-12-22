@@ -45,11 +45,17 @@ function noteTitle(wrapper: VueWrapper, titles: string[]): void {
     ? title.text()
     : '';
 
-  if (text && titles.at(-1) !== text) titles.push(text);
+  if (text && titles.at(-1) !== text) {
+    titles.push(text);
+  }
 }
 
 /** Watches the card for the given time and adds each distinct title in the order it showed. */
-async function watchTitles(wrapper: VueWrapper, forMs: number, titles: string[] = []): Promise<string[]> {
+async function watchTitles(
+  wrapper: VueWrapper,
+  forMs: number,
+  titles: string[] = [],
+): Promise<string[]> {
   for (let elapsed = 0; elapsed < forMs; elapsed += 500) {
     noteTitle(wrapper, titles);
     await vi.advanceTimersByTimeAsync(500);
@@ -108,7 +114,11 @@ describe('the alerts widget groups a burst of follows', () => {
     wrappers.push(wrapper);
 
     for (let i = 0; i < 30; i += 1) {
-      handlers.cheer!({ userId: `c${i}`, displayName: `Cheerer${i}`, bits: 100 }, 'cheer');
+      handlers.cheer!({
+        userId: `c${i}`,
+        displayName: `Cheerer${i}`,
+        bits: 100,
+      }, 'cheer');
     }
 
     const titles = await watchTitles(wrapper, 90_000);
@@ -133,6 +143,7 @@ describe('the redemption alert groups a burst of the same reward', () => {
         rewardTitle: 'Hydrate',
         cost: 100,
       }, 'reward_redeemed');
+
       noteTitle(wrapper, burstTitles);
       await vi.advanceTimersByTimeAsync(200);
     }
@@ -148,12 +159,14 @@ describe('the redemption alert groups a burst of the same reward', () => {
     const wrapper = mount(RedemptionAlert);
 
     wrappers.push(wrapper);
+
     handlers.reward_redeemed!({
       userDisplayName: 'Solo',
       rewardId: 'r1',
       rewardTitle: 'Hydrate',
       cost: 100,
     }, 'reward_redeemed');
+
     await vi.advanceTimersByTimeAsync(50);
 
     expect(wrapper.find('.nnz-title').text()).toBe('Solo redeemed Hydrate!');
