@@ -31,7 +31,7 @@ import ChatLine from '../components/ChatLine.vue';
 import ChatNativeLine from '../components/ChatNativeLine.vue';
 import RedemptionLine from '../components/RedemptionLine.vue';
 import en from '../i18n/en.json';
-import { announcementTones, lineToneWash } from '../lineTone';
+import { announcementTones, lineOutline, lineRadius, lineToneWash } from '../lineTone';
 
 i18n.global.mergeLocaleMessage('en', appWords);
 i18n.global.mergeLocaleMessage('en', en);
@@ -153,10 +153,22 @@ describe('every special line is the shared line frame', () => {
     expect(special.slice(0, 2)).toEqual(regular.slice(0, 2));
   });
 
-  it.each(kinds)('%s keeps the row shape of a message', (_name, component, props) => {
+  it.each(kinds)('%s keeps the padding of a message', (_name, component, props) => {
     const frame = inTooltips(component, props).find('[data-line-frame]');
 
-    expect(frame.classes()).toEqual(expect.arrayContaining(['rounded-lg', 'px-3', 'py-2']));
+    expect(frame.classes()).toEqual(expect.arrayContaining(['px-3', 'py-2']));
+  });
+
+  it.each(kinds)('%s rounds its highlight concentric to the feed frame', (_name, component, props) => {
+    const frame = inTooltips(component, props).find('[data-line-frame]');
+
+    expect(frame.classes()).toContain(lineRadius);
+  });
+
+  it.each(kinds)('%s keeps a small gap to the line above and below', (_name, component, props) => {
+    const frame = inTooltips(component, props).find('[data-line-frame]');
+
+    expect(frame.element.parentElement?.classList.contains('py-0.5')).toBe(true);
   });
 
   it.each(kinds)('%s has no stripe on one side', (_name, component, props) => {
@@ -189,6 +201,13 @@ describe('an announcement is a message with a header', () => {
     });
 
     expect(wrapper.find('[data-line-head] [data-user]').attributes('style')).toContain('color');
+  });
+
+  it('starts the text right after the name row, with no extra space like a message', () => {
+    const wrapper = inTooltips(ChatNativeLine, { line: announcement, display });
+    const after = wrapper.find('[data-line-head]').element.nextSibling;
+
+    expect(after?.textContent).toBe('Go give them a follow!');
   });
 
   it('keeps the announcement text in the line, after the name', () => {
@@ -240,7 +259,7 @@ describe('a normal line draws its hint like a special line header', () => {
     expect(wrapper.find('[data-hints]').attributes('data-line-header')).toBeDefined();
   });
 
-  it('tints a Highlight My Message line instead of drawing a stripe', () => {
+  it('gives a Highlight My Message line its own outline, not the tint of an announcement', () => {
     const highlighted = { ...message, messageType: 'channel_points_highlighted' } as unknown as Line;
     const row = inTooltips(ChatLine, {
       line: highlighted,
@@ -250,6 +269,25 @@ describe('a normal line draws its hint like a special line header', () => {
       me: null,
     }).find('[data-line-id="m1"]');
 
-    expect(row.classes()).toContain(lineToneWash.primary);
+    const outline = lineOutline.split(' ');
+
+    expect(row.classes()).toEqual(expect.arrayContaining(outline));
+  });
+
+  it('does not tint a Highlight My Message line like the primary announcement', () => {
+    const highlighted = { ...message, messageType: 'channel_points_highlighted' } as unknown as Line;
+    const row = inTooltips(ChatLine, {
+      line: highlighted,
+      channelId: 'c1',
+      display,
+      index: 0,
+      me: null,
+    }).find('[data-line-id="m1"]');
+
+    expect(row.classes()).not.toContain(lineToneWash.primary);
+  });
+
+  it('rounds a message row concentric to the feed frame', () => {
+    expect(normal.classes()).toContain(lineRadius);
   });
 });

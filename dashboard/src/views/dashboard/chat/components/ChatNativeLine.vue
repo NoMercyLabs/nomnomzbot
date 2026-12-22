@@ -94,7 +94,7 @@ const noticeTitle = computed(() => {
           class="flex-none text-xs text-muted-foreground"
         >{{ line.pronouns }}</span>
       </span>
-      {{ line.message }}
+      <span>{{ line.message }}</span>
     </p>
     <template v-else>
       <p v-if="line.kind === 'notice' && line.systemText" class="wrap-anywhere">

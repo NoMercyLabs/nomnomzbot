@@ -31,6 +31,13 @@ export const lineToneIcon = {
   violet: 'text-role-subscriber',
 } as const satisfies Record<LineTone, string>;
 
+// The highlight sits inside the feed panel (radius-lg, 8px of padding), so its corner is the panel's
+// radius minus that inset: 20px - 8px = 12px.
+export const lineRadius = 'rounded-[calc(var(--radius-lg)-var(--s2))]';
+
+// A Highlight My Message line: an outline, so no announcement tint is mistaken for it.
+export const lineOutline = 'ring-1 ring-inset ring-foreground/25';
+
 // Twitch names five announcement colors.
 export const announcementTones = {
   PRIMARY: 'primary',
