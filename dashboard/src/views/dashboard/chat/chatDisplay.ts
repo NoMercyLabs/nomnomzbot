@@ -17,6 +17,8 @@ import type { RemovableRef } from '@vueuse/core';
 import type { ChatLine } from '@/api/chat';
 import { readableNameColor } from '@/lib/accent';
 
+import type { StatusKind } from './statusStrip';
+
 export type TimestampStyle = 'off' | '24' | '12';
 export type NameColors = 'sent' | 'readable' | 'off';
 export type Spacing = 'tight' | 'normal' | 'roomy';
@@ -48,6 +50,8 @@ export type ChatDisplay = {
   deleted: DeletedLook;
   htmlAsText: boolean;
   relayed: boolean;
+  statusStrip: boolean;
+  statusHidden: readonly StatusKind[];
 };
 
 export const chatDisplayDefaults = {
@@ -74,6 +78,8 @@ export const chatDisplayDefaults = {
   htmlAsText: false,
   // A relay account copies chat from another platform, so its lines repeat what combined chat already shows.
   relayed: false,
+  statusStrip: true,
+  statusHidden: [],
 } as const satisfies ChatDisplay;
 
 // A hint on a line: its i18n key under dashboard.chat.hint, and the account age in days for a new account.

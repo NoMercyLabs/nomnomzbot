@@ -60,6 +60,7 @@ import ChatComposer from './components/ChatComposer.vue';
 import ChatDisplayPanel from './components/ChatDisplayPanel.vue';
 import ChatIdentityPanel from './components/ChatIdentityPanel.vue';
 import ChatLine from './components/ChatLine.vue';
+import ChatStatusStrip from './components/ChatStatusStrip.vue';
 import RedemptionLine from './components/RedemptionLine.vue';
 import ModToolsPanel from './components/ModToolsPanel.vue';
 import ViewerPanel from './components/ViewerPanel.vue';
@@ -590,6 +591,7 @@ async function confirmBan(): Promise<void> {
             </Button>
           </template>
           <div class="flex h-full min-h-80 flex-col">
+            <ChatStatusStrip :channel-id="viewerRoute ? null : channelId" :display="display" />
             <VirtualList
               :key="searching ? 'search' : 'feed'"
               :stick="!searching"

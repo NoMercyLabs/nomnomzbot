@@ -10,6 +10,32 @@
         "live": "Live",
         "offline": "Offline"
       },
+      "strip": {
+        "label": "Streamstatus",
+        "kind": {
+          "connectionLost": "Verbinding met de bot verbroken, opnieuw proberen",
+          "adRunning": "Reclame loopt",
+          "adComing": "Reclame over",
+          "pollEnding": "Peiling \"{title}\" sluit over",
+          "predictionLocking": "Voorspelling \"{title}\" sluit over",
+          "shieldOn": "Schildmodus staat aan"
+        },
+        "name": {
+          "adRunning": "Reclame loopt",
+          "adComing": "Reclame komt eraan",
+          "pollEnding": "Peiling sluit",
+          "predictionLocking": "Voorspelling sluit",
+          "shieldOn": "Schildmodus aan"
+        },
+        "snooze": "Uitstellen",
+        "snoozeLong": "Stel {minutes} min uit",
+        "more": "Toon nog {count} status | Toon nog {count} statussen",
+        "moreCount": "+{count}",
+        "close": "Verberg tot de volgende",
+        "setting": "Toon de statusbalk",
+        "settingHelp": "Reclame, schildmodus, peilingen en de verbinding, vast boven de chat.",
+        "kinds": "Wat de balk toont"
+      },
       "external": {
         "crumb": "Twitch-chat",
         "note": "Alleen live. Dit kanaal gebruikt NomNomzBot niet, dus er is geen geschiedenis. Je chat als jezelf.",

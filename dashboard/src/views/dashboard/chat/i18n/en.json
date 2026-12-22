@@ -10,6 +10,32 @@
         "live": "Live",
         "offline": "Offline"
       },
+      "strip": {
+        "label": "Stream status",
+        "kind": {
+          "connectionLost": "Connection to the bot lost, trying again",
+          "adRunning": "Ad break running",
+          "adComing": "Ad break in",
+          "pollEnding": "Poll \"{title}\" ends in",
+          "predictionLocking": "Prediction \"{title}\" locks in",
+          "shieldOn": "Shield mode is on"
+        },
+        "name": {
+          "adRunning": "Ad break running",
+          "adComing": "Ad break coming",
+          "pollEnding": "Poll ending",
+          "predictionLocking": "Prediction locking",
+          "shieldOn": "Shield mode on"
+        },
+        "snooze": "Snooze",
+        "snoozeLong": "Snooze {minutes} min",
+        "more": "Show {count} more status | Show {count} more statuses",
+        "moreCount": "+{count}",
+        "close": "Hide until the next one",
+        "setting": "Show the status strip",
+        "settingHelp": "Ads, shield mode, polls and the connection, pinned above the chat.",
+        "kinds": "What the strip shows"
+      },
       "external": {
         "crumb": "Twitch chat",
         "note": "Live only. This channel does not use NomNomzBot, so there is no history. You chat as yourself.",
