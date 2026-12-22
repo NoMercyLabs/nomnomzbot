@@ -10,11 +10,13 @@
 // -----------------------------------------------------------------------------
 
 import { describe, expect, it } from 'vitest';
+import { shallowRef } from 'vue';
 
-import type { PipelineCondition, PipelineStep } from '@/api/pipelines';
+import type { Pipeline, PipelineCondition, PipelineStep } from '@/api/pipelines';
 
-import { isOnlyIf, onlyIfLanes } from '../components/onlyIfLanes';
-import { insertSteps } from '../components/stepEdits';
+import { canRemovePath, isOnlyIf, newPath, onlyIfLanes } from '../components/onlyIfLanes';
+import { insertSteps, laneEnd } from '../components/stepEdits';
+import { useStepDraft } from '../useStepDraft';
 
 function step(over: Partial<PipelineStep>): PipelineStep {
   return {
@@ -227,5 +229,81 @@ describe('the old form and the real check end the same', () => {
     expect(walk(oldForm(false), false)).toEqual({ ran: ['after'], stopped: false });
     expect(walk(oldForm(true), true)).toEqual({ ran: ['hi'], stopped: true });
     expect(walk(oldForm(true), false)).toEqual({ ran: ['after'], stopped: false });
+  });
+});
+
+// A block with two paths, the first holding one step, as saved.
+function blockWithPaths(kind: 'random_branch' | 'switch'): Pipeline {
+  const caseKind = kind === 'random_branch'
+    ? 'random_case'
+    : 'switch_case';
+  const path = (id: string, order: number, config: PipelineStep['block_config']) =>
+    step({ id, parent_step_id: 'block', block_kind: caseKind, order, block_config: config });
+  const steps = [
+    step({ id: 'block', block_kind: kind }),
+    path('first', 0, { weight: 1, match: 'a' }),
+    path('second', 1, { weight: 3, match: 'b' }),
+    step({ id: 'say', parent_step_id: 'first', order: 0 }),
+  ];
+
+  return { id: 'p1', graph: { steps } } as unknown as Pipeline;
+}
+
+function pathIds(steps: PipelineStep[]): (string | null)[] {
+  return steps
+    .filter((each) =>
+      each.parent_step_id === 'block')
+    .sort((left, right) =>
+      left.order - right.order)
+    .map((each) =>
+      each.id);
+}
+
+describe('adding and removing a path of a check', () => {
+  it.each([
+    { kind: 'random_branch', caseKind: 'random_case' },
+    { kind: 'switch', caseKind: 'switch_case' },
+  ] as const)('adds a $caseKind at the end of the $kind and one undo takes it back', ({ kind, caseKind }) => {
+    const draft = useStepDraft(shallowRef(blockWithPaths(kind)));
+
+    const added = draft.add((mint) =>
+      newPath(kind, mint), laneEnd(draft.steps.value, 'block', null));
+    const path = draft.steps.value.find((each) =>
+      each.id === added);
+
+    expect(path?.block_kind).toBe(caseKind);
+    expect([path?.parent_step_id, path?.order]).toEqual(['block', 2]);
+    expect(pathIds(draft.steps.value)).toEqual(['first', 'second', added]);
+
+    draft.undo();
+
+    expect(pathIds(draft.steps.value)).toEqual(['first', 'second']);
+    expect(draft.steps.value).toHaveLength(4);
+  });
+
+  it('starts a new random path at weight 1', () => {
+    const path = newPath('random_branch', () =>
+      'new')[0];
+
+    expect(path?.block_config).toEqual({ weight: 1 });
+  });
+
+  it('removes a path with its steps, numbers the paths again, and one undo brings them back', () => {
+    const draft = useStepDraft(shallowRef(blockWithPaths('random_branch')));
+
+    draft.remove('first');
+
+    expect(draft.steps.value.map((each) =>
+      [each.id, each.order])).toEqual([['block', 0], ['second', 0]]);
+
+    draft.undo();
+
+    expect(draft.steps.value).toHaveLength(4);
+    expect(pathIds(draft.steps.value)).toEqual(['first', 'second']);
+  });
+
+  it('keeps the last path: a check with one path cannot lose it', () => {
+    expect(canRemovePath(1)).toBe(false);
+    expect(canRemovePath(2)).toBe(true);
   });
 });
