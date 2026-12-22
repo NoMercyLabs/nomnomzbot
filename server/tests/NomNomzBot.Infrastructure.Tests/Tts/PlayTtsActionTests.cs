@@ -226,6 +226,51 @@ public sealed class PlayTtsActionTests
             );
     }
 
+    [Fact]
+    public async Task A_redemption_run_hands_its_redemption_to_the_dispatcher_and_leaves_the_immediate_refusal_to_the_run()
+    {
+        (PlayTtsAction action, ITtsDispatchService dispatch) = BuildWithSkipBotSetting(false);
+        PipelineExecutionContext redemptionRun = new()
+        {
+            BroadcasterId = Channel,
+            TriggeredByUserId = "viewer-9",
+            TriggeredByDisplayName = "viewer",
+            RedemptionId = "redemption-1",
+            RewardId = "reward-1",
+            CancellationToken = default,
+        };
+
+        ActionResult result = await action.ExecuteAsync(
+            redemptionRun,
+            Action(("text", "hello chat"), ("as", "viewer"))
+        );
+
+        result.Succeeded.Should().BeTrue(result.ErrorMessage);
+        await dispatch
+            .Received(1)
+            .RequestSpeakAsync(
+                Arg.Is<TtsSpeakRequest>(request =>
+                    request.Source == new TtsRequestSource("reward-1", "redemption-1", false)
+                ),
+                Arg.Any<CancellationToken>()
+            );
+    }
+
+    [Fact]
+    public async Task A_chat_command_run_carries_no_redemption_to_the_dispatcher()
+    {
+        (PlayTtsAction action, ITtsDispatchService dispatch) = BuildWithSkipBotSetting(false);
+
+        await action.ExecuteAsync(Context(), Action(("text", "hello chat"), ("as", "viewer")));
+
+        await dispatch
+            .Received(1)
+            .RequestSpeakAsync(
+                Arg.Is<TtsSpeakRequest>(request => request.Source == null),
+                Arg.Any<CancellationToken>()
+            );
+    }
+
     [Theory]
     [InlineData(true)]
     [InlineData(false)]
