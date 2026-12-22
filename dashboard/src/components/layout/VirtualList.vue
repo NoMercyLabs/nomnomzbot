@@ -28,8 +28,15 @@ const props = withDefaults(
     label: string;
     stick?: boolean;
     pauseOnHover?: boolean;
+    // A stick list only: the row that sits at the top of the view while the rows from it to the end are
+    // fewer than a view holds. Empty room under the last row makes that possible, and shrinks as rows arrive.
+    topRow?: number;
   }>(),
-  { stick: false, pauseOnHover: false },
+  {
+    stick: false,
+    pauseOnHover: false,
+    topRow: undefined,
+  },
 );
 
 defineSlots<{ default(props: { item: T; index: number }): VNode[] }>();
@@ -53,8 +60,11 @@ type Options = PartialKeys<
   'observeElementRect' | 'observeElementOffset' | 'scrollToFn'
 >;
 
+const tailRoom = ref(0);
+
 const options = computed(() => ({
   count: props.items.length,
+  paddingEnd: tailRoom.value,
   getScrollElement: () => scrollArea.value,
   estimateSize: () => props.estimateSize,
   getItemKey: (index: number) => props.itemKey(props.items[index]!, index),
@@ -85,6 +95,24 @@ function measure(element: Element | ComponentPublicInstance | null): void {
 
 function viewportHeight(element: HTMLElement): number {
   return virtualizer.value.scrollRect?.height ?? element.clientHeight;
+}
+
+// The room under the last row that lets topRow reach the top: a view minus the rows from topRow to the end.
+function measureTailRoom(): void {
+  const element = scrollArea.value;
+  const cache = virtualizer.value.measurementsCache;
+  const first = props.topRow === undefined
+    ? undefined
+    : cache[props.topRow];
+  const last = cache.at(-1);
+
+  if (!element || !first || !last) {
+    tailRoom.value = 0;
+
+    return;
+  }
+
+  tailRoom.value = Math.max(0, viewportHeight(element) - (last.end - first.start));
 }
 
 function maxOffset(element: HTMLElement): number {
@@ -126,10 +154,32 @@ function onScroll(): void {
 }
 
 function scrollToBottom(): void {
-  if (props.items.length === 0) return;
+  const element = scrollArea.value;
+
+  if (props.items.length === 0 || !element) return;
+
+  // With room under the last row, the bottom is the offset that puts topRow at the top, not the last row.
+  if (props.topRow !== undefined) {
+    virtualizer.value.scrollToOffset(maxOffset(element));
+
+    return;
+  }
 
   virtualizer.value.scrollToIndex(props.items.length - 1, { align: 'end' });
 }
+
+watch(
+  [() => props.items.length, () => props.topRow, () => virtualizer.value.getTotalSize()],
+  measureTailRoom,
+  { flush: 'post' },
+);
+
+// The room appeared, grew or shrank: a reader at the bottom stays at the bottom of it.
+watch(tailRoom, () => {
+  if (!props.stick || !atBottom.value || held.value) return;
+
+  scrollToBottom();
+}, { flush: 'post' });
 
 function onPointerEnter(): void {
   hovering.value = true;
@@ -214,6 +264,7 @@ onMounted(async () => {
   if (!props.stick) return;
 
   await nextTick();
+  measureTailRoom();
   scrollToBottom();
 });
 </script>

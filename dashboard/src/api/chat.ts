@@ -55,6 +55,9 @@ export type ChatLineRedemption = {
 // A review-queue item shown as a chat line for the moderators: held, flagged, and later resolved.
 export type ChatLineAttention = { attention: components['schemas']['ModerationQueueItem'] };
 
+// The marker of the start of a stream in the feed: the hard line between the earlier chat and this stream's.
+export type ChatLineStreamStart = { streamStart: { startedAt: string } };
+
 // The feed a line was sent from: the operator chat or the viewer chat, each with its own send endpoint.
 export type SendFeed = 'operator' | 'viewer';
 
@@ -77,6 +80,7 @@ export type ChatLine =
   Partial<Pick<ChatLineMark, 'timeoutSeconds'>> &
   Partial<ChatLineRedemption> &
   Partial<ChatLineAttention> &
+  Partial<ChatLineStreamStart> &
   Partial<ChatLineSending>;
 
 export const chatMessageMaxLength = 500;

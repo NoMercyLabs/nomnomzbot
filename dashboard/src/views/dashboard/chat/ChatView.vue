@@ -60,6 +60,8 @@ import { useQueueDecision } from '@/composables/useQueueDecision';
 import ShieldToggle from '@/layouts/dashboard/ShieldToggle.vue';
 
 import { useChatDisplay } from './chatDisplay';
+import { streamStartRow, withStreamStart } from './chatStreamStart';
+import StreamStartLine from './components/StreamStartLine.vue';
 import { type BanRequest, buildSlashTargets, type SlashTarget } from './slashCommands';
 import AttentionLine from './components/AttentionLine.vue';
 import ChatDockHeader from './components/ChatDockHeader.vue';
@@ -322,10 +324,25 @@ const withAttention = computed<ChatLineData[]>(() => {
   );
 });
 
-const feedLines = computed<ChatLineData[]>(() =>
+// A live stream starts at a hard line; the view sits there, with the earlier chat above it. The start time is
+// the stream's own, so a reload or a page opened mid-stream puts the line in the same place.
+const streamOfFeed = useStreamInfo(() =>
+  viewerRoute || !display.value.streamStart
+    ? null
+    : channelId.value);
+
+const withStart = computed<readonly ChatLineData[]>(() =>
+  withStreamStart(withAttention.value, streamOfFeed.data.value, channelId.value ?? ''));
+
+const feedLines = computed<readonly ChatLineData[]>(() =>
   searching.value
     ? foundLines.value
-    : withAttention.value);
+    : withStart.value);
+
+const startRow = computed<number | undefined>(() =>
+  searching.value
+    ? undefined
+    : streamStartRow(feedLines.value));
 
 // While an item is open, a count above the feed jumps to the oldest one, so none scrolls away unseen.
 const feedList = ref<{ scrollToRow: (index: number) => void } | null>(null);
@@ -700,13 +717,19 @@ async function confirmBan(): Promise<void> {
               :stick="!searching"
               :pause-on-hover="poppedOut"
               :items="feedLines"
+              :top-row="startRow"
               :item-key="(line: ChatLineData) => line.localKey ?? line.id"
               :estimate-size="40"
               :label="searching ? $t('dashboard.chat.search.label') : $t('dashboard.chat.feed.label')"
             >
               <template #default="{ item, index }">
+                <StreamStartLine
+                  v-if="item.streamStart"
+                  :started-at="item.streamStart.startedAt"
+                  :display="display"
+                />
                 <AttentionLine
-                  v-if="item.attention"
+                  v-else-if="item.attention"
                   :item="item.attention"
                   :display="display"
                   :can-resolve="canResolve"

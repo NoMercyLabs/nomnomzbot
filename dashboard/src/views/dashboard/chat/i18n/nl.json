@@ -152,6 +152,7 @@
           "htmlAsText": "HTML als gewone tekst tonen",
           "relayed": "Doorgestuurde berichten tonen",
           "attention": "Toon wat mijn aandacht nodig heeft",
+          "streamStart": "Markeer het begin van de stream",
           "links": "Links klikbaar maken",
           "linkPreviews": "Linkvoorbeelden tonen",
           "previewImages": "Afbeeldingen in voorbeelden tonen",
@@ -166,6 +167,7 @@
           "htmlAsText": "Toont de code van een HTML-bericht in plaats van het te tekenen.",
           "relayed": "Toont de kopieën die een relay-bot van een ander platform plaatst. Gecombineerde chat toont de originelen al.",
           "attention": "Vastgehouden berichten en gemarkeerde chatters staan in de chat tot ze zijn afgehandeld. De beoordelingslijst houdt ze hoe dan ook.",
+          "streamStart": "Een live stream begint met een lijn en een leeg beeld. De eerdere chat staat erboven; scroll omhoog om hem te lezen.",
           "previewImages": "De afbeelding laadt rechtstreeks van de gelinkte site."
         },
         "off": "Uit",
@@ -199,6 +201,9 @@
         "highlighted": "Gemarkeerd bericht",
         "subOnly": "Verstuurd in Twitch alleen-subs-modus",
         "intro": "Eerste bericht in dit kanaal"
+      },
+      "streamStart": {
+        "label": "Stream gestart"
       },
       "attention": {
         "label": "Heeft je aandacht nodig",

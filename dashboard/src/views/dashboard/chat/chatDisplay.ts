@@ -52,6 +52,7 @@ export type ChatDisplay = {
   htmlAsText: boolean;
   relayed: boolean;
   attention: boolean;
+  streamStart: boolean;
   statusStrip: boolean;
   statusHidden: readonly StatusKind[];
   links: boolean;
@@ -86,6 +87,8 @@ export const chatDisplayDefaults = {
   relayed: false,
   // Held messages and flagged chatters show in the feed until resolved, so nothing waits unseen.
   attention: true,
+  // A live stream starts at a hard line with the view empty under it; the earlier chat is above.
+  streamStart: true,
   statusStrip: true,
   statusHidden: [],
   links: true,
