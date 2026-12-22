@@ -167,7 +167,9 @@ public class PickListBlastRadiusTests
         Assert.Equal(
             3,
             result
-                .Value.Categories.Single(c => c.CategoryKey == BlastRadiusCategoryKeys.PipelineSteps)
+                .Value.Categories.Single(c =>
+                    c.CategoryKey == BlastRadiusCategoryKeys.PipelineSteps
+                )
                 .Count
         );
         BlastRadiusCategoryDto commands = result.Value.Categories.Single(c =>

@@ -153,13 +153,19 @@ public sealed class PipelineStepReferenceScanner : IPipelineStepReferenceScanner
         List<string> matchedNames =
         [
             .. commands
-                .Where(command => ReplyTexts(command).Any(text => Matches(text, wanted, ReferenceMatchMode.Contains)))
+                .Where(command =>
+                    ReplyTexts(command)
+                        .Any(text => Matches(text, wanted, ReferenceMatchMode.Contains))
+                )
                 .Select(command => command.Name)
                 .Order(StringComparer.OrdinalIgnoreCase),
         ];
 
         return Result<CommandReplyReferenceScan>.Success(
-            new CommandReplyReferenceScan(matchedNames.Count, [.. matchedNames.Take(MaxSampleNames)])
+            new CommandReplyReferenceScan(
+                matchedNames.Count,
+                [.. matchedNames.Take(MaxSampleNames)]
+            )
         );
     }
 
