@@ -125,8 +125,9 @@ jobs:
         run: dotnet test ${{ matrix.target }} -c Debug --no-build --filter "${{ matrix.filter }}"
 
       # A red here means the run can never deploy: cancel the sibling job instead of letting it burn minutes.
+      # A ci/<lane> branch is a remote check that never deploys: it runs to the end, so one round shows every red.
       - name: Stop the run early
-        if: failure()
+        if: failure() && !startsWith(github.ref, 'refs/heads/ci/')
         env:
           GH_TOKEN: ${{ github.token }}
         run: gh run cancel ${{ github.run_id }} --repo ${{ github.repository }}
@@ -284,7 +285,7 @@ jobs:
       # this job, so a second build would be the same work twice.
 
       - name: Stop the run early
-        if: failure()
+        if: failure() && !startsWith(github.ref, 'refs/heads/ci/')
         env:
           GH_TOKEN: ${{ github.token }}
         run: gh run cancel ${{ github.run_id }} --repo ${{ github.repository }}
