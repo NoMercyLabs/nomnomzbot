@@ -424,6 +424,12 @@ interface NnzCommandExecuted {
   userDisplayName: string;
   /** True when the command ran without an error. */
   succeeded: boolean;
+  /** The platform id of the chat message that asked for the command; empty when none did. */
+  messageId: string;
+  /** The text after the command trigger. */
+  arguments: string;
+  /** What the run did, as far as the run knows it. */
+  outcome: NnzCommandOutcome;
 }
 
 /** An operator changed the scheduled job queue (today: retried an expired job as a new attempt). The inherited BroadcasterId is the tenant that owns the job. The operator hub pushes it so every open scheduled jobs page reloads. */
@@ -3543,6 +3549,18 @@ interface NnzChatBadge {
   isArtist: boolean;
 }
 
+/** What one command run did, as the run itself knows it: the effects it had (CommandEffects), the failure when it broke (CommandFailures), the pipeline it ran and the song request result. */
+interface NnzCommandOutcome {
+  /** What the run did, one CommandEffects value each; empty when it did nothing visible. */
+  effects: string[];
+  /** Why the run broke; null when it did its work. */
+  failure?: string | null;
+  /** The name of the pipeline the command ran; null when it ran none. */
+  pipelineName?: string | null;
+  /** The song request result; null when the command was not a song request. */
+  songRequest?: NnzSongRequestOutcome | null;
+}
+
 /** A single hype train contributor entry (top_contributions / last_contribution). Type is Twitch's contribution kind — bits, subscription, or other; Total is the amount in that type's own unit (bits count, or sub-equivalent value). */
 interface NnzHypeTrainContribution {
   /** The Twitch user id of the contributor (a number as text). */
@@ -3692,6 +3710,22 @@ interface NnzLinkPreview {
   description?: string | null;
   /** The preview image link (og:image). Null when the page has none. */
   imageUrl?: string | null;
+}
+
+/** What one song request did: the track it queued, or the music service's refusal code. */
+interface NnzSongRequestOutcome {
+  /** True when the track went into the queue. */
+  queued: boolean;
+  /** The music service's error code (QUEUE_FULL, NOT_FOUND, ...); null when queued. */
+  refusalCode?: string | null;
+  /** The track title; null when the request was refused before a track was found. */
+  title?: string | null;
+  /** The track artist, as the provider names it. */
+  artist?: string | null;
+  /** The music provider that resolved the track (spotify | youtube). */
+  provider?: string | null;
+  /** The one-based place in the queue; null when the queue does not show the request. */
+  position?: number | null;
 }
 
 /** Who owns an emote. For a Twitch emote this is the owning channel (platform user id, login, display name). For a 7TV, BTTV or FFZ emote it is the uploader as that provider returns it. A field the provider or cache does not have is null. */
