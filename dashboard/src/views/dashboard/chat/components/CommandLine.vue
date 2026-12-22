@@ -84,12 +84,9 @@ const tone = computed<LineTone>(() =>
     ? 'neutral'
     : 'warning');
 
-// The header says what the run did. A song request says it either way; any other outcome is named by its
-// first effect that has a title; without one there is no header row.
-const effectTitles = {
-  sound: 'sound',
-  overlay: 'overlay',
-} as const satisfies Readonly<Record<string, string>>;
+// The header says what the run did. A song request says it either way; any other outcome is named by the
+// first of these effects it has; without one there is no header row.
+const titledEffects = ['sound', 'overlay'] as const;
 
 const title = computed<string | null>(() => {
   if (song.value)
@@ -97,11 +94,7 @@ const title = computed<string | null>(() => {
       ? 'songQueued'
       : 'songRefused';
 
-  const named = (outcome.value?.effects ?? [])
-    .map((effect) => effectTitles[effect])
-    .find((key) => key !== undefined);
-
-  return named ?? null;
+  return titledEffects.find((effect) => outcome.value?.effects.includes(effect)) ?? null;
 });
 
 // A song outcome already says what the bot's text reply says, so the reply is not drawn twice.

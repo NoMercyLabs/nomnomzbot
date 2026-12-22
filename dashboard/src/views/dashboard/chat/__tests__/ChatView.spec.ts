@@ -3285,9 +3285,9 @@ describe('the start of a stream', () => {
     Number.parseInt(document.body.querySelector<HTMLElement>('[role="list"]')!.style.height, 10);
 
   it('puts a line at the stream start and leaves room so it can reach the top of the view', async () => {
-    const scrollTo = vi.fn<(options: { top: number }) => void>();
+    const scrollTo = vi.fn<(options?: ScrollToOptions | number) => void>();
 
-    HTMLElement.prototype.scrollTo = scrollTo as typeof HTMLElement.prototype.scrollTo;
+    HTMLElement.prototype.scrollTo = scrollTo;
     streamStartedAt = startedAt;
 
     await open();
@@ -3295,7 +3295,7 @@ describe('the start of a stream', () => {
     expect(rowIds()).toEqual(['e1', 'e2', startId, 'm1', 'm2']);
     // Two earlier rows plus a full view of room under the line: the line is the top of the last page.
     expect(listHeight()).toBe(2 * ROW_HEIGHT + VIEWPORT_HEIGHT);
-    expect(scrollTo.mock.lastCall?.[0].top).toBe(2 * ROW_HEIGHT);
+    expect(scrollTo).toHaveBeenLastCalledWith(expect.objectContaining({ top: 2 * ROW_HEIGHT }));
   });
 
   it('puts the line in when the stream goes live while the page is open', async () => {
@@ -3320,9 +3320,9 @@ describe('the start of a stream', () => {
   });
 
   it('keeps the line at the top while the first lines of the stream arrive', async () => {
-    const scrollTo = vi.fn<(options: { top: number }) => void>();
+    const scrollTo = vi.fn<(options?: ScrollToOptions | number) => void>();
 
-    HTMLElement.prototype.scrollTo = scrollTo as typeof HTMLElement.prototype.scrollTo;
+    HTMLElement.prototype.scrollTo = scrollTo;
     streamStartedAt = startedAt;
 
     await open();
@@ -3334,7 +3334,7 @@ describe('the start of a stream', () => {
     await settle();
 
     expect(listHeight()).toBe(2 * ROW_HEIGHT + VIEWPORT_HEIGHT);
-    expect(scrollTo.mock.lastCall?.[0].top).toBe(2 * ROW_HEIGHT);
+    expect(scrollTo).toHaveBeenLastCalledWith(expect.objectContaining({ top: 2 * ROW_HEIGHT }));
   });
 
   it('gives the room back as lines of the stream fill the view', async () => {
