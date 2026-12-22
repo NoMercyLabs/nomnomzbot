@@ -55,12 +55,7 @@ internal static class PermitBuiltinSupport
         CancellationToken ct
     )
     {
-        Result<UserDto> invoker = await users.GetOrCreateAsync(
-            context.TriggeringUserId,
-            context.TriggeringUserLogin,
-            context.TriggeringUserDisplayName,
-            cancellationToken: ct
-        );
+        Result<UserDto> invoker = await users.GetOrCreateTriggeringUserAsync(context, ct);
         if (invoker.IsFailure || !Guid.TryParse(invoker.Value.Id, out Guid invokerId))
             return Result.Failure<Guid>(
                 $"{verb}: your account could not be resolved",

@@ -16,6 +16,7 @@ using NomNomzBot.Application.DTOs.Economy;
 using NomNomzBot.Application.Economy.Services;
 using NomNomzBot.Application.Identity.Dtos;
 using NomNomzBot.Application.Identity.Services;
+using NomNomzBot.Infrastructure.Identity;
 
 namespace NomNomzBot.Infrastructure.Commands.Builtins;
 
@@ -49,12 +50,7 @@ public abstract class PointsBuiltinBase(
         if (currency.IsFailure || !currency.Value.IsEnabled)
             return Result.Success(string.Empty);
 
-        Result<UserDto> caller = await users.GetOrCreateAsync(
-            context.TriggeringUserId,
-            context.TriggeringUserLogin,
-            context.TriggeringUserDisplayName,
-            cancellationToken: ct
-        );
+        Result<UserDto> caller = await users.GetOrCreateTriggeringUserAsync(context, ct);
         if (caller.IsFailure || !Guid.TryParse(caller.Value.Id, out Guid callerId))
             return await ReplyAsync(
                 context,

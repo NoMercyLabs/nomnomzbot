@@ -18,6 +18,7 @@ using NomNomzBot.Application.Identity.Dtos;
 using NomNomzBot.Application.Identity.Services;
 using NomNomzBot.Application.Moderation.Dtos;
 using NomNomzBot.Application.Moderation.Services;
+using NomNomzBot.Domain.Identity.Enums;
 using NomNomzBot.Domain.Moderation.Entities;
 using NomNomzBot.Domain.Moderation.Enums;
 using NomNomzBot.Domain.Moderation.Events;
@@ -79,7 +80,8 @@ public sealed class ModerationQueueService : IModerationQueueService
         string messageContent,
         string category,
         CancellationToken cancellationToken = default,
-        ModerationQueueSource source = ModerationQueueSource.AutoMod
+        ModerationQueueSource source = ModerationQueueSource.AutoMod,
+        string provider = AuthEnums.Platform.Twitch
     )
     {
         // One held message is one row per channel, whichever source reports it (a chat message can trip an
@@ -101,7 +103,8 @@ public sealed class ModerationQueueService : IModerationQueueService
             twitchUserId,
             username,
             username,
-            cancellationToken: cancellationToken
+            provider,
+            cancellationToken
         );
         if (user.IsSuccess && Guid.TryParse(user.Value.Id, out Guid resolved))
             targetUserId = resolved;
@@ -140,6 +143,21 @@ public sealed class ModerationQueueService : IModerationQueueService
         await PublishChangedAsync(item, resolvedByName: null, cancellationToken);
         return Result.Success(item.Id);
     }
+
+    /// <summary>
+    /// The row keeps the sender's raw platform id. When the resolved person does not hold it as their Twitch id,
+    /// a Twitch ban or timeout would hit a stranger with the same number.
+    /// </summary>
+    private Task<bool> IsSenderFromAnotherPlatformAsync(
+        ModerationQueueItem item,
+        CancellationToken cancellationToken
+    ) =>
+        _db.Users.AnyAsync(
+            user =>
+                user.Id == item.TargetUserId
+                && (user.TwitchUserId == null || user.TwitchUserId != item.TargetTwitchUserId),
+            cancellationToken
+        );
 
     public async Task<Result<Guid>> EnqueueFlagAsync(
         Guid broadcasterId,
@@ -367,6 +385,11 @@ public sealed class ModerationQueueService : IModerationQueueService
         if (followUp != "none" && string.IsNullOrEmpty(item.TargetTwitchUserId))
             return Result.Failure<ResolveModerationQueueItemResultDto>(
                 "This held message has no sender to act on.",
+                "VALIDATION_FAILED"
+            );
+        if (followUp != "none" && await IsSenderFromAnotherPlatformAsync(item, cancellationToken))
+            return Result.Failure<ResolveModerationQueueItemResultDto>(
+                "This sender is not on Twitch, so a timeout or ban from the queue cannot reach them.",
                 "VALIDATION_FAILED"
             );
 

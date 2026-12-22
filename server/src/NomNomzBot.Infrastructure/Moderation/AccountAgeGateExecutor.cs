@@ -87,6 +87,7 @@ public sealed class AccountAgeGateExecutor
         if (deleted && verdict.HoldsForReview)
             await QueueForReviewAsync(
                 broadcasterId,
+                provider,
                 messageId,
                 userId,
                 login,
@@ -171,6 +172,7 @@ public sealed class AccountAgeGateExecutor
 
     private async Task QueueForReviewAsync(
         Guid broadcasterId,
+        string provider,
         string messageId,
         string userId,
         string login,
@@ -187,7 +189,8 @@ public sealed class AccountAgeGateExecutor
             message,
             verdict.Kind.ToString(),
             ct,
-            ModerationQueueSource.AccountAgeGate
+            ModerationQueueSource.AccountAgeGate,
+            provider
         );
 
         if (queued.IsFailure)

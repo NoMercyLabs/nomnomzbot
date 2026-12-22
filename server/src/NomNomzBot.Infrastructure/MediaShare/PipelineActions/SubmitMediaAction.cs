@@ -17,6 +17,7 @@ using NomNomzBot.Application.Identity.Dtos;
 using NomNomzBot.Application.Identity.Services;
 using NomNomzBot.Application.MediaShare.Dtos;
 using NomNomzBot.Application.MediaShare.Services;
+using NomNomzBot.Infrastructure.Identity;
 
 namespace NomNomzBot.Infrastructure.MediaShare.PipelineActions;
 
@@ -66,12 +67,7 @@ public sealed class SubmitMediaAction(
         Guid viewerUserId;
         if (!Guid.TryParse(ctx.TriggeredByUserId, out viewerUserId))
         {
-            Result<UserDto> user = await users.GetOrCreateAsync(
-                ctx.TriggeredByUserId,
-                ctx.Variables.GetValueOrDefault("user.name") ?? ctx.TriggeredByDisplayName,
-                ctx.TriggeredByDisplayName,
-                cancellationToken: ctx.CancellationToken
-            );
+            Result<UserDto> user = await users.GetOrCreateTriggeringUserAsync(ctx);
             if (user.IsFailure || !Guid.TryParse(user.Value.Id, out viewerUserId))
                 return ActionResult.Failure("submit_media: the viewer could not be resolved.");
         }

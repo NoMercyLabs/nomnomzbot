@@ -20,6 +20,7 @@ using NomNomzBot.Application.Contracts.Twitch;
 using NomNomzBot.Application.Identity.Services;
 using NomNomzBot.Domain.Identity.Entities;
 using NomNomzBot.Domain.Identity.Enums;
+using NomNomzBot.Infrastructure.Identity;
 using NomNomzBot.Infrastructure.Identity.Jobs;
 
 namespace NomNomzBot.Infrastructure.Commands.Builtins;
@@ -75,13 +76,7 @@ public sealed class AccountAgeBuiltin : IBuiltinCommand
         if (targetLogin is not null)
             return await ExecuteForTargetAsync(context, targetLogin, ct);
 
-        await _users.GetOrCreateAsync(
-            context.TriggeringUserId,
-            context.TriggeringUserLogin,
-            context.TriggeringUserDisplayName,
-            provider: context.TriggeringPlatform ?? AuthEnums.Platform.Twitch,
-            cancellationToken: ct
-        );
+        await _users.GetOrCreateTriggeringUserAsync(context, ct);
 
         Result<Guid> callerId = await _identities.ResolveUserAsync(
             context.TriggeringPlatform ?? AuthEnums.Platform.Twitch,

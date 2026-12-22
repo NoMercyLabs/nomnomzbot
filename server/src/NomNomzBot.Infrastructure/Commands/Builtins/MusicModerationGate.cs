@@ -15,6 +15,7 @@ using NomNomzBot.Application.Contracts.Authorization;
 using NomNomzBot.Application.Identity.Dtos;
 using NomNomzBot.Application.Identity.Services;
 using NomNomzBot.Domain.Identity.Enums;
+using NomNomzBot.Infrastructure.Identity;
 
 namespace NomNomzBot.Infrastructure.Commands.Builtins;
 
@@ -38,12 +39,7 @@ public sealed class MusicModerationGate(IUserService users, IRoleResolver roles)
         if (context.RoleLevel >= PermissionLevel.Moderator.ToLevelValue())
             return true;
 
-        Result<UserDto> caller = await users.GetOrCreateAsync(
-            context.TriggeringUserId,
-            context.TriggeringUserLogin,
-            context.TriggeringUserDisplayName,
-            cancellationToken: ct
-        );
+        Result<UserDto> caller = await users.GetOrCreateTriggeringUserAsync(context, ct);
         if (caller.IsFailure || !Guid.TryParse(caller.Value.Id, out Guid userId))
             return false;
 

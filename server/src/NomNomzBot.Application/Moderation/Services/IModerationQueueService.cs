@@ -11,6 +11,7 @@
 
 using NomNomzBot.Application.Common.Models;
 using NomNomzBot.Application.Moderation.Dtos;
+using NomNomzBot.Domain.Identity.Enums;
 using NomNomzBot.Domain.Moderation.Enums;
 
 namespace NomNomzBot.Application.Moderation.Services;
@@ -26,7 +27,8 @@ public interface IModerationQueueService
     /// <summary>
     /// Enqueue a held message (status=pending). Called by the AutoMod event handler (the default source) and by
     /// the chat-filter handler (<see cref="ModerationQueueSource.ChatFilter"/>, where <paramref name="autoModMessageId"/>
-    /// is the chat message id and <paramref name="category"/> is the filter name).
+    /// is the chat message id and <paramref name="category"/> is the filter name). <paramref name="provider"/> is the
+    /// platform the sender's id belongs to.
     /// </summary>
     Task<Result<Guid>> EnqueueHeldMessageAsync(
         Guid broadcasterId,
@@ -36,7 +38,8 @@ public interface IModerationQueueService
         string messageContent,
         string category,
         CancellationToken cancellationToken = default,
-        ModerationQueueSource source = ModerationQueueSource.AutoMod
+        ModerationQueueSource source = ModerationQueueSource.AutoMod,
+        string provider = AuthEnums.Platform.Twitch
     );
 
     /// <summary>

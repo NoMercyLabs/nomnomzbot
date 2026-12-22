@@ -16,6 +16,7 @@ using NomNomzBot.Application.Identity.Dtos;
 using NomNomzBot.Application.Identity.Services;
 using NomNomzBot.Application.MediaShare.Dtos;
 using NomNomzBot.Application.MediaShare.Services;
+using NomNomzBot.Infrastructure.Identity;
 
 namespace NomNomzBot.Infrastructure.MediaShare.Builtins;
 
@@ -64,12 +65,7 @@ public sealed class PlayBuiltin : IBuiltinCommand
                 ct
             );
 
-        Result<UserDto> caller = await _users.GetOrCreateAsync(
-            context.TriggeringUserId,
-            context.TriggeringUserLogin,
-            context.TriggeringUserDisplayName,
-            cancellationToken: ct
-        );
+        Result<UserDto> caller = await _users.GetOrCreateTriggeringUserAsync(context, ct);
         if (caller.IsFailure || !Guid.TryParse(caller.Value.Id, out Guid moderatorUserId))
             return await _replies.ReplyAsync(
                 context,

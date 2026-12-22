@@ -63,7 +63,8 @@ public class AccountAgeGateExecutorTests
                 Arg.Any<string>(),
                 Arg.Any<string>(),
                 Arg.Any<CancellationToken>(),
-                Arg.Any<ModerationQueueSource>()
+                Arg.Any<ModerationQueueSource>(),
+                Arg.Any<string>()
             )
             .Returns(Result.Success(Guid.NewGuid()));
     }
@@ -195,7 +196,8 @@ public class AccountAgeGateExecutorTests
                 "buy followers",
                 Arg.Any<string>(),
                 Arg.Any<CancellationToken>(),
-                ModerationQueueSource.AccountAgeGate
+                ModerationQueueSource.AccountAgeGate,
+                "kick"
             );
     }
 

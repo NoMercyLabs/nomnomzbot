@@ -16,7 +16,7 @@ using NomNomzBot.Application.DTOs.Economy;
 using NomNomzBot.Application.Economy.Services;
 using NomNomzBot.Application.Identity.Dtos;
 using NomNomzBot.Application.Identity.Services;
-using NomNomzBot.Domain.Identity.Enums;
+using NomNomzBot.Infrastructure.Identity;
 
 namespace NomNomzBot.Infrastructure.Commands.Builtins;
 
@@ -127,13 +127,7 @@ public abstract class GamePlayBuiltinBase : IBuiltinCommand
                 )
             );
 
-        Result<UserDto> user = await _users.GetOrCreateAsync(
-            context.TriggeringUserId,
-            context.TriggeringUserLogin,
-            context.TriggeringUserDisplayName,
-            provider: context.TriggeringPlatform ?? AuthEnums.Platform.Twitch,
-            cancellationToken: ct
-        );
+        Result<UserDto> user = await _users.GetOrCreateTriggeringUserAsync(context, ct);
         if (user.IsFailure || !Guid.TryParse(user.Value.Id, out Guid playerUserId))
         {
             return Result.Success(

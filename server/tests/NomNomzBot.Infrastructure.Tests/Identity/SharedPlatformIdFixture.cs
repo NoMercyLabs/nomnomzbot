@@ -1,0 +1,205 @@
+// -----------------------------------------------------------------------------
+//  Copyright (c) NoMercy Labs.
+//
+//  This file is part of NomNomzBot. You may use, change and share it for free,
+//  for any noncommercial purpose, under the PolyForm Noncommercial License
+//  1.0.0. You may not earn money with it. Distributed WITHOUT ANY WARRANTY.
+//  See LICENSE for details, and TRADEMARKS.md for the name and logo.
+//
+//  SPDX-License-Identifier: PolyForm-Noncommercial-1.0.0
+// -----------------------------------------------------------------------------
+
+using FluentAssertions;
+using Microsoft.Data.Sqlite;
+using Microsoft.EntityFrameworkCore;
+using Microsoft.Extensions.DependencyInjection;
+using NomNomzBot.Application.Abstractions.Auth;
+using NomNomzBot.Application.Abstractions.Persistence;
+using NomNomzBot.Application.Abstractions.Pipeline;
+using NomNomzBot.Application.Commands.Builtin;
+using NomNomzBot.Application.Common.Models;
+using NomNomzBot.Application.Contracts.Authorization;
+using NomNomzBot.Application.Identity.Dtos;
+using NomNomzBot.Application.Identity.Services;
+using NomNomzBot.Domain.Identity.Entities;
+using NomNomzBot.Domain.Identity.Enums;
+using NomNomzBot.Infrastructure.Economy;
+using NomNomzBot.Infrastructure.EventStore;
+using NomNomzBot.Infrastructure.Platform.Persistence;
+using NSubstitute;
+
+namespace NomNomzBot.Infrastructure.Tests.Identity;
+
+/// <summary>
+/// Two people who share one external id on two platforms: <see cref="TwitchPerson"/> is already known, and a
+/// Kick chatter arrives with the same number. Runs the real user service and identity resolver on the real model.
+/// </summary>
+internal sealed class SharedPlatformIdFixture : IDisposable
+{
+    public const string SharedId = "4242";
+    public const string TwitchLogin = "twitch_person";
+    public const string KickLogin = "kick_person";
+
+    public static readonly Guid Channel = Guid.Parse("0192a000-0000-7000-8000-0000000000f1");
+
+    private readonly SqliteConnection _connection = new("DataSource=:memory:");
+    private readonly ServiceProvider _provider;
+
+    private SharedPlatformIdFixture()
+    {
+        _connection.Open();
+        ICurrentTenantService tenant = Substitute.For<ICurrentTenantService>();
+        tenant.BroadcasterId.Returns((Guid?)null);
+        Db = new(
+            new DbContextOptionsBuilder<AppDbContext>().UseSqlite(_connection).Options,
+            tenant
+        );
+        Db.Database.EnsureCreated();
+        Db.Database.ExecuteSqlRaw("PRAGMA foreign_keys = OFF;");
+
+        ServiceCollection services = new();
+        services.AddSingleton<IApplicationDbContext>(Db);
+        _provider = services.BuildServiceProvider();
+        Users = AuthTestBuilder.UserService(
+            Db,
+            Substitute.For<ICurrentUserService>(),
+            _provider.GetRequiredService<IServiceScopeFactory>()
+        );
+        Wallets = new(
+            Db,
+            new TenantSequenceAllocator(Db),
+            new UnitOfWork(Db),
+            Bus,
+            TimeProvider.System
+        );
+
+        Composer = Substitute.For<IBuiltinResponseComposer>();
+        Composer
+            .ComposeAsync(Arg.Any<BuiltinResponseRequest>(), Arg.Any<CancellationToken>())
+            .Returns(call => Fill(call.Arg<BuiltinResponseRequest>()));
+    }
+
+    public AppDbContext Db { get; }
+
+    public IUserService Users { get; }
+
+    public CurrencyAccountService Wallets { get; }
+
+    public IBuiltinResponseComposer Composer { get; }
+
+    public RecordingEventBus Bus { get; } = new();
+
+    public Guid TwitchPerson { get; private set; }
+
+    public static async Task<SharedPlatformIdFixture> CreateAsync()
+    {
+        SharedPlatformIdFixture fixture = new();
+        Result<UserDto> twitchPerson = await fixture.Users.GetOrCreateAsync(
+            SharedId,
+            TwitchLogin,
+            "Twitch Person",
+            AuthEnums.Platform.Twitch
+        );
+        fixture.TwitchPerson = Guid.Parse(twitchPerson.Value.Id);
+        return fixture;
+    }
+
+    /// <summary>A chat command the Kick chatter with the shared id typed.</summary>
+    public static BuiltinCommandContext KickCommand(string args = "") =>
+        new()
+        {
+            BroadcasterId = Channel,
+            TriggeringUserId = SharedId,
+            TriggeringPlatform = AuthEnums.Platform.Kick,
+            TriggeringUserLogin = KickLogin,
+            TriggeringUserDisplayName = "Kick Person",
+            Args = args,
+        };
+
+    /// <summary>A pipeline run the Kick chatter with the shared id started from chat.</summary>
+    public static PipelineExecutionContext KickRun(params (string Key, string Value)[] variables)
+    {
+        PipelineExecutionContext run = new()
+        {
+            BroadcasterId = Channel,
+            TriggeredByUserId = SharedId,
+            TriggeredByPlatform = AuthEnums.Platform.Kick,
+            TriggeredByDisplayName = "Kick Person",
+            MessageId = "message-1",
+            RawMessage = "!run",
+        };
+        run.Variables["user.id"] = SharedId;
+        run.Variables["user.name"] = KickLogin;
+        foreach ((string key, string value) in variables)
+            run.Variables[key] = value;
+        return run;
+    }
+
+    /// <summary>A role resolver where only <paramref name="person"/> holds authority on the channel.</summary>
+    public static IRoleResolver OnlyAuthorityIs(Guid person)
+    {
+        IRoleResolver roles = Substitute.For<IRoleResolver>();
+        roles
+            .HasCapabilityAsync(
+                Arg.Any<Guid>(),
+                Channel,
+                Arg.Any<string>(),
+                Arg.Any<CancellationToken>()
+            )
+            .Returns(call => Result.Success(call.ArgAt<Guid>(0) == person));
+        roles
+            .ResolveEffectiveLevelAsync(Arg.Any<Guid>(), Channel, Arg.Any<CancellationToken>())
+            .Returns(call => Result.Success(call.ArgAt<Guid>(0) == person ? 40 : 0));
+        return roles;
+    }
+
+    /// <summary>The user behind the Kick identity with the shared id; the lookup itself must have made it.</summary>
+    public async Task<Guid> KickPersonAsync()
+    {
+        UserIdentity? identity = await Db
+            .UserIdentities.AsNoTracking()
+            .SingleOrDefaultAsync(row =>
+                row.Provider == AuthEnums.Platform.Kick && row.ProviderUserId == SharedId
+            );
+        identity.Should().NotBeNull("the Kick chatter must be looked up as a Kick person");
+        return identity.UserId;
+    }
+
+    /// <summary>Makes the Kick chatter known before the action under test runs.</summary>
+    public async Task<Guid> SeedKickPersonAsync()
+    {
+        Result<UserDto> kickPerson = await Users.GetOrCreateAsync(
+            SharedId,
+            KickLogin,
+            "Kick Person",
+            AuthEnums.Platform.Kick
+        );
+        return Guid.Parse(kickPerson.Value.Id);
+    }
+
+    public async Task AssertTwitchPersonUnchangedAsync()
+    {
+        User person = await Db.Users.AsNoTracking().SingleAsync(row => row.Id == TwitchPerson);
+        person.TwitchUserId.Should().Be(SharedId);
+        person.Username.Should().Be(TwitchLogin);
+        person.DisplayName.Should().Be("Twitch Person");
+        person.IsAnonymized.Should().BeFalse();
+    }
+
+    public void Dispose()
+    {
+        _provider.Dispose();
+        Db.Dispose();
+        _connection.Dispose();
+    }
+
+    private static string Fill(BuiltinResponseRequest request)
+    {
+        string text = request.NeutralFallback;
+        foreach (
+            (string key, string value) in request.Variables ?? new Dictionary<string, string>()
+        )
+            text = text.Replace($"{{{key}}}", value);
+        return text;
+    }
+}

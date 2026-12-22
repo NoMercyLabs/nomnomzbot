@@ -70,12 +70,9 @@ internal static class PermitCommandSupport
     )
     {
         Result<Guid> invoker = await ResolveUserAsync(
-            users,
             ctx.TriggeredByUserId,
-            ctx.Variables.GetValueOrDefault("user.name") ?? ctx.TriggeredByDisplayName,
-            ctx.TriggeredByDisplayName,
-            $"{verb}: the invoking user could not be resolved",
-            ctx.CancellationToken
+            () => users.GetOrCreateTriggeringUserAsync(ctx),
+            $"{verb}: the invoking user could not be resolved"
         );
         if (invoker.IsFailure)
             return invoker;
@@ -97,8 +94,8 @@ internal static class PermitCommandSupport
     }
 
     /// <summary>
-    /// Resolve the target user's Twitch id (from the configured <c>target_variable</c>, default <c>target.id</c>) to
-    /// a platform user Guid. Fails closed when no target variable is present.
+    /// Resolve the target user's external id (from the configured <c>target_variable</c>, default <c>target.id</c>)
+    /// to a platform user Guid. Fails closed when no target variable is present.
     /// </summary>
     public static Task<Result<Guid>> ResolveTargetAsync(
         IUserService users,
@@ -108,8 +105,8 @@ internal static class PermitCommandSupport
     )
     {
         string targetVariable = action.GetString("target_variable") ?? "target.id";
-        string? targetTwitchId = ctx.Variables.GetValueOrDefault(targetVariable);
-        if (string.IsNullOrWhiteSpace(targetTwitchId))
+        string? targetId = ctx.Variables.GetValueOrDefault(targetVariable);
+        if (string.IsNullOrWhiteSpace(targetId))
             return Task.FromResult(
                 Result.Failure<Guid>(
                     $"{verb}: no target — mention a user with @name",
@@ -117,15 +114,12 @@ internal static class PermitCommandSupport
                 )
             );
 
-        string login = ctx.Variables.GetValueOrDefault("target.name") ?? targetTwitchId;
+        string login = ctx.Variables.GetValueOrDefault("target.name") ?? targetId;
         string display = ctx.Variables.GetValueOrDefault("target.display") ?? login;
         return ResolveUserAsync(
-            users,
-            targetTwitchId,
-            login,
-            display,
-            $"{verb}: the target user could not be resolved",
-            ctx.CancellationToken
+            targetId,
+            () => users.GetOrCreateTargetUserAsync(ctx, targetId, login, display),
+            $"{verb}: the target user could not be resolved"
         );
     }
 
@@ -136,24 +130,16 @@ internal static class PermitCommandSupport
         ?? "the user";
 
     private static async Task<Result<Guid>> ResolveUserAsync(
-        IUserService users,
         string platformUserId,
-        string username,
-        string displayName,
-        string failureMessage,
-        CancellationToken ct
+        Func<Task<Result<UserDto>>> lookUpAsync,
+        string failureMessage
     )
     {
         // A Guid is our own user id (a script or widget run), never a platform id: it would mint a user.
         if (Guid.TryParse(platformUserId, out _))
             return Result.Failure<Guid>(failureMessage, "VALIDATION_FAILED");
 
-        Result<UserDto> user = await users.GetOrCreateAsync(
-            platformUserId,
-            username,
-            displayName,
-            cancellationToken: ct
-        );
+        Result<UserDto> user = await lookUpAsync();
         if (user.IsFailure)
             return Result.Failure<Guid>(user.ErrorMessage ?? failureMessage, user.ErrorCode);
         return Guid.TryParse(user.Value.Id, out Guid id) switch

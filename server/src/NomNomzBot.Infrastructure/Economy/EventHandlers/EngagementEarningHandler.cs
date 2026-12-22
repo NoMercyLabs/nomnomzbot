@@ -14,6 +14,7 @@ using NomNomzBot.Application.Economy.Services;
 using NomNomzBot.Application.Identity.Dtos;
 using NomNomzBot.Application.Identity.Services;
 using NomNomzBot.Domain.Community.Events;
+using NomNomzBot.Domain.Identity.Enums;
 using NomNomzBot.Domain.Platform.Interfaces;
 using NomNomzBot.Domain.Rewards.Events;
 using NomNomzBot.Domain.Stream.Events;
@@ -41,6 +42,7 @@ public sealed class EngagementEarningHandler(
     public async Task HandleAsync(FollowEvent @event, CancellationToken cancellationToken = default)
     {
         Guid? viewerUserId = await ResolveViewerIdAsync(
+            @event.Provider,
             @event.UserId,
             @event.UserLogin,
             @event.UserDisplayName,
@@ -62,6 +64,7 @@ public sealed class EngagementEarningHandler(
     )
     {
         Guid? viewerUserId = await ResolveViewerIdAsync(
+            @event.Provider,
             @event.UserId,
             @event.UserDisplayName.ToLowerInvariant(),
             @event.UserDisplayName,
@@ -83,6 +86,7 @@ public sealed class EngagementEarningHandler(
     )
     {
         Guid? viewerUserId = await ResolveViewerIdAsync(
+            @event.Provider,
             @event.UserId,
             @event.UserLogin ?? @event.UserDisplayName.ToLowerInvariant(),
             @event.UserDisplayName,
@@ -108,6 +112,7 @@ public sealed class EngagementEarningHandler(
             return;
 
         Guid? viewerUserId = await ResolveViewerIdAsync(
+            @event.Provider,
             @event.GifterUserId,
             @event.GifterLogin ?? @event.GifterDisplayName.ToLowerInvariant(),
             @event.GifterDisplayName,
@@ -133,6 +138,7 @@ public sealed class EngagementEarningHandler(
     public async Task HandleAsync(CheerEvent @event, CancellationToken cancellationToken = default)
     {
         Guid? viewerUserId = await ResolveViewerIdAsync(
+            @event.Provider,
             @event.UserId,
             @event.UserDisplayName.ToLowerInvariant(),
             @event.UserDisplayName,
@@ -151,7 +157,9 @@ public sealed class EngagementEarningHandler(
 
     public async Task HandleAsync(RaidEvent @event, CancellationToken cancellationToken = default)
     {
+        // Only Twitch has raids, so the event carries no provider.
         Guid? viewerUserId = await ResolveViewerIdAsync(
+            AuthEnums.Platform.Twitch,
             @event.FromUserId,
             @event.FromDisplayName.ToLowerInvariant(),
             @event.FromDisplayName,
@@ -169,20 +177,22 @@ public sealed class EngagementEarningHandler(
     }
 
     private async Task<Guid?> ResolveViewerIdAsync(
-        string twitchUserId,
+        string provider,
+        string platformUserId,
         string login,
         string displayName,
         CancellationToken ct
     )
     {
-        if (string.IsNullOrEmpty(twitchUserId))
+        if (string.IsNullOrEmpty(platformUserId))
             return null;
 
         Result<UserDto> result = await userService.GetOrCreateAsync(
-            twitchUserId,
+            platformUserId,
             login,
             displayName,
-            cancellationToken: ct
+            provider,
+            ct
         );
         if (result.IsFailure || !Guid.TryParse(result.Value.Id, out Guid id))
             return null;

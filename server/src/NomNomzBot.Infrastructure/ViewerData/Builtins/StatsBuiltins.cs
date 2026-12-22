@@ -20,6 +20,7 @@ using NomNomzBot.Application.Economy.Services;
 using NomNomzBot.Application.Identity.Dtos;
 using NomNomzBot.Application.Identity.Services;
 using NomNomzBot.Infrastructure.Commands.Builtins;
+using NomNomzBot.Infrastructure.Identity;
 
 namespace NomNomzBot.Infrastructure.ViewerData.Builtins;
 
@@ -191,12 +192,7 @@ public abstract class StatsBuiltinBase : IBuiltinCommand
 
         if (mention.Length == 0)
         {
-            Result<UserDto> caller = await _users.GetOrCreateAsync(
-                context.TriggeringUserId,
-                context.TriggeringUserLogin,
-                context.TriggeringUserDisplayName,
-                cancellationToken: ct
-            );
+            Result<UserDto> caller = await _users.GetOrCreateTriggeringUserAsync(context, ct);
             if (caller.IsFailure || !Guid.TryParse(caller.Value.Id, out Guid callerId))
                 return Result.Failure<(Guid, string)>(
                     "stats: your account could not be resolved.",
