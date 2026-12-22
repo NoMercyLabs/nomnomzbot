@@ -112,7 +112,10 @@ public sealed class GifPageImageAdapterTests
             Message = text,
             Fragments = [new() { Type = "text", Text = text }],
             Badges = [],
+            IsSubscriber = false,
+            IsVip = false,
             IsModerator = true,
+            IsBroadcaster = false,
         };
 
     [Fact]
