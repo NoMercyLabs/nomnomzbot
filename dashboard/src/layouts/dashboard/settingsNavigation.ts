@@ -20,7 +20,6 @@ import CreditCard from '~icons/nnz/credit-card-front';
 import Handshake from '~icons/nnz/handshake';
 import KeyOld from '~icons/nnz/key-old';
 import Link from '~icons/nnz/link';
-import Locked from '~icons/nnz/locked';
 import Megaphone from '~icons/nnz/megaphone';
 import MultiPoint from '~icons/nnz/multi-point-connection';
 import MultiUsers from '~icons/nnz/multi-users';
@@ -89,7 +88,6 @@ export const settingsNav: readonly NavGroup[] = [
     entries: [
       navEntry('dashboard-settings-resource-limits', 'settingsPages.resourceLimits', Speedometer),
       navEntry('dashboard-settings-billing', 'settingsPages.billing', CreditCard),
-      navEntry('dashboard-settings-your-data', 'settingsPages.yourData', Locked),
       navEntry('dashboard-settings-channel-management', 'settingsPages.channelManagement', AlertTriangle),
     ],
   },
