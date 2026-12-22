@@ -155,7 +155,8 @@ public sealed class JintVueSfcCompilerTests : IClassFixture<VueSfcCompilerFixtur
     }
 
     // The limit stops a runaway compile; the largest first-party widget needs seconds on a busy machine, so the
-    // limit is configuration, not a fixed 30 s. A 1 ms limit cannot even load the compiler.
+    // limit is configuration, not a fixed 30 s. The timer fires late on a busy CI runner, where the small sample
+    // compiled in 561 ms before the 1 ms limit was seen, so this template needs seconds.
     [Fact]
     public void The_configured_time_limit_stops_a_compile_that_runs_past_it()
     {
@@ -171,7 +172,11 @@ public sealed class JintVueSfcCompilerTests : IClassFixture<VueSfcCompilerFixtur
             NullLogger<JintVueSfcCompiler>.Instance
         );
 
-        Result<VueSfcOutput> result = compiler.Compile(RepresentativeSfc, "Slow.vue");
+        string rows = string.Concat(Enumerable.Repeat("<p :title=\"n\">{{ n }}</p>", 5_000));
+        Result<VueSfcOutput> result = compiler.Compile(
+            $"<template><div>{rows}</div></template>",
+            "Slow.vue"
+        );
 
         result.IsFailure.Should().BeTrue();
         result.ErrorCode.Should().Be(JintVueSfcCompiler.CompileFailedCode);
