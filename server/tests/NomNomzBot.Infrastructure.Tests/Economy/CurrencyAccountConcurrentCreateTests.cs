@@ -76,11 +76,7 @@ public sealed class CurrencyAccountConcurrentCreateTests : IDisposable
         {
             await schema.Database.EnsureCreatedAsync();
             await schema.Database.ExecuteSqlRawAsync("PRAGMA journal_mode=WAL;");
-            // The shared test model does not map the wallet index; add the same one the migrations create.
-            await schema.Database.ExecuteSqlRawAsync(
-                "CREATE UNIQUE INDEX IX_CurrencyAccounts_BroadcasterId_ViewerUserId "
-                    + "ON CurrencyAccounts (BroadcasterId, ViewerUserId) WHERE DeletedAt IS NULL;"
-            );
+            await schema.CreateWalletIndexAsync();
             schema.CurrencyConfigs.Add(
                 new()
                 {
