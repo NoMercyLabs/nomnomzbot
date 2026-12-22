@@ -11,7 +11,8 @@
 <script setup lang="ts">
 // The editor card of a ResourceList: the title with its switch, the fields, why a save was refused, and the same
 // foot (Delete, Discard, Save) as the Commands editor. It pairs with useEditorForm.
-import { ref } from 'vue';
+import { until } from '@vueuse/core';
+import { nextTick, ref } from 'vue';
 import { useI18n } from 'vue-i18n';
 
 import DetailClose from '@/components/layout/DetailClose.vue';
@@ -19,6 +20,7 @@ import EditorFooter from '@/components/layout/EditorFooter.vue';
 import InlineNotice from '@/components/layout/InlineNotice.vue';
 import PanelCard from '@/components/layout/PanelCard.vue';
 import ReadOnlyScope from '@/components/layout/ReadOnlyScope.vue';
+import { useUnsavedGuard } from '@/composables/useUnsavedGuard';
 import { errorText } from '@/lib/errors';
 
 const props = defineProps<{
@@ -42,6 +44,22 @@ const emit = defineEmits<{
 }>();
 
 const { t } = useI18n();
+
+// Typed work in the fields makes leaving the row ask first. Save waits for the send to end and counts as saved
+// when nothing was refused.
+useUnsavedGuard({
+  dirty: () => props.writable && props.dirtyCount > 0,
+  save: async () => {
+    emit('save');
+    await nextTick();
+    await until(() => !props.saving).toBe(true);
+    await nextTick();
+
+    return props.failure === undefined;
+  },
+  discard: () => emit('discard'),
+});
+
 const confirmOpen = ref(false);
 const consequences = ref<string[]>([]);
 const countFailure = ref<string | undefined>(undefined);

@@ -21,6 +21,7 @@ import { closeDetailKey } from '@/components/layout/detailPane';
 import EmptyState from '@/components/layout/EmptyState.vue';
 import PanelCard from '@/components/layout/PanelCard.vue';
 import { isTyping } from '@/composables/useShortcut';
+import { injectUnsavedGuard, leaveWhenAllowed } from '@/composables/useUnsavedGuard';
 
 const props = withDefaults(
   defineProps<{
@@ -41,8 +42,16 @@ const props = withDefaults(
 
 const emit = defineEmits<{ back: [] }>();
 
+// Typed work in the editor makes every way back (Back, the cross, Escape) ask first.
+const guard = injectUnsavedGuard();
+
+function back(): Promise<void> {
+  return leaveWhenAllowed(guard, () =>
+    emit('back'));
+}
+
 provide(closeDetailKey, () =>
-  emit('back'));
+  void back());
 
 // What is open over the page takes the Escape first: a dialog, a menu, a list, or the code editor window.
 const OVER_THE_PAGE = [
@@ -61,7 +70,7 @@ useEventListener(document, 'keydown', (event) => {
     document.querySelector(OVER_THE_PAGE) !== null
   ) return;
 
-  emit('back');
+  void back();
 });
 </script>
 
@@ -81,7 +90,7 @@ useEventListener(document, 'keydown', (event) => {
       data-page-inset
       class="self-start md:hidden"
       :label="backLabel"
-      @click="$emit('back')"
+      @click="back"
     />
     <slot name="header" />
     <PanelCard

@@ -20,12 +20,14 @@
 // The dialog renders in a portal, so it reads the lock from the scope that opened it: locked, the
 // fields are disabled (own ReadOnlyScope) and the primary cannot submit.
 import Cross from '~icons/nnz/cross';
-import { nextTick, ref } from 'vue';
+import { nextTick, onScopeDispose, ref, watch } from 'vue';
 
 import InlineNotice from '@/components/layout/InlineNotice.vue';
 import ReadOnlyScope from '@/components/layout/ReadOnlyScope.vue';
 import { useReadOnly } from '@/components/layout/readOnly';
+import UnsavedAskDialog from '@/components/layout/UnsavedAskDialog.vue';
 import { providePendingSaves } from '@/composables/usePendingSaves';
+import { leaveWhenAllowed, provideUnsavedGuard } from '@/composables/useUnsavedGuard';
 import { Button } from '@/components/ui/button';
 import {
   Dialog,
@@ -67,10 +69,38 @@ const emit = defineEmits<{ 'update:open': [open: boolean]; submit: [] }>();
 const body = ref<HTMLElement | null>(null);
 const locked = useReadOnly();
 
+// Typing in any field marks the form as holding work. Closing it (Escape, a click outside, the cross, Cancel)
+// then asks first. Save in the ask sends the form; the owner closes the dialog when the send worked.
+const guard = provideUnsavedGuard();
+const typed = ref<boolean>(false);
+
+onScopeDispose(guard.register({
+  dirty: () => typed.value,
+  save: async () => {
+    await submit();
+
+    return false;
+  },
+  discard: () => {
+    typed.value = false;
+  },
+}));
+
+watch(() => props.open, () => {
+  typed.value = false;
+});
+
 function setOpen(open: boolean): void {
   if (!open && props.pending) return;
 
-  emit('update:open', open);
+  if (open) {
+    emit('update:open', true);
+
+    return;
+  }
+
+  void leaveWhenAllowed(guard, () =>
+    emit('update:open', false));
 }
 
 // A part of the form that keeps its own thing (the steps of a picked pipeline) saves first; when it fails, its
@@ -155,7 +185,12 @@ function focusFirstField(event: Event): void {
             </DialogClose>
           </div>
         </div>
-        <div ref="body" class="min-h-0 flex-1 overflow-y-auto px-6 pb-4">
+        <div
+          ref="body"
+          class="min-h-0 flex-1 overflow-y-auto px-6 pb-4"
+          @input="typed = true"
+          @change="typed = true"
+        >
           <ReadOnlyScope :read-only="false" class="flex flex-col gap-4">
             <slot />
           </ReadOnlyScope>
@@ -193,6 +228,7 @@ function focusFirstField(event: Event): void {
           </Button>
         </DialogFooter>
       </form>
+      <UnsavedAskDialog :guard="guard" />
     </DialogContent>
   </Dialog>
 </template>

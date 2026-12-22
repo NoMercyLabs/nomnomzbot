@@ -145,11 +145,17 @@ async function open(): Promise<QueryClient> {
 
   router = createRouter({
     history: createMemoryHistory(),
-    routes: [{
-      path: '/app/quotes',
-      name: 'dashboard-quotes',
-      component: { template: '<div />' },
-    }],
+    routes: [
+      {
+        path: '/app/quotes',
+        name: 'dashboard-quotes',
+        component: { template: '<div />' },
+      },
+      {
+        path: '/app/elsewhere',
+        component: { template: '<div />' },
+      },
+    ],
   });
 
   await router.push('/app/quotes');
@@ -271,6 +277,103 @@ describe('QuotesView', () => {
 
     expect(bodies[0]).not.toHaveProperty('createdByUserId');
     expect(typeof bodies[0]?.quotedAt).toBe('string');
+  });
+
+  describe('typed work in the open quote', () => {
+    const textField = (): HTMLTextAreaElement =>
+      document.querySelector<HTMLTextAreaElement>('[data-quote-editor] [data-quote-text]')!;
+    const askOpen = (): boolean => document.querySelector('[data-unsaved-ask]') !== null;
+    const clickRow = (text: string): void =>
+      Array.from(document.querySelectorAll<HTMLElement>('[data-quote-row]'))
+        .find((row) => row.textContent?.includes(text))
+        ?.click();
+
+    async function answer(choice: 'save' | 'discard' | 'stay'): Promise<void> {
+      document.querySelector<HTMLElement>(`[data-unsaved-${choice}]`)?.click();
+      await settle();
+    }
+
+    async function typeInOpenQuote(): Promise<void> {
+      quotes = [quote(8, 'Other line', null), quote(7, 'Old line', 'Kitte')];
+      await open();
+      clickRow('Old line');
+      await settle();
+      await fill('[data-quote-editor] [data-quote-text]', 'Half typed');
+    }
+
+    it('asks before another row opens, and Stay keeps the text and the open quote', async () => {
+      await typeInOpenQuote();
+      clickRow('Other line');
+      await settle();
+
+      expect(askOpen()).toBe(true);
+      expect(router.currentRoute.value.query.quote).toBe('q7');
+
+      await answer('stay');
+
+      expect(askOpen()).toBe(false);
+      expect(textField().value).toBe('Half typed');
+      expect(router.currentRoute.value.query.quote).toBe('q7');
+      expect(calls).toEqual([]);
+    });
+
+    it('opens the other row after Discard without saving, and after Save sends the text first', async () => {
+      await typeInOpenQuote();
+      clickRow('Other line');
+      await settle();
+      await answer('discard');
+
+      expect(router.currentRoute.value.query.quote).toBe('q8');
+      expect(calls).toEqual([]);
+
+      await router.replace({ query: { quote: 'q7' } });
+      await settle();
+      await fill('[data-quote-editor] [data-quote-text]', 'Kept line');
+      clickRow('Other line');
+      await settle();
+      await answer('save');
+
+      expect(calls).toEqual(['PUT /api/v{version}/quotes/{number}']);
+      expect(bodies[0]).toMatchObject({ text: 'Kept line' });
+      expect(router.currentRoute.value.query.quote).toBe('q8');
+    });
+
+    it('asks on Escape and on a route change, and Stay keeps the text', async () => {
+      await typeInOpenQuote();
+      document.body.dispatchEvent(new KeyboardEvent('keydown', { key: 'Escape', bubbles: true }));
+      await settle();
+
+      expect(askOpen()).toBe(true);
+      expect(router.currentRoute.value.query.quote).toBe('q7');
+
+      await answer('stay');
+      const leaving = router.push('/app/elsewhere');
+
+      await settle();
+
+      expect(askOpen()).toBe(true);
+
+      await answer('stay');
+      await leaving;
+
+      expect(router.currentRoute.value.path).toBe('/app/quotes');
+      expect(textField().value).toBe('Half typed');
+    });
+
+    it('closes the quote without asking while nothing was typed', async () => {
+      quotes = [quote(7, 'Old line', 'Kitte')];
+      await open();
+      clickRow('Old line');
+      await settle();
+
+      expect(router.currentRoute.value.query.quote).toBe('q7');
+
+      document.body.dispatchEvent(new KeyboardEvent('keydown', { key: 'Escape', bubbles: true }));
+      await settle();
+
+      expect(askOpen()).toBe(false);
+      expect(router.currentRoute.value.query.quote).toBeUndefined();
+    });
   });
 
   it('refuses an empty quote and says why, without saving', async () => {

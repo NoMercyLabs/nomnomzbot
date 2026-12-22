@@ -15,6 +15,8 @@
 // The aside sits in the row where it fits; narrower, it is a drawer from the right that asideOpen opens.
 // Beside each other, the last panel in a column grows to the column's full height, so no column ends half way. A panel one wrapper deep (a search above a list) grows the same way.
 import SidePanel from '@/components/layout/SidePanel.vue';
+import UnsavedAskDialog from '@/components/layout/UnsavedAskDialog.vue';
+import { provideUnsavedGuard } from '@/composables/useUnsavedGuard';
 
 // detailIdle: nothing is open yet, so the detail column holds only a hint. It keeps its own height instead of
 // stretching to the column's full height.
@@ -32,6 +34,9 @@ withDefaults(
 );
 
 const asideOpen = defineModel<boolean>('asideOpen', { default: false });
+
+// An editor in the detail reports its typed work here. Another row, Escape, Back or another route asks first.
+const guard = provideUnsavedGuard();
 </script>
 
 <template>
@@ -71,5 +76,6 @@ const asideOpen = defineModel<boolean>('asideOpen', { default: false });
     >
       <slot name="aside" />
     </SidePanel>
+    <UnsavedAskDialog :guard="guard" />
   </section>
 </template>

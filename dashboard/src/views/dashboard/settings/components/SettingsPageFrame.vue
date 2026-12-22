@@ -24,6 +24,8 @@ import { routeLocationKey } from 'vue-router';
 import PageBody from '@/components/layout/PageBody.vue';
 import PageHeader from '@/components/layout/PageHeader.vue';
 import PanelBeside from '@/components/layout/PanelBeside.vue';
+import UnsavedAskDialog from '@/components/layout/UnsavedAskDialog.vue';
+import { provideUnsavedGuard } from '@/composables/useUnsavedGuard';
 
 defineOptions({ inheritAttrs: false });
 
@@ -35,6 +37,9 @@ const props = defineProps<{
 }>();
 
 const { t } = useI18n();
+
+// A form on the page reports its typed work here; a new route or a closed tab asks first.
+const guard = provideUnsavedGuard();
 
 // A page mounted without a router (a unit test of one panel) has no route and so no title.
 const route = inject(routeLocationKey, null);
@@ -63,4 +68,5 @@ const heading = computed(() => {
     <template #panel><slot name="panel" /></template>
   </PanelBeside>
   <PageBody v-else v-bind="$attrs" :dense="dense"><slot /></PageBody>
+  <UnsavedAskDialog :guard="guard" />
 </template>

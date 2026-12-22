@@ -25,6 +25,7 @@ import { Input } from '@/components/ui/input';
 import { Textarea } from '@/components/ui/textarea';
 import { useCan } from '@/composables/useCan';
 import { useCurrentChannel } from '@/composables/useCurrentChannel';
+import { useUnsavedGuard } from '@/composables/useUnsavedGuard';
 import { errorText, fieldErrorLines } from '@/lib/errors';
 import CategoryPicker from '@/views/dashboard/stream/CategoryPicker.vue';
 
@@ -55,22 +56,28 @@ const unsaved = computed<string>(() =>
 const title = computed<string>(() =>
   t('dashboard.quotes.numberLabel', { number: n(Number(props.quote.number)) }));
 
-async function submit(): Promise<void> {
+// True when the quote was saved.
+async function submit(): Promise<boolean> {
   const problem = formProblem(form.value);
 
   failure.value = problem === undefined
     ? null
     : t(`dashboard.quotes.dialog.problem.${problem}`, { max: maxQuoteLength });
 
-  if (failure.value !== null) return;
+  if (failure.value !== null)
+    return false;
 
   try {
     await save.mutateAsync({
       existing: props.quote,
       draft: draftFromForm(form.value, null),
     });
+
+    return true;
   } catch (error) {
     failure.value = [errorText(error, t), ...fieldErrorLines(error)].join(' ');
+
+    return false;
   }
 }
 
@@ -78,6 +85,13 @@ function discard(): void {
   failure.value = null;
   form.value = formFromQuote(props.quote);
 }
+
+// Typed work makes another row, Escape, Back or another route ask: save, discard or stay.
+useUnsavedGuard({
+  dirty: () => writable.value && dirtyCount.value > 0,
+  save: submit,
+  discard,
+});
 
 function remove(): void {
   confirmOpen.value = false;

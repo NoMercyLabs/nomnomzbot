@@ -5,6 +5,13 @@
       "OVERLAY_NOT_ON_STREAM": "{game} is niet gestart: de OBS-bron staat niet in de uitzending. Toon de scène, of voer de overgang van de studiomodus uit."
     }
   },
+  "unsavedAsk": {
+    "title": "Wijzigingen opslaan?",
+    "description": "Je hebt wijzigingen getypt die nog niet zijn opgeslagen. Als je nu weggaat, raak je ze kwijt.",
+    "save": "Opslaan",
+    "discard": "Weggooien",
+    "stay": "Verder bewerken"
+  },
   "resourceEditor": {
     "unsaved": "{count} niet-opgeslagen wijziging | {count} niet-opgeslagen wijzigingen",
     "save": "Wijzigingen opslaan",
