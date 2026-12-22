@@ -533,6 +533,11 @@
           "restore": "Restore",
           "discard": "Discard"
         },
+        "theirs": {
+          "message": "Someone else saved this pipeline. Your unsaved steps are still here. Keep yours, or load theirs?",
+          "keepMine": "Keep mine",
+          "loadTheirs": "Load theirs"
+        },
         "leave": {
           "title": "Leave without saving?",
           "description": "Your changes to this pipeline are not saved yet. They are lost when you leave.",

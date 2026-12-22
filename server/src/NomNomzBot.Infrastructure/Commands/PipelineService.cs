@@ -220,6 +220,12 @@ public class PipelineService : IPipelineService
         if (entity is null)
             return Errors.NotFound<PipelineDto>("Pipeline", id.ToString());
 
+        if (SavedAfter(entity, request.ExpectedUpdatedAt))
+            return Result.Failure<PipelineDto>(
+                "Someone else saved this pipeline after you opened it.",
+                "CONCURRENCY_CONFLICT"
+            );
+
         if (request.Inputs is not null)
         {
             Result inputsValid = PipelineInputs.ValidateDeclaration(request.Inputs);
@@ -286,6 +292,22 @@ public class PipelineService : IPipelineService
 
         return Result.Success(ToDto(entity) with { MissingSources = MissingSourcesFor(entity) });
     }
+
+    /// <summary>
+    /// Whether the pipeline was saved after the version a save was built on. The browser reads the stamp to the
+    /// millisecond, so both sides are compared at that precision. No version named: an older client, never refused.
+    /// </summary>
+    private static bool SavedAfter(PipelineEntity entity, DateTime? expectedUpdatedAt) =>
+        expectedUpdatedAt is { } expected
+        && ToMilliseconds(entity.UpdatedAt) != ToMilliseconds(expected);
+
+    // A stored stamp is UTC even when the provider reads it back without a kind; only a local time is converted.
+    private static long ToMilliseconds(DateTime stamp) =>
+        stamp.Kind switch
+        {
+            DateTimeKind.Local => stamp.ToUniversalTime().Ticks,
+            _ => stamp.Ticks,
+        } / TimeSpan.TicksPerMillisecond;
 
     /// <summary>
     /// The browser sources the saved graph needs that are not open for the channel now. It only informs the

@@ -559,6 +559,15 @@ function toggleRun(): void {
   }
 }
 
+// A save on top of a newer version was refused: read that version and ask keep mine or load theirs.
+async function askAboutNewerVersion(): Promise<void> {
+  const latest = await pipeline.refetch();
+
+  if (latest.data) {
+    draft.ask(latest.data);
+  }
+}
+
 async function save(): Promise<void> {
   // A field hands its typed value over when it is left, so Ctrl+S in a field leaves it first.
   if (document.activeElement instanceof HTMLElement) {
@@ -584,6 +593,7 @@ async function save(): Promise<void> {
     await draft.keepOnFailure((steps) =>
       saving.mutateAsync({
         id: id.value,
+        expectedUpdatedAt: draft.basedOn.value,
         ...(stepsDirty
           ? { graph: { steps } }
           : {}),
@@ -594,6 +604,12 @@ async function save(): Promise<void> {
 
     toast.success(t(`${page}.saved`));
   } catch (error: unknown) {
+    if (error instanceof ApiError && error.serverCode === 'CONCURRENCY_CONFLICT') {
+      await askAboutNewerVersion();
+
+      return;
+    }
+
     toast.error(error instanceof Error
       ? errorText(error, t)
       : t(`${page}.saveFailed`));
@@ -892,6 +908,23 @@ const leaveOpen = computed<boolean>({
             </Button>
             <Button data-draft-restore type="button" size="sm" @click="restoreDraft">
               {{ $t('dashboard.pipelines.workbench.draft.restore') }}
+            </Button>
+          </template>
+        </InlineNotice>
+        <!-- One primary action (Keep mine, the safe choice); Load theirs is outline and stays undoable. -->
+        <InlineNotice v-if="canWrite && draft.theirs.value" tone="warning" data-theirs-banner>
+          {{ $t('dashboard.pipelines.workbench.theirs.message') }}
+          <template #action>
+            <Button data-theirs-load
+                    type="button"
+                    variant="outline"
+                    size="sm"
+                    @click="draft.loadTheirs()"
+            >
+              {{ $t('dashboard.pipelines.workbench.theirs.loadTheirs') }}
+            </Button>
+            <Button data-theirs-keep type="button" size="sm" @click="draft.keepMine()">
+              {{ $t('dashboard.pipelines.workbench.theirs.keepMine') }}
             </Button>
           </template>
         </InlineNotice>
