@@ -10,6 +10,7 @@
 // -----------------------------------------------------------------------------
 
 using System.ComponentModel.DataAnnotations;
+using NomNomzBot.Domain.Chat.ValueObjects;
 using NomNomzBot.Domain.Commands.ValueObjects;
 using NomNomzBot.Domain.Identity.Enums;
 
@@ -49,6 +50,9 @@ public sealed record CommandDto(
     /// <summary>Where the reply goes and whether the overlay line is HTML; null = the platform chat as plain text.</summary>
     public ReplyDelivery? ReplyDelivery { get; init; }
 
+    /// <summary>The kind of the reply: need_to_know or fun.</summary>
+    public string ReplyKind { get; init; } = BotReplyKinds.NeedToKnow;
+
     /// <summary>What the command runs when bound directly: another command, an action or a pipeline. Null when nothing is bound.</summary>
     public BindingTarget? Target { get; init; }
 }
@@ -86,6 +90,9 @@ public sealed record CommandListItem(
 
     /// <summary>Where the reply goes and whether the overlay line is HTML; null = the platform chat as plain text.</summary>
     public ReplyDelivery? ReplyDelivery { get; init; }
+
+    /// <summary>The kind of the reply: need_to_know or fun.</summary>
+    public string ReplyKind { get; init; } = BotReplyKinds.NeedToKnow;
 
     /// <summary>What the command runs when bound directly: another command, an action or a pipeline. Null when nothing is bound.</summary>
     public BindingTarget? Target { get; init; }
@@ -158,6 +165,10 @@ public sealed record CreateCommandDto
     /// <summary>Where the reply goes and whether the overlay line is HTML; omitted = the platform chat as plain text.</summary>
     public ReplyDelivery? ReplyDelivery { get; init; }
 
+    /// <summary>The kind of the reply: need_to_know (default) or fun for a joke or a game.</summary>
+    [RegularExpression(BotReplyKinds.Pattern)]
+    public string ReplyKind { get; init; } = BotReplyKinds.NeedToKnow;
+
     /// <summary>
     /// What the command runs: another command (by id), a pipeline or an action. Wins over <see cref="PipelineId"/>
     /// when both are sent. The command must exist in the channel.
@@ -222,6 +233,10 @@ public sealed record UpdateCommandDto
 
     /// <summary>Where the reply goes and whether the overlay line is HTML; omitted leaves the current setting.</summary>
     public ReplyDelivery? ReplyDelivery { get; init; }
+
+    /// <summary>The kind of the reply (need_to_know or fun); omitted leaves the current setting.</summary>
+    [RegularExpression(BotReplyKinds.Pattern)]
+    public string? ReplyKind { get; init; }
 
     /// <summary>
     /// The new target; absent leaves the binding unchanged. A pipeline target with no id clears the binding.

@@ -46,6 +46,7 @@ public sealed class ChatMessageBroadcastHandler
     private readonly IChatHintService _hints;
     private readonly IHeldTextService? _heldText;
     private readonly IRetractedChatRegistry? _retracted;
+    private readonly IBotMessageTagLedger? _tags;
 
     public ChatMessageBroadcastHandler(
         IDashboardNotifier notifier,
@@ -58,9 +59,11 @@ public sealed class ChatMessageBroadcastHandler
         IChannelRegistry registry,
         IChatHintService hints,
         IHeldTextService? heldText = null,
-        IRetractedChatRegistry? retracted = null
+        IRetractedChatRegistry? retracted = null,
+        IBotMessageTagLedger? tags = null
     )
     {
+        _tags = tags;
         _retracted = retracted;
         _hints = hints;
         _notifier = notifier;
@@ -148,6 +151,7 @@ public sealed class ChatMessageBroadcastHandler
             badges = [];
         }
 
+        BotMessageTag? tag = _tags?.Find(evt.BroadcasterId, evt.Message);
         DashboardChatMessageDto dto = new(
             Id: evt.MessageId,
             ChannelId: evt.BroadcasterId.ToString(),
@@ -190,7 +194,9 @@ public sealed class ChatMessageBroadcastHandler
             SourceChannelId: evt.SourceChannelId,
             SourceChannelName: evt.SourceChannelName,
             SourceBadges: sourceBadges,
-            SourceChannelAvatarUrl: sourceAvatarUrl
+            SourceChannelAvatarUrl: sourceAvatarUrl,
+            BotReplyKind: tag?.Kind,
+            AnswersMessageId: tag?.AnswersMessageId
         );
 
         await _notifier.SendChatMessageAsync(evt.BroadcasterId.ToString(), dto, ct);

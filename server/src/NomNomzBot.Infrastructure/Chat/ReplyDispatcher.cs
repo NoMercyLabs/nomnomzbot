@@ -31,6 +31,7 @@ public sealed class ReplyDispatcher(
     IChatOverlayLineSender overlay,
     IChannelTwitchBotResolver bots,
     IObsBrowserSourceRecoveryScheduler recovery,
+    IBotMessageTagLedger tags,
     ILogger<ReplyDispatcher> logger
 ) : IReplyDispatcher
 {
@@ -52,6 +53,11 @@ public sealed class ReplyDispatcher(
     private async Task<bool> SendToChatAsync(ReplyRequest request, CancellationToken ct)
     {
         ReplyOrigin? origin = request.Origin;
+        tags.Tag(
+            request.BroadcasterId,
+            request.Text,
+            new(request.Kind, string.IsNullOrEmpty(origin?.MessageId) ? null : origin.MessageId)
+        );
         if (origin is null)
             return await chat.SendMessageAsync(request.BroadcasterId, request.Text, ct);
 

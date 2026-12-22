@@ -11,6 +11,7 @@
 
 using Microsoft.EntityFrameworkCore;
 using NomNomzBot.Application.Abstractions.Persistence;
+using NomNomzBot.Application.Chat.Services;
 using NomNomzBot.Application.Moderation.Services;
 using NomNomzBot.Domain.Chat.Entities;
 using NomNomzBot.Domain.Chat.Events;
@@ -29,13 +30,21 @@ namespace NomNomzBot.Infrastructure.Chat.EventHandlers;
 /// </summary>
 public sealed class ChatMessagePersistenceHandler(
     IApplicationDbContext db,
-    IHeldTextService? heldText = null
+    IHeldTextService? heldText = null,
+    IBotMessageTagLedger? tags = null
 )
     : IEventHandler<ChatMessageReceivedEvent>,
         IEventHandler<RelayedChatMessageReceivedEvent>,
         IEventHandler<HeldChatLineReplayedEvent>,
+        IOrderedEventHandler,
         IOnboardingExemptHandler
 {
+    /// <summary>
+    /// After the chat filter (-100) and before the command handler (0): a command's outcome is stored on the
+    /// row of the message that asked for it, so that row has to exist when the command has run.
+    /// </summary>
+    public int Order => -50;
+
     // An approved held line skipped the history while it was held; its hold is lifted, so it is kept now.
     public Task HandleAsync(
         HeldChatLineReplayedEvent @event,
@@ -98,8 +107,11 @@ public sealed class ChatMessagePersistenceHandler(
         if (exists)
             return;
 
+        BotMessageTag? tag = tags?.Find(@event.BroadcasterId, @event.Message);
         ChatMessage msg = new()
         {
+            BotReplyKind = tag?.Kind,
+            AnswersMessageId = tag?.AnswersMessageId,
             Id = @event.MessageId,
             BroadcasterId = @event.BroadcasterId,
             Provider = @event.Provider,

@@ -112,6 +112,17 @@ public class ChatMessage : SoftDeletableEntity, ITenantScoped
     [MaxLength(255)]
     public string? ReplyParentUserName { get; set; }
 
+    /// <summary>The kind of a bot line (<c>BotReplyKinds</c>); null for every other line.</summary>
+    [MaxLength(20)]
+    public string? BotReplyKind { get; set; }
+
+    /// <summary>The id of the chat message a bot line answers; null when it answers none.</summary>
+    [MaxLength(255)]
+    public string? AnswersMessageId { get; set; }
+
+    /// <summary>The stored JSON of what a command message did (<c>StoredCommandRun</c>); null when it ran no command.</summary>
+    public string? CommandOutcomeJson { get; set; }
+
     [MaxLength(50)]
     public string? StreamId { get; set; }
 

@@ -22,6 +22,7 @@ using NomNomzBot.Application.Contracts.Security;
 using NomNomzBot.Application.Contracts.Tts;
 using NomNomzBot.Application.Moderation.Services;
 using NomNomzBot.Application.Tts.Services;
+using NomNomzBot.Domain.Chat.ValueObjects;
 using NomNomzBot.Domain.Commands.Entities;
 using NomNomzBot.Domain.Commands.Enums;
 using NomNomzBot.Domain.Commands.ValueObjects;
@@ -467,6 +468,8 @@ public sealed class EventResponseExecutor : IEventResponseExecutor
                     Text = rendered.ChatText,
                     OverlayText = rendered.OverlayText,
                     Delivery = delivery,
+                    // A thank-you for a follow, sub or raid is flavor; no viewer needs it to act.
+                    Kind = BotReplyKinds.Fun,
                 },
                 ct
             );

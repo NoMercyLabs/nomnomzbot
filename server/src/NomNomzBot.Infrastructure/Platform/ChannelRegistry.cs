@@ -465,6 +465,7 @@ public sealed class ChannelRegistry : IChannelRegistry, IHostedService
                 c.TemplateResponse,
                 c.SpeakWithTts,
                 c.ReplyDelivery,
+                c.ReplyKind,
                 c.CooldownSeconds,
                 c.UserCooldownSeconds,
                 c.MinPermissionLevel,
@@ -545,6 +546,7 @@ public sealed class ChannelRegistry : IChannelRegistry, IHostedService
                     TemplateResponses = NormalizeResponses(c.TemplateResponses, c.TemplateResponse),
                     SpeakWithTts = c.SpeakWithTts,
                     ReplyDelivery = c.ReplyDelivery,
+                    ReplyKind = c.ReplyKind,
                     // Two windows, as the command form sets them: the global spam guard always, and a
                     // separate per-chatter window when the per-user switch is on.
                     GlobalCooldown = c.CooldownSeconds,

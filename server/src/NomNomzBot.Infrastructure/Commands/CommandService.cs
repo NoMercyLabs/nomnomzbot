@@ -212,6 +212,7 @@ public class CommandService : ICommandService
             IsEnabled = request.IsEnabled,
             SpeakWithTts = request.SpeakWithTts,
             ReplyDelivery = request.ReplyDelivery,
+            ReplyKind = request.ReplyKind,
         };
         BindingTargetBinder.ApplyTo(command, request.Target, command.PipelineId);
         // A code command holds its script itself; it never also carries a pipeline or a target.
@@ -442,6 +443,8 @@ public class CommandService : ICommandService
 
             command.ReplyDelivery = request.ReplyDelivery;
         }
+        if (request.ReplyKind is not null)
+            command.ReplyKind = request.ReplyKind;
 
         await _db.SaveChangesAsync(cancellationToken);
         await _registry.InvalidateCommandsAsync(broadcaster, cancellationToken);
@@ -844,6 +847,7 @@ public class CommandService : ICommandService
             SpeakWithTts = c.SpeakWithTts,
             CodeScriptId = c.CodeScriptId,
             ReplyDelivery = c.ReplyDelivery,
+            ReplyKind = c.ReplyKind,
             Target = c.GetBindingTarget(),
         };
 
@@ -873,6 +877,7 @@ public class CommandService : ICommandService
             SpeakWithTts = c.SpeakWithTts,
             CodeScriptId = c.CodeScriptId,
             ReplyDelivery = c.ReplyDelivery,
+            ReplyKind = c.ReplyKind,
             Target = c.GetBindingTarget(),
         };
 

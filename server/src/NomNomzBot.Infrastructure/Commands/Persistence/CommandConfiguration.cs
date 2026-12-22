@@ -11,6 +11,7 @@
 
 using Microsoft.EntityFrameworkCore;
 using Microsoft.EntityFrameworkCore.Metadata.Builders;
+using NomNomzBot.Domain.Chat.ValueObjects;
 using NomNomzBot.Domain.Commands.Entities;
 using NomNomzBot.Domain.CustomCode.Entities;
 
@@ -44,6 +45,12 @@ public class CommandConfiguration : IEntityTypeConfiguration<Command>
         builder.Property(e => e.SpeakWithTts).HasDefaultValue(false);
 
         builder.Property(e => e.ReplyDelivery).HasReplyDeliveryColumn();
+
+        builder
+            .Property(e => e.ReplyKind)
+            .IsRequired()
+            .HasMaxLength(20)
+            .HasDefaultValue(BotReplyKinds.NeedToKnow);
 
         builder.Property(e => e.Description).HasMaxLength(500);
 

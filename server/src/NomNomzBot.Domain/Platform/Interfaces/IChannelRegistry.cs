@@ -10,6 +10,7 @@
 // -----------------------------------------------------------------------------
 
 using System.Collections.Concurrent;
+using NomNomzBot.Domain.Chat.ValueObjects;
 using NomNomzBot.Domain.Commands.ValueObjects;
 using NomNomzBot.Domain.Identity;
 using NomNomzBot.Domain.Identity.Enums;
@@ -421,6 +422,9 @@ public class CachedCommand
 
     /// <summary>Where a template reply goes; null = the platform chat as plain text (the default).</summary>
     public ReplyDelivery? ReplyDelivery { get; init; }
+
+    /// <summary>The kind of the reply (<c>BotReplyKinds</c>): need_to_know or fun.</summary>
+    public string ReplyKind { get; init; } = BotReplyKinds.NeedToKnow;
 
     public required int GlobalCooldown { get; init; }
     public required int UserCooldown { get; init; }

@@ -1066,6 +1066,10 @@ namespace NomNomzBot.Infrastructure.Platform.Persistence.Migrations
                         .HasMaxLength(20)
                         .HasColumnType("character varying(20)");
 
+                    b.Property<string>("AnswersMessageId")
+                        .HasMaxLength(255)
+                        .HasColumnType("character varying(255)");
+
                     b.Property<List<ChatBadge>>("Badges")
                         .IsRequired()
                         .ValueGeneratedOnAdd()
@@ -1075,12 +1079,19 @@ namespace NomNomzBot.Infrastructure.Platform.Persistence.Migrations
                     b.Property<int?>("BitsAmount")
                         .HasColumnType("integer");
 
+                    b.Property<string>("BotReplyKind")
+                        .HasMaxLength(20)
+                        .HasColumnType("character varying(20)");
+
                     b.Property<Guid>("BroadcasterId")
                         .HasColumnType("uuid");
 
                     b.Property<string>("ColorHex")
                         .HasMaxLength(7)
                         .HasColumnType("character varying(7)");
+
+                    b.Property<string>("CommandOutcomeJson")
+                        .HasColumnType("text");
 
                     b.Property<DateTime>("CreatedAt")
                         .HasColumnType("timestamp with time zone");
@@ -1644,6 +1655,13 @@ namespace NomNomzBot.Infrastructure.Platform.Persistence.Migrations
                     b.Property<string>("ReplyDelivery")
                         .HasColumnType("text")
                         .HasColumnName("ReplyDeliveryJson");
+
+                    b.Property<string>("ReplyKind")
+                        .IsRequired()
+                        .ValueGeneratedOnAdd()
+                        .HasMaxLength(20)
+                        .HasColumnType("character varying(20)")
+                        .HasDefaultValue("need_to_know");
 
                     b.Property<bool>("SpeakWithTts")
                         .ValueGeneratedOnAdd()

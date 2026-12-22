@@ -86,7 +86,14 @@ public record DashboardChatMessageDto(
     string? SourceChannelAvatarUrl = null,
     // The Message Effect Power-up bought with this message (simmer | rainbow-eclipse | cosmic-abyss, or any other
     // name Twitch sends), so a client can play it. Null on a message without one.
-    string? AnimationId = null
+    string? AnimationId = null,
+    // Bot line only: need_to_know or fun, as the source that made the line set it. Null for any other line; a bot
+    // line with no kind counts as need_to_know.
+    string? BotReplyKind = null,
+    // Bot line only: the id of the chat message it answers, so a client can draw it inside that message's command line.
+    string? AnswersMessageId = null,
+    // Command message only (history): what the run did. Live, the same shape arrives with the command-executed event.
+    CommandOutcomeDto? CommandOutcome = null
 );
 
 /// <summary>
