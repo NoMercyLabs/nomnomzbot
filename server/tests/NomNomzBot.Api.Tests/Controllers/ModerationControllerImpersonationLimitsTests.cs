@@ -33,7 +33,8 @@ public sealed class ModerationControllerImpersonationLimitsTests
     private static readonly MassBanRequest MassBanBody = new(
         [new MassBanTargetDto("123", "bot")],
         null,
-        null
+        null,
+        1
     );
 
     private static readonly NetworkNukeRequest NukeBody = new()

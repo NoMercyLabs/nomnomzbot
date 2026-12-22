@@ -17,7 +17,6 @@ using NomNomzBot.Application.Abstractions.Persistence;
 using NomNomzBot.Domain.Economy.Entities;
 using NomNomzBot.Domain.Economy.Enums;
 using NomNomzBot.Infrastructure.BackgroundServices;
-using NomNomzBot.Infrastructure.Economy;
 using NomNomzBot.Infrastructure.Tests.EventStore;
 using NomNomzBot.Infrastructure.Tests.Identity;
 
