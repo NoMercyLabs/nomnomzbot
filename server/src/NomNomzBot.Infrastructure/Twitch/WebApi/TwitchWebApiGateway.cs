@@ -110,7 +110,9 @@ public sealed class TwitchWebApiGateway(
             if (!response.IsSuccessStatusCode)
                 return Answer.Failed(TwitchWebFailureReason.FromStatus(response.StatusCode));
 
-            await using Stream body = await response.Content.ReadAsStreamAsync(cancellationToken);
+            await using System.IO.Stream body = await response.Content.ReadAsStreamAsync(
+                cancellationToken
+            );
             using JsonDocument document = await JsonDocument.ParseAsync(
                 body,
                 cancellationToken: cancellationToken
