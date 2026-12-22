@@ -26,7 +26,6 @@ import { liveHandlers } from './liveSync';
 import { mediaShareHandlers } from './mediaShare';
 import { obsHandlers } from './obs';
 import type { JoinChannelResult } from './payloads';
-import { ttsHandlers } from './tts';
 import { viewerHandlers } from './viewer';
 
 // server/src/NomNomzBot.Api/Program.cs: app.MapHub<DashboardHub>("/hubs/dashboard")
@@ -158,7 +157,6 @@ export async function startDashboardHub(queries: QueryClient): Promise<void> {
       liveHandlers,
       mediaShareHandlers,
       obsHandlers,
-      ttsHandlers,
       viewerHandlers,
     ),
     () => ({

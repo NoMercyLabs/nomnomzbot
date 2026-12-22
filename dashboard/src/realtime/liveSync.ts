@@ -32,6 +32,7 @@ import { communityListsKey, viewerProfilesKey } from '@/api/people';
 import { actionMatrixKey, membersKey, personGrantsKey } from '@/api/permissions';
 import { rewardsKey } from '@/api/rewards';
 import { adScheduleKey, streamInfoKey } from '@/api/stream';
+import { ttsHistoryKey } from '@/api/tts';
 import { vtsConnectionKey, vtsInventoryKey } from '@/api/vts';
 import { outboundWebhooksKey } from '@/api/webhooks';
 import { widgetsKey } from '@/api/widgets';
@@ -120,6 +121,9 @@ const channelEventKeys = [
   { prefix: 'webhook_', keys: [outboundWebhooksKey] },
   { prefix: 'DataRightsChanged', keys: [dataRequestsKey, consentsKey] },
   { prefix: 'FederationOptInChanged', keys: [federationOptInsKey] },
+  // TtsSpokenBroadcastHandler.cs: a line was spoken and recorded. The history reads it again for the requester's
+  // name and color, which the push does not carry.
+  { prefix: 'TtsUtteranceSpoken', keys: [ttsHistoryKey] },
 ] as const;
 
 const channelEventsChanged = {
