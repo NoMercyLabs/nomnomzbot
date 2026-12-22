@@ -14,6 +14,7 @@ import { describe, expect, it, vi } from 'vitest';
 import type { ChatLine } from '@/api/chat';
 import { TwitchUserNotFoundError } from '@/api/community';
 import { ApiError } from '@/api/errors';
+import type { ChatSettings } from '@/api/modTools';
 
 import { tokenAt } from '../composerSuggest';
 import {
@@ -40,6 +41,19 @@ const stranger = {
   displayName: 'Far_Away',
   createdAt: '2020-01-01T00:00:00Z',
 };
+
+// What the fake Twitch answers to a chat-mode change.
+const twitchModes = {
+  slowMode: false,
+  slowModeDelay: 0,
+  subscriberOnly: false,
+  emotesOnly: false,
+  followersOnly: false,
+  followersOnlyDuration: 0,
+  uniqueChatMode: false,
+  nonModeratorChatDelay: false,
+  nonModeratorChatDelayDuration: 0,
+} as const satisfies ChatSettings;
 
 type Payload = Parameters<SlashActions[keyof SlashActions]>[number];
 
@@ -75,7 +89,7 @@ function platform() {
 
       return stranger;
     }),
-    chatModes: vi.fn<SlashActions['chatModes']>(record('chatModes')),
+    chatModes: vi.fn<SlashActions['chatModes']>(answer('chatModes', twitchModes)),
     clear: vi.fn<SlashActions['clear']>(record('clear')),
     raid: vi.fn<SlashActions['raid']>(record('raid')),
     unraid: vi.fn<SlashActions['unraid']>(record('unraid')),

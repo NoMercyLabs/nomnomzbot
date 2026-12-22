@@ -9,7 +9,7 @@
 //  SPDX-License-Identifier: PolyForm-Noncommercial-1.0.0
 // -----------------------------------------------------------------------------
 
-import { useMutation } from '@tanstack/vue-query';
+import { useMutation, useQueryClient } from '@tanstack/vue-query';
 import { toValue, type MaybeRefOrGetter } from 'vue';
 
 import { useOptimisticSave } from '@/composables/useOptimisticSave';
@@ -64,6 +64,33 @@ export function useSetChatSettings(channelId: MaybeRefOrGetter<string | null>) {
         throw refusal('chat settings', error, response.status);
 
       return data.data;
+    },
+  });
+}
+
+export type ChatModeChange = Partial<ChatSettings>;
+
+// Changes only the named chat modes. The server merges them into Twitch's current settings, so a mode set
+// elsewhere a moment ago is kept. The panel's cache takes the settings Twitch answers with.
+export function usePatchChatSettings(channelId: MaybeRefOrGetter<string | null>) {
+  const queries = useQueryClient();
+
+  return useMutation({
+    mutationFn: async (change: ChatModeChange): Promise<ChatSettings> => {
+      const { data, error, response } = await client.PATCH(settingsPath, {
+        params: { path: { version, channelId: toValue(channelId) as string } },
+        body: change,
+      });
+
+      if (error !== undefined || !data?.data)
+        throw refusal('chat settings', error, response.status);
+
+      return data.data;
+    },
+    onSuccess: (settings) => {
+      const key = chatSettingsKey(toValue(channelId));
+
+      queries.setQueryData(key, settings);
     },
   });
 }

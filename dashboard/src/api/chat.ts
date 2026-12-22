@@ -559,3 +559,43 @@ export function useUnbanUser(
     },
   });
 }
+
+// A Twitch announcement: the highlighted line at the top of the chat, in the channel's own color.
+export function useSendAnnouncement(
+  channelId: MaybeRefOrGetter<string | null>,
+) {
+  return useMutation({
+    mutationFn: async (message: string): Promise<void> => {
+      const { error, response } = await client.POST(
+        '/api/v{version}/channels/{channelId}/chat/announce',
+        {
+          params: { path: { version: '1', channelId: toValue(channelId) as string } },
+          body: { message },
+        },
+      );
+
+      ensureOk(response, 'chat announce', error);
+    },
+  });
+}
+
+export type WhisperInput = { toTwitchUserId: string; message: string };
+
+// A whisper from the signed-in person's own Twitch account, as /w does in Twitch chat.
+export function useSendWhisper(
+  channelId: MaybeRefOrGetter<string | null>,
+) {
+  return useMutation({
+    mutationFn: async (input: WhisperInput): Promise<void> => {
+      const { error, response } = await client.POST(
+        '/api/v{version}/channels/{channelId}/chat/whispers',
+        {
+          params: { path: { version: '1', channelId: toValue(channelId) as string } },
+          body: input,
+        },
+      );
+
+      ensureOk(response, 'chat whisper', error);
+    },
+  });
+}
