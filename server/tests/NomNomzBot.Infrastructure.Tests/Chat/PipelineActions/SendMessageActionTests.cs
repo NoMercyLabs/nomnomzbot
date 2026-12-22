@@ -12,8 +12,12 @@
 using FluentAssertions;
 using NomNomzBot.Application.Abstractions.Pipeline;
 using NomNomzBot.Application.Abstractions.Templating;
+using NomNomzBot.Application.Chat.Services;
+using NomNomzBot.Application.Contracts.Chat;
 using NomNomzBot.Domain.Chat.Interfaces;
+using NomNomzBot.Domain.Chat.ValueObjects;
 using NomNomzBot.Domain.Commands.ValueObjects;
+using NomNomzBot.Infrastructure.Chat;
 using NomNomzBot.Infrastructure.Chat.PipelineActions;
 using NomNomzBot.Infrastructure.Rewards.EventHandlers;
 using NSubstitute;
@@ -35,7 +39,8 @@ public sealed class SendMessageActionTests
         BuildWithOverlay(new RecordingChatOverlayLineSender());
 
     private static (SendMessageAction Action, IChatProvider Chat) BuildWithOverlay(
-        RecordingChatOverlayLineSender overlay
+        RecordingChatOverlayLineSender overlay,
+        IBotMessageTagLedger? tags = null
     )
     {
         IChatProvider chat = Substitute.For<IChatProvider>();
@@ -49,10 +54,19 @@ public sealed class SendMessageActionTests
             )
             .Returns(ci => Task.FromResult((string)ci[0]));
 
-        return (new(chat, resolver, TestReplyDispatcher.OverProvider(chat, overlay)), chat);
+        ReplyDispatcher replies = TestReplyDispatcher.Over(
+            Substitute.For<IInboundOriginChatSender>(),
+            overlay,
+            provider: chat,
+            tags: tags
+        );
+
+        return (new(chat, resolver, replies), chat);
     }
 
-    private static PipelineExecutionContext BuildContext() =>
+    private static PipelineExecutionContext BuildContext(
+        string replyKind = BotReplyKinds.NeedToKnow
+    ) =>
         new()
         {
             BroadcasterId = Broadcaster,
@@ -60,7 +74,32 @@ public sealed class SendMessageActionTests
             TriggeredByDisplayName = "Viewer",
             MessageId = "msg-1",
             RawMessage = "!cmd",
+            ReplyKind = replyKind,
         };
+
+    [Fact]
+    public async Task A_command_pipeline_tags_its_line_with_the_kind_of_its_command()
+    {
+        BotMessageTagLedger tags = new(TimeProvider.System);
+        (SendMessageAction action, IChatProvider chat) = BuildWithOverlay(
+            new RecordingChatOverlayLineSender(),
+            tags
+        );
+        chat.SendMessageAsync(Broadcaster, "The coin is heads", Arg.Any<CancellationToken>())
+            .Returns(true);
+
+        await action.ExecuteAsync(
+            BuildContext(BotReplyKinds.Fun),
+            new()
+            {
+                Type = "send_message",
+                Parameters = new() { ["message"] = ParamValue("The coin is heads") },
+            }
+        );
+
+        BotMessageTag? tag = tags.Find(Broadcaster, BotEmittedLine.Stamp("The coin is heads"));
+        tag.Should().Be(new BotMessageTag(BotReplyKinds.Fun, null));
+    }
 
     [Fact]
     public async Task No_sender_field_sends_via_the_bot_voice_unchanged()

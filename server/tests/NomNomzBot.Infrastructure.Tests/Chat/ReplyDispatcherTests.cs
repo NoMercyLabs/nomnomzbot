@@ -13,11 +13,13 @@ using FluentAssertions;
 using Microsoft.Extensions.Logging;
 using NomNomzBot.Application.Chat.Services;
 using NomNomzBot.Application.Common.Models;
+using NomNomzBot.Application.Contracts.Chat;
 using NomNomzBot.Application.Contracts.Security;
 using NomNomzBot.Application.Identity.Dtos;
 using NomNomzBot.Application.Identity.Services;
 using NomNomzBot.Application.Obs.Services;
 using NomNomzBot.Domain.Chat.Interfaces;
+using NomNomzBot.Domain.Chat.ValueObjects;
 using NomNomzBot.Domain.Commands.ValueObjects;
 using NomNomzBot.Infrastructure.Chat;
 using NomNomzBot.Infrastructure.Platform.Security;
@@ -93,6 +95,38 @@ public sealed class ReplyDispatcherTests
         rig.Provider.Sent.Should().Equal((Channel, "hello"));
         rig.Chat.Sent.Should().BeEmpty();
         outcome.SentToChat.Should().BeTrue();
+    }
+
+    [Fact]
+    public async Task A_fun_reply_to_a_message_is_tagged_with_its_kind_and_the_asking_message()
+    {
+        Rig rig = new();
+        ReplyRequest request = Request(
+            ReplyDelivery.ChatOnly,
+            "The coin is heads",
+            origin: Origin
+        ) with
+        {
+            Kind = BotReplyKinds.Fun,
+        };
+
+        await rig.Sut.DispatchAsync(request);
+
+        BotMessageTag? tag = rig.Tags.Find(Channel, BotEmittedLine.Stamp("The coin is heads"));
+        tag.Should().Be(new BotMessageTag(BotReplyKinds.Fun, "msg-1"));
+    }
+
+    [Fact]
+    public async Task A_reply_with_no_origin_is_tagged_need_to_know_and_answers_no_message()
+    {
+        Rig rig = new();
+
+        await rig.Sut.DispatchAsync(
+            Request(ReplyDelivery.ChatOnly, "Queue is closed", origin: null)
+        );
+
+        BotMessageTag? tag = rig.Tags.Find(Channel, BotEmittedLine.Stamp("Queue is closed"));
+        tag.Should().Be(new BotMessageTag(BotReplyKinds.NeedToKnow, null));
     }
 
     [Fact]
@@ -452,8 +486,10 @@ public sealed class ReplyDispatcherTests
         public IObsBrowserSourceRecoveryScheduler Recovery { get; } =
             Substitute.For<IObsBrowserSourceRecoveryScheduler>();
 
+        public BotMessageTagLedger Tags { get; } = new(TimeProvider.System);
+
         public ReplyDispatcher Sut =>
-            new(Chat, Provider.Instance, Overlay, new StubBotResolver(Bot), Recovery, Log);
+            new(Chat, Provider.Instance, Overlay, new StubBotResolver(Bot), Recovery, Tags, Log);
 
         public Rig()
         {

@@ -32,7 +32,8 @@ internal static class TestReplyDispatcher
         IChatOverlayLineSender? overlay = null,
         IChatProvider? provider = null,
         IObsBrowserSourceRecoveryScheduler? recovery = null,
-        IChannelTwitchBotResolver? bots = null
+        IChannelTwitchBotResolver? bots = null,
+        IBotMessageTagLedger? tags = null
     ) =>
         new(
             chat,
@@ -40,6 +41,7 @@ internal static class TestReplyDispatcher
             overlay ?? new NullChatOverlayLineSender(),
             bots ?? new NoDedicatedBot(),
             recovery ?? Substitute.For<IObsBrowserSourceRecoveryScheduler>(),
+            tags ?? new BotMessageTagLedger(TimeProvider.System),
             NullLogger<ReplyDispatcher>.Instance
         );
 

@@ -658,6 +658,7 @@ public sealed class ChatMessageHandler
                     RawMessage = @event.Message,
                     InitialVariables = variables,
                     SpeakWithTts = command.SpeakWithTts,
+                    ReplyKind = command.ReplyKind,
                 };
 
                 PipelineExecutionResult pipelineResult = await _pipeline.ExecuteAsync(

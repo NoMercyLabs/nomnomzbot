@@ -29,6 +29,7 @@ using NomNomzBot.Domain.Chat.Enums;
 using NomNomzBot.Domain.Chat.Events;
 using NomNomzBot.Domain.Chat.Interfaces;
 using NomNomzBot.Domain.Chat.ValueObjects;
+using NomNomzBot.Domain.Commands.ValueObjects;
 using NomNomzBot.Domain.Identity.Enums;
 using NomNomzBot.Infrastructure.Chat;
 using NSubstitute;
@@ -648,6 +649,85 @@ public sealed class ChatControllerTests
         DashboardChatMessageDto plain = history.Single(m => m.Id == "msg-plain");
         plain.MessageType.Should().Be("text");
         plain.AnimationId.Should().BeNull();
+    }
+
+    [Fact]
+    public async Task GetMessages_history_carries_the_bot_reply_kind_and_the_stored_command_run()
+    {
+        ChatControllerTestDbContext db = ChatControllerTestDbContext.New();
+        DateTime created = new(2026, 7, 2, 9, 30, 15, DateTimeKind.Utc);
+        StoredCommandRun run = new(
+            "sr",
+            "daylight",
+            true,
+            new()
+            {
+                Effects = [CommandEffects.SongRequest],
+                SongRequest = new(true, null, "Daylight", "Kodaline", "spotify", 2),
+            }
+        );
+        db.ChatMessages.Add(
+            new()
+            {
+                Id = "msg-ask",
+                BroadcasterId = Broadcaster,
+                UserId = "twitch-42",
+                Username = "viewer1",
+                DisplayName = "Viewer1",
+                UserType = "viewer",
+                Message = "!sr daylight",
+                Fragments = [new() { Type = "text", Text = "!sr daylight" }],
+                Badges = [],
+                CommandOutcomeJson = run.ToJson(),
+                CreatedAt = created,
+            }
+        );
+        db.ChatMessages.Add(
+            new()
+            {
+                Id = "msg-answer",
+                BroadcasterId = Broadcaster,
+                UserId = "bot-1",
+                Username = "nomnomzbot",
+                DisplayName = "NomNomzBot",
+                UserType = "viewer",
+                Message = "Queued Daylight",
+                Fragments = [new() { Type = "text", Text = "Queued Daylight" }],
+                Badges = [],
+                BotReplyKind = BotReplyKinds.Fun,
+                AnswersMessageId = "msg-ask",
+                CreatedAt = created.AddSeconds(1),
+            }
+        );
+        await db.SaveChangesAsync();
+        IChatMessageDecorator decorator = Substitute.For<IChatMessageDecorator>();
+        decorator
+            .DecorateAsync(Arg.Any<ChatMessageReceivedEvent>(), Arg.Any<CancellationToken>())
+            .Returns(new DecoratedChatMessage { Fragments = [], Badges = [] });
+        ChatController controller = Build(db, decorator);
+
+        List<DashboardChatMessageDto> history = Data(
+            await controller.GetMessages(Broadcaster.ToString())
+        );
+
+        DashboardChatMessageDto ask = history.Single(m => m.Id == "msg-ask");
+        ask.BotReplyKind.Should().BeNull();
+        ask.CommandOutcome.Should()
+            .Be(
+                new CommandOutcomeDto(
+                    "sr",
+                    "daylight",
+                    true,
+                    [CommandEffects.SongRequest],
+                    null,
+                    null,
+                    new(true, null, "Daylight", "Kodaline", "spotify", 2)
+                )
+            );
+        DashboardChatMessageDto answer = history.Single(m => m.Id == "msg-answer");
+        answer.BotReplyKind.Should().Be(BotReplyKinds.Fun);
+        answer.AnswersMessageId.Should().Be("msg-ask");
+        answer.CommandOutcome.Should().BeNull();
     }
 
     [Fact]
