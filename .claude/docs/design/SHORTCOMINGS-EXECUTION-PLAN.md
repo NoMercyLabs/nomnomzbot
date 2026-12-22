@@ -593,7 +593,6 @@ In build order. One lane is built from top to bottom.
 #### Step 2, lane "accounts"
 
 - **WP-XTR-12** Federation requests are signed in both directions. Size L, contract. Needs: none. Last of its lane. Owner decision 2026-12-21: the hosted server is the origin for the handshake between two servers, the way the Stream Deck plugin pairs (reuse AutomationPairingService as the model). Signing and verifying already exist with tests; what is missing is the road: an inbound endpoint and an outbound sender. Done when: the handshake design is written in the federation spec first; two servers exchange keys through the hosted origin in a test; an unsigned or tampered federation request to the inbound endpoint is refused and never stored; a signed one passes; the sender signs every envelope. Rows: X-17d. Files: server/src/NomNomzBot.Infrastructure/Federation, server/src/NomNomzBot.Api/Controllers/V1/FederationInboundController.cs (new), server/src/NomNomzBot.Infrastructure/DependencyInjection.cs, server/openapi/v1.json, dashboard/src/api/schema.d.ts, both migration sets if a peer needs an address field.
-- **WP-SHR-07c** The YouTube music, stats, clip and members clients report a 401 and a bad-token 403 to the token vault too. Size S. Needs: none. Done when: one test per client where a 401 flips the connection to sign in again. Rows: none. Files: server/src/NomNomzBot.Infrastructure/YouTube, server/tests/NomNomzBot.Infrastructure.Tests/Identity.
 
 #### Step 2, lane "bans and secrets"
 
