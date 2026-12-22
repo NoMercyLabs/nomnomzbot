@@ -68,6 +68,8 @@ jobs:
       contents: read
       actions: write
     strategy:
+      # A ci/<lane> check runs every leg to the end; elsewhere one red leg stops its siblings.
+      fail-fast: ${{ !startsWith(github.ref, 'refs/heads/ci/') }}
       matrix:
         include:
           - part: api and the small suites
@@ -142,6 +144,8 @@ jobs:
     permissions:
       contents: read
     strategy:
+      # A ci/<lane> check runs every leg to the end; elsewhere one red leg stops its siblings.
+      fail-fast: ${{ !startsWith(github.ref, 'refs/heads/ci/') }}
       matrix:
         check: [usings, inspection]
     steps:
@@ -210,6 +214,8 @@ jobs:
       contents: read
       actions: write
     strategy:
+      # A ci/<lane> check runs every leg to the end; elsewhere one red leg stops its siblings.
+      fail-fast: ${{ !startsWith(github.ref, 'refs/heads/ci/') }}
       matrix:
         include:
           - { part: checks, shard: 1/1 }
