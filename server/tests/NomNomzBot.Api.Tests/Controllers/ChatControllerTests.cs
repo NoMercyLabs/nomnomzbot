@@ -819,7 +819,7 @@ public sealed class ChatControllerTests
                 Arg.Any<string?>(),
                 Arg.Any<CancellationToken>()
             )
-            .Returns(Result.Success());
+            .Returns(Result.Success("tw-msg-1"));
         ChatController controller = Build(
             db,
             Substitute.For<IChatMessageDecorator>(),
@@ -833,7 +833,14 @@ public sealed class ChatControllerTests
             new("hey there", ReplyToMessageId: "parent-99")
         );
 
-        result.Should().BeOfType<OkObjectResult>();
+        // The receipt carries Twitch's message id, so the chat page can match the live copy to its line.
+        result
+            .Should()
+            .BeOfType<OkObjectResult>()
+            .Which.Value.Should()
+            .BeOfType<StatusResponseDto<ChatController.ChatSendReceiptDto>>()
+            .Which.Data!.MessageId.Should()
+            .Be("tw-msg-1");
         // Sent as the OPERATOR (their own account) with the caller's user id + reply parent — never the bot.
         await operatorSender
             .Received(1)
@@ -864,7 +871,7 @@ public sealed class ChatControllerTests
                 Arg.Any<CancellationToken>()
             )
             .Returns(
-                Result.Failure(
+                Result.Failure<string>(
                     "Your Twitch connection needs reconnecting.",
                     TwitchErrorCodes.NoToken
                 )
@@ -883,6 +890,45 @@ public sealed class ChatControllerTests
         result.Should().NotBeOfType<OkObjectResult>();
         ObjectResult response = result.Should().BeAssignableTo<ObjectResult>().Subject;
         response.StatusCode.Should().Be(409); // TwitchErrorCodes.NoToken → Conflict
+    }
+
+    [Fact]
+    public async Task SendMessage_held_by_automod_answers_409_with_the_automod_held_code()
+    {
+        ChatControllerTestDbContext db = ChatControllerTestDbContext.New();
+        IOperatorChatSender operatorSender = Substitute.For<IOperatorChatSender>();
+        operatorSender
+            .SendAsUserAsync(
+                Arg.Any<Guid>(),
+                Arg.Any<Guid>(),
+                Arg.Any<string>(),
+                Arg.Any<string?>(),
+                Arg.Any<CancellationToken>()
+            )
+            .Returns(
+                Result.Failure<string>(
+                    "AutoMod is holding the message for review.",
+                    TwitchErrorCodes.AutoModHeld
+                )
+            );
+        ChatController controller = Build(
+            db,
+            Substitute.For<IChatMessageDecorator>(),
+            operatorSender: operatorSender
+        );
+
+        IActionResult result = await controller.SendMessage(
+            Broadcaster.ToString(),
+            new("held words")
+        );
+
+        ObjectResult response = result.Should().BeAssignableTo<ObjectResult>().Subject;
+        response.StatusCode.Should().Be(409);
+        response
+            .Value.Should()
+            .BeOfType<StatusResponseDto<object>>()
+            .Which.Code.Should()
+            .Be(TwitchErrorCodes.AutoModHeld);
     }
 
     [Fact]

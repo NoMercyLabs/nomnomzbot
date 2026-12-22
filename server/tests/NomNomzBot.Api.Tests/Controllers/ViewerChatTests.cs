@@ -83,7 +83,7 @@ public sealed class ViewerChatTests
                 Arg.Any<string?>(),
                 Arg.Any<CancellationToken>()
             )
-            .Returns(Result.Success());
+            .Returns(Result.Success("tw-viewer-1"));
         ViewerChatController controller = BuildController(
             ChatControllerTestDbContext.New(),
             sender
@@ -127,7 +127,7 @@ public sealed class ViewerChatTests
                 Arg.Any<string?>(),
                 Arg.Any<CancellationToken>()
             )
-            .Returns(Result.Failure("You are banned.", TwitchErrorCodes.NoToken));
+            .Returns(Result.Failure<string>("You are banned.", TwitchErrorCodes.NoToken));
         ViewerChatController controller = BuildController(
             ChatControllerTestDbContext.New(),
             sender

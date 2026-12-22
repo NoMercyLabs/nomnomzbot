@@ -103,7 +103,7 @@ public sealed class DashboardHubAuthorizationTests
                 Arg.Any<string?>(),
                 Arg.Any<CancellationToken>()
             )
-            .Returns(Result.Success());
+            .Returns(Result.Success("tw-msg-1"));
 
         HubCallerContext context = Substitute.For<HubCallerContext>();
         context.UserIdentifier.Returns(authenticated ? Caller.ToString() : null);
@@ -139,7 +139,7 @@ public sealed class DashboardHubAuthorizationTests
                 "reply-1",
                 Arg.Any<CancellationToken>()
             )
-            .Returns(Result.Success());
+            .Returns(Result.Success("tw-msg-2"));
 
         TwitchChatSendResponse response = await f.Hub.SendTwitchChatMessage(
             "9001",
@@ -175,7 +175,9 @@ public sealed class DashboardHubAuthorizationTests
                 Arg.Any<string?>(),
                 Arg.Any<CancellationToken>()
             )
-            .Returns(Result.Failure("Missing required scope 'user:write:chat'.", "missing_scope"));
+            .Returns(
+                Result.Failure<string>("Missing required scope 'user:write:chat'.", "missing_scope")
+            );
 
         TwitchChatSendResponse response = await f.Hub.SendTwitchChatMessage("9001", "hi", null);
 
