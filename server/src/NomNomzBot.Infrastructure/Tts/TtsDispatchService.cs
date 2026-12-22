@@ -60,6 +60,8 @@ public sealed class TtsDispatchService : ITtsDispatchService
     private readonly TimeProvider _clock;
     private readonly Random _random;
     private readonly IRewardService? _rewards;
+    private readonly TtsPaidLineLedger? _paidLines;
+    private readonly IOverlayAudioLane? _lane;
     private readonly ILogger<TtsDispatchService> _logger;
     private readonly SemaphoreSlim _preparationGate = new(1, 1);
 
@@ -80,10 +82,14 @@ public sealed class TtsDispatchService : ITtsDispatchService
         TimeProvider clock,
         ILogger<TtsDispatchService> logger,
         Random? random = null,
-        IRewardService? rewards = null
+        IRewardService? rewards = null,
+        TtsPaidLineLedger? paidLines = null,
+        IOverlayAudioLane? lane = null
     )
     {
         _rewards = rewards;
+        _paidLines = paidLines;
+        _lane = lane;
         _tts = tts;
         _byokProviders = byokProviders;
         _config = config;
@@ -345,52 +351,42 @@ public sealed class TtsDispatchService : ITtsDispatchService
         CancellationToken ct
     )
     {
+        DateTimeOffset startsAt = LaneStartsAt(request.BroadcasterId);
         Result<TtsDispatchOutcome> outcome = await DispatchAsync(request, prepared, ct);
-        if (outcome.IsFailure)
-            await RefundPaidRedemptionAsync(request, outcome.ErrorMessage, ct);
+        if (outcome.IsFailure && request.Source is { RefundsOnRefusal: true } source)
+            await TtsRedemptionRefund.RefundAsync(
+                _rewards,
+                _logger,
+                request.BroadcasterId,
+                source,
+                outcome.ErrorMessage,
+                ct
+            );
+        if (outcome.IsSuccess)
+            RecordPaidLine(request.BroadcasterId, request.Source, outcome.Value, startsAt);
         return outcome;
     }
 
-    /// <summary>
-    /// A paid redemption the dispatcher refused gets its points back: one cancel per request, since every
-    /// refusal leaves through <see cref="RequestSpeakCoreAsync"/> once. A failed cancel is logged, never thrown.
-    /// </summary>
-    private async Task RefundPaidRedemptionAsync(
-        TtsSpeakRequest request,
-        string? reason,
-        CancellationToken ct
+    /// <summary>When a line sent now would start: after everything already in the channel's overlay lane.</summary>
+    private DateTimeOffset LaneStartsAt(Guid broadcasterId) =>
+        _clock.GetUtcNow().AddMilliseconds(_lane?.RemainingMs(broadcasterId) ?? 0);
+
+    /// <summary>A paid line that was sent to the overlay waits in the ledger until it starts, so a cleared queue can refund it.</summary>
+    private void RecordPaidLine(
+        Guid broadcasterId,
+        TtsRequestSource? source,
+        TtsDispatchOutcome outcome,
+        DateTimeOffset startsAt
     )
     {
-        if (request.Source is null || _rewards is null)
+        if (
+            source is null
+            || _paidLines is null
+            || outcome.Disposition != TtsDispatchDisposition.Dispatched
+        )
             return;
 
-        try
-        {
-            Result refunded = await _rewards.SetRedemptionStatusAsync(
-                request.BroadcasterId.ToString(),
-                request.Source.RedemptionId,
-                "CANCELED",
-                request.Source.RewardId,
-                ct
-            );
-            if (refunded.IsFailure)
-                _logger.LogWarning(
-                    "Redemption {RedemptionId} in {Channel} was not refunded after TTS refused it: {Error}",
-                    request.Source.RedemptionId,
-                    request.BroadcasterId,
-                    refunded.ErrorMessage
-                );
-        }
-        catch (Exception ex)
-        {
-            _logger.LogError(
-                ex,
-                "Refund of redemption {RedemptionId} in {Channel} failed after TTS refused it ({Reason})",
-                request.Source.RedemptionId,
-                request.BroadcasterId,
-                reason
-            );
-        }
+        _paidLines.Record(broadcasterId, source, startsAt, _clock.GetUtcNow());
     }
 
     private async Task<Result<TtsDispatchOutcome>> DispatchAsync(
@@ -812,6 +808,7 @@ public sealed class TtsDispatchService : ITtsDispatchService
         // nothing to correlate here. Likewise, the queue entry carries no rate/pitch override — those are a
         // per-call script flourish, never persisted onto the queued entry — so an approved utterance always
         // speaks at the provider's default prosody.
+        DateTimeOffset startsAt = LaneStartsAt(broadcasterId);
         Result<TtsDispatchOutcome> played = await DispatchAsync(
             broadcasterId,
             configResult.Value,
@@ -834,6 +831,13 @@ public sealed class TtsDispatchService : ITtsDispatchService
         if (played.IsFailure)
             return played;
 
+        if (entry is { RewardId: not null, RedemptionId: not null })
+            RecordPaidLine(
+                broadcasterId,
+                new TtsRequestSource(entry.RewardId, entry.RedemptionId),
+                played.Value,
+                startsAt
+            );
         entry.Status = "approved";
         entry.ReviewedByUserId = reviewedByUserId;
         entry.ReviewedAt = _clock.GetUtcNow().UtcDateTime;
@@ -882,6 +886,13 @@ public sealed class TtsDispatchService : ITtsDispatchService
                 ReviewedByUserId = reviewedByUserId,
                 Decision = "rejected",
             },
+            ct
+        );
+        await TtsRedemptionRefund.RefundHeldLineAsync(
+            _rewards,
+            _logger,
+            entry,
+            "rejected by a moderator",
             ct
         );
         return Result.Success();
@@ -988,6 +999,8 @@ public sealed class TtsDispatchService : ITtsDispatchService
             WasCensored = wasCensored,
             SourceMessageId = request.SourceMessageId,
             StreamId = request.StreamId,
+            RewardId = request.Source?.RewardId,
+            RedemptionId = request.Source?.RedemptionId,
             SpokenNames = KnownNames(request),
             ExpiresAt = _clock.GetUtcNow().UtcDateTime.AddMinutes(QueueTtlMinutes),
         };
