@@ -47,9 +47,7 @@
         },
         "started": "started {time}",
         "startedBy": "started {time} by {name}",
-        "turnOff": "Turn off",
-        "panic": "Panic",
-        "panicFailed": "The lockdown did not start: {reason}"
+        "turnOff": "Turn off"
       },
       "external": {
         "crumb": "Twitch chat",

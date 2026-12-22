@@ -64,7 +64,7 @@ const frameActions: Component | null = inject(frameActionsKey, null);
     </h1>
     <StatusBadge :tone="live ? 'live' : 'off'" :label="statusLabel" />
     <div class="ml-auto flex items-center gap-1">
-      <!-- The panic button: always in the bar, never folded into the menu. -->
+      <!-- A window with no dashboard frame gets its shield toggle here: always in the bar, never in the menu. -->
       <slot name="urgent" />
       <Button
         v-if="clearFocusLabel !== null"
