@@ -38,6 +38,7 @@ import { attentionLine, useChatAttention } from '@/api/chatAttention';
 import { useBotStatus } from '@/api/home';
 import { useStreamInfo } from '@/api/stream';
 import { useViewerChannel } from '@/api/viewer';
+import { merge } from '@/lib/array';
 import { claimError } from '@/lib/errors';
 import { inOrder } from '@/realtime/chat';
 import { useViewerChatLive } from '@/realtime/useViewerChatLive';
@@ -247,7 +248,7 @@ const chatters = computed<string[]>(() => {
     .filter((name): name is string =>
       name !== undefined && name !== null && name !== '' && !known.has(name.toLowerCase()));
 
-  return [...spoke, ...new Set(alwaysHere)];
+  return [...new Set(merge(spoke, alwaysHere))];
 });
 
 // The people a slash command can name: each chatter once, with their latest message for /delete.
