@@ -106,7 +106,7 @@ public sealed class OBSRelayHubTests
             {
                 BroadcasterId = Broadcaster,
                 Mode = "bridge",
-                BridgeToken = Token,
+                BridgeTokenHash = BridgeTokenSeal.Hash(Token),
                 IsEnabled = true,
                 Port = 4456, // a streamer who moved OBS-WS off the 4455 default
             }
@@ -158,6 +158,28 @@ public sealed class OBSRelayHubTests
             );
     }
 
+    [Fact]
+    public async Task The_hub_never_matches_the_plain_column_so_it_can_be_emptied()
+    {
+        using ObsRelayHubTestDbContext db = ObsRelayHubTestDbContext.New();
+        db.ObsConnections.Add(
+            new()
+            {
+                BroadcasterId = Broadcaster,
+                Mode = "bridge",
+                BridgeToken = Token,
+                IsEnabled = true,
+            }
+        );
+        await db.SaveChangesAsync();
+        Fixture f = Build(db, Substitute.For<IObsConnectionService>());
+
+        await f.ConnectAsync();
+
+        f.Context.Received(1).Abort();
+        f.Registry.ReceivedCalls().Should().BeEmpty();
+    }
+
     [Theory]
     [InlineData(14, true)]
     [InlineData(16, false)]
@@ -201,7 +223,7 @@ public sealed class OBSRelayHubTests
             {
                 BroadcasterId = Broadcaster,
                 Mode = "bridge",
-                BridgeToken = Token,
+                BridgeTokenHash = BridgeTokenSeal.Hash(Token),
                 IsEnabled = true,
                 Port = null,
             }
@@ -228,7 +250,7 @@ public sealed class OBSRelayHubTests
             {
                 BroadcasterId = Broadcaster,
                 Mode = "bridge",
-                BridgeToken = Token,
+                BridgeTokenHash = BridgeTokenSeal.Hash(Token),
                 IsEnabled = true,
                 EventSubscriptionsMask = 4 | 64, // Scenes + Outputs only
             }
@@ -254,7 +276,7 @@ public sealed class OBSRelayHubTests
             {
                 BroadcasterId = Broadcaster,
                 Mode = "bridge",
-                BridgeToken = Token,
+                BridgeTokenHash = BridgeTokenSeal.Hash(Token),
                 IsEnabled = true,
             }
         );
@@ -295,7 +317,7 @@ public sealed class OBSRelayHubTests
             {
                 BroadcasterId = Broadcaster,
                 Mode = "bridge",
-                BridgeToken = Token,
+                BridgeTokenHash = BridgeTokenSeal.Hash(Token),
                 IsEnabled = true,
             }
         );
@@ -370,7 +392,6 @@ public sealed class OBSRelayHubTests
             {
                 BroadcasterId = Broadcaster,
                 Mode = "bridge",
-                BridgeToken = Token,
                 BridgeTokenHash = BridgeTokenSeal.Hash(Token),
                 IsEnabled = true,
                 // What the migration sets on every row that had a token at deploy time.
@@ -402,7 +423,6 @@ public sealed class OBSRelayHubTests
             {
                 BroadcasterId = Broadcaster,
                 Mode = "bridge",
-                BridgeToken = Token,
                 BridgeTokenHash = BridgeTokenSeal.Hash(Token),
                 IsEnabled = true,
             }

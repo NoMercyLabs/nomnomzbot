@@ -141,9 +141,11 @@ public sealed class ObsConnectionServiceTests
         Result<ObsBridgeSetupDto> second = await sut.GetBridgeSetupAsync(Channel, Backend);
 
         first.IsSuccess.Should().BeTrue(first.ErrorMessage);
-        string tokenBefore = (await db.ObsConnections.SingleAsync()).BridgeToken!;
         first.Value.IsRevealed.Should().BeTrue();
-        first.Value.BridgeUrl.Should().Be($"{Backend}/obs-bridge#token={tokenBefore}");
+        string tokenBefore = TokenOf(first.Value);
+        (await db.ObsConnections.SingleAsync())
+            .BridgeTokenHash.Should()
+            .Be(BridgeTokenSeal.Hash(tokenBefore));
         second.Value.IsRevealed.Should().BeFalse("a later read never shows the address again");
         second.Value.BridgeUrl.Should().NotContain(tokenBefore);
         second.Value.BridgeUrl.Should().StartWith($"{Backend}/obs-bridge#token=");
@@ -151,11 +153,39 @@ public sealed class ObsConnectionServiceTests
         Result<ObsBridgeSetupDto> rotated = await sut.RotateBridgeTokenAsync(Channel, Backend);
 
         rotated.IsSuccess.Should().BeTrue(rotated.ErrorMessage);
-        string tokenAfter = (await db.ObsConnections.SingleAsync()).BridgeToken!;
-        tokenAfter.Should().NotBe(tokenBefore);
         rotated.Value.IsRevealed.Should().BeTrue();
-        rotated.Value.BridgeUrl.Should().Be($"{Backend}/obs-bridge#token={tokenAfter}");
+        string tokenAfter = TokenOf(rotated.Value);
+        tokenAfter.Should().NotBe(tokenBefore);
+        (await db.ObsConnections.SingleAsync())
+            .BridgeTokenHash.Should()
+            .Be(BridgeTokenSeal.Hash(tokenAfter));
     }
+
+    [Fact]
+    public async Task Setup_and_rotate_never_store_the_plain_token()
+    {
+        (ObsConnectionService sut, ObsTestDbContext db) = Build();
+        db.ObsConnections.Add(
+            new()
+            {
+                BroadcasterId = Channel,
+                Mode = "bridge",
+                BridgeToken = "set-up-before-the-deploy",
+                BridgeTokenHash = BridgeTokenSeal.Hash("set-up-before-the-deploy"),
+            }
+        );
+        await db.SaveChangesAsync();
+
+        await sut.RotateBridgeTokenAsync(Channel, Backend);
+
+        ObsConnection row = await db.ObsConnections.SingleAsync();
+        row.BridgeToken.Should().BeNull("only the hash is kept");
+        row.PreviousBridgeTokenHash.Should().Be(BridgeTokenSeal.Hash("set-up-before-the-deploy"));
+        (await sut.GetAsync(Channel)).Value.HasBridgeToken.Should().BeTrue("the hash is the token");
+    }
+
+    private static string TokenOf(ObsBridgeSetupDto setup) =>
+        setup.BridgeUrl[(setup.BridgeUrl.IndexOf("#token=", StringComparison.Ordinal) + 7)..];
 
     [Fact]
     public async Task The_connection_says_a_source_still_uses_the_old_address_until_a_rotate()
@@ -192,16 +222,15 @@ public sealed class ObsConnectionServiceTests
         FakeTimeProvider clock = new(new DateTimeOffset(2026, 12, 21, 12, 0, 0, TimeSpan.Zero));
         (ObsConnectionService sut, ObsTestDbContext db) = Build(clock);
 
-        await sut.GetBridgeSetupAsync(Channel, Backend);
+        string oldToken = TokenOf((await sut.GetBridgeSetupAsync(Channel, Backend)).Value);
         ObsConnection minted = await db.ObsConnections.SingleAsync();
-        string oldToken = minted.BridgeToken!;
         minted.BridgeTokenHash.Should().Be(BridgeTokenSeal.Hash(oldToken));
         minted.PreviousBridgeTokenHash.Should().BeNull("a first mint has nothing to keep");
 
-        await sut.RotateBridgeTokenAsync(Channel, Backend);
+        string newToken = TokenOf((await sut.RotateBridgeTokenAsync(Channel, Backend)).Value);
 
         ObsConnection rotated = await db.ObsConnections.SingleAsync();
-        rotated.BridgeTokenHash.Should().Be(BridgeTokenSeal.Hash(rotated.BridgeToken!));
+        rotated.BridgeTokenHash.Should().Be(BridgeTokenSeal.Hash(newToken));
         rotated.PreviousBridgeTokenHash.Should().Be(BridgeTokenSeal.Hash(oldToken));
         rotated
             .PreviousBridgeTokenExpiresAt.Should()
