@@ -16,6 +16,7 @@ using Microsoft.Extensions.Hosting;
 using Microsoft.Extensions.Logging;
 using NomNomzBot.Application.Abstractions.Persistence;
 using NomNomzBot.Application.Abstractions.Pipeline;
+using NomNomzBot.Application.Common.Interfaces;
 using NomNomzBot.Application.Contracts.Security;
 using NomNomzBot.Domain.Platform.Interfaces;
 
@@ -37,6 +38,7 @@ public sealed class ShoutoutQueueWorker : BackgroundService
     private readonly IServiceScopeFactory _scopeFactory;
     private readonly TimeProvider _timeProvider;
     private readonly ILogger<ShoutoutQueueWorker> _logger;
+    private readonly IActiveInstanceGate? _instanceGate;
     private readonly SemaphoreSlim _runGate = new(1, 1);
     private readonly Dictionary<
         (Guid BroadcasterId, string TargetId),
@@ -49,7 +51,8 @@ public sealed class ShoutoutQueueWorker : BackgroundService
         IChannelRegistry registry,
         IServiceScopeFactory scopeFactory,
         TimeProvider timeProvider,
-        ILogger<ShoutoutQueueWorker> logger
+        ILogger<ShoutoutQueueWorker> logger,
+        IActiveInstanceGate? instanceGate = null
     )
     {
         _queue = queue;
@@ -58,6 +61,7 @@ public sealed class ShoutoutQueueWorker : BackgroundService
         _scopeFactory = scopeFactory;
         _timeProvider = timeProvider;
         _logger = logger;
+        _instanceGate = instanceGate;
     }
 
     protected override async Task ExecuteAsync(CancellationToken stoppingToken)
@@ -67,7 +71,7 @@ public sealed class ShoutoutQueueWorker : BackgroundService
         {
             try
             {
-                await ProcessDueAsync(stoppingToken);
+                await TickAsync(stoppingToken);
             }
             catch (OperationCanceledException) when (stoppingToken.IsCancellationRequested)
             {
@@ -78,6 +82,15 @@ public sealed class ShoutoutQueueWorker : BackgroundService
                 _logger.LogError(ex, "Shoutout queue pass failed");
             }
         }
+    }
+
+    // A standby colour of a blue/green deploy releases no shoutouts; the active one does.
+    internal async Task TickAsync(CancellationToken cancellationToken)
+    {
+        if (_instanceGate is { IsActiveInstance: false })
+            return;
+
+        await ProcessDueAsync(cancellationToken);
     }
 
     public async Task ProcessDueAsync(CancellationToken cancellationToken)
