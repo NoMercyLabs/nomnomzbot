@@ -60,13 +60,21 @@ describe('text to speech live sync', () => {
     queries.setQueryData(ttsHistoryKey('c2'), { pages: [{ items: [] }], pageParams: [null] });
     queries.setQueryData(ttsConfigKey('c1'), { defaultVoiceId: 'a' });
 
-    connection.receive('TtsUtteranceSpoken', {
-      id: 7,
-      text: 'hello',
-      voiceId: 'v',
-      provider: 'p',
-      requestedByUserId: '1',
-      occurredAt: '2026-01-01T00:00:00Z',
+    // The server sends the spoken line as a ChannelEvent of this type (DashboardNotifier.NotifyChannelAsync).
+    connection.receive('ChannelEvent', {
+      type: 'TtsUtteranceSpoken',
+      broadcasterId: 'c1',
+      userId: null,
+      userDisplayName: null,
+      data: {
+        id: 7,
+        text: 'hello',
+        voiceId: 'v',
+        provider: 'p',
+        requestedByUserId: '1',
+        occurredAt: '2026-01-01T00:00:00Z',
+      },
+      timestamp: '2026-01-01T00:00:00Z',
     });
 
     expect(queries.getQueryState(ttsHistoryKey('c1'))?.isInvalidated).toBe(true);
