@@ -129,15 +129,13 @@ public sealed class MassBanConsentService : IMassBanConsentService
 
         // The notices are not sent here: SendPendingNoticesAsync sends them in the background at the chat rate.
         return Result.Success(
-            new MassBanSweepResult(
-                [
-                    .. rows.Select(row => new MassBanChannelOutcome(
-                        row.Plan.Channel.BroadcasterLogin,
-                        row.Plan.Status,
-                        row.Batch is null ? 0 : cleaned.Value.Count
-                    )),
-                ]
-            )
+            new MassBanSweepResult([
+                .. rows.Select(row => new MassBanChannelOutcome(
+                    row.Plan.Channel.BroadcasterLogin,
+                    row.Plan.Status,
+                    row.Batch is null ? 0 : cleaned.Value.Count
+                )),
+            ])
         );
     }
 

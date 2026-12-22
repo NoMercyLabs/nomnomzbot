@@ -167,7 +167,8 @@ public sealed class MassBanConfirmAndNoticePaceTests
     {
         MassBanTestWorld world = new();
         world.OwnChannel("own1", "stoney");
-        world.Chat.SendMessageAsync(Arg.Any<Guid>(), Arg.Any<string>(), Arg.Any<CancellationToken>())
+        world
+            .Chat.SendMessageAsync(Arg.Any<Guid>(), Arg.Any<string>(), Arg.Any<CancellationToken>())
             .Returns(false);
         await world
             .Consent()
@@ -176,7 +177,8 @@ public sealed class MassBanConfirmAndNoticePaceTests
         (await world.SendNoticesAsync()).Should().Be(0);
 
         (await world.Db.MassBanBatches.SingleAsync()).NoticeSentAt.Should().BeNull();
-        world.Chat.SendMessageAsync(Arg.Any<Guid>(), Arg.Any<string>(), Arg.Any<CancellationToken>())
+        world
+            .Chat.SendMessageAsync(Arg.Any<Guid>(), Arg.Any<string>(), Arg.Any<CancellationToken>())
             .Returns(true);
         (await world.SendNoticesAsync()).Should().Be(1, "the refused notice is tried again");
     }
