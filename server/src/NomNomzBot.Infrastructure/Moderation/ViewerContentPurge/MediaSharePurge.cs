@@ -11,17 +11,26 @@
 
 using Microsoft.EntityFrameworkCore;
 using NomNomzBot.Application.Abstractions.Persistence;
+using NomNomzBot.Application.Common.Models;
+using NomNomzBot.Application.MediaShare.Dtos;
 using NomNomzBot.Application.MediaShare.Services;
 using NomNomzBot.Domain.MediaShare.Entities;
+using NomNomzBot.Domain.MediaShare.Events;
+using NomNomzBot.Domain.Platform.Interfaces;
 
 namespace NomNomzBot.Infrastructure.Moderation.ViewerContentPurge;
 
 /// <summary>
 /// Clears the viewer's media share requests that have not finished: waiting and approved ones are rejected,
-/// the one that plays is skipped. The media share service refunds the entry cost in both cases.
+/// the one that plays is skipped. The media share service refunds the entry cost in both cases. A rejection
+/// publishes the same playback event a skip does, so the dashboard queue updates at once.
 /// </summary>
-public sealed class MediaSharePurge(IApplicationDbContext db, IMediaShareService media)
-    : IViewerContentPurge
+public sealed class MediaSharePurge(
+    IApplicationDbContext db,
+    IMediaShareService media,
+    IEventBus bus,
+    TimeProvider clock
+) : IViewerContentPurge
 {
     private static readonly string[] Unfinished =
     [
@@ -53,13 +62,35 @@ public sealed class MediaSharePurge(IApplicationDbContext db, IMediaShareService
                 MediaShareStatus.Playing => (
                     await media.SkipAsync(viewer.BroadcasterId, row.Id, ct)
                 ).IsSuccess,
-                _ => (
-                    await media.RejectAsync(viewer.BroadcasterId, row.Id, SystemModerator.Id, ct)
-                ).IsSuccess,
+                _ => await RejectAsync(viewer.BroadcasterId, row.Id, ct),
             };
             if (done)
                 removed++;
         }
         return removed;
+    }
+
+    private async Task<bool> RejectAsync(Guid broadcasterId, Guid requestId, CancellationToken ct)
+    {
+        Result<MediaShareRequestDto> rejected = await media.RejectAsync(
+            broadcasterId,
+            requestId,
+            SystemModerator.Id,
+            ct
+        );
+        if (!rejected.IsSuccess)
+            return false;
+
+        await bus.PublishAsync(
+            new MediaSharePlaybackChangedEvent
+            {
+                BroadcasterId = broadcasterId,
+                RequestId = requestId,
+                Status = MediaShareStatus.Rejected,
+                OccurredAt = clock.GetUtcNow().UtcDateTime,
+            },
+            ct
+        );
+        return true;
     }
 }
