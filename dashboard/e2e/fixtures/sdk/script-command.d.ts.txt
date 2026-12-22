@@ -1954,6 +1954,32 @@ interface NnzNetworkNukeExecuted {
   channelCount: number;
 }
 
+/** A review-queue item was opened or changed state. The moderators' chat feed shows it as a line that needs attention and updates that line in place when anyone resolves it. */
+interface NnzModerationQueueItemChanged {
+  /** The queue item's id. */
+  itemId: string;
+  /** What held or flagged it, as the lower-case source name (automod, chatfilter, suspicioususer, …). */
+  source: string;
+  /** The lower-case queue status: pending, approved, denied, actioned or expired. */
+  status: string;
+  /** The Twitch user id of the chatter the item is about. Empty when unknown. */
+  targetTwitchUserId?: string | null;
+  /** The chatter's name as shown when the item was opened. */
+  targetUsername?: string | null;
+  /** The held text, or the reason of a flag. */
+  message?: string | null;
+  /** Why it was held: the AutoMod category, or the name of the bot's own rule. */
+  category?: string | null;
+  /** When the item was opened, in UTC. */
+  heldAt: string;
+  /** When it was resolved, in UTC. Empty while it is open. */
+  resolvedAt?: string | null;
+  /** The display name of who resolved it. Empty while open, or when Twitch expired it. */
+  resolvedByName?: string | null;
+  /** The recorded verdict (approved, denied, denied_banned, expired, …). Empty while open. */
+  resolutionAction?: string | null;
+}
+
 /** The bot could not carry out part of the defence (Twitch refused the restrict call or Shield Mode). Output silence still holds. Sent once per wave and kind so the moderators learn what to fix. */
 interface NnzRaidDefenceActionFailed {
   /** The raid wave the failed call belongs to. */
