@@ -23,7 +23,11 @@ public class CurrencyAccountConfiguration : IEntityTypeConfiguration<CurrencyAcc
 
         builder.Property(e => e.ViewerTwitchUserId).IsRequired().HasMaxLength(50);
 
-        // One wallet per (channel, viewer) — enforced in ICurrencyAccountService's lazy create.
-        builder.HasIndex(e => new { e.BroadcasterId, e.ViewerUserId });
+        // One ACTIVE wallet per (channel, viewer), enforced by the database so two parallel first-touch
+        // creates cannot both land. The filter lets a soft-deleted wallet sit beside its replacement.
+        builder
+            .HasIndex(e => new { e.BroadcasterId, e.ViewerUserId })
+            .IsUnique()
+            .HasFilter("\"DeletedAt\" IS NULL");
     }
 }

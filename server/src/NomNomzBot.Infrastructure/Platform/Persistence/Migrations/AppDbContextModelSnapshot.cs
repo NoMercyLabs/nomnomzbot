@@ -3670,7 +3670,9 @@ namespace NomNomzBot.Infrastructure.Platform.Persistence.Migrations
 
                     b.HasKey("Id");
 
-                    b.HasIndex("BroadcasterId", "ViewerUserId");
+                    b.HasIndex("BroadcasterId", "ViewerUserId")
+                        .IsUnique()
+                        .HasFilter("\"DeletedAt\" IS NULL");
 
                     b.ToTable("CurrencyAccounts");
                 });
