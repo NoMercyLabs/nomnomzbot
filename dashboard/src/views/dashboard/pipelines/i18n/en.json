@@ -157,6 +157,8 @@
           "case": "When it is {match}",
           "otherwise": "Otherwise",
           "path": "Path {letter}, {percent}%",
+          "addPath": "Add a path",
+          "removePath": "Remove {lane}",
           "empty": "Nothing extra. Goes on to the next step.",
           "meaning": {
             "yes": "When the check passes.",

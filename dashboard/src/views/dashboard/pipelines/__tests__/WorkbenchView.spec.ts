@@ -1032,6 +1032,35 @@ describe('changing the steps', () => {
     ).toEqual(['path', 'path']);
   });
 
+  it('adds a path to a random check and removes one, and one undo takes each back', async () => {
+    await open();
+    await press('[data-workbench-add]');
+    await press('[data-palette-block="random_branch"]');
+
+    const paths = (): string[] =>
+      [...cards().at(-1)!.querySelectorAll<HTMLElement>('[data-step-lane]')].map(
+        (lane) => lane.querySelector('span span')?.textContent ?? '',
+      );
+
+    expect(paths()).toEqual(['Path A, 50%', 'Path B, 50%']);
+
+    await press('[data-path-add]');
+
+    expect(paths()).toEqual(['Path A, 34%', 'Path B, 33%', 'Path C, 33%']);
+
+    await press('[data-workbench-undo]');
+
+    expect(paths()).toEqual(['Path A, 50%', 'Path B, 50%']);
+
+    await press('[data-path-remove]');
+
+    expect(paths()).toEqual(['Path A, 100%']);
+
+    await press('[data-workbench-undo]');
+
+    expect(paths()).toEqual(['Path A, 50%', 'Path B, 50%']);
+  });
+
   it('refuses to save a new check with no rules and jumps to its card', async () => {
     await open();
     await press('[data-workbench-add]');

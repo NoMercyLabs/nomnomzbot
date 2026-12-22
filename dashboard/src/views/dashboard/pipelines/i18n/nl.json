@@ -157,6 +157,8 @@
           "case": "Als het {match} is",
           "otherwise": "Anders",
           "path": "Pad {letter}, {percent}%",
+          "addPath": "Pad toevoegen",
+          "removePath": "{lane} verwijderen",
           "empty": "Niets extra. Gaat door naar de volgende stap.",
           "meaning": {
             "yes": "Als de controle slaagt.",
