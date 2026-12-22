@@ -404,7 +404,7 @@ public class SpamDefenseHandlerCampaignTests : IDisposable
                 Channel.ToString(),
                 Owner,
                 "stranger0",
-                Arg.Is<string?>(reason => reason is not null && reason.Contains("campaign")),
+                Arg.Is<string?>(reason => (reason ?? string.Empty).Contains("campaign")),
                 Arg.Any<string?>(),
                 Arg.Any<CancellationToken>()
             );
