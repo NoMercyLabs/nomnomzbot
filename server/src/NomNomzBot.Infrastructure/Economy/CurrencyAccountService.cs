@@ -53,34 +53,20 @@ public sealed class CurrencyAccountService(
             return Result.Success(ToDto(existing, viewer));
 
         CurrencyConfig? config = await LoadConfigAsync(broadcasterId, ct);
-        try
-        {
-            return await unitOfWork.ExecuteInTransactionAsync(
-                async token =>
-                {
-                    CurrencyAccount account = await CreateAccountAsync(
-                        broadcasterId,
-                        viewerUserId,
-                        config,
-                        token
-                    );
-                    await unitOfWork.SaveChangesAsync(token);
-                    return Result.Success(ToDto(account, viewer));
-                },
-                ct
-            );
-        }
-        catch (DbUpdateException ex)
-        {
-            // Lost the race to open this wallet: the unique (BroadcasterId, ViewerUserId) index rejected our
-            // insert and the transaction rolled back. The winner's wallet is committed - hand that one back.
-            foreach (EntityEntry entry in ex.Entries)
-                entry.State = EntityState.Detached;
-            CurrencyAccount? winner = await FindAccountAsync(broadcasterId, viewerUserId, ct);
-            if (winner is null)
-                throw;
-            return Result.Success(ToDto(winner, viewer));
-        }
+        return await unitOfWork.ExecuteInTransactionAsync(
+            async token =>
+            {
+                CurrencyAccount account = await OpenAccountAsync(
+                    broadcasterId,
+                    viewerUserId,
+                    config,
+                    token
+                );
+                await unitOfWork.SaveChangesAsync(token);
+                return Result.Success(ToDto(account, viewer));
+            },
+            ct
+        );
     }
 
     public async Task<Result<long>> GetBalanceAsync(
@@ -191,14 +177,12 @@ public sealed class CurrencyAccountService(
             posted = await unitOfWork.ExecuteInTransactionAsync(
                 async token =>
                 {
-                    CurrencyAccount account =
-                        await FindAccountAsync(broadcasterId, command.ViewerUserId, token)
-                        ?? await CreateAccountAsync(
-                            broadcasterId,
-                            command.ViewerUserId,
-                            config,
-                            token
-                        );
+                    CurrencyAccount account = await FindOrOpenAccountAsync(
+                        broadcasterId,
+                        command.ViewerUserId,
+                        config,
+                        token
+                    );
 
                     Result<CurrencyLedgerEntry> appended = await AppendAsync(
                         broadcasterId,
@@ -277,22 +261,18 @@ public sealed class CurrencyAccountService(
             await unitOfWork.ExecuteInTransactionAsync(
                 async token =>
                 {
-                    CurrencyAccount from =
-                        await FindAccountAsync(broadcasterId, command.FromViewerUserId, token)
-                        ?? await CreateAccountAsync(
-                            broadcasterId,
-                            command.FromViewerUserId,
-                            config,
-                            token
-                        );
-                    CurrencyAccount to =
-                        await FindAccountAsync(broadcasterId, command.ToViewerUserId, token)
-                        ?? await CreateAccountAsync(
-                            broadcasterId,
-                            command.ToViewerUserId,
-                            config,
-                            token
-                        );
+                    CurrencyAccount from = await FindOrOpenAccountAsync(
+                        broadcasterId,
+                        command.FromViewerUserId,
+                        config,
+                        token
+                    );
+                    CurrencyAccount to = await FindOrOpenAccountAsync(
+                        broadcasterId,
+                        command.ToViewerUserId,
+                        config,
+                        token
+                    );
 
                     Result<CurrencyLedgerEntry> debit = await AppendAsync(
                         broadcasterId,
@@ -544,7 +524,20 @@ public sealed class CurrencyAccountService(
         return Result.Success(entry);
     }
 
-    private async Task<CurrencyAccount> CreateAccountAsync(
+    private async Task<CurrencyAccount> FindOrOpenAccountAsync(
+        Guid broadcasterId,
+        Guid viewerUserId,
+        CurrencyConfig? config,
+        CancellationToken ct
+    ) =>
+        await FindAccountAsync(broadcasterId, viewerUserId, ct)
+        ?? await OpenAccountAsync(broadcasterId, viewerUserId, config, ct);
+
+    /// <summary>
+    /// Inserts the wallet and its opening entry inside the caller's transaction. When another request opened
+    /// the same wallet first, hands that one back so the caller's payment lands on it.
+    /// </summary>
+    private async Task<CurrencyAccount> OpenAccountAsync(
         Guid broadcasterId,
         Guid viewerUserId,
         CurrencyConfig? config,
@@ -563,7 +556,20 @@ public sealed class CurrencyAccountService(
             LastActivityAt = now,
         };
         db.CurrencyAccounts.Add(account);
-        await db.SaveChangesAsync(ct); // flush so account.Id is assigned for the seed entry
+        try
+        {
+            await db.SaveChangesAsync(ct); // flush so account.Id is assigned for the seed entry
+        }
+        catch (DbUpdateException)
+        {
+            // The unique wallet index refused the row and EF rolled back to its savepoint, so the transaction
+            // lives on. Drop only our row: the caller's other pending changes stay tracked.
+            db.CurrencyAccounts.Remove(account);
+            CurrencyAccount? winner = await FindAccountAsync(broadcasterId, viewerUserId, ct);
+            if (winner is null)
+                throw;
+            return winner;
+        }
 
         long position = (await allocator.NextAsync(broadcasterId, LedgerSequence, ct)).Value;
         db.CurrencyLedgerEntries.Add(
