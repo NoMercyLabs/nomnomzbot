@@ -80,7 +80,9 @@ public sealed class CommandAliasClashTests
     public async Task Create_refuses_an_alias_equal_to_another_command_alias()
     {
         (CommandService sut, CommandsTestDbContext db) = Build();
-        (await sut.CreateAsync(Channel.ToString(), Req("lurk", "away"))).IsSuccess.Should().BeTrue();
+        (await sut.CreateAsync(Channel.ToString(), Req("lurk", "away")))
+            .IsSuccess.Should()
+            .BeTrue();
 
         Result<CommandDto> clash = await sut.CreateAsync(Channel.ToString(), Req("brb", "Away"));
 
