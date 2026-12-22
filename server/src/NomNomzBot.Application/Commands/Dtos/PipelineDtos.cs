@@ -177,6 +177,13 @@ public sealed record UpdatePipelineDto
     public object? GraphJsonCache { get; init; }
 
     public IReadOnlyList<PipelineInputDefinition>? Inputs { get; init; }
+
+    /// <summary>
+    /// The <c>updatedAt</c> of the version this save was built on. When the pipeline was saved after it, the
+    /// save is refused (CONCURRENCY_CONFLICT) so the editor can ask: keep mine, or load theirs. Left out, the
+    /// save is written as before.
+    /// </summary>
+    public DateTime? ExpectedUpdatedAt { get; init; }
 }
 
 /// <summary>
