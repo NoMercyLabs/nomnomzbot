@@ -74,11 +74,22 @@ public interface IPickListService
 
     /// <summary>
     /// The real, counted blast radius of deleting this pick-list (S-CONSEQ). A pick-list has NO foreign key —
-    /// the <c>pick_from_list</c> action names it by <c>list</c> inside <c>PipelineStep.ConfigJson</c> — so the
-    /// count comes from a scan of the tenant's stored step config, flagged as a MINIMUM when some references
-    /// resolve only at run time. Returns a failure when the list does not exist in this tenant.
+    /// the <c>pick_from_list</c> action names it by <c>list</c> inside <c>PipelineStep.ConfigJson</c>, and a
+    /// reply holds it as <c>{list.pick.name}</c> in step text or command reply text — so the count comes from a
+    /// scan of the tenant's stored config and replies, flagged as a MINIMUM when some references resolve only
+    /// at run time. Returns a failure when the list does not exist in this tenant.
     /// </summary>
     Task<Result<BlastRadiusDto>> GetDeleteBlastRadiusAsync(
+        Guid broadcasterId,
+        Guid id,
+        CancellationToken ct = default
+    );
+
+    /// <summary>
+    /// The same read for a RENAME: only the uses that hold the list's NAME break, so a step that holds the
+    /// id is left out. Returns a failure when the list does not exist in this tenant.
+    /// </summary>
+    Task<Result<BlastRadiusDto>> GetRenameBlastRadiusAsync(
         Guid broadcasterId,
         Guid id,
         CancellationToken ct = default

@@ -39,6 +39,7 @@ public sealed partial class PickListService : IPickListService
     private const int MaxDescriptionLength = 500;
     private const int MaxItems = 500;
     private const int MaxItemLength = 500;
+    private const int MaxSampleNames = 5;
 
     private readonly IApplicationDbContext _db;
     private readonly IEventBus _eventBus;
@@ -400,13 +401,29 @@ public sealed partial class PickListService : IPickListService
     private static partial Regex NamePattern();
 
     /// <summary>
-    /// Counts the <c>pick_from_list</c> steps that name this list. There is no FK: the action stores the list's
-    /// id OR its name in config, so both are scanned as tokens.
+    /// Counts what uses this list: the <c>pick_from_list</c> steps (the action stores the list's id OR its name
+    /// in config), steps whose text holds <c>{list.pick.name}</c>, and the command replies that hold it.
     /// </summary>
-    public async Task<Result<BlastRadiusDto>> GetDeleteBlastRadiusAsync(
+    public Task<Result<BlastRadiusDto>> GetDeleteBlastRadiusAsync(
         Guid broadcasterId,
         Guid id,
         CancellationToken ct = default
+    ) => ScanUsersAsync(broadcasterId, id, includeId: true, ct);
+
+    /// <summary>
+    /// Counts what a rename breaks: only the uses that hold the NAME. A step that holds the id survives it.
+    /// </summary>
+    public Task<Result<BlastRadiusDto>> GetRenameBlastRadiusAsync(
+        Guid broadcasterId,
+        Guid id,
+        CancellationToken ct = default
+    ) => ScanUsersAsync(broadcasterId, id, includeId: false, ct);
+
+    private async Task<Result<BlastRadiusDto>> ScanUsersAsync(
+        Guid broadcasterId,
+        Guid id,
+        bool includeId,
+        CancellationToken ct
     )
     {
         PickList? list = await _db.PickLists.FirstOrDefaultAsync(
@@ -416,28 +433,70 @@ public sealed partial class PickListService : IPickListService
         if (list is null)
             return Result<BlastRadiusDto>.Failure($"Pick-list '{id}' was not found.", "NOT_FOUND");
 
-        Result<PipelineStepReferenceScan> scan = await _stepReferences.ScanAsync(
+        string placeholder = $"{{list.pick.{list.Name}}}";
+        List<string> listTokens = includeId ? [list.Id.ToString(), list.Name] : [list.Name];
+
+        Result<PipelineStepReferenceScan> listField = await _stepReferences.ScanAsync(
             broadcasterId,
             ["list"],
-            [list.Id.ToString(), list.Name],
+            listTokens,
             ct: ct
         );
-        if (scan.IsFailure)
-            return Result<BlastRadiusDto>.Failure(
-                scan.ErrorMessage ?? "The reference scan failed.",
-                scan.ErrorCode ?? "SCAN_FAILED"
-            );
+        Result<PipelineStepReferenceScan> stepText = await _stepReferences.ScanAsync(
+            broadcasterId,
+            [],
+            [placeholder],
+            ReferenceMatchMode.ContainsAnyField,
+            ct
+        );
+        Result<CommandReplyReferenceScan> replies = await _stepReferences.ScanCommandRepliesAsync(
+            broadcasterId,
+            [placeholder],
+            ct
+        );
+
+        if (listField.IsFailure)
+            return ScanFailure(listField.ErrorMessage, listField.ErrorCode);
+        if (stepText.IsFailure)
+            return ScanFailure(stepText.ErrorMessage, stepText.ErrorCode);
+        if (replies.IsFailure)
+            return ScanFailure(replies.ErrorMessage, replies.ErrorCode);
+
+        int stepCount = listField.Value.MatchCount + stepText.Value.MatchCount;
+        List<string> pipelineNames =
+        [
+            .. listField
+                .Value.PipelineNames.Union(stepText.Value.PipelineNames)
+                .Order(StringComparer.OrdinalIgnoreCase)
+                .Take(MaxSampleNames),
+        ];
 
         List<BlastRadiusCategoryDto> categories = [];
-        if (scan.Value.MatchCount > 0)
+        if (stepCount > 0)
             categories.Add(
                 new BlastRadiusCategoryDto(
                     BlastRadiusCategoryKeys.PipelineSteps,
-                    scan.Value.MatchCount,
-                    scan.Value.PipelineNames
+                    stepCount,
+                    pipelineNames
+                )
+            );
+        if (replies.Value.MatchCount > 0)
+            categories.Add(
+                new BlastRadiusCategoryDto(
+                    BlastRadiusCategoryKeys.Commands,
+                    replies.Value.MatchCount,
+                    replies.Value.CommandNames
                 )
             );
 
-        return Result<BlastRadiusDto>.Success(new BlastRadiusDto(categories, scan.Value.IsMinimum));
+        return Result<BlastRadiusDto>.Success(
+            new BlastRadiusDto(categories, listField.Value.IsMinimum || stepText.Value.IsMinimum)
+        );
     }
+
+    private static Result<BlastRadiusDto> ScanFailure(string? message, string? code) =>
+        Result<BlastRadiusDto>.Failure(
+            message ?? "The reference scan failed.",
+            code ?? "SCAN_FAILED"
+        );
 }

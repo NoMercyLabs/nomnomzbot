@@ -16,6 +16,7 @@ import RenameControl from '@/components/layout/RenameControl.vue';
 import { i18n } from '@/i18n';
 
 type Save = (name: string) => Promise<object | void>;
+type Consequences = () => Promise<string[]>;
 
 let mounted: VueWrapper | null = null;
 
@@ -24,12 +25,13 @@ afterEach(() => {
   mounted = null;
 });
 
-function control(save: Save, canWrite = true): VueWrapper {
+function control(save: Save, canWrite = true, consequences?: Consequences): VueWrapper {
   mounted = mount(RenameControl, {
     props: {
       name: 'Welcome',
       canWrite,
       save,
+      consequences,
     },
     global: { plugins: [i18n] },
   });
@@ -84,6 +86,49 @@ describe('RenameControl', () => {
 
     expect(save).not.toHaveBeenCalled();
     expect(wrapper.find('[data-rename-input]').exists()).toBe(false);
+  });
+
+  it('shows what the old name still holds before the save and saves only when asked', async () => {
+    const save = vi.fn<Save>().mockResolvedValue(undefined);
+    const consequences = vi.fn<Consequences>().mockResolvedValue(['1 commands: hello', '2 pipeline steps: Greetings']);
+    const wrapper = control(save, true, consequences);
+
+    await wrapper.get('[data-rename-open]').trigger('click');
+    await flushPromises();
+
+    expect(consequences).toHaveBeenCalledOnce();
+    expect(wrapper.get('[data-rename-warning]').text()).toContain('1 commands: hello');
+    expect(wrapper.get('[data-rename-warning]').text()).toContain('2 pipeline steps: Greetings');
+    expect(save).not.toHaveBeenCalled();
+
+    await wrapper.get('[data-rename-input]').setValue('Greeting');
+    await wrapper.get('form').trigger('submit');
+    await flushPromises();
+
+    expect(save).toHaveBeenCalledExactlyOnceWith('Greeting');
+  });
+
+  it('shows no warning when nothing uses the old name', async () => {
+    const wrapper = control(vi.fn<Save>(), true, vi.fn<Consequences>().mockResolvedValue([]));
+
+    await wrapper.get('[data-rename-open]').trigger('click');
+    await flushPromises();
+
+    expect(wrapper.find('[data-rename-warning]').exists()).toBe(false);
+  });
+
+  it('does not save while the check failed and shows why', async () => {
+    const save = vi.fn<Save>();
+    const wrapper = control(save, true, vi.fn<Consequences>().mockRejectedValue(new Error('The check broke.')));
+
+    await openAndType(wrapper, 'Greeting');
+    await flushPromises();
+    await wrapper.get('form').trigger('submit');
+    await flushPromises();
+
+    expect(wrapper.text()).toContain('The check broke.');
+    expect(wrapper.get('[data-rename-save]').attributes('disabled')).toBeDefined();
+    expect(save).not.toHaveBeenCalled();
   });
 
   it('does not save a blank name', async () => {

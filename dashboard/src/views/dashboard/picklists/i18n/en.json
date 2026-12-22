@@ -22,7 +22,7 @@
       "delete": {
         "title": "Delete {name}?",
         "description": "This removes the list and all of its entries for good.",
-        "nothing": "No pipeline step uses this list.",
+        "nothing": "No pipeline step or command reply uses this list.",
         "action": "Delete random response"
       },
       "dialog": {

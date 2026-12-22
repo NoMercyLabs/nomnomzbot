@@ -16,7 +16,12 @@
 import { computed, ref } from 'vue';
 import { useI18n } from 'vue-i18n';
 
-import { fetchPickListBlastRadius, useSavePickList, type PickList } from '@/api/pickLists';
+import {
+  fetchPickListBlastRadius,
+  fetchPickListRenameBlastRadius,
+  useSavePickList,
+  type PickList,
+} from '@/api/pickLists';
 import DetailClose from '@/components/layout/DetailClose.vue';
 import EditorFooter from '@/components/layout/EditorFooter.vue';
 import InlineNotice from '@/components/layout/InlineNotice.vue';
@@ -83,6 +88,13 @@ async function rename(name: string): Promise<void> {
   });
 }
 
+// What still uses the old name, one line per kind, so the rename can warn before it saves.
+async function renameConsequences(): Promise<string[]> {
+  const radius = await fetchPickListRenameBlastRadius(props.list.id);
+
+  return blastLines(radius, t, te);
+}
+
 async function submit(): Promise<void> {
   const named = { ...form.value, name: props.list.name } as const satisfies PickListForm;
   const problem = formProblem(named);
@@ -144,6 +156,7 @@ function remove(): void {
         :can-write="writable"
         :max-length="maxNameLength"
         :save="rename"
+        :consequences="renameConsequences"
       />
       <Field>
         <FieldLabel for="picklist-edit-description">{{ $t("dashboard.picklists.dialog.descriptionLabel") }}</FieldLabel>

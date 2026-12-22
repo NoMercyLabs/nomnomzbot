@@ -83,7 +83,8 @@
     "rename": {
       "action": "Naam wijzigen",
       "inputLabel": "Nieuwe naam",
-      "save": "Naam opslaan"
+      "save": "Naam opslaan",
+      "usedBy": "Deze gebruiken nog de oude naam en werken na het hernoemen niet meer:"
     },
     "resetToDefaults": "Standaardwaarden herstellen",
     "resetField": "Standaardwaarde herstellen",

@@ -145,6 +145,19 @@ export async function fetchPickListBlastRadius(id: string): Promise<PickListBlas
   return data.data;
 }
 
+// What a rename of a pick list breaks: the steps and command replies that hold the old name.
+export async function fetchPickListRenameBlastRadius(id: string): Promise<PickListBlastRadius> {
+  const { data, error, response } = await client.GET(
+    '/api/v{version}/picklists/{id}/rename-blast-radius',
+    { params: { path: { version, id } } },
+  );
+
+  if (error !== undefined || !data?.data)
+    throw failed('pick list rename blast radius', response.status, error);
+
+  return data.data;
+}
+
 // The blast radius is read again right before the delete: a list whose impact cannot be read is not deleted.
 export function useDeletePickList(
   channelId: MaybeRefOrGetter<string | null>,

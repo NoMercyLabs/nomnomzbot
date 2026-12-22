@@ -30,6 +30,12 @@ public sealed record PipelineStepReferenceScan(
     bool IsMinimum
 );
 
+/// <summary>
+/// What a scan of the tenant's command replies found: how many commands carry the token in their reply text,
+/// and the names of the first few so the user recognises WHICH replies break.
+/// </summary>
+public sealed record CommandReplyReferenceScan(int MatchCount, IReadOnlyList<string> CommandNames);
+
 /// <summary>How a scanned config value is compared to the resource's tokens.</summary>
 public enum ReferenceMatchMode
 {
@@ -77,6 +83,18 @@ public interface IPipelineStepReferenceScanner
     Task<Result<PipelineStepReferenceScan>> CountByActionTypesAsync(
         Guid broadcasterId,
         IReadOnlyList<string> actionTypes,
+        CancellationToken ct = default
+    );
+
+    /// <summary>
+    /// Count the tenant's commands whose reply text (<c>TemplateResponse</c> or any of
+    /// <c>TemplateResponses</c>) contains any of <paramref name="tokens"/> (case-insensitive) — the way to
+    /// answer "which replies use this resource?" for a resource written into reply text, like a
+    /// <c>{list.pick.name}</c> placeholder.
+    /// </summary>
+    Task<Result<CommandReplyReferenceScan>> ScanCommandRepliesAsync(
+        Guid broadcasterId,
+        IReadOnlyList<string> tokens,
         CancellationToken ct = default
     );
 }

@@ -22,7 +22,7 @@
       "delete": {
         "title": "{name} verwijderen?",
         "description": "Dit verwijdert de lijst en al haar items voorgoed.",
-        "nothing": "Geen pipelinestap gebruikt deze lijst.",
+        "nothing": "Geen pipelinestap of commandoantwoord gebruikt deze lijst.",
         "action": "Willekeurige reactie verwijderen"
       },
       "dialog": {

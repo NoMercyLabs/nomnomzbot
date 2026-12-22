@@ -25,11 +25,21 @@ import en from '../i18n/en.json';
 type PutInit = { body: Record<string, unknown>; params: { path: { id: string } } };
 
 const puts: PutInit[] = [];
+const gets: string[] = [];
 const refusal = vi.hoisted(() => ({ reason: null as string | null }));
+const radius = vi.hoisted(() => ({ value: { categories: [], isMinimum: false } as object }));
 
 vi.mock('@/api/client', () => ({
   client: {
     use: () => undefined,
+    GET: async (path: string) => {
+      gets.push(path);
+
+      return {
+        data: { data: radius.value },
+        response: { status: 200, ok: true },
+      };
+    },
     PUT: async (_path: string, init: PutInit) => {
       puts.push(init);
 
@@ -66,7 +76,9 @@ let mounted: VueWrapper | null = null;
 
 beforeEach(() => {
   puts.length = 0;
+  gets.length = 0;
   refusal.reason = null;
+  radius.value = { categories: [], isMinimum: false };
   setActivePinia(createPinia());
   i18n.global.mergeLocaleMessage('en', common);
   i18n.global.mergeLocaleMessage('en', en);
@@ -90,6 +102,41 @@ async function openRename(newName: string): Promise<void> {
   await mounted.get('[data-rename] form').trigger('submit');
   await flushPromises();
 }
+
+describe('PickListEditor rename warning', () => {
+  it('names the command replies and pipeline steps that hold the old name before the save', async () => {
+    radius.value = {
+      isMinimum: false,
+      categories: [
+        {
+          categoryKey: 'blast_radius_category_pipeline_steps',
+          count: 1,
+          sample: ['Greetings'],
+        },
+        {
+          categoryKey: 'blast_radius_category_commands',
+          count: 1,
+          sample: ['hello'],
+        },
+      ],
+    };
+    const queryClient = new QueryClient({ defaultOptions: { queries: { retry: false } } });
+
+    mounted = mount(PickListEditor, {
+      props: { list },
+      global: { plugins: [i18n, [VueQueryPlugin, { queryClient }]] },
+    });
+    await mounted.get('[data-rename-open]').trigger('click');
+    await flushPromises();
+
+    const warning = mounted.get('[data-rename-warning]').text();
+
+    expect(gets).toEqual(['/api/v{version}/picklists/{id}/rename-blast-radius']);
+    expect(warning).toContain('1 pipeline steps: Greetings');
+    expect(warning).toContain('1 commands: hello');
+    expect(puts).toHaveLength(0);
+  });
+});
 
 describe('PickListEditor rename', () => {
   it('sends the PUT for the same id with the new name and the saved description and items', async () => {

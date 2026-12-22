@@ -28,6 +28,8 @@ const props = defineProps<{
   name: string;
   canWrite: boolean;
   save: (name: string) => Promise<object | void>;
+  // What still uses the old name: read when the field opens, shown as a warning before the save.
+  consequences?: () => Promise<readonly string[]>;
   maxLength?: number;
   heading?: boolean;
 }>();
@@ -38,7 +40,29 @@ const editing = ref<boolean>(false);
 const draft = ref<string>('');
 const saving = ref<boolean>(false);
 const problem = ref<string>('');
+const warnings = ref<readonly string[]>([]);
+const checking = ref<boolean>(false);
+const checkFailed = ref<boolean>(false);
 const field = useTemplateRef<InstanceType<typeof Input>>('field');
+
+// A name whose uses could not be read is not renamed: the check is retried when the field opens again.
+async function check(): Promise<void> {
+  warnings.value = [];
+  checkFailed.value = false;
+
+  if (props.consequences === undefined) return;
+
+  checking.value = true;
+
+  try {
+    warnings.value = await props.consequences();
+  } catch (error) {
+    checkFailed.value = true;
+    problem.value = errorText(error, t);
+  } finally {
+    checking.value = false;
+  }
+}
 
 async function open(): Promise<void> {
   draft.value = props.name;
@@ -46,11 +70,13 @@ async function open(): Promise<void> {
   editing.value = true;
   await nextTick();
   field.value?.$el?.focus();
+  await check();
 }
 
 function cancel(): void {
   editing.value = false;
   problem.value = '';
+  warnings.value = [];
 }
 
 async function commit(): Promise<void> {
@@ -100,7 +126,11 @@ async function commit(): Promise<void> {
         :maxlength="maxLength"
         :disabled="saving"
       />
-      <Button data-rename-save type="submit" :disabled="saving || draft.trim() === ''">
+      <Button
+        data-rename-save
+        type="submit"
+        :disabled="saving || checking || checkFailed || draft.trim() === ''"
+      >
         {{ $t('common.rename.save') }}
       </Button>
       <Button data-rename-cancel
@@ -111,6 +141,17 @@ async function commit(): Promise<void> {
       >
         {{ $t('common.cancel') }}
       </Button>
+      <InlineNotice
+        v-if="warnings.length > 0"
+        data-rename-warning
+        tone="warning"
+        class="w-full"
+        :title="$t('common.rename.usedBy')"
+      >
+        <ul class="m-0 list-none p-0">
+          <li v-for="line in warnings" :key="line">{{ line }}</li>
+        </ul>
+      </InlineNotice>
       <InlineNotice v-if="problem" compact tone="error" class="w-full">
         {{ problem }}
       </InlineNotice>

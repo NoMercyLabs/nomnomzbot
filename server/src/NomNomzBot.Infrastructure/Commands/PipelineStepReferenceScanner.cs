@@ -14,6 +14,7 @@ using Microsoft.EntityFrameworkCore;
 using NomNomzBot.Application.Abstractions.Persistence;
 using NomNomzBot.Application.Commands.Services;
 using NomNomzBot.Application.Common.Models;
+using NomNomzBot.Domain.Commands.Entities;
 
 namespace NomNomzBot.Infrastructure.Commands;
 
@@ -129,6 +130,47 @@ public sealed class PipelineStepReferenceScanner : IPipelineStepReferenceScanner
         return Result<PipelineStepReferenceScan>.Success(
             new PipelineStepReferenceScan(matched.Count, pipelineNames, unreadable)
         );
+    }
+
+    public async Task<Result<CommandReplyReferenceScan>> ScanCommandRepliesAsync(
+        Guid broadcasterId,
+        IReadOnlyList<string> tokens,
+        CancellationToken ct = default
+    )
+    {
+        List<string> wanted = [.. tokens.Where(token => !string.IsNullOrWhiteSpace(token))];
+        if (wanted.Count == 0)
+            return Result<CommandReplyReferenceScan>.Failure(
+                "A reference scan needs at least one non-empty token.",
+                "VALIDATION_FAILED"
+            );
+
+        List<Command> commands = await _db
+            .Commands.AsNoTracking()
+            .Where(command => command.BroadcasterId == broadcasterId)
+            .ToListAsync(ct);
+
+        List<string> matchedNames =
+        [
+            .. commands
+                .Where(command => ReplyTexts(command).Any(text => Matches(text, wanted, ReferenceMatchMode.Contains)))
+                .Select(command => command.Name)
+                .Order(StringComparer.OrdinalIgnoreCase),
+        ];
+
+        return Result<CommandReplyReferenceScan>.Success(
+            new CommandReplyReferenceScan(matchedNames.Count, [.. matchedNames.Take(MaxSampleNames)])
+        );
+    }
+
+    private static IEnumerable<string> ReplyTexts(Command command)
+    {
+        if (!string.IsNullOrWhiteSpace(command.TemplateResponse))
+            yield return command.TemplateResponse;
+
+        foreach (string reply in command.TemplateResponses ?? [])
+            if (!string.IsNullOrWhiteSpace(reply))
+                yield return reply;
     }
 
     private async Task<List<string>> PipelineNamesAsync(

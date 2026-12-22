@@ -83,7 +83,8 @@
     "rename": {
       "action": "Rename",
       "inputLabel": "New name",
-      "save": "Save name"
+      "save": "Save name",
+      "usedBy": "These still use the old name and stop working after the rename:"
     },
     "resetToDefaults": "Reset to defaults",
     "resetField": "Reset to default",

@@ -166,6 +166,20 @@ public class PickListsController : BaseController
         return ResultResponse(await _pickLists.GetDeleteBlastRadiusAsync(broadcasterId, id, ct));
     }
 
+    /// <summary>
+    /// What a rename of this pick-list breaks: the pipeline steps and command replies that hold its name. The
+    /// dashboard shows it before the rename is saved.
+    /// </summary>
+    [RequireAction("picklists:read")]
+    [HttpGet("{id:guid}/rename-blast-radius")]
+    [ProducesResponseType<StatusResponseDto<BlastRadiusDto>>(StatusCodes.Status200OK)]
+    public async Task<IActionResult> GetRenameBlastRadius(Guid id, CancellationToken ct)
+    {
+        if (_tenant.BroadcasterId is not { } broadcasterId)
+            return UnauthenticatedResponse("No tenant resolved.");
+        return ResultResponse(await _pickLists.GetRenameBlastRadiusAsync(broadcasterId, id, ct));
+    }
+
     /// <summary>Delete a pick-list by its id. The confirm step calls <see cref="GetDeleteBlastRadius"/> first
     /// and shows the counted dependents before this runs.</summary>
     [RequireAction("picklists:delete")]
