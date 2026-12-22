@@ -91,6 +91,9 @@ vi.mock('@/api/client', () => ({
         body: undefined,
       });
 
+      if (path.endsWith('/auth/me'))
+        return { data: { data: { username: 'viewer_me', displayName: 'Viewer_Me' } }, response: { status: 200, ok: true } };
+
       return path.endsWith('/chat/viewer/emotes')
         ? { data: { data: [] }, response: { status: 200, ok: true } }
         : { data: { data: history }, response: { status: 200, ok: true } };

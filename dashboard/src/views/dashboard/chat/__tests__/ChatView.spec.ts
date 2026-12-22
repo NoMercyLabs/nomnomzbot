@@ -1077,18 +1077,24 @@ describe('ChatView', () => {
     expect(rowIds()).toEqual(['m1', 'm2']);
   });
 
-  it('shows the error of a failed send and keeps the text', async () => {
+  it('keeps a refused message in the feed, marked not sent, with one Retry that sends it again', async () => {
     sendOk = false;
     await open();
     await type('will not go');
     await send();
     expect(writes()).toHaveLength(1);
 
-    expect(document.body.querySelector('[role="alert"]')?.textContent).toContain(
-      en.dashboard.chat.composer.failed,
-    );
+    const status = document.body.querySelector<HTMLElement>('[data-send-status]');
 
-    expect(typed()).toBe('will not go');
+    expect(status?.textContent).toContain(en.dashboard.chat.composer.pending.notSent);
+    expect(document.body.textContent).toContain('will not go');
+
+    sendOk = true;
+    status!.querySelector<HTMLButtonElement>('[data-send-retry]')!.click();
+    await settle();
+
+    expect(writes()).toHaveLength(2);
+    expect(writes()[1]!.body).toEqual(expect.objectContaining({ message: 'will not go' }));
   });
 
   it('opens the profile of the person on the line', async () => {
