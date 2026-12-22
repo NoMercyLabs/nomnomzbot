@@ -64,8 +64,15 @@ namespace NomNomzBot.Infrastructure.Chat.EventHandlers;
 /// </summary>
 public sealed class ChatMessageHandler
     : IEventHandler<ChatMessageReceivedEvent>,
-        IEventHandler<HeldChatLineReplayedEvent>
+        IEventHandler<HeldChatLineReplayedEvent>,
+        IOrderedEventHandler
 {
+    /// <summary>
+    /// Runs after every other handler of the line (history, dashboard feed, moderation), which have order 0 or
+    /// less: a command that waits (a raid countdown) then holds back no handler and no stored or shown line.
+    /// </summary>
+    public int Order => 100;
+
     private readonly IChannelRegistry _registry;
     private readonly IServiceScopeFactory _scopeFactory;
     private readonly ICooldownManager _cooldowns;
