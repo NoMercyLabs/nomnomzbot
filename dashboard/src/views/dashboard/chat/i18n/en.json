@@ -84,6 +84,7 @@
           "deleted": "Deleted messages",
           "htmlAsText": "Show HTML as plain text",
           "relayed": "Show relayed lines",
+          "attention": "Show items that need my attention",
           "hintFirstEver": "First time the bot sees this viewer",
           "hintFirstOfDay": "First message of the day",
           "hintFirstOfStream": "First message of the stream",
@@ -93,7 +94,8 @@
         },
         "help": {
           "htmlAsText": "Shows the code of an HTML message instead of drawing it.",
-          "relayed": "Shows the copies a relay bot posts from another platform. Combined chat already shows the originals."
+          "relayed": "Shows the copies a relay bot posts from another platform. Combined chat already shows the originals.",
+          "attention": "Held messages and flagged chatters show in the chat until they are handled. The review queue keeps them either way."
         },
         "off": "Off",
         "hour24": "24-hour",
@@ -126,6 +128,31 @@
         "highlighted": "Highlighted message",
         "subOnly": "Sent in Twitch sub-only mode",
         "intro": "First message in this channel"
+      },
+      "attention": {
+        "label": "Needs your attention",
+        "open": "{count} needs your attention | {count} need your attention",
+        "allow": "Allow",
+        "deny": "Deny",
+        "review": "Review the message from {name}",
+        "denied": "Denied",
+        "reason": {
+          "automod": "Held by AutoMod: {category}",
+          "chatfilter": "Held by your chat filter: {category}",
+          "accountagegate": "Held: new account or new follower",
+          "suspicioususer": "Twitch marked this chatter as {category}",
+          "heatthreshold": "The chatter crossed the heat limit",
+          "viewerreport": "A viewer reported it",
+          "botflag": "The bot flagged it",
+          "other": "Held for review"
+        },
+        "status": {
+          "approved": "Allowed by {name}",
+          "denied": "Denied by {name}",
+          "expired": "Expired: Twitch dropped it",
+          "actioned": "Handled by {name}"
+        },
+        "someone": "a moderator"
       },
       "redemption": {
         "redeemed": "redeemed",

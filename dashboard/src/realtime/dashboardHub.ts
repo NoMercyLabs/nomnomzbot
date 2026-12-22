@@ -18,6 +18,7 @@ import { merge } from '@/lib/array';
 
 import { channelHandlers } from './channels';
 import { chatHandlers } from './chat';
+import { chatAttentionHandlers } from './chatAttention';
 import { externalChatHandlers } from './externalChat';
 import { communityHandlers } from './community';
 import { attachHandlers, buildHub, retryDelay } from './hubConnection';
@@ -153,6 +154,7 @@ export async function startDashboardHub(queries: QueryClient): Promise<void> {
       channelHandlers,
       communityHandlers,
       chatHandlers,
+      chatAttentionHandlers,
       externalChatHandlers,
       liveHandlers,
       mediaShareHandlers,

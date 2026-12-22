@@ -26,7 +26,7 @@ import type { ChatMessagePayload } from '@/realtime/payloads';
 
 import { client } from './client';
 import { failed, type ApiOperation } from './errors';
-import type { paths } from './schema';
+import type { components, paths } from './schema';
 import type { KeyParts } from '@/lib/array';
 
 // The live feed of one channel, oldest line first. The hub appends to it; the page seeds it from the history call.
@@ -52,11 +52,15 @@ export type ChatLineRedemption = {
   };
 };
 
+// A review-queue item shown as a chat line for the moderators: held, flagged, and later resolved.
+export type ChatLineAttention = { attention: components['schemas']['ModerationQueueItem'] };
+
 export type ChatLine =
   Omit<ChatMessagePayload, 'kind' | 'removed'> &
   Partial<Pick<ChatMessagePayload, 'kind' | 'removed'>> &
   Partial<Pick<ChatLineMark, 'timeoutSeconds'>> &
-  Partial<ChatLineRedemption>;
+  Partial<ChatLineRedemption> &
+  Partial<ChatLineAttention>;
 
 export const chatMessageMaxLength = 500;
 

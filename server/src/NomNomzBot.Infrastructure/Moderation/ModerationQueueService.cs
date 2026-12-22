@@ -137,6 +137,7 @@ public sealed class ModerationQueueService : IModerationQueueService
             await UpgradeToAutoModAsync(winner, source, category, cancellationToken);
             return Result.Success(winner.Id);
         }
+        await PublishChangedAsync(item, resolvedByName: null, cancellationToken);
         return Result.Success(item.Id);
     }
 
@@ -174,6 +175,7 @@ public sealed class ModerationQueueService : IModerationQueueService
         };
         _db.ModerationQueueItems.Add(item);
         await _db.SaveChangesAsync(cancellationToken);
+        await PublishChangedAsync(item, resolvedByName: null, cancellationToken);
         return Result.Success(item.Id);
     }
 
@@ -181,7 +183,8 @@ public sealed class ModerationQueueService : IModerationQueueService
         Guid broadcasterId,
         string autoModMessageId,
         string twitchStatus,
-        CancellationToken cancellationToken = default
+        CancellationToken cancellationToken = default,
+        string? resolvedByName = null
     )
     {
         ModerationQueueItem? item = await _db.ModerationQueueItems.FirstOrDefaultAsync(
@@ -204,9 +207,36 @@ public sealed class ModerationQueueService : IModerationQueueService
         item.ResolvedAt = _timeProvider.GetUtcNow().UtcDateTime;
         // ResolvedByUserId stays null — this resolution happened outside the dashboard.
         await _db.SaveChangesAsync(cancellationToken);
+        await PublishChangedAsync(item, resolvedByName, cancellationToken);
         if (item.Status == ModerationQueueStatus.Approved)
             await PublishApprovedLineAsync(item, cancellationToken);
     }
+
+    // Tells the moderators' chat feed the item opened or changed, so its line appears or updates in place.
+    private Task PublishChangedAsync(
+        ModerationQueueItem item,
+        string? resolvedByName,
+        CancellationToken cancellationToken
+    ) =>
+        _events.PublishAsync(
+            new ModerationQueueItemChangedEvent
+            {
+                BroadcasterId = item.BroadcasterId,
+                OccurredAt = _timeProvider.GetUtcNow(),
+                ItemId = item.Id,
+                Source = item.Source.ToString().ToLowerInvariant(),
+                Status = item.Status.ToString().ToLowerInvariant(),
+                TargetTwitchUserId = item.TargetTwitchUserId,
+                TargetUsername = item.TargetUsernameSnapshot,
+                Message = item.MessageContentSnapshot,
+                Category = item.AutoModCategory,
+                HeldAt = item.CreatedAt,
+                ResolvedAt = item.ResolvedAt,
+                ResolvedByName = resolvedByName,
+                ResolutionAction = item.ResolutionAction,
+            },
+            cancellationToken
+        );
 
     // The bot dropped this line while it was held; the approval lets it handle the line once.
     private async Task PublishApprovedLineAsync(
@@ -430,6 +460,11 @@ public sealed class ModerationQueueService : IModerationQueueService
             [item.ResolvedByUserId],
             cancellationToken
         );
+        await PublishChangedAsync(
+            item,
+            item.ResolvedByUserId is { } resolver ? names.GetValueOrDefault(resolver) : null,
+            cancellationToken
+        );
         return Result.Success(
             new ResolveModerationQueueItemResultDto(ToDto(item, names), followUpError)
         );
@@ -484,6 +519,7 @@ public sealed class ModerationQueueService : IModerationQueueService
         existing.Source = ModerationQueueSource.AutoMod;
         existing.AutoModCategory = category;
         await _db.SaveChangesAsync(cancellationToken);
+        await PublishChangedAsync(existing, resolvedByName: null, cancellationToken);
     }
 
     // Closes a row Twitch no longer holds and tells the dashboard (the same event a Twitch-reported expiry
@@ -498,6 +534,7 @@ public sealed class ModerationQueueService : IModerationQueueService
         item.ResolvedAt = _timeProvider.GetUtcNow().UtcDateTime;
         item.ResolvedByUserId = null;
         await _db.SaveChangesAsync(cancellationToken);
+        await PublishChangedAsync(item, resolvedByName: null, cancellationToken);
 
         await _events.PublishAsync(
             new AutoModMessageUpdatedEvent

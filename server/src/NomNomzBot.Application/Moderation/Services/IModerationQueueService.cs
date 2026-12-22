@@ -58,13 +58,15 @@ public interface IModerationQueueService
     /// Mark a held-message row resolved from a Twitch-reported update (another moderator, or Twitch auto-expiry) —
     /// found by its AutoMod message id. A no-op (not a failure) when no matching pending row exists — the update
     /// may race the enqueue, or arrive for a message this instance never held. <c>ResolvedByUserId</c> stays
-    /// null: the resolution happened outside this dashboard.
+    /// null: the resolution happened outside this dashboard; <paramref name="resolvedByName"/> is the Twitch
+    /// moderator's display name, shown live in the chat feed only.
     /// </summary>
     Task ApplyExternalResolutionAsync(
         Guid broadcasterId,
         string autoModMessageId,
         string twitchStatus,
-        CancellationToken cancellationToken = default
+        CancellationToken cancellationToken = default,
+        string? resolvedByName = null
     );
 
     /// <summary>List the channel's queue items filtered by <paramref name="status"/> (pending / approved / denied / expired), newest first.</summary>

@@ -48,6 +48,7 @@ export type ChatDisplay = {
   deleted: DeletedLook;
   htmlAsText: boolean;
   relayed: boolean;
+  attention: boolean;
 };
 
 export const chatDisplayDefaults = {
@@ -74,6 +75,8 @@ export const chatDisplayDefaults = {
   htmlAsText: false,
   // A relay account copies chat from another platform, so its lines repeat what combined chat already shows.
   relayed: false,
+  // Held messages and flagged chatters show in the feed until resolved, so nothing waits unseen.
+  attention: true,
 } as const satisfies ChatDisplay;
 
 // A hint on a line: its i18n key under dashboard.chat.hint, and the account age in days for a new account.

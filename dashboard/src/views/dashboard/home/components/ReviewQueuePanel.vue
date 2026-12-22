@@ -9,10 +9,10 @@
   SPDX-License-Identifier: PolyForm-Noncommercial-1.0.0
 -->
 <script setup lang="ts">
-import { computed, onBeforeUnmount } from 'vue';
+import { computed } from 'vue';
 import { useI18n } from 'vue-i18n';
 
-import { useResolveQueueItem, useReviewQueue, type ReviewQueueItem } from '@/api/home';
+import { useReviewQueue, type ReviewQueueItem } from '@/api/home';
 import { useShieldMode } from '@/api/shield';
 import InlineFlow from '@/components/layout/InlineFlow.vue';
 import PanelCard from '@/components/layout/PanelCard.vue';
@@ -22,8 +22,8 @@ import SummaryRow from '@/components/layout/SummaryRow.vue';
 import { Button } from '@/components/ui/button';
 import { useCan } from '@/composables/useCan';
 import { useCurrentChannel } from '@/composables/useCurrentChannel';
-import { DEFAULT_UNDO_MS } from '@/composables/useInlineFlow';
 import { usePanelState } from '@/composables/usePanelState';
+import { useQueueDecision } from '@/composables/useQueueDecision';
 import { useTime } from '@/composables/useTime';
 
 import { SHRINK_WHEN_EMPTY } from './shrinkWhenEmpty';
@@ -37,7 +37,7 @@ const time = useTime();
 
 const queueQuery = useReviewQueue(channelId);
 const { data: shieldOn } = useShieldMode(channelId);
-const resolve = useResolveQueueItem(channelId);
+const decision = useQueueDecision(channelId);
 
 const queue = computed<ReviewQueueItem[]>(() => queueQuery.data.value ?? []);
 const queueState = usePanelState(queueQuery, (items: ReviewQueueItem[]) =>
@@ -73,36 +73,8 @@ function heldLine(item: ReviewQueueItem): string {
 }
 
 function allow(item: ReviewQueueItem): void {
-  resolve.mutate({ queueItemId: item.id, action: 'approve' });
+  decision.allow(item.id);
 }
-
-// A deny waits out the undo time before it reaches Twitch, so Undo only has to cancel the timer.
-const pendingDenies = new Map();
-
-function sendDeny(queueItemId: string): void {
-  pendingDenies.delete(queueItemId);
-  resolve.mutate({ queueItemId, action: 'deny' });
-}
-
-function holdDeny(queueItemId: string): void {
-  pendingDenies.set(
-    queueItemId,
-    setTimeout(() => sendDeny(queueItemId), DEFAULT_UNDO_MS),
-  );
-}
-
-function cancelDeny(queueItemId: string): void {
-  clearTimeout(pendingDenies.get(queueItemId));
-  pendingDenies.delete(queueItemId);
-}
-
-// Leaving the page does not take back a deny the person already made.
-onBeforeUnmount(() => {
-  [...pendingDenies.keys()].forEach((queueItemId: string) => {
-    clearTimeout(pendingDenies.get(queueItemId));
-    sendDeny(queueItemId);
-  });
-});
 </script>
 
 <template>
@@ -142,8 +114,8 @@ onBeforeUnmount(() => {
                 right
                 :label="t('dashboard.home.queue.review', { name: sender(item) })"
                 :result="t('dashboard.home.queue.denied')"
-                :action="() => holdDeny(item.id)"
-                :revert="() => cancelDeny(item.id)"
+                :action="() => decision.holdDeny(item.id)"
+                :revert="() => decision.cancelDeny(item.id)"
               >
                 <Button variant="destructive" size="sm">
                   {{ t('dashboard.home.queue.deny') }}
