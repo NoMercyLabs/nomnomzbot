@@ -109,7 +109,6 @@ export function useStepDraft(saved: Ref<SavedSteps | undefined>) {
     baseline.value = JSON.stringify(version.steps);
     basedOn.value = version.updatedAt;
     theirs.value = null;
-    sending = null;
   }
 
   function load(version: SavedVersion): void {
@@ -122,10 +121,14 @@ export function useStepDraft(saved: Ref<SavedSteps | undefined>) {
     const incoming = JSON.stringify(version.steps);
     const newer = version.updatedAt !== basedOn.value;
 
-    // The same steps as saved before (a rollback, or a save of other fields), or an echo of the own steps.
+    // The same steps as saved before (a save of other fields), or the own steps saved or being saved.
     if (incoming === baseline.value || incoming === JSON.stringify(steps.value)) {
-      if (newer) {
+      if (newer || sending !== null) {
         settle(version);
+      }
+
+      if (newer) {
+        sending = null;
       }
 
       return;
@@ -135,6 +138,7 @@ export function useStepDraft(saved: Ref<SavedSteps | undefined>) {
     if (newer && sending !== null) {
       const unchanged = JSON.stringify(steps.value) === sending;
 
+      sending = null;
       settle(version);
 
       if (unchanged) {
@@ -210,12 +214,13 @@ export function useStepDraft(saved: Ref<SavedSteps | undefined>) {
     replace: (restored: PipelineStep[]) => {
       steps.value = restored;
     },
-    // Marks the steps as sent while the save runs. A failed save leaves the draft and its undo as they are: the
-    // rolled-back saved steps equal the version the draft is built on, so they change nothing.
+    // Marks the steps as sent while the save runs. A failed save leaves the draft and its undo as they are and
+    // puts back the version it was built on, so the edits read as unsaved again.
     keepOnFailure: async <Result>(
       write: (edited: PipelineStep[]) => Promise<Result>,
     ): Promise<Result> => {
       const edited = steps.value;
+      const before = baseline.value;
 
       sending = JSON.stringify(edited);
 
@@ -223,6 +228,7 @@ export function useStepDraft(saved: Ref<SavedSteps | undefined>) {
         return await write(edited);
       } catch (error: unknown) {
         sending = null;
+        baseline.value = before;
 
         throw error;
       }
