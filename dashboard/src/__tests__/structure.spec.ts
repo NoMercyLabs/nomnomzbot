@@ -1502,17 +1502,17 @@ describe('row vocabulary', () => {
 // that scrolls both ways or holds many rows keeps the wheel for up and down, so it stays off the list.
 const sidewaysScroller = /overflow-x-(auto|scroll)/;
 const wheelSidewaysUser = /useWheelSideways\(/;
-const wheelStays = [
+const wheelStays = new Set<string>([
   'components/ui/table/Table.vue',
   'views/dashboard/scripts/components/FailedRunDialog.vue',
   'views/site/home/components/SettingsShowcase.vue',
-] as const satisfies readonly string[];
+]);
 
 function stripsWithoutWheel(): string[] {
   return allPaths(src)
     .filter((path) => path.endsWith('.vue'))
     .map((path) => relative(src, path).replace(/\\/g, '/'))
-    .filter((path) => !wheelStays.includes(path))
+    .filter((path) => !wheelStays.has(path))
     .filter((path) => {
       const text: string = readFileSync(join(src, path), 'utf8');
 
