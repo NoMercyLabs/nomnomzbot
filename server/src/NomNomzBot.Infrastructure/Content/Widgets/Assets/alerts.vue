@@ -228,15 +228,28 @@ const CARDS = {
 
 const ALERT_TYPES = Object.keys(CARDS);
 
-/** A waiting card and the platform id of the viewer it is about, so a moderation retract can drop it. */
-interface Queued {
-  card: Card;
+/** One viewer behind a waiting card: the platform id lets a moderation retract drop it. */
+interface Member {
+  user: string;
   userId: string;
 }
 
+/** A waiting card. A group card has more than one member and reads "A and 3 others". */
+interface Queued {
+  type: AlertType;
+  alert: Alert;
+  members: Member[];
+  card: Card;
+}
+
+/** Only these kinds are grouped; a cheer or a tip always has its own card. */
+const GROUPED_TYPES: readonly AlertType[] = ['follow', 'subscription'];
+/** At most this many cards wait; the oldest are dropped, so a burst ends within about a minute. */
+const MAX_WAITING = 8;
+
 const queue: Queued[] = [];
 const current = ref<Card>();
-let currentUserId = '';
+let currentUserIds: string[] = [];
 const visible = ref(false);
 const cardKey = ref(0);
 const spot = ref({ left: '50%', top: '12%' });
@@ -336,6 +349,44 @@ function cardFor(type: AlertType, alert: Alert): Card {
     : CARDS[type](alert);
 }
 
+function groupName(members: Member[]): string {
+  const others = members.length - 1;
+
+  const first = members[0]!.user;
+
+  if (others === 0) return first;
+
+  return `${first} and ${plural(others, 'other')}`;
+}
+
+function cardOfQueued(queued: Queued): Card {
+  return cardFor(queued.type, { ...queued.alert, user: groupName(queued.members) });
+}
+
+/** A waiting card of the same kind takes the new viewer in; otherwise the oldest waiting card goes when the queue is full. */
+function enqueue(type: AlertType, alert: Alert): void {
+  const member: Member = { user: alert.user, userId: alert.userId };
+  const group = GROUPED_TYPES.includes(type)
+    ? queue.find((waiting) => waiting.type === type)
+    : undefined;
+
+  if (group) {
+    group.members.push(member);
+    group.card = cardOfQueued(group);
+
+    return;
+  }
+
+  const queued: Queued = { type, alert, members: [member], card: { title: '' } };
+
+  queued.card = cardOfQueued(queued);
+  queue.push(queued);
+
+  if (queue.length > MAX_WAITING) {
+    queue.shift();
+  }
+}
+
 function randomPercent(margin: number): string {
   return `${margin + Math.random() * (100 - 2 * margin)}%`;
 }
@@ -354,7 +405,7 @@ function showNext(): void {
   const next = queue.shift();
 
   current.value = next?.card;
-  currentUserId = next?.userId ?? '';
+  currentUserIds = next?.members.map((member) => member.userId) ?? [];
 
   if (!current.value) return;
 
@@ -403,7 +454,7 @@ function onAlert(data: NnzJsonValue, type: string): void {
 
   if (!isBigEnough(type, alert.amount)) return;
 
-  queue.push({ card: cardFor(type, alert), userId: alert.userId });
+  enqueue(type, alert);
 
   if (!current.value) {
     showNext();
@@ -416,9 +467,15 @@ function onRetract(data: NnzWidgetEventMap['retract']): void {
 
   if (!author) return;
 
-  queue.splice(0, queue.length, ...queue.filter((waiting) => waiting.userId !== author));
+  queue.forEach((waiting) => {
+    waiting.members = waiting.members.filter((member) => member.userId !== author);
+    waiting.card = waiting.members.length > 0
+      ? cardOfQueued(waiting)
+      : waiting.card;
+  });
+  queue.splice(0, queue.length, ...queue.filter((waiting) => waiting.members.length > 0));
 
-  if (current.value && currentUserId === author) {
+  if (current.value && currentUserIds.includes(author)) {
     window.clearTimeout(timer);
     leave();
   }
