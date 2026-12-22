@@ -27,6 +27,8 @@ const props = withDefaults(
     url: string;
     label: string;
     iconOnly?: boolean;
+    // Classes for the label text, so a narrow pane can keep the label for screen readers only.
+    labelClass?: string;
     // It copies a code, not a link.
     code?: boolean;
   }>(),
@@ -55,7 +57,7 @@ const shownLabel = computed<string>(() =>
       <CheckCircle v-if="copied" class="size-5" aria-hidden="true" />
       <FileCopy v-else-if="code" class="size-5" aria-hidden="true" />
       <Link v-else class="size-5" aria-hidden="true" />
-      <template v-if="!iconOnly">{{ shownLabel }}</template>
+      <span v-if="!iconOnly" :class="labelClass">{{ shownLabel }}</span>
     </Button>
     <CopyStatus :message="failed || iconOnly ? message : ''" :failed="failed" />
   </span>

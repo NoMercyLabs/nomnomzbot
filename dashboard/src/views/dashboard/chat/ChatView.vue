@@ -456,12 +456,12 @@ async function confirmBan(): Promise<void> {
       />
     </template>
     <template v-if="!docked" #bar>
-      <!-- A phone has no second window to dock or pop out into; its toggles keep only their icons. -->
-      <div data-chat-controls class="ml-auto flex min-w-0 flex-wrap items-center justify-end gap-2 phone:ml-0 phone:flex-1 phone:flex-nowrap">
+      <!-- A narrow pane keeps only the icons of its buttons; a phone also has no second window to dock or pop out into. -->
+      <div data-chat-controls class="flex w-full min-w-0 flex-wrap items-center gap-2 @3xl:ml-auto @3xl:w-auto @3xl:justify-end phone:flex-nowrap">
         <SearchField
           v-if="!viewerMode"
           v-model="search"
-          class="w-64 phone:w-auto phone:min-w-0 phone:flex-1"
+          class="min-w-40 flex-1 @3xl:w-64 @3xl:flex-none phone:min-w-0"
           :placeholder="$t('dashboard.chat.search.placeholder')"
         />
         <Button
@@ -473,7 +473,7 @@ async function confirmBan(): Promise<void> {
           @click="playerOn = !playerOn"
         >
           <MediaPlayer class="size-4" aria-hidden="true" />
-          <span class="phone:sr-only">{{ $t('dashboard.chat.player.toggle') }}</span>
+          <span class="sr-only @3xl:not-sr-only">{{ $t('dashboard.chat.player.toggle') }}</span>
         </Button>
         <Button
           v-if="!viewerMode"
@@ -485,7 +485,7 @@ async function confirmBan(): Promise<void> {
           @click="modToolsOpen = !modToolsOpen"
         >
           <Settings class="size-4" aria-hidden="true" />
-          <span class="phone:sr-only">{{ $t('dashboard.chat.modTools.title') }}</span>
+          <span class="sr-only @3xl:not-sr-only">{{ $t('dashboard.chat.modTools.title') }}</span>
         </Button>
         <Button
           v-if="!viewerMode"
@@ -497,7 +497,7 @@ async function confirmBan(): Promise<void> {
           @click="identityOpen = !identityOpen"
         >
           <UserCircle class="size-4" aria-hidden="true" />
-          <span class="phone:sr-only">{{ $t('dashboard.chat.identity.title') }}</span>
+          <span class="sr-only @3xl:not-sr-only">{{ $t('dashboard.chat.identity.title') }}</span>
         </Button>
         <Button
           data-display-toggle
@@ -508,23 +508,25 @@ async function confirmBan(): Promise<void> {
           @click="displayOpen = !displayOpen"
         >
           <SettingsFader class="size-4" aria-hidden="true" />
-          <span class="phone:sr-only">{{ $t('dashboard.chat.display.toggle') }}</span>
+          <span class="sr-only @3xl:not-sr-only">{{ $t('dashboard.chat.display.toggle') }}</span>
         </Button>
         <CopyLinkButton
           v-if="!poppedOut && !viewerMode"
           class="phone:hidden"
           :url="dockUrl"
           :label="$t('dashboard.chat.copyDockLink')"
+          label-class="sr-only @3xl:not-sr-only"
         />
         <Button v-if="!viewerMode"
                 data-chat-popout
                 class="phone:hidden"
                 variant="outline"
                 size="default"
+                :aria-label="$t('dashboard.chat.popout')"
                 @click="popOut"
         >
           <ArrowUpRight class="size-4" aria-hidden="true" />
-          {{ $t('dashboard.chat.popout') }}
+          <span class="sr-only @3xl:not-sr-only">{{ $t('dashboard.chat.popout') }}</span>
         </Button>
       </div>
     </template>
