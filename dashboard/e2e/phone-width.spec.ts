@@ -21,8 +21,13 @@ import { HEADER_LIMIT, measurePhoneRules, type PhoneFinding } from './phone-widt
 
 const PAGE_URL = '/e2e/fixtures/phone-width.html';
 const PHONE = { width: 390, height: 844 } as const;
-// The rules that fail the test; d and e only go into the report.
-const FAILING_RULES = new Set<PhoneFinding['rule']>(['a-wider', 'b-tall-header', 'c-empty-bar']);
+// The rules that fail the test; d only goes into the report.
+const FAILING_RULES = new Set<PhoneFinding['rule']>([
+  'a-wider',
+  'b-tall-header',
+  'c-empty-bar',
+  'e-cut-control',
+]);
 // Set to a folder to keep a screenshot of every page and the findings of the walk there.
 const reportFolder = process.env.PHONE_WIDTH_OUT;
 

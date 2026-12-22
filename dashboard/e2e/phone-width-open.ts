@@ -25,7 +25,10 @@ const bothPointers: readonly string[] = [
 // A mouse also shows the chat's dock and pop-out buttons, which push its controls onto a second row.
 const fineOnly = ['b-tall-header dashboard-chat', 'b-tall-header dashboard-viewer-chat'];
 
+// A control cut off or overlapping another (rule e): only the two editors, desktop tools, still break it.
+const cutControls = ['e-cut-control dashboard-pipeline', 'e-cut-control dashboard-visual-editor'];
+
 export const stillOpen = {
-  fine: bothPointers.concat(fineOnly),
-  coarse: bothPointers,
+  fine: bothPointers.concat(fineOnly, cutControls),
+  coarse: bothPointers.concat(cutControls),
 } as const satisfies Record<'fine' | 'coarse', readonly string[]>;

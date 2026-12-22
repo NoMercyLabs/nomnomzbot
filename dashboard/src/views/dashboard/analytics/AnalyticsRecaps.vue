@@ -210,7 +210,7 @@ async function save(): Promise<void> {
               <Button
                 variant="ghost"
                 size="sm"
-                class="-ml-2.5 gap-1.5!"
+                class="gap-1.5! md:-ml-2.5"
                 :data-sort="column.key"
                 @click="sort.press(column.key)"
               >
