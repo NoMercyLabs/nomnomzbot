@@ -120,10 +120,14 @@ public sealed class ChannelAnalyticsDailyProjection(
                 break;
             case "NewSubscriptionEvent":
             case "ResubscriptionEvent":
-            case "GiftSubscriptionEvent":
-                // All sub activity counts — new, resub (channel.subscription.message), and gift. A resub was
+                // All sub activity counts — new and resub (channel.subscription.message). A resub was
                 // previously dropped entirely, so a channel with only renewals showed 0 despite active subs.
                 subscribersDelta = 1;
+                break;
+            case "GiftSubscriptionEvent":
+                // One event announces the whole batch (a gift bomb), and its receivers are not folded
+                // separately, so the batch counts GiftCount subs. A missing or zero count is still one gift.
+                subscribersDelta = Math.Max(1, ParseAmount(@event.PayloadJson, "GiftCount"));
                 break;
             case "CommandExecutedEvent":
                 // Only a run that actually did its work counts as "executed".
