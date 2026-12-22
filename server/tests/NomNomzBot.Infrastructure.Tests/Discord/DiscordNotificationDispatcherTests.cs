@@ -452,7 +452,8 @@ public sealed class DiscordNotificationDispatcherTests
             new DiscordTestUnitOfWork(db),
             new RecordingEventBus(),
             Clock,
-            new PipelineStepReferenceScanner(db)
+            new PipelineStepReferenceScanner(db),
+            new RecordingProviderRevocation()
         );
         return new(
             db,

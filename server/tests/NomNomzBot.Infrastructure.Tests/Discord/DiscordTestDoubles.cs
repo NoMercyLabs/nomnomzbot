@@ -13,6 +13,7 @@ using NomNomzBot.Application.Common.Models;
 using NomNomzBot.Application.Contracts.Discord;
 using NomNomzBot.Application.Identity.Dtos;
 using NomNomzBot.Application.Identity.Services;
+using NomNomzBot.Application.Integrations.Services;
 
 namespace NomNomzBot.Infrastructure.Tests.Discord;
 
@@ -117,6 +118,33 @@ internal sealed class RecordingVault : IIntegrationTokenVault
         Guid? broadcasterId,
         CancellationToken cancellationToken = default
     ) => Task.FromResult(Result.Success<IReadOnlyList<IntegrationConnectionDto>>([]));
+}
+
+/// <summary>
+/// A recording <see cref="IProviderTokenRevocationService"/>: remembers who was asked to revoke which
+/// connection, and how many vault revokes had already happened at that moment, so a test can prove the
+/// provider is told BEFORE the local revoke.
+/// </summary>
+internal sealed class RecordingProviderRevocation(RecordingVault? vault = null)
+    : IProviderTokenRevocationService
+{
+    public List<(
+        Guid BroadcasterId,
+        Guid ConnectionId,
+        string Provider,
+        int VaultRevokesBefore
+    )> Calls { get; } = [];
+
+    public Task<Result> RevokeAtProviderAsync(
+        Guid broadcasterId,
+        Guid connectionId,
+        string provider,
+        CancellationToken cancellationToken = default
+    )
+    {
+        Calls.Add((broadcasterId, connectionId, provider, vault?.RevokedReasons.Count ?? 0));
+        return Task.FromResult(Result.Success());
+    }
 }
 
 /// <summary>

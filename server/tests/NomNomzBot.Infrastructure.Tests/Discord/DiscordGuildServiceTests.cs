@@ -256,16 +256,24 @@ public sealed class DiscordGuildServiceTests
             guildId: "guild-xyz"
         );
         // The vault connection the disconnect must revoke.
-        await SeedVaultConnectionAsync(database, channel, "guild-xyz");
+        Guid vaultConnectionId = await SeedVaultConnectionAsync(database, channel, "guild-xyz");
         RecordingVault vault = new();
         RecordingEventBus bus = new();
+        RecordingProviderRevocation providerRevocation = new(vault);
 
         await using (DiscordTestDbContext db = database.NewContext())
         {
-            DiscordGuildService service = NewService(db, vault, bus);
+            DiscordGuildService service = NewService(db, vault, bus, providerRevocation);
             Result result = await service.DisconnectAsync(channel, connectionId);
             result.IsSuccess.Should().BeTrue(result.ErrorMessage);
         }
+
+        // Discord was told to revoke the bot token first, before the vault removed it.
+        providerRevocation
+            .Calls.Should()
+            .ContainSingle()
+            .Which.Should()
+            .Be((channel, vaultConnectionId, "discord", 0));
 
         // The connection is soft-deleted (gone from filtered reads, but the row + DeletedAt survive).
         await using (DiscordTestDbContext db = database.NewContext())
@@ -350,7 +358,8 @@ public sealed class DiscordGuildServiceTests
     private static DiscordGuildService NewService(
         DiscordTestDbContext db,
         RecordingVault vault,
-        RecordingEventBus bus
+        RecordingEventBus bus,
+        RecordingProviderRevocation? providerRevocation = null
     ) =>
         new(
             db,
@@ -358,7 +367,8 @@ public sealed class DiscordGuildServiceTests
             new DiscordTestUnitOfWork(db),
             bus,
             Clock,
-            new PipelineStepReferenceScanner(db)
+            new PipelineStepReferenceScanner(db),
+            providerRevocation ?? new RecordingProviderRevocation()
         );
 
     // The live role goes to the streamer's own Discord account, found through the Twitch account Discord itself has
@@ -448,17 +458,18 @@ public sealed class DiscordGuildServiceTests
         return id;
     }
 
-    private static async Task SeedVaultConnectionAsync(
+    private static async Task<Guid> SeedVaultConnectionAsync(
         DiscordSqliteTestDatabase database,
         Guid channel,
         string guildId
     )
     {
+        Guid id = Guid.CreateVersion7();
         await using DiscordTestDbContext db = database.NewContext();
         db.IntegrationConnections.Add(
             new()
             {
-                Id = Guid.CreateVersion7(),
+                Id = id,
                 BroadcasterId = channel,
                 Provider = "discord",
                 ProviderAccountId = guildId,
@@ -466,5 +477,6 @@ public sealed class DiscordGuildServiceTests
             }
         );
         await db.SaveChangesAsync();
+        return id;
     }
 }

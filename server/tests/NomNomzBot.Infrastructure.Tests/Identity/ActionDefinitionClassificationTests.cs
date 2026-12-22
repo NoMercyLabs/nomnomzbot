@@ -224,6 +224,7 @@ public sealed class ActionDefinitionClassificationTests
         // Owner-only onboarding / platform-admin-adjacent
         "setup:write",
         "obs:control:broadcast",
+        "integration:revoke-all",
     ];
 
     // ── Category 1 (Twitch-native) + other pre-existing, deliberately-researched rows this slice does not

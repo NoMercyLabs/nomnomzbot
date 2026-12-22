@@ -254,7 +254,8 @@ public sealed class DiscordPresenceServiceTests : IDisposable
             new DiscordTestUnitOfWork(db),
             new RecordingEventBus(),
             _clock,
-            new PipelineStepReferenceScanner(db)
+            new PipelineStepReferenceScanner(db),
+            new RecordingProviderRevocation()
         );
         DiscordNotificationDispatcher dispatcher = new(
             db,

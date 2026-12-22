@@ -14,6 +14,7 @@ using Microsoft.AspNetCore.Mvc;
 using Microsoft.EntityFrameworkCore;
 using Microsoft.Extensions.Configuration;
 using NomNomzBot.Api.Controllers.V1;
+using NomNomzBot.Api.Models;
 using NomNomzBot.Application.Common.Consequences;
 using NomNomzBot.Application.Common.Models;
 using NomNomzBot.Application.Contracts.Discord;
@@ -73,7 +74,9 @@ public sealed class IntegrationsControllerDisconnectTests
         IntegrationsControllerDisconnectTestDbContext db,
         IIntegrationTokenVault vault,
         ITwitchEventSubService? eventSub = null,
-        IAuthService? auth = null
+        IAuthService? auth = null,
+        IProviderTokenRevocationService? providerRevocation = null,
+        IChannelTokenRevocationService? channelRevocation = null
     ) =>
         new(
             db,
@@ -84,7 +87,9 @@ public sealed class IntegrationsControllerDisconnectTests
             vault,
             new NoopIntegrationBlastRadiusService(),
             new StreamingPlatformService(db, eventSub ?? EventSub()),
-            auth ?? Substitute.For<IAuthService>()
+            auth ?? Substitute.For<IAuthService>(),
+            providerRevocation ?? Substitute.For<IProviderTokenRevocationService>(),
+            channelRevocation ?? Substitute.For<IChannelTokenRevocationService>()
         );
 
     private static ITwitchEventSubService EventSub()
@@ -133,6 +138,70 @@ public sealed class IntegrationsControllerDisconnectTests
         (await new TwitchIdentityResolver(db).GetTwitchChannelIdAsync(Tenant))
             .Should()
             .BeNull();
+    }
+
+    /// <summary>The provider is told to revoke the token first, then the vault removes it locally.</summary>
+    [Theory]
+    [InlineData("twitch")]
+    [InlineData("spotify")]
+    public async Task Disconnect_revokes_at_the_provider_before_the_vault_revoke(string provider)
+    {
+        IntegrationsControllerDisconnectTestDbContext db =
+            IntegrationsControllerDisconnectTestDbContext.New();
+        await SeedOwningChannelAsync(db);
+        RecordingIntegrationTokenVault vault = new(db);
+        await ConnectAsync(vault, AuthEnums.IntegrationProvider.YouTube);
+        await ConnectAsync(vault, provider);
+        Guid connectionId = await db
+            .IntegrationConnections.Where(c => c.Provider == provider)
+            .Select(c => c.Id)
+            .SingleAsync();
+        List<int> vaultRevokesAtCall = [];
+        IProviderTokenRevocationService providerRevocation =
+            Substitute.For<IProviderTokenRevocationService>();
+        providerRevocation
+            .RevokeAtProviderAsync(Tenant, connectionId, provider, Arg.Any<CancellationToken>())
+            .Returns(_ =>
+            {
+                vaultRevokesAtCall.Add(vault.RevokeCalls.Count);
+                return Task.FromResult(Result.Failure("refused", "PROVIDER_REVOKE_FAILED"));
+            });
+
+        IActionResult result = await Build(db, vault, providerRevocation: providerRevocation)
+            .Disconnect(Tenant.ToString(), provider, CancellationToken.None);
+
+        // A provider that refuses never blocks the local removal.
+        result.Should().BeOfType<NoContentResult>();
+        vaultRevokesAtCall.Should().Equal(0);
+        vault.RevokeCalls.Should().Equal(connectionId);
+    }
+
+    [Fact]
+    public async Task The_kill_switch_endpoint_revokes_every_token_of_the_channel_and_returns_the_report()
+    {
+        IntegrationsControllerDisconnectTestDbContext db =
+            IntegrationsControllerDisconnectTestDbContext.New();
+        IChannelTokenRevocationService channelRevocation =
+            Substitute.For<IChannelTokenRevocationService>();
+        channelRevocation
+            .RevokeAllAsync(Tenant, Arg.Any<CancellationToken>())
+            .Returns(Result.Success(new ChannelTokenRevocationDto(3, ["kick"])));
+
+        IActionResult result = await Build(
+                db,
+                new RecordingIntegrationTokenVault(db),
+                channelRevocation: channelRevocation
+            )
+            .RevokeAllTokens(Tenant.ToString(), CancellationToken.None);
+
+        StatusResponseDto<ChannelTokenRevocationDto> body = result
+            .Should()
+            .BeOfType<OkObjectResult>()
+            .Which.Value.Should()
+            .BeOfType<StatusResponseDto<ChannelTokenRevocationDto>>()
+            .Subject;
+        body.Data.Should().BeEquivalentTo(new ChannelTokenRevocationDto(3, ["kick"]));
+        await channelRevocation.Received(1).RevokeAllAsync(Tenant, Arg.Any<CancellationToken>());
     }
 
     [Theory]

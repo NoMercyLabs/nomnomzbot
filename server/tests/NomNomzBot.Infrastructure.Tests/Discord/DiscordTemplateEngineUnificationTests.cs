@@ -58,7 +58,8 @@ public sealed class DiscordTemplateEngineUnificationTests
             new DiscordTestUnitOfWork(db),
             new RecordingEventBus(),
             Clock,
-            new PipelineStepReferenceScanner(db)
+            new PipelineStepReferenceScanner(db),
+            new RecordingProviderRevocation()
         );
         DiscordNotificationDispatcher dispatcher = new(
             db,
@@ -148,7 +149,8 @@ public sealed class DiscordTemplateEngineUnificationTests
                 new DiscordTestUnitOfWork(db),
                 new RecordingEventBus(),
                 Clock,
-                new PipelineStepReferenceScanner(db)
+                new PipelineStepReferenceScanner(db),
+                new RecordingProviderRevocation()
             );
             DiscordNotificationDispatcher dispatcher = new(
                 db,

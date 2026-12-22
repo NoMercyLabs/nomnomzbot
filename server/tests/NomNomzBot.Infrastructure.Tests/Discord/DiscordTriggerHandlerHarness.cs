@@ -133,7 +133,8 @@ internal sealed class DiscordTriggerHandlerHarness : IDisposable
             new DiscordTestUnitOfWork(db),
             new RecordingEventBus(),
             Clock,
-            new PipelineStepReferenceScanner(db)
+            new PipelineStepReferenceScanner(db),
+            new RecordingProviderRevocation()
         );
         DiscordNotificationDispatcher dispatcher = new(
             db,

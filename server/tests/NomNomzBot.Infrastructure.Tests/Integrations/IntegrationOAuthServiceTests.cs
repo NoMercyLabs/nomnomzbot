@@ -817,6 +817,145 @@ public sealed class IntegrationOAuthServiceTests
         kick.UnsubscribeCalls.Should().BeEmpty();
     }
 
+    // ─── Disconnect: the provider is told to kill the token, not only our vault ───
+
+    /// <summary>Kick: the stored access token is posted to id.kick.com/oauth/revoke before the local revoke.</summary>
+    [Fact]
+    public async Task Disconnect_ForKick_RevokesTheAccessTokenAtKick()
+    {
+        StubHandler handler = new()
+        {
+            TokenJson =
+                """{"access_token":"kick-access","refresh_token":"kick-refresh","expires_in":3600,"scope":"user:read chat:write moderation:ban moderation:chat_message:manage events:subscribe"}""",
+            IdentityJson = """{"data":[{"user_id":42,"name":"KickStreamer"}]}""",
+        };
+
+        (RevokeCall call, string status) = await ConnectDisconnectAndReadRevokeAsync(
+            handler,
+            AuthEnums.IntegrationProvider.Kick,
+            "kick.chat"
+        );
+
+        call.Uri.Host.Should().Be("id.kick.com");
+        call.Uri.AbsolutePath.Should().Be("/oauth/revoke");
+        call.Uri.Query.Should().Contain("token=kick-access").And.Contain("token_type_hint=");
+        status.Should().Be(AuthEnums.IntegrationStatus.Revoked);
+    }
+
+    /// <summary>YouTube: the stored access token is posted to Google's revoke endpoint.</summary>
+    [Fact]
+    public async Task Disconnect_ForYouTube_RevokesTheAccessTokenAtGoogle()
+    {
+        StubHandler handler = new()
+        {
+            TokenJson =
+                """{"access_token":"yt-access","refresh_token":"yt-refresh","expires_in":3600,"scope":"https://www.googleapis.com/auth/youtube"}""",
+            IdentityJson = """{"sub":"yt-user-1","name":"YT Test"}""",
+        };
+
+        (RevokeCall call, string status) = await ConnectDisconnectAndReadRevokeAsync(
+            handler,
+            AuthEnums.IntegrationProvider.YouTube,
+            "youtube.manage"
+        );
+
+        call.Uri.Host.Should().Be("oauth2.googleapis.com");
+        call.Uri.AbsolutePath.Should().Be("/revoke");
+        call.Body.Should().Be("token=yt-access");
+        status.Should().Be(AuthEnums.IntegrationStatus.Revoked);
+    }
+
+    /// <summary>A provider with no documented revoke endpoint (Patreon) makes no revoke call; the local revoke still runs.</summary>
+    [Fact]
+    public async Task Disconnect_ForAProviderWithoutRevokeEndpoint_StillRevokesLocally()
+    {
+        StubHandler handler = new()
+        {
+            TokenJson =
+                """{"access_token":"patreon-access","refresh_token":"patreon-refresh","expires_in":3600,"scope":"identity campaigns"}""",
+            IdentityJson = """{"data":{"id":"p-1","attributes":{"full_name":"Patron"}}}""",
+        };
+        (IntegrationOAuthService service, AuthDbContext db, _, _) = Build(handler);
+        Result<OAuthStartDto> start = await service.StartConnectAsync(
+            Tenant,
+            AuthEnums.IntegrationProvider.Patreon,
+            "patreon.supporters",
+            null,
+            Actor,
+            publicOrigin: "https://bot-dev.nomercy.tv"
+        );
+        await service.HandleCallbackAsync(
+            AuthEnums.IntegrationProvider.Patreon,
+            new("the-auth-code", start.Value.State, null, null)
+        );
+
+        Result disconnect = await service.DisconnectAsync(
+            Tenant,
+            AuthEnums.IntegrationProvider.Patreon,
+            Actor
+        );
+
+        disconnect.IsSuccess.Should().BeTrue(disconnect.ErrorMessage);
+        handler.RevokeCalls.Should().BeEmpty();
+        IntegrationConnection stored = await db
+            .IntegrationConnections.AsNoTracking()
+            .SingleAsync(c => c.Provider == AuthEnums.IntegrationProvider.Patreon);
+        stored.Status.Should().Be(AuthEnums.IntegrationStatus.Revoked);
+    }
+
+    /// <summary>The provider answers 500: the disconnect still succeeds and the connection is revoked locally.</summary>
+    [Fact]
+    public async Task Disconnect_WhenTheProviderRefusesTheRevoke_StillRemovesTheConnectionLocally()
+    {
+        StubHandler handler = new()
+        {
+            TokenJson =
+                """{"access_token":"yt-access","refresh_token":"yt-refresh","expires_in":3600,"scope":"https://www.googleapis.com/auth/youtube"}""",
+            IdentityJson = """{"sub":"yt-user-1","name":"YT Test"}""",
+            RevokeStatus = HttpStatusCode.InternalServerError,
+        };
+
+        (RevokeCall call, string status) = await ConnectDisconnectAndReadRevokeAsync(
+            handler,
+            AuthEnums.IntegrationProvider.YouTube,
+            "youtube.manage"
+        );
+
+        call.Uri.Host.Should().Be("oauth2.googleapis.com");
+        status.Should().Be(AuthEnums.IntegrationStatus.Revoked);
+    }
+
+    private static async Task<(RevokeCall Call, string Status)> ConnectDisconnectAndReadRevokeAsync(
+        StubHandler handler,
+        string provider,
+        string scopeSet
+    )
+    {
+        (IntegrationOAuthService service, AuthDbContext db, _, _) = Build(handler);
+        Result<OAuthStartDto> start = await service.StartConnectAsync(
+            Tenant,
+            provider,
+            scopeSet,
+            null,
+            Actor,
+            publicOrigin: "https://bot-dev.nomercy.tv"
+        );
+        start.IsSuccess.Should().BeTrue(start.ErrorMessage);
+        Result<OAuthCallbackResultDto> callback = await service.HandleCallbackAsync(
+            provider,
+            new("the-auth-code", start.Value.State, null, null)
+        );
+        callback.IsSuccess.Should().BeTrue(callback.ErrorMessage);
+
+        Result disconnect = await service.DisconnectAsync(Tenant, provider, Actor);
+
+        disconnect.IsSuccess.Should().BeTrue(disconnect.ErrorMessage);
+        string status = (
+            await db.IntegrationConnections.AsNoTracking().SingleAsync(c => c.Provider == provider)
+        ).Status;
+        return (handler.RevokeCalls.Should().ContainSingle().Subject, status);
+    }
+
     // ─── HandleCallback: music provider also mirrored into the legacy Service store ────
 
     [Fact]
@@ -1234,6 +1373,13 @@ public sealed class IntegrationOAuthServiceTests
         IntegrationOAuthService service = new(
             registry,
             vault,
+            new ProviderTokenRevocationService(
+                registry,
+                vault,
+                channelCredentials,
+                new SingleClientFactory(handler),
+                NullLogger<ProviderTokenRevocationService>.Instance
+            ),
             new FakeDiscordGuildService(),
             kick ?? new FakeKickApiClient([]),
             new InMemoryIntegrationCapabilityStore(),
@@ -1625,6 +1771,13 @@ public sealed class IntegrationOAuthServiceTests
         IntegrationOAuthService service = new(
             registry,
             vault,
+            new ProviderTokenRevocationService(
+                registry,
+                vault,
+                channelCredentials,
+                new SingleClientFactory(handler),
+                NullLogger<ProviderTokenRevocationService>.Instance
+            ),
             discord,
             kick ?? new FakeKickApiClient([]),
             new InMemoryIntegrationCapabilityStore(),
@@ -1697,6 +1850,13 @@ public sealed class IntegrationOAuthServiceTests
         IntegrationOAuthService service = new(
             registry,
             vault,
+            new ProviderTokenRevocationService(
+                registry,
+                vault,
+                channelCredentials,
+                new SingleClientFactory(handler),
+                NullLogger<ProviderTokenRevocationService>.Instance
+            ),
             new FakeDiscordGuildService(),
             new FakeKickApiClient([]),
             new InMemoryIntegrationCapabilityStore(),
@@ -1731,12 +1891,25 @@ public sealed class IntegrationOAuthServiceTests
         public Uri? LastTokenRequestUri { get; private set; }
         public Uri? LastIdentityRequestUri { get; private set; }
         public string? LastIdentityShopifyHeader { get; private set; }
+        public List<RevokeCall> RevokeCalls { get; } = [];
+        public HttpStatusCode RevokeStatus { get; init; } = HttpStatusCode.OK;
 
         protected override async Task<HttpResponseMessage> SendAsync(
             HttpRequestMessage request,
             CancellationToken cancellationToken
         )
         {
+            if (request.RequestUri!.AbsoluteUri.Contains("revoke"))
+            {
+                string revokeBody = request.Content switch
+                {
+                    null => string.Empty,
+                    HttpContent content => await content.ReadAsStringAsync(cancellationToken),
+                };
+                RevokeCalls.Add(new(request.RequestUri, revokeBody));
+                return new(RevokeStatus);
+            }
+
             bool isToken = request.RequestUri!.AbsoluteUri.Contains("token");
             if (isToken)
             {
@@ -1766,6 +1939,8 @@ public sealed class IntegrationOAuthServiceTests
             };
         }
     }
+
+    private sealed record RevokeCall(Uri Uri, string Body);
 
     private sealed class SingleClientFactory(HttpMessageHandler handler) : IHttpClientFactory
     {
