@@ -68,6 +68,8 @@ import ChatLine from './components/ChatLine.vue';
 import ChatShieldAlarm from './components/ChatShieldAlarm.vue';
 import ChatStatusStrip from './components/ChatStatusStrip.vue';
 import { useChatAlarm } from './useChatAlarm';
+import ChatPanicButton from './components/ChatPanicButton.vue';
+import { useChatPanic } from './useChatPanic';
 import RedemptionLine from './components/RedemptionLine.vue';
 import ModToolsPanel from './components/ModToolsPanel.vue';
 import ViewerPanel from './components/ViewerPanel.vue';
@@ -98,6 +100,11 @@ const alarm = useChatAlarm(() =>
   viewerRoute
     ? null
     : channelId.value);
+const panic = useChatPanic(() =>
+  viewerRoute
+    ? null
+    : channelId.value, () =>
+  alarm.kind.value !== null);
 
 const history = viewerRoute
   ? useViewerChatHistory(channelId)
@@ -512,6 +519,11 @@ async function confirmBan(): Promise<void> {
     <template v-if="!docked" #bar>
       <!-- A narrow pane keeps search and icon buttons on one row; Copy dock link and Pop out wait in its More menu. -->
       <div data-chat-controls class="flex w-full min-w-0 items-center gap-1 @3xl:ml-auto @3xl:gap-2 @3xl:w-auto @3xl:flex-wrap @3xl:justify-end">
+        <ChatPanicButton
+          v-if="panic.shown.value"
+          :panicking="panic.panicking.value"
+          @panic="panic.panic"
+        />
         <SearchField
           v-if="!viewerMode"
           v-model="search"
@@ -604,7 +616,11 @@ async function confirmBan(): Promise<void> {
     :viewer="viewerMode"
     @update:player-open="playerOn = $event === true"
     @clear-focus="focusedUserId = null"
-  />
+  >
+    <template v-if="panic.shown.value" #urgent>
+      <ChatPanicButton size="sm" :panicking="panic.panicking.value" @panic="panic.panic" />
+    </template>
+  </ChatDockHeader>
   <!-- Docked: the search field opens under the header, so the feed keeps the rest of the height. -->
   <div v-if="docked && searchShown" class="flex-none border-b border-border p-2">
     <SearchField v-model="search" :placeholder="$t('dashboard.chat.search.placeholder')" />
@@ -617,6 +633,14 @@ async function confirmBan(): Promise<void> {
   >
     <InlineNotice v-if="banFailed" tone="error" compact class="max-md:px-4 max-md:pt-3">
       {{ $t('dashboard.chat.ban.failed') }}
+    </InlineNotice>
+    <InlineNotice v-if="panic.failure.value"
+                  data-panic-failed
+                  tone="error"
+                  compact
+                  class="max-md:px-4 max-md:pt-3"
+    >
+      {{ $t('dashboard.chat.alarm.panicFailed', { reason: panic.failure.value }) }}
     </InlineNotice>
     <div class="flex min-h-0 flex-1 gap-3">
       <!-- With the stream on: the player on top and the chat under it on a narrow screen, the player taking the
