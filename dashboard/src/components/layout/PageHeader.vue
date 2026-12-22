@@ -63,7 +63,8 @@ const shownCrumb = computed<string | undefined>(() => {
 </script>
 
 <template>
-  <!-- A narrow pane drops the quiet text first (meta, then the crumb); past that the actions wrap to their own full-width line, starting at the left. -->
+  <!-- A narrow pane drops the quiet text first (meta, then the crumb); past that the actions wrap to their own full-width line, starting at the left.
+       A phone keeps them beside the title while they fit; past that they wrap, never past the screen edge. -->
   <header class="@container flex-none">
     <div
       class="flex min-h-16 flex-wrap items-center gap-x-3 gap-y-2 border-b border-border px-6 py-3 @2xl:flex-nowrap @2xl:py-0 max-md:min-h-12 max-md:gap-x-2 max-md:px-4 max-md:py-1.5"
@@ -83,7 +84,7 @@ const shownCrumb = computed<string | undefined>(() => {
         class="flex items-center gap-3"
         :class="
           $slots.actions
-            ? 'w-full flex-wrap @2xl:ml-auto @2xl:w-auto @2xl:shrink-0 @2xl:flex-nowrap max-md:ml-auto max-md:w-auto max-md:shrink-0 max-md:flex-nowrap max-md:gap-2'
+            ? 'w-full flex-wrap @2xl:ml-auto @2xl:w-auto @2xl:shrink-0 @2xl:flex-nowrap max-md:ml-auto max-md:w-auto max-md:max-w-full max-md:justify-end max-md:gap-2'
             : 'ml-auto shrink-0 flex-nowrap max-md:gap-2'
         "
       >

@@ -143,7 +143,13 @@ const listState = computed<PanelState>(() =>
           </template>
           <template #end>
             <slot name="end" :row="row" />
-            <StatusBadge v-if="isOff?.(row)" tone="off" :label="$t('common.state.off')" />
+            <!-- A phone shows the state by the switch alone, the same on every row: a word on the off rows only
+                 squeezed their text. -->
+            <StatusBadge v-if="isOff?.(row)"
+                         class="max-md:hidden"
+                         tone="off"
+                         :label="$t('common.state.off')"
+            />
           </template>
           <template #trailing>
             <slot name="trailing" :row="row" />
