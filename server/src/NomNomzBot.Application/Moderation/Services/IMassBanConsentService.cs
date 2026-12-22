@@ -37,6 +37,13 @@ public interface IMassBanConsentService
         CancellationToken ct = default
     );
 
+    /// <summary>
+    /// Sends the chat notices of queued batches, at most 20 per 30 seconds across every sweep, oldest first. The
+    /// background worker calls it every few seconds so a sweep request never waits on chat. Returns how many
+    /// notices went out.
+    /// </summary>
+    Task<int> SendPendingNoticesAsync(CancellationToken ct = default);
+
     /// <summary>Removes the moderator's opt-in for that channel; false when there was none.</summary>
     Task<bool> RemoveOptInAsync(
         Guid operatorUserId,

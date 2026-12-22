@@ -132,16 +132,22 @@ export function useRaidAssessments(channelId: MaybeRefOrGetter<string | null>) {
   return channelQuery(channelId, raidAssessmentsKey, readRaids);
 }
 
+// The ids to ban and the number of different accounts the confirm showed; the server refuses a list that no longer matches it.
+export type MassBanRequest = {
+  ids: string[];
+  confirmedCount: number;
+};
+
 export function useMassBanRaiders(
   channelId: MaybeRefOrGetter<string | null>,
 ) {
   return useMutation({
-    mutationFn: async (ids: string[]): Promise<void> => {
+    mutationFn: async ({ ids, confirmedCount }: MassBanRequest): Promise<void> => {
       const { error, response } = await client.POST(massBanPath, {
         params: { path: { version, channelId: toValue(channelId) as string } },
         body: {
           targets: ids.map((twitchUserId) => ({ twitchUserId })),
-          confirmedCount: new Set(ids).size,
+          confirmedCount,
         },
       });
 

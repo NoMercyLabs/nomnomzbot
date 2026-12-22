@@ -415,7 +415,7 @@
         "confirm": {
           "ban": {
             "title": "Mass ban raid accounts?",
-            "description": "Ban {count} assessed hostile accounts across participating channels?",
+            "description": "Ban {count} different accounts assessed hostile, across participating channels? The server checks this number and refuses the ban if the list changed.",
             "action": "Mass ban"
           },
           "clear": {

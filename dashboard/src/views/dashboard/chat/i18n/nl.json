@@ -415,7 +415,7 @@
         "confirm": {
           "ban": {
             "title": "Raidaccounts massaal verbannen?",
-            "description": "{count} beoordeelde vijandige accounts verbannen in deelnemende kanalen?",
+            "description": "{count} verschillende accounts die vijandig zijn beoordeeld verbannen in deelnemende kanalen? De server controleert dit aantal en weigert de ban als de lijst is veranderd.",
             "action": "Massaal verbannen"
           },
           "clear": {

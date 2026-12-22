@@ -12,32 +12,17 @@
 namespace NomNomzBot.Infrastructure.Moderation.MassBan;
 
 /// <summary>
-/// Holds the chat notices of one mass-ban sweep to Twitch's bot limit of 20 messages per 30 seconds, so a raid
-/// that reaches 200 channels does not send 200 notices at once. One pacer serves one sweep.
+/// Holds the chat notices of mass-ban sweeps to Twitch's bot limit of 20 messages per 30 seconds, so a raid that
+/// reaches 200 channels does not send 200 notices at once. The count of notices sent inside the window is read
+/// from the stamped batches, so the pace holds across ticks, restarts and instances.
 /// </summary>
-internal sealed class MassBanNoticePacer(TimeProvider clock)
+internal static class MassBanNoticePacer
 {
     private const int MaxNotices = 20;
-    private static readonly TimeSpan Window = TimeSpan.FromSeconds(30);
 
-    private readonly Queue<DateTimeOffset> _sentAt = new();
+    /// <summary>The span in which at most <see cref="MaxNotices"/> notices may leave.</summary>
+    public static readonly TimeSpan Window = TimeSpan.FromSeconds(30);
 
-    /// <summary>Returns when one more notice may go out, and counts it as sent.</summary>
-    public async Task WaitForTurnAsync(CancellationToken ct)
-    {
-        while (true)
-        {
-            DateTimeOffset now = clock.GetUtcNow();
-            while (_sentAt.Count > 0 && now - _sentAt.Peek() >= Window)
-                _sentAt.Dequeue();
-
-            if (_sentAt.Count < MaxNotices)
-            {
-                _sentAt.Enqueue(now);
-                return;
-            }
-
-            await Task.Delay(_sentAt.Peek() + Window - now, clock, ct);
-        }
-    }
+    /// <summary>How many more notices may go out now, given how many already left inside the window.</summary>
+    public static int FreeSlots(int sentInWindow) => Math.Max(0, MaxNotices - sentInWindow);
 }

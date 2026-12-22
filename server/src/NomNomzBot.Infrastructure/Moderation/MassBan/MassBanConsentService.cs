@@ -30,12 +30,15 @@ public sealed class MassBanConsentService : IMassBanConsentService
     private const int MaxTargets = 1000;
     private const int MaxReasonLength = 500;
     private const int MaxNoteLength = 500;
+    private const int MaxNoticesScanned = 50;
+    private static readonly TimeSpan NoticeGiveUpAfter = TimeSpan.FromMinutes(10);
 
     private readonly MassBanChannelPlanner _planner;
     private readonly IOperatorModeratedChannelResolver _channels;
     private readonly IApplicationDbContext _db;
     private readonly IBuiltinResponseComposer _composer;
     private readonly IChatProvider _chat;
+    private readonly MassBanLiveChannels _liveChannels;
     private readonly TimeProvider _clock;
     private readonly ILogger<MassBanConsentService> _logger;
 
@@ -45,6 +48,7 @@ public sealed class MassBanConsentService : IMassBanConsentService
         IApplicationDbContext db,
         IBuiltinResponseComposer composer,
         IChatProvider chat,
+        MassBanLiveChannels liveChannels,
         TimeProvider clock,
         ILogger<MassBanConsentService> logger
     )
@@ -54,6 +58,7 @@ public sealed class MassBanConsentService : IMassBanConsentService
         _db = db;
         _composer = composer;
         _chat = chat;
+        _liveChannels = liveChannels;
         _clock = clock;
         _logger = logger;
     }
@@ -122,26 +127,106 @@ public sealed class MassBanConsentService : IMassBanConsentService
         }
         await _db.SaveChangesAsync(ct);
 
-        List<MassBanChannelOutcome> outcomes = new(rows.Count);
-        MassBanNoticePacer pacer = new(_clock);
-        foreach ((MassBanChannelPlan channel, MassBanBatch? batch) in rows)
+        // The notices are not sent here: SendPendingNoticesAsync sends them in the background at the chat rate.
+        return Result.Success(
+            new MassBanSweepResult(
+                [
+                    .. rows.Select(row => new MassBanChannelOutcome(
+                        row.Plan.Channel.BroadcasterLogin,
+                        row.Plan.Status,
+                        row.Batch is null ? 0 : cleaned.Value.Count
+                    )),
+                ]
+            )
+        );
+    }
+
+    public async Task<int> SendPendingNoticesAsync(CancellationToken ct = default)
+    {
+        DateTime now = _clock.GetUtcNow().UtcDateTime;
+        DateTime windowStart = now - MassBanNoticePacer.Window;
+        int free = MassBanNoticePacer.FreeSlots(
+            await _db.MassBanBatches.CountAsync(b => b.NoticeSentAt > windowStart, ct)
+        );
+        if (free == 0)
+            return 0;
+
+        DateTime giveUpBefore = now - NoticeGiveUpAfter;
+        // A notice the chat refused stays unstamped and is tried again each pass, for ten minutes; the oldest go first.
+        var pending = await _db
+            .MassBanBatches.Where(b =>
+                b.NoticeSentAt == null
+                && b.ChannelId != null
+                && b.CompletedAt == null
+                && b.DeclinedAt == null
+                && b.RequestedAt >= giveUpBefore
+            )
+            .OrderBy(b => b.RequestedAt)
+            .Take(MaxNoticesScanned)
+            .Select(b => new { Batch = b, Accounts = b.Targets.Count })
+            .ToListAsync(ct);
+        if (pending.Count == 0)
+            return 0;
+
+        List<MassBanBatch> batches = [.. pending.Select(p => p.Batch)];
+        HashSet<string>? live = await LiveHeldChannelsAsync(batches, ct);
+        List<Guid> channelIds = [.. batches.Select(b => b.ChannelId).OfType<Guid>()];
+        Dictionary<Guid, Channel> channels = await _db
+            .Channels.Where(c => channelIds.Contains(c.Id))
+            .ToDictionaryAsync(c => c.Id, ct);
+
+        int sent = 0;
+        foreach (var row in pending)
         {
-            if (batch is null)
-            {
-                outcomes.Add(new(channel.Channel.BroadcasterLogin, channel.Status, 0));
+            if (sent == free)
+                break;
+            if (
+                row.Batch.ChannelId is not { } channelId
+                || !channels.TryGetValue(channelId, out Channel? channel)
+            )
                 continue;
-            }
-            string status = await AskIfAwaitingAsync(
-                channel,
-                batch,
-                cleaned.Value.Count,
-                pacer,
-                ct
-            );
-            outcomes.Add(new(channel.Channel.BroadcasterLogin, status, cleaned.Value.Count));
+
+            string slot = NoticeSlot(row.Batch, live);
+            if (await SendNoticeAsync(channel, row.Batch, row.Accounts, slot, ct))
+                sent++;
         }
 
-        return Result.Success(new MassBanSweepResult(outcomes));
+        return sent;
+    }
+
+    // The channels among the held batches that are live now. Null when Twitch cannot say: a held batch then
+    // counts as live, the same safe side the executor takes.
+    private async Task<HashSet<string>?> LiveHeldChannelsAsync(
+        List<MassBanBatch> batches,
+        CancellationToken ct
+    )
+    {
+        List<string> held =
+        [
+            .. batches
+                .Where(b => b.HoldWhileLive && b.ApprovedAt == null)
+                .Select(b => b.ChannelTwitchId),
+        ];
+        if (held.Count == 0)
+            return [];
+
+        Result<HashSet<string>> lookup = await _liveChannels.FindLiveAsync(held, ct);
+        return lookup.IsSuccess ? lookup.Value : null;
+    }
+
+    // A batch that waits for the streamer's yes asks for it; every other batch says who started it.
+    private static string NoticeSlot(MassBanBatch batch, HashSet<string>? live)
+    {
+        bool awaiting =
+            batch.HoldWhileLive
+            && batch.ApprovedAt == null
+            && (live is null || live.Contains(batch.ChannelTwitchId));
+        return (awaiting, batch.Action == MassBanAction.Ban) switch
+        {
+            (true, _) => BuiltinResponseSlots.MassBan.Request,
+            (false, true) => BuiltinResponseSlots.MassBan.Started,
+            (false, false) => BuiltinResponseSlots.MassBan.StartedRestrict,
+        };
     }
 
     public async Task<Result<MassBanSweepResult>> RequestConfirmedAsync(
@@ -380,34 +465,6 @@ public sealed class MassBanConsentService : IMassBanConsentService
             ],
         };
 
-    // A live channel the bot serves is told about its held batch; when the notice does not go out, the batch
-    // simply waits for the stream to end.
-    private async Task<string> AskIfAwaitingAsync(
-        MassBanChannelPlan channel,
-        MassBanBatch batch,
-        int count,
-        MassBanNoticePacer pacer,
-        CancellationToken ct
-    )
-    {
-        // Every path tells the streamer (S-MOD-ATTACKED-PROOF): a batch that waits asks for approval, one that
-        // runs at once says who started it. A channel the bot does not serve has no chat to tell.
-        if (channel.ServedChannel is null)
-            return channel.Status;
-
-        bool awaiting = channel.Status == MassBanChannelStatus.AwaitingApproval;
-        string slot = (awaiting, batch.Action == MassBanAction.Ban) switch
-        {
-            (true, _) => BuiltinResponseSlots.MassBan.Request,
-            (false, true) => BuiltinResponseSlots.MassBan.Started,
-            (false, false) => BuiltinResponseSlots.MassBan.StartedRestrict,
-        };
-        bool sent = await SendNoticeAsync(channel.ServedChannel, batch, count, slot, pacer, ct);
-        if (!sent)
-            return awaiting ? MassBanChannelStatus.HeldUntilOffline : channel.Status;
-        return channel.Status;
-    }
-
     // The one place a mass-ban notice goes out: attacked, own and other channels all pass through here, and a
     // notice that was accepted stamps the batch so the executor and a repeat call know it was sent.
     private async Task<bool> SendNoticeAsync(
@@ -415,7 +472,6 @@ public sealed class MassBanConsentService : IMassBanConsentService
         MassBanBatch batch,
         int count,
         string slot,
-        MassBanNoticePacer pacer,
         CancellationToken ct
     )
     {
@@ -443,13 +499,7 @@ public sealed class MassBanConsentService : IMassBanConsentService
         if (batch.NoticeSentAt is not null)
             return true;
 
-        // The turn is taken after the message is composed, so the send time is the paced time.
-        bool sent = false;
-        if (message.Length > 0)
-        {
-            await pacer.WaitForTurnAsync(ct);
-            sent = await _chat.SendMessageAsync(channel.Id, message, ct);
-        }
+        bool sent = message.Length > 0 && await _chat.SendMessageAsync(channel.Id, message, ct);
         if (!sent)
         {
             _logger.LogWarning(
