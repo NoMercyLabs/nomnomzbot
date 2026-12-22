@@ -303,6 +303,85 @@ DTOs: `Application/DTOs/Federation` and `Contracts/Federation`.
 
 Platform peer reads need `audit:read`. Peer writes (trust, revoke, key changes) need `iam:manage`. Channel opt-in routes sit at LeadModerator with `federation:optin:read|write|delete`.
 
+### Handshake and signed transport (WP-XTR-12)
+
+Status: design, not built. Owner decision 2026-12-21, verbatim: "i think the saas can function as origin for the handshakes just like it does for the streamdeck plugin".
+So the hosted server is the meeting place for two servers. The model is the Stream Deck device pairing in `AutomationPairingService` (`integrations.md`, D2 and P3).
+
+**Words.**
+- *Origin*: the hosted server (`https://nomnomz.bot`). It only passes the two offers between the servers.
+- *Server A*: the server that starts the handshake. *Server B*: the server that accepts it.
+- *Descriptor*: what a server says about itself: `InstanceId`, `DisplayName`, `BaseUrl`, `DeploymentMode`, `KeyId`, `Algorithm` (`rsa-sha256`), `PublicKeyPem`, and the key fingerprint.
+- *Fingerprint*: SHA-256 of the public key bytes, shown as 8 groups of 4 hex characters. People compare it by eye.
+
+**Decision: the signature is the proof, not mTLS.** Every envelope carries an `rsa-sha256` signature from a key the receiver has trusted. Self-hosted servers sit behind tunnels and proxies that end TLS, so a client certificate does not reach the bot. The "mTLS thumbprint" line in the `IFederationInboundGateway` comment and the mTLS item in *Not built* are replaced by this rule. TLS stays on for every call (HTTPS only).
+
+**Handshake steps.** Each step is refused unless the `federation` flag is on.
+1. The owner of server A (`iam:manage`) presses *Connect a server* on the federation page.
+2. Server A sends its descriptor to the origin: `POST /federation/v1/handshake/init`. The body also carries a nonce, an issue time, and a signature over these fields made with the key in the descriptor (proof that A holds the private key).
+3. The origin checks that signature and the issue time (no older than 2 minutes). It stores the offer in `ICacheService` for 10 minutes: `fedhs:{handshakeCode}` holds the offer, `fedhs:code:{userCode}` points to it. It answers with a `userCode` (8 characters, the pairing alphabet) and a secret `handshakeCode` (32 random bytes, only for server A).
+4. Server A shows the `userCode` and its own fingerprint. The owner of A gives both to the owner of B by any channel (chat, Discord, voice).
+5. The owner of server B (`iam:manage`) types the `userCode` on B's federation page. Server B sends `POST /federation/v1/handshake/accept` with the code and B's own signed descriptor.
+6. The origin applies the same rate limits as pairing (5 tries per client per minute, 30 in total per minute). It checks B's signature, attaches B's descriptor to the offer, deletes the `userCode` entry (single use), and returns A's descriptor to B.
+7. Server A polls `POST /federation/v1/handshake/poll` with its `handshakeCode` every 3 seconds. It gets B's descriptor once; the origin then deletes the offer.
+8. Each server checks the signature on the other's descriptor again. Then it stores the other server as a peer with `TrustState = Pending` and stores its key. Each server shows the other's fingerprint.
+9. The two owners compare the fingerprints. Each owner presses *Trust* (`TrustPeerAsync`, `iam:manage`). Trust is never set by the handshake itself.
+
+**What each side stores.**
+- Origin: only the two cache entries, for at most 10 minutes. No table rows, no keys kept after step 7.
+- Server A and B: one `FederationPeers` row for the other server (`InstanceId`, `DisplayName`, `BaseUrl`, `DeploymentMode`, `TrustState`, `FirstSeenAt`, `LastHandshakeAt`) and one `FederationPeerKeys` row (`KeyId`, `Algorithm`, `PublicKey`, `ValidFrom`, `IsActive`). Both columns already exist, including `BaseUrl`. No migration is needed.
+- Each server keeps its own private key in config (`Federation:SigningKeyId`, `Federation:SigningKeyPem`, `FederationSigningKeyProvider`). The private key never leaves the server.
+
+**How trust is proven.**
+- At handshake: the descriptor signature proves the sender holds the key. The fingerprint check by the two owners proves the origin did not swap a key.
+- On every request: the sender signs the envelope; the receiver checks it with the stored key of a trusted peer (gate order above).
+
+**How trust is taken back.**
+- *Revoke* on the peer (`RevokePeerAsync`, `iam:manage`) sets `TrustState = Revoked`. Gate 2 then refuses every envelope from that server with `peer_untrusted`. Nothing is journaled.
+- *Deactivate key* (`DeactivatePeerKeyAsync`) refuses envelopes signed with that key (`key_unknown`).
+- The other server sees `403 peer_untrusted` on its next send. Its sender stops sending to that peer and shows the reason on the federation page.
+- Key rotation: run the handshake again. The new key arrives as a second key on the existing peer (matched by `InstanceId`). It is not used until the owner trusts it after the fingerprint check.
+
+**A self-hosted server without the origin.**
+- Config `Federation:HandshakeOrigin`, default `https://nomnomz.bot`. Empty means: no origin, manual exchange only.
+- Each server publishes its descriptor at `GET /.well-known/federation-descriptor` (public data only).
+- Manual exchange: the owner types the other server's address. The server fetches the descriptor, checks its signature, and stores the peer as `Pending`. The owners compare fingerprints and press *Trust*. With no network path, the owner can paste the descriptor JSON instead.
+- The origin role runs only on the hosted deployment (`IsSaasDeploymentAsync`). On any other server the three `/federation/v1/handshake/*` routes answer `404`.
+
+**Signed transport.**
+- Inbound: `POST /api/v1/federation/inbound`. No user login (peers have no user token). Headers: `X-Federation-Instance`, `X-Federation-Key-Id`, `X-Federation-Algorithm`, `X-Federation-Signature`. Body: the `FederationEventEnvelope` JSON, at most 64 KB.
+- The controller finds the peer by `X-Federation-Instance`. It refuses before the gateway when the peer is unknown or a signature header is missing. Then it calls `ReceiveInboundAsync`. Nothing is journaled on any refusal.
+- Answers: `202` applied or accepted no-op; `401` for `signature_invalid`, `algorithm_unsupported`, `key_unknown`, or a missing header; `403` for `peer_untrusted` and `no_opt_in`; `409` for `replay`; `422` for `schema_invalid`. The body carries the reason code only.
+- Freshness: an envelope whose `OccurredAt` is more than 10 minutes old or more than 2 minutes in the future is refused as `replay`. The journal `EventId` dedupe covers the rest.
+- Rate limit per peer, through `IRateLimiterPartitionStore`.
+- Outbound: `IFederationOutboundSender.SendAsync(peerId, envelope)`. It sends only to a `Trusted` peer with a `BaseUrl`. It signs every envelope with `SignAsync`; a signing failure means nothing is sent. It posts to `{BaseUrl}/api/v1/federation/inbound` with the four headers, through a named `HttpClient` ("federation") with the standard resilience handler. The later `FederationOutboundDispatcher` uses this sender; it is not part of WP-XTR-12.
+
+**Threat list.**
+- Forged request from a stranger: no trusted key, refused at gate 1 or 2.
+- Tampered body in transit: the signature no longer matches, `signature_invalid`.
+- Replayed old request: `EventId` dedupe and the freshness window, `replay`.
+- Origin swaps a key during the handshake: the fingerprint check by the two owners catches it; trust stays `Pending`.
+- Stolen `userCode`: it is single use, valid 10 minutes, rate limited, and only creates a `Pending` peer. Trust still needs the owner.
+- Stolen `handshakeCode`: the attacker learns B's public descriptor only; no secret is in it.
+- Flood of inbound requests: per-peer rate limit, body size cap, refusal before any database write.
+- Unknown event type: `schema_invalid`, the closed accept-set.
+- Stolen private key: the owner of the other server revokes the peer or deactivates the key; the owner of the leaking server rotates the key and runs the handshake again.
+- Revoked peer keeps sending: refused at gate 2, nothing stored.
+
+**Endpoints a builder adds.**
+- Origin (hosted only): `POST /federation/v1/handshake/init`, `POST /federation/v1/handshake/accept`, `POST /federation/v1/handshake/poll`.
+- Every server: `POST /api/v1/federation/inbound`, `GET /.well-known/federation-descriptor`.
+- Dashboard API (`iam:manage`): `POST /api/v1/federation/handshake/start` (server A asks the origin), `POST /api/v1/federation/handshake/join` (server B types the code), `POST /api/v1/federation/peers/import` (manual exchange by address or pasted descriptor).
+
+**Files a builder needs.**
+- `Application/Contracts/Federation/IFederationHandshakeService.cs`, `IFederationOutboundSender.cs`, `FederationDescriptor.cs` (record plus fingerprint).
+- `Infrastructure/Federation/FederationHandshakeOriginService.cs` (the origin cache steps), `FederationHandshakeClient.cs` (server A and B calls to the origin), `FederationOutboundSender.cs`, `FederationDescriptorSigner.cs` (reuses the canonical-bytes style of `FederationEventSigner`).
+- `Api/Controllers/V1/FederationInboundController.cs`, `Api/Controllers/FederationHandshakeOriginController.cs`, `Api/Controllers/WellKnownFederationController.cs`; the dashboard routes go on `FederationController.cs`.
+- `Infrastructure/DependencyInjection.cs`: the new services and the named `HttpClient`.
+- `server/openapi/v1.json` and `dashboard/src/api/schema.d.ts`, made again from the code.
+- Dashboard federation page: *Connect a server*, *Join with a code*, fingerprint display. New words in `en.json` and `nl.json`.
+- Tests: `Infrastructure.Tests/Federation/FederationHandshakeTests.cs` (two servers exchange keys through one origin, both end with a `Pending` peer and the other's key; a second accept with the same code fails), `FederationOutboundSenderTests.cs` (every sent request carries a signature that `VerifyAsync` accepts; an untrusted peer gets nothing), `Api.Tests/Federation/FederationInboundControllerTests.cs` (unsigned, tampered, and revoked-peer requests answer 401 or 403 and leave the journal empty; a signed one returns 202 and adds one journal row).
+
 ## 2026-06-17-saas-architecture-flow
 
 Derived from `spec/scaling-qos.md`, `spec/event-store.md`, `spec/twitch-eventsub.md`. The diagrams are cut. The load-bearing properties stay.
