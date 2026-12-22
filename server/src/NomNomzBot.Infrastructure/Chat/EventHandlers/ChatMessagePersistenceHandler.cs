@@ -14,7 +14,6 @@ using NomNomzBot.Application.Abstractions.Persistence;
 using NomNomzBot.Application.Moderation.Services;
 using NomNomzBot.Domain.Chat.Entities;
 using NomNomzBot.Domain.Chat.Events;
-using NomNomzBot.Domain.Identity.Enums;
 using NomNomzBot.Domain.Moderation.Events;
 using NomNomzBot.Domain.Platform.Interfaces;
 
@@ -67,18 +66,7 @@ public sealed class ChatMessagePersistenceHandler(
         if (@event.BroadcasterId == Guid.Empty || string.IsNullOrEmpty(@event.MessageId))
             return;
 
-        if (
-            heldText is not null
-            && @event.Provider == AuthEnums.Platform.Twitch
-            && !string.IsNullOrWhiteSpace(@event.Message)
-            && await heldText.IsChatLineHeldAsync(
-                @event.BroadcasterId,
-                @event.UserId,
-                @event.Message,
-                @event.OccurredAt,
-                cancellationToken
-            )
-        )
+        if (heldText is not null && await heldText.IsLineHeldAsync(@event, cancellationToken))
             return;
 
         await SaveAsync(@event, messageType, cancellationToken);

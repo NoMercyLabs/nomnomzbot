@@ -153,17 +153,7 @@ public sealed class ChatMessageHandler
     private async Task<bool> IsHeldAsync(
         ChatMessageReceivedEvent @event,
         CancellationToken cancellationToken
-    ) =>
-        _heldText is not null
-        && @event.Provider == AuthEnums.Platform.Twitch
-        && !string.IsNullOrWhiteSpace(@event.Message)
-        && await _heldText.IsChatLineHeldAsync(
-            @event.BroadcasterId,
-            @event.UserId,
-            @event.Message,
-            @event.OccurredAt,
-            cancellationToken
-        );
+    ) => _heldText is not null && await _heldText.IsLineHeldAsync(@event, cancellationToken);
 
     private async Task DropHeldLineAsync(
         ChatMessageReceivedEvent @event,
