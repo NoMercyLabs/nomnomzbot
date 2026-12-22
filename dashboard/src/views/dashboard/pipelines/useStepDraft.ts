@@ -11,8 +11,9 @@
 
 // The steps the person is changing on the workbench, apart from the saved pipeline until Save. Every edit
 // replaces the list, so each one is a single undo step. A fresh load or a save starts a clean history.
+// Unsaved steps are never replaced: another person's save waits in `theirs` until the person picks one.
 import { useRefHistory } from '@vueuse/core';
-import { computed, nextTick, ref, watch, type ComputedRef, type Ref } from 'vue';
+import { computed, ref, watch, type ComputedRef, type Ref } from 'vue';
 
 import type { Pipeline, PipelineStep } from '@/api/pipelines';
 import { newId } from '@/lib/id';
@@ -59,58 +60,169 @@ export type StepDraft = {
   move: (id: string, spot: Spot) => void;
   // Adds at the spot, or at the end of the top level; gives the new step's id.
   add: (make: MakeSteps, spot?: Spot) => string | null;
+  // The version the draft is built on; a save sends it, so a save on top of a newer version is refused.
+  basedOn: Ref<string | undefined>;
+  // Another person's saved version, waiting while the person has unsaved steps.
+  theirs: Ref<SavedVersion | null>;
+  // Asks keep mine or load theirs about this saved version, as when a save was refused.
+  ask: (saved: SavedSteps) => void;
+  // Keeps the own steps, now built on their version, so the next save goes through.
+  keepMine: () => void;
+  // Puts their steps in as one edit, so one Undo brings the own steps back.
+  loadTheirs: () => void;
 };
 
 const mint = newId;
 
 // What the draft reads of a saved list: a pipeline, or any owner of one graph (a platform definition's payload).
-export type SavedSteps = Pick<Pipeline, 'id' | 'graph'>;
+export type SavedSteps = Pick<Pipeline, 'id' | 'graph'> & Partial<Pick<Pipeline, 'updatedAt'>>;
+
+// One saved version of the steps, ready to put in the draft.
+export type SavedVersion = {
+  steps: PipelineStep[];
+  updatedAt: string | undefined;
+};
 
 export function useStepDraft(saved: Ref<SavedSteps | undefined>) {
   // Vue's deep unwrap of the recursive JSON value type is unbounded, so the ref is typed as the list it holds.
   const steps = ref([]) as Ref<PipelineStep[]>;
   const baseline = ref('[]');
+  const basedOn = ref<string>();
+  // Holds a step list too, so it is typed the same way as the steps.
+  const theirs = ref(null) as Ref<SavedVersion | null>;
+  // The steps of the save in flight: the version that answers it is the own save, not someone else's.
+  let sending: string | null = null;
   const clipboard = ref([]) as Ref<PipelineStep[]>;
   // Recorded at once: a deferred record of the load would land after clear() and let Undo empty the list.
   const history = useRefHistory(steps, { capacity: 50, flush: 'sync' });
+  const dirty = computed(() => JSON.stringify(steps.value) !== baseline.value);
 
-  // Only other saved steps replace the draft: turning the pipeline off keeps the unsaved edits.
-  const savedSteps = computed(() =>
-    saved.value && JSON.stringify([saved.value.id, saved.value.graph.steps]));
+  function versionOf(source: SavedSteps) {
+    return {
+      steps: numberLanes(withIds(source.graph.steps, mint)),
+      updatedAt: source.updatedAt,
+    } as const satisfies SavedVersion;
+  }
 
-  watch(savedSteps, () => {
-    const pipeline = saved.value;
+  // The saved version the draft now builds on; the own steps stay as they are.
+  function settle(version: SavedVersion): void {
+    baseline.value = JSON.stringify(version.steps);
+    basedOn.value = version.updatedAt;
+    theirs.value = null;
+    sending = null;
+  }
 
-    if (!pipeline) return;
-
-    steps.value = numberLanes(withIds(pipeline.graph.steps, mint));
-    baseline.value = JSON.stringify(steps.value);
+  function load(version: SavedVersion): void {
+    steps.value = version.steps;
+    settle(version);
     history.clear();
+  }
+
+  function receive(version: SavedVersion): void {
+    const incoming = JSON.stringify(version.steps);
+    const newer = version.updatedAt !== basedOn.value;
+
+    // The same steps as saved before (a rollback, or a save of other fields), or an echo of the own steps.
+    if (incoming === baseline.value || incoming === JSON.stringify(steps.value)) {
+      if (newer) {
+        settle(version);
+      }
+
+      return;
+    }
+
+    // The answer to the own save: the steps saved are the ones sent, so it is no change by someone else.
+    if (newer && sending !== null) {
+      const unchanged = JSON.stringify(steps.value) === sending;
+
+      settle(version);
+
+      if (unchanged) {
+        load(version);
+      }
+
+      return;
+    }
+
+    // An optimistic copy of the own save keeps the old version stamp: it is not a new saved version.
+    if (!newer) return;
+
+    if (dirty.value) {
+      theirs.value = version;
+    } else {
+      load(version);
+    }
+  }
+
+  let loadedId: string | undefined;
+
+  const savedVersion = computed(() =>
+    saved.value && JSON.stringify([
+      saved.value.id,
+      saved.value.updatedAt,
+      saved.value.graph.steps,
+    ]));
+
+  // Another pipeline or the first load replaces the draft; another saved version of this one is received.
+  watch(savedVersion, () => {
+    const source = saved.value;
+
+    if (!source) return;
+
+    if (source.id === loadedId) {
+      receive(versionOf(source));
+
+      return;
+    }
+
+    loadedId = source.id;
+    load(versionOf(source));
   }, { immediate: true });
 
   return {
     steps,
-    dirty: computed(() => JSON.stringify(steps.value) !== baseline.value),
+    dirty,
     canUndo: history.canUndo,
     canRedo: history.canRedo,
     undo: history.undo,
     redo: history.redo,
+    basedOn,
+    theirs,
+    ask: (source: SavedSteps) => {
+      theirs.value = versionOf(source);
+    },
+    keepMine: () => {
+      const version = theirs.value;
+
+      if (version) {
+        settle(version);
+      }
+    },
+    loadTheirs: () => {
+      const version = theirs.value;
+
+      if (!version) return;
+
+      steps.value = version.steps;
+      settle(version);
+    },
     // Puts a restored draft in as one edit, so one Undo returns to the steps before it.
     replace: (restored: PipelineStep[]) => {
       steps.value = restored;
     },
-    // An optimistic save rolls the saved steps back on failure, and new saved steps replace the draft; the edits
-    // are put back once that has happened, so a failed save never throws away what a person built.
+    // Marks the steps as sent while the save runs. A failed save leaves the draft and its undo as they are: the
+    // rolled-back saved steps equal the version the draft is built on, so they change nothing.
     keepOnFailure: async <Result>(
       write: (edited: PipelineStep[]) => Promise<Result>,
     ): Promise<Result> => {
       const edited = steps.value;
 
+      sending = JSON.stringify(edited);
+
       try {
         return await write(edited);
       } catch (error: unknown) {
-        await nextTick();
-        steps.value = edited;
+        sending = null;
 
         throw error;
       }

@@ -256,6 +256,8 @@ export type PipelineChange = {
   isEnabled?: boolean;
   graph?: PipelineGraph;
   inputs?: PipelineInput[];
+  // The saved version the change was built on; the server refuses it when a newer one exists.
+  expectedUpdatedAt?: string;
 };
 
 async function writePipeline(
@@ -299,7 +301,11 @@ export function useSavePipeline(
       return saved;
     },
     // The workbench saves only a pipeline it has loaded, so the cached one is always there.
-    apply: (current: Pipeline | undefined, change: PipelineChange) =>
+    // The version stamp stays the saved one until the server answers with the new one.
+    apply: (
+      current: Pipeline | undefined,
+      { expectedUpdatedAt: _built, ...change }: PipelineChange,
+    ) =>
       ({ ...(current as Pipeline), ...change }) as const satisfies Pipeline,
   });
 }
