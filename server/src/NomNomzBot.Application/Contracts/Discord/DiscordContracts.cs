@@ -305,8 +305,6 @@ public sealed record DiscordPostableChannelDto(
 
 // ── Controller request DTOs (discord.md §5) ──────────────────────────────────
 
-public sealed record ServerConsentRequest(string ApprovedByDiscordUserId);
-
 public sealed record StreamerEnabledRequest(bool Enabled);
 
 /// <summary>The guild owner's "Post live members" switch for one linked server.</summary>

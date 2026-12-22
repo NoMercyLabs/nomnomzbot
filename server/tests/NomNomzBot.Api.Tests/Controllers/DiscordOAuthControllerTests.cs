@@ -480,13 +480,6 @@ public sealed class DiscordOAuthControllerTests
             CancellationToken ct = default
         ) => throw new NotSupportedException();
 
-        public Task<Result> ApproveServerConsentAsync(
-            Guid broadcasterId,
-            Guid connectionId,
-            string approvedByDiscordUserId,
-            CancellationToken ct = default
-        ) => throw new NotSupportedException();
-
         public Task<Result> RevokeServerConsentAsync(
             Guid broadcasterId,
             Guid connectionId,

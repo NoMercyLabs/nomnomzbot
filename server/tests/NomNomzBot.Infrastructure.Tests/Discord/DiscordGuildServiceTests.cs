@@ -313,6 +313,38 @@ public sealed class DiscordGuildServiceTests
         (await service.IsLinkActiveAsync(channel, enabledNotApproved)).Value.Should().BeFalse();
     }
 
+    /// <summary>
+    /// The only consent path is the Discord OAuth install. A server nobody authorized stays inactive even when the
+    /// streamer switches their side on, and the service offers no call that approves a server by a typed id.
+    /// </summary>
+    [Fact]
+    public async Task ServerNobodyAuthorized_StaysInactive_AndNoApproveCallExists()
+    {
+        using DiscordSqliteTestDatabase database = DiscordSqliteTestDatabase.Open();
+        Guid channel = await SeedChannelAsync(database);
+        Guid unauthorized = await SeedConnectionAsync(
+            database,
+            channel,
+            serverConsent: "pending",
+            streamerEnabled: false
+        );
+
+        await using (DiscordTestDbContext db = database.NewContext())
+        {
+            DiscordGuildService service = NewService(db, new(), new());
+            (await service.SetStreamerEnabledAsync(channel, unauthorized, true))
+                .IsSuccess.Should()
+                .BeTrue();
+            (await service.IsLinkActiveAsync(channel, unauthorized)).Value.Should().BeFalse();
+        }
+
+        typeof(IDiscordGuildService)
+            .GetMethods()
+            .Select(m => m.Name)
+            .Should()
+            .NotContain(name => name.Contains("ApproveServerConsent"));
+    }
+
     // ─── Helpers ─────────────────────────────────────────────────────────────
 
     private static DiscordGuildService NewService(

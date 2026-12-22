@@ -47,17 +47,6 @@ public interface IDiscordGuildService
     );
 
     /// <summary>
-    /// Server-admin approve. Sets <c>ServerConsentStatus=approved</c> + approver + timestamp; if the streamer
-    /// already enabled it, reaches both-opt-in and publishes <c>DiscordGuildLinkedEvent</c>.
-    /// </summary>
-    Task<Result> ApproveServerConsentAsync(
-        Guid broadcasterId,
-        Guid connectionId,
-        string approvedByDiscordUserId,
-        CancellationToken ct = default
-    );
-
-    /// <summary>
     /// Server-admin revoke. Sets <c>ServerConsentStatus=revoked</c>; breaks both-opt-in and publishes
     /// <c>DiscordGuildUnlinkedEvent("server_revoked")</c>.
     /// </summary>

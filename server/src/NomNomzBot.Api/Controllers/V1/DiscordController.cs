@@ -82,26 +82,7 @@ public class DiscordController : BaseController
         CancellationToken ct
     ) => ResultResponse(await _guilds.GetConnectionAsync(channelId, connectionId, ct));
 
-    /// <summary>Record the Discord server admin's consent on a guild connection — the server half of the both-opt-in handshake.</summary>
-    [RequireAction("discord:connection:write")]
-    [HttpPost("connections/{connectionId:guid}/server-consent")]
-    [ProducesResponseType<StatusResponseDto<object>>(StatusCodes.Status200OK)]
-    public async Task<IActionResult> ApproveServerConsent(
-        Guid channelId,
-        Guid connectionId,
-        [FromBody] ServerConsentRequest request,
-        CancellationToken ct
-    ) =>
-        ResultResponse(
-            await _guilds.ApproveServerConsentAsync(
-                channelId,
-                connectionId,
-                request.ApprovedByDiscordUserId,
-                ct
-            )
-        );
-
-    /// <summary>Withdraw the Discord server's consent from a guild connection, halting notifications until re-approved.</summary>
+    /// <summary>Withdraw the Discord server's consent from a guild connection, halting notifications until the server is added again through Discord.</summary>
     [RequireAction("discord:connection:write")]
     [NotDestructive(
         "Clears the guild consent flag on the connection; no rows are deleted and consent can be re-granted."

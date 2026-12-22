@@ -220,30 +220,6 @@ public sealed class DiscordGuildService : IDiscordGuildService
         return Result.Success(ToDto(stored));
     }
 
-    public async Task<Result> ApproveServerConsentAsync(
-        Guid broadcasterId,
-        Guid connectionId,
-        string approvedByDiscordUserId,
-        CancellationToken ct = default
-    )
-    {
-        DiscordGuildConnection? connection = await FindAsync(broadcasterId, connectionId, ct);
-        if (connection is null)
-            return Errors.NotFound<object>("Discord connection", connectionId.ToString());
-
-        bool wasActive = IsActive(connection);
-        connection.ServerConsentStatus = Approved;
-        connection.ApprovedByDiscordUserId = approvedByDiscordUserId;
-        connection.ApprovedAt = _timeProvider.GetUtcNow().UtcDateTime;
-
-        await _db.SaveChangesAsync(ct);
-
-        if (!wasActive && IsActive(connection))
-            await PublishLinkedAsync(connection, ct);
-
-        return Result.Success();
-    }
-
     public async Task<Result> RevokeServerConsentAsync(
         Guid broadcasterId,
         Guid connectionId,

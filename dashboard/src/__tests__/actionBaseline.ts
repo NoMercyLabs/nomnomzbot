@@ -87,9 +87,6 @@ export const actionBaseline: Record<string, readonly string[]> = {
   'discord/connections/guild/roles/assignable': [
     'GET /channels/{channelId}/discord/connections/{connectionId}/guild/roles/assignable',
   ],
-  'discord/connections/server-consent': [
-    'POST /channels/{channelId}/discord/connections/{connectionId}/server-consent',
-  ],
   'discord/interactions': ['POST /discord/interactions'],
   'discord/roles/opt-in': ['POST /channels/{channelId}/discord/roles/{roleId}/opt-in'],
   'discord/roles/opt-out': ['POST /channels/{channelId}/discord/roles/{roleId}/opt-out'],
