@@ -53,6 +53,16 @@ public interface ILockdownService
     );
 
     /// <summary>
+    /// Whether a lockdown on any of this broadcaster's platforms keeps <paramref name="output"/> off the
+    /// stream right now. False the moment the last window ends.
+    /// </summary>
+    Task<bool> IsOutputSilencedAsync(
+        Guid broadcasterId,
+        LockdownOutput output,
+        CancellationToken ct = default
+    );
+
+    /// <summary>
     /// Restore every window that has expired, was ended, or whose last restore left a control behind.
     /// Called by the sweep; safe to call at any time. Returns how many windows are now fully restored.
     /// </summary>
