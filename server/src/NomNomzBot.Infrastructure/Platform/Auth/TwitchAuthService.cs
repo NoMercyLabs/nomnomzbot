@@ -41,7 +41,6 @@ public sealed class TwitchAuthService : ITwitchAuthService
     private readonly Identity.IConnectionRefreshGate _refreshGate;
 
     private const string TokenEndpoint = "https://id.twitch.tv/oauth2/token";
-    private const string RevokeEndpoint = "https://id.twitch.tv/oauth2/revoke";
     private const string TwitchProvider = AuthEnums.IntegrationProvider.Twitch;
 
     // The bot's own Twitch connection uses the "<twitch>_bot" provider key. Both ride the SAME Twitch OAuth
@@ -389,55 +388,6 @@ public sealed class TwitchAuthService : ITwitchAuthService
                 );
             }
         }
-    }
-
-    /// <summary>Revoke the access token at Twitch and revoke the vaulted connection.</summary>
-    public async Task RevokeTokenAsync(
-        Guid? broadcasterId,
-        string provider,
-        CancellationToken ct = default
-    )
-    {
-        IntegrationConnection? connection = await ResolveConnectionAsync(
-            broadcasterId,
-            provider,
-            ct
-        );
-        if (connection is null)
-            return;
-
-        Result<DecryptedTokenDto> access = await _vault.GetAccessTokenAsync(connection.Id, ct);
-        SystemAppCredentials? app = await _credentials.GetAsync(TwitchProvider, ct);
-        if (access.IsSuccess && app is not null)
-        {
-            FormUrlEncodedContent form = new(
-                new Dictionary<string, string>
-                {
-                    ["client_id"] = app.ClientId,
-                    ["token"] = access.Value.Value,
-                }
-            );
-            try
-            {
-                await _http.PostAsync(RevokeEndpoint, form, ct);
-            }
-            catch (Exception ex) when (!ct.IsCancellationRequested)
-            {
-                _logger.LogWarning(
-                    ex,
-                    "Token revocation request failed for {BroadcasterId}/{Provider}",
-                    broadcasterId,
-                    provider
-                );
-            }
-        }
-
-        await _vault.RevokeConnectionAsync(connection.Id, "token_revoked", ct);
-        _logger.LogInformation(
-            "Revoked token for {BroadcasterId}/{Provider}",
-            broadcasterId,
-            provider
-        );
     }
 
     private async Task<IntegrationConnection?> ResolveConnectionByIdAsync(

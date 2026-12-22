@@ -44,6 +44,8 @@ public class IntegrationsController : BaseController
     private readonly IIntegrationBlastRadiusService _blastRadius;
     private readonly IStreamingPlatformService _platforms;
     private readonly IAuthService _auth;
+    private readonly IProviderTokenRevocationService _providerRevocation;
+    private readonly IChannelTokenRevocationService _channelRevocation;
 
     public IntegrationsController(
         IApplicationDbContext db,
@@ -54,9 +56,13 @@ public class IntegrationsController : BaseController
         IIntegrationTokenVault tokenVault,
         IIntegrationBlastRadiusService blastRadius,
         IStreamingPlatformService platforms,
-        IAuthService auth
+        IAuthService auth,
+        IProviderTokenRevocationService providerRevocation,
+        IChannelTokenRevocationService channelRevocation
     )
     {
+        _providerRevocation = providerRevocation;
+        _channelRevocation = channelRevocation;
         _auth = auth;
         _platforms = platforms;
         _db = db;
@@ -269,6 +275,9 @@ public class IntegrationsController : BaseController
 
         foreach (Guid connectionId in vaulted)
         {
+            // The provider revoke goes first, while the token is still readable. A refusal there is logged by
+            // the revoker and never stops the local removal.
+            await _providerRevocation.RevokeAtProviderAsync(tenantId, connectionId, id, ct);
             Result revoked = await _tokenVault.RevokeConnectionAsync(
                 connectionId,
                 "Disconnected via dashboard",
@@ -285,6 +294,19 @@ public class IntegrationsController : BaseController
         }
 
         return NoContent();
+    }
+
+    /// <summary>The kill switch: revokes every stored token of the channel at its provider (best effort) and
+    /// removes them locally. Broadcaster only. The confirm step shows the count from the integrations list.</summary>
+    [RequireAction("integration:revoke-all")]
+    [DestructiveAction(HasCountedBlastRadius = true)]
+    [HttpDelete]
+    [ProducesResponseType<StatusResponseDto<ChannelTokenRevocationDto>>(StatusCodes.Status200OK)]
+    public async Task<IActionResult> RevokeAllTokens(string channelId, CancellationToken ct)
+    {
+        if (!Guid.TryParse(channelId, out Guid tenantId))
+            return BadRequestResponse("Invalid channel id.");
+        return ResultResponse(await _channelRevocation.RevokeAllAsync(tenantId, ct));
     }
 
     // ── Helpers ───────────────────────────────────────────────────────────────

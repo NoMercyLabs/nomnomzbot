@@ -45,6 +45,7 @@ public sealed class IntegrationOAuthService : IIntegrationOAuthService
 
     private readonly IOAuthProviderRegistry _registry;
     private readonly IIntegrationTokenVault _vault;
+    private readonly IProviderTokenRevocationService _providerRevocation;
     private readonly IDiscordGuildService _discord;
     private readonly IKickApiClient _kick;
     private readonly IIntegrationCapabilityStore _capabilities;
@@ -60,6 +61,7 @@ public sealed class IntegrationOAuthService : IIntegrationOAuthService
     public IntegrationOAuthService(
         IOAuthProviderRegistry registry,
         IIntegrationTokenVault vault,
+        IProviderTokenRevocationService providerRevocation,
         IDiscordGuildService discord,
         IKickApiClient kick,
         IIntegrationCapabilityStore capabilities,
@@ -75,6 +77,7 @@ public sealed class IntegrationOAuthService : IIntegrationOAuthService
     {
         _registry = registry;
         _vault = vault;
+        _providerRevocation = providerRevocation;
         _discord = discord;
         _kick = kick;
         _capabilities = capabilities;
@@ -358,6 +361,15 @@ public sealed class IntegrationOAuthService : IIntegrationOAuthService
 
         if (string.Equals(provider, "kick", StringComparison.OrdinalIgnoreCase))
             await UnsubscribeKickWebhooksAsync(connection.Id, cancellationToken);
+
+        // Take the grant back at the provider first, while the token is still readable. A refusal is logged
+        // by the revoker and never blocks the local removal.
+        await _providerRevocation.RevokeAtProviderAsync(
+            broadcasterId,
+            connection.Id,
+            connection.Provider,
+            cancellationToken
+        );
 
         return await _vault.RevokeConnectionAsync(
             connection.Id,

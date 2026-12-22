@@ -17,6 +17,7 @@ using NomNomzBot.Application.Common.Models;
 using NomNomzBot.Application.Contracts.Discord;
 using NomNomzBot.Application.Identity.Dtos;
 using NomNomzBot.Application.Identity.Services;
+using NomNomzBot.Application.Integrations.Services;
 using NomNomzBot.Domain.Discord.Entities;
 using NomNomzBot.Domain.Discord.Events;
 using NomNomzBot.Domain.Platform.Interfaces;
@@ -45,6 +46,7 @@ public sealed class DiscordGuildService : IDiscordGuildService
     private readonly IEventBus _eventBus;
     private readonly TimeProvider _timeProvider;
     private readonly IPipelineStepReferenceScanner _stepReferences;
+    private readonly IProviderTokenRevocationService _providerRevocation;
 
     public DiscordGuildService(
         IApplicationDbContext db,
@@ -52,9 +54,11 @@ public sealed class DiscordGuildService : IDiscordGuildService
         IUnitOfWork unitOfWork,
         IEventBus eventBus,
         TimeProvider timeProvider,
-        IPipelineStepReferenceScanner stepReferences
+        IPipelineStepReferenceScanner stepReferences,
+        IProviderTokenRevocationService providerRevocation
     )
     {
+        _providerRevocation = providerRevocation;
         _db = db;
         _vault = vault;
         _unitOfWork = unitOfWork;
@@ -319,7 +323,16 @@ public sealed class DiscordGuildService : IDiscordGuildService
                     .Select(c => (Guid?)c.Id)
                     .FirstOrDefaultAsync(token);
                 if (vaultConnectionId is { } vid)
+                {
+                    // Discord revokes the bot token too; a refusal is logged there and never blocks this removal.
+                    await _providerRevocation.RevokeAtProviderAsync(
+                        broadcasterId,
+                        vid,
+                        Provider,
+                        token
+                    );
                     await _vault.RevokeConnectionAsync(vid, "discord_disconnected", token);
+                }
             },
             ct
         );

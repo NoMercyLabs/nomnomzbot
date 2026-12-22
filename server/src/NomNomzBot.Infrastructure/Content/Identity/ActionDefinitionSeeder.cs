@@ -405,6 +405,8 @@ public sealed class ActionDefinitionSeeder : ISeeder
         MFloor("widget:install", Editor, Mod);
         M("integration:read", Mod);
         M("integration:write", Editor);
+        // The kill switch takes back every stored token of the channel at once: the broadcaster's call alone.
+        M("integration:revoke-all", Broadcaster, DangerTier.Critical);
         M("community:read", Mod);
         // Managing a viewer's trust level is a per-viewer moderation-tier community write.
         M("community:trust:write", Mod);
