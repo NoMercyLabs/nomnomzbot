@@ -14,7 +14,6 @@ using Microsoft.EntityFrameworkCore;
 using NomNomzBot.Application.Common.Models;
 using NomNomzBot.Application.Moderation.Services;
 using NomNomzBot.Domain.Moderation.Entities;
-using NomNomzBot.Infrastructure.Moderation.MassBan;
 using NSubstitute;
 
 namespace NomNomzBot.Infrastructure.Tests.Moderation.MassBan;
