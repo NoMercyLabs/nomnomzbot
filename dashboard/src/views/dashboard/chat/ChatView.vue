@@ -60,6 +60,8 @@ import { useQueueDecision } from '@/composables/useQueueDecision';
 import ShieldToggle from '@/layouts/dashboard/ShieldToggle.vue';
 
 import { useChatDisplay } from './chatDisplay';
+import { keepsLine, shownEvent, useChatEventDisplay } from './eventDisplay';
+import EventLine from './components/EventLine.vue';
 import { type BanRequest, buildSlashTargets, type SlashTarget } from './slashCommands';
 import AttentionLine from './components/AttentionLine.vue';
 import ChatDockHeader from './components/ChatDockHeader.vue';
@@ -209,6 +211,7 @@ watch(dockSearchOpen, (open) => {
 });
 
 const display = useChatDisplay();
+const eventDisplay = useChatEventDisplay();
 const displayOpen = ref(false);
 const modToolsOpen = ref(false);
 const identityOpen = ref(false);
@@ -267,7 +270,8 @@ const visible = computed<ChatLineData[]>(() =>
       !(!display.value.commands && line.isCommand) &&
       !(!display.value.relayed && line.messageType === 'relayed') &&
       !(display.value.deleted === 'hide' && line.removed === 'deleted') &&
-      !(viewerRoute && Boolean(line.removed)),
+      !(viewerRoute && Boolean(line.removed)) &&
+      keepsLine(line, eventDisplay.value),
   ));
 
 const panelState = usePanelState(history, () =>
@@ -714,6 +718,15 @@ async function confirmBan(): Promise<void> {
                   @allow="decision.allow"
                   @deny="decision.holdDeny"
                   @undo-deny="decision.cancelDeny"
+                />
+                <EventLine
+                  v-else-if="shownEvent(item, eventDisplay)"
+                  :line="item"
+                  :event="shownEvent(item, eventDisplay)!"
+                  :display="display"
+                  :me="me"
+                  :compact="poppedOut"
+                  :viewer="viewerMode"
                 />
                 <RedemptionLine
                   v-else-if="item.redemption"

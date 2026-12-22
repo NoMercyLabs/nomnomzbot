@@ -20,6 +20,8 @@ import {
 } from '@/api/chat';
 import type { KeyParts } from '@/lib/array';
 
+import { channelEventLine, isRepeatStep } from './channelEventLines';
+import { hasChatTwin, withoutEventTwin } from './eventTwins';
 import type { HubEventContext, HubEventHandler } from './hubEvent';
 import type {
   ChannelEventPayload,
@@ -125,7 +127,17 @@ function joinFeed(queries: HubEventContext['queries'], feed: ChatLine[], line: C
   if (feed.some((existing) => existing.id === line.id))
     return feed;
 
-  return withEmotes(queries, feed, line).slice(-chatLineLimit);
+  return withEmotes(queries, withoutEventTwin(feed, line), line).slice(-chatLineLimit);
+}
+
+// A channel event joins the feed unless its chat line already tells it, or it repeats a hype train level.
+function appendEventLine(queries: HubEventContext['queries'], line: ChatLine): void {
+  for (const key of feedKeys(line.channelId)) {
+    queries.setQueryData<ChatLine[]>(key, (feed) =>
+      feed && !hasChatTwin(feed, line) && !isRepeatStep(feed, line)
+        ? joinFeed(queries, feed, line)
+        : feed);
+  }
 }
 
 // A new line joins its channel's feed once, by its place in time; a feed never loaded has no cache to join.
@@ -168,6 +180,12 @@ export const chatHandlers: [
   {
     event: 'ChannelEvent',
     handle: ({ queries }, event) => {
+      const eventLine = channelEventLine(event);
+
+      if (eventLine) {
+        appendEventLine(queries, eventLine);
+      }
+
       if (event.type === 'message_deleted') {
         const { messageId } = event.data as MessageDeletedPayload;
 

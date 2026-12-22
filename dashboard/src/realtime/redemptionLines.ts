@@ -13,15 +13,17 @@ import type { ChatLine, ChatLineRedemption } from '@/api/chat';
 
 import type { RedemptionActivityPayload, RewardRedeemedPayload } from './payloads';
 
-// What every redemption line has in common: a chat line from a viewer who sent no message of their own.
-function redemptionLine(
-  id: string,
-  who: Pick<ChatLine, 'userId' | 'displayName' | 'username' | 'channelId' | 'timestamp' | 'message' | 'color'>,
-  redemption: ChatLineRedemption['redemption'],
-): ChatLine {
+export type LineWho = Pick<
+  ChatLine,
+  'userId' | 'displayName' | 'username' | 'channelId' | 'timestamp' | 'message' | 'color'
+>;
+
+// What every line the hub builds from an event has in common: a chat line from a viewer who sent no
+// message of their own.
+export function eventBaseLine(id: string, who: LineWho): ChatLine {
   return {
     ...who,
-    id: `redemption:${id}`,
+    id,
     fragments: [],
     userType: 'viewer',
     isSubscriber: false,
@@ -33,8 +35,19 @@ function redemptionLine(
     isCommand: false,
     badges: [],
     bitsAmount: 0,
-    messageType: 'redemption',
+    messageType: 'text',
     provider: 'twitch',
+  };
+}
+
+function redemptionLine(
+  id: string,
+  who: LineWho,
+  redemption: ChatLineRedemption['redemption'],
+): ChatLine {
+  return {
+    ...eventBaseLine(`redemption:${id}`, who),
+    messageType: 'redemption',
     redemption,
   };
 }

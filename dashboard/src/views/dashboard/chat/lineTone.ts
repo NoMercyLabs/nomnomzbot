@@ -22,6 +22,17 @@ export const lineToneWash = {
   violet: 'bg-role-subscriber/10',
 } as const satisfies Record<LineTone, string>;
 
+// The loudest event (a raid, a gift bomb, a hype train level): twice the tint and one inner ring in its tone,
+// the only accent mark a chat line carries.
+export const lineToneLoud = {
+  neutral: 'bg-muted ring-1 ring-inset ring-foreground/30',
+  primary: 'bg-primary/20 ring-1 ring-inset ring-primary/60',
+  info: 'bg-role-artist/20 ring-1 ring-inset ring-role-artist/60',
+  success: 'bg-success/20 ring-1 ring-inset ring-success/60',
+  warning: 'bg-warning/20 ring-1 ring-inset ring-warning/60',
+  violet: 'bg-role-subscriber/20 ring-1 ring-inset ring-role-subscriber/60',
+} as const satisfies Record<LineTone, string>;
+
 export const lineToneIcon = {
   neutral: 'text-muted-foreground',
   primary: 'text-primary',

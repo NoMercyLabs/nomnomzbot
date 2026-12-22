@@ -308,6 +308,83 @@
         "profile": "Open profile of {name}",
         "profileTip": "Open profile"
       },
+      "event": {
+        "settings": {
+          "title": "Events",
+          "show": "Show events in chat",
+          "showHelp": "Raids, subs, cheers and other events stand out in the chat, the biggest the most.",
+          "group": {
+            "raids": "Raids",
+            "hypeTrain": "Hype trains",
+            "subs": "Subs and gift subs",
+            "cheers": "Cheers and donations",
+            "redemptions": "Reward redemptions",
+            "follows": "Follows",
+            "shoutouts": "Shoutouts",
+            "polls": "Polls and predictions",
+            "roles": "New moderators and VIPs",
+            "adBreaks": "Ad breaks",
+            "milestones": "Watch streaks and anniversaries"
+          }
+        },
+        "kind": {
+          "raid": "Raid",
+          "unraid": "Raid canceled",
+          "hypeTrainBegin": "Hype train started",
+          "hypeTrainLevel": "Hype train level up",
+          "hypeTrainEnd": "Hype train ended",
+          "giftBomb": "Gift subs",
+          "subGift": "Gift sub",
+          "sub": "Subscription",
+          "resub": "Resubscription",
+          "upgrade": "Sub upgrade",
+          "payItForward": "Pay it forward",
+          "cheer": "Cheer",
+          "bitsBadge": "Bits badge",
+          "charity": "Charity donation",
+          "redemption": "Reward redeemed",
+          "follow": "New follower",
+          "shoutoutReceived": "Shoutout received",
+          "shoutoutSent": "Shoutout given",
+          "pollBegin": "Poll started",
+          "pollEnd": "Poll ended",
+          "predictionBegin": "Prediction started",
+          "predictionLock": "Prediction locked",
+          "predictionEnd": "Prediction ended",
+          "moderatorAdded": "New moderator",
+          "moderatorRemoved": "Moderator removed",
+          "vipAdded": "New VIP",
+          "vipRemoved": "VIP removed",
+          "adBreak": "Ad break",
+          "watchStreak": "Watch streak",
+          "modiversary": "Moderator anniversary",
+          "giftedDrops": "Gifted Drops"
+        },
+        "verb": {
+          "raid": "raided with",
+          "giftBomb": "gifted",
+          "subGift": "gifted a sub to",
+          "sub": "subscribed",
+          "resub": "resubscribed",
+          "cheer": "cheered",
+          "redemption": "redeemed",
+          "follow": "followed",
+          "shoutoutReceived": "shouted you out to",
+          "shoutoutSent": "got your shoutout",
+          "moderatorAdded": "is now a moderator",
+          "moderatorRemoved": "is no longer a moderator",
+          "vipAdded": "is now a VIP",
+          "vipRemoved": "is no longer a VIP"
+        },
+        "amount": {
+          "viewers": "{count} viewer | {count} viewers",
+          "bits": "{count} Bit | {count} Bits",
+          "gifts": "{count} sub | {count} subs",
+          "months": "{count} month | {count} months",
+          "level": "level {count} | level {count}",
+          "tier": "Tier {tier}"
+        }
+      },
       "native": {
         "notice": {
           "sub": "Twitch subscription",
