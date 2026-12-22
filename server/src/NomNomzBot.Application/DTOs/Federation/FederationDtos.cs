@@ -73,24 +73,3 @@ public sealed record UpsertChannelFederationOptInRequest(
     string Direction,
     bool IsEnabled
 );
-
-// Handshake / instance identity.
-
-public sealed record FederationInstanceDescriptorDto(
-    string InstanceId,
-    string DeploymentMode,
-    string BaseUrl,
-    string JwksUri,
-    string SigningKeyId,
-    string SigningPublicKey,
-    string SigningAlgorithm
-);
-
-public sealed record FederationHandshakeRequest(
-    string InstanceId,
-    string DeploymentMode,
-    string BaseUrl,
-    string SigningKeyId,
-    string SigningPublicKey,
-    string SigningAlgorithm
-);

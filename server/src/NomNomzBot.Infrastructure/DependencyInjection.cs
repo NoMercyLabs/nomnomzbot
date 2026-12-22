@@ -335,6 +335,28 @@ public static class DependencyInjection
             Application.Contracts.Federation.IFederationSigningKeyProvider,
             Federation.FederationSigningKeyProvider
         >();
+        // WP-XTR-12 signed road: the inbound receiver in front of the gateway, the outbound sender, and the
+        // handshake through the hosted origin (the origin service itself is bound by the I<X>Service scan).
+        services.AddSingleton<
+            Application.Contracts.Federation.IFederationDescriptorSigner,
+            Federation.FederationDescriptorSigner
+        >();
+        services.AddScoped<
+            Application.Contracts.Federation.IFederationInboundReceiver,
+            Federation.FederationInboundReceiver
+        >();
+        services.AddScoped<
+            Application.Contracts.Federation.IFederationOutboundSender,
+            Federation.FederationOutboundSender
+        >();
+        services.AddScoped<
+            Application.Contracts.Federation.IFederationHandshakeClient,
+            Federation.FederationHandshakeClient
+        >();
+        services.AddHttpClient(
+            Federation.FederationWire.HttpClientName,
+            client => client.Timeout = TimeSpan.FromSeconds(15)
+        );
 
         // §3.10 manage surface (music-sr.md) — capability-gating front over the registered providers;
         // scoped because it delegates to the scoped IMusicProvider instances. Explicit registration:
