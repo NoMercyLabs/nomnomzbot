@@ -1249,4 +1249,159 @@ public sealed class ModerationQueueServiceTests
                 Arg.Any<CancellationToken>()
             );
     }
+
+    // The chat feed shows each item that needs the streamer at the moment it is held, and updates it in place
+    // when anyone resolves it (Stoney 2026-12-22: "i missed a held message ... i need to be able to see all items
+    // that require my attention").
+    [Fact]
+    public async Task AnAutoModHold_TellsTheChatFeed_WhoWhatAndWhy()
+    {
+        IEventBus events = Substitute.For<IEventBus>();
+        (
+            ModerationQueueService service,
+            ModerationServiceTestDbContext db,
+            ITwitchModerationApi twitch
+        ) = await BuildAsync(events: events);
+        AutoModMessageHeldQueueHandler hold = new(service, NoSpamCheck(), twitch);
+
+        await hold.HandleAsync(
+            new AutoModMessageHeldEvent
+            {
+                BroadcasterId = Tenant,
+                UserId = "9001",
+                UserDisplayName = "MrDeamonWolf",
+                UserLogin = "mrdeamonwolf",
+                MessageId = "amsg-feed-1",
+                Text = "held for a good reason",
+                Category = "aggression",
+                Level = 2,
+                HeldAt = DateTimeOffset.UtcNow,
+            }
+        );
+
+        ModerationQueueItem row = await db.ModerationQueueItems.SingleAsync();
+        await events
+            .Received(1)
+            .PublishAsync(
+                Arg.Is<ModerationQueueItemChangedEvent>(e =>
+                    e.BroadcasterId == Tenant
+                    && e.ItemId == row.Id
+                    && e.Source == "automod"
+                    && e.Status == "pending"
+                    && e.TargetTwitchUserId == "9001"
+                    && e.TargetUsername == "MrDeamonWolf"
+                    && e.Message == "held for a good reason"
+                    && e.Category == "aggression"
+                    && e.HeldAt == row.CreatedAt
+                    && e.ResolvedByName == null
+                ),
+                Arg.Any<CancellationToken>()
+            );
+    }
+
+    [Fact]
+    public async Task TheBotsOwnHold_TellsTheChatFeed_WithItsRule()
+    {
+        IEventBus events = Substitute.For<IEventBus>();
+        (ModerationQueueService service, _, _) = await BuildAsync(events: events);
+
+        await service.EnqueueHeldMessageAsync(
+            Tenant,
+            "filter-msg-1",
+            "9001",
+            "chatter",
+            "buy followers",
+            "No selling",
+            default,
+            ModerationQueueSource.ChatFilter
+        );
+
+        await events
+            .Received(1)
+            .PublishAsync(
+                Arg.Is<ModerationQueueItemChangedEvent>(e =>
+                    e.Source == "chatfilter"
+                    && e.Status == "pending"
+                    && e.Category == "No selling"
+                    && e.Message == "buy followers"
+                ),
+                Arg.Any<CancellationToken>()
+            );
+    }
+
+    [Fact]
+    public async Task AnotherModeratorsVerdict_ResolvesTheFeedItem_WithTheirName()
+    {
+        IEventBus events = Substitute.For<IEventBus>();
+        (ModerationQueueService service, ModerationServiceTestDbContext db, _) = await BuildAsync(
+            events: events
+        );
+        await service.EnqueueHeldMessageAsync(
+            Tenant,
+            "amsg-feed-2",
+            "9001",
+            "chatter",
+            "text",
+            "swearing"
+        );
+        AutoModMessageUpdatedQueueHandler update = new(service);
+
+        await update.HandleAsync(
+            new AutoModMessageUpdatedEvent
+            {
+                BroadcasterId = Tenant,
+                MessageId = "amsg-feed-2",
+                UserId = "9001",
+                UserDisplayName = "chatter",
+                UserLogin = "chatter",
+                ModeratorId = "5005",
+                ModeratorDisplayName = "ModHere",
+                Status = "denied",
+            }
+        );
+
+        ModerationQueueItem row = await db.ModerationQueueItems.SingleAsync();
+        await events
+            .Received(1)
+            .PublishAsync(
+                Arg.Is<ModerationQueueItemChangedEvent>(e =>
+                    e.ItemId == row.Id
+                    && e.Status == "denied"
+                    && e.ResolvedByName == "ModHere"
+                    && e.ResolvedAt != null
+                ),
+                Arg.Any<CancellationToken>()
+            );
+    }
+
+    [Fact]
+    public async Task ADashboardVerdict_ResolvesTheFeedItem()
+    {
+        IEventBus events = Substitute.For<IEventBus>();
+        (ModerationQueueService service, _, _) = await BuildAsync(events: events);
+        Result<Guid> enqueued = await service.EnqueueHeldMessageAsync(
+            Tenant,
+            "amsg-feed-3",
+            "9001",
+            "chatter",
+            "text",
+            "swearing"
+        );
+
+        await service.ResolveAsync(
+            BroadcasterId,
+            enqueued.Value,
+            new ResolveModerationQueueItemRequest { Action = "approve" },
+            Guid.NewGuid().ToString()
+        );
+
+        await events
+            .Received(1)
+            .PublishAsync(
+                Arg.Is<ModerationQueueItemChangedEvent>(e =>
+                    e.ItemId == enqueued.Value && e.Status == "approved"
+                ),
+                Arg.Any<CancellationToken>()
+            );
+    }
 }
