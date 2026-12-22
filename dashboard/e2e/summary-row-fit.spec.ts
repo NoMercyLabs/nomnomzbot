@@ -91,6 +91,18 @@ for (const width of [430, 350, 300]) {
   });
 }
 
+// The Guest Star slot row at a phone's panel width: its controls wrap inside the row instead of past its edge.
+test('in a 358px panel every control of a crowded row stays inside the panel', async ({ page }) => {
+  await open(page, 358);
+  const panel = (await page.locator('[data-slot="panel-card"]').boundingBox())!;
+  const controls = page.locator('[data-row="guest"] [data-slot="summary-row-trailing"] > *');
+  const rightEdges = await controls.evaluateAll((elements) =>
+    elements.map((element) => element.getBoundingClientRect().right));
+
+  expect(rightEdges).toHaveLength(5);
+  expect(Math.max(...rightEdges)).toBeLessThanOrEqual(panel.x + panel.width);
+});
+
 test('a wide panel keeps both poll buttons beside the text', async ({ page }) => {
   await open(page, 900);
   const row = page.locator('[data-row="poll"]');

@@ -9,7 +9,7 @@
 //  SPDX-License-Identifier: PolyForm-Noncommercial-1.0.0
 // -----------------------------------------------------------------------------
 
-// The phone rules a page is measured against. Rules a to c fail the test; d and e are reported for follow-up.
+// The phone rules a page is measured against. Rules a, b, c and e fail the test; d is reported for follow-up.
 export type PhoneRule = 'a-wider' | 'b-tall-header' | 'c-empty-bar' | 'd-narrow-search' | 'e-cut-control';
 
 export type PhoneFinding = {
@@ -46,10 +46,12 @@ export function measurePhoneRules(limit: number): PhoneFinding[] {
     const box = element.getBoundingClientRect();
     const style = getComputedStyle(element);
 
+    // checkVisibility also sees a closed part that keeps its layout (hidden="until-found", a collapsible).
     return box.width > 2 &&
       box.height > 2 &&
       style.visibility !== 'hidden' &&
-      Number(style.opacity) > 0;
+      Number(style.opacity) > 0 &&
+      element.checkVisibility();
   };
 
   // A part past the screen edge is fine inside a card that cuts it or a short strip that scrolls sideways (tabs).
@@ -152,15 +154,33 @@ export function measurePhoneRules(limit: number): PhoneFinding[] {
   const controlSelector = 'button, a[href], input, select, textarea, [role="switch"], [role="tab"]';
   const controls = [...main.querySelectorAll(controlSelector)].filter(shown);
 
+  // A strip that scrolls sideways shows that it hides more: its cut edge fades, or it draws a scrollbar.
+  const showsSwipe = (strip: Element): boolean => {
+    const style = getComputedStyle(strip);
+    const borders = parseFloat(style.borderTopWidth) + parseFloat(style.borderBottomWidth);
+    const scrollbar = strip.getBoundingClientRect().height - strip.clientHeight - borders > 1;
+
+    return style.maskImage !== 'none' || scrollbar;
+  };
+
+  // A control past the edge of a sideways strip is one swipe away when the strip shows it; a strip without that
+  // cue, or a frame that only cuts, hides it.
   const cutBy = (control: Element): Element | undefined => {
     const box = control.getBoundingClientRect();
 
     for (let parent = control.parentElement; parent !== null; parent = parent.parentElement) {
       const style = getComputedStyle(parent);
       const clips = style.overflowX === 'hidden' || style.overflowX === 'clip';
+      const scrolls = style.overflowX === 'auto' || style.overflowX === 'scroll';
       const frame = parent.getBoundingClientRect();
+      const past = box.right > frame.right + 1 || box.left < frame.left - 1;
 
-      if (clips && (box.right > frame.right + 1 || box.left < frame.left - 1))
+      if (scrolls)
+        return past && !showsSwipe(parent)
+          ? parent
+          : undefined;
+
+      if (clips && past)
         return parent;
     }
 
@@ -186,8 +206,25 @@ export function measurePhoneRules(limit: number): PhoneFinding[] {
     return Math.max(0, width) * Math.max(0, height);
   };
 
+  // A sticky or fixed bar (the save footer) floats over the page, and the page scrolls on under it by design.
+  const floats = (control: Element): boolean => {
+    const layers = new Set(['sticky', 'fixed']);
+    let part: Element | null = control;
+
+    while (part !== null && part !== main) {
+      if (layers.has(getComputedStyle(part).position))
+        return true;
+
+      part = part.parentElement;
+    }
+
+    return false;
+  };
+
   controls.forEach((control, i) => {
     for (const other of controls.slice(i + 1)) {
+      if (floats(control) !== floats(other)) continue;
+
       const nested = control.contains(other) || other.contains(control);
       const first = control.getBoundingClientRect();
       const second = other.getBoundingClientRect();
