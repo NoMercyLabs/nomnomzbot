@@ -63,10 +63,17 @@ describe('Your data in the own menu of a person', () => {
   it('is shown to a person with no role on the channel', async () => {
     const router = createRouter({
       history: createMemoryHistory(),
-      routes: [{ name: YOUR_DATA, path: '/x', meta: { open: true }, component: page }],
+      routes: [{
+        name: YOUR_DATA,
+        path: '/x',
+        meta: { open: true },
+        component: page,
+      }],
     });
+
     await router.push('/x');
     let navigation: Navigation | undefined;
+
     mount(
       defineComponent({
         setup() {
@@ -77,6 +84,7 @@ describe('Your data in the own menu of a person', () => {
       }),
       { global: { plugins: [router, queryPlugin()] } },
     );
+
     await flushPromises();
 
     expect(navigation?.entries.value.map((entry) => entry.route)).toEqual([YOUR_DATA]);

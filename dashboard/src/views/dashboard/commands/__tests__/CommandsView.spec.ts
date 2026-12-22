@@ -444,6 +444,7 @@ describe('CommandsView list', () => {
     await type(search, 'zzz');
     expect(rowNames()).toEqual([]);
     expect(document.body.textContent).toContain('No command matches');
+
     expect(document.body.querySelector('[data-create-from-search]')?.textContent?.trim()).toBe(
       'Create a command',
     );
