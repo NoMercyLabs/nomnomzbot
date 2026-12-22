@@ -20,6 +20,7 @@ using NomNomzBot.Application.Tts.Services;
 using NomNomzBot.Application.Widgets.Services;
 using NomNomzBot.Infrastructure.Tts;
 using NomNomzBot.Infrastructure.Tts.PipelineActions;
+using Microsoft.Extensions.Time.Testing;
 using NSubstitute;
 
 namespace NomNomzBot.Infrastructure.Tests.Tts;
@@ -110,7 +111,8 @@ public sealed class TtsSynthesizeActionTests
         string resolvedText,
         IOverlayPresenceRegistry? presence = null,
         ISoundClipOverlayNotifier? overlay = null,
-        IChannelAudioMixService? mix = null
+        IChannelAudioMixService? mix = null,
+        TimeProvider? clock = null
     )
     {
         // Only a `{{...}}` template resolves to resolvedText — a literal (e.g. an explicit voice id with no
@@ -147,7 +149,8 @@ public sealed class TtsSynthesizeActionTests
                 new SpokenNameFormatter(),
                 presence ?? Substitute.For<IOverlayPresenceRegistry>(),
                 overlay ?? Substitute.For<ISoundClipOverlayNotifier>(),
-                mix ?? Substitute.For<IChannelAudioMixService>()
+                mix ?? Substitute.For<IChannelAudioMixService>(),
+                clock ?? new FakeTimeProvider()
             ),
             tts,
             config,
@@ -315,6 +318,7 @@ public sealed class TtsSynthesizeActionTests
     [Fact]
     public async Task ExecuteAsync_PlayOnAudio_OnlyAnAudioSource_FailsAndPlaysNothing()
     {
+        FakeTimeProvider clock = new();
         IOverlayPresenceRegistry presence = Substitute.For<IOverlayPresenceRegistry>();
         presence.IsAudioSourceConnected(Channel).Returns(true);
         presence.IsTtsSourceConnected(Channel).Returns(false);
@@ -324,12 +328,12 @@ public sealed class TtsSynthesizeActionTests
             ITtsService tts,
             ITtsConfigService config,
             ISoundClipStore store
-        ) = Build("Your PC ran into a problem.", presence, overlay);
+        ) = Build("Your PC ran into a problem.", presence, overlay, clock: clock);
         MockVoiceExists(config, "en-US-Guy");
         StoreClip(tts, store, 4200);
 
         PipelineExecutionContext ctx = Context();
-        ActionResult result = await action.ExecuteAsync(
+        Task<ActionResult> run = action.ExecuteAsync(
             ctx,
             Action(
                 ("text", "Your PC ran into a problem."),
@@ -337,12 +341,103 @@ public sealed class TtsSynthesizeActionTests
                 ("play_on_audio", true)
             )
         );
+        await AdvanceUntilDoneAsync(clock, run, TimeSpan.FromMinutes(3));
+        ActionResult result = await run;
 
         result.Succeeded.Should().BeFalse();
         result.ErrorMessage.Should().Contain("TTS Caption");
         ctx.Variables.ContainsKey("tts.audioUrl").Should().BeFalse();
         await overlay.DidNotReceiveWithAnyArgs().PlaySoundAsync(default, default!);
         await overlay.DidNotReceiveWithAnyArgs().PlayTtsAsync(default, default!);
+    }
+
+    [Fact]
+    public async Task ExecuteAsync_PlayOnAudio_NoTtsSource_HoldsTheLineForTwoMinutesBeforeFailing()
+    {
+        FakeTimeProvider clock = new();
+        IOverlayPresenceRegistry presence = Substitute.For<IOverlayPresenceRegistry>();
+        presence.IsTtsSourceConnected(Channel).Returns(false);
+        (TtsSynthesizeAction action, _, _, _) = Build("Hello.", presence, clock: clock);
+
+        Task<ActionResult> run = action.ExecuteAsync(
+            Context(),
+            Action(("text", "Hello."), ("voice", "en-US-Guy"), ("play_on_audio", true))
+        );
+        await AdvanceUntilDoneAsync(clock, run, TimeSpan.FromSeconds(110));
+
+        run.IsCompleted.Should().BeFalse("the paid line is held while the wait runs");
+
+        await AdvanceUntilDoneAsync(clock, run, TimeSpan.FromSeconds(20));
+        ActionResult result = await run;
+        result.Succeeded.Should().BeFalse();
+        result.ErrorMessage.Should().Contain("TTS Caption");
+    }
+
+    [Fact]
+    public async Task ExecuteAsync_PlayOnAudio_TtsPageOpensDuringTheWait_PlaysTheHeldLine()
+    {
+        FakeTimeProvider clock = new();
+        bool open = false;
+        IOverlayPresenceRegistry presence = Substitute.For<IOverlayPresenceRegistry>();
+        presence.IsTtsSourceConnected(Channel).Returns(_ => open);
+        ISoundClipOverlayNotifier overlay = Substitute.For<ISoundClipOverlayNotifier>();
+        (
+            TtsSynthesizeAction action,
+            ITtsService tts,
+            ITtsConfigService config,
+            ISoundClipStore store
+        ) = Build("Hello.", presence, overlay, clock: clock);
+        MockVoiceExists(config, "en-US-Guy");
+        tts.SynthesizeAsync("Hello.", "en-US-Guy", ct: Arg.Any<CancellationToken>())
+            .Returns(new TtsResult([1, 2], 1500, "en-US-Guy", "azure"));
+        store
+            .PutAsync(
+                Channel,
+                Arg.Any<string>(),
+                Arg.Any<System.IO.Stream>(),
+                "audio/mpeg",
+                Arg.Any<CancellationToken>()
+            )
+            .Returns(Result.Success("clips/held.mp3"));
+        store
+            .GetPlaybackUrlAsync("clips/held.mp3", Arg.Any<CancellationToken>())
+            .Returns(Result.Success("https://bot.local/sounds/held.mp3"));
+
+        Task<ActionResult> run = action.ExecuteAsync(
+            Context(),
+            Action(("text", "Hello."), ("voice", "en-US-Guy"), ("play_on_audio", true))
+        );
+        await AdvanceUntilDoneAsync(clock, run, TimeSpan.FromSeconds(30));
+        run.IsCompleted.Should().BeFalse();
+        await tts.DidNotReceiveWithAnyArgs()
+            .SynthesizeAsync(default!, default!, default, default, default);
+
+        open = true;
+        await AdvanceUntilDoneAsync(clock, run, TimeSpan.FromSeconds(30));
+        ActionResult result = await run;
+
+        result.Succeeded.Should().BeTrue();
+        await overlay
+            .Received(1)
+            .PlayTtsAsync(
+                Channel,
+                Arg.Is<SoundPlaybackDto>(p => p.PlaybackUrl == "https://bot.local/sounds/held.mp3"),
+                Arg.Any<CancellationToken>()
+            );
+    }
+
+    /// <summary>Moves the fake clock in one second steps until the run ends or the span is used up.</summary>
+    private static async Task AdvanceUntilDoneAsync(
+        FakeTimeProvider clock,
+        Task run,
+        TimeSpan span
+    )
+    {
+        for (int second = 0; second < (int)span.TotalSeconds && !run.IsCompleted; second++)
+        {
+            clock.Advance(TimeSpan.FromSeconds(1));
+            await Task.Delay(1);
+        }
     }
 
     [Fact]

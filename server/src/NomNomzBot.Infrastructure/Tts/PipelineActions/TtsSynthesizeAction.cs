@@ -41,6 +41,12 @@ public sealed class TtsSynthesizeAction : ICommandAction
     private readonly IOverlayPresenceRegistry _presence;
     private readonly ISoundClipOverlayNotifier _audioBus;
     private readonly IChannelAudioMixService _mix;
+    private readonly TimeProvider _time;
+
+    /// <summary>How long a line for the TTS page is held while no TTS page is open.</summary>
+    private static readonly TimeSpan SourceWait = TimeSpan.FromMinutes(2);
+
+    private static readonly TimeSpan SourcePollInterval = TimeSpan.FromSeconds(1);
 
     public string ActionType => "tts_synthesize";
 
@@ -91,9 +97,11 @@ public sealed class TtsSynthesizeAction : ICommandAction
         ISpokenNameFormatter spokenNames,
         IOverlayPresenceRegistry presence,
         ISoundClipOverlayNotifier audioBus,
-        IChannelAudioMixService mix
+        IChannelAudioMixService mix,
+        TimeProvider time
     )
     {
+        _time = time;
         _presence = presence;
         _audioBus = audioBus;
         _mix = mix;
@@ -116,9 +124,9 @@ public sealed class TtsSynthesizeAction : ICommandAction
             StringComparison.OrdinalIgnoreCase
         );
 
-        // Checked before any synthesis: with nothing to play on, the caller must learn it now (a chat reply
-        // and a refund), not after a silent run that the stream never hears.
-        if (playOnAudio && !_presence.IsTtsSourceConnected(ctx.BroadcasterId))
+        // Held before any synthesis: a TTS page that opens within the wait gets the line. If none does, the
+        // failure sends the redemption to the refund and the chat answer of the reward handler, once.
+        if (playOnAudio && !await WaitForTtsSourceAsync(ctx.BroadcasterId, ctx.CancellationToken))
             return ActionResult.Failure(
                 "tts_synthesize: no TTS Caption overlay is connected, so the speech cannot be heard on stream."
             );
@@ -254,6 +262,18 @@ public sealed class TtsSynthesizeAction : ICommandAction
         return ActionResult.Success(
             $"tts_synthesize:{synth.VoiceId} durationMs={synth.DurationMs}"
         );
+    }
+
+    private async Task<bool> WaitForTtsSourceAsync(Guid broadcasterId, CancellationToken ct)
+    {
+        long deadline = _time.GetTimestamp() + SourceWait.Ticks;
+        while (!_presence.IsTtsSourceConnected(broadcasterId))
+        {
+            if (_time.GetElapsedTime(deadline, _time.GetTimestamp()) >= TimeSpan.Zero)
+                return false;
+            await Task.Delay(SourcePollInterval, _time, ct);
+        }
+        return true;
     }
 
     /// <summary>Sends the clip to the channel's TTS Caption page at the channel's TTS volume (tts x master).</summary>
