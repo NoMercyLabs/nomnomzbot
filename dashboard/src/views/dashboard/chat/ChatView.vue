@@ -56,6 +56,7 @@ import { usePanelState } from '@/composables/usePanelState';
 import { useChatDisplay } from './chatDisplay';
 import { type BanRequest, buildSlashTargets, type SlashTarget } from './slashCommands';
 import ChatDockHeader from './components/ChatDockHeader.vue';
+import ChatHeaderMoreMenu from './components/ChatHeaderMoreMenu.vue';
 import ChatComposer from './components/ChatComposer.vue';
 import ChatDisplayPanel from './components/ChatDisplayPanel.vue';
 import ChatIdentityPanel from './components/ChatIdentityPanel.vue';
@@ -114,6 +115,10 @@ const phone = usePhone();
 
 // The popout, the OBS dock and a phone share one slim header, so the feed keeps the height.
 const docked = computed(() => poppedOut.value || phone.value);
+
+// Below the @3xl header width a panel toggle is a 36px icon button with a 20px icon, like the docked header's.
+const toggleButtonClass = '@max-3xl:w-9 @max-3xl:px-0';
+const toggleIconClass = 'size-4 @max-3xl:size-5';
 
 // The channel's live stream beside the chat, like the Twitch app (Stoney 2026-11-13: "Player should be a toggle").
 // Off until asked for, remembered per browser. A phone shows it above the chat like the Twitch app; the popout and
@@ -456,78 +461,81 @@ async function confirmBan(): Promise<void> {
       />
     </template>
     <template v-if="!docked" #bar>
-      <!-- A narrow pane keeps only the icons of its buttons; a phone also has no second window to dock or pop out into. -->
-      <div data-chat-controls class="flex w-full min-w-0 flex-wrap items-center gap-2 @3xl:ml-auto @3xl:w-auto @3xl:justify-end phone:flex-nowrap">
+      <!-- A narrow pane keeps search and icon buttons on one row; Copy dock link and Pop out wait in its More menu. -->
+      <div data-chat-controls class="flex w-full min-w-0 items-center gap-1 @3xl:ml-auto @3xl:gap-2 @3xl:w-auto @3xl:flex-wrap @3xl:justify-end">
         <SearchField
           v-if="!viewerMode"
           v-model="search"
-          class="min-w-40 flex-1 @3xl:w-64 @3xl:flex-none phone:min-w-0"
+          class="min-w-0 flex-1 @3xl:w-64 @3xl:flex-none"
           :placeholder="$t('dashboard.chat.search.placeholder')"
         />
         <Button
           data-player-toggle
+          :class="toggleButtonClass"
           variant="outline"
           size="default"
           :aria-pressed="playerOn"
           :aria-label="$t('dashboard.chat.player.toggle')"
           @click="playerOn = !playerOn"
         >
-          <MediaPlayer class="size-4" aria-hidden="true" />
+          <MediaPlayer :class="toggleIconClass" aria-hidden="true" />
           <span class="sr-only @3xl:not-sr-only">{{ $t('dashboard.chat.player.toggle') }}</span>
         </Button>
         <Button
           v-if="!viewerMode"
           data-mod-tools-toggle
+          :class="toggleButtonClass"
           variant="outline"
           size="default"
           :aria-pressed="modToolsOpen"
           :aria-label="$t('dashboard.chat.modTools.title')"
           @click="modToolsOpen = !modToolsOpen"
         >
-          <Settings class="size-4" aria-hidden="true" />
+          <Settings :class="toggleIconClass" aria-hidden="true" />
           <span class="sr-only @3xl:not-sr-only">{{ $t('dashboard.chat.modTools.title') }}</span>
         </Button>
         <Button
           v-if="!viewerMode"
           data-identity-toggle
+          :class="toggleButtonClass"
           variant="outline"
           size="default"
           :aria-pressed="identityOpen"
           :aria-label="$t('dashboard.chat.identity.title')"
           @click="identityOpen = !identityOpen"
         >
-          <UserCircle class="size-4" aria-hidden="true" />
+          <UserCircle :class="toggleIconClass" aria-hidden="true" />
           <span class="sr-only @3xl:not-sr-only">{{ $t('dashboard.chat.identity.title') }}</span>
         </Button>
         <Button
           data-display-toggle
+          :class="toggleButtonClass"
           variant="outline"
           size="default"
           :aria-pressed="displayOpen"
           :aria-label="$t('dashboard.chat.display.toggle')"
           @click="displayOpen = !displayOpen"
         >
-          <SettingsFader class="size-4" aria-hidden="true" />
+          <SettingsFader :class="toggleIconClass" aria-hidden="true" />
           <span class="sr-only @3xl:not-sr-only">{{ $t('dashboard.chat.display.toggle') }}</span>
         </Button>
-        <CopyLinkButton
-          v-if="!poppedOut && !viewerMode"
-          class="phone:hidden"
-          :url="dockUrl"
-          :label="$t('dashboard.chat.copyDockLink')"
-          label-class="sr-only @3xl:not-sr-only"
-        />
-        <Button v-if="!viewerMode"
-                data-chat-popout
-                class="phone:hidden"
-                variant="outline"
-                size="default"
-                :aria-label="$t('dashboard.chat.popout')"
-                @click="popOut"
-        >
-          <ArrowUpRight class="size-4" aria-hidden="true" />
-          <span class="sr-only @3xl:not-sr-only">{{ $t('dashboard.chat.popout') }}</span>
-        </Button>
+        <template v-if="!viewerMode">
+          <CopyLinkButton
+            class="@max-3xl:hidden"
+            :url="dockUrl"
+            :label="$t('dashboard.chat.copyDockLink')"
+          />
+          <Button data-chat-popout
+                  class="@max-3xl:hidden"
+                  variant="outline"
+                  size="default"
+                  @click="popOut"
+          >
+            <ArrowUpRight class="size-4" aria-hidden="true" />
+            {{ $t('dashboard.chat.popout') }}
+          </Button>
+          <ChatHeaderMoreMenu class="@3xl:hidden" :dock-url="dockUrl" @pop-out="popOut" />
+        </template>
       </div>
     </template>
   </PageHeader>
