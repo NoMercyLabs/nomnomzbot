@@ -379,7 +379,8 @@ html:has(.nnz-widget, .nnz-page) {
   height: calc(24 * var(--nnz-u));
   padding: 0 calc(4 * var(--nnz-u));
   box-sizing: border-box;
-  border-radius: 999px;
+  /* The look's inner radius, never rounder than the card it sits in (a full pill only where the card is one). */
+  border-radius: var(--nnz-radius-inner);
   background: var(--nnz-num-bg);
   color: var(--nnz-num-text);
   font-size: calc(13 * var(--nnz-u));
@@ -391,7 +392,7 @@ html:has(.nnz-widget, .nnz-page) {
 .nnz-track {
   position: relative;
   height: calc(14 * var(--nnz-u));
-  border-radius: 999px;
+  border-radius: var(--nnz-radius-inner);
   background: var(--nnz-track);
   overflow: hidden;
 }
