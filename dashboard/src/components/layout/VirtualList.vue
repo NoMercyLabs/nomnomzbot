@@ -203,6 +203,13 @@ watch(
   },
 );
 
+// The owner can bring one row into view, for example the oldest line that still needs an answer.
+function scrollToRow(index: number): void {
+  virtualizer.value.scrollToIndex(index, { align: 'start' });
+}
+
+defineExpose({ scrollToRow });
+
 onMounted(async () => {
   if (!props.stick) return;
 

@@ -84,6 +84,7 @@
           "deleted": "Verwijderde berichten",
           "htmlAsText": "HTML als gewone tekst tonen",
           "relayed": "Doorgestuurde berichten tonen",
+          "attention": "Toon wat mijn aandacht nodig heeft",
           "hintFirstEver": "Eerste keer dat de bot deze kijker ziet",
           "hintFirstOfDay": "Eerste bericht van de dag",
           "hintFirstOfStream": "Eerste bericht van de stream",
@@ -93,7 +94,8 @@
         },
         "help": {
           "htmlAsText": "Toont de code van een HTML-bericht in plaats van het te tekenen.",
-          "relayed": "Toont de kopieën die een relay-bot van een ander platform plaatst. Gecombineerde chat toont de originelen al."
+          "relayed": "Toont de kopieën die een relay-bot van een ander platform plaatst. Gecombineerde chat toont de originelen al.",
+          "attention": "Vastgehouden berichten en gemarkeerde chatters staan in de chat tot ze zijn afgehandeld. De beoordelingslijst houdt ze hoe dan ook."
         },
         "off": "Uit",
         "hour24": "24-uurs",
@@ -126,6 +128,31 @@
         "highlighted": "Gemarkeerd bericht",
         "subOnly": "Verstuurd in Twitch alleen-subs-modus",
         "intro": "Eerste bericht in dit kanaal"
+      },
+      "attention": {
+        "label": "Heeft je aandacht nodig",
+        "open": "{count} heeft je aandacht nodig | {count} hebben je aandacht nodig",
+        "allow": "Toestaan",
+        "deny": "Weigeren",
+        "review": "Beoordeel het bericht van {name}",
+        "denied": "Geweigerd",
+        "reason": {
+          "automod": "Vastgehouden door AutoMod: {category}",
+          "chatfilter": "Vastgehouden door je chatfilter: {category}",
+          "accountagegate": "Vastgehouden: nieuw account of nieuwe volger",
+          "suspicioususer": "Twitch markeerde deze chatter als {category}",
+          "heatthreshold": "De chatter ging over de hittegrens",
+          "viewerreport": "Een kijker meldde het",
+          "botflag": "De bot markeerde het",
+          "other": "Vastgehouden ter beoordeling"
+        },
+        "status": {
+          "approved": "Toegestaan door {name}",
+          "denied": "Geweigerd door {name}",
+          "expired": "Verlopen: Twitch liet het vallen",
+          "actioned": "Afgehandeld door {name}"
+        },
+        "someone": "een moderator"
       },
       "redemption": {
         "redeemed": "heeft ingewisseld:",

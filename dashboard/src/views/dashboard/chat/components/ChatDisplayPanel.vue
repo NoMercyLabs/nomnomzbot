@@ -28,6 +28,7 @@ import { chatDisplayDefaults, type ChatDisplay } from '../chatDisplay';
 
 type SwitchName =
   | 'badges' | 'avatars' | 'platform' | 'commands' | 'alternating' | 'narrow' | 'mentions' | 'htmlAsText' | 'relayed' |
+  'attention' |
   'hintFirstEver' | 'hintFirstOfDay' | 'hintFirstOfStream' | 'hintNewAccount' | 'hintMessageType';
 type SegmentName =
   'timestamps' | 'nameColors' | 'spacing' | 'rows' | 'emoteSize' | 'deleted' | 'newAccountDays';
@@ -80,7 +81,7 @@ const segmentKeys = {
 const sections = [
   {
     key: 'show',
-    switches: ['badges', 'avatars', 'platform', 'commands', 'relayed', 'htmlAsText'],
+    switches: ['attention', 'badges', 'avatars', 'platform', 'commands', 'relayed', 'htmlAsText'],
     segments: ['timestamps', 'nameColors'],
   },
   {
@@ -191,7 +192,7 @@ function reset(): void {
             :key="name"
             :data-option="name"
             :title="$t(`dashboard.chat.display.option.${name}`)"
-            :description="name === 'htmlAsText' || name === 'relayed'
+            :description="name === 'htmlAsText' || name === 'relayed' || name === 'attention'
               ? $t(`dashboard.chat.display.help.${name}`)
               : undefined"
             :model-value="display[name]"
