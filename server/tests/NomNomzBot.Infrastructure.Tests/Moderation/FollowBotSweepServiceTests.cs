@@ -496,6 +496,8 @@ public class FollowBotSweepServiceTests : IDisposable
         ServiceCollection services = new();
         services.AddSingleton<TimeProvider>(_time);
         services.AddSingleton(_twitch);
+        services.AddSingleton(_moderation);
+        services.AddSingleton(_channels);
         services.AddSingleton(Substitute.For<IModerationService>());
         services.AddSingleton(Substitute.For<IFollowStateService>());
         services.AddSingleton<ICurrentTenantService>(new CurrentTenantService());
