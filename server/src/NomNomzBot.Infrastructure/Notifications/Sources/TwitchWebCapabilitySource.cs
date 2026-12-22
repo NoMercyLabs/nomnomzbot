@@ -80,7 +80,7 @@ public sealed class TwitchWebCapabilitySource(IApplicationDbContext db) : IActio
             MessageKey: MessageKey(row.Reason),
             Parameters: new(),
             DetectedAt: row.ChangedAt,
-            DeepLinkRoute: "chat",
+            DeepLinkRoute: "chat/one-channel",
             SourceUserId: null,
             SourceUserName: null,
             Count: 1,

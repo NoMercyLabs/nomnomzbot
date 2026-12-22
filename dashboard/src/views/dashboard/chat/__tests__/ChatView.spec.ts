@@ -187,6 +187,13 @@ vi.mock('@/api/client', () => ({
         };
       }
 
+      if (path.endsWith('/web-access')) {
+        return {
+          data: { data: { hasToken: false, capabilities: [] } },
+          response: { status: 200, ok: true },
+        };
+      }
+
       if (path.endsWith('/features')) {
         return {
           data: { data: [{ featureKey: 'use_chat_html', isEnabled: htmlFeatureOn }] },
