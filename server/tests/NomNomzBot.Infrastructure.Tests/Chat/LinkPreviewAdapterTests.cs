@@ -203,6 +203,34 @@ public sealed class LinkPreviewAdapterTests
             .BeFalse();
     }
 
+    [Theory]
+    [InlineData("https://example.com/a.gif\"")]
+    [InlineData("https://example.com/a.gif\"/>")]
+    [InlineData("https://example.com/a.gif/>")]
+    [InlineData("https://example.com/a.gif\">")]
+    public async Task Markup_characters_never_end_up_inside_a_link_address(string pasted)
+    {
+        ILinkPreviewService previews = PreviewReturning(null);
+        ChatDecorationContext context = Context(standing: true, enabled: true, pasted);
+
+        await new LinkPreviewAdapter(previews).DecorateAsync(context);
+
+        string.Concat(context.Fragments.Select(fragment => fragment.Text)).Should().Be(pasted);
+        context
+            .Fragments.Where(fragment => fragment.Type == "link")
+            .Select(fragment => fragment.LinkUrl)
+            .Should()
+            .OnlyContain(address => address!.IndexOfAny(new[] { '"', '<', '>' }) < 0);
+        await previews
+            .DidNotReceive()
+            .FetchAsync(
+                Arg.Is<Uri>(url =>
+                    url.AbsoluteUri.Contains("%22") || url.AbsoluteUri.Contains("%3E")
+                ),
+                Arg.Any<CancellationToken>()
+            );
+    }
+
     [Fact]
     public void Does_not_apply_to_a_message_with_no_url()
     {
