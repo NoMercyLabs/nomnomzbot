@@ -51,7 +51,29 @@
         "badges": "Badges",
         "noBadges": "You wear no badges in this channel.",
         "badgeNote": "Badges come from this channel and from Twitch. You choose which ones show on Twitch, in Chat Identity beside the chat box.",
-        "chooseBadges": "Choose on Twitch"
+        "chooseBadges": "Choose on Twitch",
+        "wornBadge": "Badge you wear",
+        "web": {
+          "title": "Extra chat features from Twitch's own web page API",
+          "description": "Some chat features exist only on Twitch's own web page, like choosing the badge you wear. The bot can use them with your Twitch web session token. Twitch can change this API at any time. When a feature stops working, the bot hides it and tells you.",
+          "warning": "Your Twitch web session token is your whole Twitch account, not a limited permission. Anyone who has it can act as you on Twitch. The bot stores it encrypted, never shows it again and uses it only for the features listed here.",
+          "token": "Twitch web session token",
+          "howTo": "On twitch.tv, while signed in, open the browser developer tools. Go to Application, then Cookies, and copy the value of auth-token.",
+          "save": "Save token",
+          "saved": "Your Twitch web session token is saved.",
+          "remove": "Remove token",
+          "failed": "The token could not be changed. Try again.",
+          "capability": {
+            "worn_badge": "Choose your badge"
+          },
+          "reason": {
+            "refused": "{feature} is hidden: Twitch refused the request. The bot tries again by itself.",
+            "sign_in_ended": "{feature} is hidden: your Twitch web sign-in ended. Remove the token and enter a new one.",
+            "shape_changed": "{feature} is hidden: Twitch changed its web page API. The bot tries again by itself.",
+            "browser_check": "{feature} is hidden: Twitch's browser check blocks it. The bot does not get around that check.",
+            "network": "{feature} is hidden: Twitch could not be reached. The bot tries again by itself."
+          }
+        }
       },
       "display": {
         "toggle": "Display",

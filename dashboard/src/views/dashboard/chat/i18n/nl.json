@@ -51,7 +51,29 @@
         "badges": "Badges",
         "noBadges": "Je draagt geen badges in dit kanaal.",
         "badgeNote": "Badges komen van dit kanaal en van Twitch. Je kiest op Twitch welke zichtbaar zijn, bij Chat Identity naast het chatvenster.",
-        "chooseBadges": "Kies op Twitch"
+        "chooseBadges": "Kies op Twitch",
+        "wornBadge": "Badge die je draagt",
+        "web": {
+          "title": "Extra chatfuncties uit de eigen web-API van Twitch",
+          "description": "Sommige chatfuncties bestaan alleen op de eigen webpagina van Twitch, zoals kiezen welke badge je draagt. De bot kan ze gebruiken met je Twitch-websessietoken. Twitch kan deze API op elk moment veranderen. Werkt een functie niet meer, dan verbergt de bot hem en laat hij het je weten.",
+          "warning": "Je Twitch-websessietoken is je hele Twitch-account, geen beperkte toestemming. Wie hem heeft, kan op Twitch doen alsof hij jou is. De bot bewaart hem versleuteld, laat hem nooit meer zien en gebruikt hem alleen voor de functies die hier staan.",
+          "token": "Twitch-websessietoken",
+          "howTo": "Open op twitch.tv, terwijl je bent ingelogd, de ontwikkelaarstools van je browser. Ga naar Application en dan Cookies, en kopieer de waarde van auth-token.",
+          "save": "Token opslaan",
+          "saved": "Je Twitch-websessietoken is opgeslagen.",
+          "remove": "Token verwijderen",
+          "failed": "De token kon niet worden gewijzigd. Probeer het opnieuw.",
+          "capability": {
+            "worn_badge": "Je badge kiezen"
+          },
+          "reason": {
+            "refused": "{feature} is verborgen: Twitch weigerde het verzoek. De bot probeert het zelf opnieuw.",
+            "sign_in_ended": "{feature} is verborgen: je Twitch-webaanmelding is verlopen. Verwijder de token en vul een nieuwe in.",
+            "shape_changed": "{feature} is verborgen: Twitch heeft zijn web-API veranderd. De bot probeert het zelf opnieuw.",
+            "browser_check": "{feature} is verborgen: de browsercontrole van Twitch blokkeert het. De bot omzeilt die controle niet.",
+            "network": "{feature} is verborgen: Twitch was niet bereikbaar. De bot probeert het zelf opnieuw."
+          }
+        }
       },
       "display": {
         "toggle": "Weergave",

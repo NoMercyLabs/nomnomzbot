@@ -10,8 +10,9 @@
 -->
 <script setup lang="ts">
 // Chat identity: how the owner looks in Twitch chat. The name color can be set here; Twitch gives
-// everyone 15 named colors and only Turbo or Prime members any hex. Badges show as worn: the Twitch
-// API (checked 2026-10-20) cannot list a user's badges or set the worn one, so the choice links to Twitch chat.
+// everyone 15 named colors and only Turbo or Prime members any hex. The official Twitch API cannot list a
+// user's badges or set the worn one; with the owner's opt-in, Twitch's own web page API can. While that
+// capability works the badges are picked here; otherwise the choice links to Twitch chat.
 import { computed, ref } from 'vue';
 
 import { useChannelAccess } from '@/api/access';
@@ -19,6 +20,12 @@ import {
   useChatIdentity,
   useSetChatColor,
 } from '@/api/chatIdentity';
+import {
+  useBadgeChoice,
+  useChatWebAccess,
+  useSelectBadge,
+  wornBadgeCapability,
+} from '@/api/chatWebAccess';
 import EmptyState from '@/components/layout/EmptyState.vue';
 import InlineNotice from '@/components/layout/InlineNotice.vue';
 import PanelCard from '@/components/layout/PanelCard.vue';
@@ -26,6 +33,8 @@ import TwitchRegrantDialog from '@/components/layout/TwitchRegrantDialog.vue';
 import { Button } from '@/components/ui/button';
 import { ColorPicker } from '@/components/ui/color-picker';
 import { useCurrentChannel } from '@/composables/useCurrentChannel';
+
+import ChatWebAccess from './ChatWebAccess.vue';
 
 const { channelId, current } = useCurrentChannel();
 // The identity and its color both check chat:read; the scope re-grant checks twitch:diagnostics:read.
@@ -38,6 +47,30 @@ const identityQuery = useChatIdentity(() =>
     : null);
 const setColor = useSetChatColor(channelId);
 const guiding = ref(false);
+
+// The web-access state is owner-only on the server; a refusal leaves the panel as it was before the opt-in.
+const webAccessQuery = useChatWebAccess(() =>
+  canRead.value
+    ? channelId.value
+    : null);
+const webAccess = computed(() => webAccessQuery.data.value ?? null);
+const canPickBadge = computed(() =>
+  webAccess.value?.capabilities.some((capability) =>
+    capability.name === wornBadgeCapability && capability.state === 'working') ?? false);
+const badgeChoiceQuery = useBadgeChoice(() =>
+  canPickBadge.value
+    ? channelId.value
+    : null);
+const badgeChoice = computed(() =>
+  canPickBadge.value
+    ? badgeChoiceQuery.data.value ?? null
+    : null);
+const selectBadge = useSelectBadge(channelId);
+
+function isWorn(setId: string, version: string): boolean {
+  return badgeChoice.value?.selectedSetId === setId &&
+    badgeChoice.value.selectedVersion === version;
+}
 
 const badgePickerUrl = computed<string | null>(() =>
   current.value
@@ -189,15 +222,45 @@ function badgeImage(urls: Record<string, string>): string | undefined {
           </li>
         </ul>
         <p v-else class="text-sm text-muted-foreground">{{ $t('dashboard.chat.identity.noBadges') }}</p>
-        <p class="text-xs text-muted-foreground" data-test="badge-note">
-          {{ $t('dashboard.chat.identity.badgeNote') }}
-        </p>
-        <Button v-if="badgePickerUrl" variant="outline" class="self-start" as-child>
-          <a :href="badgePickerUrl" target="_blank" rel="noopener noreferrer" data-test="choose-badges">
-            {{ $t('dashboard.chat.identity.chooseBadges') }}
-          </a>
-        </Button>
+
+        <div
+          v-if="badgeChoice"
+          class="flex flex-wrap gap-2"
+          role="radiogroup"
+          :aria-label="$t('dashboard.chat.identity.wornBadge')"
+          data-test="badge-choice"
+        >
+          <button
+            v-for="badge in badgeChoice.badges"
+            :key="`${badge.setId}/${badge.version}`"
+            type="button"
+            role="radio"
+            :aria-checked="isWorn(badge.setId, badge.version)"
+            :disabled="selectBadge.isPending.value"
+            class="flex items-center gap-2 rounded-md border-2 px-2 py-1 text-sm focus-visible:ring-2 focus-visible:ring-ring disabled:opacity-50"
+            :class="isWorn(badge.setId, badge.version)
+              ? 'border-foreground'
+              : 'border-transparent'"
+            :data-test="`wear-${badge.setId}`"
+            @click="selectBadge.mutate({ setId: badge.setId, version: badge.version })"
+          >
+            <img :src="badge.imageUrl" :alt="''" class="size-4.5" />
+            {{ badge.title }}
+          </button>
+        </div>
+        <template v-else>
+          <p class="text-xs text-muted-foreground" data-test="badge-note">
+            {{ $t('dashboard.chat.identity.badgeNote') }}
+          </p>
+          <Button v-if="badgePickerUrl" variant="outline" class="self-start" as-child>
+            <a :href="badgePickerUrl" target="_blank" rel="noopener noreferrer" data-test="choose-badges">
+              {{ $t('dashboard.chat.identity.chooseBadges') }}
+            </a>
+          </Button>
+        </template>
       </section>
+
+      <ChatWebAccess v-if="webAccess && channelId" :channel-id="channelId" :access="webAccess" />
     </div>
   </PanelCard>
 </template>

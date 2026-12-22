@@ -15,6 +15,7 @@ import { afterEach, beforeEach, describe, expect, it, vi } from 'vitest';
 import { computed } from 'vue';
 
 import type { ChatIdentity } from '@/api/chatIdentity';
+import type { TwitchBadgeChoice, TwitchWebAccess } from '@/api/chatWebAccess';
 import { i18n } from '@/i18n';
 import common from '@/i18n/locales/en.json';
 
@@ -31,6 +32,7 @@ const http = vi.hoisted(() => ({
   GET: vi.fn<(path: string, init: unknown) => Promise<Answer>>(),
   PUT: vi.fn<(path: string, init: unknown) => Promise<Answer>>(),
   POST: vi.fn<(path: string, init: unknown) => Promise<Answer>>(),
+  DELETE: vi.fn<(path: string, init: unknown) => Promise<Answer>>(),
   use: vi.fn<() => void>(),
 }));
 
@@ -60,10 +62,54 @@ const identity: ChatIdentity = {
   badges: [],
 };
 
+// The web-access state is owner-only on the server; a person who is not the owner gets a refusal.
+const refused = { error: { status: 'error' }, response: { ok: false, status: 401 } } as const satisfies Answer;
+
+const badgeChoice: TwitchBadgeChoice = {
+  badges: [
+    {
+      setId: 'subscriber',
+      version: '12',
+      title: '1-Year Subscriber',
+      imageUrl: 'https://x/sub.png',
+    },
+    {
+      setId: 'premium',
+      version: '1',
+      title: 'Prime Gaming',
+      imageUrl: 'https://x/prime.png',
+    },
+  ],
+  selectedSetId: 'premium',
+  selectedVersion: '1',
+};
+
+function webAccess(state: string, reason: string | null = null): TwitchWebAccess {
+  return {
+    hasToken: state !== 'unknown',
+    capabilities: [{
+      name: 'worn_badge',
+      state,
+      reason,
+      changedAt: null,
+    }],
+  };
+}
+
 let mounted: VueWrapper | null = null;
 
-async function open(answer: ChatIdentity): Promise<VueWrapper> {
-  http.GET.mockResolvedValue({ data: { data: answer }, response: ok });
+async function open(answer: ChatIdentity, web: TwitchWebAccess | null = null): Promise<VueWrapper> {
+  http.GET.mockImplementation(async (path) => {
+    if (path.endsWith('/web-access'))
+      return web === null
+        ? refused
+        : { data: { data: web }, response: ok };
+
+    if (path.endsWith('/badge-choice'))
+      return { data: { data: badgeChoice }, response: ok };
+
+    return { data: { data: answer }, response: ok };
+  });
 
   const queries: QueryClient = new QueryClient({ defaultOptions: { queries: { retry: false } } });
 
@@ -81,6 +127,7 @@ beforeEach(() => {
   http.GET.mockReset();
   http.PUT.mockReset();
   http.POST.mockReset();
+  http.DELETE.mockReset();
   access.allowed = true;
 });
 
@@ -202,5 +249,77 @@ describe('Chat identity panel', () => {
     expect(link.attributes('href')).toBe('https://www.twitch.tv/popout/stoney_eagle/chat');
     expect(link.attributes('target')).toBe('_blank');
     expect(link.attributes('rel')).toContain('noopener');
+  });
+
+  it('hides the opt-in from a person the server refuses it to, and keeps the Twitch link', async () => {
+    const view = await open(identity);
+
+    expect(view.find('[data-test="web-access"]').exists()).toBe(false);
+    expect(view.find('[data-test="choose-badges"]').exists()).toBe(true);
+  });
+
+  it('warns that the token is the whole account before the field, and saves the trimmed token', async () => {
+    http.PUT.mockResolvedValue({ data: { data: webAccess('working') }, response: ok });
+
+    const view = await open(identity, webAccess('unknown'));
+    const section = view.get('[data-test="web-access"]').html();
+    const warningAt = section.indexOf('data-test="web-warning"');
+    const fieldAt = section.indexOf('data-test="web-token"');
+
+    expect(view.get('[data-test="web-warning"]').text()).toContain('whole Twitch account');
+    expect(warningAt).toBeLessThan(fieldAt);
+    expect(view.get('[data-test="web-token"]').attributes('type')).toBe('password');
+
+    await view.get('[data-test="web-token"]').setValue('  secret-token  ');
+    await view.get('[data-test="web-access"] form').trigger('submit');
+    await flushPromises();
+
+    const [path, init] = http.PUT.mock.calls[0] as [string, { body: unknown }];
+
+    expect(path).toContain('/web-access');
+    expect(init.body).toEqual({ token: 'secret-token' });
+    expect(view.find('[data-test="web-saved"]').exists()).toBe(true);
+    expect(view.find('[data-test="web-token"]').exists()).toBe(false);
+  });
+
+  it('lets the owner wear another badge while the capability works, without the Twitch link', async () => {
+    http.PUT.mockResolvedValue({ data: { data: badgeChoice }, response: ok });
+
+    const view = await open(identity, webAccess('working'));
+    const worn = view.get('[data-test="wear-premium"]');
+
+    expect(worn.attributes('aria-checked')).toBe('true');
+    expect(view.find('[data-test="choose-badges"]').exists()).toBe(false);
+
+    await view.get('[data-test="wear-subscriber"]').trigger('click');
+    await flushPromises();
+
+    const [path, init] = http.PUT.mock.calls[0] as [string, { body: unknown }];
+
+    expect(path).toContain('/badge-choice');
+    expect(init.body).toEqual({ setId: 'subscriber', version: '12' });
+  });
+
+  it('hides the badge choice when the capability is broken, names it, and keeps the rest of the panel', async () => {
+    const view = await open(identity, webAccess('broken', 'shape_changed'));
+
+    expect(view.find('[data-test="badge-choice"]').exists()).toBe(false);
+    expect(view.find('[data-test="choose-badges"]').exists()).toBe(true);
+    expect(view.get('[data-test="web-broken"]').text()).toContain('Choose your badge is hidden');
+    expect(view.find('[data-test="swatch-blue"]').exists()).toBe(true);
+    expect(http.GET.mock.calls.some(([path]) => path.endsWith('/badge-choice'))).toBe(false);
+  });
+
+  it('removes the token with one button', async () => {
+    http.DELETE.mockResolvedValue({ data: { data: webAccess('unknown') }, response: ok });
+
+    const view = await open(identity, webAccess('working'));
+
+    await view.get('[data-test="web-remove"]').trigger('click');
+    await flushPromises();
+
+    expect(http.DELETE).toHaveBeenCalledTimes(1);
+    expect(view.find('[data-test="web-token"]').exists()).toBe(true);
+    expect(view.find('[data-test="badge-choice"]').exists()).toBe(false);
   });
 });
