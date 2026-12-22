@@ -96,13 +96,44 @@ function withEmotes(
   return inOrder(adoptChatFragments(feed, shown), shown);
 }
 
+// The server's copy of a line this browser sent takes the pending line's place and row key; a copy that
+// arrived first, before the send call answered, is dropped so the feed keeps one line. Null: no such line.
+export function confirmSent(feed: readonly ChatLine[], line: ChatLine): ChatLine[] | null {
+  const pending = feed.find((existing) =>
+    existing.sending?.messageId === line.id);
+
+  if (!pending)
+    return null;
+
+  const confirmed: ChatLine = { ...line, localKey: pending.localKey };
+
+  return feed
+    .filter((existing) =>
+      existing === pending || existing.id !== line.id)
+    .map((existing) =>
+      existing === pending
+        ? confirmed
+        : existing);
+}
+
+function joinFeed(queries: HubEventContext['queries'], feed: ChatLine[], line: ChatLine): ChatLine[] {
+  const confirmed = confirmSent(feed, line);
+
+  if (confirmed)
+    return confirmed;
+
+  if (feed.some((existing) => existing.id === line.id))
+    return feed;
+
+  return withEmotes(queries, feed, line).slice(-chatLineLimit);
+}
+
 // A new line joins its channel's feed once, by its place in time; a feed never loaded has no cache to join.
 function appendLine(queries: HubEventContext['queries'], line: ChatLine): void {
   for (const key of feedKeys(line.channelId)) {
     queries.setQueryData<ChatLine[]>(key, (feed) =>
-      feed && !feed.some((existing) =>
-        existing.id === line.id)
-        ? withEmotes(queries, feed, line).slice(-chatLineLimit)
+      feed
+        ? joinFeed(queries, feed, line)
         : feed);
   }
 }

@@ -504,6 +504,7 @@ public abstract class BaseController : ControllerBase
             TwitchErrorCodes.NoToken => ConflictResponse(message),
             TwitchErrorCodes.NotFound => NotFoundResponse(message),
             TwitchErrorCodes.RateLimited => TooManyRequestsResponse(message),
+            TwitchErrorCodes.AutoModHeld => ConflictResponse(message, code),
             _ => StatusCode(
                 StatusCodes.Status502BadGateway,
                 new StatusResponseDto<object>

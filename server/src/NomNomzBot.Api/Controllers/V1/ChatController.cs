@@ -110,6 +110,10 @@ public class ChatController : BaseController
         string? ReplyToMessageId = null
     );
 
+    // Twitch's id of a sent message, so the chat page can match the live copy to the line it already shows.
+    // Null for a bot send, whose id the bot path does not report.
+    public record ChatSendReceiptDto(string? MessageId);
+
     // What the composer may offer this caller: CanSendAsBot is true only for the broadcaster of a channel with
     // its own custom bot (IChatSenderPolicy). The composer shows the You/Bot choice only when it is true.
     public record ChatSenderOptionsDto(bool CanSendAsBot);
@@ -467,7 +471,7 @@ public class ChatController : BaseController
     /// <summary>Send a chat message to the channel — as the logged-in operator by default, or as the bot.</summary>
     [RequireAction("chat:send")]
     [HttpPost("messages")]
-    [ProducesResponseType<StatusResponseDto<bool>>(StatusCodes.Status200OK)]
+    [ProducesResponseType<StatusResponseDto<ChatSendReceiptDto>>(StatusCodes.Status200OK)]
     public async Task<IActionResult> SendMessage(
         string channelId,
         [FromBody] SendChatMessageRequest request,
@@ -511,25 +515,24 @@ public class ChatController : BaseController
                     "The message could not be sent to Twitch. Your Twitch connection may need to be reconnected."
                 );
 
-            return Ok(new StatusResponseDto<bool> { Data = true });
+            return Ok(new StatusResponseDto<ChatSendReceiptDto> { Data = new(null) });
         }
 
         if (!Guid.TryParse(_currentUser.UserId, out Guid operatorUserId))
             return UnauthenticatedResponse();
 
-        Result operatorResult = await _operatorSender.SendAsUserAsync(
+        Result<string> operatorResult = await _operatorSender.SendAsUserAsync(
             operatorUserId,
             broadcasterId,
             message,
             request.ReplyToMessageId,
             ct
         );
-        if (operatorResult.IsFailure)
-            // Surface the real Twitch reason (dead token, or the operator is banned/timed-out here) via the Helix
-            // error mapping — never a {data:true} that lies the send landed.
-            return TwitchResultResponse(operatorResult);
 
-        return Ok(new StatusResponseDto<bool> { Data = true });
+        // A failure carries the real Twitch reason (dead token, banned or timed out here, held by AutoMod).
+        return TwitchResultResponse(
+            operatorResult.Map(messageId => new ChatSendReceiptDto(messageId))
+        );
     }
 
     // ── GET sender options (does the composer offer "send as the bot"?) ───────

@@ -29,4 +29,7 @@ public static class TwitchErrorCodes
     public const string Conflict = "conflict";
     public const string TwitchError = "twitch_error";
     public const string Transport = "transport";
+
+    /// <summary>A chat message Twitch accepted but AutoMod holds for review (Send Chat Message drop_reason).</summary>
+    public const string AutoModHeld = "automod_held";
 }

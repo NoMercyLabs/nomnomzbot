@@ -67,7 +67,7 @@ function emoteFragment(entry: ChatEmoteEntry, id: string): Fragment {
 }
 
 // Words and the spaces between them, so the rebuilt text reads exactly as typed.
-function emotesFromCatalog(text: string, catalog: readonly ChatEmoteEntry[]): Fragment[] {
+export function emotesFromCatalog(text: string, catalog: readonly ChatEmoteEntry[]): Fragment[] {
   const byCode = new Map(catalog.map((entry) =>
     [entry.code, entry]));
   const fragments: Fragment[] = [];

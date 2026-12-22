@@ -55,12 +55,29 @@ export type ChatLineRedemption = {
 // A review-queue item shown as a chat line for the moderators: held, flagged, and later resolved.
 export type ChatLineAttention = { attention: components['schemas']['ModerationQueueItem'] };
 
+// The feed a line was sent from: the operator chat or the viewer chat, each with its own send endpoint.
+export type SendFeed = 'operator' | 'viewer';
+
+// A line this browser sent, shown before the server's copy arrives. `messageId` is the platform's id once the
+// send call returns it; a refused send keeps the text with the reason, and AutoMod's hold says so.
+export type ChatLineSending = {
+  sending: {
+    state: 'pending' | 'failed' | 'held';
+    feed: SendFeed;
+    messageId: string | null;
+    reason: string | null;
+  };
+  // The row key that stays the same when the server's copy takes the pending line's place.
+  localKey: string;
+};
+
 export type ChatLine =
   Omit<ChatMessagePayload, 'kind' | 'removed'> &
   Partial<Pick<ChatMessagePayload, 'kind' | 'removed'>> &
   Partial<Pick<ChatLineMark, 'timeoutSeconds'>> &
   Partial<ChatLineRedemption> &
-  Partial<ChatLineAttention>;
+  Partial<ChatLineAttention> &
+  Partial<ChatLineSending>;
 
 export const chatMessageMaxLength = 500;
 
@@ -272,6 +289,8 @@ export const viewerChatKey = (channelId: string | null): KeyParts => [...chatKey
 
 export const viewerChatLineLimit = 100;
 
+export const viewerChatEmotesKey = (channelId: string | null): KeyParts => [...viewerChatKey(channelId), 'emotes'];
+
 export type ViewerSendInput = Pick<SendChatInput, 'message' | 'replyToMessageId'>;
 
 async function readViewerChat(queries: QueryClient, id: string): Promise<ChatLine[]> {
@@ -317,7 +336,7 @@ export function useViewerChatEmotes(
 ): UseQueryReturnType<ChatEmoteEntry[], Error> {
   return useQuery({
     queryKey: computed(() =>
-      [...viewerChatKey(toValue(channelId)), 'emotes']),
+      viewerChatEmotesKey(toValue(channelId))),
     queryFn: () =>
       readViewerChatEmotes(toValue(channelId) as string),
     enabled: computed(() =>
@@ -327,25 +346,25 @@ export function useViewerChatEmotes(
 }
 
 // A viewer only ever speaks as themselves, on their own Twitch account: the body has no sender choice.
-export function useSendViewerChat(
-  channelId: MaybeRefOrGetter<string | null>,
-) {
-  return useMutation({
-    mutationFn: async (input: ViewerSendInput): Promise<void> => {
-      if (input.message.length > chatMessageMaxLength)
-        throw failed('chat message too long', 400);
+// Returns the platform's id of the sent message, so the feed can match the hub's copy to it.
+export async function sendViewerChatMessage(
+  channelId: string,
+  input: ViewerSendInput,
+): Promise<string | null> {
+  if (input.message.length > chatMessageMaxLength)
+    throw failed('chat message too long', 400);
 
-      const { error, response } = await client.POST('/api/v{version}/channels/{channelId}/chat/viewer/messages', {
-        params: { path: { version: '1', channelId: toValue(channelId) as string } },
-        body: {
-          message: input.message,
-          replyToMessageId: input.replyToMessageId ?? null,
-        },
-      });
-
-      ensureOk(response, 'viewer chat send', error);
+  const { data, error, response } = await client.POST('/api/v{version}/channels/{channelId}/chat/viewer/messages', {
+    params: { path: { version: '1', channelId } },
+    body: {
+      message: input.message,
+      replyToMessageId: input.replyToMessageId ?? null,
     },
   });
+
+  ensureOk(response, 'viewer chat send', error);
+
+  return data?.data?.messageId ?? null;
 }
 
 // A search page may come back short with a cursor (the server scans a bounded slice per call), so the
@@ -456,25 +475,34 @@ export function userChatOptions(channelId: string, userId: string) {
   };
 }
 
+// Returns the platform's id of the sent message, so the feed can match the hub's copy to it.
+export async function sendChatMessage(
+  channelId: string,
+  input: SendChatInput,
+): Promise<string | null> {
+  if (input.message.length > chatMessageMaxLength)
+    throw failed('chat message too long', 400);
+
+  const { data, error, response } = await client.POST('/api/v{version}/channels/{channelId}/chat/messages', {
+    params: { path: { version: '1', channelId } },
+    body: {
+      message: input.message,
+      senderIdentity: input.senderIdentity ?? 'you',
+      replyToMessageId: input.replyToMessageId ?? null,
+    },
+  });
+
+  ensureOk(response, 'chat send', error);
+
+  return data?.data?.messageId ?? null;
+}
+
 export function useSendChat(
   channelId: MaybeRefOrGetter<string | null>,
 ) {
   return useMutation({
-    mutationFn: async (input: SendChatInput): Promise<void> => {
-      if (input.message.length > chatMessageMaxLength)
-        throw failed('chat message too long', 400);
-
-      const { error, response } = await client.POST('/api/v{version}/channels/{channelId}/chat/messages', {
-        params: { path: { version: '1', channelId: toValue(channelId) as string } },
-        body: {
-          message: input.message,
-          senderIdentity: input.senderIdentity ?? 'you',
-          replyToMessageId: input.replyToMessageId ?? null,
-        },
-      });
-
-      ensureOk(response, 'chat send', error);
-    },
+    mutationFn: (input: SendChatInput) =>
+      sendChatMessage(toValue(channelId) as string, input),
   });
 }
 
