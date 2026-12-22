@@ -57,6 +57,10 @@ export type ChatDisplay = {
   links: boolean;
   linkPreviews: boolean;
   previewImages: boolean;
+  commandLines: boolean;
+  bundleReplies: boolean;
+  needToKnowReplies: boolean;
+  funReplies: boolean;
 };
 
 export const chatDisplayDefaults = {
@@ -91,6 +95,10 @@ export const chatDisplayDefaults = {
   links: true,
   linkPreviews: true,
   previewImages: true,
+  commandLines: true,
+  bundleReplies: true,
+  needToKnowReplies: true,
+  funReplies: true,
 } as const satisfies ChatDisplay;
 
 // A hint on a line: its i18n key under dashboard.chat.hint, and the account age in days for a new account.

@@ -132,9 +132,14 @@
           "links": "Links",
           "emotes": "Emotes",
           "deleted": "Mentions and deleted messages",
-          "hints": "Hints on messages"
+          "hints": "Hints on messages",
+          "commandsAndReplies": "Commands and bot replies"
         },
         "option": {
+          "commandLines": "Show commands as command lines",
+          "bundleReplies": "Bundle a command with its answer",
+          "needToKnowReplies": "Show need-to-know bot replies",
+          "funReplies": "Show fun bot replies",
           "badges": "Badges",
           "avatars": "Avatars",
           "pronouns": "Pronouns",
@@ -224,6 +229,33 @@
           "actioned": "Handled by {name}"
         },
         "someone": "a moderator"
+      },
+      "command": {
+        "running": "Running",
+        "noOutcome": "No result",
+        "place": "Place {position} in the queue",
+        "replyKind": {
+          "need_to_know": "Bot reply, need to know",
+          "fun": "Bot reply, fun"
+        },
+        "effect": {
+          "chat_reply": "Replied in chat",
+          "overlay_reply": "Replied on the overlay",
+          "sound": "Played a sound",
+          "overlay": "Showed an overlay",
+          "pipeline": "Ran {name}",
+          "song_request": "Song request"
+        },
+        "failure": {
+          "error": "The command failed",
+          "reply_not_sent": "The reply could not be sent",
+          "nothing_ran": "The command did nothing"
+        },
+        "refusal": {
+          "NOT_FOUND": "No track was found",
+          "VALIDATION_FAILED": "The request was not valid",
+          "other": "The request was refused"
+        }
       },
       "redemption": {
         "label": "Reward redeemed",

@@ -22,7 +22,7 @@ import {
 import { computed, toValue, type MaybeRefOrGetter } from 'vue';
 
 import { merge } from '@/lib/array';
-import type { ChatMessagePayload } from '@/realtime/payloads';
+import type { ChatMessagePayload, CommandOutcome } from '@/realtime/payloads';
 
 import { client } from './client';
 import { failed, type ApiOperation } from './errors';
@@ -71,13 +71,26 @@ export type ChatLineSending = {
   localKey: string;
 };
 
+// What the server adds to a bot line (its kind and the message it answers) and to a command message (its run).
+export type ChatLineBotFields = {
+  botReplyKind: string | null;
+  answersMessageId: string | null;
+  commandOutcome: CommandOutcome | null;
+};
+
+// A command message drawn as a command line: its outcome and the bot replies bundled into it. The feed
+// builds this; the server never sends it.
+export type ChatLineCommand = { command: { outcome: CommandOutcome | null; replies: ChatLine[] } };
+
 export type ChatLine =
   Omit<ChatMessagePayload, 'kind' | 'removed'> &
   Partial<Pick<ChatMessagePayload, 'kind' | 'removed'>> &
   Partial<Pick<ChatLineMark, 'timeoutSeconds'>> &
   Partial<ChatLineRedemption> &
   Partial<ChatLineAttention> &
-  Partial<ChatLineSending>;
+  Partial<ChatLineSending> &
+  Partial<ChatLineBotFields> &
+  Partial<ChatLineCommand>;
 
 export const chatMessageMaxLength = 500;
 

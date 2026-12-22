@@ -35,6 +35,7 @@ import {
   type ChatLine as ChatLineData,
 } from '@/api/chat';
 import { attentionLine, useChatAttention } from '@/api/chatAttention';
+import { useCommandOutcomes } from '@/api/commandOutcomes';
 import { useBotStatus } from '@/api/home';
 import { useStreamInfo } from '@/api/stream';
 import { useViewerChannel } from '@/api/viewer';
@@ -60,6 +61,8 @@ import { useQueueDecision } from '@/composables/useQueueDecision';
 import ShieldToggle from '@/layouts/dashboard/ShieldToggle.vue';
 
 import { useChatDisplay } from './chatDisplay';
+import { withCommandLines } from './commandLines';
+import CommandLine from './components/CommandLine.vue';
 import { type BanRequest, buildSlashTargets, type SlashTarget } from './slashCommands';
 import AttentionLine from './components/AttentionLine.vue';
 import ChatDockHeader from './components/ChatDockHeader.vue';
@@ -261,13 +264,18 @@ function parentOf(line: ChatLineData): ChatLineData | null {
     : null;
 }
 
+const commandOutcomes = useCommandOutcomes(channelId);
 const visible = computed<ChatLineData[]>(() =>
-  lines.value.filter(
-    (line) =>
-      !(!display.value.commands && line.isCommand) &&
-      !(!display.value.relayed && line.messageType === 'relayed') &&
-      !(display.value.deleted === 'hide' && line.removed === 'deleted') &&
-      !(viewerRoute && Boolean(line.removed)),
+  withCommandLines(
+    lines.value.filter(
+      (line) =>
+        !(!display.value.commands && line.isCommand) &&
+        !(!display.value.relayed && line.messageType === 'relayed') &&
+        !(display.value.deleted === 'hide' && line.removed === 'deleted') &&
+        !(viewerRoute && Boolean(line.removed)),
+    ),
+    display.value,
+    commandOutcomes.data.value ?? {},
   ));
 
 const panelState = usePanelState(history, () =>
@@ -720,6 +728,12 @@ async function confirmBan(): Promise<void> {
                   :line="item"
                   :display="display"
                   :me="me"
+                  :compact="poppedOut"
+                />
+                <CommandLine
+                  v-else-if="item.command"
+                  :line="item"
+                  :display="display"
                   :compact="poppedOut"
                 />
                 <ChatLine

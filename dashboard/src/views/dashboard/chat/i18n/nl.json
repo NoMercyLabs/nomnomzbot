@@ -132,9 +132,14 @@
           "links": "Links",
           "emotes": "Emotes",
           "deleted": "Vermeldingen en verwijderde berichten",
-          "hints": "Hints bij berichten"
+          "hints": "Hints bij berichten",
+          "commandsAndReplies": "Commando's en botantwoorden"
         },
         "option": {
+          "commandLines": "Toon commando's als commandoregels",
+          "bundleReplies": "Bundel een commando met zijn antwoord",
+          "needToKnowReplies": "Toon botantwoorden die je moet weten",
+          "funReplies": "Toon leuke botantwoorden",
           "badges": "Badges",
           "avatars": "Avatars",
           "pronouns": "Voornaamwoorden",
@@ -224,6 +229,33 @@
           "actioned": "Afgehandeld door {name}"
         },
         "someone": "een moderator"
+      },
+      "command": {
+        "running": "Bezig",
+        "noOutcome": "Geen resultaat",
+        "place": "Plek {position} in de wachtrij",
+        "replyKind": {
+          "need_to_know": "Botantwoord, belangrijk",
+          "fun": "Botantwoord, leuk"
+        },
+        "effect": {
+          "chat_reply": "Antwoordde in de chat",
+          "overlay_reply": "Antwoordde op de overlay",
+          "sound": "Speelde een geluid",
+          "overlay": "Toonde een overlay",
+          "pipeline": "Voerde {name} uit",
+          "song_request": "Nummerverzoek"
+        },
+        "failure": {
+          "error": "Het commando is mislukt",
+          "reply_not_sent": "Het antwoord kon niet worden verstuurd",
+          "nothing_ran": "Het commando deed niets"
+        },
+        "refusal": {
+          "NOT_FOUND": "Geen nummer gevonden",
+          "VALIDATION_FAILED": "Het verzoek was niet geldig",
+          "other": "Het verzoek is geweigerd"
+        }
       },
       "redemption": {
         "label": "Beloning ingewisseld",
