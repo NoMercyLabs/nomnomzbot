@@ -60,7 +60,8 @@ public sealed class TtsApprovalExpiryWorkerTests
             .TryAcquireAsync(Arg.Any<string>(), Arg.Any<TimeSpan>(), Arg.Any<CancellationToken>())
             .Returns(leaseHeldElsewhere ? null : Substitute.For<IAsyncDisposable>());
         ServiceProvider provider = new ServiceCollection()
-            .AddScoped<IApplicationDbContext>(_ => db)
+            // An instance registration: the container does not dispose it with the sweep's scope.
+            .AddSingleton<IApplicationDbContext>(db)
             .AddScoped(_ => rewards)
             .AddScoped(_ => events)
             .AddScoped(_ => guard)
