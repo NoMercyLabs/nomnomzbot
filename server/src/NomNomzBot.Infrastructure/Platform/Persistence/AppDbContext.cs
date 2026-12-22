@@ -327,6 +327,8 @@ public class AppDbContext : DbContext, IApplicationDbContext
     public DbSet<IamPrincipal> IamPrincipals => Set<IamPrincipal>();
     public DbSet<IamRoleAssignment> IamRoleAssignments => Set<IamRoleAssignment>();
     public DbSet<IamAuditLog> IamAuditLogs => Set<IamAuditLog>();
+    public DbSet<IntegrationTokenReadLog> IntegrationTokenReadLogs =>
+        Set<IntegrationTokenReadLog>();
     public DbSet<SecurityNotice> SecurityNotices => Set<SecurityNotice>();
 
     // Economy — currency core (economy.md K.1-K.3)

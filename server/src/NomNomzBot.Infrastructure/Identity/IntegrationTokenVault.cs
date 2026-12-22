@@ -52,6 +52,7 @@ public sealed class IntegrationTokenVault : IIntegrationTokenVault
     private readonly IEventBus _eventBus;
     private readonly TimeProvider _timeProvider;
     private readonly ILogger<IntegrationTokenVault> _logger;
+    private readonly IIntegrationTokenReadAudit? _readAudit;
 
     public IntegrationTokenVault(
         IApplicationDbContext db,
@@ -60,9 +61,11 @@ public sealed class IntegrationTokenVault : IIntegrationTokenVault
         IScopeGrantService scopeGrant,
         IEventBus eventBus,
         TimeProvider timeProvider,
-        ILogger<IntegrationTokenVault> logger
+        ILogger<IntegrationTokenVault> logger,
+        IIntegrationTokenReadAudit? readAudit = null
     )
     {
+        _readAudit = readAudit;
         _db = db;
         _tokenProtector = tokenProtector;
         _subjectKeys = subjectKeys;
@@ -488,6 +491,15 @@ public sealed class IntegrationTokenVault : IIntegrationTokenVault
 
         if (marked)
             await ClearUndecryptableAsync(connection, cancellationToken);
+
+        if (_readAudit is not null)
+            await _readAudit.RecordAsync(
+                connection.Id,
+                connection.BroadcasterId,
+                connection.Provider,
+                tokenType,
+                cancellationToken
+            );
 
         bool isExpired = token.ExpiresAt is { } exp && exp <= _timeProvider.GetUtcNow().UtcDateTime;
         return Result.Success(

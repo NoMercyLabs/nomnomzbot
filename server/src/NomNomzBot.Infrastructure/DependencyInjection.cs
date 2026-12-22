@@ -1071,6 +1071,10 @@ public static class DependencyInjection
             Application.Identity.Services.IIntegrationTokenVault,
             Identity.IntegrationTokenVault
         >();
+        services.AddSingleton<
+            Application.Identity.Services.IIntegrationTokenReadAudit,
+            Identity.IntegrationTokenReadAudit
+        >();
 
         // System OAuth-app credential resolver (onboarding keystone) — the single DB-vaulted-first → config
         // path the wizard saves to and the live OAuth flows read from. Singleton: creates its own scope per
