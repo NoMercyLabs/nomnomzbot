@@ -11,6 +11,7 @@
 
 using Microsoft.EntityFrameworkCore;
 using NomNomzBot.Application.Abstractions.Persistence;
+using NomNomzBot.Domain.Platform.Entities;
 
 namespace NomNomzBot.Infrastructure.Moderation.ViewerContentPurge;
 
@@ -31,5 +32,35 @@ public sealed class ViewerContentPurgeSettings(IApplicationDbContext db)
             .Select(c => c.Value)
             .FirstOrDefaultAsync(ct);
         return string.Equals(value, "true", StringComparison.OrdinalIgnoreCase);
+    }
+
+    public async Task SetPurgeOnTimeoutAsync(
+        Guid broadcasterId,
+        bool enabled,
+        CancellationToken ct = default
+    )
+    {
+        string stored = enabled switch
+        {
+            true => "true",
+            false => "false",
+        };
+        Configuration? row = await db.Configurations.FirstOrDefaultAsync(
+            c => c.BroadcasterId == broadcasterId && c.Key == PurgeOnTimeoutKey,
+            ct
+        );
+        if (row is null)
+            db.Configurations.Add(
+                new()
+                {
+                    BroadcasterId = broadcasterId,
+                    Key = PurgeOnTimeoutKey,
+                    Value = stored,
+                }
+            );
+        else
+            row.Value = stored;
+
+        await db.SaveChangesAsync(ct);
     }
 }
