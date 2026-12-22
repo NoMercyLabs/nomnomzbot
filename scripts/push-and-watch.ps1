@@ -119,11 +119,14 @@ try {
     # PowerShell quoting AND jq quoting, and it silently matched nothing when it did not.
     [string]$runId = $null
     [int]$runWaitSeconds = 180
+    # The same commit can have a run on ci/<lane> and one on master. Only the run of the branch pushed here
+    # counts: on 2026-12-22 a green lane run passed as the verdict for master, whose own run was still queued.
+    [string]$branch = if ($Lane) { "ci/$Lane" } else { 'master' }
     foreach ($attempt in 1..($runWaitSeconds / 15)) {
         # Only the CI workflow gates a push; the Pages run for the same SHA finishes first and once passed as the verdict.
-        [string]$json = gh run list --workflow CI --limit 20 --json databaseId,headSha  # no space: PowerShell would parse `a, b` as an array and pass two args
+        [string]$json = gh run list --workflow CI --limit 20 --json databaseId,headSha,headBranch  # no space: PowerShell would parse `a, b` as an array and pass two args
         if ($json) {
-            $match = ($json | ConvertFrom-Json) | Where-Object { $_.headSha -eq $sha } | Select-Object -First 1
+            $match = ($json | ConvertFrom-Json) | Where-Object { $_.headSha -eq $sha -and $_.headBranch -eq $branch } | Select-Object -First 1
             if ($match) { $runId = [string]$match.databaseId; break }
         }
         Start-Sleep -Seconds 15
