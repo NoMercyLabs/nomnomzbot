@@ -1194,7 +1194,20 @@ describe('ChatView display drawer', () => {
       'https://cdn.test/alice.png',
     );
 
+    // Stoney 2026-12-22: a line without a picture "is offset to the edge and doesn't match the other messages".
+    // It keeps the place of the picture, with the first letter of the name in it.
     expect(rowOf('m3').querySelector('img[data-avatar]')).toBeNull();
+    const placeholder = rowOf('m3').querySelector('[data-avatar-placeholder]');
+    const picture = rowOf('m1').querySelector('img[data-avatar]');
+
+    expect(placeholder?.textContent?.trim()).toMatch(/^[A-Z0-9]$/);
+    expect(placeholder?.getAttribute('aria-hidden')).toBe('true');
+    expect(placeholder?.parentElement?.className).toBe(picture?.parentElement?.className);
+
+    expect([...placeholder?.classList ?? []].filter((name) => name.startsWith('size-'))).toEqual(
+      [...picture?.classList ?? []].filter((name) => name.startsWith('size-')),
+    );
+
     await flip('platform');
     expect(rowOf('m1').querySelector('svg[data-platform]')).not.toBeNull();
   });

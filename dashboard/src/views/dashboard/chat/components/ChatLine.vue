@@ -346,18 +346,28 @@ function pick(event: MouseEvent): void {
     >{{ time }}</time>
     <!-- Two lines read like Discord's cozy mode: the avatar spans both lines at the left, the message sits under
          the name (owner 2026-10-14: "this combination looks super bad all combined"). -->
+    <!-- A line without a picture keeps the picture's place, so every message starts at the same edge (Stoney
+         2026-12-22: "offset to the edge and doesn't match the other messages"). -->
     <span
-      v-if="display.avatars && line.avatarUrl"
+      v-if="display.avatars"
       class="flex flex-none"
       :class="display.rows === 'two' ? 'pt-0.5' : 'h-(--line-h) items-center'"
     >
       <img
+        v-if="line.avatarUrl"
         data-avatar
         :src="line.avatarUrl"
         alt=""
         class="rounded-full"
         :class="display.rows === 'two' ? 'size-9' : 'size-6'"
       />
+      <span
+        v-else
+        data-avatar-placeholder
+        aria-hidden="true"
+        class="flex items-center justify-center rounded-full bg-muted text-xs font-semibold text-muted-foreground"
+        :class="display.rows === 'two' ? 'size-9' : 'size-6'"
+      >{{ line.displayName.charAt(0).toUpperCase() }}</span>
     </span>
     <div class="min-w-0 flex-1">
       <button
@@ -442,7 +452,7 @@ function pick(event: MouseEvent): void {
       <div
         v-if="!line.removed && hasActions"
         :class="compact ? 'right-1' : 'right-3'"
-        class="absolute bottom-full z-10 translate-y-0.5 flex items-center rounded-xl border p-0.5 invisible opacity-0 will-change-[opacity] group-hover/line:visible group-hover/line:opacity-100 group-focus-within/line:visible group-focus-within/line:opacity-100 has-aria-expanded:visible has-aria-expanded:opacity-100"
+        class="absolute bottom-full z-10 translate-y-0.5 flex items-center border invisible opacity-0 will-change-[opacity] group-hover/line:visible group-hover/line:opacity-100 group-focus-within/line:visible group-focus-within/line:opacity-100 has-aria-expanded:visible has-aria-expanded:opacity-100"
         data-tray
         role="group"
         :aria-label="$t('dashboard.chat.line.actions', { name: line.displayName })"
