@@ -14,12 +14,13 @@ using Microsoft.Extensions.Hosting;
 using Microsoft.Extensions.Logging;
 using NomNomzBot.Application.Common.Interfaces;
 using NomNomzBot.Application.Contracts.Twitch;
+using NomNomzBot.Application.Moderation.Services;
 
 namespace NomNomzBot.Infrastructure.Moderation.MassBan;
 
 /// <summary>
-/// Runs <see cref="MassBanExecutor"/> every few seconds on the active instance only, under a run-once lease so two
-/// instances never ban the same list twice.
+/// Sends the paced chat notices of queued batches, then runs <see cref="MassBanExecutor"/>, every few seconds on the
+/// active instance only, under a run-once lease so two instances never ban the same list twice.
 /// </summary>
 public sealed class MassBanExecutionWorker : BackgroundService
 {
@@ -83,6 +84,18 @@ public sealed class MassBanExecutionWorker : BackgroundService
         );
         if (lease is null)
             return;
+
+        // The notices leave the sweep request: they go out here, paced, before the bans of the same tick.
+        IMassBanConsentService consent =
+            scope.ServiceProvider.GetRequiredService<IMassBanConsentService>();
+        try
+        {
+            await consent.SendPendingNoticesAsync(ct);
+        }
+        catch (Exception ex) when (!ct.IsCancellationRequested)
+        {
+            _logger.LogError(ex, "Mass-ban notices failed; the bans of this tick still run");
+        }
 
         MassBanExecutor executor = scope.ServiceProvider.GetRequiredService<MassBanExecutor>();
         // The Helix handler feeds every Ratelimit-Remaining header to the limiter; a low bucket shrinks this tick.

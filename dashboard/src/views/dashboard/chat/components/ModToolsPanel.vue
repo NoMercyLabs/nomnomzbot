@@ -130,6 +130,13 @@ function inRange(mode: DurationMode, value: number): boolean {
 }
 
 const dialog = ref<'ban' | 'clear' | null>(null);
+// The number of different accounts the open confirm showed; the server refuses a list that no longer has it.
+const shownCount = ref(0);
+
+function openBanConfirm(): void {
+  shownCount.value = targets.value.length;
+  dialog.value = 'ban';
+}
 const failed = ref(false);
 
 function toggle(mode: Mode, value: boolean): void {
@@ -216,7 +223,7 @@ async function confirm(): Promise<void> {
     if (action === 'ban') {
       if (!canMassBan.value || targets.value.length === 0) return;
 
-      await ban.mutateAsync(targets.value);
+      await ban.mutateAsync({ ids: targets.value, confirmedCount: shownCount.value });
       await raids.refetch();
     } else {
       if (!canClear.value) return;
@@ -343,7 +350,7 @@ async function confirm(): Promise<void> {
           size="sm"
           class="justify-self-start"
           :disabled="banDisabled"
-          @click="dialog = 'ban'"
+          @click="openBanConfirm"
         >
           {{ $t('dashboard.chat.modTools.massBan') }}
         </Button>
@@ -362,7 +369,7 @@ async function confirm(): Promise<void> {
   <ConfirmDialog
     :open="dialog !== null"
     :title="$t(`dashboard.chat.modTools.confirm.${dialog}.title`)"
-    :description="$t(`dashboard.chat.modTools.confirm.${dialog}.description`, { count: targets.length, name: channelName })"
+    :description="$t(`dashboard.chat.modTools.confirm.${dialog}.description`, { count: shownCount, name: channelName })"
     :action="$t(`dashboard.chat.modTools.confirm.${dialog}.action`)"
     :pending="ban.isPending.value || clear.isPending.value"
     @update:open="closeDialog"
