@@ -19,7 +19,7 @@ namespace NomNomzBot.Api.Controllers;
 
 /// <summary>
 /// Serves the OBS-control BRIDGE page — the control-only browser source the streamer pastes into OBS at
-/// the exact URL <c>GetBridgeSetupAsync</c> hands out (<c>/obs-bridge#token={BridgeToken}</c>,
+/// the exact URL <c>GetBridgeSetupAsync</c> hands out (<c>/obs-bridge#token={token}</c>,
 /// obs-control.md §4/§7). The page renders a 1×1 invisible surface and carries NO secrets: the
 /// <c>#token=</c> fragment never reaches a server; the page sends it as the first <c>OBSRelayHub</c>
 /// (<c>/hubs/obs</c>) message, <c>Authenticate</c>. An address from before (<c>?token=</c>) still connects by

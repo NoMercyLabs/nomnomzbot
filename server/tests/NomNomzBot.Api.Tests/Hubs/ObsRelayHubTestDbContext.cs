@@ -40,7 +40,7 @@ namespace NomNomzBot.Api.Tests.Hubs;
 /// <summary>
 /// A focused <see cref="IApplicationDbContext"/> over only <see cref="ObsConnection"/> — on the EF Core
 /// SQLite harness — for <see cref="NomNomzBot.Api.Hubs.OBSRelayHub"/> tests, which resolve the channel's
-/// OBS connection row by <c>BridgeToken</c> on connect. Everything else throws, since those tests never
+/// OBS connection row by its bridge token hash on connect. Everything else throws, since those tests never
 /// reach it. Mirrors the same "declare every DbSet, auto-ignore the unmapped ones" shape as
 /// <c>Hubs/WidgetTestDbContext.cs</c>, just with <see cref="ObsConnection"/> as the one live entity.
 /// </summary>
@@ -196,8 +196,7 @@ internal sealed class ObsRelayHubTestDbContext : DbContext, IApplicationDbContex
     public DbSet<EventSubConduitShard> EventSubConduitShards => throw new NotSupportedException();
     public DbSet<IdempotencyKey> IdempotencyKeys => throw new NotSupportedException();
     public DbSet<ChatMessage> ChatMessages => throw new NotSupportedException();
-    public DbSet<NomNomzBot.Domain.Chat.Entities.FavoriteEmote> FavoriteEmotes =>
-        throw new NotSupportedException();
+    public DbSet<FavoriteEmote> FavoriteEmotes => throw new NotSupportedException();
     public DbSet<ChatterAssignedColor> ChatterAssignedColors => throw new NotSupportedException();
     public DbSet<YouTubeLiveChatBan> YouTubeLiveChatBans => throw new NotSupportedException();
     public DbSet<Domain.Giveaways.Entities.Giveaway> Giveaways => throw new NotSupportedException();
