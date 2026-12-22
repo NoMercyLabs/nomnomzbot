@@ -831,4 +831,38 @@ public class ChatController : BaseController
         );
         return result.IsFailure ? TwitchResultResponse(result) : NoContent();
     }
+
+    // ── Whisper (the chat page's /w) ──────────────────────────────────────────
+
+    public record SendWhisperRequest(string ToTwitchUserId, string Message);
+
+    /// <summary>Send a Twitch whisper from the logged-in operator's own account, as /w does in Twitch chat.</summary>
+    [RequireAction("chat:send")]
+    [HttpPost("whispers")]
+    [ProducesResponseType(StatusCodes.Status204NoContent)]
+    public async Task<IActionResult> SendWhisper(
+        string channelId,
+        [FromBody] SendWhisperRequest request,
+        [FromServices] ITwitchWhispersApi whispers,
+        CancellationToken ct
+    )
+    {
+        if (!Guid.TryParse(channelId, out _))
+            return BadRequestResponse("Invalid channel id.");
+
+        string message = request.Message.Trim();
+        if (message.Length == 0)
+            return BadRequestResponse("A whisper cannot be empty.");
+
+        if (!Guid.TryParse(_currentUser.UserId, out Guid operatorUserId))
+            return UnauthenticatedResponse();
+
+        Result result = await whispers.SendWhisperAsync(
+            operatorUserId,
+            request.ToTwitchUserId,
+            message,
+            ct
+        );
+        return result.IsFailure ? TwitchResultResponse(result) : NoContent();
+    }
 }
