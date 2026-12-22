@@ -80,6 +80,8 @@ function cancel(): void {
 }
 
 async function commit(): Promise<void> {
+  if (checkFailed.value) return;
+
   const next = draft.value.trim();
 
   if (next === props.name) {

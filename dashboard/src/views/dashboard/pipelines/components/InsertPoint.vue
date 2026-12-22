@@ -26,17 +26,17 @@ defineEmits<{
 </script>
 
 <template>
-  <li data-insert-point class="-my-1.5 flex justify-center">
+  <li data-insert-point class="-my-2 flex justify-center">
     <Button
       type="button"
       variant="ghost"
-      size="icon-sm"
+      size="icon"
       class="text-muted-foreground opacity-40 hover:opacity-100 focus-visible:opacity-100"
       :aria-label="$t('dashboard.pipelines.workbench.palette.insert', { number })"
       :title="$t('dashboard.pipelines.workbench.palette.insert', { number })"
       @click="$emit('insert')"
     >
-      <Add aria-hidden="true" />
+      <Add class="size-5" aria-hidden="true" />
     </Button>
   </li>
 </template>

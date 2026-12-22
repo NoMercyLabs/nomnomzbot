@@ -9,10 +9,14 @@ import { computed, onMounted, onUnmounted, ref } from 'vue'
 import { cn } from '@/lib/utils'
 import { useCommand, useCommandGroup } from '.'
 
-const props = defineProps<ListboxItemProps & { class?: HTMLAttributes['class'] }>()
+// filterText is what the list search reads when it is not the visible text of the row.
+const props = defineProps<ListboxItemProps & {
+  class?: HTMLAttributes['class'];
+  filterText?: string;
+}>()
 const emits = defineEmits<ListboxItemEmits>()
 
-const delegatedProps = reactiveOmit(props, 'class')
+const delegatedProps = reactiveOmit(props, 'class', 'filterText')
 
 const forwarded = useForwardPropsEmits(delegatedProps, emits)
 
@@ -44,7 +48,7 @@ onMounted(() => {
     return
 
   // textValue to perform filter
-  allItems.value.set(id, currentElement.value.textContent ?? (props.value?.toString() ?? ''))
+  allItems.value.set(id, props.filterText ?? currentElement.value.textContent ?? (props.value?.toString() ?? ''))
 
   const groupId = groupContext?.id
   if (groupId) {

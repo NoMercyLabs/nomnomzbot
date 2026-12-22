@@ -108,8 +108,9 @@ function pickBlock(kind: AddableBlock): void {
 }
 
 // The step search is the search of this page, so it answers "/" like every list search.
-if (props.searchKey)
+if (props.searchKey) {
   useShortcut(STEP_SEARCH_KEY, focus);
+}
 
 defineExpose({ focus });
 </script>
@@ -179,6 +180,7 @@ defineExpose({ focus });
               :key="row.type"
               :data-palette-action="row.type"
               :value="`${row.title} ${group.heading}`"
+              :filter-text="`${row.title} ${row.about} ${group.heading} ${row.words.join(' ')}`"
               class="items-start"
               @select="pickAction(row.type)"
             >
@@ -188,8 +190,6 @@ defineExpose({ focus });
                 <span v-if="row.about" data-palette-about class="line-clamp-2 text-xs text-muted-foreground">
                   {{ row.about }}
                 </span>
-                <!-- The list search reads the row's text: the category and everyday words find it too. -->
-                <span class="hidden"> {{ group.heading }} {{ row.words.join(' ') }}</span>
               </span>
             </CommandItem>
           </CommandGroup>
