@@ -235,7 +235,7 @@ public sealed class GifPageImageAdapterTests
         await adapter.DecorateAsync(context);
 
         OnlyHtml(context).Should().Be(Img(media));
-        await previews.DidNotReceiveWithAnyArgs().FetchAsync(default!, default);
+        await previews.DidNotReceiveWithAnyArgs().FetchAsync(default!);
     }
 
     [Fact]
