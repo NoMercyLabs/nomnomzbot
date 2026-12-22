@@ -915,6 +915,112 @@ public sealed class ChatControllerTests
             );
     }
 
+    private static ITwitchWhispersApi WhispersAnswering(Result answer)
+    {
+        ITwitchWhispersApi whispers = Substitute.For<ITwitchWhispersApi>();
+        whispers
+            .SendWhisperAsync(
+                Arg.Any<Guid>(),
+                Arg.Any<string>(),
+                Arg.Any<string>(),
+                Arg.Any<CancellationToken>()
+            )
+            .Returns(answer);
+        return whispers;
+    }
+
+    [Fact]
+    public async Task SendWhisper_whispers_from_the_logged_in_operators_own_account_to_the_target()
+    {
+        ChatControllerTestDbContext db = ChatControllerTestDbContext.New();
+        ITwitchWhispersApi whispers = WhispersAnswering(Result.Success());
+        ChatController controller = Build(db, Substitute.For<IChatMessageDecorator>());
+
+        IActionResult result = await controller.SendWhisper(
+            Broadcaster.ToString(),
+            new("tw-42", "  see you at the raid  "),
+            whispers,
+            CancellationToken.None
+        );
+
+        result.Should().BeOfType<NoContentResult>();
+        await whispers
+            .Received(1)
+            .SendWhisperAsync(
+                OperatorUserId,
+                "tw-42",
+                "see you at the raid",
+                Arg.Any<CancellationToken>()
+            );
+    }
+
+    [Fact]
+    public async Task SendWhisper_passes_the_twitch_refusal_on_with_its_reason()
+    {
+        ChatControllerTestDbContext db = ChatControllerTestDbContext.New();
+        ITwitchWhispersApi whispers = WhispersAnswering(
+            Result.Failure(
+                "Reconnect Twitch to allow whispers.",
+                TwitchErrorCodes.MissingScope
+            )
+        );
+        ChatController controller = Build(db, Substitute.For<IChatMessageDecorator>());
+
+        IActionResult result = await controller.SendWhisper(
+            Broadcaster.ToString(),
+            new("tw-42", "hello"),
+            whispers,
+            CancellationToken.None
+        );
+
+        ObjectResult response = result.Should().BeAssignableTo<ObjectResult>().Subject;
+        response.StatusCode.Should().Be(403);
+        response
+            .Value.Should()
+            .BeOfType<StatusResponseDto<object>>()
+            .Which.Message.Should()
+            .Be("Reconnect Twitch to allow whispers.");
+    }
+
+    [Theory]
+    [InlineData("   ", 400)]
+    [InlineData("hello", 401)]
+    public async Task SendWhisper_refuses_an_empty_text_or_a_missing_user_and_sends_nothing(
+        string message,
+        int status
+    )
+    {
+        ChatControllerTestDbContext db = ChatControllerTestDbContext.New();
+        ITwitchWhispersApi whispers = WhispersAnswering(Result.Success());
+        Guid? caller = status switch
+        {
+            401 => null,
+            _ => OperatorUserId,
+        };
+        ChatController controller = Build(
+            db,
+            Substitute.For<IChatMessageDecorator>(),
+            currentUser: StubCurrentUser(caller)
+        );
+
+        IActionResult result = await controller.SendWhisper(
+            Broadcaster.ToString(),
+            new("tw-42", message),
+            whispers,
+            CancellationToken.None
+        );
+
+        result.Should().BeAssignableTo<ObjectResult>().Which.StatusCode.Should().Be(status);
+        await whispers
+            .DidNotReceive()
+            .SendWhisperAsync(
+                Arg.Any<Guid>(),
+                Arg.Any<string>(),
+                Arg.Any<string>(),
+                Arg.Any<CancellationToken>()
+            );
+    }
+
     [Fact]
     public async Task DeleteMessage_deletes_as_the_logged_in_operator_never_via_the_bots_tenant_path()
     {
