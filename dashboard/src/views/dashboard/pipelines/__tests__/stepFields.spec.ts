@@ -393,21 +393,52 @@ describe('the step form rows', () => {
   });
 
   it('turns the weights of the paths into a percent chance', () => {
-    expect([1, 1, 2].map((weight) =>
-      chancePercent([1, 1, 2], weight))).toEqual([25, 25, 50]);
+    expect([0, 1, 2].map((position) =>
+      chancePercent([1, 1, 2], position))).toEqual([25, 25, 50]);
 
     expect(chancePercent([0, 0], 0)).toBe(0);
-    expect(chancePercent([], 1)).toBe(0);
+    expect(chancePercent([], 0)).toBe(0);
+  });
+
+  // Three equal paths cannot each be a third of 100 in whole percents; the points left go to the first ones, so
+  // the chances the fields show still add up to 100.
+  it('gives the paths whole percents that add up to 100', () => {
+    const weights = [1, 1, 1];
+    const chances = weights.map((_weight, position) =>
+      chancePercent(weights, position));
+
+    expect(chances).toEqual([34, 33, 33]);
+    expect(chances.reduce((sum, each) =>
+      sum + each, 0)).toBe(100);
   });
 
   it('shows the chance of a path in its weight help', () => {
+    const percents: Array<number | string> = [];
+    const saying = {
+      ...words,
+      t: (key: string, named: Record<string, string | number> = {}) => {
+        if (named.percent !== undefined)
+          percents.push(named.percent);
+
+        return key;
+      },
+    };
+    const path = step({ block_kind: 'random_case', block_config: { weight: 1 } });
+
+    expect(blockRows(path, saying, [1, 1, 1], 0)[0]?.help).toContain('weight.chance');
+    expect(blockRows(path, saying, [1, 1, 1], 1)[0]?.help).toContain('weight.chance');
+    expect(blockRows(path, saying, [1, 1, 1], 2)[0]?.help).toContain('weight.chance');
+    expect(percents).toEqual([34, 33, 33]);
+
+    expect(blockRows(path, words)[0]?.help).toBe('dashboard.pipelines.workbench.blockField.weight.help');
+  });
+
+  it('finds the position of a path by its weight when the position is not given', () => {
     const path = step({ block_kind: 'random_case', block_config: { weight: 2 } });
 
     expect(blockRows(path, words, [1, 1, 2])[0]?.help).toBe(
       'dashboard.pipelines.workbench.blockField.weight.chance dashboard.pipelines.workbench.blockField.weight.help',
     );
-
-    expect(blockRows(path, words)[0]?.help).toBe('dashboard.pipelines.workbench.blockField.weight.help');
   });
 });
 
