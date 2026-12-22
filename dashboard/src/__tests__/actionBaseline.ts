@@ -64,7 +64,6 @@ export const actionBaseline: Record<string, readonly string[]> = {
     'GET /channels/{channelId}/chat-polls/{pollId}',
   ],
   'chat-polls/close': ['POST /channels/{channelId}/chat-polls/{pollId}/close'],
-  'chat/announce': ['POST /channels/{channelId}/chat/announce'],
   'chat/safety-status': ['GET /channels/{channelId}/chat/safety-status'],
   commands: ['GET /channels/{channelId}/commands/{commandName}'],
   'community/bans': ['GET /channels/{channelId}/community/bans'],
@@ -143,7 +142,6 @@ export const actionBaseline: Record<string, readonly string[]> = {
     'GET /channels/{channelId}/integrations/discord/callback/start',
   ],
   'live-ops/clips': ['POST /channels/{channelId}/live-ops/clips'],
-  'live-ops/markers': ['POST /channels/{channelId}/live-ops/markers'],
   'live-ops/schedule/icalendar': ['GET /channels/{channelId}/live-ops/schedule/icalendar'],
   'live-ops/schedule/icalendar/subscribe': [
     'GET /channels/{channelId}/live-ops/schedule/icalendar/subscribe',

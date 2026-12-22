@@ -9,7 +9,7 @@
 //  SPDX-License-Identifier: PolyForm-Noncommercial-1.0.0
 // -----------------------------------------------------------------------------
 
-import { type UseMutationReturnType, type UseQueryReturnType } from '@tanstack/vue-query';
+import { useMutation, type UseMutationReturnType, type UseQueryReturnType } from '@tanstack/vue-query';
 import { toValue, type MaybeRefOrGetter } from 'vue';
 
 import { useOptimisticSave } from '@/composables/useOptimisticSave';
@@ -22,6 +22,7 @@ import type { KeyParts } from '@/lib/array';
 export type Poll = components['schemas']['TwitchPoll'];
 export type Prediction = components['schemas']['TwitchPrediction'];
 export type Timer = components['schemas']['TimerListItem'];
+export type StreamMarker = components['schemas']['TwitchStreamMarker'];
 
 const version = '1';
 const timerPageSize = 100;
@@ -418,5 +419,28 @@ export function useEndPoll(
           ? { ...poll, status: 'TERMINATED' }
           : poll,
       ),
+  });
+}
+
+// A marker on the live position of the stream, with an optional description. Twitch refuses it while the
+// channel is offline, and that refusal comes back as the error.
+export function useCreateStreamMarker(
+  channelId: MaybeRefOrGetter<string | null>,
+) {
+  return useMutation({
+    mutationFn: async (description: string | null): Promise<StreamMarker | null> => {
+      const { data, error, response } = await client.POST(
+        '/api/v{version}/channels/{channelId}/live-ops/markers',
+        {
+          params: { path: { version, channelId: toValue(channelId) as string } },
+          body: { description },
+        },
+      );
+
+      if (error !== undefined)
+        throw failed('stream marker', response.status, error);
+
+      return data?.data ?? null;
+    },
   });
 }

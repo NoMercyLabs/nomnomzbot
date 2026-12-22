@@ -36,11 +36,20 @@ import {
   useDeleteChatMessage,
   useTimeoutUser,
   useUnbanUser,
+  useSendAnnouncement,
   useSendChat,
   useSendViewerChat,
+  useSendWhisper,
   useViewerChatEmotes,
   type ChatLine,
 } from '@/api/chat';
+import { useSetChatColor } from '@/api/chatIdentity';
+import { useModeratorChange, useTwitchLookup, useVipChange } from '@/api/community';
+import { useCreateStreamMarker } from '@/api/liveOps';
+import { useClearChat, usePatchChatSettings } from '@/api/modTools';
+import { useShoutout } from '@/api/people';
+import { useCancelRaid, useStartRaid } from '@/api/raids';
+import { useStartCommercial } from '@/api/schedule';
 import InlineNotice from '@/components/layout/InlineNotice.vue';
 import SegmentedControl from '@/components/layout/SegmentedControl.vue';
 import { Button } from '@/components/ui/button';
@@ -49,15 +58,14 @@ import { Spinner } from '@/components/ui/spinner';
 import { useBackLayer } from '@/composables/useBackCloses';
 import { keyCaps, useShortcut } from '@/composables/useShortcut';
 import { lookup as tableEntry, merge } from '@/lib/array';
-import { claimError } from '@/lib/errors';
+import { claimError, errorText } from '@/lib/errors';
 
 import { ChatInput, EmoteNode, type EmoteImage } from '../chatEditor';
 import { emoteSuggestion, type Suggestion } from '../composerSuggest';
 import {
+  askedBan,
   type BanRequest,
-  findTarget,
   isInterceptedSlash,
-  parseSlash,
   runSlash,
   type SlashActions,
   type SlashTarget,
@@ -127,15 +135,26 @@ const senderOptions = computed(() => [
   },
 ]);
 
-const banner = useBanUser(() => props.channelId);
-const unbanner = useUnbanUser(() => props.channelId);
-const timeouts = useTimeoutUser(() => props.channelId);
-const deleter = useDeleteChatMessage(() => props.channelId);
+const commandChannel = () =>
+  props.channelId;
 const slashActions = {
-  ban: banner.mutateAsync,
-  unban: unbanner.mutateAsync,
-  timeout: timeouts.mutateAsync,
-  remove: deleter.mutateAsync,
+  ban: useBanUser(commandChannel).mutateAsync,
+  unban: useUnbanUser(commandChannel).mutateAsync,
+  timeout: useTimeoutUser(commandChannel).mutateAsync,
+  remove: useDeleteChatMessage(commandChannel).mutateAsync,
+  lookup: useTwitchLookup(commandChannel).mutateAsync,
+  chatModes: usePatchChatSettings(commandChannel).mutateAsync,
+  clear: useClearChat(commandChannel).mutateAsync,
+  raid: useStartRaid(commandChannel).mutateAsync,
+  unraid: useCancelRaid(commandChannel).mutateAsync,
+  shoutout: useShoutout(commandChannel).mutateAsync,
+  moderator: useModeratorChange(commandChannel).mutateAsync,
+  vip: useVipChange(commandChannel).mutateAsync,
+  commercial: useStartCommercial(commandChannel).mutateAsync,
+  marker: useCreateStreamMarker(commandChannel).mutateAsync,
+  announce: useSendAnnouncement(commandChannel).mutateAsync,
+  color: useSetChatColor(commandChannel).mutateAsync,
+  whisper: useSendWhisper(commandChannel).mutateAsync,
 } as const satisfies SlashActions;
 const notice = ref<{ tone: 'error' | 'success'; text: string } | null>(null);
 
@@ -434,18 +453,10 @@ watchEffect(() => {
 // A "/" line is a command, never chat: it runs through the moderation hooks or is refused with its reason, and the
 // text stays in the box when it is refused so it can be fixed.
 async function runCommand(): Promise<void> {
-  const parsed = parseSlash(text.value);
-  const banTarget = parsed.ok && parsed.command === 'ban'
-    ? findTarget(props.targets ?? [], parsed.args.target)
-    : undefined;
+  const ban = askedBan(text.value, props.targets ?? []);
 
-  if (parsed.ok && banTarget) {
-    emit('askBan', {
-      userId: banTarget.userId,
-      displayName: banTarget.displayName,
-      reason: parsed.args.reason,
-    });
-
+  if (ban) {
+    emit('askBan', ban);
     editor.value?.commands.clearContent(true);
 
     return;
@@ -454,7 +465,12 @@ async function runCommand(): Promise<void> {
   const result = await runSlash(text.value, props.targets ?? [], slashActions);
 
   if (!result.done) {
-    notice.value = { tone: 'error', text: t(`dashboard.chat.composer.slash.reason.${result.reason.key}`, result.reason.params) };
+    const reason = t(`dashboard.chat.composer.slash.reason.${result.reason.key}`, result.reason.params);
+    const answer = result.error
+      ? ` ${errorText(result.error, t)}`
+      : '';
+
+    notice.value = { tone: 'error', text: `${reason}${answer}` };
 
     return;
   }
