@@ -31,9 +31,14 @@ public sealed class TtsConfigControllerPlaybackControlTests
 {
     private static readonly Guid Broadcaster = Guid.CreateVersion7();
 
-    private static (TtsConfigController Controller, IWidgetNotifier Notifier) Build()
+    private static (
+        TtsConfigController Controller,
+        IWidgetNotifier Notifier,
+        ITtsClearedQueueRefund Refund
+    ) Build()
     {
         IWidgetNotifier notifier = Substitute.For<IWidgetNotifier>();
+        ITtsClearedQueueRefund refund = Substitute.For<ITtsClearedQueueRefund>();
         TtsConfigController controller = new(
             Substitute.For<ITtsConfigService>(),
             Substitute.For<ITtsLexiconService>(),
@@ -41,9 +46,48 @@ public sealed class TtsConfigControllerPlaybackControlTests
             Substitute.For<ICurrentUserService>(),
             Substitute.For<IWidgetService>(),
             Substitute.For<ITtsDispatchService>(),
-            notifier
+            notifier,
+            refund
         );
-        return (controller, notifier);
+        return (controller, notifier, refund);
+    }
+
+    [Theory]
+    [InlineData("skip")]
+    [InlineData("pause")]
+    [InlineData("resume")]
+    public async Task Only_a_clear_refunds_the_paid_lines_that_never_played(string action)
+    {
+        (TtsConfigController controller, _, ITtsClearedQueueRefund refund) = Build();
+
+        IActionResult result = action switch
+        {
+            "skip" => await controller.SkipPlayback(Broadcaster.ToString(), CancellationToken.None),
+            "pause" => await controller.PausePlayback(
+                Broadcaster.ToString(),
+                CancellationToken.None
+            ),
+            _ => await controller.ResumePlayback(Broadcaster.ToString(), CancellationToken.None),
+        };
+
+        result.Should().BeOfType<OkObjectResult>();
+        await refund
+            .DidNotReceive()
+            .RefundClearedAsync(Arg.Any<Guid>(), Arg.Any<CancellationToken>());
+    }
+
+    [Fact]
+    public async Task A_clear_refunds_the_paid_lines_of_that_channel_once()
+    {
+        (TtsConfigController controller, _, ITtsClearedQueueRefund refund) = Build();
+
+        IActionResult result = await controller.ClearPlayback(
+            Broadcaster.ToString(),
+            CancellationToken.None
+        );
+
+        result.Should().BeOfType<OkObjectResult>();
+        await refund.Received(1).RefundClearedAsync(Broadcaster, Arg.Any<CancellationToken>());
     }
 
     [Theory]
@@ -53,7 +97,7 @@ public sealed class TtsConfigControllerPlaybackControlTests
     [InlineData("resume")]
     public async Task Each_playback_action_pushes_its_own_command_to_the_audio_page(string action)
     {
-        (TtsConfigController controller, IWidgetNotifier notifier) = Build();
+        (TtsConfigController controller, IWidgetNotifier notifier, _) = Build();
 
         IActionResult result = action switch
         {
@@ -78,7 +122,7 @@ public sealed class TtsConfigControllerPlaybackControlTests
     [Fact]
     public async Task An_invalid_channel_id_is_rejected_before_touching_the_notifier()
     {
-        (TtsConfigController controller, IWidgetNotifier notifier) = Build();
+        (TtsConfigController controller, IWidgetNotifier notifier, _) = Build();
 
         IActionResult result = await controller.SkipPlayback("not-a-guid", CancellationToken.None);
 
