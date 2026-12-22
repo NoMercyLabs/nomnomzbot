@@ -280,7 +280,7 @@
             "connections": "Kept. Every account and platform the bot links to.",
             "developers": "Kept. The three machine-facing doors: keys, webhooks and feeds.",
             "access": "Kept. The largest group, ten pages, with one question: who may do what, and what is blocked. Each page has its own icon, so the list stays scannable.",
-            "account": "Kept. The plan, the limits, the person's data and the channel itself."
+            "account": "Kept. The plan, the limits and the channel itself. The person's own data is in their own menu."
           }
         }
       },
