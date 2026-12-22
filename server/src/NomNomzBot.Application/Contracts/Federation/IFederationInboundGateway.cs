@@ -30,7 +30,7 @@ public interface IFederationInboundGateway
 {
     /// <summary>
     /// Verifies, gates, journals, and applies one inbound peer envelope. <paramref name="peerId"/> is resolved
-    /// upstream from the validated mTLS client-cert thumbprint. Fail-closed at every gate; the returned failure
+    /// upstream by <see cref="IFederationInboundReceiver"/> from the instance header; the signature is the proof. Fail-closed at every gate; the returned failure
     /// carries the same reason code published on the audit <c>FederatedEventRejectedEvent</c>.
     /// </summary>
     Task<Result<FederationInboundOutcome>> ReceiveInboundAsync(
