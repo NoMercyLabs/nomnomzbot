@@ -39,17 +39,47 @@ export const CHECK_OPERATORS = [
 // Run values a rule can compare besides earlier steps' variables.
 export const CHECK_VALUES = ['stream.viewers', 'args.1'] as const satisfies string[];
 
+type ConditionField = {
+  name: string;
+  input: 'select' | 'percent' | 'text' | 'toggle';
+  label: string;
+};
+
 // What each condition kind asks for after its subject, in the order shown. `name` is the saved key,
 // `input` the control, `label` the key under the check words.
 export const CONDITION_FIELDS = {
-  user_role: [{ name: 'min_role', input: 'select', label: 'roleLabel' }],
-  random: [{ name: 'percent', input: 'percent', label: 'percentLabel' }],
-  comparison: [
-    { name: 'operator', input: 'select', label: 'operatorLabel' },
-    { name: 'right', input: 'text', label: 'valueLabel' },
-    { name: 'negate', input: 'toggle', label: 'negateLabel' },
+  user_role: [
+    {
+      name: 'min_role',
+      input: 'select',
+      label: 'roleLabel',
+    },
   ],
-} as const satisfies Record<CheckRule['type'], { name: string; input: string; label: string }[]>;
+  random: [
+    {
+      name: 'percent',
+      input: 'percent',
+      label: 'percentLabel',
+    },
+  ],
+  comparison: [
+    {
+      name: 'operator',
+      input: 'select',
+      label: 'operatorLabel',
+    },
+    {
+      name: 'right',
+      input: 'text',
+      label: 'valueLabel',
+    },
+    {
+      name: 'negate',
+      input: 'toggle',
+      label: 'negateLabel',
+    },
+  ],
+} as const satisfies Record<CheckRule['type'], ConditionField[]>;
 
 export function emptyCheck(): PipelineCheckGroup {
   return {
@@ -142,25 +172,25 @@ function comparisonField(rule: ComparisonRule, name: string): FieldValue {
 }
 
 // The rule with one descriptor field set. The subject select is not a field: it can change the kind.
-export function withField(rule: CheckRule, name: string, value: FieldValue): CheckRule {
+export function withField(rule: CheckRule, name: string, value: FieldValue) {
   switch (rule.type) {
     case 'user_role':
-      return { ...rule, min_role: String(value) };
+      return { ...rule, min_role: String(value) } as const satisfies CheckRule;
     case 'random':
-      return { ...rule, percent: Number(value) };
+      return { ...rule, percent: Number(value) } as const satisfies CheckRule;
     default:
       return withComparisonField(rule, name, value);
   }
 }
 
-function withComparisonField(rule: ComparisonRule, name: string, value: FieldValue): CheckRule {
+function withComparisonField(rule: ComparisonRule, name: string, value: FieldValue) {
   switch (name) {
     case 'operator':
-      return { ...rule, operator: String(value) };
+      return { ...rule, operator: String(value) } as const satisfies CheckRule;
     case 'right':
-      return { ...rule, right: String(value) };
+      return { ...rule, right: String(value) } as const satisfies CheckRule;
     case 'negate':
-      return { ...rule, negate: value === true };
+      return { ...rule, negate: value === true } as const satisfies CheckRule;
     default:
       return rule;
   }
