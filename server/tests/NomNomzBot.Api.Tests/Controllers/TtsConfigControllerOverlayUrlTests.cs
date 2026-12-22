@@ -67,7 +67,8 @@ public sealed class TtsConfigControllerOverlayUrlTests
             Substitute.For<ICurrentUserService>(),
             widgetService,
             Substitute.For<ITtsDispatchService>(),
-            Substitute.For<IWidgetNotifier>()
+            Substitute.For<IWidgetNotifier>(),
+            Substitute.For<ITtsClearedQueueRefund>()
         );
 
     private static IWidgetService WidgetsWithBothSurfaces()
