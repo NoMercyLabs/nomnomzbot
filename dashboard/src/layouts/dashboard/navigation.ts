@@ -24,6 +24,7 @@ import Grid from '~icons/nnz/grid';
 import Handshake from '~icons/nnz/handshake';
 import Home from '~icons/nnz/home';
 import Layers from '~icons/nnz/layers';
+import Locked from '~icons/nnz/locked';
 import LiveStream from '~icons/nnz/live-stream';
 import Mic from '~icons/nnz/mic';
 import MovieClap from '~icons/nnz/movie-clap';
@@ -321,6 +322,8 @@ export const dashboardNav: readonly NavGroup[] = [
         icon: Settings,
         opens: 'settings',
       },
+      // The page is about the signed-in person's own data, so it needs no role on the channel.
+      navEntry('dashboard-settings-your-data', 'settingsPages.yourData', Locked),
     ],
   },
 ];
