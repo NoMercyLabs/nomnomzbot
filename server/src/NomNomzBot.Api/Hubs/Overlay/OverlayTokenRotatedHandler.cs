@@ -19,10 +19,16 @@ namespace NomNomzBot.Api.Hubs.Overlay;
 /// all), so the channel's open pages are checked when it happens, not only on the next timed sweep.
 /// </summary>
 public sealed class OverlayTokenRotatedHandler(OverlayTokenSweeper sweeper)
-    : IEventHandler<WidgetOverlayTokenRotatedEvent>
+    : IEventHandler<WidgetOverlayTokenRotatedEvent>,
+        IEventHandler<ChannelOverlayTokenRotatedEvent>
 {
     public async Task HandleAsync(
         WidgetOverlayTokenRotatedEvent @event,
+        CancellationToken cancellationToken = default
+    ) => await sweeper.SweepAsync(@event.BroadcasterId, cancellationToken);
+
+    public async Task HandleAsync(
+        ChannelOverlayTokenRotatedEvent @event,
         CancellationToken cancellationToken = default
     ) => await sweeper.SweepAsync(@event.BroadcasterId, cancellationToken);
 }

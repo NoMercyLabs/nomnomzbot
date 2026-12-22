@@ -3401,6 +3401,10 @@ interface NnzOutboundWebhookEnqueued {
   journalEventId?: string | null;
 }
 
+/** The overlay key of a channel was replaced, and with it the token of every widget of that channel. Raised once per new key. Carries no token, so no secret travels on the event bus. Every overlay page that is open on an old address must close. */
+interface NnzChannelOverlayTokenRotated {
+}
+
 /** Content already rendered by an overlay/widget must be pulled off-screen because its source was removed by moderation (widgets-overlays.md §2a) — a deleted chat message, or everything from a timed-out/banned author. AuthorUserId is the RESOLVED local user id (null when the platform-native author has no local User row yet); the wire-facing RetractPayload carries the platform-native id instead, since that is what a rendered widget already attached to its content. Retracting content that is already gone is a no-op downstream, never an error. */
 interface NnzOverlayContentRetracted {
   /** The platform message id, when the trigger was one message (a delete). */

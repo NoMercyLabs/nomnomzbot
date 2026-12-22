@@ -111,6 +111,7 @@
           "ChannelEvent": "Kanaalgebeurtenis",
           "ChannelFederationOptInChangedEvent": "Instelling gekoppelde bots gewijzigd",
           "ChannelOnboardedEvent": "Kanaal kwam bij de bot",
+          "ChannelOverlayTokenRotatedEvent": "Overlay-sleutel vernieuwd",
           "ChannelReinstatedEvent": "Kanaal hersteld",
           "ChannelSuspendedEvent": "Kanaal geschorst",
           "CharityCampaignProgressEvent": "Voortgang goededoelenactie",

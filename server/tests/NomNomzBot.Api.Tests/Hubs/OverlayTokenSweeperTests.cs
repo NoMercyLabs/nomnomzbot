@@ -17,13 +17,22 @@ using Microsoft.Extensions.Time.Testing;
 using NomNomzBot.Api.Hubs;
 using NomNomzBot.Api.Hubs.Overlay;
 using NomNomzBot.Application.Abstractions.Persistence;
+using NomNomzBot.Application.Commands.Builtin;
+using NomNomzBot.Application.Common.Models;
+using NomNomzBot.Application.Contracts.Twitch;
+using NomNomzBot.Application.Identity.Services;
 using NomNomzBot.Application.Notifications.Services;
+using NomNomzBot.Application.Platform.Services;
 using NomNomzBot.Application.Widgets.Dtos;
 using NomNomzBot.Application.Widgets.Services;
+using NomNomzBot.Domain.Chat.Interfaces;
 using NomNomzBot.Domain.Identity.Entities;
 using NomNomzBot.Domain.Platform.Interfaces;
 using NomNomzBot.Domain.Widgets.Entities;
 using NomNomzBot.Domain.Widgets.Events;
+using NomNomzBot.Infrastructure;
+using NomNomzBot.Infrastructure.Identity;
+using NomNomzBot.Infrastructure.Platform.Eventing;
 using NSubstitute;
 
 namespace NomNomzBot.Api.Tests.Hubs;
@@ -47,16 +56,45 @@ public sealed class OverlayTokenSweeperTests
         public FakeTimeProvider Clock { get; } = new(new(2026, 10, 4, 12, 0, 0, TimeSpan.Zero));
         public OverlayPresenceRegistry Presence { get; } = new();
         public OverlayTokenSweeper Sweeper { get; }
+        private readonly ServiceProvider _provider;
 
         public Rig()
         {
             ServiceCollection services = new();
             services.AddSingleton<IApplicationDbContext>(Db);
-            Sweeper = new(
-                Presence,
-                services.BuildServiceProvider().GetRequiredService<IServiceScopeFactory>(),
+            services.AddSingleton(Presence);
+            services.AddSingleton<TimeProvider>(Clock);
+            services.AddSingleton<OverlayTokenSweeper>();
+            services.AddEventHandlersFromAssembly(typeof(OverlayTokenSweeper).Assembly);
+            _provider = services.BuildServiceProvider();
+            Sweeper = _provider.GetRequiredService<OverlayTokenSweeper>();
+        }
+
+        /// <summary>The real "New overlay key" call, over the real event bus and the scanned Api handlers.</summary>
+        public async Task RotateChannelKeyAsync()
+        {
+            EventBus bus = new(
+                _provider,
+                NullLogger<EventBus>.Instance,
+                new(NullLogger<EventLogger>.Instance),
+                Substitute.For<IChannelOnboardingGate>(),
                 Clock
             );
+            ChannelService channels = new(
+                Db,
+                Clock,
+                bus,
+                Substitute.For<IChannelRegistry>(),
+                Substitute.For<ITwitchEventSubService>(),
+                Substitute.For<IChatProvider>(),
+                Substitute.For<IBuiltinResponseComposer>(),
+                Substitute.For<IBotModeratorStatusService>(),
+                Substitute.For<ISupportContactService>()
+            );
+
+            Result<string> rotated = await channels.RotateOverlayTokenAsync(Broadcaster.ToString());
+
+            rotated.IsSuccess.Should().BeTrue(rotated.ErrorMessage);
         }
 
         public async Task<Widget> SeedWidgetAsync(
@@ -137,7 +175,11 @@ public sealed class OverlayTokenSweeperTests
             return hub;
         }
 
-        public void Dispose() => Db.Dispose();
+        public void Dispose()
+        {
+            _provider.Dispose();
+            Db.Dispose();
+        }
     }
 
     [Fact]
@@ -213,15 +255,14 @@ public sealed class OverlayTokenSweeperTests
         onLive.DidNotReceive().Abort();
     }
 
-    /// <summary>"New overlay key" replaces the channel token too: a page opened with the old one closes when the
-    /// rotation is announced. A page on the new token, and a page of another channel, stay open.</summary>
+    /// <summary>"New overlay key" on a channel without widgets: the page on the old channel token closes through
+    /// the event, with no timed sweep. A page on the new token, and a page of another channel, stay open.</summary>
     [Fact]
-    public async Task A_page_on_the_old_channel_token_is_closed_and_another_channels_page_stays()
+    public async Task A_new_key_closes_the_channel_page_at_once_when_the_channel_has_no_widgets()
     {
         using Rig rig = new();
         Channel channel = await rig.SeedChannelAsync(Broadcaster, "old-channel-tok");
         await rig.SeedChannelAsync(OtherBroadcaster, "other-channel-tok");
-        Widget widget = await rig.SeedWidgetAsync("widget-tok");
         OverlayHub onOld = await rig.ConnectAsync(
             "conn-old",
             new(Broadcaster, null, "old-channel-tok")
@@ -230,23 +271,45 @@ public sealed class OverlayTokenSweeperTests
             "conn-other",
             new(OtherBroadcaster, null, "other-channel-tok")
         );
-        channel.OverlayToken = "new-channel-tok";
-        await rig.Db.SaveChangesAsync();
-        OverlayHub onNew = await rig.ConnectAsync(
-            "conn-new",
-            new(Broadcaster, null, "new-channel-tok")
-        );
 
-        await new OverlayTokenRotatedHandler(rig.Sweeper).HandleAsync(
-            new WidgetOverlayTokenRotatedEvent { BroadcasterId = Broadcaster, WidgetId = widget.Id }
-        );
+        await rig.RotateChannelKeyAsync();
 
         onOld.Context.Received(1).Abort();
-        onNew.Context.DidNotReceive().Abort();
         onOther.Context.DidNotReceive().Abort();
-        rig.Presence.IsWidgetAttached(Broadcaster, widget.Id)
+
+        await onOld.OnDisconnectedAsync(null);
+        await rig.ConnectAsync("conn-new", new(Broadcaster, null, channel.OverlayToken));
+        (await rig.Sweeper.SweepAsync(null, CancellationToken.None))
+            .Should()
+            .Be(0, "the new channel token is accepted");
+    }
+
+    /// <summary>One sweep closes every page of the channel: each is aborted exactly once, however many widgets
+    /// the channel has.</summary>
+    [Fact]
+    public async Task A_new_key_closes_every_widget_page_of_the_channel_once()
+    {
+        using Rig rig = new();
+        await rig.SeedChannelAsync(Broadcaster, "old-channel-tok");
+        Widget alerts = await rig.SeedWidgetAsync("alerts-tok");
+        Widget chat = await rig.SeedWidgetAsync("chat-tok", "chat-old", TimeSpan.FromMinutes(10));
+        HubCallerContext onAlerts = rig.Bind("conn-alerts", alerts.Id, "alerts-tok");
+        HubCallerContext onChat = rig.Bind("conn-chat", chat.Id, "chat-tok");
+        HubCallerContext onChatGrace = rig.Bind("conn-grace", chat.Id, "chat-old");
+        OverlayHub onChannel = await rig.ConnectAsync(
+            "conn-channel",
+            new(Broadcaster, null, "old-channel-tok")
+        );
+        rig.Presence.IsWidgetAttached(Broadcaster, alerts.Id)
             .Should()
             .BeFalse("a channel-token page is not an open widget");
+
+        await rig.RotateChannelKeyAsync();
+
+        onAlerts.Received(1).Abort();
+        onChat.Received(1).Abort();
+        onChatGrace.Received(1).Abort();
+        onChannel.Context.Received(1).Abort();
     }
 
     /// <summary>The timed sweep checks every channel, so a valid channel-token page must survive it.</summary>

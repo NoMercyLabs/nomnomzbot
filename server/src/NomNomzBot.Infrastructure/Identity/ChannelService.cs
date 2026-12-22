@@ -948,17 +948,10 @@ public class ChannelService : IChannelService
         }
         await _db.SaveChangesAsync(cancellationToken);
 
-        foreach (Widget widget in widgets)
-        {
-            await _eventBus.PublishAsync(
-                new WidgetOverlayTokenRotatedEvent
-                {
-                    BroadcasterId = broadcasterGuid,
-                    WidgetId = widget.Id,
-                },
-                cancellationToken
-            );
-        }
+        await _eventBus.PublishAsync(
+            new ChannelOverlayTokenRotatedEvent { BroadcasterId = broadcasterGuid },
+            cancellationToken
+        );
 
         return Result.Success(channel.OverlayToken);
     }
