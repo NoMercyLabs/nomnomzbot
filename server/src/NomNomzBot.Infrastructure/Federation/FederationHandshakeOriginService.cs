@@ -28,8 +28,7 @@ public sealed class FederationHandshakeOriginService(
     ICacheService cache,
     IRateLimiterPartitionStore rateLimiter,
     IFederationDescriptorSigner descriptors,
-    DeploymentContext deployment,
-    TimeProvider clock
+    DeploymentContext deployment
 ) : IFederationHandshakeOriginService
 {
     private const string CodeAlphabet = "ABCDEFGHJKMNPQRSTUVWXYZ23456789";
