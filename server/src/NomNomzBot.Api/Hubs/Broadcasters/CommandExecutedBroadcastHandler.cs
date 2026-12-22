@@ -9,6 +9,7 @@
 //  SPDX-License-Identifier: PolyForm-Noncommercial-1.0.0
 // -----------------------------------------------------------------------------
 
+using NomNomzBot.Api.Hubs.Dtos;
 using NomNomzBot.Domain.Commands.Events;
 using NomNomzBot.Domain.Platform.Interfaces;
 
@@ -48,7 +49,15 @@ public sealed class CommandExecutedBroadcastHandler : IEventHandler<CommandExecu
                 @event.CommandName,
                 @event.UserId,
                 @event.Succeeded,
-                @event.OccurredAt.ToString("O")
+                @event.OccurredAt.ToString("O"),
+                @event.MessageId,
+                @event.UserDisplayName,
+                CommandOutcomeDto.From(
+                    @event.CommandName,
+                    @event.Arguments,
+                    @event.Succeeded,
+                    @event.Outcome
+                )
             ),
             ct
         );

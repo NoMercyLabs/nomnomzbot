@@ -477,6 +477,7 @@ public sealed class ChannelRegistry : IChannelRegistry, IHostedService
                     ? c.Pipeline.GraphJsonCache // expression tree
                     : null,
                 PipelineId = c.Pipeline != null && c.Pipeline.IsEnabled ? c.PipelineId : null,
+                PipelineName = c.Pipeline != null && c.Pipeline.IsEnabled ? c.Pipeline.Name : null,
                 c.Aliases,
                 c.PrefixMode,
                 c.CustomPrefix,
@@ -558,6 +559,7 @@ public sealed class ChannelRegistry : IChannelRegistry, IHostedService
                     // differently from the same pipeline run via the dashboard/automation API, which already
                     // pass PipelineId.
                     PipelineId = c.PipelineId,
+                    PipelineName = c.PipelineName,
                     Aliases = [.. c.Aliases],
                     PrefixMode = c.PrefixMode,
                     CustomPrefix = c.CustomPrefix,

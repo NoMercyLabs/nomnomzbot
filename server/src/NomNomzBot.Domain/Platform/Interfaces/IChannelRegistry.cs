@@ -445,6 +445,9 @@ public class CachedCommand
     /// </summary>
     public Guid? PipelineId { get; init; }
 
+    /// <summary>The bound pipeline's name, shown on the chat line of a run; null when no enabled pipeline is bound.</summary>
+    public string? PipelineName { get; init; }
+
     /// <summary>The code script a <c>code</c>-tier command runs directly (no pipeline in between); null otherwise.</summary>
     public Guid? CodeScriptId { get; init; }
 
