@@ -30,6 +30,7 @@ const allowlist = {
     'a run timeline: host calls nest in a step card, where a 12px RowGroup breaks concentric radius',
   'views/dashboard/admin/components/TenantsTable.vue': domainRow,
   'views/dashboard/channel-points/components/RedemptionsPanel.vue': domainRow,
+  'views/dashboard/chat/components/ChatStatusStrip.vue': statusBar,
   'views/dashboard/commands/components/CommandEditor.vue': sectionTrigger,
   'views/dashboard/event-responses/components/DefaultLineList.vue': domainRow,
   'views/dashboard/event-responses/components/EventResponseTestResult.vue': domainRow,
