@@ -239,7 +239,7 @@ public sealed partial class RewardRedeemedHandlerTests
                     r.BroadcasterId == Channel
                     && r.PipelineId == null
                     && r.RewardId == "tw-reply-1"
-                    && r.PipelineJson!.Contains("\"type\":\"send_message\"")
+                    && r.PipelineJson.Contains("\"type\":\"send_message\"")
                     && r.PipelineJson.Contains("\"message\":\"drink water\"")
                 ),
                 Arg.Any<CancellationToken>()

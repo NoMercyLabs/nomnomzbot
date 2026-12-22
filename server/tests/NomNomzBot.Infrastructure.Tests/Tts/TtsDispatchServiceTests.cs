@@ -1301,7 +1301,7 @@ public sealed class TtsDispatchServiceTests
         result.IsSuccess.Should().BeTrue();
         await rewards
             .DidNotReceiveWithAnyArgs()
-            .SetRedemptionStatusAsync(default!, default!, default!, default, default);
+            .SetRedemptionStatusAsync(default!, default!, default!);
     }
 
     [Fact]
@@ -1317,7 +1317,7 @@ public sealed class TtsDispatchServiceTests
         result.IsFailure.Should().BeTrue();
         await rewards
             .DidNotReceiveWithAnyArgs()
-            .SetRedemptionStatusAsync(default!, default!, default!, default, default);
+            .SetRedemptionStatusAsync(default!, default!, default!);
     }
 
     [Fact]
@@ -1378,7 +1378,7 @@ public sealed class TtsDispatchServiceTests
         result.Value.Disposition.Should().Be(TtsDispatchDisposition.Queued);
         await rewards
             .DidNotReceiveWithAnyArgs()
-            .SetRedemptionStatusAsync(default!, default!, default!, default, default);
+            .SetRedemptionStatusAsync(default!, default!, default!);
     }
 
     [Fact]
