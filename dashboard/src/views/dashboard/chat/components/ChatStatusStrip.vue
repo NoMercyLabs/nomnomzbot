@@ -14,6 +14,7 @@
 // "it should attract my eyes but not be a nusance"). The clock is hidden from screen readers.
 import { computed, toRef } from 'vue';
 import { useI18n } from 'vue-i18n';
+import ChevronDown from '~icons/nnz/chevron-down';
 import Cross from '~icons/nnz/cross';
 
 import { formatCountdown } from '@/components/layout/formatCountdown';
@@ -119,6 +120,7 @@ function spoken(item: StatusItem): string {
             :aria-label="$t('dashboard.chat.strip.more', { count: rest.length })"
           >
             {{ $t('dashboard.chat.strip.moreCount', { count: rest.length }) }}
+            <ChevronDown class="size-4" aria-hidden="true" />
           </Button>
         </PopoverTrigger>
         <PopoverContent align="end" class="w-72 p-1">
