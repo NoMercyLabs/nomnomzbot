@@ -26,12 +26,16 @@ import {
 } from '@/lib/assetCards';
 import { purifyChatHtml } from '@/lib/html';
 
-import { shownNameColor, splitMentions, type ChatDisplay } from '../chatDisplay';
+import { shownNameColor, type ChatDisplay } from '../chatDisplay';
+import { textParts } from '../chatLinks';
+import ChatLink from './ChatLink.vue';
 
 const props = defineProps<{
   fragments: ChatLine['fragments'];
   display: ChatDisplay;
   me: string | null;
+  // A removed message keeps its words but opens nothing.
+  removed?: boolean;
 }>();
 
 const emit = defineEmits<{
@@ -40,12 +44,12 @@ const emit = defineEmits<{
 
 const { t } = useI18n();
 
-function parts(text: string): ReturnType<typeof splitMentions> {
+function parts(text: string): ReturnType<typeof textParts> {
   const me = props.display.mentions
     ? props.me
     : null;
 
-  return splitMentions(text, me);
+  return textParts(text, me, props.display.links && !props.removed);
 }
 
 // One card per emote fragment, by its place in the line; a fragment with no emote image has none.
@@ -109,7 +113,8 @@ function cheermoteUrl(fragment: ChatLine['fragments'][number]): string | undefin
     >{{ fragment.text }}</span>
     <template v-else>
       <template v-for="(part, slot) in parts(fragment.text)" :key="slot">
-        <mark v-if="part.mention" data-mention class="bg-transparent font-bold text-foreground">{{ part.text }}</mark>
+        <ChatLink v-if="part.href" :href="part.href" />
+        <mark v-else-if="part.mention" data-mention class="bg-transparent font-bold text-foreground">{{ part.text }}</mark>
         <span v-else-if="part.at" data-mention-tag class="font-bold">{{ part.text }}</span>
         <template v-else>{{ part.text }}</template>
       </template>
