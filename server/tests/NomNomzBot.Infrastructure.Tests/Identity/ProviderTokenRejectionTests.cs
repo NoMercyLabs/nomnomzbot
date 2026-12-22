@@ -35,16 +35,16 @@ namespace NomNomzBot.Infrastructure.Tests.Identity;
 public sealed class ProviderTokenRejectionTests
 {
     private const string KickToken = "kick-access-token";
-    private const string YouTubeToken = "youtube-access-token";
+    internal const string YouTubeToken = "youtube-access-token";
 
-    private sealed record Rig(
+    internal sealed record Rig(
         AuthDbContext Db,
         RecordingEventBus Bus,
         ProviderTokenRejections Rejections,
         Guid ConnectionId
     );
 
-    private static async Task<Rig> BuildAsync(string provider, string token)
+    internal static async Task<Rig> BuildAsync(string provider, string token)
     {
         (IntegrationTokenVault vault, AuthDbContext db, RecordingEventBus bus) =
             IntegrationTokenVaultTests.Build();
@@ -83,7 +83,7 @@ public sealed class ProviderTokenRejectionTests
         return factory;
     }
 
-    private static async Task<IntegrationConnection> StoredAsync(Rig rig) =>
+    internal static async Task<IntegrationConnection> StoredAsync(Rig rig) =>
         await rig.Db.IntegrationConnections.AsNoTracking().SingleAsync();
 
     [Fact]
