@@ -10,16 +10,17 @@
 -->
 <script setup lang="ts">
 // A redemption in the chat feed: who redeemed what, what it cost, and the words the viewer added.
-// It is a quiet muted row with a rail at the left, so it never competes with the messages around it.
+// It is a line like any other with a "Reward redeemed" header and a quiet highlight.
 import { computed } from 'vue';
 import { useI18n } from 'vue-i18n';
+import Coin from '~icons/nnz/coin';
 
 import type { ChatLine } from '@/api/chat';
 import UserName from '@/components/layout/UserName.vue';
-import { useTime } from '@/composables/useTime';
 
-import { emoteVars, spacingPadding, type ChatDisplay } from '../chatDisplay';
+import { emoteVars, type ChatDisplay } from '../chatDisplay';
 import ChatFragments from './ChatFragments.vue';
+import ChatLineFrame from './ChatLineFrame.vue';
 
 const props = defineProps<{
   line: ChatLine;
@@ -51,37 +52,32 @@ const cost = computed<string>(() => {
 
 const inputStyle = computed(() =>
   emoteVars(props.line, props.display));
-
-const clock = useTime();
-
-const stamp = computed<string>(() =>
-  props.display.timestamps === '12'
-    ? clock.time12(props.line.timestamp)
-    : clock.time24(props.line.timestamp));
 </script>
 
 <template>
-  <div
+  <ChatLineFrame
     :data-line-id="line.id"
     data-redemption
     :data-kind="line.redemption?.kind"
-    class="flex gap-2 border-s-2 border-border text-sm/6"
-    :class="[spacingPadding[display.spacing], compact ? 'px-2' : 'px-3']"
+    :display="display"
+    :timestamp="line.timestamp"
+    :compact="compact"
   >
-    <time
-      v-if="display.timestamps !== 'off'"
-      class="flex-none text-muted-foreground tabular-nums"
-      :datetime="line.timestamp"
-    >{{ stamp }}</time>
-    <p class="min-w-0 flex-1 wrap-anywhere text-muted-foreground">
-      <UserName :user-id="line.userId" :name="line.displayName" class="text-foreground" />
-      {{ $t('dashboard.chat.redemption.redeemed') }}
-      <strong data-redemption-title class="font-medium text-foreground">{{ title }}</strong>
-      <span data-redemption-cost class="ms-1 tabular-nums">{{ cost }}</span>
+    <template #icon>
+      <Coin class="size-4" />
+    </template>
+    <template #label>
+      {{ $t('dashboard.chat.redemption.label') }}
+    </template>
+    <p class="wrap-anywhere">
+      <UserName :user-id="line.userId" :name="line.displayName" />
+      <span class="ms-1 text-muted-foreground">{{ $t('dashboard.chat.redemption.redeemed') }}</span>
+      <strong data-redemption-title class="ms-1 font-medium">{{ title }}</strong>
+      <span data-redemption-cost class="ms-1 tabular-nums text-muted-foreground">{{ cost }}</span>
       <span
         v-if="line.message"
         data-redemption-input
-        class="block text-foreground"
+        class="block"
         :style="inputStyle"
       >
         <ChatFragments
@@ -93,5 +89,5 @@ const stamp = computed<string>(() =>
         <template v-else>{{ line.message }}</template>
       </span>
     </p>
-  </div>
+  </ChatLineFrame>
 </template>

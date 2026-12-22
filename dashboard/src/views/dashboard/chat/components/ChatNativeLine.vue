@@ -14,29 +14,31 @@ import { useI18n } from 'vue-i18n';
 import Megaphone from '~icons/nnz/megaphone';
 
 import type { ChatLine } from '@/api/chat';
-import { useTime } from '@/composables/useTime';
+import UserName from '@/components/layout/UserName.vue';
 import { keysOf, oneOf } from '@/lib/array';
-import type { ChatDisplay } from '../chatDisplay';
+import { lineHeadClass, shownNameColor, type ChatDisplay } from '../chatDisplay';
+import { announcementTones, type LineTone } from '../lineTone';
+import ChatLineFrame from './ChatLineFrame.vue';
 import ChatSourceAvatar from './ChatSourceAvatar.vue';
 
-const props = defineProps<{ line: ChatLine; display?: ChatDisplay }>();
+// An announcement reads as the chatter's message with an "Announcement" header; its Twitch color becomes
+// the tint behind the line.
+const props = defineProps<{ line: ChatLine; display: ChatDisplay }>();
 const { t, te } = useI18n();
-const clock = useTime();
 
 const isAnnouncement = computed(() =>
   props.line.kind === 'notice' &&
   (props.line.noticeType === 'announcement' || props.line.noticeType === 'shared_chat_announcement'));
 
-const colorClasses = {
-  PRIMARY: 'border-primary',
-  BLUE: 'border-role-artist',
-  GREEN: 'border-success',
-  ORANGE: 'border-warning',
-  PURPLE: 'border-secondary',
-} as const satisfies Record<string, string>;
+const tone = computed<LineTone>(() => {
+  if (!isAnnouncement.value)
+    return 'neutral';
 
-const announcementColor = computed(() =>
-  colorClasses[oneOf(keysOf(colorClasses), props.line.announcementColor ?? undefined) ?? 'PRIMARY']);
+  return announcementTones[oneOf(keysOf(announcementTones), props.line.announcementColor ?? undefined) ?? 'PRIMARY'];
+});
+
+const nameColor = computed<string | undefined>(() =>
+  shownNameColor(props.line.color, props.display.nameColors));
 
 const noticeTitle = computed(() => {
   if (props.line.kind === 'held') {
@@ -59,50 +61,48 @@ const noticeTitle = computed(() => {
     ? t(key)
     : t('dashboard.chat.native.notice.unknown');
 });
-
-const time = computed(() =>
-  props.display?.timestamps === '12'
-    ? clock.time12(props.line.timestamp)
-    : clock.time24(props.line.timestamp));
 </script>
 
 <template>
-  <div
+  <ChatLineFrame
     :data-line-id="line.id"
     :data-native-kind="line.kind"
     :data-announcement-color="isAnnouncement ? line.announcementColor ?? 'PRIMARY' : undefined"
-    class="px-3 py-1 text-sm"
+    :display="display"
+    :timestamp="line.timestamp"
+    :tone="tone"
   >
-    <div
-      class="flex items-start gap-2"
-      :class="isAnnouncement ? ['rounded-md border-l-4 bg-muted/40 px-3 py-2', announcementColor] : 'text-muted-foreground'"
-    >
-      <Megaphone v-if="isAnnouncement" class="mt-0.5 size-4 shrink-0" aria-hidden="true" />
-      <span v-else class="mt-1 size-1.5 shrink-0 rounded-full bg-muted-foreground" aria-hidden="true" />
-      <div class="min-w-0 flex-1">
-        <div class="flex flex-wrap items-center gap-x-2 gap-y-0.5">
-          <strong class="font-semibold text-foreground">{{ noticeTitle }}</strong>
-          <span v-if="isAnnouncement && line.displayName" class="text-muted-foreground">
-            {{ $t('dashboard.chat.native.by', { name: line.displayName }) }}
-          </span>
-          <ChatSourceAvatar
-            v-if="line.sourceChannelName"
-            :name="line.sourceChannelName"
-            :avatar-url="line.sourceChannelAvatarUrl"
-          />
-          <time
-            v-if="display?.timestamps !== 'off'"
-            class="text-xs tabular-nums text-muted-foreground"
-            :datetime="line.timestamp"
-          >{{ time }}</time>
-        </div>
-        <p v-if="line.kind === 'notice' && line.systemText && !isAnnouncement" class="wrap-anywhere">
-          {{ line.systemText }}
-        </p>
-        <p v-if="line.message" class="wrap-anywhere text-foreground">
-          {{ line.message }}
-        </p>
-      </div>
-    </div>
-  </div>
+    <template v-if="isAnnouncement" #icon>
+      <Megaphone class="size-4" />
+    </template>
+    <template #label>
+      {{ noticeTitle }}
+    </template>
+    <template #meta>
+      <ChatSourceAvatar
+        v-if="line.sourceChannelName"
+        :name="line.sourceChannelName"
+        :avatar-url="line.sourceChannelAvatarUrl"
+      />
+    </template>
+    <p v-if="isAnnouncement" class="wrap-anywhere">
+      <span v-if="line.displayName" data-line-head :class="lineHeadClass[display.rows]">
+        <UserName :user-id="line.userId" :name="line.displayName" :style="{ color: nameColor }" />
+        <span
+          v-if="display.pronouns && line.pronouns"
+          data-pronouns
+          class="flex-none text-xs text-muted-foreground"
+        >{{ line.pronouns }}</span>
+      </span>
+      {{ line.message }}
+    </p>
+    <template v-else>
+      <p v-if="line.kind === 'notice' && line.systemText" class="wrap-anywhere">
+        {{ line.systemText }}
+      </p>
+      <p v-if="line.message" class="wrap-anywhere">
+        {{ line.message }}
+      </p>
+    </template>
+  </ChatLineFrame>
 </template>

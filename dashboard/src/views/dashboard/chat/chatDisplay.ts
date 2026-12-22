@@ -210,6 +210,12 @@ export function shownNameColor(
   return readableNameColor(color, theme, 4.5) ?? undefined;
 }
 
+// The name row of a line: inline before the text in one row, a row of its own in two.
+export const lineHeadClass = {
+  one: 'me-2 inline-flex h-(--line-h) items-center gap-2 align-top',
+  two: 'flex h-(--line-h) items-center gap-2 align-top',
+} as const satisfies Record<RowLayout, string>;
+
 export const spacingPadding = {
   tight: 'py-0.5',
   normal: 'py-2',

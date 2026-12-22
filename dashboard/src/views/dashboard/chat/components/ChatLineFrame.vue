@@ -1,0 +1,87 @@
+<!--
+  Copyright (c) NoMercy Labs.
+
+  This file is part of NomNomzBot. You may use, change and share it for free,
+  for any noncommercial purpose, under the PolyForm Noncommercial License
+  1.0.0. You may not earn money with it. Distributed WITHOUT ANY WARRANTY.
+  See LICENSE for details, and TRADEMARKS.md for the name and logo.
+
+  SPDX-License-Identifier: PolyForm-Noncommercial-1.0.0
+-->
+<script setup lang="ts">
+// A normal chat line with a header above it and a highlight behind it. It has the row, the time and the
+// picture's place of a message, so every special line starts at the same edge as the messages around it.
+import { computed } from 'vue';
+
+import { useTime } from '@/composables/useTime';
+
+import { spacingPadding, type ChatDisplay } from '../chatDisplay';
+import { lineToneWash, type LineTone } from '../lineTone';
+import ChatLineHeader from './ChatLineHeader.vue';
+
+const props = withDefaults(
+  defineProps<{
+    display: ChatDisplay;
+    timestamp: string;
+    tone?: LineTone;
+    compact?: boolean;
+  }>(),
+  { tone: 'neutral', compact: false },
+);
+
+const clock = useTime();
+
+const stamp = computed<string>(() =>
+  props.display.timestamps === '12'
+    ? clock.time12(props.timestamp)
+    : clock.time24(props.timestamp));
+
+const showTime = computed<boolean>(() =>
+  props.display.timestamps !== 'off');
+</script>
+
+<template>
+  <div
+    data-line-frame
+    :data-tone="tone"
+    class="relative flex gap-2 rounded-lg text-sm leading-(--line-h)"
+    :class="[
+      spacingPadding[display.spacing],
+      compact ? 'px-2' : 'px-3',
+      lineToneWash[tone],
+      { 'max-w-[65ch]': display.narrow },
+    ]"
+  >
+    <time
+      v-if="showTime && display.rows === 'one'"
+      class="flex-none text-muted-foreground tabular-nums"
+      :datetime="timestamp"
+    >{{ stamp }}</time>
+    <span
+      v-if="display.avatars"
+      data-avatar-place
+      aria-hidden="true"
+      class="flex-none"
+      :class="display.rows === 'two' ? 'mt-0.5 size-9' : 'size-6'"
+    />
+    <div class="min-w-0 flex-1">
+      <ChatLineHeader :tone="tone">
+        <template v-if="$slots.icon" #icon>
+          <slot name="icon" />
+        </template>
+        <template #label>
+          <span class="font-medium text-foreground"><slot name="label" /></span>
+        </template>
+        <template #meta>
+          <slot name="meta" />
+          <time
+            v-if="showTime && display.rows === 'two'"
+            class="tabular-nums"
+            :datetime="timestamp"
+          >{{ stamp }}</time>
+        </template>
+      </ChatLineHeader>
+      <slot />
+    </div>
+  </div>
+</template>

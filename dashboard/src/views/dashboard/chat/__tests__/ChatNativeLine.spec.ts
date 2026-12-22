@@ -10,10 +10,12 @@
 // -----------------------------------------------------------------------------
 
 import { mount } from '@vue/test-utils';
+import { createPinia } from 'pinia';
 import { beforeEach, describe, expect, it } from 'vitest';
 
 import type { ChatLine } from '@/api/chat';
 import { i18n } from '@/i18n';
+import { chatDisplayDefaults } from '../chatDisplay';
 import ChatNativeLine from '../components/ChatNativeLine.vue';
 import en from '../i18n/en.json';
 import nl from '../i18n/nl.json';
@@ -54,13 +56,13 @@ beforeEach(() => {
 describe('Twitch native feed lines', () => {
   it.each(noticeTypes)('renders notice type %s as a feed line', (noticeType) => {
     const wrapper = mount(ChatNativeLine, {
-      props: { line: {
+      props: { display: chatDisplayDefaults, line: {
         ...base,
         kind: 'notice',
         noticeType,
         systemText: 'A Twitch notice',
       } },
-      global: { plugins: [i18n] },
+      global: { plugins: [i18n, createPinia()] },
     });
 
     expect(wrapper.find('[data-native-kind="notice"]').exists()).toBe(true);
@@ -72,14 +74,14 @@ describe('Twitch native feed lines', () => {
 
   it('renders the announcement block, color token, title, and message', () => {
     const wrapper = mount(ChatNativeLine, {
-      props: { line: {
+      props: { display: chatDisplayDefaults, line: {
         ...base,
         kind: 'notice',
         noticeType: 'announcement',
         announcementColor: 'PURPLE',
         systemText: 'Viewer announced',
       } },
-      global: { plugins: [i18n] },
+      global: { plugins: [i18n, createPinia()] },
     });
 
     expect(wrapper.find('[data-native-kind="notice"]').exists()).toBe(true);
@@ -89,36 +91,16 @@ describe('Twitch native feed lines', () => {
     expect(wrapper.text()).toContain('Welcome');
   });
 
-  it.each([
-    ['PRIMARY', 'border-primary'],
-    ['BLUE', 'border-role-artist'],
-    ['GREEN', 'border-success'],
-    ['ORANGE', 'border-warning'],
-    ['PURPLE', 'border-secondary'],
-  ] as const)('maps announcement color %s to the %s token', (color, token) => {
-    const wrapper = mount(ChatNativeLine, {
-      props: { line: {
-        ...base,
-        kind: 'notice',
-        noticeType: 'announcement',
-        announcementColor: color,
-      } },
-      global: { plugins: [i18n] },
-    });
-
-    expect(wrapper.find(`[data-announcement-color="${color}"] > div`).classes()).toContain(token);
-  });
-
   it('renders a subscription notice and shared channel source', () => {
     const wrapper = mount(ChatNativeLine, {
-      props: { line: {
+      props: { display: chatDisplayDefaults, line: {
         ...base,
         kind: 'notice',
         noticeType: 'shared_chat_sub',
         systemText: 'Viewer subscribed',
         sourceChannelName: 'Other Stream',
       } },
-      global: { plugins: [i18n] },
+      global: { plugins: [i18n, createPinia()] },
     });
 
     expect(wrapper.find('[data-source-channel]').attributes('aria-label')).toBe('Other Stream');
@@ -128,12 +110,12 @@ describe('Twitch native feed lines', () => {
 
   it('renders a moderation clear line', () => {
     const wrapper = mount(ChatNativeLine, {
-      props: { line: {
+      props: { display: chatDisplayDefaults, line: {
         ...base,
         kind: 'moderation',
         noticeType: 'chat_clear',
       } },
-      global: { plugins: [i18n] },
+      global: { plugins: [i18n, createPinia()] },
     });
 
     expect(wrapper.find('[data-native-kind="moderation"]').exists()).toBe(true);
@@ -142,13 +124,13 @@ describe('Twitch native feed lines', () => {
 
   it('renders a visibly held message for moderators', () => {
     const wrapper = mount(ChatNativeLine, {
-      props: { line: {
+      props: { display: chatDisplayDefaults, line: {
         ...base,
         kind: 'held',
         heldStatus: 'held',
         message: 'private message',
       } },
-      global: { plugins: [i18n] },
+      global: { plugins: [i18n, createPinia()] },
     });
 
     expect(wrapper.find('[data-native-kind="held"]').exists()).toBe(true);

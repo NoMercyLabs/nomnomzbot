@@ -46,8 +46,10 @@ import {
   badgeCard as cardOfBadge,
   smallestUrl,
 } from '@/lib/assetCards';
-import { emoteVars, lineHints, messageEffect, shownNameColor, spacingPadding, splitMentions, type ChatDisplay } from '../chatDisplay';
+import { emoteVars, lineHeadClass, lineHints, messageEffect, shownNameColor, spacingPadding, splitMentions, type ChatDisplay } from '../chatDisplay';
+import { lineToneWash } from '../lineTone';
 import ChatFragments from './ChatFragments.vue';
+import ChatLineHeader from './ChatLineHeader.vue';
 import ChatLinkPreviews from './ChatLinkPreviews.vue';
 import ChatNativeLine from './ChatNativeLine.vue';
 import ChatSendStatus from './ChatSendStatus.vue';
@@ -133,6 +135,8 @@ const rowClass = computed<string[]>(() => {
   // 2026-10-14: "i selected bamo and my name tag still draws my eyes").
   if (props.focus === 'on') {
     classes.push('bg-primary/8');
+  } else if (highlighted.value) {
+    classes.push(lineToneWash.primary);
   } else if (mentionsMe.value && props.focus !== 'dim') {
     classes.push('bg-primary/10');
   } else if (ownChannel.value) {
@@ -387,16 +391,12 @@ function pick(event: MouseEvent): void {
         <EmailReply class="size-3.5 flex-none" aria-hidden="true" />
         <span class="truncate">{{ replyParent }}</span>
       </button>
-      <p
-        v-if="hints.length > 0"
-        data-hints
-        class="text-xs/5 text-muted-foreground"
-      >{{ hints.join(' · ') }}</p>
-      <p
-        v-if="powerUp"
-        data-power-up
-        class="text-xs/5 text-muted-foreground"
-      >{{ powerUp }}</p>
+      <ChatLineHeader v-if="hints.length > 0" data-hints>
+        <template #label>{{ hints.join(' · ') }}</template>
+      </ChatLineHeader>
+      <ChatLineHeader v-if="powerUp" data-power-up>
+        <template #label>{{ powerUp }}</template>
+      </ChatLineHeader>
       <p
         class="wrap-anywhere"
         :class="{ 'text-muted-foreground': line.removed || line.sending, 'line-through': struck }"
@@ -406,8 +406,7 @@ function pick(event: MouseEvent): void {
         <!-- The name's focus ring reaches 6px past its letters, so it keeps 8px from the marks and the message. -->
         <span
           data-line-head
-          class="h-(--line-h) items-center gap-2 align-top"
-          :class="display.rows === 'two' ? 'flex' : 'me-2 inline-flex'"
+          :class="lineHeadClass[display.rows]"
         >
           <span
             v-if="showMarks"
@@ -592,12 +591,6 @@ function pick(event: MouseEvent): void {
 </template>
 
 <style scoped>
-/* A Highlight My Message line: an accent edge on the left and a soft accent wash, like Twitch draws it. */
-[data-highlighted] {
-  background-color: color-mix(in oklab, var(--primary) 12%, transparent);
-  box-shadow: inset 3px 0 0 var(--primary);
-}
-
 /* A Message Effect Power-up: a moving ring around the line with a soft glow under it. The colors are the
    effect's own, as Twitch draws it, so they stay the same in every theme. */
 @property --effect-turn {
