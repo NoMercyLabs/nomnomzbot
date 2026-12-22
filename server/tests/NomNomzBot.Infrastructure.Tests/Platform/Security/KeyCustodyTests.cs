@@ -32,11 +32,7 @@ public sealed class KeyCustodyTests : IDisposable
     private const string DeploymentKey = "Zm9yLXRlc3Qtb25seS1rZWstMzItYnl0ZXMtbG9uZyEh";
     private const string AccessToken = "oauth-access-token-for-the-streamer";
 
-    private static readonly TokenProtectionContext Context = new(
-        "streamer-1",
-        "twitch",
-        "access"
-    );
+    private static readonly TokenProtectionContext Context = new("streamer-1", "twitch", "access");
 
     private readonly string _root = Path.Combine(
         Path.GetTempPath(),
@@ -105,9 +101,9 @@ public sealed class KeyCustodyTests : IDisposable
         warning.Severity.Should().Be("warning");
         warning.TitleKey.Should().Be("attention_root_key_on_data_volume_title");
         warning.MessageKey.Should().Be("attention_root_key_on_data_volume_message");
-        warning.DetectedAt.Should().Be(
-            File.GetLastWriteTimeUtc(Path.Combine(Volume, DataFolderKekStore.FileName))
-        );
+        warning
+            .DetectedAt.Should()
+            .Be(File.GetLastWriteTimeUtc(Path.Combine(Volume, DataFolderKekStore.FileName)));
         friend.Should().BeEmpty("only the instance owner can set the deployment key");
         source.KeyPrefixes.Should().Contain(prefix => warning.Id.StartsWith(prefix));
         (await ItemsAsync(source, ownerChannel, [warning.Id])).Should().BeEmpty();

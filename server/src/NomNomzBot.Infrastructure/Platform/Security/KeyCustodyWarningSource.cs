@@ -67,7 +67,9 @@ public sealed class KeyCustodyWarningSource : IActionRequiredSource
             return Result.Success<List<ActionRequiredItemDto>>([]);
 
         string key = $"{KeyPrefix}{since.Ticks}";
-        if (dismissedKeys.Contains(key) || !await IsInstanceOwnerAsync(channelId, cancellationToken))
+        if (
+            dismissedKeys.Contains(key) || !await IsInstanceOwnerAsync(channelId, cancellationToken)
+        )
             return Result.Success<List<ActionRequiredItemDto>>([]);
 
         return Result.Success<List<ActionRequiredItemDto>>([Warning(key, since)]);
