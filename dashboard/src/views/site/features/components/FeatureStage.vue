@@ -48,18 +48,32 @@ function runs(feature: CatalogFeature): boolean {
   return has(feature) && !STILL.includes(feature.key);
 }
 
-// A picture is fetched when its feature is first picked, so a part loads one picture, not all of them. Each stays
-// in place after that, and the stage fades from one to the next.
-const seen = ref([props.picked.key]);
-
-watch(() => props.picked, (feature) => {
-  if (!seen.value.includes(feature.key)) {
-    seen.value = [...seen.value, feature.key];
-  }
-});
+// A part far from the screen fetches the picture of its picked feature only. Once the part comes near, it fetches
+// them all, so a pick finds its picture ready (Stoney, 2026-12-22: "images are not preloaded and pop in instead of
+// nicely animating").
+const near = ref(false);
 
 const shown = computed(() =>
-  props.group.features.filter((feature) => has(feature) && seen.value.includes(feature.key)));
+  props.group.features.filter((feature) =>
+    has(feature) && (near.value || feature === props.picked)));
+
+// The stage fades to a picked picture only when that picture has loaded; until then the one before it stays.
+const loaded = ref<string[]>([]);
+const showing = ref(props.picked.key);
+
+function isReady(feature: CatalogFeature): boolean {
+  return !has(feature) || loaded.value.includes(feature.key);
+}
+
+function markLoaded(key: string): void {
+  loaded.value = [...loaded.value, key];
+}
+
+watch([() => props.picked, loaded], ([feature]) => {
+  if (isReady(feature)) {
+    showing.value = feature.key;
+  }
+});
 
 // A picture has the scale of the live page: its own width against the frame's, never stretched to fill (Stoney,
 // 2026-12-22: "remove the zoomed in dashboard images"). A page lies in the top left corner, as the live page does;
@@ -114,7 +128,6 @@ const stage = useTemplateRef<HTMLElement>('stage');
 const frame = useTemplateRef<HTMLIFrameElement>('frame');
 const { width } = useBoxSize(stage);
 const reduced = usePreferredReducedMotion();
-const near = ref(false);
 const started = ref<string>();
 const drawn = ref(false);
 // The feature whose page the frame shows now. A pick shows its picture first and the page once it has moved.
@@ -174,14 +187,15 @@ watch(() => props.picked, (feature) => {
         :alt="t('site.features.pictureOf', {
           feature: t(`site.features.groups.${group.key}.features.${feature.key}.name`),
         })"
-        :aria-hidden="feature !== picked"
+        :aria-hidden="feature.key !== showing"
         :data-feature-picture="feature.key"
         :data-picture-place="placeOf(feature)"
         :style="{ width: shareOf(feature) }"
-        decoding="async"
         draggable="false"
         class="picture absolute h-auto select-none"
-        :class="{ 'is-on': feature === picked }"
+        :class="{ 'is-on': feature.key === showing }"
+        @load="markLoaded(feature.key)"
+        @error="markLoaded(feature.key)"
       >
       <iframe
         v-if="started"

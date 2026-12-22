@@ -261,5 +261,10 @@ async function save(): Promise<void> {
 .form :deep([data-slot='panel-card-footer']) {
   position: static;
   margin-top: auto;
+  /* The bar lies on the card's own surface: a gray box with square corners does not follow the card's curve.
+     The button's curve (0.75rem) plus this padding and the card's own gives the card's inner curve. */
+  padding: calc(var(--radius-xl) - 0.75rem);
+  border: 0;
+  background: none;
 }
 </style>

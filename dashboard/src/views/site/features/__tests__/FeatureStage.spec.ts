@@ -130,6 +130,50 @@ describe('the stage of a features part', () => {
     vi.useRealTimers();
   });
 
+  // Stoney, 2026-12-22: "images are not preloaded and pop in instead of nicely animating".
+  it('fetches every picture of the part when the part comes near, before any pick', async () => {
+    const chat = groupOf('chat');
+    const wrapper = stageOf(chat, featureOf(chat, 'quotes'));
+
+    await flushPromises();
+    const fetched = wrapper.findAll('[data-feature-picture]').map((picture) => picture.attributes('data-feature-picture'));
+
+    expect(fetched).toContain('polls');
+    expect(fetched.length).toBeGreaterThan(2);
+  });
+
+  it('keeps the old picture until the picked one has loaded, then fades to it', async () => {
+    const chat = groupOf('chat');
+    const wrapper = stageOf(chat, featureOf(chat, 'quotes'));
+
+    await flushPromises();
+    await wrapper.setProps({ picked: featureOf(chat, 'polls') });
+    const quotes = wrapper.find('[data-feature-picture="quotes"]');
+    const polls = wrapper.find('[data-feature-picture="polls"]');
+
+    expect(quotes.classes()).toContain('is-on');
+    expect(polls.classes()).not.toContain('is-on');
+
+    await polls.trigger('load');
+    await flushPromises();
+
+    expect(polls.classes()).toContain('is-on');
+    expect(quotes.classes()).not.toContain('is-on');
+  });
+
+  it('fades at once to a picture that has loaded before the pick', async () => {
+    const chat = groupOf('chat');
+    const wrapper = stageOf(chat, featureOf(chat, 'quotes'));
+
+    await flushPromises();
+    await wrapper.find('[data-feature-picture="polls"]').trigger('load');
+    await flushPromises();
+    await wrapper.setProps({ picked: featureOf(chat, 'polls') });
+
+    expect(wrapper.find('[data-feature-picture="polls"]').classes()).toContain('is-on');
+    expect(wrapper.find('[data-feature-picture="quotes"]').classes()).not.toContain('is-on');
+  });
+
   // Stoney, 2026-12-22: "remove the zoomed in dashboard images". A picture has the scale of the live page.
   it('draws the picture of a short page at the scale of the live page, never zoomed to fill', async () => {
     const mods = groupOf('mods');

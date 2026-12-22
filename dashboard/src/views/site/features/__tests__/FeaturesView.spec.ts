@@ -164,6 +164,8 @@ describe('the feature at work', () => {
     expect(on()).toEqual(['builtins']);
 
     await part.find('[data-feature="commands"]').trigger('click');
+    // The stage fades to a picture once it has loaded.
+    await part.find('[data-feature-picture="commands"]').trigger('load');
 
     expect(on()).toEqual(['commands']);
 
