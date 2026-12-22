@@ -11,6 +11,8 @@
 
 using FluentAssertions;
 using Microsoft.Extensions.Logging;
+using NomNomzBot.Application.Abstractions.Caching;
+using NomNomzBot.Application.Abstractions.Transport;
 using NomNomzBot.Application.Chat.Services;
 using NomNomzBot.Application.Common.Models;
 using NomNomzBot.Application.Contracts.Security;
@@ -453,7 +455,18 @@ public sealed class ReplyDispatcherTests
             Substitute.For<IObsBrowserSourceRecoveryScheduler>();
 
         public ReplyDispatcher Sut =>
-            new(Chat, Provider.Instance, Overlay, new StubBotResolver(Bot), Recovery, Log);
+            new(
+                Chat,
+                Provider.Instance,
+                Overlay,
+                new StubBotResolver(Bot),
+                Recovery,
+                new ChannelGatedEmoteDetector(
+                    Substitute.For<ICacheService>(),
+                    Substitute.For<ITwitchIdentityResolver>()
+                ),
+                Log
+            );
 
         public Rig()
         {

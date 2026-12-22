@@ -53,6 +53,12 @@ public sealed record ReplyRequest
     /// reply. Null: the chat leg sends a plain message on the channel's own platform.
     /// </summary>
     public ReplyOrigin? Origin { get; init; }
+
+    /// <summary>
+    /// True when the author picked the bot as sender by hand. Otherwise a line with no origin that holds one of
+    /// the channel's own emotes the bot cannot use goes out from the streamer's account.
+    /// </summary>
+    public bool KeepsBotVoice { get; init; }
 }
 
 /// <summary>The inbound message a reply answers: the platform it arrived on and who wrote it.</summary>

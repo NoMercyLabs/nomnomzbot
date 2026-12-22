@@ -2473,7 +2473,7 @@
         "help": "Where the message goes: chat (default), the chat overlay, both, or nowhere. Sending as the broadcaster always goes to chat."
       },
       "sender": {
-        "help": "Who this message is posted as. Bot (default) uses whichever identity the channel is already configured with. Broadcaster always sends as the streamer, even when a separate bot account is connected. Use it for content only the streamer can post, like a subscriber-only emote the bot account is not subscribed to."
+        "help": "Who this message is posted as. Left empty, the bot posts it, unless the message holds one of this channel's own subscriber, follower or Bits emotes: then it goes out from the streamer's account so the emote shows. Bot always posts as the bot. Broadcaster always sends as the streamer, even when a separate bot account is connected."
       }
     },
     "send_random_message": {
