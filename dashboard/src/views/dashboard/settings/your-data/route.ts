@@ -17,7 +17,7 @@ export const settingsYourDataRoute = {
   path: 'settings/your-data',
   name: 'dashboard-settings-your-data',
   meta: {
-    navMode: 'settings',
+    // The entry is in the dashboard's own menu (WP-SHR-94), so the page keeps the dashboard sidebar open.
     // The page is about the signed-in person's own data, not a channel.
     open: true,
     titleKey: 'frame.nav.settingsPages.yourData',

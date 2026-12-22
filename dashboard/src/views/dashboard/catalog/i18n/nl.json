@@ -280,7 +280,7 @@
             "connections": "Blijft. Elk account en elk platform waaraan de bot koppelt.",
             "developers": "Blijft. De drie deuren voor machines: sleutels, webhooks en feeds.",
             "access": "Blijft. De grootste groep, tien pagina's, met één vraag: wie mag wat en wat is geblokkeerd. Elke pagina heeft een eigen pictogram, zodat de lijst scanbaar blijft.",
-            "account": "Blijft. Het abonnement, de limieten, de gegevens van de persoon en het kanaal zelf."
+            "account": "Blijft. Het abonnement, de limieten en het kanaal zelf. De eigen gegevens van de persoon staan in diens eigen menu."
           }
         }
       },

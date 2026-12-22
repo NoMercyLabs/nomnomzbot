@@ -41,10 +41,36 @@ function withoutMerged(groups: Ledger[NavMode]): Ledger[NavMode] {
   }));
 }
 
+// Mockup pages the owner moved to another group: WP-SHR-94 puts "Your data" in the person's own menu, the
+// dashboard's Setup group, out of the settings' Account group.
+const movedByOwner = [
+  {
+    entry: { label: 'Your data', icon: 'file-lock' },
+    from: 'settings',
+    to: 'dashboard',
+    group: 'Setup',
+  },
+] as const;
+
+function withMoves(mode: NavMode, groups: Ledger[NavMode]): Ledger[NavMode] {
+  const leaving = movedByOwner
+    .filter((move) => move.from === mode)
+    .map((move) => move.entry.label);
+
+  return groups.map((group) => {
+    const arriving = movedByOwner
+      .filter((move) => move.to === mode && move.group === group.group)
+      .map((move) => ({ ...move.entry }));
+    const staying = group.entries.filter((entry) => !leaving.includes(entry.label));
+
+    return { ...group, entries: staying.concat(arriving) };
+  });
+}
+
 const planned: Ledger = {
-  dashboard: withoutMerged(mockup.dashboard),
-  admin: withoutMerged(mockup.admin),
-  settings: withoutMerged(mockup.settings),
+  dashboard: withMoves('dashboard', withoutMerged(mockup.dashboard)),
+  admin: withMoves('admin', withoutMerged(mockup.admin)),
+  settings: withMoves('settings', withoutMerged(mockup.settings)),
 };
 // The viewer pages sit under /me/:channel with their own navigation (views/viewer/nav), not in a sidebar here.
 const MODES = ['dashboard', 'admin', 'settings'] as const satisfies readonly NavMode[];

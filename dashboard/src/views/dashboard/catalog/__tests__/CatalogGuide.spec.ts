@@ -174,7 +174,8 @@ describe('the settings authoring contract and the sidebar review', () => {
 
     const counted = rows.reduce((sum, row) => sum + Number(row.attributes('data-count')), 0);
 
-    // The 8 moderation pages left Settings for the dashboard's own Moderation group.
-    expect(counted).toBe(23);
+    // The 8 moderation pages left Settings for the dashboard's own Moderation group, and Your data left it for
+    // the person's own menu (WP-SHR-94).
+    expect(counted).toBe(22);
   });
 });
