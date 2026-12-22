@@ -17,6 +17,7 @@ namespace NomNomzBot.Domain.Commands.ValueObjects;
 /// </summary>
 public sealed record CommandOutcome
 {
+    /// <summary>What the run did, one CommandEffects value each; empty when it did nothing visible.</summary>
     public IReadOnlyList<string> Effects { get; init; } = [];
 
     /// <summary>Why the run broke; null when it did its work.</summary>
@@ -25,5 +26,6 @@ public sealed record CommandOutcome
     /// <summary>The name of the pipeline the command ran; null when it ran none.</summary>
     public string? PipelineName { get; init; }
 
+    /// <summary>The song request result; null when the command was not a song request.</summary>
     public SongRequestOutcome? SongRequest { get; init; }
 }
