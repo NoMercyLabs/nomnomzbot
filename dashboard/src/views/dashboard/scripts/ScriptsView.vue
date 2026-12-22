@@ -209,6 +209,7 @@ function opened(id: string | null): void {
         @back="pane.close"
       >
         <ReadOnlyScope
+          class="contents"
           :read-only="!can('code:script:author')"
           :reason="$t('dashboard.scripts.detail.readOnly')"
         >

@@ -204,6 +204,7 @@ function open(id: string | null): void {
         >
           <ReadOnlyScope
             v-if="selected && can('widget:read')"
+            class="contents"
             :read-only="!can('widget:write')"
             :reason="$t('dashboard.overlays.detail.readOnly')"
           >
