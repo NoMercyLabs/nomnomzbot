@@ -539,7 +539,9 @@ public sealed class TtsDispatchServiceTests
         ITtsSceneReservation? sceneReservation = null,
         IReadOnlyList<TtsProviderBudgetStatusDto>? providerBudgets = null,
         IReadOnlyList<string>? fallbackProviders = null,
-        IRewardService? rewards = null
+        IRewardService? rewards = null,
+        TtsPaidLineLedger? ledger = null,
+        IOverlayAudioLane? lane = null
     )
     {
         TtsTestDbContext db = TtsTestDbContext.New();
@@ -652,7 +654,9 @@ public sealed class TtsDispatchServiceTests
             clock,
             NullLogger<TtsDispatchService>.Instance,
             random,
-            rewards
+            rewards,
+            ledger,
+            lane
         );
         return new()
         {
@@ -1872,6 +1876,134 @@ public sealed class TtsDispatchServiceTests
                 ),
                 Arg.Any<CancellationToken>()
             );
+    }
+
+    private static async Task AssertRefundedOnceAsync(IRewardService rewards, int times)
+    {
+        await rewards
+            .Received(times)
+            .SetRedemptionStatusAsync(
+                Tenant.ToString(),
+                "redemption-1",
+                "CANCELED",
+                "reward-1",
+                Arg.Any<CancellationToken>()
+            );
+    }
+
+    [Fact]
+    public async Task A_paid_line_held_for_approval_keeps_its_redemption_and_is_refunded_once_when_rejected()
+    {
+        IRewardService rewards = RefundableRewards();
+        Harness harness = Build(modApprovalRequired: true, rewards: rewards);
+        await harness.Service.RequestSpeakAsync(PaidRedemption("read my reward"));
+
+        TtsApprovalQueueEntry held = await harness.Db.TtsApprovalQueueEntries.SingleAsync();
+        held.RewardId.Should().Be("reward-1");
+        held.RedemptionId.Should().Be("redemption-1");
+        await AssertRefundedOnceAsync(rewards, 0);
+
+        Result rejected = await harness.Service.RejectAsync(Tenant, held.Id, Guid.NewGuid());
+
+        rejected.IsSuccess.Should().BeTrue();
+        await AssertRefundedOnceAsync(rewards, 1);
+    }
+
+    [Fact]
+    public async Task A_paid_line_a_moderator_approves_is_not_refunded()
+    {
+        IRewardService rewards = RefundableRewards();
+        Harness harness = Build(modApprovalRequired: true, rewards: rewards);
+        await harness.Service.RequestSpeakAsync(PaidRedemption("read my reward"));
+        TtsApprovalQueueEntry held = await harness.Db.TtsApprovalQueueEntries.SingleAsync();
+
+        Result approved = await harness.Service.ApproveAsync(Tenant, held.Id, Guid.NewGuid());
+
+        approved.IsSuccess.Should().BeTrue();
+        await AssertRefundedOnceAsync(rewards, 0);
+    }
+
+    [Fact]
+    public async Task A_chat_line_held_for_approval_carries_no_redemption_and_a_rejection_refunds_nothing()
+    {
+        IRewardService rewards = RefundableRewards();
+        Harness harness = Build(modApprovalRequired: true, rewards: rewards);
+        await harness.Service.RequestSpeakAsync(Speak("hello there"));
+        TtsApprovalQueueEntry held = await harness.Db.TtsApprovalQueueEntries.SingleAsync();
+
+        await harness.Service.RejectAsync(Tenant, held.Id, Guid.NewGuid());
+
+        held.RedemptionId.Should().BeNull();
+        await AssertRefundedOnceAsync(rewards, 0);
+    }
+
+    [Fact]
+    public async Task A_pipeline_step_refusal_is_left_to_the_run_so_the_viewer_is_refunded_and_answered_once()
+    {
+        IRewardService rewards = RefundableRewards();
+        Harness harness = Build(enabled: false, rewards: rewards);
+
+        Result<TtsDispatchOutcome> result = await harness.Service.RequestSpeakAsync(
+            PaidRedemption("read my reward") with
+            {
+                Source = new TtsRequestSource("reward-1", "redemption-1", RefundsOnRefusal: false),
+            }
+        );
+
+        result.ErrorCode.Should().Be("FEATURE_DISABLED");
+        await AssertRefundedOnceAsync(rewards, 0);
+    }
+
+    [Fact]
+    public async Task A_paid_line_that_plays_waits_in_the_ledger_and_a_cleared_queue_refunds_it_once()
+    {
+        IRewardService rewards = RefundableRewards();
+        TtsPaidLineLedger ledger = new();
+        IOverlayAudioLane lane = Substitute.For<IOverlayAudioLane>();
+        lane.RemainingMs(Tenant).Returns(30_000);
+        Harness harness = Build(rewards: rewards, ledger: ledger, lane: lane);
+
+        Result<TtsDispatchOutcome> played = await harness.Service.RequestSpeakAsync(
+            PaidRedemption("read my reward")
+        );
+        TtsClearedQueueRefund clearing = new(
+            ledger,
+            rewards,
+            harness.Clock,
+            NullLogger<TtsClearedQueueRefund>.Instance
+        );
+
+        played.Value.Disposition.Should().Be(TtsDispatchDisposition.Dispatched);
+        await AssertRefundedOnceAsync(rewards, 0);
+        int first = await clearing.RefundClearedAsync(Tenant);
+        int second = await clearing.RefundClearedAsync(Tenant);
+
+        first.Should().Be(1);
+        second.Should().Be(0);
+        await AssertRefundedOnceAsync(rewards, 1);
+    }
+
+    [Fact]
+    public async Task A_paid_line_that_already_started_playing_is_not_refunded_by_a_clear()
+    {
+        IRewardService rewards = RefundableRewards();
+        TtsPaidLineLedger ledger = new();
+        IOverlayAudioLane lane = Substitute.For<IOverlayAudioLane>();
+        lane.RemainingMs(Tenant).Returns(0);
+        Harness harness = Build(rewards: rewards, ledger: ledger, lane: lane);
+        await harness.Service.RequestSpeakAsync(PaidRedemption("read my reward"));
+        harness.Clock.Advance(TimeSpan.FromSeconds(1));
+        TtsClearedQueueRefund clearing = new(
+            ledger,
+            rewards,
+            harness.Clock,
+            NullLogger<TtsClearedQueueRefund>.Instance
+        );
+
+        int refunded = await clearing.RefundClearedAsync(Tenant);
+
+        refunded.Should().Be(0);
+        await AssertRefundedOnceAsync(rewards, 0);
     }
 
     [Fact]
