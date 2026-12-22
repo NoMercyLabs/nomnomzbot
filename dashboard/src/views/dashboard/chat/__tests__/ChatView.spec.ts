@@ -2067,6 +2067,26 @@ describe('ChatView composer suggestions', () => {
     expect(options()[0]!.querySelector('img')!.getAttribute('src')).toBe('https://cdn.test/catJAM-2.webp');
   });
 
+  // Stoney 2026-12-22: "the command suffix on each row is pretty pointless". Every row after "/" is a command,
+  // so a row holds its whole name and its arguments, and no word that repeats on each row.
+  it('lists a slash command as its whole name and its arguments, with no kind word', async () => {
+    await open();
+    await type('/time');
+
+    const row = options().find((option) => option.dataset.suggestion?.startsWith('/timeout'));
+    const words = [...row?.querySelectorAll('span') ?? []].map((span) => span.textContent?.trim());
+
+    expect(words[0]).toBe('/timeout');
+    expect(words).not.toContain('Command');
+    expect(row?.querySelector('span')?.className).not.toContain('truncate');
+  });
+
+  it('keeps the provider or kind word on an emote row, where rows differ', async () => {
+    await open();
+    await type('hi :ca');
+    expect(options()[0]!.querySelector('[data-suggestion-kind]')).not.toBeNull();
+  });
+
   // Stoney 2026-10-14: "make sure inline also shows the emote".
   it('shows a known emote as its image once a space follows, and sends its code', async () => {
     await open();
