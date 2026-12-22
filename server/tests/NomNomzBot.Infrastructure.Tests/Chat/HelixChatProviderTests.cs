@@ -880,6 +880,11 @@ public sealed class HelixChatProviderTests
             .BeEmpty(
                 "the exact line the router sent must not re-enter as a fresh trigger, self-host, no dedicated bot"
             );
+        bus.EventsOf<BotChatLineReceivedEvent>()
+            .Should()
+            .ContainSingle()
+            .Which.Line.Message.Should()
+            .Be("Try !cmd again");
 
         // Regression (S009): the SAME account's real, un-stamped command must still be honoured.
         string humanPayload = $$"""

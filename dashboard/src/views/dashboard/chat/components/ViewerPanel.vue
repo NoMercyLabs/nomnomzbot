@@ -122,10 +122,15 @@ const roles = computed<RoleKey[]>(() =>
     ? roleKeys(person.value, viewerProfile.value, props.channelLogin)
     : []);
 
+// The bot's own lines carry its mark. An owner's account can hold both kinds of line, so every line must.
+const isBot = computed<boolean>(() =>
+  theirs.value.length > 0 && theirs.value.every((line) => line.botReplyKind));
+
 // Twitch refuses Timeout and Ban on yourself, the broadcaster, and a moderator (unless you own it).
 const sanctionable = computed<boolean>(() =>
   person.value !== null &&
   mayBan.value &&
+  !isBot.value &&
   canSanction(me.value, props.channelLogin, {
     username: person.value.username,
     roles: roles.value,
@@ -306,7 +311,7 @@ async function undo(): Promise<void> {
           </li>
         </ul>
       </section>
-      <RowGroup v-if="canMarkRelay && lastLine?.provider">
+      <RowGroup v-if="canMarkRelay && !isBot && lastLine?.provider">
         <SettingRow
           data-viewer-relay
           :title="$t('dashboard.chat.viewer.relay')"

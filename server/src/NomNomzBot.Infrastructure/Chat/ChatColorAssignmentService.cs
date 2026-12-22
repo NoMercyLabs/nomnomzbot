@@ -13,6 +13,7 @@ using System.Collections.Concurrent;
 using Microsoft.EntityFrameworkCore;
 using Microsoft.Extensions.DependencyInjection;
 using NomNomzBot.Application.Abstractions.Persistence;
+using NomNomzBot.Application.Chat;
 using NomNomzBot.Application.Chat.Services;
 using NomNomzBot.Domain.Chat.Entities;
 using NomNomzBot.Domain.Chat.ValueObjects;
@@ -183,7 +184,8 @@ public sealed class ChatColorAssignmentService : IChatColorAssignmentService
     {
         DateTime earliest = windows.Min(w => w.Start);
         var lines = await db
-            .ChatMessages.Where(m =>
+            .ChatMessages.WrittenByPeople()
+            .Where(m =>
                 m.BroadcasterId == broadcasterId && m.ColorHex != null && m.CreatedAt >= earliest
             )
             .Select(m => new

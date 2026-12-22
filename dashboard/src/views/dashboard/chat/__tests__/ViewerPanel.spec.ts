@@ -194,7 +194,11 @@ afterEach(() => {
   document.body.innerHTML = '';
 });
 
-async function show(userId: string | null, hour12 = false): Promise<VueWrapper> {
+async function show(
+  userId: string | null,
+  hour12 = false,
+  lines: ChatLine[] = feed,
+): Promise<VueWrapper> {
   const queries = new QueryClient({ defaultOptions: { queries: { retry: false } } });
 
   mounted = mount(ViewerPanel, {
@@ -203,7 +207,7 @@ async function show(userId: string | null, hour12 = false): Promise<VueWrapper> 
       userId,
       channelId: 'c1',
       channelLogin,
-      lines: feed,
+      lines,
       hour12,
     },
     global: { plugins: [i18n, createPinia(), [VueQueryPlugin, { queryClient: queries }]] },
@@ -332,6 +336,15 @@ describe('ViewerPanel', () => {
       await show('u1');
       expect(button('Timeout')).toBeDefined();
       expect(button('Ban')).toBeDefined();
+    });
+
+    it('offers neither on the bot, and no relay switch', async () => {
+      const said = line('b1', 'u1', 'NomzBot', 'Raid!', '2026-10-12T18:01:00Z');
+
+      await show('u1', false, [{ ...said, botReplyKind: 'need_to_know' }]);
+      expect(button('Timeout')).toBeUndefined();
+      expect(button('Ban')).toBeUndefined();
+      expect(document.body.querySelector('[data-viewer-relay]')).toBeNull();
     });
 
     it('offers neither on yourself', async () => {

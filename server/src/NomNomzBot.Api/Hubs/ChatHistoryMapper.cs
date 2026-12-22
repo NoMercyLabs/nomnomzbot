@@ -222,18 +222,20 @@ public static class ChatHistoryMapper
             broadcasterId,
             timezone,
             [
-                .. rows.Select(r => new ChatHintRequest(
-                    r.Id,
-                    r.Provider,
-                    r.UserId,
-                    r.CreatedAt,
-                    streams
-                        .Where(s =>
-                            s.Start <= r.CreatedAt && (s.End is null || s.End >= r.CreatedAt)
-                        )
-                        .Select(s => (DateTime?)s.Start)
-                        .FirstOrDefault()
-                )),
+                // The bot's own line gets no hints, live or here.
+                .. rows.Where(r => r.BotReplyKind == null)
+                    .Select(r => new ChatHintRequest(
+                        r.Id,
+                        r.Provider,
+                        r.UserId,
+                        r.CreatedAt,
+                        streams
+                            .Where(s =>
+                                s.Start <= r.CreatedAt && (s.End is null || s.End >= r.CreatedAt)
+                            )
+                            .Select(s => (DateTime?)s.Start)
+                            .FirstOrDefault()
+                    )),
             ],
             ct
         );

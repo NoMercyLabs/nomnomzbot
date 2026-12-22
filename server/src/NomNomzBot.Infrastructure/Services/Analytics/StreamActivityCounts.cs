@@ -11,6 +11,7 @@
 
 using Microsoft.EntityFrameworkCore;
 using NomNomzBot.Application.Abstractions.Persistence;
+using NomNomzBot.Application.Chat;
 
 namespace NomNomzBot.Infrastructure.Services.Analytics;
 
@@ -43,7 +44,8 @@ internal static class StreamActivityCounts
             DateTime start = w.Start;
             DateTime end = w.End;
             IQueryable<StreamUser> slice = db
-                .ChatMessages.Where(m =>
+                .ChatMessages.WrittenByPeople()
+                .Where(m =>
                     m.BroadcasterId == broadcasterId && m.CreatedAt >= start && m.CreatedAt < end
                 )
                 .Select(m => new StreamUser { StreamId = streamId, UserId = m.UserId });

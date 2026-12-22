@@ -14,14 +14,19 @@ import type { CommandOutcomes } from '@/api/commandOutcomes';
 
 import type { ChatDisplay } from './chatDisplay';
 
-// The two kinds of bot reply the server sets where the reply is made. A bot line with no kind is never hidden.
+// The two kinds of bot line. The server sets the kind where a reply is made; a line sent on the bot's own
+// account, such as a raid call-out or a timer, is need-to-know.
 export const botReplyKinds = {
   needToKnow: 'need_to_know',
   fun: 'fun',
 } as const;
 
-// Hiding fun replies never hides a need-to-know one: each kind has its own switch.
+// Hiding fun replies never hides a need-to-know one: each kind has its own switch. The switches are about
+// replies, so a bot line that answers no command always stays.
 export function hidesBotReply(line: ChatLine, display: ChatDisplay): boolean {
+  if (!line.answersMessageId)
+    return false;
+
   if (line.botReplyKind === botReplyKinds.fun)
     return !display.funReplies;
 

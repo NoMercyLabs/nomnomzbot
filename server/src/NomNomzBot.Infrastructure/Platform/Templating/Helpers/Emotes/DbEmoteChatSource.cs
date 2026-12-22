@@ -12,6 +12,7 @@
 using Microsoft.EntityFrameworkCore;
 using Microsoft.Extensions.DependencyInjection;
 using NomNomzBot.Application.Abstractions.Persistence;
+using NomNomzBot.Application.Chat;
 
 namespace NomNomzBot.Infrastructure.Platform.Templating.Helpers.Emotes;
 
@@ -28,6 +29,7 @@ internal sealed class DbEmoteChatSource : IEmoteChatSource
         IApplicationDbContext db = services.GetRequiredService<IApplicationDbContext>();
         return await db
             .ChatMessages.AsNoTracking()
+            .WrittenByPeople()
             .Where(m => m.BroadcasterId == broadcasterId && !m.IsCommand)
             .OrderByDescending(m => m.CreatedAt)
             .Take(take)

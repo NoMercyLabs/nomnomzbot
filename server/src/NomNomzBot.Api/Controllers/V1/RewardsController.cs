@@ -18,6 +18,7 @@ using NomNomzBot.Api.Authorization;
 using NomNomzBot.Api.Models;
 using NomNomzBot.Api.RateLimiting;
 using NomNomzBot.Application.Abstractions.Persistence;
+using NomNomzBot.Application.Chat;
 using NomNomzBot.Application.Common.Consequences;
 using NomNomzBot.Application.Common.Models;
 using NomNomzBot.Application.Rewards.Dtos;
@@ -407,7 +408,8 @@ public class RewardsController : BaseController
         [
             .. (
                 await _db
-                    .ChatMessages.Where(m => m.BroadcasterId == broadcasterId)
+                    .ChatMessages.WrittenByPeople()
+                    .Where(m => m.BroadcasterId == broadcasterId)
                     .GroupBy(m => m.UserId)
                     .Select(g => new ChatterTally(g.Key, g.Count()))
                     .ToListAsync(ct)

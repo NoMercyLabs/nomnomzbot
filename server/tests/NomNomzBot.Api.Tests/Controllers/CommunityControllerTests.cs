@@ -2002,6 +2002,56 @@ public sealed class CommunityControllerTests
     }
 
     [Fact]
+    public async Task ListMembers_all_lists_no_nameless_person_after_a_chat_clear_and_counts_only_typed_lines()
+    {
+        CommunityControllerTestDbContext db = CommunityControllerTestDbContext.New();
+        AddUser(db, "twitch-talker", "talker", "Talker");
+        AddChat(db, "twitch-talker", OldChatAt);
+        db.ChatMessages.AddRange(
+            Row("clear-1", userId: "", kind: "moderation", noticeType: "chat_clear"),
+            Row("t-1", userId: "twitch-talker", kind: "moderation", noticeType: "chat_clear_user"),
+            Row("b-1", userId: "twitch-bot", botReplyKind: BotReplyKinds.NeedToKnow)
+        );
+        await db.SaveChangesAsync();
+        CommunityController controller = Build(db, Substitute.For<ITwitchChannelsApi>());
+
+        IActionResult result = await controller.ListMembers(
+            Broadcaster.ToString(),
+            new() { Take = 25 },
+            role: null,
+            cursor: null,
+            CancellationToken.None
+        );
+
+        CommunityController.CommunityUserDto only = Data(result).Should().ContainSingle().Subject;
+        only.Id.Should().Be("twitch-talker");
+        only.MessageCount.Should().Be(1);
+        only.LastSeen.Should().Be(OldChatAt);
+    }
+
+    private static ChatMessage Row(
+        string id,
+        string userId,
+        string kind = "message",
+        string? noticeType = null,
+        string? botReplyKind = null
+    ) =>
+        new()
+        {
+            Id = id,
+            CreatedAt = PresenceAt,
+            BroadcasterId = Broadcaster,
+            UserId = userId,
+            Username = userId,
+            DisplayName = userId,
+            UserType = "viewer",
+            Message = "",
+            Kind = kind,
+            NoticeType = noticeType,
+            BotReplyKind = botReplyKind,
+        };
+
+    [Fact]
     public async Task ListMembers_keeps_the_chat_date_when_it_is_newer_than_the_profile_stamp()
     {
         CommunityControllerTestDbContext db = CommunityControllerTestDbContext.New();

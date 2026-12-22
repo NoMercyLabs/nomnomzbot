@@ -10,6 +10,9 @@
 // -----------------------------------------------------------------------------
 
 using FluentAssertions;
+using NomNomzBot.Domain.Chat.Entities;
+using NomNomzBot.Domain.Chat.Events;
+using NomNomzBot.Domain.Chat.ValueObjects;
 
 namespace NomNomzBot.Infrastructure.Tests.Chat;
 
@@ -50,6 +53,20 @@ public sealed class ChatMessageHandlerHeldApprovalTests
             .ContainSingle()
             .Which.Message.Should()
             .Be(ChatLineBusFixture.LineText);
+    }
+
+    [Fact]
+    public async Task A_bot_line_that_reads_as_a_command_runs_nothing_and_reaches_only_the_history()
+    {
+        ChatLineBusFixture f = new();
+
+        await f.Bus.PublishAsync(BotChatLineReceivedEvent.Of(f.Line()), CancellationToken.None);
+
+        f.Executed.Should().BeEmpty();
+        f.OtherHandler.Calls.Should().Be(0, "points, moderation and games listen to viewer lines");
+        ChatMessage row = (await f.HistoryAsync()).Should().ContainSingle().Subject;
+        row.Message.Should().Be(ChatLineBusFixture.LineText);
+        row.BotReplyKind.Should().Be(BotReplyKinds.NeedToKnow);
     }
 
     [Fact]

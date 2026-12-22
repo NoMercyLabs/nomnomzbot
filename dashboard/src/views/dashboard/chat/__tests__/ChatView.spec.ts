@@ -864,6 +864,20 @@ describe('ChatView', () => {
       ];
     });
 
+    // Stoney 2026-12-22: "one of the things i NEED to see are the raid messages to copy".
+    it('draws a bot line as a normal line marked as the bot, with no moderation action', async () => {
+      history = [
+        line('raid', 'b1', 'NomzBot', 'Raid! PogChamp', { botReplyKind: 'need_to_know' }),
+        line('v1', 'u1', 'Alice', 'a viewer'),
+      ];
+
+      await open();
+      expect(rowOf('raid').textContent).toContain('Raid! PogChamp');
+      expect(rowOf('raid').querySelector('[data-bot-line]')?.textContent).toBe('Bot');
+      expect(rowOf('v1').querySelector('[data-bot-line]')).toBeNull();
+      expect(names('raid')).toEqual(['reply', 'profile']);
+    });
+
     it('lets a moderator sanction a viewer', async () => {
       signedInAs = 'helper';
       await open();
@@ -2267,6 +2281,16 @@ describe('ChatView composer suggestions', () => {
 
     await type('hi @ston');
     expect(offered()).toEqual(['@Stoney_Eagle']);
+  });
+
+  it('offers the name a bot line carries, also when it is not the connected Twitch bot', async () => {
+    history = [
+      line('raid', 'b7', 'KickHelper', 'Raid! PogChamp', { botReplyKind: 'need_to_know' }),
+    ];
+
+    await open();
+    await type('hi @kick');
+    expect(offered()).toEqual(['@KickHelper']);
   });
 
   // Stoney 2026-12-22 (translated from Dutch): "autocomplete for channel commands and help for arguments where

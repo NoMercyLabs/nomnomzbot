@@ -251,7 +251,7 @@ public sealed class KickWebhookIngestTests
     // ─── S009 — the bot cannot trigger itself ─────────────────────────────────
 
     [Fact]
-    public async Task A_dedicated_bot_accounts_line_is_ignored_once_connected()
+    public async Task A_dedicated_bot_accounts_line_is_published_only_as_a_bot_line()
     {
         (KickWebhookIngest ingest, _, RecordingEventBus bus) = Build(
             new()
@@ -266,6 +266,11 @@ public sealed class KickWebhookIngestTests
         bus.Published.OfType<ChatMessageReceivedEvent>()
             .Should()
             .BeEmpty("the connected bot's own line must never re-enter as a fresh trigger");
+        bus.Published.OfType<BotChatLineReceivedEvent>()
+            .Should()
+            .ContainSingle()
+            .Which.Line.UserId.Should()
+            .Be("678");
     }
 
     [Fact]
@@ -416,6 +421,14 @@ public sealed class KickWebhookIngestTests
             .BeEmpty(
                 "the exact line KickChatPlatform sent must not retrigger on Kick's own ingest, self-host, no dedicated bot"
             );
+        ChatMessageReceivedEvent line = bus
+            .Published.OfType<BotChatLineReceivedEvent>()
+            .Should()
+            .ContainSingle()
+            .Subject.Line;
+        line.MessageId.Should().Be("kick-msg-echo");
+        line.Message.Should().Be("Try !cmd again");
+        line.Fragments.Should().ContainSingle().Which.Text.Should().Be("Try !cmd again");
     }
 
     [Fact]

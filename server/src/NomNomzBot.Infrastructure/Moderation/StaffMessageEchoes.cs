@@ -11,6 +11,7 @@
 
 using Microsoft.EntityFrameworkCore;
 using NomNomzBot.Application.Abstractions.Persistence;
+using NomNomzBot.Application.Chat;
 using NomNomzBot.Domain.Moderation.SpamDefense;
 
 namespace NomNomzBot.Infrastructure.Moderation;
@@ -42,6 +43,7 @@ public sealed class StaffMessageEchoes
         List<string> staffMessages = await _db
             .ChatMessages.IgnoreQueryFilters()
             .AsNoTracking()
+            .WrittenByPeople()
             .Where(m =>
                 m.BroadcasterId == broadcasterId
                 && m.DeletedAt == null

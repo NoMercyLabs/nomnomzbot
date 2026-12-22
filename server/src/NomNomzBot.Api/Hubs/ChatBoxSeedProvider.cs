@@ -13,6 +13,7 @@ using System.Globalization;
 using Microsoft.EntityFrameworkCore;
 using NomNomzBot.Api.Hubs.Dtos;
 using NomNomzBot.Application.Abstractions.Persistence;
+using NomNomzBot.Application.Chat;
 using NomNomzBot.Application.Chat.Services;
 using NomNomzBot.Application.Widgets.Dtos;
 using NomNomzBot.Application.Widgets.Services;
@@ -48,11 +49,9 @@ public sealed class ChatBoxSeedProvider(
         DateTime from = (clock.GetUtcNow() - Window).UtcDateTime;
         List<ChatMessage> rows = await db
             .ChatMessages.AsNoTracking()
+            .WrittenByPeople()
             .Where(m =>
-                m.BroadcasterId == broadcasterId
-                && m.DeletedAt == null
-                && m.Kind == "message"
-                && m.CreatedAt >= from
+                m.BroadcasterId == broadcasterId && m.DeletedAt == null && m.CreatedAt >= from
             )
             .OrderByDescending(m => m.CreatedAt)
             .Take(MaxMessages(widget))

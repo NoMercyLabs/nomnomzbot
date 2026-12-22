@@ -624,7 +624,7 @@ public sealed class YouTubeLiveChatPollWorkerTests
     }
 
     [Fact]
-    public async Task A_dedicated_bots_line_is_ignored_once_connected()
+    public async Task A_dedicated_bots_line_is_published_only_as_a_bot_line()
     {
         (
             YouTubeLiveChatPollWorker worker,
@@ -660,6 +660,11 @@ public sealed class YouTubeLiveChatPollWorkerTests
         bus.Published.OfType<ChatMessageReceivedEvent>()
             .Should()
             .BeEmpty("the connected bot's own line must never re-enter as a fresh trigger");
+        bus.Published.OfType<BotChatLineReceivedEvent>()
+            .Should()
+            .ContainSingle()
+            .Which.Line.MessageId.Should()
+            .Be("m-1");
     }
 
     [Fact]
@@ -776,7 +781,6 @@ public sealed class YouTubeLiveChatPollWorkerTests
         client.PageResults.Enqueue(
             Result.Success(new YouTubeLiveChatPage([Message("hist-1", "old line")], "tok-1", 1000))
         );
-        client.PageResults.Enqueue(Result.Success(new YouTubeLiveChatPage([], "tok-2", 1000)));
 
         await worker.TickAsync(CancellationToken.None); // liveness → live, tenant provisioned
         await worker.TickAsync(CancellationToken.None); // bootstrap page
@@ -831,6 +835,14 @@ public sealed class YouTubeLiveChatPollWorkerTests
             .BeEmpty(
                 "the exact line YouTubeChatPlatform sent must not retrigger on YouTube's own ingest, self-host, no dedicated bot"
             );
+        ChatMessageReceivedEvent line = bus
+            .Published.OfType<BotChatLineReceivedEvent>()
+            .Should()
+            .ContainSingle()
+            .Subject.Line;
+        line.MessageId.Should().Be("m-echo");
+        line.Message.Should().Be("Try !cmd again");
+        line.Fragments.Should().ContainSingle().Which.Text.Should().Be("Try !cmd again");
     }
 
     /// <summary>

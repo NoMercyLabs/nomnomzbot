@@ -15,6 +15,7 @@
 import { computed, ref } from 'vue';
 import { useI18n } from 'vue-i18n';
 import { toast } from 'vue-sonner';
+import ChatBot from '~icons/nnz/chat-bot';
 import Clock from '~icons/nnz/clock';
 import Cross from '~icons/nnz/cross';
 import EmailReply from '~icons/nnz/email-reply';
@@ -177,6 +178,9 @@ const canSanctionLine = computed<boolean>(() => {
   return canSanction(props.me, props.channelLogin, { username: props.line.username, roles });
 });
 
+// A line the bot sent itself: it wears the bot mark and offers no moderation.
+const isBotLine = computed<boolean>(() => Boolean(props.line.botReplyKind));
+
 // Each action needs the key its endpoint checks: Reply sends (a participant sends through the viewer
 // endpoint), Timeout and Ban act through moderation:ban, Delete through moderation:delete_message, and
 // Profile reads the community member.
@@ -185,9 +189,9 @@ const canReply = computed<boolean>(() =>
     ? 'chat:viewer:send'
     : 'chat:send'));
 const canTimeout = computed<boolean>(() =>
-  !props.viewer && canSanctionLine.value && access.can('moderation:ban'));
+  !props.viewer && !isBotLine.value && canSanctionLine.value && access.can('moderation:ban'));
 const canDelete = computed<boolean>(() =>
-  !props.viewer && access.can('moderation:delete_message'));
+  !props.viewer && !isBotLine.value && access.can('moderation:delete_message'));
 const canOpenProfile = computed<boolean>(() =>
   !props.viewer && access.can('community:read'));
 const hasActions = computed<boolean>(() =>
@@ -213,7 +217,7 @@ const showMarks = computed<boolean>(() => {
   const { display, line } = props;
   const hasBadges = display.badges && badges.value.length > 0;
 
-  return Boolean(display.platform || line.sourceChannelName || hasBadges);
+  return Boolean(display.platform || line.sourceChannelName || isBotLine.value || hasBadges);
 });
 
 const lineStyle = computed(() =>
@@ -449,6 +453,10 @@ function pick(event: MouseEvent): void {
               :name="line.sourceChannelName"
               :avatar-url="line.sourceChannelAvatarUrl"
             />
+            <span v-if="isBotLine" data-bot-line class="flex-none text-muted-foreground">
+              <ChatBot class="size-4" aria-hidden="true" />
+              <span class="sr-only">{{ $t('dashboard.chat.line.bot') }}</span>
+            </span>
             <template v-if="display.badges">
               <AssetCardPopover
                 v-for="badge in badges"

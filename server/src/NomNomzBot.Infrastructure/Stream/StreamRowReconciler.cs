@@ -11,6 +11,7 @@
 
 using Microsoft.EntityFrameworkCore;
 using NomNomzBot.Application.Abstractions.Persistence;
+using NomNomzBot.Application.Chat;
 using NomNomzBot.Domain.Identity.Entities;
 
 namespace NomNomzBot.Infrastructure.Stream;
@@ -200,7 +201,8 @@ internal static class StreamRowReconciler
     )
     {
         List<DateTime> times = await db
-            .ChatMessages.Where(m =>
+            .ChatMessages.WrittenByPeople()
+            .Where(m =>
                 (m.BroadcasterId == channelId && m.CreatedAt >= from && m.CreatedAt < to)
                 || m.StreamId == row.Id
             )

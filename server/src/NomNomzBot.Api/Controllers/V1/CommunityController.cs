@@ -20,6 +20,7 @@ using NomNomzBot.Api.Identifiers;
 using NomNomzBot.Api.Models;
 using NomNomzBot.Application.Abstractions.Auth;
 using NomNomzBot.Application.Abstractions.Persistence;
+using NomNomzBot.Application.Chat;
 using NomNomzBot.Application.Chat.Services;
 using NomNomzBot.Application.Common.Models;
 using NomNomzBot.Application.Community.Dtos;
@@ -29,6 +30,7 @@ using NomNomzBot.Application.Contracts.Twitch;
 using NomNomzBot.Application.Identity.Dtos;
 using NomNomzBot.Application.Identity.Services;
 using NomNomzBot.Domain.Analytics.Entities;
+using NomNomzBot.Domain.Chat.Entities;
 using NomNomzBot.Domain.Chat.ValueObjects;
 using NomNomzBot.Domain.Identity.Entities;
 using ConfigEntity = NomNomzBot.Domain.Platform.Entities.Configuration;
@@ -218,7 +220,8 @@ public partial class CommunityController : BaseController
         DateTimeOffset? liveStart = liveStarts.Max();
 
         DateTime? lastChat = await _db
-            .ChatMessages.Where(m => m.BroadcasterId == broadcasterId && m.UserId == twitchUserId)
+            .ChatMessages.WrittenByPeople()
+            .Where(m => m.BroadcasterId == broadcasterId && m.UserId == twitchUserId)
             .Where(m => liveStart == null || m.CreatedAt < liveStart.Value.UtcDateTime)
             .MaxAsync(m => (DateTime?)m.CreatedAt, ct);
 
@@ -416,13 +419,12 @@ public partial class CommunityController : BaseController
         // A "channel viewer" is a User who has chatted here or has a tracked ViewerProfile here — both keyed
         // on the Twitch user id (ChatMessage.UserId / ViewerProfile.ViewerTwitchUserId == User.TwitchUserId).
         IQueryable<User> known = _db.Users.Where(u => u.TwitchUserId != null);
+        IQueryable<ChatMessage> peopleLines = _db.ChatMessages.WrittenByPeople();
         IQueryable<User> viewers = (reach == "all") switch
         {
             true => known,
             false => known.Where(u =>
-                _db.ChatMessages.Any(m =>
-                    m.BroadcasterId == broadcasterId && m.UserId == u.TwitchUserId
-                )
+                peopleLines.Any(m => m.BroadcasterId == broadcasterId && m.UserId == u.TwitchUserId)
                 || _db.ViewerProfiles.Any(p =>
                     p.BroadcasterId == broadcasterId && p.ViewerTwitchUserId == u.TwitchUserId
                 )
@@ -442,9 +444,7 @@ public partial class CommunityController : BaseController
                 u.DisplayName,
                 u.Username,
                 u.ProfileImageUrl,
-                _db.ChatMessages.Any(m =>
-                    m.BroadcasterId == broadcasterId && m.UserId == u.TwitchUserId
-                )
+                peopleLines.Any(m => m.BroadcasterId == broadcasterId && m.UserId == u.TwitchUserId)
                     || _db.ViewerProfiles.Any(p =>
                         p.BroadcasterId == broadcasterId && p.ViewerTwitchUserId == u.TwitchUserId
                     )
@@ -586,9 +586,8 @@ public partial class CommunityController : BaseController
                 ct
             );
             var subChatStats = await _db
-                .ChatMessages.Where(m =>
-                    m.BroadcasterId == broadcasterId && subIds.Contains(m.UserId)
-                )
+                .ChatMessages.WrittenByPeople()
+                .Where(m => m.BroadcasterId == broadcasterId && subIds.Contains(m.UserId))
                 .GroupBy(m => m.UserId)
                 .Select(g => new
                 {
@@ -664,9 +663,8 @@ public partial class CommunityController : BaseController
                 .ToDictionaryAsync(u => u.TwitchUserId!, ct);
 
             var chatStats = await _db
-                .ChatMessages.Where(m =>
-                    m.BroadcasterId == broadcasterId && followerIds.Contains(m.UserId)
-                )
+                .ChatMessages.WrittenByPeople()
+                .Where(m => m.BroadcasterId == broadcasterId && followerIds.Contains(m.UserId))
                 .GroupBy(m => m.UserId)
                 .Select(g => new
                 {
@@ -754,9 +752,8 @@ public partial class CommunityController : BaseController
                 .ToDictionaryAsync(u => u.TwitchUserId!, ct);
 
             var vipChatStats = await _db
-                .ChatMessages.Where(m =>
-                    m.BroadcasterId == broadcasterId && vipIds.Contains(m.UserId)
-                )
+                .ChatMessages.WrittenByPeople()
+                .Where(m => m.BroadcasterId == broadcasterId && vipIds.Contains(m.UserId))
                 .GroupBy(m => m.UserId)
                 .Select(g => new
                 {
@@ -842,7 +839,8 @@ public partial class CommunityController : BaseController
         {
             // No role filter (all users): chatters + mods
             List<string> chattedIds = await _db
-                .ChatMessages.Where(m => m.BroadcasterId == broadcasterId)
+                .ChatMessages.WrittenByPeople()
+                .Where(m => m.BroadcasterId == broadcasterId)
                 .Select(m => m.UserId)
                 .Distinct()
                 .ToListAsync(ct);
@@ -866,9 +864,8 @@ public partial class CommunityController : BaseController
 
         // Chat stats for message counts / first/last seen
         var chatStats2 = await _db
-            .ChatMessages.Where(m =>
-                m.BroadcasterId == broadcasterId && candidateUserIds.Contains(m.UserId)
-            )
+            .ChatMessages.WrittenByPeople()
+            .Where(m => m.BroadcasterId == broadcasterId && candidateUserIds.Contains(m.UserId))
             .GroupBy(m => m.UserId)
             .Select(g => new
             {
@@ -1213,9 +1210,8 @@ public partial class CommunityController : BaseController
         userId = user.TwitchUserId;
 
         var messageStats = await _db
-            .ChatMessages.Where(m =>
-                m.BroadcasterId == broadcasterId && m.UserId == userId && m.Kind == "message"
-            )
+            .ChatMessages.WrittenByPeople()
+            .Where(m => m.BroadcasterId == broadcasterId && m.UserId == userId)
             .GroupBy(m => 1)
             .Select(g => new
             {
@@ -1226,9 +1222,8 @@ public partial class CommunityController : BaseController
             .FirstOrDefaultAsync(ct);
 
         List<ActivityDto> recentMessages = await _db
-            .ChatMessages.Where(m =>
-                m.BroadcasterId == broadcasterId && m.UserId == userId && m.Kind == "message"
-            )
+            .ChatMessages.WrittenByPeople()
+            .Where(m => m.BroadcasterId == broadcasterId && m.UserId == userId)
             .OrderByDescending(m => m.CreatedAt)
             .Take(10)
             .Select(m => new ActivityDto(
@@ -1322,6 +1317,7 @@ public partial class CommunityController : BaseController
     {
         List<ChatBadge>? badges = await _db
             .ChatMessages.AsNoTracking()
+            .WrittenByPeople()
             .Where(m => m.BroadcasterId == broadcasterId && m.UserId == twitchUserId)
             .OrderByDescending(m => m.CreatedAt)
             .Select(m => m.Badges)
