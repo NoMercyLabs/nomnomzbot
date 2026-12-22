@@ -115,8 +115,9 @@ const settings = NomNomz.defineSettings({
   }),
 });
 
+/** A group card has more than one viewer for the same reward and reads "A and 3 others". */
 interface Card {
-  user: string;
+  users: string[];
   reward: string;
   cost: number;
   input: string;
@@ -125,6 +126,8 @@ interface Card {
 
 const SHORTEST_SHOW_MS = 1000;
 const FADE_MS = 400;
+/** At most this many cards wait; the oldest are dropped, so a burst ends within about a minute. */
+const MAX_WAITING = 8;
 
 const queue: Card[] = [];
 const current = ref<Card>();
@@ -143,11 +146,20 @@ function sized(url: string, width: number): string {
   return NomNomz.image(url, width);
 }
 
+function groupName(users: string[]): string {
+  const others = users.length - 1;
+  const first = users[0]!;
+
+  if (others === 0) return first;
+
+  return `${first} and ${others} ${others === 1 ? 'other' : 'others'}`;
+}
+
 function headline(card: Card): string {
   const template = settings.textTemplate || '{user} redeemed {reward}!';
 
   return template
-    .replaceAll('{user}', () => card.user)
+    .replaceAll('{user}', () => groupName(card.users))
     .replaceAll('{reward}', () => card.reward)
     .replaceAll('{cost}', String(card.cost))
     .replaceAll('{input}', () => card.input);
@@ -177,13 +189,25 @@ function showNext(): void {
 function onRedeemed(redemption: NnzWidgetEventMap['reward_redeemed']): void {
   if (!isChosen(redemption)) return;
 
-  queue.push({
-    user: redemption.userDisplayName || 'Someone',
-    reward: redemption.rewardTitle || 'a reward',
-    cost: redemption.cost || 0,
-    input: redemption.userInput || '',
-    avatarUrl: redemption.avatarUrl || '',
-  });
+  const user = redemption.userDisplayName || 'Someone';
+  const reward = redemption.rewardTitle || 'a reward';
+  const group = queue.find((waiting) => waiting.reward === reward);
+
+  if (group) {
+    group.users.push(user);
+  } else {
+    queue.push({
+      users: [user],
+      reward,
+      cost: redemption.cost || 0,
+      input: redemption.userInput || '',
+      avatarUrl: redemption.avatarUrl || '',
+    });
+  }
+
+  if (queue.length > MAX_WAITING) {
+    queue.shift();
+  }
 
   if (!current.value) {
     showNext();
