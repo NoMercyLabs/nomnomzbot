@@ -16,6 +16,7 @@ using NomNomzBot.Application.Economy.Services;
 using NomNomzBot.Application.MediaShare.Services;
 using NomNomzBot.Domain.Identity.Entities;
 using NomNomzBot.Domain.MediaShare.Entities;
+using NomNomzBot.Domain.MediaShare.Events;
 using NomNomzBot.Infrastructure.MediaShare;
 using NomNomzBot.Infrastructure.Moderation.ViewerContentPurge;
 using NomNomzBot.Infrastructure.Tests.Identity;
@@ -75,14 +76,16 @@ public sealed class MediaSharePurgeTests
         MediaShareRequest friendPending = Row(Friend, "friend-1", MediaShareStatus.Pending);
         db.MediaShareRequests.AddRange(pending, approved, playing, played, friendPending);
         await db.SaveChangesAsync();
+        RecordingEventBus bus = new();
+        FakeTimeProvider clock = new(new(2026, 12, 13, 12, 0, 0, TimeSpan.Zero));
         MediaShareService service = new(
             db,
             Substitute.For<IMediaSourceResolver>(),
             Substitute.For<ICurrencyAccountService>(),
-            new RecordingEventBus(),
-            new FakeTimeProvider(new(2026, 12, 13, 12, 0, 0, TimeSpan.Zero))
+            bus,
+            clock
         );
-        MediaSharePurge sut = new(db, service);
+        MediaSharePurge sut = new(db, service, bus, clock);
 
         int removed = await sut.PurgeAsync(
             new(Channel, "twitch", "troll-1", "Troll", "troll", "mod-1")
@@ -104,5 +107,22 @@ public sealed class MediaSharePurgeTests
         );
         decidedBy[pending.Id].Should().Be(SystemModerator.Id);
         decidedBy[approved.Id].Should().Be(SystemModerator.Id);
+
+        Dictionary<Guid, string> announced = bus
+            .Published.OfType<MediaSharePlaybackChangedEvent>()
+            .ToDictionary(e => e.RequestId, e => e.Status);
+        announced
+            .Should()
+            .BeEquivalentTo(
+                new Dictionary<Guid, string>
+                {
+                    [pending.Id] = MediaShareStatus.Rejected,
+                    [approved.Id] = MediaShareStatus.Rejected,
+                    [playing.Id] = MediaShareStatus.Skipped,
+                }
+            );
+        bus.Published.OfType<MediaSharePlaybackChangedEvent>()
+            .Should()
+            .OnlyContain(e => e.BroadcasterId == Channel);
     }
 }
