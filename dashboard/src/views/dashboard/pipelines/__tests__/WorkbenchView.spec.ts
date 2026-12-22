@@ -2036,6 +2036,7 @@ describe('a moved step shows its own data', () => {
     const top = card('alpha').parentElement!;
 
     lift(top, card('alpha'));
+
     Sortable.get(top)!.option('onEnd')!({
       item: card('alpha'),
       from: top,
@@ -2069,6 +2070,7 @@ describe('a moved step shows its own data', () => {
     const top = card('alpha').parentElement!;
 
     lift(top, card('alpha'));
+
     Sortable.get(top)!.option('onEnd')!({
       item: card('alpha'),
       from: top,
@@ -2447,6 +2449,7 @@ describe('adding a step exactly where the person wants it', () => {
     const lanes = [...card('check').querySelectorAll<HTMLElement>('[data-step-lane]')];
 
     expect(lanes[1]?.querySelector('[data-step-title]')?.textContent?.trim()).toBe('Wait');
+
     expect(placed()).toEqual([
       '1 Wait',
       '2 If, otherwise',

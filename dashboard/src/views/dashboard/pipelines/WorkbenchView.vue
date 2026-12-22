@@ -347,6 +347,7 @@ function addTo(lane: StepLane, label: string): void {
       laneEnd(draft.steps.value, lane.parentId, lane.branch),
     label,
   };
+
   void openPalette();
 }
 
@@ -361,6 +362,7 @@ function insertBefore(node: StepNode): void {
       }),
     label: t(`${page}.palette.before`, { number: node.number }),
   };
+
   void openPalette();
 }
 

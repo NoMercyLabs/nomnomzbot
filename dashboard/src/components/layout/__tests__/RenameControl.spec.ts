@@ -119,7 +119,8 @@ describe('RenameControl', () => {
 
   it('does not save while the check failed and shows why', async () => {
     const save = vi.fn<Save>();
-    const wrapper = control(save, true, vi.fn<Consequences>().mockRejectedValue(new Error('The check broke.')));
+    const brokenCheck = vi.fn<Consequences>().mockRejectedValue(new Error('The check broke.'));
+    const wrapper = control(save, true, brokenCheck);
 
     await openAndType(wrapper, 'Greeting');
     await flushPromises();

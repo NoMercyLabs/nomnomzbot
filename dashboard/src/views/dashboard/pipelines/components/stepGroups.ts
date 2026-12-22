@@ -51,13 +51,13 @@ function searchWords(type: string, { t, te }: Words): string[] {
     word.trim());
 }
 
-function actionRow(action: PipelineActionDescriptor, words: Words & { text: TextOf }): ActionRow {
+function actionRow(action: PipelineActionDescriptor, words: Words & { text: TextOf }) {
   return {
     type: action.type,
     title: actionTitle(action.type, words),
     about: words.text(action.description, ''),
     words: searchWords(action.type, words),
-  };
+  } as const satisfies ActionRow;
 }
 
 export function actionGroups(

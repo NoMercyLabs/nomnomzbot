@@ -120,12 +120,14 @@ describe('PickListEditor rename warning', () => {
         },
       ],
     };
+
     const queryClient = new QueryClient({ defaultOptions: { queries: { retry: false } } });
 
     mounted = mount(PickListEditor, {
       props: { list },
       global: { plugins: [i18n, [VueQueryPlugin, { queryClient }]] },
     });
+
     await mounted.get('[data-rename-open]').trigger('click');
     await flushPromises();
 
