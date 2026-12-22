@@ -53,7 +53,7 @@ const strongTints = {
 function surfaceClass(tone: StatusTone, color: StatusColor): string {
   return tone === 'strong'
     ? strongTints[color]
-    : 'bg-muted/50';
+    : 'bg-muted';
 }
 
 function text(item: StatusItem): string {
@@ -89,15 +89,18 @@ function spoken(item: StatusItem): string {
         />
         <span class="relative size-2 rounded-full" :class="dotColors[top.color]" />
       </span>
-      <span
-        data-status-text
-        :aria-hidden="top.secondsLeft !== null"
-        class="min-w-0 flex-1 truncate"
-      >{{ text(top) }}</span>
-      <template v-if="top.secondsLeft !== null">
-        <span data-status-clock aria-hidden="true" class="flex-none font-medium tabular-nums">{{ clock(top) }}</span>
-        <span class="sr-only">{{ spoken(top) }}</span>
-      </template>
+      <!-- The countdown reads as the end of the sentence, so it stays beside the text at every width. -->
+      <span data-status-message class="flex min-w-0 flex-1 items-center gap-1.5">
+        <span
+          data-status-text
+          :aria-hidden="top.secondsLeft !== null"
+          class="min-w-0 truncate"
+        >{{ text(top) }}</span>
+        <template v-if="top.secondsLeft !== null">
+          <span data-status-clock aria-hidden="true" class="flex-none font-medium tabular-nums">{{ clock(top) }}</span>
+          <span class="sr-only">{{ spoken(top) }}</span>
+        </template>
+      </span>
       <Button
         v-if="status.canRun(top.action)"
         data-status-action
