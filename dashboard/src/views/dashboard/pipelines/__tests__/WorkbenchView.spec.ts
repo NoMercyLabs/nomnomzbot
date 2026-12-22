@@ -2396,3 +2396,79 @@ describe('an "only if" step', () => {
     expect(card('pause').querySelector('[data-step-stops]')).toBeNull();
   });
 });
+
+// Each card as "number title", top to bottom, so a test reads where a new step landed.
+const placed = (): string[] =>
+  cards().map((item) =>
+    `${item.dataset.stepNumber} ${item.querySelector('[data-step-title]')?.textContent?.trim()}`);
+
+describe('adding a step exactly where the person wants it', () => {
+  const saved = window.matchMedia;
+
+  beforeEach(() => {
+    pipeline.graph = { steps };
+  });
+
+  afterEach(() => {
+    window.matchMedia = saved;
+  });
+
+  it('adds a step first, between two steps and in an empty lane, in that order', async () => {
+    await open();
+    await press('[data-insert-before="check"] button');
+
+    expect(document.body.querySelector('[data-palette-target]')?.textContent?.trim()).toBe(
+      'Adds before step 1',
+    );
+
+    await press('[data-palette-action="wait"]');
+
+    expect(placed()).toEqual(['1 Wait', '2 If, otherwise', '2.1 Send message', '3 Wait']);
+
+    await press('[data-insert-before="pause"] button');
+    await press('[data-palette-action="send_message"]');
+
+    expect(placed()).toEqual([
+      '1 Wait',
+      '2 If, otherwise',
+      '2.1 Send message',
+      '3 Send message',
+      '4 Wait',
+    ]);
+
+    await press('[data-step-id="check"] [data-lane-kind="no"] [data-lane-add]');
+    await press('[data-palette-action="wait"]');
+
+    const lanes = [...card('check').querySelectorAll<HTMLElement>('[data-step-lane]')];
+
+    expect(lanes[1]?.querySelector('[data-step-title]')?.textContent?.trim()).toBe('Wait');
+    expect(placed()).toEqual([
+      '1 Wait',
+      '2 If, otherwise',
+      '2.1 Send message',
+      '2.1 Wait',
+      '3 Send message',
+      '4 Wait',
+    ]);
+  });
+
+  it('focuses the first empty field of the new step', async () => {
+    await open();
+    await press('[data-workbench-add]');
+    await press('[data-palette-action="send_message"]');
+
+    expect(document.activeElement).toBe(fieldInput('message'));
+  });
+
+  it('opens the step search with the slash key while the palette waits in its drawer', async () => {
+    setWidth(1400);
+    await open();
+
+    expect(document.body.querySelector('[data-step-palette]')).toBeNull();
+
+    document.dispatchEvent(new KeyboardEvent('keydown', { key: '/', bubbles: true }));
+    await flushPromises();
+
+    expect(document.activeElement).toBe(document.body.querySelector('[data-step-palette] input'));
+  });
+});
