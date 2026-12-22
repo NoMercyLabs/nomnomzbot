@@ -85,7 +85,7 @@ const tone = computed<LineTone>(() =>
     : 'warning');
 
 // The header says what the run did. A song request says it either way; any other outcome is named by its
-// first effect that has a title; no outcome (still running) leaves the icon alone.
+// first effect that has a title; without one there is no header row.
 const effectTitles = {
   sound: 'sound',
   overlay: 'overlay',
@@ -129,10 +129,8 @@ const isFun = (reply: ChatLine): boolean =>
     <template #icon>
       <Terminal class="size-4" />
     </template>
-    <template #label>
-      <template v-if="title">
-        {{ $t(`dashboard.chat.command.title.${title}`) }}
-      </template>
+    <template v-if="title" #label>
+      {{ $t(`dashboard.chat.command.title.${title}`) }}
     </template>
     <p class="wrap-anywhere">
       <UserName :user-id="line.userId" :name="line.displayName" />

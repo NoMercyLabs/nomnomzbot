@@ -211,8 +211,24 @@ describe('a command line is a normal line with a header and a highlight', () => 
     expect(titles).toEqual(['Song queued', 'Song request refused', 'Sound played']);
   });
 
-  it('shows the icon and no word while there is no outcome to name', () => {
-    expect(framed(null, []).get('[data-line-header]').text()).toBe('');
+  it('draws no empty header row while there is no outcome to name', () => {
+    expect(framed(null, []).find('[data-line-header]').exists()).toBe(false);
+  });
+
+  it('keeps the time in the header of a two-row line without a title', () => {
+    const line = mount(CommandLine, {
+      props: {
+        line: { ...ask, command: { outcome: null, replies: [] } },
+        display: {
+          ...display,
+          rows: 'two',
+          timestamps: '24',
+        },
+      },
+      global: { plugins: [i18n], stubs: { UserName: true } },
+    });
+
+    expect(line.get('[data-line-header]').find('time').exists()).toBe(true);
   });
 
   it('takes the warning tone for a refused request and stays neutral for a queued one', () => {

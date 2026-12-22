@@ -94,7 +94,7 @@ const showTime = computed<boolean>(() =>
         :class="display.rows === 'two' ? 'mt-0.5 size-9' : 'size-6'"
       />
       <div class="min-w-0 flex-1">
-        <ChatLineHeader :tone="tone">
+        <ChatLineHeader v-if="$slots.label || (showTime && display.rows === 'two')" :tone="tone">
           <template v-if="$slots.icon" #icon>
             <slot name="icon" />
           </template>
