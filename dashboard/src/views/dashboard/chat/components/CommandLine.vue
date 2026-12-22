@@ -84,6 +84,32 @@ const tone = computed<LineTone>(() =>
     ? 'neutral'
     : 'warning');
 
+// The header says what the run did. A song request says it either way; any other outcome is named by its
+// first effect that has a title; no outcome (still running) leaves the icon alone.
+const effectTitles = {
+  sound: 'sound',
+  overlay: 'overlay',
+} as const satisfies Readonly<Record<string, string>>;
+
+const title = computed<string | null>(() => {
+  if (song.value)
+    return song.value.queued
+      ? 'songQueued'
+      : 'songRefused';
+
+  const named = (outcome.value?.effects ?? [])
+    .map((effect) => effectTitles[effect])
+    .find((key) => key !== undefined);
+
+  return named ?? null;
+});
+
+// A song outcome already says what the bot's text reply says, so the reply is not drawn twice.
+const shownReplies = computed<ChatLine[]>(() =>
+  song.value
+    ? []
+    : replies.value);
+
 const kindOf = (reply: ChatLine) =>
   reply.botReplyKind ?? botReplyKinds.needToKnow;
 
@@ -104,7 +130,9 @@ const isFun = (reply: ChatLine): boolean =>
       <Terminal class="size-4" />
     </template>
     <template #label>
-      {{ $t('dashboard.chat.command.label') }}
+      <template v-if="title">
+        {{ $t(`dashboard.chat.command.title.${title}`) }}
+      </template>
     </template>
     <p class="wrap-anywhere">
       <UserName :user-id="line.userId" :name="line.displayName" />
@@ -130,7 +158,7 @@ const isFun = (reply: ChatLine): boolean =>
       {{ effects.join(' · ') }}
     </p>
     <p
-      v-for="reply in replies"
+      v-for="reply in shownReplies"
       :key="reply.id"
       data-command-reply
       :data-kind="kindOf(reply)"
