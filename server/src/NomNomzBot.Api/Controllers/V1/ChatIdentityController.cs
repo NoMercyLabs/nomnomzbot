@@ -19,6 +19,8 @@ using NomNomzBot.Application.Abstractions.Auth;
 using NomNomzBot.Application.Abstractions.Persistence;
 using NomNomzBot.Application.Chat.Dtos;
 using NomNomzBot.Application.Chat.Services;
+using NomNomzBot.Application.Common.Models;
+using NomNomzBot.Application.Contracts.Twitch.WebApi;
 
 namespace NomNomzBot.Api.Controllers.V1;
 
@@ -36,18 +38,24 @@ public class ChatIdentityController : BaseController
     private readonly IApplicationDbContext _db;
     private readonly ICurrentUserService _currentUser;
     private readonly IViewAsScope _viewAs;
+    private readonly ITwitchWebAccessService _webAccess;
+    private readonly ITwitchBadgeChoiceService _badgeChoice;
 
     public ChatIdentityController(
         IChatIdentityService service,
         IApplicationDbContext db,
         ICurrentUserService currentUser,
-        IViewAsScope viewAs
+        IViewAsScope viewAs,
+        ITwitchWebAccessService webAccess,
+        ITwitchBadgeChoiceService badgeChoice
     )
     {
         _service = service;
         _db = db;
         _currentUser = currentUser;
         _viewAs = viewAs;
+        _webAccess = webAccess;
+        _badgeChoice = badgeChoice;
     }
 
     /// <summary>The owner's chat color, the named colors, and the badges on their latest chat line.</summary>
@@ -82,6 +90,71 @@ public class ChatIdentityController : BaseController
             return UnauthorizedResponse("Only the channel owner can change their chat color.");
 
         return ResultResponse(await _service.SetColorAsync(id, request.Color, ct));
+    }
+
+    /// <summary>
+    /// Whether the owner saved a Twitch web session token, and the health of each chat extra built on
+    /// Twitch's web API. Never returns the token.
+    /// </summary>
+    [HttpGet("web-access")]
+    [RequireAction("chat:read")]
+    [ProducesResponseType<StatusResponseDto<TwitchWebAccessDto>>(StatusCodes.Status200OK)]
+    public Task<IActionResult> GetWebAccess(string channelId, CancellationToken ct) =>
+        AsOwnerAsync(channelId, (id, _) => _webAccess.GetAsync(id, ct), ct);
+
+    /// <summary>Save the owner's Twitch web session token (write-only) and check each chat extra once.</summary>
+    [HttpPut("web-access")]
+    [RequireAction("chat:read")]
+    [ProducesResponseType<StatusResponseDto<TwitchWebAccessDto>>(StatusCodes.Status200OK)]
+    public Task<IActionResult> SaveWebAccess(
+        string channelId,
+        [FromBody] SaveTwitchWebTokenDto request,
+        CancellationToken ct
+    ) =>
+        AsOwnerAsync(
+            channelId,
+            (id, ownerId) => _webAccess.SaveTokenAsync(id, ownerId, request.Token, ct),
+            ct
+        );
+
+    /// <summary>Remove the owner's Twitch web session token and every chat extra state.</summary>
+    [HttpDelete("web-access")]
+    [RequireAction("chat:read")]
+    [ProducesResponseType<StatusResponseDto<TwitchWebAccessDto>>(StatusCodes.Status200OK)]
+    public Task<IActionResult> RemoveWebAccess(string channelId, CancellationToken ct) =>
+        AsOwnerAsync(channelId, (id, _) => _webAccess.RemoveTokenAsync(id, ct), ct);
+
+    /// <summary>The badges the owner may wear in this chat and the one worn now (Twitch's web API).</summary>
+    [HttpGet("badge-choice")]
+    [RequireAction("chat:read")]
+    [ProducesResponseType<StatusResponseDto<TwitchBadgeChoiceDto>>(StatusCodes.Status200OK)]
+    public Task<IActionResult> GetBadgeChoice(string channelId, CancellationToken ct) =>
+        AsOwnerAsync(channelId, (id, _) => _badgeChoice.GetAsync(id, ct), ct);
+
+    /// <summary>Wear one badge in this chat (Twitch's web API).</summary>
+    [HttpPut("badge-choice")]
+    [RequireAction("chat:read")]
+    [ProducesResponseType<StatusResponseDto<TwitchBadgeChoiceDto>>(StatusCodes.Status200OK)]
+    public Task<IActionResult> SelectBadge(
+        string channelId,
+        [FromBody] SelectTwitchBadgeDto request,
+        CancellationToken ct
+    ) => AsOwnerAsync(channelId, (id, _) => _badgeChoice.SelectAsync(id, request, ct), ct);
+
+    /// <summary>Runs <paramref name="action"/> with the channel id and the owner's user id, owner only.</summary>
+    private async Task<IActionResult> AsOwnerAsync<T>(
+        string channelId,
+        Func<Guid, Guid, Task<Result<T>>> action,
+        CancellationToken ct
+    )
+    {
+        if (!Guid.TryParse(channelId, out Guid id))
+            return BadRequestResponse("Invalid channel id.");
+
+        if (!await IsOwnerAsync(id, ct) || !Guid.TryParse(_currentUser.UserId, out Guid ownerId))
+            return UnauthorizedResponse("Only the channel owner can use their Twitch web access.");
+
+        return ResultResponse(await action(id, ownerId));
     }
 
     private async Task<bool> IsOwnerAsync(Guid channelId, CancellationToken ct)
