@@ -53,6 +53,8 @@ const props = defineProps<{
   variables?: string[];
   // The weights of all paths of the random branch a path belongs to; they give its chance.
   siblingWeights?: number[];
+  // The place of this path among them, so equal weights still give percents that add up to 100.
+  siblingPosition?: number;
   // What the last test of this one step did, and whether one is running now.
   tested?: PipelineTestRun | null;
   testing?: boolean;
@@ -101,7 +103,7 @@ const fields = computed(() =>
         te,
         text,
       })
-    : blockRows(props.step, { t, te }, props.siblingWeights),
+    : blockRows(props.step, { t, te }, props.siblingWeights, props.siblingPosition),
 );
 
 const context = computed(() =>

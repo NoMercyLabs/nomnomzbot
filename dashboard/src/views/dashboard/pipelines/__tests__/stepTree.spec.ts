@@ -16,7 +16,13 @@ import { i18n } from '@/i18n';
 import { lookup } from '@/lib/array';
 
 import en from '../i18n/en.json';
-import { buildStepTree, findNode, type StepLane, type StepNode } from '../components/stepTree';
+import {
+  buildStepTree,
+  findNode,
+  pathPosition,
+  type StepLane,
+  type StepNode,
+} from '../components/stepTree';
 import { laneTitle, missingFields } from '../components/stepWords';
 
 function step(over: Partial<PipelineStep>): PipelineStep {
@@ -244,5 +250,29 @@ describe('the step tree', () => {
       duration: 0,
     } }), descriptor, words))
       .toEqual([]);
+  });
+});
+
+describe('the place of a path among its random paths', () => {
+  const tree = buildStepTree([
+    step({ id: 'rnd', block_kind: 'random_branch' }),
+    ...['a', 'b', 'c'].map((id, order) =>
+      step({
+        id,
+        parent_step_id: 'rnd',
+        block_kind: 'random_case',
+        order,
+        block_config: { weight: 1 },
+      })),
+  ]);
+
+  it('counts from the first path, so equal weights still share 100', () => {
+    expect(['a', 'b', 'c'].map((id) =>
+      pathPosition(tree, id))).toEqual([0, 1, 2]);
+  });
+
+  it('is -1 for a step that is no random path', () => {
+    expect(pathPosition(tree, 'rnd')).toBe(-1);
+    expect(pathPosition(tree, null)).toBe(-1);
   });
 });

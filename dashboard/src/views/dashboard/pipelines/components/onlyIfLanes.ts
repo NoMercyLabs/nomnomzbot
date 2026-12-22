@@ -13,7 +13,24 @@
 // as it is saved until a step goes into one of its lanes; then it becomes a real If block that ends the same.
 import type { PipelineStep } from '@/api/pipelines';
 
+import { newBlock } from './newSteps';
+import type { MintId } from './stepEdits';
 import type { StepLane } from './stepTree';
+
+// The blocks that hold one case step per path; a person adds and removes those paths.
+export const PATH_BLOCKS = ['switch', 'random_branch'] as const;
+
+export type PathBlock = (typeof PATH_BLOCKS)[number];
+
+// One new path of a switch or random block, the same case step the block starts with (weight 1 for a random path).
+export function newPath(kind: PathBlock, mint: MintId): PipelineStep[] {
+  return newBlock(kind, mint).slice(-1);
+}
+
+// A block keeps at least one path, so the last one has no remove.
+export function canRemovePath(pathCount: number): boolean {
+  return pathCount > 1;
+}
 
 export function isOnlyIf(step: PipelineStep): boolean {
   return step.block_kind === null && step.condition !== null;
