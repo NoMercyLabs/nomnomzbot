@@ -27,9 +27,11 @@ const iconOnlyOrTextBox = new Set([
   'layouts/dashboard/ErrorInbox.vue',
   'views/dashboard/chat/components/ChatComposer.vue',
   'views/dashboard/chat/components/ChatDockHeader.vue',
+  'views/dashboard/chat/components/ChatHeaderMoreMenu.vue',
   'views/dashboard/chat/components/ChatLine.vue',
   'views/dashboard/media-share/components/MediaShareQueueRow.vue',
   'views/dashboard/music/MusicView.vue',
+  'views/dashboard/overlays/OverlaysView.vue',
   'views/dashboard/settings/api-devices/components/KeyEventsInfo.vue',
   'views/dashboard/pipelines/components/PipelineMenu.vue',
 ]);

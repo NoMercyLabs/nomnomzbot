@@ -53,6 +53,7 @@ export const permissionAllowlist = [
       'catalog/components/CatalogPanelStates.vue': 2,
       'chat/components/ChatDisplayPanel.vue': 2,
       'chat/components/ChatDockHeader.vue': 7,
+      'chat/components/ChatHeaderMoreMenu.vue': 3,
       'chat/ChatView.vue': 8,
       'chat/components/ChatLine.vue': 2,
       'home/components/PollDialog.vue': 1,
