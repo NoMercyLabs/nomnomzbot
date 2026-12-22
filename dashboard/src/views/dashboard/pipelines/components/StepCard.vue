@@ -25,7 +25,7 @@ import { Button } from '@/components/ui/button';
 import { useLocalizedText } from '@/composables/useLocalizedText';
 
 import CheckLanes, { type ShownLane } from './CheckLanes.vue';
-import { isOnlyIf, onlyIfLanes } from './onlyIfLanes';
+import { isOnlyIf, onlyIfLanes, PATH_BLOCKS } from './onlyIfLanes';
 import type { Spot } from './stepEdits';
 import { stepProblems } from './stepFields';
 import { actionIcon, blockIcon } from './stepIcons';
@@ -56,6 +56,9 @@ const props = defineProps<{
 const emit = defineEmits<{
   select: [key: string];
   addTo: [lane: StepLane, label: string];
+  // A path asked for on a switch or random block (its id), or taken away (the id of the path's case step).
+  addPath: [blockId: string];
+  removePath: [caseId: string];
   move: [id: string, spot: Spot];
   nudge: [id: string, direction: MoveDirection];
 }>();
@@ -164,6 +167,22 @@ function dragOf(lane: StepLane) {
 function nudge(direction: MoveDirection): void {
   if (step.value.id) {
     emit('nudge', step.value.id, direction);
+  }
+}
+
+const hasPaths = computed(() =>
+  PATH_BLOCKS.some((kind) =>
+    kind === step.value.block_kind));
+
+function addPath(): void {
+  if (step.value.id) {
+    emit('addPath', step.value.id);
+  }
+}
+
+function removePath(lane: StepLane): void {
+  if (lane.head?.id) {
+    emit('removePath', lane.head.id);
   }
 }
 
@@ -304,7 +323,10 @@ function addTo(lane: StepLane, index: number): void {
       v-slot="{ lane }"
       :lanes="shownLanes"
       :read-only="readOnly"
+      :can-add-path="hasPaths"
       @add="addTo"
+      @add-path="addPath"
+      @remove-path="removePath"
     >
       <!-- Always rendered, so a step can be dropped into a lane that has none yet. An "only if" lane holds no
            steps of its own until a step is added through its button. -->
@@ -319,6 +341,8 @@ function addTo(lane: StepLane, index: number): void {
           :marks="marks"
           @select="emit('select', $event)"
           @add-to="(lane, label) => emit('addTo', lane, label)"
+          @add-path="emit('addPath', $event)"
+          @remove-path="emit('removePath', $event)"
           @move="(id, spot) => emit('move', id, spot)"
           @nudge="(id, direction) => emit('nudge', id, direction)"
         />

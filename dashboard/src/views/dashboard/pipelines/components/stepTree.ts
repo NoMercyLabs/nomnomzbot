@@ -227,16 +227,26 @@ export function findNode(nodes: StepNode[], key: string): StepNode | undefined {
 // The weights of every path in the random branch this case step belongs to, in lane order; empty when the step
 // is no path of a random branch.
 export function pathWeights(nodes: StepNode[], caseId: string | null): number[] {
+  return randomLanes(nodes, caseId).flatMap((lane) =>
+    lane.head
+      ? [weightOf(lane.head)]
+      : []);
+}
+
+// The place of this case step among the paths of its random branch; -1 when the step is no path of one.
+export function pathPosition(nodes: StepNode[], caseId: string | null): number {
+  return randomLanes(nodes, caseId).findIndex((lane) =>
+    lane.head?.id === caseId);
+}
+
+function randomLanes(nodes: StepNode[], caseId: string | null): StepLane[] {
   if (caseId === null)
     return [];
 
   const branch = findWhere(nodes, (node: StepNode) =>
     node.step.block_kind === 'random_branch' && node.lanes.some((lane) => lane.head?.id === caseId));
 
-  return (branch?.lanes ?? []).flatMap((lane) =>
-    lane.head
-      ? [weightOf(lane.head)]
-      : []);
+  return branch?.lanes ?? [];
 }
 
 export function findStepNode(nodes: StepNode[], id: string): StepNode | undefined {
