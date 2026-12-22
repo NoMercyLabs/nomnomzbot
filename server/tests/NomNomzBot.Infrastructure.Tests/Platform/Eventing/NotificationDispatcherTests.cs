@@ -61,7 +61,8 @@ public sealed class NotificationDispatcherTests
         Guid tenant,
         string messageId,
         string type = "channel.follow",
-        string payload = """{"user_id":"42","user_name":"alice"}"""
+        string payload = """{"user_id":"42","user_name":"alice"}""",
+        string subscriptionId = "subscription-a"
     )
     {
         using JsonDocument doc = JsonDocument.Parse(payload);
@@ -71,6 +72,7 @@ public sealed class NotificationDispatcherTests
             MessageTimestamp = new(2026, 6, 20, 11, 30, 0, TimeSpan.Zero),
             SubscriptionType = type,
             SubscriptionVersion = "2",
+            SubscriptionId = subscriptionId,
             BroadcasterId = tenant,
             TwitchBroadcasterUserId = "twitch-123",
             Event = doc.RootElement.Clone(),
@@ -273,7 +275,8 @@ public sealed class NotificationDispatcherTests
             Notification(tenant, "reconnect-old-session-msg")
         );
         Result<NotificationDispatchResult> second = await dispatcher.DispatchAsync(
-            Notification(tenant, "reconnect-new-session-msg") // different message-id, same payload
+            // different message-id and subscription, same payload
+            Notification(tenant, "reconnect-new-session-msg", subscriptionId: "subscription-b")
         );
 
         first.IsSuccess.Should().BeTrue();
@@ -416,7 +419,8 @@ public sealed class NotificationDispatcherTests
             Notification(tenant, "colour-a-delivery")
         );
         Result<NotificationDispatchResult> fromColourB = await dispatcherColourB.DispatchAsync(
-            Notification(tenant, "colour-b-delivery") // different message-id, identical payload
+            // colour B holds its own subscription: different message-id, identical payload
+            Notification(tenant, "colour-b-delivery", subscriptionId: "subscription-b")
         );
 
         fromColourA.IsSuccess.Should().BeTrue();

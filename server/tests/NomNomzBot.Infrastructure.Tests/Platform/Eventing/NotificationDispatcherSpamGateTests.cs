@@ -46,6 +46,7 @@ public sealed class NotificationDispatcherSpamGateTests
             MessageTimestamp = new(2026, 12, 1, 11, 30, 0, TimeSpan.Zero),
             SubscriptionType = type,
             SubscriptionVersion = "1",
+            SubscriptionId = "test-subscription",
             BroadcasterId = Guid.Parse("0192a000-0000-7000-8000-00000000d506"),
             TwitchBroadcasterUserId = "twitch-123",
             Event = doc.RootElement.Clone(),

@@ -168,6 +168,7 @@ public sealed class NonOnboardedChannelSilenceTests
                 MessageTimestamp = Clock.GetUtcNow(),
                 SubscriptionType = "channel.chat.message",
                 SubscriptionVersion = "1",
+                SubscriptionId = "test-subscription",
                 BroadcasterId = tenant,
                 TwitchBroadcasterUserId = "b-1",
                 Event = doc.RootElement.Clone(),

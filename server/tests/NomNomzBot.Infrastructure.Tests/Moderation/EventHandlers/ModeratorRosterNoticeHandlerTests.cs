@@ -47,6 +47,7 @@ public sealed class ModeratorRosterNoticeHandlerTests
             MessageTimestamp = Clock.GetUtcNow(),
             SubscriptionType = type,
             SubscriptionVersion = "1",
+            SubscriptionId = "test-subscription",
             BroadcasterId = Channel,
             TwitchBroadcasterUserId = "broadcaster-99",
             Event = doc.RootElement.Clone(),

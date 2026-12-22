@@ -157,6 +157,7 @@ internal sealed class TranslatedEventSamples
                 MessageTimestamp = FixedNow,
                 SubscriptionType = translator.SubscriptionType,
                 SubscriptionVersion = "1",
+                SubscriptionId = "sample-subscription",
                 BroadcasterId = FixedTenant,
                 TwitchBroadcasterUserId =
                     payload.TryGetProperty("broadcaster_user_id", out JsonElement id)

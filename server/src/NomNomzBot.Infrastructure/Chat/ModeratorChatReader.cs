@@ -159,6 +159,7 @@ internal sealed class ModeratorChatReader : IEventSubNotificationSink
         DateTimeOffset messageTimestamp,
         string subscriptionType,
         string subscriptionVersion,
+        string subscriptionId,
         string twitchBroadcasterUserId,
         JsonElement @event,
         CancellationToken ct
@@ -170,6 +171,7 @@ internal sealed class ModeratorChatReader : IEventSubNotificationSink
                 messageTimestamp,
                 subscriptionType,
                 subscriptionVersion,
+                subscriptionId,
                 twitchBroadcasterUserId,
                 @event,
                 ct

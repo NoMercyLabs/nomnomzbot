@@ -32,6 +32,9 @@ public class EventSubInboxMessage : BaseEntity
 
     public string SubscriptionVersion { get; set; } = null!;
 
+    /// <summary>Twitch's <c>subscription.id</c> that delivered it.</summary>
+    public string SubscriptionId { get; set; } = null!;
+
     /// <summary>The Twitch id the notification is attributed to (resolved to a tenant when processed).</summary>
     public string TwitchBroadcasterUserId { get; set; } = null!;
 

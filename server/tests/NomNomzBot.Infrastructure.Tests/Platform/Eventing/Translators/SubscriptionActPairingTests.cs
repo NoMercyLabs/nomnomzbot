@@ -54,6 +54,7 @@ public sealed class SubscriptionActPairingTests
             MessageTimestamp = _clock.GetUtcNow(),
             SubscriptionType = type,
             SubscriptionVersion = "1",
+            SubscriptionId = "test-subscription",
             BroadcasterId = _tenant,
             TwitchBroadcasterUserId = "39863651",
             Event = doc.RootElement.Clone(),

@@ -145,6 +145,7 @@ public sealed class TwitchEventSubDrainConcurrencyTests
             MessageTimestamp = new DateTime(2026, 11, 5, 12, 0, 0, DateTimeKind.Utc),
             SubscriptionType = "channel.chat.message",
             SubscriptionVersion = "1",
+            SubscriptionId = "test-subscription",
             TwitchBroadcasterUserId = twitchBroadcasterUserId,
             EventJson = "{}",
         };
