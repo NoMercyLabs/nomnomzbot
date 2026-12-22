@@ -21,6 +21,7 @@ using NomNomzBot.Application.Common.Models;
 using NomNomzBot.Application.Contracts.Twitch;
 using NomNomzBot.Application.Contracts.YouTube;
 using NomNomzBot.Infrastructure.Community;
+using NomNomzBot.Infrastructure.Identity;
 using NomNomzBot.Infrastructure.Tests.Music;
 using NSubstitute;
 
@@ -100,7 +101,8 @@ public sealed class YouTubeClipUploadServiceTests
             _clips,
             _cache,
             _time,
-            NullLogger<YouTubeClipUploadService>.Instance
+            NullLogger<YouTubeClipUploadService>.Instance,
+            Substitute.For<IProviderTokenRejections>()
         );
 
     private static YouTubeClipUploadRequest Words(string? privacy = null) =>

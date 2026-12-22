@@ -19,6 +19,7 @@ using NomNomzBot.Application.Abstractions.Caching;
 using NomNomzBot.Application.Common.Models;
 using NomNomzBot.Application.Contracts.Twitch;
 using NomNomzBot.Application.Contracts.YouTube;
+using NomNomzBot.Infrastructure.Identity;
 using NomNomzBot.Infrastructure.Platform.Transport;
 
 namespace NomNomzBot.Infrastructure.Community;
@@ -36,7 +37,8 @@ public sealed class YouTubeClipUploadService(
     ITwitchClipsApi clips,
     ICacheService cache,
     TimeProvider time,
-    ILogger<YouTubeClipUploadService> logger
+    ILogger<YouTubeClipUploadService> logger,
+    IProviderTokenRejections rejections
 ) : IYouTubeClipUploadService
 {
     private const string StartUrl =
@@ -168,7 +170,7 @@ public sealed class YouTubeClipUploadService(
         return download?.LandscapeDownloadUrl ?? download?.PortraitDownloadUrl;
     }
 
-    private Task<HttpResponseMessage> StartAsync(
+    private async Task<HttpResponseMessage> StartAsync(
         string accessToken,
         YouTubeClipUploadRequest request,
         string privacy,
@@ -188,7 +190,9 @@ public sealed class YouTubeClipUploadService(
         start.Headers.Authorization = new("Bearer", accessToken);
         start.Headers.Add("X-Upload-Content-Length", size.ToString(CultureInfo.InvariantCulture));
         start.Headers.Add("X-Upload-Content-Type", VideoType);
-        return _http.SendAsync(start, ct);
+        HttpResponseMessage response = await _http.SendAsync(start, ct);
+        await rejections.ReportAsync(start, response, ct);
+        return response;
     }
 
     /// <summary>The normal state a refused start stands for; null when the start was accepted or is an outage.</summary>
@@ -226,6 +230,7 @@ public sealed class YouTubeClipUploadService(
         upload.Headers.Authorization = new("Bearer", accessToken);
 
         using HttpResponseMessage done = await _http.SendAsync(upload, ct);
+        await rejections.ReportAsync(upload, done, ct);
         if (!done.IsSuccessStatusCode)
         {
             logger.LogWarning("YouTube refused the clip bytes: {Status}", done.StatusCode);

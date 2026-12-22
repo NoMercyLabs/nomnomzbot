@@ -19,6 +19,7 @@ using NomNomzBot.Application.Contracts.YouTube;
 using NomNomzBot.Domain.Music.Exceptions;
 using NomNomzBot.Domain.Music.Interfaces;
 using NomNomzBot.Domain.Music.ValueObjects;
+using NomNomzBot.Infrastructure.Identity;
 using NomNomzBot.Infrastructure.Music.SponsorBlock;
 using NomNomzBot.Infrastructure.Music.YouTubeKeyless;
 using NomNomzBot.Infrastructure.Platform.Transport;
@@ -86,6 +87,7 @@ public sealed class YouTubeMusicProvider
     private readonly IYouTubeKeylessResolver _keyless;
     private readonly IYouTubeWebSearch _webSearch;
     private readonly ISponsorBlockClient _sponsorBlock;
+    private readonly IProviderTokenRejections _rejections;
 
     public YouTubeMusicProvider(
         IHttpClientFactory httpClientFactory,
@@ -99,9 +101,11 @@ public sealed class YouTubeMusicProvider
         IYouTubeKeylessResolver keyless,
         IYouTubeWebSearch webSearch,
         ISponsorBlockClient sponsorBlock,
-        ILogger<YouTubeMusicProvider> logger
+        ILogger<YouTubeMusicProvider> logger,
+        IProviderTokenRejections rejections
     )
     {
+        _rejections = rejections;
         _sponsorBlock = sponsorBlock;
         _keyless = keyless;
         _webSearch = webSearch;
@@ -1256,7 +1260,9 @@ public sealed class YouTubeMusicProvider
 
         try
         {
-            return await _http.SendAsync(request, cancellationToken);
+            HttpResponseMessage response = await _http.SendAsync(request, cancellationToken);
+            await _rejections.ReportAsync(request, response, cancellationToken);
+            return response;
         }
         catch (Exception ex) when (!cancellationToken.IsCancellationRequested)
         {
@@ -1278,6 +1284,7 @@ public sealed class YouTubeMusicProvider
         try
         {
             HttpResponseMessage response = await _http.SendAsync(request, cancellationToken);
+            await _rejections.ReportAsync(request, response, cancellationToken);
             if (!response.IsSuccessStatusCode)
                 return (response.StatusCode, null);
 

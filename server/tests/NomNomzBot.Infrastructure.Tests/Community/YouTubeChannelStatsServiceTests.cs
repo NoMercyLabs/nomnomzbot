@@ -16,6 +16,7 @@ using NomNomzBot.Application.Abstractions.Caching;
 using NomNomzBot.Application.Common.Models;
 using NomNomzBot.Application.Contracts.YouTube;
 using NomNomzBot.Infrastructure.Community;
+using NomNomzBot.Infrastructure.Identity;
 using NomNomzBot.Infrastructure.Tests.Music;
 using NSubstitute;
 
@@ -46,7 +47,8 @@ public sealed class YouTubeChannelStatsServiceTests
                 tokens,
                 budget,
                 new FakeCache(),
-                NullLogger<YouTubeChannelStatsService>.Instance
+                NullLogger<YouTubeChannelStatsService>.Instance,
+                Substitute.For<IProviderTokenRejections>()
             ),
             http,
             budget

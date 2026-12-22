@@ -17,6 +17,7 @@ using Microsoft.Extensions.Logging;
 using NomNomzBot.Application.Abstractions.Caching;
 using NomNomzBot.Application.Common.Models;
 using NomNomzBot.Application.Contracts.YouTube;
+using NomNomzBot.Infrastructure.Identity;
 using NomNomzBot.Infrastructure.Platform.Transport;
 
 namespace NomNomzBot.Infrastructure.Community;
@@ -31,7 +32,8 @@ public sealed class YouTubeChannelStatsService(
     IYouTubeAccessTokenProvider tokens,
     IYouTubeQuotaBudget budget,
     ICacheService cache,
-    ILogger<YouTubeChannelStatsService> logger
+    ILogger<YouTubeChannelStatsService> logger,
+    IProviderTokenRejections rejections
 ) : IYouTubeChannelStatsService
 {
     private const string Url =
@@ -95,6 +97,7 @@ public sealed class YouTubeChannelStatsService(
         try
         {
             HttpResponseMessage response = await _http.SendAsync(request, ct);
+            await rejections.ReportAsync(request, response, ct);
             if (response.IsSuccessStatusCode)
                 return Result.Success(
                     await response.Content.ReadFromJsonAsync<StatisticsResponse>(
