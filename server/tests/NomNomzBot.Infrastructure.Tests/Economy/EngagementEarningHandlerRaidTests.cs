@@ -50,6 +50,7 @@ public sealed class EngagementEarningHandlerRaidTests
             MessageTimestamp = new(2026, 6, 21, 11, 59, 0, TimeSpan.Zero),
             SubscriptionType = "channel.raid",
             SubscriptionVersion = "1",
+            SubscriptionId = "test-subscription",
             BroadcasterId = Channel,
             TwitchBroadcasterUserId = "broadcaster-99",
             Event = JsonDocument

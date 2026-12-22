@@ -493,6 +493,7 @@ public sealed class WebSocketEventSubTransportTests
             DateTimeOffset messageTimestamp,
             string subscriptionType,
             string subscriptionVersion,
+            string subscriptionId,
             string twitchBroadcasterUserId,
             JsonElement @event,
             CancellationToken ct

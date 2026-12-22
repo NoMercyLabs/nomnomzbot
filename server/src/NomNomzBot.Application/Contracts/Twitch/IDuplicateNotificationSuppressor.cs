@@ -12,44 +12,35 @@
 namespace NomNomzBot.Application.Contracts.Twitch;
 
 /// <summary>
-/// Second-layer EventSub dedupe guard (S-DUPE). <see cref="INotificationDispatcher"/>'s journal dedupe only
-/// collapses an EXACT redelivery of the same wire message-id; it cannot see the same real-world Twitch event
-/// arriving under TWO DIFFERENT message ids. That happens on every zero-downtime deploy this project ships
-/// (<c>scripts/switchover.ps1</c>): the incoming colour is started and waits for <c>/health/ready</c> WHILE the
-/// outgoing colour is still live, so for that overlap TWO PROCESSES both hold a live EventSub session and both
-/// receive the same real event under their own message id. It also happens within one process during a
-/// WebSocket reconnect (Twitch keeps a dying session's subscriptions alive for ~1 minute — twitch-eventsub §7 /
-/// <c>WebSocketEventSubTransport</c>'s stale-session comments). Either way: two genuine Twitch deliveries, two
-/// message ids, one real occurrence. This guard claims the (broadcaster, subscription type, raw payload) triple
-/// for a short window; a second claim of the SAME triple within the window — from ANY process sharing the same
-/// durable store — is the semantic duplicate.
+/// Second-layer EventSub dedupe guard (S-DUPE). The journal dedupe only collapses a redelivery of the SAME
+/// message-id. The same real event can also arrive under two message ids through TWO subscriptions: the blue
+/// and green colour of a zero-downtime deploy (<c>scripts/switchover.ps1</c>) each hold their own, and a
+/// WebSocket re-subscribe leaves the old one live for about a minute.
 /// <para>
-/// The claim MUST be visible across processes (the blue/green overlap above is not hypothetical — it is the
-/// documented shape of every deploy), so the implementation persists it in the store every deployment profile
-/// already shares: the database (self_host_lite's SQLite included), not an in-process cache.
+/// A real repeat arrives again on the SAME subscription. Topics such as <c>channel.cheer</c> carry no
+/// per-occurrence field, so four identical cheers have identical bytes. The guard therefore counts per
+/// subscription: within the window, each subscription's deliveries of one (broadcaster, type, payload) are
+/// numbered 1, 2, 3, …, and delivery number N fans out only when no subscription fanned out an N-th copy yet.
+/// The fan-out count is the highest count any one subscription has seen.
 /// </para>
 /// <para>
-/// Deliberately payload-content-keyed rather than a bespoke per-topic natural key: Twitch stamps most payloads
-/// with something that changes between two genuinely distinct occurrences of the same shape (chat's own
-/// <c>message_id</c>, a follow's <c>followed_at</c>, a redemption's <c>id</c>, …), so an exact byte-for-byte
-/// repeat within the window is the duplicate-delivery signature, and a legitimate repeat (the same viewer
-/// re-sending the same text, a second separate follow) carries different bytes and is never suppressed.
+/// The claims live in the database every process of a deployment shares, so the second live colour sees them.
 /// </para>
 /// </summary>
 public interface IDuplicateNotificationSuppressor
 {
     /// <summary>
-    /// Attempts to claim the (<paramref name="broadcasterId"/>, <paramref name="subscriptionType"/>,
-    /// <paramref name="rawPayloadJson"/>) triple as of <paramref name="now"/> for <paramref name="window"/>.
-    /// Returns <c>true</c> the first time this exact triple is claimed within the window (the caller should
-    /// fan it out) and <c>false</c> when it was already claimed — by this process OR another one sharing the
-    /// same store — and the claim has not yet expired (a semantic duplicate — the caller should skip fan-out
-    /// but may still journal the raw delivery). The claim itself is atomic (a unique-constrained insert), so
-    /// two processes racing to claim the same triple always resolve to exactly one winner.
+    /// Records one delivery of the (<paramref name="broadcasterId"/>, <paramref name="subscriptionType"/>,
+    /// <paramref name="rawPayloadJson"/>) triple by <paramref name="subscriptionId"/> as of
+    /// <paramref name="now"/>. Returns <c>true</c> when the caller should fan it out: this subscription has
+    /// now delivered the triple more often than it was fanned out within <paramref name="window"/>. Returns
+    /// <c>false</c> for a copy another subscription already fanned out. Every claim is a unique-constrained
+    /// insert, so two processes racing on one triple still fan out each occurrence exactly once.
     /// </summary>
     Task<bool> TryClaimAsync(
         Guid broadcasterId,
         string subscriptionType,
+        string subscriptionId,
         string rawPayloadJson,
         DateTimeOffset now,
         TimeSpan window,

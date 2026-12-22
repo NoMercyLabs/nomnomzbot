@@ -47,6 +47,7 @@ public sealed class DatabaseEventSubInboxOrderTests
                     MessageTimestamp = tick,
                     SubscriptionType = "channel.chat.message",
                     SubscriptionVersion = "1",
+                    SubscriptionId = "test-subscription",
                     TwitchBroadcasterUserId = "1234",
                     EventJson = "{}",
                     ReceivedAt = tick,

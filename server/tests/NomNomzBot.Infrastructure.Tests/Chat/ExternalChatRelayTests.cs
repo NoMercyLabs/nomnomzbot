@@ -155,6 +155,7 @@ public sealed class ExternalChatRelayTests
             new(2026, 10, 16, 12, 0, 0, TimeSpan.Zero),
             "channel.chat.message",
             "1",
+            "test-subscription",
             Channel,
             JsonDocument.Parse(ChatMessageEvent).RootElement,
             CancellationToken.None
@@ -213,6 +214,7 @@ public sealed class ExternalChatRelayTests
             DateTimeOffset.UnixEpoch,
             "channel.chat.message",
             "1",
+            "test-subscription",
             Channel,
             JsonDocument.Parse(withEmote).RootElement,
             CancellationToken.None
@@ -242,6 +244,7 @@ public sealed class ExternalChatRelayTests
             DateTimeOffset.UnixEpoch,
             "channel.chat.message_delete",
             "1",
+            "test-subscription",
             Channel,
             JsonDocument
                 .Parse("""{"broadcaster_user_id":"off-bot-7","message_id":"m-1"}""")
@@ -253,6 +256,7 @@ public sealed class ExternalChatRelayTests
             DateTimeOffset.UnixEpoch,
             "channel.chat.clear",
             "1",
+            "test-subscription",
             Channel,
             JsonDocument.Parse("""{"broadcaster_user_id":"off-bot-7"}""").RootElement,
             CancellationToken.None
@@ -298,6 +302,7 @@ public sealed class ExternalChatRelayTests
             DateTimeOffset.UnixEpoch,
             "channel.chat.message",
             "1",
+            "test-subscription",
             Channel,
             JsonDocument.Parse(ChatMessageEvent).RootElement,
             CancellationToken.None
