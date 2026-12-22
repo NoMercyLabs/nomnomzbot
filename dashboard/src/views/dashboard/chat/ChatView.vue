@@ -34,9 +34,11 @@ import {
   useViewerChatHistory,
   type ChatLine as ChatLineData,
 } from '@/api/chat';
+import { attentionLine, useChatAttention } from '@/api/chatAttention';
 import { useStreamInfo } from '@/api/stream';
 import { useViewerChannel } from '@/api/viewer';
 import { claimError } from '@/lib/errors';
+import { inOrder } from '@/realtime/chat';
 import { useViewerChatLive } from '@/realtime/useViewerChatLive';
 import PageHeader from '@/components/layout/PageHeader.vue';
 import PanelCard from '@/components/layout/PanelCard.vue';
@@ -52,9 +54,11 @@ import { useBackLayer } from '@/composables/useBackCloses';
 import { useCurrentChannel } from '@/composables/useCurrentChannel';
 import { usePhone, useScreenFrom } from '@/composables/useLayout';
 import { usePanelState } from '@/composables/usePanelState';
+import { useQueueDecision } from '@/composables/useQueueDecision';
 
 import { useChatDisplay } from './chatDisplay';
 import { type BanRequest, buildSlashTargets, type SlashTarget } from './slashCommands';
+import AttentionLine from './components/AttentionLine.vue';
 import ChatDockHeader from './components/ChatDockHeader.vue';
 import ChatHeaderMoreMenu from './components/ChatHeaderMoreMenu.vue';
 import ChatComposer from './components/ChatComposer.vue';
@@ -271,10 +275,47 @@ watchEffect(() => {
   void found.fetchNextPage();
 });
 
+// The review-queue items that need a moderator show in the feed at their place in time (Stoney 2026-12-22:
+// "i need to be able to see all items that require my attention"). A viewer never sees them.
+const attentionShown = computed<boolean>(() =>
+  !viewerMode.value && display.value.attention && access.can('moderation:queue:read'));
+const canResolve = computed<boolean>(() =>
+  access.can('moderation:queue:resolve'));
+const attention = useChatAttention(channelId, attentionShown);
+const decision = useQueueDecision(channelId);
+
+const withAttention = computed<ChatLineData[]>(() => {
+  const items = attentionShown.value
+    ? attention.data.value ?? []
+    : [];
+
+  return items.reduce(
+    (feed, item) =>
+      inOrder(feed, attentionLine(item, channelId.value ?? '')),
+    visible.value,
+  );
+});
+
 const feedLines = computed<ChatLineData[]>(() =>
   searching.value
     ? foundLines.value
-    : visible.value);
+    : withAttention.value);
+
+// While an item is open, a count above the feed jumps to the oldest one, so none scrolls away unseen.
+const feedList = ref<{ scrollToRow: (index: number) => void } | null>(null);
+const openAttention = computed<number[]>(() =>
+  feedLines.value.flatMap((line, index) =>
+    line.attention?.status === 'pending'
+      ? [index]
+      : []));
+
+function jumpToAttention(): void {
+  const oldest = openAttention.value[0];
+
+  if (oldest === undefined) return;
+
+  feedList.value?.scrollToRow(oldest);
+}
 
 const sharedSession = computed<boolean>(() =>
   feedLines.value.some((line) => Boolean(line.sourceChannelName)));
@@ -597,8 +638,19 @@ async function confirmBan(): Promise<void> {
               {{ $t('dashboard.chat.viewer.clearFocus', { name: focusedName }) }}
             </Button>
           </template>
-          <div class="flex h-full min-h-80 flex-col">
+          <div class="relative flex h-full min-h-80 flex-col">
+            <Button
+              v-if="!searching && openAttention.length > 0"
+              data-attention-jump
+              variant="outline"
+              size="sm"
+              class="absolute top-3 left-1/2 z-10 -translate-x-1/2 border-warning shadow-md"
+              @click="jumpToAttention"
+            >
+              {{ $t('dashboard.chat.attention.open', { count: openAttention.length }) }}
+            </Button>
             <VirtualList
+              ref="feedList"
               :key="searching ? 'search' : 'feed'"
               :stick="!searching"
               :pause-on-hover="poppedOut"
@@ -608,8 +660,18 @@ async function confirmBan(): Promise<void> {
               :label="searching ? $t('dashboard.chat.search.label') : $t('dashboard.chat.feed.label')"
             >
               <template #default="{ item, index }">
+                <AttentionLine
+                  v-if="item.attention"
+                  :item="item.attention"
+                  :display="display"
+                  :can-resolve="canResolve"
+                  :compact="poppedOut"
+                  @allow="decision.allow"
+                  @deny="decision.holdDeny"
+                  @undo-deny="decision.cancelDeny"
+                />
                 <RedemptionLine
-                  v-if="item.redemption"
+                  v-else-if="item.redemption"
                   :line="item"
                   :display="display"
                   :me="me"

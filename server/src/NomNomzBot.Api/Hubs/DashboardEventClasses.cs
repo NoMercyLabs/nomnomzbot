@@ -83,7 +83,7 @@ public static class DashboardEventClasses
             return Music;
 
         if (
-            method is "chat_cleared" or "message_deleted"
+            method is "chat_cleared" or "message_deleted" or "moderation_queue_item"
             || method.StartsWith("shield_mode_", StringComparison.Ordinal)
         )
             return Moderation;

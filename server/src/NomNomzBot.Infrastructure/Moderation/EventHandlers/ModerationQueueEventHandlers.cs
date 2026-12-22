@@ -99,7 +99,12 @@ public sealed class AutoModMessageUpdatedQueueHandler(IModerationQueueService qu
             @event.BroadcasterId,
             @event.MessageId,
             @event.Status,
-            ct
+            ct,
+            @event.ModeratorDisplayName switch
+            {
+                "" => null,
+                string name => name,
+            }
         );
 }
 

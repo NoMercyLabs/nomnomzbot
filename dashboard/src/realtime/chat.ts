@@ -57,7 +57,7 @@ function feedKeys(channelId: string): KeyParts[] {
 
 // A line goes in by its time, not by when it arrived: an old line sent again after a restart lands in its
 // own place, not under today's chat (owner 2026-10-14: "where do these come from? they are not from now").
-function inOrder(feed: readonly ChatLine[], line: ChatLine): ChatLine[] {
+export function inOrder(feed: readonly ChatLine[], line: ChatLine): ChatLine[] {
   const at = Date.parse(line.timestamp);
   const later = feed.findIndex((existing) =>
     Date.parse(existing.timestamp) > at);
