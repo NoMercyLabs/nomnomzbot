@@ -16,7 +16,6 @@ using NomNomzBot.Application.Common.Interfaces.Crypto;
 using NomNomzBot.Application.Common.Models;
 using NomNomzBot.Application.Vts.Dtos;
 using NomNomzBot.Domain.Vts.Entities;
-using NomNomzBot.Infrastructure.Platform.Security;
 using NomNomzBot.Infrastructure.Vts;
 using NSubstitute;
 
@@ -128,13 +127,15 @@ public sealed class VtsConnectionServiceTests
         await sut.UpsertAsync(Channel, new() { Mode = "bridge", IsEnabled = true });
 
         Result<VtsConnectionDto> first = await sut.RotateBridgeTokenAsync(Channel);
-        string tokenBefore = (await db.VtsConnections.SingleAsync()).BridgeToken!;
+        string hashBefore = (await db.VtsConnections.SingleAsync()).BridgeTokenHash!;
         Result<VtsConnectionDto> second = await sut.RotateBridgeTokenAsync(Channel);
-        string tokenAfter = (await db.VtsConnections.SingleAsync()).BridgeToken!;
+        VtsConnection row = await db.VtsConnections.SingleAsync();
 
         first.Value.HasBridgeToken.Should().BeTrue();
         second.IsSuccess.Should().BeTrue(second.ErrorMessage);
-        tokenAfter.Should().NotBe(tokenBefore, "the old credential stops authenticating");
+        row.BridgeTokenHash.Should().NotBe(hashBefore, "a rotate mints a new credential");
+        row.PreviousBridgeTokenHash.Should().Be(hashBefore);
+        row.BridgeToken.Should().BeNull("only the hash is kept");
     }
 
     [Fact]
@@ -145,12 +146,12 @@ public sealed class VtsConnectionServiceTests
         await sut.UpsertAsync(Channel, new() { Mode = "bridge", IsEnabled = true });
 
         await sut.RotateBridgeTokenAsync(Channel);
-        string oldToken = (await db.VtsConnections.SingleAsync()).BridgeToken!;
+        string oldHash = (await db.VtsConnections.SingleAsync()).BridgeTokenHash!;
         await sut.RotateBridgeTokenAsync(Channel);
 
         VtsConnection rotated = await db.VtsConnections.SingleAsync();
-        rotated.BridgeTokenHash.Should().Be(BridgeTokenSeal.Hash(rotated.BridgeToken!));
-        rotated.PreviousBridgeTokenHash.Should().Be(BridgeTokenSeal.Hash(oldToken));
+        rotated.BridgeTokenHash.Should().NotBeNull().And.NotBe(oldHash);
+        rotated.PreviousBridgeTokenHash.Should().Be(oldHash);
         rotated
             .PreviousBridgeTokenExpiresAt.Should()
             .Be(new DateTime(2026, 12, 21, 12, 15, 0, DateTimeKind.Utc));
