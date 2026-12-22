@@ -119,6 +119,7 @@ public sealed class TwitchEventSubConduitHandoverTests : IDisposable
             DateTimeOffset.UtcNow,
             ChatTopic,
             "1",
+            "test-subscription",
             "1234",
             payload.RootElement.Clone(),
             CancellationToken.None

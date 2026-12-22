@@ -12,6 +12,7 @@
 using System.Security.Cryptography;
 using System.Text;
 using Microsoft.EntityFrameworkCore;
+using Microsoft.EntityFrameworkCore.ChangeTracking;
 using NomNomzBot.Application.Abstractions.Persistence;
 using NomNomzBot.Application.Contracts.Twitch;
 using NomNomzBot.Domain.Platform.Entities;
@@ -26,14 +27,11 @@ namespace NomNomzBot.Infrastructure.Platform.Eventing;
 /// colour and waits for it to pass health-ready WHILE the outgoing colour is still serving, so for that
 /// overlap both hold a live EventSub session and both can receive the same real event.
 /// <para>
-/// The claim is the table's existing unique <c>(Scope, Key, BroadcasterId)</c> index doing exactly the job it
-/// was built for (<see cref="Domain.Platform.Entities.IdempotencyKey"/>'s own doc comment: "records that a
-/// unit of work ... already ran, so a redelivery is short-circuited") — an atomic insert, not a
-/// check-then-act: two processes racing to claim the same triple both attempt the insert, the database's
-/// unique constraint admits exactly one, and the loser's <see cref="DbUpdateException"/> is the "already
-/// claimed" signal. <see cref="Key"/> hashes the raw payload down to a fixed, indexable length; the semantic
-/// identity is still the full payload bytes (see the interface's doc comment), only its on-disk representation
-/// is compact.
+/// Every claim is one row under the table's unique <c>(Scope, Key, BroadcasterId)</c> index, so a race is
+/// decided by the insert, never by a check-then-act. One triple is a group of keys that share the payload
+/// hash: <c>{hash}:d:{subscription}:{n}</c> numbers a subscription's deliveries, <c>{hash}:f:{n}</c> marks
+/// that the n-th copy was fanned out. Each delivery refreshes the whole group's expiry, so the group lives
+/// until the window passes without a delivery, and never half-expires.
 /// </para>
 /// </summary>
 public sealed class DuplicateNotificationSuppressor : IDuplicateNotificationSuppressor
@@ -52,35 +50,65 @@ public sealed class DuplicateNotificationSuppressor : IDuplicateNotificationSupp
     public async Task<bool> TryClaimAsync(
         Guid broadcasterId,
         string subscriptionType,
+        string subscriptionId,
         string rawPayloadJson,
         DateTimeOffset now,
         TimeSpan window,
         CancellationToken ct = default
     )
     {
-        string key = BuildKey(subscriptionType, rawPayloadJson);
-        DateTime nowUtc = now.UtcDateTime;
+        string group = BuildGroupKey(subscriptionType, rawPayloadJson);
+        ClaimStamp stamp = new(broadcasterId, now.UtcDateTime, now.Add(window).UtcDateTime);
 
-        // Free this exact key the first time anyone lands after its window has closed, so a payload-sparse
-        // topic (no per-occurrence id in the wire body) can legitimately repeat later without being wrongly
-        // suppressed forever. A targeted delete on the unique key, not a scan.
-        await _db
-            .IdempotencyKeys.Where(k =>
-                k.Scope == SemanticScope
-                && k.Key == key
-                && k.BroadcasterId == broadcasterId
-                && k.ExpiresAt <= nowUtc
-            )
-            .ExecuteDeleteAsync(ct);
+        await RefreshGroupAsync(group, stamp, ct);
 
+        int delivery = await ClaimNextDeliveryAsync($"{group}:d:{subscriptionId}:", stamp, ct);
+        return await TryInsertAsync($"{group}:f:{delivery}", stamp, ct);
+    }
+
+    /// <summary>Drops the group once its window has passed, then moves every live key's expiry to the new end.</summary>
+    private async Task RefreshGroupAsync(string group, ClaimStamp stamp, CancellationToken ct)
+    {
+        IQueryable<IdempotencyKey> groupKeys = KeysStartingWith(group, stamp.BroadcasterId);
+        await groupKeys.Where(k => k.ExpiresAt <= stamp.Now).ExecuteDeleteAsync(ct);
+        await groupKeys.ExecuteUpdateAsync(
+            setters => setters.SetProperty(k => k.ExpiresAt, stamp.ExpiresAt),
+            ct
+        );
+    }
+
+    /// <summary>Takes this subscription's next free delivery number; a racing delivery takes the one after.</summary>
+    private async Task<int> ClaimNextDeliveryAsync(
+        string deliveryPrefix,
+        ClaimStamp stamp,
+        CancellationToken ct
+    )
+    {
+        int delivery = await KeysStartingWith(deliveryPrefix, stamp.BroadcasterId).CountAsync(ct);
+        do
+        {
+            delivery++;
+        } while (!await TryInsertAsync($"{deliveryPrefix}{delivery}", stamp, ct));
+
+        return delivery;
+    }
+
+    private IQueryable<IdempotencyKey> KeysStartingWith(string prefix, Guid broadcasterId) =>
+        _db.IdempotencyKeys.Where(k =>
+            k.Scope == SemanticScope && k.BroadcasterId == broadcasterId && k.Key.StartsWith(prefix)
+        );
+
+    /// <summary>Inserts one claim key. False when the key is already held; any other failure is rethrown.</summary>
+    private async Task<bool> TryInsertAsync(string key, ClaimStamp stamp, CancellationToken ct)
+    {
         _db.IdempotencyKeys.Add(
             new IdempotencyKey
             {
                 Scope = SemanticScope,
                 Key = key,
-                BroadcasterId = broadcasterId,
-                CreatedAt = nowUtc,
-                ExpiresAt = now.Add(window).UtcDateTime,
+                BroadcasterId = stamp.BroadcasterId,
+                CreatedAt = stamp.Now,
+                ExpiresAt = stamp.ExpiresAt,
             }
         );
 
@@ -91,16 +119,26 @@ public sealed class DuplicateNotificationSuppressor : IDuplicateNotificationSupp
         }
         catch (DbUpdateException ex)
         {
-            // Lost the race: another process (or this one, on an earlier delivery still inside the window)
-            // already holds this exact claim. Detach so the failed insert never lingers in the change
-            // tracker for whatever this scope's DbContext does next.
-            foreach (Microsoft.EntityFrameworkCore.ChangeTracking.EntityEntry entry in ex.Entries)
+            // Detach so the failed insert never lingers in this scope's change tracker.
+            foreach (EntityEntry entry in ex.Entries)
                 entry.State = EntityState.Detached;
+
+            bool held = await _db.IdempotencyKeys.AnyAsync(
+                k =>
+                    k.Scope == SemanticScope
+                    && k.Key == key
+                    && k.BroadcasterId == stamp.BroadcasterId,
+                ct
+            );
+            if (!held)
+                throw;
             return false;
         }
     }
 
-    private static string BuildKey(string subscriptionType, string rawPayloadJson)
+    private readonly record struct ClaimStamp(Guid BroadcasterId, DateTime Now, DateTime ExpiresAt);
+
+    private static string BuildGroupKey(string subscriptionType, string rawPayloadJson)
     {
         byte[] hash = SHA256.HashData(
             Encoding.UTF8.GetBytes($"{subscriptionType}|{rawPayloadJson}")

@@ -256,6 +256,7 @@ public sealed class ModeratorChatCoordinatorTests
             new(2026, 10, 19, 12, 0, 0, TimeSpan.Zero),
             type,
             "1",
+            "test-subscription",
             channel,
             JsonDocument.Parse("{}").RootElement,
             CancellationToken.None
@@ -797,6 +798,7 @@ public sealed class ModeratorChatCoordinatorTests
             DateTimeOffset messageTimestamp,
             string subscriptionType,
             string subscriptionVersion,
+            string subscriptionId,
             string twitchBroadcasterUserId,
             JsonElement @event,
             CancellationToken ct

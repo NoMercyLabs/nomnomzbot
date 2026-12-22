@@ -198,6 +198,7 @@ internal sealed class ExternalChatReader : IEventSubNotificationSink
         DateTimeOffset messageTimestamp,
         string subscriptionType,
         string subscriptionVersion,
+        string subscriptionId,
         string twitchBroadcasterUserId,
         JsonElement @event,
         CancellationToken ct

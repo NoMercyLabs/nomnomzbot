@@ -30,6 +30,9 @@ public sealed record EventSubNotification
 
     public required string SubscriptionVersion { get; init; }
 
+    /// <summary>The wire <c>subscription.id</c> that delivered it — tells a real repeat from a second copy.</summary>
+    public required string SubscriptionId { get; init; }
+
     /// <summary>The resolved owning tenant (FK→Channels.Id).</summary>
     public required Guid BroadcasterId { get; init; }
 

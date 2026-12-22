@@ -10415,6 +10415,11 @@ namespace NomNomzBot.Migrations.Sqlite.Migrations
                     b.Property<DateTime>("ReceivedAt")
                         .HasColumnType("TEXT");
 
+                    b.Property<string>("SubscriptionId")
+                        .IsRequired()
+                        .HasMaxLength(255)
+                        .HasColumnType("TEXT");
+
                     b.Property<string>("SubscriptionType")
                         .IsRequired()
                         .HasMaxLength(100)

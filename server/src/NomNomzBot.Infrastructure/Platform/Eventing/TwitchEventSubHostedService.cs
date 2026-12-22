@@ -1023,6 +1023,7 @@ public sealed class TwitchEventSubHostedService
         DateTimeOffset messageTimestamp,
         string subscriptionType,
         string subscriptionVersion,
+        string subscriptionId,
         string twitchBroadcasterUserId,
         JsonElement @event,
         CancellationToken ct
@@ -1035,6 +1036,7 @@ public sealed class TwitchEventSubHostedService
                 messageTimestamp,
                 subscriptionType,
                 subscriptionVersion,
+                subscriptionId,
                 twitchBroadcasterUserId,
                 @event,
                 ct
@@ -1051,6 +1053,7 @@ public sealed class TwitchEventSubHostedService
                 MessageTimestamp = messageTimestamp.UtcDateTime,
                 SubscriptionType = subscriptionType,
                 SubscriptionVersion = subscriptionVersion,
+                SubscriptionId = subscriptionId,
                 TwitchBroadcasterUserId = twitchBroadcasterUserId,
                 EventJson = @event.GetRawText(),
                 ReceivedAt = _clock.GetUtcNow().UtcDateTime,
@@ -1206,6 +1209,7 @@ public sealed class TwitchEventSubHostedService
                 ),
                 message.SubscriptionType,
                 message.SubscriptionVersion,
+                message.SubscriptionId,
                 message.TwitchBroadcasterUserId,
                 document.RootElement.Clone(),
                 CancellationToken.None
@@ -1232,6 +1236,7 @@ public sealed class TwitchEventSubHostedService
         DateTimeOffset messageTimestamp,
         string subscriptionType,
         string subscriptionVersion,
+        string subscriptionId,
         string twitchBroadcasterUserId,
         JsonElement @event,
         CancellationToken ct
@@ -1275,6 +1280,7 @@ public sealed class TwitchEventSubHostedService
             MessageTimestamp = messageTimestamp,
             SubscriptionType = subscriptionType,
             SubscriptionVersion = subscriptionVersion,
+            SubscriptionId = subscriptionId,
             BroadcasterId = tenant.Value,
             TwitchBroadcasterUserId = twitchBroadcasterUserId,
             Event = @event,

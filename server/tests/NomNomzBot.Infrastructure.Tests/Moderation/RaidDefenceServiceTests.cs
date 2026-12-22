@@ -387,6 +387,7 @@ public sealed class RaidDefenceServiceTests : IDisposable
                 MessageTimestamp = _clock.GetUtcNow(),
                 SubscriptionType = "channel.raid",
                 SubscriptionVersion = "1",
+                SubscriptionId = "test-subscription",
                 BroadcasterId = Tenant,
                 TwitchBroadcasterUserId = "broadcaster-99",
                 Event = doc.RootElement.Clone(),
