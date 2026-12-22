@@ -10,6 +10,7 @@
 // -----------------------------------------------------------------------------
 
 using NomNomzBot.Application.Common.Models;
+using NomNomzBot.Domain.Chat.ValueObjects;
 
 namespace NomNomzBot.Application.Abstractions.Pipeline;
 
@@ -118,6 +119,10 @@ public class PipelineRequest
     /// <summary>When true, the chat replies of a command or timer pipeline are also spoken (unless it has its
     /// own play_tts step). It never stops a play_tts step: that step always speaks.</summary>
     public bool? SpeakWithTts { get; init; }
+
+    /// <summary>The kind (<see cref="BotReplyKinds"/>) of the chat replies this run sends: a command pipeline
+    /// carries the kind of its command, so its <c>send_message</c> steps tag their lines the same way.</summary>
+    public string ReplyKind { get; init; } = BotReplyKinds.NeedToKnow;
 
     /// <summary>True only for a dashboard test run: the engine then records a per-step trace into
     /// <see cref="PipelineExecutionResult.Trace"/>. Normal runs leave it false and pay nothing.</summary>

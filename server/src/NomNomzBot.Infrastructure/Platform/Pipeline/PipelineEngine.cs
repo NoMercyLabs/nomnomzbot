@@ -342,6 +342,7 @@ public sealed class PipelineEngine : IPipelineEngine
             CancellationToken = ct,
             Trace = request.CollectTrace ? new() : null,
             SpeakWithTts = request.SpeakWithTts,
+            ReplyKind = request.ReplyKind,
             AutoSpeakChatReplies =
                 request.SpeakWithTts == true
                 && !(

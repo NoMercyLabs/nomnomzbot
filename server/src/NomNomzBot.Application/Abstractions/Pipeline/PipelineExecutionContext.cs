@@ -10,6 +10,7 @@
 // -----------------------------------------------------------------------------
 
 using NomNomzBot.Application.Chat.Services;
+using NomNomzBot.Domain.Chat.ValueObjects;
 
 namespace NomNomzBot.Application.Abstractions.Pipeline;
 
@@ -60,6 +61,9 @@ public sealed class PipelineExecutionContext
 
     /// <summary>Null keeps standalone pipeline behavior; false skips explicit speech; true speaks chat replies.</summary>
     public bool? SpeakWithTts { get; init; }
+
+    /// <summary>The kind (<see cref="BotReplyKinds"/>) the chat replies of this run are tagged with.</summary>
+    public string ReplyKind { get; init; } = BotReplyKinds.NeedToKnow;
 
     /// <summary>True when the owning pipeline has no explicit play_tts step.</summary>
     public bool AutoSpeakChatReplies { get; init; }

@@ -127,6 +127,7 @@ public sealed class SendMessageAction : ICommandAction
                 Text = chatLine,
                 OverlayText = rendered.OverlayText,
                 Delivery = delivery,
+                Kind = ctx.ReplyKind,
                 RequestedBy = string.IsNullOrWhiteSpace(ctx.TriggeredByDisplayName) switch
                 {
                     true => null,

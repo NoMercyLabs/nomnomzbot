@@ -24,6 +24,7 @@ using NomNomzBot.Application.Identity.Dtos;
 using NomNomzBot.Application.Identity.Services;
 using NomNomzBot.Application.Widgets.Dtos;
 using NomNomzBot.Domain.Chat.Interfaces;
+using NomNomzBot.Domain.Chat.ValueObjects;
 using NomNomzBot.Domain.Commands.Entities;
 using NomNomzBot.Domain.Commands.Enums;
 using NomNomzBot.Domain.Commands.ValueObjects;
@@ -119,6 +120,7 @@ public sealed class CommandInvoker(
             pipeline.Id,
             pipeline.GraphJsonCache,
             false,
+            BotReplyKinds.NeedToKnow,
             context,
             cancellationToken
         );
@@ -339,6 +341,7 @@ public sealed class CommandInvoker(
             pipeline.Id,
             pipeline.GraphJsonCache,
             command.SpeakWithTts,
+            command.ReplyKind,
             context,
             cancellationToken
         );
@@ -418,6 +421,7 @@ public sealed class CommandInvoker(
         Guid pipelineId,
         string? graphJson,
         bool speakWithTts,
+        string replyKind,
         InvocationContext context,
         CancellationToken cancellationToken
     )
@@ -429,6 +433,7 @@ public sealed class CommandInvoker(
             PipelineId = pipelineId,
             PipelineJson = graphJson ?? "{}",
             SpeakWithTts = speakWithTts,
+            ReplyKind = replyKind,
             TriggeredByUserId = invoker.UserId,
             TriggeredByDisplayName = invoker.DisplayName,
             RawMessage = context.Args,

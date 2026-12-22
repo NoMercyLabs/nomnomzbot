@@ -105,6 +105,7 @@ public sealed class SendMessageActionSenderTests
                 bots,
                 Substitute.For<IObsBrowserSourceRecoveryScheduler>(),
                 new ChannelGatedEmoteDetector(Cache, identity),
+                new BotMessageTagLedger(TimeProvider.System),
                 Log
             );
             IChannelRegistry registry = Substitute.For<IChannelRegistry>();

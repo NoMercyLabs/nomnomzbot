@@ -35,7 +35,8 @@ internal static class TestReplyDispatcher
         IChatProvider? provider = null,
         IObsBrowserSourceRecoveryScheduler? recovery = null,
         IChannelTwitchBotResolver? bots = null,
-        IChannelGatedEmoteDetector? gatedEmotes = null
+        IChannelGatedEmoteDetector? gatedEmotes = null,
+        IBotMessageTagLedger? tags = null
     ) =>
         new(
             chat,
@@ -44,6 +45,7 @@ internal static class TestReplyDispatcher
             bots ?? new NoDedicatedBot(),
             recovery ?? Substitute.For<IObsBrowserSourceRecoveryScheduler>(),
             gatedEmotes ?? NoCachedChannelEmotes(),
+            tags ?? new BotMessageTagLedger(TimeProvider.System),
             NullLogger<ReplyDispatcher>.Instance
         );
 

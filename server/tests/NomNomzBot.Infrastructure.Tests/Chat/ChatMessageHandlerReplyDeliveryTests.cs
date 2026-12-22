@@ -17,12 +17,15 @@ using NomNomzBot.Application.Abstractions.RateLimiting;
 using NomNomzBot.Application.Chat.Services;
 using NomNomzBot.Application.Commands.Builtin;
 using NomNomzBot.Application.Common.Models;
+using NomNomzBot.Application.Contracts.Chat;
 using NomNomzBot.Application.Obs.Services;
 using NomNomzBot.Domain.Chat.Events;
 using NomNomzBot.Domain.Chat.Interfaces;
+using NomNomzBot.Domain.Chat.ValueObjects;
 using NomNomzBot.Domain.Commands.Events;
 using NomNomzBot.Domain.Commands.ValueObjects;
 using NomNomzBot.Domain.Platform.Interfaces;
+using NomNomzBot.Infrastructure.Chat;
 using NomNomzBot.Infrastructure.Chat.EventHandlers;
 using NomNomzBot.Infrastructure.Platform.Security;
 using NomNomzBot.Infrastructure.Tests.Commands.Builtins;
@@ -205,6 +208,24 @@ public sealed class ChatMessageHandlerReplyDeliveryTests
             );
     }
 
+    [Theory]
+    [InlineData(BotReplyKinds.Fun)]
+    [InlineData(BotReplyKinds.NeedToKnow)]
+    public async Task A_custom_command_tags_its_reply_with_its_kind_and_the_message_that_asked(
+        string replyKind
+    )
+    {
+        Rig rig = new(delivery: null, replyKind: replyKind);
+
+        await rig.Sut.HandleAsync(Message("!train"), CancellationToken.None);
+
+        BotMessageTag? tag = rig.Tags.Find(
+            Broadcaster,
+            BotEmittedLine.Stamp("<marquee>CHOO CHOO Viewer</marquee>")
+        );
+        tag.Should().Be(new BotMessageTag(replyKind, "msg-1"));
+    }
+
     [Fact]
     public async Task A_chat_reply_the_platform_rejects_is_still_recorded_as_failed()
     {
@@ -263,9 +284,14 @@ public sealed class ChatMessageHandlerReplyDeliveryTests
             Substitute.For<IObsBrowserSourceRecoveryScheduler>();
         public IPipelineEngine Pipeline { get; } = Substitute.For<IPipelineEngine>();
         public IEventBus Bus { get; } = Substitute.For<IEventBus>();
+        public BotMessageTagLedger Tags { get; } = new(TimeProvider.System);
         public ChatMessageHandler Sut { get; }
 
-        public Rig(ReplyDelivery? delivery, bool speakWithTts = false)
+        public Rig(
+            ReplyDelivery? delivery,
+            bool speakWithTts = false,
+            string replyKind = BotReplyKinds.NeedToKnow
+        )
         {
             ChannelContext ctx = new()
             {
@@ -283,6 +309,7 @@ public sealed class ChatMessageHandlerReplyDeliveryTests
                 Tier = "template",
                 ReplyDelivery = delivery,
                 SpeakWithTts = speakWithTts,
+                ReplyKind = replyKind,
             };
             IChannelRegistry registry = Substitute.For<IChannelRegistry>();
             registry.Get(Broadcaster).Returns(ctx);
@@ -313,7 +340,7 @@ public sealed class ChatMessageHandlerReplyDeliveryTests
                 registry,
                 Substitute.For<IServiceScopeFactory>(),
                 Substitute.For<ICooldownManager>(),
-                TestReplyDispatcher.Over(Chat, Overlay, Provider, Recovery),
+                TestReplyDispatcher.Over(Chat, Overlay, Provider, Recovery, tags: Tags),
                 Pipeline,
                 builtins,
                 TestTemplateResolver.Create(),
