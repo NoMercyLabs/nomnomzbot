@@ -87,6 +87,12 @@ public partial class LockdownServiceTests
             CancellationToken ct = default
         ) => inner.GetActiveAsync(broadcasterId, ct);
 
+        public Task<bool> IsOutputSilencedAsync(
+            Guid broadcasterId,
+            LockdownOutput output,
+            CancellationToken ct = default
+        ) => inner.IsOutputSilencedAsync(broadcasterId, output, ct);
+
         public Task<int> RestoreDueAsync(CancellationToken ct = default)
         {
             int call = nextCallNumber();
