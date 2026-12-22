@@ -1421,10 +1421,8 @@ describe('ChatView display drawer', () => {
     it('does not open the Viewer when the click ends a text selection', async () => {
       await open();
 
-      const range = document.createRange();
-
-      range.selectNodeContents(rowOf('m1'));
-      window.getSelection()?.addRange(range);
+      // The marked text is given by hand: the test browser's own selection does not survive every other test.
+      const marked = vi.spyOn(window, 'getSelection').mockReturnValue({ toString: () => 'first' } as Selection);
 
       rowOf('m1').click();
       await settle();
@@ -1432,7 +1430,7 @@ describe('ChatView display drawer', () => {
       expect(viewer()).toBeNull();
       expect(rowOf('m1').dataset.focus).toBeUndefined();
 
-      window.getSelection()?.removeAllRanges();
+      marked.mockRestore();
       rowOf('m1').click();
       await settle();
 
