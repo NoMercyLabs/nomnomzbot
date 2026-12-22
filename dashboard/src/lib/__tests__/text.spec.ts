@@ -63,6 +63,15 @@ describe('splitLinks', () => {
     ]);
   });
 
+  it.each([
+    ['a closing quote', 'https://a.example/x.gif"'],
+    ['a closing quote and a self-closing slash', 'https://a.example/x.gif"/>'],
+    ['a self-closing slash', 'https://a.example/x.gif/>'],
+    ['a closing quote and bracket', 'https://a.example/x.gif">'],
+  ])('leaves %s out of the address', (_name, pasted) => {
+    expect(splitLinks(pasted)[0]).toEqual({ kind: 'open', value: 'https://a.example/x.gif' });
+  });
+
   it('marks an address under /api/ as one to paste and every other address as one to open', () => {
     expect(
       splitLinks('Set https://dev.nomnomz.bot/api/v1/auth/twitch/callback and see https://dev.twitch.tv/console/apps.'),
