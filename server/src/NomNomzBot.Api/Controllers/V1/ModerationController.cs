@@ -982,9 +982,9 @@ public class ModerationController : BaseController
     }
 
     /// <summary>
-    /// Block a term in the operator's own channel AND every channel Twitch says they moderate, AS THE OPERATOR (their
-    /// own token), best-effort per channel, so Twitch decides where it is permitted. Returns one outcome row per
-    /// channel.
+    /// Block a term in the operator's own channel AND every moderated channel that opted in (the same plan as a mass
+    /// ban), AS THE OPERATOR (their own token), best-effort per channel. A channel that did not opt in gets no call.
+    /// Returns one outcome row per channel acted in.
     /// </summary>
     [RequireAction("moderation:blocklist:write")]
     [HttpPost("blocked-terms/all-moderated")]

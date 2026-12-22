@@ -13,17 +13,18 @@ using Microsoft.Extensions.Logging;
 using NomNomzBot.Application.Common.Models;
 using NomNomzBot.Application.Contracts.Twitch;
 using NomNomzBot.Application.Moderation.Services;
+using NomNomzBot.Infrastructure.Moderation.MassBan;
 
 namespace NomNomzBot.Infrastructure.Moderation;
 
 /// <summary>
-/// Fans a blocked-term change out across every channel Twitch says the operator moderates. The channel set comes
-/// from Twitch's Get Moderated Channels for the operator — not the local DB — and each call rides the operator's
+/// Fans a blocked-term change out across the channels the mass-ban planner includes: the operator's own channel and
+/// every moderated channel that opted in. A channel that did not opt in gets no call. Each call rides the operator's
 /// OWN token. Best-effort and per-channel: a channel that fails is recorded and the sweep continues.
 /// </summary>
 public sealed class OperatorNetworkBanService : IOperatorNetworkBanService
 {
-    private readonly IOperatorModeratedChannelResolver _channels;
+    private readonly MassBanChannelPlanner _planner;
     private readonly ITwitchModerationApi _moderation;
     private readonly ILogger<OperatorNetworkBanService> _logger;
 
@@ -32,12 +33,12 @@ public sealed class OperatorNetworkBanService : IOperatorNetworkBanService
     private const int MaxTermLength = 500;
 
     public OperatorNetworkBanService(
-        IOperatorModeratedChannelResolver channels,
+        MassBanChannelPlanner planner,
         ITwitchModerationApi moderation,
         ILogger<OperatorNetworkBanService> logger
     )
     {
-        _channels = channels;
+        _planner = planner;
         _moderation = moderation;
         _logger = logger;
     }
@@ -153,9 +154,8 @@ public sealed class OperatorNetworkBanService : IOperatorNetworkBanService
         return Result.Success<string?>(null);
     }
 
-    // The shared fan-out both directions ride: resolve the operator's Twitch-authoritative moderated-channel set
-    // (Get Moderated Channels, not the local DB), apply <paramref name="perChannel"/> to each AS THE OPERATOR, and
-    // aggregate — best-effort, so a channel that fails is recorded and the sweep continues. An operator who owns no
+    // The shared fan-out both directions ride: take the mass-ban plan's included channels (own and opted in),
+    // apply <paramref name="perChannel"/> to each AS THE OPERATOR, and aggregate — best-effort, so a channel that fails is recorded and the sweep continues. An operator who owns no
     // channel moderates nothing; a failure to even LIST the channels surfaces (never a silent empty success).
     private async Task<Result<NetworkBanResult>> FanOutAsync(
         Guid operatorUserId,
@@ -164,15 +164,20 @@ public sealed class OperatorNetworkBanService : IOperatorNetworkBanService
         CancellationToken ct
     )
     {
-        Result<IReadOnlyList<TwitchModeratedChannel>> channels = await _channels.ResolveAsync(
+        Result<IReadOnlyList<MassBanChannelPlan>> plan = await _planner.PlanAsync(
             operatorUserId,
-            ct
+            new([], []),
+            ct: ct
         );
-        if (channels.IsFailure)
-            return channels.WithValue<NetworkBanResult>(default!);
+        if (plan.IsFailure)
+            return plan.WithValue<NetworkBanResult>(default!);
 
-        List<ChannelBanOutcome> outcomes = new(channels.Value.Count);
-        foreach (TwitchModeratedChannel channel in channels.Value)
+        List<TwitchModeratedChannel> channels =
+        [
+            .. plan.Value.Where(row => row.IsIncluded).Select(row => row.Channel),
+        ];
+        List<ChannelBanOutcome> outcomes = new(channels.Count);
+        foreach (TwitchModeratedChannel channel in channels)
         {
             Result outcome = await perChannel(channel);
 
