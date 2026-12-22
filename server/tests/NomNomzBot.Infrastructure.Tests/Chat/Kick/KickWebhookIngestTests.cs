@@ -380,13 +380,13 @@ public sealed class KickWebhookIngestTests
             )
             .Returns(Result.Success("m-echo"));
         KickChatPlatform platform = new(tokens, client, NullLogger<KickChatPlatform>.Instance);
-        NomNomzBot.Infrastructure.Chat.ChatPlatformRouter router = new(
+        ChatPlatformRouter router = new(
             [platform],
             db,
-            new NomNomzBot.Infrastructure.Chat.OutboundChatShaper(),
-            new NomNomzBot.Infrastructure.Chat.TokenBucketChatSendQueue(),
+            new OutboundChatShaper(),
+            new TokenBucketChatSendQueue(),
             [],
-            NullLogger<NomNomzBot.Infrastructure.Chat.ChatPlatformRouter>.Instance
+            NullLogger<ChatPlatformRouter>.Instance
         );
 
         bool sent = await router.SendMessageAsync(Tenant, "Try !cmd again");

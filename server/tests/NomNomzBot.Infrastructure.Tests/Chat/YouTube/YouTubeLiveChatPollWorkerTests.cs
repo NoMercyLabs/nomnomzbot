@@ -798,13 +798,13 @@ public sealed class YouTubeLiveChatPollWorkerTests
             NSubstitute.Substitute.For<IYouTubeOfflineSendNotifier>(),
             NullLogger<YouTubeChatPlatform>.Instance
         );
-        NomNomzBot.Infrastructure.Chat.ChatPlatformRouter router = new(
+        ChatPlatformRouter router = new(
             [platform],
             db,
-            new NomNomzBot.Infrastructure.Chat.OutboundChatShaper(),
-            new NomNomzBot.Infrastructure.Chat.TokenBucketChatSendQueue(),
+            new OutboundChatShaper(),
+            new TokenBucketChatSendQueue(),
             [],
-            NullLogger<NomNomzBot.Infrastructure.Chat.ChatPlatformRouter>.Instance
+            NullLogger<ChatPlatformRouter>.Instance
         );
 
         bool sent = await router.SendMessageAsync(tenant.Id, "Try !cmd again");

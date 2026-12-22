@@ -54,10 +54,9 @@ public sealed class ChatTranslatorsTests
     }
 
     /// <summary>A guard stub that never suppresses — models "no dedicated bot, no marker on this line".</summary>
-    private static NomNomzBot.Application.Contracts.Chat.IBotSelfEchoGuard NeverSuppressGuard()
+    private static IBotSelfEchoGuard NeverSuppressGuard()
     {
-        NomNomzBot.Application.Contracts.Chat.IBotSelfEchoGuard guard =
-            Substitute.For<NomNomzBot.Application.Contracts.Chat.IBotSelfEchoGuard>();
+        IBotSelfEchoGuard guard = Substitute.For<IBotSelfEchoGuard>();
         guard
             .ShouldSuppressAsync(
                 Arg.Any<Guid>(),
@@ -242,8 +241,7 @@ public sealed class ChatTranslatorsTests
         // S009: a line the bot itself emitted (the guard says so) must never re-enter as a fresh trigger —
         // proven at the ingest seam by a guard stubbed to say so, independent of WHY it does.
         CapturingEventBus bus = new();
-        NomNomzBot.Application.Contracts.Chat.IBotSelfEchoGuard guard =
-            Substitute.For<NomNomzBot.Application.Contracts.Chat.IBotSelfEchoGuard>();
+        IBotSelfEchoGuard guard = Substitute.For<IBotSelfEchoGuard>();
         guard
             .ShouldSuppressAsync(
                 Tenant,
