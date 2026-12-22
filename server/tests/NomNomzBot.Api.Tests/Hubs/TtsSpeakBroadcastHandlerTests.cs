@@ -53,7 +53,7 @@ public sealed class TtsSpeakBroadcastHandlerTests
         TtsSpeakBroadcastHandler handler = new(
             db,
             widgets,
-            Substitute.For<IOverlayPresenceRegistry>(),
+            AudioPageOpen(),
             new ChannelAudioMixService(db),
             Substitute.For<IMusicDuckScheduler>(),
             Substitute.For<IOverlayAudioLane>(),
@@ -118,7 +118,7 @@ public sealed class TtsSpeakBroadcastHandlerTests
         TtsSpeakBroadcastHandler handler = new(
             db,
             widgets,
-            Substitute.For<IOverlayPresenceRegistry>(),
+            AudioPageOpen(),
             new ChannelAudioMixService(db),
             Substitute.For<IMusicDuckScheduler>(),
             Substitute.For<IOverlayAudioLane>(),
@@ -178,7 +178,7 @@ public sealed class TtsSpeakBroadcastHandlerTests
         TtsSpeakBroadcastHandler handler = new(
             db,
             widgets,
-            Substitute.For<IOverlayPresenceRegistry>(),
+            AudioPageOpen(),
             new ChannelAudioMixService(db),
             Substitute.For<IMusicDuckScheduler>(),
             Substitute.For<IOverlayAudioLane>(),
@@ -196,6 +196,65 @@ public sealed class TtsSpeakBroadcastHandlerTests
                 DurationMs = 2500,
                 RequestedByTwitchUserId = "u1",
                 DispatchMode = "self_host",
+            }
+        );
+
+        await widgets.DidNotReceiveWithAnyArgs().SendWidgetEventAsync(default!, default!, default!);
+    }
+
+    /// <summary>A presence registry whose audio page is open, so the caption has a page that really plays the line.</summary>
+    private static IOverlayPresenceRegistry AudioPageOpen()
+    {
+        IOverlayPresenceRegistry presence = Substitute.For<IOverlayPresenceRegistry>();
+        presence.GetTtsTarget(Arg.Any<Guid>()).Returns("audio-conn");
+        return presence;
+    }
+
+    /// <summary>
+    /// The caption shows only while an audio page is really playing the line: with no TTS page open the
+    /// utterance reaches no widget, so the stream never shows words nobody hears.
+    /// </summary>
+    [Fact]
+    public async Task With_no_audio_page_no_caption_reaches_a_subscribed_widget()
+    {
+        IWidgetNotifier widgets = Substitute.For<IWidgetNotifier>();
+        await using WidgetTestDbContext db = WidgetTestDbContext.New();
+        Guid channel = Guid.CreateVersion7();
+        db.Widgets.Add(
+            new Widget
+            {
+                Id = Guid.NewGuid(),
+                BroadcasterId = channel,
+                Name = "TTS caption",
+                IsEnabled = true,
+                EventSubscriptions = ["tts_speak"],
+            }
+        );
+        await db.SaveChangesAsync();
+        IOverlayPresenceRegistry presence = Substitute.For<IOverlayPresenceRegistry>();
+        presence.GetTtsTarget(channel).Returns((string?)null);
+        TtsSpeakBroadcastHandler handler = new(
+            db,
+            widgets,
+            presence,
+            new ChannelAudioMixService(db),
+            Substitute.For<IMusicDuckScheduler>(),
+            Substitute.For<IOverlayAudioLane>(),
+            NullLogger<TtsSpeakBroadcastHandler>.Instance
+        );
+
+        await handler.HandleAsync(
+            new()
+            {
+                BroadcasterId = channel,
+                Text = "nobody hears this",
+                VoiceId = "en-US-AvaNeural",
+                Provider = "azure",
+                CharacterCount = 17,
+                DurationMs = 1000,
+                RequestedByTwitchUserId = "u1",
+                DispatchMode = "self_host",
+                AudioUrl = "data:audio/mpeg;base64,AQIDBA==",
             }
         );
 
@@ -312,7 +371,7 @@ public sealed class TtsSpeakBroadcastHandlerTests
         TtsSpeakBroadcastHandler handler = new(
             db,
             Substitute.For<IWidgetNotifier>(),
-            Substitute.For<IOverlayPresenceRegistry>(),
+            AudioPageOpen(),
             new ChannelAudioMixService(db),
             Substitute.For<IMusicDuckScheduler>(),
             Substitute.For<IOverlayAudioLane>(),
@@ -367,7 +426,7 @@ public sealed class TtsSpeakBroadcastHandlerTests
         TtsSpeakBroadcastHandler handler = new(
             db,
             Substitute.For<IWidgetNotifier>(),
-            Substitute.For<IOverlayPresenceRegistry>(),
+            AudioPageOpen(),
             new ChannelAudioMixService(db),
             Substitute.For<IMusicDuckScheduler>(),
             Substitute.For<IOverlayAudioLane>(),
