@@ -61,6 +61,7 @@ public sealed class MassBanConsentServiceTests
             .RequestAsync(MassBanTestWorld.Operator, "Stoney", Targets, Scope());
 
         result.IsSuccess.Should().BeTrue(result.ErrorMessage);
+        await world.SendNoticesAsync();
         result
             .Value.Channels.ToDictionary(c => c.BroadcasterLogin, c => c.Status)
             .Should()
@@ -367,6 +368,7 @@ public sealed class MassBanConsentServiceTests
         );
         skipped.Status.Should().Be(MassBanChannelStatus.AlreadyBanned);
         skipped.Accounts.Should().Be(0);
+        await world.SendNoticesAsync();
         result
             .Value.Channels.Single(c => c.BroadcasterLogin == "half_done")
             .Status.Should()
@@ -418,6 +420,7 @@ public sealed class MassBanConsentServiceTests
             .Value.Channels.Single(c => c.BroadcasterLogin == "all_done")
             .Status.Should()
             .Be(MassBanChannelStatus.AwaitingApproval, "the unbanned account must be banned again");
+        await world.SendNoticesAsync();
         world
             .Composer.ReceivedCalls()
             .Select(c =>
@@ -454,6 +457,7 @@ public sealed class MassBanConsentServiceTests
             .Value.Channels.Single(c => c.BroadcasterLogin == "unbanned_later")
             .Status.Should()
             .Be(MassBanChannelStatus.AwaitingApproval, "1002 was unbanned after his ban");
+        await world.SendNoticesAsync();
         (await world.Db.MassBanBatches.AnyAsync(b => b.ChannelId == byHand))
             .Should()
             .BeFalse("no batch, so no hold and no ban");
@@ -468,7 +472,7 @@ public sealed class MassBanConsentServiceTests
     }
 
     [Fact]
-    public async Task A_live_served_channel_whose_chat_refuses_the_notice_is_held_until_offline()
+    public async Task A_live_served_channel_whose_chat_refuses_the_notice_stays_held_with_no_stamp()
     {
         MassBanTestWorld world = new();
         world.OwnChannel("own1", "stoney");
@@ -481,10 +485,12 @@ public sealed class MassBanConsentServiceTests
             .Consent()
             .RequestAsync(MassBanTestWorld.Operator, "Stoney", Targets, Scope());
 
+        await world.SendNoticesAsync();
+
         result
             .Value.Channels.Single(c => c.BroadcasterLogin == "live_served")
             .Status.Should()
-            .Be(MassBanChannelStatus.HeldUntilOffline);
+            .Be(MassBanChannelStatus.AwaitingApproval);
         (await world.Db.MassBanBatches.SingleAsync(b => b.ChannelLogin == "live_served"))
             .NoticeSentAt.Should()
             .BeNull();

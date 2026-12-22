@@ -60,6 +60,7 @@ public sealed class MassBanRestrictScopeAndWordingTests
         )
             .IsSuccess.Should()
             .BeTrue();
+        await world.SendNoticesAsync();
         for (int pass = 0; pass < 6; pass++)
             await world.Executor().RunAsync(maxBans: 50);
     }
