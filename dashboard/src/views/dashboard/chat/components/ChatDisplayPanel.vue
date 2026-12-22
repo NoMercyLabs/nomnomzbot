@@ -28,7 +28,7 @@ import { chatDisplayDefaults, type ChatDisplay } from '../chatDisplay';
 import ChatStatusSettings from './ChatStatusSettings.vue';
 
 type SwitchName =
-  | 'badges' | 'avatars' | 'platform' | 'commands' | 'alternating' | 'narrow' | 'mentions' | 'htmlAsText' | 'relayed' |
+  | 'badges' | 'avatars' | 'pronouns' | 'platform' | 'commands' | 'alternating' | 'narrow' | 'mentions' | 'htmlAsText' | 'relayed' |
   'attention' | 'links' | 'linkPreviews' | 'previewImages' |
   'hintFirstEver' | 'hintFirstOfDay' | 'hintFirstOfStream' | 'hintNewAccount' | 'hintMessageType';
 type SegmentName =
@@ -82,7 +82,7 @@ const segmentKeys = {
 const sections = [
   {
     key: 'show',
-    switches: ['attention', 'badges', 'avatars', 'platform', 'commands', 'relayed', 'htmlAsText'],
+    switches: ['attention', 'badges', 'avatars', 'pronouns', 'platform', 'commands', 'relayed', 'htmlAsText'],
     segments: ['timestamps', 'nameColors'],
   },
   {
