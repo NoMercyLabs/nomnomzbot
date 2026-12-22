@@ -167,9 +167,9 @@ public static class ChatHtmlSanitizer
 
     private static readonly HtmlSanitizer Sanitizer = Build();
 
-    private static bool IsAllowedImageSource(string? src)
+    internal static bool IsAllowedImageSource(string? src)
     {
-        if (!Uri.TryCreate(src, UriKind.Absolute, out Uri? uri))
+        if (!Uri.TryCreate(src, UriKind.Absolute, out Uri? uri) || uri.Scheme != Uri.UriSchemeHttps)
             return false;
 
         return AllowedImageHosts.Any(host =>
