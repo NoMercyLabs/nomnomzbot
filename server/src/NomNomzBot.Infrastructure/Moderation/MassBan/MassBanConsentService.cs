@@ -81,8 +81,7 @@ public sealed class MassBanConsentService : IMassBanConsentService
                 p.IsOwnChannel,
                 p.IsAttacked,
                 p.IsLive,
-                p.ServedChannel is not null,
-                RunsAsBroadcaster: false
+                p.ServedChannel is not null
             )),
         ]);
     }
@@ -124,6 +123,7 @@ public sealed class MassBanConsentService : IMassBanConsentService
         await _db.SaveChangesAsync(ct);
 
         List<MassBanChannelOutcome> outcomes = new(rows.Count);
+        MassBanNoticePacer pacer = new(_clock);
         foreach ((MassBanChannelPlan channel, MassBanBatch? batch) in rows)
         {
             if (batch is null)
@@ -131,11 +131,44 @@ public sealed class MassBanConsentService : IMassBanConsentService
                 outcomes.Add(new(channel.Channel.BroadcasterLogin, channel.Status, 0));
                 continue;
             }
-            string status = await AskIfAwaitingAsync(channel, batch, cleaned.Value.Count, ct);
+            string status = await AskIfAwaitingAsync(
+                channel,
+                batch,
+                cleaned.Value.Count,
+                pacer,
+                ct
+            );
             outcomes.Add(new(channel.Channel.BroadcasterLogin, status, cleaned.Value.Count));
         }
 
         return Result.Success(new MassBanSweepResult(outcomes));
+    }
+
+    public async Task<Result<MassBanSweepResult>> RequestConfirmedAsync(
+        Guid operatorUserId,
+        string operatorDisplayName,
+        IReadOnlyList<MassBanTarget> targets,
+        MassBanScope scope,
+        int? confirmedCount,
+        CancellationToken ct = default
+    )
+    {
+        Result<List<MassBanTarget>> cleaned = Clean(targets);
+        if (cleaned.IsFailure)
+            return cleaned.WithValue<MassBanSweepResult>(default!);
+
+        if (confirmedCount is null)
+            return Result.Failure<MassBanSweepResult>(
+                "Confirm the number of accounts to ban first.",
+                "VALIDATION_FAILED"
+            );
+        if (confirmedCount != cleaned.Value.Count)
+            return Result.Failure<MassBanSweepResult>(
+                $"The list now holds {cleaned.Value.Count} accounts, not the {confirmedCount} you confirmed. Check it and confirm again.",
+                "CONFLICT"
+            );
+
+        return await RequestAsync(operatorUserId, operatorDisplayName, targets, scope, ct);
     }
 
     public Task<MassBanDecision> ApproveAsync(
@@ -353,6 +386,7 @@ public sealed class MassBanConsentService : IMassBanConsentService
         MassBanChannelPlan channel,
         MassBanBatch batch,
         int count,
+        MassBanNoticePacer pacer,
         CancellationToken ct
     )
     {
@@ -368,6 +402,7 @@ public sealed class MassBanConsentService : IMassBanConsentService
             (false, true) => BuiltinResponseSlots.MassBan.Started,
             (false, false) => BuiltinResponseSlots.MassBan.StartedRestrict,
         };
+        await pacer.WaitForTurnAsync(ct);
         bool sent = await SendNoticeAsync(channel.ServedChannel, batch, count, slot, ct);
         if (!sent)
             return awaiting ? MassBanChannelStatus.HeldUntilOffline : channel.Status;

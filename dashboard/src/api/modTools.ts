@@ -139,7 +139,10 @@ export function useMassBanRaiders(
     mutationFn: async (ids: string[]): Promise<void> => {
       const { error, response } = await client.POST(massBanPath, {
         params: { path: { version, channelId: toValue(channelId) as string } },
-        body: { targets: ids.map((twitchUserId) => ({ twitchUserId })) },
+        body: {
+          targets: ids.map((twitchUserId) => ({ twitchUserId })),
+          confirmedCount: new Set(ids).size,
+        },
       });
 
       if (error !== undefined)

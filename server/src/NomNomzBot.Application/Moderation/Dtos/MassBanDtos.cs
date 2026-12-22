@@ -15,11 +15,14 @@ namespace NomNomzBot.Application.Moderation.Dtos;
 /// A list of accounts to ban across every channel the caller moderates. <see cref="AttackedChannels"/> is ignored and
 /// kept only so old clients keep working: a channel counts as attacked only while a lockdown window is open on it.
 /// <see cref="ExcludedChannels"/> holds the logins the caller leaves out; those get no bans at all.
+/// <see cref="ConfirmedCount"/> is the number of different accounts the caller showed the moderator to confirm; the
+/// server refuses a missing count or one that differs from the list.
 /// </summary>
 public sealed record MassBanRequest(
     IReadOnlyList<MassBanTargetDto> Targets,
     IReadOnlyList<string>? AttackedChannels,
-    IReadOnlyList<string>? ExcludedChannels
+    IReadOnlyList<string>? ExcludedChannels,
+    int? ConfirmedCount
 );
 
 /// <summary>
@@ -34,8 +37,7 @@ public sealed record MassBanChannelPreviewDto(
     bool IsOwnChannel,
     bool IsAttacked,
     bool IsLive,
-    bool UsesBot,
-    bool RunsAsBroadcaster
+    bool UsesBot
 );
 
 /// <summary>

@@ -82,6 +82,20 @@ public interface IMassBanConsentService
         CancellationToken ct = default
     );
 
+    /// <summary>
+    /// <see cref="RequestAsync"/> behind the confirm step: the caller must echo <paramref name="confirmedCount"/>, the
+    /// number of different accounts it showed the moderator. A missing or different count is refused with nothing
+    /// banned or queued. Any list size up to the cap runs after the confirm; there is no lead-only floor (owner 2026-10-10).
+    /// </summary>
+    Task<Result<MassBanSweepResult>> RequestConfirmedAsync(
+        Guid operatorUserId,
+        string operatorDisplayName,
+        IReadOnlyList<MassBanTarget> targets,
+        MassBanScope scope,
+        int? confirmedCount,
+        CancellationToken ct = default
+    );
+
     /// <summary>Approves every held, undecided batch of the channel, so its bans run now.</summary>
     Task<MassBanDecision> ApproveAsync(
         Guid channelId,
@@ -118,8 +132,7 @@ public sealed record MassBanChannelPreview(
     bool IsOwnChannel,
     bool IsAttacked,
     bool IsLive,
-    bool UsesBot,
-    bool RunsAsBroadcaster
+    bool UsesBot
 );
 
 /// <summary>What happened in each channel of a sweep.</summary>

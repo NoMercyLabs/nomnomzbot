@@ -231,7 +231,9 @@ describe('Mod tools', () => {
 
     expect(http.POST).toHaveBeenCalledWith(
       '/api/v{version}/channels/{channelId}/moderation/actions/mass-ban',
-      expect.objectContaining({ body: { targets: [{ twitchUserId: '123' }] } }),
+      expect.objectContaining({
+        body: { targets: [{ twitchUserId: '123' }], confirmedCount: 1 },
+      }),
     );
 
     wrapper.unmount();

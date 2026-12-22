@@ -195,8 +195,7 @@ public class ModerationController : BaseController
                 p.IsOwnChannel,
                 p.IsAttacked,
                 p.IsLive,
-                p.UsesBot,
-                p.RunsAsBroadcaster
+                p.UsesBot
             )),
         ];
         return Ok(new StatusResponseDto<List<MassBanChannelPreviewDto>> { Data = rows });
@@ -398,7 +397,7 @@ public class ModerationController : BaseController
         if (!Guid.TryParse(_currentUser.UserId, out Guid operatorUserId))
             return UnauthenticatedResponse();
 
-        Result<MassBanSweepResult> sweep = await _massBan.RequestAsync(
+        Result<MassBanSweepResult> sweep = await _massBan.RequestConfirmedAsync(
             operatorUserId,
             _currentUser.Username ?? string.Empty,
             [
@@ -408,6 +407,7 @@ public class ModerationController : BaseController
                 )),
             ],
             new MassBanScope(request.AttackedChannels ?? [], request.ExcludedChannels ?? []),
+            request.ConfirmedCount,
             ct
         );
         if (sweep.IsFailure)
