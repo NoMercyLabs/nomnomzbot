@@ -22,7 +22,7 @@ namespace NomNomzBot.Infrastructure.Moderation;
 
 /// <summary>What an enforcement attempt actually did, so the caller can log the truth rather than the intent.</summary>
 /// <param name="DeletedMessage">The message was removed.</param>
-/// <param name="TimedOutAccount">The account was timed out.</param>
+/// <param name="TimedOutAccount">The platform confirmed the account was timed out or banned.</param>
 /// <param name="Skipped">Why nothing happened, when nothing did.</param>
 public sealed record SpamEnforcementOutcome(
     bool DeletedMessage,
@@ -117,14 +117,13 @@ public sealed class SpamEnforcementExecutor
         if (decision.Outcome != SpamOutcome.DeleteAndEscalate)
             return new SpamEnforcementOutcome(deleted, false, null);
 
-        // An unmistakable advert (a viewer seller with a storefront link) is a bot account: it is banned,
-        // not timed out, and the ladder is skipped because there is no offence history worth climbing.
+        // A certain verdict (a seller advert, or a confirmed campaign such as a hate raid) is a bot account:
+        // it is banned, not timed out, and the ladder is skipped because there is no history worth climbing.
         if (decision.Certain)
-            return new SpamEnforcementOutcome(
-                deleted,
-                await BanAsync(broadcasterId, subjectPlatformUserId, decision, ct),
-                null
-            );
+        {
+            Result ban = await BanAsync(broadcasterId, subjectPlatformUserId, decision, ct);
+            return new SpamEnforcementOutcome(deleted, ban.IsSuccess, ban.ErrorMessage);
+        }
 
         // A channel that counts AutoMod violations as ladder offenses lets the ladder pick the punishment
         // INSTEAD of the heat timeout below, so the account is never actioned twice for one message.
@@ -148,8 +147,8 @@ public sealed class SpamEnforcementExecutor
     }
 
     /// <summary>
-    /// The non-Twitch path. Deletes, and for <see cref="SpamOutcome.DeleteAndEscalate"/> times out, on the
-    /// platform the message came from. The Twitch escalation ladder is keyed to Twitch accounts, so it is
+    /// The non-Twitch path. Deletes, and for <see cref="SpamOutcome.DeleteAndEscalate"/> bans a certain
+    /// verdict or times out the rest, on the platform the message came from. The Twitch escalation ladder is keyed to Twitch accounts, so it is
     /// not run here and the outcome says so. A refusal or an unsupported platform is carried in
     /// <see cref="SpamEnforcementOutcome.Skipped"/>; an action that did not happen is never claimed.
     /// </summary>
@@ -178,6 +177,24 @@ public sealed class SpamEnforcementExecutor
 
         if (decision.Outcome != SpamOutcome.DeleteAndEscalate)
             return OriginOutcome(deleted, false, notes);
+
+        if (decision.Certain)
+        {
+            bool banned = Succeeded(
+                await _origin.BanUserAsync(
+                    broadcasterId,
+                    provider,
+                    subjectPlatformUserId,
+                    decision.Reason,
+                    ct
+                ),
+                $"ban {subjectPlatformUserId}",
+                provider,
+                broadcasterId,
+                notes
+            );
+            return OriginOutcome(deleted, banned, notes);
+        }
 
         notes.Add(
             $"the escalation ladder is keyed to Twitch accounts, so it was not applied to this {provider} account"
@@ -272,7 +289,8 @@ public sealed class SpamEnforcementExecutor
         return result.IsSuccess;
     }
 
-    private async Task<bool> BanAsync(
+    /// <summary>Bans the account and returns the platform's answer, so a refusal is reported with its reason.</summary>
+    private async Task<Result> BanAsync(
         Guid broadcasterId,
         string subjectPlatformUserId,
         SpamDecision decision,
@@ -290,7 +308,7 @@ public sealed class SpamEnforcementExecutor
                 broadcasterId,
                 actor.ErrorMessage
             );
-            return false;
+            return actor;
         }
 
         Result<ModerationActionResult> result = await _moderation.BanAsync(
@@ -310,7 +328,7 @@ public sealed class SpamEnforcementExecutor
                 result.ErrorMessage
             );
 
-        return result.IsSuccess;
+        return result;
     }
 
     private async Task<bool> TimeoutAsync(

@@ -71,9 +71,9 @@ public sealed record SpamDecision(
     public bool TouchesAccount => Outcome == SpamOutcome.DeleteAndEscalate;
 
     /// <summary>
-    /// True when the message is unmistakable spam (a viewer-seller advert next to a storefront link). A
-    /// certain verdict is carried out as a ban, not a timeout, and it is not held back by the new-channel
-    /// observation week.
+    /// True when the message is unmistakable spam (a viewer-seller advert next to a storefront link) or
+    /// the sender's own line in a confirmed campaign such as a hate raid. A certain verdict is carried out
+    /// as a ban, not a timeout. A certain advert is also not held back by the new-channel observation week.
     /// </summary>
     public bool Certain { get; init; }
 }
@@ -149,24 +149,26 @@ public static class SpamEnforcement
 
     /// <summary>
     /// Raise a verdict for a sender who posted a qualified campaign's own message (SD9: their own
-    /// evidence, not mere presence in the cohort). A viewer with standing is never raised (SD8/SD11) —
-    /// the campaign layer already refuses them, and this refuses again so the rule holds on its own.
-    /// Dry run keeps <see cref="SpamDecision.Outcome"/> at None and records what would have happened.
+    /// evidence, not mere presence in the cohort). The campaign confirms it, so the verdict is
+    /// <see cref="SpamDecision.Certain"/> and the account is banned at once, whatever the line alone
+    /// scored. A viewer with standing is never raised (SD8/SD11) — the campaign layer already refuses
+    /// them, and this refuses again so the rule holds on its own. Dry run keeps
+    /// <see cref="SpamDecision.Outcome"/> at None and records what would have happened.
     /// </summary>
     public static SpamDecision EscalateForCampaign(SpamDecision decision, SpamTrustTier tier)
     {
         if (TrustTierLadder.IsShieldedFromAutomatedAccountAction(tier))
             return decision;
 
-        if (decision.WouldHaveBeen == SpamOutcome.DeleteAndEscalate)
-            return decision;
-
         return Build(
             SpamOutcome.DeleteAndEscalate,
             decision.IsDryRun,
             "This account posted the message of a confirmed spam campaign, so the message is removed "
-                + "and the account is routed to the escalation ladder."
-        );
+                + "and the account is banned."
+        ) with
+        {
+            Certain = true,
+        };
     }
 
     /// <summary>
