@@ -17,11 +17,12 @@ import { useI18n } from 'vue-i18n';
 import type { ChatLine } from '@/api/chat';
 import { useRewards } from '@/api/rewards';
 import UserName from '@/components/layout/UserName.vue';
-import { formatLength } from '@/lib/time';
 
 import type { ChatDisplay } from '../chatDisplay';
 import { emoteVars } from '../chatDisplay';
-import type { ChatEvent, EventAmount } from '../chatEvents';
+import type { ChatEvent } from '../chatEvents';
+import { lineMutedText } from '../lineTone';
+import { useEventAmountWords } from '../useEventAmountWords';
 import ChatFragments from './ChatFragments.vue';
 import ChatLineFrame from './ChatLineFrame.vue';
 
@@ -56,15 +57,7 @@ const systemWords = computed<string | null>(() =>
     ? (props.line.systemText ?? null)
     : null);
 
-function amountWords(amount: EventAmount): string {
-  if (amount.key === 'seconds')
-    return formatLength(Number(amount.value), locale.value);
-
-  if (amount.key === 'tier')
-    return t('dashboard.chat.event.amount.tier', { tier: amount.value });
-
-  return t(`dashboard.chat.event.amount.${amount.key}`, { count: Number(amount.value) });
-}
+const amountWords = useEventAmountWords();
 
 const amounts = computed<string[]>(() =>
   props.event.amounts.map(amountWords));
@@ -115,17 +108,17 @@ const messageStyle = computed(() =>
     </template>
     <p class="wrap-anywhere">
       <UserName v-if="line.displayName" :user-id="line.userId" :name="line.displayName" />
-      <span v-if="te(verbKey)" data-event-verb class="ms-1 text-muted-foreground">{{ $t(verbKey) }}</span>
-      <strong v-if="event.recipient" data-event-recipient class="ms-1 font-medium">{{ event.recipient }}</strong>
-      <strong v-if="title" data-event-title class="ms-1 font-medium">{{ title }}</strong>
+      <span v-if="te(verbKey)" data-event-verb class="ms-1 first:ms-0" :class="lineMutedText">{{ $t(verbKey) }}</span>
+      <strong v-if="event.recipient" data-event-recipient class="ms-1 first:ms-0 font-medium">{{ event.recipient }}</strong>
+      <strong v-if="title" data-event-title class="ms-1 first:ms-0 font-medium">{{ title }}</strong>
       <span
         v-for="(words, index) in amounts"
         :key="index"
         data-event-amount
-        class="ms-1.5 font-semibold tabular-nums text-foreground"
+        class="ms-1.5 first:ms-0 font-semibold tabular-nums whitespace-nowrap text-foreground"
       >{{ words }}</span>
-      <span v-if="cost" data-event-amount class="ms-1.5 tabular-nums text-muted-foreground">{{ cost }}</span>
-      <span v-if="systemWords" data-event-system class="ms-1 text-muted-foreground">{{ systemWords }}</span>
+      <span v-if="cost" data-event-amount class="ms-1.5 tabular-nums whitespace-nowrap" :class="lineMutedText">{{ cost }}</span>
+      <span v-if="systemWords" data-event-system class="ms-1 first:ms-0" :class="lineMutedText">{{ systemWords }}</span>
       <span
         v-if="line.message"
         data-event-message

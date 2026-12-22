@@ -686,6 +686,29 @@ describe('ChatView', () => {
     expect(rowOf('m4').textContent).toContain('just arrived');
   });
 
+  it('draws a pushed cheer as an event on a message line that keeps the tray', async () => {
+    await open();
+
+    queries.setQueryData<ChatLine[]>(chatKey('c1'), (feed) => [
+      ...(feed ?? []),
+      {
+        ...line('m5', 'u4', 'Dana', 'Cheer500 go go'),
+        isCheer: true,
+        bitsAmount: 500,
+      },
+    ]);
+
+    await settle();
+
+    const actions = [...rowOf('m5').querySelectorAll<HTMLElement>('[data-line-action]')].map(
+      (button) => button.dataset.lineAction,
+    );
+
+    expect(rowOf('m5').dataset.eventKind).toBe('cheer');
+    expect(rowOf('m5').querySelector('[data-event-amount]')?.textContent).toBe('500 Bits');
+    expect(actions).toEqual(['reply', 'timeout', 'delete', 'ban', 'profile']);
+  });
+
   it.each([
     [{ removed: 'timeout', timeoutSeconds: 600 }, 'Timed out · 10 min'],
     [{ removed: 'timeout', timeoutSeconds: 45 }, 'Timed out · 45 sec'],

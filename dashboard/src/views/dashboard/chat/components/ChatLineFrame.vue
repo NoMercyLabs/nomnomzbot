@@ -17,7 +17,7 @@ import { useTime } from '@/composables/useTime';
 
 import { spacingPadding, type ChatDisplay } from '../chatDisplay';
 import type { EventLevel } from '../chatEvents';
-import { lineRadius, lineToneLoud, lineToneWash, type LineTone } from '../lineTone';
+import { lineMutedText, lineRadius, lineToneLoud, lineToneWash, type LineTone } from '../lineTone';
 import ChatLineHeader from './ChatLineHeader.vue';
 
 const props = withDefaults(
@@ -82,7 +82,8 @@ const showTime = computed<boolean>(() =>
     >
       <time
         v-if="showTime && display.rows === 'one'"
-        class="flex-none text-muted-foreground tabular-nums"
+        class="flex-none tabular-nums"
+        :class="lineMutedText"
         :datetime="timestamp"
       >{{ stamp }}</time>
       <span
@@ -105,6 +106,7 @@ const showTime = computed<boolean>(() =>
             <time
               v-if="showTime && display.rows === 'two'"
               class="tabular-nums"
+              :class="lineMutedText"
               :datetime="timestamp"
             >{{ stamp }}</time>
           </template>

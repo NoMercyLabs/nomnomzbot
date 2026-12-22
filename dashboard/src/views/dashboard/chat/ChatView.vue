@@ -60,6 +60,7 @@ import { useQueueDecision } from '@/composables/useQueueDecision';
 import ShieldToggle from '@/layouts/dashboard/ShieldToggle.vue';
 
 import { useChatDisplay } from './chatDisplay';
+import { isCheerMessage } from './chatEvents';
 import { keepsLine, shownEvent, useChatEventDisplay } from './eventDisplay';
 import EventLine from './components/EventLine.vue';
 import { type BanRequest, buildSlashTargets, type SlashTarget } from './slashCommands';
@@ -720,7 +721,7 @@ async function confirmBan(): Promise<void> {
                   @undo-deny="decision.cancelDeny"
                 />
                 <EventLine
-                  v-else-if="shownEvent(item, eventDisplay)"
+                  v-else-if="!isCheerMessage(item) && shownEvent(item, eventDisplay)"
                   :line="item"
                   :event="shownEvent(item, eventDisplay)!"
                   :display="display"
@@ -740,6 +741,7 @@ async function confirmBan(): Promise<void> {
                   :line="item"
                   :channel-id="channelId"
                   :display="display"
+                  :event="shownEvent(item, eventDisplay)"
                   :compact="poppedOut"
                   :index="index"
                   :me="me"

@@ -47,7 +47,9 @@ import {
   smallestUrl,
 } from '@/lib/assetCards';
 import { emoteVars, lineHeadClass, lineHints, messageEffect, shownNameColor, spacingPadding, splitMentions, type ChatDisplay } from '../chatDisplay';
-import { lineOutline, lineRadius } from '../lineTone';
+import type { ChatEvent } from '../chatEvents';
+import { lineMutedText, lineOutline, lineRadius, lineToneLoud, lineToneWash } from '../lineTone';
+import { useEventAmountWords } from '../useEventAmountWords';
 import ChatFragments from './ChatFragments.vue';
 import ChatLineHeader from './ChatLineHeader.vue';
 import ChatLinkPreviews from './ChatLinkPreviews.vue';
@@ -71,6 +73,8 @@ const props = defineProps<{
   viewer?: boolean;
   // The list on screen holds lines from another channel (a shared session), so this channel's own lines are tinted.
   shared?: boolean;
+  // The event this message tells (a cheer): it gets the event's header and tint and keeps every line action.
+  event?: ChatEvent | null;
 }>();
 
 const emit = defineEmits<{
@@ -84,6 +88,7 @@ const { t, te, locale } = useI18n();
 const timeouts = useTimeoutUser(() => props.channelId);
 const deletes = useDeleteChatMessage(() => props.channelId);
 const profile = useProfileDialogStore();
+const amountWords = useEventAmountWords();
 const access = useChannelAccess(() => props.channelId);
 
 const clock = useTime();
@@ -137,6 +142,10 @@ const rowClass = computed<string[]>(() => {
     classes.push('bg-primary/8');
   } else if (highlighted.value) {
     classes.push(lineOutline);
+  } else if (props.event) {
+    classes.push(props.event.level === 'loud'
+      ? lineToneLoud[props.event.tone]
+      : lineToneWash[props.event.tone]);
   } else if (mentionsMe.value && props.focus !== 'dim') {
     classes.push('bg-primary/10');
   } else if (ownChannel.value) {
@@ -344,6 +353,8 @@ function pick(event: MouseEvent): void {
     :data-own-channel="ownChannel ? 'true' : undefined"
     :data-effect="effect ?? undefined"
     :data-highlighted="highlighted ? 'true' : undefined"
+    :data-event-kind="event?.kind"
+    :data-event-level="event?.level"
     class="group/line relative flex cursor-pointer gap-2 text-sm leading-(--line-h) hover:bg-muted focus-within:bg-muted"
     :class="[lineRadius, rowClass]"
     :style="lineStyle"
@@ -351,7 +362,8 @@ function pick(event: MouseEvent): void {
   >
     <time
       v-if="display.timestamps !== 'off' && display.rows === 'one'"
-      class="flex-none text-muted-foreground tabular-nums"
+      class="flex-none tabular-nums"
+      :class="lineMutedText"
       :datetime="line.timestamp"
     >{{ time }}</time>
     <!-- Two lines read like Discord's cozy mode: the avatar spans both lines at the left, the message sits under
@@ -391,6 +403,20 @@ function pick(event: MouseEvent): void {
         <EmailReply class="size-3.5 flex-none" aria-hidden="true" />
         <span class="truncate">{{ replyParent }}</span>
       </button>
+      <ChatLineHeader v-if="event" data-event-header :tone="event.tone">
+        <template #icon>
+          <component :is="event.icon" :class="event.level === 'loud' ? 'size-5' : 'size-4'" />
+        </template>
+        <template #label>
+          <span class="font-semibold text-foreground">{{ $t(`dashboard.chat.event.kind.${event.kind}`) }}</span>
+          <span
+            v-for="amount in event.amounts"
+            :key="amount.key"
+            data-event-amount
+            class="ms-1.5 font-semibold tabular-nums whitespace-nowrap text-foreground"
+          >{{ amountWords(amount) }}</span>
+        </template>
+      </ChatLineHeader>
       <ChatLineHeader v-if="hints.length > 0" data-hints>
         <template #label>{{ hints.join(' · ') }}</template>
       </ChatLineHeader>
@@ -449,7 +475,8 @@ function pick(event: MouseEvent): void {
           >{{ line.pronouns }}</span>
           <time
             v-if="display.timestamps !== 'off' && display.rows === 'two'"
-            class="flex-none text-xs text-muted-foreground tabular-nums"
+            class="flex-none text-xs tabular-nums"
+            :class="lineMutedText"
             :datetime="line.timestamp"
           >{{ time }}</time>
         </span>
