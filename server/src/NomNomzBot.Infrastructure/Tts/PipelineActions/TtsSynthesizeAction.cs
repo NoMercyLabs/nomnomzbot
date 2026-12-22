@@ -266,10 +266,10 @@ public sealed class TtsSynthesizeAction : ICommandAction
 
     private async Task<bool> WaitForTtsSourceAsync(Guid broadcasterId, CancellationToken ct)
     {
-        long deadline = _time.GetTimestamp() + SourceWait.Ticks;
+        long started = _time.GetTimestamp();
         while (!_presence.IsTtsSourceConnected(broadcasterId))
         {
-            if (_time.GetElapsedTime(deadline, _time.GetTimestamp()) >= TimeSpan.Zero)
+            if (_time.GetElapsedTime(started) >= SourceWait)
                 return false;
             await Task.Delay(SourcePollInterval, _time, ct);
         }
