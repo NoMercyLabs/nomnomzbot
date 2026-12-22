@@ -401,6 +401,9 @@ const button = (label: string): HTMLButtonElement =>
     b.textContent?.includes(label),
   ) as HTMLButtonElement;
 
+const moreMenu = (): HTMLElement =>
+  document.body.querySelector('[data-overlays-more]') as HTMLElement;
+
 const typeSearch = async (value: string): Promise<void> => {
   const input = document.body.querySelector('input[type="search"]') as HTMLInputElement;
 
@@ -612,6 +615,27 @@ describe('OverlaysView', () => {
 
     expect(panel).not.toBeNull();
     expect(panel.closest('[data-slot="side-panel"]')).not.toBeNull();
+  });
+
+  // Stoney 2026-12-22, on the 390 wide header: "do i really need to call the button stack out?"
+  it('opens the audio levels from the More menu of a narrow header', async () => {
+    await open('/app/overlays');
+    moreMenu().dispatchEvent(new KeyboardEvent('keydown', { key: 'Enter', bubbles: true }));
+    await settle();
+    document.body.querySelector<HTMLElement>('[data-more-audio]')?.click();
+    await settle();
+
+    expect(document.body.querySelector('[data-view="audio-mix"]')).not.toBeNull();
+  });
+
+  it('asks before a new overlay key from the More menu of a narrow header', async () => {
+    await open('/app/overlays');
+    moreMenu().dispatchEvent(new KeyboardEvent('keydown', { key: 'Enter', bubbles: true }));
+    await settle();
+    document.body.querySelector<HTMLElement>('[data-more-overlay-key]')?.click();
+    await settle();
+
+    expect(document.body.textContent).toContain(en.dashboard.overlays.overlayKey.title);
   });
 
   // A key that is already plain ("follow") shows once, not as a name with the same word under it.

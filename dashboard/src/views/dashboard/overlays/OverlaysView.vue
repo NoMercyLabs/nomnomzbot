@@ -14,6 +14,7 @@
 // Tab counts come from the loaded list: the bot has no count endpoint.
 // The audio levels are channel-wide, not one overlay's, so they open from the header in their own drawer.
 // The overlay key is channel-wide too: a new one breaks every address at once, so it asks first.
+import MenuDotsHorizontal from '~icons/nnz/menu-dots-horizontal';
 import Rotate from '~icons/nnz/rotate';
 import VolumeTwo from '~icons/nnz/volume-two';
 import { computed, ref } from 'vue';
@@ -33,6 +34,12 @@ import PanelBeside from '@/components/layout/PanelBeside.vue';
 import ReadOnlyScope from '@/components/layout/ReadOnlyScope.vue';
 import SidePanel from '@/components/layout/SidePanel.vue';
 import { Button } from '@/components/ui/button';
+import {
+  DropdownMenu,
+  DropdownMenuContent,
+  DropdownMenuItem,
+  DropdownMenuTrigger,
+} from '@/components/ui/dropdown-menu';
 import { useCan } from '@/composables/useCan';
 import { useCurrentChannel } from '@/composables/useCurrentChannel';
 import { useFilteredResourceList } from '@/composables/useFilteredResourceList';
@@ -133,13 +140,21 @@ function open(id: string | null): void {
 <template>
   <PageHeader :title="$t('dashboard.overlays.title')">
     <template #actions>
-      <Button v-if="can('sounds:read')" variant="outline" size="sm" @click="audioOpen = true">
+      <!-- A narrow header keeps the title and one More menu; the two secondary actions wait inside it. -->
+      <Button
+        v-if="can('sounds:read')"
+        class="@max-2xl:hidden"
+        variant="outline"
+        size="sm"
+        @click="audioOpen = true"
+      >
         <VolumeTwo aria-hidden="true" />
         {{ $t("dashboard.overlays.audioMix.open") }}
       </Button>
       <Button
         v-if="can('widget:write')"
         data-overlay-key
+        class="@max-2xl:hidden"
         variant="outline"
         size="sm"
         :disabled="rotateKey.isPending.value"
@@ -148,6 +163,34 @@ function open(id: string | null): void {
         <Rotate aria-hidden="true" />
         {{ $t("dashboard.overlays.overlayKey.button") }}
       </Button>
+      <DropdownMenu v-if="can('sounds:read') || can('widget:write')">
+        <DropdownMenuTrigger as-child>
+          <Button
+            data-overlays-more
+            class="@2xl:hidden"
+            variant="ghost"
+            size="icon"
+            :aria-label="$t('dashboard.overlays.more')"
+          >
+            <MenuDotsHorizontal class="size-5" aria-hidden="true" />
+          </Button>
+        </DropdownMenuTrigger>
+        <DropdownMenuContent align="end">
+          <DropdownMenuItem v-if="can('sounds:read')" data-more-audio @select="audioOpen = true">
+            <VolumeTwo aria-hidden="true" />
+            {{ $t("dashboard.overlays.audioMix.open") }}
+          </DropdownMenuItem>
+          <DropdownMenuItem
+            v-if="can('widget:write')"
+            data-more-overlay-key
+            :disabled="rotateKey.isPending.value"
+            @select="keyConfirmOpen = true"
+          >
+            <Rotate aria-hidden="true" />
+            {{ $t("dashboard.overlays.overlayKey.button") }}
+          </DropdownMenuItem>
+        </DropdownMenuContent>
+      </DropdownMenu>
       <PageCreateButton
         :label="$t('dashboard.overlays.new')"
         :disabled-reason="can('widget:write') ? undefined : $t('common.readOnly')"
