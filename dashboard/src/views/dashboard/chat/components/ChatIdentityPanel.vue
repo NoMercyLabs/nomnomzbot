@@ -232,7 +232,7 @@ function applyHex(): void {
             role="radio"
             :aria-checked="isWorn(badge.setId, badge.version)"
             :disabled="selectBadge.isPending.value"
-            class="flex min-h-11 items-center gap-2 rounded-lg border-2 px-3 text-sm focus-visible:ring-2 focus-visible:ring-ring disabled:opacity-50"
+            class="flex h-11 items-center gap-2 rounded-lg border-2 px-3 text-sm focus-visible:ring-2 focus-visible:ring-ring disabled:opacity-50"
             :class="isWorn(badge.setId, badge.version)
               ? 'border-foreground'
               : 'border-transparent'"
