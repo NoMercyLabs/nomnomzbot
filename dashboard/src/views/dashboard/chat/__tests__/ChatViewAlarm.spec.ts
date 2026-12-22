@@ -37,7 +37,11 @@ type Call = {
   body: unknown;
 };
 type Options = { body?: unknown };
-type Answer = { data?: { data: unknown }; response: { status: number; ok: boolean } };
+type Answer = {
+  data?: { data: unknown };
+  error?: unknown;
+  response: { status: number; ok: boolean };
+};
 
 const state = vi.hoisted(() => ({
   shieldOn: false,
@@ -47,6 +51,11 @@ const state = vi.hoisted(() => ({
     endedAt: null;
   }[],
   held: new Set<string>(),
+  startRefusal: null as {
+    title: string;
+    detail: string;
+    status: number;
+  } | null,
   calls: [] as {
     method: string;
     path: string;
@@ -93,6 +102,11 @@ vi.mock('@/api/client', () => ({
         path,
         body: options?.body,
       });
+
+      const refusal = state.startRefusal;
+
+      if (refusal !== null && path.endsWith('/spam-defense/lockdown'))
+        return { error: refusal, response: { status: refusal.status, ok: false } };
 
       return { data: { data: null }, response: ok };
     },
@@ -143,7 +157,7 @@ async function settle(): Promise<void> {
   await flushPromises();
 }
 
-async function open(viewerChat = false): Promise<void> {
+async function open(viewerChat = false, path = '/app/chat'): Promise<void> {
   const router = createRouter({
     history: createMemoryHistory(),
     routes: [
@@ -157,11 +171,12 @@ async function open(viewerChat = false): Promise<void> {
         path: '/popout/chat',
         name: 'popout-chat',
         component: { template: '<div />' },
+        meta: { popout: true },
       },
     ],
   });
 
-  await router.push('/app/chat');
+  await router.push(path);
   queries = new QueryClient({ defaultOptions: { queries: { retry: false } } });
 
   const framed = defineComponent(() => () => h(TooltipProvider, () =>
@@ -208,7 +223,12 @@ const callsTo = (method: string, path: string): Call[] =>
   state.calls.filter((call) =>
     call.method === method && call.path === path);
 
+const panicButton = (): HTMLElement | null =>
+  document.body.querySelector<HTMLElement>('[data-chat-panic]');
+const lockdownStartPath = '/api/v{version}/channels/{channelId}/spam-defense/lockdown';
+
 beforeEach(() => {
+  state.startRefusal = null;
   state.shieldOn = false;
   state.windows = [];
   state.held = new Set(moderatorKeys);
@@ -361,5 +381,74 @@ describe('the chat alarm', () => {
 
     expect(alarm()).toBeNull();
     expect(callsTo('GET', shieldPath)).toEqual([]);
+  });
+});
+
+// Stoney 2026-12-22: "i also need the panic button in the chat header".
+describe('the panic button', () => {
+  it('starts the lockdown with one press, and the alarm bar takes its place', async () => {
+    await open();
+
+    expect(document.body.querySelector('[data-chat-controls] [data-chat-panic]')).not.toBeNull();
+
+    state.windows = [lockdownWindow];
+    panicButton()?.click();
+    await settle();
+
+    expect(callsTo('POST', lockdownStartPath).map((call) =>
+      (call.body as { platform: string }).platform)).toEqual(['twitch']);
+
+    expect(alertText()).toBe('Lockdown is on');
+    expect(panicButton()).toBeNull();
+  });
+
+  it('is absent without the lockdown manage permission', async () => {
+    state.held.delete('spam:lockdown:manage');
+
+    await open();
+
+    expect(panicButton()).toBeNull();
+  });
+
+  it('is absent while shield mode is on', async () => {
+    state.shieldOn = true;
+
+    await open();
+
+    expect(panicButton()).toBeNull();
+  });
+
+  it('sits in the dock header bar, not inside its more menu', async () => {
+    await open(false, '/popout/chat');
+
+    const button = document.body.querySelector('[data-dock-header] [data-chat-panic]');
+
+    expect(button).not.toBeNull();
+    expect(button?.closest('[role="menu"]')).toBeNull();
+    expect(button?.parentElement?.contains(document.body.querySelector('[data-dock-more]'))).toBe(true);
+  });
+
+  it('says in the header notice why the lockdown did not start', async () => {
+    state.startRefusal = {
+      title: 'Conflict',
+      detail: 'Spam defense is off for this channel.',
+      status: 409,
+    };
+
+    await open();
+    panicButton()?.click();
+    await settle();
+
+    const notice = document.body.querySelector('[data-panic-failed]')?.textContent ?? '';
+
+    expect(notice).toContain('The lockdown did not start:');
+    expect(notice).toContain('Spam defense is off for this channel.');
+    expect(panicButton()).not.toBeNull();
+  });
+
+  it('never shows in the viewer chat', async () => {
+    await open(true);
+
+    expect(panicButton()).toBeNull();
   });
 });
