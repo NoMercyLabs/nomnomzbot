@@ -84,6 +84,25 @@ public sealed class LockdownService : ILockdownService
         return open.Select(ToStatus).ToList();
     }
 
+    public async Task<bool> IsOutputSilencedAsync(
+        Guid broadcasterId,
+        LockdownOutput output,
+        CancellationToken ct = default
+    )
+    {
+        DateTimeOffset now = _time.GetUtcNow();
+        List<LockdownWindowRecord> open = await _db
+            .LockdownWindows.IgnoreQueryFilters()
+            .Where(w =>
+                w.BroadcasterId == broadcasterId
+                && w.EndedAt == null
+                && w.ExpiresAt > now.UtcDateTime
+                && w.DeletedAt == null
+            )
+            .ToListAsync(ct);
+        return open.Select(ToWindow).Any(w => w.Silences(output, now));
+    }
+
     public async Task<Result<LockdownWindowStatus>> EngageAsync(
         Guid broadcasterId,
         string platform,
@@ -465,6 +484,14 @@ public sealed class LockdownService : ILockdownService
 
     private static List<T> Deserialize<T>(string json) =>
         JsonSerializer.Deserialize<List<T>>(json, Json) ?? [];
+
+    private static LockdownWindow ToWindow(LockdownWindowRecord record) =>
+        new(
+            record.Platform,
+            record.Trigger,
+            AsUtc(record.StartedAt),
+            AsUtc(record.ExpiresAt) - AsUtc(record.StartedAt)
+        );
 
     private static LockdownWindowStatus ToStatus(LockdownWindowRecord window) =>
         new(
