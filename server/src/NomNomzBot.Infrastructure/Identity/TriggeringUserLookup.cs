@@ -1,0 +1,95 @@
+// -----------------------------------------------------------------------------
+//  Copyright (c) NoMercy Labs.
+//
+//  This file is part of NomNomzBot. You may use, change and share it for free,
+//  for any noncommercial purpose, under the PolyForm Noncommercial License
+//  1.0.0. You may not earn money with it. Distributed WITHOUT ANY WARRANTY.
+//  See LICENSE for details, and TRADEMARKS.md for the name and logo.
+//
+//  SPDX-License-Identifier: PolyForm-Noncommercial-1.0.0
+// -----------------------------------------------------------------------------
+
+using NomNomzBot.Application.Abstractions.Pipeline;
+using NomNomzBot.Application.Commands.Builtin;
+using NomNomzBot.Application.Common.Models;
+using NomNomzBot.Application.Identity.Dtos;
+using NomNomzBot.Application.Identity.Services;
+using NomNomzBot.Domain.Identity.Enums;
+
+namespace NomNomzBot.Infrastructure.Identity;
+
+/// <summary>
+/// The one way a chat command or pipeline run turns an external user id into our user. An external id is only
+/// unique together with its platform, so every lookup here names the platform the id came from.
+/// </summary>
+internal static class TriggeringUserLookup
+{
+    /// <summary>The user who typed the command.</summary>
+    public static Task<Result<UserDto>> GetOrCreateTriggeringUserAsync(
+        this IUserService users,
+        BuiltinCommandContext context,
+        CancellationToken cancellationToken
+    ) =>
+        users.GetOrCreateAsync(
+            context.TriggeringUserId,
+            context.TriggeringUserLogin,
+            context.TriggeringUserDisplayName,
+            context.TriggeringPlatform ?? AuthEnums.Platform.Twitch,
+            cancellationToken
+        );
+
+    /// <summary>The user who started the pipeline run.</summary>
+    public static Task<Result<UserDto>> GetOrCreateTriggeringUserAsync(
+        this IUserService users,
+        PipelineExecutionContext run
+    ) =>
+        users.GetOrCreateAsync(
+            run.TriggeredByUserId,
+            run.Variables.GetValueOrDefault("user.name") ?? run.TriggeredByDisplayName,
+            run.TriggeredByDisplayName,
+            run.TriggeredByPlatform
+                ?? run.Variables.GetValueOrDefault("user.provider")
+                ?? AuthEnums.Platform.Twitch,
+            run.CancellationToken
+        );
+
+    /// <summary>
+    /// The user an action is aimed at. A mention is looked up on Twitch, so its id is a Twitch id; the person
+    /// who started the run keeps their own platform.
+    /// </summary>
+    public static Task<Result<UserDto>> GetOrCreateTargetUserAsync(
+        this IUserService users,
+        PipelineExecutionContext run,
+        string targetId,
+        string login,
+        string displayName
+    ) =>
+        IsTriggeringUser(run, targetId) switch
+        {
+            true => users.GetOrCreateTriggeringUserAsync(run),
+            false => users.GetOrCreateAsync(
+                targetId,
+                login,
+                displayName,
+                AuthEnums.Platform.Twitch,
+                run.CancellationToken
+            ),
+        };
+
+    // A mentioned Twitch user can hold the same number as the chatter; their different name tells them apart.
+    private static bool IsTriggeringUser(PipelineExecutionContext run, string targetId)
+    {
+        if (targetId != run.TriggeredByUserId)
+            return false;
+        if (run.Variables.GetValueOrDefault("target.id") != targetId)
+            return true;
+
+        string? targetName = run.Variables.GetValueOrDefault("target.name");
+        return targetName is null
+            || string.Equals(
+                targetName,
+                run.Variables.GetValueOrDefault("user.name") ?? run.TriggeredByDisplayName,
+                StringComparison.OrdinalIgnoreCase
+            );
+    }
+}

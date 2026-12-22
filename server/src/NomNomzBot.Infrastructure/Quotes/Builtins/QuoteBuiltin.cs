@@ -19,6 +19,7 @@ using NomNomzBot.Application.Identity.Services;
 using NomNomzBot.Application.Quotes.Dtos;
 using NomNomzBot.Application.Quotes.Services;
 using NomNomzBot.Infrastructure.Commands.Builtins;
+using NomNomzBot.Infrastructure.Identity;
 
 namespace NomNomzBot.Infrastructure.Quotes.Builtins;
 
@@ -468,12 +469,7 @@ public sealed class QuoteBuiltin : IBuiltinCommand
         CancellationToken ct
     )
     {
-        Result<UserDto> invoker = await _users.GetOrCreateAsync(
-            context.TriggeringUserId,
-            context.TriggeringUserLogin,
-            context.TriggeringUserDisplayName,
-            cancellationToken: ct
-        );
+        Result<UserDto> invoker = await _users.GetOrCreateTriggeringUserAsync(context, ct);
         if (invoker.IsFailure || !Guid.TryParse(invoker.Value.Id, out Guid invokerId))
             return Result.Failure<Guid>(
                 "Your account could not be resolved — try again.",

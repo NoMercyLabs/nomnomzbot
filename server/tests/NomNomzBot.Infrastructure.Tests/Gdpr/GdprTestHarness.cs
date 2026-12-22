@@ -39,6 +39,7 @@ internal sealed class GdprTestDbContext : DbContext, IApplicationDbContext
     private static readonly HashSet<Type> KeptEntityTypes =
     [
         typeof(User),
+        typeof(UserIdentity),
         typeof(Pronoun),
         typeof(ChatMessage),
         typeof(Record),
@@ -67,6 +68,7 @@ internal sealed class GdprTestDbContext : DbContext, IApplicationDbContext
 
     // ── Mapped surface (what the erasure/export/opt-out/consent flows touch) ──
     public DbSet<User> Users => Set<User>();
+    public DbSet<UserIdentity> UserIdentities => Set<UserIdentity>();
     public DbSet<Pronoun> Pronouns => Set<Pronoun>();
     public DbSet<ChatMessage> ChatMessages => Set<ChatMessage>();
     public DbSet<Record> Records => Set<Record>();
@@ -108,6 +110,7 @@ internal sealed class GdprTestDbContext : DbContext, IApplicationDbContext
         }
 
         b.Entity<User>().HasKey(e => e.Id);
+        b.Entity<UserIdentity>().HasKey(e => e.Id);
 
         b.Entity<ChatMessage>().HasKey(e => e.Id);
         b.Entity<ChatMessage>().Ignore(e => e.Fragments).Ignore(e => e.Badges);
@@ -138,7 +141,6 @@ internal sealed class GdprTestDbContext : DbContext, IApplicationDbContext
     }
 
     // ── Unmapped IApplicationDbContext surface — never reached by these tests ──
-    public DbSet<UserIdentity> UserIdentities => throw new NotSupportedException();
     public DbSet<Channel> Channels => throw new NotSupportedException();
     public DbSet<NomNomzBot.Domain.Billing.Entities.TenantLimitOverride> TenantLimitOverrides =>
         throw new NotSupportedException();

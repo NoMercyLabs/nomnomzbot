@@ -188,12 +188,7 @@ public sealed class GdprSelfServiceExecutor
         CancellationToken ct
     )
     {
-        Result<UserDto> user = await _users.GetOrCreateAsync(
-            context.TriggeringUserId,
-            context.TriggeringUserLogin,
-            context.TriggeringUserDisplayName,
-            cancellationToken: ct
-        );
+        Result<UserDto> user = await _users.GetOrCreateTriggeringUserAsync(context, ct);
         return user.IsSuccess && Guid.TryParse(user.Value.Id, out Guid subjectId)
             ? subjectId
             : null;

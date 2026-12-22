@@ -18,7 +18,9 @@ using NomNomzBot.Application.Common.Models;
 using NomNomzBot.Application.Contracts.Gdpr;
 using NomNomzBot.Application.Identity.Services;
 using NomNomzBot.Application.Services;
+using NomNomzBot.Domain.Chat.Entities;
 using NomNomzBot.Domain.Identity.Entities;
+using NomNomzBot.Domain.Identity.Enums;
 using NomNomzBot.Domain.Identity.Events;
 using NomNomzBot.Domain.Platform.Entities;
 using NomNomzBot.Domain.Platform.Interfaces;
@@ -150,15 +152,10 @@ public sealed class ErasureService : IErasureService
         if (user is null)
             return Result.Failure<ErasurePreviewDto>("The subject was not found.", "NOT_FOUND");
 
-        // ChatMessage.UserId and Record.UserId hold the platform id; a subject without one owns none.
+        int chatMessages = await MessagesOf(_db.ChatMessages.IgnoreQueryFilters(), user)
+            .CountAsync(cancellationToken);
+        // Record.UserId holds the Twitch id; a subject without one owns none.
         string? platformId = user.TwitchUserId;
-        int chatMessages = (platformId is null) switch
-        {
-            true => 0,
-            false => await _db
-                .ChatMessages.IgnoreQueryFilters()
-                .CountAsync(m => m.UserId == platformId, cancellationToken),
-        };
         int records = (platformId is null) switch
         {
             true => 0,
@@ -219,6 +216,21 @@ public sealed class ErasureService : IErasureService
             new ErasurePreviewDto(user.IsAnonymized, categories.Sum(c => c.RowCount), categories)
         );
     }
+
+    /// <summary>
+    /// The chat lines <paramref name="user"/> wrote. <c>ChatMessage.UserId</c> is the id on the line's own platform,
+    /// so it is matched together with that platform: another person can hold the same number elsewhere.
+    /// </summary>
+    private IQueryable<ChatMessage> MessagesOf(IQueryable<ChatMessage> messages, User user) =>
+        messages.Where(message =>
+            (message.Provider == AuthEnums.Platform.Twitch && message.UserId == user.TwitchUserId)
+            || _db.UserIdentities.Any(identity =>
+                identity.UserId == user.Id
+                && identity.DeletedAt == null
+                && identity.Provider == message.Provider
+                && identity.ProviderUserId == message.UserId
+            )
+        );
 
     // Zero-count categories are omitted entirely: the client renders the explicit "nothing would be
     // destroyed" sentence off an empty list, and never a misleading "0 chat messages" line.
@@ -480,16 +492,10 @@ public sealed class ErasureService : IErasureService
         }
 
         // 2. Hard delete: chat messages (erasure is a hard delete, not a soft delete).
-        //    ChatMessage.UserId holds the platform id. ExecuteDeleteAsync bypasses SoftDeleteInterceptor,
-        //    which would turn a RemoveRange into a soft delete and leave the text in the table.
-        int messageCount = 0;
-        if (user.TwitchUserId is not null)
-        {
-            messageCount = await _db
-                .ChatMessages.IgnoreQueryFilters()
-                .Where(m => m.UserId == user.TwitchUserId)
-                .ExecuteDeleteAsync(cancellationToken);
-        }
+        //    ExecuteDeleteAsync bypasses SoftDeleteInterceptor, which would turn a RemoveRange into a soft
+        //    delete and leave the text in the table.
+        int messageCount = await MessagesOf(_db.ChatMessages.IgnoreQueryFilters(), user)
+            .ExecuteDeleteAsync(cancellationToken);
         CountStep(tablesAffected, ref rowsAffected, "ChatMessages", messageCount);
 
         // 3. Hard delete: records (redemption/moderation history rows keyed by the platform id).
@@ -735,8 +741,7 @@ public sealed class ErasureService : IErasureService
 
         string? platformId = user.TwitchUserId;
 
-        var chatMessages = await _db
-            .ChatMessages.Where(m => platformId != null && m.UserId == platformId)
+        var chatMessages = await MessagesOf(_db.ChatMessages, user)
             .OrderByDescending(m => m.CreatedAt)
             .Select(m => new
             {

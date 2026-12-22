@@ -20,6 +20,7 @@ using NomNomzBot.Application.Common.Models;
 using NomNomzBot.Application.Identity.Dtos;
 using NomNomzBot.Application.Identity.Services;
 using NomNomzBot.Application.ViewerData.Services;
+using NomNomzBot.Infrastructure.Identity;
 
 namespace NomNomzBot.Infrastructure.ViewerData.PipelineActions;
 
@@ -278,13 +279,9 @@ internal static class ViewerDataActionSupport
         {
             string login = ctx.Variables.GetValueOrDefault("target.name") ?? resolved;
             string display = ctx.Variables.GetValueOrDefault("target") ?? login;
-            return await GetOrCreateAsync(
-                users,
-                resolved,
-                login,
-                display,
-                verb,
-                ctx.CancellationToken
+            return ToUserId(
+                await users.GetOrCreateTargetUserAsync(ctx, resolved, login, display),
+                verb
             );
         }
 
@@ -303,7 +300,7 @@ internal static class ViewerDataActionSupport
         };
     }
 
-    private static Task<Result<Guid>> ResolveTriggeringViewerAsync(
+    private static async Task<Result<Guid>> ResolveTriggeringViewerAsync(
         IUserService users,
         PipelineExecutionContext ctx,
         string verb
@@ -312,33 +309,13 @@ internal static class ViewerDataActionSupport
         // Redemption-triggered pipelines carry the platform user Guid; chat-triggered ones carry the
         // provider's external id.
         if (Guid.TryParse(ctx.TriggeredByUserId, out Guid alreadyGuid))
-            return Task.FromResult(Result.Success(alreadyGuid));
+            return Result.Success(alreadyGuid);
 
-        return GetOrCreateAsync(
-            users,
-            ctx.TriggeredByUserId,
-            ctx.Variables.GetValueOrDefault("user.name") ?? ctx.TriggeredByDisplayName,
-            ctx.TriggeredByDisplayName,
-            verb,
-            ctx.CancellationToken
-        );
+        return ToUserId(await users.GetOrCreateTriggeringUserAsync(ctx), verb);
     }
 
-    private static async Task<Result<Guid>> GetOrCreateAsync(
-        IUserService users,
-        string externalUserId,
-        string username,
-        string displayName,
-        string verb,
-        CancellationToken ct
-    )
+    private static Result<Guid> ToUserId(Result<UserDto> user, string verb)
     {
-        Result<UserDto> user = await users.GetOrCreateAsync(
-            externalUserId,
-            username,
-            displayName,
-            cancellationToken: ct
-        );
         if (user.IsFailure)
             return Result.Failure<Guid>(
                 user.ErrorMessage ?? $"{verb}: the viewer could not be resolved.",

@@ -18,6 +18,7 @@ using NomNomzBot.Application.Identity.Dtos;
 using NomNomzBot.Application.Identity.Services;
 using NomNomzBot.Domain.Identity.Entities;
 using NomNomzBot.Domain.Identity.Enums;
+using NomNomzBot.Infrastructure.Identity;
 
 namespace NomNomzBot.Infrastructure.Commands.Builtins;
 
@@ -61,13 +62,7 @@ public abstract class LurkBuiltinBase : IBuiltinCommand
         CancellationToken ct = default
     )
     {
-        Result<UserDto> caller = await _users.GetOrCreateAsync(
-            context.TriggeringUserId,
-            context.TriggeringUserLogin,
-            context.TriggeringUserDisplayName,
-            provider: context.TriggeringPlatform ?? AuthEnums.Platform.Twitch,
-            cancellationToken: ct
-        );
+        Result<UserDto> caller = await _users.GetOrCreateTriggeringUserAsync(context, ct);
         if (caller.IsFailure)
             return Result.Success(
                 await _composer.ComposeAsync(

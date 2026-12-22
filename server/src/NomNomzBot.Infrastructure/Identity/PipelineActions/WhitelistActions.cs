@@ -45,12 +45,8 @@ internal static class WhitelistCommandSupport
         string verb
     )
     {
-        Result<Application.Identity.Dtos.UserDto> invoker = await users.GetOrCreateAsync(
-            ctx.TriggeredByUserId,
-            ctx.Variables.GetValueOrDefault("user.name") ?? ctx.TriggeredByDisplayName,
-            ctx.TriggeredByDisplayName,
-            cancellationToken: ctx.CancellationToken
-        );
+        Result<Application.Identity.Dtos.UserDto> invoker =
+            await users.GetOrCreateTriggeringUserAsync(ctx);
         if (invoker.IsFailure || !Guid.TryParse(invoker.Value.Id, out Guid invokerId))
             return Result.Failure<Guid>($"{verb}: the invoking user could not be resolved");
 
@@ -74,8 +70,8 @@ internal static class WhitelistCommandSupport
     )
     {
         string targetVariable = action.GetString("target_variable") ?? "target.id";
-        string? targetTwitchId = ctx.Variables.GetValueOrDefault(targetVariable);
-        if (string.IsNullOrWhiteSpace(targetTwitchId))
+        string? targetId = ctx.Variables.GetValueOrDefault(targetVariable);
+        if (string.IsNullOrWhiteSpace(targetId))
             return Task.FromResult(
                 Result.Failure<Guid>(
                     $"{verb}: no target — mention a user with @name",
@@ -83,9 +79,9 @@ internal static class WhitelistCommandSupport
                 )
             );
 
-        string login = ctx.Variables.GetValueOrDefault("target.name") ?? targetTwitchId;
+        string login = ctx.Variables.GetValueOrDefault("target.name") ?? targetId;
         string display = ctx.Variables.GetValueOrDefault("target.display") ?? login;
-        return ResolveUserAsync(users, targetTwitchId, login, display, verb, ctx.CancellationToken);
+        return ResolveUserAsync(users, ctx, targetId, login, display, verb);
     }
 
     public static string TargetLabel(PipelineExecutionContext ctx) =>
@@ -95,18 +91,18 @@ internal static class WhitelistCommandSupport
 
     private static async Task<Result<Guid>> ResolveUserAsync(
         IUserService users,
+        PipelineExecutionContext ctx,
         string platformUserId,
         string username,
         string displayName,
-        string verb,
-        CancellationToken ct
+        string verb
     )
     {
-        Result<Application.Identity.Dtos.UserDto> user = await users.GetOrCreateAsync(
+        Result<Application.Identity.Dtos.UserDto> user = await users.GetOrCreateTargetUserAsync(
+            ctx,
             platformUserId,
             username,
-            displayName,
-            cancellationToken: ct
+            displayName
         );
         if (user.IsFailure)
             return Result.Failure<Guid>(
