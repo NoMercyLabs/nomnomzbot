@@ -9,11 +9,11 @@
   SPDX-License-Identifier: PolyForm-Noncommercial-1.0.0
 -->
 <script setup lang="ts">
-// A check without code: each rule is three choices (what to look at, how it compares, the value),
-// and the rules pass together ("all") or alone ("any").
+// A check without code: each rule picks what to look at, then shows the named fields its kind needs
+// (CONDITION_FIELDS), and the rules pass together ("all") or alone ("any").
 import Add from '~icons/nnz/add';
 import Cross from '~icons/nnz/cross';
-import { computed } from 'vue';
+import { computed, useId } from 'vue';
 import { useI18n } from 'vue-i18n';
 
 import type { CheckRule, PipelineCheckGroup } from '@/api/pipelines';
@@ -21,7 +21,9 @@ import { testRunRoles } from '@/api/vocabulary';
 import InlineNotice from '@/components/layout/InlineNotice.vue';
 import OptionSelect from '@/components/layout/OptionSelect.vue';
 import { Button } from '@/components/ui/button';
+import { Checkbox } from '@/components/ui/checkbox';
 import { Input } from '@/components/ui/input';
+import { Label } from '@/components/ui/label';
 import { merge } from '@/lib/array';
 
 import {
@@ -29,16 +31,17 @@ import {
   CHECK_MATCHES,
   CHECK_OPERATORS,
   CHECK_VALUES,
+  CONDITION_FIELDS,
+  fieldValue,
   ROLE_SUBJECT,
   ruleFor,
   subjectOf,
   withAddedRule,
+  withField,
   withoutRule,
   withRule,
 } from './checkRules';
 import { subjectWords } from './stepWords';
-
-type Comparison = Extract<CheckRule, { type: 'comparison' }>;
 
 const props = defineProps<{
   check: PipelineCheckGroup;
@@ -51,6 +54,7 @@ const emit = defineEmits<{
 
 const { t, te } = useI18n();
 const page = 'dashboard.pipelines.workbench.check';
+const uid = useId();
 
 const matchOptions = computed(() =>
   CHECK_MATCHES.map((match) =>
@@ -89,24 +93,21 @@ function setMatch(match: string): void {
     : 'all' });
 }
 
-function setRule(index: number, rule: CheckRule): void {
-  emit('change', withRule(props.check, index, rule));
-}
-
 function setSubject(index: number, subject: string): void {
-  setRule(index, ruleFor(subject));
+  emit('change', withRule(props.check, index, ruleFor(subject)));
 }
 
-function setRole(index: number, role: string): void {
-  setRule(index, { type: 'user_role', min_role: role });
+function setField(
+  index: number,
+  rule: CheckRule,
+  name: string,
+  value: string | number | boolean,
+): void {
+  emit('change', withRule(props.check, index, withField(rule, name, value)));
 }
 
-function setPercent(index: number, percent: string | number): void {
-  setRule(index, { type: 'random', percent: Number(percent) });
-}
-
-function setComparison(index: number, rule: Comparison, part: Partial<Comparison>): void {
-  setRule(index, { ...rule, ...part });
+function fieldId(index: number, name: string): string {
+  return `${uid}-${index}-${name}`;
 }
 </script>
 
@@ -128,57 +129,86 @@ function setComparison(index: number, rule: Comparison, part: Partial<Comparison
         v-for="(rule, index) in check.rules"
         :key="index"
         data-check-rule
-        class="flex flex-wrap items-center gap-2 rounded-xl border p-2"
+        class="flex items-end gap-2 rounded-xl border p-1.5"
       >
-        <OptionSelect
-          data-check-subject
-          class="min-w-40 flex-1"
-          :options="subjectOptions"
-          :model-value="subjectOf(rule)"
-          :aria-label="$t('dashboard.pipelines.workbench.check.subjectLabel')"
-          @update:model-value="setSubject(index, $event)"
-        />
-        <template v-if="rule.type === 'user_role'">
-          <span class="text-sm">{{ $t("dashboard.pipelines.workbench.check.atLeast") }}</span>
-          <OptionSelect
-            data-check-value
-            class="w-40"
-            :options="roleOptions"
-            :model-value="rule.min_role"
-            :aria-label="$t('dashboard.pipelines.workbench.check.valueLabel')"
-            @update:model-value="setRole(index, $event)"
-          />
-        </template>
-        <template v-else-if="rule.type === 'random'">
-          <Input
-            data-check-percent
-            class="w-20"
-            type="number"
-            min="1"
-            max="100"
-            :model-value="rule.percent"
-            :aria-label="$t('dashboard.pipelines.workbench.check.percentLabel')"
-            @update:model-value="setPercent(index, $event)"
-          />
-          <span class="text-sm">{{ $t("dashboard.pipelines.workbench.check.percent") }}</span>
-        </template>
-        <template v-else>
-          <OptionSelect
-            data-check-operator
-            class="w-40"
-            :options="operatorOptions"
-            :model-value="rule.operator"
-            :aria-label="$t('dashboard.pipelines.workbench.check.operatorLabel')"
-            @update:model-value="setComparison(index, rule, { operator: $event })"
-          />
-          <Input
-            data-check-text
-            class="w-28"
-            :model-value="rule.right"
-            :aria-label="$t('dashboard.pipelines.workbench.check.valueLabel')"
-            @update:model-value="setComparison(index, rule, { right: String($event) })"
-          />
-        </template>
+        <div class="flex min-w-0 flex-1 flex-wrap items-end gap-2">
+          <div data-check-field="subject" class="flex min-w-40 flex-1 flex-col gap-1">
+            <Label :for="fieldId(index, 'subject')" class="text-xs text-muted-foreground">
+              {{ $t("dashboard.pipelines.workbench.check.subjectLabel") }}
+            </Label>
+            <OptionSelect
+              :id="fieldId(index, 'subject')"
+              data-check-subject
+              :options="subjectOptions"
+              :model-value="subjectOf(rule)"
+              :aria-label="$t('dashboard.pipelines.workbench.check.subjectLabel')"
+              @update:model-value="setSubject(index, $event)"
+            />
+          </div>
+          <div
+            v-for="field in CONDITION_FIELDS[rule.type]"
+            :key="field.name"
+            :data-check-field="field.name"
+            class="flex gap-1"
+            :class="field.input === 'toggle'
+              ? 'min-w-40 items-center'
+              : 'min-w-28 flex-col'"
+          >
+            <Checkbox
+              v-if="field.input === 'toggle'"
+              :id="fieldId(index, field.name)"
+              data-check-negate
+              :model-value="fieldValue(rule, field.name) === true"
+              @update:model-value="setField(index, rule, field.name, $event === true)"
+            />
+            <Label
+              :for="fieldId(index, field.name)"
+              :class="field.input === 'toggle'
+                ? 'text-sm'
+                : 'text-xs text-muted-foreground'"
+            >
+              {{ $t(`dashboard.pipelines.workbench.check.${field.label}`) }}
+            </Label>
+            <OptionSelect
+              v-if="field.input === 'select' && field.name === 'min_role'"
+              :id="fieldId(index, field.name)"
+              data-check-value
+              :options="roleOptions"
+              :model-value="String(fieldValue(rule, field.name))"
+              :aria-label="$t('dashboard.pipelines.workbench.check.roleLabel')"
+              @update:model-value="setField(index, rule, field.name, $event)"
+            />
+            <OptionSelect
+              v-else-if="field.input === 'select'"
+              :id="fieldId(index, field.name)"
+              data-check-operator
+              :options="operatorOptions"
+              :model-value="String(fieldValue(rule, field.name))"
+              :aria-label="$t('dashboard.pipelines.workbench.check.operatorLabel')"
+              @update:model-value="setField(index, rule, field.name, $event)"
+            />
+            <Input
+              v-else-if="field.input === 'percent'"
+              :id="fieldId(index, field.name)"
+              data-check-percent
+              class="w-24"
+              type="number"
+              min="1"
+              max="100"
+              :model-value="Number(fieldValue(rule, field.name))"
+              :aria-label="$t('dashboard.pipelines.workbench.check.percentLabel')"
+              @update:model-value="setField(index, rule, field.name, Number($event))"
+            />
+            <Input
+              v-else-if="field.input === 'text'"
+              :id="fieldId(index, field.name)"
+              data-check-text
+              :model-value="String(fieldValue(rule, field.name))"
+              :aria-label="$t('dashboard.pipelines.workbench.check.valueLabel')"
+              @update:model-value="setField(index, rule, field.name, String($event))"
+            />
+          </div>
+        </div>
         <Button
           data-check-remove
           type="button"
