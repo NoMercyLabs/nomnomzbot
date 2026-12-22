@@ -317,6 +317,10 @@ function pick(event: MouseEvent): void {
 
   if (target instanceof Element && target.closest('button, a')) return;
 
+  // A drag that marks text ends in a click too: marking text is reading, not picking the line (Stoney
+  // 2026-12-22: "when i highlight a part of a chat message i don't want it to open any menus or dialogs").
+  if ((window.getSelection()?.toString() ?? '') !== '') return;
+
   emit('focus', props.line);
 }
 </script>

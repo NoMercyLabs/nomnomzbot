@@ -1417,6 +1417,28 @@ describe('ChatView display drawer', () => {
       expect(rowOf('m2').dataset.focus).toBe('dim');
     });
 
+    // Stoney 2026-12-22: "when i highlight a part of a chat message i don't want it to open any menus or dialogs".
+    it('does not open the Viewer when the click ends a text selection', async () => {
+      await open();
+
+      const range = document.createRange();
+
+      range.selectNodeContents(rowOf('m1'));
+      window.getSelection()?.addRange(range);
+
+      rowOf('m1').click();
+      await settle();
+
+      expect(viewer()).toBeNull();
+      expect(rowOf('m1').dataset.focus).toBeUndefined();
+
+      window.getSelection()?.removeAllRanges();
+      rowOf('m1').click();
+      await settle();
+
+      expect(viewer()?.textContent).toContain('Alice');
+    });
+
     it('tints the focused lines at 8% primary, never the full accent, and steps the rest back to 70%', async () => {
       await open();
       rowOf('m1').click();
