@@ -308,6 +308,11 @@ export type ChatEvent = {
   recipient: string | null;
 };
 
+// A cheer a person typed: still a chat message, so the chat draws it as a message line with an event header.
+export function isCheerMessage(line: ChatLine): boolean {
+  return !line.event && (line.kind ?? 'message') === 'message' && Number(line.bitsAmount) > 0;
+}
+
 function kindOf(line: ChatLine): EventKind | null {
   if (line.event)
     return lookup(channelEventKinds, line.event.type) ?? null;
@@ -321,7 +326,7 @@ function kindOf(line: ChatLine): EventKind | null {
     return lookup(noticeKinds, notice) ?? null;
   }
 
-  if ((line.kind ?? 'message') === 'message' && Number(line.bitsAmount) > 0)
+  if (isCheerMessage(line))
     return 'cheer';
 
   return null;

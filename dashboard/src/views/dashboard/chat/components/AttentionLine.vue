@@ -10,7 +10,7 @@
 -->
 <script setup lang="ts">
 // A held or flagged item in the chat feed: who, what, why, and Allow or Deny while it is open. While it
-// is open the line carries a warning tint; once anyone resolves it, the line says the verdict and who gave it.
+// is open the line is as loud as the loudest event, so a held message is never lost among them; once anyone resolves it, the line says the verdict and who gave it.
 import { computed } from 'vue';
 import { useI18n } from 'vue-i18n';
 import AlertTriangle from '~icons/nnz/alert-triangle';
@@ -76,6 +76,7 @@ const verdict = computed<string>(() => {
     :display="display"
     :timestamp="item.createdAt"
     :tone="tone"
+    :level="open ? 'loud' : undefined"
     :compact="compact"
   >
     <template #icon>

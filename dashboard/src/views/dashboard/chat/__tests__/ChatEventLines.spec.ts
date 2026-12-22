@@ -18,6 +18,7 @@ import { describe, expect, it } from 'vitest';
 import { createMemoryHistory, createRouter } from 'vue-router';
 
 import type { ChatLine } from '@/api/chat';
+import type { ReviewQueueItem } from '@/api/home';
 import { i18n } from '@/i18n';
 import appWords from '@/i18n/locales/en.json';
 import { channelEventLine } from '@/realtime/channelEventLines';
@@ -25,10 +26,11 @@ import { eventBaseLine, rewardLine } from '@/realtime/redemptionLines';
 
 import { chatDisplayDefaults } from '../chatDisplay';
 import { chatEventOf, eventGroups } from '../chatEvents';
+import AttentionLine from '../components/AttentionLine.vue';
 import EventLine from '../components/EventLine.vue';
 import { keepsLine, shownEvent, type ChatEventDisplay } from '../eventDisplay';
 import en from '../i18n/en.json';
-import { lineToneLoud, lineToneWash } from '../lineTone';
+import { lineMutedText, lineToneIcon, lineToneLoud, lineToneWash } from '../lineTone';
 
 i18n.global.mergeLocaleMessage('en', appWords);
 i18n.global.mergeLocaleMessage('en', en);
@@ -134,6 +136,12 @@ describe('event lines: who, what and how much', () => {
     expect(wrapper.get('[data-event-message]').text()).toBe('love the stream');
   });
 
+  it('an amount never breaks across two rows', () => {
+    const classes = mounted(raid).get('[data-event-amount]').classes();
+
+    expect(classes).toContain('whitespace-nowrap');
+  });
+
   it('a gift bomb counts the subs', () => {
     expect(amounts(mounted(giftBomb))).toEqual(['10 subs', 'Tier 1']);
   });
@@ -196,9 +204,63 @@ describe('event levels', () => {
     expect(quiet).not.toContain('ring-1');
   });
 
+  // Measured on rendered pixels, 2026-12-22: the muted text on a 20% tint fell to 4.27:1 and the raid icon to 2.78:1.
+  it('a loud line mixes its muted text toward the text color, and its muted words read that', () => {
+    const loud = frameClasses(mounted(raid));
+    const clear = frameClasses(mounted(resub));
+
+    expect(loud.some((name) => name.startsWith('[--line-muted:color-mix'))).toBe(true);
+    expect(clear.some((name) => name.startsWith('[--line-muted:'))).toBe(false);
+    expect(mounted(raid).get('[data-event-verb]').classes()).toContain(lineMutedText);
+    expect(mounted(raid).get('time').classes()).toContain(lineMutedText);
+  });
+
+  it('the primary icon is mixed toward the text color so it holds 3:1 on the tint', () => {
+    expect(lineToneIcon.primary).toContain('color-mix');
+  });
+
   it('a loud and a clear label are semibold; a quiet label is medium', () => {
     expect(mounted(raid).get('[data-line-label]').classes()).toContain('font-semibold');
     expect(mounted(follow as ChatLine).get('[data-line-label]').classes()).toContain('font-medium');
+  });
+});
+
+describe('an event with no person', () => {
+  it('starts at the line\'s edge, with no gap where a name would be', () => {
+    expect(mounted(poll as ChatLine).get('[data-event-title]').classes()).toContain('first:ms-0');
+  });
+});
+
+describe('a held message among events', () => {
+  const held = {
+    id: 'q1',
+    source: 'automod',
+    status: 'pending',
+    targetTwitchUserId: 'u1',
+    targetUsernameSnapshot: 'Held',
+    messageContentSnapshot: 'held for review',
+    autoModCategory: 'aggression',
+    createdAt: '2026-12-22T20:00:00Z',
+  } as const satisfies ReviewQueueItem;
+
+  const attention = (status: string): VueWrapper =>
+    mount(AttentionLine, {
+      props: {
+        item: { ...held, status },
+        display: chatDisplayDefaults,
+        canResolve: true,
+      },
+      global: { plugins: [i18n, createPinia()] },
+    });
+
+  it('an open item takes the loud tint and ring, so it outranks every event', () => {
+    const loudClasses = lineToneLoud.warning.split(' ');
+
+    expect(frameClasses(attention('pending'))).toEqual(expect.arrayContaining(loudClasses));
+  });
+
+  it('a resolved item drops back to a plain line', () => {
+    expect(frameClasses(attention('allowed'))).not.toContain('ring-1');
   });
 });
 

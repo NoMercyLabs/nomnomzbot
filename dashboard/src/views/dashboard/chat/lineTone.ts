@@ -24,18 +24,25 @@ export const lineToneWash = {
 
 // The loudest event (a raid, a gift bomb, a hype train level): twice the tint and one inner ring in its tone,
 // the only accent mark a chat line carries.
+// The muted text on that stronger tint is mixed toward the text color: measured 4.27:1 without it. A loud
+// line sets --line-muted; muted text inside a line reads it with lineMutedText (a variable cannot name itself).
+const loudMuted = '[--line-muted:color-mix(in_oklab,var(--muted-foreground)_70%,var(--foreground))]';
+
+export const lineMutedText = 'text-[color:var(--line-muted,var(--muted-foreground))]';
+
 export const lineToneLoud = {
-  neutral: 'bg-muted ring-1 ring-inset ring-foreground/30',
-  primary: 'bg-primary/20 ring-1 ring-inset ring-primary/60',
-  info: 'bg-role-artist/20 ring-1 ring-inset ring-role-artist/60',
-  success: 'bg-success/20 ring-1 ring-inset ring-success/60',
-  warning: 'bg-warning/20 ring-1 ring-inset ring-warning/60',
-  violet: 'bg-role-subscriber/20 ring-1 ring-inset ring-role-subscriber/60',
+  neutral: `${loudMuted} bg-muted ring-1 ring-inset ring-foreground/30`,
+  primary: `${loudMuted} bg-primary/20 ring-1 ring-inset ring-primary/60`,
+  info: `${loudMuted} bg-role-artist/20 ring-1 ring-inset ring-role-artist/60`,
+  success: `${loudMuted} bg-success/20 ring-1 ring-inset ring-success/60`,
+  warning: `${loudMuted} bg-warning/20 ring-1 ring-inset ring-warning/60`,
+  violet: `${loudMuted} bg-role-subscriber/20 ring-1 ring-inset ring-role-subscriber/60`,
 } as const satisfies Record<LineTone, string>;
 
+// The primary pink is 2.78:1 on its own 20% tint in the light theme, so its icon is mixed toward the text color.
 export const lineToneIcon = {
   neutral: 'text-muted-foreground',
-  primary: 'text-primary',
+  primary: 'text-[color-mix(in_oklab,var(--primary)_70%,var(--foreground))]',
   info: 'text-role-artist',
   success: 'text-[color-mix(in_oklab,var(--success)_75%,var(--foreground))]',
   warning: 'text-warning',
