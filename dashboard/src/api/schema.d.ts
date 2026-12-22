@@ -30680,92 +30680,8 @@ export interface paths {
         };
         get?: never;
         put?: never;
-        /** Record the Discord server admin's consent on a guild connection — the server half of the both-opt-in handshake. */
-        post: {
-            parameters: {
-                query?: never;
-                header?: never;
-                path: {
-                    channelId: string;
-                    connectionId: string;
-                    version: string;
-                };
-                cookie?: never;
-            };
-            requestBody: {
-                content: {
-                    "application/json": components["schemas"]["ServerConsentRequest"];
-                    "text/json": components["schemas"]["ServerConsentRequest"];
-                    "application/*+json": components["schemas"]["ServerConsentRequest"];
-                };
-            };
-            responses: {
-                /** @description OK */
-                200: {
-                    headers: {
-                        [name: string]: unknown;
-                    };
-                    content: {
-                        "application/json": components["schemas"]["StatusResponseOfObject"];
-                    };
-                };
-                /** @description Bad Request */
-                400: {
-                    headers: {
-                        [name: string]: unknown;
-                    };
-                    content: {
-                        "application/json": components["schemas"]["StatusResponseOfObject"];
-                    };
-                };
-                /** @description Unauthorized */
-                401: {
-                    headers: {
-                        [name: string]: unknown;
-                    };
-                    content: {
-                        "application/json": components["schemas"]["StatusResponseOfObject"];
-                    };
-                };
-                /** @description Forbidden */
-                403: {
-                    headers: {
-                        [name: string]: unknown;
-                    };
-                    content: {
-                        "application/json": components["schemas"]["StatusResponseOfObject"];
-                    };
-                };
-                /** @description Not Found */
-                404: {
-                    headers: {
-                        [name: string]: unknown;
-                    };
-                    content: {
-                        "application/json": components["schemas"]["StatusResponseOfObject"];
-                    };
-                };
-                /** @description Too Many Requests */
-                429: {
-                    headers: {
-                        [name: string]: unknown;
-                    };
-                    content: {
-                        "application/json": components["schemas"]["StatusResponseOfObject"];
-                    };
-                };
-                /** @description Internal Server Error */
-                500: {
-                    headers: {
-                        [name: string]: unknown;
-                    };
-                    content: {
-                        "application/json": components["schemas"]["StatusResponseOfObject"];
-                    };
-                };
-            };
-        };
-        /** Withdraw the Discord server's consent from a guild connection, halting notifications until re-approved. */
+        post?: never;
+        /** Withdraw the Discord server's consent from a guild connection, halting notifications until the server is added again through Discord. */
         delete: {
             parameters: {
                 query?: never;
@@ -100310,7 +100226,6 @@ export interface components {
             isAttacked: boolean;
             isLive: boolean;
             usesBot: boolean;
-            runsAsBroadcaster: boolean;
         };
         /** @description Whether this channel takes part in moderators' mass bans across their channels (off until the owner says so). */
         MassBanOptIn: {
@@ -100320,11 +100235,15 @@ export interface components {
          * @description A list of accounts to ban across every channel the caller moderates. IReadOnlyList&lt;string&gt;? MassBanRequest.AttackedChannels is ignored and
          *     kept only so old clients keep working: a channel counts as attacked only while a lockdown window is open on it.
          *     IReadOnlyList&lt;string&gt;? MassBanRequest.ExcludedChannels holds the logins the caller leaves out; those get no bans at all.
+         *     int? MassBanRequest.ConfirmedCount is the number of different accounts the caller showed the moderator to confirm; the
+         *     server refuses a missing count or one that differs from the list.
          */
         MassBanRequest: {
             targets: components["schemas"]["MassBanTarget"][];
             attackedChannels?: null | string[];
             excludedChannels?: null | string[];
+            /** Format: int32 */
+            confirmedCount?: null | number | string;
         };
         /** @description The outcome per channel of a mass-ban request. */
         MassBanResult: {
@@ -104211,9 +104130,6 @@ export interface components {
             game?: null | string;
             /** Format: date-time */
             createdAt?: null | string;
-        };
-        ServerConsentRequest: {
-            approvedByDiscordUserId: string;
         };
         ServiceHealth: {
             name: string;

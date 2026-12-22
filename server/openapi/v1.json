@@ -36527,139 +36527,11 @@
       }
     },
     "/api/v{version}/channels/{channelId}/discord/connections/{connectionId}/server-consent": {
-      "post": {
-        "tags": [
-          "Discord"
-        ],
-        "summary": "Record the Discord server admin's consent on a guild connection — the server half of the both-opt-in handshake.",
-        "parameters": [
-          {
-            "name": "channelId",
-            "in": "path",
-            "required": true,
-            "schema": {
-              "type": "string",
-              "description": "Owned identifier — a 26-character Crockford base32 ULID (the API-boundary encoding of the server's UUIDv7 storage key). Accepted inbound as either this ULID or a raw GUID string.",
-              "format": "ulid"
-            }
-          },
-          {
-            "name": "connectionId",
-            "in": "path",
-            "required": true,
-            "schema": {
-              "type": "string",
-              "description": "Owned identifier — a 26-character Crockford base32 ULID (the API-boundary encoding of the server's UUIDv7 storage key). Accepted inbound as either this ULID or a raw GUID string.",
-              "format": "ulid"
-            }
-          },
-          {
-            "name": "version",
-            "in": "path",
-            "required": true,
-            "schema": {
-              "type": "string"
-            }
-          }
-        ],
-        "requestBody": {
-          "content": {
-            "application/json": {
-              "schema": {
-                "$ref": "#/components/schemas/ServerConsentRequest"
-              }
-            },
-            "text/json": {
-              "schema": {
-                "$ref": "#/components/schemas/ServerConsentRequest"
-              }
-            },
-            "application/*+json": {
-              "schema": {
-                "$ref": "#/components/schemas/ServerConsentRequest"
-              }
-            }
-          },
-          "required": true
-        },
-        "responses": {
-          "400": {
-            "description": "Bad Request",
-            "content": {
-              "application/json": {
-                "schema": {
-                  "$ref": "#/components/schemas/StatusResponseOfObject"
-                }
-              }
-            }
-          },
-          "401": {
-            "description": "Unauthorized",
-            "content": {
-              "application/json": {
-                "schema": {
-                  "$ref": "#/components/schemas/StatusResponseOfObject"
-                }
-              }
-            }
-          },
-          "403": {
-            "description": "Forbidden",
-            "content": {
-              "application/json": {
-                "schema": {
-                  "$ref": "#/components/schemas/StatusResponseOfObject"
-                }
-              }
-            }
-          },
-          "404": {
-            "description": "Not Found",
-            "content": {
-              "application/json": {
-                "schema": {
-                  "$ref": "#/components/schemas/StatusResponseOfObject"
-                }
-              }
-            }
-          },
-          "429": {
-            "description": "Too Many Requests",
-            "content": {
-              "application/json": {
-                "schema": {
-                  "$ref": "#/components/schemas/StatusResponseOfObject"
-                }
-              }
-            }
-          },
-          "500": {
-            "description": "Internal Server Error",
-            "content": {
-              "application/json": {
-                "schema": {
-                  "$ref": "#/components/schemas/StatusResponseOfObject"
-                }
-              }
-            }
-          },
-          "200": {
-            "description": "OK",
-            "content": {
-              "application/json": {
-                "schema": {
-                  "$ref": "#/components/schemas/StatusResponseOfObject"
-                }
-              }
-            }
-          }
-        }
-      },
       "delete": {
         "tags": [
           "Discord"
         ],
-        "summary": "Withdraw the Discord server's consent from a guild connection, halting notifications until re-approved.",
+        "summary": "Withdraw the Discord server's consent from a guild connection, halting notifications until the server is added again through Discord.",
         "parameters": [
           {
             "name": "channelId",
@@ -142083,17 +141955,6 @@
           }
         },
         "description": "A StreamElements quote. `AddedBy` is the attributed author; `Game` the context category."
-      },
-      "ServerConsentRequest": {
-        "required": [
-          "approvedByDiscordUserId"
-        ],
-        "type": "object",
-        "properties": {
-          "approvedByDiscordUserId": {
-            "type": "string"
-          }
-        }
       },
       "ServiceHealth": {
         "required": [
