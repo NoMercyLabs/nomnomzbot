@@ -27,6 +27,7 @@ import {
 import { purifyChatHtml } from '@/lib/html';
 
 import { shownNameColor, type ChatDisplay } from '../chatDisplay';
+import { useBrokenImages } from '../chatBrokenImages';
 import { textParts } from '../chatLinks';
 import ChatLink from './ChatLink.vue';
 
@@ -43,6 +44,7 @@ const emit = defineEmits<{
 }>();
 
 const { t } = useI18n();
+const { addresses: brokenAddresses, onError: onImageError } = useBrokenImages();
 
 function parts(text: string): ReturnType<typeof textParts> {
   const me = props.display.mentions
@@ -98,13 +100,16 @@ function cheermoteUrl(fragment: ChatLine['fragments'][number]): string | undefin
       v-else-if="fragment.type === 'html' && display.htmlAsText"
       data-html
     >{{ fragment.text }}</span>
-    <span
-      v-else-if="fragment.type === 'html'"
-      data-html
-      class="[&_.emote]:mx-0.5 [&_.emote]:my-[calc((var(--line-h)-var(--emote-h))/2)] [&_.emote]:inline-block [&_.emote]:h-(--emote-h) [&_.emote]:align-top [&_img]:max-h-32 [&_img:not(.emote)]:cursor-zoom-in"
-      @click="emit('image', $event)"
-      v-html="purifyChatHtml(fragment.text)"
-    />
+    <template v-else-if="fragment.type === 'html'">
+      <span
+        data-html
+        class="[&_.emote]:mx-0.5 [&_.emote]:my-[calc((var(--line-h)-var(--emote-h))/2)] [&_.emote]:inline-block [&_.emote]:h-(--emote-h) [&_.emote]:align-top [&_img]:max-h-32 [&_img:not(.emote)]:cursor-zoom-in"
+        @click="emit('image', $event)"
+        @error.capture="onImageError($event, at)"
+        v-html="purifyChatHtml(fragment.text)"
+      />
+      <ChatLink v-for="address in brokenAddresses[at]" :key="address" :href="address" />
+    </template>
     <span
       v-else-if="fragment.type === 'mention' && fragment.mention"
       data-mention-tag
