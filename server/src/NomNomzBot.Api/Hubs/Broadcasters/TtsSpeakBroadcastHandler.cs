@@ -102,6 +102,10 @@ public sealed class TtsSpeakBroadcastHandler(
                 cancellationToken
             );
         }
+        // A caption for a line no audio page plays would show words nobody hears.
+        if (presence.GetTtsTarget(@event.BroadcasterId) is null)
+            return;
+
         await WidgetAlertDispatch.RouteAsync(
             db,
             notifier,
