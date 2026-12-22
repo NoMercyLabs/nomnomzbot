@@ -38,18 +38,20 @@ const sdk = {
 
 const wrappers: VueWrapper[] = [];
 
-/** Watches the card for the given time and lists each distinct title in the order it showed. */
-async function watchTitles(wrapper: VueWrapper, forMs: number): Promise<string[]> {
-  const titles: string[] = [];
+/** Adds the title on screen to the list when it differs from the last one seen. */
+function noteTitle(wrapper: VueWrapper, titles: string[]): void {
+  const title = wrapper.find('.nnz-title');
+  const text = title.exists()
+    ? title.text()
+    : '';
 
+  if (text && titles.at(-1) !== text) titles.push(text);
+}
+
+/** Watches the card for the given time and adds each distinct title in the order it showed. */
+async function watchTitles(wrapper: VueWrapper, forMs: number, titles: string[] = []): Promise<string[]> {
   for (let elapsed = 0; elapsed < forMs; elapsed += 500) {
-    const title = wrapper.find('.nnz-title');
-    const text = title.exists()
-      ? title.text()
-      : '';
-
-    if (text && titles.at(-1) !== text) titles.push(text);
-
+    noteTitle(wrapper, titles);
     await vi.advanceTimersByTimeAsync(500);
   }
 
@@ -73,12 +75,16 @@ describe('the alerts widget groups a burst of follows', () => {
 
     wrappers.push(wrapper);
 
+    // The card on screen is noted during the burst too: the first follow plays and ends while the rest arrive.
+    const burstTitles: string[] = [];
+
     for (let i = 0; i < 50; i += 1) {
       handlers.follow!({ userId: `u${i}`, displayName: `Viewer${i}` }, 'follow');
+      noteTitle(wrapper, burstTitles);
       await vi.advanceTimersByTimeAsync(200);
     }
 
-    const titles = await watchTitles(wrapper, 60_000);
+    const titles = await watchTitles(wrapper, 50_000, burstTitles);
 
     expect(titles.length).toBeLessThanOrEqual(5);
     expect(titles[0]).toBe('Viewer0 just followed!');
@@ -118,6 +124,8 @@ describe('the redemption alert groups a burst of the same reward', () => {
 
     wrappers.push(wrapper);
 
+    const burstTitles: string[] = [];
+
     for (let i = 0; i < 50; i += 1) {
       handlers.reward_redeemed!({
         userDisplayName: `Viewer${i}`,
@@ -125,10 +133,11 @@ describe('the redemption alert groups a burst of the same reward', () => {
         rewardTitle: 'Hydrate',
         cost: 100,
       }, 'reward_redeemed');
+      noteTitle(wrapper, burstTitles);
       await vi.advanceTimersByTimeAsync(200);
     }
 
-    const titles = await watchTitles(wrapper, 60_000);
+    const titles = await watchTitles(wrapper, 50_000, burstTitles);
 
     expect(titles.length).toBeLessThanOrEqual(5);
     expect(titles[0]).toBe('Viewer0 redeemed Hydrate!');
