@@ -152,6 +152,7 @@
           "htmlAsText": "Show HTML as plain text",
           "relayed": "Show relayed lines",
           "attention": "Show items that need my attention",
+          "streamStart": "Mark the start of the stream",
           "links": "Make links clickable",
           "linkPreviews": "Show link previews",
           "previewImages": "Show preview images",
@@ -166,6 +167,7 @@
           "htmlAsText": "Shows the code of an HTML message instead of drawing it.",
           "relayed": "Shows the copies a relay bot posts from another platform. Combined chat already shows the originals.",
           "attention": "Held messages and flagged chatters show in the chat until they are handled. The review queue keeps them either way.",
+          "streamStart": "A live stream starts with a line and an empty view. The earlier chat is above it; scroll up to read it.",
           "previewImages": "The picture loads straight from the linked site."
         },
         "off": "Off",
@@ -199,6 +201,9 @@
         "highlighted": "Highlighted message",
         "subOnly": "Sent in Twitch sub-only mode",
         "intro": "First message in this channel"
+      },
+      "streamStart": {
+        "label": "Stream started"
       },
       "attention": {
         "label": "Needs your attention",

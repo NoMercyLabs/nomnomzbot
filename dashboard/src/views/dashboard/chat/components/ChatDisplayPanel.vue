@@ -30,7 +30,7 @@ import ChatStatusSettings from './ChatStatusSettings.vue';
 
 type SwitchName =
   | 'badges' | 'avatars' | 'pronouns' | 'platform' | 'commands' | 'alternating' | 'narrow' | 'mentions' | 'htmlAsText' | 'relayed' |
-  'attention' | 'links' | 'linkPreviews' | 'previewImages' |
+  'attention' | 'streamStart' | 'links' | 'linkPreviews' | 'previewImages' |
   'hintFirstEver' | 'hintFirstOfDay' | 'hintFirstOfStream' | 'hintNewAccount' | 'hintMessageType';
 type SegmentName =
   'timestamps' | 'nameColors' | 'spacing' | 'rows' | 'emoteSize' | 'deleted' | 'newAccountDays';
@@ -83,7 +83,7 @@ const segmentKeys = {
 const sections = [
   {
     key: 'show',
-    switches: ['attention', 'badges', 'avatars', 'pronouns', 'platform', 'commands', 'relayed', 'htmlAsText'],
+    switches: ['attention', 'streamStart', 'badges', 'avatars', 'pronouns', 'platform', 'commands', 'relayed', 'htmlAsText'],
     segments: ['timestamps', 'nameColors'],
   },
   {
@@ -118,7 +118,7 @@ const sections = [
 }[];
 
 // The switches that carry a line of help under their name, under dashboard.chat.display.help.
-const helped = new Set<SwitchName>(['htmlAsText', 'relayed', 'attention', 'previewImages']);
+const helped = new Set<SwitchName>(['htmlAsText', 'relayed', 'attention', 'streamStart', 'previewImages']);
 
 function choices(name: SegmentName): { value: string; label: string }[] {
   const keys: Record<string, string> = segmentKeys[name];

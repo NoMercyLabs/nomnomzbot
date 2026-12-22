@@ -20,6 +20,8 @@ import { createMemoryHistory, createRouter, type Router } from 'vue-router';
 
 import { chatKey, type ChatEmoteEntry, type ChatLine } from '@/api/chat';
 import type { ReviewQueueItem } from '@/api/home';
+import { merge } from '@/lib/array';
+import { channelHandlers } from '@/realtime/channels';
 import { chatAttentionHandlers, queueItemEvent } from '@/realtime/chatAttention';
 import type { ChannelEventPayload } from '@/realtime/payloads';
 import { Toaster } from '@/components/ui/sonner';
@@ -81,6 +83,8 @@ let queueItems: ReviewQueueItem[] = [];
 let favoriteList: Record<string, unknown>[] = [];
 let htmlFeatureOn: boolean = false;
 let canSendAsBot: boolean = false;
+// What the stream endpoint says: offline until a test sets the start time of a live stream.
+let streamStartedAt: string | null = null;
 
 // What the server says the caller may run now: the enabled commands at or under the caller's level, by name.
 const runnableCommands = ['hug', 'ping', 'say', '!sr'].map((name) => ({ name }));
@@ -182,6 +186,13 @@ vi.mock('@/api/client', () => ({
 
       if (path.endsWith('/thread'))
         return { data: { data: threadHistory ?? history }, response: { status: 200, ok: true } };
+
+      if (path.endsWith('/stream')) {
+        return {
+          data: { data: { isLive: streamStartedAt !== null, startedAt: streamStartedAt } },
+          response: { status: 200, ok: true },
+        };
+      }
 
       if (path.endsWith('/chat-identity')) {
         return {
@@ -399,6 +410,7 @@ beforeEach(() => {
   heldKeys = moderatorKeys;
   searchPages = {};
   queueItems = [];
+  streamStartedAt = null;
 
   history = [
     line('m1', 'u1', 'Alice', 'first words'),
@@ -3243,5 +3255,117 @@ describe('items that need attention in the feed', () => {
     await open();
 
     expect(attentionRows()).toHaveLength(0);
+  });
+});
+
+// Stoney 2026-12-22: "i want the chat to be visually empty when i start a new stream so it should make empty
+// space to scroll enough up to start empty (pretend to be empty) with a hard line".
+describe('the start of a stream', () => {
+  const startedAt = '2026-10-12T18:05:00Z';
+  const startId = `stream-start:${startedAt}`;
+  const earlier = { timestamp: '2026-10-12T17:00:00Z' };
+
+  beforeEach(() => {
+    // The scrollable height is the height the list sets on its inner column, as in the VirtualList spec.
+    vi.spyOn(HTMLElement.prototype, 'scrollHeight', 'get').mockImplementation(function (
+      this: HTMLElement,
+    ) {
+      return Number.parseInt(this.querySelector<HTMLElement>('[role="list"]')?.style.height ?? '0', 10);
+    });
+
+    history = [
+      line('e1', 'u1', 'Alice', 'last stream', earlier),
+      line('e2', 'u2', 'Bob', 'last stream too', earlier),
+      line('m1', 'u1', 'Alice', 'hello'),
+      line('m2', 'u2', 'Bob', 'welcome'),
+    ];
+  });
+
+  const listHeight = (): number =>
+    Number.parseInt(document.body.querySelector<HTMLElement>('[role="list"]')!.style.height, 10);
+
+  it('puts a line at the stream start and leaves room so it can reach the top of the view', async () => {
+    const scrollTo = vi.fn<(options: { top: number }) => void>();
+
+    HTMLElement.prototype.scrollTo = scrollTo as typeof HTMLElement.prototype.scrollTo;
+    streamStartedAt = startedAt;
+
+    await open();
+
+    expect(rowIds()).toEqual(['e1', 'e2', startId, 'm1', 'm2']);
+    // Two earlier rows plus a full view of room under the line: the line is the top of the last page.
+    expect(listHeight()).toBe(2 * ROW_HEIGHT + VIEWPORT_HEIGHT);
+    expect(scrollTo.mock.lastCall?.[0].top).toBe(2 * ROW_HEIGHT);
+  });
+
+  it('puts the line in when the stream goes live while the page is open', async () => {
+    await open();
+
+    expect(rowIds()).toEqual(['e1', 'e2', 'm1', 'm2']);
+
+    channelHandlers[0].handle(
+      { queries, channelId: 'c1' },
+      {
+        isLive: true,
+        streamId: 's1',
+        title: 'T',
+        gameName: 'G',
+        startedAt,
+      },
+    );
+
+    await settle();
+
+    expect(rowIds()).toEqual(['e1', 'e2', startId, 'm1', 'm2']);
+  });
+
+  it('keeps the line at the top while the first lines of the stream arrive', async () => {
+    const scrollTo = vi.fn<(options: { top: number }) => void>();
+
+    HTMLElement.prototype.scrollTo = scrollTo as typeof HTMLElement.prototype.scrollTo;
+    streamStartedAt = startedAt;
+
+    await open();
+
+    const fresh = [line('n1', 'u3', 'Cara', 'hi', { timestamp: '2026-10-12T18:20:00Z' })];
+
+    queries.setQueryData<ChatLine[]>(chatKey('c1'), (feed) => [...merge(feed ?? [], fresh)]);
+
+    await settle();
+
+    expect(listHeight()).toBe(2 * ROW_HEIGHT + VIEWPORT_HEIGHT);
+    expect(scrollTo.mock.lastCall?.[0].top).toBe(2 * ROW_HEIGHT);
+  });
+
+  it('gives the room back as lines of the stream fill the view', async () => {
+    streamStartedAt = startedAt;
+
+    await open();
+
+    const fresh = Array.from({ length: 150 }, (_, index) =>
+      line(`n${index}`, 'u3', 'Cara', 'more', { timestamp: '2026-10-12T18:20:00Z' }));
+
+    queries.setQueryData<ChatLine[]>(chatKey('c1'), (feed) => [...merge(feed ?? [], fresh)]);
+
+    await settle();
+
+    // 2 earlier rows, the line, 2 + 150 lines of the stream: no room left under them.
+    expect(listHeight()).toBe(155 * ROW_HEIGHT);
+  });
+
+  it('shows neither line nor room when the Display switch is off', async () => {
+    streamStartedAt = startedAt;
+    localStorage.setItem('nnz.chat.display', JSON.stringify({ streamStart: false }));
+
+    await open();
+
+    expect(rowIds()).toEqual(['e1', 'e2', 'm1', 'm2']);
+    expect(listHeight()).toBe(4 * ROW_HEIGHT);
+  });
+
+  it('shows no line for an offline channel', async () => {
+    await open();
+
+    expect(rowIds()).toEqual(['e1', 'e2', 'm1', 'm2']);
   });
 });
