@@ -53,7 +53,7 @@ public sealed class KickWebhookIngest : IKickWebhookIngest
     private readonly IChannelRegistry _registry;
     private readonly TimeProvider _clock;
     private readonly ILogger<KickWebhookIngest> _logger;
-    private readonly NomNomzBot.Application.Contracts.Chat.IBotSelfEchoGuard _selfEchoGuard;
+    private readonly IBotSelfEchoGuard _selfEchoGuard;
     private readonly NomNomzBot.Application.Chat.Services.IChatColorAssignmentService _colors;
     private readonly NomNomzBot.Application.Chat.Services.IChatRelayAccountService? _relays;
 
@@ -63,7 +63,7 @@ public sealed class KickWebhookIngest : IKickWebhookIngest
         IChannelRegistry registry,
         TimeProvider clock,
         ILogger<KickWebhookIngest> logger,
-        NomNomzBot.Application.Contracts.Chat.IBotSelfEchoGuard selfEchoGuard,
+        IBotSelfEchoGuard selfEchoGuard,
         NomNomzBot.Application.Chat.Services.IChatColorAssignmentService colors,
         NomNomzBot.Application.Chat.Services.IChatRelayAccountService? relays = null
     )

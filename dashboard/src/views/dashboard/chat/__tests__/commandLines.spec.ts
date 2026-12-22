@@ -129,7 +129,11 @@ describe('command lines in the feed', () => {
       answersMessageId: null,
     });
 
-    const off = { ...display, needToKnowReplies: false, funReplies: false };
+    const off = {
+      ...display,
+      needToKnowReplies: false,
+      funReplies: false,
+    };
     const shown = withCommandLines([ask, need, fun, raid], off, {});
 
     expect(shown.map((item) => item.id)).toEqual(['ask', 'raid']);

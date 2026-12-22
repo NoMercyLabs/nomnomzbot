@@ -132,8 +132,7 @@ public sealed partial class ChatIdentityService(
     }
 
     private static bool IsTurboRefusal(Result update) =>
-        update.IsFailure
-        && update.ErrorCode == TwitchErrorCodes.TwitchError
+        update is { IsFailure: true, ErrorCode: TwitchErrorCodes.TwitchError }
         && (update.ErrorDetail?.Contains("Turbo", StringComparison.OrdinalIgnoreCase) ?? false);
 
     [GeneratedRegex("^#[0-9A-Fa-f]{6}$")]
