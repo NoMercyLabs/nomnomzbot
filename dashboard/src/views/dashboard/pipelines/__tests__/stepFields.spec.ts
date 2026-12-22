@@ -408,6 +408,7 @@ describe('the step form rows', () => {
       chancePercent(weights, position));
 
     expect(chances).toEqual([34, 33, 33]);
+
     expect(chances.reduce((sum, each) =>
       sum + each, 0)).toBe(100);
   });
