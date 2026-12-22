@@ -34,6 +34,7 @@ import { Skeleton } from '@/components/ui/skeleton';
 import { Tabs, TabsContent, TabsList, TabsTrigger } from '@/components/ui/tabs';
 import { useCurrentChannel } from '@/composables/useCurrentChannel';
 import { useTime } from '@/composables/useTime';
+import { badgeTitle } from '@/lib/assetCards';
 
 const props = defineProps<{ userId: string }>();
 
@@ -51,9 +52,7 @@ const title = computed<string>(() =>
 
 // The badge set ids are the platform's own words; a known one is translated, an unknown one shows as sent.
 function badgeText(set: string): string {
-  return te(`profile.public.badges.${set}`)
-    ? t(`profile.public.badges.${set}`)
-    : set;
+  return badgeTitle(set, t, te) ?? set;
 }
 
 function dateOrNull(iso?: string | null): string | null {

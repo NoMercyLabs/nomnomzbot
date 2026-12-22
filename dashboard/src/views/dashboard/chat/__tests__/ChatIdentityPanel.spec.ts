@@ -136,6 +136,94 @@ afterEach(() => {
   mounted = null;
 });
 
+const campaignId = 'campaign 39863651 ccb53dd5 53b1 46d1 83d5 4cf977134ba3 mw';
+
+const wearing: ChatIdentity = {
+  ...identity,
+  badges: [
+    {
+      setId: 'broadcaster',
+      id: '1',
+      urls: { 1: 'https://x/b1.png', 2: 'https://x/b2.png' },
+    },
+    {
+      setId: 'subscriber',
+      id: '12',
+      urls: { 1: 'https://x/s1.png' },
+    },
+    {
+      setId: campaignId,
+      id: '1',
+      urls: { 1: 'https://x/c1.png' },
+    },
+  ],
+};
+
+describe('Chat identity panel badges', () => {
+  it('lists each badge by its real title and never prints a raw set id', async () => {
+    const view = await open(wearing);
+    const listed = view.findAll('[data-test="badges"] li');
+
+    expect(listed.map((item) => item.text())).toEqual(['Broadcaster', 'Twitch subscriber', '']);
+  });
+
+  it('names a badge with no known title by its id for assistive tech only', async () => {
+    const view = await open(wearing);
+    const unknown = view.get('[data-test="badges"] li:nth-child(3) img');
+
+    expect(unknown.attributes('alt')).toBe(campaignId);
+  });
+
+  it('draws the preview badges with the same titles and no raw id text', async () => {
+    const view = await open(wearing);
+    const marks = view.findAll('[data-test="preview"] img[data-badge]');
+
+    expect(marks.map((mark) => mark.attributes('alt'))).toEqual([
+      'Broadcaster',
+      'Twitch subscriber',
+      campaignId,
+    ]);
+  });
+
+  it('keeps the name and the message in one text flow, not two flex columns', async () => {
+    const view = await open(wearing);
+    const line = view.get('[data-test="preview"] p');
+
+    expect(line.find('[data-test="name"]').exists()).toBe(true);
+    expect(line.text()).toContain(en.dashboard.chat.identity.sample);
+    expect(line.classes()).not.toContain('flex');
+  });
+});
+
+describe('Chat identity panel color', () => {
+  it('starts the hex field at the current color', async () => {
+    const view = await open(identity);
+
+    expect(view.get<HTMLInputElement>('[data-test="hex"]').element.value).toBe('#0000FF');
+  });
+
+  it('keeps Apply color off until the hex differs from the current color', async () => {
+    const view = await open(identity);
+
+    expect(view.get('[data-test="apply-hex"]').attributes('disabled')).toBeDefined();
+
+    await view.get('[data-test="hex"]').setValue('#123456');
+
+    expect(view.get('[data-test="apply-hex"]').attributes('disabled')).toBeUndefined();
+  });
+
+  it('marks the chosen swatch for assistive tech and with a check, and no other', async () => {
+    const view = await open(identity);
+    const chosen = view.get('[data-test="swatch-blue"]');
+    const other = view.get('[data-test="swatch-hot_pink"]');
+
+    expect(chosen.attributes('aria-checked')).toBe('true');
+    expect(chosen.find('[data-chosen-mark]').exists()).toBe(true);
+    expect(other.attributes('aria-checked')).toBe('false');
+    expect(other.find('[data-chosen-mark]').exists()).toBe(false);
+  });
+});
+
 describe('Chat identity panel', () => {
   it('shows the gated empty state, not plain text, when the person may not read the identity', async () => {
     access.allowed = false;
