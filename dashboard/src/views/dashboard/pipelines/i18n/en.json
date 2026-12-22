@@ -194,6 +194,8 @@
           "operatorLabel": "How it compares",
           "valueLabel": "Value",
           "percentLabel": "Chance in percent",
+          "roleLabel": "Lowest role",
+          "negateLabel": "Pass when this does not hold",
           "subject": {
             "user_role": "The viewer's role",
             "random": "A random chance"
@@ -202,8 +204,6 @@
             "stream_viewers": "viewers watching",
             "args_1": "the first word after the command"
           },
-          "atLeast": "is at least",
-          "percent": "% of the time",
           "add": "Add a rule",
           "remove": "Remove this rule",
           "start": "Add a check",
