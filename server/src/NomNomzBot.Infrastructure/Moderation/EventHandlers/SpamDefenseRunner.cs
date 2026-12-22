@@ -158,7 +158,7 @@ public sealed class SpamDefenseRunner(
                     ),
             };
 
-            // Only a timeout the platform confirmed counts as the campaign actioning this account. Dry
+            // Only a ban or timeout the platform confirmed counts as the campaign actioning this account. Dry
             // run, a flag, an unsupported platform and a failed call all report TimedOutAccount false,
             // so none of them can put an account on the list a later reversal unbans.
             if (enforcement.TimedOutAccount)
