@@ -65,7 +65,7 @@ public sealed class KickAccessTokenProviderBotAccountTests
         KickAccess? access = await provider.GetAsync(Broadcaster);
 
         access.Should().NotBeNull();
-        access!
+        access
             .IsBotAccount.Should()
             .BeTrue("a dedicated kick_bot connection is registered for this tenant");
         access
@@ -108,7 +108,7 @@ public sealed class KickAccessTokenProviderBotAccountTests
         KickAccess? access = await provider.GetAsync(Broadcaster);
 
         access.Should().NotBeNull();
-        access!
+        access
             .IsBotAccount.Should()
             .BeFalse("no kick_bot connection exists — regression-proofing the existing fallback");
         access.AccessToken.Should().Be("streamer-access-token");

@@ -112,7 +112,7 @@ public sealed class DiscordTemplateEngineUnificationTests
             Result<DiscordNotificationConfigDto> created = await configService.CreateConfigAsync(
                 channel,
                 connectionId,
-                new("go_live", "discord-chan-1", null, template, null, null, null, true)
+                new("go_live", "discord-chan-1", null, template, null, null, null)
             );
             created.IsSuccess.Should().BeTrue(created.ErrorMessage);
             configId = created.Value.Id;

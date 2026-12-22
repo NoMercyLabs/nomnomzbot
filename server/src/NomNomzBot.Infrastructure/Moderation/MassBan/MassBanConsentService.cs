@@ -402,8 +402,7 @@ public sealed class MassBanConsentService : IMassBanConsentService
             (false, true) => BuiltinResponseSlots.MassBan.Started,
             (false, false) => BuiltinResponseSlots.MassBan.StartedRestrict,
         };
-        await pacer.WaitForTurnAsync(ct);
-        bool sent = await SendNoticeAsync(channel.ServedChannel, batch, count, slot, ct);
+        bool sent = await SendNoticeAsync(channel.ServedChannel, batch, count, slot, pacer, ct);
         if (!sent)
             return awaiting ? MassBanChannelStatus.HeldUntilOffline : channel.Status;
         return channel.Status;
@@ -416,6 +415,7 @@ public sealed class MassBanConsentService : IMassBanConsentService
         MassBanBatch batch,
         int count,
         string slot,
+        MassBanNoticePacer pacer,
         CancellationToken ct
     )
     {
@@ -443,7 +443,13 @@ public sealed class MassBanConsentService : IMassBanConsentService
         if (batch.NoticeSentAt is not null)
             return true;
 
-        bool sent = message.Length > 0 && await _chat.SendMessageAsync(channel.Id, message, ct);
+        // The turn is taken after the message is composed, so the send time is the paced time.
+        bool sent = false;
+        if (message.Length > 0)
+        {
+            await pacer.WaitForTurnAsync(ct);
+            sent = await _chat.SendMessageAsync(channel.Id, message, ct);
+        }
         if (!sent)
         {
             _logger.LogWarning(

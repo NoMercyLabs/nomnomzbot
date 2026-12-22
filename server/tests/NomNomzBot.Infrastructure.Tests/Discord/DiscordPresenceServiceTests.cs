@@ -13,6 +13,7 @@ using FluentAssertions;
 using Microsoft.EntityFrameworkCore;
 using Microsoft.Extensions.Logging.Abstractions;
 using Microsoft.Extensions.Time.Testing;
+using NomNomzBot.Application.Common.Models;
 using NomNomzBot.Application.Contracts.Discord;
 using NomNomzBot.Domain.Discord.Entities;
 using NomNomzBot.Infrastructure.Commands;
@@ -167,7 +168,7 @@ public sealed class DiscordPresenceServiceTests : IDisposable
     public async Task DiscordRefusesThePost_IsRecordedAsFailed_AndNothingThrows()
     {
         await SeedAsync(postLiveMembers: true);
-        _gateway.NextPostResult = NomNomzBot.Application.Common.Models.Result.Failure<string>(
+        _gateway.NextPostResult = Result.Failure<string>(
             "Missing Permissions",
             "DISCORD_FORBIDDEN"
         );
@@ -186,7 +187,7 @@ public sealed class DiscordPresenceServiceTests : IDisposable
         );
 
         update.Should().NotBeNull();
-        update!.GuildId.Should().Be(DiscordGatewayPayloadFixtures.GuildId);
+        update.GuildId.Should().Be(DiscordGatewayPayloadFixtures.GuildId);
         update.UserId.Should().Be(DiscordGatewayPayloadFixtures.MemberId);
         update.TwitchLogin.Should().Be("coolstreamer");
         update.StreamTitle.Should().Be("Building a bot");

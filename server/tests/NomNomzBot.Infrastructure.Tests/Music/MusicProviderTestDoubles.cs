@@ -515,7 +515,7 @@ internal static class YouTubeProviderFactory
             factory,
             NullLogger<YouTubeAccessTokenProvider>.Instance,
             new NomNomzBot.Infrastructure.Identity.ConnectionRefreshGate(),
-            NSubstitute.Substitute.For<NomNomzBot.Infrastructure.Identity.IProviderTokenRejections>()
+            Substitute.For<NomNomzBot.Infrastructure.Identity.IProviderTokenRejections>()
         );
 
         return new(
