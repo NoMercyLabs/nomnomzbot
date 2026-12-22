@@ -255,7 +255,8 @@ public sealed class YouTubeAccessTokenProviderRetryStormTests
                 clock,
                 new SingleClientFactory(wire),
                 NullLogger<YouTubeAccessTokenProvider>.Instance,
-                new ConnectionRefreshGate()
+                new ConnectionRefreshGate(),
+                NSubstitute.Substitute.For<IProviderTokenRejections>()
             );
             return new()
             {

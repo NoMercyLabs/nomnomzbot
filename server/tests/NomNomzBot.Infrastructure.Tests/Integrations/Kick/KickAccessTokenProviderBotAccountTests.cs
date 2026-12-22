@@ -198,7 +198,8 @@ public sealed class KickAccessTokenProviderBotAccountTests
             clock,
             new SingleClientFactory(wire),
             NullLogger<KickAccessTokenProvider>.Instance,
-            new ConnectionRefreshGate()
+            new ConnectionRefreshGate(),
+            NSubstitute.Substitute.For<IProviderTokenRejections>()
         );
 
         return (provider, vault, streamerUpsert.Value.Id, botConnectionId);

@@ -15,6 +15,7 @@ using System.Text.Json.Serialization;
 using Microsoft.Extensions.Logging;
 using NomNomzBot.Application.Common.Models;
 using NomNomzBot.Application.Contracts.Kick;
+using NomNomzBot.Infrastructure.Identity;
 using NomNomzBot.Infrastructure.Platform.Transport;
 
 namespace NomNomzBot.Infrastructure.Chat.Kick;
@@ -33,11 +34,17 @@ public sealed class KickApiClient : IKickApiClient
 
     private readonly HttpClient _http;
     private readonly ILogger<KickApiClient> _logger;
+    private readonly IProviderTokenRejections _rejections;
 
-    public KickApiClient(IHttpClientFactory httpClientFactory, ILogger<KickApiClient> logger)
+    public KickApiClient(
+        IHttpClientFactory httpClientFactory,
+        ILogger<KickApiClient> logger,
+        IProviderTokenRejections rejections
+    )
     {
         _http = httpClientFactory.CreateClient("kick");
         _logger = logger;
+        _rejections = rejections;
     }
 
     public async Task<Result<string>> SendMessageAsync(
@@ -345,6 +352,7 @@ public sealed class KickApiClient : IKickApiClient
         try
         {
             HttpResponseMessage response = await _http.SendAsync(request, cancellationToken);
+            await _rejections.ReportAsync(request, response, cancellationToken);
             return MapStatus(response.StatusCode);
         }
         catch (Exception ex) when (!cancellationToken.IsCancellationRequested)
@@ -365,6 +373,7 @@ public sealed class KickApiClient : IKickApiClient
         try
         {
             HttpResponseMessage response = await _http.SendAsync(request, cancellationToken);
+            await _rejections.ReportAsync(request, response, cancellationToken);
             Result mapped = MapStatus(response.StatusCode);
             if (mapped.IsFailure)
                 return Result.Failure<TBody>(

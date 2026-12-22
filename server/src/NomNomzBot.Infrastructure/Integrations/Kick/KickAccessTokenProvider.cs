@@ -48,6 +48,7 @@ public sealed class KickAccessTokenProvider : IKickAccessTokenProvider
     private readonly HttpClient _http;
     private readonly ILogger<KickAccessTokenProvider> _logger;
     private readonly Identity.IConnectionRefreshGate _refreshGate;
+    private readonly Identity.IProviderTokenRejections _rejections;
 
     public KickAccessTokenProvider(
         IApplicationDbContext db,
@@ -56,9 +57,11 @@ public sealed class KickAccessTokenProvider : IKickAccessTokenProvider
         TimeProvider clock,
         IHttpClientFactory httpClientFactory,
         ILogger<KickAccessTokenProvider> logger,
-        Identity.IConnectionRefreshGate refreshGate
+        Identity.IConnectionRefreshGate refreshGate,
+        Identity.IProviderTokenRejections rejections
     )
     {
+        _rejections = rejections;
         _db = db;
         _vault = vault;
         _credentials = credentials;
@@ -148,6 +151,7 @@ public sealed class KickAccessTokenProvider : IKickAccessTokenProvider
         );
         if (access.IsFailure)
             return null;
+        _rejections.Remember(access.Value.Value, connectionId);
 
         bool expiring =
             access.Value.IsExpired
@@ -168,7 +172,11 @@ public sealed class KickAccessTokenProvider : IKickAccessTokenProvider
         }
 
         string? refreshed = await RefreshAsync(connectionId, cancellationToken);
-        return refreshed is null ? null : new KickAccess(refreshed, kickUserId, isBotAccount);
+        if (refreshed is null)
+            return null;
+
+        _rejections.Remember(refreshed, connectionId);
+        return new KickAccess(refreshed, kickUserId, isBotAccount);
     }
 
     /// <summary>

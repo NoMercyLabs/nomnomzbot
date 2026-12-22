@@ -178,7 +178,8 @@ public sealed class KickAccessTokenProviderConcurrencyTests
             TimeProvider.System,
             new SingleClientFactory(wire),
             NullLogger<KickAccessTokenProvider>.Instance,
-            gate
+            gate,
+            NSubstitute.Substitute.For<IProviderTokenRejections>()
         );
     }
 

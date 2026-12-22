@@ -34,7 +34,11 @@ public sealed class KickApiClientTests
     {
         IHttpClientFactory factory = Substitute.For<IHttpClientFactory>();
         factory.CreateClient("kick").Returns(new HttpClient(handler));
-        return new(factory, NullLogger<KickApiClient>.Instance);
+        return new(
+            factory,
+            NullLogger<KickApiClient>.Instance,
+            Substitute.For<NomNomzBot.Infrastructure.Identity.IProviderTokenRejections>()
+        );
     }
 
     [Fact]

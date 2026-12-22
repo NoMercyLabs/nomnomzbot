@@ -242,7 +242,8 @@ public sealed class KickAccessTokenProviderRetryStormTests
             clock,
             new SingleClientFactory(wire),
             NullLogger<KickAccessTokenProvider>.Instance,
-            new ConnectionRefreshGate()
+            new ConnectionRefreshGate(),
+            NSubstitute.Substitute.For<IProviderTokenRejections>()
         );
 
         return (provider, vault, upsert.Value.Id);

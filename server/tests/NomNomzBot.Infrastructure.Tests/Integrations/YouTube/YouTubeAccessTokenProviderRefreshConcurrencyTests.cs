@@ -158,7 +158,8 @@ public sealed class YouTubeAccessTokenProviderRefreshConcurrencyTests
             TimeProvider.System,
             new SingleClientFactory(wire),
             NullLogger<YouTubeAccessTokenProvider>.Instance,
-            gate
+            gate,
+            NSubstitute.Substitute.For<IProviderTokenRejections>()
         );
     }
 

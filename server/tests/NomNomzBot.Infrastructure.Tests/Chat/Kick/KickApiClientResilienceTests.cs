@@ -67,7 +67,11 @@ public sealed class KickApiClientResilienceTests
             .AddKickResilienceHandler();
         ServiceProvider provider = services.BuildServiceProvider();
         IHttpClientFactory factory = provider.GetRequiredService<IHttpClientFactory>();
-        return new(factory, NullLogger<KickApiClient>.Instance);
+        return new(
+            factory,
+            NullLogger<KickApiClient>.Instance,
+            NSubstitute.Substitute.For<NomNomzBot.Infrastructure.Identity.IProviderTokenRejections>()
+        );
     }
 
     [Fact]

@@ -175,7 +175,8 @@ public sealed class KickAccessTokenProviderIsolationTests
             clock,
             new NeverCalledClientFactory(),
             NullLogger<KickAccessTokenProvider>.Instance,
-            new ConnectionRefreshGate()
+            new ConnectionRefreshGate(),
+            NSubstitute.Substitute.For<IProviderTokenRejections>()
         );
         return (provider, vault);
     }

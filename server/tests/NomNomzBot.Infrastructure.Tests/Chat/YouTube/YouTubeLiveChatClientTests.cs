@@ -39,7 +39,8 @@ public sealed class YouTubeLiveChatClientTests
                 new YouTubeQuotaCooldown(TimeProvider.System),
                 TimeProvider.System
             ),
-            NullLogger<YouTubeLiveChatClient>.Instance
+            NullLogger<YouTubeLiveChatClient>.Instance,
+            NSubstitute.Substitute.For<NomNomzBot.Infrastructure.Identity.IProviderTokenRejections>()
         );
 
     [Fact]

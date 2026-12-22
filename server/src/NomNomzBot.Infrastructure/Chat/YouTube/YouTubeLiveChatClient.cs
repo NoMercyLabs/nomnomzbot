@@ -16,6 +16,7 @@ using System.Text.Json.Serialization;
 using Microsoft.Extensions.Logging;
 using NomNomzBot.Application.Common.Models;
 using NomNomzBot.Application.Contracts.YouTube;
+using NomNomzBot.Infrastructure.Identity;
 using NomNomzBot.Infrastructure.Platform.Transport;
 
 namespace NomNomzBot.Infrastructure.Chat.YouTube;
@@ -36,16 +37,19 @@ public sealed class YouTubeLiveChatClient : IYouTubeLiveChatClient
     private readonly HttpClient _http;
     private readonly IYouTubeQuotaBudget _budget;
     private readonly ILogger<YouTubeLiveChatClient> _logger;
+    private readonly IProviderTokenRejections _rejections;
 
     public YouTubeLiveChatClient(
         IHttpClientFactory httpClientFactory,
         IYouTubeQuotaBudget budget,
-        ILogger<YouTubeLiveChatClient> logger
+        ILogger<YouTubeLiveChatClient> logger,
+        IProviderTokenRejections rejections
     )
     {
         _http = httpClientFactory.CreateClient("youtube");
         _budget = budget;
         _logger = logger;
+        _rejections = rejections;
     }
 
     public async Task<Result<IReadOnlyList<YouTubeActiveChat>>> GetActiveLiveChatsAsync(
@@ -572,6 +576,7 @@ public sealed class YouTubeLiveChatClient : IYouTubeLiveChatClient
         try
         {
             HttpResponseMessage response = await _http.SendAsync(request, cancellationToken);
+            await _rejections.ReportAsync(request, response, cancellationToken);
             string? errorCode = await ClassifyAndCountAsync(response, cancellationToken);
             if (errorCode is not null)
                 return Result.Failure(DescribeErrorCode(errorCode), errorCode);
@@ -602,6 +607,7 @@ public sealed class YouTubeLiveChatClient : IYouTubeLiveChatClient
         try
         {
             HttpResponseMessage response = await _http.SendAsync(request, cancellationToken);
+            await _rejections.ReportAsync(request, response, cancellationToken);
             string? errorCode = await ClassifyAndCountAsync(response, cancellationToken);
             if (errorCode is not null)
                 return Result.Failure<TBody>(DescribeErrorCode(errorCode), errorCode);
@@ -844,6 +850,7 @@ public sealed class YouTubeLiveChatClient : IYouTubeLiveChatClient
         try
         {
             HttpResponseMessage response = await _http.SendAsync(request, cancellationToken);
+            await _rejections.ReportAsync(request, response, cancellationToken);
             if (!response.IsSuccessStatusCode)
             {
                 _logger.LogDebug(

@@ -48,7 +48,8 @@ public sealed class YouTubeQuotaBudgetTests
         YouTubeLiveChatClient client = new(
             new Factory(handler),
             budget,
-            NullLogger<YouTubeLiveChatClient>.Instance
+            NullLogger<YouTubeLiveChatClient>.Instance,
+            NSubstitute.Substitute.For<NomNomzBot.Infrastructure.Identity.IProviderTokenRejections>()
         );
         return (client, budget, cooldown, handler, clock);
     }

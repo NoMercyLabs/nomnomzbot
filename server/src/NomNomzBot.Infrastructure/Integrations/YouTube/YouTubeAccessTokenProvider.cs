@@ -46,6 +46,7 @@ public sealed class YouTubeAccessTokenProvider : IYouTubeAccessTokenProvider
     private readonly HttpClient _http;
     private readonly ILogger<YouTubeAccessTokenProvider> _logger;
     private readonly IConnectionRefreshGate _refreshGate;
+    private readonly IProviderTokenRejections _rejections;
 
     public YouTubeAccessTokenProvider(
         IApplicationDbContext db,
@@ -54,9 +55,11 @@ public sealed class YouTubeAccessTokenProvider : IYouTubeAccessTokenProvider
         TimeProvider timeProvider,
         IHttpClientFactory httpClientFactory,
         ILogger<YouTubeAccessTokenProvider> logger,
-        IConnectionRefreshGate refreshGate
+        IConnectionRefreshGate refreshGate,
+        IProviderTokenRejections rejections
     )
     {
+        _rejections = rejections;
         _db = db;
         _vault = vault;
         _channelCredentials = channelCredentials;
@@ -87,6 +90,7 @@ public sealed class YouTubeAccessTokenProvider : IYouTubeAccessTokenProvider
         );
         if (access.IsFailure)
             return null;
+        _rejections.Remember(access.Value.Value, connectionId.Value);
 
         bool expiring =
             access.Value.IsExpired
@@ -106,7 +110,14 @@ public sealed class YouTubeAccessTokenProvider : IYouTubeAccessTokenProvider
             return null;
         }
 
-        return await RefreshTokenAsync(broadcasterId, connectionId.Value, cancellationToken);
+        string? refreshed = await RefreshTokenAsync(
+            broadcasterId,
+            connectionId.Value,
+            cancellationToken
+        );
+        if (refreshed is not null)
+            _rejections.Remember(refreshed, connectionId.Value);
+        return refreshed;
     }
 
     /// <summary>
