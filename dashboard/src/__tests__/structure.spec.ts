@@ -155,6 +155,9 @@ describe('folder layout', () => {
       // The same row as Integrations, with the same quiet button.
       'views/dashboard/supporters/SupporterSourcesView.vue',
       'components/layout/EditorFooter.vue',
+      // WP-CHT-11 (2026-12-22): the chat header Panic is a red outline at rest; the full red fill is kept
+      // for the alarm bar that one press brings up.
+      'views/dashboard/chat/components/ChatPanicButton.vue',
     ];
     const tinted: string[] = allPaths(src)
       .filter(
