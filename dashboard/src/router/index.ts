@@ -22,6 +22,7 @@ import { channelPrefixGuard, ownChannelGuard, platformPathGuard } from './channe
 import { dashboardChannelRoutes, dashboardRoutes } from './dashboard';
 import { installedStartGuard, setupGuard, signInGuard } from './guard';
 import { popoutRoutes } from './popout';
+import { popoutStays } from './popoutStays';
 import { rungGuard } from './rungGuard';
 import { siteRoutes } from './site';
 import { followAppTitle } from './siteTitle';
@@ -40,6 +41,7 @@ const router = createRouter({
   ],
 });
 
+router.beforeEach(popoutStays(router));
 router.beforeEach(platformPathGuard);
 router.beforeEach(channelPrefixGuard);
 router.beforeEach(installedStartGuard);
