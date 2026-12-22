@@ -152,10 +152,12 @@ const bodyClass = computed<string>(() => {
         aria-hidden="true"
       />
     </component>
+    <!-- More controls than one row holds (a guest's switches, volume and buttons on a phone) wrap inside the row,
+         never past its edge. -->
     <div
       v-if="$slots.trailing"
       data-slot="summary-row-trailing"
-      class="my-1.5 ml-auto flex shrink-0 items-center gap-2 pr-3 [&>[data-variant=ghost][data-size^=icon]:last-child]:-mr-2"
+      class="my-1.5 ml-auto flex max-w-full shrink-0 flex-wrap items-center justify-end gap-2 pr-3 [&>[data-variant=ghost][data-size^=icon]:last-child]:-mr-2"
     >
       <slot name="trailing" />
     </div>

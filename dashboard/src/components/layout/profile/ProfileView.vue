@@ -62,6 +62,7 @@ import { Skeleton } from '@/components/ui/skeleton';
 import { Tabs, TabsContent, TabsList, TabsTrigger } from '@/components/ui/tabs';
 import { useCurrentChannel } from '@/composables/useCurrentChannel';
 import { usePageView } from '@/composables/usePageView';
+import { useScrollFade } from '@/composables/useScrollFade';
 import { merge } from '@/lib/array';
 
 import { ALL_TABS, BASE_TABS, type ProfileTab, SETTINGS_TABS } from './profileTabs';
@@ -105,6 +106,7 @@ const { t, n, locale } = useI18n();
 const { channelId, current } = useCurrentChannel();
 
 const tabStrip = useTemplateRef<HTMLElement>('tabStrip');
+const tabFade = useScrollFade(tabStrip);
 const confirmBan = ref(false);
 const warnOpen = ref(false);
 
@@ -333,7 +335,7 @@ async function banNow(): Promise<void> {
         <div
           ref="tabStrip"
           class="flex-none scroll-px-6 overflow-x-auto px-6 scrollbar-none"
-          :class="strip"
+          :class="[strip, tabFade]"
         >
           <TabsList>
             <TabsTrigger v-for="name in tabs" :key="name" :value="name">{{

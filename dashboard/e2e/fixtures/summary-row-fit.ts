@@ -72,11 +72,31 @@ const switchRow = () =>
     }),
   ]);
 
+// A Guest Star slot: two switches, a volume box and two buttons, more than one phone row holds (phone sweep,
+// 2026-12-22: Move and Remove ended past the panel edge).
+const guestRow = () =>
+  h('div', { 'data-row': 'guest' }, [
+    h(SummaryRow, { title: 'daisy_plays', detail: 'Slot 1' }, {
+      trailing: () => [
+        h('label', { class: 'flex items-center gap-1.5 text-sm' }, ['Audio', h(Switch, { modelValue: true })]),
+        h('label', { class: 'flex items-center gap-1.5 text-sm' }, ['Video', h(Switch, { modelValue: true })]),
+        h('input', {
+          type: 'number',
+          class: 'w-20',
+          value: 80,
+          'aria-label': 'Volume',
+        }),
+        button('Move', 'data-guest-move'),
+        button('Remove', 'data-guest-remove'),
+      ],
+    }),
+  ]);
+
 createApp({
   render: () =>
     h('div', { 'data-panel': '', style: `width: ${width}px; padding: 16px` }, [
       h(PanelCard, { title: 'Quick actions' }, () =>
-        h(RowGroup, null, () => [pollRow(), timersRow(), overlayRow(), switchRow()])),
+        h(RowGroup, null, () => [pollRow(), timersRow(), overlayRow(), switchRow(), guestRow()])),
     ]),
 })
   .use(i18n)

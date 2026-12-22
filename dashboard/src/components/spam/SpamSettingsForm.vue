@@ -14,7 +14,7 @@
 // control per catalog entry and holds no list of its own. It keeps the draft, checks the same ranges the bot
 // checks, and reports the whole record to its page, which owns the Save button. Copy lives under
 // dashboard.admin.spamDefaults, so a page that shows this form loads the admin words beside its own.
-import { computed, ref, watch } from 'vue';
+import { computed, ref, useTemplateRef, watch } from 'vue';
 import { useI18n } from 'vue-i18n';
 
 import type { SpamPolicy, SpamSetting, SpamSettings } from '@/api/adminSpamDefaults';
@@ -25,6 +25,7 @@ import { Input } from '@/components/ui/input';
 import { useCan } from '@/composables/useCan';
 import { usePlatformCan } from '@/composables/usePlatformCan';
 import { useRefusalLines } from '@/composables/useRefusalLines';
+import { useScrollFade } from '@/composables/useScrollFade';
 import { lookup, merge } from '@/lib/array';
 
 import SpamSettingRow from './SpamSettingRow.vue';
@@ -67,6 +68,8 @@ const { can } = props.platform
 
 const writable = computed<boolean>(() => can(props.action));
 
+const jumpStrip = useTemplateRef<HTMLElement>('jumpStrip');
+const jumpFade = useScrollFade(jumpStrip);
 const draft = ref<Draft>({});
 const thresholds = ref<Draft>({});
 const saved = ref('');
@@ -316,10 +319,13 @@ watch(
 </script>
 
 <template>
+  <!-- A phone swipes the sections sideways; the edge that hides more fades, so a cut name reads as "swipe". -->
   <nav
     v-if="groups.length > 1"
+    ref="jumpStrip"
     :aria-label="$t('dashboard.admin.spamDefaults.jumpTo')"
-    class="sticky top-0 z-10 -mx-4 flex gap-2 overflow-x-auto bg-background px-4 py-2 md:hidden"
+    class="sticky top-0 z-10 -mx-4 flex gap-2 overflow-x-auto bg-background px-4 py-2 scrollbar-none md:hidden"
+    :class="jumpFade"
   >
     <Button
       v-for="section in groups"
