@@ -11,6 +11,7 @@
 
 import { actionRequiredKey } from '@/api/actionRequired';
 import { channelInfoKey, deletedChannelsKey } from '@/api/channelManagement';
+import { chatWebAccessKey } from '@/api/chatWebAccess';
 import { myChannelsQuery } from '@/api/channels';
 import { builtinsKey, commandsKey } from '@/api/commands';
 import { currencyConfigKey, earningRulesKey, savingsJarsKey } from '@/api/economy';
@@ -68,7 +69,8 @@ const myChannelsKey: QueryKeyBuilder = () => myChannelsQuery.queryKey;
 // (ActionRequiredChangeNotifier, CommandService, BuiltinCommandService, TtsConfigService, WidgetService, and the
 // ChannelConfigChangedEvent publishers). Each domain lists the page queries its change makes stale.
 export const configDomainKeys: Record<string, readonly QueryKeyBuilder[]> = {
-  notifications: [actionRequiredKey],
+  // The Twitch web capability health pushes this domain too: a broken capability hides its feature at once.
+  notifications: [actionRequiredKey, chatWebAccessKey],
   commands: [commandsKey],
   builtins: [builtinsKey],
   'tts-config': [ttsConfigKey],
