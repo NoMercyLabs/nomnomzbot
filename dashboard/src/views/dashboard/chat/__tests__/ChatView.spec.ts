@@ -19,6 +19,9 @@ import { defineComponent, h, ref } from 'vue';
 import { createMemoryHistory, createRouter, type Router } from 'vue-router';
 
 import { chatKey, type ChatEmoteEntry, type ChatLine } from '@/api/chat';
+import type { ReviewQueueItem } from '@/api/home';
+import { chatAttentionHandlers, queueItemEvent } from '@/realtime/chatAttention';
+import type { ChannelEventPayload } from '@/realtime/payloads';
 import { Toaster } from '@/components/ui/sonner';
 import { TooltipProvider } from '@/components/ui/tooltip';
 import { i18n } from '@/i18n';
@@ -71,6 +74,8 @@ let heldKeys: string[] = moderatorKeys;
 // The search answer per `before` cursor; the first page has no cursor. A cursor with no page fails.
 let searchPages: Record<string, SearchPage> = {};
 
+// The open review-queue items the server holds for the channel.
+let queueItems: ReviewQueueItem[] = [];
 let favoriteList: Record<string, unknown>[] = [];
 let htmlFeatureOn: boolean = false;
 let canSendAsBot: boolean = false;
@@ -188,6 +193,9 @@ vi.mock('@/api/client', () => ({
           response: { status: 200, ok: true },
         };
       }
+
+      if (path.endsWith('/moderation/automod/queue'))
+        return { data: { data: queueItems }, response: { status: 200, ok: true } };
 
       if (path.endsWith('/chat/sender-options'))
         return { data: { data: { canSendAsBot } }, response: { status: 200, ok: true } };
@@ -347,6 +355,7 @@ beforeEach(() => {
   canSendAsBot = false;
   heldKeys = moderatorKeys;
   searchPages = {};
+  queueItems = [];
 
   history = [
     line('m1', 'u1', 'Alice', 'first words'),
@@ -2918,5 +2927,125 @@ describe('ChatView controls at the bottom', () => {
 
     expect(document.body.querySelector('[data-slot="page-bar"] [data-chat-controls]')).not.toBeNull();
     expect(document.body.querySelector('[data-dock-bar]')).toBeNull();
+  });
+});
+
+// Stoney 2026-12-22: "i missed a held message from mrdeamonwolf ... i need to be able to see all items that
+// require my attention. it should be a setting to turn it on or off but it must exist."
+describe('items that need attention in the feed', () => {
+  const queueKeys = [...moderatorKeys, 'moderation:queue:read', 'moderation:queue:resolve'];
+
+  const held = (over: Partial<ReviewQueueItem> = {}): ReviewQueueItem => ({
+    id: 'q1',
+    source: 'automod',
+    status: 'pending',
+    targetTwitchUserId: '9001',
+    targetUsernameSnapshot: 'MrDeamonWolf',
+    messageContentSnapshot: 'held for a good reason',
+    autoModCategory: 'aggression',
+    createdAt: '2026-10-12T18:10:30Z',
+    resolvedAt: null,
+    resolvedByName: null,
+    resolutionAction: null,
+    ...over,
+  });
+
+  function push(item: ReviewQueueItem): void {
+    chatAttentionHandlers[0].handle({ queries, channelId: 'c1' }, {
+      type: queueItemEvent,
+      broadcasterId: 'c1',
+      userId: null,
+      userDisplayName: null,
+      data: item,
+      timestamp: item.createdAt,
+    } as const satisfies ChannelEventPayload);
+  }
+
+  const attentionRows = (): HTMLElement[] => [
+    ...document.body.querySelectorAll<HTMLElement>('[data-attention]'),
+  ];
+
+  it('shows an item still open in the queue when the page loads, at its place in time', async () => {
+    heldKeys = queueKeys;
+    queueItems = [held()];
+
+    await open();
+
+    expect(rowIds()).toEqual(['m1', 'm2', 'm3', 'attention:q1']);
+  });
+
+  it('adds one marked line with Allow and Deny when a message is held', async () => {
+    heldKeys = queueKeys;
+
+    await open();
+    push(held());
+    await settle();
+
+    expect(attentionRows()).toHaveLength(1);
+    expect(attentionRows()[0]?.textContent).toContain('held for a good reason');
+    expect(attentionRows()[0]?.textContent).toContain('Held by AutoMod: aggression');
+    expect(attentionRows()[0]?.querySelector('[data-attention-allow]')).not.toBeNull();
+    expect(attentionRows()[0]?.querySelector('[data-attention-deny]')).not.toBeNull();
+  });
+
+  it('sends Allow once and shows the verdict when the update arrives', async () => {
+    heldKeys = queueKeys;
+
+    await open();
+    push(held());
+    await settle();
+    attentionRows()[0]?.querySelector<HTMLElement>('[data-attention-allow]')?.click();
+    await settle();
+
+    push(held({
+      status: 'approved',
+      resolvedByName: 'ModHere',
+      resolutionAction: 'approved',
+    }));
+
+    await settle();
+
+    const resolves = calls.filter((call) =>
+      call.path.endsWith('/resolve'));
+
+    expect(resolves).toEqual([expect.objectContaining({ body: { action: 'approve' } })]);
+    expect(attentionRows()[0]?.dataset.status).toBe('approved');
+    expect(attentionRows()[0]?.textContent).toContain('Allowed by ModHere');
+    expect(attentionRows()[0]?.querySelector('[data-attention-allow]')).toBeNull();
+  });
+
+  it('counts the open items and the count leaves when they are resolved', async () => {
+    heldKeys = queueKeys;
+    queueItems = [held()];
+
+    await open();
+
+    expect(document.body.querySelector('[data-attention-jump]')?.textContent).toContain('1 needs your attention');
+
+    push(held({ status: 'denied', resolvedByName: 'ModHere' }));
+    await settle();
+
+    expect(document.body.querySelector('[data-attention-jump]')).toBeNull();
+  });
+
+  it('hides the lines when the setting is off', async () => {
+    heldKeys = queueKeys;
+    queueItems = [held()];
+    localStorage.setItem('nnz.chat.display', JSON.stringify({ attention: false }));
+
+    await open();
+    push(held({ id: 'q2' }));
+    await settle();
+
+    expect(attentionRows()).toHaveLength(0);
+  });
+
+  it('shows none in a viewer chat', async () => {
+    heldKeys = ['chat:read', 'chat:send', 'moderation:queue:read'];
+    queueItems = [held()];
+
+    await open();
+
+    expect(attentionRows()).toHaveLength(0);
   });
 });
