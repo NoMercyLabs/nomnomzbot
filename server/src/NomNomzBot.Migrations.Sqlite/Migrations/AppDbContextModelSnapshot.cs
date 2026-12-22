@@ -1352,6 +1352,49 @@ namespace NomNomzBot.Migrations.Sqlite.Migrations
                     b.ToTable("FavoriteEmotes");
                 });
 
+            modelBuilder.Entity("NomNomzBot.Domain.Chat.Entities.TwitchWebCapabilityState", b =>
+                {
+                    b.Property<long>("Id")
+                        .ValueGeneratedOnAdd()
+                        .HasColumnType("INTEGER");
+
+                    b.Property<Guid>("BroadcasterId")
+                        .HasColumnType("TEXT")
+                        .UseCollation("NOCASE");
+
+                    b.Property<string>("Capability")
+                        .IsRequired()
+                        .HasMaxLength(50)
+                        .HasColumnType("TEXT");
+
+                    b.Property<DateTime>("ChangedAt")
+                        .HasColumnType("TEXT");
+
+                    b.Property<int>("FailedChecks")
+                        .HasColumnType("INTEGER");
+
+                    b.Property<DateTime?>("NextCheckAt")
+                        .HasColumnType("TEXT");
+
+                    b.Property<string>("Reason")
+                        .HasMaxLength(30)
+                        .HasColumnType("TEXT");
+
+                    b.Property<string>("State")
+                        .IsRequired()
+                        .HasMaxLength(20)
+                        .HasColumnType("TEXT");
+
+                    b.HasKey("Id");
+
+                    b.HasIndex("NextCheckAt");
+
+                    b.HasIndex("BroadcasterId", "Capability")
+                        .IsUnique();
+
+                    b.ToTable("TwitchWebCapabilityStates");
+                });
+
             modelBuilder.Entity("NomNomzBot.Domain.Chat.Entities.YouTubeLiveChatBan", b =>
                 {
                     b.Property<Guid>("Id")
