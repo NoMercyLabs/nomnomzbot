@@ -24,6 +24,7 @@ import { computed, toValue, type MaybeRefOrGetter } from 'vue';
 import { merge } from '@/lib/array';
 import type { ChatMessagePayload } from '@/realtime/payloads';
 
+import { confirmSent, isAwaitingCopy } from './chatSent';
 import { client } from './client';
 import { failed, type ApiOperation } from './errors';
 import type { components, paths } from './schema';
@@ -83,6 +84,10 @@ export type ChatLineSending = {
   localKey: string;
 };
 
+// A sent line the server's copy did not reach in time. It shows as sent and keeps the receipt's id (null when
+// the receipt had none), so a copy that arrives later still takes its place.
+export type ChatLineUnconfirmed = { unconfirmed: { messageId: string | null } };
+
 export type ChatLine =
   Omit<ChatMessagePayload, 'kind' | 'removed'> &
   Partial<Pick<ChatMessagePayload, 'kind' | 'removed'>> &
@@ -90,7 +95,8 @@ export type ChatLine =
   Partial<ChatLineRedemption> &
   Partial<ChatLineEvent> &
   Partial<ChatLineAttention> &
-  Partial<ChatLineSending>;
+  Partial<ChatLineSending> &
+  Partial<ChatLineUnconfirmed>;
 
 export const chatMessageMaxLength = 500;
 
@@ -128,8 +134,13 @@ function ensureOk(response: Response, what: ApiOperation, error: unknown): void 
 function mergeHistory(history: ChatLine[], live: ChatLine[] | undefined): ChatLine[] {
   const known = new Set<string>(history.map((line) => line.id));
   const fresh: ChatLine[] = (live ?? []).filter((line) => !known.has(line.id));
+  const joined = merge(history, fresh);
+  const confirmed = fresh.some(isAwaitingCopy)
+    ? history.reduce<readonly ChatLine[]>((lines, line) =>
+        confirmSent(lines, line) ?? lines, joined)
+    : joined;
 
-  return [...merge(history, fresh)]
+  return [...confirmed]
     .sort((a, b) =>
       Date.parse(a.timestamp) - Date.parse(b.timestamp))
     .slice(-chatLineLimit);
