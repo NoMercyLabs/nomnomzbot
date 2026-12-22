@@ -38,6 +38,7 @@ export type ChatDisplay = {
   timestamps: TimestampStyle;
   badges: boolean;
   avatars: boolean;
+  pronouns: boolean;
   platform: boolean;
   commands: boolean;
   alternating: boolean;
@@ -69,6 +70,7 @@ export const chatDisplayDefaults = {
   timestamps: '24',
   badges: true,
   avatars: false,
+  pronouns: true,
   platform: false,
   commands: true,
   alternating: false,

@@ -443,6 +443,11 @@ function pick(event: MouseEvent): void {
             :name="line.displayName"
             :style="{ color: nameColor }"
           />
+          <span
+            v-if="display.pronouns && line.pronouns"
+            data-pronouns
+            class="flex-none text-xs text-muted-foreground"
+          >{{ line.pronouns }}</span>
           <time
             v-if="display.timestamps !== 'off' && display.rows === 'two'"
             class="flex-none text-xs text-muted-foreground tabular-nums"

@@ -1141,6 +1141,7 @@ describe('ChatView display drawer', () => {
           },
         ],
         avatarUrl: 'https://cdn.test/alice.png',
+        pronouns: 'she/her',
         color: '#0000ff',
         fragments: [
           { type: 'text', text: 'first words ' },
@@ -1229,6 +1230,19 @@ describe('ChatView display drawer', () => {
     await pick('timestamps', display.off);
     expect(rowOf('m1').querySelector('time')).toBeNull();
     expect(stored().timestamps).toBe('off');
+  });
+
+  // Stoney 2026-12-22: "i am missing the pronouns in chat".
+  it('shows a chatter\'s pronouns beside the name, and the Pronouns switch takes them away', async () => {
+    await open();
+
+    expect(rowOf('m1').querySelector('[data-pronouns]')?.textContent?.trim()).toBe('she/her');
+    expect(rowOf('m3').querySelector('[data-pronouns]')).toBeNull();
+
+    await showPanel();
+    await flip('pronouns');
+
+    expect(rowOf('m1').querySelector('[data-pronouns]')).toBeNull();
   });
 
   it('badges, avatars and platform icons each add or remove their mark', async () => {
