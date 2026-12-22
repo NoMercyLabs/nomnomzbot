@@ -2176,6 +2176,10 @@ public static class DependencyInjection
             Application.Chat.Services.IChatOverlayLineSender,
             NullChatOverlayLineSender
         >();
+        services.AddScoped<
+            Application.Chat.Services.IChannelGatedEmoteDetector,
+            ChannelGatedEmoteDetector
+        >();
         services.AddScoped<Application.Chat.Services.IReplyDispatcher, ReplyDispatcher>();
 
         // Kick transport + token custody (slice 3b-2c): the client is stateless HTTP over api.kick.com

@@ -28,7 +28,11 @@ internal static class TwitchEmoteMapper
     /// <summary>The type of a follower emote, which works only in the chat of the channel that owns it.</summary>
     public const string FollowerType = "follower";
 
-    private const string SubscriptionType = "subscriptions";
+    /// <summary>The type of a subscriber tier emote of a channel.</summary>
+    public const string SubscriptionType = "subscriptions";
+
+    /// <summary>The type of a Bits tier emote, unlocked by cheering in the channel that owns it.</summary>
+    public const string BitsTierType = "bitstier";
 
     // Twitch emote CDN v2: /{id}/{format}/{theme}/{scale}. Dark theme + the three offered scales.
     private static readonly (string Key, string Scale)[] Scales =

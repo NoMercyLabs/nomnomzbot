@@ -108,8 +108,8 @@ public sealed class SendMessageAction : ICommandAction
         if (action.GetString("sender") == SenderBroadcaster)
             return await SendAsBroadcasterAsync(ctx, template);
 
-        // Defaults to the bot voice and to the platform chat (existing behavior, unchanged for every step
-        // that never set a reply target).
+        // No sender set: the dispatcher picks the bot, or the streamer when the line holds a channel emote the
+        // bot cannot use. A hand-set "bot" always stays with the bot.
         ReplyDelivery delivery = ReadDelivery(action);
         RenderedReply rendered = await ReplyTemplateRenderer.RenderAsync(
             _resolver,
@@ -132,6 +132,7 @@ public sealed class SendMessageAction : ICommandAction
                     true => null,
                     false => ctx.TriggeredByDisplayName,
                 },
+                KeepsBotVoice = action.GetString("sender") == SenderBot,
             },
             ctx.CancellationToken
         );

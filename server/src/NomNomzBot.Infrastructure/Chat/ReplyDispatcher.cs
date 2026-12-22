@@ -31,6 +31,7 @@ public sealed class ReplyDispatcher(
     IChatOverlayLineSender overlay,
     IChannelTwitchBotResolver bots,
     IObsBrowserSourceRecoveryScheduler recovery,
+    IChannelGatedEmoteDetector gatedEmotes,
     ILogger<ReplyDispatcher> logger
 ) : IReplyDispatcher
 {
@@ -53,7 +54,7 @@ public sealed class ReplyDispatcher(
     {
         ReplyOrigin? origin = request.Origin;
         if (origin is null)
-            return await chat.SendMessageAsync(request.BroadcasterId, request.Text, ct);
+            return await SendOnChannelChatAsync(request, ct);
 
         if (string.IsNullOrEmpty(origin.MessageId))
             return (
@@ -88,6 +89,30 @@ public sealed class ReplyDispatcher(
                 ct
             )
         ).IsSuccess;
+    }
+
+    // A channel emote the bot account cannot use shows as plain text from the bot, so that line goes out from
+    // the streamer's own account; when that account cannot send, the bot still delivers it.
+    private async Task<bool> SendOnChannelChatAsync(ReplyRequest request, CancellationToken ct)
+    {
+        bool needsStreamerAccount =
+            !request.KeepsBotVoice
+            && await gatedEmotes.HoldsChannelGatedEmoteAsync(
+                request.BroadcasterId,
+                request.Text,
+                ct
+            );
+        if (!needsStreamerAccount)
+            return await chat.SendMessageAsync(request.BroadcasterId, request.Text, ct);
+
+        if (await chat.SendMessageAsBroadcasterAsync(request.BroadcasterId, request.Text, ct))
+            return true;
+
+        logger.LogInformation(
+            "Line for channel {BroadcasterId} holds a channel emote the bot cannot use, but the streamer's account could not send it, so the bot sent it",
+            request.BroadcasterId
+        );
+        return await chat.SendMessageAsync(request.BroadcasterId, request.Text, ct);
     }
 
     private async Task<bool> SendToOverlayAsync(ReplyRequest request, CancellationToken ct)

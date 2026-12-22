@@ -10,6 +10,8 @@
 // -----------------------------------------------------------------------------
 
 using Microsoft.Extensions.Logging.Abstractions;
+using NomNomzBot.Application.Abstractions.Caching;
+using NomNomzBot.Application.Abstractions.Transport;
 using NomNomzBot.Application.Chat.Services;
 using NomNomzBot.Application.Identity.Dtos;
 using NomNomzBot.Application.Identity.Services;
@@ -32,7 +34,8 @@ internal static class TestReplyDispatcher
         IChatOverlayLineSender? overlay = null,
         IChatProvider? provider = null,
         IObsBrowserSourceRecoveryScheduler? recovery = null,
-        IChannelTwitchBotResolver? bots = null
+        IChannelTwitchBotResolver? bots = null,
+        IChannelGatedEmoteDetector? gatedEmotes = null
     ) =>
         new(
             chat,
@@ -40,6 +43,7 @@ internal static class TestReplyDispatcher
             overlay ?? new NullChatOverlayLineSender(),
             bots ?? new NoDedicatedBot(),
             recovery ?? Substitute.For<IObsBrowserSourceRecoveryScheduler>(),
+            gatedEmotes ?? NoCachedChannelEmotes(),
             NullLogger<ReplyDispatcher>.Instance
         );
 
@@ -49,8 +53,15 @@ internal static class TestReplyDispatcher
     /// </summary>
     public static ReplyDispatcher OverProvider(
         IChatProvider chat,
-        IChatOverlayLineSender? overlay = null
-    ) => Over(Substitute.For<IInboundOriginChatSender>(), overlay, provider: chat);
+        IChatOverlayLineSender? overlay = null,
+        IChannelGatedEmoteDetector? gatedEmotes = null
+    ) =>
+        Over(
+            Substitute.For<IInboundOriginChatSender>(),
+            overlay,
+            provider: chat,
+            gatedEmotes: gatedEmotes
+        );
 
     private static IChatProvider AcceptingProvider()
     {
@@ -67,6 +78,16 @@ internal static class TestReplyDispatcher
             Guid broadcasterId,
             CancellationToken cancellationToken = default
         ) => Task.FromResult<ChannelTwitchBot?>(null);
+    }
+
+    // A channel with no Twitch id has no cached emotes, so every line stays in the bot's voice.
+    private static ChannelGatedEmoteDetector NoCachedChannelEmotes()
+    {
+        ITwitchIdentityResolver identity = Substitute.For<ITwitchIdentityResolver>();
+        identity
+            .GetTwitchChannelIdAsync(Arg.Any<Guid>(), Arg.Any<CancellationToken>())
+            .Returns(Task.FromResult<string?>(null));
+        return new(Substitute.For<ICacheService>(), identity);
     }
 }
 
