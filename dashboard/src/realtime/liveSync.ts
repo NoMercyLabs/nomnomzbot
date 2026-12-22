@@ -39,6 +39,7 @@ import { widgetsKey } from '@/api/widgets';
 import { consentsKey, dataRequestsKey } from '@/api/yourData';
 import { merge } from '@/lib/array';
 
+import { adBreakBegan } from './adBreak';
 import { channelPrefixes, configDomainKeys } from './configDomains';
 import type { HubEventHandler, QueryKeyBuilder } from './hubEvent';
 import { musicStateChanged } from './musicState';
@@ -170,4 +171,5 @@ export const liveHandlers = merge(eventHandlers, [
   channelEventsChanged,
   permissionChanged,
   configChanged,
+  adBreakBegan,
 ]);

@@ -38,6 +38,7 @@ const http = vi.hoisted(() => ({
 const held = vi.hoisted(() => ({ denied: new Set<string>() }));
 
 vi.mock('@/api/client', () => ({ client: http }));
+
 vi.mock('@/api/access', () => ({
   useChannelAccess: () => ({ can: (key: string) => !held.denied.has(key) }),
 }));
@@ -123,7 +124,13 @@ function adBreakAt(startedAt: number, durationSeconds: number) {
 beforeEach(() => {
   vi.useFakeTimers({ toFake: ['Date', 'setInterval', 'clearInterval'] });
   vi.setSystemTime(start);
-  schedule = { ...schedule, snoozeCount: 1, nextAdAt: 0 };
+
+  schedule = {
+    ...schedule,
+    snoozeCount: 1,
+    nextAdAt: 0,
+  };
+
   shieldOn = false;
   held.denied.clear();
   dashboardHubStatus.value = 'connected';
@@ -163,7 +170,9 @@ describe('ChatStatusStrip', () => {
 
     await tick(170_000);
     schedule = { ...schedule, nextAdAt: startSeconds + 3600 };
-    adBreakBegan.handle({ queries, channelId: 'channel' }, adBreakAt(Date.now(), 90));
+    const adBreak = adBreakAt(Date.now(), 90);
+
+    adBreakBegan.handle({ queries, channelId: 'channel' }, adBreak);
     await flushPromises();
 
     expect(stripOf(wrapper).attributes('data-kind')).toBe('adRunning');
@@ -179,7 +188,13 @@ describe('ChatStatusStrip', () => {
     const wrapper = setup();
 
     await flushPromises();
-    schedule = { ...schedule, snoozeCount: 0, nextAdAt: startSeconds + threeMinutes + 300 };
+
+    schedule = {
+      ...schedule,
+      snoozeCount: 0,
+      nextAdAt: startSeconds + threeMinutes + 300,
+    };
+
     await wrapper.find('[data-status-action]').trigger('click');
     await flushPromises();
 
@@ -189,7 +204,12 @@ describe('ChatStatusStrip', () => {
   });
 
   it('offers no Snooze when no snooze is left', async () => {
-    schedule = { ...schedule, snoozeCount: 0, nextAdAt: startSeconds + threeMinutes };
+    schedule = {
+      ...schedule,
+      snoozeCount: 0,
+      nextAdAt: startSeconds + threeMinutes,
+    };
+
     const wrapper = setup();
 
     await flushPromises();

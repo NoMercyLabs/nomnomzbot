@@ -65,6 +65,7 @@ import ChatComposer from './components/ChatComposer.vue';
 import ChatDisplayPanel from './components/ChatDisplayPanel.vue';
 import ChatIdentityPanel from './components/ChatIdentityPanel.vue';
 import ChatLine from './components/ChatLine.vue';
+import ChatStatusStrip from './components/ChatStatusStrip.vue';
 import RedemptionLine from './components/RedemptionLine.vue';
 import ModToolsPanel from './components/ModToolsPanel.vue';
 import ViewerPanel from './components/ViewerPanel.vue';
@@ -639,6 +640,7 @@ async function confirmBan(): Promise<void> {
             </Button>
           </template>
           <div class="flex h-full min-h-80 flex-col gap-2">
+            <ChatStatusStrip :channel-id="viewerRoute ? null : channelId" :display="display" />
             <!-- In its own row above the feed, so it never covers a line or its controls. -->
             <Button
               v-if="canSeeAttention && !searching && openAttention.length > 0"
