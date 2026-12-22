@@ -13,11 +13,13 @@ using FluentAssertions;
 using Microsoft.Extensions.Logging.Abstractions;
 using Newtonsoft.Json;
 using NomNomzBot.Application.Common.Models;
+using NomNomzBot.Application.Contracts.Security;
 using NomNomzBot.Application.Contracts.Twitch;
 using NomNomzBot.Application.Moderation.Services;
 using NomNomzBot.Application.Rewards.Dtos;
 using NomNomzBot.Domain.EventStore.Entities;
 using NomNomzBot.Domain.Rewards.Entities;
+using NomNomzBot.Infrastructure.Platform.Security;
 using NomNomzBot.Infrastructure.Rewards;
 using NomNomzBot.Infrastructure.Tests.Identity;
 using NSubstitute;
@@ -289,6 +291,67 @@ public sealed class RewardServiceRedemptionsTests
             );
         // No row is invented locally: the EventSub redemption.update folds the status through the projection.
         db.Redemptions.Should().BeEmpty();
+    }
+
+    /// <summary>The transport refuses a Twitch write that names no reason, so auto accept and refunds need one.</summary>
+    [Fact]
+    public async Task SetRedemptionStatus_names_its_own_reason_when_the_caller_has_none()
+    {
+        OutboundSanction? seen = await SanctionSeenByTwitchAsync(callerReason: null);
+
+        seen.Should().Be(OutboundSanction.ChannelConfiguration("rewards:redemption_status"));
+        new OutboundSanctionAccessor().Current.Should().BeNull();
+    }
+
+    [Fact]
+    public async Task SetRedemptionStatus_keeps_the_reason_of_the_person_who_asked()
+    {
+        OutboundSanction asked = OutboundSanction.UserAction("rewards:redemption:write", Channel);
+
+        OutboundSanction? seen = await SanctionSeenByTwitchAsync(asked);
+
+        seen.Should().Be(asked);
+    }
+
+    private static async Task<OutboundSanction?> SanctionSeenByTwitchAsync(
+        OutboundSanction? callerReason
+    )
+    {
+        OutboundSanctionAccessor sanctions = new();
+        OutboundSanction? seen = null;
+        ITwitchChannelPointsApi points = Substitute.For<ITwitchChannelPointsApi>();
+        points
+            .UpdateRedemptionStatusAsync(
+                Arg.Any<Guid>(),
+                Arg.Any<string>(),
+                Arg.Any<IReadOnlyList<string>>(),
+                Arg.Any<UpdateRedemptionStatusRequest>(),
+                Arg.Any<CancellationToken>()
+            )
+            .Returns(_ =>
+            {
+                seen = sanctions.Current;
+                return Result.Success<IReadOnlyList<TwitchCustomRewardRedemption>>([]);
+            });
+        RewardService sut = new(
+            AuthTestBuilder.NewContext(),
+            points,
+            TimeProvider.System,
+            NullLogger<RewardService>.Instance,
+            RewardServiceTestProvider.Create(),
+            sanctions: sanctions
+        );
+
+        using IDisposable? scope = callerReason is null ? null : sanctions.Begin(callerReason);
+        Result result = await sut.SetRedemptionStatusAsync(
+            Channel.ToString(),
+            "redeem-new",
+            "FULFILLED",
+            rewardId: "rw-live"
+        );
+
+        result.IsSuccess.Should().BeTrue(result.ErrorMessage);
+        return seen;
     }
 
     [Fact]

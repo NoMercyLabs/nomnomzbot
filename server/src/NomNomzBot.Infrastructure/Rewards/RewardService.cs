@@ -18,6 +18,7 @@ using NomNomzBot.Application.Abstractions.Persistence;
 using NomNomzBot.Application.Commands.Services;
 using NomNomzBot.Application.Common.Consequences;
 using NomNomzBot.Application.Common.Models;
+using NomNomzBot.Application.Contracts.Security;
 using NomNomzBot.Application.Contracts.Twitch;
 using NomNomzBot.Application.Moderation.Services;
 using NomNomzBot.Application.Rewards.Dtos;
@@ -37,6 +38,7 @@ public class RewardService : IRewardService
     private readonly ILogger<RewardService> _logger;
     private readonly IHeldTextService? _heldText;
     private readonly ITwitchScopeGateService? _scopeGate;
+    private readonly IOutboundSanctionAccessor? _sanctions;
 
     // Resolved per call, never captured: IEventResponseExecutor -> IPipelineEngine -> every ICommandAction
     // (redemption fulfil/refund take IRewardService), so injecting the executor directly is a DI cycle.
@@ -59,9 +61,11 @@ public class RewardService : IRewardService
         ILogger<RewardService> logger,
         IServiceProvider services,
         IHeldTextService? heldText = null,
-        ITwitchScopeGateService? scopeGate = null
+        ITwitchScopeGateService? scopeGate = null,
+        IOutboundSanctionAccessor? sanctions = null
     )
     {
+        _sanctions = sanctions;
         _scopeGate = scopeGate;
         _db = db;
         _channelPoints = channelPoints;
@@ -666,6 +670,14 @@ public class RewardService : IRewardService
         if (string.IsNullOrEmpty(helixRewardId))
             return Result.Failure($"Redemption '{redemptionId}' was not found.", "NOT_FOUND");
 
+        // Auto accept and refunds run on an event, where no person's reason is open; Twitch writes need one.
+        using IDisposable? reason = _sanctions switch
+        {
+            { Current: null } => _sanctions.Begin(
+                OutboundSanction.ChannelConfiguration("rewards:redemption_status")
+            ),
+            _ => null,
+        };
         Result<IReadOnlyList<TwitchCustomRewardRedemption>> helix =
             await _channelPoints.UpdateRedemptionStatusAsync(
                 broadcaster,
