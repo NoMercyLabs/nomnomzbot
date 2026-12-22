@@ -144,4 +144,5 @@ export const chatConsoleReplies: FakeReply[] = [
   get(`${channelPath}/chat/messages`, list(history)),
   get(`${channelPath}/chat/sender-options`, one({ canSendAsBot: false })),
   get(`${channelPath}/chat/emotes`, list([])),
+  get(`${channelPath}/viewer/me/commands`, list([{ name: 'discord' }, { name: 'socials' }])),
 ];

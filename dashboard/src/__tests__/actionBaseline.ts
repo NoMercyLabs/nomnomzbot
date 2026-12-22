@@ -287,7 +287,6 @@ export const actionBaseline: Record<string, readonly string[]> = {
   'users/channels': ['GET /users/{userId}/channels'],
   'users/profile': ['GET /users/{userId}/profile'],
   'users/stats': ['GET /users/{userId}/stats'],
-  'viewer/me/commands': ['GET /channels/{channelId}/viewer/me/commands'],
   'viewer/me/messages': ['GET /channels/{channelId}/viewer/me/messages'],
   'viewers/data': ['GET /viewers/{viewerId}/data'],
   'webhooks/in': ['POST /webhooks/in/{token}'],
