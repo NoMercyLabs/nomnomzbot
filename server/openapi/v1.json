@@ -129900,8 +129900,7 @@
           "isOwnChannel",
           "isAttacked",
           "isLive",
-          "usesBot",
-          "runsAsBroadcaster"
+          "usesBot"
         ],
         "type": "object",
         "properties": {
@@ -129930,9 +129929,6 @@
             "type": "boolean"
           },
           "usesBot": {
-            "type": "boolean"
-          },
-          "runsAsBroadcaster": {
             "type": "boolean"
           }
         },
@@ -129979,9 +129975,18 @@
             "items": {
               "type": "string"
             }
+          },
+          "confirmedCount": {
+            "pattern": "^-?(?:0|[1-9]\\d*)$",
+            "type": [
+              "null",
+              "integer",
+              "string"
+            ],
+            "format": "int32"
           }
         },
-        "description": "A list of accounts to ban across every channel the caller moderates. IReadOnlyList&lt;string&gt;? MassBanRequest.AttackedChannels is ignored and\nkept only so old clients keep working: a channel counts as attacked only while a lockdown window is open on it.\nIReadOnlyList&lt;string&gt;? MassBanRequest.ExcludedChannels holds the logins the caller leaves out; those get no bans at all."
+        "description": "A list of accounts to ban across every channel the caller moderates. IReadOnlyList&lt;string&gt;? MassBanRequest.AttackedChannels is ignored and\nkept only so old clients keep working: a channel counts as attacked only while a lockdown window is open on it.\nIReadOnlyList&lt;string&gt;? MassBanRequest.ExcludedChannels holds the logins the caller leaves out; those get no bans at all.\nint? MassBanRequest.ConfirmedCount is the number of different accounts the caller showed the moderator to confirm; the\nserver refuses a missing count or one that differs from the list."
       },
       "MassBanResult": {
         "required": [
