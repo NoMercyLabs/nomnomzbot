@@ -112751,6 +112751,13 @@ export interface components {
             triggerKind?: null | string;
             graph?: unknown;
             inputs?: null | components["schemas"]["PipelineInputDefinition"][];
+            /**
+             * Format: date-time
+             * @description The `updatedAt` of the version this save was built on. When the pipeline was saved after it, the
+             *     save is refused (CONCURRENCY_CONFLICT) so the editor can ask: keep mine, or load theirs. Left out, the
+             *     save is written as before.
+             */
+            expectedUpdatedAt?: null | string;
         };
         UpdateRewardRequest: {
             title?: null | string;

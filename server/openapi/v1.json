@@ -166282,6 +166282,14 @@
             "items": {
               "$ref": "#/components/schemas/PipelineInputDefinition"
             }
+          },
+          "expectedUpdatedAt": {
+            "type": [
+              "null",
+              "string"
+            ],
+            "description": "The `updatedAt` of the version this save was built on. When the pipeline was saved after it, the\nsave is refused (CONCURRENCY_CONFLICT) so the editor can ask: keep mine, or load theirs. Left out, the\nsave is written as before.",
+            "format": "date-time"
           }
         },
         "description": "Request to update an existing pipeline."
