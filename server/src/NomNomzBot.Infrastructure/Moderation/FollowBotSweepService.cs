@@ -34,30 +34,38 @@ public sealed record FollowBotSweepOutcome(
 );
 
 /// <summary>
-/// Turns a follow-spike window into reversible per-account Twitch blocks (spam-defense.md §L3.1 / SD9).
+/// Turns a follow-spike window into per-account Twitch blocks and bans (spam-defense.md §L3.1 / SD9).
 /// The spike chose the window; this type requires each account to produce its own evidence, writes one
-/// <see cref="FollowBotBlock"/> per block under one batch id, and never bans.
+/// <see cref="FollowBotBlock"/> per account under one batch id, bans each with reason "follow bot", and
+/// reads the follow back.
 /// </summary>
 public sealed class FollowBotSweepService
 {
     private const string TwitchBlockReason = "spam";
+    private const string TwitchBanReason = "follow bot";
     private const string DefaultAvatarMarker = "user-default-pictures";
     private const int GetUsersBatch = 100;
 
     private readonly IApplicationDbContext _db;
     private readonly ITwitchUsersApi _twitchUsers;
+    private readonly ITwitchModerationApi _moderation;
+    private readonly ITwitchChannelsApi _channels;
     private readonly TimeProvider _time;
     private readonly ILogger<FollowBotSweepService> _logger;
 
     public FollowBotSweepService(
         IApplicationDbContext db,
         ITwitchUsersApi twitchUsers,
+        ITwitchModerationApi moderation,
+        ITwitchChannelsApi channels,
         TimeProvider time,
         ILogger<FollowBotSweepService> logger
     )
     {
         _db = db;
         _twitchUsers = twitchUsers;
+        _moderation = moderation;
+        _channels = channels;
         _time = time;
         _logger = logger;
     }
@@ -100,21 +108,9 @@ public sealed class FollowBotSweepService
             FollowObservation follow = window.Unexamined.First(f => f.UserId == finding.AccountId);
             if (!observing)
             {
-                Result result = await _twitchUsers.BlockUserAsync(
-                    broadcasterId,
-                    finding.AccountId,
-                    reason: TwitchBlockReason,
-                    ct: ct
-                );
-                if (result.IsFailure)
+                if (!await ActAsync(broadcasterId, finding.AccountId, ct))
                 {
                     failed++;
-                    _logger.LogWarning(
-                        "Follow-bot block of {Account} in {Channel} failed: {Error}",
-                        finding.AccountId,
-                        broadcasterId,
-                        result.ErrorMessage
-                    );
                     continue;
                 }
                 blocked++;
@@ -144,6 +140,56 @@ public sealed class FollowBotSweepService
             observing
         );
     }
+
+    // Block (drops the follow), ban with the reason, then read the follow back. A refused step is a failure.
+    private async Task<bool> ActAsync(Guid broadcasterId, string accountId, CancellationToken ct)
+    {
+        Result block = await _twitchUsers.BlockUserAsync(
+            broadcasterId,
+            accountId,
+            reason: TwitchBlockReason,
+            ct: ct
+        );
+        if (block.IsFailure)
+        {
+            LogRefused("block", accountId, broadcasterId, block.ErrorMessage);
+            return false;
+        }
+
+        Result<TwitchBanResult> ban = await _moderation.BanUserAsync(
+            broadcasterId,
+            accountId,
+            TwitchBanReason,
+            ct
+        );
+        if (ban.IsFailure)
+        {
+            LogRefused("ban", accountId, broadcasterId, ban.ErrorMessage);
+            return false;
+        }
+
+        Result<TwitchChannelFollower?> follow = await _channels.GetChannelFollowerAsync(
+            broadcasterId,
+            accountId,
+            ct
+        );
+        if (follow.IsSuccess && follow.Value is not null)
+            _logger.LogWarning(
+                "Follow-bot account {Account} still follows {Channel} after block and ban",
+                accountId,
+                broadcasterId
+            );
+        return true;
+    }
+
+    private void LogRefused(string step, string accountId, Guid broadcasterId, string? error) =>
+        _logger.LogWarning(
+            "Follow-bot {Step} of {Account} in {Channel} failed: {Error}",
+            step,
+            accountId,
+            broadcasterId,
+            error
+        );
 
     // Unknown age or profile is treated as "has a profile": a missing fact must never become evidence.
     private static FollowCandidate CandidateFor(
