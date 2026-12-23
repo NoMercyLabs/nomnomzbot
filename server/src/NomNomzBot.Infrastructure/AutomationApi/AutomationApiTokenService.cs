@@ -334,7 +334,7 @@ public class AutomationApiTokenService : IAutomationApiTokenService
             if (owned.IsFailure)
                 return Result.Failure<List<BindingTarget>>(owned.ErrorMessage!, owned.ErrorCode!);
 
-            targets.Add(parsed.Value!);
+            targets.Add(parsed.Value);
         }
 
         foreach (Guid pipelineId in request.AllowedPipelineIds ?? [])
