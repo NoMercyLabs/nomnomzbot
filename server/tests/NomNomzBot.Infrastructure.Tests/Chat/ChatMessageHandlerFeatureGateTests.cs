@@ -49,7 +49,7 @@ public sealed class ChatMessageHandlerFeatureGateTests
         await sut.HandleAsync(Event("!sr some song"), CancellationToken.None);
 
         await AssertNothingSentAsync(chat);
-        cooldowns.DidNotReceiveWithAnyArgs().SetCooldown(default!, default!, default, default!);
+        cooldowns.DidNotReceiveWithAnyArgs().SetCooldown(default!, default!, default);
     }
 
     [Fact]
