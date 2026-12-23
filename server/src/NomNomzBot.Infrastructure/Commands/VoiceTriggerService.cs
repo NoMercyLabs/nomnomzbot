@@ -253,23 +253,30 @@ public sealed class VoiceTriggerService : IVoiceTriggerService
             await _db.SaveChangesAsync(cancellationToken);
         }
 
-        List<VoiceTrigger> candidates = await _db
-            .VoiceTriggers.Where(t => t.BroadcasterId == broadcasterId && t.IsEnabled)
+        List<VoiceTrigger> enabled = await _db
+            .VoiceTriggers.Where(trigger =>
+                trigger.BroadcasterId == broadcasterId && trigger.IsEnabled
+            )
             .ToListAsync(cancellationToken);
 
-        VoiceTrigger? match = candidates.FirstOrDefault(t =>
-            transcript.Contains(t.Word, StringComparison.OrdinalIgnoreCase)
-        );
-        if (match is null)
+        List<VoiceTrigger> matches =
+        [
+            .. enabled
+                .Where(trigger =>
+                    transcript.Contains(trigger.Word, StringComparison.OrdinalIgnoreCase)
+                )
+                .OrderByDescending(trigger => trigger.Word.Length)
+                .ThenBy(trigger => trigger.CreatedAt)
+                .ThenBy(trigger => trigger.Id),
+        ];
+        if (matches.Count == 0)
             return Result.Success(new VoiceTriggerReportResultDto(false, null, null));
 
-        if (
-            match.LastFiredAt is { } lastFired
-            && now.UtcDateTime - lastFired < TimeSpan.FromSeconds(match.CooldownSeconds)
-        )
-            // Still cooling down — not an error, the listener keeps running unaware.
+        VoiceTrigger? match = matches.FirstOrDefault(trigger => !IsCoolingDown(trigger, now));
+        if (match is null)
+            // Every match is waiting — not an error, the listener keeps running unaware.
             return Result.Success(
-                new VoiceTriggerReportResultDto(false, match.Word, match.CurrentCount)
+                new VoiceTriggerReportResultDto(false, matches[0].Word, matches[0].CurrentCount)
             );
 
         match.CurrentCount += 1;
@@ -329,6 +336,10 @@ public sealed class VoiceTriggerService : IVoiceTriggerService
             false => Result.Success(token),
         };
     }
+
+    private static bool IsCoolingDown(VoiceTrigger trigger, DateTimeOffset now) =>
+        trigger.LastFiredAt is { } lastFired
+        && now.UtcDateTime - lastFired < TimeSpan.FromSeconds(trigger.CooldownSeconds);
 
     // Tells every open dashboard of the channel to refetch the voice-trigger list.
     private Task AnnounceAsync(

@@ -57,8 +57,14 @@ After a count, the trigger waits for **Seconds between counts** before it counts
 Saying the word twice in quick succession adds one, not two.
 
 One phrase adds to one trigger at most.
-If a phrase holds the words of two triggers, you can't choose which one the bot takes.
-Pick words you don't say together, and avoid pairs such as `hello` and `hello everyone`, where one contains the other.
+If a phrase holds the words of two triggers, the bot picks one in this order:
+
+1. A trigger that is ready wins over one that is still waiting out **Seconds between counts**.
+2. Between ready triggers, the longer word or phrase wins.
+3. If both are equally long, the trigger you made first wins.
+
+So with `hello` and `hello everyone`, saying "hello everyone" counts `hello everyone`.
+While that one waits, the same phrase counts `hello`.
 
 ## The fields of a voice trigger
 
@@ -194,7 +200,7 @@ Reload the page to see the current one.
 Check that the listener window is open and shows **Listening**, and that the trigger is switched on.
 Then read what the listener heard, because Chrome may spell the word differently.
 If the word is right but the result is "(no trigger word)", wait for **Seconds between counts** to pass and try again.
-Another trigger whose word is in the same phrase can also take the count, or block it while that trigger waits.
+Another trigger whose word is in the same phrase can also take the count, as [How a word is matched](#how-a-word-is-matched) explains.
 
 ::
 
@@ -226,10 +232,15 @@ The list shows images from your channel's files only, not videos.
 
 ## What the bot keeps of what you say
 
+Chrome's built-in speech recognition turns your voice into text.
 The listener sends the bot every phrase it hears, not only the ones that match.
+The bot uses them to count your trigger words.
 While you're live, the bot keeps them as the spoken transcript of that stream.
 
 Live or offline, each phrase is also recorded in the bot's event history.
+The bot does not delete the transcript or these records on its own.
+
+The bot also passes each phrase on to your overlays, and to the [apps](/reference/code/automation-api) and webhooks you set up to receive it.
 Close the listener when you don't want your words recorded.
 
 ## Open the listener from another browser
