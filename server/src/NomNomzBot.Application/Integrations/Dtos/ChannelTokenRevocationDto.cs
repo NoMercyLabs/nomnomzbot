@@ -11,8 +11,21 @@
 
 namespace NomNomzBot.Application.Integrations.Dtos;
 
-/// <summary>What the channel kill switch did: how many connections it removed locally, and which providers did not confirm the revoke on their side.</summary>
+/// <summary>
+/// What the channel kill switch did: how many connections it removed locally, and which providers did not
+/// confirm the revoke on their side. Those connections are ended here only.
+/// </summary>
 public sealed record ChannelTokenRevocationDto(
     int ConnectionsRevoked,
     IReadOnlyList<string> ProviderRevokeFailures
-);
+)
+{
+    /// <summary>Services that confirmed they took the access back.</summary>
+    public IReadOnlyList<string> EndedAtService { get; init; } = [];
+
+    /// <summary>Ended here, but the service offers no way to tell it: the streamer removes the app or key there.</summary>
+    public IReadOnlyList<string> RemoveByHand { get; init; } = [];
+
+    /// <summary>Parts that could not be ended and may still be on (see <c>ChannelAccessParts</c>).</summary>
+    public IReadOnlyList<string> NotEnded { get; init; } = [];
+}
