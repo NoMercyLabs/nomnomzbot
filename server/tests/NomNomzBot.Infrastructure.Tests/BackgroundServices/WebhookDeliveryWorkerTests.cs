@@ -21,6 +21,7 @@ using NomNomzBot.Application.Common.Interfaces;
 using NomNomzBot.Application.Common.Interfaces.Crypto;
 using NomNomzBot.Domain.Webhooks.Enums;
 using NomNomzBot.Infrastructure.BackgroundServices;
+using NomNomzBot.Infrastructure.Tests.Egress;
 using NomNomzBot.Infrastructure.Tests.Identity;
 using NomNomzBot.Infrastructure.Webhooks;
 using NSubstitute;
@@ -114,6 +115,7 @@ public sealed class WebhookDeliveryWorkerTests
     private static async Task SeedDueDeliveryAsync(string databaseName)
     {
         AuthDbContext db = AuthTestBuilder.NewContext(databaseName);
+        db.HttpEgressAllowlists.Add(ApprovedHosts.Row(Channel, "api.example.com"));
         db.OutboundWebhookEndpoints.Add(
             new()
             {
