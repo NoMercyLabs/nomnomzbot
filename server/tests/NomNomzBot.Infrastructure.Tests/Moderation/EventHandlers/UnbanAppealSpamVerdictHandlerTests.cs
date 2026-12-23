@@ -15,6 +15,7 @@ using Microsoft.EntityFrameworkCore;
 using Microsoft.Extensions.Caching.Memory;
 using Microsoft.Extensions.Logging.Abstractions;
 using Microsoft.Extensions.Time.Testing;
+using NomNomzBot.Application.Chat.Services;
 using NomNomzBot.Application.Contracts.Twitch;
 using NomNomzBot.Application.Moderation.Services;
 using NomNomzBot.Domain.Identity.Entities;
@@ -85,7 +86,8 @@ public sealed class UnbanAppealSpamVerdictHandlerTests : IDisposable
                 db,
                 SpamDefenseServiceTests.NoModeratedChannels(),
                 new MemoryCache(new MemoryCacheOptions())
-            )
+            ),
+            new ActingModeratorResolverService(db, Substitute.For<IModeratorChatReaders>())
         );
 
     private static UnbanRequestCreatedEvent Appeal(string requestId, string text) =>

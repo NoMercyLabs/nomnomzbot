@@ -95,7 +95,8 @@ public sealed class ProtectionStatusServiceTests : IDisposable
                         db,
                         SpamDefenseServiceTests.NoModeratedChannels(),
                         new MemoryCache(new MemoryCacheOptions())
-                    )
+                    ),
+                    new ActingModeratorResolverService(db, Substitute.For<IModeratorChatReaders>())
                 ),
             _origin,
             _time

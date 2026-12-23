@@ -541,6 +541,6 @@ public sealed class AutoModerationHandlerHeatTests
         await moderation.DidNotReceiveWithAnyArgs().BanAsync(default!, default, default!);
         await twitch
             .DidNotReceiveWithAnyArgs()
-            .DeleteChatMessageAsOperatorAsync(default, default!, default!, default);
+            .DeleteChatMessageAsOperatorAsync(default, default!, default!);
     }
 }

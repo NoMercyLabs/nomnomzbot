@@ -361,11 +361,18 @@ The bot's own block stays even after that, and the dashboard has no control to l
 ## Remove spam in your name in other channels
 
 If you moderate channels that did not add the bot, it can remove spam there with your moderator access.
-It deletes the spam message and bans the sender as you, and it never writes in that chat.
+It acts as you, and it never writes in that chat.
 
-Such a channel follows the bot's default policy, which only watches.
-So by default the bot removes only [messages that sell viewers or followers](#messages-that-sell-viewers) there, even when you allow it to act.
-Other spam is recorded and stays in chat, and only that channel's Broadcaster can change its policy.
+When you allow it, the bot acts there only on spam it is sure of:
+
+- It deletes the message and times out the sender.
+- It deletes the message and bans the sender for [messages that sell viewers or followers](#messages-that-sell-viewers).
+- A viewer with standing, such as a subscriber, is only flagged for review. A link on your deny list is still deleted.
+
+Anything less sure is recorded and stays in chat.
+It does this although the bot's default policy only watches, and it does not wait for the first observation week.
+If that channel's Broadcaster saved a policy that only watches, the bot removes nothing there.
+Your own permission does not run AutoMod rules or the heat timeout in that channel.
 
 You can allow it for every channel or for one at a time.
 

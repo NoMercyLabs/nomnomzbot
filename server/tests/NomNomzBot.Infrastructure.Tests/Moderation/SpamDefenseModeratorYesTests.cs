@@ -284,7 +284,7 @@ public class SpamDefenseModeratorYesTests : IDisposable
     {
         await _twitch
             .DidNotReceiveWithAnyArgs()
-            .DeleteChatMessageAsOperatorAsync(default, default!, default!, default);
+            .DeleteChatMessageAsOperatorAsync(default, default!, default!);
         await _moderation
             .DidNotReceiveWithAnyArgs()
             .TimeoutAsync(default!, default, default!, default);
