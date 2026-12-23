@@ -25,6 +25,8 @@ const VIEWPORT_HEIGHT = 400;
 
 // A row's height now: a narrower list wraps its rows, so a test may make them taller.
 let rowHeight = ROW_HEIGHT;
+// The scroll area's height now: a row that opens under the list takes some of it.
+let viewportHeight = VIEWPORT_HEIGHT;
 
 type Observer = { callback: ResizeObserverCallback; targets: Element[] };
 
@@ -47,6 +49,7 @@ function resizeTo(width: number): void {
 // VIEWPORT_HEIGHT tall and every row is rowHeight tall. Scrolling writes scrollTop and fires a scroll event.
 beforeEach(() => {
   rowHeight = ROW_HEIGHT;
+  viewportHeight = VIEWPORT_HEIGHT;
   observers.length = 0;
 
   vi.stubGlobal(
@@ -76,7 +79,7 @@ beforeEach(() => {
 
   const sizeOf = (element: Element): number =>
     element.hasAttribute('data-virtual-scroll')
-      ? VIEWPORT_HEIGHT
+      ? viewportHeight
       : rowHeight;
 
   vi.spyOn(HTMLElement.prototype, 'offsetHeight', 'get').mockImplementation(function (
@@ -429,6 +432,67 @@ describe('a list that changes width', () => {
 
     expect(before).toBe(200);
     expect(rowTop(wrapper, 30)).toBe(before);
+    wrapper.unmount();
+  });
+});
+
+// A line that opens under the list (the composer's argument hint) makes the list shorter.
+describe('a list that changes height', () => {
+  const HINT_HEIGHT = 28;
+
+  async function open(extra: Record<string, unknown> = {}): Promise<VueWrapper> {
+    const wrapper: VueWrapper = list(rows(50), { stick: true, ...extra });
+
+    await nextTick();
+    await nextTick();
+    resizeTo(300);
+
+    return wrapper;
+  }
+
+  async function shrink(): Promise<void> {
+    viewportHeight = VIEWPORT_HEIGHT - HINT_HEIGHT;
+    resizeTo(300);
+    await nextTick();
+  }
+
+  it('keeps a reader at the bottom at the bottom when the list gets shorter', async () => {
+    const wrapper = await open();
+
+    await shrink();
+
+    expect(scroller(wrapper).scrollTop).toBe(BOTTOM_OF(50) + HINT_HEIGHT);
+    wrapper.unmount();
+  });
+
+  it('keeps the last row in view also while the pointer rests on the feed', async () => {
+    const wrapper = await open({ pauseOnHover: true });
+
+    await wrapper.find('[data-virtual-scroll]').trigger('pointerenter');
+    await shrink();
+
+    expect(scroller(wrapper).scrollTop).toBe(BOTTOM_OF(50) + HINT_HEIGHT);
+    wrapper.unmount();
+  });
+
+  it('does not jump to rows that arrived while the pointer held the feed', async () => {
+    const wrapper = await open({ pauseOnHover: true });
+
+    await wrapper.find('[data-virtual-scroll]').trigger('pointerenter');
+    await wrapper.setProps({ items: rows(55) });
+    await shrink();
+
+    expect(scroller(wrapper).scrollTop).toBe(BOTTOM_OF(50));
+    wrapper.unmount();
+  });
+
+  it('leaves a reader who scrolled up where they are', async () => {
+    const wrapper = await open();
+
+    await scrollTo(wrapper, 1000);
+    await shrink();
+
+    expect(scroller(wrapper).scrollTop).toBe(1000);
     wrapper.unmount();
   });
 });

@@ -89,6 +89,7 @@ function bodyFor(path: string): unknown {
     ['/web-access', { hasToken: false, capabilities: [] }],
     ['/auth/me', { username: 'kitte' }],
     ['/profile', profile],
+    ['/viewer/me/commands', []],
   ];
 
   return bySuffix.find(([suffix]) => path.endsWith(suffix))?.[1] ?? member;

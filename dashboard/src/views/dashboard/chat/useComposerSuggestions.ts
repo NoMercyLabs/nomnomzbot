@@ -15,44 +15,75 @@ import type { ChatEmoteEntry } from '@/api/chat';
 import { merge } from '@/lib/array';
 
 import {
-  argumentSuggestions,
+  argumentStepAt,
   channelCommandSuggestions,
   chatterSuggestions,
+  choiceSuggestions,
   commandSuggestions,
   emojiSuggestions,
   emoteSuggestions,
   suggestionLimit,
   tokenAt,
-  type ArgumentHints,
+  type ArgumentStep,
   type ChannelCommand,
+  type HintOf,
   type Suggestion,
+  type SuggestToken,
 } from './composerSuggest';
 import { loadEmoji, type EmojiEntry } from './emojiCatalog';
 
+const listedKinds = ['user', 'choice'];
+
+// A user or a choice has a list of its own; the "@" of a user is optional there.
+function listTokenOf({ argument, query, start }: ArgumentStep): SuggestToken | null {
+  if (!listedKinds.includes(argument.kind) || !/^@?[\p{L}\p{N}_]*$/u.test(query))
+    return null;
+
+  return {
+    trigger: 'argument',
+    query: query.replace('@', ''),
+    start,
+  };
+}
+
 // The list the composer offers for the word at the caret: emotes then emoji after ":", chatters after "@",
-// the channel's commands after "!" and the chatters again after a command that takes a user.
-// Escape hides it until the text changes; each new word starts at the top of the list.
+// the channel's commands after "!", and after a command the chatters or options its next argument takes.
+// Escape hides it until the text changes. A new word starts at the top of the list; for an argument nothing
+// is chosen in advance, so Enter still sends.
 export function useComposerSuggestions(
   text: Ref<string>,
   caret: Ref<number>,
   emotes: MaybeRefOrGetter<readonly ChatEmoteEntry[]>,
   chatters: MaybeRefOrGetter<readonly string[]>,
   commands: MaybeRefOrGetter<readonly ChannelCommand[]>,
-  hints: MaybeRefOrGetter<ArgumentHints>,
+  hintOf: HintOf,
 ) {
   const emoji = shallowRef<EmojiEntry[]>([]);
   const dismissed = ref(false);
   const active = ref(0);
-  const token = computed(() => tokenAt(text.value, caret.value));
+  const step = computed(() => argumentStepAt(toValue(commands), text.value, caret.value));
+  const token = computed<SuggestToken | null>(() => {
+    const listed = step.value && listTokenOf(step.value);
+
+    return listed ?? tokenAt(text.value, caret.value);
+  });
 
   async function fillEmoji(): Promise<void> {
     emoji.value = await loadEmoji();
   }
 
-  watch(token, (next) => {
-    active.value = 0;
+  const typedWord = [
+    () => token.value?.trigger,
+    () => token.value?.start,
+    () => token.value?.query,
+  ] as const;
 
-    if (next?.trigger === ':' && emoji.value.length === 0) {
+  watch(typedWord, ([trigger]) => {
+    active.value = trigger === 'argument'
+      ? -1
+      : 0;
+
+    if (trigger === ':' && emoji.value.length === 0) {
       void fillEmoji();
     }
   });
@@ -71,18 +102,12 @@ export function useComposerSuggestions(
       return commandSuggestions(found.query);
 
     if (found.trigger === '!')
-      return channelCommandSuggestions(toValue(commands), found.query, toValue(hints));
+      return channelCommandSuggestions(toValue(commands), found.query, hintOf);
 
-    if (found.trigger === 'argument') {
-      return argumentSuggestions(
-        toValue(commands),
-        found.command,
-        toValue(chatters),
-        found.query,
-      );
-    }
+    if (found.trigger === 'argument' && step.value?.argument.kind === 'choice')
+      return choiceSuggestions(step.value.argument.options, found.query, hintOf);
 
-    if (found.trigger === '@')
+    if (found.trigger === '@' || found.trigger === 'argument')
       return chatterSuggestions(toValue(chatters), found.query);
 
     const emoteHits = emoteSuggestions(toValue(emotes), found.query);
@@ -91,10 +116,20 @@ export function useComposerSuggestions(
     return merge(emoteHits, emojiHits).slice(0, suggestionLimit);
   });
 
-  function move(step: number): void {
-    const count = suggestions.value.length;
+  // What the command wants now, for the argument no list can help with.
+  const awaited = computed(() =>
+    dismissed.value || suggestions.value.length > 0
+      ? null
+      : step.value?.argument ?? null);
 
-    active.value = (active.value + step + count) % count;
+  // From nothing chosen, down goes to the first row and up to the last.
+  function move(by: number): void {
+    const count = suggestions.value.length;
+    const from = by < 0
+      ? Math.max(active.value, 0)
+      : active.value;
+
+    active.value = (from + by + count) % count;
   }
 
   function dismiss(): void {
@@ -104,6 +139,7 @@ export function useComposerSuggestions(
   return {
     token,
     suggestions,
+    awaited,
     active,
     move,
     dismiss,

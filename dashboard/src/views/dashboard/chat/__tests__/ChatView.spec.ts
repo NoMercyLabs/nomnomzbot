@@ -33,6 +33,8 @@ import { useProfileDialogStore } from '@/stores/profileDialog';
 import ChatView from '../ChatView.vue';
 import en from '../i18n/en.json';
 
+import { channelCommands } from './channelCommands';
+
 type Options = {
   params?: { path?: Record<string, unknown>; query?: Record<string, unknown> };
   body?: unknown;
@@ -88,16 +90,6 @@ let htmlFeatureOn: boolean = false;
 let canSendAsBot: boolean = false;
 // What the stream endpoint says: offline until a test sets the start time of a live stream.
 let streamStartedAt: string | null = null;
-
-// What the server says the caller may run now: the enabled commands at or under the caller's level, by name.
-const runnableCommands = ['hug', 'ping', 'say', '!sr'].map((name) => ({ name }));
-// The channel's own commands as the commands page reads them; "hush" is one the caller may not run.
-const channelCommands = [
-  { name: 'hug', templateResponse: '{user.name} gives {args} a big warm hug!' },
-  { name: 'ping', templateResponse: 'Pong!' },
-  { name: 'say', templateResponse: '{args.rest}' },
-  { name: 'hush', templateResponse: '{target} is quiet.' },
-];
 
 const emoteList: ChatEmoteEntry[] = ['bigCat', 'catKISS', 'catJAM', 'Kappa'].map((code) => ({
   id: `id-${code}`,
@@ -246,14 +238,7 @@ vi.mock('@/api/client', () => ({
         return { data: { data: emoteList }, response: { status: 200, ok: true } };
 
       if (path.endsWith('/viewer/me/commands'))
-        return { data: { data: runnableCommands }, response: { status: 200, ok: true } };
-
-      if (path.endsWith('/channels/{channelId}/commands')) {
-        return {
-          data: { data: channelCommands, hasMore: false },
-          response: { status: 200, ok: true },
-        };
-      }
+        return { data: { data: channelCommands }, response: { status: 200, ok: true } };
 
       if (path.endsWith('/favorite-emotes'))
         return { data: { data: [...favoriteList] }, response: { status: 200, ok: true } };
@@ -2187,6 +2172,7 @@ describe('ChatView reply', () => {
 describe('ChatView composer suggestions', () => {
   const options = (): HTMLElement[] => [...document.body.querySelectorAll<HTMLElement>('[data-suggestion]')];
   const offered = (): string[] => options().map((option) => option.dataset.suggestion ?? '');
+  const argumentHint = () => document.body.querySelector('[data-argument-hint]')?.textContent?.trim();
 
   const key = async (name: string): Promise<void> => {
     input().dispatchEvent(new KeyboardEvent('keydown', {
@@ -2372,8 +2358,98 @@ describe('ChatView composer suggestions', () => {
     await type('!hug bob');
     expect(offered()).toEqual(['@Bob']);
 
+    await key('Tab');
+    expect(typed()).toBe('!hug @Bob ');
+  });
+
+  it('chooses nothing in advance after a command, so Enter sends what was typed', async () => {
+    await open();
+    await type('!hug ');
+    expect(offered()).toContain('@Alice');
+    expect(input().hasAttribute('aria-activedescendant')).toBe(false);
+
+    expect(options().filter((option) =>
+      option.getAttribute('aria-selected') === 'true')).toEqual([]);
+
+    await key('Enter');
+
+    expect(writes().map(({ body }) =>
+      (body as { message: string }).message)).toEqual(['!hug ']);
+  });
+
+  it('takes the person the arrow keys chose on Enter, and Up starts at the last one', async () => {
+    await open();
+    await type('!hug ');
+    await key('ArrowDown');
+    await key('ArrowDown');
     await key('Enter');
     expect(typed()).toBe('!hug @Bob ');
+    expect(writes()).toEqual([]);
+
+    await type('!hug ');
+
+    const last = offered().at(-1);
+
+    await key('ArrowUp');
+    await key('Enter');
+    expect(typed()).toBe(`!hug ${last} `);
+  });
+
+  it('opens the user list again for a second user', async () => {
+    await open();
+    await type('!ratio ');
+    await key('Tab');
+    expect(typed()).toBe('!ratio @Alice ');
+    expect(offered()).toContain('@Bob');
+
+    await type('!ratio @Alice @bo');
+    await key('Tab');
+    expect(typed()).toBe('!ratio @Alice @Bob ');
+    expect(options()).toEqual([]);
+  });
+
+  it('names a text argument in a hint line, without a list, and ends the help after it', async () => {
+    await open();
+    await type('!setpronoun ');
+    expect(argumentHint()).toBeUndefined();
+
+    await key('Tab');
+    expect(typed()).toBe('!setpronoun @Alice ');
+    expect(options()).toEqual([]);
+    expect(argumentHint()).toBe('Next: pronoun');
+
+    await type('!setpronoun @Alice they ');
+    expect(argumentHint()).toBeUndefined();
+  });
+
+  it('gives the hint line its own row above the box, so it covers no chat', async () => {
+    await open();
+    await type('!setpronoun @Alice ');
+
+    const hint = document.body.querySelector('[data-argument-hint]')!;
+
+    expect(hint.parentElement?.tagName).toBe('FORM');
+    expect(hint.nextElementSibling?.querySelector('[data-composer-box]')).not.toBeNull();
+    expect(hint.classList).not.toContain('absolute');
+  });
+
+  it('lists the options of a choice, then asks for what the taken option needs', async () => {
+    await open();
+    await type('!quote ');
+    expect(offered()).toEqual(['add', 'edit', 'del']);
+
+    await type('!quote e');
+    await key('Tab');
+    expect(typed()).toBe('!quote edit ');
+    expect(argumentHint()).toBe('Next: number');
+  });
+
+  it('completes an alias as its command does', async () => {
+    await open();
+    await type('!cud');
+    await key('Tab');
+    expect(typed()).toBe('!cuddle ');
+    expect(offered()).toContain('@Alice');
   });
 
   it('closes the list after a command that takes no argument', async () => {
@@ -2382,9 +2458,10 @@ describe('ChatView composer suggestions', () => {
     await key('Tab');
     expect(typed()).toBe('!ping ');
     expect(options()).toEqual([]);
+    expect(argumentHint()).toBeUndefined();
   });
 
-  it('shows what comes next on a command row: a user, other words, or nothing', async () => {
+  it('shows on a command row all it takes, in order', async () => {
     await open();
     await type('!s');
 
@@ -2395,10 +2472,14 @@ describe('ChatView composer suggestions', () => {
     };
 
     expect(hintOf('!say')).toBe('<text>');
-    expect(hintOf('!sr')).toBe('');
+    expect(hintOf('!sr')).toBe('<song>');
+    expect(hintOf('!setpronoun')).toBe('<user> <pronoun>');
 
-    await type('!hu');
-    expect(hintOf('!hug')).toBe('<user>');
+    await type('!q');
+    expect(hintOf('!quote')).toBe('[action]');
+
+    await type('!pin');
+    expect(hintOf('!ping')).toBe('');
   });
 
   // Same reason as the command rows: every row of a chatter list is a chatter, so the word says nothing.

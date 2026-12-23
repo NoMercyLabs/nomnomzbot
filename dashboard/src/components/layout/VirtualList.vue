@@ -14,7 +14,12 @@
 // render, so a row may wrap. Give it the height the parent allows (flex-1 min-h-0 or a fixed height).
 // stick: a chat-style list. At the bottom it stays at the bottom as rows arrive. Scrolled up, the
 // reader keeps their place, new rows are counted, and one button returns to the bottom.
-import { useVirtualizer, type PartialKeys, type VirtualizerOptions } from '@tanstack/vue-virtual';
+import {
+  observeElementRect,
+  useVirtualizer,
+  type PartialKeys,
+  type VirtualizerOptions,
+} from '@tanstack/vue-virtual';
 import { computed, nextTick, onMounted, ref, watch, type ComponentPublicInstance, type VNode } from 'vue';
 
 import { Button } from '@/components/ui/button';
@@ -73,6 +78,20 @@ const options = computed(() => ({
     ? 'end'
     : 'start',
   scrollEndThreshold: AT_BOTTOM_SLACK,
+  observeElementRect: (instance, report) => {
+    let height: number | undefined;
+
+    return observeElementRect(instance, (rect) => {
+      const resized = height !== undefined && height !== rect.height;
+
+      height = rect.height;
+      report(rect);
+
+      if (resized) {
+        followViewport();
+      }
+    });
+  },
 }) as const satisfies Options);
 const virtualizer = useVirtualizer(options);
 
@@ -93,8 +112,9 @@ function measure(element: Element | ComponentPublicInstance | null): void {
   }
 }
 
+// The live height: a list that grew scrolls before the virtualizer hears of its new size.
 function viewportHeight(element: HTMLElement): number {
-  return virtualizer.value.scrollRect?.height ?? element.clientHeight;
+  return element.clientHeight;
 }
 
 // The room under the last row that lets topRow reach the top: a view minus the rows from topRow to the end.
@@ -180,6 +200,15 @@ watch(tailRoom, () => {
 
   scrollToBottom();
 }, { flush: 'post' });
+
+// A line opened or closed under the list. The last row stays in view, also under the pointer; only rows
+// that arrived while the pointer held the feed keep waiting for it to leave.
+function followViewport(): void {
+  if (!props.stick || !atBottom.value || newBelow.value > 0) return;
+
+  measureTailRoom();
+  scrollToBottom();
+}
 
 function onPointerEnter(): void {
   hovering.value = true;

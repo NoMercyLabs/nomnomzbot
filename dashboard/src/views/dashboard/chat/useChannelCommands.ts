@@ -9,64 +9,25 @@
 //  SPDX-License-Identifier: PolyForm-Noncommercial-1.0.0
 // -----------------------------------------------------------------------------
 
-import { computed, toValue, type MaybeRefOrGetter } from 'vue';
+import { computed, type MaybeRefOrGetter } from 'vue';
 
-import { useCommands, type CommandListItem } from '@/api/commands';
 import { useViewerCommands, type ViewerCommand } from '@/api/viewer';
 import { merge } from '@/lib/array';
 
-import { argumentOf, type ChannelCommand } from './composerSuggest';
+import type { ChannelCommand } from './composerSuggest';
 
-const bareName = (name: string): string =>
-  name.replace(/^!+/u, '');
-
-const keyOf = (name: string): string =>
-  bareName(name).toLowerCase();
-
-function repliesOf(command: CommandListItem): readonly string[] {
-  return merge(
-    command.templateResponses ?? [],
-    command.templateResponse
-      ? [command.templateResponse]
-      : [],
-  );
+// One entry for every word that starts the command: its name and each alias.
+function triggersOf(command: ViewerCommand): ChannelCommand[] {
+  return merge([command.name], command.aliases).map((word) => ({
+    name: word.replace(/^!+/u, ''),
+    arguments: command.arguments,
+  }));
 }
 
-function repliesByName(commands: readonly CommandListItem[]): Map<string, readonly string[]> {
-  const entries = commands.map((command) =>
-    [keyOf(command.name), repliesOf(command)] as const);
-
-  return new Map(entries);
-}
-
-function channelCommand(
-  command: ViewerCommand,
-  replies: ReadonlyMap<string, readonly string[]>,
-) {
-  const own = replies.get(keyOf(command.name)) ?? [];
-
-  return {
-    name: bareName(command.name),
-    argument: argumentOf(own),
-  } as const satisfies ChannelCommand;
-}
-
-// The commands the "!" list offers: the bot names the enabled ones this person may run, and the channel's own
-// replies, when this person may read them, say what each one takes. A built-in has no reply to read yet.
-export function useChannelCommands(
-  channelId: MaybeRefOrGetter<string | null>,
-  canReadCommands: MaybeRefOrGetter<boolean>,
-) {
+// The commands the "!" list offers: the bot names the enabled ones this person may run and what each one takes.
+export function useChannelCommands(channelId: MaybeRefOrGetter<string | null>) {
   const runnable = useViewerCommands(channelId);
-  const own = useCommands(() =>
-    toValue(canReadCommands)
-      ? toValue(channelId)
-      : null);
-
-  const replies = computed(() =>
-    repliesByName(own.data.value ?? []));
 
   return computed<ChannelCommand[]>(() =>
-    (runnable.data.value ?? []).map((command) =>
-      channelCommand(command, replies.value)));
+    (runnable.data.value ?? []).flatMap(triggersOf));
 }
