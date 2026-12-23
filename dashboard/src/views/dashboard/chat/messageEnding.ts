@@ -15,6 +15,14 @@ export function splitEnding(text: string) {
   const found = /(?<=\s)(\S+\s+\S+\s+\S+)(\s*)$/u.exec(text);
 
   return found
-    ? { start: text.slice(0, found.index), ending: found[1], rest: found[2] }
-    : { start: text, ending: '', rest: '' };
+    ? {
+        start: text.slice(0, found.index),
+        ending: found[1],
+        rest: found[2],
+      }
+    : {
+        start: text,
+        ending: '',
+        rest: '',
+      };
 }
