@@ -167,6 +167,8 @@
     <string name="builtin_reply_permit_broadcasterreserved_description">Iemand probeerde de rol Broadcaster te geven. Alleen de eigenaar van het kanaal heeft die.</string>
     <string name="builtin_reply_permit_capabilitydenied_label">Recht geweigerd</string>
     <string name="builtin_reply_permit_capabilitydenied_description">Het recht bestaat niet, kan niet worden gedeeld, of de persoon heeft het niet.</string>
+    <string name="builtin_reply_permit_granteduntil_label">Gegeven tot je toegang stopt</string>
+    <string name="builtin_reply_permit_granteduntil_description">Een rol of recht is gegeven tot de eigen toegang van de gever stopt.</string>
     <string name="builtin_reply_permit_grantfailed_label">Geven mislukt</string>
     <string name="builtin_reply_permit_grantfailed_description">De permit kon niet worden gegeven.</string>
     <string name="builtin_reply_permit_grantedsongrequest_label">Verzoeknummer in de wachtrij</string>
