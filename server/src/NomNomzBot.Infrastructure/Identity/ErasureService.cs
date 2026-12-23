@@ -217,39 +217,72 @@ public sealed class ErasureService : IErasureService
 
     /// <summary>
     /// The chat lines <paramref name="user"/> wrote. <c>ChatMessage.UserId</c> is the id on the line's own platform,
-    /// so it is matched together with that platform: another person can hold the same number elsewhere.
+    /// so it is matched together with that platform: another person can hold the same number elsewhere. An unlinked
+    /// account counts up to the moment of the unlink, because someone else can link it afterwards.
     /// </summary>
-    private IQueryable<ChatMessage> MessagesOf(IQueryable<ChatMessage> messages, User user) =>
-        messages.Where(message =>
-            (message.Provider == AuthEnums.Platform.Twitch && message.UserId == user.TwitchUserId)
+    private IQueryable<ChatMessage> MessagesOf(IQueryable<ChatMessage> messages, User user)
+    {
+        IQueryable<UserIdentity> nextTwitchHolders = NextTwitchHoldersOf(user);
+        return messages.Where(message =>
+            (
+                message.Provider == AuthEnums.Platform.Twitch
+                && message.UserId == user.TwitchUserId
+                && !nextTwitchHolders.Any()
+            )
             || _db.UserIdentities.Any(identity =>
                 identity.UserId == user.Id
-                && identity.DeletedAt == null
                 && identity.Provider == message.Provider
                 && identity.ProviderUserId == message.UserId
+                && (identity.DeletedAt == null || message.CreatedAt <= identity.DeletedAt)
             )
         );
+    }
 
     /// <summary>
-    /// The history rows of <paramref name="user"/>. <c>Record.UserId</c> has no platform beside it, so an id from
-    /// another platform than Twitch counts only when nobody else holds the same number.
+    /// The history rows of <paramref name="user"/>, with the same limit for an unlinked account.
+    /// <c>Record.UserId</c> has no platform beside it, so an id from another platform than Twitch counts only when
+    /// nobody holds the same number on a different platform.
     /// </summary>
-    private IQueryable<Record> RecordsOf(IQueryable<Record> records, User user) =>
-        records.Where(record =>
-            (user.TwitchUserId != null && record.UserId == user.TwitchUserId)
-            || (
-                _db.UserIdentities.Any(identity =>
-                    identity.UserId == user.Id
-                    && identity.Provider != AuthEnums.Platform.Twitch
-                    && identity.ProviderUserId == record.UserId
-                )
-                && !_db.Users.Any(other =>
-                    other.Id != user.Id && other.TwitchUserId == record.UserId
-                )
-                && !_db.UserIdentities.Any(other =>
-                    other.UserId != user.Id && other.ProviderUserId == record.UserId
+    private IQueryable<Record> RecordsOf(IQueryable<Record> records, User user)
+    {
+        IQueryable<UserIdentity> nextTwitchHolders = NextTwitchHoldersOf(user);
+        return records.Where(record =>
+            (
+                user.TwitchUserId != null
+                && record.UserId == user.TwitchUserId
+                && !nextTwitchHolders.Any()
+            )
+            || _db.UserIdentities.Any(identity =>
+                identity.UserId == user.Id
+                && identity.ProviderUserId == record.UserId
+                && (identity.DeletedAt == null || record.CreatedAt <= identity.DeletedAt)
+                && (
+                    identity.Provider == AuthEnums.Platform.Twitch
+                    || (
+                        !_db.Users.Any(other =>
+                            other.Id != user.Id && other.TwitchUserId == record.UserId
+                        )
+                        && !_db.UserIdentities.Any(other =>
+                            other.UserId != user.Id
+                            && other.Provider != identity.Provider
+                            && other.ProviderUserId == record.UserId
+                        )
+                    )
                 )
             )
+        );
+    }
+
+    /// <summary>
+    /// Whoever linked the Twitch account after <paramref name="user"/> unlinked it. <c>User.TwitchUserId</c> keeps
+    /// the old id, so on its own it no longer proves that a row belongs to this person.
+    /// </summary>
+    private IQueryable<UserIdentity> NextTwitchHoldersOf(User user) =>
+        _db.UserIdentities.Where(other =>
+            other.UserId != user.Id
+            && other.DeletedAt == null
+            && other.Provider == AuthEnums.Platform.Twitch
+            && other.ProviderUserId == user.TwitchUserId
         );
 
     // Zero-count categories are omitted entirely: the client renders the explicit "nothing would be
