@@ -58,6 +58,17 @@ public sealed class PrivacyChoiceEndpointsTests : IDisposable
         _db = new(new DbContextOptionsBuilder<AppDbContext>().UseSqlite(_connection).Options);
         _db.Database.EnsureCreated();
         _db.Database.ExecuteSqlRaw("PRAGMA foreign_keys = OFF;");
+        _db.Users.Add(
+            new()
+            {
+                Id = Viewer,
+                TwitchUserId = ViewerExternalId,
+                Username = "viewer",
+                UsernameNormalized = "viewer",
+                DisplayName = "Viewer",
+            }
+        );
+        _db.SaveChanges();
 
         _currentUser.UserId.Returns(Viewer.ToString());
         _currentUser.IsAuthenticated.Returns(true);
