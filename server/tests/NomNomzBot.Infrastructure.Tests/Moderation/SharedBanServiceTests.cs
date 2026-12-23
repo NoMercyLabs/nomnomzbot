@@ -107,7 +107,7 @@ public sealed class SharedBanServiceTests
         await SeedChannelsAsync(db);
         await sut.SaveSettingsAsync(Channel, Actor, new(true, false));
         await sut.AddTrustedChannelAsync(Channel, Actor, Partner);
-        sessions.SetSession(Channel, new(Inbound().SourceSessionId, "host-1", []));
+        sessions.SetSession(Channel, new(Inbound().SharedChatSessionId, "host-1", []));
         switch (streamer)
         {
             case true:
