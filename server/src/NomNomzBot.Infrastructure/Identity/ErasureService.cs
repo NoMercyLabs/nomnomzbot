@@ -126,6 +126,7 @@ public sealed class ErasureService : IErasureService
     private const string ProfileCategoryKey = "gdpr_erasure_category_profile";
     private const string IdentitiesCategoryKey = "gdpr_erasure_category_identities";
     private const string ChatMessagesCategoryKey = "gdpr_erasure_category_chat_messages";
+    private const string ChannelEventsCategoryKey = "gdpr_erasure_category_channel_events";
     private const string RecordsCategoryKey = "gdpr_erasure_category_records";
     private const string ViewerDataCategoryKey = "gdpr_erasure_category_viewer_data";
     private const string ServicesCategoryKey = "gdpr_erasure_category_services";
@@ -155,6 +156,8 @@ public sealed class ErasureService : IErasureService
 
         int chatMessages = await MessagesOf(_db.ChatMessages.IgnoreQueryFilters(), user)
             .CountAsync(cancellationToken);
+        ChannelEventPerson eventPerson = await EventPersonOfAsync(user, cancellationToken);
+        List<ChannelEvent> channelEvents = await eventPerson.FindRowsAsync(_db, cancellationToken);
         int records = await RecordsOf(_db.Records.IgnoreQueryFilters(), user)
             .CountAsync(cancellationToken);
         int identities = await _db
@@ -201,6 +204,7 @@ public sealed class ErasureService : IErasureService
         AddCategory(categories, ProfileCategoryKey, user.IsAnonymized ? 0 : 1);
         AddCategory(categories, IdentitiesCategoryKey, identities);
         AddCategory(categories, ChatMessagesCategoryKey, chatMessages);
+        AddCategory(categories, ChannelEventsCategoryKey, channelEvents.Count);
         AddCategory(categories, RecordsCategoryKey, records);
         AddCategory(categories, ViewerDataCategoryKey, viewerData);
         AddCategory(categories, ServicesCategoryKey, services);
@@ -284,6 +288,33 @@ public sealed class ErasureService : IErasureService
             && other.Provider == AuthEnums.Platform.Twitch
             && other.ProviderUserId == user.TwitchUserId
         );
+
+    /// <summary>
+    /// <paramref name="user"/> as the channel event log knows them: every platform account, with the same limits for
+    /// an unlinked one as <see cref="MessagesOf"/>.
+    /// </summary>
+    private async Task<ChannelEventPerson> EventPersonOfAsync(
+        User user,
+        CancellationToken cancellationToken
+    )
+    {
+        List<PersonAccount> accounts = await _db
+            .UserIdentities.IgnoreQueryFilters()
+            .Where(identity => identity.UserId == user.Id)
+            .Select(identity => new PersonAccount(
+                identity.Provider,
+                identity.ProviderUserId,
+                identity.DeletedAt
+            ))
+            .ToListAsync(cancellationToken);
+        if (
+            !string.IsNullOrEmpty(user.TwitchUserId)
+            && !await NextTwitchHoldersOf(user).AnyAsync(cancellationToken)
+        )
+            accounts.Add(new(AuthEnums.Platform.Twitch, user.TwitchUserId, Until: null));
+
+        return new(user.Id, accounts);
+    }
 
     // Zero-count categories are omitted entirely: the client renders the explicit "nothing would be
     // destroyed" sentence off an empty list, and never a misleading "0 chat messages" line.
@@ -551,6 +582,11 @@ public sealed class ErasureService : IErasureService
             .ExecuteDeleteAsync(cancellationToken);
         CountStep(tablesAffected, ref rowsAffected, "ChatMessages", messageCount);
 
+        // 2a. Scrub: the channel event log, which the chat history tells as event lines.
+        ChannelEventPerson eventPerson = await EventPersonOfAsync(user, cancellationToken);
+        int eventCount = await eventPerson.EraseAsync(_db, cancellationToken);
+        CountStep(tablesAffected, ref rowsAffected, "ChannelEvents", eventCount);
+
         // 3. Hard delete: records (redemption/moderation history rows keyed by the platform id).
         int recordCount = await RecordsOf(_db.Records.IgnoreQueryFilters(), user)
             .ExecuteDeleteAsync(cancellationToken);
@@ -807,6 +843,20 @@ public sealed class ErasureService : IErasureService
             .Take(10_000)
             .ToListAsync(cancellationToken);
 
+        ChannelEventPerson eventPerson = await EventPersonOfAsync(user, cancellationToken);
+        List<ChannelEvent> eventRows = await eventPerson.FindRowsAsync(_db, cancellationToken);
+        var channelEvents = eventRows
+            .OrderByDescending(row => row.CreatedAt)
+            .Select(row => new
+            {
+                row.Id,
+                row.ChannelId,
+                row.Type,
+                row.CreatedAt,
+                Data = eventPerson.OwnFacts(row),
+            })
+            .ToList();
+
         var records = await RecordsOf(_db.Records, user)
             .Select(r => new
             {
@@ -879,6 +929,7 @@ public sealed class ErasureService : IErasureService
                 user.UpdatedAt,
             },
             ChatMessages = chatMessages,
+            ChannelEvents = channelEvents,
             Records = records,
             ConnectedServices = services,
             Connections = connections,
@@ -901,6 +952,7 @@ public sealed class ErasureService : IErasureService
         int rowsAffected =
             1
             + chatMessages.Count
+            + channelEvents.Count
             + records.Count
             + services.Count
             + connections.Count
@@ -925,6 +977,7 @@ public sealed class ErasureService : IErasureService
                 [
                     "Users",
                     "ChatMessages",
+                    "ChannelEvents",
                     "Records",
                     "Services",
                     "IntegrationConnections",
