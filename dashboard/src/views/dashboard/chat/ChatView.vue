@@ -631,9 +631,10 @@ async function confirmBan(): Promise<void> {
             :offline-label="$t('dashboard.chat.player.offline', { name: current?.displayName ?? playerLogin })"
           />
         </div>
+        <!-- The alarm frame is a border with its own room: an outline is painted over by the lines and the message box. -->
         <PanelCard
           :class="[docked ? 'min-h-0 flex-1' : ['min-h-96 flex-1', { 'lg:w-96 2xl:w-md lg:flex-none': playerShown }], {
-            'outline-2 -outline-offset-2 outline-destructive': alarm.kind.value,
+            'border-2! border-destructive!': alarm.kind.value,
           }]"
           tier="lead"
           :headless="docked"

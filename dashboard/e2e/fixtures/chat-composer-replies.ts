@@ -109,10 +109,21 @@ if (asked.has('crowd') && asked.get('chat') !== 'viewer') {
           'moderation:ban',
           'moderation:chat:settings:read',
           'moderation:delete_message',
+          'moderation:shieldmode:read',
+          'moderation:shieldmode:write',
           'timers:read',
         ],
       },
     }),
+  });
+}
+
+// ?shield: Shield Mode is on, so the chat wears its red frame and alarm bar.
+if (asked.has('shield')) {
+  extraReplies.push({
+    method: 'GET',
+    path: '/api/v1/channels/*/moderation/shield',
+    body: () => ({ status: 'success', data: { enabled: true } }),
   });
 }
 

@@ -243,7 +243,7 @@ describe('the chat alarm', () => {
     await open();
 
     expect(alarm()).toBeNull();
-    expect(frameClasses()).not.toContain('outline-destructive');
+    expect(frameClasses()).not.toContain('border-destructive!');
   });
 
   it('turns the chat red with shield mode on at load, and the strip shows no shield entry', async () => {
@@ -252,7 +252,7 @@ describe('the chat alarm', () => {
     await open();
 
     expect(alertText()).toBe('Shield mode is on');
-    expect(frameClasses()).toContain('outline-destructive');
+    expect(frameClasses()).toContain('border-destructive!');
     expect(document.body.querySelector('[data-status-strip]')).toBeNull();
   });
 

@@ -85,6 +85,39 @@ function iconSizes(selector: string): number[] {
   return [...new Set(sizes)];
 }
 
+// The parts of the chat that lie on its red alarm frame, and the frame itself when it is thinner than 2px.
+function partsOnFrame(): string[] {
+  const card = document.querySelector<HTMLElement>('[data-slot="panel-card"]:has([data-chat-alarm])')!;
+  const style = getComputedStyle(card);
+  const outline = style.outlineStyle === 'none'
+    ? 0
+    : Number.parseFloat(style.outlineWidth);
+  const frame = Math.max(Number.parseFloat(style.borderLeftWidth), outline);
+  const box = card.getBoundingClientRect();
+  const parts = [...card.querySelectorAll<HTMLElement>('[data-line-id], [data-slot="panel-card-footer"]')];
+
+  const onFrame = parts
+    .filter((part) => {
+      const { left, right } = part.getBoundingClientRect();
+
+      return left < box.left + frame - 0.5 || right > box.right - frame + 0.5;
+    })
+    .map((part) => part.dataset.lineId ?? 'message box');
+
+  return frame < 2
+    ? [`frame of ${frame}px`, ...onFrame]
+    : onFrame;
+}
+
+for (const width of WIDTHS) {
+  test(`chat ${width}px in shield mode: nothing lies on the alarm frame`, async ({ page }) => {
+    await open(page, width, '?crowd&shield');
+    await page.locator('[data-chat-alarm]').waitFor();
+
+    expect(await page.evaluate(partsOnFrame)).toEqual([]);
+  });
+}
+
 for (const width of WIDE) {
   test(`chat ${width}px with a mouse: no message tray covers a word`, async ({ page }) => {
     await open(page, width);
