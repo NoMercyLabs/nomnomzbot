@@ -47,7 +47,6 @@ public sealed class PrivacyChoiceEndpointsTests : IDisposable
     private readonly SqliteConnection _connection = new("DataSource=:memory:");
     private readonly AppDbContext _db;
     private readonly FakeTimeProvider _clock = new(new(2026, 12, 23, 12, 0, 0, TimeSpan.Zero));
-    private readonly ConsentService _consents;
     private readonly GdprController _gdpr;
 
     public PrivacyChoiceEndpointsTests()
@@ -75,18 +74,18 @@ public sealed class PrivacyChoiceEndpointsTests : IDisposable
         currentTenant.BroadcasterId.Returns(Channel);
 
         IEventBus events = Substitute.For<IEventBus>();
-        _consents = new(_db, events, _clock, NullLogger<ConsentService>.Instance);
+        ConsentService consents = new(_db, events, _clock, NullLogger<ConsentService>.Instance);
         ErasureService erasure = new(
             _db,
             new UnitOfWork(_db),
             Substitute.For<IIntegrationTokenVault>(),
             Substitute.For<ISubjectKeyService>(),
-            _consents,
+            consents,
             events,
             _clock,
             NullLogger<ErasureService>.Instance
         );
-        _gdpr = new(erasure, _consents, currentUser, currentTenant);
+        _gdpr = new(erasure, consents, currentUser, currentTenant);
     }
 
     [Fact]
