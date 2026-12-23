@@ -16,11 +16,25 @@ export type CapabilityGrant = PersonGrant & { capabilityActionKey: string };
 const isCapability = (row: PersonGrant): row is CapabilityGrant =>
   Boolean(row.capabilityActionKey);
 
-// The capabilities people hold, one row each: taking one back ends every permit for it, so two rows would act as one.
-export function capabilityGrants(rows: readonly PersonGrant[]): CapabilityGrant[] {
-  const held = rows
-    .filter(isCapability)
-    .map((row) => [`${row.userId}:${row.capabilityActionKey}`, row] as const);
+// A grant without an end outlasts every date.
+const endsAt = (row: PersonGrant): number =>
+  row.expiresAt
+    ? Date.parse(row.expiresAt)
+    : Number.POSITIVE_INFINITY;
 
-  return [...new Map(held).values()];
+// The capabilities people hold, one row each: taking one back ends every permit for it, so two rows
+// would act as one. The row kept is the one that lasts longest.
+export function capabilityGrants(rows: readonly PersonGrant[]): CapabilityGrant[] {
+  const held = new Map<string, CapabilityGrant>();
+
+  for (const row of rows.filter(isCapability)) {
+    const key = `${row.userId}:${row.capabilityActionKey}`;
+    const kept = held.get(key);
+
+    if (kept === undefined || endsAt(row) > endsAt(kept)) {
+      held.set(key, row);
+    }
+  }
+
+  return [...held.values()];
 }

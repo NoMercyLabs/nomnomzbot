@@ -112,8 +112,9 @@ That works only for an action the bot lets you hand out.
 
 This tab opens one action to one person, whatever their role is.
 It gives the same [permit](/reference/settings/permits) as `!permit` with the action's key.
-A permit given here has no end, so it stays until you take it back.
-For one that ends by itself, use `!permit` with a number of minutes.
+A permit given here has no end unless you pick one, so it stays until you take it back.
+For one that ends by itself, fill in **Ends (empty: never)**.
+Your own access can shorten that end, as [How long a permit lasts](/reference/settings/permits#how-long-a-permit-lasts) explains.
 
 The tab shows **Personal capabilities**: "A dangerous capability goes to one person, never to a whole role."
 To add one:
@@ -121,10 +122,11 @@ To add one:
 1. Pick someone in **Person to give a capability**.
 2. Pick an action in **Capability**.
    It offers every action that can be handed out, grouped by area.
-3. Choose **Give capability**.
+3. To end it by itself, fill in **Ends (empty: never)**.
+4. Choose **Give capability**.
 
 For **OBS control** and **Bot manager**, the dashboard first shows what the person can and cannot do, and you confirm with **Give it**.
-The person then shows in the list with the capability, and the trash button takes it off again.
+The person then shows in the list with the capability and its end, and the trash button takes it off again.
 The list also shows the actions you gave with `!permit`, but not permits for a role.
 "Nobody has a personal capability." means the list is empty.
 

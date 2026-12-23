@@ -24,6 +24,7 @@ import {
   useRevokeCapability,
 } from '@/api/permissions';
 import ConfirmDialog from '@/components/layout/ConfirmDialog.vue';
+import DateTime from '@/components/layout/DateTime.vue';
 import InlineNotice from '@/components/layout/InlineNotice.vue';
 import ListSort from '@/components/layout/ListSort.vue';
 import PanelCard from '@/components/layout/PanelCard.vue';
@@ -32,10 +33,12 @@ import RowEditDelete from '@/components/layout/RowEditDelete.vue';
 import RowGroup from '@/components/layout/RowGroup.vue';
 import SummaryRow from '@/components/layout/SummaryRow.vue';
 import { Button } from '@/components/ui/button';
+import { Input } from '@/components/ui/input';
 import { useCurrentChannel } from '@/composables/useCurrentChannel';
 import { useListSortControl } from '@/composables/useListSort';
 import { usePanelState } from '@/composables/usePanelState';
 import { errorText } from '@/lib/errors';
+import { fromLocalInput } from '@/lib/time';
 
 import { areaOf, useActionAbout, useActionName, useAreaLabel } from '../actionArea';
 import { capabilityGrants } from '../personGrant';
@@ -55,6 +58,9 @@ const state = usePanelState(grants);
 const picked = ref<ViewerOption | null>(null);
 const capability = ref<string | undefined>(undefined);
 const error = ref<string | undefined>(undefined);
+// The end in the viewer's local time, as the field holds it; empty means the grant never ends.
+const ends = ref('');
+const endPassed = computed(() => ends.value !== '' && Date.parse(ends.value) <= Date.now());
 
 const knownText = (key: string, part: string): string =>
   t(`dashboard.settings.permissions.grants.known.${namedGrantSlug(key)}.${part}`);
@@ -157,8 +163,18 @@ async function run(action: Promise<void>): Promise<void> {
 async function give(): Promise<void> {
   if (picked.value === null || capability.value === undefined) return;
 
-  await run(grant.mutateAsync({ platformUserId: picked.value.id, actionKey: capability.value }));
+  const expiresAt = ends.value === ''
+    ? undefined
+    : fromLocalInput(ends.value);
+  const given = {
+    platformUserId: picked.value.id,
+    actionKey: capability.value,
+    expiresAt,
+  };
+
+  await run(grant.mutateAsync(given));
   picked.value = null;
+  ends.value = '';
   confirming.value = false;
 }
 
@@ -196,6 +212,19 @@ async function add(): Promise<void> {
         :detail="nameOf(row.capabilityActionKey)"
         :meta="aboutOf(row.capabilityActionKey)"
       >
+        <template v-if="row.expiresAt" #meta>
+          <span v-if="aboutOf(row.capabilityActionKey)" class="block">
+            {{ aboutOf(row.capabilityActionKey) }}
+          </span>
+          <i18n-t
+            keypath="dashboard.settings.permissions.grants.endsAt"
+            tag="span"
+            class="block"
+            scope="global"
+          >
+            <template #when><DateTime :value="row.expiresAt" /></template>
+          </i18n-t>
+        </template>
         <template #end>
           <RowEditDelete
             v-if="canManage"
@@ -227,10 +256,16 @@ async function add(): Promise<void> {
         :placeholder="$t('dashboard.settings.permissions.grants.capability')"
         :options="options"
       />
+      <label class="flex items-center gap-2 text-sm text-muted-foreground">
+        {{ $t("dashboard.settings.permissions.grants.ends") }}
+        <Input v-model="ends" type="datetime-local" data-grant-end class="w-auto" />
+      </label>
       <Button
         variant="outline"
         data-grant-add
-        :disabled="picked === null || capability === undefined || grant.isPending.value"
+        :disabled="
+          picked === null || capability === undefined || endPassed || grant.isPending.value
+        "
         @click="add"
       >
         <Add class="size-5" />
@@ -240,6 +275,9 @@ async function add(): Promise<void> {
     <p v-if="hint && canManage" data-grant-hint class="pt-3 text-sm text-balance text-muted-foreground">
       {{ hint }}
     </p>
+    <InlineNotice v-if="endPassed && canManage" tone="error" compact class="pt-3">
+      {{ $t("dashboard.settings.permissions.grants.endPassed") }}
+    </InlineNotice>
     <InlineNotice v-if="error" tone="error" compact class="pt-3">{{ error }}</InlineNotice>
   </PanelCard>
   <ConfirmDialog

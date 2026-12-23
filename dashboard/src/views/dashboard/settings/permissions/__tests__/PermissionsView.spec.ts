@@ -131,6 +131,7 @@ const capabilityGrant = (
   userId: string,
   username: string,
   capabilityActionKey: string,
+  expiresAt: string | null = null,
 ) => ({
   id,
   userId,
@@ -138,6 +139,7 @@ const capabilityGrant = (
   grantType: 1,
   grantedRole: null,
   capabilityActionKey,
+  expiresAt,
   grantedByUserId: 'u-owner',
   createdAt: '2026-12-20T10:00:00Z',
 });
@@ -196,9 +198,13 @@ vi.mock('@/api/client', () => ({
       });
 
       if (path.endsWith('/permits/capability')) {
-        const { userId, actionKey } = options.body as { userId: string; actionKey: string };
+        const { userId, actionKey, expiresAt } = options.body as {
+          userId: string;
+          actionKey: string;
+          expiresAt?: string;
+        };
 
-        grants.push(capabilityGrant(`g${grants.length + 1}`, userId, 'newbie', actionKey));
+        grants.push(capabilityGrant(`g${grants.length + 1}`, userId, 'newbie', actionKey, expiresAt));
       }
 
       return { response: { status: 200, ok: true } };
@@ -552,6 +558,61 @@ describe('Permissions', () => {
     await settle();
     await click(q('[data-panel="person-grants"] [data-grant-add]'));
   }
+
+  const endOf = (grantRow: string): string | null | undefined =>
+    q(`[data-grant="${grantRow}"]`).querySelector('time')?.getAttribute('datetime');
+
+  it('sends the picked end of a capability, shows it on the row and empties the field', async () => {
+    const wrapper = await open('capabilities');
+    const end = q<HTMLInputElement>('[data-grant-end]');
+    const picked = new Date('2030-01-02T15:30').toISOString();
+
+    await type(end, '2030-01-02T15:30');
+    await pick(wrapper, 'chat.permit-link');
+
+    expect(callTo('POST', '/permits/capability')?.body).toEqual({
+      userId: 'u-new',
+      actionKey: 'chat.permit-link',
+      expiresAt: picked,
+    });
+
+    expect(endOf('u-new:chat.permit-link')).toBe(picked);
+    expect(end.value).toBe('');
+  });
+
+  it('gives a capability without an end unless one is picked, and shows no end on it', async () => {
+    const wrapper = await open('capabilities');
+
+    expect(q<HTMLInputElement>('[data-grant-end]').value).toBe('');
+
+    await pick(wrapper, 'chat.permit-link');
+
+    expect(callTo('POST', '/permits/capability')?.body?.expiresAt).toBeUndefined();
+    expect(endOf('u-new:chat.permit-link')).toBeUndefined();
+  });
+
+  it('gives nothing while the picked end is in the past, and says why', async () => {
+    await open('capabilities');
+    await type(q<HTMLInputElement>('[data-grant-end]'), '2020-01-02T15:30');
+    await type(q<HTMLInputElement>('[data-panel="person-grants"] [data-person-search]'), 'newb');
+    await click(q('[data-person-option]'));
+
+    expect(q('[data-grant-add]').hasAttribute('disabled')).toBe(true);
+    expect(q('[data-panel="person-grants"]').textContent).toContain('Pick an end in the future');
+  });
+
+  it('shows the longest end of a capability given twice', async () => {
+    grants.push(
+      capabilityGrant('g2', 'u-two', 'twice', 'obs:control', '2030-05-01T10:00:00.000Z'),
+      capabilityGrant('g3', 'u-two', 'twice', 'obs:control', '2030-02-01T10:00:00.000Z'),
+      capabilityGrant('g4', 'u-vip', 'vipvic', 'chat.permit-link', '2030-03-01T10:00:00.000Z'),
+    );
+
+    await open('capabilities');
+
+    expect(endOf('u-two:obs:control')).toBe('2030-05-01T10:00:00.000Z');
+    expect(endOf('u-vip:chat.permit-link')).toBeUndefined();
+  });
 
   it('shows what OBS control lets the person do and sends nothing until confirmed', async () => {
     const wrapper = await open('capabilities');
