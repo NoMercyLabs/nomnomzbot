@@ -131,6 +131,18 @@ async function show(
   return mounted;
 }
 
+async function openDetails(wrapper: VueWrapper): Promise<HTMLElement> {
+  await wrapper.find('[data-link-preview]').trigger('click');
+  await flushPromises();
+
+  const details = document.querySelector<HTMLElement>('[data-link-details]');
+
+  if (!details)
+    throw new Error('the link popup did not open');
+
+  return details;
+}
+
 describe('a web address in a chat line', () => {
   it('draws an https address as a link to that address that opens in a new tab', async () => {
     const wrapper = await show([text(`look at ${address} please`)]);
@@ -182,21 +194,71 @@ describe('a web address in a chat line', () => {
 });
 
 describe('the preview card of a link', () => {
-  it('shows the stored preview under the line: site, title, description and picture', async () => {
+  // Stoney 2026-12-23: "it should be a small thumbnail and get a popup with info and a button to open in a new
+  // tab or window. You can display the full info in there instead, keep it neat for inline chat".
+  it('is one button with the thumbnail, title and site, and leaves the description out', async () => {
     const wrapper = await show([text('new build '), previewed]);
     const card = wrapper.find('[data-link-preview]');
 
-    expect(card.attributes('href')).toBe(address);
-    expect(card.attributes('rel')).toBe('noopener noreferrer nofollow');
+    expect(card.element.tagName).toBe('BUTTON');
     expect(card.text()).toContain('github.com');
     expect(card.find('[data-link-preview-title]').text()).toBe('nomercy-ffmpeg');
-    expect(card.find('[data-link-preview-description]').text()).toBe('FFmpeg builds for NoMercy');
+    expect(card.text()).not.toContain('FFmpeg builds for NoMercy');
 
     expect(card.find('[data-link-preview-image]').attributes('src')).toBe(
       'https://opengraph.githubassets.com/1/nomercy-ffmpeg',
     );
 
     expect(card.find('[data-link-preview-image]').attributes('loading')).toBe('lazy');
+    expect(document.querySelector('[data-link-details]')).toBeNull();
+  });
+
+  it('opens a popup with everything the server read, and does not pick the chatter', async () => {
+    const wrapper = await show([previewed]);
+    const details = await openDetails(wrapper);
+
+    expect(details.textContent).toContain('github.com');
+    expect(details.textContent).toContain('nomercy-ffmpeg');
+    expect(details.textContent).toContain('FFmpeg builds for NoMercy');
+
+    expect(details.querySelector('[data-link-details-image]')?.getAttribute('src')).toBe(
+      'https://opengraph.githubassets.com/1/nomercy-ffmpeg',
+    );
+
+    expect(wrapper.emitted('focus')).toBeUndefined();
+  });
+
+  it('opens the page in a new tab from the popup', async () => {
+    const details = await openDetails(await show([previewed]));
+    const tab = details.querySelector('[data-link-open-tab]');
+
+    expect(tab?.tagName).toBe('A');
+    expect(tab?.getAttribute('href')).toBe(address);
+    expect(tab?.getAttribute('target')).toBe('_blank');
+    expect(tab?.getAttribute('rel')).toBe('noopener noreferrer nofollow');
+  });
+
+  it('opens the page in a window of its own that cannot reach the dashboard', async () => {
+    const open = vi.spyOn(window, 'open').mockReturnValue(null);
+    const details = await openDetails(await show([previewed]));
+
+    details.querySelector<HTMLElement>('[data-link-open-window]')?.click();
+
+    expect(open).toHaveBeenCalledTimes(1);
+
+    const [opened, target, features] = open.mock.calls[0]!;
+
+    expect(opened).toBe(address);
+    expect(target).toBe('_blank');
+    expect(features?.split(',')).toEqual(expect.arrayContaining(['popup', 'noopener', 'noreferrer']));
+  });
+
+  it('with preview pictures off, the popup loads no picture either', async () => {
+    const wrapper = await show([previewed], { display: { previewImages: false } });
+    const details = await openDetails(wrapper);
+
+    expect(details.textContent).toContain('FFmpeg builds for NoMercy');
+    expect(details.querySelector('img')).toBeNull();
   });
 
   it('shows one card for an address shared twice', async () => {

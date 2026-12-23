@@ -116,7 +116,10 @@
       },
       "link": {
         "opens": "Opens {host} in a new tab",
-        "copy": "Copy link"
+        "copy": "Copy link",
+        "details": "Link details",
+        "openTab": "Open in new tab",
+        "openWindow": "Open in new window"
       },
       "display": {
         "toggle": "Display",
