@@ -97,8 +97,7 @@ internal sealed class SharedPlatformIdFixture : IDisposable
         Result<UserDto> twitchPerson = await fixture.Users.GetOrCreateAsync(
             SharedId,
             TwitchLogin,
-            "Twitch Person",
-            AuthEnums.Platform.Twitch
+            "Twitch Person"
         );
         fixture.TwitchPerson = Guid.Parse(twitchPerson.Value.Id);
         return fixture;
