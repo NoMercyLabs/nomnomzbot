@@ -227,9 +227,7 @@ public sealed class HypeTrainBroadcastHandlersTests
                 Arg.Any<CancellationToken>(),
                 source: Arg.Any<IDomainEvent?>()
             );
-        await widgets
-            .DidNotReceiveWithAnyArgs()
-            .BroadcastOverlayEventAsync(default!, default!, default);
+        await widgets.DidNotReceiveWithAnyArgs().BroadcastOverlayEventAsync(default!, default!);
     }
 
     [Fact]
