@@ -277,18 +277,21 @@ for (const width of WIDTHS) {
     test('the open emote tray leaves the newest line above it', async ({ page }) => {
       await openChat(page, width);
       await composer(page).tap();
-      await emoteButton(page).tap();
 
       const tray = page.locator('[data-picker]');
       const newest = page.locator('[data-line-id]').last();
 
+      await expect(newest).toBeInViewport({ ratio: 1 });
+      const line = await boxOf(newest);
+
+      await emoteButton(page).tap();
       await expect(tray).toBeVisible();
 
       await expect.poll(async () => {
-        const line = await boxOf(newest);
+        const lifted = await boxOf(newest);
         const { y } = await boxOf(tray);
 
-        return y - (line.y + line.height);
+        return y - (lifted.y + lifted.height);
       }).toBeGreaterThanOrEqual(0);
 
       await expect(newest).toBeInViewport({ ratio: 1 });
@@ -300,13 +303,10 @@ for (const width of WIDTHS) {
 
       // The room goes with the tray and the field never moved.
       expect(await boxOf(page.locator('[data-composer-box]'))).toEqual(field);
-      await expect(newest).toBeInViewport({ ratio: 1 });
 
-      await expect.poll(async () => {
-        const line = await boxOf(newest);
-
-        return field.y - (line.y + line.height);
-      }).toBeLessThan(60);
+      // The newest line is back where it was before the tray.
+      await expect.poll(() =>
+        boxOf(newest)).toEqual(line);
     });
 
     test('Enter sends a command whose user list is open with nothing chosen', async ({ page }) => {
