@@ -50,7 +50,7 @@ public sealed class SpamNotRemovedSourceTests
             Provider = "twitch",
             MessageId = Guid.NewGuid().ToString(),
             MessageText = "Cheap viewers on streamboo .com",
-            Outcome = outcome,
+            Outcome = dryRun ? SpamOutcome.None : outcome,
             WouldHaveBeen = outcome,
             WasDryRun = dryRun,
             DetectedAt = detectedAt,
@@ -99,10 +99,12 @@ public sealed class SpamNotRemovedSourceTests
         await using ActionRequiredInboxServiceTestDbContext db = await SeedAsync(
             onboarded: false,
             Membership(removesSpamInOwnName: false),
-            Detection(T0, "streamboo_bot_1", SpamOutcome.DeleteAndQueue),
+            // With no yes the spam defence only records: watch-only, with what it would have done.
+            Detection(T0, "streamboo_bot_1", dryRun: true),
             latest,
             Detection(T0.AddHours(-30), "too_old"),
-            Detection(T0, "dry_run_only", dryRun: true),
+            // Less sure than a yes would remove, so turning removal on would not help.
+            Detection(T0, "not_sure_enough", SpamOutcome.DeleteAndQueue, dryRun: true),
             Detection(T0, "only_flagged", SpamOutcome.Flag),
             Detection(T0, "other_channel", channelId: OtherChannelId)
         );
