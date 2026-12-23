@@ -95,9 +95,16 @@ public sealed class HeatThresholdAutoTimeoutHandler : IEventHandler<UserHeatThre
             .Select(u => u.Username)
             .FirstOrDefaultAsync(ct);
 
-        if (config.IsFailure || !config.Value.AutoTimeoutOnHeat)
+        // Opt-in: heat only flags until the channel enables enforcement. A moderator's "remove spam in my name"
+        // does not enable it: accumulated heat is not spam the bot is sure of.
+        if (
+            config.IsFailure
+            || !config.Value.AutoTimeoutOnHeat
+            || await _actingModerator.AuthorityAsync(broadcasterId, ct)
+                == AutomaticRemovalAuthority.ModeratorSpamYes
+        )
         {
-            await FlagForHumanAsync(@event, username, ct); // opt-in: heat only flags until the channel enables enforcement
+            await FlagForHumanAsync(@event, username, ct);
             return;
         }
 

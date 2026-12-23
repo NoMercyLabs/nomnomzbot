@@ -85,7 +85,7 @@ public sealed class AutoModerationHandler
         );
 
         IReadOnlyList<AutoModRule> rules = await _rules.GetAsync(broadcasterId, cancellationToken);
-        if (rules.Count == 0)
+        if (rules.Count == 0 || await OnlySureSpamMayActAsync(broadcasterId, cancellationToken))
             return;
 
         string message = @event.Message;
@@ -134,6 +134,15 @@ public sealed class AutoModerationHandler
             // Stop after first matching rule
             return;
         }
+    }
+
+    // Under a moderator's "remove spam in my name" no automod rule runs: a rule is not spam the bot is sure of.
+    private async Task<bool> OnlySureSpamMayActAsync(Guid broadcasterId, CancellationToken ct)
+    {
+        await using AsyncServiceScope scope = _scopeFactory.CreateAsyncScope();
+        return await scope
+                .ServiceProvider.GetRequiredService<IActingModeratorResolverService>()
+                .AuthorityAsync(broadcasterId, ct) == AutomaticRemovalAuthority.ModeratorSpamYes;
     }
 
     // ─── Rule checks ──────────────────────────────────────────────────────────

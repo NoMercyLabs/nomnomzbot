@@ -178,7 +178,8 @@ public class SpamDefenseChatPathStandingTests : IDisposable
                 db,
                 SpamDefenseServiceTests.NoModeratedChannels(),
                 _moderatedCache
-            )
+            ),
+            new ActingModeratorResolverService(db, Substitute.For<IModeratorChatReaders>())
         );
 
     private async Task TurnEnforcementOnAsync()

@@ -17,6 +17,7 @@ using Microsoft.Extensions.Logging.Abstractions;
 using Microsoft.Extensions.Time.Testing;
 using NomNomzBot.Application.Abstractions.Auth;
 using NomNomzBot.Application.Abstractions.Persistence;
+using NomNomzBot.Application.Chat.Services;
 using NomNomzBot.Application.Common.Models;
 using NomNomzBot.Application.Contracts.Twitch;
 using NomNomzBot.Application.Moderation.Services;
@@ -555,6 +556,8 @@ public class FollowBotSweepServiceTests : IDisposable
         services.AddScoped(_ => NewDbContext());
         services.AddScoped<IApplicationDbContext>(sp => sp.GetRequiredService<AppDbContext>());
         services.AddScoped<ISpamDefenseService, SpamDefenseService>();
+        services.AddSingleton(Substitute.For<IModeratorChatReaders>());
+        services.AddScoped<IActingModeratorResolverService, ActingModeratorResolverService>();
         services.AddScoped<StaffMessageEchoes>();
         services.AddScoped<OperatorModeratedSenders>();
         services.AddSingleton(SpamDefenseServiceTests.NoModeratedChannels());

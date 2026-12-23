@@ -71,7 +71,7 @@
   "common": {
     "spamEverywhere": {
       "label": "Spam uit mijn naam verwijderen in elk kanaal dat ik modereer",
-      "hint": "Voor kanalen die de bot niet hebben toegevoegd, ook kanalen die je later modereert. Zolang de bot hun chat leest, verwijdert hij spam met jouw moderatortoegang. Hij schrijft nooit in hun chat. Alleen jij kunt dit instellen.",
+      "hint": "Voor kanalen die de bot niet hebben toegevoegd, ook kanalen die je later modereert. Zolang de bot hun chat leest, verwijdert hij met jouw moderatortoegang de spam waarvan hij zeker is. Wat minder zeker is, wordt alleen genoteerd om na te kijken. Hij schrijft nooit in hun chat. Alleen jij kunt dit instellen.",
       "saveFailed": "Je keuze kon niet worden opgeslagen.",
       "loadFailed": "Je keuze kon niet worden geladen."
     },

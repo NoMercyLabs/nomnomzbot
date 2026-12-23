@@ -690,7 +690,7 @@
         "spam": "Spam",
         "ownNameRemoval": "Spam verwijderen uit mijn naam",
         "ownNameRemovalCovered": "Je schakelaar voor elk kanaal geldt hier al.",
-        "ownNameRemovalHint":"De bot is niet geïnstalleerd in het kanaal van {name}. Staat dit aan, dan verwijdert de bot spamberichten en verbant de afzender met jouw moderatoraccount. Je kunt het altijd weer uitzetten.",
+        "ownNameRemovalHint":"De bot is niet geïnstalleerd in het kanaal van {name}. Staat dit aan, dan verwijdert de bot met jouw moderatoraccount de spam waarvan hij zeker is: hij verwijdert het bericht en geeft de afzender een time-out, en hij verbant accounts die kijkers of volgers verkopen. Wat minder zeker is, wordt alleen genoteerd om na te kijken. Je kunt het altijd weer uitzetten.",
         "raids": "Raidaccounts",
         "raidCount": "{count} vijandige raidaccounts beoordeeld en nog niet verbannen.",
         "massBan": "Massaal verbannen...",

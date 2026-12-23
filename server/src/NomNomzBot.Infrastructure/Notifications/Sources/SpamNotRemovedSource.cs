@@ -58,11 +58,8 @@ public sealed class SpamNotRemovedSource(IApplicationDbContext db, TimeProvider 
             .Where(d =>
                 d.BroadcasterId == channelId
                 && d.DeletedAt == null
-                && !d.WasDryRun
-                && (
-                    d.Outcome == SpamOutcome.DeleteAndQueue
-                    || d.Outcome == SpamOutcome.DeleteAndEscalate
-                )
+                // With no yes the record is watch-only; this is the spam a yes would remove.
+                && d.WouldHaveBeen == SpamOutcome.DeleteAndEscalate
                 && d.DetectedAt >= since
             );
 

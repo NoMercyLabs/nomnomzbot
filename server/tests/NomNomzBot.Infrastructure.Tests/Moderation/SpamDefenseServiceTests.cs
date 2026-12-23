@@ -15,6 +15,7 @@ using Microsoft.EntityFrameworkCore;
 using Microsoft.Extensions.Caching.Memory;
 using Microsoft.Extensions.Time.Testing;
 using NomNomzBot.Application.Abstractions.Auth;
+using NomNomzBot.Application.Chat.Services;
 using NomNomzBot.Application.Common.Models;
 using NomNomzBot.Application.Contracts.Twitch;
 using NomNomzBot.Application.Moderation.Dtos;
@@ -67,6 +68,7 @@ public partial class SpamDefenseServiceTests : IDisposable
                 OwnerUserId = Guid.NewGuid(),
                 Provider = AuthEnums.Platform.Twitch,
                 ExternalChannelId = "chan-ext",
+                IsOnboarded = true,
                 Name = "chan",
                 NameNormalized = "chan",
             }
@@ -109,6 +111,7 @@ public partial class SpamDefenseServiceTests : IDisposable
                 moderatedChannels ?? NoModeratedChannels(),
                 _moderatedCache
             ),
+            new ActingModeratorResolverService(db, Substitute.For<IModeratorChatReaders>()),
             joinBursts
         );
 

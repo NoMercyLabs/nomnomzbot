@@ -52,6 +52,7 @@ public sealed class SpamDefenseService : ISpamDefenseService
     private readonly StaffMessageEchoes _staffEchoes;
     private readonly OperatorModeratedSenders _moderatedSenders;
     private readonly ChatterJoinBurstTracker _joinBursts;
+    private readonly IActingModeratorResolverService _actingModerator;
 
     public SpamDefenseService(
         IApplicationDbContext db,
@@ -62,9 +63,11 @@ public sealed class SpamDefenseService : ISpamDefenseService
         IFollowStateService follows,
         StaffMessageEchoes staffEchoes,
         OperatorModeratedSenders moderatedSenders,
+        IActingModeratorResolverService actingModerator,
         ChatterJoinBurstTracker? joinBursts = null
     )
     {
+        _actingModerator = actingModerator;
         _joinBursts = joinBursts ?? new ChatterJoinBurstTracker();
         _staffEchoes = staffEchoes;
         _moderatedSenders = moderatedSenders;
@@ -497,13 +500,24 @@ public sealed class SpamDefenseService : ISpamDefenseService
         // inside the observation week and on a channel that never saved settings (Stoney, 2026-11-06). The
         // same goes for a newcomer's viewer pitch without a link (Stoney, 2026-11-28). A channel that
         // saved dry run ON PURPOSE keeps it: this overrides the untouched default only.
-        bool certain =
+        AutomaticRemovalAuthority authority = await _actingModerator.AuthorityAsync(
+            request.BroadcasterId,
+            ct
+        );
+        bool sureMayAct =
             content.Confidence == SpamConfidence.High
-            && (newcomerPitch || content.Signals.Contains(ContentSignal.SellingAudience))
+            && authority != AutomaticRemovalAuthority.Nobody
             && !await ChannelChoseDryRunAsync(request.BroadcasterId, ct);
-        bool observing =
-            !certain
-            && (settings.DryRun || await IsInObservationWindowAsync(request.BroadcasterId, ct));
+        bool certain =
+            sureMayAct
+            && (newcomerPitch || content.Signals.Contains(ContentSignal.SellingAudience));
+        // A channel that is not signed up never agreed to any policy: under a yes, only sure spam is acted on.
+        bool observing = authority switch
+        {
+            AutomaticRemovalAuthority.Channel => !certain
+                && (settings.DryRun || await IsInObservationWindowAsync(request.BroadcasterId, ct)),
+            _ => !sureMayAct,
+        };
 
         // The capability floor (§L4). Established is immune (SD8): the check is not run for them at all,
         // so nothing a floor says can reach them. For everyone else an unearned capability lifts the
@@ -552,7 +566,11 @@ public sealed class SpamDefenseService : ISpamDefenseService
         };
         if (gate is not null)
         {
-            decision = SpamEnforcement.Gate(gate, observing);
+            // A newcomer limit is never sure spam, so only a signed-up channel acts on it.
+            decision = SpamEnforcement.Gate(
+                gate,
+                observing || authority != AutomaticRemovalAuthority.Channel
+            );
             signals = [.. signals, ContentSignal.AccountAgeGate];
         }
 

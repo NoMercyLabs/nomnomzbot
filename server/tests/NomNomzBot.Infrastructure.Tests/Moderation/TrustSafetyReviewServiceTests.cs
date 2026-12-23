@@ -400,7 +400,8 @@ public sealed class TrustSafetyReviewServiceTests : IDisposable
                 read,
                 SpamDefenseServiceTests.NoModeratedChannels(),
                 new MemoryCache(new MemoryCacheOptions())
-            )
+            ),
+            NewResolver(read)
         ).EvaluateAsync(
             new SpamEvaluationRequest(
                 TenantA,
