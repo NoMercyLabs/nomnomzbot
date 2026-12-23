@@ -281,15 +281,12 @@ public sealed class OwnerSpeechErasureTests
         export.IsSuccess.Should().BeTrue(export.ErrorMessage);
         JToken? phrases = JObject.Parse(export.Value.Document)["SpokenPhrases"];
         phrases.Should().NotBeNull("the export has a section with the spoken phrases");
-        phrases!
-            .Select(phrase => (string?)phrase["Text"])
-            .Should()
-            .Equal(OfflinePhrase, LivePhrase);
-        phrases!
+        phrases.Select(phrase => (string?)phrase["Text"]).Should().Equal(OfflinePhrase, LivePhrase);
+        phrases
             .Select(phrase => (string?)phrase["BroadcasterId"])
             .Should()
             .OnlyContain(channel => channel == OwnChannel.ToString());
-        phrases![0]!["SpokenAt"]!.Value<DateTime>().Should().Be(Now.AddHours(-1));
+        phrases[0]!["SpokenAt"]!.Value<DateTime>().Should().Be(Now.AddHours(-1));
         export.Value.Document.Should().NotContain(OtherPhrase);
     }
 
