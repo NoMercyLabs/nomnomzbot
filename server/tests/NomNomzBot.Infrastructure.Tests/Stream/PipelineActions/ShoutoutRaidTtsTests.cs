@@ -173,6 +173,7 @@ public sealed class ShoutoutRaidTtsTests
                     && r.RequestedByTwitchUserId == RaiderId
                     && r.SpokenNames != null
                     && r.SpokenNames.Contains("RaiderName")
+                    && r.AlreadyPaid
                 ),
                 Arg.Any<CancellationToken>()
             );

@@ -82,6 +82,7 @@ public sealed class TtsConfigControllerTestOverlayTests
                     r.BroadcasterId == Broadcaster
                     && r.ChannelEventId == null
                     && !string.IsNullOrWhiteSpace(r.Text)
+                    && r.AlreadyPaid
                 ),
                 Arg.Any<CancellationToken>()
             );
