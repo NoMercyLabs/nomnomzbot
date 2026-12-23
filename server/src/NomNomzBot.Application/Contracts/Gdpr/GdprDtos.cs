@@ -50,6 +50,9 @@ public sealed record RequestOptOutRequest(
     string RequestedBy
 );
 
+/// <summary>The caller's own opt-outs: in the channel of the request, and in every channel.</summary>
+public sealed record PrivacyOptOutStateDto(bool ThisChannel, bool EveryChannel);
+
 public sealed record ConsentRecordDto(
     Guid Id,
     Guid? BroadcasterId,

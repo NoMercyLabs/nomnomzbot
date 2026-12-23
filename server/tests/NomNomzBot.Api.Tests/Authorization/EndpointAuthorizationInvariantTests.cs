@@ -83,6 +83,8 @@ public sealed class EndpointAuthorizationInvariantTests
             "self-scoped in body: subject + RequestedBy forced to JWT sub / self_service — gdpr-crypto.md §5.1",
         ["GdprController.RequestOptOut"] =
             "self-scoped in body: subject forced to JWT sub — gdpr-crypto.md §5.1 (legitimate-interest opt-out)",
+        ["GdprController.GetOptOutState"] =
+            "Reads only the caller's own opt-out flags (subject forced to the JWT sub).",
         ["GdprController.OptBackIn"] =
             "self-scoped in body: subject forced to JWT sub — lifts only the caller's own privacy opt-out",
         ["GdprController.ListRequests"] =
