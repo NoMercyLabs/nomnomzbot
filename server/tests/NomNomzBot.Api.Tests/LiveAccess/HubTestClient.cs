@@ -53,7 +53,7 @@ public sealed class HubTestClient : IAsyncDisposable
             .ConnectAsync(new Uri($"ws://localhost{path}{query}"), hang.Token);
         HubTestClient client = new(socket);
         await client.SendAsync(new JsonObject { ["protocol"] = "json", ["version"] = 1 });
-        await client.ReadRecordAsync();
+        await client.ReadRecordAsync(hang.Token);
         return client;
     }
 
@@ -72,10 +72,11 @@ public sealed class HubTestClient : IAsyncDisposable
         );
 
         List<JsonNode> pushes = [];
+        using CancellationTokenSource hang = new(HangLimit);
         while (true)
         {
             JsonNode record =
-                await ReadRecordAsync()
+                await ReadRecordAsync(hang.Token)
                 ?? throw new InvalidOperationException($"The connection closed during {target}.");
             int type = record["type"]!.GetValue<int>();
             if (
@@ -106,7 +107,8 @@ public sealed class HubTestClient : IAsyncDisposable
                 ["arguments"] = new JsonArray(),
             }
         );
-        while (await ReadRecordAsync() is { } record)
+        using CancellationTokenSource hang = new(HangLimit);
+        while (await ReadRecordAsync(hang.Token) is { } record)
             if (record["type"]!.GetValue<int>() == CompletionType)
                 return;
         throw new InvalidOperationException("The connection closed before it was ready.");
@@ -115,11 +117,12 @@ public sealed class HubTestClient : IAsyncDisposable
     /// <summary>The next message the server pushes to this connection.</summary>
     public async Task<(string Target, JsonArray Arguments)> NextPushAsync()
     {
+        using CancellationTokenSource hang = new(HangLimit);
         while (true)
         {
             if (!_pending.TryDequeue(out JsonNode? record))
                 record =
-                    await ReadRecordAsync()
+                    await ReadRecordAsync(hang.Token)
                     ?? throw new InvalidOperationException("The connection closed.");
             if (record["type"]!.GetValue<int>() == InvocationType)
                 return (record["target"]!.GetValue<string>(), record["arguments"]!.AsArray());
@@ -129,7 +132,9 @@ public sealed class HubTestClient : IAsyncDisposable
     /// <summary>Reads until the server ends the connection. A connection that stays open fails the test.</summary>
     public async Task ShouldBeClosedByServerAsync()
     {
-        while (await ReadRecordAsync() is { } record)
+        // One limit for the whole wait: the server's keep-alive pings would renew a limit per message.
+        using CancellationTokenSource hang = new(HangLimit);
+        while (await ReadRecordAsync(hang.Token) is { } record)
             if (record["type"]!.GetValue<int>() == CloseType)
                 return;
     }
@@ -146,9 +151,8 @@ public sealed class HubTestClient : IAsyncDisposable
     }
 
     // Null once the server closed the socket.
-    private async Task<JsonNode?> ReadRecordAsync()
+    private async Task<JsonNode?> ReadRecordAsync(CancellationToken hang)
     {
-        using CancellationTokenSource hang = new(HangLimit);
         byte[] chunk = new byte[4096];
         int end;
         while ((end = _buffer.IndexOf((byte)RecordEnd)) < 0)
@@ -156,7 +160,7 @@ public sealed class HubTestClient : IAsyncDisposable
             WebSocketReceiveResult received;
             try
             {
-                received = await _socket.ReceiveAsync(new ArraySegment<byte>(chunk), hang.Token);
+                received = await _socket.ReceiveAsync(new ArraySegment<byte>(chunk), hang);
             }
             catch (IOException)
             {
