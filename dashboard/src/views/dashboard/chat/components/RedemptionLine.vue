@@ -12,7 +12,6 @@
 // A redemption in the chat feed: who redeemed what, what it cost, and the words the viewer added.
 // It is a line like any other with a "Reward redeemed" header and a quiet highlight.
 import { computed } from 'vue';
-import { useI18n } from 'vue-i18n';
 import Coin from '~icons/nnz/coin';
 
 import type { ChatLine } from '@/api/chat';
@@ -28,27 +27,6 @@ const props = defineProps<{
   me?: string | null;
   compact?: boolean;
 }>();
-
-const { t, te, locale } = useI18n();
-
-// Twitch's fixed reward and Power-up types have a name here; a streamer's own title shows as written.
-const fixedKinds = new Set(['automatic_reward', 'power_up']);
-
-const title = computed<string>(() => {
-  const key = `dashboard.chat.redemption.types.${props.line.redemption?.title}`;
-  const fixed = fixedKinds.has(props.line.redemption?.kind ?? '');
-
-  return fixed && te(key)
-    ? t(key)
-    : (props.line.redemption?.title ?? '');
-});
-
-const cost = computed<string>(() => {
-  const unit = props.line.redemption?.costUnit ?? 'channel_points';
-  const amount = (props.line.redemption?.cost ?? 0).toLocaleString(locale.value);
-
-  return t(`dashboard.chat.redemption.cost.${unit}`, { amount });
-});
 
 const inputStyle = computed(() =>
   emoteVars(props.line, props.display));
@@ -70,8 +48,9 @@ const inputStyle = computed(() =>
       {{ $t('dashboard.chat.redemption.label') }}
     </template>
     <p class="wrap-anywhere">
-      <RedemptionWords :line="line" :title="title" />
-      {{ ' ' }}<span data-redemption-cost class="tabular-nums text-muted-foreground">{{ cost }}</span>
+      <span class="block text-balance">
+        <RedemptionWords v-if="line.redemption" :line="line" :redemption="line.redemption" />
+      </span>
       <span
         v-if="line.message"
         data-redemption-input

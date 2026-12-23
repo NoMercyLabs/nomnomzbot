@@ -18,7 +18,14 @@ withDefaults(defineProps<{ tone?: LineTone }>(), { tone: 'neutral' });
 
 <template>
   <p data-line-header class="flex items-center gap-1.5 text-xs/5 text-muted-foreground">
-    <span v-if="$slots.icon" class="flex flex-none" :class="lineToneIcon[tone]" aria-hidden="true">
+    <!-- One box for every icon size, so all labels start at the same edge. -->
+    <span
+      v-if="$slots.icon"
+      data-header-icon
+      class="flex size-5 flex-none items-center justify-center"
+      :class="lineToneIcon[tone]"
+      aria-hidden="true"
+    >
       <slot name="icon" />
     </span>
     <slot name="label" />

@@ -56,7 +56,7 @@ import { useQueueDecision } from '@/composables/useQueueDecision';
 import ShieldToggle from '@/layouts/dashboard/ShieldToggle.vue';
 
 import { useChatDisplay } from './chatDisplay';
-import { isCheerMessage } from './chatEvents';
+import { isChatMessage, isCheerMessage } from './chatEvents';
 import { streamStartRow, withStreamStart } from './chatStreamStart';
 import { withCommandLines } from './commandLines';
 import { keepsLine, shownEvent, useChatEventDisplay } from './eventDisplay';
@@ -381,7 +381,7 @@ const feedPanel = computed(() =>
         title: t('dashboard.chat.feed.title'),
         // No number until the lines have arrived: "0 messages" would be a claim.
         description: feedLoaded.value
-          ? t('dashboard.chat.feed.count', { count: visible.value.length })
+          ? t('dashboard.chat.feed.count', { count: visible.value.filter(isChatMessage).length })
           : '',
         state: panelState.value,
         emptyText: emptyText.value,
