@@ -664,7 +664,7 @@ public sealed class ActivityReplayServiceTests
 
     private static void SwitchGiftResponseToPipeline(AuthDbContext db, Guid pipelineId)
     {
-        NomNomzBot.Domain.Commands.Entities.EventResponse row = db.EventResponses.Local.Single(r =>
+        EventResponse row = db.EventResponses.Local.Single(r =>
             r.EventType == "channel.subscription.gift"
         );
         row.ResponseType = "pipeline";
