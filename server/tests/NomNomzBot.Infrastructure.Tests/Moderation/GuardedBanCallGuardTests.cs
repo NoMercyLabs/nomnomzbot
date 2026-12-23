@@ -33,6 +33,13 @@ public sealed class GuardedBanCallGuardTests
         RegexOptions.Compiled
     );
 
+    private static readonly Regex BlockComment = new(
+        @"/\*.*?\*/",
+        RegexOptions.Compiled | RegexOptions.Singleline
+    );
+
+    private static readonly Regex LineComment = new(@"(?m)//.*$", RegexOptions.Compiled);
+
     [Fact]
     public void No_new_caller_bans_on_the_twitch_transport_without_the_guard()
     {
@@ -61,17 +68,24 @@ public sealed class GuardedBanCallGuardTests
         IsOffence("ITwitchModerationApi api; await api.BanUnlessProtectedAsync(db, id, user);")
             .Should()
             .BeFalse();
+        IsOffence("ITwitchModerationApi Moderation { get; }\n/// helix.Moderation.BanUserAsync(x)")
+            .Should()
+            .BeFalse();
     }
 
-    private static bool IsOffence(string source) =>
-        TransportName
-            .Matches(source)
+    private static bool IsOffence(string source)
+    {
+        string code = LineComment.Replace(BlockComment.Replace(source, string.Empty), string.Empty);
+
+        return TransportName
+            .Matches(code)
             .Any(match =>
                 Regex.IsMatch(
-                    source,
+                    code,
                     $@"\b{match.Groups[1].Value}\s*\.\s*(BanUserAsync|BanAsOperatorAsync)\s*\("
                 )
             );
+    }
 
     private static string ServerSourceRoot()
     {
