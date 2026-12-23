@@ -12,12 +12,14 @@
 using Microsoft.Extensions.DependencyInjection;
 using Microsoft.Extensions.Time.Testing;
 using NomNomzBot.Api.Tests.Authentication;
+using NomNomzBot.Application.Common.Interfaces.Crypto;
 using NomNomzBot.Application.Obs.Services;
 using NomNomzBot.Domain.Identity.Entities;
 using NomNomzBot.Domain.Identity.Enums;
 using NomNomzBot.Infrastructure.Content.Identity;
 using NomNomzBot.Infrastructure.Obs.Bridge;
 using NomNomzBot.Infrastructure.Platform.Persistence;
+using NSubstitute;
 
 namespace NomNomzBot.Api.Tests.LiveAccess;
 
@@ -52,6 +54,7 @@ public sealed class LiveAccessHost : IAsyncDisposable
                 services.AddSingleton<ObsBridgeCommandBook>();
                 services.AddSingleton<ObsBridgeEvents>();
                 services.AddSingleton<IObsBridgeRegistry, ObsBridgeRegistry>();
+                services.AddSingleton(Substitute.For<ITokenProtector>());
             }
         );
         await host.SeedAsync(SeedAsync);

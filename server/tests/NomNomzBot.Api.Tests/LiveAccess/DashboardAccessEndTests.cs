@@ -137,7 +137,7 @@ public sealed class DashboardAccessEndTests : IAsyncLifetime
         {
             JsonNode joined = (await client.InvokeAsync("JoinChannel", channel.ToString()))!;
             joined["success"]!.GetValue<bool>().Should().BeTrue();
-            joined["eventClasses"]!
+            joined["grantedClasses"]!
                 .AsArray()
                 .Select(c => c!.GetValue<string>())
                 .Should()
