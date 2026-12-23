@@ -386,7 +386,7 @@ An automation key does not work here.
 | `POST /api/v1/automation/pair-codes` | `automation:tokens:write` | Makes a pairing code from `deviceLabel` and optional `scopes`. |
 | `POST /api/v1/automation/pair/device/approve` | `automation:tokens:write` | Approves a device from its `userCode`. |
 
-Revoking a key or giving it a new secret also [closes its open event streams](#websocket-protocol).
+Revoking a key or giving it a new secret also [closes its open event streams](#web-socket-protocol).
 
 To make a key, send `name` (up to 100 characters, not used before in the channel, revoked keys included), `scopes` (at least one), and optionally `allowedPipelineIds`, `allowedTargets` (each with `kind`, `id`, `actionType`, `params`) and `expiresAt`.
 A taken name returns `ALREADY_EXISTS` with 409.
