@@ -50,6 +50,7 @@ It holds:
 
 - your profile, such as your name, picture and pronouns
 - your 10,000 newest chat messages and your song requests, from every account under [Linked accounts](/reference/community/viewer-pages#linked-accounts)
+- if you own a channel, the 10,000 newest phrases the bot heard you say there, with the time of each one
 - your channel-point redemptions, and the moderation actions taken on you
 - the services you connected, with their names, status and permissions
 - your consents, with when you gave or withdrew them
@@ -59,7 +60,7 @@ It holds:
 - your sign-in sessions, with the browser and the last time each was used
 - other records saved under your account, such as your giveaway entries
 
-The bot's event history, its running log of what happened in each channel, is not in the file.
+The bot's event history, its running log of what happened in each channel, is not in the file, except for your spoken phrases.
 
 Each download also shows under **Your requests** as **Download my data**.
 
@@ -137,7 +138,9 @@ When there is nothing at all, it says "The bot holds nothing to destroy."
 | --- | --- |
 | **profile** | Your profile details. Shown only until your first erasure. |
 | **chat messages** | The chat messages the bot stored from you, from all your linked accounts. |
-| **records** | Your song request history. |
+| **spoken phrases** | Every stored copy of what the bot heard you say on channels you own. One phrase can have more than one copy. |
+| **channel events** | Your entries in the channels' activity records, such as follows, subscriptions and cheers. |
+| **records** | Your song request history, text read aloud for you or waiting for approval, media share requests, messages in a moderation queue, channel-point redemptions, words you typed with a command or a store purchase, tips and watch streaks. |
 | **platform accounts** | Your linked accounts, such as Twitch, Kick or YouTube. |
 | **viewer data rows** | Values the channels' pipelines saved about you. |
 | **service accounts** | Older saved sign-ins to services. |
@@ -150,6 +153,8 @@ When there is nothing at all, it says "The bot holds nothing to destroy."
 ### What erasure removes and retains
 
 Erasure deletes your chat messages from the stored chat, your song request history and the values pipelines saved about you.
+It also deletes your media share requests, your messages in a moderation queue, your text that waited to be read aloud, and your watch streaks.
+If you own a channel, it removes [what you said out loud](#what-you-say-out-loud) there.
 This covers all your linked accounts, and accounts you unlinked earlier.
 It then deletes the list of linked accounts itself, with their names and pictures.
 It disconnects the services you connected and withdraws the consents you still gave.
@@ -165,22 +170,21 @@ These records stay, but without your name and Twitch ID:
 - your places on past leaderboards
 - your leaderboard and age choices
 - your viewer statistics
+- the channels' activity records, such as your follows, subscriptions and cheers
+- your channel-point redemptions, without the text you typed
+- the count of text the bot read aloud for you, without the text
+
+The commands you used and the things you bought in a channel's store stay without the words you typed with them.
+A tip keeps its amount and date, but loses your name and message.
 
 Other records stay as they are, and can still show your name, your account ID or what you wrote.
 These are the main ones:
 
-- the bot's event history, with a readable copy of every chat message it logged and of other things you did, such as song requests
-- the channels' activity records, such as your follows, subscriptions and cheers
-- messages the spam check or a moderation queue recorded
-- text you sent to be read aloud that waited for a moderator's approval
-- your channel-point redemptions, with any text you typed
-- your watch streaks
+- the bot's event history, with a readable copy of every chat message it logged and of other things you did, such as song requests, redemptions and tips
+- messages the spam check recorded
 - your giveaway entries and wins
-- your media share requests
 - quotes with your name
-- tips and other support, with the name you gave
 - bans, timeouts and other moderation actions taken on you
-- text the bot read aloud for you
 
 The dialog does not count any of the kept records.
 If you want them removed, ask the person who runs the bot.
@@ -195,6 +199,26 @@ A Kick or YouTube account is no longer linked, so the bot sees it as a new perso
 
 Erasing your Twitch profile again deletes the new messages from the stored chat, but leaves that name and picture on your profile.
 To have them cleared, ask the person who runs the bot.
+
+### What you say out loud
+
+This is for streamers who open the listener of [Voice triggers](/reference/audio/voice-triggers).
+Chrome turns your voice into text, and the listener sends every phrase to the bot, not only the ones with a trigger word.
+The bot stores the text of each phrase, not the sound:
+
+- in the bot's event history, whether you are live or not
+- in the transcript of the stream, while you are live
+- in the saved copy of a message to another service, if you set up an [outbound webhook](/reference/integrations/webhooks-and-event-feeds) that sends your phrases
+
+The bot also passes each phrase on to your overlays, and to the [apps](/reference/code/automation-api) you set up to receive it.
+
+The bot does not delete these phrases on its own.
+They stay until you erase your data.
+An erasure removes the text from all three places, on every channel you own.
+It cannot remove a copy that another service or app already received.
+
+The bot does not know who spoke.
+Everything your microphone picks up on your channel counts as yours, even when a guest says it.
 
 ## Your requests
 
