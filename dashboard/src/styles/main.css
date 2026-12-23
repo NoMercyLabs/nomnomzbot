@@ -49,6 +49,32 @@
   }
 }
 
+/* A button that shows only its icon: square, a 20 px icon in the exact middle, its words kept for a screen reader.
+   !important because frame.css is unlayered and pads a button by its first and last child. */
+@utility button-icon-only {
+  --button-icon: 20px !important;
+  width: var(--button-height, 2.25rem) !important;
+  min-width: 0 !important;
+  padding: var(--button-inset, 0px) !important;
+  justify-content: center !important;
+  gap: 0 !important;
+
+  & > svg {
+    width: var(--button-icon) !important;
+    height: var(--button-icon) !important;
+  }
+
+  & > span:not([data-icon]) {
+    position: absolute !important;
+    width: 1px !important;
+    height: 1px !important;
+    margin: -1px !important;
+    overflow: hidden !important;
+    clip-path: inset(50%) !important;
+    white-space: nowrap !important;
+  }
+}
+
 /* Colors and fonts map to the tokens. Radii and text sizes share Tailwind's variable
    names (--radius-sm, --text-sm), so the :root values in tokens.css override them directly. */
 @theme inline {

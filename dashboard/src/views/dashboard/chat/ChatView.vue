@@ -13,15 +13,10 @@
 // The hub keeps the feed cache current; this page only reads it. Ban asks once, here, and
 // bans in this channel only (the all-channels ban is its own opt-in action elsewhere).
 import { refDebounced, useElementSize, useEventListener, useLocalStorage } from '@vueuse/core';
-import { computed, defineAsyncComponent, onMounted, ref, watch, watchEffect } from 'vue';
+import { computed, defineAsyncComponent, onMounted, ref, useTemplateRef, watch, watchEffect } from 'vue';
 import { useI18n } from 'vue-i18n';
 import { useRoute, useRouter } from 'vue-router';
-import ArrowUpRight from '~icons/nnz/arrow-up-right';
 import Cross from '~icons/nnz/cross';
-import MediaPlayer from '~icons/nnz/media-player';
-import SettingsFader from '~icons/nnz/settings-fader';
-import Settings from '~icons/nnz/settings';
-import UserCircle from '~icons/nnz/user-circle';
 
 import { useChannelAccess } from '@/api/access';
 import { useCurrentUser } from '@/api/auth';
@@ -50,12 +45,12 @@ import SidePanel from '@/components/layout/SidePanel.vue';
 import StatusBadge from '@/components/layout/StatusBadge.vue';
 import VirtualList from '@/components/layout/VirtualList.vue';
 import ConfirmDialog from '@/components/layout/ConfirmDialog.vue';
-import CopyLinkButton from '@/components/layout/CopyLinkButton.vue';
 import InlineNotice from '@/components/layout/InlineNotice.vue';
 import { Button } from '@/components/ui/button';
 import { useBackLayer } from '@/composables/useBackCloses';
 import { useCurrentChannel } from '@/composables/useCurrentChannel';
-import { usePhone, useScreenFrom } from '@/composables/useLayout';
+import { useDocumentTop } from '@/composables/useDocumentTop';
+import { useNarrowScreen, usePhone, useScreenFrom } from '@/composables/useLayout';
 import { usePanelState } from '@/composables/usePanelState';
 import { useQueueDecision } from '@/composables/useQueueDecision';
 import ShieldToggle from '@/layouts/dashboard/ShieldToggle.vue';
@@ -71,7 +66,7 @@ import StreamStartLine from './components/StreamStartLine.vue';
 import { type BanRequest, buildSlashTargets, type SlashTarget } from './slashCommands';
 import AttentionLine from './components/AttentionLine.vue';
 import ChatDockHeader from './components/ChatDockHeader.vue';
-import ChatHeaderMoreMenu from './components/ChatHeaderMoreMenu.vue';
+import ChatToolbar from './components/ChatToolbar.vue';
 import ChatComposer from './components/ChatComposer.vue';
 import ChatDisplayPanel from './components/ChatDisplayPanel.vue';
 import ChatIdentityPanel from './components/ChatIdentityPanel.vue';
@@ -139,10 +134,6 @@ const phone = usePhone();
 // The popout, the OBS dock and a phone share one slim header, so the feed keeps the height.
 const docked = computed(() => poppedOut.value || phone.value);
 
-// Below the @3xl header width a panel toggle is a 36px icon button with a 20px icon, like the docked header's.
-const toggleButtonClass = '@max-3xl:w-9 @max-3xl:px-0';
-const toggleIconClass = 'size-4 @max-3xl:size-5';
-
 // The channel's live stream beside the chat, like the Twitch app (Stoney 2026-11-13: "Player should be a toggle").
 // Off until asked for, remembered per browser. A phone shows it above the chat like the Twitch app; the popout and
 // the OBS dock have no room for it. The player bundle loads on demand.
@@ -172,32 +163,29 @@ const playerReady = computed<boolean>(() =>
 const dockSearchOpen = ref(false);
 const searchShown = computed(() => !docked.value || dockSearchOpen.value);
 
-// Below md the frame lets the page grow, so a phone chat takes the screen height left under the frame header, the
-// dock header (and the open search band) and above the bottom bar. The feed scrolls inside that, so the page does not.
+// Below md the frame lets the page grow, so the chat body takes the screen height left under whatever stands above
+// it and above the bottom bar. The feed scrolls inside that, so the page does not and the bar covers nothing.
+const narrow = useNarrowScreen();
+const body = useTemplateRef<HTMLElement>('body');
 const bottomBar = ref<HTMLElement | null>(null);
 
-onMounted(() => {
+// The frame draws its bar only on a narrow screen, so a window made narrow gets one after this page.
+function findBottomBar(): void {
   bottomBar.value = document.querySelector<HTMLElement>('[data-slot=bottom-bar],[data-slot=viewer-nav]');
-});
+}
+
+onMounted(findBottomBar);
+watch(narrow, findBottomBar, { flush: 'post' });
 
 const { height: bottomBarHeight } = useElementSize(bottomBar, { width: 0, height: 0 }, { box: 'border-box' });
+const above = useDocumentTop(body);
 
-// The viewer frame keeps 6rem of bottom padding for its fixed nav (pb-24) and 8.75rem above the feed (header, main
-// padding, dock header, gap), so the body claims the padding the nav covers; the dashboard frame has 6rem of headers.
-const viewerAbove: number = 8.75;
-const dashboardAbove: number = 6;
-const searchBand: number = 3.3;
+// The viewer frame keeps 6rem of bottom padding for its fixed nav (pb-24), so the body claims what the nav covers.
 const bodyStyle = computed<Record<string, string> | undefined>(() => {
-  if (!phone.value || poppedOut.value)
+  if (!narrow.value || poppedOut.value)
     return undefined;
 
-  const above = (viewerRoute
-    ? viewerAbove
-    : dashboardAbove) + (dockSearchOpen.value
-    ? searchBand
-    : 0);
-  const height = `calc(100svh - ${above}rem - ${bottomBarHeight.value}px)`;
-
+  const height = `calc(100svh - ${above.value}px - ${bottomBarHeight.value}px)`;
   const marginBottom = viewerRoute
     ? `calc(${bottomBarHeight.value}px - 6rem)`
     : '0px';
@@ -287,6 +275,8 @@ const visible = computed<ChatLineData[]>(() =>
 
 const panelState = usePanelState(history, () =>
   visible.value.length === 0);
+const feedLoaded = computed(() =>
+  panelState.value === 'ready' || panelState.value === 'empty');
 const emptyText = computed<string>(() =>
   lines.value.length > 0
     ? t('dashboard.chat.feed.emptyCommands')
@@ -380,14 +370,19 @@ const feedPanel = computed(() =>
   searching.value
     ? {
         title: t('dashboard.chat.search.title'),
-        description: t('dashboard.chat.search.count', { count: foundLines.value.length, query: typed.value }),
+        description: searchDone.value
+          ? t('dashboard.chat.search.count', { count: foundLines.value.length, query: typed.value })
+          : '',
         state: searchState.value,
         emptyText: t('dashboard.chat.search.empty', { query: typed.value }),
         errorText: t('dashboard.chat.search.error'),
       }
     : {
         title: t('dashboard.chat.feed.title'),
-        description: t('dashboard.chat.feed.count', { count: visible.value.length }),
+        // No number until the lines have arrived: "0 messages" would be a claim.
+        description: feedLoaded.value
+          ? t('dashboard.chat.feed.count', { count: visible.value.length })
+          : '',
         state: panelState.value,
         emptyText: emptyText.value,
         errorText: t('dashboard.chat.feed.error'),
@@ -558,82 +553,16 @@ async function confirmBan(): Promise<void> {
       />
     </template>
     <template v-if="!docked" #bar>
-      <!-- A narrow pane keeps search and icon buttons on one row; Copy dock link and Pop out wait in its More menu. -->
-      <div data-chat-controls class="flex w-full min-w-0 items-center gap-1 @3xl:ml-auto @3xl:gap-2 @3xl:w-auto @3xl:flex-wrap @3xl:justify-end">
-        <SearchField
-          v-if="!viewerMode"
-          v-model="search"
-          class="min-w-0 flex-1 @3xl:w-64 @3xl:flex-none"
-          :placeholder="$t('dashboard.chat.search.placeholder')"
-        />
-        <Button
-          data-player-toggle
-          :class="toggleButtonClass"
-          variant="outline"
-          size="default"
-          :aria-pressed="playerOn"
-          :aria-label="$t('dashboard.chat.player.toggle')"
-          @click="playerOn = !playerOn"
-        >
-          <MediaPlayer :class="toggleIconClass" aria-hidden="true" />
-          <span class="sr-only @3xl:not-sr-only">{{ $t('dashboard.chat.player.toggle') }}</span>
-        </Button>
-        <Button
-          v-if="!viewerMode"
-          data-mod-tools-toggle
-          :class="toggleButtonClass"
-          variant="outline"
-          size="default"
-          :aria-pressed="modToolsOpen"
-          :aria-label="$t('dashboard.chat.modTools.title')"
-          @click="modToolsOpen = !modToolsOpen"
-        >
-          <Settings :class="toggleIconClass" aria-hidden="true" />
-          <span class="sr-only @3xl:not-sr-only">{{ $t('dashboard.chat.modTools.title') }}</span>
-        </Button>
-        <Button
-          v-if="!viewerMode"
-          data-identity-toggle
-          :class="toggleButtonClass"
-          variant="outline"
-          size="default"
-          :aria-pressed="identityOpen"
-          :aria-label="$t('dashboard.chat.identity.title')"
-          @click="identityOpen = !identityOpen"
-        >
-          <UserCircle :class="toggleIconClass" aria-hidden="true" />
-          <span class="sr-only @3xl:not-sr-only">{{ $t('dashboard.chat.identity.title') }}</span>
-        </Button>
-        <Button
-          data-display-toggle
-          :class="toggleButtonClass"
-          variant="outline"
-          size="default"
-          :aria-pressed="displayOpen"
-          :aria-label="$t('dashboard.chat.display.toggle')"
-          @click="displayOpen = !displayOpen"
-        >
-          <SettingsFader :class="toggleIconClass" aria-hidden="true" />
-          <span class="sr-only @3xl:not-sr-only">{{ $t('dashboard.chat.display.toggle') }}</span>
-        </Button>
-        <template v-if="!viewerMode">
-          <CopyLinkButton
-            class="@max-3xl:hidden"
-            :url="dockUrl"
-            :label="$t('dashboard.chat.copyDockLink')"
-          />
-          <Button data-chat-popout
-                  class="@max-3xl:hidden"
-                  variant="outline"
-                  size="default"
-                  @click="popOut"
-          >
-            <ArrowUpRight class="size-4" aria-hidden="true" />
-            {{ $t('dashboard.chat.popout') }}
-          </Button>
-          <ChatHeaderMoreMenu class="@3xl:hidden" :dock-url="dockUrl" @pop-out="popOut" />
-        </template>
-      </div>
+      <ChatToolbar
+        v-model:search="search"
+        v-model:player="playerOn"
+        v-model:mod-tools="modToolsOpen"
+        v-model:identity="identityOpen"
+        v-model:display="displayOpen"
+        :dock-url="viewerMode ? '' : dockUrl"
+        :viewer="viewerMode"
+        @pop-out="popOut"
+      />
     </template>
   </PageHeader>
   <ChatDockHeader
@@ -663,6 +592,7 @@ async function confirmBan(): Promise<void> {
     <SearchField v-model="search" :placeholder="$t('dashboard.chat.search.placeholder')" />
   </div>
   <div
+    ref="body"
     data-page-body
     :style="bodyStyle"
     class="flex min-h-0 flex-1 flex-col"

@@ -297,7 +297,7 @@ onMounted(async () => {
           :data-key="String(row.key)"
           :aria-posinset="row.index + 1"
           :aria-setsize="items.length"
-          class="absolute top-0 left-0 w-full"
+          class="absolute top-0 left-0 w-full [&:has([data-tray-below]):is(:hover,:focus-within)]:z-10"
           :style="{ transform: `translateY(${row.start}px)` }"
         >
           <slot :item="items[row.index]!" :index="row.index" />

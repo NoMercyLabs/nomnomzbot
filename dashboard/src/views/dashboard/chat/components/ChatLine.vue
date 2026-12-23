@@ -39,6 +39,7 @@ import {
 import { canSanction, type RoleKey } from '@/components/layout/profile/profileRoles';
 import { Tooltip, TooltipContent, TooltipTrigger } from '@/components/ui/tooltip';
 import { useTime } from '@/composables/useTime';
+import { useTraySide } from '@/composables/useTraySide';
 import { formatLength, TIMEOUT_LENGTHS } from '@/lib/time';
 import { useProfileDialogStore } from '@/stores/profileDialog';
 
@@ -92,6 +93,7 @@ const profile = useProfileDialogStore();
 const amountWords = useEventAmountWords();
 const access = useChannelAccess(() => props.channelId);
 
+const tray = useTraySide();
 const clock = useTime();
 const time = computed<string>(() =>
   props.display.timestamps === '12'
@@ -363,6 +365,8 @@ function pick(event: MouseEvent): void {
     :class="[lineRadius, rowClass]"
     :style="lineStyle"
     @click="pick"
+    @pointerenter="tray.place"
+    @focusin="tray.place"
   >
     <time
       v-if="display.timestamps !== 'off' && display.rows === 'one'"
@@ -503,11 +507,16 @@ function pick(event: MouseEvent): void {
       <ChatSendStatus v-if="line.sending && line.sending.state !== 'pending'" :line="line" :sending="line.sending" />
       <!-- At the row's top-right corner, above the row: never over this line or a name, and touching the row
            so the hover holds on the way up (owner 2026-10-13 and 2026-10-14). Its own layer and `invisible`
-           when hidden: a fast sweep left half-painted trays over the row above (owner 2026-10-14). -->
+           when hidden: a fast sweep left half-painted trays over the row above (owner 2026-10-14).
+           At the top of the feed it hangs below the row, or the feed would cut it off. -->
       <div
         v-if="!line.removed && !line.sending && hasActions"
-        :class="compact ? 'right-1' : 'right-3'"
-        class="absolute bottom-full z-10 translate-y-0.5 flex items-center border invisible opacity-0 will-change-[opacity] group-hover/line:visible group-hover/line:opacity-100 group-focus-within/line:visible group-focus-within/line:opacity-100 has-aria-expanded:visible has-aria-expanded:opacity-100"
+        :class="[
+          compact ? 'right-1' : 'right-3',
+          tray.below.value ? 'top-full -translate-y-0.5' : 'bottom-full translate-y-0.5',
+        ]"
+        :data-tray-below="tray.below.value ? '' : undefined"
+        class="absolute z-10 flexitems-center border invisible opacity-0 will-change-[opacity] group-hover/line:visible group-hover/line:opacity-100 group-focus-within/line:visible group-focus-within/line:opacity-100 has-aria-expanded:visible has-aria-expanded:opacity-100"
         data-tray
         role="group"
         :aria-label="$t('dashboard.chat.line.actions', { name: line.displayName })"

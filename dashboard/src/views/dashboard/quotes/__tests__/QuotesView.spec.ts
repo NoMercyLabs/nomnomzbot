@@ -414,7 +414,7 @@ describe('QuotesView', () => {
     const button = document.querySelector<HTMLElement>('[data-quote-random]')!;
 
     expect(button.getAttribute('aria-label')).toBe('Random quote');
-    expect(button.querySelector('span')?.className).toContain('max-md:sr-only');
+    expect(button.className).toContain('max-md:button-icon-only');
   });
 
   it('opens a random quote from the server beside the list', async () => {
