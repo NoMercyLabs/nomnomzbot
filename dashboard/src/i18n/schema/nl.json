@@ -1358,6 +1358,8 @@
         "media_title": "De titel van de clip of video",
         "needed": "De stemmen die nodig zijn om over te slaan",
         "permit_capability": "Het recht of de rol die is genoemd",
+        "permit_grant": "De rol of het recht dat is gegeven",
+        "permit_left": "Hoe lang het duurt, bijvoorbeeld 1h",
         "permit_role": "De rol",
         "playlist_name": "De naam van de bangers-afspeellijst",
         "playlist_url": "Een link naar de bangers-afspeellijst",

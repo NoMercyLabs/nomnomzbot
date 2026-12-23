@@ -262,6 +262,8 @@
     <string name="builtin_reply_var_media_title">De titel van de clip of video</string>
     <string name="builtin_reply_var_permit_role">De rol</string>
     <string name="builtin_reply_var_permit_capability">Het recht of de rol die is genoemd</string>
+    <string name="builtin_reply_var_permit_grant">De rol of het recht dat is gegeven</string>
+    <string name="builtin_reply_var_permit_left">Hoe lang het duurt, bijvoorbeeld 1h</string>
     <string name="builtin_reply_var_whitelist_level">Het niveau dat is genoemd</string>
     <string name="builtin_reply_points_balance_label">Puntensaldo</string>
     <string name="builtin_reply_points_balance_description">Een kijker vraagt hoeveel punten hij heeft.</string>

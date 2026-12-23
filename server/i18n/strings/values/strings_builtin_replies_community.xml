@@ -262,6 +262,8 @@
     <string name="builtin_reply_var_media_title">The clip or video title</string>
     <string name="builtin_reply_var_permit_role">The role</string>
     <string name="builtin_reply_var_permit_capability">The right or role that was named</string>
+    <string name="builtin_reply_var_permit_grant">The role or right that was given</string>
+    <string name="builtin_reply_var_permit_left">How long it lasts, for example 1h</string>
     <string name="builtin_reply_var_whitelist_level">The level that was named</string>
     <string name="builtin_reply_points_balance_label">Points balance</string>
     <string name="builtin_reply_points_balance_description">A viewer asks how many points they have.</string>

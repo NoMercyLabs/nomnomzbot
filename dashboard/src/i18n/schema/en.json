@@ -1358,6 +1358,8 @@
         "media_title": "The clip or video title",
         "needed": "The votes needed to skip",
         "permit_capability": "The right or role that was named",
+        "permit_grant": "The role or right that was given",
+        "permit_left": "How long it lasts, for example 1h",
         "permit_role": "The role",
         "playlist_name": "The name of the bangers playlist",
         "playlist_url": "A link to the bangers playlist",
