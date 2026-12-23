@@ -961,6 +961,7 @@ public sealed class ErasureServiceTests
     private static readonly IReadOnlyList<string> SeededExportTables =
     [
         "ChatMessages",
+        "ChannelEvents",
         "Records",
         "ConsentRecords",
         "ViewerData",
@@ -991,6 +992,7 @@ public sealed class ErasureServiceTests
                     Message = marker,
                 }
             );
+            db.ChannelEvents.Add(FollowRow($"follow-{marker}", platformId, marker));
             db.Records.Add(
                 new()
                 {
@@ -1501,6 +1503,11 @@ public sealed class ErasureServiceTests
         await SeedUsersAsync(h.Db);
         SeedChatMessages(h.Db, SubjectUser, 4);
         SeedRecords(h.Db, SubjectUser, 1);
+        h.Db.ChannelEvents.AddRange(
+            FollowRow("follow-1", PlatformIdOf(SubjectUser), "Subject"),
+            FollowRow("follow-2", PlatformIdOf(SubjectUser), "Subject"),
+            FollowRow("follow-3", PlatformIdOf(OtherUser), "Other")
+        );
         await h.Db.SaveChangesAsync();
 
         Result<ErasurePreviewDto> preview = await h.Sut.PreviewErasureAsync(new(SubjectUser, null));
@@ -1509,8 +1516,13 @@ public sealed class ErasureServiceTests
         );
 
         preview.IsSuccess.Should().BeTrue(preview.ErrorMessage);
+        preview
+            .Value.Categories.Should()
+            .Contain(new ErasurePreviewCategoryDto("gdpr_erasure_category_channel_events", 2));
         erased.IsSuccess.Should().BeTrue(erased.ErrorMessage);
         erased.Value.RowsAffected.Should().Be(preview.Value.TotalRows);
+        ComplianceAuditLog audit = await h.Db.ComplianceAuditLogs.SingleAsync();
+        audit.TablesAffected.Should().Contain("ChannelEvents");
     }
 
     [Fact]
@@ -1771,6 +1783,20 @@ public sealed class ErasureServiceTests
             );
         }
     }
+
+    private static ChannelEvent FollowRow(string id, string platformId, string name) =>
+        new()
+        {
+            Id = id,
+            ChannelId = SubjectChannel,
+            Type = "channel.follow",
+            Data = new JObject
+            {
+                ["userId"] = platformId,
+                ["userDisplayName"] = name,
+                ["provider"] = AuthEnums.Platform.Twitch,
+            }.ToString(),
+        };
 
     private static void SeedRecords(GdprTestDbContext db, Guid userId, int count)
     {
