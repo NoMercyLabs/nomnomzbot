@@ -63,6 +63,9 @@ public sealed class CustomTargetReplyTests
         _roles
             .ResolveEffectiveLevelAsync(Owner, Channel, Arg.Any<CancellationToken>())
             .Returns(Result.Success(40));
+        _roles
+            .HasCapabilityAsync(Owner, Channel, "permit:issue", Arg.Any<CancellationToken>())
+            .Returns(Result.Success(true));
         _standings
             .SetManualStandingAsync(
                 Channel,

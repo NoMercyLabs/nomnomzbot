@@ -141,11 +141,14 @@ public sealed class PermitPathsTests
     }
 
     [Theory]
-    [InlineData("editor", null)]
-    [InlineData("editor", "600")]
-    [InlineData("test:editor-only", null)]
-    [InlineData("test:editor-only", "600")]
+    [InlineData(Command, "editor", null)]
+    [InlineData(Command, "editor", "600")]
+    [InlineData(Command, "test:editor-only", null)]
+    [InlineData(Command, "test:editor-only", "600")]
+    [InlineData(Pipeline, "editor", null)]
+    [InlineData(Pipeline, "test:editor-only", null)]
     public async Task A_temporary_giver_cannot_give_longer_than_their_own_access(
+        string path,
         string word,
         string? minutes
     )
@@ -154,7 +157,7 @@ public sealed class PermitPathsTests
         DateTime end = Now.UtcDateTime.AddHours(1);
         await world.MakeEditorTemporaryAsync(end);
 
-        string reply = await world.PermitAsync(Command, EditorTwitchId, $"{word} {minutes}".Trim());
+        string reply = await world.PermitAsync(path, EditorTwitchId, $"{word} {minutes}".Trim());
 
         reply.Should().Contain("1h").And.Contain("your own access ends");
         world.GivenToTarget().ExpiresAt.Should().Be(end);
