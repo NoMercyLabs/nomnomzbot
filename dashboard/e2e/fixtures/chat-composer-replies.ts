@@ -13,6 +13,7 @@
 // address (?chat=viewer for the viewer chat, ?bot for the You/Bot choice). Imported before the frame, so
 // these answers win.
 import { extraReplies } from '@/views/site/home/preview/fakeApi';
+import { list } from '@/views/site/home/preview/replies/shape';
 import { sampleReplies } from '@/views/site/home/preview/sampleReplies';
 
 const asked = new URLSearchParams(location.search);
@@ -21,6 +22,33 @@ extraReplies.push({
   method: 'POST',
   path: '/api/v1/channels/*/chat/messages',
   body: () => ({ status: 'success', data: { messageId: crypto.randomUUID() } }),
+});
+
+extraReplies.push({
+  method: 'GET',
+  path: '/api/v1/channels/*/viewer/me/commands',
+  body: () => list([
+    {
+      name: 'hug',
+      aliases: [],
+      arguments: [{
+        kind: 'user',
+        name: 'user',
+        required: null,
+        options: [],
+      }],
+    },
+    {
+      name: 'sr',
+      aliases: [],
+      arguments: [{
+        kind: 'text',
+        name: 'song',
+        required: true,
+        options: [],
+      }],
+    },
+  ]),
 });
 
 if (asked.has('bot')) {

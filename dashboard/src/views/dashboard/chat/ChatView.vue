@@ -636,7 +636,8 @@ async function confirmBan(): Promise<void> {
               {{ $t('dashboard.chat.viewer.clearFocus', { name: focusedName }) }}
             </Button>
           </template>
-          <div class="flex h-full min-h-80 flex-col gap-2" :class="{ 'bg-destructive/8': alarm.kind.value }">
+          <!-- On a phone the emote tray may take the room under the feed, so the feed gives way below its usual least height. -->
+          <div class="flex h-full min-h-80 flex-col gap-2 phone:min-h-0" :class="{ 'bg-destructive/8': alarm.kind.value }">
             <ChatShieldAlarm
               v-if="alarm.kind.value"
               :kind="alarm.kind.value"

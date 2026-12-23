@@ -959,6 +959,16 @@ describe('ChatView', () => {
     );
   });
 
+  it('draws the count of a too long message in red alone, not in gray', async () => {
+    await open();
+    await type('x'.repeat(501));
+
+    const looks = document.body.querySelector('[data-composer-count]')?.classList;
+
+    expect(looks?.contains('text-destructive')).toBe(true);
+    expect(looks?.contains('text-muted-foreground')).toBe(false);
+  });
+
   it('bans only after the confirm, in this channel', async () => {
     await open();
     action('m2', 'ban').click();
