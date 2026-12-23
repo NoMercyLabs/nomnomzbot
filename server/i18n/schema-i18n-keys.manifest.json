@@ -652,6 +652,8 @@
     "builtin.reply.var.media_title",
     "builtin.reply.var.needed",
     "builtin.reply.var.permit_capability",
+    "builtin.reply.var.permit_grant",
+    "builtin.reply.var.permit_left",
     "builtin.reply.var.permit_role",
     "builtin.reply.var.playlist_name",
     "builtin.reply.var.playlist_url",
