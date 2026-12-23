@@ -297,9 +297,12 @@ public class ChannelService : IChannelService
         // moderates a channel whose name sorts earlier (e.g. owns "stoney_eagle" but moderates "aaoa_") would
         // otherwise default to that moderated channel and be resolved as a mere viewer there — landing on the
         // participant surface instead of their own management dashboard. Owning a channel is the strongest claim,
-        // so it wins the default.
+        // so it wins the default. Of the caller's own channels the Twitch one comes first: it holds the config.
         var rows = await query
             .OrderByDescending(c => c.OwnerUserId == userGuid)
+            .ThenByDescending(c =>
+                c.OwnerUserId == userGuid && c.Provider == AuthEnums.Platform.Twitch
+            )
             .ThenBy(c => c.Name)
             .Skip((pagination.Page - 1) * pagination.PageSize)
             .Take(pagination.PageSize)
@@ -729,7 +732,10 @@ public class ChannelService : IChannelService
 
         Channel? existing = await _db
             .Channels.Include(c => c.User)
-            .FirstOrDefaultAsync(c => c.OwnerUserId == ownerGuid, cancellationToken);
+            .FirstOrDefaultAsync(
+                c => c.OwnerUserId == ownerGuid && c.Provider == AuthEnums.Platform.Twitch,
+                cancellationToken
+            );
 
         if (existing is not null)
         {

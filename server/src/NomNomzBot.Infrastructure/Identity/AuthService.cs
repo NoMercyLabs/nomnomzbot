@@ -531,26 +531,18 @@ public sealed class AuthService : IAuthService
         // SelfHostLite is single-streamer: a 2nd login reuses the existing owner's channel rather than
         // creating a second one. The new user's JWT will carry the owner's broadcasterId, giving them
         // viewer-level access to the single-channel dashboard.
-        Channel? channel;
-        if (_deploymentMode == DeploymentMode.SelfHostLite)
-        {
-            // In SelfHostLite, there is at most one channel. Use whichever exists (owner or first-onboarded),
-            // creating one only if this is genuinely the very first login.
-            channel =
-                await _db
-                    .Channels.IgnoreQueryFilters()
-                    .FirstOrDefaultAsync(c => c.OwnerUserId == user.Id, cancellationToken)
-                ?? await _db
-                    .Channels.IgnoreQueryFilters()
-                    .FirstOrDefaultAsync(c => c.IsOnboarded, cancellationToken);
-        }
-        else
-        {
-            // SelfHostFull / SaaS: every streamer owns their own channel.
-            channel = await _db
-                .Channels.IgnoreQueryFilters()
-                .FirstOrDefaultAsync(c => c.OwnerUserId == user.Id, cancellationToken);
-        }
+        // A YouTube or Kick channel of the same streamer never stands in for the Twitch one.
+        IQueryable<Channel> twitchChannels = _db
+            .Channels.IgnoreQueryFilters()
+            .Where(c => c.Provider == AuthEnums.Platform.Twitch);
+        Channel? channel = await twitchChannels.FirstOrDefaultAsync(
+            c => c.OwnerUserId == user.Id,
+            cancellationToken
+        );
+        if (channel is null && _deploymentMode == DeploymentMode.SelfHostLite)
+            channel = await twitchChannels
+                .OrderBy(c => c.CreatedAt)
+                .FirstOrDefaultAsync(c => c.IsOnboarded, cancellationToken);
 
         if (channel is null)
         {

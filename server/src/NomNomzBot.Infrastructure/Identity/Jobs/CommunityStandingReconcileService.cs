@@ -17,6 +17,7 @@ using NomNomzBot.Application.Abstractions.Persistence;
 using NomNomzBot.Application.Common.Interfaces;
 using NomNomzBot.Application.Common.Models;
 using NomNomzBot.Application.Contracts.Authorization;
+using NomNomzBot.Domain.Identity.Enums;
 
 namespace NomNomzBot.Infrastructure.Identity.Jobs;
 
@@ -93,7 +94,9 @@ public sealed class CommunityStandingReconcileService : BackgroundService
             scope.ServiceProvider.GetRequiredService<ICommunityStandingService>();
 
         List<Guid> channels = await db
-            .Channels.Where(c => c.Enabled && c.IsOnboarded)
+            .Channels.Where(c =>
+                c.Provider == AuthEnums.Platform.Twitch && c.Enabled && c.IsOnboarded
+            )
             .Select(c => c.Id)
             .ToListAsync(ct);
 

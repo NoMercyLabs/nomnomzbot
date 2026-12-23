@@ -13,6 +13,7 @@ using Microsoft.EntityFrameworkCore;
 using NomNomzBot.Application.Abstractions.Persistence;
 using NomNomzBot.Application.Identity.Services;
 using NomNomzBot.Domain.Identity.Enums;
+using NomNomzBot.Infrastructure.Platform;
 
 namespace NomNomzBot.Infrastructure.Identity;
 
@@ -71,7 +72,7 @@ public sealed class ChannelAccessService : IChannelAccessService
             return Guid.Empty;
 
         return await _db
-            .Channels.Where(c => c.OwnerUserId == userGuid)
+            .Channels.OwnedBy(userGuid)
             .Select(c => c.Id)
             .FirstOrDefaultAsync(cancellationToken);
     }

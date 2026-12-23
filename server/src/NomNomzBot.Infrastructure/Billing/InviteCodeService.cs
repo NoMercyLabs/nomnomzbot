@@ -18,6 +18,7 @@ using NomNomzBot.Application.DTOs.Billing;
 using NomNomzBot.Domain.Billing.Entities;
 using NomNomzBot.Domain.Billing.Events;
 using NomNomzBot.Domain.Platform.Interfaces;
+using NomNomzBot.Infrastructure.Platform;
 
 namespace NomNomzBot.Infrastructure.Billing;
 
@@ -108,8 +109,8 @@ public sealed class InviteCodeService(
     )
     {
         Guid? channelId = await db
-            .Channels.Where(c => c.OwnerUserId == userId && c.IsOnboarded)
-            .OrderBy(c => c.CreatedAt)
+            .Channels.Where(c => c.IsOnboarded)
+            .OwnedBy(userId)
             .Select(c => (Guid?)c.Id)
             .FirstOrDefaultAsync(ct);
         if (channelId is not { } broadcasterId)
