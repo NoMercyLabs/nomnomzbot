@@ -11,6 +11,8 @@
 
 using NomNomzBot.Api.Controllers.V1;
 using NomNomzBot.Application.Abstractions.Auth;
+using NomNomzBot.Application.Common.Models;
+using NomNomzBot.Application.MediaShare.Dtos;
 using NomNomzBot.Application.MediaShare.Services;
 using NSubstitute;
 
@@ -23,6 +25,23 @@ public sealed class MediaShareRemovalRoutesToThePlayerTests
     private static readonly Guid Moderator = Guid.Parse("019f2d00-3333-7000-8000-000000000002");
     private static readonly Guid Item = Guid.Parse("019f2d00-3333-7000-8000-000000000003");
 
+    private static MediaShareRequestDto Removed() =>
+        new(
+            Item,
+            Moderator,
+            "Alice",
+            null,
+            "twitch_clip",
+            "https://clips.twitch.tv/CleverClipSlug",
+            "CleverClipSlug",
+            null,
+            30,
+            null,
+            "skipped",
+            null,
+            new DateTime(2026, 7, 11, 12, 0, 0, DateTimeKind.Utc)
+        );
+
     private static (MediaShareController Controller, IMediaSharePlaybackService Playback) Build()
     {
         ICurrentTenantService tenant = Substitute.For<ICurrentTenantService>();
@@ -30,6 +49,9 @@ public sealed class MediaShareRemovalRoutesToThePlayerTests
         ICurrentUserService user = Substitute.For<ICurrentUserService>();
         user.UserId.Returns(Moderator.ToString());
         IMediaSharePlaybackService playback = Substitute.For<IMediaSharePlaybackService>();
+        Result<MediaShareRequestDto> removed = Result.Success(Removed());
+        playback.SkipItemAsync(Channel, Item, CancellationToken.None).Returns(removed);
+        playback.RejectItemAsync(Channel, Item, Moderator, CancellationToken.None).Returns(removed);
         MediaShareController controller = new(
             Substitute.For<IMediaShareService>(),
             playback,

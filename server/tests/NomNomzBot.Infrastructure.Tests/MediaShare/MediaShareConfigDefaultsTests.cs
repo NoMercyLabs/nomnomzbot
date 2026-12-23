@@ -162,6 +162,9 @@ public sealed class MediaShareConfigDefaultsTests
     public async Task Every_stored_setting_written_through_the_update_reads_back_and_is_persisted()
     {
         (MediaShareService sut, MediaShareTestDbContext db) = Build();
+        // A new price is only saved while the channel currency is on.
+        db.CurrencyConfigs.Add(new() { BroadcasterId = Channel, IsEnabled = true });
+        await db.SaveChangesAsync();
 
         Result<MediaShareConfigDto> saved = await sut.UpdateConfigAsync(
             Channel,
