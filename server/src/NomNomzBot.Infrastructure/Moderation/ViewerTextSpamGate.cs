@@ -14,6 +14,7 @@ using Microsoft.Extensions.Logging;
 using NomNomzBot.Application.Abstractions.Persistence;
 using NomNomzBot.Application.Contracts.Security;
 using NomNomzBot.Application.Moderation.Services;
+using NomNomzBot.Domain.Identity;
 using NomNomzBot.Domain.Identity.Entities;
 using NomNomzBot.Domain.Identity.Enums;
 using NomNomzBot.Domain.Moderation.SpamDefense;
@@ -151,22 +152,20 @@ public sealed class ViewerTextSpamGate : IViewerTextSpamGate
                 ct
             );
 
-        var standing = await _db
+        ChannelCommunityStanding? standing = await _db
             .ChannelCommunityStandings.IgnoreQueryFilters()
             .AsNoTracking()
             .Where(row =>
                 row.BroadcasterId == entry.BroadcasterId
                 && speaker.Any(user => user.Id == row.UserId)
             )
-            .Select(row => new { row.Standing, row.SubTier })
             .FirstOrDefaultAsync(ct);
 
         return new SpeakerRoles(
             await IsBroadcasterAsync(entry, provider, speaker, ct),
             isModerator,
             IsVip: standing?.Standing == CommunityStanding.Vip,
-            IsSubscriber: standing?.Standing == CommunityStanding.Subscriber
-                || !string.IsNullOrEmpty(standing?.SubTier)
+            IsSubscriber: SubscriberStanding.IsSubscriber(standing)
         );
     }
 

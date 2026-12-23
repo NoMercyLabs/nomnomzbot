@@ -26,6 +26,7 @@ using NomNomzBot.Application.Quotes.Services;
 using NomNomzBot.Application.Raids;
 using NomNomzBot.Application.Tts.Dtos;
 using NomNomzBot.Application.Tts.Services;
+using NomNomzBot.Domain.Identity;
 using NomNomzBot.Domain.Identity.Entities;
 using NomNomzBot.Domain.Identity.Enums;
 using NomNomzBot.Domain.Moderation.Entities;
@@ -273,7 +274,7 @@ public sealed class ViewerProfileService(
                 user.TwitchUserId,
                 user.DisplayName,
                 standing?.Standing == CommunityStanding.Vip,
-                !string.IsNullOrEmpty(standing?.SubTier),
+                SubscriberStanding.IsSubscriber(standing),
                 ct
             );
             return tier.ToString();

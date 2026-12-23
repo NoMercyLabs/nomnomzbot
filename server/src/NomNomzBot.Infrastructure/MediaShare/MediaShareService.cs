@@ -18,6 +18,7 @@ using NomNomzBot.Application.Economy.Services;
 using NomNomzBot.Application.MediaShare.Dtos;
 using NomNomzBot.Application.MediaShare.Services;
 using NomNomzBot.Domain.Economy.Enums;
+using NomNomzBot.Domain.Identity;
 using NomNomzBot.Domain.Identity.Entities;
 using NomNomzBot.Domain.Identity.Enums;
 using NomNomzBot.Domain.MediaShare.Entities;
@@ -625,13 +626,8 @@ public sealed class MediaShareService : IMediaShareService
 
         bool isSub = await _db
             .ChannelCommunityStandings.AsNoTracking()
-            .AnyAsync(
-                s =>
-                    s.BroadcasterId == broadcasterId
-                    && s.UserId == viewerUserId
-                    && (s.SubTier != null || s.Standing == CommunityStanding.Subscriber),
-                ct
-            );
+            .Where(s => s.BroadcasterId == broadcasterId && s.UserId == viewerUserId)
+            .AnyAsync(SubscriberStanding.Rule, ct);
         return isSub switch
         {
             true => Result.Success(),
