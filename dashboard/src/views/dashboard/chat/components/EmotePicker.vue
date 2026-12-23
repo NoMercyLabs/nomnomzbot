@@ -13,7 +13,7 @@
 // emotes per source, the emoji per group, a jump rail at the side, and a search over all of them at the bottom.
 // A pick goes into the box at the cursor and the picker stays open for the next one; the name of the item under
 // the pointer shows below the list.
-import { useLocalStorage } from '@vueuse/core';
+import { useElementSize, useLocalStorage } from '@vueuse/core';
 import { computed, nextTick, ref, shallowRef, useTemplateRef, watch } from 'vue';
 import { useI18n } from 'vue-i18n';
 import ChevronDown from '~icons/nnz/chevron-down';
@@ -55,6 +55,8 @@ const emit = defineEmits<{
   pick: [insert: string];
   opened: [];
   closed: [];
+  // The height the tray of a phone lies over; 0 while it is closed, and always with a mouse.
+  covers: [height: number];
 }>();
 
 const { t } = useI18n();
@@ -279,6 +281,17 @@ async function jump(id: string): Promise<void> {
 // Narrow AND touch, the `phone:` variant in main.css: a narrow desktop window (the popout dock) keeps the desktop picker.
 const phone = usePhone();
 
+const tray = useTemplateRef<HTMLElement>('tray');
+const { height: trayContent } = useElementSize(tray);
+const covered = computed(() =>
+  open.value && phone.value && trayContent.value > 0
+    ? tray.value?.closest<HTMLElement>('[data-picker]')?.offsetHeight ?? 0
+    : 0);
+
+watch(covered, (height) => {
+  emit('covers', height);
+});
+
 // The search sits at the bottom, so the picker opens with the cursor in it instead of on the first rail icon.
 function focusSearch(event: Event): void {
   event.preventDefault();
@@ -394,7 +407,7 @@ function closeTones(isOpen: boolean): void {
       @open-auto-focus="focusSearch"
       @close-auto-focus="returnFocus"
     >
-      <div class="flex h-80 gap-2 phone:h-auto phone:flex-col-reverse">
+      <div ref="tray" class="flex h-80 gap-2 phone:h-auto phone:flex-col-reverse">
         <div data-picker-rail class="flex min-w-0 shrink-0 gap-1 phone:items-center">
           <nav
             ref="rail"

@@ -14,7 +14,7 @@ defineProps<{ hint: string }>();
 </script>
 
 <template>
-  <p data-argument-hint class="truncate px-[calc(--spacing(2.5)+1px)] text-sm text-muted-foreground">
+  <p data-argument-hint class="truncate text-sm text-muted-foreground">
     {{ hint }}
   </p>
 </template>

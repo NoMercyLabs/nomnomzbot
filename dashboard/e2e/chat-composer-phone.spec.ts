@@ -133,6 +133,28 @@ function cutIcons(rail: Element): number {
   }).length;
 }
 
+// Where an element's first letter is drawn, its padding left out.
+function textLeft(element: Element): number {
+  const range = document.createRange();
+
+  range.selectNodeContents(element);
+
+  return range.getBoundingClientRect().left;
+}
+
+function drawnInRed(element: Element): boolean {
+  const probe = document.createElement('i');
+
+  probe.style.color = 'var(--destructive)';
+  element.after(probe);
+
+  const red = getComputedStyle(probe).color;
+
+  probe.remove();
+
+  return getComputedStyle(element).color === red;
+}
+
 function sideways(): number {
   return document.documentElement.scrollWidth - document.documentElement.clientWidth;
 }
@@ -250,6 +272,91 @@ for (const width of WIDTHS) {
 
       await expect.poll(() =>
         rail.evaluate(cutIcons)).toBe(0);
+    });
+
+    test('the open emote tray leaves the newest line above it', async ({ page }) => {
+      await openChat(page, width);
+      await composer(page).tap();
+      await emoteButton(page).tap();
+
+      const tray = page.locator('[data-picker]');
+      const newest = page.locator('[data-line-id]').last();
+
+      await expect(tray).toBeVisible();
+
+      await expect.poll(async () => {
+        const line = await boxOf(newest);
+        const { y } = await boxOf(tray);
+
+        return y - (line.y + line.height);
+      }).toBeGreaterThanOrEqual(0);
+
+      await expect(newest).toBeInViewport({ ratio: 1 });
+
+      const field = await boxOf(page.locator('[data-composer-box]'));
+
+      await emoteButton(page).tap();
+      await expect(tray).toBeHidden();
+
+      // The room goes with the tray and the field never moved.
+      expect(await boxOf(page.locator('[data-composer-box]'))).toEqual(field);
+      await expect(newest).toBeInViewport({ ratio: 1 });
+
+      await expect.poll(async () => {
+        const line = await boxOf(newest);
+
+        return field.y - (line.y + line.height);
+      }).toBeLessThan(60);
+    });
+
+    test('Enter sends a command whose user list is open with nothing chosen', async ({ page }) => {
+      await openChat(page, width);
+      await openKeyboard(page, width);
+      await composer(page).pressSequentially('!hug ');
+
+      await expect(page.locator('[data-suggestion]').first()).toBeVisible();
+
+      // Android asks for a new line instead of sending an Enter key.
+      await composer(page).evaluate((box) =>
+        box.dispatchEvent(new InputEvent('beforeinput', {
+          inputType: 'insertParagraph',
+          bubbles: true,
+          cancelable: true,
+        })));
+
+      await expect(linesWith(page, '!hug')).toHaveCount(1);
+      await expect(composer(page)).toHaveText('');
+    });
+
+    test('the argument hint, the You/Bot choice and the count all stand above the field', async ({ page }) => {
+      await openChat(page, width, '?bot');
+      await composer(page).fill(`!sr ${'a long chat message '.repeat(22)}`);
+
+      // Back to the word after the command: the count and the hint show together only there.
+      await composer(page).locator('p').evaluate((line) =>
+        getSelection()?.collapse(line.firstChild, '!sr '.length));
+
+      const hint = page.locator('[data-argument-hint]');
+
+      await expect(hint).toBeVisible();
+
+      const line = await boxOf(hint);
+      const choice = await boxOf(page.locator('[data-sender-choice]'));
+      const count = await boxOf(page.locator('[data-composer-count]'));
+      const field = await boxOf(page.locator('[data-composer-box]'));
+      const form = await boxOf(page.locator('form:has([data-composer])'));
+
+      expect(line.y + line.height).toBeLessThanOrEqual(Math.min(choice.y, count.y));
+      expect(choice.y + choice.height).toBeLessThanOrEqual(field.y);
+      expect(count.y + count.height).toBeLessThanOrEqual(field.y);
+      expect(field.width).toBeGreaterThanOrEqual(form.width - 1);
+      expect(await page.evaluate(sideways)).toBe(0);
+
+      // The hint starts where the typed text starts.
+      const textStart = await composer(page).locator('p').evaluate(textLeft);
+
+      expect(Math.abs(await hint.evaluate(textLeft) - textStart)).toBeLessThanOrEqual(1);
+      await expect(page.locator('[data-line-id]').last()).toBeInViewport({ ratio: 1 });
     });
 
     test('the open keyboard puts the field on it and keeps the newest line', async ({ page }) => {
@@ -441,6 +548,20 @@ test.describe('with a mouse at 1280', () => {
       expect(Math.abs(drawn.y + drawn.height - (box.y + box.height))).toBeLessThanOrEqual(1);
     }
   });
+});
+
+test('the count turns red once the message is too long', async ({ page }) => {
+  await openChat(page, 390);
+
+  const count = page.locator('[data-composer-count]');
+
+  await composer(page).fill('x'.repeat(500));
+  await expect(count).toHaveText('500/500');
+  expect(await count.evaluate(drawnInRed)).toBe(false);
+
+  await composer(page).fill('x'.repeat(501));
+  await expect(count).toHaveText('501/500');
+  expect(await count.evaluate(drawnInRed)).toBe(true);
 });
 
 test('the popout window has the same field', async ({ page }) => {

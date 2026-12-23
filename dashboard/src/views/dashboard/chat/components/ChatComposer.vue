@@ -174,6 +174,7 @@ const text = ref('');
 const running = ref(false);
 const caret = ref(0);
 const failed = ref(false);
+const trayHeight = ref(0);
 const touch = useTouchScreen();
 const look = computed(() =>
   composerBox(touch.value));
@@ -626,7 +627,12 @@ async function submit(): Promise<boolean> {
         <Cross class="size-4" aria-hidden="true" />
       </Button>
     </div>
-    <ComposerArgumentHint v-if="argumentHint" :id="hintId" :hint="argumentHint" />
+    <ComposerArgumentHint
+      v-if="argumentHint"
+      :id="hintId"
+      :class="look.hint"
+      :hint="argumentHint"
+    />
     <!-- On touch the field takes a whole line, so the You/Bot choice and the count sit on the line above. -->
     <div class="relative flex items-end gap-2" :class="{ 'flex-wrap': touch }">
       <ComposerSuggestions
@@ -644,6 +650,13 @@ async function submit(): Promise<boolean> {
         :class="{ 'order-first': touch }"
         :label="$t('dashboard.chat.composer.sender.label')"
         :options="senderOptions"
+      />
+      <!-- The open emote tray of a phone lies here, so the chat ends above it. Half the screen at most, for the feed. -->
+      <div
+        v-if="trayHeight > 0"
+        data-tray-room
+        class="max-h-[45dvh] basis-full"
+        :style="{ height: `${trayHeight}px` }"
       />
       <!-- With a mouse the emote button sits beside the box at Send's height; on touch both sit inside the field. -->
       <div data-composer-box class="group/box" :class="look.field">
@@ -680,6 +693,7 @@ async function submit(): Promise<boolean> {
             @pick="pickFromPicker"
             @opened="readEmotesAgain"
             @closed="focusBox"
+            @covers="trayHeight = $event"
           />
           <Button
             v-if="showTouchSend"
@@ -697,8 +711,8 @@ async function submit(): Promise<boolean> {
       <span
         v-if="showCount"
         data-composer-count
-        class="flex h-9 flex-none items-center text-sm text-muted-foreground tabular-nums"
-        :class="{ 'text-destructive': tooLong, '-order-1 ms-auto': touch }"
+        class="flex h-9 flex-none items-center text-sm tabular-nums"
+        :class="[tooLong ? 'text-destructive' : 'text-muted-foreground', { '-order-1 ms-auto self-center': touch }]"
       >
         {{ $t('dashboard.chat.composer.count', { count: text.length, max: chatMessageMaxLength }) }}
       </span>

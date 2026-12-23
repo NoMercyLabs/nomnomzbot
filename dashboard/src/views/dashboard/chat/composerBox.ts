@@ -22,6 +22,8 @@ const withMouse = {
     'shadow-xs transition-[color,box-shadow] outline-none md:text-sm',
   ].join(' '),
   placeholder: 'inset-s-[calc(--spacing(2.5)+1px)] text-base md:text-sm',
+  // The hint line starts where the typed text starts.
+  hint: 'px-[calc(--spacing(2.5)+1px)]',
 } as const satisfies Record<string, string>;
 
 const onTouch = {
@@ -38,6 +40,7 @@ const onTouch = {
     'leading-7 break-words whitespace-pre-wrap outline-none',
   ].join(' '),
   placeholder: 'inset-s-3 inset-e-0 text-base',
+  hint: 'px-[calc(--spacing(4)+1px)]',
 } as const satisfies Record<string, string>;
 
 export function composerBox(touch: boolean) {
