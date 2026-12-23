@@ -49,6 +49,55 @@ public sealed class MassBanExecutorTests
         await world.SendNoticesAsync();
     }
 
+    [Theory]
+    [InlineData(true)]
+    [InlineData(false)]
+    public async Task The_streamer_or_the_bot_in_a_batch_is_skipped_and_the_rest_are_banned(
+        bool streamer
+    )
+    {
+        MassBanTestWorld world = new();
+        Guid own = world.OwnChannel("own1", "stoney");
+        await QueueAsync(world);
+        switch (streamer)
+        {
+            case true:
+                (await world.Db.Channels.SingleAsync(c => c.Id == own)).TwitchChannelId = "1002";
+                break;
+            case false:
+                world.Db.BotAccounts.Add(
+                    new()
+                    {
+                        IdentityType = "platform",
+                        Platform = "twitch",
+                        BotUserId = "1002",
+                        BotUsername = "nomnomz",
+                    }
+                );
+                break;
+        }
+        await world.Db.SaveChangesAsync();
+        world.Db.ChangeTracker.Clear();
+
+        int banned = await world.Executor().RunAsync(maxBans: 50);
+
+        banned.Should().Be(2);
+        await world
+            .Moderation.DidNotReceive()
+            .BanAsOperatorAsync(
+                Arg.Any<Guid>(),
+                Arg.Any<string>(),
+                "1002",
+                Arg.Any<string?>(),
+                Arg.Any<CancellationToken>()
+            );
+        MassBanBatch batch = await world.Db.MassBanBatches.Include(b => b.Targets).SingleAsync();
+        MassBanBatchTarget skipped = batch.Targets.Single(t => t.TwitchUserId == "1002");
+        skipped.Banned.Should().BeFalse();
+        skipped.Error.Should().NotBeNullOrEmpty();
+        batch.CompletedAt.Should().NotBeNull();
+    }
+
     [Fact]
     public async Task A_held_batch_waits_while_live_and_runs_once_the_stream_ends()
     {

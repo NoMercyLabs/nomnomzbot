@@ -113,6 +113,52 @@ public sealed class NetworkBlockEnforcementTests : IDisposable
 
     public void Dispose() => _connection.Dispose();
 
+    [Theory]
+    [InlineData(true)]
+    [InlineData(false)]
+    public async Task ALateLegAgainstTheStreamerOrTheBot_MakesNoBanCallAndNoRecord(bool streamer)
+    {
+        NetworkBlockDto block = await ApplyBlockAsync();
+        OnboardLateTenant();
+        using (AppDbContext seed = NewDbContext())
+        {
+            switch (streamer)
+            {
+                case true:
+                    Channel late = await seed.Channels.SingleAsync(c => c.Id == LateTenant);
+                    late.OwnerUserId = TargetUserId;
+                    late.TwitchChannelId = TargetTwitchId;
+                    break;
+                case false:
+                    seed.BotAccounts.Add(
+                        new()
+                        {
+                            IdentityType = "platform",
+                            Platform = AuthEnums.Platform.Twitch,
+                            BotUserId = TargetTwitchId,
+                            BotUsername = "nomnomz",
+                        }
+                    );
+                    break;
+            }
+            await seed.SaveChangesAsync();
+        }
+
+        using AppDbContext db = NewDbContext();
+        Result<int> enforced = await NewEnforcer(db).EnforceForOnboardedChannelAsync(LateTenant);
+
+        enforced.Value.Should().Be(0);
+        await _twitch
+            .DidNotReceive()
+            .BanUserAsync(
+                LateTenant,
+                Arg.Any<string>(),
+                Arg.Any<string?>(),
+                Arg.Any<CancellationToken>()
+            );
+        (await LegChannelsAsync(block.Id)).Should().BeEquivalentTo([TenantA]);
+    }
+
     private AppDbContext NewDbContext() =>
         new(new DbContextOptionsBuilder<AppDbContext>().UseSqlite(_connection).Options);
 

@@ -87,6 +87,57 @@ public sealed class SharedBanServiceTests
             NameNormalized = name,
         };
 
+    [Theory]
+    [InlineData(true, false, "CANNOT_MODERATE_BROADCASTER")]
+    [InlineData(true, true, "CANNOT_MODERATE_BROADCASTER")]
+    [InlineData(false, false, "CANNOT_MODERATE_BOT")]
+    [InlineData(false, true, "CANNOT_MODERATE_BOT")]
+    public async Task An_inbound_ban_of_the_streamer_or_the_bot_is_refused_and_records_nothing(
+        bool streamer,
+        bool federated,
+        string code
+    )
+    {
+        (
+            SharedBanService sut,
+            ModerationServiceTestDbContext db,
+            SharedChatSessionTracker sessions,
+            ITwitchModerationApi twitch
+        ) = Build();
+        await SeedChannelsAsync(db);
+        await sut.SaveSettingsAsync(Channel, Actor, new(true, false));
+        await sut.AddTrustedChannelAsync(Channel, Actor, Partner);
+        sessions.SetSession(Channel, new(Inbound().SourceSessionId, "host-1", []));
+        switch (streamer)
+        {
+            case true:
+                (await db.Channels.SingleAsync(c => c.Id == Channel)).TwitchChannelId = "troll-42";
+                break;
+            case false:
+                db.BotAccounts.Add(
+                    new()
+                    {
+                        IdentityType = "platform",
+                        Platform = "twitch",
+                        BotUserId = "troll-42",
+                        BotUsername = "nomnomz",
+                    }
+                );
+                break;
+        }
+        await db.SaveChangesAsync();
+
+        Result<SharedBanApplicationResult> result = federated switch
+        {
+            true => await sut.ApplyInboundFederatedBanAsync(Channel, Inbound()),
+            false => await sut.ApplyInboundSharedBanAsync(Channel, Inbound()),
+        };
+
+        result.ErrorCode.Should().Be(code);
+        (await db.Records.CountAsync()).Should().Be(0);
+        twitch.ReceivedCalls().Should().BeEmpty();
+    }
+
     [Fact]
     public async Task A_channel_with_no_row_reads_as_the_safe_defaults()
     {

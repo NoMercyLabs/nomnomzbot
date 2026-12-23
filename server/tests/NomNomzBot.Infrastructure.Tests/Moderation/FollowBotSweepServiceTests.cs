@@ -114,6 +114,57 @@ public class FollowBotSweepServiceTests : IDisposable
 
     public void Dispose() => _connection.Dispose();
 
+    [Theory]
+    [InlineData(true, false)]
+    [InlineData(true, true)]
+    [InlineData(false, false)]
+    [InlineData(false, true)]
+    public async Task TheBotAndTheStreamer_AreNeverBlockedBannedOrRecorded_AndTheRestContinue(
+        bool streamer,
+        bool dryRun
+    )
+    {
+        const string Guarded = "7001";
+        using (AppDbContext seed = NewDbContext())
+        {
+            switch (streamer)
+            {
+                case true:
+                    (await seed.Channels.SingleAsync(c => c.Id == Channel)).TwitchChannelId =
+                        Guarded;
+                    break;
+                case false:
+                    seed.BotAccounts.Add(
+                        new()
+                        {
+                            IdentityType = "platform",
+                            Platform = AuthEnums.Platform.Twitch,
+                            BotUserId = Guarded,
+                            BotUsername = "nomnomz",
+                        }
+                    );
+                    break;
+            }
+            await seed.SaveChangesAsync();
+        }
+        AddBot(Guarded);
+        AddBot("1002");
+
+        using AppDbContext db = NewDbContext();
+        await NewSweep(db).SweepAsync(Channel, Window(Guarded, "1002"), new() { DryRun = dryRun });
+
+        await _moderation
+            .DidNotReceive()
+            .BanUserAsync(
+                Arg.Any<Guid>(),
+                Guarded,
+                Arg.Any<string?>(),
+                Arg.Any<CancellationToken>()
+            );
+        BlockCalls().Should().Be(dryRun ? 0 : 1);
+        (await StoredBlocksAsync()).Select(b => b.SubjectPlatformUserId).Should().Equal("1002");
+    }
+
     private AppDbContext NewDbContext() =>
         new(new DbContextOptionsBuilder<AppDbContext>().UseSqlite(_connection).Options);
 

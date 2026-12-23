@@ -270,6 +270,66 @@ public sealed class NetworkBlockServiceTests : IDisposable
 
     public void Dispose() => _connection.Dispose();
 
+    [Fact]
+    public async Task Apply_AgainstTheBot_IsRefused_WithNoBanAndNoBlockRecord()
+    {
+        using AppDbContext seed = NewDbContext();
+        SeedOperator(seed, OperatorId, IamPermissionKeys.NetworkBlockManage);
+        seed.BotAccounts.Add(
+            new()
+            {
+                IdentityType = "platform",
+                Platform = AuthEnums.Platform.Twitch,
+                BotUserId = TargetTwitchId,
+                BotUsername = "nomnomz",
+            }
+        );
+        seed.SaveChanges();
+
+        using AppDbContext db = NewDbContext();
+        (NetworkBlockService sut, ITwitchModerationApi twitch) = NewService(db);
+
+        Result<NetworkBlockDto> result = await sut.ApplyAsync(
+            OperatorId,
+            new ApplyNetworkBlockRequest(TargetTwitchId, "raid", Why, 3)
+        );
+
+        result.ErrorCode.Should().Be("CANNOT_MODERATE_BOT");
+        (await db.NetworkBlocks.CountAsync()).Should().Be(0);
+        twitch.ReceivedCalls().Should().BeEmpty();
+    }
+
+    [Fact]
+    public async Task Apply_SkipsTheChannelTheTargetStreams_AndBansTheOthers()
+    {
+        using AppDbContext seed = NewDbContext();
+        SeedOperator(seed, OperatorId, IamPermissionKeys.NetworkBlockManage);
+        seed.Channels.Single(c => c.Id == TenantC).TwitchChannelId = TargetTwitchId;
+        seed.SaveChanges();
+
+        using AppDbContext db = NewDbContext();
+        (NetworkBlockService sut, ITwitchModerationApi twitch) = NewService(db);
+
+        Result<NetworkBlockDto> result = await sut.ApplyAsync(
+            OperatorId,
+            new ApplyNetworkBlockRequest(TargetTwitchId, "raid", Why, 3)
+        );
+
+        result.IsSuccess.Should().BeTrue(result.ErrorMessage);
+        result.Value.ChannelCount.Should().Be(2);
+        await twitch
+            .DidNotReceive()
+            .BanUserAsync(
+                TenantC,
+                Arg.Any<string>(),
+                Arg.Any<string?>(),
+                Arg.Any<CancellationToken>()
+            );
+        await twitch
+            .Received(1)
+            .BanUserAsync(TenantA, TargetTwitchId, "raid", Arg.Any<CancellationToken>());
+    }
+
     // ---- The blast-radius preview is real, and apply fails closed on a stale one ---------------------
 
     [Fact]
