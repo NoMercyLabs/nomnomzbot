@@ -23,10 +23,10 @@ using NomNomzBot.Domain.Identity.Entities;
 using NomNomzBot.Domain.Identity.Enums;
 using NomNomzBot.Domain.Moderation.Entities;
 using NomNomzBot.Domain.Moderation.SpamDefense;
-using NomNomzBot.Domain.Platform.Entities;
 using NomNomzBot.Infrastructure.Moderation;
 using NomNomzBot.Infrastructure.Platform.Persistence;
 using NSubstitute;
+using Record = NomNomzBot.Domain.Platform.Entities.Record;
 
 namespace NomNomzBot.Infrastructure.Tests.Moderation;
 
@@ -40,6 +40,13 @@ public partial class SpamDefenseServiceTests
     private const string WeakSignal = "promo @someone";
 
     private static readonly Guid StandingOwner = Guid.Parse("0199c000-0000-7000-8000-0000000000d2");
+
+    private static readonly SpamTrustTier[] BelowRegular =
+    [
+        SpamTrustTier.Untrusted,
+        SpamTrustTier.Newcomer,
+        SpamTrustTier.Known,
+    ];
 
     // ---- Upheld strikes -------------------------------------------------------------------------
 
@@ -142,7 +149,7 @@ public partial class SpamDefenseServiceTests
         Guid subject = SeedRegular();
         SeedAction(subject, actionType, TimeSpan.FromDays(1));
 
-        (await TierOfAsync()).Should().BeLessThan(SpamTrustTier.Regular);
+        (await TierOfAsync()).Should().BeOneOf(BelowRegular);
     }
 
     [Fact]
@@ -163,7 +170,7 @@ public partial class SpamDefenseServiceTests
         SeedRegular();
         SeedRemoval();
 
-        (await TierOfAsync()).Should().BeLessThan(SpamTrustTier.Regular);
+        (await TierOfAsync()).Should().BeOneOf(BelowRegular);
     }
 
     [Fact]
@@ -188,7 +195,7 @@ public partial class SpamDefenseServiceTests
             await db.SaveChangesAsync();
         }
 
-        (await TierOfAsync()).Should().BeLessThan(SpamTrustTier.Regular);
+        (await TierOfAsync()).Should().BeOneOf(BelowRegular);
     }
 
     [Fact]
@@ -232,7 +239,7 @@ public partial class SpamDefenseServiceTests
         SeedAction(subject, "ban", TimeSpan.FromDays(2));
         SeedAction(subject, "unban", TimeSpan.FromDays(1));
 
-        (await TierOfAsync()).Should().BeLessThan(SpamTrustTier.Regular);
+        (await TierOfAsync()).Should().BeOneOf(BelowRegular);
     }
 
     [Fact]
@@ -281,9 +288,7 @@ public partial class SpamDefenseServiceTests
         Guid subject = SeedRegular("4242", AuthEnums.Platform.Kick);
         SeedAction(subject, "ban", TimeSpan.FromDays(2), platformUserId: "4242");
 
-        (await TierOfAsync("4242", AuthEnums.Platform.Kick))
-            .Should()
-            .BeLessThan(SpamTrustTier.Regular);
+        (await TierOfAsync("4242", AuthEnums.Platform.Kick)).Should().BeOneOf(BelowRegular);
 
         await using (AppDbContext db = NewDbContext())
         {
