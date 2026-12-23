@@ -18,7 +18,7 @@ const HEIGHT = 900;
 const WIDTHS = [360, 390, 768, 1024, 1280, 1920] as const;
 const LOCALES = ['en', 'nl'] as const;
 
-async function openChat(page: Page, locale: string, width: number, height = HEIGHT): Promise<void> {
+async function openChat(page: Page, locale: string, width: number, height = HEIGHT, query = ''): Promise<void> {
   await page.addInitScript((chosen) => {
     localStorage.setItem('nnz.locale', chosen);
   }, locale);
@@ -28,7 +28,7 @@ async function openChat(page: Page, locale: string, width: number, height = HEIG
     height,
   });
 
-  await page.goto(PAGE_URL, { timeout: 300_000 });
+  await page.goto(`${PAGE_URL}${query}`, { timeout: 300_000 });
   await page.locator('body[data-ready="true"]').waitFor({ timeout: 120_000 });
   // Text in the box, or the send button is disabled and takes no pointer at all.
   await page.locator('[data-composer]').fill('hello');
@@ -347,6 +347,45 @@ test.describe('on a touch phone', () => {
     await expect.poll(() => page.evaluate(newestTrayFaults, false)).toEqual([]);
   });
 });
+
+// Stoney 2026-12-23, on his phone: "That's a bit too big lol, it should be a small thumbnail". Any shape of picture.
+const PICTURES = {
+  wide: [1200, 630],
+  tall: [600, 1600],
+} as const satisfies Record<string, readonly [number, number]>;
+
+for (const [shape, [pictureWidth, pictureHeight]] of Object.entries(PICTURES)) {
+  for (const width of [390, 1280]) {
+    test(`chat ${width}px: a link with a ${shape} picture is one small row, its popup fits`, async ({ page }) => {
+      const picture = `https://pictures.example/${shape}.svg`;
+
+      await page.route(picture, (route) =>
+        route.fulfill({
+          contentType: 'image/svg+xml',
+          body: `<svg xmlns="http://www.w3.org/2000/svg" width="${pictureWidth}" height="${pictureHeight}">` +
+            '<rect width="100%" height="100%" fill="#d97706"/></svg>',
+        }));
+
+      await openChat(page, 'nl', width, HEIGHT, `?picture=${encodeURIComponent(picture)}`);
+
+      const card = page.locator('[data-link-preview]');
+
+      await expect(card.locator('img')).toBeVisible();
+
+      const row = (await card.boundingBox())!;
+
+      expect(row.height).toBeLessThanOrEqual(48);
+      expect(row.x + row.width).toBeLessThanOrEqual(width);
+
+      await card.click();
+
+      // Both ways to open the page are on the screen, whatever the size of the picture.
+      await expect(page.locator('[data-link-details-image]')).toBeInViewport({ ratio: 1 });
+      await expect(page.locator('[data-link-open-tab]')).toBeInViewport({ ratio: 1 });
+      await expect(page.locator('[data-link-open-window]')).toBeInViewport({ ratio: 1 });
+    });
+  }
+}
 
 for (const locale of LOCALES) {
   for (const width of WIDTHS) {

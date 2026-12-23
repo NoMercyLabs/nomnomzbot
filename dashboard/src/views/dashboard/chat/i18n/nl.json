@@ -116,7 +116,10 @@
       },
       "link": {
         "opens": "Opent {host} in een nieuw tabblad",
-        "copy": "Link kopiëren"
+        "copy": "Link kopiëren",
+        "details": "Linkgegevens",
+        "openTab": "In nieuw tabblad",
+        "openWindow": "In nieuw venster"
       },
       "display": {
         "toggle": "Weergave",

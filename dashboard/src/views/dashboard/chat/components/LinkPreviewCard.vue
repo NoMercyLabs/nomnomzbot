@@ -9,11 +9,18 @@
   SPDX-License-Identifier: PolyForm-Noncommercial-1.0.0
 -->
 <script setup lang="ts">
-// What the server read from a linked page, as one link: site, title, description and picture.
-// The picture box keeps its shape before the picture loads, so the feed does not jump.
+// A linked page as one small row under the message. A click opens the whole preview with the ways to open it.
+// The thumbnail has a fixed size, so the feed does not jump when the picture loads.
 import { computed, ref } from 'vue';
 
+import {
+  ResponsivePopover,
+  ResponsivePopoverContent,
+  ResponsivePopoverTrigger,
+} from '@/components/ui/responsive-popover';
+
 import { isWebAddress, type ShownPreview } from '../chatLinks';
+import LinkPreviewDetails from './LinkPreviewDetails.vue';
 
 const props = defineProps<{
   shown: ShownPreview;
@@ -32,37 +39,40 @@ const imageUrl = computed(() => {
 </script>
 
 <template>
-  <a
-    data-link-preview
-    :href="shown.href"
-    target="_blank"
-    rel="noopener noreferrer nofollow"
-    :title="$t('dashboard.chat.link.opens', { host: shown.preview.host })"
-    class="flex w-full max-w-sm flex-col overflow-hidden rounded-md border border-border bg-card text-card-foreground hover:bg-accent focus-visible:ring-2 focus-visible:ring-ring focus-visible:outline-none"
-  >
-    <span v-if="imageUrl" class="block aspect-video bg-muted">
-      <img
-        data-link-preview-image
-        :src="imageUrl"
-        alt=""
-        loading="lazy"
-        referrerpolicy="no-referrer"
-        class="size-full object-cover"
-        @error="broken = true"
-      />
-    </span>
-    <span class="grid gap-0.5 px-3 py-2 text-xs/5">
-      <span class="truncate text-muted-foreground">{{ shown.preview.host }}</span>
-      <span
-        v-if="shown.preview.title"
-        data-link-preview-title
-        class="line-clamp-2 text-sm font-medium"
-      >{{ shown.preview.title }}</span>
-      <span
-        v-if="shown.preview.description"
-        data-link-preview-description
-        class="line-clamp-2 text-muted-foreground"
-      >{{ shown.preview.description }}</span>
-    </span>
-  </a>
+  <ResponsivePopover>
+    <ResponsivePopoverTrigger>
+      <button
+        data-link-preview
+        type="button"
+        class="flex max-w-full items-center gap-2 rounded-md border border-border bg-card p-1 pr-3 text-left text-card-foreground hover:bg-mutedfocus-visible:ring-2 focus-visible:ring-ring focus-visible:outline-none sm:max-w-sm"
+        :class="!imageUrl && 'pl-3'"
+      >
+        <img
+          v-if="imageUrl"
+          data-link-preview-image
+          :src="imageUrl"
+          alt=""
+          loading="lazy"
+          referrerpolicy="no-referrer"
+          class="size-9 flex-none rounded-[calc(var(--radius-md)-4px)] bg-muted object-cover"
+          @error="broken = true"
+        />
+        <span class="grid min-w-0">
+          <span
+            v-if="shown.preview.title"
+            data-link-preview-title
+            class="truncate text-sm font-medium"
+          >{{ shown.preview.title }}</span>
+          <span class="truncate text-xs text-muted-foreground">{{ shown.preview.host }}</span>
+        </span>
+      </button>
+    </ResponsivePopoverTrigger>
+    <ResponsivePopoverContent
+      :title="$t('dashboard.chat.link.details')"
+      align="start"
+      class="w-96 max-w-[calc(100vw-2rem)] p-0"
+    >
+      <LinkPreviewDetails :shown="shown" :image-url="imageUrl" />
+    </ResponsivePopoverContent>
+  </ResponsivePopover>
 </template>

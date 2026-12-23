@@ -87,6 +87,11 @@ export function linkPreviews(fragments: ChatLine['fragments']): ShownPreview[] {
   return [...shown.values()];
 }
 
+// Opens a page in a window of its own; that page gets no handle on the dashboard and no referrer.
+export function openLinkWindow(href: string): void {
+  window.open(href, '_blank', 'popup,noopener,noreferrer,width=1100,height=800');
+}
+
 // OBS adds " OBS/<version>" to its browser's user agent. A dock there opens a new-tab link in an OBS
 // window, never in the person's own browser, so the dock offers a copy of the address beside it.
 export function inObsBrowser(): boolean {

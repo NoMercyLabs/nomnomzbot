@@ -47,6 +47,52 @@ extraReplies.push({
   }),
 });
 
+// ?picture= puts one message with a link preview in the chat, with that address as its picture.
+const picture = new URLSearchParams(location.search).get('picture');
+
+if (picture !== null) {
+  const address = 'https://www.dicebear.com/';
+
+  extraReplies.push({
+    method: 'GET',
+    path: '/api/v1/channels/*/chat/messages',
+    body: () => ({
+      status: 'success',
+      data: [
+        {
+          id: 'link-line',
+          channelId: 'sample',
+          userId: '1',
+          displayName: 'crumb_tv',
+          username: 'crumb_tv',
+          message: address,
+          fragments: [
+            {
+              type: 'link',
+              text: address,
+              linkUrl: address,
+              linkPreview: {
+                host: 'www.dicebear.com',
+                title: 'DiceBear | Open Source Avatar Generator, Library & API for every kind of project',
+                description: 'Free, open source avatar generator with 69 styles. Create SVG profile pictures. '.repeat(12),
+                imageUrl: picture,
+              },
+            },
+          ],
+          userType: '',
+          badges: [],
+          bitsAmount: 0,
+          color: null,
+          messageType: 'text',
+          timestamp: new Date().toISOString(),
+          provider: 'twitch',
+          kind: 'message',
+        },
+      ],
+    }),
+  });
+}
+
 startFakeApi();
 await startLocale();
 
