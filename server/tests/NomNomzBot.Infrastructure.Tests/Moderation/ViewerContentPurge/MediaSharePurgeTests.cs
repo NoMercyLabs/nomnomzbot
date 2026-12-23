@@ -12,7 +12,9 @@
 using FluentAssertions;
 using Microsoft.EntityFrameworkCore;
 using Microsoft.Extensions.Time.Testing;
+using NomNomzBot.Application.Common.Models;
 using NomNomzBot.Application.Economy.Services;
+using NomNomzBot.Application.MediaShare.Dtos;
 using NomNomzBot.Application.MediaShare.Services;
 using NomNomzBot.Domain.Identity.Entities;
 using NomNomzBot.Domain.MediaShare.Entities;
@@ -32,59 +34,102 @@ public sealed class MediaSharePurgeTests
     private static readonly Guid Troll = Guid.Parse("0192d000-0000-7000-8000-00000000f0a1");
     private static readonly Guid Friend = Guid.Parse("0192d000-0000-7000-8000-00000000f0a2");
 
-    private static MediaShareRequest Row(Guid owner, string twitchId, string status) =>
-        new()
-        {
-            Id = Guid.NewGuid(),
-            BroadcasterId = Channel,
-            RequesterUserId = owner,
-            RequesterTwitchUserId = twitchId,
-            SourceType = "twitch_clip",
-            SourceUrl = "https://clips.twitch.tv/MadeUpSlug",
-            MediaRef = "MadeUpSlug",
-            Title = "A made-up clip",
-            DurationSeconds = 20,
-            Status = status,
-        };
+    private static void SeedViewer(
+        MediaShareTestDbContext db,
+        Guid id,
+        string name,
+        string twitchId
+    )
+    {
+        db.Users.Add(
+            new User
+            {
+                Id = id,
+                TwitchUserId = twitchId,
+                Username = name,
+                UsernameNormalized = name,
+                DisplayName = name,
+            }
+        );
+        db.UserIdentities.Add(
+            new UserIdentity
+            {
+                UserId = id,
+                Provider = "twitch",
+                ProviderUserId = twitchId,
+            }
+        );
+    }
+
+    /// <summary>A request as a viewer really makes it: through the media share service.</summary>
+    private static async Task<Guid> SubmitAsync(MediaShareService service, Guid viewer)
+    {
+        Result<MediaShareRequestDto> submitted = await service.SubmitAsync(
+            Channel,
+            viewer,
+            new SubmitMediaRequest("https://clips.twitch.tv/MadeUpSlug")
+        );
+        submitted.IsSuccess.Should().BeTrue(submitted.ErrorMessage);
+        return submitted.Value.Id;
+    }
 
     [Fact]
     public async Task A_ban_rejects_waiting_requests_and_skips_the_playing_one_and_leaves_everybody_else()
     {
         MediaShareTestDbContext db = MediaShareTestDbContext.New();
-        db.Users.AddRange(
-            new User
+        SeedViewer(db, Troll, "troll", "troll-1");
+        SeedViewer(db, Friend, "friend", "friend-1");
+        db.MediaShareConfigs.Add(
+            new()
             {
-                Id = Troll,
-                TwitchUserId = "troll-1",
-                Username = "troll",
-                UsernameNormalized = "troll",
-                DisplayName = "Troll",
-            },
-            new User
-            {
-                Id = Friend,
-                TwitchUserId = "friend-1",
-                Username = "friend",
-                UsernameNormalized = "friend",
-                DisplayName = "Friend",
+                BroadcasterId = Channel,
+                IsEnabled = true,
+                RequireApproval = true,
+                MaxDurationSeconds = 180,
+                MaxQueueLength = 20,
             }
         );
-        MediaShareRequest pending = Row(Troll, "troll-1", MediaShareStatus.Pending);
-        MediaShareRequest approved = Row(Troll, "troll-1", MediaShareStatus.Approved);
-        MediaShareRequest playing = Row(Troll, "troll-1", MediaShareStatus.Playing);
-        MediaShareRequest played = Row(Troll, "troll-1", MediaShareStatus.Played);
-        MediaShareRequest friendPending = Row(Friend, "friend-1", MediaShareStatus.Pending);
-        db.MediaShareRequests.AddRange(pending, approved, playing, played, friendPending);
         await db.SaveChangesAsync();
+        IMediaSourceResolver resolver = Substitute.For<IMediaSourceResolver>();
+        resolver
+            .ResolveAsync(
+                Arg.Any<string>(),
+                Arg.Any<bool>(),
+                Arg.Any<bool>(),
+                Arg.Any<CancellationToken>()
+            )
+            .Returns(
+                Result.Success(
+                    new ResolvedMedia(
+                        MediaShareSourceType.TwitchClip,
+                        "MadeUpSlug",
+                        "A made-up clip",
+                        20,
+                        "https://thumb"
+                    )
+                )
+            );
         RecordingEventBus bus = new();
         FakeTimeProvider clock = new(new(2026, 12, 13, 12, 0, 0, TimeSpan.Zero));
         MediaShareService service = new(
             db,
-            Substitute.For<IMediaSourceResolver>(),
+            resolver,
             Substitute.For<ICurrencyAccountService>(),
             bus,
             clock
         );
+        Guid pending = await SubmitAsync(service, Troll);
+        Guid approved = await SubmitAsync(service, Troll);
+        Guid playing = await SubmitAsync(service, Troll);
+        Guid played = await SubmitAsync(service, Troll);
+        Guid friendPending = await SubmitAsync(service, Friend);
+        Dictionary<Guid, MediaShareRequest> rows = await db.MediaShareRequests.ToDictionaryAsync(
+            r => r.Id
+        );
+        rows[approved].Status = MediaShareStatus.Approved;
+        rows[playing].Status = MediaShareStatus.Playing;
+        rows[played].Status = MediaShareStatus.Played;
+        await db.SaveChangesAsync();
         MediaSharePurge sut = new(db, service, bus, clock);
 
         int removed = await sut.PurgeAsync(
@@ -96,17 +141,17 @@ public sealed class MediaSharePurgeTests
             r => r.Id,
             r => r.Status
         );
-        status[pending.Id].Should().Be(MediaShareStatus.Rejected);
-        status[approved.Id].Should().Be(MediaShareStatus.Rejected);
-        status[playing.Id].Should().Be(MediaShareStatus.Skipped);
-        status[played.Id].Should().Be(MediaShareStatus.Played);
-        status[friendPending.Id].Should().Be(MediaShareStatus.Pending);
+        status[pending].Should().Be(MediaShareStatus.Rejected);
+        status[approved].Should().Be(MediaShareStatus.Rejected);
+        status[playing].Should().Be(MediaShareStatus.Skipped);
+        status[played].Should().Be(MediaShareStatus.Played);
+        status[friendPending].Should().Be(MediaShareStatus.Pending);
         Dictionary<Guid, Guid?> decidedBy = await db.MediaShareRequests.ToDictionaryAsync(
             r => r.Id,
             r => r.DecidedByUserId
         );
-        decidedBy[pending.Id].Should().Be(SystemModerator.Id);
-        decidedBy[approved.Id].Should().Be(SystemModerator.Id);
+        decidedBy[pending].Should().Be(SystemModerator.Id);
+        decidedBy[approved].Should().Be(SystemModerator.Id);
 
         Dictionary<Guid, string> announced = bus
             .Published.OfType<MediaSharePlaybackChangedEvent>()
@@ -116,9 +161,9 @@ public sealed class MediaSharePurgeTests
             .BeEquivalentTo(
                 new Dictionary<Guid, string>
                 {
-                    [pending.Id] = MediaShareStatus.Rejected,
-                    [approved.Id] = MediaShareStatus.Rejected,
-                    [playing.Id] = MediaShareStatus.Skipped,
+                    [pending] = MediaShareStatus.Rejected,
+                    [approved] = MediaShareStatus.Rejected,
+                    [playing] = MediaShareStatus.Skipped,
                 }
             );
         bus.Published.OfType<MediaSharePlaybackChangedEvent>()

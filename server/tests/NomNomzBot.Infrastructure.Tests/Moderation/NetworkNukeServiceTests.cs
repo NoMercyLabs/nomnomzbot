@@ -162,6 +162,55 @@ public sealed class NetworkNukeServiceTests
         return Req(confirmation.Value.ConfirmationId);
     }
 
+    [Theory]
+    [InlineData(true, "CANNOT_MODERATE_BROADCASTER")]
+    [InlineData(false, "CANNOT_MODERATE_BOT")]
+    public async Task A_nuke_of_the_streamer_or_the_bot_is_refused_and_records_nothing(
+        bool streamer,
+        string code
+    )
+    {
+        (
+            NetworkNukeService sut,
+            ModerationServiceTestDbContext db,
+            ITwitchModerationApi twitch,
+            RecordingEventBus bus
+        ) = Build();
+        await SeedChannelsAsync(db);
+        string target = streamer ? "origin_chan" : "bot-1";
+        db.BotAccounts.Add(
+            new()
+            {
+                IdentityType = "platform",
+                Platform = "twitch",
+                BotUserId = "bot-1",
+                BotUsername = "nomnomz",
+            }
+        );
+        await db.SaveChangesAsync();
+
+        Result<NetworkNukeBatchDto> result = await sut.NukeAsync(
+            Origin,
+            Actor,
+            new()
+            {
+                TargetTwitchUserId = target,
+                Reason = "bot raid",
+                ConfirmationId = (
+                    await sut.ConfirmAsync(Origin, Actor, new() { TargetTwitchUserId = target })
+                )
+                    .Value
+                    .ConfirmationId,
+            }
+        );
+
+        result.ErrorCode.Should().Be(code);
+        (await db.NetworkNukeBatches.CountAsync()).Should().Be(0);
+        (await db.Records.CountAsync()).Should().Be(0);
+        bus.Published.OfType<NetworkNukeExecutedEvent>().Should().BeEmpty();
+        twitch.ReceivedCalls().Should().BeEmpty();
+    }
+
     [Fact]
     public async Task A_nuke_without_a_server_issued_confirmation_is_refused_and_bans_nobody()
     {

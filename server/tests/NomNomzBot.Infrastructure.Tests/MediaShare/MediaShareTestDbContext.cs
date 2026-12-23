@@ -111,6 +111,7 @@ internal sealed class MediaShareTestDbContext : DbContext, IApplicationDbContext
             e.Ignore(x => x.Pronoun);
             e.Ignore(x => x.AltPronoun);
         });
+        b.Entity<UserIdentity>(e => e.HasKey(x => x.Id));
 
         foreach (Type entity in UnmappedEntities)
             b.Ignore(entity);
@@ -139,6 +140,7 @@ internal sealed class MediaShareTestDbContext : DbContext, IApplicationDbContext
         typeof(MediaShareRequest),
         typeof(ChannelCommunityStanding),
         typeof(User),
+        typeof(UserIdentity),
     ];
 
     private static readonly IReadOnlyList<Type> UnmappedEntities =
@@ -154,7 +156,7 @@ internal sealed class MediaShareTestDbContext : DbContext, IApplicationDbContext
     ];
 
     // ── Unused IApplicationDbContext surface — never reached by these tests ──
-    public DbSet<UserIdentity> UserIdentities => throw new NotSupportedException();
+    public DbSet<UserIdentity> UserIdentities => Set<UserIdentity>();
     public DbSet<ConsentRecord> ConsentRecords => throw new NotSupportedException();
     public DbSet<ErasureRequest> ErasureRequests => throw new NotSupportedException();
     public DbSet<Channel> Channels => throw new NotSupportedException();
