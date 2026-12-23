@@ -46,7 +46,6 @@ public sealed class CommunityControllerTests
     private static CommunityController Build(
         CommunityControllerTestDbContext db,
         ITwitchChannelsApi channels,
-        ITwitchModerationApi? moderation = null,
         ITwitchUsersApi? users = null,
         ITwitchModeratorsApi? moderators = null,
         ITwitchSubscriptionsApi? subscriptions = null,
@@ -81,7 +80,6 @@ public sealed class CommunityControllerTests
             channels,
             moderators ?? Substitute.For<ITwitchModeratorsApi>(),
             subscriptions,
-            moderation ?? Substitute.For<ITwitchModerationApi>(),
             TimeProvider.System,
             Substitute.For<ICommunityStandingService>(),
             currentUser ?? Substitute.For<ICurrentUserService>(),
