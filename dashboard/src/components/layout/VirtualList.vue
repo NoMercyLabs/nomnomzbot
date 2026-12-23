@@ -15,6 +15,7 @@
 // stick: a chat-style list. At the bottom it stays at the bottom as rows arrive. Scrolled up, the
 // reader keeps their place, new rows are counted, and one button returns to the bottom.
 import { useVirtualizer, type PartialKeys, type VirtualizerOptions } from '@tanstack/vue-virtual';
+import { useResizeObserver } from '@vueuse/core';
 import { computed, nextTick, onMounted, ref, watch, type ComponentPublicInstance, type VNode } from 'vue';
 
 import { Button } from '@/components/ui/button';
@@ -174,13 +175,25 @@ watch(
   { flush: 'post' },
 );
 
-// The room under the last row or the view changed height (an on-screen keyboard, a reply banner):
-// a reader at the bottom stays at the bottom.
-watch([tailRoom, () => virtualizer.value.scrollRect?.height], () => {
+// The room appeared, grew or shrank: a reader at the bottom stays at the bottom of it.
+watch(tailRoom, () => {
   if (!props.stick || !atBottom.value || held.value) return;
 
   scrollToBottom();
 }, { flush: 'post' });
+
+// The view changed height (a growing message box, an on-screen keyboard): a reader at the bottom
+// stays there. The element's own size: the virtualizer reports one only when the rows in view change.
+// Scrolled on the next frame: rows measured inside the observer's own step end it in a browser error.
+useResizeObserver(scrollArea, () => {
+  requestAnimationFrame(() => {
+    const element = scrollArea.value;
+
+    if (!element || !props.stick || !atBottom.value || held.value) return;
+
+    element.scrollTop = element.scrollHeight;
+  });
+});
 
 function onPointerEnter(): void {
   hovering.value = true;

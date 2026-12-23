@@ -587,7 +587,7 @@ async function submit(): Promise<boolean> {
       </Button>
     </div>
     <!-- On touch the field takes a whole line, so the You/Bot choice and the count sit on the line above. -->
-    <div class="relative flex items-center gap-2" :class="{ 'flex-wrap': touch }">
+    <div class="relative flex items-end gap-2" :class="{ 'flex-wrap': touch }">
       <ComposerSuggestions
         v-if="listOpen"
         :list-id="listId"
@@ -656,7 +656,7 @@ async function submit(): Promise<boolean> {
       <span
         v-if="showCount"
         data-composer-count
-        class="flex-none text-sm text-muted-foreground tabular-nums"
+        class="flex h-9 flex-none items-center text-sm text-muted-foreground tabular-nums"
         :class="{ 'text-destructive': tooLong, '-order-1 ms-auto': touch }"
       >
         {{ $t('dashboard.chat.composer.count', { count: text.length, max: chatMessageMaxLength }) }}
