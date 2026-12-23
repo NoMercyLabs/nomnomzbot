@@ -21,6 +21,7 @@ import { i18n, startLocale } from '@/i18n';
 import { applyAccent, defaultAccent } from '@/lib/accent';
 import { dashboardChannelRoutes, dashboardRoutes } from '@/router/dashboard';
 import { popoutRoutes } from '@/router/popout';
+import { viewerRoutes } from '@/router/viewer';
 import { extraReplies, startFakeApi } from '@/views/site/home/preview/fakeApi';
 
 applyAccent(defaultAccent);
@@ -51,7 +52,8 @@ await startLocale();
 
 const history = createMemoryHistory();
 
-history.replace('/app/chat');
+// ?path= opens another chat on the same frame: the popout window or the viewer chat.
+history.replace(new URLSearchParams(location.search).get('path') ?? '/app/chat');
 
 const router = createRouter({
   history,
@@ -60,6 +62,7 @@ const router = createRouter({
     dashboardRoutes,
     dashboardChannelRoutes,
     popoutRoutes,
+    viewerRoutes,
   ],
 });
 const app = createApp({

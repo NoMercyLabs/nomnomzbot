@@ -377,6 +377,7 @@ function closeTones(isOpen: boolean): void {
     </PopoverTrigger>
     <PopoverContent
       data-picker
+      :data-keeps-focus="phone || undefined"
       side="top"
       align="end"
       :collision-padding="phone ? 0 : 8"
