@@ -107,6 +107,50 @@ public sealed class ChatControllerTests
     }
 
     [Theory]
+    [InlineData("sub_gift")]
+    [InlineData("gift_paid_upgrade")]
+    [InlineData("prime_paid_upgrade")]
+    [InlineData("pay_it_forward")]
+    [InlineData("unraid")]
+    [InlineData("bits_badge_tier")]
+    [InlineData("charity_donation")]
+    [InlineData("watch_streak")]
+    [InlineData("modiversary")]
+    [InlineData("gifted_drops_summary")]
+    public async Task GetMessages_gives_back_an_event_only_the_chat_tells(string noticeType)
+    {
+        ChatControllerTestDbContext db = ChatControllerTestDbContext.New();
+        db.ChatMessages.Add(
+            new()
+            {
+                Id = "notice:1",
+                BroadcasterId = Broadcaster,
+                UserId = "u1",
+                Username = "viewer",
+                DisplayName = "Viewer",
+                UserType = "viewer",
+                Kind = "notice",
+                NoticeType = noticeType,
+                SystemText = "A Twitch notice",
+                Message = string.Empty,
+                CreatedAt = DateTime.UtcNow,
+            }
+        );
+        await db.SaveChangesAsync();
+        ChatController controller = Build(db, Substitute.For<IChatMessageDecorator>());
+
+        List<DashboardChatMessageDto> lines = Data(
+            await controller.GetMessages(Broadcaster.ToString())
+        );
+
+        DashboardChatMessageDto line = lines.Should().ContainSingle().Subject;
+        line.Kind.Should().Be("notice");
+        line.NoticeType.Should().Be(noticeType);
+        line.SystemText.Should().Be("A Twitch notice");
+        line.DisplayName.Should().Be("Viewer");
+    }
+
+    [Theory]
     [InlineData(false, 1)]
     [InlineData(true, 2)]
     public async Task GetMessages_exposes_held_line_only_with_moderation_permission(
