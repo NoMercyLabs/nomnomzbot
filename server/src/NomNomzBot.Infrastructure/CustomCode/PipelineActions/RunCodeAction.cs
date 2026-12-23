@@ -15,6 +15,7 @@ using NomNomzBot.Application.Common.Models;
 using NomNomzBot.Application.Contracts.CustomCode;
 using NomNomzBot.Domain.CustomCode.Enums;
 using NomNomzBot.Domain.Platform;
+using NomNomzBot.Infrastructure.Identity;
 
 namespace NomNomzBot.Infrastructure.CustomCode.PipelineActions;
 
@@ -52,6 +53,7 @@ public sealed class RunCodeAction(IScriptRunner runner) : ICommandAction
         ScriptInvocation invocation = ScriptInvocationFactory.Create(
             ctx.ExecutionId,
             ctx.TriggeredByUserId,
+            ctx.PlatformOfTriggeringUser(),
             ctx.TriggeredByDisplayName,
             ScriptInvocationFactory.ArgsAfterCommand(ctx.RawMessage),
             ctx.Variables,

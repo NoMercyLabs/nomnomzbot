@@ -14,6 +14,7 @@ using NomNomzBot.Application.Abstractions.Pipeline;
 using NomNomzBot.Application.Common.Models;
 using NomNomzBot.Application.Tts.Dtos;
 using NomNomzBot.Application.Tts.Services;
+using NomNomzBot.Infrastructure.Identity;
 
 namespace NomNomzBot.Infrastructure.Tts.PipelineActions;
 
@@ -73,12 +74,14 @@ public sealed class TtsSetVoiceAction : ICommandAction
         {
             true => await _tts.SetOwnVoiceAsync(
                 ctx.BroadcasterId,
+                ctx.PlatformOfTriggeringUser(),
                 ctx.TriggeredByUserId,
                 request,
                 ctx.CancellationToken
             ),
             false => await _tts.SetUserVoiceAsync(
                 ctx.BroadcasterId,
+                ctx.PlatformOfTarget(targetUserId),
                 targetUserId,
                 request,
                 ctx.CancellationToken
@@ -136,11 +139,13 @@ public sealed class TtsClearVoiceAction : ICommandAction
         {
             true => await _tts.ClearOwnVoiceAsync(
                 ctx.BroadcasterId,
+                ctx.PlatformOfTriggeringUser(),
                 ctx.TriggeredByUserId,
                 ctx.CancellationToken
             ),
             false => await _tts.ClearUserVoiceAsync(
                 ctx.BroadcasterId,
+                ctx.PlatformOfTarget(targetUserId),
                 targetUserId,
                 ctx.CancellationToken
             ),

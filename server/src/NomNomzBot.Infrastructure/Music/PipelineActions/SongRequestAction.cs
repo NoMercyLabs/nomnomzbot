@@ -21,6 +21,7 @@ using NomNomzBot.Domain.Identity;
 using NomNomzBot.Domain.Identity.Enums;
 using NomNomzBot.Domain.Platform.Interfaces;
 using NomNomzBot.Infrastructure.Commands.Builtins;
+using NomNomzBot.Infrastructure.Identity;
 
 namespace NomNomzBot.Infrastructure.Music.PipelineActions;
 
@@ -93,7 +94,8 @@ public sealed class SongRequestAction : ICommandAction
             requesterRoleLevel,
             ctx.CancellationToken,
             // A reward redemption is a viewer's request too, so it counts toward their history.
-            ctx.TriggeredByUserId
+            ctx.TriggeredByUserId,
+            ctx.PlatformOfTriggeringUser()
         );
 
         SongRequestReplyContext replyContext = new(
