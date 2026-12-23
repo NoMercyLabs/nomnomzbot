@@ -12,15 +12,16 @@
 // A line as the server gives it, read as a feed line. The server leaves empty fields out, and an older
 // server sends no event or redemption at all.
 import { oneOf } from '@/lib/array';
+import { numberOrNull } from '@/lib/number';
 import type { ChatMessagePayload } from '@/realtime/payloads';
 
 import type { ChatLine, ChatLineEvent, ChatLineRedemption } from './chat';
+import type { components } from './schema';
 
-type Event = ChatLineEvent['event'];
 type Redemption = ChatLineRedemption['redemption'];
 
-type StoredEvent = Pick<Event, 'type'> & Partial<Event>;
-type StoredRedemption = Omit<Redemption, 'kind' | 'costUnit'> & { kind: string; costUnit: string };
+type StoredEvent = components['schemas']['ChatEvent'];
+type StoredRedemption = components['schemas']['ChatRedemption'];
 
 export type StoredChatLine = Omit<ChatMessagePayload, 'event' | 'redemption'> & {
   event?: StoredEvent | null;
@@ -43,10 +44,10 @@ function eventPart(event: StoredEvent | null | undefined) {
   return {
     event: {
       type: event.type,
-      amount: event.amount ?? null,
+      amount: numberOrNull(event.amount),
       title: event.title ?? null,
       tier: event.tier ?? null,
-      months: event.months ?? null,
+      months: numberOrNull(event.months),
     },
   } as const satisfies Partial<ChatLineEvent>;
 }
@@ -60,7 +61,7 @@ function redemptionPart(
   return {
     redemption: {
       title: redemption.title,
-      cost: redemption.cost,
+      cost: numberOrNull(redemption.cost) ?? 0,
       kind: oneOf(redemptionKinds, redemption.kind) ?? 'reward',
       costUnit: oneOf(costUnits, redemption.costUnit) ?? 'channel_points',
     },

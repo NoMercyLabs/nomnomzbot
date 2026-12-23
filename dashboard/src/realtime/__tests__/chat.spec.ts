@@ -22,7 +22,10 @@ vi.mock('@microsoft/signalr', (importOriginal) =>
 
 type Hub = typeof import('../dashboardHub');
 
-const line = (id: string, channelId: string, userId: string = 'u1'): ChatMessagePayload => ({
+// The hub sends such a line and the feed holds it, so it is both.
+type SentLine = ChatMessagePayload & ChatLine;
+
+const line = (id: string, channelId: string, userId: string = 'u1'): SentLine => ({
   id,
   channelId,
   kind: 'message',

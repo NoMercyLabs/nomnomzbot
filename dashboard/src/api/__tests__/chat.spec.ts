@@ -150,6 +150,37 @@ describe('useChatHistory', () => {
     expect(first?.redemption).toEqual(redemption);
   });
 
+  it('reads the numbers of a stored line as numbers when the server writes them as text', async () => {
+    const gift = {
+      ...line('event:row-1'),
+      event: {
+        type: 'resub',
+        amount: '40',
+        months: '12',
+      },
+    };
+
+    const reward = {
+      ...line('redemption:r1'),
+      redemption: {
+        kind: 'reward',
+        title: 'Hydrate',
+        cost: '200',
+        costUnit: 'channel_points',
+      },
+    };
+
+    http.GET.mockResolvedValue({ data: { data: [gift, reward] }, response: ok });
+    const { queries } = mount(() => useChatHistory(channel));
+
+    await settle();
+
+    const [event, redemption] = queries.getQueryData<ChatLine[]>(chatKey(channel)) ?? [];
+
+    expect(event?.event).toMatchObject({ amount: 40, months: 12 });
+    expect(redemption?.redemption).toMatchObject({ cost: 200 });
+  });
+
   it('drops a live event line when the history holds the chat notice that tells it', async () => {
     let finish: (answer: Answer) => void = () => {};
 

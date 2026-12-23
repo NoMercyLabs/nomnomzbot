@@ -64,7 +64,10 @@ const me = {
   platformPermissions: [],
 } as const satisfies CurrentUser;
 
-const chatLine = (id: string, message: string, username: string = 'viewer'): ChatMessagePayload => ({
+// The hub sends such a line and the feed holds it, so it is both.
+type SentLine = ChatMessagePayload & ChatLine;
+
+const chatLine = (id: string, message: string, username: string = 'viewer'): SentLine => ({
   id,
   channelId: channel,
   kind: 'message',
