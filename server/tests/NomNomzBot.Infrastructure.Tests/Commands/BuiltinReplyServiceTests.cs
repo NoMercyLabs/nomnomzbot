@@ -51,7 +51,8 @@ public sealed class BuiltinReplyServiceTests
     private static Harness Build(
         string personality = PersonalityTone.Informative,
         IPlatformBuiltinReplyDefaults? platform = null,
-        string? language = null
+        string? language = null,
+        string[]? extraKeys = null
     )
     {
         CommandsTestDbContext db = CommandsTestDbContext.New();
@@ -69,17 +70,15 @@ public sealed class BuiltinReplyServiceTests
         db.SaveChanges();
 
         IBuiltinCommandCatalog catalog = Substitute.For<IBuiltinCommandCatalog>();
-        catalog
-            .GetAll()
-            .Returns(
-                new IBuiltinCommand[]
-                {
-                    new FakeBuiltin(Sr, reserved: false),
-                    new FakeBuiltin("lurk", reserved: false),
-                    new FakeBuiltin("unlurk", reserved: false),
-                    new FakeBuiltin(BuiltinResponseSlots.Forgetme.Key, reserved: true),
-                }
-            );
+        IBuiltinCommand[] commands =
+        [
+            new FakeBuiltin(Sr, reserved: false),
+            new FakeBuiltin("lurk", reserved: false),
+            new FakeBuiltin("unlurk", reserved: false),
+            new FakeBuiltin(BuiltinResponseSlots.Forgetme.Key, reserved: true),
+            .. (extraKeys ?? []).Select(key => new FakeBuiltin(key, reserved: false)),
+        ];
+        catalog.GetAll().Returns(commands);
 
         IChannelRegistry registry = Substitute.For<IChannelRegistry>();
         RecordingEventBus bus = new();
@@ -335,6 +334,25 @@ public sealed class BuiltinReplyServiceTests
             .Single(g => g.BuiltinKey == BuiltinResponseSlots.BotStatus.Key)
             .CommandKeys.Should()
             .BeEmpty();
+    }
+
+    [Theory]
+    [InlineData("play", "media")]
+    [InlineData("wrongsong", "skip")]
+    [InlineData("soclip", "shoutout")]
+    public async Task A_command_that_speaks_with_another_group_is_listed_under_that_group(
+        string command,
+        string group
+    )
+    {
+        Harness h = Build(extraKeys: [command]);
+
+        IReadOnlyList<BuiltinReplyGroupDto> groups = (
+            await h.Sut.ListAsync(Channel.ToString())
+        ).Value;
+
+        groups.Single(g => g.BuiltinKey == group).CommandKeys.Should().Equal(command);
+        BuiltinResponseSlots.ReplyGroupFor(command).Should().Be(group);
     }
 
     private sealed class FakeBuiltin(string builtinKey, bool reserved) : IBuiltinCommand

@@ -127,6 +127,10 @@ public sealed class MediaBuiltinTests
     [InlineData("QUEUE_FULL", "The media queue is full — try again after some items play.")]
     [InlineData("DISABLED", "Media share is not enabled on this channel.")]
     [InlineData("DURATION_EXCEEDED", "That clip is longer than this channel allows.")]
+    [InlineData(
+        "CURRENCY_DISABLED",
+        "I can't take media right now: the channel's currency is switched off. The streamer can fix that."
+    )]
     [InlineData("SOME_OTHER_CODE", "I couldn't submit that. Check your points and try again.")]
     public async Task A_service_error_code_picks_its_slot_not_the_service_message(
         string code,

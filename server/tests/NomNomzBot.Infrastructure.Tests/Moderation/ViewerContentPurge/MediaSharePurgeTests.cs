@@ -20,6 +20,7 @@ using NomNomzBot.Domain.Identity.Entities;
 using NomNomzBot.Domain.MediaShare.Entities;
 using NomNomzBot.Domain.MediaShare.Events;
 using NomNomzBot.Infrastructure.MediaShare;
+using NomNomzBot.Infrastructure.MediaShare.Playback;
 using NomNomzBot.Infrastructure.Moderation.ViewerContentPurge;
 using NomNomzBot.Infrastructure.Tests.Identity;
 using NomNomzBot.Infrastructure.Tests.MediaShare;
@@ -132,7 +133,8 @@ public sealed class MediaSharePurgeTests
         rows[playing].Status = MediaShareStatus.Playing;
         rows[played].Status = MediaShareStatus.Played;
         await db.SaveChangesAsync();
-        MediaSharePurge sut = new(db, service, bus, clock);
+        MediaSharePlaybackService playback = new(service, new MediaPlayerStateStore(), bus, clock);
+        MediaSharePurge sut = new(db, service, playback, bus, clock);
 
         int removed = await sut.PurgeAsync(
             new(Channel, "twitch", "troll-1", "Troll", "troll", "mod-1")
@@ -171,5 +173,12 @@ public sealed class MediaSharePurgeTests
         bus.Published.OfType<MediaSharePlaybackChangedEvent>()
             .Should()
             .OnlyContain(e => e.BroadcasterId == Channel);
+        // The player leaves the banned viewer's clip and takes nothing else of theirs: nothing of a friend
+        // is approved here, so it stops.
+        bus.Published.OfType<MediaPlayerCommandIssuedEvent>()
+            .Should()
+            .ContainSingle()
+            .Which.Command.Should()
+            .Be("stop");
     }
 }

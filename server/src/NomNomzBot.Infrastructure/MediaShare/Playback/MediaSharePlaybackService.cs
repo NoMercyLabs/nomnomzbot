@@ -64,6 +64,19 @@ public sealed class MediaSharePlaybackService(
 
     public MediaPlayerStateDto GetState(Guid broadcasterId) => store.Get(broadcasterId);
 
+    public Task<Result<MediaShareRequestDto>> SkipItemAsync(
+        Guid broadcasterId,
+        Guid requestId,
+        CancellationToken ct = default
+    ) => queue.SkipAsync(broadcasterId, requestId, ct);
+
+    public Task<Result<MediaShareRequestDto>> RejectItemAsync(
+        Guid broadcasterId,
+        Guid requestId,
+        Guid moderatorUserId,
+        CancellationToken ct = default
+    ) => queue.RejectAsync(broadcasterId, requestId, moderatorUserId, ct);
+
     public async Task<Result> ReportStateAsync(
         Guid broadcasterId,
         MediaPlayerStateReport report,

@@ -28,6 +28,7 @@ namespace NomNomzBot.Infrastructure.Moderation.ViewerContentPurge;
 public sealed class MediaSharePurge(
     IApplicationDbContext db,
     IMediaShareService media,
+    IMediaSharePlaybackService playback,
     IEventBus bus,
     TimeProvider clock
 ) : IViewerContentPurge
@@ -68,7 +69,7 @@ public sealed class MediaSharePurge(
             bool done = row.Status switch
             {
                 MediaShareStatus.Playing => (
-                    await media.SkipAsync(viewer.BroadcasterId, row.Id, ct)
+                    await playback.SkipItemAsync(viewer.BroadcasterId, row.Id, ct)
                 ).IsSuccess,
                 _ => await RejectAsync(viewer.BroadcasterId, row.Id, ct),
             };

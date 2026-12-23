@@ -37,6 +37,9 @@ let queue: Row[] = [];
 let overlayAttached = true;
 // What the bot's player read returns; null answers a 404 like a bot without the read.
 let playerState: Record<string, unknown> | null = null;
+let entryCost = 0;
+// Null is a channel that never set a currency up.
+let currency: { isEnabled: boolean } | null = null;
 
 const config = {
   isEnabled: true,
@@ -83,8 +86,11 @@ vi.mock('@/api/client', () => ({
           : answer(playerState);
       }
 
+      if (path.endsWith('/economy/config'))
+        return answer(currency);
+
       return path.endsWith('/config')
-        ? answer(config)
+        ? answer({ ...config, entryCost })
         : answer(queue);
     },
     POST: async (path: string, options?: Options) => {
@@ -119,6 +125,8 @@ beforeEach(() => {
   calls.length = 0;
   overlayAttached = true;
   playerState = null;
+  entryCost = 0;
+  currency = null;
 
   // The volume slider measures itself; jsdom has no ResizeObserver.
   vi.stubGlobal('ResizeObserver', class {
@@ -501,6 +509,26 @@ describe('Media share page', () => {
     await flushPromises();
 
     expect(save().dataset.variant).toBe('default');
+  });
+
+  it('says why a price does not work while the channel currency is off', async () => {
+    entryCost = 100;
+    currency = { isEnabled: false };
+    await open();
+    await openSettings();
+
+    const notice = document.body.querySelector<HTMLElement>('[data-media-share-currency-off]');
+
+    expect(notice?.textContent).toContain('currency is switched off');
+  });
+
+  it('shows no currency warning when the price can be charged', async () => {
+    entryCost = 100;
+    currency = { isEnabled: true };
+    await open();
+    await openSettings();
+
+    expect(document.body.querySelector('[data-media-share-currency-off]')).toBeNull();
   });
 
   it('saves the whole config with the changed value', async () => {

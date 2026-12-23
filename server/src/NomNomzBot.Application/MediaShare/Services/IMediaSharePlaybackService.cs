@@ -27,6 +27,27 @@ public interface IMediaSharePlaybackService
         CancellationToken ct = default
     );
 
+    /// <summary>
+    /// Skips an approved or playing item (the queue refunds it). When it was the playing item, the player
+    /// gets the next item, or a stop when the queue is empty.
+    /// </summary>
+    Task<Result<MediaShareRequestDto>> SkipItemAsync(
+        Guid broadcasterId,
+        Guid requestId,
+        CancellationToken ct = default
+    );
+
+    /// <summary>
+    /// Rejects an item. When it was the playing item, the player gets the next item, or a stop when the
+    /// queue is empty.
+    /// </summary>
+    Task<Result<MediaShareRequestDto>> RejectItemAsync(
+        Guid broadcasterId,
+        Guid requestId,
+        Guid moderatorUserId,
+        CancellationToken ct = default
+    );
+
     /// <summary>The last state the overlay reported for the channel, idle when none.</summary>
     MediaPlayerStateDto GetState(Guid broadcasterId);
 
