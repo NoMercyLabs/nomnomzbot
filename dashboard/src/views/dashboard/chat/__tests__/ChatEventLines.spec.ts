@@ -187,7 +187,7 @@ describe('event lines: who, what and how much', () => {
         targetAmount: 50,
       },
       'Goal started',
-      'New subs target 50',
+      'New subs: target 50',
     ],
     [
       'goal_end',
@@ -197,7 +197,7 @@ describe('event lines: who, what and how much', () => {
         targetAmount: 50,
       },
       'Goal ended',
-      'New subs reached 48',
+      'New subs: reached 48',
     ],
     ['charity_start', { title: 'Clean Water' }, 'Charity campaign started', 'Clean Water'],
     ['charity_stop', { title: 'Clean Water' }, 'Charity campaign ended', 'Clean Water'],
@@ -274,7 +274,7 @@ function inDutch(check: () => void): void {
   }
 }
 
-const gift = { amount: 5, tier: '1' } as const;
+const gift = { count: 5, tier: '1' } as const;
 
 describe('an event whose person is anonymous or was erased', () => {
   it.each([
@@ -328,6 +328,44 @@ describe('the words of a reward line', () => {
 
     inDutch(() => {
       expect(wordsOf(redemption)).toBe('Supporter wisselde Hydrate in voor 500 punten');
+    });
+  });
+});
+
+describe('the amounts of an event line', () => {
+  it.each([
+    [
+      'resub',
+      { tier: '1', months: 14 },
+      /[^,:] Tier 1, 14 months$/,
+      /[^,:] Tier 1, 14 maanden$/,
+    ],
+    ['gift', gift, /[^,:] 5 Twitch subs, Tier 1$/, /[^,:] 5 Twitch-subs, Tier 1$/],
+    ['subscription', { tier: '1' }, /[^,:] Tier 1$/, /[^,:] Tier 1$/],
+    [
+      'goal_begin',
+      { title: 'New subs', targetAmount: 50 },
+      /^New subs: target 50$/,
+      /^New subs: streefgetal 50$/,
+    ],
+    [
+      'goal_end',
+      { title: 'New subs', currentAmount: 48 },
+      /^New subs: reached 48$/,
+      /^New subs: 48 bereikt$/,
+    ],
+    ['poll_begin', { title: 'Next game?' }, /^Next game\?$/, /^Next game\?$/],
+  ])('%s has a separator between its facts and none at the ends', (type, data: EventData, english, dutch) => {
+    const name = 'title' in data
+      ? null
+      : 'Supporter';
+
+    const line = hubEvent(type, data, name);
+
+    expect(wordsOf(line)).toMatch(english);
+
+    inDutch(() => {
+      expect(wordsOf(line)).toMatch(dutch);
     });
   });
 });
