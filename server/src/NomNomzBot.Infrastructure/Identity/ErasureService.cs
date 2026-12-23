@@ -126,6 +126,7 @@ public sealed class ErasureService : IErasureService
     private const string ProfileCategoryKey = "gdpr_erasure_category_profile";
     private const string IdentitiesCategoryKey = "gdpr_erasure_category_identities";
     private const string ChatMessagesCategoryKey = "gdpr_erasure_category_chat_messages";
+    private const string SpokenPhrasesCategoryKey = "gdpr_erasure_category_spoken_phrases";
     private const string ChannelEventsCategoryKey = "gdpr_erasure_category_channel_events";
     private const string RecordsCategoryKey = "gdpr_erasure_category_records";
     private const string ViewerDataCategoryKey = "gdpr_erasure_category_viewer_data";
@@ -156,13 +157,15 @@ public sealed class ErasureService : IErasureService
 
         int chatMessages = await MessagesOf(_db.ChatMessages.IgnoreQueryFilters(), user)
             .CountAsync(cancellationToken);
+        OwnerSpeechRows speech = new(_db, user.Id);
+        int spokenPhrases = await speech.CountAsync(cancellationToken);
         IReadOnlyList<PersonAccount> accounts = await AccountsOfAsync(user, cancellationToken);
         ChannelEventPerson eventPerson = new(user.Id, accounts);
         List<ChannelEvent> channelEvents = await eventPerson.FindRowsAsync(_db, cancellationToken);
         int records = await RecordsOf(_db.Records.IgnoreQueryFilters(), user)
             .CountAsync(cancellationToken);
         PersonActivityRows activity = new(_db, user.Id, accounts);
-        records += await activity.CountAsync(cancellationToken);
+        records += await activity.CountAsync(ErasedDisplayNamePlaceholder, cancellationToken);
         int identities = await _db
             .UserIdentities.IgnoreQueryFilters()
             .CountAsync(identity => identity.UserId == user.Id, cancellationToken);
@@ -207,6 +210,7 @@ public sealed class ErasureService : IErasureService
         AddCategory(categories, ProfileCategoryKey, user.IsAnonymized ? 0 : 1);
         AddCategory(categories, IdentitiesCategoryKey, identities);
         AddCategory(categories, ChatMessagesCategoryKey, chatMessages);
+        AddCategory(categories, SpokenPhrasesCategoryKey, spokenPhrases);
         AddCategory(categories, ChannelEventsCategoryKey, channelEvents.Count);
         AddCategory(categories, RecordsCategoryKey, records);
         AddCategory(categories, ViewerDataCategoryKey, viewerData);
@@ -572,7 +576,12 @@ public sealed class ErasureService : IErasureService
             .ExecuteDeleteAsync(cancellationToken);
         CountStep(tablesAffected, ref rowsAffected, "ChatMessages", messageCount);
 
-        // 2a. Scrub: the channel event log, which the chat history tells as event lines.
+        // 2a. What the person said out loud on the channels they own.
+        OwnerSpeechRows speech = new(_db, user.Id);
+        foreach ((string table, int rows) in await speech.EraseAsync(cancellationToken))
+            CountStep(tablesAffected, ref rowsAffected, table, rows);
+
+        // 2b. Scrub: the channel event log, which the chat history tells as event lines.
         IReadOnlyList<PersonAccount> accounts = await AccountsOfAsync(user, cancellationToken);
         ChannelEventPerson eventPerson = new(user.Id, accounts);
         int eventCount = await eventPerson.EraseAsync(_db, cancellationToken);
@@ -583,11 +592,12 @@ public sealed class ErasureService : IErasureService
             .ExecuteDeleteAsync(cancellationToken);
         CountStep(tablesAffected, ref rowsAffected, "Records", recordCount);
 
-        // 3a. The speech, media share and moderation queue rows.
+        // 3a. The speech, media share and moderation queue rows, and the words typed with a command or a reward.
         PersonActivityRows activity = new(_db, user.Id, accounts);
         foreach (
             (string table, int rows) in await activity.EraseAsync(
                 ErasedTwitchUserIdPlaceholder,
+                ErasedDisplayNamePlaceholder,
                 cancellationToken
             )
         )
@@ -801,6 +811,9 @@ public sealed class ErasureService : IErasureService
 
     // ── Export ─────────────────────────────────────────────────────────────────
 
+    /// <summary>The newest chat messages, and the newest spoken phrases, that one export holds.</summary>
+    private const int ExportedTextLimit = 10_000;
+
     public async Task<Result<DataExportDto>> RequestExportAsync(
         RequestExportRequest request,
         CancellationToken cancellationToken = default
@@ -841,8 +854,14 @@ public sealed class ErasureService : IErasureService
                 m.MessageType,
                 m.CreatedAt,
             })
-            .Take(10_000)
+            .Take(ExportedTextLimit)
             .ToListAsync(cancellationToken);
+
+        OwnerSpeechRows speech = new(_db, user.Id);
+        IReadOnlyList<SpokenPhrase> spokenPhrases = await speech.ReadAsync(
+            ExportedTextLimit,
+            cancellationToken
+        );
 
         IReadOnlyList<PersonAccount> accounts = await AccountsOfAsync(user, cancellationToken);
         ChannelEventPerson eventPerson = new(user.Id, accounts);
@@ -932,6 +951,7 @@ public sealed class ErasureService : IErasureService
                 user.UpdatedAt,
             },
             ChatMessages = chatMessages,
+            SpokenPhrases = spokenPhrases,
             ChannelEvents = channelEvents,
             Records = records,
             ConnectedServices = services,
@@ -955,6 +975,7 @@ public sealed class ErasureService : IErasureService
         int rowsAffected =
             1
             + chatMessages.Count
+            + spokenPhrases.Count
             + channelEvents.Count
             + records.Count
             + services.Count
@@ -980,6 +1001,8 @@ public sealed class ErasureService : IErasureService
                 [
                     "Users",
                     "ChatMessages",
+                    "VoiceTranscriptSegments",
+                    "EventJournals",
                     "ChannelEvents",
                     "Records",
                     "Services",
