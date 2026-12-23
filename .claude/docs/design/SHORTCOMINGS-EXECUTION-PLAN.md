@@ -606,8 +606,6 @@ In build order. One lane is built from top to bottom.
 
 #### Step 2, lane "speech, rewards and points"
 
-- **WP-COR-06c** A ledger entry or a transfer that opens a wallet in the same race also ends with one wallet. Size S. Needs: none. Done when: a test posts two ledger entries at once for a viewer with no wallet and both succeed on one wallet; the same for a transfer. Rows: none. Files: server/src/NomNomzBot.Infrastructure/Economy, server/tests/NomNomzBot.Infrastructure.Tests/Economy.
-
 ### Packages of step 3
 
 #### Step 3, lane "raids, follow bots and settings"
