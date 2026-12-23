@@ -12,11 +12,9 @@
 using Microsoft.Extensions.Logging;
 using NomNomzBot.Api.Hubs;
 using NomNomzBot.Api.Hubs.Broadcasters;
-using NomNomzBot.Api.Hubs.Dtos;
 using NomNomzBot.Application.Alerts.Services;
 using NomNomzBot.Application.Widgets.Services;
 using NomNomzBot.Domain.Community.Events;
-using NomNomzBot.Domain.Moderation.Events;
 using NomNomzBot.Domain.Rewards.Events;
 using NomNomzBot.Domain.Stream.Events;
 using NomNomzBot.Infrastructure.Community.EventHandlers;
