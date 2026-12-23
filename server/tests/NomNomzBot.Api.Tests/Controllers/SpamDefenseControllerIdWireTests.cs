@@ -25,6 +25,7 @@ using NomNomzBot.Application.Moderation.Services;
 using NomNomzBot.Domain.Identity.Enums;
 using NomNomzBot.Domain.Moderation.Entities;
 using NomNomzBot.Domain.Moderation.SpamDefense;
+using NomNomzBot.Domain.Platform.Interfaces;
 using NomNomzBot.Infrastructure.Moderation;
 using NomNomzBot.Infrastructure.Platform.Auth;
 using NomNomzBot.Infrastructure.Platform.Persistence;
@@ -78,16 +79,11 @@ public sealed class SpamDefenseControllerIdWireTests : IDisposable
             Substitute.For<IFollowStateService>(),
             new StaffMessageEchoes(db, time),
             new OperatorModeratedSenders(db, moderated, new MemoryCache(new MemoryCacheOptions())),
-            Substitute.For<NomNomzBot.Infrastructure.Moderation.IActingModeratorResolverService>()
+            Substitute.For<IActingModeratorResolverService>()
         );
         ICurrentUserService user = Substitute.For<ICurrentUserService>();
         user.UserId.Returns(Operator.ToString());
-        return new(
-            service,
-            user,
-            Substitute.For<ILockdownService>(),
-            Substitute.For<NomNomzBot.Domain.Platform.Interfaces.IEventBus>()
-        );
+        return new(service, user, Substitute.For<ILockdownService>(), Substitute.For<IEventBus>());
     }
 
     private SpamDetection SeedDetection()
