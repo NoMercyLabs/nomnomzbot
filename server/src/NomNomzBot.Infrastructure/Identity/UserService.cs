@@ -125,6 +125,12 @@ public class UserService : IUserService
             cancellationToken
         );
 
+    public Task<Result<UserDto>> GetOrCreateByPlatformIdAsync(
+        string platformUserId,
+        string provider = AuthEnums.Platform.Twitch,
+        CancellationToken cancellationToken = default
+    ) => Task.FromResult(Errors.NotFound<UserDto>("User", platformUserId));
+
     public Task<Result<UserDto>> UpsertTwitchProfileAsync(
         string twitchUserId,
         string login,

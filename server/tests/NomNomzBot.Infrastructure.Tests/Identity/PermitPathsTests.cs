@@ -20,6 +20,7 @@ using NomNomzBot.Application.Contracts.Twitch;
 using NomNomzBot.Application.Identity.Dtos;
 using NomNomzBot.Application.Identity.Services;
 using NomNomzBot.Application.Music.Services;
+using NomNomzBot.Domain.Identity.Entities;
 using NomNomzBot.Domain.Identity.Enums;
 using NomNomzBot.Infrastructure.Identity;
 using NomNomzBot.Infrastructure.Identity.Builtins;
@@ -139,6 +140,79 @@ public sealed class PermitPathsTests
         reply.Should().Contain("no permit to take back");
     }
 
+    [Theory]
+    [InlineData("editor", null)]
+    [InlineData("editor", "600")]
+    [InlineData("test:editor-only", null)]
+    [InlineData("test:editor-only", "600")]
+    public async Task A_temporary_giver_cannot_give_longer_than_their_own_access(
+        string word,
+        string? minutes
+    )
+    {
+        World world = await World.CreateAsync();
+        DateTime end = Now.UtcDateTime.AddHours(1);
+        await world.MakeEditorTemporaryAsync(end);
+
+        string reply = await world.PermitAsync(Command, EditorTwitchId, $"{word} {minutes}".Trim());
+
+        reply.Should().Contain("1h").And.Contain("your own access ends");
+        world.GivenToTarget().ExpiresAt.Should().Be(end);
+        world.Clock.Advance(TimeSpan.FromMinutes(61));
+        (await world.LevelAsync(Target)).Should().Be(0);
+        (await world.HoldsAsync(Target, "test:editor-only")).Should().BeFalse();
+    }
+
+    [Fact]
+    public async Task A_shorter_permit_keeps_its_own_end()
+    {
+        World world = await World.CreateAsync();
+        await world.MakeEditorTemporaryAsync(Now.UtcDateTime.AddHours(1));
+
+        string reply = await world.PermitAsync(Command, EditorTwitchId, "editor 30");
+
+        reply.Should().NotContain("your own access ends");
+        world.GivenToTarget().ExpiresAt.Should().Be(Now.UtcDateTime.AddMinutes(30));
+    }
+
+    [Fact]
+    public async Task A_lasting_giver_is_not_limited()
+    {
+        World world = await World.CreateAsync();
+
+        await world.PermitAsync(Command, EditorTwitchId, "editor");
+
+        world.GivenToTarget().ExpiresAt.Should().BeNull();
+    }
+
+    [Fact]
+    public async Task The_longest_of_the_givers_sources_counts()
+    {
+        World world = await World.CreateAsync();
+        await world.MakeEditorTemporaryAsync(Now.UtcDateTime.AddHours(1));
+        world.AddRole(Editor, ManagementRole.Editor, Now.UtcDateTime.AddHours(3));
+        await world.Db.SaveChangesAsync();
+
+        await world.PermitAsync(Command, EditorTwitchId, "editor");
+
+        world.GivenToTarget().ExpiresAt.Should().Be(Now.UtcDateTime.AddHours(3));
+    }
+
+    [Fact]
+    public async Task A_temporary_right_to_permit_limits_a_lasting_role()
+    {
+        World world = await World.CreateAsync();
+        DateTime end = Now.UtcDateTime.AddHours(2);
+        world.EditorMembership.ManagementRole = ManagementRole.Moderator;
+        world.EditorMembership.LevelValue = 10;
+        world.AddCapability(Editor, "permit:issue", end);
+        await world.Db.SaveChangesAsync();
+
+        await world.PermitAsync(Command, EditorTwitchId, "moderator");
+
+        world.GivenToTarget().ExpiresAt.Should().Be(end);
+    }
+
     private sealed class World
     {
         private readonly RoleResolver _resolver;
@@ -160,9 +234,34 @@ public sealed class PermitPathsTests
                 GrantedAt = Now.UtcDateTime,
             };
 
+        public FakeTimeProvider Clock { get; } = new(Now);
+
+        public PermitGrant GivenToTarget() =>
+            Db.PermitGrants.Single(grant => grant.UserId == Target);
+
+        public void AddRole(Guid userId, ManagementRole role, DateTime expiresAt) =>
+            Db.PermitGrants.Add(
+                new()
+                {
+                    BroadcasterId = Channel,
+                    UserId = userId,
+                    GrantType = PermitGrantType.Role,
+                    GrantedRole = role,
+                    GrantedByUserId = Owner,
+                    ExpiresAt = expiresAt,
+                }
+            );
+
+        public async Task MakeEditorTemporaryAsync(DateTime end)
+        {
+            Db.ChannelMemberships.Remove(EditorMembership);
+            AddRole(Editor, ManagementRole.Editor, end);
+            await Db.SaveChangesAsync();
+        }
+
         private World()
         {
-            FakeTimeProvider clock = new(Now);
+            FakeTimeProvider clock = Clock;
             _resolver = new(
                 Db,
                 clock,
@@ -227,11 +326,12 @@ public sealed class PermitPathsTests
             world.Db.ChannelMemberships.Add(world.EditorMembership);
             world.AddAction("permit:issue", 30);
             world.AddAction("test:owner-only", 40);
+            world.AddAction("test:editor-only", 30);
             await world.Db.SaveChangesAsync();
             return world;
         }
 
-        public void AddCapability(Guid userId, string actionKey) =>
+        public void AddCapability(Guid userId, string actionKey, DateTime? expiresAt = null) =>
             Db.PermitGrants.Add(
                 new()
                 {
@@ -242,6 +342,7 @@ public sealed class PermitPathsTests
                         .ActionDefinitions.Single(action => action.ActionKey == actionKey)
                         .Id,
                     GrantedByUserId = Owner,
+                    ExpiresAt = expiresAt,
                 }
             );
 
