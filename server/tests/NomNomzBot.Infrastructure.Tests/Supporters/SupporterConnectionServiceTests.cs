@@ -104,7 +104,7 @@ public sealed class SupporterConnectionServiceTests
     /// behavior under test is WHAT it stores/keeps (the protector's output, preserved across re-upserts) —
     /// the envelope crypto itself is proven by the crypto suites.
     /// </summary>
-    private sealed class PrefixingFakeProtector : ITokenProtector
+    internal sealed class PrefixingFakeProtector : ITokenProtector
     {
         public Task<string> ProtectAsync(
             string plaintext,

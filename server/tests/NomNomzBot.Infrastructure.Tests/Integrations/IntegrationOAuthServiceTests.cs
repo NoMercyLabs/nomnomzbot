@@ -956,6 +956,47 @@ public sealed class IntegrationOAuthServiceTests
         return (handler.RevokeCalls.Should().ContainSingle().Subject, status);
     }
 
+    [Fact]
+    public async Task Disconnect_ForSpotify_AlsoRemovesTheMirroredServiceRow()
+    {
+        StubHandler handler = new()
+        {
+            TokenJson =
+                """{"access_token":"spotify-access","refresh_token":"spotify-refresh","expires_in":3600,"scope":"user-read-playback-state user-modify-playback-state"}""",
+            IdentityJson = """{"id":"spotify-user-1","display_name":"DJ Test"}""",
+        };
+        (IntegrationOAuthService service, AuthDbContext db, _, _) = Build(handler);
+        await SeedChannelSpotifyCredentialsAsync(
+            db,
+            AuthTestBuilder.RealTokenProtector(db, out _),
+            Tenant,
+            "spotify-client",
+            "spotify-secret"
+        );
+        Result<OAuthStartDto> start = await service.StartConnectAsync(
+            Tenant,
+            AuthEnums.IntegrationProvider.Spotify,
+            "spotify.playback",
+            null,
+            Actor,
+            publicOrigin: "https://bot-dev.nomercy.tv"
+        );
+        await service.HandleCallbackAsync(
+            AuthEnums.IntegrationProvider.Spotify,
+            new("the-auth-code", start.Value.State, null, null)
+        );
+        (await db.Services.CountAsync(row => row.Name == "spotify")).Should().Be(1);
+
+        Result disconnect = await service.DisconnectAsync(
+            Tenant,
+            AuthEnums.IntegrationProvider.Spotify,
+            Actor
+        );
+
+        disconnect.IsSuccess.Should().BeTrue(disconnect.ErrorMessage);
+        (await db.Services.CountAsync(row => row.Name == "spotify")).Should().Be(0);
+    }
+
     // ─── HandleCallback: music provider also mirrored into the legacy Service store ────
 
     [Fact]

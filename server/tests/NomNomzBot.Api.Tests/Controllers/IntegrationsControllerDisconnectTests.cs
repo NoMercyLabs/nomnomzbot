@@ -11,11 +11,16 @@
 
 using FluentAssertions;
 using Microsoft.AspNetCore.Mvc;
+using Microsoft.Data.Sqlite;
 using Microsoft.EntityFrameworkCore;
 using Microsoft.Extensions.Configuration;
+using Microsoft.Extensions.Logging.Abstractions;
 using NomNomzBot.Api.Controllers.V1;
 using NomNomzBot.Api.Models;
+using NomNomzBot.Application.Abstractions.Auth;
+using NomNomzBot.Application.Abstractions.Persistence;
 using NomNomzBot.Application.Common.Consequences;
+using NomNomzBot.Application.Common.Interfaces.Crypto;
 using NomNomzBot.Application.Common.Models;
 using NomNomzBot.Application.Contracts.Discord;
 using NomNomzBot.Application.Contracts.Twitch;
@@ -23,9 +28,14 @@ using NomNomzBot.Application.Identity.Dtos;
 using NomNomzBot.Application.Identity.Services;
 using NomNomzBot.Application.Integrations.Dtos;
 using NomNomzBot.Application.Integrations.Services;
+using NomNomzBot.Application.Services;
 using NomNomzBot.Domain.Identity.Enums;
 using NomNomzBot.Domain.Integrations.Entities;
+using NomNomzBot.Domain.Platform.Interfaces;
+using NomNomzBot.Infrastructure.Identity;
 using NomNomzBot.Infrastructure.Integrations;
+using NomNomzBot.Infrastructure.Platform.Persistence;
+using NomNomzBot.Infrastructure.Platform.Persistence.Interceptors;
 using NomNomzBot.Infrastructure.Platform.Transport;
 using NSubstitute;
 
@@ -71,7 +81,7 @@ public sealed class IntegrationsControllerDisconnectTests
     }
 
     private static IntegrationsController Build(
-        IntegrationsControllerDisconnectTestDbContext db,
+        IApplicationDbContext db,
         IIntegrationTokenVault vault,
         ITwitchEventSubService? eventSub = null,
         IAuthService? auth = null,
@@ -360,6 +370,83 @@ public sealed class IntegrationsControllerDisconnectTests
         );
         stillPresent.Should().BeFalse();
         vault.RevokeCalls.Should().ContainSingle();
+    }
+
+    /// <summary>The real vault on the production context: a disconnect leaves no stored sign-in behind.</summary>
+    [Fact]
+    public async Task Disconnect_through_the_real_vault_keeps_no_token_cipher()
+    {
+        await using SqliteConnection database = new("DataSource=:memory:");
+        await database.OpenAsync();
+        await using AppDbContext db = new(
+            new DbContextOptionsBuilder<AppDbContext>()
+                .UseSqlite(database)
+                .AddInterceptors(
+                    new SoftDeleteInterceptor(
+                        TimeProvider.System,
+                        Substitute.For<ICurrentUserService>()
+                    )
+                )
+                .Options
+        );
+        await db.Database.EnsureCreatedAsync();
+        Guid owner = Guid.CreateVersion7();
+        db.Users.Add(
+            new()
+            {
+                Id = owner,
+                TwitchUserId = "770011",
+                Username = "integrationstreamer",
+                UsernameNormalized = "integrationstreamer",
+                DisplayName = "IntegrationStreamer",
+            }
+        );
+        db.Channels.Add(
+            new()
+            {
+                Id = Tenant,
+                OwnerUserId = owner,
+                TwitchChannelId = "770011",
+                Name = "integrationstreamer",
+                NameNormalized = "integrationstreamer",
+            }
+        );
+        IntegrationConnection connection = new()
+        {
+            BroadcasterId = Tenant,
+            Provider = AuthEnums.IntegrationProvider.Spotify,
+            Status = AuthEnums.IntegrationStatus.Connected,
+        };
+        db.IntegrationConnections.Add(connection);
+        db.IntegrationTokens.Add(
+            new()
+            {
+                ConnectionId = connection.Id,
+                TokenType = "access",
+                CipherText = "sealed:access",
+            }
+        );
+        await db.SaveChangesAsync();
+        IntegrationTokenVault vault = new(
+            db,
+            Substitute.For<ITokenProtector>(),
+            Substitute.For<ISubjectKeyService>(),
+            Substitute.For<IScopeGrantService>(),
+            Substitute.For<IEventBus>(),
+            TimeProvider.System,
+            NullLogger<IntegrationTokenVault>.Instance
+        );
+
+        IActionResult result = await Build(db, vault)
+            .Disconnect(Tenant.ToString(), "spotify", CancellationToken.None);
+
+        result.Should().BeOfType<NoContentResult>();
+        IntegrationToken stored = await db
+            .IntegrationTokens.IgnoreQueryFilters()
+            .AsNoTracking()
+            .SingleAsync();
+        stored.DeletedAt.Should().NotBeNull();
+        stored.CipherText.Should().BeEmpty();
     }
 
     /// <summary>Records every call so a test can assert exactly which path the controller took.</summary>
