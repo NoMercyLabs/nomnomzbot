@@ -15,6 +15,7 @@ using NomNomzBot.Api.Hubs.Dtos;
 using NomNomzBot.Application.Alerts.Services;
 using NomNomzBot.Application.Moderation.Services;
 using NomNomzBot.Application.Widgets.Services;
+using NomNomzBot.Domain.Platform;
 using NomNomzBot.Domain.Widgets.Entities;
 using NSubstitute;
 
@@ -100,7 +101,8 @@ public sealed class SubscriptionCheerRaidBroadcastTests
                 ),
                 Arg.Any<CancellationToken>(),
                 userId: "u1",
-                userDisplayName: "Viewer"
+                userDisplayName: "Viewer",
+                source: Arg.Any<IDomainEvent?>()
             );
         await notifier
             .Received(1)
@@ -113,7 +115,8 @@ public sealed class SubscriptionCheerRaidBroadcastTests
                 ),
                 Arg.Any<CancellationToken>(),
                 userId: "u1",
-                userDisplayName: "Viewer"
+                userDisplayName: "Viewer",
+                source: Arg.Any<IDomainEvent?>()
             );
         await widgets
             .Received(2)
@@ -178,7 +181,8 @@ public sealed class SubscriptionCheerRaidBroadcastTests
                 ),
                 Arg.Any<CancellationToken>(),
                 userId: "u1",
-                userDisplayName: Arg.Is<string?>(name => (name == "BadName") == !held)
+                userDisplayName: Arg.Is<string?>(name => (name == "BadName") == !held),
+                source: Arg.Any<IDomainEvent?>()
             );
         await widgets
             .Received(held ? 0 : 1)
@@ -242,7 +246,8 @@ public sealed class SubscriptionCheerRaidBroadcastTests
                 ),
                 Arg.Any<CancellationToken>(),
                 userId: "r1",
-                userDisplayName: Arg.Is<string?>(name => (name == "BadRaider") == !held)
+                userDisplayName: Arg.Is<string?>(name => (name == "BadRaider") == !held),
+                source: Arg.Any<IDomainEvent?>()
             );
         await widgets
             .Received(held ? 0 : 1)
@@ -300,7 +305,8 @@ public sealed class SubscriptionCheerRaidBroadcastTests
                 ),
                 Arg.Any<CancellationToken>(),
                 userId: "u1",
-                userDisplayName: "Subber"
+                userDisplayName: "Subber",
+                source: Arg.Any<IDomainEvent?>()
             );
         await widgets
             .Received(1)
@@ -430,7 +436,8 @@ public sealed class SubscriptionCheerRaidBroadcastTests
                 ),
                 Arg.Any<CancellationToken>(),
                 userId: "u1",
-                userDisplayName: "Loyal"
+                userDisplayName: "Loyal",
+                source: Arg.Any<IDomainEvent?>()
             );
         await widgets
             .Received(1)
@@ -485,7 +492,8 @@ public sealed class SubscriptionCheerRaidBroadcastTests
                 ),
                 Arg.Any<CancellationToken>(),
                 userId: "g1",
-                userDisplayName: "Generous"
+                userDisplayName: "Generous",
+                source: Arg.Any<IDomainEvent?>()
             );
         await widgets
             .Received(1)
@@ -591,7 +599,8 @@ public sealed class SubscriptionCheerRaidBroadcastTests
                 ),
                 Arg.Any<CancellationToken>(),
                 userId: "u1",
-                userDisplayName: "Cheerer"
+                userDisplayName: "Cheerer",
+                source: Arg.Any<IDomainEvent?>()
             );
         await widgets
             .Received(1)
@@ -647,7 +656,8 @@ public sealed class SubscriptionCheerRaidBroadcastTests
                 ),
                 Arg.Any<CancellationToken>(),
                 userId: "u1",
-                userDisplayName: "Sticker Fan"
+                userDisplayName: "Sticker Fan",
+                source: Arg.Any<IDomainEvent?>()
             );
     }
 
@@ -688,7 +698,8 @@ public sealed class SubscriptionCheerRaidBroadcastTests
                 ),
                 Arg.Any<CancellationToken>(),
                 userId: "u1",
-                userDisplayName: "Cheerer"
+                userDisplayName: "Cheerer",
+                source: Arg.Any<IDomainEvent?>()
             );
     }
 
@@ -729,7 +740,8 @@ public sealed class SubscriptionCheerRaidBroadcastTests
                 ),
                 Arg.Any<CancellationToken>(),
                 userId: "u1",
-                userDisplayName: "Raider"
+                userDisplayName: "Raider",
+                source: Arg.Any<IDomainEvent?>()
             );
         await widgets
             .Received(1)

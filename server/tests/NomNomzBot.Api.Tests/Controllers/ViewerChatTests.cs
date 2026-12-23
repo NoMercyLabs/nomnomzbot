@@ -34,6 +34,7 @@ using NomNomzBot.Domain.Chat.Events;
 using NomNomzBot.Domain.Chat.Interfaces;
 using NomNomzBot.Domain.Commands.ValueObjects;
 using NomNomzBot.Domain.Platform.Interfaces;
+using NomNomzBot.Domain.Stream.Events;
 using NomNomzBot.Infrastructure.Chat;
 using NSubstitute;
 
@@ -441,6 +442,104 @@ public sealed class ViewerChatTests
         await notifier.NotifyChannelAsync(Channel.ToString(), "shield_mode_begin", new { });
 
         await viewer.DidNotReceive().ChannelEvent(Arg.Any<ChannelEventDto>());
+    }
+
+    [Theory]
+    [InlineData("raid", true)]
+    [InlineData("stream_online", true)]
+    [InlineData("charity_start", true)]
+    [InlineData("follow", false)]
+    [InlineData("ban", false)]
+    [InlineData("moderator_added", false)]
+    [InlineData("vip_removed", false)]
+    public async Task A_live_event_reaches_the_viewers_only_when_its_kind_is_public(
+        string type,
+        bool isPublic
+    )
+    {
+        (DashboardNotifier notifier, _, IDashboardClient viewer) = BuildNotifier();
+
+        await notifier.NotifyChannelAsync(Channel.ToString(), type, new { });
+
+        await viewer
+            .Received(isPublic ? 1 : 0)
+            .ChannelEvent(Arg.Is<ChannelEventDto>(push => push.Type == type));
+    }
+
+    [Fact]
+    public async Task A_live_cheer_reaches_the_viewers_without_its_message()
+    {
+        (DashboardNotifier notifier, _, IDashboardClient viewer) = BuildNotifier();
+
+        await notifier.NotifyChannelAsync(
+            Channel.ToString(),
+            "cheer",
+            new CheerAlertDto("u1", "Ana", 500, "Cheer500 secret words", Anonymous: false)
+        );
+
+        await viewer
+            .Received(1)
+            .ChannelEvent(Arg.Is<ChannelEventDto>(push => IsWordlessCheer(push.Data)));
+    }
+
+    private static bool IsWordlessCheer(object? data) =>
+        data is CheerAlertDto { Message: "", Bits: 500 };
+
+    [Fact]
+    public async Task A_live_redemption_reaches_the_viewers_without_the_words_of_the_redeemer()
+    {
+        (DashboardNotifier notifier, _, IDashboardClient viewer) = BuildNotifier();
+        RewardRedeemedDto reward = new(
+            Channel.ToString(),
+            "reward-1",
+            "Hydrate",
+            "r-1",
+            "u1",
+            "Ana",
+            300,
+            "for the streamer only",
+            "2026-12-20T12:00:00Z",
+            CommunityStanding: "trusted"
+        );
+
+        await notifier.SendRewardRedeemedAsync(Channel.ToString(), reward);
+
+        await viewer
+            .Received(1)
+            .RewardRedeemed(reward with { UserInput = null, CommunityStanding = null });
+    }
+
+    [Fact]
+    public async Task A_live_push_carries_the_id_and_the_moment_the_history_gives_the_same_event()
+    {
+        (DashboardNotifier notifier, _, IDashboardClient viewer) = BuildNotifier();
+        ChannelOnlineEvent online = new()
+        {
+            BroadcasterId = Channel,
+            OccurredAt = new(2026, 12, 20, 12, 0, 0, TimeSpan.Zero),
+            Provider = "kick",
+            BroadcasterDisplayName = "Streamer",
+            StreamTitle = "Building a bot",
+            GameName = "Software and Game Development",
+            StartedAt = new(2026, 12, 20, 12, 0, 0, TimeSpan.Zero),
+        };
+
+        await notifier.NotifyChannelAsync(
+            Channel.ToString(),
+            "stream_online",
+            new { },
+            source: online
+        );
+
+        await viewer
+            .Received(1)
+            .ChannelEvent(
+                Arg.Is<ChannelEventDto>(push =>
+                    push.EventId == online.EventId.ToString()
+                    && push.Provider == "kick"
+                    && push.Timestamp == online.OccurredAt.ToString("O")
+                )
+            );
     }
 
     [Fact]

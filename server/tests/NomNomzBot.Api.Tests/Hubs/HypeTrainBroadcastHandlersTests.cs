@@ -15,6 +15,7 @@ using NomNomzBot.Api.Hubs.Dtos;
 using NomNomzBot.Application.Alerts.Services;
 using NomNomzBot.Application.Widgets.Services;
 using NomNomzBot.Domain.Community.Events;
+using NomNomzBot.Domain.Platform;
 using NomNomzBot.Domain.Widgets.Entities;
 using NSubstitute;
 
@@ -92,7 +93,8 @@ public sealed class HypeTrainBroadcastHandlersTests
                     && ((HypeTrainBeganAlertDto)data).TopContributions[0]
                         == new HypeTrainContributionDto("u1", "user1", "User1", "bits", 500)
                 ),
-                Arg.Any<CancellationToken>()
+                Arg.Any<CancellationToken>(),
+                source: Arg.Any<IDomainEvent?>()
             );
     }
 
@@ -138,7 +140,8 @@ public sealed class HypeTrainBroadcastHandlersTests
                     && ((HypeTrainProgressAlertDto)data).Goal == 6000
                     && ((HypeTrainProgressAlertDto)data).TopContributions.Count == 2
                 ),
-                Arg.Any<CancellationToken>()
+                Arg.Any<CancellationToken>(),
+                source: Arg.Any<IDomainEvent?>()
             );
     }
 
@@ -182,7 +185,8 @@ public sealed class HypeTrainBroadcastHandlersTests
                     && ((HypeTrainEndedAlertDto)data).EndedAt == endedAt
                     && ((HypeTrainEndedAlertDto)data).TopContributions.Count == 2
                 ),
-                Arg.Any<CancellationToken>()
+                Arg.Any<CancellationToken>(),
+                source: Arg.Any<IDomainEvent?>()
             );
     }
 
@@ -220,7 +224,8 @@ public sealed class HypeTrainBroadcastHandlersTests
                 Arg.Any<string>(),
                 Arg.Any<string>(),
                 Arg.Any<object>(),
-                Arg.Any<CancellationToken>()
+                Arg.Any<CancellationToken>(),
+                source: Arg.Any<IDomainEvent?>()
             );
         await widgets
             .DidNotReceiveWithAnyArgs()

@@ -20,7 +20,7 @@ namespace NomNomzBot.Infrastructure.Rewards.EventHandlers;
 
 /// <summary>Twitch's own sub-tier codes ("1000"/"2000"/"3000"/"Prime") are not what a viewer reads as a tier —
 /// the {{tier}} template variable must carry the human label ("1"/"2"/"3"/"Prime"), never the raw Helix code.</summary>
-internal static class TwitchSubTier
+public static class TwitchSubTier
 {
     public static string ToLabel(string? tier) =>
         tier switch

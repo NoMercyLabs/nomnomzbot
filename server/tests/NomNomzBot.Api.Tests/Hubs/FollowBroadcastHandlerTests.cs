@@ -16,6 +16,7 @@ using NomNomzBot.Application.Alerts.Services;
 using NomNomzBot.Application.Moderation.Services;
 using NomNomzBot.Application.Widgets.Services;
 using NomNomzBot.Domain.Community.Events;
+using NomNomzBot.Domain.Platform;
 using NomNomzBot.Domain.Widgets.Entities;
 using NSubstitute;
 
@@ -78,7 +79,8 @@ public sealed class FollowBroadcastHandlerTests
                 // The actor rides TOP-LEVEL on the ChannelEvent so the activity feed shows WHO
                 // without parsing the per-event data payload.
                 userId: "u1",
-                userDisplayName: "Stoney"
+                userDisplayName: "Stoney",
+                source: Arg.Any<IDomainEvent?>()
             );
     }
 
@@ -117,7 +119,8 @@ public sealed class FollowBroadcastHandlerTests
                 ),
                 Arg.Any<CancellationToken>(),
                 userId: Arg.Any<string?>(),
-                userDisplayName: Arg.Any<string?>()
+                userDisplayName: Arg.Any<string?>(),
+                source: Arg.Any<IDomainEvent?>()
             );
     }
 

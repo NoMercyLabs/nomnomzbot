@@ -15,6 +15,7 @@ using NomNomzBot.Api.Hubs.Dtos;
 using NomNomzBot.Application.Alerts.Services;
 using NomNomzBot.Application.Widgets.Services;
 using NomNomzBot.Domain.Community.Events;
+using NomNomzBot.Domain.Platform;
 using NomNomzBot.Domain.Widgets.Entities;
 using NSubstitute;
 
@@ -89,7 +90,8 @@ public sealed class PollBroadcastHandlersTests
                         == new PollChoiceDto("c1", "Cats", 10, 2)
                     && ((PollBeganAlertDto)data).Choices[1] == new PollChoiceDto("c2", "Dogs", 7, 1)
                 ),
-                Arg.Any<CancellationToken>()
+                Arg.Any<CancellationToken>(),
+                source: Arg.Any<IDomainEvent?>()
             );
     }
 
@@ -242,7 +244,8 @@ public sealed class PollBroadcastHandlersTests
                     && ((PollEndedAlertDto)data).WinningChoiceId == "c1"
                     && ((PollEndedAlertDto)data).Choices.Count == 2
                 ),
-                Arg.Any<CancellationToken>()
+                Arg.Any<CancellationToken>(),
+                source: Arg.Any<IDomainEvent?>()
             );
         await widgets
             .Received(1)
@@ -288,7 +291,8 @@ public sealed class PollBroadcastHandlersTests
                 Arg.Any<string>(),
                 Arg.Any<string>(),
                 Arg.Any<object>(),
-                Arg.Any<CancellationToken>()
+                Arg.Any<CancellationToken>(),
+                source: Arg.Any<IDomainEvent?>()
             );
         await widgets
             .DidNotReceiveWithAnyArgs()

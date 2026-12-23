@@ -20,8 +20,8 @@ namespace NomNomzBot.Infrastructure.Stream.EventHandlers;
 
 /// <summary>
 /// Dispatches the <c>channel.ad_break.begin</c> event response — the "ads incoming, stretch break" chat notice.
-/// Variables: <c>{ad.duration}</c> (seconds), <c>{ad.automatic}</c> (true/false), and the requester as
-/// <c>{user}</c>/<c>{user.id}</c> (empty for an automatic break — Twitch sends no requester then).
+/// Variables: <c>{ad.duration}</c> (in words), <c>{ad.seconds}</c> (the same as a number),
+/// <c>{ad.automatic}</c> (true/false), and the requester as <c>{user}</c>/<c>{user.id}</c> (empty for an automatic break — Twitch sends no requester then).
 /// </summary>
 public sealed class AdBreakBeganAlertHandler
     : TwitchAlertHandlerBase<AdBreakBeganEvent>,
@@ -47,6 +47,7 @@ public sealed class AdBreakBeganAlertHandler
             ["user"] = e.RequesterDisplayName ?? string.Empty,
             ["user.id"] = e.RequesterUserId ?? string.Empty,
             ["ad.duration"] = HumanDuration(e.DurationSeconds),
+            ["ad.seconds"] = e.DurationSeconds.ToString(),
             ["ad.automatic"] = e.IsAutomatic ? "true" : "false",
         };
 
