@@ -39,7 +39,7 @@ public partial class SpamDefenseServiceTests
     private const string OwnerTwitchId = "owner-twitch";
     private const string WeakSignal = "promo @someone";
 
-    private static readonly Guid ChannelOwner = Guid.Parse("0199c000-0000-7000-8000-0000000000d2");
+    private static readonly Guid StandingOwner = Guid.Parse("0199c000-0000-7000-8000-0000000000d2");
 
     // ---- Upheld strikes -------------------------------------------------------------------------
 
@@ -325,7 +325,7 @@ public partial class SpamDefenseServiceTests
         await ConfigureAsync(new SpamDefenseSettings { DryRun = false });
         await using AppDbContext db = NewDbContext();
         Channel channel = await db.Channels.SingleAsync(row => row.Id == Channel);
-        channel.OwnerUserId = ChannelOwner;
+        channel.OwnerUserId = StandingOwner;
         channel.IsOnboarded = true;
         User sender = new()
         {
@@ -393,7 +393,7 @@ public partial class SpamDefenseServiceTests
             .Received(hasStanding ? 0 : 1)
             .BanAsync(
                 Channel.ToString(),
-                ChannelOwner,
+                StandingOwner,
                 "sender-1",
                 Arg.Any<string?>(),
                 Arg.Any<string?>(),
