@@ -338,7 +338,9 @@ Events you missed in between are not replayed, so read the current state over RE
 
 Pass the channel id the bot's REST API gives you, as ULID or GUID text, not a Twitch broadcaster id.
 Only the methods with Twitch in their name take a Twitch id.
-Joining needs access to the channel, and each push class you ask for is checked against its own read permission, so a join can grant fewer classes than you asked for; read `grantedClasses`.
+`JoinChannel` and `Subscribe` need access to the channel's dashboard: a management role, a permitted management action, or one of the read permissions below.
+Without it the call returns `success: false` and no push of that channel arrives.
+Each push class you ask for is checked against its own read permission, so a join can grant fewer classes than you asked for; read `grantedClasses`.
 
 | Method and arguments | Result and behavior |
 | --- | --- |
