@@ -265,11 +265,7 @@ public sealed class FollowBroadcastHandlerTests
 
         await handler.HandleAsync(Event(Guid.Empty));
 
-        await notifier
-            .DidNotReceiveWithAnyArgs()
-            .NotifyChannelAsync(default!, default!, default!, default);
-        await widgets
-            .DidNotReceiveWithAnyArgs()
-            .BroadcastOverlayEventAsync(default!, default!, default);
+        await notifier.DidNotReceiveWithAnyArgs().NotifyChannelAsync(default!, default!, default!);
+        await widgets.DidNotReceiveWithAnyArgs().BroadcastOverlayEventAsync(default!, default!);
     }
 }
