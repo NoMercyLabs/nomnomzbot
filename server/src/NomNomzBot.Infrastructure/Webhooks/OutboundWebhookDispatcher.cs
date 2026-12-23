@@ -227,6 +227,15 @@ public sealed class OutboundWebhookDispatcher(
         return new(endpoint.Id, webhookMessageId, delivery.Id, status);
     }
 
+    /// <summary>Closes a delivery that may not be sent: no request, no retry, no failure on the endpoint's count.</summary>
+    private static WebhookDeliveryStatus Refuse(OutboundWebhookDelivery delivery, string? reason)
+    {
+        delivery.Status = WebhookDeliveryStatus.DeadLetter;
+        delivery.NextRetryAt = null;
+        delivery.Error = reason;
+        return WebhookDeliveryStatus.DeadLetter;
+    }
+
     private async Task<WebhookDeliveryStatus> AttemptCoreAsync(
         OutboundWebhookEndpoint endpoint,
         OutboundWebhookDelivery delivery,
@@ -237,12 +246,16 @@ public sealed class OutboundWebhookDispatcher(
         // auto-disable threshold (e.g. a sibling delivery tipped the counter first). Dead-letter the straggler
         // instead of sending — a disabled endpoint must never receive another attempt.
         if (!endpoint.IsEnabled)
-        {
-            delivery.Status = WebhookDeliveryStatus.DeadLetter;
-            delivery.NextRetryAt = null;
-            delivery.Error = "Endpoint is disabled.";
-            return WebhookDeliveryStatus.DeadLetter;
-        }
+            return Refuse(delivery, "Endpoint is disabled.");
+
+        Result<Guid> approvedHost = await EgressHostAllowlist.CheckAsync(
+            db,
+            endpoint.BroadcasterId,
+            endpoint.Fqdn,
+            ct
+        );
+        if (approvedHost.IsFailure)
+            return Refuse(delivery, approvedHost.ErrorMessage);
 
         List<byte[]> secrets = await UnwrapSecretsAsync(endpoint, ct);
         byte[] body = Encoding.UTF8.GetBytes(delivery.RenderedBody);

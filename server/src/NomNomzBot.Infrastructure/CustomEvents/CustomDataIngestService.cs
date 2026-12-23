@@ -42,7 +42,7 @@ internal sealed class CustomDataIngestService : ICustomDataIngestService
 
     public async Task<Result> IngestAsync(
         Guid broadcasterId,
-        string sourceName,
+        Guid sourceId,
         string rawPayload,
         CancellationToken ct = default
     )
@@ -51,7 +51,7 @@ internal sealed class CustomDataIngestService : ICustomDataIngestService
             await _db.CustomDataSources.FirstOrDefaultAsync(
                 s =>
                     s.BroadcasterId == broadcasterId
-                    && s.Name == sourceName
+                    && s.Id == sourceId
                     && s.IsEnabled
                     && s.DeletedAt == null,
                 ct
@@ -59,9 +59,11 @@ internal sealed class CustomDataIngestService : ICustomDataIngestService
 
         if (source is null)
             return Result.Failure(
-                $"Active custom data source '{sourceName}' not found.",
+                "This custom data source is switched off or removed.",
                 "SOURCE_NOT_FOUND"
             );
+
+        string sourceName = source.Name;
 
         // Clamp raw payload size
         string boundedRaw =

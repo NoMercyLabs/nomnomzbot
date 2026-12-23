@@ -13,6 +13,7 @@ using System.Buffers;
 using System.Net.WebSockets;
 using System.Runtime.CompilerServices;
 using System.Text;
+using NomNomzBot.Infrastructure.Sandbox;
 
 namespace NomNomzBot.Infrastructure.CustomEvents.Sockets;
 
@@ -42,13 +43,16 @@ internal sealed class ClientWebSocketDataFrameSource : ICustomDataSocketFrameSou
     /// <summary>Per-frame cap — mirrors <c>CustomDataIngestService.MaxRawPayloadBytes</c> (64 KB, spec D4).</summary>
     private const int MaxFrameBytes = 64 * 1024;
 
+    /// <summary>The shared egress dial: it checks the resolved address and connects to that same address.</summary>
+    private static readonly HttpMessageInvoker Dialer = new(EgressHttpClient.CreateHandler());
+
     public async IAsyncEnumerable<string> ConnectAndReceiveAsync(
         Uri endpoint,
         [EnumeratorCancellation] CancellationToken ct
     )
     {
         using ClientWebSocket socket = new();
-        await socket.ConnectAsync(endpoint, ct);
+        await socket.ConnectAsync(endpoint, Dialer, ct);
 
         byte[] buffer = ArrayPool<byte>.Shared.Rent(ReceiveBufferBytes);
         try

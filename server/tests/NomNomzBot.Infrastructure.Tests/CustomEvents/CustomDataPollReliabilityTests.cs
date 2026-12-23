@@ -77,7 +77,7 @@ public sealed class CustomDataPollReliabilityTests
         ingest
             .IngestAsync(
                 Arg.Any<Guid>(),
-                Arg.Any<string>(),
+                Arg.Any<Guid>(),
                 Arg.Any<string>(),
                 Arg.Any<CancellationToken>()
             )

@@ -32,6 +32,7 @@ namespace NomNomzBot.Infrastructure.Tests.CustomEvents;
 public sealed class CustomDataPollServiceTests
 {
     private static readonly Guid Channel = Guid.Parse("0192a000-0000-7000-8000-000000000e01");
+    private static readonly Guid SourceId = Guid.Parse("0192a000-0000-7000-8000-000000000e02");
     private static readonly DateTimeOffset Now = new(2026, 6, 22, 12, 0, 0, TimeSpan.Zero);
 
     /// <summary>Records every outbound call and replays a canned response, so a test can assert the fetch happened.</summary>
@@ -79,7 +80,7 @@ public sealed class CustomDataPollServiceTests
         ingest
             .IngestAsync(
                 Arg.Any<Guid>(),
-                Arg.Any<string>(),
+                Arg.Any<Guid>(),
                 Arg.Any<string>(),
                 Arg.Any<CancellationToken>()
             )
@@ -112,6 +113,7 @@ public sealed class CustomDataPollServiceTests
         db.CustomDataSources.Add(
             new()
             {
+                Id = SourceId,
                 BroadcasterId = Channel,
                 Name = "heartrate",
                 DisplayName = "Heart Rate",
@@ -163,7 +165,7 @@ public sealed class CustomDataPollServiceTests
         handler.LastRequestUri.Should().Be(new Uri("https://api.example.com/heart"));
         await ingest
             .Received(1)
-            .IngestAsync(Channel, "heartrate", "{\"bpm\":128}", Arg.Any<CancellationToken>());
+            .IngestAsync(Channel, SourceId, "{\"bpm\":128}", Arg.Any<CancellationToken>());
     }
 
     [Fact]
@@ -187,7 +189,7 @@ public sealed class CustomDataPollServiceTests
             .DidNotReceive()
             .IngestAsync(
                 Arg.Any<Guid>(),
-                Arg.Any<string>(),
+                Arg.Any<Guid>(),
                 Arg.Any<string>(),
                 Arg.Any<CancellationToken>()
             );
@@ -218,7 +220,7 @@ public sealed class CustomDataPollServiceTests
             .DidNotReceive()
             .IngestAsync(
                 Arg.Any<Guid>(),
-                Arg.Any<string>(),
+                Arg.Any<Guid>(),
                 Arg.Any<string>(),
                 Arg.Any<CancellationToken>()
             );
@@ -254,7 +256,7 @@ public sealed class CustomDataPollServiceTests
             .DidNotReceive()
             .IngestAsync(
                 Arg.Any<Guid>(),
-                Arg.Any<string>(),
+                Arg.Any<Guid>(),
                 Arg.Any<string>(),
                 Arg.Any<CancellationToken>()
             ); // a 500 never reaches ingest
@@ -289,6 +291,6 @@ public sealed class CustomDataPollServiceTests
         handler.CallCount.Should().Be(2);
         await ingest
             .Received(2)
-            .IngestAsync(Channel, "heartrate", "{\"bpm\":128}", Arg.Any<CancellationToken>());
+            .IngestAsync(Channel, SourceId, "{\"bpm\":128}", Arg.Any<CancellationToken>());
     }
 }

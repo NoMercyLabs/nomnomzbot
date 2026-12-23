@@ -580,6 +580,7 @@ public sealed class HttpEgressAllowlistServiceTests
             );
             stored.IsEnabled.Should().BeFalse();
             stored.DisabledAt.Should().Be(Now.UtcDateTime);
+            stored.DisabledReason.Should().Contain("hooks.example.com");
             stored.DeletedAt.Should().BeNull("the endpoint stays so the owner can re-point it");
         }
         (await db.OutboundWebhookEndpoints.SingleAsync(e => e.Id == elsewhere.Id))

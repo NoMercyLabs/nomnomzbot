@@ -380,7 +380,11 @@
         "blast_radius_category_catalog_items": "catalogusitems",
         "blast_radius_category_other_command_bindings": "andere plekken",
         "blast_radius_category_redemptions": "inwisselingen",
-        "blast_radius_category_redemption_timers": "lopende beloningstimers"
+        "blast_radius_category_redemption_timers": "lopende beloningstimers",
+        "blast_radius_category_outbound_webhook_endpoints": "uitgaande webhooks",
+        "blast_radius_category_custom_data_sources": "feeds",
+        "blast_radius_category_discord_notification_rules": "Discord-meldingen",
+        "blast_radius_category_discord_role_buttons": "Discord-rolknoppen"
       }
     }
   },

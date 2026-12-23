@@ -116,14 +116,14 @@ public sealed class CustomDataSourceServiceTestFetchTests
             .Returns(
                 CustomDataEgressFetchResult.Fail(
                     CustomDataEgressFetchOutcome.NotAllowlisted,
-                    "The target host 'api.example.com' is not in an enabled egress allowlist."
+                    "The host 'api.example.com' is not switched on in the approved hosts list."
                 )
             );
 
         Result<CustomDataSourceTestFetchDto> result = await sut.TestFetchAsync(Channel, id);
 
         result.IsSuccess.Should().BeFalse();
-        result.ErrorMessage.Should().Contain("egress allowlist");
+        result.ErrorMessage.Should().Contain("approved hosts list");
     }
 
     [Fact]

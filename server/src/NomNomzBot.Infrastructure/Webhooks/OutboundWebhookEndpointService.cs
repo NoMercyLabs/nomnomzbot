@@ -28,6 +28,7 @@ using NomNomzBot.Domain.Platform.Events;
 using NomNomzBot.Domain.Platform.Interfaces;
 using NomNomzBot.Domain.Webhooks.Entities;
 using NomNomzBot.Domain.Webhooks.Enums;
+using NomNomzBot.Infrastructure.Sandbox;
 
 namespace NomNomzBot.Infrastructure.Webhooks;
 
@@ -149,20 +150,14 @@ public sealed class OutboundWebhookEndpointService(
         CancellationToken ct = default
     )
     {
-        Guid? allowlistId = await db
-            .HttpEgressAllowlists.Where(a =>
-                a.BroadcasterId == broadcasterId
-                && a.Fqdn == request.Fqdn
-                && a.IsEnabled
-                && a.DeletedAt == null
-            )
-            .Select(a => (Guid?)a.Id)
-            .FirstOrDefaultAsync(ct);
-        if (allowlistId is null)
-            return Result.Failure<OutboundWebhookEndpointCreatedDto>(
-                "The target host is not in an enabled egress allowlist.",
-                "EGRESS_NOT_ALLOWED"
-            );
+        Result<Guid> approvedHost = await EgressHostAllowlist.CheckAsync(
+            db,
+            broadcasterId,
+            request.Fqdn,
+            ct
+        );
+        if (approvedHost.IsFailure)
+            return approvedHost.ToTyped<OutboundWebhookEndpointCreatedDto>();
 
         // The path must not be able to redirect the delivery off the allowlisted host (authority hijack).
         if (!OutboundWebhookTargetUrl.TryBuild(request.Fqdn, request.Path, out _))
@@ -197,8 +192,8 @@ public sealed class OutboundWebhookEndpointService(
         {
             BroadcasterId = broadcasterId,
             Name = request.Name,
-            Fqdn = request.Fqdn,
-            HttpEgressAllowlistId = allowlistId,
+            Fqdn = request.Fqdn.ToLowerInvariant(),
+            HttpEgressAllowlistId = approvedHost.Value,
             Path = request.Path,
             SubscribedEventTypesJson = JsonConvert.SerializeObject(request.SubscribedEventTypes),
             BodyTemplate = request.BodyTemplate,
@@ -232,6 +227,15 @@ public sealed class OutboundWebhookEndpointService(
         if (endpoint is null)
             return Result.Failure<OutboundWebhookEndpointDto>("Endpoint not found.", "NOT_FOUND");
 
+        // Checked before any field changes; an endpoint that is already on stays editable.
+        bool turnsOn = request.IsEnabled is true && !endpoint.IsEnabled;
+        if (turnsOn)
+        {
+            Result<Guid> approvedHost = await CheckHostAsync(endpoint, ct);
+            if (approvedHost.IsFailure)
+                return approvedHost.ToTyped<OutboundWebhookEndpointDto>();
+        }
+
         if (request.Name is not null)
             endpoint.Name = request.Name;
         if (request.SubscribedEventTypes is not null)
@@ -264,8 +268,10 @@ public sealed class OutboundWebhookEndpointService(
             endpoint.BodyIsJson = bodyIsJson;
         if (request.CustomHeaders is not null)
             endpoint.CustomHeadersJson = JsonConvert.SerializeObject(request.CustomHeaders);
-        if (request.IsEnabled is { } enabled)
-            endpoint.IsEnabled = enabled;
+        if (turnsOn)
+            TurnOn(endpoint);
+        else if (request.IsEnabled is false)
+            endpoint.IsEnabled = false;
 
         endpoint.UpdatedAt = clock.GetUtcNow().UtcDateTime;
         await db.SaveChangesAsync(ct);
@@ -306,14 +312,29 @@ public sealed class OutboundWebhookEndpointService(
         if (endpoint is null)
             return Result.Failure<OutboundWebhookEndpointDto>("Endpoint not found.", "NOT_FOUND");
 
-        endpoint.IsEnabled = true;
-        endpoint.ConsecutiveFailureCount = 0;
-        endpoint.DisabledAt = null;
-        endpoint.DisabledReason = null;
+        Result<Guid> approvedHost = await CheckHostAsync(endpoint, ct);
+        if (approvedHost.IsFailure)
+            return approvedHost.ToTyped<OutboundWebhookEndpointDto>();
+
+        TurnOn(endpoint);
         endpoint.UpdatedAt = clock.GetUtcNow().UtcDateTime;
         await db.SaveChangesAsync(ct);
         await PublishConfigChangedAsync(broadcasterId, endpoint.Id, "updated", ct);
         return Result.Success(ToDto(endpoint));
+    }
+
+    private Task<Result<Guid>> CheckHostAsync(
+        OutboundWebhookEndpoint endpoint,
+        CancellationToken ct
+    ) => EgressHostAllowlist.CheckAsync(db, endpoint.BroadcasterId, endpoint.Fqdn, ct);
+
+    // A fresh start: a failure count left over from before would switch the endpoint off again too early.
+    private static void TurnOn(OutboundWebhookEndpoint endpoint)
+    {
+        endpoint.IsEnabled = true;
+        endpoint.ConsecutiveFailureCount = 0;
+        endpoint.DisabledAt = null;
+        endpoint.DisabledReason = null;
     }
 
     public async Task<Result> DeleteAsync(

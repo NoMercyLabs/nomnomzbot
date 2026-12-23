@@ -16,13 +16,14 @@ namespace NomNomzBot.Application.CustomEvents.Services;
 /// <summary>
 /// The single ingest path for all ingress kinds (push/poll/socket). Extracts fields from the raw
 /// payload per the source's <c>FieldMapJson</c>, publishes <c>CustomDataReceivedEvent</c> via
-/// <c>IEventBus</c>, and updates the latest-value cache (D4).
+/// <c>IEventBus</c>, and updates the latest-value cache (D4). The source is named by id, so a rename while a
+/// stream is open changes only the name the event carries.
 /// </summary>
 public interface ICustomDataIngestService
 {
     Task<Result> IngestAsync(
         Guid broadcasterId,
-        string sourceName,
+        Guid sourceId,
         string rawPayload,
         CancellationToken ct = default
     );

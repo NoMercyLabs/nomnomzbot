@@ -20,6 +20,7 @@ using NomNomzBot.Application.Common.Models;
 using NomNomzBot.Application.CustomEvents.Services;
 using NomNomzBot.Domain.CustomEvents.Entities;
 using NomNomzBot.Infrastructure.CustomEvents.Sockets;
+using NomNomzBot.Infrastructure.Sandbox;
 
 namespace NomNomzBot.Infrastructure.CustomEvents;
 
@@ -27,18 +28,18 @@ namespace NomNomzBot.Infrastructure.CustomEvents;
 /// The <c>socket</c> ingress runner (custom-events.md D2, the <c>supporter-events.md</c> hosted-service pattern):
 /// one long-lived <see cref="System.Net.WebSockets.ClientWebSocket"/> per enabled <c>socket</c>-kind
 /// <see cref="CustomDataSource"/> (Pulsoid/HypeRate heart-rate and any hand-rolled WS source). A ~30 s reconcile
-/// tick opens connections for newly-enabled sources, drops connections whose source was disabled/deleted, and
-/// restarts one whose endpoint or sealed secret changed. Each connection resolves the source's decrypted auth,
-/// applies it the way the preset dictates (Pulsoid/HypeRate: a <c>?…token=</c> query parameter appended to the
-/// endpoint), and streams inbound text frames straight to the single <see cref="ICustomDataIngestService"/> path
+/// tick opens connections for newly-enabled sources, drops connections whose source was disabled/deleted or whose
+/// host left the channel's approved hosts, and restarts one whose endpoint or sealed secret changed. Each
+/// connection resolves the source's decrypted auth, applies it the way the preset dictates (Pulsoid/HypeRate:
+/// a <c>?…token=</c> query parameter appended to the endpoint), and streams inbound text frames straight to the single <see cref="ICustomDataIngestService"/> path
 /// (JSONPath extraction, event publish, cache, <c>LastReceivedAt</c> stamp). A dropped stream reconnects with
 /// exponential backoff (5 s → 60 s); a per-connection fault never tears down the service or the other
 /// connections. Runs on one instance per cluster: the <see cref="IRunOnceGuard"/> lease is held across ticks and
 /// re-tried while another instance owns it.
 /// <para>
-/// SECURITY — sockets have no egress-allowlist in the custom-events model (unlike <c>poll</c>, which is
-/// FQDN-constrained via <c>HttpEgressAllowlist</c>); the boundary here is <c>wss://</c>-only: a non-<c>wss</c>
-/// endpoint is rejected without a connect, and each frame is capped at 64 KB in the transport (mirrors ingest).
+/// SECURITY — the host must be switched on in the channel's approved hosts, asked at every reconcile and before
+/// every connect. A non-<c>wss</c> endpoint is rejected without a connect, the transport refuses a non-public
+/// address at the dial, and each frame is capped at 64 KB there (mirrors ingest).
 /// </para>
 /// </summary>
 internal sealed class CustomDataSocketHostedService : BackgroundService, IAsyncDisposable
@@ -134,8 +135,10 @@ internal sealed class CustomDataSocketHostedService : BackgroundService, IAsyncD
             )
             .ToListAsync(ct);
 
-        // Stop runners whose source disappeared, was disabled, or changed its endpoint/credential.
-        Dictionary<Guid, CustomDataSource> byId = enabled.ToDictionary(s => s.Id);
+        List<CustomDataSource> approved = await KeepApprovedAsync(db, enabled, ct);
+
+        // Stop runners whose source disappeared, was disabled, lost its host, or changed its endpoint/credential.
+        Dictionary<Guid, CustomDataSource> byId = approved.ToDictionary(s => s.Id);
         foreach ((Guid id, Runner runner) in _runners.ToList())
         {
             bool keep =
@@ -150,8 +153,11 @@ internal sealed class CustomDataSocketHostedService : BackgroundService, IAsyncD
             await StopRunnerAsync(id, runner);
         }
 
-        // Start a runner for each enabled source with a usable wss endpoint + resolvable auth.
-        foreach (CustomDataSource source in enabled)
+        // Saved after the stops, so a failed save never keeps a refused connection open.
+        await db.SaveChangesAsync(ct);
+
+        // Start a runner for each approved source with a usable wss endpoint + resolvable auth.
+        foreach (CustomDataSource source in approved)
         {
             if (_runners.ContainsKey(source.Id))
                 continue;
@@ -188,13 +194,21 @@ internal sealed class CustomDataSocketHostedService : BackgroundService, IAsyncD
             }
 
             Guid broadcasterId = source.BroadcasterId;
+            Guid sourceId = source.Id;
             string sourceName = source.Name;
             CancellationTokenSource cts = CancellationTokenSource.CreateLinkedTokenSource(ct);
             Runner runner = new(
                 ConnectFingerprint(source),
                 cts,
                 Task.Run(
-                    () => RunConnectionAsync(broadcasterId, sourceName, endpoint, cts.Token),
+                    () =>
+                        RunConnectionAsync(
+                            broadcasterId,
+                            sourceId,
+                            sourceName,
+                            endpoint,
+                            cts.Token
+                        ),
                     CancellationToken.None
                 )
             );
@@ -205,6 +219,61 @@ internal sealed class CustomDataSocketHostedService : BackgroundService, IAsyncD
                 broadcasterId
             );
         }
+    }
+
+    /// <summary>The sources whose host may get traffic now; each one stores the refusal, or clears an old one.</summary>
+    private static async Task<List<CustomDataSource>> KeepApprovedAsync(
+        IApplicationDbContext db,
+        List<CustomDataSource> enabled,
+        CancellationToken ct
+    )
+    {
+        List<CustomDataSource> approved = [];
+        foreach (CustomDataSource source in enabled)
+        {
+            // Without a usable endpoint there is no host to ask about; the start loop reports that source.
+            if (BuildConnectUri(source, secret: null) is { } endpoint)
+            {
+                Result<Guid> approvedHost = await EgressHostAllowlist.CheckAsync(
+                    db,
+                    source.BroadcasterId,
+                    endpoint.Host,
+                    ct
+                );
+                source.LastError = approvedHost.ErrorMessage;
+                if (approvedHost.IsFailure)
+                    continue;
+            }
+            approved.Add(source);
+        }
+        return approved;
+    }
+
+    /// <summary>Asked before every connect: a reconnect can fall between two reconciles.</summary>
+    private async Task<bool> MayConnectAsync(
+        Guid broadcasterId,
+        string sourceName,
+        Uri endpoint,
+        CancellationToken ct
+    )
+    {
+        await using AsyncServiceScope scope = _scopeFactory.CreateAsyncScope();
+        IApplicationDbContext db =
+            scope.ServiceProvider.GetRequiredService<IApplicationDbContext>();
+        Result<Guid> approvedHost = await EgressHostAllowlist.CheckAsync(
+            db,
+            broadcasterId,
+            endpoint.Host,
+            ct
+        );
+        if (approvedHost.IsFailure)
+            _logger.LogWarning(
+                "Custom data socket '{Source}' on channel {Channel} not connected: {Reason}",
+                sourceName,
+                broadcasterId,
+                approvedHost.ErrorMessage
+            );
+        return approvedHost.IsSuccess;
     }
 
     /// <summary>
@@ -241,6 +310,7 @@ internal sealed class CustomDataSocketHostedService : BackgroundService, IAsyncD
     /// <summary>One source's receive loop: stream → ingest, reconnecting with backoff on any drop.</summary>
     private async Task RunConnectionAsync(
         Guid broadcasterId,
+        Guid sourceId,
         string sourceName,
         Uri endpoint,
         CancellationToken ct
@@ -251,12 +321,15 @@ internal sealed class CustomDataSocketHostedService : BackgroundService, IAsyncD
         {
             try
             {
-                await foreach (string frame in _frames.ConnectAndReceiveAsync(endpoint, ct))
+                if (await MayConnectAsync(broadcasterId, sourceName, endpoint, ct))
                 {
-                    backoff = BackoffFloor; // a live frame proves the stream healthy — reset the backoff.
-                    await IngestAsync(broadcasterId, sourceName, frame, ct);
+                    await foreach (string frame in _frames.ConnectAndReceiveAsync(endpoint, ct))
+                    {
+                        backoff = BackoffFloor; // a live frame proves the stream healthy — reset the backoff.
+                        await IngestAsync(broadcasterId, sourceId, sourceName, frame, ct);
+                    }
+                    // Peer closed cleanly — treat like a drop and reconnect after the floor delay.
                 }
-                // Peer closed cleanly — treat like a drop and reconnect after the floor delay.
             }
             catch (OperationCanceledException)
             {
@@ -287,6 +360,7 @@ internal sealed class CustomDataSocketHostedService : BackgroundService, IAsyncD
 
     private async Task IngestAsync(
         Guid broadcasterId,
+        Guid sourceId,
         string sourceName,
         string frame,
         CancellationToken ct
@@ -297,7 +371,7 @@ internal sealed class CustomDataSocketHostedService : BackgroundService, IAsyncD
             await using AsyncServiceScope scope = _scopeFactory.CreateAsyncScope();
             ICustomDataIngestService ingest =
                 scope.ServiceProvider.GetRequiredService<ICustomDataIngestService>();
-            Result ingested = await ingest.IngestAsync(broadcasterId, sourceName, frame, ct);
+            Result ingested = await ingest.IngestAsync(broadcasterId, sourceId, frame, ct);
             if (ingested.IsFailure)
                 _logger.LogWarning(
                     "Custom data socket ingest failed for '{Source}' on channel {Channel}: {Error}",

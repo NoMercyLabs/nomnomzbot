@@ -256,24 +256,20 @@ internal sealed class CustomDataPollService : ICustomDataPollService
 
         // ── SSRF gate ──────────────────────────────────────────────────────────────────────────
         // The endpoint host is user-supplied, so it MUST match an enabled egress-allowlist row for this
-        // channel before any fetch. This mirrors the outbound-webhook Fqdn match (the single H.7 boundary);
-        // the EgressHttpClient adds resolve-then-pin + non-public-IP rejection as defense in depth.
-        string host = endpoint.Host;
-        bool allowed = await _db.HttpEgressAllowlists.AnyAsync(
-            a =>
-                a.BroadcasterId == source.BroadcasterId
-                && a.Fqdn == host
-                && a.IsEnabled
-                && a.DeletedAt == null,
+        // channel before any fetch; the EgressHttpClient adds resolve-then-pin + non-public-IP rejection.
+        Result<Guid> approvedHost = await EgressHostAllowlist.CheckAsync(
+            _db,
+            source.BroadcasterId,
+            endpoint.Host,
             ct
         );
-        if (!allowed)
+        if (approvedHost.IsFailure)
         {
             _logger.LogWarning(
-                "Custom data poll source '{Source}' on channel {Channel} targets non-allowlisted host '{Host}' — skipped (SSRF egress gate).",
+                "Custom data poll source '{Source}' on channel {Channel} skipped: {Reason}",
                 source.Name,
                 source.BroadcasterId,
-                host
+                approvedHost.ErrorMessage
             );
             return (PollOutcome.Skipped, null);
         }
@@ -324,7 +320,7 @@ internal sealed class CustomDataPollService : ICustomDataPollService
         if (body.Length == 0)
             return (PollOutcome.Success, null); // empty 2xx — nothing to ingest, just wait for the next interval.
 
-        Result ingested = await _ingest.IngestAsync(source.BroadcasterId, source.Name, body, ct);
+        Result ingested = await _ingest.IngestAsync(source.BroadcasterId, source.Id, body, ct);
         if (ingested.IsFailure)
         {
             _logger.LogWarning(

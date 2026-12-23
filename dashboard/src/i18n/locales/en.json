@@ -380,7 +380,11 @@
         "blast_radius_category_catalog_items": "catalog items",
         "blast_radius_category_other_command_bindings": "other places",
         "blast_radius_category_redemptions": "redemptions",
-        "blast_radius_category_redemption_timers": "running reward timers"
+        "blast_radius_category_redemption_timers": "running reward timers",
+        "blast_radius_category_outbound_webhook_endpoints": "outbound webhooks",
+        "blast_radius_category_custom_data_sources": "feeds",
+        "blast_radius_category_discord_notification_rules": "Discord notifications",
+        "blast_radius_category_discord_role_buttons": "Discord role buttons"
       }
     }
   },
