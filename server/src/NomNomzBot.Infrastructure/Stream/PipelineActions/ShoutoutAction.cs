@@ -22,6 +22,7 @@ using NomNomzBot.Domain.Chat.Interfaces;
 using NomNomzBot.Domain.Commands.ValueObjects;
 using NomNomzBot.Domain.Identity.Enums;
 using NomNomzBot.Domain.Platform.Interfaces;
+using NomNomzBot.Infrastructure.Identity;
 using NomNomzBot.Infrastructure.Stream.Clips;
 
 namespace NomNomzBot.Infrastructure.Stream.PipelineActions;
@@ -340,7 +341,8 @@ public sealed class ShoutoutAction : ICommandAction
                     Speak: action.GetBool("tts"),
                     ActorUserId: ctx.ActorUserId,
                     Response: reply.Response,
-                    ResponseVariables: reply.Variables
+                    ResponseVariables: reply.Variables,
+                    TriggeredByPlatform: ctx.PlatformOfTriggeringUser()
                 ),
                 ctx.CancellationToken
             );
@@ -379,7 +381,8 @@ public sealed class ShoutoutAction : ICommandAction
                 Speak: action.GetBool("tts"),
                 ActorUserId: ctx.ActorUserId,
                 Response: immediate.Response,
-                ResponseVariables: immediate.Variables
+                ResponseVariables: immediate.Variables,
+                TriggeredByPlatform: ctx.PlatformOfTriggeringUser()
             ),
             ctx.CancellationToken
         );

@@ -22,6 +22,7 @@ using NomNomzBot.Application.Music.Services;
 using NomNomzBot.Domain.Chat.Interfaces;
 using NomNomzBot.Domain.Identity.Enums;
 using NomNomzBot.Domain.Music.ValueObjects;
+using NomNomzBot.Infrastructure.Identity;
 
 namespace NomNomzBot.Infrastructure.Music.PipelineActions;
 
@@ -333,9 +334,11 @@ public sealed class SongWrongAction : ICommandAction
         string recordType
     )
     {
+        string platform = ctx.PlatformOfTriggeringUser();
         List<Domain.Platform.Entities.Record> rows = await _db
             .Records.Where(r =>
                 r.BroadcasterId == ctx.BroadcasterId
+                && r.Provider == platform
                 && r.UserId == ctx.TriggeredByUserId
                 && r.RecordType == recordType
             )

@@ -18,6 +18,7 @@ using NomNomzBot.Application.Abstractions.Pipeline;
 using NomNomzBot.Application.Common.Models;
 using NomNomzBot.Application.Music.Services;
 using NomNomzBot.Domain.Music.ValueObjects;
+using NomNomzBot.Infrastructure.Identity;
 
 namespace NomNomzBot.Infrastructure.Music.PipelineActions;
 
@@ -117,6 +118,7 @@ public sealed class SongRequestFavoriteAction : ICommandAction
 
         IReadOnlyList<FavoriteTrack> favorites = await LoadFavoritesAsync(
             ctx.BroadcasterId,
+            ctx.PlatformOfTarget(userId),
             userId,
             ctx.CancellationToken
         );
@@ -174,6 +176,7 @@ public sealed class SongRequestFavoriteAction : ICommandAction
     /// </summary>
     private async Task<IReadOnlyList<FavoriteTrack>> LoadFavoritesAsync(
         Guid broadcasterId,
+        string platform,
         string userId,
         CancellationToken cancellationToken
     )
@@ -182,6 +185,7 @@ public sealed class SongRequestFavoriteAction : ICommandAction
             .Records.AsNoTracking()
             .Where(r =>
                 r.BroadcasterId == broadcasterId
+                && r.Provider == platform
                 && r.UserId == userId
                 && r.RecordType == SongRequestHistory.RecordType
             )
