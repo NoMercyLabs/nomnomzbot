@@ -3736,6 +3736,10 @@ interface NnzSongRequestOutcome {
   provider?: string | null;
   /** The one-based place in the queue; null when the queue does not show the request. */
   position?: number | null;
+  /** The track's web page at the provider; null when refused, or stored before this was kept. */
+  url?: string | null;
+  /** The track's cover picture; null when the provider gave none. */
+  imageUrl?: string | null;
 }
 
 /** Who owns an emote. For a Twitch emote this is the owning channel (platform user id, login, display name). For a 7TV, BTTV or FFZ emote it is the uploader as that provider returns it. A field the provider or cache does not have is null. */
