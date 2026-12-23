@@ -1597,7 +1597,7 @@ public sealed class YouTubeLiveChatPollWorkerTests
         Channel tenant = await db
             .Channels.IgnoreQueryFilters()
             .SingleAsync(c => c.Provider == AuthEnums.Platform.YouTube);
-        guards.AddChannel(tenant.Id, tenant.Provider, tenant.ExternalChannelId!);
+        guards.AddChannel(tenant.Id, tenant.Provider, tenant.ExternalChannelId);
         return tenant;
     }
 

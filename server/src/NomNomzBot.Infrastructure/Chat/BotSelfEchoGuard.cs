@@ -98,7 +98,7 @@ public sealed class BotSelfEchoGuard : IBotSelfEchoGuard, IBotIdentityCacheInval
         return
         [
             .. rows.Where(row => !string.IsNullOrEmpty(row.SenderId))
-                .Select(row => Account.Of(row.Provider, row.SenderId ?? string.Empty)),
+                .Select(row => Account.Of(row.Provider, row.SenderId)),
         ];
     }
 

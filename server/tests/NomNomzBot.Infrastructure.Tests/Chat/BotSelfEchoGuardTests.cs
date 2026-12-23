@@ -234,7 +234,7 @@ public sealed class BotSelfEchoGuardTests : IDisposable
             authorization.IsActive = false;
             await db.SaveChangesAsync();
         }
-        ((IBotIdentityCacheInvalidation)_database.Guard).InvalidateTenant(Twitch);
+        _database.Guard.InvalidateTenant(Twitch);
 
         (await IsBotLineAsync(AuthEnums.Platform.Twitch, "custom-bot", Marked)).Should().BeFalse();
     }
@@ -245,7 +245,7 @@ public sealed class BotSelfEchoGuardTests : IDisposable
         (await IsBotLineAsync(AuthEnums.Platform.Twitch, "shared-bot", "x")).Should().BeFalse();
 
         _database.AddSharedBot(AuthEnums.Platform.Twitch, "shared-bot");
-        ((IBotIdentityCacheInvalidation)_database.Guard).InvalidateAll();
+        _database.Guard.InvalidateAll();
 
         (await IsBotLineAsync(AuthEnums.Platform.Twitch, "shared-bot", "x")).Should().BeTrue();
     }
