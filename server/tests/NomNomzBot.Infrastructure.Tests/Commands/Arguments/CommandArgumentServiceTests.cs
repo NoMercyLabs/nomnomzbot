@@ -18,7 +18,6 @@ using NomNomzBot.Application.Commands.Builtin;
 using NomNomzBot.Domain.Commands.Entities;
 using NomNomzBot.Domain.Commands.Enums;
 using NomNomzBot.Domain.CustomCode.Entities;
-using NomNomzBot.Domain.PickLists.Entities;
 using NomNomzBot.Domain.Platform;
 using NomNomzBot.Infrastructure.Commands.Arguments;
 using NomNomzBot.Infrastructure.Identity.PipelineActions;
