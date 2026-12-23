@@ -102,7 +102,10 @@ public sealed class ByokTtsProviderFactory : IByokTtsProviderFactory
             return Errors.NotFound<ITtsProvider>("BYOK TTS key", provider);
 
         // A stored region that is no region name is an unfinished setup: nothing is opened or dialed.
-        string? azureRegion = TtsConfigOptions.AzureRegionName(config.AzureRegion ?? "westeurope");
+        // A blank one is the bot's default, as the settings page says under the box.
+        string? azureRegion = TtsConfigOptions.AzureRegionName(
+            string.IsNullOrWhiteSpace(config.AzureRegion) ? "westeurope" : config.AzureRegion
+        );
         if (provider == "azure" && azureRegion is null)
             return Errors.NotFound<ITtsProvider>("BYOK TTS key", provider);
 

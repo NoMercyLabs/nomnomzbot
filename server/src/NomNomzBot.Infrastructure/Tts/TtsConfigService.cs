@@ -245,9 +245,13 @@ public class TtsConfigService : ITtsConfigService
                 .ToTyped<TtsConfigDto>();
         if (string.IsNullOrWhiteSpace(request.ApiKey))
             return Errors.ValidationFailed("An API key is required.").ToTyped<TtsConfigDto>();
-        // Only Azure has a region; no region keeps the stored one.
-        string? region = TtsConfigOptions.AzureRegionName(request.Region);
-        if (provider == "azure" && request.Region is not null && region is null)
+        // Only Azure has a region: absent keeps the stored one, blank clears it, as the config save does.
+        string? region = request.Region?.Trim();
+        if (
+            provider == "azure"
+            && region is { Length: > 0 }
+            && TtsConfigOptions.AzureRegionName(region) is null
+        )
             return RefuseRegion("region");
 
         TtsConfig? config = await _db.TtsConfigs.FirstOrDefaultAsync(
@@ -291,7 +295,7 @@ public class TtsConfigService : ITtsConfigService
             config.AzureApiKeyNonce = sealedKey.Value.Nonce;
             config.AzureKeyVersion = ByokKeyVersion;
             if (region is not null)
-                config.AzureRegion = region;
+                config.AzureRegion = TtsConfigOptions.AzureRegionName(region);
         }
         else
         {

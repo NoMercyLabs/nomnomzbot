@@ -24,6 +24,7 @@ using NomNomzBot.Application.Services;
 using NomNomzBot.Application.Tts.Services;
 using NomNomzBot.Application.Widgets.Services;
 using NomNomzBot.Domain.Platform.Interfaces;
+using NomNomzBot.Domain.Tts.Entities;
 using NomNomzBot.Domain.Tts.Interfaces;
 using NomNomzBot.Infrastructure.Tts;
 using NSubstitute;
@@ -204,8 +205,6 @@ public sealed class TtsConfigControllerAzureRegionTests
 
     [Theory]
     [MemberData(nameof(NotARegion))]
-    [InlineData("")]
-    [InlineData("   ")]
     public async Task The_key_save_refuses_it_and_stores_neither_key_nor_region(string region)
     {
         TtsConfigControllerOwnVoiceTestDbContext db =
@@ -240,6 +239,39 @@ public sealed class TtsConfigControllerAzureRegionTests
         result.Should().BeOfType<OkObjectResult>();
         (await db.TtsConfigs.SingleAsync()).AzureRegion.Should().Be("northeurope");
         await AssertDialsAsync(db, "northeurope");
+    }
+
+    [Theory]
+    [InlineData("")]
+    [InlineData("   ")]
+    public async Task A_first_key_saved_with_an_empty_region_dials_the_default(string region)
+    {
+        TtsConfigControllerOwnVoiceTestDbContext db =
+            TtsConfigControllerOwnVoiceTestDbContext.New();
+
+        IActionResult result = await Controller(db)
+            .SetByokKey(
+                Broadcaster.ToString(),
+                "azure",
+                new() { ApiKey = FakeKey, Region = region },
+                CancellationToken.None
+            );
+
+        result.Should().BeOfType<OkObjectResult>();
+        TtsConfig stored = await db.TtsConfigs.SingleAsync();
+        stored.AzureApiKeyCipher.Should().Be("sealed");
+        stored.AzureRegion.Should().BeNull();
+        await AssertDialsAsync(db, "westeurope");
+    }
+
+    [Fact]
+    public async Task A_blank_stored_region_dials_the_default()
+    {
+        TtsConfigControllerOwnVoiceTestDbContext db =
+            TtsConfigControllerOwnVoiceTestDbContext.New();
+        await SeedConfigAsync(db, "");
+
+        await AssertDialsAsync(db, "westeurope");
     }
 
     [Fact]
@@ -284,14 +316,12 @@ public sealed class TtsConfigControllerAzureRegionTests
         await AssertDialsAsync(db, "westeurope");
     }
 
-    [Theory]
-    [InlineData("evil.example/x")]
-    [InlineData("")]
-    public async Task A_bad_stored_region_is_a_voice_that_is_not_set_up(string region)
+    [Fact]
+    public async Task A_bad_stored_region_is_a_voice_that_is_not_set_up()
     {
         TtsConfigControllerOwnVoiceTestDbContext db =
             TtsConfigControllerOwnVoiceTestDbContext.New();
-        await SeedConfigAsync(db, region);
+        await SeedConfigAsync(db, "evil.example/x");
         RecordingHandler handler = new();
 
         Result<ITtsProvider> provider = await Factory(db, handler)
