@@ -29,6 +29,8 @@ using NomNomzBot.Application.Contracts.Authorization;
 using NomNomzBot.Application.Contracts.Twitch;
 using NomNomzBot.Application.Identity.Dtos;
 using NomNomzBot.Application.Identity.Services;
+using NomNomzBot.Application.Moderation.Dtos;
+using NomNomzBot.Application.Moderation.Services;
 using NomNomzBot.Domain.Analytics.Entities;
 using NomNomzBot.Domain.Chat.Entities;
 using NomNomzBot.Domain.Chat.ValueObjects;
@@ -64,6 +66,7 @@ public partial class CommunityController : BaseController
     private readonly ITwitchUsersApi _users;
     private readonly IUserService _userService;
     private readonly IChatEmoteCatalogue _emoteCatalogue;
+    private readonly IModerationService _moderationService;
 
     public CommunityController(
         IApplicationDbContext db,
@@ -77,9 +80,11 @@ public partial class CommunityController : BaseController
         IViewerProfileService viewerProfile,
         ITwitchUsersApi users,
         IUserService userService,
-        IChatEmoteCatalogue emoteCatalogue
+        IChatEmoteCatalogue emoteCatalogue,
+        IModerationService moderationService
     )
     {
+        _moderationService = moderationService;
         _emoteCatalogue = emoteCatalogue;
         _userService = userService;
         _db = db;
@@ -1423,12 +1428,17 @@ public partial class CommunityController : BaseController
         };
         string bannedByName = moderator?.DisplayName ?? moderator?.Username ?? moderatorId;
 
-        // userId is the Twitch user string id (as exposed by the list DTOs). The sub-client resolves the
-        // tenant Guid internally.
-        Result<TwitchBanResult> banResult = await _moderation.BanUserAsync(
-            broadcasterId,
+        if (!Guid.TryParse(_currentUser.UserId, out Guid operatorUserId))
+            return UnauthenticatedResponse();
+
+        // userId is the Twitch user string id (as exposed by the list DTOs). The same service path as the
+        // moderation page: it refuses the streamer and the bot, bans, and writes the mod log.
+        Result<ModerationActionResult> banResult = await _moderationService.BanAsync(
+            channelId,
+            operatorUserId,
             userId,
             request.Reason,
+            moderatorId,
             ct
         );
 

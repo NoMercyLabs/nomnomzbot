@@ -23,6 +23,8 @@ using NomNomzBot.Application.Contracts.Authorization;
 using NomNomzBot.Application.Contracts.Twitch;
 using NomNomzBot.Application.Identity.Dtos;
 using NomNomzBot.Application.Identity.Services;
+using NomNomzBot.Application.Moderation.Dtos;
+using NomNomzBot.Application.Moderation.Services;
 using NomNomzBot.Domain.Analytics.Entities;
 using NomNomzBot.Domain.Chat.Entities;
 using NomNomzBot.Domain.Chat.Enums;
@@ -51,7 +53,8 @@ public sealed class CommunityControllerTests
         IUserService? userService = null,
         IChatEmoteCatalogue? emoteCatalogue = null,
         ICurrentUserService? currentUser = null,
-        Guid? claimUserId = null
+        Guid? claimUserId = null,
+        IModerationService? moderationService = null
     )
     {
         if (subscriptions is null)
@@ -85,7 +88,8 @@ public sealed class CommunityControllerTests
             Substitute.For<IViewerProfileService>(),
             users ?? Substitute.For<ITwitchUsersApi>(),
             userService ?? Substitute.For<IUserService>(),
-            emoteCatalogue ?? Substitute.For<IChatEmoteCatalogue>()
+            emoteCatalogue ?? Substitute.For<IChatEmoteCatalogue>(),
+            moderationService ?? Substitute.For<IModerationService>()
         )
         {
             ControllerContext = new()
@@ -136,19 +140,17 @@ public sealed class CommunityControllerTests
             }
         );
         await db.SaveChangesAsync();
-        ITwitchModerationApi moderation = Substitute.For<ITwitchModerationApi>();
+        IModerationService moderation = Substitute.For<IModerationService>();
         moderation
-            .BanUserAsync(
+            .BanAsync(
+                Arg.Any<string>(),
                 Arg.Any<Guid>(),
                 Arg.Any<string>(),
                 Arg.Any<string?>(),
+                Arg.Any<string?>(),
                 Arg.Any<CancellationToken>()
             )
-            .Returns(
-                Result.Success(
-                    new TwitchBanResult("b", "m", "twitch-target", DateTimeOffset.UtcNow, null)
-                )
-            );
+            .Returns(Result.Success(new ModerationActionResult(true, null)));
         ICurrentUserService currentUser = Substitute.For<ICurrentUserService>();
         currentUser.UserId.Returns(subject.ToString());
         currentUser.Impersonation.Returns(
@@ -157,9 +159,9 @@ public sealed class CommunityControllerTests
         CommunityController controller = Build(
             db,
             Substitute.For<ITwitchChannelsApi>(),
-            moderation,
             currentUser: currentUser,
-            claimUserId: subject
+            claimUserId: subject,
+            moderationService: moderation
         );
 
         await controller.BanUser(
@@ -175,6 +177,17 @@ public sealed class CommunityControllerTests
         recorded.Should().NotBeNull();
         recorded.Should().Contain("\"bannedBy\":\"Support_Operator\"");
         recorded.Should().NotContain("Impersonated_Mod");
+        // The shared service path (which refuses the streamer and the bot) gets the ban, attributed to the operator.
+        await moderation
+            .Received(1)
+            .BanAsync(
+                Broadcaster.ToString(),
+                subject,
+                "twitch-target",
+                "spam",
+                operatorId.ToString(),
+                Arg.Any<CancellationToken>()
+            );
     }
 
     [Fact]
@@ -1512,31 +1525,37 @@ public sealed class CommunityControllerTests
     /// <see cref="CommunityController.BanUser"/> must surface that failure to the caller instead of
     /// discarding the <c>Result</c> and returning 204 regardless.
     /// </summary>
-    [Fact]
-    public async Task BanUser_surfaces_a_twitch_moderation_failure_instead_of_a_blanket_success()
+    [Theory]
+    [InlineData("VALIDATION_FAILED", 400)]
+    [InlineData("CANNOT_MODERATE_BOT", 403)]
+    [InlineData("CANNOT_MODERATE_BROADCASTER", 403)]
+    public async Task BanUser_surfaces_a_twitch_moderation_failure_instead_of_a_blanket_success(
+        string errorCode,
+        int status
+    )
     {
         CommunityControllerTestDbContext db = CommunityControllerTestDbContext.New();
         await db.SaveChangesAsync();
 
-        ITwitchModerationApi moderation = Substitute.For<ITwitchModerationApi>();
+        IModerationService moderation = Substitute.For<IModerationService>();
         moderation
-            .BanUserAsync(
-                Broadcaster,
-                "twitch-777",
+            .BanAsync(
                 Arg.Any<string>(),
+                Arg.Any<Guid>(),
+                "twitch-777",
+                Arg.Any<string?>(),
+                Arg.Any<string?>(),
                 Arg.Any<CancellationToken>()
             )
-            .Returns(
-                Result<TwitchBanResult>.Failure(
-                    "target user is already banned",
-                    "VALIDATION_FAILED"
-                )
-            );
+            .Returns(Result.Failure<ModerationActionResult>("the ban was refused", errorCode));
+        ICurrentUserService currentUser = Substitute.For<ICurrentUserService>();
+        currentUser.UserId.Returns(Guid.CreateVersion7().ToString());
 
         CommunityController controller = Build(
             db,
             Substitute.For<ITwitchChannelsApi>(),
-            moderation
+            currentUser: currentUser,
+            moderationService: moderation
         );
 
         IActionResult result = await controller.BanUser(
@@ -1548,7 +1567,7 @@ public sealed class CommunityControllerTests
 
         // The consequence of the fix: the caller sees the real failure, not 204 No Content.
         ObjectResult failure = result.Should().BeAssignableTo<ObjectResult>().Which;
-        failure.StatusCode.Should().Be(400);
+        failure.StatusCode.Should().Be(status);
 
         // No local ban record is written when the upstream ban never happened.
         (
