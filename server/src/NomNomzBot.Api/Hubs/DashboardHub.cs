@@ -40,6 +40,7 @@ public class DashboardHub : Hub<IDashboardClient>
     private readonly IOperatorChatSender _operatorSender;
     private readonly IExternalChatRelay _externalChat;
     private readonly IChatSenderPolicy _senderPolicy;
+    private readonly IDashboardReadAccess _dashboardAccess;
 
     public DashboardHub(
         IChannelRegistry registry,
@@ -50,9 +51,11 @@ public class DashboardHub : Hub<IDashboardClient>
         IOperatorChatSender operatorSender,
         IExternalChatRelay externalChat,
         IChatSenderPolicy senderPolicy,
-        DashboardConnections connections
+        DashboardConnections connections,
+        IDashboardReadAccess dashboardAccess
     )
     {
+        _dashboardAccess = dashboardAccess;
         _connections = connections;
         _senderPolicy = senderPolicy;
         _externalChat = externalChat;
@@ -125,16 +128,24 @@ public class DashboardHub : Hub<IDashboardClient>
         if (userId == null)
             return new(false, "Not authenticated", null);
 
-        if (!GuidUlidCodec.TryDecode(broadcasterId, out Guid tenantId))
+        if (
+            !GuidUlidCodec.TryDecode(broadcasterId, out Guid tenantId)
+            || !Guid.TryParse(userId, out Guid callerId)
+        )
             return new(false, "Access denied", null);
 
         // Every push targets the dashed-Guid group name, whichever form the client joined with.
         broadcasterId = tenantId.ToString();
-        if (!await _access.CanResolveTenantAsync(userId, broadcasterId))
+        IReadOnlyList<string>? granted = await _dashboardAccess.AdmitAsync(
+            callerId,
+            tenantId,
+            eventClasses
+        );
+        if (granted is null)
             return new(false, "Access denied", null);
 
         ChannelContext? ctx = _registry.Get(tenantId);
-        eventClasses = await GrantedClassesAsync(userId, tenantId, eventClasses);
+        eventClasses = granted;
 
         ConcurrentDictionary<string, ChannelWatch> channels = _connections.Track(Context).Channels;
 
@@ -197,29 +208,6 @@ public class DashboardHub : Hub<IDashboardClient>
         };
 
         return new(true, null, status, eventClasses);
-    }
-
-    /// <summary>Gate 2 per class: keeps only the classes whose read action the caller holds in this channel.</summary>
-    private async Task<IReadOnlyList<string>> GrantedClassesAsync(
-        string userId,
-        Guid tenantId,
-        IReadOnlyList<string> requested
-    )
-    {
-        if (tenantId == Guid.Empty || !Guid.TryParse(userId, out Guid callerId))
-            return [];
-        List<string> granted = [];
-        foreach (string eventClass in requested)
-        {
-            Result<bool> allowed = await _authorization.AuthorizeActionAsync(
-                callerId,
-                tenantId,
-                DashboardEventClasses.ReadActionFor(eventClass)
-            );
-            if (allowed is { IsSuccess: true, Value: true })
-                granted.Add(eventClass);
-        }
-        return granted;
     }
 
     /// <summary>
