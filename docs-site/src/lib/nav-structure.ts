@@ -180,6 +180,7 @@ export const navStructure: Record<string, NavGroupDef[]> = {
         'settings/features',
         'settings/permissions',
         'settings/permits',
+        'settings/permission-keys',
         'settings/readability',
         'settings/white-label-bot',
         'settings/ad-scheduler',

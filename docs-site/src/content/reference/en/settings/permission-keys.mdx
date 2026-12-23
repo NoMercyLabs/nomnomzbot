@@ -1,0 +1,632 @@
+---
+title: Permission keys
+description: Every permission key you can use with !permit, what each one lets someone do, and which role has it at the start.
+---
+
+{/* Written by scripts/gen-permission-keys.mjs. Run that script instead of editing this page. */}
+
+This is the full list of permission keys: 272 in total.
+You can give 248 of them to one person with `!permit`.
+The other 24 are [at the end](#keys-you-cannot-give-with-permit), because the bot does not let you hand them out.
+
+To give one, type the person's name, the key and the number of minutes:
+
+```text
+!permit @viewername chat:link:preview 30
+```
+
+Type the key exactly as it is here, in small letters.
+Leave the minutes out and the permit never ends.
+[Permits](/reference/settings/permits) explains who may give one and how to take it back.
+
+Each table also shows the role that has the permission at the start.
+That role and every role above it can already do it, so those people need no permit.
+You can change the role for most of them on the [Permissions](/reference/settings/permissions) page.
+
+## Ads
+
+| Key | What it lets someone do | Who has it at the start |
+| --- | --- | --- |
+| `ads:policy:manage` | Change when the bot starts or delays ads on its own. | Broadcaster |
+| `ads:policy:read` | See the rules for automatic ads and what the bot did. | Moderator |
+
+## Analytics
+
+| Key | What it lets someone do | Who has it at the start |
+| --- | --- | --- |
+| `analytics:read` | See the numbers about the channel and its streams. | Moderator |
+| `analytics:viewer:read` | See the list of viewers and how active each one is. | Moderator |
+
+## Automation
+
+| Key | What it lets someone do | Who has it at the start |
+| --- | --- | --- |
+| `automation:tokens:read` | See which outside tools, such as a Stream Deck, have a key. | Editor |
+
+## Billing
+
+| Key | What it lets someone do | Who has it at the start |
+| --- | --- | --- |
+| `billing:manage` | Buy, change or cancel the paid plan and open the payment page. | Broadcaster |
+| `billing:read` | See the plan, usage, limits and invoices. | Broadcaster |
+
+## Bot manager
+
+| Key | What it lets someone do | Who has it at the start |
+| --- | --- | --- |
+| `bot:manager:author` | Build commands, timers, pipelines, widgets, sounds and voices for the channel. | Broadcaster |
+
+## Bundles
+
+| Key | What it lets someone do | Who has it at the start |
+| --- | --- | --- |
+| `bundles:export` | Save parts of the bot setup as a bundle file. | Moderator |
+| `bundles:import` | Check, install and remove bundles from a file or the marketplace. | Moderator |
+| `bundles:publish` | Publish bundles to the marketplace under the channel's name. | Broadcaster |
+| `bundles:read` | See the installed bundles and browse the marketplace. | Moderator |
+
+## Channel
+
+| Key | What it lets someone do | Who has it at the start |
+| --- | --- | --- |
+| `channel:brandedcontent:write` | Mark the stream as paid or sponsored content. | Editor |
+| `channel:ccl:write` | Set the content warnings shown on the stream. | Editor |
+| `channel:extensions:write` | Change which Twitch extensions are active on the channel. | Moderator |
+| `channel:game:write` | Change the category or game of the stream. | Moderator |
+| `channel:language:write` | Change which language Twitch lists the stream under. | Moderator |
+| `channel:tags:write` | Change the tags that help viewers find the stream. | Moderator |
+| `channel:title:write` | Change the stream title and the other stream details. | Moderator |
+
+## Channel bot
+
+| Key | What it lets someone do | Who has it at the start |
+| --- | --- | --- |
+| `channelbot:read` | See the status of the channel's bot account and its Twitch access. | Broadcaster |
+
+## Chat
+
+| Key | What it lets someone do | Who has it at the start |
+| --- | --- | --- |
+| `chat:announce` | Post a chat message that stands out in a colored box. | Moderator |
+| `chat:html:external-links` | Post clickable links to sites that are not on the channel's safe list. | Moderator |
+| `chat:html:render` | Style their chat messages so they look special on the chat overlay. | Twitch subscriber |
+| `chat:link:preview` | Show a preview card for the links they post in chat. | Twitch subscriber |
+| `chat:read` | Read and search chat and its history in the dashboard. | Moderator |
+| `chat:send` | Send chat messages and whispers as themselves or as the bot. | Moderator |
+| `chat:viewer:read` | Read the live chat and viewer profiles when signed in. | Everyone |
+| `chat:viewer:send` | Send chat messages under their own name from the website. | Everyone |
+| `chat:whisper:send` | Send a private message to a viewer. | Editor |
+
+## Chat polls
+
+| Key | What it lets someone do | Who has it at the start |
+| --- | --- | --- |
+| `chatpolls:read` | See the chat polls with their choices and results. | Moderator |
+| `chatpolls:write` | Open and close a poll in chat. | Moderator |
+
+## Chat triggers
+
+| Key | What it lets someone do | Who has it at the start |
+| --- | --- | --- |
+| `chattriggers:read` | See the chat words that make the bot reply. | Moderator |
+| `chattriggers:write` | Add, change and delete chat words that make the bot reply. | Moderator |
+
+## Commands
+
+| Key | What it lets someone do | Who has it at the start |
+| --- | --- | --- |
+| `commands:builtin:read` | See the commands that come with the bot. | Moderator |
+| `commands:builtin:write` | Change the commands that come with the bot. | Moderator |
+| `commands:read` | See every command, its replies and the ready-made presets. | Moderator |
+| `commands:write` | Add, change and delete commands, and switch built-in commands on or off. | Moderator |
+
+## Community
+
+| Key | What it lets someone do | Who has it at the start |
+| --- | --- | --- |
+| `community:read` | See the viewers, their profiles and community numbers. | Moderator |
+| `community:trust:write` | Move one viewer up or down a trust level in this channel. | Moderator |
+
+## Custom data
+
+| Key | What it lets someone do | Who has it at the start |
+| --- | --- | --- |
+| `customdata:read` | See the outside data feeds, such as a heart rate sensor. | Moderator |
+| `customdata:write` | Add, change, test and delete outside data feeds. | Moderator |
+
+## Dashboard
+
+| Key | What it lets someone do | Who has it at the start |
+| --- | --- | --- |
+| `dashboard:read` | Open this channel's dashboard and see its overview. | Moderator |
+| `dashboard:recap:build` | Build and save the summary of a past stream. | Broadcaster |
+| `dashboard:replay` | Show a past alert on stream again. | Moderator |
+
+## Economy
+
+| Key | What it lets someone do | Who has it at the start |
+| --- | --- | --- |
+| `economy:account:adjust` | Add or take away a viewer's points by hand. | Moderator |
+| `economy:account:freeze` | Stop a viewer from spending or earning points. | Moderator |
+| `economy:account:read` | See the point balance of another viewer. | Moderator |
+| `economy:accounts:read` | See how many points each viewer has saved up. | Moderator |
+| `economy:catalog:create` | Put new things in the shop that viewers buy with points. | Moderator |
+| `economy:catalog:delete` | Delete items from the points shop. | Moderator |
+| `economy:catalog:purchase` | Buy items in the points shop with their own points. | Everyone |
+| `economy:catalog:purchases:read` | See what viewers bought in the shop. | Moderator |
+| `economy:catalog:read` | Browse the points shop. | Everyone |
+| `economy:catalog:refund` | Give a viewer their points back for a shop purchase. | Lead moderator |
+| `economy:catalog:update` | Edit a shop item, such as its name or its price. | Moderator |
+| `economy:config:read` | See how the channel's points are set up. | Moderator |
+| `economy:config:write` | Change how the channel's points are set up. | Moderator |
+| `economy:consent:read` | See whether they agreed to play with points. | Everyone |
+| `economy:consent:revoke` | Withdraw their agreement to play points games. | Everyone |
+| `economy:consent:write` | Agree to play points games. | Everyone |
+| `economy:earning` | Earn points by watching and taking part. | Everyone |
+| `economy:earning-rules:delete` | Delete a rule, so that activity no longer gives viewers points. | Moderator |
+| `economy:earning-rules:read` | See how viewers can earn points. | Moderator |
+| `economy:earning-rules:write` | Add and change the ways viewers earn points. | Moderator |
+| `economy:games:history:read` | See their own past game results. | Everyone |
+| `economy:games:play` | Bet their own points in the points games. | Everyone |
+| `economy:games:read` | See which points games can be played. | Everyone |
+| `economy:games:write` | Change and reset the odds and bets of the points games. | Moderator |
+| `economy:jars:contribute` | Put their own points into a savings jar. | Everyone |
+| `economy:jars:create` | Start a new shared savings jar. | Everyone |
+| `economy:jars:delete` | Delete a shared savings jar. | Moderator |
+| `economy:jars:history:read` | See who put in and took out points of a jar. | Everyone |
+| `economy:jars:invite` | Invite others to a savings jar. | Everyone |
+| `economy:jars:membership:accept` | Accept an invite to join a savings jar. | Everyone |
+| `economy:jars:membership:revoke` | Leave a savings jar or remove a member from it. | Everyone |
+| `economy:jars:read` | See the shared savings jars. | Everyone |
+| `economy:jars:update` | Change a shared savings jar. | Moderator |
+| `economy:jars:withdraw` | Take saved points back out of a shared savings jar. | Everyone |
+| `economy:leaderboards:config:delete` | Delete a leaderboard, so viewers no longer see that ranking. | Moderator |
+| `economy:leaderboards:config:read` | See how the leaderboards are set up. | Moderator |
+| `economy:leaderboards:config:write` | Add leaderboards and choose what each one ranks. | Moderator |
+| `economy:leaderboards:opt-in` | Show their own name on the leaderboards. | Everyone |
+| `economy:leaderboards:opt-out` | Hide their own name from the leaderboards. | Everyone |
+| `economy:leaderboards:read` | See who has the most, ranked from first place down. | Everyone |
+| `economy:ledger:read` | See every change to a viewer's points. | Moderator |
+| `economy:transfer:write` | Give some of their own points to another viewer. | Everyone |
+
+## Engagement
+
+| Key | What it lets someone do | Who has it at the start |
+| --- | --- | --- |
+| `engagement:read` | See how the bot greets viewers and rewards loyalty. | Moderator |
+| `engagement:write` | Change how the bot greets viewers and rewards loyalty. | Moderator |
+
+## Event journal
+
+| Key | What it lets someone do | Who has it at the start |
+| --- | --- | --- |
+| `eventstore:journal:read` | Read the full record of everything that happened on the channel. | Broadcaster |
+| `eventstore:projection:read` | See the totals and lists built from the channel's record. | Moderator |
+| `eventstore:projection:rebuild` | Build those totals and lists again from the channel's record. | Broadcaster |
+| `eventstore:replay:republish` | Send past events out again to overlays and tools. | Broadcaster |
+| `eventstore:replay:write` | Play past events through the bot again. | Broadcaster |
+
+## Event responses
+
+| Key | What it lets someone do | Who has it at the start |
+| --- | --- | --- |
+| `eventresponses:read` | See what the bot does on follows, subs, raids and other Twitch events. | Moderator |
+| `eventresponses:write` | Change, test and reset what the bot does on an event. | Moderator |
+
+## Features
+
+| Key | What it lets someone do | Who has it at the start |
+| --- | --- | --- |
+| `feature:read` | See which parts of the bot are on or off for this channel. | Moderator |
+| `feature:write` | Switch features of the bot on or off. | Moderator |
+
+## Federation
+
+| Key | What it lets someone do | Who has it at the start |
+| --- | --- | --- |
+| `federation:optin:delete` | Stop sharing with other bot servers. | Lead moderator |
+| `federation:optin:read` | See what this channel shares with other bot servers. | Lead moderator |
+| `federation:optin:write` | Start or change sharing with other bot servers. | Lead moderator |
+
+## Games
+
+| Key | What it lets someone do | Who has it at the start |
+| --- | --- | --- |
+| `games:session:cancel` | Cancel a game round that is running. | Moderator |
+| `games:session:read` | See the game that runs on stream and past rounds. | Moderator |
+| `games:session:start` | Start a game round on stream. | Moderator |
+
+## Giveaways
+
+| Key | What it lets someone do | Who has it at the start |
+| --- | --- | --- |
+| `giveaways:codes:write` | See and manage the prize codes, such as game keys. | Broadcaster |
+| `giveaways:read` | See giveaways, who entered and who won. | Moderator |
+| `giveaways:write` | Set up, open, close and draw giveaways. | Moderator |
+
+## Guest Star
+
+| Key | What it lets someone do | Who has it at the start |
+| --- | --- | --- |
+| `guest-star:read` | See the Guest Star settings, session and invites. | Moderator |
+| `guest-star:write` | Run Guest Star sessions, invite guests and place them on screen. | Lead moderator |
+
+## Individual permissions
+
+| Key | What it lets someone do | Who has it at the start |
+| --- | --- | --- |
+| `permit:issue` | Give one person a temporary role or permission, and take it back. | Broadcaster |
+
+## Integrations
+
+| Key | What it lets someone do | Who has it at the start |
+| --- | --- | --- |
+| `integration:read` | See which outside services are connected. | Moderator |
+| `integration:revoke-all` | Cut off the bot's saved access to every connected service at once. | Broadcaster |
+| `integration:write` | Connect and disconnect services such as Spotify. | Editor |
+
+## Live operations
+
+| Key | What it lets someone do | Who has it at the start |
+| --- | --- | --- |
+| `live-ops:ads:read` | See when the next ads are due. | Moderator |
+| `live-ops:ads:write` | Start an ad break or push the next one back. | Editor |
+| `live-ops:clips:write` | Make clips, see them and upload one to YouTube. | Moderator |
+| `live-ops:marker:create` | Put a marker in the stream to find a moment later. | Moderator |
+| `live-ops:polls:read` | See Twitch polls and the history of polls and predictions. | Moderator |
+| `live-ops:polls:write` | Start a poll that viewers vote in on Twitch, and end it. | Moderator |
+| `live-ops:predictions:read` | See the predictions that viewers bet channel points on. | Moderator |
+| `live-ops:predictions:write` | Start a prediction, then pick the winning outcome or end it. | Moderator |
+| `live-ops:raids:read` | See the rules that rank who to raid. | Moderator |
+| `live-ops:raids:write` | Start and cancel a raid, and change who is suggested. | Editor |
+| `live-ops:schedule:read` | See the stream schedule and its calendar file. | Moderator |
+| `live-ops:schedule:write` | Add, change and delete planned streams and schedule settings. | Moderator |
+
+## Media
+
+| Key | What it lets someone do | Who has it at the start |
+| --- | --- | --- |
+| `media:moderate` | Approve, reject, skip and reorder videos viewers sent in. | Moderator |
+| `media:read` | See the videos viewers sent in, the player and its settings. | Moderator |
+| `media:write` | Change the price, limits and rules for sending in videos. | Moderator |
+
+## Moderation
+
+| Key | What it lets someone do | Who has it at the start |
+| --- | --- | --- |
+| `moderation:action:read` | See the log of what moderators and the bot did. | Moderator |
+| `moderation:automod:read` | See how the bot's own automatic moderation is set. | Moderator |
+| `moderation:automod:twitch:manage` | Change how strict Twitch AutoMod is for the channel. | Broadcaster |
+| `moderation:automod:twitch:read` | See how strict Twitch AutoMod is set. | Moderator |
+| `moderation:automod:write` | Change how the bot's own automatic moderation works. | Lead moderator |
+| `moderation:ban` | Ban viewers from chat and clean up spam copies of their names. | Moderator |
+| `moderation:blocklist:write` | Add and remove blocked words, here or in every channel they moderate. | Lead moderator |
+| `moderation:chat:settings:read` | See chat rules such as slow mode and followers only. | Moderator |
+| `moderation:chat:settings:write` | Change chat rules such as slow mode and followers only. | Moderator |
+| `moderation:chatcolor:write` | Change the color of the bot's name in chat. | Moderator |
+| `moderation:delete_message` | Delete one chat message or clear the whole chat. | Moderator |
+| `moderation:escalation:read` | See what happens when a viewer breaks a rule again. | Moderator |
+| `moderation:escalation:write` | Change the steps for repeat offenses and reset a viewer's count. | Lead moderator |
+| `moderation:evidence:build` | Collect a viewer's messages and history into an evidence file. | Moderator |
+| `moderation:filter:read` | See the chat filters and blocked words, and test a filter. | Moderator |
+| `moderation:filter:write` | Add, change and delete chat filters and rules. | Lead moderator |
+| `moderation:history:read` | See earlier actions such as bans, for the channel or one viewer. | Moderator |
+| `moderation:history:write` | Add a note to the moderation history of a viewer. | Moderator |
+| `moderation:massban:optout` | Decide whether mass bans by moderators reach this channel. | Broadcaster |
+| `moderation:networkblock:optin` | Decide whether blocks from the bot's operators apply here. | Broadcaster |
+| `moderation:note:write` | Add, change and delete private notes about a viewer. | Moderator |
+| `moderation:nuke:read` | See the past mass cleanups of chat. | Lead moderator |
+| `moderation:queue:read` | See the messages held for review and the raid checks. | Moderator |
+| `moderation:queue:resolve` | Approve or deny a message that is held for review. | Moderator |
+| `moderation:read` | See bans, moderators, safety status and shoutout ideas. | Moderator |
+| `moderation:report:file` | Report another viewer to the moderators. | Everyone |
+| `moderation:report:read` | See the reports viewers sent in. | Moderator |
+| `moderation:report:triage` | Close a viewer report with a decision. | Lead moderator |
+| `moderation:sharedban:read` | See which other channels share bans with this one. | Lead moderator |
+| `moderation:shieldmode:read` | See whether Shield Mode, Twitch's emergency chat lock, is on. | Moderator |
+| `moderation:shieldmode:write` | Switch Shield Mode on or off to lock chat down. | Lead moderator |
+| `moderation:shoutout` | Give shoutouts and set up the automatic ones. | Moderator |
+| `moderation:suspicioususer:write` | Mark a viewer as suspicious or change their moderation standing. | Lead moderator |
+| `moderation:timeout` | Stop a viewer from chatting for a set time. | Moderator |
+| `moderation:unban` | Lift a ban so the viewer can chat again. | Moderator |
+| `moderation:unbanrequest:read` | See the requests from banned viewers to come back. | Moderator |
+| `moderation:unbanrequest:resolve` | Approve or deny a request to lift a ban. | Lead moderator |
+| `moderation:usercontext:read` | See the full picture of one viewer, with the private notes. | Moderator |
+| `moderation:vip` | Give and take away VIP status. | Broadcaster |
+| `moderation:warn` | Send a viewer a warning they must accept before they chat again. | Moderator |
+
+## Music
+
+| Key | What it lets someone do | Who has it at the start |
+| --- | --- | --- |
+| `music:config:read` | See the music settings, song history and blocked songs. | Moderator |
+| `music:config:write` | Change the music and song request settings. | Moderator |
+| `music:library:write` | See the playlists of the connected music account. | Moderator |
+| `music:queue:moderate` | Open or close requests, and skip, move, remove or ban songs. | Moderator |
+| `music:queue:read` | See the song that plays now and the songs waiting. | Everyone |
+| `music:remote:control` | Set volume, seek, shuffle, repeat and pick the playback device. | Moderator |
+| `music:request:spotify` | Request songs that play through Spotify. | Everyone |
+| `music:request:submit` | Add a song to the queue from the song request page. | Everyone |
+| `music:request:youtube` | Request songs that play through YouTube. | Broadcaster |
+| `music:token:read` | See the secret link of the song request page. | Broadcaster |
+
+## Notifications
+
+| Key | What it lets someone do | Who has it at the start |
+| --- | --- | --- |
+| `notifications:dismiss` | Clear items from the list of things that need action. | Moderator |
+
+## OBS
+
+| Key | What it lets someone do | Who has it at the start |
+| --- | --- | --- |
+| `obs:config:read` | See whether OBS is connected to the bot. | Broadcaster |
+| `obs:control` | Switch scenes, change sources and set the volume in OBS. | Editor |
+| `obs:control:broadcast` | Start and stop the stream and recording, and send any OBS command. | Broadcaster |
+| `obs:scene:read` | See the scenes, sources and sound inputs in OBS right now. | Moderator |
+
+## Outgoing requests
+
+| Key | What it lets someone do | Who has it at the start |
+| --- | --- | --- |
+| `egress:allowlist:read` | See which websites the channel's scripts may contact. | Moderator |
+| `egress:allowlist:write` | Change which websites the channel's scripts may contact. | Editor |
+
+## Pipelines
+
+| Key | What it lets someone do | Who has it at the start |
+| --- | --- | --- |
+| `pipelines:read` | See the pipelines and what happened on their past runs. | Moderator |
+| `pipelines:validate` | Check a pipeline for mistakes without saving it. | Moderator |
+| `pipelines:write` | Add, change, delete and run pipelines, which act as the streamer. | Editor |
+
+## Pronouns
+
+| Key | What it lets someone do | Who has it at the start |
+| --- | --- | --- |
+| `pronouns:self:write` | Choose how the bot refers to them, such as she, he or they. | Everyone |
+
+## Quotes
+
+| Key | What it lets someone do | Who has it at the start |
+| --- | --- | --- |
+| `quotes:delete` | Delete a saved quote for good. | Moderator |
+| `quotes:read` | Read the saved quotes, or draw a random one. | VIP |
+| `quotes:write` | Add new quotes and fix existing ones. | VIP |
+
+## Random Responses
+
+| Key | What it lets someone do | Who has it at the start |
+| --- | --- | --- |
+| `picklists:delete` | Delete a list of random replies. | Moderator |
+| `picklists:read` | See the lists of random replies and try a pick. | Moderator |
+| `picklists:write` | Add and change lists of random replies. | Moderator |
+
+## Rewards
+
+| Key | What it lets someone do | Who has it at the start |
+| --- | --- | --- |
+| `reward:input:template` | Use fill-in words in rewards and commands, such as their own name. | Twitch subscriber |
+| `reward:manage` | Add, change and delete rewards, and control their timers. | Editor |
+| `reward:read` | See the channel point rewards, redemptions and reward timers. | Moderator |
+| `reward:redemption:fulfill` | Mark a redeemed reward as done. | Moderator |
+| `reward:redemption:read` | See which rewards viewers redeemed. | Moderator |
+| `reward:redemption:refund` | Cancel a redeemed reward and give the points back. | Moderator |
+| `reward:sync` | Copy rewards to and from Twitch, or create one there again. | Broadcaster |
+
+## Roles
+
+| Key | What it lets someone do | Who has it at the start |
+| --- | --- | --- |
+| `roles:read` | See who has which role and what each person may do. | Moderator |
+
+## Scripts
+
+| Key | What it lets someone do | Who has it at the start |
+| --- | --- | --- |
+| `code:script:author` | Write and run code scripts, which act as the streamer. | Editor |
+
+## SDK
+
+| Key | What it lets someone do | Who has it at the start |
+| --- | --- | --- |
+| `sdk:read` | Download the files needed to build widgets and scripts. | Moderator |
+
+## Sounds
+
+| Key | What it lets someone do | Who has it at the start |
+| --- | --- | --- |
+| `sounds:read` | See and listen to the sound clips and the sound mix. | Moderator |
+| `sounds:write` | Upload, change and delete sound clips, and change the sound mix. | Moderator |
+
+## Spam defense
+
+| Key | What it lets someone do | Who has it at the start |
+| --- | --- | --- |
+| `spam:detections:manage` | Undo a wrong spam verdict or unblock wrongly blocked followers. | Moderator |
+| `spam:detections:read` | See the spam and follow bots the protection caught. | Moderator |
+| `spam:lockdown:manage` | Start and end a lockdown during a spam attack. | Lead moderator |
+| `spam:lockdown:read` | See whether the channel is locked down against a spam attack. | Moderator |
+| `spam:policy:manage` | Change the spam protection and what it may do on its own. | Broadcaster |
+| `spam:policy:read` | See how the spam protection is set. | Moderator |
+
+## Stream
+
+| Key | What it lets someone do | Who has it at the start |
+| --- | --- | --- |
+| `stream:preset:write` | Save a title and category set to reuse later. | Moderator |
+| `stream:read` | See the stream details and search categories and channels. | Moderator |
+| `stream:schedule:write` | Change the planned stream times that viewers see on Twitch. | Moderator |
+
+## Supporters
+
+| Key | What it lets someone do | Who has it at the start |
+| --- | --- | --- |
+| `supporters:read` | See connected tip and membership services and what came in. | Moderator |
+
+## Text to speech
+
+| Key | What it lets someone do | Who has it at the start |
+| --- | --- | --- |
+| `tts:config:read` | See the speech settings, the word list and what was read aloud. | Moderator |
+| `tts:config:write` | Change the speech settings, the word list and the voice service key. | Moderator |
+| `tts:playback:control` | Skip, pause, resume and clear the speech that is playing. | Moderator |
+| `tts:queue:review` | See messages waiting to be read aloud, and approve or reject them. | Moderator |
+| `tts:uservoice:write` | Pick or clear the voice that reads a viewer's messages aloud. | Moderator |
+| `tts:voice:read` | See the available voices and which voice a viewer uses. | Moderator |
+| `tts:voice:test` | Play a test with a voice, also on the overlay. | Moderator |
+
+## Timers
+
+| Key | What it lets someone do | Who has it at the start |
+| --- | --- | --- |
+| `timers:read` | See the messages the bot posts on a timer. | Moderator |
+| `timers:write` | Add, change, delete, pause and bring back timed messages. | Moderator |
+
+## Trust
+
+| Key | What it lets someone do | Who has it at the start |
+| --- | --- | --- |
+| `trust:policy:manage` | Change the rules for who the bot trusts and acts against. | Broadcaster |
+| `trust:policy:read` | See the rules for who the bot trusts. | Moderator |
+
+## Twitch
+
+| Key | What it lets someone do | Who has it at the start |
+| --- | --- | --- |
+| `twitch:diagnostics:read` | See which Twitch access is missing and ask for it again. | Moderator |
+
+## Twitch events
+
+| Key | What it lets someone do | Who has it at the start |
+| --- | --- | --- |
+| `eventsub:read` | See which Twitch events the bot listens to. | Moderator |
+| `eventsub:subscribe` | Start listening to a Twitch event and repair the list. | Editor |
+| `eventsub:unsubscribe` | Stop the bot from listening to a Twitch event. | Editor |
+
+## Viewer data
+
+| Key | What it lets someone do | Who has it at the start |
+| --- | --- | --- |
+| `viewerdata:read` | See the counters and notes the bot keeps for each viewer. | Moderator |
+| `viewerdata:write` | Change or delete the counters the bot keeps for a viewer. | Moderator |
+
+## Voice triggers
+
+| Key | What it lets someone do | Who has it at the start |
+| --- | --- | --- |
+| `voicetriggers:read` | See the spoken phrases the bot listens for and the listener link. | Moderator |
+| `voicetriggers:write` | Add, change and delete spoken phrases the bot listens for. | Moderator |
+
+## VTube Studio
+
+| Key | What it lets someone do | Who has it at the start |
+| --- | --- | --- |
+| `vts:config:read` | See the VTube Studio connection and what it offers. | Moderator |
+| `vts:config:write` | Connect VTube Studio to the bot and replace its key. | Broadcaster |
+| `vts:control` | Trigger actions on the VTube Studio avatar. | Moderator |
+
+## Webhooks
+
+| Key | What it lets someone do | Who has it at the start |
+| --- | --- | --- |
+| `webhooks:inbound:read` | See the links other services use to send events in. | Moderator |
+| `webhooks:inbound:write` | Add, change and delete links other services send events to. | Editor |
+| `webhooks:outbound:read` | See where the bot sends events and whether they arrived. | Moderator |
+| `webhooks:outbound:write` | Add, change, test and delete places the bot sends events to. | Editor |
+
+## Widgets
+
+| Key | What it lets someone do | Who has it at the start |
+| --- | --- | --- |
+| `widget:compile` | Build a widget from its code so it can go on screen. | Editor |
+| `widget:install` | Add a widget from the gallery to the channel. | Editor |
+| `widget:read` | See the overlays, widgets and templates, including the overlay link. | Moderator |
+| `widget:rollback` | Put an older version of a widget back. | Editor |
+| `widget:version:read` | See the code of earlier versions of a widget. | Moderator |
+| `widget:write` | Add, change and delete widgets, and replace the overlay link. | Editor |
+
+## Keys you cannot give with !permit
+
+The bot refuses a permit for these 24 keys.
+A person needs the role in the last column to use one.
+
+### Automation
+
+| Key | What it lets someone do | Who has it at the start |
+| --- | --- | --- |
+| `automation:tokens:write` | Create, renew and remove keys that let outside tools run the bot. | Broadcaster |
+
+### Channel bot
+
+| Key | What it lets someone do | Who has it at the start |
+| --- | --- | --- |
+| `channelbot:connect` | Let the bot chat under the channel's own bot name. | Broadcaster |
+| `channelbot:disconnect` | Stop the bot from chatting under the channel's own bot name. | Broadcaster |
+
+### Discord
+
+| Key | What it lets someone do | Who has it at the start |
+| --- | --- | --- |
+| `discord:config:read` | See the messages the bot posts on Discord and the live role. | Moderator |
+| `discord:config:write` | Add, change and delete the Discord messages and the live role. | Lead moderator |
+| `discord:connection:read` | See which Discord server is linked and its status. | Moderator |
+| `discord:connection:write` | Disconnect Discord and switch the live posts on or off. | Broadcaster |
+| `discord:dispatch:read` | See the history of what the bot posted on Discord. | Moderator |
+| `discord:optin:write` | Add a person to a Discord role or remove them from it. | Lead moderator |
+| `discord:role:read` | See the Discord roles the bot can hand out. | Moderator |
+| `discord:role:write` | Change the Discord roles the bot hands out and post the sign-up button. | Lead moderator |
+
+### Event journal
+
+| Key | What it lets someone do | Who has it at the start |
+| --- | --- | --- |
+| `eventstore:export` | Download the full record of the channel. | Broadcaster |
+| `eventstore:import` | Load a downloaded channel record into this channel. | Broadcaster |
+| `eventstore:import:legacy` | Bring the channel history over from the old bot. | Broadcaster |
+
+### Moderation
+
+| Key | What it lets someone do | Who has it at the start |
+| --- | --- | --- |
+| `moderation:massban` | Ban a list of accounts, such as a follow-bot wave, in every channel the person moderates. | Moderator |
+| `moderation:moderator:write` | Give a viewer moderator rights on Twitch, or take them away. | Broadcaster |
+| `moderation:nuke` | Remove a whole wave of messages or accounts at once, and undo it. | Lead moderator |
+| `moderation:sharedban:write` | Change ban sharing and which channels are trusted for it. | Lead moderator |
+
+### Music
+
+| Key | What it lets someone do | Who has it at the start |
+| --- | --- | --- |
+| `music:control:write` | Let outside tools run pipelines that control the streamer's music. | Moderator |
+| `music:token:rotate` | Replace the secret link of the song request page. | Broadcaster |
+
+### OBS
+
+| Key | What it lets someone do | Who has it at the start |
+| --- | --- | --- |
+| `obs:config:write` | Set up the OBS connection and replace its secret key. | Broadcaster |
+
+### Roles
+
+| Key | What it lets someone do | Who has it at the start |
+| --- | --- | --- |
+| `roles:manage` | Give and take roles, and decide which role each action needs. | Broadcaster |
+
+### Setup
+
+| Key | What it lets someone do | Who has it at the start |
+| --- | --- | --- |
+| `setup:write` | Change channel settings, remove the bot or delete the channel. | Broadcaster |
+
+### Supporters
+
+| Key | What it lets someone do | Who has it at the start |
+| --- | --- | --- |
+| `supporters:config:write` | Connect and remove tip and membership services. | Broadcaster |
+
+## Related pages
+
+- [Permits](/reference/settings/permits)
+- [Permissions](/reference/settings/permissions)
+- [Built-in commands](/reference/commands/built-in-commands)
