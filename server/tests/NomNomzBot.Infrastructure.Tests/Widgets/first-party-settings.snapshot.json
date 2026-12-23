@@ -10536,7 +10536,8 @@
             "thanks": "String Thanks for watching! You spent {duration} with us.",
             "hours.unit.one": "String hour",
             "hours.unit.other": "String hours",
-            "hypeTrain": "String Hype train reached level {level}."
+            "hypeTrain": "String Hype train reached level {level}.",
+            "more": "String +{count} more"
           }
         },
         {
@@ -11365,7 +11366,8 @@
         "thanks": "String Thanks for watching! You spent {duration} with us.",
         "hours.unit.one": "String hour",
         "hours.unit.other": "String hours",
-        "hypeTrain": "String Hype train reached level {level}."
+        "hypeTrain": "String Hype train reached level {level}.",
+        "more": "String +{count} more"
       },
       "layout": "String credits",
       "maxHeight": "Int32 0",

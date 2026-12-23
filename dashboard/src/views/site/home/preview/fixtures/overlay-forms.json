@@ -553,7 +553,8 @@
             "thanks": "Thanks for watching! You spent {duration} with us.",
             "hours.unit.one": "hour",
             "hours.unit.other": "hours",
-            "hypeTrain": "Hype train reached level {level}."
+            "hypeTrain": "Hype train reached level {level}.",
+            "more": "+{count} more"
           }
         },
         {
