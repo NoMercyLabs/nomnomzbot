@@ -22,7 +22,8 @@ namespace NomNomzBot.Infrastructure.Platform.Persistence.Interceptors;
 /// <summary>Raises <see cref="AccessChangeSignal"/> after a save that touches what an open connection rests on.</summary>
 public sealed class AccessChangeInterceptor(AccessChangeSignal signal) : SaveChangesInterceptor
 {
-    // An empty list means any change of the row counts; else only a change of a named property.
+    // An empty list means any change of the row counts. Else only a delete or a change of a named property does:
+    // a new row of that kind takes no access away, and every first-time chatter adds some.
     private static readonly Dictionary<Type, string[]> Watched = new()
     {
         [typeof(AuthSession)] = [nameof(AuthSession.RevokedAt)],
@@ -81,7 +82,8 @@ public sealed class AccessChangeInterceptor(AccessChangeSignal signal) : SaveCha
 
         return entry.State switch
         {
-            EntityState.Added or EntityState.Deleted => true,
+            EntityState.Deleted => true,
+            EntityState.Added => properties.Length == 0,
             EntityState.Modified => properties.Length == 0
                 || properties.Any(name => entry.Property(name).IsModified),
             _ => false,
