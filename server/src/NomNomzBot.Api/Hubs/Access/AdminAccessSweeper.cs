@@ -15,7 +15,7 @@ using Microsoft.AspNetCore.SignalR;
 using Microsoft.EntityFrameworkCore;
 using NomNomzBot.Api.Hubs.Clients;
 using NomNomzBot.Application.Abstractions.Persistence;
-using NomNomzBot.Application.Contracts.Authorization;
+using NomNomzBot.Domain.Identity;
 
 namespace NomNomzBot.Api.Hubs.Access;
 
