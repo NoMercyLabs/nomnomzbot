@@ -110,7 +110,7 @@ internal sealed class ApiTestDbContext : DbContext, IApplicationDbContext
     public DbSet<Domain.Moderation.Entities.ModeratorMassBanOptIn> ModeratorMassBanOptIns =>
         throw new NotSupportedException();
     public DbSet<Domain.Moderation.Entities.NetworkBlock> NetworkBlocks =>
-        throw new NotSupportedException();
+        Set<Domain.Moderation.Entities.NetworkBlock>();
     public DbSet<Domain.Moderation.Entities.UserModerationHistory> UserModerationHistories =>
         throw new NotSupportedException();
     public DbSet<Domain.Moderation.Entities.ModerationHistoryEntry> ModerationHistoryEntries =>
@@ -220,6 +220,13 @@ internal sealed class ApiTestDbContext : DbContext, IApplicationDbContext
         // Management memberships — the channel list lazily grants Moderator from the caller's Twitch mod list.
         b.Entity<ChannelMembership>().HasKey(e => e.Id);
 
+        // The rest of what the real RoleResolver, PermitService and action gate read.
+        b.Entity<ChannelCommunityStanding>().HasKey(e => e.Id);
+        b.Entity<ActionDefinition>().HasKey(e => e.Id);
+        b.Entity<ChannelActionOverride>().HasKey(e => e.Id);
+        b.Entity<PermitGrant>().HasKey(e => e.Id);
+        b.Entity<Domain.Moderation.Entities.NetworkBlock>().HasKey(e => e.Id);
+
         // The admin channel diagnostics read: a channel's pipeline runs and the name of its billing tier.
         b.Entity<PipelineExecution>().HasKey(e => e.Id);
         b.Entity<PipelineExecution>().Ignore(e => e.Pipeline);
@@ -267,6 +274,11 @@ internal sealed class ApiTestDbContext : DbContext, IApplicationDbContext
         typeof(IamRoleAssignment),
         typeof(IamAuditLog),
         typeof(ChannelMembership),
+        typeof(ChannelCommunityStanding),
+        typeof(ActionDefinition),
+        typeof(ChannelActionOverride),
+        typeof(PermitGrant),
+        typeof(Domain.Moderation.Entities.NetworkBlock),
         typeof(PipelineExecution),
         typeof(Pipeline),
         typeof(User),
@@ -408,10 +420,10 @@ internal sealed class ApiTestDbContext : DbContext, IApplicationDbContext
     public DbSet<ProjectionCheckpoint> ProjectionCheckpoints => throw new NotSupportedException();
     public DbSet<ChannelMembership> ChannelMemberships => Set<ChannelMembership>();
     public DbSet<ChannelCommunityStanding> ChannelCommunityStandings =>
-        throw new NotSupportedException();
-    public DbSet<ActionDefinition> ActionDefinitions => throw new NotSupportedException();
-    public DbSet<ChannelActionOverride> ChannelActionOverrides => throw new NotSupportedException();
-    public DbSet<PermitGrant> PermitGrants => throw new NotSupportedException();
+        Set<ChannelCommunityStanding>();
+    public DbSet<ActionDefinition> ActionDefinitions => Set<ActionDefinition>();
+    public DbSet<ChannelActionOverride> ChannelActionOverrides => Set<ChannelActionOverride>();
+    public DbSet<PermitGrant> PermitGrants => Set<PermitGrant>();
     public DbSet<ChannelMissingScope> ChannelMissingScopes => throw new NotSupportedException();
     public DbSet<IamPermission> IamPermissions => Set<IamPermission>();
     public DbSet<IamRole> IamRoles => Set<IamRole>();

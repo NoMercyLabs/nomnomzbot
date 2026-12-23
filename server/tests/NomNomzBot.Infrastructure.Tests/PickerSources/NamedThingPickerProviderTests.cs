@@ -231,19 +231,20 @@ public sealed class NamedThingPickerProviderTests
         );
         Result<PipelineOptionListResult> second = await provider.GetOptionsAsync(
             Broadcaster,
-            PickerAsk.Of(page: new PaginationParams(Page: 2, PageSize: 4))
+            PickerAsk.Of(page: new PaginationParams(Page: 2, PageSize: 3))
         );
 
         Assert.Equal(PipelineActionFieldKind.PermitToken, provider.Kind);
+        // Broadcaster is reserved for the channel owner, so it is never offered.
         Assert.Equal(
-            ["moderator", "leadmoderator", "editor", "broadcaster", "chat:send_as_bot"],
+            ["moderator", "leadmoderator", "editor", "chat:send_as_bot"],
             PickerAsk.Values(all)
         );
         Assert.Equal("Role", all.Value.Items[0].SecondaryText);
-        Assert.Equal("Speak as the bot", all.Value.Items[4].SecondaryText);
+        Assert.Equal("Speak as the bot", all.Value.Items[3].SecondaryText);
         Assert.Equal(["chat:send_as_bot"], PickerAsk.Values(searched));
         Assert.Equal(["chat:send_as_bot"], PickerAsk.Values(second));
-        Assert.Equal(5, second.Value.TotalCount);
+        Assert.Equal(4, second.Value.TotalCount);
     }
 
     [Fact]

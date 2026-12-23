@@ -170,6 +170,8 @@ public sealed class ChannelPermissionsBroadcastHandlerTests
     [Theory]
     [InlineData(typeof(ManagementRoleChangedEvent))]
     [InlineData(typeof(ActionLevelOverriddenEvent))]
+    [InlineData(typeof(PermitGrantedEvent))]
+    [InlineData(typeof(PermitRevokedEvent))]
     public void Handler_satisfies_the_assembly_scan_predicate(Type eventType)
     {
         Type handlerType = typeof(ChannelPermissionsBroadcastHandler);

@@ -212,6 +212,138 @@ public sealed class PermitServiceTests
         (await resolver.ResolveEffectiveLevelAsync(Target, Channel)).Value.Should().Be(0);
     }
 
+    private static void SeedOwnedChannel(AuthDbContext db) =>
+        db.Channels.Add(
+            new()
+            {
+                Id = Channel,
+                OwnerUserId = Owner,
+                TwitchChannelId = "12345",
+                Name = "owned",
+                NameNormalized = "owned",
+                IsOnboarded = true,
+            }
+        );
+
+    [Theory]
+    [InlineData(ManagementRole.Broadcaster)]
+    [InlineData((ManagementRole)99)]
+    public async Task GrantRole_refuses_a_role_that_nobody_can_be_given_even_from_the_owner(
+        ManagementRole role
+    )
+    {
+        (PermitService sut, AuthDbContext db, RecordingEventBus bus, RoleResolver resolver) =
+            Build();
+        SeedOwnedChannel(db);
+        await db.SaveChangesAsync();
+
+        Result<PermitGrantDto> result = await sut.GrantRoleAsync(
+            Channel,
+            Target,
+            role,
+            Owner,
+            expiresAt: null,
+            reason: null
+        );
+
+        result.IsSuccess.Should().BeFalse();
+        result.ErrorCode.Should().Be("VALIDATION_FAILED");
+        db.PermitGrants.Should().BeEmpty();
+        bus.Published.Should().BeEmpty();
+        (await resolver.ResolveEffectiveLevelAsync(Target, Channel)).Value.Should().Be(0);
+    }
+
+    [Theory]
+    [InlineData("mod", ManagementRole.Moderator)]
+    [InlineData("MODERATOR", ManagementRole.Moderator)]
+    [InlineData("supermod", ManagementRole.LeadModerator)]
+    [InlineData("leadmod", ManagementRole.LeadModerator)]
+    [InlineData("LeadModerator", ManagementRole.LeadModerator)]
+    [InlineData("editor", ManagementRole.Editor)]
+    public async Task Revoke_takes_a_role_back_by_every_name_that_grants_it(
+        string name,
+        ManagementRole role
+    )
+    {
+        (PermitService sut, AuthDbContext db, RecordingEventBus bus, RoleResolver resolver) =
+            Build();
+        SeedOwnedChannel(db);
+        await db.SaveChangesAsync();
+        await sut.GrantRoleAsync(Channel, Target, role, Owner, null, null);
+
+        Result result = await sut.RevokeAsync(Channel, Target, name, Owner);
+
+        result.IsSuccess.Should().BeTrue();
+        (await resolver.ResolveEffectiveLevelAsync(Target, Channel)).Value.Should().Be(0);
+        bus.Published.OfType<PermitRevokedEvent>().Should().ContainSingle();
+    }
+
+    [Theory]
+    [InlineData("nonsense")]
+    [InlineData("editor")]
+    [InlineData("economy:config:read")]
+    public async Task Revoke_that_matches_no_grant_says_not_found_and_leaves_the_others(string name)
+    {
+        (PermitService sut, AuthDbContext db, RecordingEventBus bus, _) = Build();
+        SeedOwnedChannel(db);
+        SeedAction(db, "economy:config:read", floor: 10, grantable: true);
+        await db.SaveChangesAsync();
+        await sut.GrantRoleAsync(Channel, Target, ManagementRole.Moderator, Owner, null, null);
+
+        Result result = await sut.RevokeAsync(Channel, Target, name, Owner);
+
+        result.IsFailure.Should().BeTrue();
+        result.ErrorCode.Should().Be("NOT_FOUND");
+        bus.Published.OfType<PermitRevokedEvent>().Should().BeEmpty();
+        (await sut.ListActiveGrantsAsync(Channel)).Value.Should().ContainSingle();
+    }
+
+    [Fact]
+    public async Task Revoke_of_a_grant_that_already_ran_out_says_not_found()
+    {
+        (PermitService sut, AuthDbContext db, _, _) = Build();
+        SeedOwnedChannel(db);
+        await db.SaveChangesAsync();
+        await sut.GrantRoleAsync(
+            Channel,
+            Target,
+            ManagementRole.Moderator,
+            Owner,
+            expiresAt: Now.UtcDateTime.AddMinutes(-1),
+            reason: null
+        );
+
+        Result result = await sut.RevokeAsync(Channel, Target, actionKeyOrRole: null, Owner);
+
+        result.ErrorCode.Should().Be("NOT_FOUND");
+    }
+
+    [Fact]
+    public async Task A_stored_Broadcaster_grant_gives_nothing_but_is_listed_and_can_be_taken_back()
+    {
+        (PermitService sut, AuthDbContext db, _, RoleResolver resolver) = Build();
+        SeedOwnedChannel(db);
+        db.PermitGrants.Add(
+            new()
+            {
+                BroadcasterId = Channel,
+                UserId = Target,
+                GrantType = PermitGrantType.Role,
+                GrantedRole = ManagementRole.Broadcaster,
+                GrantedByUserId = Owner,
+            }
+        );
+        await db.SaveChangesAsync();
+
+        (await resolver.ResolveEffectiveLevelAsync(Target, Channel)).Value.Should().Be(0);
+        (await sut.ListActiveGrantsAsync(Channel)).Value.Should().ContainSingle();
+
+        Result result = await sut.RevokeAsync(Channel, Target, "broadcaster", Owner);
+
+        result.IsSuccess.Should().BeTrue();
+        (await sut.ListActiveGrantsAsync(Channel)).Value.Should().BeEmpty();
+    }
+
     [Fact]
     public async Task Revoke_with_null_selector_removes_all_active_grants()
     {
