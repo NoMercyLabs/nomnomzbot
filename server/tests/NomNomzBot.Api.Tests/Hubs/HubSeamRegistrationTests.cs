@@ -17,6 +17,7 @@ using NomNomzBot.Api.Hubs;
 using NomNomzBot.Api.Hubs.Broadcasters;
 using NomNomzBot.Api.Hubs.Overlay;
 using NomNomzBot.Application;
+using NomNomzBot.Application.Abstractions.Eventing;
 using NomNomzBot.Application.Chat.Services;
 using NomNomzBot.Application.Commands.Services;
 using NomNomzBot.Application.Contracts.EventStore;
@@ -52,10 +53,7 @@ public sealed class HubSeamRegistrationTests
         (typeof(IOverlayPresenceRegistry), typeof(OverlayPresenceRegistry)),
         (typeof(IObsBridgePusher), typeof(ObsBridgePusher)),
         (typeof(IChatOverlayLineSender), typeof(ChatOverlayLineSender)),
-        (
-            typeof(NomNomzBot.Application.Abstractions.Eventing.IRealTimeNotifier),
-            typeof(RealTimeNotifierAdapter)
-        ),
+        (typeof(IRealTimeNotifier), typeof(RealTimeNotifierAdapter)),
     ];
 
     [Fact]
