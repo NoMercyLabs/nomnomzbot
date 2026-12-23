@@ -93,7 +93,7 @@ public sealed class VoiceListenerPageController : ControllerBase
           <div id="transcript" class="transcript">Say something. What the listener hears shows here.</div>
           <div id="warn" class="warn"></div>
           <ol id="heard" class="heard"></ol>
-          <p class="hint">This page listens for your defined trigger words using Chrome's free, built-in speech recognition and reports a hit to NomNomzBot. Nothing you say is sent anywhere except a short match check against your own trigger words. Closing this tab stops voice triggers from firing until you reopen it.</p>
+          <p class="hint">Chrome's built-in speech recognition turns your voice into text. This page sends NomNomzBot every phrase it hears, not only your trigger words. The bot uses them to count your trigger words. While you are live, it keeps them as the transcript of that stream. Live or not, it also records them in its event history. It does not delete either one on its own. It passes each phrase on to your overlays, and to the apps and webhooks you set up to receive it. Close this tab to stop: nothing is heard or counted until you open it again.</p>
         </div>
         <script nonce="__NONCE__">
         (function () {

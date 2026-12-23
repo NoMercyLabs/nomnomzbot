@@ -17,9 +17,9 @@ namespace NomNomzBot.Application.Commands.Services;
 /// <summary>
 /// CRUD over the channel's voice triggers (spoken-word counters + overlay stickers), plus the report path the
 /// voice-listener page calls when Chrome's <c>webkitSpeechRecognition</c> hears a defined word. A report scans
-/// every enabled trigger for a case-insensitive substring match against the transcript, applies the per-trigger
-/// cooldown, increments the live count, and publishes <see cref="Domain.Commands.Events.VoiceTriggerFiredEvent"/>
-/// so the overlay sticker widget updates over the existing OverlayHub push.
+/// every enabled trigger for a case-insensitive substring match against the transcript and counts at most one:
+/// a ready match beats a cooling one, then the longer phrase, then the older trigger. It then publishes
+/// <see cref="Domain.Commands.Events.VoiceTriggerFiredEvent"/> for the overlay sticker widget.
 /// </summary>
 public interface IVoiceTriggerService
 {
