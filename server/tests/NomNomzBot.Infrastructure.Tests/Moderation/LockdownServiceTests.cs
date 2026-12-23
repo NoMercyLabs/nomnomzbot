@@ -14,6 +14,7 @@ using System.Text.Json.Serialization;
 using FluentAssertions;
 using Microsoft.Data.Sqlite;
 using Microsoft.EntityFrameworkCore;
+using Microsoft.Extensions.Caching.Memory;
 using Microsoft.Extensions.Logging.Abstractions;
 using Microsoft.Extensions.Time.Testing;
 using NomNomzBot.Application.Common.Models;
@@ -24,6 +25,7 @@ using NomNomzBot.Domain.Moderation.Entities;
 using NomNomzBot.Domain.Moderation.Events;
 using NomNomzBot.Domain.Moderation.SpamDefense;
 using NomNomzBot.Infrastructure.Moderation.Lockdown;
+using NomNomzBot.Infrastructure.Platform.Caching;
 using NomNomzBot.Infrastructure.Platform.Persistence;
 using NomNomzBot.Infrastructure.Tests.Platform.Transport.Helix;
 using NSubstitute;
@@ -57,6 +59,10 @@ public partial class LockdownServiceTests : IDisposable
     private readonly SqliteConnection _connection;
     private readonly FakeTimeProvider _time = new(T0);
     private readonly CapturingEventBus _bus = new();
+    private readonly MemoryCacheService _cache = new(
+        new MemoryCache(new MemoryCacheOptions()),
+        NullLogger<MemoryCacheService>.Instance
+    );
     private readonly ITwitchChatApi _chat = Substitute.For<ITwitchChatApi>();
     private readonly ITwitchModerationApi _moderation = Substitute.For<ITwitchModerationApi>();
 
@@ -186,6 +192,7 @@ public partial class LockdownServiceTests : IDisposable
             [new TwitchLockdownAdapter(_chat, _moderation)],
             _time,
             _bus,
+            _cache,
             NullLogger<LockdownService>.Instance
         );
         return await action(service);

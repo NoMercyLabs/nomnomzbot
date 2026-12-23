@@ -121,6 +121,25 @@ describe('command lines in the feed', () => {
     expect(shown.map((item) => item.id)).toEqual(['need']);
   });
 
+  // A raid call-out or a timer line answers nobody: the reply switches never take it away.
+  it('keeps a bot line that answers no command while both reply switches are off', () => {
+    const raid = line({
+      id: 'raid',
+      message: 'Raid! PogChamp',
+      botReplyKind: 'need_to_know',
+      answersMessageId: null,
+    });
+
+    const off = {
+      ...display,
+      needToKnowReplies: false,
+      funReplies: false,
+    };
+    const shown = withCommandLines([ask, need, fun, raid], off, {});
+
+    expect(shown.map((item) => item.id)).toEqual(['ask', 'raid']);
+  });
+
   it('reads exactly as before with command lines off', () => {
     const off = { ...display, commandLines: false };
     const shown = withCommandLines([ask, need], off, { ask: queued });

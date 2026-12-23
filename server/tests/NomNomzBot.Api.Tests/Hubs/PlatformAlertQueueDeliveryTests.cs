@@ -17,9 +17,11 @@ using NomNomzBot.Api.Hubs.Broadcasters;
 using NomNomzBot.Api.Hubs.Dtos;
 using NomNomzBot.Application.Alerts.Services;
 using NomNomzBot.Application.Common.Models;
+using NomNomzBot.Application.Moderation.Services;
 using NomNomzBot.Application.Widgets.Dtos;
 using NomNomzBot.Application.Widgets.Services;
 using NomNomzBot.Domain.Alerts.Entities;
+using NomNomzBot.Domain.Moderation.SpamDefense;
 using NomNomzBot.Infrastructure.Alerts.Services;
 using NSubstitute;
 
@@ -57,7 +59,7 @@ public sealed class PlatformAlertQueueDeliveryTests
     /// direct-push <see cref="IWidgetNotifier"/> both record into the SAME list, so double delivery to one
     /// widget id is visible as a count > 1 regardless of which of the two push paths caused it.
     /// </summary>
-    private static async Task<Fixture> BuildAsync(bool overlayConnected)
+    private static async Task<Fixture> BuildAsync(bool overlayConnected, bool lockedDown = false)
     {
         WidgetTestDbContext db = WidgetTestDbContext.New();
         Guid channel = Guid.CreateVersion7();
@@ -133,12 +135,18 @@ public sealed class PlatformAlertQueueDeliveryTests
             )
             .Do(ci => pushedWidgetIds.Add(ci.ArgAt<Guid>(1)));
 
+        ILockdownService lockdown = Substitute.For<ILockdownService>();
+        lockdown
+            .IsOutputSilencedAsync(channel, LockdownOutput.Alerts, Arg.Any<CancellationToken>())
+            .Returns(lockedDown);
+
         IAlertQueueService alertQueue = new AlertQueueService(
             db,
             widgetService,
             presence,
             queueDeliveryNotifier,
-            Clock
+            Clock,
+            lockdown
         );
 
         IWidgetNotifier directNotifier = Substitute.For<IWidgetNotifier>();
@@ -220,6 +228,22 @@ public sealed class PlatformAlertQueueDeliveryTests
         );
         stored.Status.Should().Be(AlertQueueStatus.Delivered);
         stored.DeliveredAt.Should().NotBeNull();
+    }
+
+    [Fact]
+    public async Task A_lockdown_keeps_the_entry_queued_and_never_calls_it_delivered()
+    {
+        Fixture f = await BuildAsync(overlayConnected: true, lockedDown: true);
+        await using WidgetTestDbContext _ = f.Db;
+
+        await f.AlertQueue.EnqueueAsync(f.Channel, "twitch", "follow", new { user = "Raider" });
+
+        AlertQueueEntry stored = await f.Db.AlertQueueEntries.SingleAsync(e =>
+            e.BroadcasterId == f.Channel
+        );
+        stored.Status.Should().Be(AlertQueueStatus.Queued);
+        stored.DeliveredAt.Should().BeNull();
+        f.PushedWidgetIds.Should().BeEmpty();
     }
 
     [Fact]

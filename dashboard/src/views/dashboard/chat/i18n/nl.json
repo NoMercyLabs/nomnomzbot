@@ -345,6 +345,7 @@
       },
       "line": {
         "actions": "Acties voor {name}",
+        "bot": "Bot",
         "removed": "Verwijderd bericht",
         "timedOut": "Time-out · {length}",
         "banned": "Verbannen",

@@ -130,6 +130,8 @@ public sealed class IntegrationTokenVault : IIntegrationTokenVault
         }
         else
         {
+            connection.ProviderAccountId =
+                request.ProviderAccountId ?? connection.ProviderAccountId;
             connection.ProviderAccountName = request.ProviderAccountName;
             connection.Scopes = [.. request.Scopes];
             connection.ClientId = request.ClientId;

@@ -249,6 +249,7 @@ public sealed class LabelsSeedProviderTests : IDisposable
 
         frames.Should().ContainSingle();
         frames[0].EventType.Should().Be("follow");
+        frames[0].OccurredAt.Should().Be(new(2026, 10, 7, 9, 0, 0, TimeSpan.Zero));
         JsonElement body = Body(frames[0]);
         body.GetProperty("displayName").GetString().Should().Be("NewestNel");
         body.GetProperty("userId").GetString().Should().Be("22");
@@ -309,6 +310,7 @@ public sealed class LabelsSeedProviderTests : IDisposable
 
         frames.Should().ContainSingle();
         frames[0].EventType.Should().Be("subscription");
+        frames[0].OccurredAt.Should().Be(new(2026, 10, 7, 9, 0, 0, TimeSpan.Zero));
         JsonElement body = Body(frames[0]);
         body.GetProperty("displayName").GetString().Should().Be("FreshSub");
         body.GetProperty("userId").GetString().Should().Be("6");
@@ -351,6 +353,7 @@ public sealed class LabelsSeedProviderTests : IDisposable
 
         frames.Should().ContainSingle();
         frames[0].EventType.Should().Be("resub");
+        frames[0].OccurredAt.Should().Be(new(2026, 10, 7, 9, 0, 0, TimeSpan.Zero));
         JsonElement body = Body(frames[0]);
         body.GetProperty("displayName").GetString().Should().Be("LoyalLou");
         body.GetProperty("tier").GetString().Should().Be("3");

@@ -12,6 +12,7 @@
 using Microsoft.EntityFrameworkCore;
 using Microsoft.Extensions.Logging;
 using NomNomzBot.Application.Abstractions.Persistence;
+using NomNomzBot.Application.Chat;
 using NomNomzBot.Application.Common.Models;
 using NomNomzBot.Application.Contracts.Twitch;
 using NomNomzBot.Domain.Moderation.Entities;
@@ -248,6 +249,7 @@ public sealed class FollowBotSweepService
     {
         List<string> chatted = await _db
             .ChatMessages.IgnoreQueryFilters()
+            .WrittenByPeople()
             .Where(m => ids.Contains(m.UserId))
             .Select(m => m.UserId)
             .Distinct()

@@ -16,6 +16,7 @@ using NomNomzBot.Application.Contracts.EventStore;
 using NomNomzBot.Application.Moderation.Services;
 using NomNomzBot.Application.Overlays.Services;
 using NomNomzBot.Domain.Moderation.Entities;
+using NomNomzBot.Domain.Moderation.SpamDefense;
 using NomNomzBot.Domain.Platform.Interfaces;
 using NomNomzBot.Infrastructure.Moderation;
 
@@ -34,7 +35,8 @@ public sealed class OverlayEventFeedHook(
     IOverlayEventFeed feed,
     IChannelRegistry registry,
     ILogger<OverlayEventFeedHook> logger,
-    IHeldTextService? heldText = null
+    IHeldTextService? heldText = null,
+    ILockdownService? lockdown = null
 ) : IJournalPostCommitHook
 {
     public async Task<Result> OnCommittedAsync(
@@ -62,6 +64,18 @@ public sealed class OverlayEventFeedHook(
             return Result.Success();
 
         if (IsFromShadowbannedUser(broadcasterId, committed.PayloadJson))
+            return Result.Success();
+
+        // A raw event a viewer caused is an alert by another name: dropped while the channel is locked down.
+        if (
+            lockdown is not null
+            && ReadActor(committed.PayloadJson) is not null
+            && await lockdown.IsOutputSilencedAsync(
+                broadcasterId,
+                LockdownOutput.Alerts,
+                cancellationToken
+            )
+        )
             return Result.Success();
 
         try
@@ -104,26 +118,34 @@ public sealed class OverlayEventFeedHook(
         if (!anyHidden)
             return false;
 
+        if (ReadActor(payloadJson) is not (string provider, string userId))
+            return false;
+
+        string? standing = ctx.ModerationStandingFor(provider, userId);
+        return standing is ModerationStanding.Shadowbanned or ModerationStanding.Blacklisted;
+    }
+
+    // Who caused the event, or null for an event no user caused (or a payload that does not parse).
+    private static (string Provider, string UserId)? ReadActor(string payloadJson)
+    {
         try
         {
             using JsonDocument doc = JsonDocument.Parse(payloadJson);
             if (doc.RootElement.ValueKind != JsonValueKind.Object)
-                return false;
+                return null;
             string? userId =
                 GetString(doc.RootElement, "userId") ?? GetString(doc.RootElement, "UserId");
             if (string.IsNullOrEmpty(userId))
-                return false;
+                return null;
             string provider =
                 GetString(doc.RootElement, "provider")
                 ?? GetString(doc.RootElement, "Provider")
                 ?? "twitch";
-
-            string? standing = ctx.ModerationStandingFor(provider, userId);
-            return standing is ModerationStanding.Shadowbanned or ModerationStanding.Blacklisted;
+            return (provider, userId);
         }
         catch (JsonException)
         {
-            return false; // unparseable payloads forward as before — never a new failure mode.
+            return null; // unparseable payloads forward as before — never a new failure mode.
         }
     }
 

@@ -12,9 +12,11 @@
 using Microsoft.Extensions.DependencyInjection.Extensions;
 using NomNomzBot.Api.Hubs.Broadcasters;
 using NomNomzBot.Api.Hubs.Overlay;
+using NomNomzBot.Application.Abstractions.Eventing;
 using NomNomzBot.Application.Chat.Services;
 using NomNomzBot.Application.Commands.Services;
 using NomNomzBot.Application.Contracts.EventStore;
+using NomNomzBot.Application.Moderation.Services;
 using NomNomzBot.Application.Notifications.Services;
 using NomNomzBot.Application.Obs.Services;
 using NomNomzBot.Application.Overlays.Services;
@@ -59,7 +61,12 @@ public static class HubSeamRegistration
         );
 
         // Overlay output: sounds, widget events, retractions, the generic event feed, event-response overlays
-        // and the replay of a captured alert.
+        // and the replay of a captured alert. All of it leaves through the one notifier, which a lockdown closes.
+        services.AddScoped<WidgetNotifier>();
+        services.AddScoped<IWidgetNotifier>(provider => new LockdownGatedWidgetNotifier(
+            provider.GetRequiredService<WidgetNotifier>(),
+            provider.GetRequiredService<ILockdownService>()
+        ));
         services.Replace(ServiceDescriptor.Scoped<IRenderedAlertReplayer, RenderedAlertReplayer>());
         services.Replace(
             ServiceDescriptor.Scoped<ISoundClipOverlayNotifier, SoundClipOverlayNotifierAdapter>()
@@ -70,12 +77,7 @@ public static class HubSeamRegistration
         services.Replace(
             ServiceDescriptor.Scoped<IOverlayRetractionNotifier, OverlayRetractionNotifierAdapter>()
         );
-        services.Replace(
-            ServiceDescriptor.Scoped<
-                NomNomzBot.Application.Abstractions.Eventing.IRealTimeNotifier,
-                RealTimeNotifierAdapter
-            >()
-        );
+        services.Replace(ServiceDescriptor.Scoped<IRealTimeNotifier, RealTimeNotifierAdapter>());
         services.Replace(ServiceDescriptor.Scoped<IOverlayEventFeed, OverlayEventFeedAdapter>());
         services.Replace(ServiceDescriptor.Scoped<IChatOverlayLineSender, ChatOverlayLineSender>());
         services.Replace(

@@ -18,6 +18,7 @@ using Microsoft.Extensions.Logging;
 using NomNomzBot.Application.Abstractions.Persistence;
 using NomNomzBot.Application.Common.Interfaces;
 using NomNomzBot.Application.Common.Models;
+using NomNomzBot.Application.Contracts.Chat;
 using NomNomzBot.Application.Contracts.YouTube;
 using NomNomzBot.Application.Identity.Services;
 using NomNomzBot.Domain.Chat.Events;
@@ -582,8 +583,7 @@ public sealed class YouTubeLiveChatPollWorker : BackgroundService
         IApplicationDbContext db = services.GetRequiredService<IApplicationDbContext>();
         IEventBus bus = services.GetRequiredService<IEventBus>();
         IChannelRegistry registry = services.GetRequiredService<IChannelRegistry>();
-        NomNomzBot.Application.Contracts.Chat.IBotSelfEchoGuard selfEchoGuard =
-            services.GetRequiredService<NomNomzBot.Application.Contracts.Chat.IBotSelfEchoGuard>();
+        IBotSelfEchoGuard selfEchoGuard = services.GetRequiredService<IBotSelfEchoGuard>();
         NomNomzBot.Application.Chat.Services.IChatRelayAccountService relays =
             services.GetRequiredService<NomNomzBot.Application.Chat.Services.IChatRelayAccountService>();
         IYouTubeSuperStickerAssetResolver stickerAssetResolver =
@@ -615,22 +615,22 @@ public sealed class YouTubeLiveChatPollWorker : BackgroundService
 
             // S009 — a line the bot itself typed (a dedicated bot account, or a marked line on the
             // self-host owner account) must never re-enter as a fresh command trigger.
-            if (
-                await selfEchoGuard.ShouldSuppressAsync(
-                    state.TenantId,
-                    AuthEnums.Platform.YouTube,
-                    message.AuthorChannelId,
-                    message.DisplayText,
-                    ct
-                )
-            )
-                continue;
+            bool isBotLine = await selfEchoGuard.ShouldSuppressAsync(
+                state.TenantId,
+                AuthEnums.Platform.YouTube,
+                message.AuthorChannelId,
+                message.DisplayText,
+                ct
+            );
 
             // A deleted line, a ban, a poll or any other control notice is never a chat line: it must not
             // show in chat, count toward metrics, or run a command. Moderation notices reach the bus as
             // the canonical moderation events instead.
             if (!YouTubeLiveChatEventTranslator.IsChatLine(message.SnippetType))
             {
+                if (isBotLine)
+                    continue;
+
                 await PublishControlNoticeAsync(
                     message,
                     state.TenantId,
@@ -640,6 +640,10 @@ public sealed class YouTubeLiveChatPollWorker : BackgroundService
                 );
                 continue;
             }
+
+            string text = message.DisplayText;
+            if (isBotLine)
+                text = BotEmittedLine.Clean(text);
 
             ChatMessageReceivedEvent received = new()
             {
@@ -652,8 +656,8 @@ public sealed class YouTubeLiveChatPollWorker : BackgroundService
                 UserDisplayName = message.AuthorDisplayName,
                 // YouTube has no login concept — the lowercased display name is the denormalized handle.
                 UserLogin = message.AuthorDisplayName.ToLowerInvariant(),
-                Message = message.DisplayText,
-                Fragments = [new() { Type = "text", Text = message.DisplayText }],
+                Message = text,
+                Fragments = [new() { Type = "text", Text = text }],
                 ColorHex = await colors.ResolveAsync(
                     state.TenantId,
                     "youtube",
@@ -673,6 +677,12 @@ public sealed class YouTubeLiveChatPollWorker : BackgroundService
                 IsBroadcaster = message.IsOwner,
                 IsYouTubeChannelVerified = message.IsVerified,
             };
+
+            if (isBotLine)
+            {
+                await bus.PublishAsync(BotChatLineReceivedEvent.Of(received), ct);
+                continue;
+            }
 
             // A relay account copies chat from another platform: its line is shown, never counted or run.
             if (

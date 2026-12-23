@@ -13,6 +13,7 @@ using System.Text.Json;
 using System.Text.Json.Serialization;
 using Microsoft.EntityFrameworkCore;
 using Microsoft.Extensions.Logging;
+using NomNomzBot.Application.Abstractions.Caching;
 using NomNomzBot.Application.Abstractions.Persistence;
 using NomNomzBot.Application.Common.Models;
 using NomNomzBot.Application.Moderation.Dtos;
@@ -51,6 +52,17 @@ public sealed class LockdownService : ILockdownService
     private readonly TimeProvider _time;
     private readonly IEventBus _events;
     private readonly ILogger<LockdownService> _logger;
+    private readonly ICacheService _cache;
+
+    // Bounds how long a read that raced a change can stay stale.
+    private static readonly TimeSpan SpansLifetime = TimeSpan.FromSeconds(30);
+
+    private sealed record WindowSpan(
+        string Platform,
+        string Trigger,
+        DateTime StartedAt,
+        DateTime ExpiresAt
+    );
 
     public LockdownService(
         IApplicationDbContext db,
@@ -58,9 +70,11 @@ public sealed class LockdownService : ILockdownService
         IEnumerable<IPlatformLockdownAdapter> adapters,
         TimeProvider time,
         IEventBus events,
+        ICacheService cache,
         ILogger<LockdownService> logger
     )
     {
+        _cache = cache;
         _db = db;
         _spam = spam;
         _adapters = adapters.ToList();
@@ -84,24 +98,74 @@ public sealed class LockdownService : ILockdownService
         return open.Select(ToStatus).ToList();
     }
 
-    public async Task<bool> IsOutputSilencedAsync(
+    public Task<bool> IsOutputSilencedAsync(
         Guid broadcasterId,
         LockdownOutput output,
         CancellationToken ct = default
+    ) => WasOutputSilencedAsync(broadcasterId, output, _time.GetUtcNow(), ct);
+
+    public async Task<bool> WasOutputSilencedAsync(
+        Guid broadcasterId,
+        LockdownOutput output,
+        DateTimeOffset at,
+        CancellationToken ct = default
     )
     {
-        DateTimeOffset now = _time.GetUtcNow();
-        List<LockdownWindowRecord> open = await _db
-            .LockdownWindows.IgnoreQueryFilters()
-            .Where(w =>
-                w.BroadcasterId == broadcasterId
-                && w.EndedAt == null
-                && w.ExpiresAt > now.UtcDateTime
-                && w.DeletedAt == null
-            )
-            .ToListAsync(ct);
-        return open.Select(ToWindow).Any(w => w.Silences(output, now));
+        try
+        {
+            List<WindowSpan> spans = await SpansAsync(broadcasterId, ct);
+            return spans.Any(span =>
+                AsUtc(span.StartedAt) <= at && ToWindow(span).Silences(output, at)
+            );
+        }
+        catch (Exception ex) when (ex is not OperationCanceledException)
+        {
+            _logger.LogWarning(
+                ex,
+                "Lockdown check failed for {BroadcasterId}; {Output} stays on",
+                broadcasterId,
+                output
+            );
+            return false;
+        }
     }
+
+    // Asked for every chat line, so the channel's windows (usually none) are cached. A window that ends by
+    // hand has its ExpiresAt moved to that moment, so start and expiry say all there is.
+    private async Task<List<WindowSpan>> SpansAsync(Guid broadcasterId, CancellationToken ct)
+    {
+        string key = SpansKey(broadcasterId);
+        List<WindowSpan>? cached = await _cache.GetAsync<List<WindowSpan>>(key, ct);
+        if (cached is not null)
+            return cached;
+
+        List<WindowSpan> spans = await _db
+            .LockdownWindows.IgnoreQueryFilters()
+            .Where(w => w.BroadcasterId == broadcasterId && w.DeletedAt == null)
+            .Select(w => new WindowSpan(w.Platform, w.Trigger, w.StartedAt, w.ExpiresAt))
+            .ToListAsync(ct);
+        await _cache.SetAsync(key, spans, SpansLifetime, ct);
+        return spans;
+    }
+
+    // Every change to a window clears the entry; Redis is shared, so blue and green both see it at once.
+    private async Task ForgetSpansAsync(Guid broadcasterId, CancellationToken ct)
+    {
+        try
+        {
+            await _cache.RemoveAsync(SpansKey(broadcasterId), ct);
+        }
+        catch (Exception ex) when (ex is not OperationCanceledException)
+        {
+            _logger.LogWarning(
+                ex,
+                "Lockdown cache could not be cleared for {BroadcasterId}",
+                broadcasterId
+            );
+        }
+    }
+
+    private static string SpansKey(Guid broadcasterId) => $"lockdown:windows:{broadcasterId:N}";
 
     public async Task<Result<LockdownWindowStatus>> EngageAsync(
         Guid broadcasterId,
@@ -237,6 +301,7 @@ public sealed class LockdownService : ILockdownService
             {
                 window.ExpiresAt = next;
                 await _db.SaveChangesAsync(ct);
+                await ForgetSpansAsync(window.BroadcasterId, ct);
                 await _events.PublishAsync(
                     new LockdownExtendedEvent
                     {
@@ -317,6 +382,8 @@ public sealed class LockdownService : ILockdownService
         };
         _db.LockdownWindows.Add(window);
         await _db.SaveChangesAsync(ct);
+        // Before the room is tightened: the stream goes quiet first, whatever the platform takes.
+        await ForgetSpansAsync(broadcasterId, ct);
 
         List<EngagedControl> applied = [];
         foreach (EngagedControl engaged in plan.Engaged)
@@ -436,6 +503,7 @@ public sealed class LockdownService : ILockdownService
         if (failed.Count == 0)
             window.RestoredAt = now;
         await _db.SaveChangesAsync(ct);
+        await ForgetSpansAsync(window.BroadcasterId, ct);
 
         if (failed.Count == 0)
             await _events.PublishAsync(
@@ -485,12 +553,12 @@ public sealed class LockdownService : ILockdownService
     private static List<T> Deserialize<T>(string json) =>
         JsonSerializer.Deserialize<List<T>>(json, Json) ?? [];
 
-    private static LockdownWindow ToWindow(LockdownWindowRecord record) =>
+    private static LockdownWindow ToWindow(WindowSpan span) =>
         new(
-            record.Platform,
-            record.Trigger,
-            AsUtc(record.StartedAt),
-            AsUtc(record.ExpiresAt) - AsUtc(record.StartedAt)
+            span.Platform,
+            span.Trigger,
+            AsUtc(span.StartedAt),
+            AsUtc(span.ExpiresAt) - AsUtc(span.StartedAt)
         );
 
     private static LockdownWindowStatus ToStatus(LockdownWindowRecord window) =>

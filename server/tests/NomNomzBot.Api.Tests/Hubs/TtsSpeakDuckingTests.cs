@@ -9,13 +9,16 @@
 //  SPDX-License-Identifier: PolyForm-Noncommercial-1.0.0
 // -----------------------------------------------------------------------------
 
+using FluentAssertions;
 using Microsoft.Extensions.Logging.Abstractions;
 using Microsoft.Extensions.Time.Testing;
 using NomNomzBot.Api.Hubs;
 using NomNomzBot.Api.Hubs.Broadcasters;
 using NomNomzBot.Application.Common.Models;
+using NomNomzBot.Application.Moderation.Services;
 using NomNomzBot.Application.Sound.Services;
 using NomNomzBot.Application.Widgets.Services;
+using NomNomzBot.Domain.Moderation.SpamDefense;
 using NomNomzBot.Domain.Music.Interfaces;
 using NomNomzBot.Infrastructure.Sound;
 using NSubstitute;
@@ -38,7 +41,8 @@ public sealed class TtsSpeakDuckingTests
         int duckPercent,
         int durationMs,
         string? audioUrl,
-        IOverlayAudioLane lane
+        IOverlayAudioLane lane,
+        ILockdownService? lockdown = null
     )
     {
         IChannelAudioMixService mix = Substitute.For<IChannelAudioMixService>();
@@ -53,7 +57,8 @@ public sealed class TtsSpeakDuckingTests
             mix,
             ducks,
             lane,
-            NullLogger<TtsSpeakBroadcastHandler>.Instance
+            NullLogger<TtsSpeakBroadcastHandler>.Instance,
+            lockdown
         );
 
         await handler.HandleAsync(
@@ -87,6 +92,27 @@ public sealed class TtsSpeakDuckingTests
         IMusicDuckScheduler ducks = await SpeakAsync(50, 1500, audioUrl: null);
 
         await ducks.Received(1).DuckAsync(Channel, 50, 1500, Arg.Any<CancellationToken>());
+    }
+
+    [Fact]
+    public async Task A_line_dropped_by_a_lockdown_leaves_the_music_and_the_audio_lane_alone()
+    {
+        ILockdownService lockdown = Substitute.For<ILockdownService>();
+        lockdown
+            .IsOutputSilencedAsync(Channel, LockdownOutput.Tts, Arg.Any<CancellationToken>())
+            .Returns(true);
+        OverlayAudioLane lane = new(new FakeTimeProvider());
+
+        IMusicDuckScheduler ducks = await SpeakAsync(
+            35,
+            4200,
+            "data:audio/mpeg;base64,AAAA",
+            lane,
+            lockdown
+        );
+
+        ducks.ReceivedCalls().Should().BeEmpty();
+        lane.Enqueue(Channel, 1000).Should().Be(1000, "no dropped line holds the lane");
     }
 
     // Live 2026-12-10: a raid sound played first, then the line; the music came back while the line still spoke.

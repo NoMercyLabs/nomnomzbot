@@ -17,6 +17,7 @@ using NomNomzBot.Application.Abstractions.Persistence;
 using NomNomzBot.Application.Abstractions.Pipeline;
 using NomNomzBot.Application.Abstractions.RateLimiting;
 using NomNomzBot.Application.Abstractions.Templating;
+using NomNomzBot.Application.Chat;
 using NomNomzBot.Application.Chat.Services;
 using NomNomzBot.Application.Commands.Builtin;
 using NomNomzBot.Application.Commands.Builtin.Personality;
@@ -2023,6 +2024,7 @@ public sealed class ChatMessageHandler
             // The current message may already be stored when this runs, so it is excluded.
             bool chattedBefore = await db
                 .ChatMessages.IgnoreQueryFilters()
+                .WrittenByPeople()
                 .AnyAsync(
                     m =>
                         m.BroadcasterId == @event.BroadcasterId

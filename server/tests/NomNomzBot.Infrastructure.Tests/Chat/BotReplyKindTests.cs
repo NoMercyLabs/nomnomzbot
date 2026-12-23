@@ -49,14 +49,44 @@ public sealed class BotReplyKindTests
     }
 
     [Fact]
-    public void A_viewer_who_types_the_same_words_without_the_marker_gets_no_tag()
+    public async Task A_viewer_who_types_the_same_words_as_the_bot_gets_no_kind()
     {
+        AuthDbContext db = AuthTestBuilder.NewContext();
         BotMessageTagLedger ledger = new(new FakeTimeProvider());
-        ledger.Tag(Broadcaster, "The coin is heads", new(BotReplyKinds.Fun, null));
+        ledger.Tag(Broadcaster, "The coin is heads", new(BotReplyKinds.Fun, "msg-ask-3"));
 
-        BotMessageTag? found = ledger.Find(Broadcaster, "The coin is heads");
+        await new ChatMessagePersistenceHandler(db, null, ledger).HandleAsync(
+            Message("viewer-1", "The coin is heads")
+        );
 
-        found.Should().BeNull();
+        ChatMessage row = await db.ChatMessages.SingleAsync();
+        row.BotReplyKind.Should().BeNull();
+        row.AnswersMessageId.Should().BeNull();
+    }
+
+    [Fact]
+    public async Task An_untagged_bot_line_is_stored_once_as_need_to_know_and_is_no_command()
+    {
+        AuthDbContext db = AuthTestBuilder.NewContext();
+        ChatMessagePersistenceHandler handler = new(
+            db,
+            null,
+            new BotMessageTagLedger(new FakeTimeProvider())
+        );
+        BotChatLineReceivedEvent line = BotChatLineReceivedEvent.Of(
+            Message("bot-raid-1", "!raid https://twitch.tv/x")
+        );
+
+        await handler.HandleAsync(line);
+        await handler.HandleAsync(line);
+
+        ChatMessage row = await db.ChatMessages.SingleAsync();
+        row.Id.Should().Be("bot-raid-1");
+        row.Message.Should().Be("!raid https://twitch.tv/x");
+        row.Kind.Should().Be("message");
+        row.BotReplyKind.Should().Be(BotReplyKinds.NeedToKnow);
+        row.AnswersMessageId.Should().BeNull();
+        row.IsCommand.Should().BeFalse();
     }
 
     [Fact]
@@ -83,7 +113,7 @@ public sealed class BotReplyKindTests
         ledger.Tag(Broadcaster, "hug sent", new(BotReplyKinds.Fun, "msg-ask-2"));
         ChatMessagePersistenceHandler handler = new(db, null, ledger);
 
-        await handler.HandleAsync(Message("bot-echo-1", BotEmittedLine.Stamp("hug sent")));
+        await handler.HandleAsync(BotChatLineReceivedEvent.Of(Message("bot-echo-1", "hug sent")));
 
         ChatMessage row = await db.ChatMessages.SingleAsync();
         row.BotReplyKind.Should().Be(BotReplyKinds.Fun);

@@ -13,8 +13,10 @@ using Microsoft.EntityFrameworkCore;
 using NomNomzBot.Api.Hubs.Dtos;
 using NomNomzBot.Application.Abstractions.Persistence;
 using NomNomzBot.Application.Common.Models;
+using NomNomzBot.Application.Moderation.Services;
 using NomNomzBot.Application.Sound.Services;
 using NomNomzBot.Application.Widgets.Services;
+using NomNomzBot.Domain.Moderation.SpamDefense;
 using NomNomzBot.Domain.Music.Interfaces;
 using NomNomzBot.Domain.Platform.Interfaces;
 using NomNomzBot.Domain.Tts.Events;
@@ -37,7 +39,8 @@ public sealed class TtsSpeakBroadcastHandler(
     IChannelAudioMixService mix,
     IMusicDuckScheduler ducks,
     IOverlayAudioLane lane,
-    ILogger<TtsSpeakBroadcastHandler> logger
+    ILogger<TtsSpeakBroadcastHandler> logger,
+    ILockdownService? lockdown = null
 ) : IEventHandler<TtsUtteranceDispatchedEvent>
 {
     /// <summary>The widget event a TTS utterance is pushed (and captured) as.</summary>
@@ -53,6 +56,17 @@ public sealed class TtsSpeakBroadcastHandler(
             await SourceWasDeletedAsync(
                 @event.BroadcasterId,
                 @event.SourceMessageId,
+                cancellationToken
+            )
+        )
+            return;
+
+        // A line dropped by a lockdown must not turn the music down or take a place in the audio lane either.
+        if (
+            lockdown is not null
+            && await lockdown.IsOutputSilencedAsync(
+                @event.BroadcasterId,
+                LockdownOutput.Tts,
                 cancellationToken
             )
         )

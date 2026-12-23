@@ -2131,7 +2131,7 @@ public class WidgetService : IWidgetService
             c => c.OverlayToken == overlayToken,
             cancellationToken
         );
-        return channel is null ? null : new OverlayTokenScope(channel.Id, null);
+        return channel is null ? null : new OverlayTokenScope(channel.Id, null, overlayToken);
     }
 
     /// <summary>

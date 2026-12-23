@@ -465,8 +465,9 @@ export function buildSlashTargets(lines: readonly ChatLine[]): SlashTarget[] {
 
   for (const line of [...lines].reverse()) {
     const isChat = (line.kind === undefined || line.kind === 'message') && !line.removed;
+    const isPerson = !line.botReplyKind;
 
-    if (isChat && !byUser.has(line.userId)) {
+    if (isChat && isPerson && !byUser.has(line.userId)) {
       byUser.set(line.userId, {
         userId: line.userId,
         username: line.username,

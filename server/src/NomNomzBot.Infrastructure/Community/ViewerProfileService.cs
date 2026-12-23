@@ -11,6 +11,7 @@
 
 using Microsoft.EntityFrameworkCore;
 using NomNomzBot.Application.Abstractions.Persistence;
+using NomNomzBot.Application.Chat;
 using NomNomzBot.Application.Common.Models;
 using NomNomzBot.Application.Community.Dtos;
 using NomNomzBot.Application.Community.Services;
@@ -337,7 +338,8 @@ public sealed class ViewerProfileService(
         {
             true => 0,
             false => await db
-                .ChatMessages.Where(m =>
+                .ChatMessages.WrittenByPeople()
+                .Where(m =>
                     m.BroadcasterId == broadcasterId
                     && m.Provider == AuthEnums.Platform.Twitch
                     && m.UserId == user.TwitchUserId
@@ -364,7 +366,8 @@ public sealed class ViewerProfileService(
         if (user.TwitchUserId is not null)
         {
             firstChat = await db
-                .ChatMessages.Where(m =>
+                .ChatMessages.WrittenByPeople()
+                .Where(m =>
                     m.BroadcasterId == broadcasterId
                     && m.Provider == AuthEnums.Platform.Twitch
                     && m.UserId == user.TwitchUserId

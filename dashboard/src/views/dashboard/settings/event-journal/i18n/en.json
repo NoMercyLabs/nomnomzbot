@@ -111,6 +111,7 @@
           "ChannelEvent": "Channel event",
           "ChannelFederationOptInChangedEvent": "Linked bots setting changed",
           "ChannelOnboardedEvent": "Channel joined the bot",
+          "ChannelOverlayTokenRotatedEvent": "Overlay key renewed",
           "ChannelReinstatedEvent": "Channel restored",
           "ChannelSuspendedEvent": "Channel suspended",
           "CharityCampaignProgressEvent": "Charity drive progress",

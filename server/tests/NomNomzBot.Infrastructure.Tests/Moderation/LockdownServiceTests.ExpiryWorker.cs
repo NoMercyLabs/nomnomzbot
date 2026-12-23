@@ -93,6 +93,13 @@ public partial class LockdownServiceTests
             CancellationToken ct = default
         ) => inner.IsOutputSilencedAsync(broadcasterId, output, ct);
 
+        public Task<bool> WasOutputSilencedAsync(
+            Guid broadcasterId,
+            LockdownOutput output,
+            DateTimeOffset at,
+            CancellationToken ct = default
+        ) => inner.WasOutputSilencedAsync(broadcasterId, output, at, ct);
+
         public Task<int> RestoreDueAsync(CancellationToken ct = default)
         {
             int call = nextCallNumber();
@@ -119,6 +126,7 @@ public partial class LockdownServiceTests
                     [new TwitchLockdownAdapter(_chat, _moderation)],
                     _time,
                     _bus,
+                    _cache,
                     NullLogger<LockdownService>.Instance
                 );
                 return new FlakyLockdownService(

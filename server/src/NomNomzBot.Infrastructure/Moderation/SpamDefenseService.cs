@@ -13,6 +13,7 @@ using System.Reflection;
 using Microsoft.EntityFrameworkCore;
 using NomNomzBot.Application.Abstractions.Auth;
 using NomNomzBot.Application.Abstractions.Persistence;
+using NomNomzBot.Application.Chat;
 using NomNomzBot.Application.Common.Models;
 using NomNomzBot.Application.Contracts.Twitch;
 using NomNomzBot.Application.Moderation.Dtos;
@@ -785,6 +786,7 @@ public sealed class SpamDefenseService : ISpamDefenseService
         IQueryable<Domain.Chat.Entities.ChatMessage> mine = _db
             .ChatMessages.IgnoreQueryFilters()
             .AsNoTracking()
+            .WrittenByPeople()
             .Where(m =>
                 m.BroadcasterId == request.BroadcasterId
                 && m.UserId == request.PlatformUserId
@@ -905,11 +907,11 @@ public sealed class SpamDefenseService : ISpamDefenseService
     private Task<bool> HasChattedBeforeAsync(SpamEvaluationRequest request, CancellationToken ct) =>
         _db
             .ChatMessages.IgnoreQueryFilters()
+            .WrittenByPeople()
             .AnyAsync(
                 m =>
                     m.BroadcasterId == request.BroadcasterId
                     && m.UserId == request.PlatformUserId
-                    && m.Kind == "message"
                     && m.Id != request.MessageId,
                 ct
             );

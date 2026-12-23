@@ -11,6 +11,7 @@
 
 using Microsoft.EntityFrameworkCore;
 using NomNomzBot.Application.Abstractions.Persistence;
+using NomNomzBot.Application.Chat;
 using NomNomzBot.Application.Commands.Services;
 using NomNomzBot.Application.Common.Models;
 using NomNomzBot.Application.Contracts.Authorization;
@@ -49,11 +50,11 @@ public sealed class ViewerSelfActivityService(
         // A moderator deletion is a soft delete, so the global filter is lifted and the channel pinned by hand.
         IQueryable<NomNomzBot.Domain.Chat.Entities.ChatMessage> own = db
             .ChatMessages.IgnoreQueryFilters()
+            .WrittenByPeople()
             .Where(m =>
                 m.BroadcasterId == channelId
                 && m.Provider == channel.Provider
                 && m.UserId == platformId
-                && m.Kind == "message"
             );
         int total = await own.CountAsync(ct);
         List<ViewerMessageDto> rows = await own.OrderByDescending(m => m.CreatedAt)

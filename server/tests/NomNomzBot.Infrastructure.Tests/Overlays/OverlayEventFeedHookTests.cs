@@ -15,6 +15,7 @@ using NomNomzBot.Application.Common.Models;
 using NomNomzBot.Application.Contracts.EventStore;
 using NomNomzBot.Application.Moderation.Services;
 using NomNomzBot.Application.Overlays.Services;
+using NomNomzBot.Domain.Moderation.SpamDefense;
 using NomNomzBot.Infrastructure.Overlays;
 using NSubstitute;
 
@@ -31,7 +32,8 @@ public sealed class OverlayEventFeedHookTests
     private static readonly Guid Tenant = Guid.Parse("019f2a00-4444-7000-8000-000000000001");
 
     private static (OverlayEventFeedHook Hook, IOverlayEventFeed Feed) Build(
-        IHeldTextService? heldText = null
+        IHeldTextService? heldText = null,
+        ILockdownService? lockdown = null
     )
     {
         IOverlayEventFeed feed = Substitute.For<IOverlayEventFeed>();
@@ -40,7 +42,8 @@ public sealed class OverlayEventFeedHookTests
                 feed,
                 Substitute.For<NomNomzBot.Domain.Platform.Interfaces.IChannelRegistry>(),
                 NullLogger<OverlayEventFeedHook>.Instance,
-                heldText
+                heldText,
+                lockdown
             ),
             feed
         );
@@ -103,6 +106,30 @@ public sealed class OverlayEventFeedHookTests
         );
 
         feed.ReceivedCalls().Should().BeEmpty();
+    }
+
+    [Fact]
+    public async Task A_lockdown_keeps_a_viewers_event_off_the_feed_but_not_the_channels_own_state()
+    {
+        ILockdownService lockdown = Substitute.For<ILockdownService>();
+        lockdown
+            .IsOutputSilencedAsync(Tenant, LockdownOutput.Alerts, Arg.Any<CancellationToken>())
+            .Returns(true);
+        (OverlayEventFeedHook hook, IOverlayEventFeed feed) = Build(lockdown: lockdown);
+
+        await hook.OnCommittedAsync(Record(Tenant, "BitsUsedEvent", "{\"UserId\":\"viewer-1\"}"));
+        await hook.OnCommittedAsync(
+            Record(Tenant, "PlaybackStateChangedEvent", "{\"isPlaying\":true}")
+        );
+
+        await feed.Received(1)
+            .BroadcastEventAsync(
+                Tenant,
+                "PlaybackStateChangedEvent",
+                "{\"isPlaying\":true}",
+                Arg.Any<CancellationToken>()
+            );
+        feed.ReceivedCalls().Should().HaveCount(1);
     }
 
     private static EventRecord Record(

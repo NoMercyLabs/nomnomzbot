@@ -27,7 +27,7 @@ public sealed class OutboundChatShaper : IOutboundChatShaper
     /// <summary>ZERO WIDTH SPACE (U+200B) — invisible, distinct from <see cref="BotEmittedLine.Marker"/>
     /// (U+2063 INVISIBLE SEPARATOR), so a repeated line posts as a byte-distinct-but-visually-identical
     /// message instead of colliding with Twitch's identical-consecutive-message rejection.</summary>
-    public const string VariationMarker = "​";
+    public const string VariationMarker = BotEmittedLine.VariationMarker;
 
     /// <summary>Separator between list entries (a queue, a leaderboard); a split lands here when it can.</summary>
     private const string EntrySeparator = " | ";
@@ -48,15 +48,8 @@ public sealed class OutboundChatShaper : IOutboundChatShaper
             - Math.Max(BotEmittedLine.Marker.Length, VariationMarker.Length);
         List<string> chunks = ChunkByWordBoundary(variedBody, limit);
 
-        if (hasMarker)
-        {
-            if (chunks.Count == 0)
-                chunks.Add(BotEmittedLine.Marker);
-            else
-                chunks[0] = BotEmittedLine.Marker + chunks[0];
-        }
-
-        return chunks;
+        // Each chunk comes back at ingest as its own line, so each one needs the marker.
+        return hasMarker ? [.. chunks.Select(BotEmittedLine.Stamp)] : chunks;
     }
 
     private string VaryIfRepeated(string queueKey, string body)

@@ -18,6 +18,7 @@ using NomNomzBot.Application.Abstractions.Caching;
 using NomNomzBot.Application.Abstractions.Persistence;
 using NomNomzBot.Application.Abstractions.Templating;
 using NomNomzBot.Application.Abstractions.Transport;
+using NomNomzBot.Application.Chat;
 using NomNomzBot.Application.Chat.Services;
 using NomNomzBot.Application.Commands.Builtin;
 using NomNomzBot.Application.Commands.Services;
@@ -1555,6 +1556,7 @@ public sealed partial class LegacyTemplateHelpers
                     message =
                         await db
                             .ChatMessages.AsNoTracking()
+                            .WrittenByPeople()
                             .Where(m =>
                                 m.BroadcasterId == broadcasterId
                                 && m.UserId == userId
@@ -1578,6 +1580,7 @@ public sealed partial class LegacyTemplateHelpers
                     message =
                         await db
                             .ChatMessages.AsNoTracking()
+                            .WrittenByPeople()
                             .Where(m =>
                                 m.BroadcasterId == broadcasterId
                                 && m.Username == login
@@ -1607,6 +1610,7 @@ public sealed partial class LegacyTemplateHelpers
                     message =
                         await db
                             .ChatMessages.AsNoTracking()
+                            .WrittenByPeople()
                             .Where(m =>
                                 m.BroadcasterId == broadcasterId
                                 && m.Username == login
@@ -1636,6 +1640,7 @@ public sealed partial class LegacyTemplateHelpers
                     string login = await ResolveTargetLoginAsync(scope, targetLogin, ct);
                     IQueryable<ChatMessage> quotable = db
                         .ChatMessages.AsNoTracking()
+                        .WrittenByPeople()
                         .Where(m =>
                             m.BroadcasterId == broadcasterId
                             && m.Username == login

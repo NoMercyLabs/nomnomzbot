@@ -35,6 +35,7 @@ public sealed class ChatMessagePersistenceHandler(
     : IEventHandler<ChatMessageReceivedEvent>,
         IEventHandler<RelayedChatMessageReceivedEvent>,
         IEventHandler<HeldChatLineReplayedEvent>,
+        IEventHandler<BotChatLineReceivedEvent>,
         IOrderedEventHandler,
         IOnboardingExemptHandler
 {
@@ -48,7 +49,7 @@ public sealed class ChatMessagePersistenceHandler(
     public Task HandleAsync(
         HeldChatLineReplayedEvent @event,
         CancellationToken cancellationToken = default
-    ) => SaveAsync(@event.Line, @event.Line.MessageType, cancellationToken);
+    ) => SaveAsync(@event.Line, @event.Line.MessageType, tag: null, cancellationToken);
 
     public Task HandleAsync(
         ChatMessageReceivedEvent @event,
@@ -66,28 +67,43 @@ public sealed class ChatMessagePersistenceHandler(
             cancellationToken
         );
 
+    // The bot's own line is never held and never a command; its kind is what marks the row as the bot's.
+    public Task HandleAsync(
+        BotChatLineReceivedEvent @event,
+        CancellationToken cancellationToken = default
+    )
+    {
+        ChatMessageReceivedEvent line = @event.Line;
+        BotMessageTag tag = BotMessageTag.OrNeedToKnow(
+            tags?.Find(line.BroadcasterId, line.Message)
+        );
+
+        return SaveAsync(line, line.MessageType, tag, cancellationToken);
+    }
+
     private async Task PersistAsync(
         ChatMessageReceivedEvent @event,
         string messageType,
         CancellationToken cancellationToken
     )
     {
-        if (@event.BroadcasterId == Guid.Empty || string.IsNullOrEmpty(@event.MessageId))
-            return;
-
         // HeldChatLineDropRecorder ran first and remembers the line, so an approval still brings it back.
         if (heldText is not null && await heldText.IsLineHeldAsync(@event, cancellationToken))
             return;
 
-        await SaveAsync(@event, messageType, cancellationToken);
+        await SaveAsync(@event, messageType, tag: null, cancellationToken);
     }
 
     private async Task SaveAsync(
         ChatMessageReceivedEvent @event,
         string messageType,
+        BotMessageTag? tag,
         CancellationToken cancellationToken
     )
     {
+        if (@event.BroadcasterId == Guid.Empty || string.IsNullOrEmpty(@event.MessageId))
+            return;
+
         bool exists = await db.ChatMessages.AnyAsync(
             m => m.Id == @event.MessageId,
             cancellationToken
@@ -96,7 +112,6 @@ public sealed class ChatMessagePersistenceHandler(
         if (exists)
             return;
 
-        BotMessageTag? tag = tags?.Find(@event.BroadcasterId, @event.Message);
         ChatMessage msg = new()
         {
             BotReplyKind = tag?.Kind,
@@ -117,7 +132,7 @@ public sealed class ChatMessagePersistenceHandler(
             SourceBadges = @event.SourceBadges is null ? null : [.. @event.SourceBadges],
             MessageType = messageType,
             AnimationId = @event.AnimationId,
-            IsCommand = !string.IsNullOrEmpty(@event.Message) && @event.Message.StartsWith('!'),
+            IsCommand = tag is null && @event.Message.StartsWith('!'),
             IsCheer = @event.Bits > 0,
             BitsAmount = @event.Bits > 0 ? @event.Bits : null,
             IsHighlighted = string.Equals(

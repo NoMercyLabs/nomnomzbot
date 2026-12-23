@@ -11,6 +11,7 @@
 
 using System.Text;
 using System.Text.Json;
+using NomNomzBot.Application.Contracts.Chat;
 using NomNomzBot.Application.DTOs.Twitch.EventSub;
 using NomNomzBot.Domain.Chat.Events;
 using NomNomzBot.Domain.Chat.ValueObjects;
@@ -205,13 +206,14 @@ internal static class ChatPayload
 /// <c>message_type</c>, <c>badges</c> (and the role flags derived from their set ids), <c>cheer.bits</c>, and the
 /// <c>reply</c> parent fields. The raw Twitch broadcaster id rides on the event for the send/reply boundary while
 /// the resolved tenant comes from the dispatcher. A BLACKLISTED chatter (J.12) is dropped HERE, before the
-/// bus fan-out — no persistence, no display, no feature ever sees the line.
+/// bus fan-out — no persistence, no display, no feature ever sees the line. A line the bot itself sent becomes a
+/// <see cref="BotChatLineReceivedEvent"/>: kept and shown, never acted on.
 /// </summary>
 public sealed class ChannelChatMessageTranslator(
     IEventBus bus,
     TimeProvider clock,
     IChannelRegistry registry,
-    NomNomzBot.Application.Contracts.Chat.IBotSelfEchoGuard selfEchoGuard,
+    IBotSelfEchoGuard selfEchoGuard,
     NomNomzBot.Application.Chat.Services.IChatColorAssignmentService colors,
     NomNomzBot.Application.Chat.Services.IChatRelayAccountService? relays = null
 ) : EventSubEventTranslator(bus, clock)
@@ -240,18 +242,17 @@ public sealed class ChannelChatMessageTranslator(
 
         string messageText = ChatPayload.ReadMessageText(message);
 
+        IReadOnlyList<ChatMessageFragment> fragments = ChatPayload.ReadFragments(message);
+
         // S009 — a line the bot itself typed (a dedicated bot account, or a marked line on the self-host
         // owner account) must never re-enter as a fresh command trigger.
-        if (
-            await selfEchoGuard.ShouldSuppressAsync(
-                notification.BroadcasterId,
-                Domain.Identity.Enums.AuthEnums.Platform.Twitch,
-                chatterUserId,
-                messageText,
-                ct
-            )
-        )
-            return;
+        bool isBotLine = await selfEchoGuard.ShouldSuppressAsync(
+            notification.BroadcasterId,
+            Domain.Identity.Enums.AuthEnums.Platform.Twitch,
+            chatterUserId,
+            messageText,
+            ct
+        );
 
         ChatMessageReceivedEvent received = new()
         {
@@ -262,8 +263,8 @@ public sealed class ChannelChatMessageTranslator(
             UserId = chatterUserId,
             UserLogin = payload.GetRequiredString("chatter_user_login"),
             UserDisplayName = payload.GetRequiredString("chatter_user_name"),
-            Message = messageText,
-            Fragments = ChatPayload.ReadFragments(message),
+            Message = isBotLine ? BotEmittedLine.Clean(messageText) : messageText,
+            Fragments = isBotLine ? BotEmittedLine.Clean(fragments) : fragments,
             ColorHex = await colors.ResolveAsync(
                 notification.BroadcasterId,
                 "twitch",
@@ -294,6 +295,12 @@ public sealed class ChannelChatMessageTranslator(
             ReplyParentUserLogin = reply?.GetString("parent_user_login"),
             ReplyThreadUserName = reply?.GetString("thread_user_name"),
         };
+
+        if (isBotLine)
+        {
+            await PublishAsync(BotChatLineReceivedEvent.Of(received), ct);
+            return;
+        }
 
         // A relay account copies chat from another platform: its line is shown, never counted or run.
         if (

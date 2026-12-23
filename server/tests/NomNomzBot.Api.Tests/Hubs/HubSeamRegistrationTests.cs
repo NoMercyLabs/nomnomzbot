@@ -17,6 +17,7 @@ using NomNomzBot.Api.Hubs;
 using NomNomzBot.Api.Hubs.Broadcasters;
 using NomNomzBot.Api.Hubs.Overlay;
 using NomNomzBot.Application;
+using NomNomzBot.Application.Abstractions.Eventing;
 using NomNomzBot.Application.Chat.Services;
 using NomNomzBot.Application.Commands.Services;
 using NomNomzBot.Application.Contracts.EventStore;
@@ -52,10 +53,7 @@ public sealed class HubSeamRegistrationTests
         (typeof(IOverlayPresenceRegistry), typeof(OverlayPresenceRegistry)),
         (typeof(IObsBridgePusher), typeof(ObsBridgePusher)),
         (typeof(IChatOverlayLineSender), typeof(ChatOverlayLineSender)),
-        (
-            typeof(NomNomzBot.Application.Abstractions.Eventing.IRealTimeNotifier),
-            typeof(RealTimeNotifierAdapter)
-        ),
+        (typeof(IRealTimeNotifier), typeof(RealTimeNotifierAdapter)),
     ];
 
     [Fact]
@@ -111,6 +109,20 @@ public sealed class HubSeamRegistrationTests
                 viaConcrete,
                 "the hub writes attachments to the concrete type, TTS and sound read them through the interface"
             );
+    }
+
+    [Fact]
+    public void Every_overlay_send_in_the_API_composition_goes_through_the_lockdown_gate()
+    {
+        ServiceCollection services = ApiComposition();
+        services.AddSignalR();
+        using ServiceProvider provider = services.BuildServiceProvider();
+        using IServiceScope scope = provider.CreateScope();
+
+        scope
+            .ServiceProvider.GetRequiredService<IWidgetNotifier>()
+            .Should()
+            .BeOfType<LockdownGatedWidgetNotifier>();
     }
 
     [Fact]

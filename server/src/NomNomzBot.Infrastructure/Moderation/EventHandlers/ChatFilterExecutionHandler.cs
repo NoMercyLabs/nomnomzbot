@@ -17,7 +17,6 @@ using NomNomzBot.Application.Abstractions.Persistence;
 using NomNomzBot.Application.Chat.Services;
 using NomNomzBot.Application.Commands.Services;
 using NomNomzBot.Application.Common.Models;
-using NomNomzBot.Application.Contracts.Chat;
 using NomNomzBot.Application.Contracts.Security;
 using NomNomzBot.Application.Contracts.Twitch;
 using NomNomzBot.Application.Identity.Dtos;
@@ -51,7 +50,8 @@ namespace NomNomzBot.Infrastructure.Moderation.EventHandlers;
 /// A Twitch message is enforced through Helix. A Kick or YouTube message is enforced on its own platform through
 /// <see cref="IInboundOriginModerator"/> — never Helix — and the Twitch-keyed steps (the escalation ladder, the
 /// AutoMod-style review queue) are skipped for it. The broadcaster and moderators are never filtered, as is any
-/// sender at or above a filter's <see cref="ChatFilter.ExemptMinRoleLevel"/>.
+/// sender at or above a filter's <see cref="ChatFilter.ExemptMinRoleLevel"/>. The bot's own lines never arrive
+/// here: every ingest publishes them as <see cref="BotChatLineReceivedEvent"/>.
 /// </summary>
 public sealed class ChatFilterExecutionHandler(
     IApplicationDbContext db,
@@ -98,11 +98,6 @@ public sealed class ChatFilterExecutionHandler(
 
         Guid broadcasterId = @event.BroadcasterId;
         if (broadcasterId == Guid.Empty || string.IsNullOrEmpty(@event.Message))
-            return;
-
-        // A line the bot itself wrote (a filter's target can post one) never matches a filter, so a target
-        // can never loop back into the filter that started it.
-        if (BotEmittedLine.IsMarked(@event.Message))
             return;
 
         List<ChatFilter> filters = await db

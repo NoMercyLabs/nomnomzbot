@@ -12,6 +12,7 @@
 using System.Text.RegularExpressions;
 using Microsoft.EntityFrameworkCore;
 using NomNomzBot.Application.Abstractions.Persistence;
+using NomNomzBot.Application.Chat;
 using NomNomzBot.Application.Chat.Decoration;
 using NomNomzBot.Application.Chat.Dtos;
 using NomNomzBot.Application.Chat.Services;
@@ -104,7 +105,8 @@ public sealed partial class ChatIdentityService(
     )
     {
         List<ChatBadge>? latest = await db
-            .ChatMessages.Where(m => m.BroadcasterId == broadcasterId && m.UserId == twitchUserId)
+            .ChatMessages.WrittenByPeople()
+            .Where(m => m.BroadcasterId == broadcasterId && m.UserId == twitchUserId)
             .OrderByDescending(m => m.CreatedAt)
             .Select(m => m.Badges)
             .FirstOrDefaultAsync(ct);
@@ -130,8 +132,7 @@ public sealed partial class ChatIdentityService(
     }
 
     private static bool IsTurboRefusal(Result update) =>
-        update.IsFailure
-        && update.ErrorCode == TwitchErrorCodes.TwitchError
+        update is { IsFailure: true, ErrorCode: TwitchErrorCodes.TwitchError }
         && (update.ErrorDetail?.Contains("Turbo", StringComparison.OrdinalIgnoreCase) ?? false);
 
     [GeneratedRegex("^#[0-9A-Fa-f]{6}$")]

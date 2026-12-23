@@ -825,24 +825,14 @@ public sealed class HelixChatProviderTests
                 "the router must stamp every line it hands to the platform"
             );
 
-        // The self-echo guard here is marker-aware only (no dedicated bot registered) — mirrors
-        // BotSelfEchoGuard's real second signal without touching the DB tables this fake context lacks.
-        IBotSelfEchoGuard guard = Substitute.For<IBotSelfEchoGuard>();
-        guard
-            .ShouldSuppressAsync(
-                Arg.Any<Guid>(),
-                Arg.Any<string>(),
-                Arg.Any<string>(),
-                Arg.Any<string>(),
-                Arg.Any<CancellationToken>()
-            )
-            .Returns(callInfo => BotEmittedLine.IsMarked(callInfo.ArgAt<string>(3)));
+        using SelfEchoGuardDatabase guards = new();
+        guards.AddChannel(Owner, AuthEnums.Platform.Twitch, OwnerTwitchUserId);
         CapturingEventBus bus = new();
         ChannelChatMessageTranslator translator = new(
             bus,
             TimeProvider.System,
             Substitute.For<IChannelRegistry>(),
-            guard,
+            guards.Guard,
             PassThroughChatColors.Create()
         );
 
@@ -880,6 +870,11 @@ public sealed class HelixChatProviderTests
             .BeEmpty(
                 "the exact line the router sent must not re-enter as a fresh trigger, self-host, no dedicated bot"
             );
+        bus.EventsOf<BotChatLineReceivedEvent>()
+            .Should()
+            .ContainSingle()
+            .Which.Line.Message.Should()
+            .Be("Try !cmd again");
 
         // Regression (S009): the SAME account's real, un-stamped command must still be honoured.
         string humanPayload = $$"""
@@ -916,6 +911,32 @@ public sealed class HelixChatProviderTests
             )
             .Which.Message.Should()
             .Be("!cmd");
+
+        // The exact text the bot sent, pasted by a viewer, is a viewer line and arrives as typed.
+        using JsonDocument viewerDoc = JsonDocument.Parse(
+            echoedPayload
+                .Replace(OwnerTwitchUserId, "viewer-1", StringComparison.Ordinal)
+                .Replace("echo-1", "viewer-line-1", StringComparison.Ordinal)
+        );
+        await translator.TranslateAsync(
+            new()
+            {
+                MessageId = "eventsub-3",
+                MessageTimestamp = DateTimeOffset.UtcNow,
+                SubscriptionType = "channel.chat.message",
+                SubscriptionVersion = "1",
+                SubscriptionId = "test-subscription",
+                BroadcasterId = Owner,
+                TwitchBroadcasterUserId = OwnerTwitchChannelId,
+                Event = viewerDoc.RootElement.Clone(),
+            }
+        );
+
+        bus.EventsOf<ChatMessageReceivedEvent>()
+            .Should()
+            .ContainSingle(e => e.UserId == "viewer-1")
+            .Which.Message.Should()
+            .Be(capturedMessage);
     }
 
     /// <summary>The unban outcome is threaded through truthfully: Helix confirming the lift reports
