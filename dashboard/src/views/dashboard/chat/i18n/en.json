@@ -273,7 +273,7 @@
       },
       "redemption": {
         "label": "Reward redeemed",
-        "sentence": "{name} redeemed {reward}",
+        "sentence": "{name} redeemed {reward} for {cost}",
         "cost": {
           "channel_points": "{amount} points",
           "bits": "{amount} Bits"
@@ -327,7 +327,7 @@
       "feed": {
         "title": "Chat feed",
         "label": "Chat messages",
-        "count": "{count} messages",
+        "count": "{count} message | {count} messages",
         "empty": "No messages yet.",
         "emptyCommands": "Only commands so far. Switch on Commands in Display to see them.",
         "error": "The chat could not load."

@@ -461,3 +461,8 @@ export function chatEventOf(line: ChatLine): ChatEvent | null {
     recipient: line.recipientDisplayName ?? null,
   };
 }
+
+// A line someone wrote in chat, a cheer included; an event line is not one.
+export function isChatMessage(line: ChatLine): boolean {
+  return isCheerMessage(line) || chatEventOf(line) === null;
+}

@@ -314,7 +314,7 @@ describe('an event whose person is anonymous or was erased', () => {
       userId: '',
       displayName: 'Anonymous',
     }))
-      .toBe('Someone anonymous redeemed Hydrate 500 points');
+      .toBe('Someone anonymous redeemed Hydrate for 500 points');
   });
 
   it('a person who is really named Anonymous keeps the name', () => {
@@ -324,11 +324,31 @@ describe('an event whose person is anonymous or was erased', () => {
 
 describe('the words of a reward line', () => {
   it('follow the word order of the language', () => {
-    expect(wordsOf(redemption)).toBe('Supporter redeemed Hydrate 500 points');
+    expect(wordsOf(redemption)).toBe('Supporter redeemed Hydrate for 500 points');
 
     inDutch(() => {
-      expect(wordsOf(redemption)).toBe('Supporter wisselde Hydrate in 500 punten');
+      expect(wordsOf(redemption)).toBe('Supporter wisselde Hydrate in voor 500 punten');
     });
+  });
+});
+
+describe('the shape of an event line', () => {
+  it.each([
+    ['a raid', raid],
+    ['a redemption', redemption],
+  ])('%s balances its words, so none stands alone on a second row', (_name, line) => {
+    const words = mounted(line).get('[data-event-words]');
+
+    expect(words.classes()).toEqual(expect.arrayContaining(['block', 'text-balance']));
+  });
+
+  it.each([
+    ['loud', raid],
+    ['quiet', follow],
+  ])('the icon of a %s line stands in the same box, so every header starts at one edge', (_level, line) => {
+    const box = mounted(line as ChatLine).get('[data-line-header] [data-header-icon]');
+
+    expect(box.classes()).toEqual(expect.arrayContaining(['size-5', 'flex-none', 'justify-center']));
   });
 });
 
