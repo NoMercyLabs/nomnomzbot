@@ -16,6 +16,7 @@ using Microsoft.Extensions.Time.Testing;
 using NomNomzBot.Application.Alerts.Dtos;
 using NomNomzBot.Application.Common.Models;
 using NomNomzBot.Application.Contracts.CustomCode;
+using NomNomzBot.Application.Moderation.Services;
 using NomNomzBot.Application.Music.Services;
 using NomNomzBot.Application.Widgets.Dtos;
 using NomNomzBot.Application.Widgets.Services;
@@ -45,6 +46,7 @@ public sealed class AlertQueueServiceTests
 {
     private static readonly FakeTimeProvider Clock = new(new(2026, 9, 6, 12, 0, 0, TimeSpan.Zero));
     private static readonly IConfiguration EmptyConfig = new ConfigurationBuilder().Build();
+    private static readonly ILockdownService NoLockdown = Substitute.For<ILockdownService>();
 
     private static WidgetService NewWidgetService(
         WidgetTestDbContext db,
@@ -146,7 +148,8 @@ public sealed class AlertQueueServiceTests
             NewWidgetService(db, presence),
             presence,
             notifier,
-            Clock
+            Clock,
+            NoLockdown
         );
 
         Result<AlertQueueEntryDto> result = await service.EnqueueAsync(
@@ -194,7 +197,8 @@ public sealed class AlertQueueServiceTests
             NewWidgetService(db, presence),
             presence,
             notifier,
-            Clock
+            Clock,
+            NoLockdown
         );
 
         await service.EnqueueAsync(channel, "patreon", "supporter.tip", new { user = "A" });
@@ -232,7 +236,8 @@ public sealed class AlertQueueServiceTests
             NewWidgetService(db, presence),
             presence,
             notifier,
-            Clock
+            Clock,
+            NoLockdown
         );
 
         Result<AlertQueueEntryDto> result = await service.EnqueueAsync(
@@ -269,7 +274,8 @@ public sealed class AlertQueueServiceTests
             NewWidgetService(db, presence),
             presence,
             notifier,
-            Clock
+            Clock,
+            NoLockdown
         );
 
         Result<AlertQueueEntryDto> result = await service.EnqueueAsync(
@@ -320,7 +326,8 @@ public sealed class AlertQueueServiceTests
             NewWidgetService(db, presence),
             presence,
             notifier,
-            Clock
+            Clock,
+            NoLockdown
         );
 
         Result<AlertQueueEntryDto> result = await service.EnqueueAsync(
@@ -361,7 +368,8 @@ public sealed class AlertQueueServiceTests
             NewWidgetService(db, presence),
             presence,
             notifier,
-            Clock
+            Clock,
+            NoLockdown
         );
 
         // "raid" is not in the seeded alerts widget's default event list.
