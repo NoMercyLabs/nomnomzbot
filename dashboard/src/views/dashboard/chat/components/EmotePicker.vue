@@ -71,12 +71,19 @@ async function fillEmoji(): Promise<void> {
   emoji.value = await loadEmoji();
 }
 
-watch(open, (isOpen) => {
-  if (isOpen) {
-    emit('opened');
-  }
+// The tray opens above the whole message box, so it never covers the box or its focus ring.
+const trigger = useTemplateRef<InstanceType<typeof Button>>('trigger');
+const messageBox = shallowRef<Element | null>(null);
 
-  if (isOpen && emoji.value.length === 0) {
+watch(open, (isOpen) => {
+  if (!isOpen) return;
+
+  const button = trigger.value?.$el as Element | undefined;
+
+  messageBox.value = button?.closest('[data-composer-box]') ?? null;
+  emit('opened');
+
+  if (emoji.value.length === 0) {
     void fillEmoji();
   }
 });
@@ -364,8 +371,10 @@ function closeTones(isOpen: boolean): void {
 
 <template>
   <Popover v-model:open="open">
+    <PopoverAnchor v-if="messageBox" :reference="messageBox" class="hidden" />
     <PopoverTrigger as-child>
       <Button
+        ref="trigger"
         data-emote-picker
         type="button"
         variant="ghost"
@@ -390,7 +399,8 @@ function closeTones(isOpen: boolean): void {
           <nav
             ref="rail"
             class="flex w-9 shrink-0 flex-col gap-0.5 overflow-y-auto scrollbar-none phone:w-auto phone:min-w-0
-            phone:flex-1 phone:flex-row phone:overflow-x-auto phone:overflow-y-hidden"
+            phone:flex-1 phone:snap-x phone:snap-mandatory phone:flex-row phone:overflow-x-auto
+            phone:overflow-y-hidden"
             :aria-label="$t('dashboard.chat.picker.jump')"
           >
             <!-- list-order: the rail follows the picker's fixed section order (favorites, recent, channel, others, global, emoji groups), set by pickerSections -->
@@ -406,7 +416,7 @@ function closeTones(isOpen: boolean): void {
               class="flex size-9 shrink-0 cursor-pointer items-center justify-center rounded-[calc(var(--radius-md)-8px)]
               text-muted-foreground hover:bg-muted hover:text-foreground disabled:cursor-not-allowed
               disabled:opacity-40 disabled:grayscale disabled:hover:bg-transparent aria-[current]:bg-muted
-              aria-[current]:text-foreground"
+              aria-[current]:text-foreground phone:w-[calc((100%-6*(--spacing(0.5)))/7)] phone:snap-start"
               @click="jump(section.id)"
             >
               <StarFilled v-if="section.id === 'favorites'" class="size-5" aria-hidden="true" />
