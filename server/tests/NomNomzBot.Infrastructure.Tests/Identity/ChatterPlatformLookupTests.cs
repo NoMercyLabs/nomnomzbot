@@ -21,6 +21,7 @@ using NomNomzBot.Application.Contracts.Analytics;
 using NomNomzBot.Application.Contracts.Authorization;
 using NomNomzBot.Application.Contracts.Tts;
 using NomNomzBot.Application.Contracts.Twitch;
+using NomNomzBot.Application.Identity.Dtos;
 using NomNomzBot.Application.MediaShare.Services;
 using NomNomzBot.Application.Moderation.Dtos;
 using NomNomzBot.Application.Moderation.Services;
@@ -207,6 +208,107 @@ public sealed class ChatterPlatformLookupTests
             );
 
         (await people.Db.Records.IgnoreQueryFilters().CountAsync()).Should().Be(rowsLeft);
+    }
+
+    [Theory]
+    [InlineData(AuthEnums.Platform.Kick, false)]
+    [InlineData(AuthEnums.Platform.Kick, true)]
+    [InlineData(AuthEnums.Platform.Twitch, false)]
+    [InlineData(AuthEnums.Platform.Twitch, true)]
+    public async Task Erasure_after_an_unlink_takes_the_rows_from_before_it_and_leaves_the_next_holder_alone(
+        string platform,
+        bool relinkedToSomeoneElse
+    )
+    {
+        using SharedPlatformIdFixture people = await SharedPlatformIdFixture.CreateAsync();
+        const string number = "5151";
+        DateTime unlinkedAt = DateTime.UtcNow.AddDays(-2);
+        Guid erasedPerson = await SeedHolderAsync(people, number, platform);
+        UserIdentity unlinked = await people.Db.UserIdentities.SingleAsync(identity =>
+            identity.UserId == erasedPerson
+        );
+        unlinked.DeletedAt = unlinkedAt;
+        await people.Db.SaveChangesAsync();
+        AddHistory(people, "before-unlink", number, platform, unlinkedAt.AddDays(-1));
+        if (relinkedToSomeoneElse)
+        {
+            Guid nextHolder = await people.SeedKickPersonAsync();
+            people.Db.UserIdentities.Add(
+                new()
+                {
+                    UserId = nextHolder,
+                    Provider = platform,
+                    ProviderUserId = number,
+                    ProviderUsername = "next_holder",
+                    LinkedAt = unlinkedAt.AddHours(1),
+                }
+            );
+            // One account per platform: the next holder's own Kick account makes room.
+            if (platform == AuthEnums.Platform.Kick)
+                await people
+                    .Db.UserIdentities.Where(identity =>
+                        identity.UserId == nextHolder && identity.ProviderUserId != number
+                    )
+                    .ExecuteDeleteAsync();
+            AddHistory(people, "after-relink", number, platform, unlinkedAt.AddDays(1));
+        }
+        await people.Db.SaveChangesAsync();
+
+        await Erasure(people)
+            .RequestErasureAsync(
+                new(erasedPerson, SharedPlatformIdFixture.Channel, "self_service", "deployment")
+            );
+
+        string[] expected = relinkedToSomeoneElse ? ["after-relink"] : [];
+        List<string> messagesLeft = await people
+            .Db.ChatMessages.IgnoreQueryFilters()
+            .Select(message => message.Id)
+            .ToListAsync();
+        messagesLeft.Should().Equal(expected);
+        List<string> recordsLeft = await people
+            .Db.Records.IgnoreQueryFilters()
+            .Select(record => record.Data)
+            .ToListAsync();
+        recordsLeft.Should().Equal(expected);
+    }
+
+    private static async Task<Guid> SeedHolderAsync(
+        SharedPlatformIdFixture people,
+        string number,
+        string platform
+    )
+    {
+        Result<UserDto> holder = await people.Users.GetOrCreateAsync(
+            number,
+            "first_holder",
+            "First Holder",
+            platform
+        );
+        return Guid.Parse(holder.Value.Id);
+    }
+
+    private static void AddHistory(
+        SharedPlatformIdFixture people,
+        string name,
+        string number,
+        string platform,
+        DateTime writtenAt
+    )
+    {
+        ChatMessage message = Message(name, platform);
+        message.UserId = number;
+        message.CreatedAt = writtenAt;
+        people.Db.ChatMessages.Add(message);
+        people.Db.Records.Add(
+            new()
+            {
+                BroadcasterId = SharedPlatformIdFixture.Channel,
+                RecordType = "song_request",
+                Data = name,
+                UserId = number,
+                CreatedAt = writtenAt,
+            }
+        );
     }
 
     private static Task<int> IdentityCountAsync(SharedPlatformIdFixture people, Guid person) =>
