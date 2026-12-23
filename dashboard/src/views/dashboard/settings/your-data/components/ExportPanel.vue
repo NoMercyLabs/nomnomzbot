@@ -46,6 +46,7 @@ async function run(): Promise<void> {
   <PanelCard
     data-panel="export"
     tier="lead"
+    actions-last-on-phone
     :title="$t('dashboard.settings.yourData.export.title')"
     :description="$t('dashboard.settings.yourData.export.description')"
   >

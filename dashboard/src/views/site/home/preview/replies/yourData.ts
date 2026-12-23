@@ -38,16 +38,17 @@ const consents = consentRows.map((row, index) => ({
   expiresAt: null,
 }));
 
-// Newest first, as the bot lists them.
+// Newest first, as the bot lists them. No finished stop: the sample opt-out state below says use is allowed.
+// An export always covers the whole deployment.
 const requestRows = [
   {
-    type: 'opt_out',
-    scope: 'instance',
+    type: 'export',
+    scope: 'deployment',
     ageDays: 6,
   },
   {
     type: 'export',
-    scope: 'channel',
+    scope: 'deployment',
     ageDays: 11,
   },
 ] as const;

@@ -36,8 +36,8 @@
             "consent_change": "Consent change"
           },
           "scope": {
-            "deployment": "Whole deployment",
-            "instance": "This instance",
+            "deployment": "Every channel",
+            "instance": "Every channel",
             "channel": "One channel"
           },
           "status": {
@@ -54,7 +54,7 @@
           "stop": "Stop use",
           "allow": "Allow again",
           "stopDescription": "The bot stops using your data for leaderboards and analytics. Nothing is deleted.",
-          "allowDescription": "The bot may use your data for leaderboards and analytics again. A leaderboard you left on your own stays left.",
+          "allowDescription": "The bot may use your data for leaderboards and analytics again. Leaderboards you left yourself stay off.",
           "channel": {
             "title": "This channel",
             "allowed": "Use is allowed in the channel you are looking at.",
@@ -68,7 +68,7 @@
           },
           "every": {
             "title": "Every channel",
-            "allowed": "No stop for every channel is set.",
+            "allowed": "Stops use in every channel, also ones you visit later.",
             "stopped": "Use is stopped in every channel, also in ones you join later.",
             "stopLabel": "Stop use in every channel",
             "allowLabel": "Allow use again in every channel",
