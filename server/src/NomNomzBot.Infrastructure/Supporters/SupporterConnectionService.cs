@@ -86,14 +86,14 @@ public sealed class SupporterConnectionService : ISupporterConnectionService
         CancellationToken ct = default
     )
     {
-        string sourceKey = request.SourceKey?.Trim().ToLowerInvariant() ?? string.Empty;
+        string sourceKey = request.SourceKey.Trim().ToLowerInvariant();
         if (!_sources.TryGetValue(sourceKey, out ISupporterSource? source))
             return Result.Failure<SupporterConnectionDto>(
                 $"Unknown supporter source '{request.SourceKey}'.",
                 "VALIDATION_FAILED"
             );
 
-        string mode = request.ConnectionMode?.Trim().ToLowerInvariant() ?? string.Empty;
+        string mode = request.ConnectionMode.Trim().ToLowerInvariant();
         if (!string.Equals(mode, source.Capabilities.ConnectionMode, StringComparison.Ordinal))
             return Result.Failure<SupporterConnectionDto>(
                 $"'{sourceKey}' ingests via '{source.Capabilities.ConnectionMode}', not '{mode}'.",
@@ -376,7 +376,7 @@ public sealed class SupporterConnectionService : ISupporterConnectionService
         CancellationToken ct = default
     )
     {
-        string key = sourceKey?.Trim().ToLowerInvariant() ?? string.Empty;
+        string key = sourceKey.Trim().ToLowerInvariant();
         SupporterConnection? connection = await _db.SupporterConnections.FirstOrDefaultAsync(
             c => c.BroadcasterId == broadcasterId && c.SourceKey == key,
             ct
