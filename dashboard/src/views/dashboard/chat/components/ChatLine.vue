@@ -39,6 +39,7 @@ import {
 import { canSanction, type RoleKey } from '@/components/layout/profile/profileRoles';
 import { Tooltip, TooltipContent, TooltipTrigger } from '@/components/ui/tooltip';
 import { useTime } from '@/composables/useTime';
+import { usePhone } from '@/composables/useLayout';
 import { useTraySide } from '@/composables/useTraySide';
 import { formatLength, TIMEOUT_LENGTHS } from '@/lib/time';
 import { useProfileDialogStore } from '@/stores/profileDialog';
@@ -342,7 +343,30 @@ function pick(event: MouseEvent): void {
   // 2026-12-22: "when i highlight a part of a chat message i don't want it to open any menus or dialogs").
   if ((window.getSelection()?.toString() ?? '') !== '') return;
 
+  // A touch screen has no hover: there the tap opens the line's tray, and its Profile button opens the chatter.
+  if (tapOpensTray.value) return;
+
   emit('focus', props.line);
+}
+
+const phone = usePhone();
+const tapOpensTray = computed<boolean>(() =>
+  phone.value && hasActions.value && !props.line.removed && !props.line.sending);
+
+// The tray that opened under a tap on the lowest line grows the row past the feed's edge. The list measures
+// the new height first, so the scroll waits two frames.
+function showTray(event: FocusEvent): void {
+  const row = event.currentTarget;
+
+  tray.place(event);
+
+  if (!tapOpensTray.value || !(row instanceof HTMLElement)) return;
+
+  requestAnimationFrame(() => {
+    requestAnimationFrame(() => {
+      row.querySelector('[data-tray]')?.scrollIntoView({ block: 'nearest' });
+    });
+  });
 }
 </script>
 
@@ -364,9 +388,10 @@ function pick(event: MouseEvent): void {
     class="group/line relative flex cursor-pointer gap-2 text-sm leading-(--line-h) hover:bg-muted focus-within:bg-muted"
     :class="[lineRadius, rowClass]"
     :style="lineStyle"
+    :tabindex="tapOpensTray ? -1 : undefined"
     @click="pick"
     @pointerenter="tray.place"
-    @focusin="tray.place"
+    @focusin="showTray"
   >
     <time
       v-if="display.timestamps !== 'off' && display.rows === 'one'"
@@ -509,7 +534,8 @@ function pick(event: MouseEvent): void {
            so the hover holds on the way up (owner 2026-10-13 and 2026-10-14). Its own layer and `invisible`
            when hidden: a fast sweep left half-painted trays over the row above (owner 2026-10-14).
            At the top of the feed it hangs below the row, or the feed would cut it off.
-           A phone has no free room beside the lines, so there the open tray is part of the row. -->
+           A phone has no free room beside the lines, so there the open tray is part of the row. A mouse
+           window, however narrow, keeps the floating tray: no line may move under the pointer. -->
       <div
         v-if="!line.removed && !line.sending && hasActions"
         :class="[
@@ -517,7 +543,7 @@ function pick(event: MouseEvent): void {
           tray.below.value ? 'top-full -translate-y-0.5' : 'bottom-full translate-y-0.5',
         ]"
         :data-tray-below="tray.below.value ? '' : undefined"
-        class="absolute z-10 flex items-center border invisible opacity-0 will-change-[opacity] group-hover/line:visible group-hover/line:opacity-100 group-focus-within/line:visible group-focus-within/line:opacity-100 has-aria-expanded:visible has-aria-expanded:opacity-100 max-md:static max-md:ml-auto max-md:hidden max-md:w-fit max-md:translate-y-0 max-md:group-hover/line:flex max-md:group-focus-within/line:flex max-md:has-aria-expanded:flex"
+        class="absolute z-10 flex items-center border invisible opacity-0 will-change-[opacity] group-hover/line:visible group-hover/line:opacity-100 group-focus-within/line:visible group-focus-within/line:opacity-100 has-aria-expanded:visible has-aria-expanded:opacity-100 phone:static phone:ml-auto phone:hidden phone:w-fit phone:translate-y-0 phone:group-focus-within/line:flex phone:has-aria-expanded:flex"
         data-tray
         role="group"
         :aria-label="$t('dashboard.chat.line.actions', { name: line.displayName })"

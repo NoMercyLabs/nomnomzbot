@@ -18,14 +18,14 @@ const HEIGHT = 900;
 const WIDTHS = [360, 390, 768, 1024, 1280, 1920] as const;
 const LOCALES = ['en', 'nl'] as const;
 
-async function openChat(page: Page, locale: string, width: number): Promise<void> {
+async function openChat(page: Page, locale: string, width: number, height = HEIGHT): Promise<void> {
   await page.addInitScript((chosen) => {
     localStorage.setItem('nnz.locale', chosen);
   }, locale);
 
   await page.setViewportSize({
     width,
-    height: HEIGHT,
+    height,
   });
 
   await page.goto(PAGE_URL, { timeout: 300_000 });
@@ -173,8 +173,8 @@ function coveredComposer(): string[] {
 }
 
 // What is wrong with the open message tray of one line: a missing button, a second row, a part outside the
-// feed, or message text underneath it.
-function trayFaults(words: string): string[] {
+// feed, or (where asked) message text underneath it. A mouse's tray floats over the line above.
+function trayFaults({ words, clearOfText }: { words: string; clearOfText: boolean }): string[] {
   const feed = document.querySelector<HTMLElement>('[data-virtual-scroll]')!;
   const lines = [...document.querySelectorAll<HTMLElement>('[data-line-id]')];
   const line = lines.find((row) =>
@@ -211,7 +211,11 @@ function trayFaults(words: string): string[] {
     faults.push('a button is outside the feed');
   }
 
-  for (const paragraph of feed.querySelectorAll('[data-line-id] p')) {
+  const texts = clearOfText
+    ? [...feed.querySelectorAll('[data-line-id] p')]
+    : [];
+
+  for (const paragraph of texts) {
     const range = document.createRange();
 
     range.selectNodeContents(paragraph);
@@ -228,17 +232,121 @@ function trayFaults(words: string): string[] {
   return faults;
 }
 
-for (const width of [390, 1280]) {
-  test(`chat ${width}px: the moderator tray is one row inside the feed`, async ({ page }) => {
-    await openChat(page, 'nl', width);
+// Where every line of the feed sits, as "top+height".
+function linePlaces(): string[] {
+  return [...document.querySelectorAll('[data-line-id]')].map((line) => {
+    const box = line.getBoundingClientRect();
 
-    const words = 'that last build';
-
-    await page.locator('[data-line-id]', { hasText: words }).hover();
-
-    await expect.poll(() => page.evaluate(trayFaults, words)).toEqual([]);
+    return `${box.top}+${box.height}`;
   });
 }
+
+// The newest line's tray and the feed's scroll, after a tap on that line. atBottom: the feed was there.
+function newestTrayFaults(atBottom: boolean): string[] {
+  const feed = document.querySelector<HTMLElement>('[data-virtual-scroll]')!;
+  const tray = [...feed.querySelectorAll<HTMLElement>('[data-line-id]')].at(-1)!
+    .querySelector<HTMLElement>('[data-tray]')!;
+  const box = tray.getBoundingClientRect();
+  const room = feed.getBoundingClientRect();
+  const short = feed.scrollHeight - feed.clientHeight - feed.scrollTop;
+  const faults: string[] = [];
+
+  if (box.height === 0) {
+    faults.push('the tray is closed');
+  }
+
+  if (box.bottom > room.bottom + 1 || box.top < room.top - 1) {
+    faults.push(`tray at ${box.top}-${box.bottom}, feed at ${room.top}-${room.bottom}`);
+  }
+
+  if (atBottom && short > 1) {
+    faults.push(`the feed left the bottom by ${short}px`);
+  }
+
+  return faults;
+}
+
+const TRAY_LINE = 'that last build';
+
+for (const width of [390, 1280]) {
+  test(`chat ${width}px with a mouse: the moderator tray is one row inside the feed`, async ({ page }) => {
+    await openChat(page, 'nl', width);
+    await page.locator('[data-line-id]', { hasText: TRAY_LINE }).hover();
+
+    await expect.poll(() => page.evaluate(trayFaults, {
+      words: TRAY_LINE,
+      clearOfText: width >= 768,
+    })).toEqual([]);
+  });
+}
+
+// The OBS dock and the pop-out are this narrow: a line that grows under the pointer makes chat jump.
+test('chat 390px with a mouse: hovering a line moves no line', async ({ page }) => {
+  await openChat(page, 'nl', 390);
+
+  const line = page.locator('[data-line-id]', { hasText: TRAY_LINE });
+
+  await expect(line).toBeVisible();
+
+  const before = await page.evaluate(linePlaces);
+
+  await line.hover();
+
+  await expect(line.locator('[data-tray]')).toBeVisible();
+  expect(await page.evaluate(linePlaces)).toEqual(before);
+});
+
+test.describe('on a touch phone', () => {
+  test.use({
+    hasTouch: true,
+    isMobile: true,
+  });
+
+  test('a tap on a line opens its tray in the row, over no text', async ({ page }) => {
+    await openChat(page, 'nl', 390);
+    await page.getByText(TRAY_LINE).tap();
+
+    await expect.poll(() => page.evaluate(trayFaults, {
+      words: TRAY_LINE,
+      clearOfText: true,
+    })).toEqual([]);
+  });
+
+  test('a tap on the newest line keeps its tray in view and the feed at the bottom', async ({ page }) => {
+    // Low enough that the sample chat overflows its feed.
+    await openChat(page, 'nl', 390, 640);
+
+    const newest = page.locator('[data-virtual-scroll] [data-line-id]').last();
+
+    await expect.poll(() => page.evaluate(() => {
+      const feed = document.querySelector<HTMLElement>('[data-virtual-scroll]')!;
+      const over = feed.scrollHeight - feed.clientHeight;
+
+      return over > 0 && over - feed.scrollTop <= 1;
+    })).toBe(true);
+
+    // The message itself: a tap near the name is snapped to the name, which is a button of its own.
+    await newest.getByText('I found this stream').tap();
+
+    await expect.poll(() => page.evaluate(newestTrayFaults, true)).toEqual([]);
+  });
+
+  test('a tap on a line the feed edge cuts brings its tray into view', async ({ page }) => {
+    await openChat(page, 'nl', 390, 640);
+
+    // Past the list's 8px slack, so the list no longer holds the bottom by itself.
+    await page.locator('[data-virtual-scroll]').evaluate((feed) => {
+      feed.scrollTop = feed.scrollHeight - feed.clientHeight - 12;
+    });
+
+    // A tap at the point itself: a locator's tap would first scroll the line into view.
+    const words = (await page.getByText('I found this stream').boundingBox())!;
+
+    await page.touchscreen.tap(words.x + words.width / 2, words.y + words.height / 2);
+
+    await expect.poll(() => page.evaluate(newestTrayFaults, false)).toEqual([]);
+  });
+});
 
 for (const locale of LOCALES) {
   for (const width of WIDTHS) {
