@@ -36,6 +36,10 @@ namespace NomNomzBot.Infrastructure.Content.Identity;
 /// <c>Default = Floor = Everyone(0)</c>, <c>Low</c>, grantable. The one row with a HIGHER default than floor
 /// (<c>permit:issue</c>) is added explicitly. These rows are the source for the per-spec §5 controller gates.
 /// </para>
+/// <para>
+/// Every row carries one plain sentence saying what a person with it can do. The dashboard shows the same
+/// sentence in its own language (<c>dashboard.settings.permissions.about</c>).
+/// </para>
 /// </summary>
 public sealed class ActionDefinitionSeeder : ISeeder
 {
@@ -82,7 +86,7 @@ public sealed class ActionDefinitionSeeder : ISeeder
                 row.FloorLevel = seed.FloorLevel;
                 row.FloorTier = seed.Tier;
                 row.IsGrantableViaPermit = seed.Grant;
-                row.Description = seed.Description ?? row.Description;
+                row.Description = seed.Description;
             }
             else
             {
@@ -149,8 +153,13 @@ public sealed class ActionDefinitionSeeder : ISeeder
         //    may choose to open to a trusted VIP/Sub) ──
 
         // Default == floor: the action requires `level` and can never be lowered below it.
-        void M(string key, int level, DangerTier tier = DangerTier.Low, bool grant = true) =>
-            s.Add(new(key, level, level, tier, grant, AuthPlane.Management));
+        void M(
+            string key,
+            string description,
+            int level,
+            DangerTier tier = DangerTier.Low,
+            bool grant = true
+        ) => s.Add(new(key, level, level, tier, grant, AuthPlane.Management, description));
 
         // Default ≠ floor: the action DEFAULTS to `defaultLevel` (its Twitch base role — nothing extra is
         // granted out of the box) but the broadcaster MAY lower the per-action requirement as far as
@@ -158,11 +167,15 @@ public sealed class ActionDefinitionSeeder : ISeeder
         // irreversible or serious harm: non-destructive reads and reversible, non-destructive writes.
         void MFloor(
             string key,
+            string description,
             int defaultLevel,
             int floorLevel,
             DangerTier tier = DangerTier.Low,
             bool grant = true
-        ) => s.Add(new(key, defaultLevel, floorLevel, tier, grant, AuthPlane.Management));
+        ) =>
+            s.Add(
+                new(key, defaultLevel, floorLevel, tier, grant, AuthPlane.Management, description)
+            );
 
         // Commands / pipelines / responses / timers — reads (and non-mutating pipeline validation) default to
         // the Moderator base but the broadcaster may lower them to Vip.
@@ -176,400 +189,831 @@ public sealed class ActionDefinitionSeeder : ISeeder
         // below (pipelines / event responses / chat triggers / timers) are bot-internal tooling — reversible
         // and auditable, not Twitch-account-mutating — so they also default to Moderator (S-MOD-PERMS): the
         // moderator's job includes building/adjusting the bot's automation on the channel they moderate.
-        MFloor("commands:read", Mod, Vip);
-        M("commands:write", Mod);
-        MFloor("commands:builtin:read", Mod, Vip);
-        M("commands:builtin:write", Mod);
-        MFloor("pipelines:read", Mod, Vip);
+        MFloor(
+            "commands:read",
+            "See every command, its replies and the ready-made presets.",
+            Mod,
+            Vip
+        );
+        M(
+            "commands:write",
+            "Add, change and delete commands, and switch built-in commands on or off.",
+            Mod
+        );
+        MFloor("commands:builtin:read", "See the commands that come with the bot.", Mod, Vip);
+        M("commands:builtin:write", "Change the commands that come with the bot.", Mod);
+        MFloor(
+            "pipelines:read",
+            "See the pipelines and what happened on their past runs.",
+            Mod,
+            Vip
+        );
         // Pipelines, code scripts and overlays run as the streamer, so editing them starts at Editor. A
         // broadcaster may open each to moderators, or grant it to one named user.
-        MFloor("pipelines:write", Editor, Mod);
-        MFloor("pipelines:validate", Mod, Vip);
-        MFloor("eventresponses:read", Mod, Vip);
-        M("eventresponses:write", Mod);
-        MFloor("chattriggers:read", Mod, Vip);
-        M("chattriggers:write", Mod);
-        MFloor("voicetriggers:read", Mod, Vip);
-        M("voicetriggers:write", Mod);
-        MFloor("chatpolls:read", Mod, Vip);
-        MFloor("chatpolls:write", Mod, Vip);
-        MFloor("timers:read", Mod, Vip);
-        M("timers:write", Mod);
+        MFloor(
+            "pipelines:write",
+            "Add, change, delete and run pipelines, which act as the streamer.",
+            Editor,
+            Mod
+        );
+        MFloor("pipelines:validate", "Check a pipeline for mistakes without saving it.", Mod, Vip);
+        MFloor(
+            "eventresponses:read",
+            "See what the bot does on follows, subs, raids and other Twitch events.",
+            Mod,
+            Vip
+        );
+        M("eventresponses:write", "Change, test and reset what the bot does on an event.", Mod);
+        MFloor("chattriggers:read", "See the chat words that make the bot reply.", Mod, Vip);
+        M("chattriggers:write", "Add, change and delete chat words that make the bot reply.", Mod);
+        MFloor(
+            "voicetriggers:read",
+            "See the spoken phrases the bot listens for and the listener link.",
+            Mod,
+            Vip
+        );
+        M("voicetriggers:write", "Add, change and delete spoken phrases the bot listens for.", Mod);
+        MFloor("chatpolls:read", "See the polls that run in chat.", Mod, Vip);
+        MFloor("chatpolls:write", "Open and close a poll in chat.", Mod, Vip);
+        MFloor("timers:read", "See the messages the bot posts on a timer.", Mod, Vip);
+        M("timers:write", "Add, change, delete, pause and bring back timed messages.", Mod);
 
         // Bundles (marketplace.md §5) — export/import at Editor (imported code is sandboxed + disabled,
         // destructive actions bound by the importer's own runtime roles, D4); publish is Broadcaster-only.
         // `bundles:publish` is seeded now; its route ships with the marketplace-client slice.
-        M("bundles:read", Mod);
-        M("bundles:export", Mod);
-        M("bundles:import", Mod);
-        M("bundles:publish", Broadcaster);
+        M("bundles:read", "See the installed bundles and browse the marketplace.", Mod);
+        M("bundles:export", "Save parts of the bot setup as a bundle file.", Mod);
+        M(
+            "bundles:import",
+            "Check, install and remove bundles from a file or the marketplace.",
+            Mod
+        );
+        M(
+            "bundles:publish",
+            "Publish bundles to the marketplace under the channel's name.",
+            Broadcaster
+        );
 
         // Developer SDK (dev-platform.md §8) — the reflection-generated TS types + event catalog. A
         // non-destructive read of type metadata: DEFAULTS to the Moderator base but the broadcaster MAY lower
         // it to Vip so a trusted VIP building widgets/scripts can pull types. Any authenticated caller on their
         // own channel clears it out of the box.
-        MFloor("sdk:read", Mod, Vip);
+        MFloor("sdk:read", "Download the files needed to build widgets and scripts.", Mod, Vip);
 
         // Roles & permits & code
-        M("roles:read", Mod);
-        M("roles:manage", Broadcaster, DangerTier.Critical, grant: false);
-        s.Add(new("permit:issue", Broadcaster, Editor, DangerTier.Low, true, AuthPlane.Management));
+        M("roles:read", "See who has which role and what each person may do.", Mod);
+        M(
+            "roles:manage",
+            "Give and take roles, and decide which role each action needs.",
+            Broadcaster,
+            DangerTier.Critical,
+            grant: false
+        );
+        s.Add(
+            new(
+                "permit:issue",
+                Broadcaster,
+                Editor,
+                DangerTier.Low,
+                true,
+                AuthPlane.Management,
+                "Give one person a temporary role or permission, and take it back."
+            )
+        );
         // Same rule as pipelines:write. Stays Critical tier and grantable to a named user (roles-permissions
         // §0.3), directly or through the Bot manager bundle.
-        MFloor("code:script:author", Editor, Mod, DangerTier.Critical);
+        MFloor(
+            "code:script:author",
+            "Write and run code scripts, which act as the streamer.",
+            Editor,
+            Mod,
+            DangerTier.Critical
+        );
         // Bot manager bundle key (§0.3): expands to BotManagerBundle.Members, granted to one named user.
-        M(BotManagerBundle.Key, Broadcaster, DangerTier.Critical);
+        M(
+            BotManagerBundle.Key,
+            "Build commands, timers, pipelines, widgets, sounds and voices for the channel.",
+            Broadcaster,
+            DangerTier.Critical
+        );
 
         // Discord (not permit-grantable)
-        M("discord:connection:read", Mod, grant: false);
-        M("discord:connection:write", Broadcaster, grant: false);
-        M("discord:config:read", Mod, grant: false);
-        M("discord:config:write", LeadModerator, grant: false);
-        M("discord:role:read", Mod, grant: false);
-        M("discord:role:write", LeadModerator, grant: false);
-        M("discord:optin:write", LeadModerator, grant: false);
-        M("discord:dispatch:read", Mod, grant: false);
+        M(
+            "discord:connection:read",
+            "See which Discord server is linked and its status.",
+            Mod,
+            grant: false
+        );
+        M(
+            "discord:connection:write",
+            "Disconnect Discord and switch the live posts on or off.",
+            Broadcaster,
+            grant: false
+        );
+        M(
+            "discord:config:read",
+            "See the messages the bot posts on Discord and the live role.",
+            Mod,
+            grant: false
+        );
+        M(
+            "discord:config:write",
+            "Add, change and delete the Discord messages and the live role.",
+            LeadModerator,
+            grant: false
+        );
+        M("discord:role:read", "See the Discord roles the bot can hand out.", Mod, grant: false);
+        M(
+            "discord:role:write",
+            "Change the Discord roles the bot hands out and post the sign-up button.",
+            LeadModerator,
+            grant: false
+        );
+        M(
+            "discord:optin:write",
+            "Add a person to a Discord role or remove them from it.",
+            LeadModerator,
+            grant: false
+        );
+        M(
+            "discord:dispatch:read",
+            "See the history of what the bot posted on Discord.",
+            Mod,
+            grant: false
+        );
 
         // Bot identity — per-channel white-label bot connect/status/disconnect (identity-auth §5). Connecting
         // or severing a bot identity is owner-level and not permit-delegable; reading status is.
-        M("channelbot:connect", Broadcaster, grant: false);
-        M("channelbot:read", Broadcaster);
-        M("channelbot:disconnect", Broadcaster, grant: false);
+        M(
+            "channelbot:connect",
+            "Connect a separate bot account for this channel.",
+            Broadcaster,
+            grant: false
+        );
+        M(
+            "channelbot:read",
+            "See the status of the channel's bot account and its Twitch access.",
+            Broadcaster
+        );
+        M(
+            "channelbot:disconnect",
+            "Disconnect the separate bot account of this channel.",
+            Broadcaster,
+            grant: false
+        );
 
         // Moderation
-        M("moderation:read", Mod);
-        M("moderation:queue:read", Mod);
-        M("moderation:queue:resolve", Mod);
-        M("moderation:action:read", Mod);
-        M("moderation:timeout", Mod);
-        M("moderation:ban", Mod);
+        M("moderation:read", "See bans, moderators, safety status and shoutout ideas.", Mod);
+        M("moderation:queue:read", "See the messages held for review and the raid checks.", Mod);
+        M("moderation:queue:resolve", "Approve or deny a message that is held for review.", Mod);
+        M("moderation:action:read", "See the log of what moderators and the bot did.", Mod);
+        M("moderation:timeout", "Time a viewer out of chat for a while.", Mod);
+        M("moderation:ban", "Ban viewers from chat and clean up spam copies of their names.", Mod);
         // Mass ban reaches many accounts and channels: its own Critical row (audit and second check), but a
         // moderator of the channel may still start a batch there (S-MOD-MASSBAN-FLOOR).
-        M("moderation:massban", Mod, DangerTier.Critical, grant: false);
-        M("moderation:unban", Mod);
-        M("moderation:delete_message", Mod);
-        M("moderation:warn", Mod);
-        M("moderation:note:write", Mod);
-        M("moderation:history:read", Mod);
-        M("moderation:history:write", Mod);
-        M("moderation:automod:read", Mod);
-        M("moderation:automod:write", LeadModerator);
-        M("moderation:filter:read", Mod);
-        M("moderation:filter:write", LeadModerator);
-        M("moderation:nuke", LeadModerator, DangerTier.Critical, grant: false);
-        M("moderation:nuke:read", LeadModerator);
-        M("moderation:sharedban:read", LeadModerator);
-        M("moderation:sharedban:write", LeadModerator, DangerTier.Critical, grant: false);
-        M("moderation:escalation:read", Mod);
-        M("moderation:escalation:write", LeadModerator);
-        M("moderation:report:read", Mod);
-        M("moderation:report:triage", LeadModerator);
-        M("moderation:evidence:build", Mod);
-        M("moderation:usercontext:read", Mod);
-        M("moderation:chat:settings:read", Mod);
-        M("moderation:chat:settings:write", Mod);
-        M("moderation:shieldmode:read", Mod);
-        M("moderation:shieldmode:write", LeadModerator);
-        M("chat:announce", Mod);
+        M(
+            "moderation:massban",
+            "Ban many accounts at once, in every channel the person moderates.",
+            Mod,
+            DangerTier.Critical,
+            grant: false
+        );
+        M("moderation:unban", "Lift a ban so the viewer can chat again.", Mod);
+        M("moderation:delete_message", "Delete one chat message or clear the whole chat.", Mod);
+        M(
+            "moderation:warn",
+            "Send a viewer a warning they must accept before they chat again.",
+            Mod
+        );
+        M("moderation:note:write", "Add, change and delete private notes about a viewer.", Mod);
+        M(
+            "moderation:history:read",
+            "See the past moderation of the channel or of one viewer.",
+            Mod
+        );
+        M("moderation:history:write", "Add a note to the moderation history of a viewer.", Mod);
+        M("moderation:automod:read", "See how the bot's own automatic moderation is set.", Mod);
+        M(
+            "moderation:automod:write",
+            "Change how the bot's own automatic moderation works.",
+            LeadModerator
+        );
+        M(
+            "moderation:filter:read",
+            "See the chat filters and blocked words, and test a filter.",
+            Mod
+        );
+        M(
+            "moderation:filter:write",
+            "Add, change and delete chat filters and rules.",
+            LeadModerator
+        );
+        M(
+            "moderation:nuke",
+            "Remove a whole wave of messages or accounts at once, and undo it.",
+            LeadModerator,
+            DangerTier.Critical,
+            grant: false
+        );
+        M("moderation:nuke:read", "See the past mass cleanups of chat.", LeadModerator);
+        M(
+            "moderation:sharedban:read",
+            "See which other channels share bans with this one.",
+            LeadModerator
+        );
+        M(
+            "moderation:sharedban:write",
+            "Change ban sharing and which channels are trusted for it.",
+            LeadModerator,
+            DangerTier.Critical,
+            grant: false
+        );
+        M("moderation:escalation:read", "See what happens when a viewer breaks a rule again.", Mod);
+        M(
+            "moderation:escalation:write",
+            "Change the steps for repeat offenses and reset a viewer's count.",
+            LeadModerator
+        );
+        M("moderation:report:read", "See the reports viewers sent in.", Mod);
+        M("moderation:report:triage", "Close a viewer report with a decision.", LeadModerator);
+        M(
+            "moderation:evidence:build",
+            "Collect a viewer's messages and history into an evidence file.",
+            Mod
+        );
+        M(
+            "moderation:usercontext:read",
+            "See the full picture of one viewer, with the private notes.",
+            Mod
+        );
+        M(
+            "moderation:chat:settings:read",
+            "See chat rules such as slow mode and followers only.",
+            Mod
+        );
+        M(
+            "moderation:chat:settings:write",
+            "Change chat rules such as slow mode and followers only.",
+            Mod
+        );
+        M("moderation:shieldmode:read", "See whether Shield Mode is on.", Mod);
+        M(
+            "moderation:shieldmode:write",
+            "Switch Shield Mode on or off to lock chat down.",
+            LeadModerator
+        );
+        M("chat:announce", "Post a highlighted announcement in chat.", Mod);
         // Dashboard chat page (frontend-ia.md §Chat): chat-history read + read chat and send as the operator (or bot) (REST and
         // DashboardHub). chat:read DEFAULTS to Moderator but is broadcaster-lowerable to Vip (reading chat is
         // non-destructive); chat:send stays Moderator — sending as the bot is not something a VIP should do.
-        MFloor("chat:read", Mod, Vip);
-        M("chat:send", Mod);
-        M("moderation:shoutout", Mod);
-        M("moderation:chatcolor:write", Mod);
-        M("moderation:vip", Broadcaster);
-        M("moderation:moderator:write", Broadcaster, DangerTier.Critical, grant: false);
+        MFloor("chat:read", "Read and search chat and its history in the dashboard.", Mod, Vip);
+        M("chat:send", "Send chat messages and whispers as themselves or as the bot.", Mod);
+        M("moderation:shoutout", "Give shoutouts and set up the automatic ones.", Mod);
+        M("moderation:chatcolor:write", "Change the color of the bot's name in chat.", Mod);
+        M("moderation:vip", "Give and take away VIP status.", Broadcaster);
+        M(
+            "moderation:moderator:write",
+            "Add and remove moderators of the channel.",
+            Broadcaster,
+            DangerTier.Critical,
+            grant: false
+        );
         // Whether moderators' mass bans across their channels also reach this channel: the owner's call alone.
-        M("moderation:massban:optout", Broadcaster);
+        M(
+            "moderation:massban:optout",
+            "Decide whether mass bans by moderators reach this channel.",
+            Broadcaster
+        );
         // Whether an admin network block reaches this channel: the owner's call alone, off until they say so.
-        M("moderation:networkblock:optin", Broadcaster);
-        M("moderation:unbanrequest:read", Mod);
-        M("moderation:unbanrequest:resolve", LeadModerator);
+        M(
+            "moderation:networkblock:optin",
+            "Decide whether blocks from the bot's operators apply here.",
+            Broadcaster
+        );
+        M(
+            "moderation:unbanrequest:read",
+            "See the requests from banned viewers to come back.",
+            Mod
+        );
+        M(
+            "moderation:unbanrequest:resolve",
+            "Approve or deny a request to lift a ban.",
+            LeadModerator
+        );
         // Twitch Guest Star (beta), run with the channel's own Twitch token.
-        M("guest-star:read", Mod);
-        M("guest-star:write", LeadModerator);
-        M("moderation:blocklist:write", LeadModerator);
-        M("moderation:suspicioususer:write", LeadModerator);
+        M("guest-star:read", "See the Guest Star settings, session and invites.", Mod);
+        M(
+            "guest-star:write",
+            "Run Guest Star sessions, invite guests and place them on screen.",
+            LeadModerator
+        );
+        M(
+            "moderation:blocklist:write",
+            "Add and remove blocked words, here or in every channel they moderate.",
+            LeadModerator
+        );
+        M(
+            "moderation:suspicioususer:write",
+            "Mark a viewer as suspicious or change their moderation standing.",
+            LeadModerator
+        );
 
         // TTS
         // Reads default to the Moderator base, floor Vip (broadcaster may open the presentation config /
         // voice list to a VIP — non-destructive). tts:voice:test triggers audio (spammable) so it stays Mod.
-        MFloor("tts:config:read", Mod, Vip);
-        M("tts:config:write", Mod);
-        MFloor("tts:voice:read", Mod, Vip);
-        M("tts:voice:test", Mod);
-        M("tts:uservoice:write", Mod);
-        M("tts:queue:review", Mod);
-        M("tts:playback:control", Mod);
+        MFloor(
+            "tts:config:read",
+            "See the speech settings, the word list and what was read aloud.",
+            Mod,
+            Vip
+        );
+        M(
+            "tts:config:write",
+            "Change the speech settings, the word list and the voice service key.",
+            Mod
+        );
+        MFloor(
+            "tts:voice:read",
+            "See the available voices and which voice a viewer uses.",
+            Mod,
+            Vip
+        );
+        M("tts:voice:test", "Play a test with a voice, also on the overlay.", Mod);
+        M("tts:uservoice:write", "Set or clear the voice of one viewer.", Mod);
+        M(
+            "tts:queue:review",
+            "See messages waiting to be read aloud, and approve or reject them.",
+            Mod
+        );
+        M("tts:playback:control", "Skip, pause, resume and clear the speech that is playing.", Mod);
 
         // EventSub / diagnostics / event store
-        M("eventsub:read", Mod);
-        M("eventsub:subscribe", Editor);
-        M("eventsub:unsubscribe", Editor);
-        M("twitch:diagnostics:read", Mod);
-        M("eventstore:journal:read", Broadcaster);
-        M("eventstore:projection:read", Mod);
-        M("eventstore:projection:rebuild", Broadcaster);
-        M("eventstore:replay:write", Broadcaster);
-        M("eventstore:replay:republish", Broadcaster);
+        M("eventsub:read", "See which Twitch events the bot listens to.", Mod);
+        M("eventsub:subscribe", "Start listening to a Twitch event and repair the list.", Editor);
+        M("eventsub:unsubscribe", "Stop the bot from listening to a Twitch event.", Editor);
+        M(
+            "twitch:diagnostics:read",
+            "See which Twitch access is missing and ask for it again.",
+            Mod
+        );
+        M(
+            "eventstore:journal:read",
+            "Read the full record of everything that happened on the channel.",
+            Broadcaster
+        );
+        M(
+            "eventstore:projection:read",
+            "See the totals and lists built from the channel's record.",
+            Mod
+        );
+        M(
+            "eventstore:projection:rebuild",
+            "Build those totals and lists again from the channel's record.",
+            Broadcaster
+        );
+        M("eventstore:replay:write", "Play past events through the bot again.", Broadcaster);
+        M(
+            "eventstore:replay:republish",
+            "Send past events out again to overlays and tools.",
+            Broadcaster
+        );
         // Portable journal export/import — exporting reads the entire journal; importing mutates it. Both are
         // owner-level and not permit-delegable below Broadcaster.
-        M("eventstore:export", Broadcaster, grant: false);
-        M("eventstore:import", Broadcaster, DangerTier.Critical, grant: false);
+        M(
+            "eventstore:export",
+            "Download the full record of the channel.",
+            Broadcaster,
+            grant: false
+        );
+        M(
+            "eventstore:import",
+            "Load a downloaded channel record into this channel.",
+            Broadcaster,
+            DangerTier.Critical,
+            grant: false
+        );
         // One-shot legacy backfill — reads the legacy bot's database and appends its channel history to the journal.
         // Mutates the journal, so it is owner-level and danger-tier Critical, like the portable import.
-        M("eventstore:import:legacy", Broadcaster, DangerTier.Critical, grant: false);
+        M(
+            "eventstore:import:legacy",
+            "Bring the channel history over from the old bot.",
+            Broadcaster,
+            DangerTier.Critical,
+            grant: false
+        );
 
         // Music
-        M("music:config:write", Mod);
+        M("music:config:write", "Change the music and song request settings.", Mod);
         // music-sr.md §5.1 floors GET config at management/Moderator with no named key; the read key follows
         // the catalogue's *:config:read convention (cf. economy:config:read). Default Moderator, floor Vip —
         // reading config is non-destructive so the broadcaster may open it to a VIP.
-        MFloor("music:config:read", Mod, Vip);
-        M("music:queue:moderate", Mod);
-        M("music:token:read", Broadcaster);
-        M("music:token:rotate", Broadcaster, DangerTier.Critical, grant: false);
-        M("music:remote:control", Mod);
-        M("music:library:write", Mod);
+        MFloor(
+            "music:config:read",
+            "See the music settings, song history and blocked songs.",
+            Mod,
+            Vip
+        );
+        M(
+            "music:queue:moderate",
+            "Open or close requests, and skip, move, remove or ban songs.",
+            Mod
+        );
+        M("music:token:read", "See the secret link of the song request page.", Broadcaster);
+        M(
+            "music:token:rotate",
+            "Replace the secret link of the song request page.",
+            Broadcaster,
+            DangerTier.Critical,
+            grant: false
+        );
+        M(
+            "music:remote:control",
+            "Set volume, seek, shuffle, repeat and pick the playback device.",
+            Mod
+        );
+        M("music:library:write", "See the playlists of the connected music account.", Mod);
         // music-automation-controls.md D5 — gates which AllowedPipelineIds an automation token mint may
         // grant invoke rights over: every music_* pipeline action operates the broadcaster's own connected
         // Spotify/YouTube account, so it is Critical, not permit-delegable below Moderator.
-        M("music:control:write", Mod, DangerTier.Critical, grant: false);
+        M(
+            "music:control:write",
+            "Let outside tools run pipelines that control the streamer's music.",
+            Mod,
+            DangerTier.Critical,
+            grant: false
+        );
 
         // Stream / channel / live-ops
         // stream-admin.md §5 floors the stream-info/status/category reads at management entry (i.e. Moderator);
         // stream:read carries that DEFAULT now that Gate 1 is pure entry. Reading stream info is non-destructive,
         // so its floor drops to Vip and the broadcaster may open it to a VIP.
-        MFloor("stream:read", Mod, Vip);
-        M("stream:preset:write", Mod);
-        M("stream:schedule:write", Mod);
-        M("channel:title:write", Mod);
-        M("channel:game:write", Mod);
-        M("channel:tags:write", Mod);
-        M("channel:ccl:write", Editor);
-        M("channel:language:write", Mod);
-        M("channel:brandedcontent:write", Editor);
-        M("channel:extensions:write", Mod);
-        M("chat:whisper:send", Editor);
-        M("live-ops:polls:read", Mod);
+        MFloor(
+            "stream:read",
+            "See the stream details and search categories and channels.",
+            Mod,
+            Vip
+        );
+        M("stream:preset:write", "Save a title and category set to reuse later.", Mod);
+        M("stream:schedule:write", "Change the times on the stream schedule.", Mod);
+        M("channel:title:write", "Change the stream title and the other stream details.", Mod);
+        M("channel:game:write", "Change the category or game of the stream.", Mod);
+        M("channel:tags:write", "Change the tags that help viewers find the stream.", Mod);
+        M("channel:ccl:write", "Set the content warnings shown on the stream.", Editor);
+        M("channel:language:write", "Change the language set for the stream.", Mod);
+        M("channel:brandedcontent:write", "Mark the stream as paid or sponsored content.", Editor);
+        M(
+            "channel:extensions:write",
+            "Change which Twitch extensions are active on the channel.",
+            Mod
+        );
+        M("chat:whisper:send", "Send a private message to a viewer.", Editor);
+        M("live-ops:polls:read", "See Twitch polls and the history of polls and predictions.", Mod);
         // Owner policy: moderators may run polls (a broadcaster-delegated action on the broadcaster's token) by
         // default, matching the platform's expectation — a broadcaster can still raise it via a channel override.
-        M("live-ops:polls:write", Mod);
-        M("live-ops:predictions:read", Mod);
-        M("live-ops:predictions:write", Mod);
-        M("live-ops:raids:read", Mod);
-        M("live-ops:raids:write", Editor);
-        M("live-ops:ads:read", Mod);
-        M("live-ops:ads:write", Editor);
-        M("live-ops:schedule:read", Mod);
-        M("live-ops:schedule:write", Mod);
-        M("live-ops:marker:create", Mod);
-        M("live-ops:clips:write", Mod);
+        M("live-ops:polls:write", "Start and end Twitch polls.", Mod);
+        M("live-ops:predictions:read", "See the Twitch predictions.", Mod);
+        M("live-ops:predictions:write", "Start and settle Twitch predictions.", Mod);
+        M("live-ops:raids:read", "See the rules that rank who to raid.", Mod);
+        M("live-ops:raids:write", "Start and cancel a raid, and change who is suggested.", Editor);
+        M("live-ops:ads:read", "See when the next ads are due.", Mod);
+        M("live-ops:ads:write", "Start an ad break or push the next one back.", Editor);
+        M("live-ops:schedule:read", "See the stream schedule and its calendar file.", Mod);
+        M(
+            "live-ops:schedule:write",
+            "Add, change and delete planned streams and schedule settings.",
+            Mod
+        );
+        M("live-ops:marker:create", "Put a marker in the stream to find a moment later.", Mod);
+        M("live-ops:clips:write", "Make clips, see them and upload one to YouTube.", Mod);
 
         // Automation API tokens (automation-api.md §5) — external credentials, so the write bundle
         // (create/rotate/revoke) is broadcaster-only Critical and never grantable.
-        M("automation:tokens:read", Editor);
-        M("automation:tokens:write", Broadcaster, DangerTier.Critical, grant: false);
+        M(
+            "automation:tokens:read",
+            "See which outside tools, such as a Stream Deck, have a key.",
+            Editor
+        );
+        M(
+            "automation:tokens:write",
+            "Create, renew and remove keys that let outside tools run the bot.",
+            Broadcaster,
+            DangerTier.Critical,
+            grant: false
+        );
 
         // OBS control (obs-control.md §7): config carries a vaulted secret + the bridge credential
         // (write = Critical, never grantable); scene/source control is the Moderator floor while the
         // broadcast bundle (start/stop stream & recording, raw requests) stays broadcaster-only.
-        M("obs:config:read", Broadcaster);
-        M("obs:config:write", Broadcaster, DangerTier.Critical, grant: false);
+        M("obs:config:read", "See whether OBS is connected to the bot.", Broadcaster);
+        M(
+            "obs:config:write",
+            "Set up the OBS connection and replace its secret key.",
+            Broadcaster,
+            DangerTier.Critical,
+            grant: false
+        );
         // roles-permissions §0.3: OBS writes default to Editor; the broadcaster may lower them to
         // Moderator, or grant one named user. Listing the live scenes and sources is the separate
         // Moderator-level read key.
-        MFloor("obs:control", Editor, Mod, DangerTier.Critical);
-        M("obs:scene:read", Mod);
-        M("obs:control:broadcast", Broadcaster, DangerTier.Critical);
+        MFloor(
+            "obs:control",
+            "Switch scenes, change sources and set the volume in OBS.",
+            Editor,
+            Mod,
+            DangerTier.Critical
+        );
+        M("obs:scene:read", "See the scenes, sources and sound inputs in OBS right now.", Mod);
+        M(
+            "obs:control:broadcast",
+            "Start and stop the stream and recording, and send any OBS command.",
+            Broadcaster,
+            DangerTier.Critical
+        );
 
         // VTube Studio (vtube-studio.md §5): the plugin token is minted by the in-VTS approval, never
         // typed into a form, so the write bundle stays plain (unlike obs:config:write).
-        M("vts:config:read", Mod);
-        M("vts:config:write", Broadcaster);
-        M("vts:control", Mod);
+        M("vts:config:read", "See the VTube Studio connection and what it offers.", Mod);
+        M("vts:config:write", "Connect VTube Studio to the bot and replace its key.", Broadcaster);
+        M("vts:control", "Trigger actions on the VTube Studio avatar.", Mod);
 
         // Webhooks / widgets / integrations / dashboard / community / setup / analytics
-        M("webhooks:inbound:read", Mod);
-        M("webhooks:inbound:write", Editor);
-        M("webhooks:outbound:read", Mod);
-        M("webhooks:outbound:write", Editor);
-        M("egress:allowlist:read", Mod);
-        M("egress:allowlist:write", Editor);
-        MFloor("widget:read", Mod, Vip);
-        MFloor("widget:write", Editor, Mod);
-        MFloor("widget:compile", Editor, Mod);
-        MFloor("widget:version:read", Mod, Vip);
-        MFloor("widget:rollback", Editor, Mod);
-        MFloor("widget:install", Editor, Mod);
-        M("integration:read", Mod);
-        M("integration:write", Editor);
+        M("webhooks:inbound:read", "See the links other services use to send events in.", Mod);
+        M(
+            "webhooks:inbound:write",
+            "Add, change and delete links other services send events to.",
+            Editor
+        );
+        M(
+            "webhooks:outbound:read",
+            "See where the bot sends events and whether they arrived.",
+            Mod
+        );
+        M(
+            "webhooks:outbound:write",
+            "Add, change, test and delete places the bot sends events to.",
+            Editor
+        );
+        M("egress:allowlist:read", "See which websites the channel's scripts may contact.", Mod);
+        M(
+            "egress:allowlist:write",
+            "Change which websites the channel's scripts may contact.",
+            Editor
+        );
+        MFloor(
+            "widget:read",
+            "See the overlays, widgets and templates, including the overlay link.",
+            Mod,
+            Vip
+        );
+        MFloor(
+            "widget:write",
+            "Add, change and delete widgets, and replace the overlay link.",
+            Editor,
+            Mod
+        );
+        MFloor(
+            "widget:compile",
+            "Build a widget from its code so it can go on screen.",
+            Editor,
+            Mod
+        );
+        MFloor("widget:version:read", "See the older versions of a widget.", Mod, Vip);
+        MFloor("widget:rollback", "Put an older version of a widget back.", Editor, Mod);
+        MFloor("widget:install", "Add a widget from the gallery to the channel.", Editor, Mod);
+        M("integration:read", "See which outside services are connected.", Mod);
+        M("integration:write", "Connect and disconnect services such as Spotify.", Editor);
         // The kill switch takes back every stored token of the channel at once: the broadcaster's call alone.
-        M("integration:revoke-all", Broadcaster, DangerTier.Critical);
-        M("community:read", Mod);
+        M(
+            "integration:revoke-all",
+            "Cut off the bot's saved access to every connected service at once.",
+            Broadcaster,
+            DangerTier.Critical
+        );
+        M("community:read", "See the viewers, their profiles and community numbers.", Mod);
         // Managing a viewer's trust level is a per-viewer moderation-tier community write.
-        M("community:trust:write", Mod);
-        MFloor("dashboard:read", Mod, Vip);
+        M("community:trust:write", "Change how much the bot trusts one viewer.", Mod);
+        MFloor("dashboard:read", "Open this channel's dashboard and see its overview.", Mod, Vip);
         // Dismissing an action-required inbox item is a mod-surface act on moderation signals (held
         // messages, dead tokens) — reversible bot-internal tooling, Moderator default (S-OWN22 T2).
-        M("notifications:dismiss", Mod);
+        M("notifications:dismiss", "Clear items from the list of things that need action.", Mod);
         // Trust tuning (S-OWN23): reading the numbers is a moderator-level diagnostic, but CHANGING
         // them retunes who the bot trusts and who it auto-actions channel-wide — an owner-shaped
         // decision, so the manage floor is the broadcaster, not a moderator.
-        M("trust:policy:read", Mod);
-        M("trust:policy:manage", Broadcaster);
+        M("trust:policy:read", "See the rules for who the bot trusts.", Mod);
+        M(
+            "trust:policy:manage",
+            "Change the rules for who the bot trusts and acts against.",
+            Broadcaster
+        );
         // Twitch's own AutoMod levels are the platform's pre-publish hold — the only lever that stops a
         // message before chat sees it. Reading is moderator-level; raising or lowering what Twitch holds
         // for the whole channel is the broadcaster's call.
-        M("moderation:automod:twitch:read", Mod);
-        M("moderation:automod:twitch:manage", Broadcaster);
+        M("moderation:automod:twitch:read", "See how strict Twitch AutoMod is set.", Mod);
+        M(
+            "moderation:automod:twitch:manage",
+            "Change how strict Twitch AutoMod is for the channel.",
+            Broadcaster
+        );
         // Spam defence (spam-defense.md §6). Reading the detection log is a moderator's core review
         // work — it IS the review queue. Changing the weights retunes who the bot auto-actions
         // channel-wide and is where enforcement gets switched on at all, so like trust tuning the
         // manage floor is the broadcaster. Overturning a single verdict stays with moderators: it is
         // the correction path, and making it owner-only would leave mods watching false positives they
         // cannot fix.
-        M("spam:policy:read", Mod);
-        M("spam:policy:manage", Broadcaster);
+        M("spam:policy:read", "See how the spam protection is set.", Mod);
+        M(
+            "spam:policy:manage",
+            "Change the spam protection and what it may do on its own.",
+            Broadcaster
+        );
 
         // Ad scheduler: moderators may look at the policy and what it did; changing it decides when the
         // bot snoozes or starts ads on the channel, which costs the streamer money, so the floor is the broadcaster.
-        M("ads:policy:read", Mod);
-        M("ads:policy:manage", Broadcaster);
-        M("spam:detections:read", Mod);
-        M("spam:detections:manage", Mod);
-        M("spam:lockdown:read", Mod);
-        M("spam:lockdown:manage", LeadModerator);
+        M("ads:policy:read", "See the rules for automatic ads and what the bot did.", Mod);
+        M("ads:policy:manage", "Change when the bot starts or delays ads on its own.", Broadcaster);
+        M("spam:detections:read", "See the spam and follow bots the protection caught.", Mod);
+        M(
+            "spam:detections:manage",
+            "Undo a wrong spam verdict or unblock wrongly blocked followers.",
+            Mod
+        );
+        M(
+            "spam:lockdown:read",
+            "See whether the channel is locked down against a spam attack.",
+            Mod
+        );
+        M("spam:lockdown:manage", "Start and end a lockdown during a spam attack.", LeadModerator);
         // Re-broadcasting a past alert to overlays is presentation-only (no currency/loyalty/reward
         // side effect), same moderator floor as the other widget/dashboard write actions.
-        M("dashboard:replay", Mod);
+        M("dashboard:replay", "Show a past alert on stream again.", Mod);
         // Building the kept recap of a past stream rewrites that stream's saved end credits: owner-shaped.
-        M("dashboard:recap:build", Broadcaster);
-        M("setup:write", Broadcaster, grant: false);
+        M("dashboard:recap:build", "Build and save the summary of a past stream.", Broadcaster);
+        M(
+            "setup:write",
+            "Change channel settings, remove the bot or delete the channel.",
+            Broadcaster,
+            grant: false
+        );
         // Per-channel feature enablement (FeaturesController): read + toggle both default to Moderator —
         // reversible bot-internal tooling (S-MOD-PERMS).
-        M("feature:read", Mod);
-        M("feature:write", Mod);
-        M("analytics:read", Mod);
-        M("analytics:viewer:read", Mod);
+        M("feature:read", "See which features are switched on.", Mod);
+        M("feature:write", "Switch features of the bot on or off.", Mod);
+        M("analytics:read", "See the numbers about the channel and its streams.", Mod);
+        M("analytics:viewer:read", "See the list of viewers and how active each one is.", Mod);
 
         // Economy (management)
-        M("economy:config:read", Mod);
-        M("economy:config:write", Mod);
-        M("economy:earning-rules:read", Mod);
-        M("economy:earning-rules:write", Mod);
-        M("economy:earning-rules:delete", Mod);
-        M("economy:accounts:read", Mod);
-        M("economy:games:write", Mod);
+        M("economy:config:read", "See how the channel's points are set up.", Mod);
+        M("economy:config:write", "Change how the channel's points are set up.", Mod);
+        M("economy:earning-rules:read", "See how viewers can earn points.", Mod);
+        M("economy:earning-rules:write", "Add and change the ways viewers earn points.", Mod);
+        M("economy:earning-rules:delete", "Delete a way to earn points.", Mod);
+        M("economy:accounts:read", "See the point balances of all viewers.", Mod);
+        M("economy:games:write", "Change and reset the odds and bets of the points games.", Mod);
 
         // Live games (live-games.md §5): starting/cancelling an overlay round is Moderator live-ops;
         // the per-game config (odds/bets/enable) is Moderator too (economy:games:write above).
-        M("games:session:read", Mod);
-        M("games:session:start", Mod);
-        M("games:session:cancel", Mod);
-        M("economy:catalog:create", Mod);
-        M("economy:catalog:update", Mod);
-        M("economy:catalog:delete", Mod);
-        M("economy:catalog:refund", LeadModerator);
-        M("economy:catalog:purchases:read", Mod);
-        M("economy:account:freeze", Mod);
-        M("economy:account:adjust", Mod);
-        M("economy:ledger:read", Mod);
-        M("economy:leaderboards:config:read", Mod);
-        M("economy:leaderboards:config:write", Mod);
-        M("economy:leaderboards:config:delete", Mod);
+        M("games:session:read", "See the game that runs on stream and past rounds.", Mod);
+        M("games:session:start", "Start a game round on stream.", Mod);
+        M("games:session:cancel", "Cancel a game round that is running.", Mod);
+        M("economy:catalog:create", "Add items to the points shop.", Mod);
+        M("economy:catalog:update", "Change the items in the points shop.", Mod);
+        M("economy:catalog:delete", "Delete items from the points shop.", Mod);
+        M(
+            "economy:catalog:refund",
+            "Give a viewer their points back for a shop purchase.",
+            LeadModerator
+        );
+        M("economy:catalog:purchases:read", "See what viewers bought in the shop.", Mod);
+        M("economy:account:freeze", "Stop a viewer from spending or earning points.", Mod);
+        M("economy:account:adjust", "Add or take away a viewer's points by hand.", Mod);
+        M("economy:ledger:read", "See every change to a viewer's points.", Mod);
+        M("economy:leaderboards:config:read", "See how the leaderboards are set up.", Mod);
+        M("economy:leaderboards:config:write", "Add and change leaderboards.", Mod);
+        M("economy:leaderboards:config:delete", "Delete a leaderboard.", Mod);
         // Jar update/delete affects every member channel's shared pool, not just the caller's own — the
         // service also enforces owner-only regardless of floor, matching the catalog/leaderboard-config
         // CRUD floor above rather than the jar's own create/invite/contribute actions (community plane).
-        M("economy:jars:update", Mod);
-        M("economy:jars:delete", Mod);
+        M("economy:jars:update", "Change a shared savings jar.", Mod);
+        M("economy:jars:delete", "Delete a shared savings jar.", Mod);
 
         // Billing (owner-level control — reads included; mods/editors never see or touch billing)
-        M("billing:read", Broadcaster);
-        M("billing:manage", Broadcaster);
+        M("billing:read", "See the plan, usage, limits and invoices.", Broadcaster);
+        M(
+            "billing:manage",
+            "Buy, change or cancel the paid plan and open the payment page.",
+            Broadcaster
+        );
 
         // Federation opt-ins (cross-instance sharing — default-deny, LeadModerator gated)
-        M("federation:optin:read", LeadModerator);
-        M("federation:optin:write", LeadModerator);
-        M("federation:optin:delete", LeadModerator);
+        M(
+            "federation:optin:read",
+            "See what this channel shares with other bot servers.",
+            LeadModerator
+        );
+        M(
+            "federation:optin:write",
+            "Start or change sharing with other bot servers.",
+            LeadModerator
+        );
+        M("federation:optin:delete", "Stop sharing with other bot servers.", LeadModerator);
 
         // Rewards — reading the reward list defaults to Moderator, floor Vip (non-destructive). Managing rewards
         // is Editor, as on Twitch, where a channel editor manages channel point rewards. Syncing stays owner-level.
-        MFloor("reward:read", Mod, Vip);
-        M("reward:manage", Editor);
-        M("reward:sync", Broadcaster);
-        M("reward:redemption:read", Mod);
-        M("reward:redemption:fulfill", Mod);
-        M("reward:redemption:refund", Mod);
+        MFloor(
+            "reward:read",
+            "See the channel point rewards, redemptions and reward timers.",
+            Mod,
+            Vip
+        );
+        M("reward:manage", "Add, change and delete rewards, and control their timers.", Editor);
+        M(
+            "reward:sync",
+            "Copy rewards to and from Twitch, or create one there again.",
+            Broadcaster
+        );
+        M("reward:redemption:read", "See which rewards viewers redeemed.", Mod);
+        M("reward:redemption:fulfill", "Mark a redeemed reward as done.", Mod);
+        M("reward:redemption:refund", "Cancel a redeemed reward and give the points back.", Mod);
 
         // Quotes (quotes.md §5) — reading + curating (add/edit, including a `!quote` reply) are VIP and up out
         // of the box. Deleting is low-but-real data loss, so quotes:delete stays Moderator with a Moderator
         // FLOOR — it can never be lowered to VIP. The DELETE route carries quotes:delete; POST/PUT carry
         // quotes:write.
-        M("quotes:read", Vip);
-        M("quotes:write", Vip);
-        M("quotes:delete", Mod);
+        M("quotes:read", "See the saved quotes.", Vip);
+        M("quotes:write", "Add new quotes and fix existing ones.", Vip);
+        M("quotes:delete", "Delete a saved quote for good.", Mod);
 
         // Pick-lists (the generic {list.pick.<name>} primitive) — mirrors Quotes: reading + curating
         // (create/edit) DEFAULT to Moderator but the broadcaster MAY lower them to Vip (floor Vip) so a trusted
         // VIP can help build lists; deleting is low-but-real data loss, so picklists:delete stays Moderator with
         // a Moderator floor. The DELETE route carries picklists:delete; POST/PUT carry picklists:write.
-        MFloor("picklists:read", Mod, Vip);
-        MFloor("picklists:write", Mod, Vip);
-        M("picklists:delete", Mod);
+        MFloor("picklists:read", "See the lists of random replies and try a pick.", Mod, Vip);
+        MFloor("picklists:write", "Add and change lists of random replies.", Mod, Vip);
+        M("picklists:delete", "Delete a list of random replies.", Mod);
 
         // Giveaways (giveaways.md §6) — running a giveaway (open/close/draw/redraw) is live-ops work, so
         // read + write sit at Moderator. The code pools hold VALUABLE SECRETS (game keys), so
         // giveaways:codes:write is Broadcaster with a Broadcaster floor — never delegable below the owner.
-        M("giveaways:read", Mod);
-        M("giveaways:write", Mod);
-        M("giveaways:codes:write", Broadcaster);
+        M("giveaways:read", "See giveaways, who entered and who won.", Mod);
+        M("giveaways:write", "Set up, open, close and draw giveaways.", Mod);
+        M(
+            "giveaways:codes:write",
+            "See and manage the prize codes, such as game keys.",
+            Broadcaster
+        );
 
         // Custom data sources (custom-events.md §5) — the pipeline-facing external data feeds (HypeRate,
         // Pulsoid, webhooks). Read + write (create/update/delete/test) both default to Moderator — bot-internal
         // tooling, reversible (S-MOD-PERMS).
-        M("customdata:read", Mod);
-        M("customdata:write", Mod);
+        M("customdata:read", "See the outside data feeds, such as a heart rate sensor.", Mod);
+        M("customdata:write", "Add, change, test and delete outside data feeds.", Mod);
 
         // Per-viewer data store (per-viewer-data.md §5) — a viewer's custom key/values (death counters,
         // quest flags). Browsing and hand-editing what pipelines wrote both default to Moderator (S-MOD-PERMS).
-        M("viewerdata:read", Mod);
-        M("viewerdata:write", Mod);
+        M("viewerdata:read", "See the counters and notes the bot keeps for each viewer.", Mod);
+        M("viewerdata:write", "Change or delete the counters the bot keeps for a viewer.", Mod);
 
         // Engagement triggers (engagement.md §5) — auto-greet/loyalty config. Read at Moderator, toggling
         // the triggers (write) both default to Moderator (S-MOD-PERMS).
-        M("engagement:read", Mod);
-        M("engagement:write", Mod);
+        M("engagement:read", "See how the bot greets viewers and rewards loyalty.", Mod);
+        M("engagement:write", "Change how the bot greets viewers and rewards loyalty.", Mod);
 
         // Media share (media-share.md §5) — the viewer clip/video queue. Reading + moderating the queue
         // (approve/reject/skip/reorder) is Moderator work; changing the config (enable/cost/caps) also
         // defaults to Moderator now (S-MOD-PERMS) — reversible bot-internal tooling.
-        M("media:read", Mod);
-        M("media:moderate", Mod);
-        M("media:write", Mod);
+        M("media:read", "See the videos viewers sent in, the player and its settings.", Mod);
+        M("media:moderate", "Approve, reject, skip and reorder videos viewers sent in.", Mod);
+        M("media:write", "Change the price, limits and rules for sending in videos.", Mod);
 
         // Supporter events (supporter-events.md §5) — monetization ingest (tips/memberships/merch/charity).
         // Reading connections + recorded events is Moderator work; connecting a payout/identity-bearing money
         // source is Broadcaster-only, Critical, and NOT permit-delegable.
-        M("supporters:read", Mod);
-        M("supporters:config:write", Broadcaster, DangerTier.Critical, grant: false);
+        M("supporters:read", "See connected tip and membership services and what came in.", Mod);
+        M(
+            "supporters:config:write",
+            "Connect and remove tip and membership services.",
+            Broadcaster,
+            DangerTier.Critical,
+            grant: false
+        );
 
         // Sound clips (sound-system.md §5) — audio clip library for pipeline SendSound actions. Read
         // (including preview playback, non-mutating) DEFAULTS to Moderator, floor Vip (broadcaster may open it
         // to a VIP); write (upload/update/delete) defaults to Moderator (S-MOD-PERMS).
-        MFloor("sounds:read", Mod, Vip);
-        M("sounds:write", Mod);
+        MFloor("sounds:read", "See and listen to the sound clips and the sound mix.", Mod, Vip);
+        M("sounds:write", "Upload, change and delete sound clips, and change the sound mix.", Mod);
 
         // ── Community plane (Default = Floor = Everyone(0), Tier = Low, Grant = true) ──
-        void C(string key) =>
-            s.Add(new(key, Everyone, Everyone, DangerTier.Low, true, AuthPlane.Community));
+        void C(string key, string description) =>
+            s.Add(
+                new(key, Everyone, Everyone, DangerTier.Low, true, AuthPlane.Community, description)
+            );
 
         // music:request:submit is the umbrella "may request a song at all" gate of the dashboard endpoint. The
         // per-service keys below decide the rest: Spotify is safe by default (Everyone), YouTube is opt-in
         // (Broadcaster by default, floor Everyone, so the channel raises its reach to Mods, Subs or Everyone).
-        C("music:request:submit");
-        C("music:request:spotify");
+        C("music:request:submit", "Request songs from the song request page.");
+        C("music:request:spotify", "Request songs that play through Spotify.");
         s.Add(
             new(
                 "music:request:youtube",
@@ -577,39 +1021,50 @@ public sealed class ActionDefinitionSeeder : ISeeder
                 Everyone,
                 DangerTier.Low,
                 true,
-                AuthPlane.Community
+                AuthPlane.Community,
+                "Request songs that play through YouTube."
             )
         );
         // Reading the queue and the now-playing track: the public song-request page, the music widget and
         // every signed-in viewer read it (music-sr.md §5.1 community / Everyone). A broadcaster may raise it.
-        C("music:queue:read");
-        C("moderation:report:file");
-        C("economy:catalog:read");
-        C("economy:catalog:purchase");
-        C("economy:games:read");
-        C("economy:games:play");
-        C("economy:games:history:read");
-        C("economy:jars:read");
-        C("economy:jars:create");
-        C("economy:jars:membership:accept");
-        C("economy:jars:membership:revoke");
-        C("economy:jars:invite");
-        C("economy:jars:contribute");
-        C("economy:jars:withdraw");
-        C("economy:jars:history:read");
-        C("economy:leaderboards:read");
-        C("economy:leaderboards:opt-in");
-        C("economy:leaderboards:opt-out");
+        C("music:queue:read", "See the song that plays now and the songs waiting.");
+        C("moderation:report:file", "Report another viewer to the moderators.");
+        C("economy:catalog:read", "Browse the points shop.");
+        C("economy:catalog:purchase", "Buy items in the points shop with their own points.");
+        C("economy:games:read", "See which points games can be played.");
+        C("economy:games:play", "Bet their own points in the points games.");
+        C("economy:games:history:read", "See their own past game results.");
+        C("economy:jars:read", "See the shared savings jars.");
+        C("economy:jars:create", "Start a new shared savings jar.");
+        C("economy:jars:membership:accept", "Accept an invite to join a savings jar.");
+        C("economy:jars:membership:revoke", "Leave a savings jar or remove a member from it.");
+        C("economy:jars:invite", "Invite others to a savings jar.");
+        C("economy:jars:contribute", "Put their own points into a savings jar.");
+        C("economy:jars:withdraw", "Take points out of a savings jar.");
+        C("economy:jars:history:read", "See who put in and took out points of a jar.");
+        C("economy:leaderboards:read", "See the leaderboards.");
+        C("economy:leaderboards:opt-in", "Show their own name on the leaderboards.");
+        C("economy:leaderboards:opt-out", "Hide their own name from the leaderboards.");
         // Reading ANOTHER member's wallet is a Moderator action (community plane, "self-or-Gate-2" per economy.md
         // §5): a participant reads their OWN wallet via the self-bound GET /accounts/me (Everyone), so the keyed
         // GET /accounts/{viewerUserId} route floors at Moderator. Seeding it at Everyone leaked every viewer's
         // balance to every other viewer.
-        s.Add(new("economy:account:read", Mod, Mod, DangerTier.Low, true, AuthPlane.Community));
-        C("economy:consent:read");
-        C("economy:consent:write");
-        C("economy:consent:revoke");
-        C("economy:transfer:write");
-        C("economy:earning");
+        s.Add(
+            new(
+                "economy:account:read",
+                Mod,
+                Mod,
+                DangerTier.Low,
+                true,
+                AuthPlane.Community,
+                "See the point balance of another viewer."
+            )
+        );
+        C("economy:consent:read", "See whether they agreed to play with points.");
+        C("economy:consent:write", "Agree to play points games.");
+        C("economy:consent:revoke", "Withdraw their agreement to play points games.");
+        C("economy:transfer:write", "Give some of their own points to another viewer.");
+        C("economy:earning", "Earn points by watching and taking part.");
 
         // Chat decoration standing (chat-decoration spec §3.5 / step 90): rendering a viewer's inline HTML and
         // fetching a link preview DEFAULT to the Subscriber rung — the live badge the legacy bot keyed on — but
@@ -622,7 +1077,8 @@ public sealed class ActionDefinitionSeeder : ISeeder
                 Everyone,
                 DangerTier.Low,
                 true,
-                AuthPlane.Community
+                AuthPlane.Community,
+                "Style their chat messages so they look special on the chat overlay."
             )
         );
         s.Add(
@@ -632,7 +1088,8 @@ public sealed class ActionDefinitionSeeder : ISeeder
                 Everyone,
                 DangerTier.Low,
                 true,
-                AuthPlane.Community
+                AuthPlane.Community,
+                "Show a preview card for the links they post in chat."
             )
         );
         // A viewer's own template text in a reward input or after a chat command (on the use_viewer_templates feature): text and read-only
@@ -645,7 +1102,8 @@ public sealed class ActionDefinitionSeeder : ISeeder
                 Everyone,
                 DangerTier.Low,
                 true,
-                AuthPlane.Community
+                AuthPlane.Community,
+                "Use fill-in words in rewards and commands, such as their own name."
             )
         );
         // A link in chat HTML to a host off the channel's link allowlist. It defaults to the Moderator rung: a link
@@ -660,18 +1118,18 @@ public sealed class ActionDefinitionSeeder : ISeeder
                 DangerTier.Low,
                 true,
                 AuthPlane.Community,
-                "Keep links to sites that are not on the channel's link allowlist in chat HTML. Without it, such a link shows as plain text."
+                "Post clickable links to sites that are not on the channel's safe list."
             )
         );
 
         // Pronouns (pronouns.md §5) — a viewer setting their OWN pronoun/override. The special-category
         // consent gate is enforced in the service layer, not the role floor.
-        C("pronouns:self:write");
+        C("pronouns:self:write", "Set their own pronouns.");
 
         // Viewer chat (chat-client.md §9a): any signed-in viewer reads live chat and sends in their OWN voice. The
         // owner switches it off by raising the key with a ChannelActionOverride.
-        C("chat:viewer:read");
-        C("chat:viewer:send");
+        C("chat:viewer:read", "Read the live chat and viewer profiles when signed in.");
+        C("chat:viewer:send", "Send chat messages under their own name from the website.");
 
         return s;
     }
@@ -683,6 +1141,6 @@ public sealed class ActionDefinitionSeeder : ISeeder
         DangerTier Tier,
         bool Grant,
         AuthPlane Plane,
-        string? Description = null
+        string Description
     );
 }

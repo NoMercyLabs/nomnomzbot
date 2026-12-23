@@ -747,7 +747,7 @@ describe('Permissions layout', () => {
     });
   });
 
-  it('names each action in plain words with the bot description below, never the key or the floor again', async () => {
+  it('names each action in plain words with what it allows below, never the key or the floor again', async () => {
     await open('actions', 'obs');
 
     const row = q('[data-action="obs:control"]');
@@ -756,9 +756,64 @@ describe('Permissions layout', () => {
       'Switch scenes and sources in OBS',
     );
 
-    expect(row.textContent).toContain('Control OBS');
+    expect(row.textContent).toContain('Switch scenes, change sources and set the volume in OBS.');
     expect(row.textContent).not.toContain('obs:control');
     expect(row.textContent).not.toContain('Lowest allowed');
+  });
+
+  it('says what an action allows in Dutch to a Dutch viewer', async () => {
+    i18n.global.mergeLocaleMessage('nl', nl);
+    i18n.global.locale.value = 'nl';
+
+    try {
+      await open('actions', 'obs');
+
+      expect(q('[data-action="obs:control"]').textContent).toContain(
+        'In OBS van scène wisselen, bronnen aanpassen en het volume instellen.',
+      );
+    } finally {
+      i18n.global.locale.value = 'en';
+    }
+  });
+
+  it('says what a capability allows under the picker and on the grant', async () => {
+    grants.push({
+      ...vipGrant,
+      id: 2,
+      subjectId: 'u-obs',
+      subjectName: 'obsolga',
+      resourceId: 'obs:control',
+    });
+
+    const wrapper = await open('capabilities');
+
+    expect(q('[data-grant="u-obs:obs:control"]').textContent).toContain(
+      'Switch scenes, change sources and set the volume in OBS.',
+    );
+
+    // A capability the dashboard has no sentence for shows its name once, not twice.
+    expect(q('[data-grant="u-vip:chat.permit-link"]').textContent?.match(/Allow one link/g)).toHaveLength(1);
+
+    selectLabeled(wrapper, 'Capability').vm.$emit('update:modelValue', 'chat.permit-link');
+    await settle();
+
+    expect(document.body.querySelector('[data-grant-hint]')).toBeNull();
+  });
+
+  // In the part of the row that drops under the text. Beside it, a phone showed the sentence one letter per line.
+  it('keeps the level picker of an action out of the text column', async () => {
+    await open('actions', 'obs');
+
+    expect(
+      q('[data-action="obs:control"] [data-slot="summary-row-trailing"] [data-action-level]'),
+    ).not.toBeNull();
+  });
+
+  it('finds an action by a word from the sentence that says what it allows', async () => {
+    await open('actions', 'obs');
+    await type(q<HTMLInputElement>('[data-area-search] input'), 'volume');
+
+    expect(texts('[data-area] [data-slot="summary-row-title"]')).toEqual(['OBS']);
   });
 
   it('names an action the dashboard does not know by the bot description, else by its area', async () => {
@@ -771,19 +826,21 @@ describe('Permissions layout', () => {
     ]);
   });
 
-  it('gives every action the server seeds an English and a Dutch name', () => {
+  it('gives every action the server seeds an English and a Dutch name and sentence', () => {
     const root = process.cwd();
     const seeder = readFileSync(
       resolve(root, '../server/src/NomNomzBot.Infrastructure/Content/Identity/ActionDefinitionSeeder.cs'),
       'utf8',
     );
-    const keys = [...seeder.matchAll(/^\s+[A-Za-z]+\("([a-z][a-z0-9_:.-]*)"/gm)].map((match) => match[1] ?? '');
+    const keys = [...seeder.matchAll(/^\s+[A-Za-z]+\(\s*"([a-z][a-z0-9_:.-]*)"/gm)].map((match) => match[1] ?? '');
     const named = (names: Record<string, string>): string[] =>
       keys.filter((key) => names[actionNameSlug(key)] === undefined);
 
     expect(keys.length).toBeGreaterThan(200);
     expect(named(en.dashboard.settings.permissions.action)).toEqual([]);
     expect(named(nl.dashboard.settings.permissions.action)).toEqual([]);
+    expect(named(en.dashboard.settings.permissions.about)).toEqual([]);
+    expect(named(nl.dashboard.settings.permissions.about)).toEqual([]);
   });
 
   it('finds an action by its key or description across every area', async () => {

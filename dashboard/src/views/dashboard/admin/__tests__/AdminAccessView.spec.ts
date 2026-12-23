@@ -634,6 +634,37 @@ describe('AdminAccessView', () => {
     expect(text()).not.toContain('tenant:read');
   });
 
+  it('says in plain words what each permission of an opened role allows, in key order', async () => {
+    await open();
+    document.body.querySelector<HTMLElement>('[data-role-toggle]')!.click();
+    await settle();
+
+    const listed = [...document.body.querySelectorAll('[data-permission]')];
+
+    expect(listed.map((item) => item.getAttribute('data-permission'))).toEqual([
+      'tenant:access',
+      'tenant:read',
+    ]);
+
+    expect(
+      listed.map((item) => item.querySelector('[data-permission-about]')?.textContent?.trim()),
+    ).toEqual([
+      'Open one channel as support, with the visit on record.',
+      'See the channels on this install and check their health.',
+    ]);
+  });
+
+  it('shows the key alone for a permission the dashboard has no words for', async () => {
+    await open();
+    document.body.querySelectorAll<HTMLElement>('[data-role-toggle]')[1]!.click();
+    await settle();
+
+    const item = document.body.querySelector('[data-permission="billing:manage"]')!;
+
+    expect(item.textContent?.trim()).toBe('billing:manage');
+    expect(item.querySelector('[data-permission-about]')).toBeNull();
+  });
+
   it('offers Act as to an admin who holds tenant:access and user:impersonate', async () => {
     await open();
 

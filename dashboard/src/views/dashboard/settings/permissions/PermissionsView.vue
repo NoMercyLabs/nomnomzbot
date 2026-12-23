@@ -34,6 +34,7 @@ import {
   actionAreaSortValue,
   groupByArea,
   matchesSearch,
+  useActionAbout,
   useActionName,
   useAreaLabel,
   type ActionAreaSort,
@@ -52,6 +53,7 @@ const matrix = useActionMatrix(channelId);
 const grants = usePersonGrants(channelId);
 const labelOf = useAreaLabel();
 const nameOf = useActionName();
+const aboutOf = useActionAbout();
 
 const VIEWS = ['team', 'actions', 'capabilities'] as const;
 
@@ -90,7 +92,7 @@ const sort = useListSortControl<ActionAreaSort>('action-areas', () => [
 const search = ref('');
 const found = computed(() =>
   (matrix.data.value ?? []).filter((row) =>
-    matchesSearch(row, search.value, nameOf)));
+    matchesSearch(row, search.value, nameOf, aboutOf)));
 const areas = computed(() =>
   sort.sorted(groupByArea(found.value, labelOf), actionAreaSortValue));
 const area = usePageView(

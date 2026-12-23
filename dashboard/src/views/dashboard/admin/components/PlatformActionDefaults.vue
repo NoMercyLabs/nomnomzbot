@@ -37,7 +37,7 @@ import { usePlatformCan } from '@/composables/usePlatformCan';
 import { usePlatformDefaultListError } from '@/composables/usePlatformDefaultListError';
 import { usePlatformDefaultPreview } from '@/composables/usePlatformDefaultPreview';
 
-import { useActionName } from '@/views/dashboard/settings/permissions/actionArea';
+import { useActionAbout, useActionName } from '@/views/dashboard/settings/permissions/actionArea';
 
 import PlatformDefaultPreview from './PlatformDefaultPreview.vue';
 
@@ -46,6 +46,7 @@ const SHIPPED = 'shipped';
 const { t } = useI18n();
 const { can } = usePlatformCan();
 const nameOf = useActionName();
+const aboutOf = useActionAbout();
 
 const actions = useAdminActionDefaults();
 const save = useSaveActionDefault();
@@ -170,7 +171,7 @@ function apply(): void {
       >
         <SummaryRow
           :title="nameOf(row)"
-          :detail="row.description && row.description !== nameOf(row) ? row.description : undefined"
+          :detail="aboutOf(row) === nameOf(row) ? undefined : aboutOf(row)"
         >
           <template #meta>
             <span data-detail class="flex flex-col">

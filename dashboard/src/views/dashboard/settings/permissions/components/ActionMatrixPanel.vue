@@ -36,7 +36,7 @@ import { useCurrentChannel } from '@/composables/useCurrentChannel';
 import { usePanelState } from '@/composables/usePanelState';
 import { errorText } from '@/lib/errors';
 
-import { areaOf, matchesSearch, useActionName, useAreaLabel } from '../actionArea';
+import { areaOf, matchesSearch, useActionAbout, useActionName, useAreaLabel } from '../actionArea';
 import OptionSelect, { type Option } from './OptionSelect.vue';
 
 // area: the one area this panel shows (the first part of the action key); search narrows it further.
@@ -49,6 +49,7 @@ const props = defineProps<{
 const { t } = useI18n();
 const labelOf = useAreaLabel();
 const nameOf = useActionName();
+const aboutOf = useActionAbout();
 const { channelId } = useCurrentChannel();
 const matrix = useActionMatrix(channelId);
 const setLevel = useSetActionLevel(channelId);
@@ -61,18 +62,19 @@ const planes = ['Community', 'Management'] as const;
 
 const shown = computed(() =>
   (matrix.data.value ?? []).filter((row) =>
-    areaOf(row.actionKey) === props.area && matchesSearch(row, props.search, nameOf)));
+    areaOf(row.actionKey) === props.area && matchesSearch(row, props.search, nameOf, aboutOf)));
 
-// The bot's description sits under the name, unless the name already is that description.
+// What the action allows sits under the name, unless the name already is that sentence.
 const named = (row: ActionPermission) => {
   const name = nameOf(row);
+  const about = aboutOf(row);
 
   return {
     row,
     name,
-    detail: row.description === name
+    detail: about === name
       ? undefined
-      : (row.description ?? undefined),
+      : about,
   };
 };
 
@@ -133,39 +135,40 @@ const changeLevel = (actionKey: string, rung: RungName): Promise<void> =>
         {{ $t(`dashboard.settings.permissions.matrix.plane.${group.plane}`) }}
       </h3>
       <RowGroup>
-        <SummaryRow
+        <div
           v-for="{ row, name, detail } in group.rows"
           :key="row.actionKey"
           :data-action="row.actionKey"
-          :title="name"
-          :detail="detail"
         >
-          <template #end>
-            <Badge v-if="isProtected(row)" variant="outline" data-protected>
-              <Locked class="size-4" />
-              {{ $t('dashboard.settings.permissions.matrix.protected') }}
-            </Badge>
-            <OptionSelect
-              data-action-level
-              :label="$t('dashboard.settings.permissions.matrix.levelOf', { action: name })"
-              :model-value="rungOf(row.effectiveLevel)"
-              :options="optionsFor(row)"
-              :disabled="!canManage"
-              @update:model-value="changeLevel(row.actionKey, $event as RungName)"
-            />
-            <Button
-              v-if="row.overrideLevel != null && canManage"
-              variant="ghost"
-              size="icon"
-              data-action-reset
-              :aria-label="$t('dashboard.settings.permissions.matrix.reset', { action: name })"
-              @click="run(reset.mutateAsync(row.actionKey))"
-            >
-              <Reset class="size-5" />
-            </Button>
-            <span v-else class="size-9 shrink-0" aria-hidden="true" />
-          </template>
-        </SummaryRow>
+          <SummaryRow :title="name" :detail="detail">
+            <!-- The trailing part drops under the text on a phone, so the sentence keeps its width. -->
+            <template #trailing>
+              <Badge v-if="isProtected(row)" variant="outline" data-protected>
+                <Locked class="size-4" />
+                {{ $t('dashboard.settings.permissions.matrix.protected') }}
+              </Badge>
+              <OptionSelect
+                data-action-level
+                :label="$t('dashboard.settings.permissions.matrix.levelOf', { action: name })"
+                :model-value="rungOf(row.effectiveLevel)"
+                :options="optionsFor(row)"
+                :disabled="!canManage"
+                @update:model-value="changeLevel(row.actionKey, $event as RungName)"
+              />
+              <Button
+                v-if="row.overrideLevel != null && canManage"
+                variant="ghost"
+                size="icon"
+                data-action-reset
+                :aria-label="$t('dashboard.settings.permissions.matrix.reset', { action: name })"
+                @click="run(reset.mutateAsync(row.actionKey))"
+              >
+                <Reset class="size-5" />
+              </Button>
+              <span v-else class="hidden size-9 shrink-0 sm:block" aria-hidden="true" />
+            </template>
+          </SummaryRow>
+        </div>
       </RowGroup>
     </section>
     <InlineNotice v-if="error" tone="error" compact class="pt-3">{{ error }}</InlineNotice>

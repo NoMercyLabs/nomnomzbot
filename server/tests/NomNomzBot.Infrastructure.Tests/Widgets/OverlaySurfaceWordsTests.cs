@@ -28,7 +28,13 @@ public sealed class OverlaySurfaceWordsTests
     [InlineData("nl")]
     public void Every_system_surface_has_a_name_and_a_detail_on_the_obs_page(string language)
     {
-        using JsonDocument words = Read("views", "dashboard", "obs", "i18n", $"{language}.json");
+        using JsonDocument words = DashboardWords.Read(
+            "views",
+            "dashboard",
+            "obs",
+            "i18n",
+            $"{language}.json"
+        );
 
         List<string> missing =
         [
@@ -40,7 +46,7 @@ public sealed class OverlaySurfaceWordsTests
                         $"dashboard.obs.required.surfaces.{key}.detail",
                     }
                 )
-                .Where(path => !HasWords(words.RootElement, path)),
+                .Where(path => DashboardWords.At(words.RootElement, path) is null),
         ];
 
         missing.Should().BeEmpty();
@@ -53,45 +59,15 @@ public sealed class OverlaySurfaceWordsTests
         string language
     )
     {
-        using JsonDocument words = Read("i18n", "locales", $"{language}.json");
+        using JsonDocument words = DashboardWords.Read("i18n", "locales", $"{language}.json");
 
         List<string> missing =
         [
             .. OverlayOutputActions
                 .Surfaces.Select(key => $"common.missingSources.surfaces.{key}")
-                .Where(path => !HasWords(words.RootElement, path)),
+                .Where(path => DashboardWords.At(words.RootElement, path) is null),
         ];
 
         missing.Should().BeEmpty();
-    }
-
-    private static bool HasWords(JsonElement root, string path)
-    {
-        JsonElement current = root;
-        foreach (string part in path.Split('.'))
-        {
-            if (
-                current.ValueKind != JsonValueKind.Object
-                || !current.TryGetProperty(part, out current)
-            )
-                return false;
-        }
-
-        return current.ValueKind == JsonValueKind.String
-            && !string.IsNullOrWhiteSpace(current.GetString());
-    }
-
-    private static JsonDocument Read(params string[] pathUnderDashboardSource)
-    {
-        DirectoryInfo? dir = new(AppContext.BaseDirectory);
-        while (dir is not null && !Directory.Exists(Path.Combine(dir.FullName, "dashboard", "src")))
-            dir = dir.Parent;
-
-        dir.Should().NotBeNull("the test reads the dashboard words from the repository");
-        return JsonDocument.Parse(
-            File.ReadAllText(
-                Path.Combine([dir.FullName, "dashboard", "src", .. pathUnderDashboardSource])
-            )
-        );
     }
 }
