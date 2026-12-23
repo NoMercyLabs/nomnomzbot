@@ -83,10 +83,16 @@ public sealed class AutomationStreamCoordinatorTests
         public async Task<string?> ReceiveTextAsync(CancellationToken ct) =>
             await _incoming.Reader.ReadAsync(ct);
 
+        /// <summary>A client that reads nothing: the close can only end by being cancelled.</summary>
+        public bool NeverTakesTheClose { get; init; }
+
         public Task CloseAsync(string reason, CancellationToken ct)
         {
-            Closed = true;
             CloseReason = reason;
+            if (NeverTakesTheClose)
+                return Task.Delay(Timeout.InfiniteTimeSpan, ct);
+
+            Closed = true;
             _incoming.Writer.TryComplete();
             ClosedSignal.TrySetResult();
             return Task.CompletedTask;
@@ -338,6 +344,27 @@ public sealed class AutomationStreamCoordinatorTests
 
         h.Connection.QueueClientClose();
         await run.WaitAsync(TimeSpan.FromSeconds(5));
+    }
+
+    [Fact]
+    public async Task A_client_that_never_takes_the_close_is_dropped_and_does_not_hold_up_the_revoke()
+    {
+        Harness h = Build();
+        FakeConnection stalled = new() { NeverTakesTheClose = true };
+        AutomationPrincipal principal = new(Channel, Guid.NewGuid(), "t", ["events"], null);
+        Task run = h.Coordinator.RunAsync(stalled, principal, CancellationToken.None);
+        await stalled.WaitForSentAsync(() => stalled.Sent.FirstOrDefault(), "hello frame");
+        AutomationSession session = h.Sessions.HeldBy(principal.TokenId).Single();
+
+        Task end = session.EndAsync(CancellationToken.None);
+        end.IsCompleted.Should().BeFalse("the client has not taken the close yet");
+        h.Clock.Advance(TimeSpan.FromSeconds(5));
+
+        await end.WaitAsync(TimeSpan.FromSeconds(30));
+        Func<Task> socket = () => run.WaitAsync(TimeSpan.FromSeconds(30));
+        await socket.Should().ThrowAsync<OperationCanceledException>("the socket is dropped");
+        stalled.CloseReason.Should().Be("the key is no longer valid");
+        h.Sessions.HeldBy(principal.TokenId).Should().BeEmpty();
     }
 
     [Fact]

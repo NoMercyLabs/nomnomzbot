@@ -128,8 +128,22 @@ public sealed class AutomationStreamCoordinator
             {
                 if (Interlocked.Exchange(ref ended, 1) == 1)
                     return;
-                await connection.CloseAsync("the key is no longer valid", closeCt);
-                dropped.CancelAfter(CloseGrace);
+                try
+                {
+                    // The grace starts first: a client that reads nothing must not hold up the close or its caller.
+                    dropped.CancelAfter(CloseGrace);
+                    using CancellationTokenSource closing =
+                        CancellationTokenSource.CreateLinkedTokenSource(closeCt, dropped.Token);
+                    await connection.CloseAsync("the key is no longer valid", closing.Token);
+                }
+                catch (ObjectDisposedException)
+                {
+                    // The socket ended by itself in the meantime.
+                }
+                catch (OperationCanceledException) when (!closeCt.IsCancellationRequested)
+                {
+                    // The client did not take the close in time; the grace drops the socket.
+                }
             },
         };
         _sessions.Register(session);
