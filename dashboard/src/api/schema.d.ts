@@ -95907,7 +95907,8 @@ export interface components {
         };
         /**
          * @description One tenant row for the operator console: a PERSON who joined the system (stream-admin.md §4 Platform admin).
-         *     A streamer carries their AdminTenantChannelDto? AdminTenantDto.Channel; a viewer who signed in and linked platforms has none.
+         *     A streamer carries their main AdminTenantChannelDto? AdminTenantDto.Channel and all their IReadOnlyList&lt;AdminTenantChannelDto&gt; AdminTenantDto.Channels, one per platform,
+         *     main first; a viewer who signed in and linked platforms has none.
          *     Kind is `streamer` | `viewer`; Platforms are the lower-case
          *     provider keys of the linked accounts; LastActive is the user's last-seen time.
          */
@@ -95926,6 +95927,7 @@ export interface components {
             /** Format: date-time */
             createdAt: string;
             channel: null | components["schemas"]["AdminTenantChannel"];
+            channels: components["schemas"]["AdminTenantChannel"][];
         };
         /** @description The channel state inside a streamer's AdminTenantDto row. */
         AdminTenantChannel: {
@@ -95941,6 +95943,7 @@ export interface components {
             isOnboarded: boolean;
             /** Format: date-time */
             suspendedAt?: null | string;
+            provider: string;
         };
         /** @description Tenant detail for the operator console — status, tier, owner, counts (stream-admin.md §4). */
         AdminTenantDetail: {
@@ -97600,6 +97603,19 @@ export interface components {
             displayName?: null | string;
             profileUrl?: null | string;
         };
+        /**
+         * @description A channel event as a chat line. `Type` is the live event name (`follow`, `hype_train_begin`);
+         *     `Amount` is its headline number (bits, viewers, level, subs given, seconds of ads, goal amount).
+         */
+        ChatEvent: {
+            type: string;
+            /** Format: int32 */
+            amount?: null | number | string;
+            title?: null | string;
+            tier?: null | string;
+            /** Format: int32 */
+            months?: null | number | string;
+        };
         /** @description A custom chat filter (moderation.md J.6) as surfaced to the dashboard. */
         ChatFilter: {
             /**
@@ -97780,6 +97796,17 @@ export interface components {
             label: string;
             /** Format: int32 */
             votes: number | string;
+        };
+        /**
+         * @description A redemption as a chat line. `Kind` is reward | automatic_reward | power_up | custom_power_up;
+         *     `CostUnit` is channel_points | bits.
+         */
+        ChatRedemption: {
+            kind: string;
+            title: string;
+            /** Format: int32 */
+            cost: number | string;
+            costUnit: string;
         };
         /** @description One chat account the streamer marked as a relay: a bot that copies chat from another platform. */
         ChatRelayAccount: {
@@ -98971,6 +98998,8 @@ export interface components {
             botReplyKind?: null | string;
             answersMessageId?: null | string;
             commandOutcome?: null | components["schemas"]["CommandOutcome"];
+            event?: null | components["schemas"]["ChatEvent"];
+            redemption?: null | components["schemas"]["ChatRedemption"];
         };
         /**
          * @description Snapshot of a channel's current state, returned by GET /api/v1/dashboard/{broadcasterId}/stats.

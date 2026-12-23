@@ -115796,7 +115796,8 @@
           "kind",
           "platforms",
           "createdAt",
-          "channel"
+          "channel",
+          "channels"
         ],
         "type": "object",
         "properties": {
@@ -115840,9 +115841,15 @@
                 "$ref": "#/components/schemas/AdminTenantChannel"
               }
             ]
+          },
+          "channels": {
+            "type": "array",
+            "items": {
+              "$ref": "#/components/schemas/AdminTenantChannel"
+            }
           }
         },
-        "description": "One tenant row for the operator console: a PERSON who joined the system (stream-admin.md §4 Platform admin).\nA streamer carries their AdminTenantChannelDto? AdminTenantDto.Channel; a viewer who signed in and linked platforms has none.\nKind is `streamer` | `viewer`; Platforms are the lower-case\nprovider keys of the linked accounts; LastActive is the user's last-seen time."
+        "description": "One tenant row for the operator console: a PERSON who joined the system (stream-admin.md §4 Platform admin).\nA streamer carries their main AdminTenantChannelDto? AdminTenantDto.Channel and all their IReadOnlyList&lt;AdminTenantChannelDto&gt; AdminTenantDto.Channels, one per platform,\nmain first; a viewer who signed in and linked platforms has none.\nKind is `streamer` | `viewer`; Platforms are the lower-case\nprovider keys of the linked accounts; LastActive is the user's last-seen time."
       },
       "AdminTenantChannel": {
         "required": [
@@ -115851,7 +115858,8 @@
           "status",
           "billingTierKey",
           "isLive",
-          "isOnboarded"
+          "isOnboarded",
+          "provider"
         ],
         "type": "object",
         "properties": {
@@ -115881,6 +115889,9 @@
               "string"
             ],
             "format": "date-time"
+          },
+          "provider": {
+            "type": "string"
           }
         },
         "description": "The channel state inside a streamer's AdminTenantDto row."
@@ -120633,6 +120644,48 @@
         },
         "description": "Who owns an emote: the channel for a Twitch emote, the uploader for a 7TV, BTTV or FFZ emote. A field the\nprovider or cache does not have is null."
       },
+      "ChatEvent": {
+        "required": [
+          "type"
+        ],
+        "type": "object",
+        "properties": {
+          "type": {
+            "type": "string"
+          },
+          "amount": {
+            "pattern": "^-?(?:0|[1-9]\\d*)$",
+            "type": [
+              "null",
+              "integer",
+              "string"
+            ],
+            "format": "int32"
+          },
+          "title": {
+            "type": [
+              "null",
+              "string"
+            ]
+          },
+          "tier": {
+            "type": [
+              "null",
+              "string"
+            ]
+          },
+          "months": {
+            "pattern": "^-?(?:0|[1-9]\\d*)$",
+            "type": [
+              "null",
+              "integer",
+              "string"
+            ],
+            "format": "int32"
+          }
+        },
+        "description": "A channel event as a chat line. `Type` is the live event name (`follow`, `hype_train_begin`);\n`Amount` is its headline number (bits, viewers, level, subs given, seconds of ads, goal amount)."
+      },
       "ChatFilter": {
         "required": [
           "id",
@@ -121202,6 +121255,35 @@
           }
         },
         "description": "One option's live tally."
+      },
+      "ChatRedemption": {
+        "required": [
+          "kind",
+          "title",
+          "cost",
+          "costUnit"
+        ],
+        "type": "object",
+        "properties": {
+          "kind": {
+            "type": "string"
+          },
+          "title": {
+            "type": "string"
+          },
+          "cost": {
+            "pattern": "^-?(?:0|[1-9]\\d*)$",
+            "type": [
+              "integer",
+              "string"
+            ],
+            "format": "int32"
+          },
+          "costUnit": {
+            "type": "string"
+          }
+        },
+        "description": "A redemption as a chat line. `Kind` is reward | automatic_reward | power_up | custom_power_up;\n`CostUnit` is channel_points | bits."
       },
       "ChatRelayAccount": {
         "required": [
@@ -125053,6 +125135,26 @@
               },
               {
                 "$ref": "#/components/schemas/CommandOutcome"
+              }
+            ]
+          },
+          "event": {
+            "oneOf": [
+              {
+                "type": "null"
+              },
+              {
+                "$ref": "#/components/schemas/ChatEvent"
+              }
+            ]
+          },
+          "redemption": {
+            "oneOf": [
+              {
+                "type": "null"
+              },
+              {
+                "$ref": "#/components/schemas/ChatRedemption"
               }
             ]
           }
