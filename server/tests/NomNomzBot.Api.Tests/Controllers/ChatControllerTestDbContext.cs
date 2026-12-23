@@ -144,7 +144,6 @@ internal sealed class ChatControllerTestDbContext : DbContext, IApplicationDbCon
             e.HasKey(u => u.Id);
             e.Ignore(u => u.Pronoun);
             e.Ignore(u => u.AltPronoun);
-            e.Ignore(u => u.Channel);
         });
 
         // EF discovers entity types from the DbSet<T> property declarations regardless of the throwing getter

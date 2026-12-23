@@ -122,7 +122,6 @@ internal sealed class TtsTestDbContext : DbContext, IApplicationDbContext
         b.Entity<User>(e =>
         {
             e.HasKey(u => u.Id);
-            e.Ignore(u => u.Channel); // no Channels table in this focused context
         });
         b.Entity<TtsUsageRecord>(e => e.HasKey(r => r.Id));
         b.Entity<TtsVoice>(e => e.HasKey(v => v.Id));

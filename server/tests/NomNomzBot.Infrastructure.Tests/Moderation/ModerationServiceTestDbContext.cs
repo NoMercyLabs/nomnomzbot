@@ -165,7 +165,6 @@ internal sealed class ModerationServiceTestDbContext : DbContext, IApplicationDb
             e.HasKey(u => u.Id);
             e.Ignore(u => u.Pronoun);
             e.Ignore(u => u.AltPronoun);
-            e.Ignore(u => u.Channel);
         });
 
         // Backed for real (was an unsupported stub): the heat auto-timeout handler reads this roster to

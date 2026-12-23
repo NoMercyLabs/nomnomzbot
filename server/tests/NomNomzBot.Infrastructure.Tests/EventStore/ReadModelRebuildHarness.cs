@@ -134,7 +134,6 @@ internal sealed class ReadModelRebuildDbContext : DbContext, IApplicationDbConte
         modelBuilder.Entity<User>(b =>
         {
             b.HasKey(u => u.Id);
-            b.Ignore(u => u.Channel);
             b.Ignore(u => u.Pronoun);
         });
 

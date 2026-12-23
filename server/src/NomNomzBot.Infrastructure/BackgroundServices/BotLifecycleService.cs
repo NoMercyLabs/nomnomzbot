@@ -243,9 +243,9 @@ public sealed class BotLifecycleService : BackgroundService
         // It runs beside that setup, on its own scope, so neither waits for the other.
         Task readersTask = KeepModeratorChatReadersAliveAsync(ct);
 
-        // Get all currently enabled, onboarded, ACTIVE Twitch channels (EventSub is Twitch's own) — a suspended / platform-banned tenant
-        // (stream-admin.md §3.2) drops out of the bot's working set on the next reconcile sweep. Live channels
-        // come first: after a deploy they are the ones whose viewers notice a deaf bot.
+        // Get all currently enabled, onboarded, ACTIVE Twitch channels (EventSub is Twitch's own). A suspended /
+        // platform-banned tenant (stream-admin.md §3.2) drops out of the bot's working set on the next reconcile
+        // sweep. Live channels come first: after a deploy they are the ones whose viewers notice a deaf bot.
         List<ActiveChannel> activeChannels = await db
             .Channels.Where(c =>
                 c.Provider == Domain.Identity.Enums.AuthEnums.Platform.Twitch

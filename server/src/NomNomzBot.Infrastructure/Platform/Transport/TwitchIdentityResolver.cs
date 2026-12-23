@@ -116,7 +116,9 @@ public sealed class TwitchIdentityResolver : ITwitchIdentityResolver
         {
             Guid id = await _db
                 .Channels.IgnoreQueryFilters()
-                .Where(c => c.Name.ToLower() == normalized)
+                .Where(c =>
+                    c.Provider == AuthEnums.Platform.Twitch && c.Name.ToLower() == normalized
+                )
                 .Select(c => c.Id)
                 .FirstOrDefaultAsync(ct);
 

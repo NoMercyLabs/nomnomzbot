@@ -17,6 +17,7 @@ using NomNomzBot.Application.Music.Dtos;
 using NomNomzBot.Application.Music.Services;
 using NomNomzBot.Domain.Identity.Entities;
 using NomNomzBot.Domain.Music.Interfaces;
+using NomNomzBot.Infrastructure.Platform;
 
 namespace NomNomzBot.Infrastructure.Music;
 
@@ -56,16 +57,17 @@ public sealed class SongRequestPageTokenService(
 
         // The shareable name link only works once the operator engaged the SR page (a token exists) —
         // no channel becomes discoverable through a page it never set up.
+        // A streamer can have the same name on several platforms: the main channel answers.
         string normalized = channelName.TrimStart('@').ToLowerInvariant();
         Channel? channel = await db
             .Channels.AsNoTracking()
-            .FirstOrDefaultAsync(
-                c =>
-                    c.NameNormalized == normalized
-                    && c.SongRequestPageToken != null
-                    && c.SongRequestPageToken != "",
-                cancellationToken
-            );
+            .Where(c =>
+                c.NameNormalized == normalized
+                && c.SongRequestPageToken != null
+                && c.SongRequestPageToken != ""
+            )
+            .MainFirst()
+            .FirstOrDefaultAsync(cancellationToken);
         return await ProjectAsync(channel, cancellationToken);
     }
 

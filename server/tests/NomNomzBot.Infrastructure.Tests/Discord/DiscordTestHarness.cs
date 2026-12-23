@@ -148,7 +148,6 @@ internal sealed class DiscordTestDbContext : DbContext, IApplicationDbContext
             b.HasKey(u => u.Id);
             b.Ignore(u => u.Pronoun);
             b.Ignore(u => u.AltPronoun);
-            b.Ignore(u => u.Channel);
         });
 
         // Minimal integration-vault mapping (the [VC:JSON] Scopes list is ignored — not exercised here).

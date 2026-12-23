@@ -387,7 +387,7 @@ internal sealed class AuthDbContext : DbContext, IApplicationDbContext
     protected override void OnModelCreating(ModelBuilder b)
     {
         b.Entity<User>().HasKey(e => e.Id);
-        b.Entity<User>().Ignore(e => e.Channel).Ignore(e => e.Pronoun);
+        b.Entity<User>().Ignore(e => e.Pronoun);
 
         // Widget: mapped scalar-only, mirroring WidgetTestDbContext's own Widget config exactly.
         b.Entity<NomNomzBot.Domain.Widgets.Entities.Widget>(e =>

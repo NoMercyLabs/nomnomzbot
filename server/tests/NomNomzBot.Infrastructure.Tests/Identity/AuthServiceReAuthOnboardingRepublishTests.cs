@@ -16,6 +16,7 @@ using Microsoft.EntityFrameworkCore;
 using Microsoft.Extensions.Configuration;
 using Microsoft.Extensions.Logging.Abstractions;
 using NomNomzBot.Application.Abstractions.Auth;
+using NomNomzBot.Application.Abstractions.Persistence;
 using NomNomzBot.Application.Common.Interfaces;
 using NomNomzBot.Application.Common.Models;
 using NomNomzBot.Application.Contracts.Billing;
@@ -141,7 +142,7 @@ public sealed class AuthServiceReAuthOnboardingRepublishTests
     }
 
     internal static AuthService Build(
-        AuthDbContext db,
+        IApplicationDbContext db,
         IEventBus bus,
         IIntegrationTokenVault? vault = null,
         ISessionService? sessionsOverride = null,

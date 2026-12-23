@@ -14,6 +14,7 @@ using NomNomzBot.Application.Abstractions.Persistence;
 using NomNomzBot.Application.Identity.Services;
 using NomNomzBot.Domain.Identity.Entities;
 using NomNomzBot.Domain.Identity.Enums;
+using NomNomzBot.Infrastructure.Platform;
 
 namespace NomNomzBot.Infrastructure.Identity;
 
@@ -42,12 +43,12 @@ public sealed class PlatformChannelProvisioner(IApplicationDbContext db)
         if (existing is not null)
             return existing.Id;
 
-        // Inherit the owner's existing (primary) channel profile — ordered by the time-sortable UUIDv7 Id so the
-        // oldest (their Twitch channel) wins — so the new platform tenant runs the same deployment mode + tier.
+        // Inherit the profile of the owner's main channel, so the new platform tenant runs the same deployment
+        // mode + tier.
         ChannelProfile? profile = await db
             .Channels.IgnoreQueryFilters()
-            .Where(c => c.OwnerUserId == ownerUserId && c.DeletedAt == null)
-            .OrderBy(c => c.Id)
+            .Where(c => c.DeletedAt == null)
+            .OwnedBy(ownerUserId)
             .Select(c => new ChannelProfile(c.DeploymentMode, c.BillingTierKey))
             .FirstOrDefaultAsync(cancellationToken);
 

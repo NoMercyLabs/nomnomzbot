@@ -143,7 +143,6 @@ internal sealed class QuoteTestDbContext : DbContext, IApplicationDbContext
             b.HasKey(u => u.Id);
             b.Ignore(u => u.Pronoun);
             b.Ignore(u => u.AltPronoun);
-            b.Ignore(u => u.Channel);
         });
 
         modelBuilder.Entity<ChatMessage>(b =>

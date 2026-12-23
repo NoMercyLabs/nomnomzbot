@@ -183,7 +183,6 @@ internal sealed class SupporterTestDbContext : DbContext, IApplicationDbContext
             e.HasKey(u => u.Id);
             e.Ignore(u => u.Pronoun);
             e.Ignore(u => u.AltPronoun);
-            e.Ignore(u => u.Channel);
         });
 
         b.Entity<EventResponse>(e =>

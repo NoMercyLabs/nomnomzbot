@@ -13,7 +13,8 @@ namespace NomNomzBot.Application.Identity.Dtos;
 
 /// <summary>
 /// One tenant row for the operator console: a PERSON who joined the system (stream-admin.md §4 Platform admin).
-/// A streamer carries their <see cref="Channel"/>; a viewer who signed in and linked platforms has none.
+/// A streamer carries their main <see cref="Channel"/> and all their <see cref="Channels"/>, one per platform,
+/// main first; a viewer who signed in and linked platforms has none.
 /// <paramref name="Kind"/> is <c>streamer</c> | <c>viewer</c>; <paramref name="Platforms"/> are the lower-case
 /// provider keys of the linked accounts; <paramref name="LastActive"/> is the user's last-seen time.
 /// </summary>
@@ -25,7 +26,8 @@ public sealed record AdminTenantDto(
     IReadOnlyList<string> Platforms,
     DateTime? LastActive,
     DateTime CreatedAt,
-    AdminTenantChannelDto? Channel
+    AdminTenantChannelDto? Channel,
+    IReadOnlyList<AdminTenantChannelDto> Channels
 );
 
 /// <summary>The channel state inside a streamer's <see cref="AdminTenantDto"/> row.</summary>
@@ -36,7 +38,8 @@ public sealed record AdminTenantChannelDto(
     string BillingTierKey,
     bool IsLive,
     bool IsOnboarded,
-    DateTime? SuspendedAt
+    DateTime? SuspendedAt,
+    string Provider
 );
 
 /// <summary>

@@ -108,7 +108,6 @@ internal sealed class SecurityNoticeTestDbContext : DbContext, IApplicationDbCon
         b.Entity<User>(e =>
         {
             e.HasKey(u => u.Id);
-            e.Ignore(u => u.Channel);
             e.Ignore(u => u.Pronoun);
             e.Ignore(u => u.AltPronoun);
         });
