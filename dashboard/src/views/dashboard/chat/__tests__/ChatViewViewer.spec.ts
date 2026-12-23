@@ -35,6 +35,8 @@ import appWords from '@/i18n/locales/en.json';
 import ChatView from '../ChatView.vue';
 import en from '../i18n/en.json';
 
+import { channelCommands } from './channelCommands';
+
 type Options = { body?: unknown };
 type Call = {
   method: string;
@@ -96,7 +98,7 @@ vi.mock('@/api/client', () => ({
 
       if (path.endsWith('/viewer/me/commands')) {
         return {
-          data: { data: [{ name: 'hug' }, { name: '!sr' }] },
+          data: { data: channelCommands },
           response: { status: 200, ok: true },
         };
       }
@@ -245,20 +247,21 @@ describe('the viewer chat page', () => {
   });
 
   // Stoney 2026-12-22: autocomplete for channel commands. A viewer is offered the commands the bot says they may
-  // run, by name; the channel's command replies are a moderator read, so no argument hint shows.
-  it('offers the commands the bot lists for the viewer after an exclamation mark, without reading replies', async () => {
+  // run, with what each one takes; the channel's command replies stay a moderator read.
+  it('offers the commands the bot lists for the viewer and what they take, without reading replies', async () => {
     await open();
 
     const editor = (document.body.querySelector('[data-composer]') as HTMLElement & { editor: Editor }).editor;
 
     editor.commands.setContent('!');
-    editor.commands.insertContent('s');
+    editor.commands.insertContent('sr');
     await settle();
 
     const offered = [...document.body.querySelectorAll<HTMLElement>('[data-suggestion]')].map((option) =>
-      option.dataset.suggestion);
+      [...option.querySelectorAll('span')].map((span) =>
+        span.textContent));
 
-    expect(offered).toEqual(['!sr']);
+    expect(offered).toEqual([['!sr', '<song>']]);
 
     const asked = calls.filter((call) =>
       call.method === 'GET' && call.path.endsWith('/channels/{channelId}/commands'));

@@ -105,6 +105,8 @@ export function useViewerQueue(
 }
 
 export type ViewerCommand = components['schemas']['ViewerCommand'];
+export type CommandArgument = components['schemas']['CommandArgument'];
+export type CommandArgumentOption = components['schemas']['CommandArgumentOption'];
 
 export const viewerCommandsKey = (channelId: string | null): KeyParts => [
   'channels',

@@ -49,6 +49,7 @@ import { useClearChat, usePatchChatSettings } from '@/api/modTools';
 import { useShoutout } from '@/api/people';
 import { useCancelRaid, useStartRaid } from '@/api/raids';
 import { useStartCommercial } from '@/api/schedule';
+import type { CommandArgument } from '@/api/viewer';
 import InlineNotice from '@/components/layout/InlineNotice.vue';
 import SegmentedControl from '@/components/layout/SegmentedControl.vue';
 import { Button } from '@/components/ui/button';
@@ -60,7 +61,7 @@ import { lookup as tableEntry, merge } from '@/lib/array';
 import { claimError, errorText } from '@/lib/errors';
 
 import { ChatInput, EmoteNode, type EmoteImage } from '../chatEditor';
-import { emoteSuggestion, type ArgumentHints, type Suggestion } from '../composerSuggest';
+import { emoteSuggestion, type Suggestion } from '../composerSuggest';
 import {
   askedBan,
   type BanRequest,
@@ -73,6 +74,7 @@ import { useChannelCommands } from '../useChannelCommands';
 import { useComposerSuggestions } from '../useComposerSuggestions';
 import { useOptimisticSend } from '../useOptimisticSend';
 import { useSentHistory } from '../useSentHistory';
+import ComposerArgumentHint from './ComposerArgumentHint.vue';
 import ComposerSuggestions from './ComposerSuggestions.vue';
 import ChatThreadPopup from './ChatThreadPopup.vue';
 import EmotePicker from './EmotePicker.vue';
@@ -94,7 +96,7 @@ const emit = defineEmits<{ askBan: [request: BanRequest] }>();
 const replyTo = defineModel<ChatLine | null>('replyTo', { default: null });
 const threadTarget = defineModel<ChatLine | null>('threadTarget', { default: null });
 
-const { t } = useI18n();
+const { t, te } = useI18n();
 const access = useChannelAccess(() => props.channelId);
 // The box exists for the key that sends; the emotes it suggests are read with the matching read key.
 const canSendChat = computed<boolean>(() =>
@@ -180,24 +182,48 @@ function readEmotesAgain(): void {
   }
 }
 
-const commands = useChannelCommands(
-  () => props.channelId,
-  () => !props.viewer && access.can('commands:read'),
-);
-const argumentHints = computed<ArgumentHints>(() => ({
-  none: '',
-  user: `<${t('dashboard.chat.composer.argument.user')}>`,
-  text: `<${t('dashboard.chat.composer.argument.text')}>`,
-}));
+const commands = useChannelCommands(() => props.channelId);
+
+// The bot names an argument with one plain word; a word without a translation shows as it is.
+function argumentName({ name }: CommandArgument): string {
+  const key = `dashboard.chat.composer.argument.${name}`;
+
+  return te(key)
+    ? t(key)
+    : name;
+}
+
+// "<user> [reason]", as the slash commands show it: square brackets for what may be left out.
+function argumentsHint(taken: readonly CommandArgument[]): string {
+  return taken.map((argument) =>
+    argument.required === false
+      ? `[${argumentName(argument)}]`
+      : `<${argumentName(argument)}>`).join(' ');
+}
+
 const list = useComposerSuggestions(
   text,
   caret,
   () => emotes.data.value ?? [],
   () => props.chatters,
   commands,
-  argumentHints,
+  argumentsHint,
 );
 const listOpen = computed(() => list.suggestions.value.length > 0 && threadTarget.value === null);
+const chosen = computed(() =>
+  list.suggestions.value[list.active.value]);
+
+const hintId = useId();
+const argumentHint = computed<string>(() => {
+  const argument = list.awaited.value;
+
+  if (!argument || threadTarget.value)
+    return '';
+
+  return t(argument.required === false
+    ? 'dashboard.chat.composer.nextOptional'
+    : 'dashboard.chat.composer.next', { name: argumentName(argument) });
+});
 const history = useSentHistory();
 
 // On a phone the back button closes the suggestion list first, then the reply, like a native app.
@@ -283,11 +309,11 @@ function piece(box: Editor, at: number, insert: string): JSONContent[] {
 }
 
 // The pick replaces the typed word, its ":", "@", "/" or "!" included.
-function choose(suggestion: Suggestion): void {
+function choose(suggestion: Suggestion | undefined): void {
   const found = list.token.value;
   const box = editor.value;
 
-  if (!found || !box) return;
+  if (!suggestion || !found || !box) return;
 
   const to = box.state.selection.from;
   const typed = { from: to - (caret.value - found.start), to };
@@ -331,8 +357,8 @@ watch(replyTo, async (line) => {
 const listKeys = {
   ArrowDown: () => list.move(1),
   ArrowUp: () => list.move(-1),
-  Tab: () => choose(list.suggestions.value[list.active.value]!),
-  Enter: () => choose(list.suggestions.value[list.active.value]!),
+  Tab: () => choose(chosen.value ?? list.suggestions.value[0]),
+  Enter: () => choose(chosen.value),
   Escape: () => list.dismiss(),
 } as const satisfies Record<string, () => void>;
 
@@ -362,10 +388,11 @@ function fill(message: string): void {
     .focus('end').run();
 }
 
-// An open list takes the arrows, Tab, Enter and Escape; else Enter sends and Escape ends a reply. Either way the
-// key stops here, so the page keeps its own Escape for the chatter focus.
+// An open list takes the arrows, Tab and Escape, and Enter once a row is chosen; else Enter sends and Escape ends
+// a reply. Either way the key stops here, so the page keeps its own Escape for the chatter focus.
 function onKey(event: KeyboardEvent): boolean {
-  const listKey = listOpen.value
+  const sends = event.key === 'Enter' && !chosen.value;
+  const listKey = listOpen.value && !sends
     ? tableEntry(listKeys, event.key)
     : undefined;
 
@@ -378,6 +405,13 @@ function onKey(event: KeyboardEvent): boolean {
 
   if (event.key === 'Enter') {
     void submit();
+
+    return true;
+  }
+
+  if (event.key === 'Escape' && argumentHint.value) {
+    event.stopPropagation();
+    list.dismiss();
 
     return true;
   }
@@ -442,7 +476,7 @@ const boxClass = [
 ].join(' ');
 
 const boxAttributes = computed(() => {
-  const always = {
+  const attributes: Record<string, string> = {
     'data-composer': '',
     role: 'combobox',
     'aria-autocomplete': 'list',
@@ -453,13 +487,19 @@ const boxAttributes = computed(() => {
     class: boxClass,
   };
 
-  return listOpen.value
-    ? {
-      ...always,
-      'aria-controls': listId,
-      'aria-activedescendant': `${listId}-${list.active.value}`,
-    } as const satisfies Record<string, string>
-    : always;
+  if (listOpen.value) {
+    attributes['aria-controls'] = listId;
+  }
+
+  if (listOpen.value && chosen.value) {
+    attributes['aria-activedescendant'] = `${listId}-${list.active.value}`;
+  }
+
+  if (argumentHint.value) {
+    attributes['aria-describedby'] = hintId;
+  }
+
+  return attributes;
 });
 
 watchEffect(() => {
@@ -573,6 +613,7 @@ async function submit(): Promise<void> {
         <Cross class="size-4" aria-hidden="true" />
       </Button>
     </div>
+    <ComposerArgumentHint v-if="argumentHint" :id="hintId" :hint="argumentHint" />
     <div class="relative flex items-center gap-2">
       <ComposerSuggestions
         v-if="listOpen"

@@ -22,12 +22,13 @@ const emit = defineEmits<{ pick: [suggestion: Suggestion] }>();
 </script>
 
 <template>
+  <!-- The height cuts a long list through a row, so it is clear that it scrolls. -->
   <ul
     :id="listId"
     data-suggestions
     role="listbox"
     :aria-label="$t('dashboard.chat.composer.suggestions')"
-    class="absolute inset-s-0 bottom-full z-20 mb-2 w-80 max-h-80 overflow-y-auto rounded-md border bg-popover p-1 text-popover-foreground shadow-md"
+    class="absolute inset-s-0 bottom-full z-20 mb-2 w-80 max-h-77 overflow-y-auto rounded-md border border-input bg-popover p-1 text-popover-foreground shadow-md"
   >
     <li
       v-for="(suggestion, at) in suggestions"

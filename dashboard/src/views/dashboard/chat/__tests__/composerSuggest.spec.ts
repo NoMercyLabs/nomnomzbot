@@ -11,7 +11,15 @@
 
 import { describe, expect, it } from 'vitest';
 
-import { argumentOf, tokenAt } from '../composerSuggest';
+import { argumentStepAt, choiceSuggestions, tokenAt, type ChannelCommand } from '../composerSuggest';
+
+import { channelCommands } from './channelCommands';
+
+function stepOf(typed: string) {
+  const step = argumentStepAt(channelCommands, typed, typed.length);
+
+  return step && [step.argument.name, step.query, step.start];
+}
 
 describe('tokenAt for channel commands', () => {
   it('asks for a command name after an exclamation mark and one letter, first word only', () => {
@@ -24,42 +32,49 @@ describe('tokenAt for channel commands', () => {
     expect(tokenAt('!', 1)).toBeNull();
     expect(tokenAt('so !h', 5)).toBeNull();
   });
+});
 
-  it('asks for the first argument once a command and a space are typed', () => {
-    expect(tokenAt('!hug ', 5)).toEqual({
-      trigger: 'argument',
-      query: '',
-      start: 5,
-      command: 'hug',
-    });
-
-    expect(tokenAt('!hug bo', 7)).toEqual({
-      trigger: 'argument',
-      query: 'bo',
-      start: 5,
-      command: 'hug',
-    });
+describe('argumentStepAt', () => {
+  it('names the first argument once a space follows the command, and keeps it while its word is typed', () => {
+    expect(stepOf('!hug')).toBeNull();
+    expect(stepOf('!hug ')).toEqual(['user', '', 5]);
+    expect(stepOf('!hug @bo')).toEqual(['user', '@bo', 5]);
   });
 
-  it('leaves a word that already has an at sign to the chatter list, and a second argument alone', () => {
-    expect(tokenAt('!hug @bo', 8)?.trigger).toBe('@');
-    expect(tokenAt('!hug bob ', 9)).toBeNull();
+  it('goes on to the next argument after each word, and ends after the last one', () => {
+    expect(stepOf('!setpronoun ')).toEqual(['user', '', 12]);
+    expect(stepOf('!setpronoun @Alice ')).toEqual(['pronoun', '', 19]);
+    expect(stepOf('!setpronoun @Alice they ')).toBeNull();
+    expect(stepOf('!ratio @Alice ')).toEqual(['user', '', 14]);
+  });
+
+  it('follows the option that was typed to the arguments of that option', () => {
+    expect(stepOf('!quote ')).toEqual(['action', '', 7]);
+    expect(stepOf('!quote EDIT ')).toEqual(['number', '', 12]);
+    expect(stepOf('!quote edit 4 ')).toEqual(['quote', '', 14]);
+    expect(stepOf('!quote 4 ')).toBeNull();
+  });
+
+  it('finds a command in any letter case, and nothing for one that takes nothing or is not known', () => {
+    expect(stepOf('!HUG ')).toEqual(['user', '', 5]);
+    expect(stepOf('!ping ')).toBeNull();
+    expect(stepOf('!nothere ')).toBeNull();
+    expect(stepOf('say !hug ')).toBeNull();
   });
 });
 
-describe('argumentOf', () => {
-  it('reads a user from a reply that names the argument or the target', () => {
-    expect(argumentOf(['{user.name} gives {args} a hug'])).toBe('user');
-    expect(argumentOf(['{target} is quiet.'])).toBe('user');
-  });
+describe('choiceSuggestions', () => {
+  it('lists the options in their own order, narrowed by the letters typed', () => {
+    const hintOf = (taken: ChannelCommand['arguments']): string =>
+      taken.map(({ name }) =>
+        name).join(' ');
 
-  it('reads other words from an argument variable that is not the whole argument', () => {
-    expect(argumentOf(['{args.rest}'])).toBe('text');
-  });
+    const options = argumentStepAt(channelCommands, '!quote ', 7)?.argument.options ?? [];
+    const rowsFor = (query: string) =>
+      choiceSuggestions(options, query, hintOf).map(({ insert, hint }) =>
+        [insert, hint]);
 
-  it('takes the user over other words, and none from a reply with no argument variable', () => {
-    expect(argumentOf(['{args.rest}', '{args}'])).toBe('user');
-    expect(argumentOf(['Pong!', '{user.name} waves'])).toBe('none');
-    expect(argumentOf([])).toBe('none');
+    expect(rowsFor('')).toEqual([['add', 'quote'], ['edit', 'number quote'], ['del', 'number']]);
+    expect(rowsFor('E')).toEqual([['edit', 'number quote']]);
   });
 });
