@@ -46,6 +46,8 @@ public sealed class SkipBuiltin(
     // removal of their own queued request). Gating the whole builtin at the door (as before) would have
     // blocked a viewer from ever reaching the N branch.
     public int DefaultMinPermissionLevel => 0;
+    public IReadOnlyList<CommandArgument> Arguments =>
+        [CommandArgument.Number("number", required: false)];
 
     public async Task<Result<string>> ExecuteAsync(
         BuiltinCommandContext context,
@@ -349,6 +351,7 @@ public sealed class QueueBuiltin(IMusicService music, IBuiltinResponseComposer c
     public int DefaultCooldownSeconds => 0;
     public int DefaultUserCooldownSeconds => 12;
     public int DefaultMinPermissionLevel => 0;
+    public IReadOnlyList<CommandArgument> Arguments => [CommandArgument.User(required: false)];
 
     public async Task<Result<string>> ExecuteAsync(
         BuiltinCommandContext context,
@@ -515,6 +518,8 @@ public sealed class VolumeBuiltin(
     // ExecuteAsync (MusicModerationGate), so a non-mod chatter holding the grant is not stopped at the
     // door by the role-ladder floor.
     public int DefaultMinPermissionLevel => 0;
+    public IReadOnlyList<CommandArgument> Arguments =>
+        [CommandArgument.Number("volume", required: false)];
 
     public async Task<Result<string>> ExecuteAsync(
         BuiltinCommandContext context,
@@ -635,6 +640,7 @@ public sealed class CurrentSongBuiltin(IMusicService music, IBuiltinResponseComp
     public bool WhisperSafe => true;
     public int DefaultCooldownSeconds => 30;
     public int DefaultMinPermissionLevel => 0;
+    public IReadOnlyList<CommandArgument> Arguments => [];
 
     public async Task<Result<string>> ExecuteAsync(
         BuiltinCommandContext context,

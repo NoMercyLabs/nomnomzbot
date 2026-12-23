@@ -17,7 +17,7 @@ namespace NomNomzBot.Api.Tests.Capability;
 /// <summary>
 /// Built-in commands from the real <see cref="IBuiltinCommand"/> registrations. The second method is the
 /// <see cref="BuiltinCommandCatalog"/> built over the same set: it de-duplicates by key. The model has no
-/// aliases and no argument list.
+/// aliases.
 /// </summary>
 public static class BuiltinCommandExtractor
 {
@@ -40,7 +40,7 @@ public static class BuiltinCommandExtractor
                     Kind = "do",
                     Source = c.Type.FullName,
                     Aliases = "not modeled: the built-in model has no alias list",
-                    Arguments = "not modeled: the built-in model has no argument list",
+                    c.Command.Arguments,
                     c.Command.DefaultCooldownSeconds,
                     c.Command.DefaultUserCooldownSeconds,
                     c.Command.DefaultMinPermissionLevel,

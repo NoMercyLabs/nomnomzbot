@@ -38,6 +38,8 @@ public sealed class BanSongBuiltin(
     // dashboard's ban-track action) passes. Checked in ExecuteAsync (MusicModerationGate), so the door
     // stays open for a non-mod chatter who holds the grant.
     public int DefaultMinPermissionLevel => 0;
+    public IReadOnlyList<CommandArgument> Arguments =>
+        [CommandArgument.Text("reason", required: false)];
 
     public Task<bool> IsAvailableToAsync(
         BuiltinCommandContext context,

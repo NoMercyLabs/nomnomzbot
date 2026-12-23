@@ -502,6 +502,7 @@ public sealed class BuiltinCommandServiceTests
         public string BuiltinKey { get; }
         public int DefaultCooldownSeconds => 5;
         public int DefaultMinPermissionLevel { get; }
+        public IReadOnlyList<CommandArgument> Arguments => [];
         public bool IsReserved { get; }
         public bool IsAlwaysOn { get; }
 

@@ -58,6 +58,8 @@ public sealed class WhisperBuiltin : IBuiltinCommand
     // Moderator on the unified ladder (0/2/4/6/10/…) — a viewer must not be able to make the bot DM
     // an arbitrary third party.
     public int DefaultMinPermissionLevel => 10; // mod+
+    public IReadOnlyList<CommandArgument> Arguments =>
+        [CommandArgument.User(required: true), CommandArgument.Text("message", required: true)];
 
     public async Task<Result<string>> ExecuteAsync(
         BuiltinCommandContext context,

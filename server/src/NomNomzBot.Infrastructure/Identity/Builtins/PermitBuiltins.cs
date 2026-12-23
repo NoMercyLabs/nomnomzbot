@@ -254,6 +254,12 @@ public sealed class PermitBuiltin : IBuiltinCommand
     public bool IsAlwaysOn => true;
     public int DefaultCooldownSeconds => 0;
     public int DefaultMinPermissionLevel => 10; // Moderator on the unified ladder; the real gate is permit:issue below.
+    public IReadOnlyList<CommandArgument> Arguments =>
+        [
+            CommandArgument.User(required: true),
+            CommandArgument.Text("permission", required: true),
+            CommandArgument.Number("minutes", required: false),
+        ];
 
     public async Task<Result<string>> ExecuteAsync(
         BuiltinCommandContext context,
@@ -500,6 +506,8 @@ public sealed class UnpermitBuiltin : IBuiltinCommand
     public bool IsAlwaysOn => true;
     public int DefaultCooldownSeconds => 0;
     public int DefaultMinPermissionLevel => 10; // Moderator on the unified ladder; the real gate is permit:issue below.
+    public IReadOnlyList<CommandArgument> Arguments =>
+        [CommandArgument.User(required: true), CommandArgument.Text("permission", required: false)];
 
     public async Task<Result<string>> ExecuteAsync(
         BuiltinCommandContext context,

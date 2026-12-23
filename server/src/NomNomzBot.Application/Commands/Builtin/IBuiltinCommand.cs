@@ -32,6 +32,9 @@ public interface IBuiltinCommand
     int DefaultUserCooldownSeconds => 0;
     int DefaultMinPermissionLevel { get; }
 
+    /// <summary>What the command takes after its name, in typing order. Empty = it takes nothing.</summary>
+    IReadOnlyList<CommandArgument> Arguments { get; }
+
     /// <summary>
     /// A reserved built-in (the data-subject rights floor, gdpr-crypto.md §9) resolves BEFORE any
     /// authored channel command and cannot be shadowed, overridden, or disabled by a channel.

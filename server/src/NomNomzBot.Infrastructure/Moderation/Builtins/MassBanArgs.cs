@@ -9,11 +9,21 @@
 //  SPDX-License-Identifier: PolyForm-Noncommercial-1.0.0
 // -----------------------------------------------------------------------------
 
+using NomNomzBot.Application.Commands.Builtin;
+
 namespace NomNomzBot.Infrastructure.Moderation.Builtins;
 
 /// <summary>The one argument <c>!allow</c> and <c>!disallow</c> understand today.</summary>
 internal static class MassBanArgs
 {
+    private const string MassBan = "massban";
+
+    public static readonly CommandArgument Argument = CommandArgument.Choice(
+        "action",
+        required: true,
+        CommandArgumentOption.Of(MassBan)
+    );
+
     public static bool IsMassBan(string args) =>
-        string.Equals(args.Trim(), "massban", StringComparison.OrdinalIgnoreCase);
+        string.Equals(args.Trim(), MassBan, StringComparison.OrdinalIgnoreCase);
 }

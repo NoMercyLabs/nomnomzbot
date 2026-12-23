@@ -59,6 +59,7 @@ public sealed class UpdateUserInfoBuiltin : IBuiltinCommand
     public int DefaultCooldownSeconds => 0;
     public int DefaultUserCooldownSeconds => 12;
     public int DefaultMinPermissionLevel => 0;
+    public IReadOnlyList<CommandArgument> Arguments => [CommandArgument.User(required: false)];
 
     public async Task<Result<string>> ExecuteAsync(
         BuiltinCommandContext context,

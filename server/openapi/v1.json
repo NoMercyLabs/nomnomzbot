@@ -122047,6 +122047,54 @@
         },
         "description": "Full command detail for viewing/editing."
       },
+      "CommandArgument": {
+        "required": [
+          "kind",
+          "name",
+          "options"
+        ],
+        "type": "object",
+        "properties": {
+          "kind": {
+            "type": "string"
+          },
+          "name": {
+            "type": "string"
+          },
+          "required": {
+            "type": [
+              "null",
+              "boolean"
+            ]
+          },
+          "options": {
+            "type": "array",
+            "items": {
+              "$ref": "#/components/schemas/CommandArgumentOption"
+            }
+          }
+        },
+        "description": "One thing a command takes after its name, in typing order. Viewers read this too, so it holds a kind, a\nname and options only. `Name` is a fixed word the dashboard translates; `Required` is null when\nit is not known; `Options` is empty unless the kind is a choice."
+      },
+      "CommandArgumentOption": {
+        "required": [
+          "value",
+          "arguments"
+        ],
+        "type": "object",
+        "properties": {
+          "value": {
+            "type": "string"
+          },
+          "arguments": {
+            "type": "array",
+            "items": {
+              "$ref": "#/components/schemas/CommandArgument"
+            }
+          }
+        },
+        "description": "One word a choice takes, and what the command takes after that word."
+      },
       "CommandListItem": {
         "required": [
           "id",
@@ -170243,7 +170291,9 @@
       },
       "ViewerCommand": {
         "required": [
-          "name"
+          "name",
+          "aliases",
+          "arguments"
         ],
         "type": "object",
         "properties": {
@@ -170271,9 +170321,21 @@
               "string"
             ],
             "format": "date-time"
+          },
+          "aliases": {
+            "type": "array",
+            "items": {
+              "type": "string"
+            }
+          },
+          "arguments": {
+            "type": "array",
+            "items": {
+              "$ref": "#/components/schemas/CommandArgument"
+            }
           }
         },
-        "description": "A command the caller may run. `CooldownSeconds` is null when none is stored; `LastUsedAt` is the\ncaller's own newest run of it, null if never."
+        "description": "A command the caller may run. `CooldownSeconds` is null when none is stored; `LastUsedAt` is the\ncaller's own newest run of it, null if never. `Aliases` are the other names that run it;\n`Arguments` is what it takes after its name, in typing order."
       },
       "ViewerCommandUsage": {
         "required": [

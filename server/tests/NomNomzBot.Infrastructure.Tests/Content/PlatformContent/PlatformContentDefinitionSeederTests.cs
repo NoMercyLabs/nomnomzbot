@@ -189,6 +189,7 @@ public sealed class PlatformContentDefinitionSeederTests : IAsyncDisposable
         public string BuiltinKey => key;
         public int DefaultCooldownSeconds => 0;
         public int DefaultMinPermissionLevel => 0;
+        public IReadOnlyList<CommandArgument> Arguments => [];
 
         public Task<Result<string>> ExecuteAsync(
             BuiltinCommandContext context,

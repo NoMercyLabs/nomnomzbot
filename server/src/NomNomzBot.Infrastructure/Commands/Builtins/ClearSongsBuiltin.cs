@@ -34,6 +34,7 @@ public sealed class ClearSongsBuiltin(
 
     // Checked in ExecuteAsync through the gate, so a non-mod chatter who holds the grant passes.
     public int DefaultMinPermissionLevel => 0;
+    public IReadOnlyList<CommandArgument> Arguments => [CommandArgument.User(required: true)];
 
     public Task<bool> IsAvailableToAsync(
         BuiltinCommandContext context,

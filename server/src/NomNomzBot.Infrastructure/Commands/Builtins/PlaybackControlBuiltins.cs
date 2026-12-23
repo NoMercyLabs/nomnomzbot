@@ -31,6 +31,7 @@ public sealed class PauseBuiltin(
     // Everyone may TYPE !pause: the moderator-or-grant check runs inside ExecuteAsync (MusicModerationGate),
     // so a non-mod chatter holding the grant is not stopped at the door by the role-ladder floor.
     public int DefaultMinPermissionLevel => 0;
+    public IReadOnlyList<CommandArgument> Arguments => [];
 
     public Task<Result<string>> ExecuteAsync(
         BuiltinCommandContext context,
@@ -60,6 +61,7 @@ public sealed class ResumeBuiltin(
 
     // Same door policy as !pause — see PauseBuiltin.DefaultMinPermissionLevel.
     public int DefaultMinPermissionLevel => 0;
+    public IReadOnlyList<CommandArgument> Arguments => [];
 
     public Task<Result<string>> ExecuteAsync(
         BuiltinCommandContext context,

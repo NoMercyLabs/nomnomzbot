@@ -47,6 +47,8 @@ public sealed class SongRequestBuiltin : IBuiltinCommand
     public int DefaultCooldownSeconds => 0;
     public int DefaultUserCooldownSeconds => 12;
     public int DefaultMinPermissionLevel => 0;
+    public IReadOnlyList<CommandArgument> Arguments =>
+        [CommandArgument.Text("song", required: true)];
 
     public async Task<Result<string>> ExecuteAsync(
         BuiltinCommandContext context,

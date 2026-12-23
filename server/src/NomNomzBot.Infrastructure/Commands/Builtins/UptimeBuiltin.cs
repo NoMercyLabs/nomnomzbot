@@ -40,6 +40,7 @@ public sealed class UptimeBuiltin : IBuiltinCommand
     public string BuiltinKey => BuiltinResponseSlots.Uptime.Key;
     public int DefaultCooldownSeconds => 30;
     public int DefaultMinPermissionLevel => 0;
+    public IReadOnlyList<CommandArgument> Arguments => [];
 
     /// <summary>Read-only for any viewer, so a whisper and <c>{include.builtin:uptime}</c> may run it.</summary>
     public bool WhisperSafe => true;

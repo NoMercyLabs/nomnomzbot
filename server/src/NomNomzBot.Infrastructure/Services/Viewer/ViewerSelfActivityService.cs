@@ -12,6 +12,7 @@
 using Microsoft.EntityFrameworkCore;
 using NomNomzBot.Application.Abstractions.Persistence;
 using NomNomzBot.Application.Chat;
+using NomNomzBot.Application.Commands.Builtin;
 using NomNomzBot.Application.Commands.Services;
 using NomNomzBot.Application.Common.Models;
 using NomNomzBot.Application.Contracts.Authorization;
@@ -28,7 +29,8 @@ namespace NomNomzBot.Infrastructure.Services.Viewer;
 public sealed class ViewerSelfActivityService(
     IApplicationDbContext db,
     IRoleResolver roles,
-    IBuiltinCommandService builtins
+    IBuiltinCommandService builtins,
+    ICommandArgumentService arguments
 ) : IViewerSelfActivityService
 {
     public async Task<Result<PagedList<ViewerMessageDto>>> ListMessagesAsync(
@@ -75,17 +77,7 @@ public sealed class ViewerSelfActivityService(
         if (level.IsFailure)
             return level.WithValue<IReadOnlyList<ViewerCommandDto>>([]);
 
-        List<ViewerCommandDto> custom = await db
-            .Commands.Where(c =>
-                c.BroadcasterId == channelId && c.IsEnabled && c.MinPermissionLevel <= level.Value
-            )
-            .Select(c => new ViewerCommandDto(
-                c.Name,
-                c.Description,
-                ShownCooldown(c.CooldownSeconds, c.UserCooldownSeconds),
-                null
-            ))
-            .ToListAsync(ct);
+        List<ViewerCommandDto> custom = await ListRunnableCustomAsync(channelId, level.Value, ct);
         List<ViewerCommandDto> builtIn = await ListRunnableBuiltinsAsync(
             channelId,
             level.Value,
@@ -114,6 +106,42 @@ public sealed class ViewerSelfActivityService(
         return Result.Success(ordered);
     }
 
+    private async Task<List<ViewerCommandDto>> ListRunnableCustomAsync(
+        Guid channelId,
+        int callerLevel,
+        CancellationToken ct
+    )
+    {
+        IReadOnlyDictionary<Guid, IReadOnlyList<CommandArgument>> taken =
+            await arguments.ListForChannelAsync(channelId, ct);
+        var runnable = await db
+            .Commands.Where(c =>
+                c.BroadcasterId == channelId && c.IsEnabled && c.MinPermissionLevel <= callerLevel
+            )
+            .Select(c => new
+            {
+                c.Id,
+                c.Name,
+                c.Description,
+                c.CooldownSeconds,
+                c.UserCooldownSeconds,
+                c.Aliases,
+            })
+            .ToListAsync(ct);
+
+        return
+        [
+            .. runnable.Select(c => new ViewerCommandDto(
+                c.Name,
+                c.Description,
+                ShownCooldown(c.CooldownSeconds, c.UserCooldownSeconds),
+                null,
+                c.Aliases,
+                taken.GetValueOrDefault(c.Id, [])
+            )),
+        ];
+    }
+
     private async Task<List<ViewerCommandDto>> ListRunnableBuiltinsAsync(
         Guid channelId,
         int callerLevel,
@@ -138,7 +166,9 @@ public sealed class ViewerSelfActivityService(
                         b.CooldownSecondsOverride ?? b.DefaultCooldownSeconds,
                         b.UserCooldownSecondsOverride ?? b.DefaultUserCooldownSeconds
                     ),
-                    null
+                    null,
+                    [],
+                    arguments.ListForBuiltin(b.BuiltinKey)
                 )),
         ];
     }

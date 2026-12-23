@@ -64,6 +64,7 @@ public abstract class StatsBuiltinBase : IBuiltinCommand
     public int DefaultCooldownSeconds => 0;
     public int DefaultUserCooldownSeconds => 12;
     public int DefaultMinPermissionLevel => 0; // Everyone — it reads public channel standing.
+    public IReadOnlyList<CommandArgument> Arguments => [CommandArgument.User(required: false)];
 
     public async Task<Result<string>> ExecuteAsync(
         BuiltinCommandContext context,

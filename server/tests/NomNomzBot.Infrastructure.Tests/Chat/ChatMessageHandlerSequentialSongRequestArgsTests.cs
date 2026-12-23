@@ -161,6 +161,7 @@ public sealed class ChatMessageHandlerSequentialSongRequestArgsTests
         public string BuiltinKey => SongRequestKey;
         public int DefaultCooldownSeconds => 0;
         public int DefaultMinPermissionLevel => 0;
+        public IReadOnlyList<CommandArgument> Arguments => [];
 
         public Task<Result<string>> ExecuteAsync(
             BuiltinCommandContext context,

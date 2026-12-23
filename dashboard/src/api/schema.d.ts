@@ -98063,6 +98063,22 @@ export interface components {
             target?: null | components["schemas"]["BindingTarget"];
         };
         /**
+         * @description One thing a command takes after its name, in typing order. Viewers read this too, so it holds a kind, a
+         *     name and options only. `Name` is a fixed word the dashboard translates; `Required` is null when
+         *     it is not known; `Options` is empty unless the kind is a choice.
+         */
+        CommandArgument: {
+            kind: string;
+            name: string;
+            required?: null | boolean;
+            options: components["schemas"]["CommandArgumentOption"][];
+        };
+        /** @description One word a choice takes, and what the command takes after that word. */
+        CommandArgumentOption: {
+            value: string;
+            arguments: components["schemas"]["CommandArgument"][];
+        };
+        /**
          * @description Lightweight command info for list views — includes the response text and pipeline id so the edit
          *                 form can pre-fill without a separate detail fetch.
          */
@@ -114262,7 +114278,8 @@ export interface components {
         };
         /**
          * @description A command the caller may run. `CooldownSeconds` is null when none is stored; `LastUsedAt` is the
-         *     caller's own newest run of it, null if never.
+         *     caller's own newest run of it, null if never. `Aliases` are the other names that run it;
+         *     `Arguments` is what it takes after its name, in typing order.
          */
         ViewerCommand: {
             name: string;
@@ -114271,6 +114288,8 @@ export interface components {
             cooldownSeconds?: null | number | string;
             /** Format: date-time */
             lastUsedAt?: null | string;
+            aliases: string[];
+            arguments: components["schemas"]["CommandArgument"][];
         };
         /** @description Command usage (owner punch list §3 row 7). */
         ViewerCommandUsage: {

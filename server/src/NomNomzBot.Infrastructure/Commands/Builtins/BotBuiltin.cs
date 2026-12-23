@@ -26,6 +26,7 @@ public sealed class BotBuiltin(IBuiltinResponseComposer composer) : IBuiltinComm
     public string BuiltinKey => "bot";
     public int DefaultCooldownSeconds => 60;
     public int DefaultMinPermissionLevel => 0;
+    public IReadOnlyList<CommandArgument> Arguments => [];
 
     public async Task<Result<string>> ExecuteAsync(
         BuiltinCommandContext context,

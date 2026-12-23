@@ -9,6 +9,8 @@
 //  SPDX-License-Identifier: PolyForm-Noncommercial-1.0.0
 // -----------------------------------------------------------------------------
 
+using NomNomzBot.Application.Commands.Builtin;
+
 namespace NomNomzBot.Application.Contracts.Viewer;
 
 /// <summary>One of the caller's own chat lines. <c>DeletedByModerator</c> is true when a moderator removed it.</summary>
@@ -21,11 +23,14 @@ public sealed record ViewerMessageDto(
 
 /// <summary>
 /// A command the caller may run. <c>CooldownSeconds</c> is null when none is stored; <c>LastUsedAt</c> is the
-/// caller's own newest run of it, null if never.
+/// caller's own newest run of it, null if never. <c>Aliases</c> are the other names that run it;
+/// <c>Arguments</c> is what it takes after its name, in typing order.
 /// </summary>
 public sealed record ViewerCommandDto(
     string Name,
     string? Description,
     int? CooldownSeconds,
-    DateTime? LastUsedAt
+    DateTime? LastUsedAt,
+    IReadOnlyList<string> Aliases,
+    IReadOnlyList<CommandArgument> Arguments
 );

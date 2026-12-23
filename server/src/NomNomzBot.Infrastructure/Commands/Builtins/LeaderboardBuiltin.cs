@@ -35,6 +35,7 @@ public sealed class LeaderboardBuiltin(
     public string? FeatureArea => BuiltinFeatureAreas.Points;
     public int DefaultCooldownSeconds => 90;
     public int DefaultMinPermissionLevel => 0;
+    public IReadOnlyList<CommandArgument> Arguments => [];
 
     private const int TopN = 5;
 

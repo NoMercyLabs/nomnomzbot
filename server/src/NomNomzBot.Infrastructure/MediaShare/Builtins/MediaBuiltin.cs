@@ -49,6 +49,8 @@ public sealed class MediaBuiltin : IBuiltinCommand
     public string? FeatureArea => BuiltinFeatureAreas.MediaShare;
     public int DefaultCooldownSeconds => 0; // the per-user cooldown is enforced in the service.
     public int DefaultMinPermissionLevel => 0; // Everyone.
+    public IReadOnlyList<CommandArgument> Arguments =>
+        [CommandArgument.Text("link", required: true)];
 
     public async Task<Result<string>> ExecuteAsync(
         BuiltinCommandContext context,
