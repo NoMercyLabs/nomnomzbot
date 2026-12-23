@@ -95,6 +95,8 @@ describe('duration', () => {
   it('writes hours and minutes in words', () => {
     expect(formatTime(7500, 'duration', 'en')).toBe('2 hr 5 min');
     expect(formatTime(2700, 'duration', 'nl')).toBe('45 min');
+    // The stream recap shows 6h 19m for this one.
+    expect(formatTime(22_799, 'duration', 'en')).toBe('6 hr 19 min');
   });
 
   it('is empty for a value that is not a number of seconds', () => {

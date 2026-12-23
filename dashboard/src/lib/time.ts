@@ -49,9 +49,9 @@ export function durationText(milliseconds: number, locale: string): string {
     : milliseconds / 1000);
 }
 
-// A stream length in hours and minutes: "6 hr 46 min", "45 min" under an hour.
+// A stream length in hours and minutes: "6 hr 46 min", "45 min" under an hour. Only full minutes count.
 export function hoursMinutes(seconds: number, locale: string): string {
-  const minutes = Math.round(seconds / 60);
+  const minutes = Math.floor(seconds / 60);
   const hours = Math.floor(minutes / 60);
   const unit = (value: number, name: 'hour' | 'minute'): string =>
     new Intl.NumberFormat(locale, {
