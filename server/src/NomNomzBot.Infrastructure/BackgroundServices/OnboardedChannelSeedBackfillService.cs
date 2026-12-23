@@ -120,7 +120,7 @@ public sealed class OnboardedChannelSeedBackfillService : BackgroundService
         // Open = onboarded, or moderated by an onboarded user (ChannelOpenness, the one rule).
         List<ChannelSeedRow> rows = await ChannelOpenness
             .OpenChannels(db)
-            .Select(c => new ChannelSeedRow(c.Id, c.OwnerUserId, c.TwitchChannelId!, c.Name))
+            .Select(c => new ChannelSeedRow(c.Id, c.OwnerUserId, c.TwitchChannelId ?? "", c.Name))
             .ToListAsync(ct);
 
         return

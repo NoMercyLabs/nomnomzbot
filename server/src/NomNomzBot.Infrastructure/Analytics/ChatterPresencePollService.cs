@@ -104,7 +104,9 @@ public sealed class ChatterPresencePollService : BackgroundService
     )
     {
         List<Guid> channels = await db
-            .Channels.Where(c => c.Enabled && c.IsOnboarded && c.IsLive)
+            .Channels.Where(c =>
+                c.Provider == AuthEnums.Platform.Twitch && c.Enabled && c.IsOnboarded && c.IsLive
+            )
             .Select(c => c.Id)
             .ToListAsync(ct);
 

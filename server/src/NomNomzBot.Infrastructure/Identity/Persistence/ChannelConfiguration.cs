@@ -25,7 +25,8 @@ public class ChannelConfiguration : IEntityTypeConfiguration<Channel>
 
         builder.Property(e => e.OwnerUserId).IsRequired();
 
-        builder.HasIndex(e => e.OwnerUserId).IsUnique().HasDatabaseName("IX_Channel_OwnerUserId");
+        // Not unique: one owner has a channel per platform. The platform id indexes below stop duplicates.
+        builder.HasIndex(e => e.OwnerUserId).HasDatabaseName("IX_Channel_OwnerUserId");
 
         builder.Property(e => e.TwitchChannelId).HasMaxLength(50);
 

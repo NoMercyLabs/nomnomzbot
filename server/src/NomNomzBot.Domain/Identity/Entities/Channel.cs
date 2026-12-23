@@ -24,8 +24,7 @@ public class Channel : SoftDeletableEntity, IBindingTargetHolder
     // Generated app-side; never DB-default; never sent to Twitch.
     public Guid Id { get; set; } = MonotonicGuid.Create();
 
-    // Broadcaster identity — one channel per owner (schema A.2). Replaces the old
-    // [ForeignKey(nameof(Id))] shared-PK hack between Channel and User.
+    // The streamer this channel belongs to. One owner has one channel per platform presence (schema A.2).
     public Guid OwnerUserId { get; set; }
 
     // External Twitch channel/broadcaster id — first-class indexed attribute (schema A.2), NOT the key.
