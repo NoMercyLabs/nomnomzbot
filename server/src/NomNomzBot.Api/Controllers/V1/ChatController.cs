@@ -59,6 +59,7 @@ public class ChatController : BaseController
     private readonly IChatHintService _hints;
     private readonly IActionAuthorizationService _authorization;
     private readonly IChatSenderPolicy _senderPolicy;
+    private readonly ChatEventHistory _events;
 
     public ChatController(
         IApplicationDbContext db,
@@ -74,9 +75,11 @@ public class ChatController : BaseController
         IChatThreadService threads,
         IChatHintService hints,
         IActionAuthorizationService authorization,
-        IChatSenderPolicy senderPolicy
+        IChatSenderPolicy senderPolicy,
+        ChatEventHistory events
     )
     {
+        _events = events;
         _senderPolicy = senderPolicy;
         _hints = hints;
         _db = db;
@@ -259,8 +262,15 @@ public class ChatController : BaseController
             rows,
             ct
         );
+        List<DashboardChatMessageDto> lines = await _events.MergeAsync(
+            broadcasterId,
+            messages,
+            limit,
+            ChatAudience.Team,
+            ct
+        );
 
-        return Ok(new StatusResponseDto<List<DashboardChatMessageDto>> { Data = messages });
+        return Ok(new StatusResponseDto<List<DashboardChatMessageDto>> { Data = lines });
     }
 
     // ── GET thread ────────────────────────────────────────────────────────────

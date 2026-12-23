@@ -15,6 +15,7 @@ using NomNomzBot.Api.Controllers.V1;
 using NomNomzBot.Api.Hubs;
 using NomNomzBot.Api.Identifiers;
 using NomNomzBot.Api.Models;
+using NomNomzBot.Api.Tests.Hubs;
 using NomNomzBot.Application.Abstractions.Auth;
 using NomNomzBot.Application.Chat.Decoration;
 using NomNomzBot.Application.Chat.Services;
@@ -101,7 +102,8 @@ public sealed class ChatUserMessagesTests
             new ChatThreadService(db),
             new ChatHintService(db),
             Substitute.For<IActionAuthorizationService>(),
-            Substitute.For<IChatSenderPolicy>()
+            Substitute.For<IChatSenderPolicy>(),
+            TestChatEventHistory.On(db)
         );
     }
 
