@@ -52,12 +52,14 @@ const notice = (noticeType: string, fields: Partial<ChatLine>): ChatLine => ({
   ...fields,
 });
 
-const hubEvent = (type: string, data: Record<string, string | number>): ChatLine | null =>
+type EventData = Record<string, string | number>;
+
+const hubEvent = (type: string, data: EventData, name: string | null = 'Supporter'): ChatLine | null =>
   channelEventLine({
     type,
     broadcasterId: 'c1',
-    userId: 'u1',
-    userDisplayName: 'Supporter',
+    userId: name && 'u1',
+    userDisplayName: name,
     data,
     timestamp: '2026-12-22T20:00:00Z',
   });
@@ -170,6 +172,38 @@ describe('event lines: who, what and how much', () => {
 
   it('a poll shows its question', () => {
     expect(mounted(poll as ChatLine).get('[data-event-title]').text()).toBe('Next game?');
+  });
+
+  it.each([
+    ['stream_online', { title: 'Late night coding' }, 'Stream started', 'Late night coding'],
+    ['stream_offline', {}, 'Stream ended', 'The stream is offline'],
+    [
+      'goal_begin',
+      {
+        title: 'New subs',
+        currentAmount: 3,
+        targetAmount: 50,
+      },
+      'Goal started',
+      'New substarget 50',
+    ],
+    [
+      'goal_end',
+      {
+        title: 'New subs',
+        currentAmount: 48,
+        targetAmount: 50,
+      },
+      'Goal ended',
+      'New subsreached 48',
+    ],
+    ['charity_start', { title: 'Clean Water' }, 'Charity campaign started', 'Clean Water'],
+    ['charity_stop', { title: 'Clean Water' }, 'Charity campaign ended', 'Clean Water'],
+  ])('%s has its own label and words', (type, data: EventData, label, words) => {
+    const wrapper = mounted(hubEvent(type, data, null) as ChatLine);
+
+    expect(wrapper.get('[data-line-label]').text()).toBe(label);
+    expect(wrapper.get('p.wrap-anywhere').text()).toBe(words);
   });
 });
 

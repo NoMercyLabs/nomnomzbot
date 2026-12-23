@@ -19,6 +19,7 @@ import {
   type ChatLineMark,
 } from '@/api/chat';
 import { confirmSent } from '@/api/chatSent';
+import { storedLine } from '@/api/chatStored';
 import type { KeyParts } from '@/lib/array';
 
 import { channelEventLine, isRepeatStep } from './channelEventLines';
@@ -143,7 +144,7 @@ export const chatHandlers: [
   {
     event: 'ChatMessage',
     handle: ({ queries }, message) => {
-      appendLine(queries, message);
+      appendLine(queries, storedLine(message));
     },
   },
   {

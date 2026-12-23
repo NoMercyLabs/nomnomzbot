@@ -361,6 +361,8 @@
           "show": "Gebeurtenissen in de chat tonen",
           "showHelp": "Raids, Twitch-subs, cheers en andere gebeurtenissen vallen op in de chat, de grootste het meest.",
           "group": {
+            "stream": "Begin en einde van de stream",
+            "goals": "Doelen en acties voor een goed doel",
             "raids": "Raids",
             "hypeTrain": "Hype trains",
             "subs": "Twitch-subs en cadeausubs",
@@ -375,6 +377,12 @@
           }
         },
         "kind": {
+          "streamOnline": "Stream gestart",
+          "streamOffline": "Stream afgelopen",
+          "goalBegin": "Doel gestart",
+          "goalEnd": "Doel afgelopen",
+          "charityStart": "Actie voor een goed doel gestart",
+          "charityStop": "Actie voor een goed doel afgelopen",
           "raid": "Raid",
           "unraid": "Raid geannuleerd",
           "hypeTrainBegin": "Hype train gestart",
@@ -408,6 +416,7 @@
           "giftedDrops": "Cadeau-Drops"
         },
         "verb": {
+          "streamOffline": "De stream is offline",
           "raid": "raidde met",
           "giftBomb": "gaf",
           "subGift": "gaf een Twitch-sub aan",
@@ -429,6 +438,8 @@
           "gifts": "{count} Twitch-sub | {count} Twitch-subs",
           "months": "{count} maand | {count} maanden",
           "level": "niveau {count} | niveau {count}",
+          "target": "streefgetal {count} | streefgetal {count}",
+          "reached": "{count} bereikt | {count} bereikt",
           "tier": "Tier {tier}"
         }
       },

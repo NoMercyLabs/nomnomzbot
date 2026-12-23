@@ -100,6 +100,20 @@ const readers = {
   moderator_removed: { nameKeys: ['userDisplayName'], facts: noFacts },
   vip_added: { nameKeys: ['userDisplayName'], facts: noFacts },
   vip_removed: { nameKeys: ['userDisplayName'], facts: noFacts },
+  stream_online: { nameKeys: [], facts: titled },
+  stream_offline: { nameKeys: [], facts: noFacts },
+  goal_begin: {
+    nameKeys: [],
+    facts: (data) =>
+      ({ ...titled(data), amount: pickCount(data, 'targetAmount') }),
+  },
+  goal_end: {
+    nameKeys: [],
+    facts: (data) =>
+      ({ ...titled(data), amount: pickCount(data, 'currentAmount') }),
+  },
+  charity_start: { nameKeys: [], facts: titled },
+  charity_stop: { nameKeys: [], facts: titled },
 } as const satisfies Record<string, Reader>;
 
 type DrawnType = keyof typeof readers;
@@ -131,10 +145,13 @@ export function channelEventLine(payload: ChannelEventPayload): ChatLine | null 
     message: reader.message?.(data) ?? '',
     color: null,
   };
-  const id = `event:${payload.type}:${payload.timestamp}:${payload.userId ?? ''}`;
+  // The stored event has the same id, so a reload never shows it twice. An older server names no event.
+  const eventId = payload.eventId ??
+    `${payload.type}:${payload.timestamp}:${payload.userId ?? ''}`;
 
   return {
-    ...eventBaseLine(id, who),
+    ...eventBaseLine(`event:${eventId}`, who),
+    provider: payload.provider ?? 'twitch',
     kind: 'event',
     event: { type: payload.type, ...reader.facts(data) },
   };
