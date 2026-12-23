@@ -330,6 +330,37 @@ public sealed class AutomationApiTokenServiceTests
     }
 
     [Fact]
+    public async Task Rotate_on_an_expired_key_fails_and_keeps_the_stored_hash()
+    {
+        (
+            AutomationApiTokenService sut,
+            AutomationTestDbContext db,
+            RecordingEventBus bus,
+            FakeTimeProvider clock
+        ) = Build();
+        Result<IssuedAutomationTokenDto> created = await sut.CreateAsync(
+            Channel,
+            Creator,
+            Request(),
+            CancellationToken.None
+        );
+        string storedHash = (await db.AutomationApiTokens.SingleAsync()).TokenHash;
+        clock.Advance(TimeSpan.FromDays(400));
+
+        Result<IssuedAutomationTokenDto> rotate = await sut.RotateAsync(
+            Channel,
+            created.Value.Token.Id,
+            Creator,
+            CancellationToken.None
+        );
+
+        rotate.ErrorCode.Should().Be("VALIDATION_FAILED");
+        rotate.ErrorMessage.Should().Contain("expired");
+        (await db.AutomationApiTokens.SingleAsync()).TokenHash.Should().Be(storedHash);
+        bus.Published.OfType<AutomationTokenIssuedEvent>().Should().ContainSingle();
+    }
+
+    [Fact]
     public async Task Tokens_are_channel_scoped_reads_and_writes()
     {
         (AutomationApiTokenService sut, _, _, _) = Build();
