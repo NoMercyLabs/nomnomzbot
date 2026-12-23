@@ -105752,6 +105752,8 @@ export interface components {
             provider?: null | string;
             /** Format: int32 */
             position?: null | number | string;
+            url?: null | string;
+            imageUrl?: null | string;
         };
         /**
          * @description The channel context a public SR-page token resolves to (music-sr.md §3.7) — everything the anonymous

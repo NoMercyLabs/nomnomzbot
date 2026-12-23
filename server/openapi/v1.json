@@ -144907,6 +144907,18 @@
               "string"
             ],
             "format": "int32"
+          },
+          "url": {
+            "type": [
+              "null",
+              "string"
+            ]
+          },
+          "imageUrl": {
+            "type": [
+              "null",
+              "string"
+            ]
           }
         },
         "description": "The track a song request queued, or the music service's refusal code."

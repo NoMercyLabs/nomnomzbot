@@ -20,9 +20,20 @@ public record SongRequestOutcomeDto(
     string? Title,
     string? Artist,
     string? Provider,
-    int? Position
+    int? Position,
+    string? Url,
+    string? ImageUrl
 )
 {
     public static SongRequestOutcomeDto From(SongRequestOutcome song) =>
-        new(song.Queued, song.RefusalCode, song.Title, song.Artist, song.Provider, song.Position);
+        new(
+            song.Queued,
+            song.RefusalCode,
+            song.Title,
+            song.Artist,
+            song.Provider,
+            song.Position,
+            song.Url,
+            song.ImageUrl
+        );
 }

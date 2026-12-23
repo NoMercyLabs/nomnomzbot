@@ -92,7 +92,9 @@ public sealed class SongRequestBuiltin : IBuiltinCommand
                 Title: null,
                 Artist: null,
                 Provider: null,
-                Position: null
+                Position: null,
+                Url: null,
+                ImageUrl: null
             );
             return Result.Success(
                 await new SongRequestRefusalReplies(_composer).RefusalReplyAsync(
@@ -163,7 +165,9 @@ public sealed class SongRequestBuiltin : IBuiltinCommand
             {
                 < 0 => null,
                 _ => QueueNumbering.NumberOf(place),
-            }
+            },
+            trackLink,
+            track.ImageUrl
         );
         if (place < 0)
             return Result.Success(

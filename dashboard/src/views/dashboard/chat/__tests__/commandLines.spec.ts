@@ -54,6 +54,8 @@ const track = {
   artist: 'Artist',
   provider: 'spotify',
   position: 3,
+  url: 'https://open.spotify.com/track/abc',
+  imageUrl: 'https://i.scdn.co/image/abc',
 } as const satisfies components['schemas']['SongRequestOutcome'];
 
 const queued: CommandOutcome = {
@@ -160,7 +162,60 @@ describe('a command line', () => {
     const text = drawn(queued).get('[data-command-track]').text();
 
     expect(text).toContain('Tune');
+    expect(text).toContain('Artist');
     expect(text).toContain('Place 3 in the queue');
+  });
+
+  function asked(words: string, songRequest: CommandOutcome['songRequest'], shown: ChatDisplay = display) {
+    const outcome = {
+      ...queued,
+      arguments: words,
+      songRequest,
+    };
+
+    return mount(CommandLine, {
+      props: { line: { ...ask, command: { outcome, replies: [] } }, display: shown },
+      global: { plugins: [i18n], stubs: { UserName: true } },
+    });
+  }
+
+  it('shows the queued track as a card with its cover instead of the link the viewer typed', () => {
+    const line = asked('https://open.spotify.com/track/abc?si=x please', track);
+
+    expect(line.get('[data-command-track] img').attributes('src')).toBe(track.imageUrl);
+    expect(line.get('[data-command-arguments]').text()).toBe('please');
+    expect(line.text()).not.toContain('https://');
+  });
+
+  it('keeps the command as it was typed once the outcome arrives', () => {
+    expect(drawn(null).get('[data-command-name]').text()).toBe('!sr');
+    expect(drawn(queued).get('[data-command-name]').text()).toBe('!sr');
+  });
+
+  it('names the command when the message that ran it does not hold its name', () => {
+    const line = drawn({ ...queued, commandName: 'greet' });
+
+    expect(line.get('[data-command-name]').text()).toBe('greet');
+  });
+
+  it('keeps the typed link when the request was refused', () => {
+    const line = asked('https://open.spotify.com/track/abc', refused.songRequest);
+
+    expect(line.get('[data-command-arguments]').text()).toBe('https://open.spotify.com/track/abc');
+  });
+
+  it('shows the track as words with link cards off, and for a run stored before it had a link', () => {
+    const off = asked('tune', track, { ...display, linkPreviews: false });
+    const old = asked('tune', {
+      ...track,
+      url: null,
+      imageUrl: null,
+    });
+
+    for (const line of [off, old]) {
+      expect(line.find('[data-command-track] button').exists()).toBe(false);
+      expect(line.get('[data-command-track]').text()).toContain('Tune · Artist · Place 3 in the queue');
+    }
   });
 
   it('shows the refusal reason in plain words', () => {

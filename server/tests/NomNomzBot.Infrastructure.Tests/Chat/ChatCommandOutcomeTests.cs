@@ -50,7 +50,7 @@ public sealed class ChatCommandOutcomeTests
             "Daylight",
             "Kodaline",
             null,
-            null,
+            "https://i.scdn.co/image/abc",
             200_000,
             "spotify"
         );
@@ -82,7 +82,18 @@ public sealed class ChatCommandOutcomeTests
         run.Arguments.Should().Be("daylight kodaline");
         run.Outcome.Effects.Should().Equal(CommandEffects.SongRequest);
         run.Outcome.SongRequest.Should()
-            .Be(new SongRequestOutcome(true, null, "Daylight", "Kodaline", "spotify", 2));
+            .Be(
+                new SongRequestOutcome(
+                    true,
+                    null,
+                    "Daylight",
+                    "Kodaline",
+                    "spotify",
+                    2,
+                    "https://open.spotify.com/track/abc",
+                    "https://i.scdn.co/image/abc"
+                )
+            );
     }
 
     [Fact]
@@ -104,7 +115,7 @@ public sealed class ChatCommandOutcomeTests
 
         run.MessageId.Should().Be(AskingMessageId);
         run.Outcome.SongRequest.Should()
-            .Be(new SongRequestOutcome(false, "QUEUE_FULL", null, null, null, null));
+            .Be(new SongRequestOutcome(false, "QUEUE_FULL", null, null, null, null, null, null));
     }
 
     private static async Task<CommandExecutedEvent> RunSongRequestAsync(

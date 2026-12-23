@@ -63,7 +63,9 @@ const imageUrl = computed(() => {
             data-link-preview-title
             class="truncate text-sm font-medium"
           >{{ shown.preview.title }}</span>
-          <span class="truncate text-xs text-muted-foreground">{{ shown.preview.host }}</span>
+          <span class="flex min-w-0 text-xs text-muted-foreground">
+            <slot name="note"><span class="truncate">{{ shown.preview.host }}</span></slot>
+          </span>
         </span>
       </button>
     </ResponsivePopoverTrigger>

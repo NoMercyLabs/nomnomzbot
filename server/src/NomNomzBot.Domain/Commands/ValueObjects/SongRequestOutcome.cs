@@ -18,11 +18,15 @@ namespace NomNomzBot.Domain.Commands.ValueObjects;
 /// <param name="Artist">The track artist, as the provider names it.</param>
 /// <param name="Provider">The music provider that resolved the track (spotify | youtube).</param>
 /// <param name="Position">The one-based place in the queue; null when the queue does not show the request.</param>
+/// <param name="Url">The track's web page at the provider; null when refused, or stored before this was kept.</param>
+/// <param name="ImageUrl">The track's cover picture; null when the provider gave none.</param>
 public sealed record SongRequestOutcome(
     bool Queued,
     string? RefusalCode,
     string? Title,
     string? Artist,
     string? Provider,
-    int? Position
+    int? Position,
+    string? Url,
+    string? ImageUrl
 );

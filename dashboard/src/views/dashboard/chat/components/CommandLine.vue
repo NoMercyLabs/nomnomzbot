@@ -21,11 +21,14 @@ import Terminal from '~icons/nnz/terminal';
 
 import type { ChatLine } from '@/api/chat';
 import UserName from '@/components/layout/UserName.vue';
+import { splitLinks } from '@/lib/text';
 
 import type { ChatDisplay } from '../chatDisplay';
+import { isWebAddress, linkHost, type ShownPreview } from '../chatLinks';
 import { botReplyKinds } from '../commandLines';
 import type { LineTone } from '../lineTone';
 import ChatLineFrame from './ChatLineFrame.vue';
+import LinkPreviewCard from './LinkPreviewCard.vue';
 import MessageWords from './MessageWords.vue';
 
 const props = defineProps<{
@@ -50,13 +53,50 @@ const now = useNow({ scheduler: (tick: () => void) => useIntervalFn(tick, 2_000)
 const waitedMs = computed<number>(() => now.value.getTime() - Date.parse(props.line.timestamp));
 const running = computed<boolean>(() => outcome.value === null && waitedMs.value < runningLimitMs);
 
-const commandText = computed<string>(() =>
-  outcome.value?.commandName ?? props.line.message.split(' ')[0] ?? '');
-const argumentsText = computed<string>(() =>
-  outcome.value?.arguments ?? props.line.message.split(' ').slice(1).join(' '));
+// The word as typed, prefix included. A command that matched on other words is shown by its name.
+const commandText = computed<string>(() => {
+  const typed = props.line.message.split(' ')[0] ?? '';
+  const name = outcome.value?.commandName ?? typed;
+
+  return typed.toLowerCase().endsWith(name.toLowerCase())
+    ? typed
+    : name;
+});
 
 const song = computed(() =>
   outcome.value?.songRequest ?? null);
+
+// A queued song is named under the line, so the link that asked for it says nothing more. Other words stay.
+const argumentsText = computed<string>(() => {
+  const typed = outcome.value?.arguments ?? props.line.message.split(' ').slice(1).join(' ');
+
+  if (!song.value?.queued)
+    return typed;
+
+  return splitLinks(typed)
+    .filter((part) => part.kind === 'text')
+    .map((part) => part.value)
+    .join('')
+    .trim();
+});
+
+// The queued track as a link card, or null when link cards are off or an older run has no address.
+const songCard = computed<ShownPreview | null>(() => {
+  const url = song.value?.url;
+
+  if (!song.value || !url || !props.display.linkPreviews || !isWebAddress(url))
+    return null;
+
+  return {
+    href: url,
+    preview: {
+      host: linkHost(url),
+      title: song.value.title,
+      description: song.value.artist,
+      imageUrl: song.value.imageUrl,
+    },
+  };
+});
 
 const refusal = computed<string | null>(() => {
   const code = song.value?.refusalCode;
@@ -137,6 +177,16 @@ const isFun = (reply: ChatLine): boolean =>
     <p v-if="running" data-command-running class="text-muted-foreground">
       {{ $t('dashboard.chat.command.running') }}
     </p>
+    <div v-else-if="song?.queued && songCard" data-command-track class="mt-1">
+      <LinkPreviewCard :shown="songCard" :images="display.previewImages">
+        <template #note>
+          <span class="truncate">{{ song.artist }}</span>
+          <span v-if="song.position" class="flex-none whitespace-pre tabular-nums">{{
+            ' · ' + $t('dashboard.chat.command.place', { position: song.position })
+          }}</span>
+        </template>
+      </LinkPreviewCard>
+    </div>
     <p v-else-if="song?.queued" data-command-track>
       <strong class="font-medium">{{ song.title }}</strong>
       <span class="text-muted-foreground">{{ ' · ' + song.artist }}</span>
