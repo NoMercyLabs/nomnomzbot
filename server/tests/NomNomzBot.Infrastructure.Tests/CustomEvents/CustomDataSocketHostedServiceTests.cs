@@ -111,6 +111,7 @@ public sealed class CustomDataSocketHostedServiceTests
             RecordingEventBus bus,
             QueueFrameSource frames
         ) = await BuildAsync();
+        await using CustomDataSocketHostedService stopAfterTest = service;
         db.CustomDataSources.Add(Source());
         await db.SaveChangesAsync();
         frames.Enqueue(HeartRateFrame);
@@ -138,8 +139,6 @@ public sealed class CustomDataSocketHostedServiceTests
         // Consequence 2: the source's LastReceivedAt is stamped by the ingest.
         CustomDataSource persisted = await db.CustomDataSources.SingleAsync();
         persisted.LastReceivedAt.Should().NotBeNull();
-
-        await service.DisposeAsync();
     }
 
     [Fact]
@@ -147,6 +146,7 @@ public sealed class CustomDataSocketHostedServiceTests
     {
         (CustomDataSocketHostedService service, AuthDbContext db, _, QueueFrameSource frames) =
             await BuildAsync();
+        await using CustomDataSocketHostedService stopAfterTest = service;
         db.CustomDataSources.Add(Source(name: "heartrate")); // enabled socket → connects
         db.CustomDataSources.Add(Source(name: "disabled", enabled: false)); // disabled socket → ignored
         db.CustomDataSources.Add(
@@ -163,8 +163,6 @@ public sealed class CustomDataSocketHostedServiceTests
 
         frames.ConnectedEndpoints.Should().HaveCount(1);
         frames.ConnectedEndpoints[0].Host.Should().Be(PulsoidHost);
-
-        await service.DisposeAsync();
     }
 
     [Fact]
@@ -176,6 +174,7 @@ public sealed class CustomDataSocketHostedServiceTests
             RecordingEventBus bus,
             QueueFrameSource frames
         ) = await BuildAsync();
+        await using CustomDataSocketHostedService stopAfterTest = service;
         db.CustomDataSources.Add(Source());
         await db.SaveChangesAsync();
         frames.Enqueue(HeartRateFrame);
@@ -190,8 +189,6 @@ public sealed class CustomDataSocketHostedServiceTests
         frames.OpenConnections.Should().Be(0);
         bus.Published.OfType<CustomDataReceivedEvent>().Should().ContainSingle();
         (await db.CustomDataSources.SingleAsync()).LastError.Should().Contain(PulsoidHost);
-
-        await service.DisposeAsync();
     }
 
     [Fact]
@@ -199,6 +196,7 @@ public sealed class CustomDataSocketHostedServiceTests
     {
         (CustomDataSocketHostedService service, AuthDbContext db, _, QueueFrameSource frames) =
             await BuildAsync();
+        await using CustomDataSocketHostedService stopAfterTest = service;
         HttpEgressAllowlist host = await db.HttpEgressAllowlists.SingleAsync();
         host.IsEnabled = false;
         db.CustomDataSources.Add(Source());
@@ -212,8 +210,6 @@ public sealed class CustomDataSocketHostedServiceTests
 
         (await frames.ConnectedAsync(Patience)).Should().BeTrue();
         (await db.CustomDataSources.SingleAsync()).LastError.Should().BeNull();
-
-        await service.DisposeAsync();
     }
 
     [Fact]
@@ -221,6 +217,7 @@ public sealed class CustomDataSocketHostedServiceTests
     {
         (CustomDataSocketHostedService service, AuthDbContext db, _, QueueFrameSource frames) =
             await BuildAsync();
+        await using CustomDataSocketHostedService stopAfterTest = service;
         (await db.HttpEgressAllowlists.SingleAsync()).DeletedAt = DateTime.UtcNow;
         db.CustomDataSources.Add(Source());
         await db.SaveChangesAsync();
@@ -229,8 +226,6 @@ public sealed class CustomDataSocketHostedServiceTests
 
         (await frames.ConnectedAsync(TimeSpan.FromMilliseconds(500))).Should().BeFalse();
         frames.ConnectedEndpoints.Should().BeEmpty();
-
-        await service.DisposeAsync();
     }
 
     [Fact]
@@ -242,6 +237,7 @@ public sealed class CustomDataSocketHostedServiceTests
             RecordingEventBus bus,
             QueueFrameSource frames
         ) = await BuildAsync();
+        await using CustomDataSocketHostedService stopAfterTest = service;
         CustomDataSource source = Source();
         db.CustomDataSources.Add(source);
         await db.SaveChangesAsync();
@@ -259,8 +255,6 @@ public sealed class CustomDataSocketHostedServiceTests
             .Which.SourceName.Should()
             .Be("pulse");
         (await db.CustomDataSources.SingleAsync()).LastReceivedAt.Should().NotBeNull();
-
-        await service.DisposeAsync();
     }
 
     // ─── scaffolding ───────────────────────────────────────────────────────────

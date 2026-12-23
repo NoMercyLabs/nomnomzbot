@@ -38,7 +38,7 @@ public sealed class ClientWebSocketDataFrameSourceTests
 
         listener.Pending().Should().BeFalse("no connection may reach a loopback address");
         refusal.Should().NotBeNull();
-        refusal!.ToString().Should().Contain("non-public address");
+        refusal.ToString().Should().Contain("non-public address");
     }
 
     private static async Task ReadAllAsync(Uri endpoint, CancellationToken ct)
