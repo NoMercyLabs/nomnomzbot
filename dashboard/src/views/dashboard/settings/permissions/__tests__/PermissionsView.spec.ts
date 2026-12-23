@@ -126,43 +126,61 @@ const matrix = [
   },
 ];
 
-const vipGrant = {
-  id: 1,
-  subjectType: 'user',
-  subjectId: 'u-vip',
-  subjectName: 'vipvic',
-  resourceType: 'action',
-  resourceId: 'chat.permit-link',
-  permissionValue: 'allow',
-};
+const capabilityGrant = (
+  id: string,
+  userId: string,
+  username: string,
+  capabilityActionKey: string,
+) => ({
+  id,
+  userId,
+  username,
+  grantType: 1,
+  grantedRole: null,
+  capabilityActionKey,
+  grantedByUserId: 'u-owner',
+  createdAt: '2026-12-20T10:00:00Z',
+});
+
+const vipGrant = capabilityGrant('g1', 'u-vip', 'vipvic', 'chat.permit-link');
 
 // Each test starts from the one grant above; a revoke in an earlier test does not carry over.
 const grants: Record<string, unknown>[] = [];
 
+// The search finds a person by their Twitch id; a role or a capability is stored under the bot's own id, 'u-new'.
 const found = [
   {
-    id: 'u-new',
+    id: '44322889',
     label: 'newbie',
     subLabel: 'seen in chat',
     inChannel: true,
   },
 ];
 
+const withheld = new Set<string>();
+
 vi.mock('@/api/access', () => ({
-  useChannelAccess: () => ({ known: ref(true), can: () => true }),
+  useChannelAccess: () => ({ known: ref(true), can: (action: string) => !withheld.has(action) }),
 }));
 
 vi.mock('@/api/client', () => ({
   client: {
     use: () => undefined,
-    GET: async (path: string): Promise<Answer> => {
-      calls.push({ method: 'GET', path });
+    GET: async (path: string, options?: { params?: Body }): Promise<Answer> => {
+      calls.push({
+        method: 'GET',
+        path,
+        params: options?.params,
+      });
 
       if (path.endsWith('/action-permissions'))
         return page(matrix);
 
-      if (path.endsWith('/permissions'))
+      if (path.endsWith('/permits'))
         return page(structuredClone(grants));
+
+      if (path.endsWith('/chat/viewer/users/{userId}/profile'))
+        return page({ internalUserId: 'u-new' });
 
       if (path.endsWith('/community/search'))
         return page(found);
@@ -177,16 +195,10 @@ vi.mock('@/api/client', () => ({
         params: options.params,
       });
 
-      if (path.endsWith('/permissions')) {
-        grants.push({
-          id: grants.length + 1,
-          subjectType: 'user',
-          subjectId: options.body?.userId,
-          subjectName: 'newbie',
-          resourceType: 'action',
-          resourceId: options.body?.permission,
-          permissionValue: 'allow',
-        });
+      if (path.endsWith('/permits/capability')) {
+        const { userId, actionKey } = options.body as { userId: string; actionKey: string };
+
+        grants.push(capabilityGrant(`g${grants.length + 1}`, userId, 'newbie', actionKey));
       }
 
       return { response: { status: 200, ok: true } };
@@ -209,9 +221,9 @@ vi.mock('@/api/client', () => ({
       });
 
       const query = options.params?.query as Body | undefined;
-      const at = grants.findIndex((row) => row.resourceId === query?.permission);
+      const at = grants.findIndex((row) => row.capabilityActionKey === query?.actionKeyOrRole);
 
-      if (path.endsWith('/permissions/{userId}') && at >= 0) {
+      if (path.endsWith('/permits/{userId}') && at >= 0) {
         grants.splice(at, 1);
       }
 
@@ -228,6 +240,7 @@ let mounted: VueWrapper | null = null;
 
 beforeEach(() => {
   calls.length = 0;
+  withheld.clear();
   grants.splice(0, grants.length, structuredClone(vipGrant));
   i18n.global.mergeLocaleMessage('en', en);
 });
@@ -381,6 +394,15 @@ describe('Permissions', () => {
     expect(countOf('GET', '/roles')).toBe(reads + 1);
   });
 
+  it("adds the picked person to the team under the bot's own id", async () => {
+    await open();
+    await type(q<HTMLInputElement>('[data-panel="team-roles"] [data-person-search]'), 'newb');
+    await click(q('[data-person-option]'));
+    await click(q('[data-panel="team-roles"] [data-member-add]'));
+
+    expect(callTo('PUT', '/roles')?.body).toEqual({ userId: 'u-new', role: 0 });
+  });
+
   it('removes a person from the team with a DELETE of their id', async () => {
     await open();
     await click(removeOf('modmary'));
@@ -459,10 +481,50 @@ describe('Permissions', () => {
     await settle();
     await click(q('[data-panel="person-grants"] [data-grant-add]'));
 
-    expect(callTo('POST', '/permissions')?.body).toEqual({
-      userId: 'u-new',
-      permission: 'chat.permit-link',
+    expect(callTo('GET', '/chat/viewer/users/{userId}/profile')?.params).toMatchObject({
+      path: { userId: '44322889' },
     });
+
+    expect(callTo('POST', '/permits/capability')?.body).toEqual({
+      userId: 'u-new',
+      actionKey: 'chat.permit-link',
+    });
+
+    expect(q('[data-grant="u-new:chat.permit-link"]').textContent).toContain('newbie');
+  });
+
+  it('lets a person who may hand out capabilities do so, and nobody who only manages the team', async () => {
+    withheld.add('roles:manage');
+    await open('capabilities');
+
+    expect(document.body.querySelector('[data-grant-add]')).not.toBeNull();
+    expect(document.body.querySelector('[data-grant-revoke]')).not.toBeNull();
+
+    mounted?.unmount();
+    withheld.clear();
+    withheld.add('permit:issue');
+    await open('capabilities');
+
+    expect(document.body.querySelector('[data-grant-add]')).toBeNull();
+    expect(document.body.querySelector('[data-grant-revoke]')).toBeNull();
+  });
+
+  it('shows one row for a capability given twice, and none for a role given for a while', async () => {
+    grants.push(
+      capabilityGrant('g2', 'u-vip', 'vipvic', 'chat.permit-link'),
+      {
+        ...vipGrant,
+        id: 'g3',
+        grantType: 0,
+        grantedRole: 0,
+        capabilityActionKey: null,
+      },
+    );
+
+    await open('capabilities');
+
+    expect(document.body.querySelectorAll('[data-panel="person-grants"] [data-grant]')).toHaveLength(1);
+    expect(texts('[role="tab"]')).toContain('Per person 1');
   });
 
   it('names the two sensitive grants in plain words in the picker, never the raw key', async () => {
@@ -496,14 +558,14 @@ describe('Permissions', () => {
 
     await pick(wrapper, 'obs:control');
 
-    expect(callTo('POST', '/permissions')).toBeUndefined();
+    expect(callTo('POST', '/permits/capability')).toBeUndefined();
     expect(document.body.textContent).toContain('switch scenes');
 
     await click(q('[data-confirm-action]'));
 
-    expect(callTo('POST', '/permissions')?.body).toEqual({
+    expect(callTo('POST', '/permits/capability')?.body).toEqual({
       userId: 'u-new',
-      permission: 'obs:control',
+      actionKey: 'obs:control',
     });
 
     expect(q('[data-grant="u-new:obs:control"]').textContent).toContain('newbie');
@@ -515,7 +577,7 @@ describe('Permissions', () => {
     await pick(wrapper, 'obs:control');
     await click(q('[role="alertdialog"] button:not([data-confirm-action])'));
 
-    expect(callTo('POST', '/permissions')).toBeUndefined();
+    expect(callTo('POST', '/permits/capability')).toBeUndefined();
   });
 
   it('makes a person a Bot manager after a confirm that says what the role cannot do', async () => {
@@ -523,14 +585,14 @@ describe('Permissions', () => {
 
     await pick(wrapper, 'bot:manager:author');
 
-    expect(callTo('POST', '/permissions')).toBeUndefined();
+    expect(callTo('POST', '/permits/capability')).toBeUndefined();
     expect(document.body.textContent).toContain('cannot moderate');
 
     await click(q('[data-confirm-action]'));
 
-    expect(callTo('POST', '/permissions')?.body).toEqual({
+    expect(callTo('POST', '/permits/capability')?.body).toEqual({
       userId: 'u-new',
-      permission: 'bot:manager:author',
+      actionKey: 'bot:manager:author',
     });
 
     expect(q('[data-grant="u-new:bot:manager:author"]').textContent).toContain('Bot manager');
@@ -538,32 +600,16 @@ describe('Permissions', () => {
 
   it('revokes OBS control and the Bot manager role with the key in the query and drops the row', async () => {
     grants.push(
-      {
-        id: 8,
-        subjectType: 'user',
-        subjectId: 'u-obs',
-        subjectName: 'obsollie',
-        resourceType: 'action',
-        resourceId: 'obs:control',
-        permissionValue: 'allow',
-      },
-      {
-        id: 9,
-        subjectType: 'user',
-        subjectId: 'u-bm',
-        subjectName: 'bammy',
-        resourceType: 'action',
-        resourceId: 'bot:manager:author',
-        permissionValue: 'allow',
-      },
+      capabilityGrant('g8', 'u-obs', 'obsollie', 'obs:control'),
+      capabilityGrant('g9', 'u-bm', 'bammy', 'bot:manager:author'),
     );
 
     await open('capabilities');
     await click(q('[data-grant="u-obs:obs:control"] [data-grant-revoke] [data-row-delete]'));
 
-    expect(callTo('DELETE', '/permissions/{userId}')?.params).toMatchObject({
+    expect(callTo('DELETE', '/permits/{userId}')?.params).toMatchObject({
       path: { userId: 'u-obs' },
-      query: { permission: 'obs:control' },
+      query: { actionKeyOrRole: 'obs:control' },
     });
 
     expect(document.body.querySelector('[data-grant="u-obs:obs:control"]')).toBeNull();
@@ -577,15 +623,7 @@ describe('Permissions', () => {
   it('sorts the grants by person, then by the capability they carry', async () => {
     window.localStorage.clear();
 
-    grants.push({
-      id: 7,
-      subjectType: 'user',
-      subjectId: 'u-obs',
-      subjectName: 'aaron',
-      resourceType: 'action',
-      resourceId: 'obs:control',
-      permissionValue: 'allow',
-    });
+    grants.push(capabilityGrant('g7', 'u-obs', 'aaron', 'obs:control'));
 
     await open('capabilities');
 
@@ -609,15 +647,15 @@ describe('Permissions', () => {
     expect(order()).toEqual(['u-vip:chat.permit-link', 'u-obs:obs:control']);
   });
 
-  it('takes a capability away with the permission in the query', async () => {
+  it('takes a capability away with its key in the query', async () => {
     await open('capabilities');
     await click(q('[data-grant="u-vip:chat.permit-link"] [data-grant-revoke] [data-row-delete]'));
 
-    const sent = callTo('DELETE', '/permissions/{userId}');
+    const sent = callTo('DELETE', '/permits/{userId}');
 
     expect(sent?.params).toMatchObject({
       path: { userId: 'u-vip' },
-      query: { permission: 'chat.permit-link' },
+      query: { actionKeyOrRole: 'chat.permit-link' },
     });
   });
 });
@@ -777,13 +815,7 @@ describe('Permissions layout', () => {
   });
 
   it('says what a capability allows under the picker and on the grant', async () => {
-    grants.push({
-      ...vipGrant,
-      id: 2,
-      subjectId: 'u-obs',
-      subjectName: 'obsolga',
-      resourceId: 'obs:control',
-    });
+    grants.push(capabilityGrant('g2', 'u-obs', 'obsolga', 'obs:control'));
 
     const wrapper = await open('capabilities');
 

@@ -13,7 +13,7 @@ import { QueryClient } from '@tanstack/vue-query';
 import { beforeEach, describe, expect, it, vi } from 'vitest';
 
 import { commandsKey } from '@/api/commands';
-import { actionMatrixKey, membersKey } from '@/api/permissions';
+import { actionMatrixKey, membersKey, personGrantsKey } from '@/api/permissions';
 
 import { FakeHubConnection, fakeSignalR } from './fakeSignalR';
 
@@ -26,7 +26,7 @@ beforeEach(() => {
 });
 
 describe('permissions live sync', () => {
-  it('a permissions ConfigChanged marks the team roles and the action levels stale and leaves other lists alone', async () => {
+  it('a permissions ConfigChanged marks the team roles, the action levels and the per-person grants stale and leaves other lists alone', async () => {
     const hub = await import('../dashboardHub');
     const queries = new QueryClient();
 
@@ -37,6 +37,7 @@ describe('permissions live sync', () => {
 
     queries.setQueryData(membersKey('c1'), []);
     queries.setQueryData(actionMatrixKey('c1'), []);
+    queries.setQueryData(personGrantsKey('c1'), []);
     queries.setQueryData(commandsKey('c1'), []);
 
     connection.receive('ConfigChanged', {
@@ -48,6 +49,7 @@ describe('permissions live sync', () => {
 
     expect(queries.getQueryState(membersKey('c1'))?.isInvalidated).toBe(true);
     expect(queries.getQueryState(actionMatrixKey('c1'))?.isInvalidated).toBe(true);
+    expect(queries.getQueryState(personGrantsKey('c1'))?.isInvalidated).toBe(true);
     expect(queries.getQueryState(commandsKey('c1'))?.isInvalidated).toBe(false);
   });
 });
