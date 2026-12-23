@@ -45,10 +45,18 @@ public sealed class MediaSharePurge(
 
     public async Task<int> PurgeAsync(PurgedViewer viewer, CancellationToken ct = default)
     {
+        // A request names our own user, not the platform id (its platform column holds a hash).
+        List<Guid> userIds = await db
+            .UserIdentities.Where(i =>
+                i.Provider == viewer.Provider && i.ProviderUserId == viewer.UserId
+            )
+            .Select(i => i.UserId)
+            .ToListAsync(ct);
+
         List<MediaShareRequest> rows = await db
             .MediaShareRequests.Where(r =>
                 r.BroadcasterId == viewer.BroadcasterId
-                && r.RequesterTwitchUserId == viewer.UserId
+                && userIds.Contains(r.RequesterUserId)
                 && Unfinished.Contains(r.Status)
             )
             .AsNoTracking()
