@@ -79,9 +79,18 @@ public sealed class MassBanExecutorTests
         await world.Db.SaveChangesAsync();
         world.Db.ChangeTracker.Clear();
 
-        int banned = await world.Executor().RunAsync(maxBans: 50);
+        int attempted = await world.Executor().RunAsync(maxBans: 50);
 
-        banned.Should().Be(2);
+        attempted.Should().Be(3, "the skipped target is processed too");
+        await world
+            .Moderation.Received(2)
+            .BanAsOperatorAsync(
+                Arg.Any<Guid>(),
+                Arg.Any<string>(),
+                Arg.Any<string>(),
+                Arg.Any<string?>(),
+                Arg.Any<CancellationToken>()
+            );
         await world
             .Moderation.DidNotReceive()
             .BanAsOperatorAsync(
