@@ -18,16 +18,26 @@ import { viewAs, viewAsHeader } from './viewAs';
 
 import { servedOrigin } from '@/lib/botAddress';
 
-// The opt-out reach parameter and the opt-back-in call are newer than the committed contract. Drop this override
-// once `npm run gen:api` has them.
+// The opt-out reach parameter, the opt-back-in call and the opt-out state are newer than the committed contract.
+// Drop this override once `npm run gen:api` has them.
 type OptOutPath = '/api/v{version}/gdpr/opt-out';
 type OptOutOperation = {
   parameters: { path: { version: string }; query: { everyChannel: boolean } };
   responses: paths[OptOutPath]['post']['responses'];
 };
-type BotPaths = Omit<paths, OptOutPath> & {
-  [Path in OptOutPath]: { post: OptOutOperation; delete: OptOutOperation };
+
+export type OptOutState = { thisChannel: boolean; everyChannel: boolean };
+type OptOutStateBody = { 'application/json': { data?: OptOutState } };
+type OptOutStateOperation = {
+  parameters: { path: { version: string } };
+  responses: { 200: { headers: Record<string, never>; content: OptOutStateBody } };
 };
+type OptOutOperations = {
+  get: OptOutStateOperation;
+  post: OptOutOperation;
+  delete: OptOutOperation;
+};
+type BotPaths = Omit<paths, OptOutPath> & { [Path in OptOutPath]: OptOutOperations };
 
 export const client = createClient<BotPaths>({ baseUrl: servedOrigin });
 

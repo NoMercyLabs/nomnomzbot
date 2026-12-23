@@ -34,7 +34,7 @@ defineProps<{
     <span v-else :id="titleId" data-row-title class="block text-sm font-medium wrap-break-word">{{
       title
     }}</span>
-    <span v-if="description" data-row-description class="block text-sm text-muted-foreground">{{
+    <span v-if="description" data-row-description class="block text-sm text-balance text-muted-foreground">{{
       description
     }}</span>
     <span v-if="hint" data-row-hint class="block text-xs text-muted-foreground">{{ hint }}</span>
