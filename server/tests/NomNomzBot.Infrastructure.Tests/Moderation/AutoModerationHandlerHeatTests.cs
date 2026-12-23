@@ -18,6 +18,7 @@ using NomNomzBot.Application.Contracts.Twitch;
 using NomNomzBot.Application.Moderation.Dtos;
 using NomNomzBot.Application.Moderation.Services;
 using NomNomzBot.Domain.Chat.Events;
+using NomNomzBot.Domain.Identity.Enums;
 using NomNomzBot.Infrastructure.Moderation;
 using NomNomzBot.Infrastructure.Moderation.EventHandlers;
 using NomNomzBot.Infrastructure.Tests.Platform.Security;
@@ -54,10 +55,22 @@ public sealed class AutoModerationHandlerHeatTests
         bool withOwner = true,
         IViolationEscalationService? escalation = null,
         IReadOnlyList<ModeratorChatReaderStatus>? liveModerators = null,
-        Guid? optedInModerator = null
+        Guid? optedInModerator = null,
+        Guid? ownYesModerator = null
     )
     {
         ModerationServiceTestDbContext db = ModerationServiceTestDbContext.New();
+        if (ownYesModerator is { } ownYes)
+            db.ChannelMemberships.Add(
+                new()
+                {
+                    BroadcasterId = Channel,
+                    UserId = ownYes,
+                    ManagementRole = ManagementRole.Moderator,
+                    GrantedAt = DateTime.UtcNow,
+                    RemovesSpamInOwnName = true,
+                }
+            );
         if (optedInModerator is { } optedIn)
             db.ModeratorMassBanOptIns.Add(
                 new()
@@ -490,5 +503,44 @@ public sealed class AutoModerationHandlerHeatTests
                 null,
                 Arg.Any<CancellationToken>()
             );
+    }
+
+    [Theory]
+    [InlineData("delete")]
+    [InlineData("timeout")]
+    [InlineData("ban")]
+    public async Task UnderAModeratorsOwnSpamYes_AnAutomodRuleDoesNothing(string action)
+    {
+        // "Remove spam in my name" covers spam the bot is sure of, never the channel's automod rules.
+        Guid liveModerator = Guid.Parse("0192d000-0000-7000-8000-0000000000a9");
+        (
+            AutoModerationHandler handler,
+            IModerationService moderation,
+            ITwitchModerationApi twitch
+        ) = await BuildAsync(
+            action,
+            durationSeconds: 300,
+            withOwner: false,
+            liveModerators:
+            [
+                new ModeratorChatReaderStatus(
+                    "700777",
+                    ModeratorChatReaderState.Reading,
+                    liveModerator,
+                    null
+                ),
+            ],
+            ownYesModerator: liveModerator
+        );
+
+        await handler.HandleAsync(LinkMessage(), CancellationToken.None);
+
+        await moderation
+            .DidNotReceiveWithAnyArgs()
+            .TimeoutAsync(default!, default, default!, default);
+        await moderation.DidNotReceiveWithAnyArgs().BanAsync(default!, default, default!);
+        await twitch
+            .DidNotReceiveWithAnyArgs()
+            .DeleteChatMessageAsOperatorAsync(default, default!, default!, default);
     }
 }

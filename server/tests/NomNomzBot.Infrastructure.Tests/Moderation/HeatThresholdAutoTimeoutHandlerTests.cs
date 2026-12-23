@@ -18,6 +18,7 @@ using NomNomzBot.Application.Contracts.Twitch;
 using NomNomzBot.Application.Identity.Services;
 using NomNomzBot.Application.Moderation.Dtos;
 using NomNomzBot.Application.Moderation.Services;
+using NomNomzBot.Domain.Identity.Enums;
 using NomNomzBot.Domain.Moderation.Entities;
 using NomNomzBot.Domain.Moderation.Enums;
 using NomNomzBot.Domain.Moderation.Events;
@@ -56,7 +57,8 @@ public sealed class HeatThresholdAutoTimeoutHandlerTests
         bool subjectIsModerator = false,
         bool timeoutFails = false,
         IInboundOriginModerator? origin = null,
-        Result<ActingModerator>? actingModeratorResult = null
+        Result<ActingModerator>? actingModeratorResult = null,
+        Guid? ownYesModerator = null
     )
     {
         ModerationServiceTestDbContext db = ModerationServiceTestDbContext.New();
@@ -66,7 +68,7 @@ public sealed class HeatThresholdAutoTimeoutHandlerTests
                 Id = Channel,
                 TwitchChannelId = BroadcasterTwitchId,
                 OwnerUserId = OwnerUserId,
-                IsOnboarded = true,
+                IsOnboarded = ownYesModerator is null,
                 Name = "c",
                 NameNormalized = "c",
             }
@@ -138,14 +140,14 @@ public sealed class HeatThresholdAutoTimeoutHandlerTests
             TimeProvider.System,
             NullLogger<ModerationQueueService>.Instance
         );
-        IActingModeratorResolverService actingModerator =
-            Substitute.For<IActingModeratorResolverService>();
-        actingModerator
-            .ResolveAsync(Channel, Arg.Any<CancellationToken>())
-            .Returns(
+        IActingModeratorResolverService actingModerator = ownYesModerator switch
+        {
+            { } moderator => await OwnYesResolverAsync(db, moderator),
+            null => SigningResolver(
                 actingModeratorResult
                     ?? Result.Success(new ActingModerator(OwnerUserId, BroadcasterTwitchId))
-            );
+            ),
+        };
 
         RecordingEventBus bus = new();
         HeatThresholdAutoTimeoutHandler handler = new(
@@ -158,6 +160,67 @@ public sealed class HeatThresholdAutoTimeoutHandlerTests
             NullLogger<HeatThresholdAutoTimeoutHandler>.Instance
         );
         return (handler, moderation, db, bus);
+    }
+
+    private static IActingModeratorResolverService SigningResolver(Result<ActingModerator> answer)
+    {
+        IActingModeratorResolverService resolver =
+            Substitute.For<IActingModeratorResolverService>();
+        resolver.ResolveAsync(Channel, Arg.Any<CancellationToken>()).Returns(answer);
+        return resolver;
+    }
+
+    /// <summary>The real resolver, over a moderator who reads the chat and said yes for this channel.</summary>
+    private static async Task<IActingModeratorResolverService> OwnYesResolverAsync(
+        ModerationServiceTestDbContext db,
+        Guid moderator
+    )
+    {
+        db.ChannelMemberships.Add(
+            new()
+            {
+                BroadcasterId = Channel,
+                UserId = moderator,
+                ManagementRole = ManagementRole.Moderator,
+                GrantedAt = DateTime.UtcNow,
+                RemovesSpamInOwnName = true,
+            }
+        );
+        await db.SaveChangesAsync();
+
+        IModeratorChatReaders readers = Substitute.For<IModeratorChatReaders>();
+        readers
+            .Snapshot()
+            .Returns(_ =>
+                [
+                    new ModeratorChatReaderStatus(
+                        BroadcasterTwitchId,
+                        ModeratorChatReaderState.Reading,
+                        moderator,
+                        null
+                    ),
+                ]
+            );
+        return new ActingModeratorResolverService(db, readers);
+    }
+
+    [Fact]
+    public async Task UnderAModeratorsOwnSpamYes_HeatNeverTimesOut_ItIsFlaggedForAHuman()
+    {
+        Guid moderator = Guid.Parse("0192c000-0000-7000-8000-0000000000c8");
+        (
+            HeatThresholdAutoTimeoutHandler handler,
+            IModerationService moderation,
+            ModerationServiceTestDbContext db,
+            _
+        ) = await BuildWithStateAsync(autoTimeoutOn: true, ownYesModerator: moderator);
+
+        await handler.HandleAsync(Crossing(ViewerTwitchId, ViewerUserId));
+
+        await moderation
+            .DidNotReceiveWithAnyArgs()
+            .TimeoutAsync(default!, default, default!, default);
+        (await db.ModerationQueueItems.CountAsync()).Should().Be(1);
     }
 
     private static async Task<(
