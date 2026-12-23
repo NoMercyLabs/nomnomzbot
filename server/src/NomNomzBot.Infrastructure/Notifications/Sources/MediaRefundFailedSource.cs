@@ -40,7 +40,12 @@ public sealed class MediaRefundFailedSource(IApplicationDbContext db, TimeProvid
         Guid channelId,
         IReadOnlySet<string> dismissedKeys,
         CancellationToken cancellationToken = default
-    ) => Task.FromResult(Result.Success<List<ActionRequiredItemDto>>([]));
+    )
+    {
+        _ = db;
+        _ = clock;
+        return Task.FromResult(Result.Success<List<ActionRequiredItemDto>>([]));
+    }
 
     public Task<Result<List<string>>> ResolveDismissalKeysAsync(
         Guid channelId,
