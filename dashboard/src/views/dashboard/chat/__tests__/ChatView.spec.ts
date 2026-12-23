@@ -77,6 +77,9 @@ const moderatorKeys = [
 let heldKeys: string[] = moderatorKeys;
 // The search answer per `before` cursor; the first page has no cursor. A cursor with no page fails.
 let searchPages: Record<string, SearchPage> = {};
+// How the history read and the search answer: with their data, or never.
+let historyAnswer: 'data' | 'never' | 'failure' = 'data';
+let searchHangs: boolean = false;
 
 // The open review-queue items the server holds for the channel.
 let queueItems: ReviewQueueItem[] = [];
@@ -181,8 +184,17 @@ vi.mock('@/api/client', () => ({
         query: options?.params?.query,
       });
 
-      if (path.endsWith('/chat/search'))
-        return searchAnswer(options);
+      if (path.endsWith('/chat/search')) {
+        return searchHangs
+          ? new Promise<Answer>(() => {})
+          : searchAnswer(options);
+      }
+
+      if (path.endsWith('/chat/messages') && historyAnswer !== 'data') {
+        return historyAnswer === 'never'
+          ? new Promise<Answer>(() => {})
+          : { response: { status: 500, ok: false } };
+      }
 
       if (path.endsWith('/thread'))
         return { data: { data: threadHistory ?? history }, response: { status: 200, ok: true } };
@@ -409,6 +421,8 @@ beforeEach(() => {
   canSendAsBot = false;
   heldKeys = moderatorKeys;
   searchPages = {};
+  historyAnswer = 'data';
+  searchHangs = false;
   queueItems = [];
   streamStartedAt = null;
 
@@ -549,11 +563,25 @@ describe('ChatView', () => {
     expect(writeText).toHaveBeenCalledWith(`${location.origin}/popout/chat`);
   });
 
+  // jsdom has no layout, so the toolbar is told that nothing fits. It measures again when the fonts load.
+  async function openNarrowHeader(): Promise<void> {
+    Object.defineProperty(document, 'fonts', {
+      value: { ready: Promise.resolve() },
+      configurable: true,
+    });
+
+    vi.spyOn(Element.prototype, 'clientWidth', 'get').mockReturnValue(300);
+    vi.spyOn(Element.prototype, 'scrollWidth', 'get').mockReturnValue(1000);
+
+    await open();
+    await settle();
+  }
+
   // Stoney 2026-12-22, on the 390 wide chat header: "do i really need to call the button stack out?"
   it('pops the chat out from the More menu of a narrow header', async () => {
     const popup = vi.spyOn(window, 'open').mockReturnValue(null);
 
-    await open();
+    await openNarrowHeader();
     openMenu(document.body.querySelector<HTMLElement>('[data-chat-more]')!);
     await settle();
     document.body.querySelector<HTMLElement>('[data-more-popout]')!.click();
@@ -566,7 +594,7 @@ describe('ChatView', () => {
     const writeText = vi.fn<(text: string) => Promise<void>>(async () => undefined);
 
     Object.defineProperty(navigator, 'clipboard', { value: { writeText }, configurable: true });
-    await open();
+    await openNarrowHeader();
     openMenu(document.body.querySelector<HTMLElement>('[data-chat-more]')!);
     await settle();
     document.body.querySelector<HTMLElement>('[data-more-dock-link]')!.click();
@@ -606,6 +634,21 @@ describe('ChatView', () => {
 
     expect(row.className).toContain('px-3');
     expect(row.querySelector('[data-tray]')!.className).toContain('right-3');
+  });
+
+  // A count before the lines are there is a claim the page cannot make: it read "0 messages" while loading.
+  it.each(['never', 'failure'] as const)('shows no message count while the history answer is %s', async (answer) => {
+    historyAnswer = answer;
+
+    await open();
+
+    expect(document.body.textContent).not.toMatch(/\d+ messages/);
+  });
+
+  it('counts the messages once the history has arrived', async () => {
+    await open();
+
+    expect(document.body.textContent).toContain('3 messages');
   });
 
   it('renders the history lines in order with their names and messages', async () => {
@@ -1083,6 +1126,16 @@ describe('ChatView', () => {
         },
         older: { messages: [line('s1', 'u1', 'Alice', 'hello first')], nextCursor: null },
       };
+    });
+
+    it.each(['never', 'failed'])('shows no match count while the search has %s answered', async (answer) => {
+      searchHangs = answer === 'never';
+      searchPages = {};
+
+      await open();
+      await search('hello');
+
+      expect(document.body.textContent).not.toContain('messages match');
     });
 
     it('asks the server for the typed words and shows only the matching lines, newest first', async () => {
@@ -2933,8 +2986,7 @@ describe('ChatView emote picker', () => {
       await open();
       const body = document.querySelector<HTMLElement>('[data-page-body]')!;
 
-      expect(body.style.height).toContain('100svh');
-      expect(body.style.height).toContain('6rem');
+      expect(body.style.height).toMatch(/^calc\(100svh /);
     });
 
     it('opens a tray with no search box and no preview, and leaves the focus off it', async () => {

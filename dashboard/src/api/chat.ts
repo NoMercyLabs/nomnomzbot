@@ -156,9 +156,11 @@ function mergeHistory(history: ChatLine[], live: ChatLine[] | undefined): ChatLi
 }
 
 async function readChatHistory(queries: QueryClient, id: string): Promise<ChatLine[]> {
-  const { data } = await client.GET('/api/v{version}/channels/{channelId}/chat/messages', {
+  const { data, error, response } = await client.GET('/api/v{version}/channels/{channelId}/chat/messages', {
     params: { path: { version: '1', channelId: id }, query: { limit: chatLineLimit } },
   });
+
+  ensureOk(response, 'chat history', error);
 
   const live = queries.getQueryData<ChatLine[]>(chatKey(id));
 

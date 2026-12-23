@@ -9,25 +9,33 @@
   SPDX-License-Identifier: PolyForm-Noncommercial-1.0.0
 -->
 <script setup lang="ts">
-// The chat page header's More menu for a narrow pane: the least used tools, Copy dock link and Pop out, wait in
-// it, so the search and the panel toggles keep one row.
+// The chat toolbar's More menu: whatever the one-row bar has no room for waits in it.
 import ArrowUpRight from '~icons/nnz/arrow-up-right';
 import Link from '~icons/nnz/link';
 import MenuDotsHorizontal from '~icons/nnz/menu-dots-horizontal';
 
+import type { ChatTool, ToolbarTool } from './chatTools';
 import CopyStatus from '@/components/layout/CopyStatus.vue';
 import { Button } from '@/components/ui/button';
 import {
   DropdownMenu,
+  DropdownMenuCheckboxItem,
   DropdownMenuContent,
   DropdownMenuItem,
   DropdownMenuTrigger,
 } from '@/components/ui/dropdown-menu';
 import { useCopy } from '@/composables/useCopy';
 
-defineProps<{ dockUrl: string }>();
+defineProps<{
+  dockUrl: string;
+  links: boolean;
+  tools: readonly ToolbarTool[];
+}>();
 
-defineEmits<{ popOut: [] }>();
+defineEmits<{
+  popOut: [];
+  toggle: [key: ChatTool];
+}>();
 
 const { copy, failed, message } = useCopy();
 </script>
@@ -40,20 +48,34 @@ const { copy, failed, message } = useCopy();
           data-chat-more
           variant="ghost"
           size="icon"
+          class="button-icon-only"
           :aria-label="$t('dashboard.chat.dock.more')"
         >
           <MenuDotsHorizontal class="size-5" aria-hidden="true" />
         </Button>
       </DropdownMenuTrigger>
       <DropdownMenuContent align="end">
-        <DropdownMenuItem data-more-dock-link @select="copy(dockUrl)">
-          <Link aria-hidden="true" />
-          {{ $t('dashboard.chat.copyDockLink') }}
-        </DropdownMenuItem>
-        <DropdownMenuItem data-more-popout @select="$emit('popOut')">
-          <ArrowUpRight aria-hidden="true" />
-          {{ $t('dashboard.chat.popout') }}
-        </DropdownMenuItem>
+        <DropdownMenuCheckboxItem
+          v-for="tool in tools"
+          :key="tool.key"
+          v-bind="{ [tool.menuMarker]: '' }"
+          :model-value="tool.open"
+          opens-panel
+          @update:model-value="$emit('toggle', tool.key)"
+        >
+          <component :is="tool.icon" aria-hidden="true" />
+          {{ tool.label }}
+        </DropdownMenuCheckboxItem>
+        <template v-if="links">
+          <DropdownMenuItem data-more-dock-link @select="copy(dockUrl)">
+            <Link aria-hidden="true" />
+            {{ $t('dashboard.chat.copyDockLink') }}
+          </DropdownMenuItem>
+          <DropdownMenuItem data-more-popout @select="$emit('popOut')">
+            <ArrowUpRight aria-hidden="true" />
+            {{ $t('dashboard.chat.popout') }}
+          </DropdownMenuItem>
+        </template>
       </DropdownMenuContent>
     </DropdownMenu>
     <CopyStatus :message="message" :failed="failed" />

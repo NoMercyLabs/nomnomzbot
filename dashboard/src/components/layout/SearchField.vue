@@ -36,9 +36,12 @@ useShortcut(shortcut, () => {
     <InputGroupAddon>
       <SearchIcon />
     </InputGroupAddon>
+    <!-- The browser keeps room for its clear button even when the field is empty, and cuts the
+      placeholder with it. -->
     <InputGroupInput
       ref="input"
       v-model="query"
+      class="[&:placeholder-shown::-webkit-search-cancel-button]:hidden"
       type="search"
       :placeholder="placeholder"
       :aria-label="placeholder"

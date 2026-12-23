@@ -69,6 +69,7 @@ function confirm(): void {
     v-if="shield.data.value !== undefined && can('moderation:shieldmode:write')"
     variant="danger"
     data-slot="shield-toggle"
+    class="@max-md:button-icon-only"
     :model-value="shield.data.value"
     :disabled="setShield.isPending.value"
     :title="t('frame.shield.for', { channel: current?.displayName ?? '' })"
@@ -77,7 +78,7 @@ function confirm(): void {
     <ShieldCheck v-if="shield.data.value" class="size-5" aria-hidden="true" />
     <Shield v-else class="size-5" aria-hidden="true" />
     <!-- On a phone-wide pane only the icon shows; the words stay as its accessible name. -->
-    <span class="@max-md:sr-only">{{
+    <span>{{
       shield.data.value ? t('frame.shield.on') : t('frame.shield.off')
     }}</span>
   </Toggle>
