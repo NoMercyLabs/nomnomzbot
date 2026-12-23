@@ -29,10 +29,12 @@ import {
 import PanelCard from '@/components/layout/PanelCard.vue';
 import StatusBadge from '@/components/layout/StatusBadge.vue';
 import { Button } from '@/components/ui/button';
-import { Field, FieldInfo, FieldLabel } from '@/components/ui/field';
+import { Field, FieldError, FieldInfo, FieldLabel } from '@/components/ui/field';
 import { Input } from '@/components/ui/input';
 import { useCan } from '@/composables/useCan';
 import { useCurrentChannel } from '@/composables/useCurrentChannel';
+import { useRefusalLines } from '@/composables/useRefusalLines';
+import { merge } from '@/lib/array';
 
 import PlaySampleButton from './PlaySampleButton.vue';
 
@@ -90,15 +92,22 @@ const regionDefault = computed<string | null>(() => {
     : null;
 });
 
+// The two saves name the region by their own request field.
+const { refuse, clear, linesFor } = useRefusalLines('dashboard');
+const regionProblems = computed(() => merge(linesFor('azureRegion'), linesFor('region')));
+
 function commitRegion(): void {
   const next = region.value.trim();
 
   if (next !== (config.data.value?.azureRegion ?? '')) {
-    saveRules.mutate({ azureRegion: next });
+    clear();
+    saveRules.mutate({ azureRegion: next }, { onError: refuse });
   }
 }
 
 function submitKey(provider: ByokProvider): void {
+  clear();
+
   saveKey.mutate(
     {
       provider,
@@ -112,7 +121,10 @@ function submitKey(provider: ByokProvider): void {
         keys[provider] = '';
         toast.success(t('dashboard.tts.keys.saved'));
       },
-      onError: () => toast.error(t('dashboard.tts.keys.saveFailed')),
+      onError: (error: Error) => {
+        refuse(error);
+        toast.error(t('dashboard.tts.keys.saveFailed'));
+      },
     },
   );
 }
@@ -208,6 +220,9 @@ function submitSpelling(): void {
             @blur="commitRegion"
             @keydown.enter="commitRegion"
           />
+          <FieldError v-for="line in regionProblems" :key="line" data-problem="azureRegion">
+            {{ line }}
+          </FieldError>
         </Field>
       </form>
       <form

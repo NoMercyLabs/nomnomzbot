@@ -81,6 +81,8 @@ const refusals = {
   cooldownSeconds: 'tts.config.error.cooldownOutOfRange',
   maxCharacters: 'tts.config.error.maxCharactersOutOfRange',
   minBitsToTts: 'tts.config.error.minBitsOutOfRange',
+  azureRegion: 'tts.config.error.azureRegionInvalid',
+  region: 'tts.config.error.azureRegionInvalid',
 } as const;
 let refusedField: keyof typeof refusals | null = null;
 
@@ -97,7 +99,9 @@ function write(method: string) {
       body: init?.body,
     });
 
-    if (refusedField !== null && method === 'PUT' && path.endsWith('/tts/config')) {
+    const savesRegionOrRules = path.endsWith('/tts/config') || path.includes('/byok/');
+
+    if (refusedField !== null && method === 'PUT' && savesRegionOrRules) {
       return {
         data: undefined,
         error: { data: { key: refusals[refusedField], field: refusedField } },
@@ -386,6 +390,12 @@ describe('TTS rules panels', () => {
     ['cooldownSeconds', 'Cooldown', '12', 'The cooldown is between 0 and 3600 seconds.'],
     ['maxCharacters', 'Maximum characters', '120', 'The character limit is between 1 and 500.'],
     ['minBitsToTts', 'Minimum bits', '50', 'The minimum bits is between 0 and 1,000,000.'],
+    [
+      'azureRegion',
+      'Azure region',
+      'west europe',
+      'An Azure region is letters and digits only, for example "westeurope".',
+    ],
   ] as const)('shows the translated line for a refused %s next to its box only', async (field, label, value, line) => {
     refusedField = field;
     await open();
@@ -532,6 +542,27 @@ describe('TTS rules panels', () => {
     expect(put?.body).toEqual({ apiKey: 'secret-key', region: 'westeurope' });
     expect(box.value).toBe('');
     expect(document.body.textContent).not.toContain('secret-key');
+  });
+
+  it('shows the refused region of a key save next to the region box', async () => {
+    refusedField = 'region';
+    await open();
+
+    const box = document.body.querySelector<HTMLInputElement>(
+      '[data-key-form="azure"] input[type="password"]',
+    ) as HTMLInputElement;
+
+    box.value = 'secret-key';
+    box.dispatchEvent(new Event('input'));
+    await flushPromises();
+    button('Save key').click();
+    await flushPromises();
+
+    const line = document.body.querySelector('[data-key-region] [data-problem="azureRegion"]');
+
+    expect(line?.textContent?.trim()).toBe(
+      'An Azure region is letters and digits only, for example "westeurope".',
+    );
   });
 
   it('saves the Azure region on its own, without a key', async () => {

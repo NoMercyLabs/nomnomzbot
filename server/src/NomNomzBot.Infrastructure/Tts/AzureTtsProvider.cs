@@ -10,12 +10,14 @@
 // -----------------------------------------------------------------------------
 
 using System.Collections.Concurrent;
+using System.Diagnostics.CodeAnalysis;
 using System.Net.Http.Json;
 using System.Security;
 using System.Security.Cryptography;
 using System.Text;
 using System.Text.RegularExpressions;
 using Microsoft.Extensions.Logging;
+using NomNomzBot.Domain.Tts.Entities;
 using NomNomzBot.Domain.Tts.Interfaces;
 using NomNomzBot.Infrastructure.Platform.Transport;
 
@@ -33,26 +35,28 @@ public sealed class AzureTtsProvider : ITtsProvider
     private readonly HttpClient _http;
     private readonly ILogger<AzureTtsProvider> _logger;
     private readonly string? _apiKey;
-    private readonly string _region;
+    private readonly string? _region;
     private readonly ConcurrentDictionary<string, IReadOnlyList<string>> _stylesByVoice = new(
         StringComparer.OrdinalIgnoreCase
     );
 
-    /// <summary>False when no BYOK API key is configured — the provider is registered in DI regardless (shared
-    /// operator config), but must never be preferred over a keyless provider that can actually speak.</summary>
-    public bool IsConfigured => !string.IsNullOrEmpty(_apiKey);
+    /// <summary>False without an API key or with a region that is no region name — the provider is registered in
+    /// DI regardless (shared operator config), but must never be preferred over a keyless provider.</summary>
+    [MemberNotNullWhen(true, nameof(_apiKey), nameof(_region))]
+    public bool IsConfigured => !string.IsNullOrEmpty(_apiKey) && _region is not null;
 
     public AzureTtsProvider(
         IHttpClientFactory httpClientFactory,
         ILogger<AzureTtsProvider> logger,
         string? apiKey,
-        string region = "westeurope"
+        string? region = "westeurope"
     )
     {
         _http = httpClientFactory.CreateClient("azure-tts");
         _logger = logger;
         _apiKey = apiKey;
-        _region = region;
+        // The only place the address gets its host name from.
+        _region = TtsConfigOptions.AzureRegionName(region);
     }
 
     public Task<TtsSynthesisResult> SynthesizeAsync(
@@ -126,9 +130,9 @@ public sealed class AzureTtsProvider : ITtsProvider
         CancellationToken cancellationToken
     )
     {
-        if (string.IsNullOrEmpty(_apiKey))
+        if (!IsConfigured)
         {
-            _logger.LogDebug("Azure TTS: No API key configured, returning empty result");
+            _logger.LogDebug("Azure TTS: Not set up, returning empty result");
             return EmptyResult(voiceId);
         }
 
@@ -176,7 +180,7 @@ public sealed class AzureTtsProvider : ITtsProvider
         CancellationToken cancellationToken = default
     )
     {
-        if (string.IsNullOrEmpty(_apiKey))
+        if (!IsConfigured)
             return [];
 
         string url = $"https://{_region}.tts.speech.microsoft.com/cognitiveservices/voices/list";

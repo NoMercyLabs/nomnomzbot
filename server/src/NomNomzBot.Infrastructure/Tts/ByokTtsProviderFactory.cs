@@ -101,6 +101,11 @@ public sealed class ByokTtsProviderFactory : IByokTtsProviderFactory
         )
             return Errors.NotFound<ITtsProvider>("BYOK TTS key", provider);
 
+        // A stored region that is no region name is an unfinished setup: nothing is opened or dialed.
+        string? azureRegion = TtsConfigOptions.AzureRegionName(config.AzureRegion ?? "westeurope");
+        if (provider == "azure" && azureRegion is null)
+            return Errors.NotFound<ITtsProvider>("BYOK TTS key", provider);
+
         Result<string> apiKey = await _subjectKeys.UnprotectAsync(
             keyId,
             new(CipherText: cipher, Nonce: nonce),
@@ -122,7 +127,7 @@ public sealed class ByokTtsProviderFactory : IByokTtsProviderFactory
                     _httpClientFactory,
                     _loggerFactory.CreateLogger<AzureTtsProvider>(),
                     apiKey.Value,
-                    config.AzureRegion ?? "westeurope"
+                    azureRegion
                 )
             ),
             _ => Result.Success<ITtsProvider>(
