@@ -11,7 +11,6 @@
 
 using NomNomzBot.Api.Hubs.Dtos;
 using NomNomzBot.Application.Moderation.Services;
-using NomNomzBot.Application.Widgets.Services;
 using NomNomzBot.Domain.Moderation.SpamDefense;
 
 namespace NomNomzBot.Api.Hubs;
@@ -118,7 +117,7 @@ public sealed class LockdownGatedWidgetNotifier(IWidgetNotifier inner, ILockdown
     ) =>
         UnlessSilencedAsync(
             broadcasterId,
-            LockdownOutputKinds.Of(evt.EventType),
+            LockdownOutputKinds.Of(evt.Type),
             () => inner.BroadcastOverlayEventAsync(broadcasterId, evt, ct),
             ct
         );
