@@ -76,6 +76,8 @@ public sealed class DashboardJoinAccessTests : IAsyncLifetime
     [Fact]
     public async Task A_network_blocked_moderator_is_refused_and_gets_no_event()
     {
+        // Sign-in refuses a blocked account, so the token exists before the block.
+        string token = await _live.TokenAsync(LiveAccessHost.Moderator);
         await _live.Host.SeedAsync(db =>
         {
             db.Set<NetworkBlock>()
@@ -92,7 +94,7 @@ public sealed class DashboardJoinAccessTests : IAsyncLifetime
             return Task.CompletedTask;
         });
 
-        await ShouldBeRefusedAsync(LiveAccessHost.Moderator);
+        await ShouldRefuseAsync(token);
     }
 
     [Theory]
@@ -239,11 +241,12 @@ public sealed class DashboardJoinAccessTests : IAsyncLifetime
         (await NextSentinelAsync(client)).Should().Be("viewer chat");
     }
 
-    private async Task ShouldBeRefusedAsync(Guid userId)
+    private async Task ShouldBeRefusedAsync(Guid userId) =>
+        await ShouldRefuseAsync(await _live.TokenAsync(userId));
+
+    private async Task ShouldRefuseAsync(string token)
     {
-        await using HubTestClient client = await _live.DashboardAsync(
-            await _live.TokenAsync(userId)
-        );
+        await using HubTestClient client = await _live.DashboardAsync(token);
         string channel = LiveAccessHost.OwnerChannel.ToString();
 
         JsonNode joined = (await client.InvokeAsync("JoinChannel", channel))!;
