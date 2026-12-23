@@ -488,7 +488,13 @@ public sealed class ChatFilterExecutionHandler(
                 break;
             case BanAction:
                 applied = await ReportIfRefusedAsync(
-                    await moderation.BanUserAsync(broadcasterId, @event.UserId, reason, ct),
+                    await moderation.BanUnlessProtectedAsync(
+                        db,
+                        broadcasterId,
+                        @event.UserId,
+                        reason,
+                        ct
+                    ),
                     BanAction,
                     filter,
                     @event,
