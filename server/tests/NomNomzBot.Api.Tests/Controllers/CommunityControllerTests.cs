@@ -1068,12 +1068,12 @@ public sealed class CommunityControllerTests
         // alicia via a tracked ViewerProfile in this channel — both must surface.
         AddUser(db, "twitch-1", "alice", "Alice");
         AddChat(db, "twitch-1");
-        AddUser(db, "twitch-2", "alicia", "Alicia");
+        Guid alicia = AddUser(db, "twitch-2", "alicia", "Alicia");
         db.ViewerProfiles.Add(
             new()
             {
                 BroadcasterId = Broadcaster,
-                ViewerUserId = Guid.CreateVersion7(),
+                ViewerUserId = alicia,
                 ViewerTwitchUserId = "twitch-2",
                 TotalMessages = 3,
             }
@@ -1216,12 +1216,12 @@ public sealed class CommunityControllerTests
     {
         CommunityControllerTestDbContext db = CommunityControllerTestDbContext.New();
 
-        AddUser(db, "twitch-2", "alicia", "Alicia");
+        Guid alicia = AddUser(db, "twitch-2", "alicia", "Alicia");
         db.ViewerProfiles.Add(
             new()
             {
                 BroadcasterId = Broadcaster,
-                ViewerUserId = Guid.CreateVersion7(),
+                ViewerUserId = alicia,
                 ViewerTwitchUserId = "twitch-2",
                 TotalMessages = 3,
             }
@@ -1531,22 +1531,27 @@ public sealed class CommunityControllerTests
         return userService;
     }
 
-    private static void AddUser(
+    private static Guid AddUser(
         CommunityControllerTestDbContext db,
         string twitchId,
         string username,
         string displayName
-    ) =>
+    )
+    {
+        Guid userId = Guid.CreateVersion7();
         db.Users.Add(
             new()
             {
-                Id = Guid.CreateVersion7(),
+                Id = userId,
                 TwitchUserId = twitchId,
                 Username = username,
                 UsernameNormalized = username,
                 DisplayName = displayName,
             }
         );
+
+        return userId;
+    }
 
     private static void AddChat(
         CommunityControllerTestDbContext db,

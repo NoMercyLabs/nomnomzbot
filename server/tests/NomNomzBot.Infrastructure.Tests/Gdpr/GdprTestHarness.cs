@@ -62,6 +62,11 @@ internal sealed class GdprTestDbContext : DbContext, IApplicationDbContext
         typeof(NomNomzBot.Domain.Economy.Entities.LeaderboardOptOut),
         typeof(NomNomzBot.Domain.Economy.Entities.ViewerAgeConsent),
         typeof(NomNomzBot.Domain.Economy.Entities.LeaderboardSnapshot),
+        typeof(NomNomzBot.Domain.Tts.Entities.UserTtsVoice),
+        typeof(NomNomzBot.Domain.Tts.Entities.TtsUsageRecord),
+        typeof(NomNomzBot.Domain.Tts.Entities.TtsApprovalQueueEntry),
+        typeof(NomNomzBot.Domain.MediaShare.Entities.MediaShareRequest),
+        typeof(NomNomzBot.Domain.Moderation.Entities.ModerationQueueItem),
     ];
 
     public GdprTestDbContext(DbContextOptions<GdprTestDbContext> options)
@@ -143,6 +148,15 @@ internal sealed class GdprTestDbContext : DbContext, IApplicationDbContext
         b.Entity<NomNomzBot.Domain.Economy.Entities.LeaderboardOptOut>().HasKey(e => e.Id);
         b.Entity<NomNomzBot.Domain.Economy.Entities.ViewerAgeConsent>().HasKey(e => e.Id);
         b.Entity<NomNomzBot.Domain.Economy.Entities.LeaderboardSnapshot>().HasKey(e => e.Id);
+        b.Entity<NomNomzBot.Domain.Tts.Entities.UserTtsVoice>().HasKey(e => e.Id);
+        b.Entity<NomNomzBot.Domain.Tts.Entities.TtsUsageRecord>().HasKey(e => e.Id);
+        b.Entity<NomNomzBot.Domain.Tts.Entities.TtsApprovalQueueEntry>().HasKey(e => e.Id);
+        b.Entity<NomNomzBot.Domain.Tts.Entities.TtsApprovalQueueEntry>().Ignore(e => e.Channel);
+        b.Entity<NomNomzBot.Domain.MediaShare.Entities.MediaShareRequest>().HasKey(e => e.Id);
+        b.Entity<NomNomzBot.Domain.MediaShare.Entities.MediaShareRequest>()
+            .Ignore(e => e.Channel)
+            .Ignore(e => e.Requester);
+        b.Entity<NomNomzBot.Domain.Moderation.Entities.ModerationQueueItem>().HasKey(e => e.Id);
     }
 
     // ── Unmapped IApplicationDbContext surface — never reached by these tests ──
@@ -196,7 +210,7 @@ internal sealed class GdprTestDbContext : DbContext, IApplicationDbContext
     public DbSet<NomNomzBot.Domain.Moderation.Entities.ChatFilter> ChatFilters =>
         throw new NotSupportedException();
     public DbSet<NomNomzBot.Domain.Moderation.Entities.ModerationQueueItem> ModerationQueueItems =>
-        throw new NotSupportedException();
+        Set<NomNomzBot.Domain.Moderation.Entities.ModerationQueueItem>();
     public DbSet<NomNomzBot.Domain.Notifications.Entities.ActionRequiredDismissal> ActionRequiredDismissals =>
         throw new NotSupportedException();
     public DbSet<NomNomzBot.Domain.Trust.Entities.TrustPolicy> TrustPolicies =>
@@ -297,15 +311,15 @@ internal sealed class GdprTestDbContext : DbContext, IApplicationDbContext
     public DbSet<NomNomzBot.Domain.Tts.Entities.TtsVoice> TtsVoices =>
         throw new NotSupportedException();
     public DbSet<NomNomzBot.Domain.Tts.Entities.UserTtsVoice> UserTtsVoices =>
-        throw new NotSupportedException();
+        Set<NomNomzBot.Domain.Tts.Entities.UserTtsVoice>();
     public DbSet<NomNomzBot.Domain.Tts.Entities.TtsUsageRecord> TtsUsageRecords =>
-        throw new NotSupportedException();
+        Set<NomNomzBot.Domain.Tts.Entities.TtsUsageRecord>();
     public DbSet<NomNomzBot.Domain.Tts.Entities.TtsCacheEntry> TtsCacheEntries =>
         throw new NotSupportedException();
     public DbSet<NomNomzBot.Domain.Tts.Entities.TtsLexiconEntry> TtsLexiconEntries =>
         throw new NotSupportedException();
     public DbSet<NomNomzBot.Domain.Tts.Entities.TtsApprovalQueueEntry> TtsApprovalQueueEntries =>
-        throw new NotSupportedException();
+        Set<NomNomzBot.Domain.Tts.Entities.TtsApprovalQueueEntry>();
     public DbSet<DeletionAuditLog> DeletionAuditLogs => throw new NotSupportedException();
     public DbSet<NomNomzBot.Domain.Stream.Entities.ShoutoutOverride> ShoutoutOverrides =>
         throw new NotSupportedException();
@@ -348,7 +362,7 @@ internal sealed class GdprTestDbContext : DbContext, IApplicationDbContext
     public DbSet<NomNomzBot.Domain.MediaShare.Entities.MediaShareConfig> MediaShareConfigs =>
         throw new NotSupportedException();
     public DbSet<NomNomzBot.Domain.MediaShare.Entities.MediaShareRequest> MediaShareRequests =>
-        throw new NotSupportedException();
+        Set<NomNomzBot.Domain.MediaShare.Entities.MediaShareRequest>();
     public DbSet<NomNomzBot.Domain.Supporters.Entities.SupporterConnection> SupporterConnections =>
         throw new NotSupportedException();
     public DbSet<NomNomzBot.Domain.Supporters.Entities.SupporterEvent> SupporterEvents =>

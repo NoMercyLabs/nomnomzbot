@@ -11,6 +11,10 @@
 
 using Microsoft.EntityFrameworkCore;
 using Microsoft.EntityFrameworkCore.Metadata;
+using NomNomzBot.Domain.Chat.Entities;
+using NomNomzBot.Domain.Community.Entities;
+using NomNomzBot.Domain.Moderation.Entities;
+using NomNomzBot.Domain.Tts.Entities;
 
 namespace NomNomzBot.Infrastructure.Identity;
 
@@ -35,12 +39,14 @@ internal static class PersonDataTables
         "ContributorUserId",
         "SubjectUserId",
         "RequesterUserId",
+        "RequesterTwitchUserId",
         "SupporterUserId",
         "RecipientUserId",
         "ReportedUserId",
         "ReporterUserId",
         "SubmitterUserId",
         "RequestedByUserId",
+        "RequestedByTwitchUserId",
         "TargetUserId",
         "ConnectedByUserId",
     };
@@ -97,8 +103,23 @@ internal static class PersonDataTables
             .OrderBy(entityType => entityType.GetTableName(), StringComparer.Ordinal)
             .ToList();
 
+    // A held chat line of someone the bot does not know has only the platform id. Other tables use the same
+    // column name for the target of a channel's own decision, so it counts here alone.
     public static bool IsSubjectKey(IProperty property) =>
-        SubjectKeyColumns.Contains(property.Name);
+        SubjectKeyColumns.Contains(property.Name)
+        || (
+            property.Name == nameof(ModerationQueueItem.TargetTwitchUserId)
+            && property.DeclaringType.ClrType == typeof(ModerationQueueItem)
+        );
+
+    /// <summary>
+    /// The column that says which platform a row's person id belongs to; null when the table has none. On the speech
+    /// tables <c>Provider</c> is the speech engine, so the requester's own column wins.
+    /// </summary>
+    public static IProperty? PlatformColumnOf(IEntityType entityType) =>
+        entityType.FindProperty(nameof(TtsUsageRecord.RequesterPlatform))
+        ?? entityType.FindProperty(nameof(ChatPollVote.VoterProvider))
+        ?? entityType.FindProperty(nameof(ChatMessage.Provider));
 
     /// <summary>
     /// A column stays out of the export when it names another person (an actor or moderator id; the

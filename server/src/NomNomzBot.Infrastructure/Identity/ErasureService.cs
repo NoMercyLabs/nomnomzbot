@@ -156,10 +156,13 @@ public sealed class ErasureService : IErasureService
 
         int chatMessages = await MessagesOf(_db.ChatMessages.IgnoreQueryFilters(), user)
             .CountAsync(cancellationToken);
-        ChannelEventPerson eventPerson = await EventPersonOfAsync(user, cancellationToken);
+        IReadOnlyList<PersonAccount> accounts = await AccountsOfAsync(user, cancellationToken);
+        ChannelEventPerson eventPerson = new(user.Id, accounts);
         List<ChannelEvent> channelEvents = await eventPerson.FindRowsAsync(_db, cancellationToken);
         int records = await RecordsOf(_db.Records.IgnoreQueryFilters(), user)
             .CountAsync(cancellationToken);
+        PersonActivityRows activity = new(_db, user.Id, accounts);
+        records += await activity.CountAsync(cancellationToken);
         int identities = await _db
             .UserIdentities.IgnoreQueryFilters()
             .CountAsync(identity => identity.UserId == user.Id, cancellationToken);
@@ -277,10 +280,10 @@ public sealed class ErasureService : IErasureService
         );
 
     /// <summary>
-    /// <paramref name="user"/> as the channel event log knows them: every platform account, with the same limits for
-    /// an unlinked one as <see cref="MessagesOf"/>.
+    /// Every platform account of <paramref name="user"/>, with the same limits for an unlinked one as
+    /// <see cref="MessagesOf"/>.
     /// </summary>
-    private async Task<ChannelEventPerson> EventPersonOfAsync(
+    private async Task<IReadOnlyList<PersonAccount>> AccountsOfAsync(
         User user,
         CancellationToken cancellationToken
     )
@@ -300,7 +303,7 @@ public sealed class ErasureService : IErasureService
         )
             accounts.Add(new(AuthEnums.Platform.Twitch, user.TwitchUserId, Until: null));
 
-        return new(user.Id, accounts);
+        return accounts;
     }
 
     // Zero-count categories are omitted entirely: the client renders the explicit "nothing would be
@@ -570,7 +573,8 @@ public sealed class ErasureService : IErasureService
         CountStep(tablesAffected, ref rowsAffected, "ChatMessages", messageCount);
 
         // 2a. Scrub: the channel event log, which the chat history tells as event lines.
-        ChannelEventPerson eventPerson = await EventPersonOfAsync(user, cancellationToken);
+        IReadOnlyList<PersonAccount> accounts = await AccountsOfAsync(user, cancellationToken);
+        ChannelEventPerson eventPerson = new(user.Id, accounts);
         int eventCount = await eventPerson.EraseAsync(_db, cancellationToken);
         CountStep(tablesAffected, ref rowsAffected, "ChannelEvents", eventCount);
 
@@ -579,7 +583,17 @@ public sealed class ErasureService : IErasureService
             .ExecuteDeleteAsync(cancellationToken);
         CountStep(tablesAffected, ref rowsAffected, "Records", recordCount);
 
-        // 3a. Hard delete: the platform accounts (id, login, name, picture). After steps 2 and 3, which find
+        // 3a. The speech, media share and moderation queue rows.
+        PersonActivityRows activity = new(_db, user.Id, accounts);
+        foreach (
+            (string table, int rows) in await activity.EraseAsync(
+                ErasedTwitchUserIdPlaceholder,
+                cancellationToken
+            )
+        )
+            CountStep(tablesAffected, ref rowsAffected, table, rows);
+
+        // 3b. Hard delete: the platform accounts (id, login, name, picture). After steps 2 and 3, which find
         //     the person's rows through them.
         int identityCount = await _db
             .UserIdentities.IgnoreQueryFilters()
@@ -830,7 +844,8 @@ public sealed class ErasureService : IErasureService
             .Take(10_000)
             .ToListAsync(cancellationToken);
 
-        ChannelEventPerson eventPerson = await EventPersonOfAsync(user, cancellationToken);
+        IReadOnlyList<PersonAccount> accounts = await AccountsOfAsync(user, cancellationToken);
+        ChannelEventPerson eventPerson = new(user.Id, accounts);
         List<ChannelEvent> eventRows = await eventPerson.FindRowsAsync(_db, cancellationToken);
         var channelEvents = eventRows
             .OrderByDescending(row => row.CreatedAt)
@@ -897,6 +912,7 @@ public sealed class ErasureService : IErasureService
         PersonDataSections sections = await LoadPersonDataSectionsAsync(user.Id, cancellationToken);
         IReadOnlyList<ExportedTable> modelTables = await ExportModelTablesAsync(
             user,
+            accounts,
             cancellationToken
         );
 
@@ -1024,6 +1040,7 @@ public sealed class ErasureService : IErasureService
     // The model is only reachable on a real DbContext; the interface exposes sets, not the model.
     private async Task<IReadOnlyList<ExportedTable>> ExportModelTablesAsync(
         User user,
+        IReadOnlyList<PersonAccount> accounts,
         CancellationToken cancellationToken
     ) =>
         _db switch
@@ -1031,7 +1048,7 @@ public sealed class ErasureService : IErasureService
             DbContext context => await ModelPersonDataExporter.ExportAsync(
                 context,
                 user.Id,
-                user.TwitchUserId,
+                accounts,
                 cancellationToken
             ),
             _ => [],

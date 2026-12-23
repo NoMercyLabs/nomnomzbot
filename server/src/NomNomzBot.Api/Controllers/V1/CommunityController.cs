@@ -35,6 +35,7 @@ using NomNomzBot.Domain.Analytics.Entities;
 using NomNomzBot.Domain.Chat.Entities;
 using NomNomzBot.Domain.Chat.ValueObjects;
 using NomNomzBot.Domain.Identity.Entities;
+using NomNomzBot.Domain.Identity.Enums;
 using ConfigEntity = NomNomzBot.Domain.Platform.Entities.Configuration;
 
 namespace NomNomzBot.Api.Controllers.V1;
@@ -418,17 +419,18 @@ public partial class CommunityController : BaseController
         int take = Math.Clamp(limit ?? 20, 1, 50);
         string term = (q ?? string.Empty).Trim().ToLowerInvariant();
 
-        // A "channel viewer" is a User who has chatted here or has a tracked ViewerProfile here — both keyed
-        // on the Twitch user id (ChatMessage.UserId / ViewerProfile.ViewerTwitchUserId == User.TwitchUserId).
+        // A "channel viewer" is a User who has chatted here on Twitch or has a tracked ViewerProfile here.
         IQueryable<User> known = _db.Users.Where(u => u.TwitchUserId != null);
-        IQueryable<ChatMessage> peopleLines = _db.ChatMessages.WrittenByPeople();
+        IQueryable<ChatMessage> peopleLines = _db
+            .ChatMessages.WrittenByPeople()
+            .Where(m => m.Provider == AuthEnums.Platform.Twitch);
         IQueryable<User> viewers = (reach == "all") switch
         {
             true => known,
             false => known.Where(u =>
                 peopleLines.Any(m => m.BroadcasterId == broadcasterId && m.UserId == u.TwitchUserId)
                 || _db.ViewerProfiles.Any(p =>
-                    p.BroadcasterId == broadcasterId && p.ViewerTwitchUserId == u.TwitchUserId
+                    p.BroadcasterId == broadcasterId && p.ViewerUserId == u.Id
                 )
             ),
         };
@@ -448,7 +450,7 @@ public partial class CommunityController : BaseController
                 u.ProfileImageUrl,
                 peopleLines.Any(m => m.BroadcasterId == broadcasterId && m.UserId == u.TwitchUserId)
                     || _db.ViewerProfiles.Any(p =>
-                        p.BroadcasterId == broadcasterId && p.ViewerTwitchUserId == u.TwitchUserId
+                        p.BroadcasterId == broadcasterId && p.ViewerUserId == u.Id
                     )
             ))
             .ToListAsync(ct);
