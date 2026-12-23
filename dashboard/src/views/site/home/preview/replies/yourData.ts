@@ -15,31 +15,13 @@ import { get, list, minutesAgo, one } from './shape';
 
 const day = 60 * 24;
 
-// The consent types the bot records (ConsentType in the bot), with the legal basis it files each under.
+// The consent the bot records and lists for a person, with the legal basis it files it under.
 const consentRows = [
   {
-    type: 'tos_privacy',
-    status: 'granted',
-    basis: 'contract',
-    ageDays: 21,
-  },
-  {
-    type: 'pronoun_special_category',
-    status: 'granted',
-    basis: 'consent',
-    ageDays: 20,
-  },
-  {
-    type: 'leaderboard_opt_in',
+    type: 'age_18_gambling',
     status: 'granted',
     basis: 'consent',
     ageDays: 14,
-  },
-  {
-    type: 'marketing',
-    status: 'withdrawn',
-    basis: 'consent',
-    ageDays: 6,
   },
 ] as const;
 
@@ -52,9 +34,7 @@ const consents = consentRows.map((row, index) => ({
   lawfulBasis: row.basis,
   consentVersion: '2026-09',
   grantedAt: minutesAgo(day * row.ageDays),
-  withdrawnAt: row.status === 'withdrawn'
-    ? minutesAgo(day * 2)
-    : null,
+  withdrawnAt: null,
   expiresAt: null,
 }));
 

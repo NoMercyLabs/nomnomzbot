@@ -151,7 +151,7 @@ beforeEach(() => {
   calls.length = 0;
   downloads.length = 0;
 
-  consents = [consent('marketing', 'granted'), consent('leaderboard_opt_in', 'withdrawn')];
+  consents = [consent('age_18_gambling', 'granted')];
 
   requests = [request('r-done'), request('r-bad', {
     requestType: 'erasure',
@@ -214,32 +214,32 @@ describe('Your data export', () => {
 });
 
 describe('Your data consents', () => {
-  it('lists each consent with its switch following the ledger status', async () => {
-    await open();
-
-    expect(consentRow('marketing').querySelector('button[role="switch"]')?.getAttribute('aria-checked')).toBe('true');
-
-    expect(consentRow('leaderboard_opt_in').querySelector('button[role="switch"]')?.getAttribute('aria-checked')).toBe(
-      'false',
-    );
-  });
+  const consentSwitch = (): HTMLElement =>
+    consentRow('age_18_gambling').querySelector<HTMLElement>('button[role="switch"]') as HTMLElement;
 
   it('withdraws a granted consent with a DELETE for its type', async () => {
     await open();
-    await click(consentRow('marketing').querySelector<HTMLElement>('button[role="switch"]') as HTMLElement);
+
+    expect(consentSwitch().getAttribute('aria-checked')).toBe('true');
+
+    await click(consentSwitch());
 
     const sent = callTo('DELETE', '/consents/{consentType}');
 
-    expect(sent?.params).toMatchObject({ path: { consentType: 'marketing' } });
+    expect(sent?.params).toMatchObject({ path: { consentType: 'age_18_gambling' } });
     expect(callTo('POST', '/gdpr/consents')).toBeUndefined();
   });
 
   it('grants a withdrawn consent again with its own legal basis and version', async () => {
+    consents = [consent('age_18_gambling', 'withdrawn')];
     await open();
-    await click(consentRow('leaderboard_opt_in').querySelector<HTMLElement>('button[role="switch"]') as HTMLElement);
+
+    expect(consentSwitch().getAttribute('aria-checked')).toBe('false');
+
+    await click(consentSwitch());
 
     expect(callTo('POST', '/gdpr/consents')?.body).toMatchObject({
-      consentType: 'leaderboard_opt_in',
+      consentType: 'age_18_gambling',
       lawfulBasis: 'consent',
       consentVersion: 'v2',
     });
@@ -283,15 +283,34 @@ describe('Your data erasure', () => {
     expect(q('[data-notice]').textContent).toContain(en.dashboard.settings.yourData.erase.requested);
   });
 
-  it('opts out only after the confirm', async () => {
+  it('opts out of this channel unless the person picks every channel, and only after the confirm', async () => {
     await open();
     await click(q('[data-opt-out]'));
 
     expect(callTo('POST', '/gdpr/opt-out')).toBeUndefined();
+    expect(q('[data-reach="channel"]').getAttribute('aria-checked')).toBe('true');
 
     await click(q('[data-confirm-action]'));
 
-    expect(callTo('POST', '/gdpr/opt-out')).toBeDefined();
+    expect(callTo('POST', '/gdpr/opt-out')?.params).toMatchObject({ query: { everyChannel: false } });
+  });
+
+  it('sends the every-channel choice for an opt-out', async () => {
+    await open();
+    await click(q('[data-opt-out]'));
+    await click(q('[data-reach="every"]'));
+    await click(q('[data-confirm-action]'));
+
+    expect(callTo('POST', '/gdpr/opt-out')?.params).toMatchObject({ query: { everyChannel: true } });
+  });
+
+  it('opts back in with the chosen reach', async () => {
+    await open();
+    await click(q('[data-opt-back-in]'));
+    await click(q('[data-reach="every"]'));
+    await click(q('[data-form-action]'));
+
+    expect(callTo('DELETE', '/gdpr/opt-out')?.params).toMatchObject({ query: { everyChannel: true } });
   });
 });
 

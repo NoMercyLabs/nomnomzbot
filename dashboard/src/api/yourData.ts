@@ -139,14 +139,26 @@ export function useRequestErasure(): UseMutationReturnType<DataRequest, Error, v
   });
 }
 
+export type OptOutReach = 'channel' | 'every';
+
+const reachParams = (reach: OptOutReach) => ({
+  path: { version },
+  query: { everyChannel: reach === 'every' },
+});
+
 // Stops marketing, leaderboards and analytics use of the data. The data stays.
-export function useRequestOptOut(): UseMutationReturnType<DataRequest, Error, void, undefined> {
+export function useRequestOptOut(): UseMutationReturnType<
+  DataRequest,
+  Error,
+  OptOutReach,
+  undefined
+> {
   const queries = useQueryClient();
 
-  return useMutation<DataRequest, Error, void, undefined>({
-    mutationFn: async (): Promise<DataRequest> => {
+  return useMutation<DataRequest, Error, OptOutReach, undefined>({
+    mutationFn: async (reach: OptOutReach): Promise<DataRequest> => {
       const { data, error, response } = await client.POST('/api/v{version}/gdpr/opt-out', {
-        params: { path: { version } },
+        params: reachParams(reach),
       });
 
       const request = data?.data;
@@ -155,6 +167,25 @@ export function useRequestOptOut(): UseMutationReturnType<DataRequest, Error, vo
         throw refusal('opt out of processing', error, response.status);
 
       return request;
+    },
+    onSuccess: async (): Promise<void> => {
+      await queries.invalidateQueries({ queryKey: dataRequestsKey() });
+    },
+  });
+}
+
+// Undoes an opt-out in the same reach.
+export function useRequestOptBackIn(): UseMutationReturnType<void, Error, OptOutReach, undefined> {
+  const queries = useQueryClient();
+
+  return useMutation<void, Error, OptOutReach, undefined>({
+    mutationFn: async (reach: OptOutReach): Promise<void> => {
+      const { error, response } = await client.DELETE('/api/v{version}/gdpr/opt-out', {
+        params: reachParams(reach),
+      });
+
+      if (error !== undefined)
+        throw refusal('opt back in', error, response.status);
     },
     onSuccess: async (): Promise<void> => {
       await queries.invalidateQueries({ queryKey: dataRequestsKey() });
