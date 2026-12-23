@@ -44,7 +44,7 @@ namespace NomNomzBot.Infrastructure.Tests.Moderation;
 /// distinct active days with a date projection, and whether EF can translate that is a question only a
 /// real provider answers — a faked context would pass while the live path threw.</para>
 /// </summary>
-public class SpamDefenseServiceTests : IDisposable
+public partial class SpamDefenseServiceTests : IDisposable
 {
     private static readonly Guid Channel = Guid.Parse("0199c000-0000-7000-8000-0000000000d1");
     private static readonly DateTimeOffset Now = new(2026, 9, 3, 22, 0, 0, TimeSpan.Zero);
