@@ -77,7 +77,8 @@ public sealed class SpamDefenseControllerIdWireTests : IDisposable
             _twitchUsers,
             Substitute.For<IFollowStateService>(),
             new StaffMessageEchoes(db, time),
-            new OperatorModeratedSenders(db, moderated, new MemoryCache(new MemoryCacheOptions()))
+            new OperatorModeratedSenders(db, moderated, new MemoryCache(new MemoryCacheOptions())),
+            Substitute.For<NomNomzBot.Infrastructure.Moderation.IActingModeratorResolverService>()
         );
         ICurrentUserService user = Substitute.For<ICurrentUserService>();
         user.UserId.Returns(Operator.ToString());
