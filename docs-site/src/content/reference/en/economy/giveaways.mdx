@@ -1,0 +1,351 @@
+---
+title: Giveaways
+description: Make a giveaway, let viewers enter, draw the winners, give a prize and keep a pool of codes for a code prize.
+---
+
+You run a giveaway from **Giveaways** in the sidebar: make it, open it, close it and draw the winners.
+The bot collects the entries, picks at random and hands out the prize you chose.
+
+For your first one, change only the **Title** and leave every other field as it is.
+Viewers then type `!enter` in your Twitch chat for free, and the bot announces the winner there.
+Try it that way once before you add an entry cost or prize codes.
+
+## Who can use this
+
+By default, a moderator, a lead moderator, an editor or the broadcaster can see, make, change, run and delete giveaways.
+The broadcaster can change who that is on [Permissions](/reference/settings/permissions).
+
+Code pools belong to the broadcaster alone, and that cannot be handed to another role.
+Nobody else sees the **Code pools** tab or the prize **A code from a pool**.
+
+A free giveaway with a chat announcement needs no other setup.
+To charge for entries or give currency as a prize, first turn on **Currency on** in [Currency and balances](/reference/economy/currency-and-balances#set-up-the-currency).
+While it is off, paid entries are refused and currency prizes are not paid.
+
+## Make a giveaway
+
+1. Open **Giveaways** in the sidebar.
+   The list shows your giveaways, or "No giveaways yet."
+2. Choose **New giveaway**.
+   The **New giveaway** dialog opens.
+3. Type a **Title**, up to 140 characters.
+   The announcement uses it, so write it the way viewers should read it.
+4. Choose **Create giveaway**.
+   The dialog closes and the giveaway joins the list with the status **Draft**.
+   Nobody can enter yet.
+5. Choose the giveaway in the list.
+   It opens beside the list, with its settings and the button **Open for entries**.
+
+## Run a giveaway
+
+Drawing hands out the prizes right away and cannot be undone, so check **What winners get** and **Number of winners** before you open.
+You do not have to be live: entries and draws work offline too.
+
+1. Choose the giveaway in the list, then **Open for entries**.
+   The status changes to **Open** and the bot accepts entries at once.
+2. Tell viewers to type the keyword in your Twitch chat.
+   Their names show up in the **Entries** panel, each with a ticket count.
+3. Choose **Close entries** when you want no more entries.
+   The status changes to **Closed**.
+   The dashboard has no button to open it again, so close only when you are done.
+4. Choose **Draw winners**.
+   The status changes to **Drawn**, and the names show in the **Winners** panel.
+   With the default prize, the bot also congratulates each winner in chat.
+
+You can also choose **Draw winners** straight from **Open**.
+
+### Before you open the next one
+
+You can have one giveaway running at a time.
+Draw or delete the one that is **Open** or **Closed** before you open the next.
+Once the prizes of a **Drawn** giveaway are settled, delete it too.
+While it is still in the list, the bot can miss the keyword of the new one.
+
+## Draw a new winner
+
+Say your winner cannot take the prize, or never answered.
+A new draw gives out a second prize, and the old winner keeps the first.
+Before you draw again, check what that means for your prize:
+
+- **Currency:** take the amount back on the old winner's [balance](/reference/economy/currency-and-balances#change-a-viewer-s-balance) if they should not keep it.
+- **A code:** a second code is used up. Ask the first winner whether the whisper arrived.
+- **A command or pipeline:** it runs again for the new winner, and what it did the first time stays done.
+
+Then, in the **Winners** panel, choose **Draw a new winner**, the round arrow on the old winner's row.
+The bot picks someone who has not won this giveaway yet and gives them the prize at once.
+The old winner's status becomes **Redrawn**, and the new winner's row says "Redrawn" under the name.
+
+## Giveaway settings
+
+You can leave all of these at their defaults except the **Title**.
+
+### Entering
+
+| Label | Choices | Default |
+| --- | --- | --- |
+| **How viewers enter** | **Typing the keyword in chat**, **Active viewers, no keyword** | **Typing the keyword in chat** |
+| **Keyword** | Any text up to 50 characters. Shows only for **Typing the keyword in chat**. | `!enter` |
+| **Entry cost** | A whole number of 0 or more, or empty | Empty (free) |
+| **Entries per viewer** | A whole number of 1 or more | 1 |
+
+With **Typing the keyword in chat**, viewers type it in your Twitch chat.
+The same keyword in your Kick or YouTube chat does not enter anyone.
+The whole message must be the keyword and nothing else, but upper and lower case do not matter.
+The bot stays quiet in chat whether an entry counts or not, so tell viewers not to wait for a reply.
+You see the accepted entries in the **Entries** panel.
+
+With **Active viewers, no keyword**, viewers do nothing to enter.
+The draw picks from everyone who chatted in your Twitch chat in the last 30 minutes.
+Someone who chatted only on YouTube or Kick is not in the draw.
+Nobody pays, even when **Entry cost** is filled in.
+
+An **Entry cost** comes out of the viewer's [channel currency](/reference/economy/currency-and-balances).
+Someone who cannot pay it does not enter.
+With **Entries per viewer** above 1, every extra entry charges the cost again and adds tickets again.
+With a cost of 10 and a limit of 3, a viewer who enters three times pays 30.
+
+Entry costs are never paid back, not after a lost draw and not when you delete the giveaway.
+To return one, add it to the viewer's [balance](/reference/economy/currency-and-balances#change-a-viewer-s-balance) by hand.
+
+### Who may enter
+
+All of these start off or empty, which lets everyone in.
+
+| Label | What it does | Default |
+| --- | --- | --- |
+| **Twitch subscribers only** | Lets in subscribers, and also VIPs, artists and moderators. | Off |
+| **Leave out moderators** | Moderators can still enter, but the draw skips them. | Off |
+| **Viewers must confirm they are 18 or older** | Lets in viewers whose Twitch account is at least 7 years old, Twitch's own staff, and anyone with an age confirmation on record. Does not apply to **Active viewers, no keyword**. | Off |
+| **Least standing level** | The lowest community standing that may take part, as a number. | Empty (no limit) |
+| **Least watch minutes** | The minutes a viewer must have spent in your channel. | Empty (no limit) |
+| **Least account age (days)** | How old the viewer's Twitch account must be. | Empty (no limit) |
+
+The draw never picks the broadcaster.
+Someone the bot has muted or shadowbanned cannot enter with the keyword or claim a win.
+
+Turn on **Viewers must confirm they are 18 or older** only if you accept that adults with a newer Twitch account are left out.
+They have no page or chat command to confirm their age.
+Only an integration can record it for them.
+
+**Leave out moderators** covers people who are moderators in your chat.
+Someone who only has a dashboard role, such as **Editor**, can still win.
+
+**Least watch minutes** and **Least account age (days)** use Twitch data.
+A viewer the bot has no Twitch data for does not pass either rule.
+
+<details>
+<summary>Numbers for Least standing level</summary>
+
+| Value | Lets in |
+| --- | --- |
+| 0 | Everyone |
+| 2 | Twitch subscribers and up |
+| 4 | VIPs and up |
+| 6 | Artists and up |
+| 10 | Moderators |
+
+A number above 10 lets nobody in.
+
+</details>
+
+### Tickets per viewer
+
+A ticket is one chance in the draw, so more tickets mean better odds.
+With 1 everywhere, each entry has the same chance.
+
+| Label | Who gets these tickets | Default |
+| --- | --- | --- |
+| **Twitch tier 1 sub** | A tier 1 subscriber, and a VIP, an artist or a moderator without a sub tier | 1 |
+| **Twitch tier 2 sub** | A tier 2 subscriber | 1 |
+| **Twitch tier 3 sub** | A tier 3 subscriber | 1 |
+| **VIP** | A VIP, an artist or a moderator | 1 |
+
+When several counts fit a viewer, the highest one counts; they are not added together.
+
+### Drawing
+
+| Label | What it does | Default |
+| --- | --- | --- |
+| **Number of winners** | How many different viewers the draw picks. | 1 |
+| **Claim window (minutes)** | How long a winner has to say something in chat. The prize goes out at the draw either way. | Empty (no window) |
+| **Close entries at** | When entries close on their own, in your local time. It must be in the future. | Empty (you close them) |
+
+Without a claim window, a win counts as **Claimed** at once.
+With one, a winner starts as **Drawn**, and any chat message from them claims the win.
+A winner who stays silent becomes **Forfeited**.
+
+The prize does not wait for the claim, so a forfeited winner keeps what they got.
+For a prize the winner must be present for, use **An announcement in chat** and hand it over yourself after the claim.
+
+The bot checks both times once a minute, so closing or forfeiting can come up to a minute late.
+
+### Prize
+
+| **What winners get** | What the bot does for each winner | Extra field |
+| --- | --- | --- |
+| **An announcement in chat** (default) | Posts "Congratulations @ViewerOne, you won" and the giveaway's title. | None |
+| **Currency** | Adds channel currency to the winner's balance. | **Currency per winner**, **Pay from the pot** |
+| **A command or pipeline runs** | Runs the command, [pipeline](/reference/commands/pipelines) or action you pick, as if the winner started it. | **Command or pipeline** |
+| **A code from a pool** | Sends the winner a code in a Twitch whisper. | **Code pool** |
+
+Only **An announcement in chat** posts in chat by itself.
+With **Currency** or **A code from a pool**, call out the winner yourself.
+For your own message, or a message plus something else, use **A command or pipeline runs**.
+
+**Pay from the pot** gives winners the entry costs that viewers paid, split evenly, instead of new currency.
+The first winner also gets what is left over from the split.
+**Currency per winner** still needs a number of 1 or more, but the bot ignores it while the pot is on.
+Do not change **Entry cost** once people have entered.
+The bot works out the pot with the cost that is set when you draw, not with what each viewer paid.
+
+Keep entry free when you give away codes.
+If you do charge for it, you must also turn on **Viewers must confirm they are 18 or older**.
+Without that, the dashboard refuses to save the giveaway.
+
+## Change or delete a giveaway
+
+Each row in the list sums up a giveaway, for example "0 entries · 1 winner · Keyword !enter".
+**Search giveaways** narrows the list, and the sort buttons order it by **Newest**, **A to Z** or **Entries**.
+
+You can change a giveaway while it is a **Draft** or **Closed**.
+At any other time it says "These settings can change while the giveaway is a draft or closed."
+
+1. Choose the giveaway in the list and change its fields.
+2. Choose **Save changes**, or **Discard** to go back to the saved values.
+   **Open for entries** and **Draw winners** stay off until you do one of the two.
+
+You can delete a giveaway at any time.
+
+1. Choose the giveaway in the list, then **Delete**.
+   The dialog says "This removes the giveaway for good." and counts the entries and winners that go with it.
+2. Choose **Delete giveaway**.
+   It leaves the list.
+
+Deleting takes back no prizes and pays back no entry costs.
+
+## Keep a pool of codes
+
+A pool holds codes, such as game keys, and gives each winner a different one.
+Only the broadcaster can do this.
+
+The codes go out as Twitch whispers from the broadcaster's own account.
+That needs the Twitch permission `user:manage:whispers`, which the first sign-in does not ask for.
+Grant it under [Missing Twitch permissions](/reference/integrations/integrations-page#missing-twitch-permissions) before you draw.
+Twitch also wants a verified phone number on the account that sends whispers.
+
+1. Open **Giveaways** and choose the **Code pools** tab.
+2. Choose **New pool**.
+   The **New code pool** dialog opens.
+3. Type a **Name**, up to 100 characters.
+   **Note (optional)** holds a reminder for yourself, up to 300 characters.
+4. Paste your codes in **Codes**, one per line.
+   Empty lines and repeated codes are skipped.
+5. Choose **Create pool**.
+   The pool joins the list with its count, for example "10 of 10 available".
+6. On the **Giveaways** tab, open your giveaway, set **What winners get** to **A code from a pool**, and pick the pool in **Code pool**.
+7. Choose **Save changes**.
+
+Keep the original list somewhere safe: the dashboard shows how many codes are left, never the codes themselves.
+Put in more codes than winners, so you can draw again when you need to.
+
+**Search code pools** narrows the list of pools, and the sort buttons order it by **A to Z** or **Codes left**.
+
+To add codes later, choose the pool, paste them in **Add codes** and choose **Save changes**.
+Paste only new ones, because the bot does not compare them with the codes already in the pool.
+
+Each winner gets the oldest free code.
+When a whisper fails, the code stays with that winner and nobody else gets it.
+The dashboard does not show that a whisper failed, so ask every winner whether their code arrived.
+If it did not, send them a code yourself.
+
+To delete a pool, choose it, then **Delete** and **Delete pool**.
+Its unused codes go with it, so check first that every winner has their code.
+You cannot delete a pool while an active giveaway uses it.
+
+## Run a giveaway from a pipeline
+
+A [pipeline](/reference/commands/pipelines) can open and draw a giveaway for you, for example from a moderator command.
+Make the giveaway first; the steps are in the group **Giveaways**.
+
+| Step | What it does | Giveaway ID |
+| --- | --- | --- |
+| **Open giveaway** | Opens a giveaway for entries. | Required |
+| **Draw giveaway winner** | Draws the winners and hands out the prizes. Later steps can use `{giveaway.winners}` for the names. | Empty means the active giveaway |
+| **Enter giveaway** | Enters the viewer who started the pipeline, with the same rules and **Entry cost** as the keyword. It fails when a chat command, a chat trigger, a channel-point reward or an event response, such as one for a new follower, starts the pipeline. | Empty means the active giveaway |
+
+1. Open **Pipelines** in the sidebar and open a pipeline.
+2. Choose **Add a step at the end**.
+   **Steps to add** opens.
+3. Type `giveaway` in **Find a step** and choose a step.
+   Its settings open in **Step details**.
+4. Pick the giveaway in **Giveaway ID**, or leave it empty where the table allows that.
+5. Choose **Save**.
+   The page shows "Pipeline saved."
+
+Use a dry run to check your steps, because a live run from the editor really draws and really gives prizes.
+A **Send message** step after **Open giveaway** can tell viewers the keyword for you.
+
+## Troubleshooting
+
+::Troubleshooting
+
+**A viewer typed the keyword but is not under Entries.**
+Check that the giveaway is **Open**, and that the viewer typed only the keyword, in your Twitch chat.
+If an older giveaway is still **Drawn**, the bot can be watching that one instead of the new one.
+Settle its prizes, delete it, and ask the viewer to type the keyword again.
+If that is not it, check the rules under **Who may enter**, the viewer's balance if there is an **Entry cost**, and whether they already used all their entries.
+
+**The 18 or older rule keeps out a viewer with an old account.**
+For someone new to your chat, the bot can still be missing the age of their Twitch account.
+It looks up missing details every few minutes, so ask the viewer to type the keyword again a little later.
+
+**A regular viewer does not reach Least watch minutes.**
+The bot counts, for each day, the time between the first and the last moment it saw the viewer.
+Lower the number if it keeps out people you want in.
+
+**Another giveaway is already active.**
+One giveaway is still **Open** or **Closed**.
+Draw it or delete it, then open the new one.
+
+**No eligible entries to draw from.**
+Nobody who entered passes the rules, or nobody entered.
+The broadcaster never counts, and **Leave out moderators** removes moderators.
+With **Active viewers, no keyword**, someone must have chatted in the last 30 minutes.
+
+**The draw picked fewer winners than you asked for.**
+Fewer viewers could win than **Number of winners**, so the bot drew the ones there were.
+
+**The Enter giveaway step fails.**
+The step cannot enter a viewer when a chat command, a chat trigger or a channel-point reward started the pipeline.
+It also fails in an event response, such as one for a new follower, a subscriber or a cheer.
+Ask viewers to type the keyword instead.
+
+**Another giveaway step fails.**
+There is no giveaway it can use, for example because **Giveaway ID** is empty while none is active.
+Pick the giveaway in **Giveaway ID**, or open one first.
+
+**You cannot save changes to a closed giveaway.**
+The time in **Close entries at** has passed.
+Empty the field or pick a time in the future, then save again.
+
+**The code pool ran out before every winner got a code.**
+The draw stands, and the winners without a code are still winners.
+Send them a code yourself.
+Codes you add now are not sent to them.
+
+**A winner did not get their code.**
+Check that the Twitch permission for whispers is granted and that the broadcaster's account has a verified phone number.
+The bot does not try again, so send the code yourself.
+
+**A winner did not get their currency.**
+Check that **Currency on** is on.
+Then add the amount to their [balance](/reference/economy/currency-and-balances#change-a-viewer-s-balance) by hand.
+
+::
+
+## Related pages
+
+- [Currency and balances](/reference/economy/currency-and-balances)
+- [Pipelines](/reference/commands/pipelines)
+- [Permissions](/reference/settings/permissions)
+- [Store](/reference/economy/store)

@@ -1,0 +1,426 @@
+---
+title: Data and storage
+description: Read viewers, balances, stream stats and rewards from a script, keep values in storage, fetch a web page and schedule a pipeline.
+---
+
+These calls live under `NomNomz.api` and always work on the channel the script runs in.
+Use them to read viewers, points, stream numbers and rewards.
+To remember something for the next run, put it in [storage](#storage).
+
+**Custom Code** must be [switched on](/reference/code/how-a-script-runs#turn-on-custom-code) for the channel.
+Each call also needs a grant, which is the script's permission to make that kind of call.
+You have nothing to set up for that, because the bot reads the grants from your code when you save.
+
+When a call fails, the script goes on with the value in the last column below, and `NomNomz.lastError` holds the reason.
+[Script basics](/reference/code/sdk-script-basics#read-why-a-bot-call-failed) lists the error codes.
+
+## Overview
+
+| Call | Gives | When it fails |
+| --- | --- | --- |
+| `NomNomz.api.user.get(id)` | A viewer's public profile | `null` |
+| `NomNomz.api.user.lookup(login)` | A Twitch account | `null` |
+| `NomNomz.api.economy.balance(userId)` | A viewer's balance | `0` |
+| `NomNomz.api.stats.viewer(userIdOrLogin)` | A viewer's totals in the channel | Zeros |
+| `NomNomz.api.stats.stream(options)` | Numbers of one stream | `null` |
+| `NomNomz.api.reward.get(rewardIdOrTitle)` | A channel-point reward | `null` |
+| `NomNomz.api.reward.update(rewardIdOrTitle, patch)` | `true` when the reward changed | `false` |
+| `NomNomz.api.storage.get(key)` | The stored text | `null` |
+| `NomNomz.api.storage.set(key, value)` | `true` when the value is stored | `false` |
+| `NomNomz.api.storage.delete(key)` | `true` when the key is gone | `false` |
+| `NomNomz.api.storage.list(prefix)` | The stored keys | An empty list |
+| `NomNomz.api.http.fetch(url)` | The response body as text | `null` |
+| `NomNomz.api.schedule.pipeline(name, delaySeconds, variables, dedupeKey)` | `true` when the run is scheduled | `false` |
+
+## Viewers
+
+`user.get`, `economy.balance` and `stats.viewer` all find a viewer the same way.
+You can pass the viewer's id in the bot, their Twitch id, their login or an `@` mention.
+A login the bot has never seen in chat is looked up on Twitch and saved, so that person is known from then on.
+
+### Get a viewer
+
+`NomNomz.api.user.get(id)` gives the public profile of a viewer.
+Leave out `id` for the viewer who started the script.
+The `id` in the answer is always the viewer's id in the bot, whichever kind of id you passed in.
+
+| Field | Type | Meaning |
+| --- | --- | --- |
+| `id` | `string` | The viewer's id in the bot. |
+| `username` | `string` | The login name. |
+| `displayName` | `string` | The name as chat shows it. |
+| `avatarUrl` | `string`, optional | The profile picture. Absent when there is none. |
+| `paint` | object, optional | The 7TV name paint the viewer wears. Absent when there is none. |
+
+The paint has these fields:
+
+| Field | Meaning |
+| --- | --- |
+| `backgroundImage` | The CSS background of the paint. Absent when the paint sets none. |
+| `color` | The CSS color of the paint. Absent when the paint sets none. |
+| `textShadow` | The CSS text shadow of the paint. Absent when the paint sets none. |
+| `isImageOnly` | `true` when the paint is only an image. |
+
+No email or other private data leaves the bot.
+A viewer that matches nothing gives `null` and the code `not_found`.
+When you leave out `id` and nobody started the run, the call gives `null` and the code `invalid_argument`.
+
+### Look up a Twitch account
+
+`NomNomz.api.user.lookup(login)` finds a Twitch account by login, also when that person never chatted in the channel.
+A leading `@` and capital letters are fine.
+It gives `id`, `login` and `displayName`, where `id` is the Twitch id.
+
+A login Twitch does not know gives `null` and the code `not_found`.
+One run may ask Twitch 3 times, and [looking up an unknown viewer](#viewers) counts too.
+
+## Points
+
+`NomNomz.api.economy.balance(userId)` gives a viewer's balance in the channel's currency, as a number.
+Leave out `userId` for the viewer who started the script.
+A viewer that matches nothing gives `0` and the code `not_found`, so check `NomNomz.lastError` when a zero matters.
+[Currency and balances](/reference/economy/currency-and-balances) explains how viewers earn and spend it.
+
+## Stats
+
+### Viewer stats
+
+`NomNomz.api.stats.viewer(userIdOrLogin)` gives a viewer's totals in the channel.
+Leave out the value for the viewer who started the script.
+A viewer the bot never saw gets zeros and a `firstSeen` of `null`, so the answer is never `null` itself.
+
+| Field | Meaning |
+| --- | --- |
+| `messages` | Chat messages sent. |
+| `watchtimeSeconds` | Time watched, in seconds. |
+| `firstSeen` | The first day the viewer was seen, as `yyyy-MM-dd`. |
+| `redemptions` | Rewards redeemed. |
+| `songRequests` | Songs requested. |
+| `commands` | Commands used. |
+
+This script answers a viewer with their own numbers:
+
+```js
+const stats = NomNomz.api.stats.viewer();
+const balance = NomNomz.api.economy.balance();
+
+NomNomz.api.chat.send('Messages: ' + stats.messages + ', points: ' + balance);
+```
+
+The bot posts that line in chat in the channel's [one bot voice](/reference/getting-started/bot-account).
+
+### Stream stats
+
+`NomNomz.api.stats.stream(options)` gives the numbers of one stream.
+`options.metrics` is the list of metric keys you want.
+`options.stream` is a stream id; leave it out for the latest stream, live or ended.
+An overlay reads the same numbers with `NomNomz.data.streamStats`, as [Widgets, actions and templates](/reference/code/sdk-widgets-actions-templates) shows.
+
+The answer always has `stream`, the stream these numbers belong to:
+
+| Field | Meaning |
+| --- | --- |
+| `id` | The stream id. |
+| `startedAt` | When the stream started. |
+| `endedAt` | When the stream ended, or `null` while it is live. |
+| `title` | The stream title. |
+| `game` | The game or category. |
+
+Each metric you ask for is a field of the answer with the same name.
+A metric you did not ask for is absent.
+
+Check `channel`, `hypeTrain` and `peakViewers` before you use them.
+They are absent when there is nothing to show, even when you ask for them.
+The other metrics are always there, with zeros or an empty list on a quiet stream.
+
+| Key | What it gives |
+| --- | --- |
+| `bits` | Total bits and the top cheerers. |
+| `channel` | The channel's `name` and `avatarUrl`. |
+| `chat` | `messages` and `uniqueChatters`. |
+| `commandsRun` | Commands run and the most used ones. |
+| `duration` | Seconds from the start to the end, or to now while live. |
+| `followers` | New followers during the stream. |
+| `gifters` | Gifters by gift count; anonymous gifts count as "Anonymous". |
+| `hypeTrain` | `level`, the highest level reached, and `trains`, how many ended. When it is absent after a hype train, read the level [from the event instead](#troubleshooting). |
+| `newFollowers` | Names of the viewers who followed, oldest first. |
+| `peakViewers` | The highest viewer count recorded. |
+| `raidsIn` | Raids that arrived, largest first: `name` and `viewers`. |
+| `redemptions` | Redemptions and the top reward titles. |
+| `selfSubs` | Names of viewers who subscribed or resubscribed themselves, in order; gift recipients are left out. |
+| `songRequesters` | Song requests and the top requesters, never song titles. |
+| `subs` | `new`, `resub`, `gift` and `total`. |
+| `topChatters` | The chatters with the most messages. |
+
+`bits`, `commandsRun`, `redemptions` and `songRequesters` have a `total` and a `top` list.
+Each entry of a ranked list has `name` and `count`, highest first, with equal counts in name order.
+The `top` lists, `topChatters`, `newFollowers`, `selfSubs` and `raidsIn` hold at most 5 entries.
+`gifters` keeps every gifter.
+
+An empty metrics list gives every metric.
+An unknown key gives `null` and the code `invalid_argument`, and the error message lists the keys that exist.
+A channel with no such stream gives `null` and the code `not_found`.
+
+This script posts the number of chatters of the latest stream:
+
+```js
+const stats = NomNomz.api.stats.stream({
+  metrics: ['chat'],
+});
+
+if (stats) {
+  NomNomz.api.chat.send('Chatters today: ' + stats.chat.uniqueChatters);
+}
+```
+
+`chat` is always there when you ask for it, so the script only checks that the stream was found.
+
+#### Where the numbers come from
+
+The numbers come from what the bot recorded for the channel during the stream, not from a fresh count at the platform.
+Anything the bot did not record, for example while it was not running, is not counted.
+People who are banned when you ask are left out too.
+[How stream numbers are counted](#how-stream-numbers-are-counted) has the exact rules.
+[SDK types and payloads](/reference/code/sdk-contracts#stream-metric-types) lists every field and its exact type.
+
+## Rewards
+
+### Read a reward
+
+`NomNomz.api.reward.get(rewardIdOrTitle)` finds a channel-point reward of the channel by its title or by its id in the bot.
+A title matches without regard to capital letters.
+A reward's Twitch id does not work here, and that is the id a redemption puts in `reward.id`.
+In a script that a redemption starts, pass the title instead: `NomNomz.api.reward.get(bot.getVar('reward'))`.
+A reward that matches nothing gives `null` and the code `not_found`.
+
+| Field | Meaning |
+| --- | --- |
+| `id` | The reward's id in the bot. |
+| `title` | The title viewers see. |
+| `cost` | The cost in channel points. |
+| `prompt` | The text viewers see when they redeem it, or `null`. |
+| `isEnabled` | `true` when the reward is switched on. |
+| `isPaused` | `true` when the reward is paused. |
+
+### Change a reward
+
+`NomNomz.api.reward.update(rewardIdOrTitle, patch)` changes the fields that the patch sets.
+It finds the reward the same way as `reward.get`, by its title or by its id in the bot.
+The patch may set `title`, `cost`, `prompt`, `isEnabled` and `isPaused`.
+A field you leave out keeps its value, and other fields are ignored.
+
+Only a reward that the bot created can change, because Twitch lets the bot change only its own rewards.
+Any other reward gives `false` and the code `refused`.
+A patch that is not an object gives `false` and the code `invalid_argument`.
+The change goes through the same path as a change on the **Rewards** page, so it reaches Twitch the same way.
+[Channel-point rewards](/reference/automation/rewards) explains how the bot makes a reward.
+
+This script sets the cost of a bot-made reward called "Hydrate" and says what happened:
+
+```js
+const changed = NomNomz.api.reward.update('Hydrate', {
+  cost: 500,
+  isPaused: false,
+});
+
+if (changed) {
+  NomNomz.api.chat.send('Hydrate now costs 500 points.');
+} else {
+  NomNomz.api.chat.send('Not changed: ' + NomNomz.lastError.message);
+}
+```
+
+## Storage
+
+Storage keeps text values for the channel between runs.
+Every script of the channel reads and writes the same keys, so storage is not private to one script or one viewer.
+Give each script its own key prefix, such as `hugs.` and `boops.`, so two scripts that each keep a count never overwrite each other.
+To keep a value per viewer, put the viewer's id in the key, for example `'hugs.' + NomNomz.api.user.get().id`.
+
+| Limit | Value |
+| --- | --- |
+| Key length | 1 to 128 characters |
+| Value size | 65,536 bytes of UTF-8 text |
+| Keys per channel | 200 |
+
+### Store a value
+
+`NomNomz.api.storage.set(key, value)` stores the text under the key and replaces what was there.
+A write that goes over a limit gives `false` and stores nothing.
+Store a number or an object as text, for example with `NomNomz.json.stringify`, and read it back with `NomNomz.json.parse`.
+
+Only a real run stores anything, so try this from chat or a pipeline and not with **Run & test**.
+This script counts hugs in its own `hugs.` key:
+
+```js
+const raw = NomNomz.api.storage.get('hugs.count');
+const count = Number(raw || '0') + 1;
+
+NomNomz.api.storage.set('hugs.count', String(count));
+NomNomz.api.chat.send('Hugs given: ' + count);
+```
+
+On a new key, the first run posts "Hugs given: 1" and the next one posts "Hugs given: 2".
+A second script that counts boops uses `boops.count`, and the two counts stay apart.
+The [worked example](/reference/code/worked-example) builds a whole script with storage and chat.
+
+### Read a value
+
+`NomNomz.api.storage.get(key)` gives the stored text, or `null` when the key has no value.
+
+### Delete a value
+
+`NomNomz.api.storage.delete(key)` removes the key.
+A key that has no value still gives `true`.
+
+### List the keys
+
+`NomNomz.api.storage.list(prefix)` gives the keys of the channel, sorted by key.
+With a prefix, it keeps only the keys that start with it, so `storage.list('hugs.')` gives the keys of the hug script.
+Leave out the prefix for every key.
+
+### Storage in a test run
+
+**Run & test** in the [code editor](/reference/code/code-editor#test-a-script) stores and deletes nothing.
+It records each `storage.set` and `storage.delete`, checks the key and the size of the value, and then gives `true`.
+Reads run for real, so `storage.get` and `storage.list` give the channel's real values.
+
+## Fetch a web page
+
+`NomNomz.api.http.fetch(url)` sends a `GET` request to an `https` address and gives the response body as text.
+
+The host of the address must be on the channel's **Approved hosts** list on the **Webhooks** settings page, and switched on there.
+The host must match exactly, so `api.example.com` and `example.com` are two entries.
+[Approve a host first](/reference/integrations/webhooks-and-event-feeds#approve-a-host-first) shows how to add one.
+
+| What happens | Result |
+| --- | --- |
+| The address is not a full `https` address | `null`, code `invalid_argument` |
+| The host is not approved, or switched off | `null`, code `refused` |
+| The server answers with an error status, such as 404 | `null`, code `upstream_failed` |
+| The request is blocked or fails before an answer | `null`, code `upstream_failed` |
+| The run would pass its data limit | `null`, code `limit_exceeded` |
+
+One run may send and receive 256 KB in total over all its fetches, the address and the response body included.
+
+`NomNomz.api.http.fetch` only reads a page.
+To send a `POST`, set headers, or read the status of an error answer, use the standard `fetch`.
+It needs the same grant and the same approved hosts and shares the same data limit, as [Script basics](/reference/code/sdk-script-basics#fetch) shows.
+
+A test run sends these requests for real, so test a fetch against an address that only reads.
+
+## Schedule a pipeline
+
+`NomNomz.api.schedule.pipeline(name, delaySeconds, variables, dedupeKey)` runs a saved pipeline of the channel once, after a delay.
+The name matches without regard to capital letters, and the pipeline must be switched on.
+A pipeline that is not found gives `false` and the code `not_found`.
+
+| Value | Meaning |
+| --- | --- |
+| `delaySeconds` | Rounded up to whole seconds, then held between 1 second and 24 hours. |
+| `variables` | Optional. An object of text values that become the pipeline variables of that run. |
+| `dedupeKey` | Optional. A new schedule with the same key replaces the run that still waits, with the new delay and variables. |
+
+The waiting run is saved, so it survives a restart of the bot.
+It starts within about 5 seconds after its delay.
+
+The run belongs to the viewer who started the script, but it has no chat message of its own.
+Pass every value the pipeline needs, such as the viewer's name, in `variables`, and do not count on a reply to the original message.
+A `dedupeKey` holds for the whole channel, so use a key that names the script and, when it matters, the viewer.
+
+This script switches a viewer's voice back after five minutes, through a pipeline called "voice-reset" that you made first:
+
+```js
+const viewer = NomNomz.api.user.get();
+
+NomNomz.api.schedule.pipeline(
+  'voice-reset',
+  300,
+  { viewer: viewer.username },
+  'voice-reset.' + viewer.id
+);
+```
+
+The pipeline reads `viewer` as a pipeline variable.
+When the same viewer runs the script again within those five minutes, the waiting reset moves to five minutes from then instead of running twice.
+
+A test run only records the schedule.
+It checks the name, the delay and the variables, and gives `true`; a pipeline that does not exist shows only in a real run.
+
+## How stream numbers are counted
+
+<details>
+<summary>Sources, bans and gifts</summary>
+
+| Numbers | Counted from |
+| --- | --- |
+| Chat and commands | The recorded messages and command uses. |
+| Redemptions | The recorded reward redemptions. |
+| Song requesters | The song request history. |
+| Follows, subscriptions, cheers and raids | The recorded channel events, at the time each one happened. |
+| Peak viewers | The larger of the stream's saved peak and the viewer counts sampled while it was live. |
+
+A banned person is left out of the chat, command, redemption, song request and channel event counts.
+The newest ban or unban in the moderation history decides.
+When there is no history for that person, the channel's ban list decides.
+A timeout is not a ban, and a viewer who was unbanned counts again.
+
+`subs.gift` adds up the gift batches.
+`gifters` compares each gifter's batch total with their number of single gift notices, and uses the larger one.
+That way the same gifts never count twice.
+`subs.gift` and `gifters` can differ when one of those records is missing.
+
+</details>
+
+## Troubleshooting
+
+::Troubleshooting
+
+**The run stops with an error such as "storage.get needs a key".**
+A required value was left out or is `null`.
+You may leave out `id`, `userId`, `userIdOrLogin`, the `options` of `stats.stream`, `prefix`, `variables` and `dedupeKey`, and every other value is required.
+
+**`user.lookup` gives `null`.**
+With the code `invalid_argument`, the text is not a login: a login has at most 25 letters, digits and underscores.
+With the code `limit_exceeded`, the run already asked Twitch 3 times.
+
+**`reward.get` gives `null`, or `reward.update` gives `false`, with the code `not_found`.**
+You may have passed the reward's Twitch id, such as the value of `reward.id` in a redemption.
+Pass the reward's title, or the `id` that `reward.get` gave you.
+
+**`hypeTrain` is missing although a hype train ended.**
+The stream numbers do not count the hype trains the bot sees while you stream, so the metric stays absent.
+Run a script from the **Hype train ends** [event response](/reference/automation/event-responses) instead, and read the final level with `bot.getVar('hype_train.level')`.
+
+**`storage.set` gives `false`.**
+`NomNomz.lastError.message` names the limit.
+The size limit counts bytes, and an emoji or a non-English character often takes more than one.
+When the channel already holds 200 script keys, you can still replace a key that exists, but a new one is refused.
+Other data the bot keeps for the channel does not count toward the 200.
+A test run does not notice a full channel.
+
+**`storage.get` gives `null` without an error code.**
+The key has no value, or it is longer than 128 characters.
+
+**A stored count falls behind when many people use the script at once.**
+Reading and writing are two separate calls.
+When two runs read the same count before either one writes, one of the two additions is lost.
+
+**The dashboard shows "A script calls a host that is not allowed".**
+A saved script names an `https` address whose host is not approved.
+The message names the host and the scripts that use it.
+
+**A scheduled pipeline never ran.**
+Check whether the bot was off when the run was due.
+A run that is more than 10 minutes late is dropped.
+
+::
+
+## Related pages
+
+- [Script basics](/reference/code/sdk-script-basics)
+- [How a script runs](/reference/code/how-a-script-runs)
+- [Currency and balances](/reference/economy/currency-and-balances)
+- [Channel-point rewards](/reference/automation/rewards)
+- [Webhooks and event feeds](/reference/integrations/webhooks-and-event-feeds)
+- [SDK types and payloads](/reference/code/sdk-contracts)

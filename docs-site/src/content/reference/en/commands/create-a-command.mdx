@@ -1,0 +1,309 @@
+---
+title: Create a command
+description: Make a chat command, change what triggers it and what the bot answers, and switch it off, copy it or delete it.
+---
+
+Commands live on the **Commands** page in the dashboard, under the **Channel commands** tab.
+A new command is on the moment you create it.
+
+## Before you start
+
+By default, a **Moderator**, **Lead moderator**, **Editor** or **Broadcaster** can make and change commands.
+The broadcaster can change who may do this on the [Permissions](/reference/settings/permissions) page.
+A **VIP** can be allowed to see the list, but not to change it.
+Someone who can only see the list gets no switches and no editor.
+
+While you're offline, only the broadcaster, moderators and lead moderators get an answer from a command.
+An **Editor** who is not also a moderator gets no answer then, and neither do viewers.
+To let everyone use commands while you're offline, turn on **Keep commands and rewards on while offline** in [Bot basics](/reference/settings/bot-basics-and-personality).
+
+## Create a command
+
+Start with a plain reply that holds your stream times.
+Leave the other fields of the dialog at their defaults until the bot answers in chat.
+
+The name must have no spaces, be at most 100 characters long, and be different from every other channel command.
+You leave out the `!`: with the channel's usual prefix, chat types `!schedule` for the name `schedule`.
+The dialog makes the name lowercase and drops a leading `!`, so `!Schedule` is saved as `schedule`.
+The editor has no field for the name, so check the spelling before you create the command.
+A channel command can also share its name with one of the bot's system commands.
+Which one answers is on [Built-in commands](/reference/commands/built-in-commands#copies-of-a-built-in-command).
+
+1. Open **Commands** in the sidebar.
+   The page opens on the **Channel commands** tab.
+2. Choose **New command** at the top of the page.
+3. Type `schedule` in **Name**.
+4. Leave **Reaction** on **Text**, and write your times in **Reply**.
+   For example: `I stream on Tuesdays and Thursdays at 19:00 Amsterdam time.`
+5. Choose **Create command**.
+   The new command opens in the editor, already switched on.
+
+Now type `!schedule` in your channel's chat, and the bot answers with your reply.
+If you're offline, test as the broadcaster or a moderator.
+
+If the bot refuses the command, the dialog stays open and tells you why.
+
+### Start from a ready-made command
+
+While the channel has no commands, the list offers **Make the first command** and six ready-made ones: `!discord`, `!hydrate`, `!lurk`, `!rules`, `!schedule` and `!socials`.
+Choose one, and the bot creates it, switches it on and opens it in the editor.
+The replies of `!discord` and `!socials` hold example links, so put your own links in and choose **Save changes** right away.
+
+A new channel usually has commands already.
+The bot adds `!8ball`, `!hug`, `!slap`, `!ping`, `!rps` and `!compliment` for you, and you can change or delete them like any other command.
+
+### Other kinds of reply
+
+**Reaction** is the same choice in the **New command** dialog and in the editor.
+
+| **Reaction** | What the bot does | What you fill in |
+| --- | --- | --- |
+| **Text** | Sends one fixed reply. | **Reply**, up to 500 characters. |
+| **Random reply** | Picks one reply from your list each time. | **Reply 1**, **Reply 2** and so on. |
+| **Actions** | Runs a [pipeline](/reference/commands/pipelines), which sends its own messages. | The pipeline to run. |
+| **Code script** | Runs a [code script](/reference/code/scripts), which sends its own messages. | **Script**. |
+
+For **Random reply**, the **New command** dialog holds the lines, and **Add a reply** adds one.
+In the editor, the **Random replies** field counts the lines:
+
+1. Choose **Edit replies**.
+2. Change the lines, or choose **Add a reply** for a new one.
+   **Use the replies of !name** copies the lines of another random-reply command, and that other command stays as it is.
+3. Choose **Use these replies**.
+4. Choose **Save changes** in the footer.
+
+For **Actions**, open the picker and choose a pipeline under **Pipelines**.
+**Create a new pipeline** in the picker makes an empty one, named after the command.
+**Add actions instead**, under the picker, makes one from the first action you choose.
+The steps show under the picker, and you can change them there or choose **Open in the pipeline editor**.
+
+For **Code script**, choose a script under **Script**.
+**Open this script** takes you to its code.
+A script marked "(off)" is switched off, so switch it on before chat uses the command.
+If the channel has no scripts yet, people who may write them see **Create a script** here.
+
+A reply can also hold helpers.
+Put `{stream.game}` in a reply, and the bot swaps in your current category each time the command runs.
+Every helper is listed on [Variables and templates](/reference/commands/variables-and-templates).
+A list of lines that several commands share is a [pick list](/reference/commands/pick-lists).
+
+## Change a command
+
+1. Choose the command in the list.
+2. Change the fields you want.
+   The footer counts them, for example "2 unsaved changes".
+3. Choose **Save changes** at the right of the footer.
+   The count leaves the footer.
+
+**Discard**, next to **Save changes**, puts every field back as it was saved.
+If the bot refuses a change, the editor shows the reason and keeps your edits in the form.
+
+**Save changes** also saves the steps you changed under **Actions**.
+That changes the pipeline itself, so everything else that runs it changes too.
+
+| Field | What it sets | Default |
+| --- | --- | --- |
+| **Who can use it** | The lowest role that may run the command. | **Everyone** |
+| **Reaction** | How the bot answers, as in [Other kinds of reply](#other-kinds-of-reply). | **Text** |
+| **Send the reply to** | **Twitch chat**, **Chat overlay**, **Both** or **Nowhere**. | **Twitch chat** |
+| **Read it aloud** | The reply also plays as speech on your stream, but only when it goes to **Twitch chat** or **Both**. | Off |
+| **Trigger and cooldowns** | A group you open: **Prefix**, **Match**, **Chat cooldown (seconds)** and **Per-person cooldown (seconds)**. | **Prefix** at **Channel default**, **Match** at **Starts with**, and both cooldowns at 0, shown as "No cooldown" |
+
+**Send the reply to** and **Read it aloud** show only for **Text** and **Random reply**.
+The roles and the two cooldowns are explained on [Cooldowns and permissions](/reference/commands/cooldowns-and-permissions).
+
+### Show the reply on your chat overlay
+
+With **Send the reply to** at **Chat overlay** or **Both**, the reply shows on the overlay as a bot line, with "requested by" and the viewer's name.
+You can then set how that line looks:
+
+| Setting | What it does |
+| --- | --- |
+| **HTML** | Shows HTML markup from your reply. The bot removes unsafe markup first. |
+| **Highlight**, under **Look** | Colors the left edge and the background of the line. The default adds no color. |
+| **Size**, under **Look** | **Normal** or **Large**. |
+| **Show time**, under **Look** | How long the line stays, up to 2:00. At 0:00, the overlay's own show time counts. |
+
+The **New command** dialog has the same settings.
+
+### Test a command that runs a pipeline
+
+Once a command with a pipeline is saved, people who may change pipelines see **Test run** in the footer.
+It runs the saved steps with sample values and shows what the bot would say.
+Nothing is sent, played or paid out.
+Edits you have not saved are not in the test.
+
+### Go back to the preset
+
+A command the bot added for you, such as `!hug`, also has **Reset to preset** in the footer.
+It lists the settings that go back to the preset before you confirm.
+The command keeps its name, and it stays on or off as it was.
+The steps are under [Reset to the preset](/reference/commands/cooldowns-and-permissions#reset-to-the-preset).
+
+## Choose what triggers it
+
+Open **Trigger and cooldowns** in the editor.
+It holds two choices: **Prefix** and **Match**.
+
+With **Prefix** you choose what chat types before the name.
+
+| **Prefix** | Chat types |
+| --- | --- |
+| **Channel default** | The channel's **Command prefix** from Bot basics, then the name. It is `!` when the channel has set none. |
+| **Custom** | Your own **Custom prefix**, up to 8 characters, then the name. |
+| **None** | The name alone. |
+
+With **Match** you choose how the message must look, and letter case never matters.
+
+| **Match** | The command runs when the message |
+| --- | --- |
+| **Starts with** | begins with the prefix and the name, then a space or nothing. This is the default. |
+| **Exact** | is the prefix and the name, and nothing else. |
+| **Contains** | has the prefix and the name as a whole word anywhere. |
+| **Regex** | fits the pattern in **Regex pattern**. |
+
+The **New command** dialog has the same **Prefix** and **Match** choices, so you can set them before you create the command.
+
+Only **Starts with** passes the text after the name on to the command.
+Keep it when a reply uses what the viewer typed, such as the name after `!hug`.
+
+With **Regex**, the bot ignores the prefix and the name and tests only your pattern against the whole message.
+So the pattern has to hold your channel's **Command prefix** itself.
+
+### Answer to two words
+
+This makes one command answer both `!schedule` and `!times`.
+The example uses `!` because that is the usual **Command prefix**.
+If your channel uses a different one, type your prefix where the pattern has `!`.
+A prefix such as `?`, `.` or `$` has its own meaning in a pattern, so put a `\` before it, as in `^\?(schedule|times)$`.
+
+1. Choose the command in the list.
+2. Open **Trigger and cooldowns**.
+3. Set **Match** to **Regex**.
+4. Type this pattern in **Regex pattern**:
+
+   ```text
+   ^!(schedule|times)$
+   ```
+
+5. Choose **Save changes**.
+6. Type `!schedule` and then `!times` in chat.
+   The bot answers both, unless a cooldown holds the second one.
+
+The `|` separates the two words.
+The `^` ties the pattern to the start of the message, and the `$` ties it to the end.
+Without them, a message such as `is it !times today` also runs the command.
+Because of the `$`, a message with more text after the word, such as `!schedule please`, does not run the command.
+
+A custom prefix or a regex pattern left empty stops the save.
+The dialog shows "Fill in the custom prefix or the regex pattern you picked.", and in the editor you cannot choose **Save changes** until you fill it in.
+
+## Switch a command off
+
+Each row in the list has a switch, and the editor has the same switch, **Enabled**, at the top.
+Both save at once, without **Save changes**.
+A command that is switched off stays in the list, marked **Off**, and answers nobody.
+Switch it on again the same way.
+
+The bot refuses to switch a command off while a reward, a timer or another item still runs it.
+The switch flips back, and "A change was not saved" appears.
+That message does not say which items run the command, so look for the command on the five pages in this table.
+Move or remove each item that runs it, then switch the command off.
+
+| Kind of item | Sidebar page |
+| --- | --- |
+| rewards | **Channel points** |
+| timers and chat triggers | **Triggers and timers** |
+| event responses | **Event responses** |
+| giveaways | **Giveaways** |
+| catalog items | **Economy** |
+
+A run that a pipeline scheduled for later also blocks the switch while it still waits.
+No page lists these runs.
+Wait until the run has fired, then switch the command off.
+
+## Copy a command
+
+Open the command and choose **Duplicate** in the footer.
+A copy named after the command with `-copy` at the end opens in the editor.
+For `schedule`, the copy is `schedule-copy`, and chat types `!schedule-copy`.
+
+The copy starts switched off, and its reply goes to **Twitch chat**.
+It keeps the other saved settings, but not the aliases, which are extra names a command answers to.
+Edits you have not saved are not in the copy.
+A copy of a **Regex** command has the same pattern, so change the pattern before you switch the copy on.
+If a command with that name already exists, the bot refuses the copy and the editor shows why.
+
+## Delete a command
+
+1. Open the command and choose **Delete** at the left of the footer.
+   The dialog asks "Delete !schedule?" and warns: "The command is removed for good. Chat can no longer use it."
+2. Choose **Delete command**.
+   The editor closes and the command leaves the list.
+
+The pipeline or script that the command ran stays in your channel.
+
+While items still run the command, the dialog does not open.
+The editor names each kind of item, how many there are and up to five of their names.
+Move or remove them on their own page, from the table under [Switch a command off](#switch-a-command-off), then delete again.
+For a scheduled run that still waits, wait until it has fired, then delete again.
+
+## Find a command
+
+**Search commands** finds a command by its name or an alias, with or without the `!`.
+When nothing matches, **Create a command** opens the **New command** dialog.
+**Sort by** puts the list in the order **Most used** or **A to Z**, and you can turn the order around.
+
+Each row shows how often the command was used and its kind: **Text reply**, **Random reply**, **Pipeline** or **Code script**.
+A row marked **Repeats** has the same name or alias as a system command.
+**Move copies to system**, above the list, deletes every command marked **Repeats** for good.
+Read [Copies of a built-in command](/reference/commands/built-in-commands#copies-of-a-built-in-command) before you use it.
+
+The commands that come with the bot are on the **System commands** tab.
+[Built-in commands](/reference/commands/built-in-commands) explains how to change them.
+
+## Limits
+
+A channel can have up to 1,500 channel commands.
+One command can have up to 100 random replies.
+
+## Troubleshooting
+
+::Troubleshooting
+
+**The command does nothing in chat.**
+Check these, in order:
+
+1. The switch in the list. A command marked **Off** answers nobody.
+2. The prefix and the match. They must fit the message chat typed.
+3. **Send the reply to**. **Chat overlay** and **Nowhere** send nothing to Twitch chat.
+4. Whether you are live. While you're offline, only the broadcaster, moderators and lead moderators get an answer, unless **Keep commands and rewards on while offline** is on.
+5. A running chat game. While a game uses the same word, the word goes to the game.
+
+**A command with a regex pattern never answers.**
+Look for a mistake in the pattern, such as a bracket that is not closed.
+Start again from the pattern under [Answer to two words](#answer-to-two-words) and change it step by step.
+
+**The bot answers that the command needs a role or is on cooldown.**
+Change **Who can use it** or the cooldown of the command.
+Both are on [Cooldowns and permissions](/reference/commands/cooldowns-and-permissions).
+
+**The bot answers that the command has nothing set up to run yet.**
+The pipeline of the command is missing, switched off or was never saved.
+Open the command and check the pipeline under **Actions**.
+
+**The bot answers that the command hit a snag.**
+A step or the script failed, or the reply did not reach chat.
+For a pipeline, choose **Test run** in the footer to see what each step does.
+
+::
+
+## Related pages
+
+- [Built-in commands](/reference/commands/built-in-commands)
+- [Variables and templates](/reference/commands/variables-and-templates)
+- [Cooldowns and permissions](/reference/commands/cooldowns-and-permissions)
+- [Pick lists](/reference/commands/pick-lists)
+- [Pipelines](/reference/commands/pipelines)
+- [Permissions](/reference/settings/permissions)
+- [Connect platforms](/reference/getting-started/connect-platforms)

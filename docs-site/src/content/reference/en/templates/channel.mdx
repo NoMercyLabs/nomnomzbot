@@ -1,0 +1,172 @@
+---
+title: Channel helpers
+description: The template helpers that name your channel and read its counts, profile, settings, raids and live status, whoever runs the command.
+---
+
+A channel helper reads your channel, never the person who triggered the reply.
+To name your channel in a command and link to it on Twitch, write the reply like this:
+
+```
+Follow {channel} at {platform.link.twitch}
+```
+
+When a moderator runs that command, the reply still names your channel and links to it, not to the moderator's.
+
+`{platform.link.twitch}` gives the whole address, and it is the same in Twitch, Kick and YouTube chat.
+It is one of the [platform helpers](/reference/templates/platform), where you also find the links to your Kick and YouTube channels.
+
+You can use the helpers on this page in commands, event responses, timers, pipelines, Discord notifications and webhooks.
+The ones under [Discord notifications](#discord-notifications) work only there, and `{channel.url}` is one of them.
+If your bot also answers in Kick or YouTube chat, some helpers [give something else there](#in-kick-and-you-tube-chat).
+For how braces work, read [Variables and templates](/reference/commands/variables-and-templates).
+
+## Name and ID
+
+In Twitch chat, these come from your Twitch channel.
+
+| Helper | What it gives | Example |
+| --- | --- | --- |
+| `{channel}` | Your channel's login name, the one in your Twitch link | `example_channel` |
+| `{channel.display}` | The same login name | `example_channel` |
+| `{streamer}` | The same login name | `example_channel` |
+| `{channel.mention}` | Your login name with an `@` in front, to mention your channel in chat | `@example_channel` |
+| `{channel.id}` | Your channel's Twitch ID, a number, not a name | `123456789` |
+
+None of these gives your display name with its own capitals.
+When the capitals matter, type the name into the reply yourself.
+
+## Channel settings
+
+These read your channel's settings in the bot.
+
+| Helper | What it gives | Example |
+| --- | --- | --- |
+| `{channel.language}` | Your channel's language code, `en` when none is set | `en` |
+| `{channel.timezone}` | Your channel's time zone, `UTC` when none is set | `Europe/Amsterdam` |
+| `{channel.localTime}` | The time now in your channel's time zone, on a 24-hour clock | `15:30` |
+| `{channel.personality}` | The personality the bot uses in your channel | `Informative` |
+| `{channel.prefix}` | The prefix your commands start with | `!` |
+
+## Counts
+
+These come from your Twitch channel, except the two that name YouTube.
+
+| Helper | What it gives | Example |
+| --- | --- | --- |
+| `{channel.followers}` | How many followers your channel has, with a thousands separator | `1,234` |
+| `{channel.followers.compact}` | The same count, short, with one decimal at most: k for thousands, M for millions | `1.2k` |
+| `{channel.subs}` | How many subscribers your Twitch channel has | `80` |
+| `{channel.subs.youtube}` | How many subscribers your YouTube channel has, with a thousands separator | `1,234` |
+| `{channel.members}` | How many members your YouTube channel has | `12` |
+| `{channel.editors.count}` | How many editors your channel has | `2` |
+| `{channel.mods.count}` | How many moderators your channel has | `6` |
+| `{channel.vips.count}` | How many VIPs your channel has | `4` |
+
+## Profile
+
+These come from your Twitch channel.
+
+| Helper | What it gives | Example |
+| --- | --- | --- |
+| `{channel.tags}` | Your channel's tags, separated by commas | `English, Coding` |
+| `{channel.ccls}` | Your channel's content labels, separated by commas | `MatureGame` |
+| `{channel.isBranded}` | `true` when your stream is marked as branded content, otherwise `false` | `false` |
+| `{channel.team}` | The name of your Twitch team; with more than one team, the first one Twitch lists | `SampleTeam` |
+| `{channel.vod.latest}` | The link to your latest past broadcast | `https://www.twitch.tv/videos/123` |
+| `{channel.vod.latest.title}` | The title of your latest past broadcast | `Chill Saturday` |
+| `{channel.age}` | How old your Twitch account is, in years and months | `6 years, 2 months` |
+
+Content labels are the Twitch warnings on your stream, such as drugs, gambling or profanity.
+`{channel.ccls}` gives them as Twitch names them, for example `DrugsIntoxication` or `ProfanityVulgarity`.
+Twitch adds `MatureGame` itself, from your category.
+
+## Raids
+
+These read the raids the bot has on record for your channel, from the raids it saw come in and go out.
+
+| Helper | What it gives | Example |
+| --- | --- | --- |
+| `{channel.raids.outCount:login}` | How many times your channel raided the channel you name | `3` |
+| `{channel.raids.inCount:login}` | How many times the channel you name raided yours | `5` |
+| `{channel.raids.lastOut}` | The display name of the channel you raided most recently | `OtherStreamer` |
+| `{channel.raids.lastIn.at}` | The date of the most recent raid into your channel, as year-month-day in UTC | `2026-10-24` |
+
+The two counts are the only channel helpers that need an input.
+Put the other channel's login name after a colon, as in `{channel.raids.inCount:otherstreamer}`.
+An `@` in front of the name is fine.
+
+The last-raid helpers take no name, and give your most recent raid in that direction with any channel.
+
+## Live status
+
+| Helper | What it gives | Example |
+| --- | --- | --- |
+| `{status}` | `live` while your stream is live, otherwise `offline` | `live` |
+
+In a shoutout reply, `{status}` is about the channel you shout out, not yours.
+
+## Discord notifications
+
+These six are filled in only in a Discord notification, and some only in certain posts.
+
+| Helper | What it gives | Which posts | Example |
+| --- | --- | --- | --- |
+| `{channel.url}` | The link to your Twitch channel | Every post | `https://www.twitch.tv/example_channel` |
+| `{channel.login}` | Your login name in lowercase, the name inside that link | Every post | `example_channel` |
+| `{channel.avatar}` | The link to your profile picture | Every post | `https://static-cdn.jtvnw.net/jtv_user_pictures/example_channel.png` |
+| `{channel.name}` | Your channel's name on the platform you stream on; on Twitch, your display name with its own capitals | Go-live and stream-end posts | `Example_Channel` |
+| `{channel.title}` | Your stream title | Go-live posts | `Cozy coding night` |
+| `{channel.game}` | Your stream category | Go-live posts | `Just Chatting` |
+
+A post about your Kick or YouTube stream still gets the link, login name and picture of your Twitch channel.
+The name, title and category come from the stream the post is about.
+
+A command, event response or timer that uses one of the six is not saved, and the error says where the helper works.
+
+## In Kick and YouTube chat
+
+A command or event response that runs in Kick or YouTube chat reads your channel on that platform.
+`{channel}`, `{channel.display}`, `{streamer}` and `{channel.mention}` then give your channel's name there, and `{status}` tells whether you are live there.
+That name can differ from your Twitch login, so don't build a Twitch link from `{channel}`.
+Use `{platform.link.twitch}` instead.
+
+The settings helpers give the same values in every chat.
+
+Keep the ID, count, profile and raid helpers for replies in Twitch chat.
+In the other two, `{channel.id}` is not your Twitch ID, and most of the counts and profile helpers print as typed, including the two YouTube counts.
+
+## Text that viewers type
+
+`{channel}`, `{channel.display}` and `{streamer}` also work in text that viewers type after a command or in a reward input.
+That needs the **Viewer Templates** feature, in the **Chat** area of [Features](/reference/settings/features), which is on by default.
+The viewer also needs the template permission, which subscribers and higher hold by default.
+For anyone else, the text stays exactly as they typed it.
+
+## When a helper gives something unexpected
+
+A helper with no value to give prints exactly as you typed it, braces and all.
+A few leave an empty spot or give `0` instead.
+
+| What you see | Cause |
+| --- | --- |
+| A count or profile helper prints as typed | The reply went to Kick or YouTube chat, or Twitch gave no answer |
+| A YouTube count prints as typed | The reply went to Kick or YouTube chat, or YouTube gave no answer |
+| `{channel.age}` gives the wrong age | The reply went to Kick chat, where the helper can pick up another Twitch account |
+| `{channel.age}` gives days, hours or minutes | Your Twitch account is less than a month old |
+| A YouTube count is a little behind | It can be up to 5 minutes old |
+| `{channel.subs.youtube}` prints as typed | No YouTube account is connected, or you hide the count on YouTube |
+| `{channel.members}` prints as typed | No YouTube account is connected, or YouTube does not show its members |
+| `{channel.team}` prints as typed | Your channel is in no Twitch team |
+| `{channel.vod.latest}` or `{channel.vod.latest.title}` prints as typed | You have no past broadcast |
+| `{channel.tags}` or `{channel.ccls}` gives nothing | Your channel has no tags, or no content labels |
+| A raid count prints as typed | The login name after the colon is missing |
+| A raid count gives `0` | The bot has no raid on record with that channel, the reply went to Kick or YouTube chat, or Twitch could not find the name at that moment |
+| `{channel.raids.lastOut}` or `{channel.raids.lastIn.at}` prints as typed | There is no raid on record in that direction yet, or the reply went to Kick or YouTube chat |
+| `{channel.name}`, `{channel.title}` or `{channel.game}` prints as typed in a Discord post | The post is not one of those listed for that helper |
+| `{channel.url}` gives a Kick link in a Discord post | You have no Twitch channel in the bot, and the post is about your Kick channel |
+| `{channel.url}` gives nothing in a Discord post | You have no Twitch channel in the bot, and the post is about your YouTube channel |
+| `{channel.avatar}` gives nothing in a Discord post | You have no profile picture |
+
+When a link or picture field of a Discord embed ends up empty, the bot leaves that field out and still sends the post.
+
+Back to [Template helpers](/reference/templates/overview).

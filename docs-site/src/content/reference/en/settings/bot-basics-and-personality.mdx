@@ -1,0 +1,247 @@
+---
+title: Bot basics and personality
+description: Set the command prefix, language, timezone, offline behavior and activity levels, pick the reply voice and switch on greetings.
+---
+
+The bot's command prefix, language and timezone are on **Bot basics**, and the tone of its replies is on **Bot personality**.
+Choose **Settings** in the sidebar to find both, as the [dashboard tour](/reference/getting-started/dashboard-tour) shows.
+A saved change reaches chat at once, with no restart.
+
+Only the broadcaster can open these two pages.
+A moderator does not see them in the sidebar, and you cannot give anyone else access to them.
+[Permissions](/reference/settings/permissions) explains the roles.
+
+Both pages change the channel that is open in the [channel switcher](/reference/getting-started/dashboard-tour#the-channel-switcher).
+Check that it shows your channel before you start.
+
+## Commands and language
+
+Nothing on the **Commands and language** card is saved until you choose **Save**.
+To change the prefix:
+
+1. Open **Bot basics**.
+2. Type the new prefix in **Command prefix**.
+   It takes one to five characters with no spaces, and **Save** stays off until it fits.
+3. Leave the other fields as they are, and choose **Save**.
+
+The page shows "Basics saved.", and chat uses the new prefix from the next message on.
+Your language, timezone and greetings stay as they were.
+
+Viewers get no answer to commands while you are offline, unless **Keep commands and rewards on while offline** is on.
+So when you are not live, test the new prefix as yourself or as a moderator.
+
+**Language** and **Timezone** are on the same card.
+Pick a new value from its list and choose **Save** in the same way.
+
+## Reply voice
+
+The tone is saved the moment you pick it, so there is no save button.
+
+1. Open **Bot personality**.
+2. Choose a tone on the **Reply voice** card.
+
+The next reply the bot writes in chat already uses the new tone.
+
+| Tone | What it sounds like |
+| --- | --- |
+| **Informative** | Clear, helpful and polite. This is the default. |
+| **Friendly** | Warm, wholesome and encouraging. |
+| **Sassy** | Witty, teasing and playful, never mean. |
+| **Hype** | High energy, capital letters and emotes. |
+| **Chill** | Laid back and minimal. |
+
+The tone sets the wording of the lines the bot writes for you:
+
+- the replies of the [built-in commands](/reference/commands/built-in-commands) and of song requests,
+- the notice when one of your own commands is on cooldown, is not allowed for that viewer, fails, or has nothing set up to run,
+- an [event response](/reference/automation/event-responses) that has no text of its own,
+- a shoutout when you have not written your own shoutout text,
+- the bot's announcements when a chat game round opens, pays out or is called off, such as the [drop game](/reference/economy/leaderboards-and-games#play-the-drop-game), and the line that tells players how long to wait for the next round,
+- the reply when the bot refunds a [channel point reward](/reference/automation/rewards) because the viewer may not use it or it has nothing to run,
+- the mass ban notices the bot posts in chat when a mass ban is asked for, starts, finishes, or lacks the Twitch permission to restrict accounts,
+- the notice when the bot loses its connection to your Twitch events, and the one when it is back,
+- the notice the bot posts in your live chat when the bot itself stops.
+
+The reply you wrote for your own command, and any other reply where you wrote the text, keeps your words.
+The tone changes only the written words in chat.
+It does not change how [text to speech](/reference/audio/text-to-speech) sounds.
+
+Each tone has its own set of lines, and the bot picks one at random each time.
+Where a tone has no line of its own for a reply, the bot uses the **Informative** line.
+
+**Reset to defaults** goes back to **Informative** straight away.
+It is off while **Informative** is already picked.
+
+## Everything on Bot basics
+
+**Discard changes** puts every field on the card back to what is saved.
+
+| Setting | What it does | Default |
+| --- | --- | --- |
+| **Command prefix** | What chat types before a command name, such as `!` in `!hug`. One to five characters, no spaces. | `!` |
+| **Bot line marker** | A mark the bot puts in front of every line it posts through your own account. Up to four characters, no spaces. | Empty, so no mark |
+| **Language** | The language of the bot's built-in replies. | Your Twitch channel's language |
+| **Timezone** | The time zone for schedules and for the times the bot writes in its replies. | Not set, so chat times are in UTC |
+| **Join chat automatically** | Whether the bot listens to your Twitch chat and channel events. | On |
+| **Keep commands and rewards on while offline** | Whether viewers can use commands, and your rewards stay on, while you're not live. | Off |
+| **Casual from** | Messages a viewer needs before they stop counting as new. | 10 |
+| **Regular from** | Messages a viewer needs to count as regular. | 100 |
+| **Veteran from** | Messages a viewer needs to count as veteran. | 500 |
+
+### Command prefix
+
+Every command that uses the channel prefix follows this setting, the [built-in commands](/reference/commands/built-in-commands) included.
+Change `!` to `?`, and chat types `?hug` from then on.
+A message that starts with `!hug` gets no answer.
+A command with its own **Custom prefix** keeps that prefix, as [Create a command](/reference/commands/create-a-command) explains.
+
+### Bot line marker
+
+The marker shows only while the bot types through your own account.
+When the bot posts through a separate [bot account](/reference/getting-started/bot-account), that account's name already tells viewers who is talking, so the bot leaves the marker off.
+Lines you send yourself from the dashboard as the broadcaster never get the marker either.
+
+The bot puts the marker straight in front of the first word, with no space.
+A marker of `🤖` turns "Thanks for the follow!" into "🤖Thanks for the follow!".
+The field holds four characters, and an emoji takes two or more of them, so a marker fits one or two emoji.
+
+### Language
+
+The bot starts with the language your Twitch channel is set to.
+The list offers each language the dashboard speaks, named in that language: **English** and **Nederlands**.
+If your channel's language is another one, it is on the list too, and the bot's built-in replies stay in English for it.
+
+Built-in replies use the text written in your language where it exists, and English where it does not.
+Your own commands and replies keep the words you wrote.
+
+### Timezone
+
+The list starts with the zone your browser reports, under "Detected", and you can type to search the rest.
+The bot uses this zone for your schedule and for the times it writes in chat.
+While no zone is saved, the field shows the detected zone, but the times the bot writes in chat are in UTC.
+Pick your zone from the list and choose **Save** to set it.
+
+### Join chat automatically
+
+When you switch this off and save, the bot stops listening to your Twitch channel straight away.
+It no longer sees chat messages or channel events there, so it answers nothing in that chat.
+When you switch it back on and save, it listens again at once.
+
+### Keep commands and rewards on while offline
+
+With this off, viewers get no answer to any command while you're not live.
+You and your moderators can still use every command, so you can test while offline.
+The data-rights commands listed on [Built-in commands](/reference/commands/built-in-commands) always answer, for everyone.
+
+Your channel-point rewards follow the same switch.
+When your stream ends, the bot turns off every reward it can manage.
+When you go live, it turns those same rewards back on.
+
+A reward you turned off yourself stays off.
+If you switch this on while you're offline, the rewards the bot turned off come back as soon as you save.
+
+### Viewer activity levels
+
+The three numbers under **Viewer activity levels** sort viewers into four levels by how many chat messages they have sent in your channel.
+With the defaults, a viewer with 9 messages is new, 10 makes them casual, 100 regular and 500 veteran.
+You can put a viewer's level in a reply with `{user.activity.level}`, as the [user variables](/reference/templates/user) page shows.
+
+## Greetings
+
+Greetings are on a separate settings page, **Engagement triggers**, which moderators can open too.
+A greeting needs two switches: one on the **Greetings and streaks** card there, and the matching entry on [Event responses](/reference/automation/event-responses) that holds the words.
+
+The bot keeps no record of who chatted before you switch a greeting on.
+In your first live stream after that, every viewer who chats counts as first time, your regulars included.
+The bot greets them as first time as far as **Time between greetings** allows.
+
+<details>
+<summary>Switch on a greeting</summary>
+
+1. Open **Engagement triggers**.
+2. Switch on **First time the bot sees a viewer**, **Back after a break**, or both.
+   Leave **Time between greetings** at its default for now.
+3. Choose **Save changes**.
+   If the bot refuses the change, the reason shows on the card, just above the buttons.
+4. Open **Event responses** and open **Engagement first time chatter** or **Engagement returning chatter**.
+   Both start switched off.
+   Write your greeting, switch the entry on and save it.
+
+Now go live and have someone chat.
+The bot posts your greeting, once for that viewer in this stream.
+
+In the returning greeting, `{engagement.daysSinceLastSeen}` gives the number of calendar days since that viewer last chatted.
+
+| Setting | When it fires | Default |
+| --- | --- | --- |
+| **First time the bot sees a viewer** | The first message the bot ever records from a viewer. | Off |
+| **Back after a break** | A viewer's first message in a stream, when they chatted in an earlier stream the bot recorded. A viewer from yesterday counts. | Off |
+| **Time between greetings** | The bot greets at most one viewer in this many seconds, across both kinds of greeting. Use 0 for no limit. | 5 seconds |
+| **Watch streaks** | Starts the bot's record of who chats in each live stream, and how many streams in a row each viewer chatted. The bot posts no message for it. | Off |
+| **Streak milestones** | A list of counts in streams in a row. **Add milestone** adds a count, and the trash button next to a count removes it. The list is saved, and no message goes out for it. | None |
+
+**Reset to defaults** puts the defaults in the form.
+Nothing changes until you choose **Save changes**.
+
+</details>
+
+## Troubleshooting
+
+::Troubleshooting
+
+**Save stays off on Commands and language.**
+A field breaks a rule, and it is marked in red.
+The **Command prefix** needs one to five characters with no spaces, and it shows no message under it.
+
+Each number under **Viewer activity levels** needs a whole number from 1 to 1,000,000, higher than the one above it.
+A number that breaks a rule gets a red message under it that names the rule.
+
+::
+
+::Troubleshooting
+
+**Save fails with "Some of the input is not valid."**
+The **Bot line marker** holds a space, and a space is not allowed there.
+Take the space out and save again.
+
+::
+
+::Troubleshooting
+
+**Save changes stays off on Greetings and streaks.**
+The page shows "Fix the numbers marked in red to save."
+**Time between greetings** needs a whole number of 0 or more.
+Each count under **Streak milestones** needs a whole number of 1 or more.
+
+::
+
+::Troubleshooting
+
+**A viewer chats but the bot posts no greeting.**
+Check these causes:
+
+- You are not live. Messages sent while you're offline are not counted.
+- The matching entry on [Event responses](/reference/automation/event-responses) is switched off.
+- The viewer already chatted in this stream.
+- Another greeting went out in the last few seconds, as set by **Time between greetings**.
+
+With the default of 5 seconds, two viewers who chat two seconds apart get one greeting between them.
+The second viewer still counts as seen, so the bot does not greet them later in that stream.
+
+::
+
+::Troubleshooting
+
+**A viewer shares a watch streak from Twitch, and the bot does not answer.**
+The **Watch streaks** switch on **Engagement triggers** posts nothing.
+The reply to Twitch's own watch-streak message comes from the **Engagement watch streak** entry on [Event responses](/reference/automation/event-responses), so switch that entry on and write the reply there.
+
+::
+
+::Troubleshooting
+
+**Viewers get no answer to commands while you're offline.**
+That is the default.
+Switch on **Keep commands and rewards on while offline** in **Bot basics**, or test as yourself or a moderator.
+
+::

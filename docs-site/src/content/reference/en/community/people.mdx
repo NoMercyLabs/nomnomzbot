@@ -1,0 +1,397 @@
+---
+title: People
+description: Find anyone in your channel by name, open their profile, and see what the bot knows and what you can do about them.
+---
+
+Open **People** in the sidebar to find anyone the bot has seen in your chat.
+Choose a person and their profile opens beside the list, with what they did in your channel and the buttons to act on them.
+You get the same profile when you choose a name anywhere else in the dashboard.
+Someone whose role cannot open **People** gets a shorter public profile there instead.
+
+By default a **Moderator**, **Lead moderator**, **Editor** or **Broadcaster** can open the page.
+A few parts of a profile, such as giving someone VIP, ask for a higher role.
+[Permissions](/reference/settings/permissions) explains the roles and how to change these defaults.
+
+## Find a person
+
+Type a name in **Search people** above the list.
+The list turns into the matches, each with the avatar, the display name and the login under it.
+Press Enter to open the first match, or choose the one you want.
+The profile opens beside the list.
+
+### Make sure you have the right person
+
+Two people can look almost the same by display name.
+The login is what tells them apart, because a Twitch login belongs to one account only.
+In the search results the login sits under each name, so pick by the login, not by the name or the avatar.
+
+Once a profile is open on this page, the address in your browser carries that login.
+The profile's **Overview** tab also lists their **Twitch ID** under **Identity**.
+Check one of those before you act, especially before **Ban** or **Timeout**.
+
+### See what they did in your channel
+
+The row of numbers at the top of the profile counts what this person did in your channel: **Chat lines**, **Hours watched**, **Commands used**, **Rewards redeemed** and **Watch streak**.
+It sits above the tabs and stays there whichever tab you open.
+To read what they wrote, open the **Chat** tab.
+What moderators did about them is on the **Moderation** tab.
+
+### Find someone your channel has not seen
+
+The search looks at every account the bot knows, not only people from your chat.
+A match your channel has never seen says **Not in this channel** after the login.
+You can still open them, but **Points** and **Data** have little to show.
+
+When the bot does not know the account at all, type the exact login and choose **Look up on Twitch** under the list.
+The bot asks Twitch for that login, saves the account and opens it.
+
+## Open a profile
+
+You can open anyone in the list without searching: choose their row.
+Close the profile with the cross in its corner, with Escape, or with your browser's back button.
+On a phone the profile takes the place of the list, and **Back to the list** above it closes it.
+The address holds the person and the open tab, so you can send a moderator a link that opens the same profile.
+
+When your role can open **People**, the same profile opens in a dialog when you choose a name elsewhere in the dashboard, such as in chat.
+Choose **Open full page** there to see that person on **People**, on the tab you had open.
+
+### What is about the account, and what is about your channel
+
+A profile mixes facts about the account with facts about your channel, so check which kind you are looking at before you act on it.
+
+These belong to the person's Twitch account and are the same in every channel:
+
+- **Twitch account made**, which says how long ago they made it
+- the **Affiliate** or **Partner** badge
+- their pronouns beside the name, from pronouns.alejo.io, with "(set by the channel)" after them when someone typed them in by hand
+- the description from their Twitch profile
+- **Twitch ID**
+- the emotes their own channel offers
+
+A red **New account** badge means the Twitch account is less than 7 days old.
+
+The bot keeps some facts once per person and shows them in every channel that uses it: **Nickname**, **Time zone**, **Other platforms** and **Lurking**.
+So **Lurking** can show because they used the lurk command in someone else's channel.
+
+**Chat color** is their own Twitch color.
+When they never picked one, it is the color the bot gave them in your channel.
+
+The rest is about your channel only.
+**Last seen** and **First seen here** say how long ago the bot last and first noticed them with you.
+**Followed** says how long ago they followed your channel on Twitch, such as "2 years ago".
+The role badges, such as **Moderator**, **VIP** and **Subscriber**, are roles in your channel, and so is the bot's own **Regular** badge.
+The row of numbers, the notes, the history, the points, the standing and the voice are yours too; another channel using the bot sees none of them.
+
+### The profile tabs
+
+| Tab | What it shows |
+| --- | --- |
+| **Overview** | The description from their Twitch profile, **Relationship** with your channel, and **Identity** facts. |
+| **Chat** | **Latest in chat**: their messages here, newest first, grouped by day. **Load older** fetches more. |
+| **Emotes** | **Their channel emotes**, grouped by where they come from. On Twitch they are split into **Follower**, **Tier 1**, **Tier 2**, **Tier 3**, **Bits** and **Other**. Choose one to see it large. |
+| **Moderation** | Notes, moderation history, counts and the ban record. |
+| **Points** | Their wallet and giveaways. |
+| **Data** | Consent, permits, command use, the lines the bot uses for them, quotes and saved data. |
+| **Settings** | How the bot treats them, and their text to speech voice. |
+
+**Relationship** on **Overview** lists only the lines that apply to the person:
+
+- **Lurking**, after they used the lurk command in any channel on this bot
+- **Twitch subscription**, with its tier
+- **Gifted by**
+- **Best watch streak**
+- **Bits cheered**
+- **Raided this channel**
+- **This channel raided them**
+- **Manages the channel as**
+- **Role since**
+
+**Identity** lists **Nickname**, **Chat color**, **Time zone**, **Other platforms** they signed in with, and **Twitch ID**.
+
+## Browse the tabs
+
+The tabs above the list each hold one group.
+The line under **People** shows how many people the tab holds and what it is.
+
+| Tab | Who is in it |
+| --- | --- |
+| **All** | Everyone the bot has seen in your chat, including people who were present but never wrote, plus your moderators. |
+| **Moderators** | People who moderate your channel. |
+| **VIPs** | People who hold the VIP badge on Twitch. |
+| **Twitch subscribers** | People who subscribe to your channel on Twitch. |
+| **Regulars** | People with at least 50 chat messages here, first seen 30 days ago or more. |
+| **New** | People first seen in the last 90 days. |
+| **YouTube members** | People who pay for a membership of your YouTube channel. |
+
+To sort the list, choose **Last seen** or **A to Z** above it.
+The arrow button beside them flips the order.
+On a phone, both sit at the top of the list itself.
+The page remembers your choice the next time you open it.
+
+Scroll down and the next part of the list loads when you reach the end.
+Each row shows the avatar, the name, and **Last seen** with how long ago, or **Not seen yet**.
+A row can also end with a mark.
+
+| Mark | Meaning |
+| --- | --- |
+| A gift icon | **Gifted Twitch subscription**, on the **Twitch subscribers** tab. |
+| A **Banned** badge | The bot has a ban on record for them, even if it was lifted since (see [Ban and unban](#ban-and-unban)). |
+| A shield icon | **Moderator** |
+| A gem icon | **VIP**, on the **VIPs** tab. |
+
+### See your YouTube members
+
+The **YouTube members** tab needs YouTube connected with the **See your channel members** permission allowed, and Google must also give the bot access to the member list.
+[YouTube](/reference/integrations/youtube#allow-the-member-list-and-the-analytics) shows how to allow it.
+
+A YouTube member is a YouTube channel, not someone the bot keeps a profile for.
+So this tab is a table instead of a list, and a row opens no profile.
+It shows **Member**, **Level**, **Member since** and **Months**, with the total, such as "3 members", above it.
+When there are more members than fit, choose **Show more** at the bottom.
+
+When the tab has no members to show, it tells you why.
+
+| The tab says | What it means or what to do |
+| --- | --- |
+| "This channel is not connected to YouTube." | Choose **Open connected services** and connect YouTube. |
+| "The bot may not read your YouTube members yet." | Choose **Open connected services**, then **Reconnect** on the YouTube row and keep **See your channel members** ticked on Google's page. |
+| "Your YouTube channel has no channel memberships." | Memberships are not switched on for your YouTube channel. |
+| "YouTube lists no members for your channel." | Memberships are on, and nobody holds one right now. |
+
+## Read and leave moderation context
+
+The **Moderation** tab is where a moderator looks before acting, and where they leave context for the next one.
+
+**Moderator notes** come first.
+A note records something a ban reason or one message cannot, for example that the team already talked to someone about a recurring problem.
+By default a moderator and up can read, add, edit and delete notes.
+
+1. Type in **Add a note for the other moderators**.
+2. Tick **Pin to the top** if the note should stay first.
+3. Choose **Add note**.
+
+Each note shows its author and date.
+Use the edit button beside a note to change its text or pin and **Save note**, or the delete button to remove it after you confirm.
+
+**Moderation history** lists these actions against the person in your channel, newest first:
+
+- bans and unbans
+- timeouts, with their length
+- warnings, plus **Accepted the warning** when the bot has no record of the warning itself
+- messages that AutoMod held and a moderator then denied
+
+Each entry shows the reason when there was one, the account that acted, and the date.
+When the bot acted, you see the name of the account it acted with.
+**Show older** loads more.
+By default a moderator and up can read it.
+
+**Actions taken** counts their **Timeouts**, **Bans** and **Warnings**, and shows the **Last action** and the **Last warning**.
+**Warning read on** gives the date they accepted that last warning.
+
+Deleted messages, chat filter hits and confirmed reports leave no entry of their own in the history, and **Messages deleted** under **Actions taken** does not count removed messages.
+So an empty history or a 0 there does not mean that nobody ever removed a message from this person.
+
+**Ban history** shows the ban the bot has on record: the reason, or **No reason given**, who banned them, and a date.
+It does not show whether that ban still holds.
+For that, look for a later unban in **Moderation history**, or check [Banned people](/reference/moderation/bans-and-blocked-terms), which reads Twitch's own list.
+With no ban on record, it says "No bans stored for this person."
+
+### Ask Twitch to watch someone
+
+**Twitch suspicious-user flag** asks Twitch itself to keep an eye on a chatter.
+By default it shows to a lead moderator and up, and never on your own channel's account.
+
+- **Watch closely** has Twitch mark them for closer monitoring.
+- **Hold messages** has Twitch hold their messages for a moderator to review.
+- **Clear flag** removes either one.
+
+Twitch gives no way to read the current flag back, so the section shows only Twitch's answer to your last change, and only until you leave the page.
+A blank status does not mean Twitch holds no flag.
+
+## Change how the bot treats someone
+
+**Bot standing** on the **Settings** tab changes how NomNomzBot itself treats a person in your channel.
+Twitch never sees it, and their chat stays visible on Twitch.
+Use it for someone who is not breaking chat rules but spams the bot; use [Ban and unban](#ban-and-unban) or **Timeout** to stop someone chatting.
+
+By default a moderator and up can see the standing, and a lead moderator and up can change it.
+Choose **Change standing**, pick a level, add an optional **Reason** for the other moderators, and choose **Save standing**.
+
+| Level | What the bot does |
+| --- | --- |
+| **Normal** | Treats them like everyone else. This is the default. |
+| **Muted** | Their chat still shows, but the bot ignores them: no commands, triggers, welcome, poll votes, giveaway entries or chat points. |
+| **Shadowbanned** | Muted, and their messages and events stay off your overlays. |
+| **Blacklisted** | Drops everything they do in chat. Nothing reaches the bot or the overlays. |
+
+The reason and the date show under the level afterward.
+
+### Read the trust tier and trust score
+
+Under the standing, **Settings** can show two ratings the bot works out by itself.
+You cannot change them here, but they help you judge someone before a warning or a ban.
+
+**Trust tier** is how far the spam defense trusts this person, from **Untrusted** up to **Established**.
+Spam defense never times out or bans someone by itself once they reach **Regular**.
+A low tier often just means they are new, so it is no reason to act on its own.
+[Spam defense](/reference/moderation/spam-defense#trust) shows how someone earns each tier.
+
+**Trust score** is a separate number from 0 to 100, and higher is better.
+It grows the longer the bot has known them, and timeouts and bans in your channel pull it down.
+The bot first works it out when moderation does something about the person, so when no score shows, the bot has usually seen no trouble with them.
+[Trust and escalation](/reference/moderation/trust-and-escalation#trust-policy) covers what else counts.
+
+## Act on a person
+
+The action buttons sit along the bottom of the profile.
+You see only the buttons your role may use.
+On a moderator's profile, only the broadcaster gets **Warn**, **Timeout** and **Ban**.
+
+| Button | What it does | Who may use it by default |
+| --- | --- | --- |
+| **Shout out** | Sends a shoutout for them. | Moderator and up |
+| **Warn** | Asks for a **Reason** of up to 500 characters, then **Send warning**. Twitch shows them the reason, and they must accept it before they can chat again. | Moderator and up |
+| **Timeout** | Opens **Time out for** with 1 minute, 10 minutes, 1 hour and 1 day. | Moderator and up |
+| **Ban** | Asks you to confirm, then bans them on Twitch. | Moderator and up |
+| **Unban** | Lifts the ban on Twitch. Shows instead of **Warn**, **Timeout** and **Ban** while the bot has a ban on record. | Moderator and up |
+| **Make VIP** or **Remove VIP** | Gives or takes the VIP badge on Twitch. | Broadcaster |
+| **Make moderator** or **Remove moderator** | Gives or takes the moderator role on Twitch. | Broadcaster |
+
+After most of these, a message at the bottom of the screen confirms it, such as "Shouted out" with their name.
+After a ban or a VIP change, look at the profile itself: **Ban** turns into **Unban**, and the VIP button flips its label.
+When an action fails, an error message shows instead.
+
+### Ban and unban
+
+1. Choose **Ban** on the profile.
+   A dialog asks "Ban" with their name, and says they cannot chat until you unban them on Twitch.
+2. Choose the red **Ban** button with their name in the dialog.
+   The bot bans them on Twitch with the reason "Banned from the profile dialog", and the profile shows **Banned**.
+
+To lift a ban, choose **Unban** on the profile.
+A message with their name confirms that they are unbanned, and they can chat again.
+The profile keeps its **Banned** badge and its **Unban** button after that, so go by the message and not by the badge.
+
+## Points, data and voice
+
+The **Points** tab shows the person's **Wallet**: **Balance**, **Earned in total**, **Spent in total**, whether it is **Frozen**, and the **Last change**.
+Beside it, **Giveaways and leaderboard** shows **Giveaways entered**, **Giveaways won**, and whether they are **Shown** on the leaderboard or **Hidden by their choice**.
+The tab only shows; you change a balance on [Currency and balances](/reference/economy/currency-and-balances#change-a-viewer-s-balance).
+
+The **Data** tab collects the rest of what the bot keeps for them in your channel.
+
+- **Consent and individual permissions**: whether they **Confirmed 18+ for games** and when, and whether **Viewer statistics** count them or are **Turned off by their choice**.
+- **Individual permissions**: each permit they hold, a role or a single action, with its end date. By default only the broadcaster sees **Revoke** beside a permit, which takes it back at once. [Permits](/reference/settings/permits#take-a-permit-back) covers permits.
+- **Commands and requests**: **Commands used**, **Last command** and **Songs requested**.
+- **Lines the bot uses for them**: their **Own shoutout line** and their **Text to speech voice**.
+- **Quotes** saved about them, the latest few with a count of the rest.
+- **Saved data**: anything the channel stored for them.
+
+### Write a shoutout line for one streamer
+
+Under **Own shoutout line**, choose **Write line**, write up to 500 characters, and choose **Save line**.
+Type an opening brace in the field to see the values you can use, such as their name, their pronoun and their last game.
+Shoutouts and raids from that person then use this line instead of the channel's.
+**Edit** changes it, and **Remove** puts them back on the channel line.
+By default a moderator and up can write one.
+[Shoutouts](/reference/moderation/shoutouts#which-message-the-bot-uses) explains which line wins.
+
+### Give someone their own voice
+
+**TTS voice** on the **Settings** tab is the voice text to speech uses for this person's own messages.
+It shows **Channel voice** until someone picks one.
+By default a moderator and up can change it.
+
+1. Choose **Change voice**.
+2. Search in **Search voices**, play a sample with the button on a row, and select the voice.
+3. Choose **Save voice**.
+
+Selecting **Channel voice** and saving clears their own voice.
+[Text to speech](/reference/audio/text-to-speech#which-voice-speaks) explains which voice speaks when.
+
+## Troubleshooting
+
+::Troubleshooting
+
+**The person you searched for is not among the matches.**
+The search shows at most 25 people, so type more of the login.
+If they still do not show, use **Look up on Twitch**.
+
+**Look up on Twitch finds nobody.**
+"Twitch has no account named" with the name means no account has that exact login, so check the spelling.
+"Twitch could not be asked. Try again." means Twitch did not answer, so choose the button again.
+
+**The sort choices are gone.**
+They hide while you search and on **YouTube members**, because both keep their own order.
+Clear the search box or open another tab to get them back.
+
+**The New tab shows no count, or its number keeps growing.**
+**New** picks its people from the part of the **All** list that has loaded so far.
+Scroll down to load more, and the count under **People** grows with it.
+
+**The YouTube members table has no Member since column.**
+A phone screen is too narrow for it, so open the page on a wider screen to see it.
+
+**A banned person or a moderator has no mark in the list.**
+The **VIPs** and **Twitch subscribers** tabs never show the **Banned** badge or the shield.
+Look the person up on **All**, or open their profile.
+
+**Someone banned on Twitch has no Banned badge, and Ban history is empty.**
+A ban made on Twitch or in chat does not reach the profile right away.
+The bot copies new bans from Twitch each time the broadcaster signs in to the dashboard with Twitch.
+So if this is your channel, [sign out](/reference/getting-started/sign-in#sign-out-or-switch-role) and choose **Continue as broadcaster** to sign in again.
+The copy runs in the background, so give it a moment and reload the page.
+The person then has the **Banned** badge and the **Unban** button.
+The bot also copies the bans when your channel first joins and whenever the bot itself starts.
+
+**Someone still says Banned after the ban was lifted.**
+The bot keeps its record of a ban when the ban is lifted, whether you used **Unban** on the profile, Twitch or chat.
+Check [Banned people](/reference/moderation/bans-and-blocked-terms) to see who is banned right now.
+The profile also keeps **Warn**, **Timeout** and **Ban** hidden for that person.
+To time them out or ban them again, use Twitch or the commands on the [Chat page](/reference/community/chat-page#use-twitch-commands-in-the-send-box).
+
+**Someone who was only timed out says Banned.**
+When the bot copies bans from Twitch, it also records a timeout that is running at that moment as a ban.
+The badge stays after the timeout ends, but the person can chat again.
+Choose **Unban** if you want to end a timeout that is still running.
+**Moderation history** shows whether it was a timeout or a ban.
+
+**An entry in Moderation history says Automatic instead of a name.**
+No moderator's name came with that action.
+You see this, for example, on **Accepted the warning**, which appears when someone accepts a warning the bot has no record of.
+
+**The date in Ban history looks too recent.**
+A ban made with **Ban** on a profile shows the date of the ban.
+A ban copied from Twitch shows the day the bot copied it.
+
+**Choosing a name in the dashboard opens a profile with only Overview, Chat and Emotes.**
+That is the shorter public profile, which someone sees when their role cannot open **People**.
+
+**The profile pane says "Nobody in the loaded lists has the login".**
+The link names someone who is not in any list loaded so far.
+Type their name in **Search people**, or use **Look up on Twitch**.
+
+**Points and Data are missing, and Overview says "The bot has no stored profile for this person yet."**
+The bot could not load what it keeps about them.
+Reload the page to ask again.
+
+**The Warn, Timeout and Ban buttons are missing.**
+They never show on your own profile.
+On a moderator's profile only the broadcaster sees them, because Twitch refuses them from anyone else.
+The channel's own account has no action buttons at all, and its **Settings** tab holds only the voice.
+
+**The VIP button is grayed out and says "VIP status unknown".**
+Twitch could not tell the bot whether they are a VIP.
+
+**A tab section says "Your role cannot" followed by what is missing.**
+Your role is below the default for that part of the profile, such as reading notes or changing the bot standing.
+Ask the broadcaster to raise your role or lower that action's role on [Permissions](/reference/settings/permissions#set-the-lowest-role-for-an-action).
+
+::
+
+## Related pages
+
+- [Dashboard tour](/reference/getting-started/dashboard-tour)
+- [Viewer pages](/reference/community/viewer-pages)
+- [Moderation overview](/reference/moderation/overview)
+- [Permissions](/reference/settings/permissions)

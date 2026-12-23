@@ -1,0 +1,236 @@
+---
+title: Events
+description: Look back through the follows, subs, raids, cheers and rewards of this stream and the one before it, and replay one on stream.
+---
+
+The **Happening now** panel on **Home** already lists every event of your current stream, so a raid from an hour ago is there.
+**Events** adds the stream before it.
+You can replay an event from either place, for example when you missed the alert for a raid.
+
+To open **Events**, go to **Home** and choose **All events** on the **Happening now** panel.
+While you are offline, that panel is called **Last stream** and holds the stream that ended.
+
+## Who can use this page
+
+A **Moderator** or higher can open **Events** by default.
+The **Replay** button has its own permission, which a **Moderator** also has by default.
+Anyone without that permission sees the list, but no **Replay** button.
+
+The broadcaster can change both under [Set the lowest role for an action](/reference/settings/permissions#set-the-lowest-role-for-an-action).
+The action for opening the list is **Open the dashboard**, and it covers more than this list.
+The action for the button is **Replay a past event**.
+
+## What the page shows
+
+Events are split over two cards by the time each stream started.
+The newest stream is on top, and the stream before it is below.
+The titles change when you go live or offline.
+
+| State | Top card | Second card |
+| --- | --- | --- |
+| You are live | **This stream** | **Last stream** |
+| You are offline | **Last stream** | **The stream before** |
+
+The newest event comes first, and new events appear by themselves.
+A card keeps collecting until your next stream starts, so a follow that comes in overnight is listed under the stream that ended.
+
+## Replay an event
+
+A replay sends the saved alert to your overlays again.
+It also runs the [event response](/reference/automation/event-responses) for that event, the way it is set up now.
+If you changed the text since then, chat gets the new text.
+For a channel-point reward, it runs what that reward does.
+
+To see the alert on stream, keep your **Alerts** overlay loaded in OBS.
+If it is not there yet, [set up the supplied alerts](/reference/overlays/widgets-and-alerts#set-up-the-supplied-alerts) first.
+
+::Callout
+
+**Commands, actions and pipelines run again.**
+A replay starts the command, action or pipeline that is attached to the event, and its effects are real.
+If a pipeline gives out currency, the replay gives it out a second time.
+The ready-made raid response includes a shoutout, so replaying a raid can send that shoutout to Twitch again.
+Check [what the event runs](/reference/automation/event-responses#run-a-command-a-pipeline-or-an-action) before you replay it.
+
+::
+
+A replay starts at once, without asking you to confirm.
+
+1. Find the event in one of the two cards.
+2. Choose **Replay**, the repeat icon at the end of the row.
+3. Look at chat and your stream.
+
+The alert plays on your stream again, and the bot does what the response says.
+The dashboard also shows a message that starts with **Replayed 1 event**.
+
+The original event is not repeated.
+Nobody pays channel points again, no sub or follow is added, and the event gets no second row in the list.
+If the replay starts a shoutout, that shoutout can get a row of its own, such as **Shoutout sent**.
+Words that your moderation holds back stay out of the replay.
+
+The message can leave out things the bot did.
+Look at chat and your stream before you press **Replay** again, because a second press runs everything once more.
+[What the numbers mean](#what-the-numbers-mean) explains the message.
+
+## What counts as an event
+
+The list holds follows, subs, cheers, raids, rewards, shoutouts, moderation, and the start and end of things like polls and hype trains.
+Tips and other support from your connected [supporter services](/reference/integrations/supporter-sources) are in it too.
+Chat messages are left out, because you read those on the [Chat page](/reference/community/chat-page).
+
+## Read a row
+
+Most rows show who it was about, what happened, and the time.
+The time is a short weekday and a 24-hour clock, such as Sat 21:40.
+On most rows you can choose the name to open that person's profile.
+Some names are [plain text](#names-you-cannot-open).
+
+| Event | What the row says |
+| --- | --- |
+| Follow | **Followed** |
+| New sub | **Subscribed on Twitch · Tier 1**, with the tier they chose |
+| Resub | **Subscribed on Twitch · Tier 1 · 6 months**, with their tier and months |
+| Gift subs | **Gifted 5 Twitch subs · Tier 1**, with the number and tier |
+| Gift received | **Got a Twitch gift sub** |
+| Sub ended | **Twitch sub ended · Tier 1**, or **Twitch gift sub ended · Tier 1** for a gifted sub |
+| Cheer | **Cheered 100 bits**, with the number of bits |
+| Raid in | The raider's name, **raided you**, and how many viewers they brought |
+| Raid starting | **Raid to**, the channel's name, **starting**, and how many viewers |
+| Raid out | **You raided**, the channel's name, and how many viewers went along |
+| Channel-point reward | **Redeemed** and the reward's name |
+| Ban or unban | **Banned** or **Unbanned** |
+| Timeout | **Timed out for 10 min**, in whole minutes |
+| Moderator change | **Became a moderator** or **Is no longer a moderator** |
+| Hype train | **Hype train started** or **Hype train ended** |
+| Poll | **Poll started** or **Poll ended** |
+| Prediction | **Prediction started**, **Prediction locked** or **Prediction ended** |
+| Ad break | **Ad break started** |
+| A viewer in chat | **First seen by the bot**, **Came back to chat**, **Watch streak** or **Moderator anniversary** |
+| A shoutout by the bot | **Shoutout waiting**, **Auto shoutout waiting**, **Shoutout tried** or **Shoutout sent** |
+| A shoutout to you | **Shouted you out** |
+| A tip, membership, merch order or charity donation | The supporter's name and **Channel event** |
+| VIP added or removed | **Channel event**, without a name |
+| A voice trigger | **Channel event** |
+
+### Rows that say Channel event
+
+**Channel event** means the list has no text of its own for that kind of event.
+For a tip, the [Supporters page](/reference/community/supporters#read-tips-and-memberships) shows the kind and the amount.
+An automatic shoutout that is still waiting on YouTube also shows as **Channel event**.
+
+### Shoutouts without a name
+
+**Shoutout tried** never shows who the shoutout was for, and neither does the bot's own **Shoutout sent** row.
+When Twitch reports the shoutout back, a second **Shoutout sent** row appears with the name.
+
+### Shorter rows
+
+When Twitch leaves out a detail, the row is shorter, such as **Cheered** without a number.
+
+### Names you cannot open
+
+The name on a shoutout, a tip or other support does not open a profile.
+Someone who cheered or gifted anonymously has no profile to open either.
+
+## Replay details
+
+### What the numbers mean
+
+For a raid with the ready-made response, the message can say **Replayed 1 event: 0 chat messages, 1 voice, 0 overlays, 1 widgets.**
+The welcome is in chat all the same.
+
+| Number | What it counts |
+| --- | --- |
+| Chat messages | The chat line of an event response with **Reaction** on **Text**, a reward's reply, each **Send message** step in a reward's pipeline, and the text of a replayed shoutout |
+| Voice | Lines sent to the voice, except those from a command or an action |
+| Overlays | What the replay itself showed or played on stream, such as a sound from a reward's pipeline |
+| Widgets | Saved alerts sent to your widgets again, even when OBS does not have the widget open |
+
+When an event response runs a pipeline, a command or an action, its chat lines and overlays are not counted.
+In a reward's pipeline, other steps that post in chat, such as **Send reply** and **Announce**, are not counted.
+**Random reply** and **Code script** are not counted either.
+
+A channel-point reward that runs a command or an action directly counts as 1 under **Overlays** when it works.
+That is true even if the command only answers in chat.
+
+### Older events
+
+The bot keeps only your 40 newest overlay alerts.
+For an older event, the event response still runs, but the saved alert is gone.
+
+### Gift bombs and shoutouts
+
+A gift bomb replays as a whole: the gifter's line first, then each person who got a sub, in the original order.
+
+A **Shoutout sent** row without a name replays the shoutout with the text it was sent with, and sends no second shoutout to Twitch.
+The **Shoutout sent** row with a name only sends its saved alert again.
+Replaying a raid is different, because the shoutout in its response can go to Twitch again.
+
+### Events you cannot replay
+
+These rows have a **Replay** button too, but it only answers **Nothing to replay for this event.**
+
+- Tips, memberships, merch orders and charity donations from a supporter service
+- A shoutout that is still waiting
+- **Shoutout tried**
+
+## Troubleshooting
+
+::Troubleshooting
+
+**The replay ran, but no alert showed on stream.**
+Look at the widgets number in the message.
+At 0, the bot has no saved alert for this event, or no widget that is switched on reacts to it now.
+Any widget can show the alert, not only **Alerts**, as long as it is switched on and has the event in its **Reacts to** list.
+The bot saves an alert only when a widget reacted to the event at the time, and it [keeps the 40 newest](#older-events).
+At 1 or more, the alert went out, so check that the overlay is loaded in OBS.
+
+**The message says "Found the event, but there was nothing to show again: no response is set up for it and no alert was saved."**
+Look at chat and your stream first, because this message can also appear after a command, action or pipeline ran.
+Pressing **Replay** again would run it once more.
+
+If nothing happened at all, the event has no response, or its response is off.
+[Switch it on](/reference/automation/event-responses#switch-an-event-on-or-off), then replay the event.
+A shoutout sent on YouTube also gives this message, because the bot does not keep its text.
+
+**The message says "Nothing to replay for this event."**
+Some events, such as a tip or a waiting shoutout, [can never be replayed](#events-you-cannot-replay).
+For any other event, the bot no longer has the event or an alert for it.
+
+**The message says "Could not replay this event."**
+You may have replayed too many events in a short time.
+Wait a minute, then try again.
+
+**The second card says "No events from an earlier stream."**
+This is normal until the bot has seen two of your streams.
+An empty top card says **No events yet.**
+
+**A card says "Events could not load."**
+Choose **Try again** on the card.
+This loads both cards again.
+
+::
+
+## Where the page gets its data
+
+The list holds what the bot recorded for your channel.
+If the bot was not running during part of a stream, the events from that time can be missing.
+Before the bot has seen your first stream, the top card holds all recent events.
+
+When someone the bot already knew unfollows and follows again, only the newest follow shows.
+Someone who was new to the bot at the first follow can show twice.
+Cheers, subs, raids and rewards can happen many times, and each one gets its own row.
+
+The list goes back at most 1,000 events.
+Only a very busy pair of streams reaches that, and then the oldest events drop off first.
+
+There is no search box and no filter.
+For an older event, the broadcaster can look in the [Event journal](/reference/settings/event-journal), which does have filters.
+For totals over a longer time, use [Analytics](/reference/community/analytics).
+
+## Related pages
+
+- [Dashboard tour](/reference/getting-started/dashboard-tour) for **Home** and its panels
+- [Event responses](/reference/automation/event-responses) for what the bot does when an event happens
+- [Widgets and alerts](/reference/overlays/widgets-and-alerts#replay-an-alert) for alerts on your overlays
+- [Event journal](/reference/settings/event-journal) for older events

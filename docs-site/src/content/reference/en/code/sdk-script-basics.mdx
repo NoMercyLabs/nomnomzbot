@@ -1,0 +1,371 @@
+---
+title: Script basics
+description: The bot and NomNomz names, the helpers and web globals a script can use, how it gets its grants, and how to read why a bot call failed.
+---
+
+In a script, `bot` holds the run: the trigger's words, the pipeline variables and the step's output.
+`NomNomz` holds the helpers, the script's settings and `NomNomz.api`, the calls that reach the bot.
+Next to those, the script has `console`, the standard timers and the usual web globals, such as `URL` and `fetch`.
+
+Most of this runs inside the script and needs no permission.
+A call that reads channel data or does something, such as posting in chat, needs a grant.
+A grant lets one kind of call through, for that saved version of the script.
+The bot reads the grants from your code when you save, so there is no list to keep by hand.
+
+[How a script runs](/reference/code/how-a-script-runs) explains the order of a run, its limits and its error messages.
+
+## Turn on Custom Code
+
+Custom Code is off for a new channel.
+While it is off, you cannot open, write, save or test scripts, and the bot answers "Custom code is not enabled for this channel. Enable it on the Features page."
+A saved script that makes a bot call does not run either.
+Switch **Custom Code** on under **Automation** on the [Features](/reference/settings/features) settings page, as [How a script runs](/reference/code/how-a-script-runs#turn-on-custom-code) shows.
+
+## The bot name
+
+`bot` holds the inputs and outputs of the current run.
+[How a script runs](/reference/code/how-a-script-runs#what-comes-back-to-the-pipeline) explains what each part hands back to the pipeline.
+
+| Member | Gives | What it does |
+| --- | --- | --- |
+| `bot.args` | `string[]` | The words of the trigger, so `!roll 20` gives `['20']`. |
+| `bot.getVar(key)` | `string \| null` | Reads a pipeline variable, or `null` when it is not set. |
+| `bot.setVar(key, value)` | nothing | Writes a pipeline variable. The value is stored as text. |
+| `bot.send(message)` | nothing | Adds text to the step's output. It does not post in chat. |
+| `bot.stopPipeline()` | nothing | Stops the steps after this one. |
+| `bot.call(key, ...args)` | `string \| null` | The raw form of every bot call. |
+
+Every `NomNomz.api` call goes through `bot.call`, with a grant key and text arguments.
+Use the named `NomNomz.api` call when one exists: it turns your values into text and the answer back into a list, an object or `true` and `false`.
+To post in chat, use `NomNomz.api.chat.send`, because `bot.send` only fills the step's output.
+
+`console.log` and `console.info` write a line to the run's log, and the test panel shows those lines.
+`console.warn` starts the line with "warn:", and `console.error` starts it with "error:".
+Several values on one line are joined with a space, and an object is written as JSON.
+Viewers never see these lines.
+
+## Helpers that need no grant
+
+These helpers run inside the script.
+They make no bot call, need no grant and do not count toward the run's bot calls.
+
+### Units
+
+`NomNomz.units.convert(value, from, to)` converts a number between two units of the same kind, for example `convert(10, 'km', 'mi')`.
+It gives `NaN`, the JavaScript value for "not a number", when the two units are not of one kind or a unit is unknown.
+The unit names are not case sensitive.
+
+| Kind | Units |
+| --- | --- |
+| Length | `mm`, `cm`, `m`, `km`, `in` or `inch`, `ft` or `foot`, `yd` or `yard`, `mi` or `mile` |
+| Weight | `mg`, `g`, `kg`, `oz`, `lb`, `ton` (1,000 kg) |
+| Time | `ms`, `s` or `sec`, `min`, `h`, `hr` or `hour`, `day`, `week` |
+| Temperature | `c` or `celsius`, `f` or `fahrenheit`, `k` or `kelvin` |
+
+### Time
+
+Times are ISO 8601 text, the form `2026-12-22T19:30:00.000Z`, always in UTC.
+
+| Member | What it gives |
+| --- | --- |
+| `NomNomz.time.now()` | The time now. |
+| `NomNomz.time.parse(iso)` | The time in milliseconds since 1 January 1970, or `NaN` when the text is not a date. |
+| `NomNomz.time.format(epochMs)` | Milliseconds since 1 January 1970 as ISO 8601 text. |
+| `NomNomz.time.add(iso, ms)` | The time moved by `ms` milliseconds; a negative number goes back. |
+| `NomNomz.time.diff(a, b)` | `a` minus `b`, in milliseconds. |
+| `NomNomz.time.sleep(ms)` | Nothing. The script waits before its next statement, at most 5 seconds. |
+
+`NomNomz.time.sleep` stops the run with "NomNomz.time.sleep needs a number of milliseconds" when the value is left out or is not a number.
+The wait counts toward the script's own time.
+A common use is to wait for the `durationMs` that [`NomNomz.api.tts.speak`](/reference/code/sdk-chat-music-voice) gives back, so a chat line follows the spoken one.
+
+### Math
+
+| Member | What it gives |
+| --- | --- |
+| `NomNomz.math.clamp(value, min, max)` | The value held between `min` and `max`. |
+| `NomNomz.math.round(value, digits)` | The value rounded to `digits` decimal places. Default: 0. |
+| `NomNomz.math.lerp(a, b, t)` | The point between `a` and `b` at `t`, so `t` of 0.5 is halfway. |
+| `NomNomz.math.sum(values)` | The total of the list. |
+| `NomNomz.math.avg(values)` | The average of the list, or 0 for an empty list. |
+| `NomNomz.math.min(values)` | The smallest value. |
+| `NomNomz.math.max(values)` | The largest value. |
+| `NomNomz.math.randomInt(min, max)` | A random whole number from `min` to `max`, both included. The ends can be in either order; `NaN` when no whole number lies between them. |
+
+### Text
+
+| Member | What it gives |
+| --- | --- |
+| `NomNomz.str.padStart(value, length, pad)` | The text padded at the start to `length`. Default pad: a space. |
+| `NomNomz.str.padEnd(value, length, pad)` | The text padded at the end to `length`. Default pad: a space. |
+| `NomNomz.str.trim(value)` | The text without spaces at both ends. |
+| `NomNomz.str.upper(value)` | The text in upper case. |
+| `NomNomz.str.lower(value)` | The text in lower case. |
+| `NomNomz.str.title(value)` | Each word with a capital first letter and the rest in lower case. |
+| `NomNomz.str.truncate(value, length, ellipsis)` | The text cut to `length` characters, the ellipsis included. Default ellipsis: "…". |
+| `NomNomz.str.slugify(value)` | Lower case letters and digits joined by dashes: "Hello World" gives "hello-world". |
+| `NomNomz.str.format(template, values)` | Each `{name}` filled from `values`; a name with no value stays as written. |
+
+### JSON
+
+`NomNomz.json.parse(text)` gives `null` when the text is not valid JSON.
+`NomNomz.json.stringify(value)` gives the text "null" when the value cannot be written as JSON, such as a function.
+Neither one throws, so you need no `try` around them.
+
+### Random
+
+| Member | What it gives |
+| --- | --- |
+| `NomNomz.random.int(min, max)` | The same as `NomNomz.math.randomInt`. |
+| `NomNomz.random.pick(items)` | A random item of the list. An empty or missing list stops the run with "NomNomz.random.pick needs a list with at least one item". |
+| `NomNomz.random.shuffle(items)` | A shuffled copy; the list itself stays as it is. |
+| `NomNomz.random.uuid()` | A random ID in the version 4 UUID form. |
+
+These use the ordinary JavaScript random numbers.
+For a value someone must not be able to guess, such as a code a viewer has to type back, use `crypto.randomUUID()` from the [standard globals](#standard-globals) instead.
+
+### Settings
+
+`NomNomz.settings` holds the values the streamer chose in the script's settings form, over the start values your code declares.
+Treat it as read-only: assigning to one of its values throws an error, and a change would last only this run anyway.
+`NomNomz.defineSettings(form)` declares that form and gives back the same values, and the `field` calls, such as `field.number` and `field.select`, describe one setting each.
+[Settings in code](/reference/code/widget-settings) explains the form.
+
+### Last error
+
+`NomNomz.lastError` holds the error of the last bot call that failed, or `null`.
+Reading it is not a bot call, needs no grant and does not count toward the run's bot calls.
+[Read why a bot call failed](#read-why-a-bot-call-failed) shows what it holds.
+
+## Standard globals
+
+A script also has the JavaScript a browser offers, so code and libraries written for the web work here.
+Only their randomness, their clock and the network come from the bot; the rest runs inside the script.
+
+### Timers
+
+`setTimeout`, `setInterval`, `clearTimeout`, `clearInterval` and `queueMicrotask` work as in a browser.
+The callbacks run after the main code has finished, in time order, and the waiting counts toward the script's own time.
+Call `clearInterval` when the work is done, because an interval that is still set keeps the run going until its [time limit](/reference/code/how-a-script-runs#limits) ends it.
+
+Promises and `async` functions also work.
+Their next steps run after the main code and after each timer callback.
+
+### Web globals
+
+| Name | What it is for |
+| --- | --- |
+| `URL`, `URLSearchParams` | Building and reading web addresses and query strings. `URL.canParse` and `URL.parse` check an address without throwing. |
+| `TextEncoder`, `TextDecoder` | Turning text into UTF-8 bytes and back. `TextDecoder` reads UTF-8 only; another encoding throws. |
+| `btoa`, `atob` | Base64. `btoa` takes Latin-1 text only, so encode other text with `TextEncoder` first. |
+| `structuredClone` | A deep copy of a value. A function or a symbol cannot be copied and throws. |
+| `crypto.getRandomValues`, `crypto.randomUUID` | Random values that cannot be guessed. `getRandomValues` fills a whole-number typed array, such as a `Uint8Array`, of up to 65,536 bytes. |
+| `performance.now()` | Milliseconds since the run started, for timing your own code. |
+| `AbortController`, `AbortSignal` | A signal that stops a `fetch` that has not started yet. `AbortSignal.abort`, `AbortSignal.timeout` and `AbortSignal.any` work too. |
+| `fetch`, `Headers`, `Response` | Calls to a web address, as [Fetch](#fetch) explains. |
+
+### Fetch
+
+`fetch` sends an HTTPS request and needs the grant `http.fetch`, the same one as `NomNomz.api.http.fetch`.
+The address's host must be on the channel's **Approved hosts** list on the **Webhooks** settings page.
+A host that is missing from that list, or switched off on it, is refused.
+
+`fetch(url, options)` takes the options `method`, `headers`, `body` and `signal`.
+The method is `GET` unless you set another; `CONNECT`, `TRACE` and `TRACK` are refused.
+A `GET` or `HEAD` request cannot have a body.
+A body can be text, `URLSearchParams`, an `ArrayBuffer` or a typed array, and text or `URLSearchParams` sets its own content type when you set none.
+
+`fetch` gives a `Response` for any answer, also a 404 or a 500, so check `response.ok` or `response.status`.
+Read the body once, with `text()`, `json()`, `arrayBuffer()` or `bytes()`, or take a `clone()` first to read it twice.
+When no answer arrives, `fetch` rejects with an error that starts with "fetch failed:" and gives the reason, such as a host that is not approved, an address that is not HTTPS, a timeout or the run's data limit.
+
+```js
+async function tellJoke() {
+  const response = await fetch('https://api.example.com/joke');
+
+  if (!response.ok) {
+    NomNomz.api.chat.send('No joke today.');
+    return;
+  }
+
+  const joke = await response.json();
+  NomNomz.api.chat.send(joke.text);
+}
+
+tellJoke();
+```
+
+This script has the grants `http.fetch` and `chat.send`.
+The amount of data one run may send and receive is on [How a script runs](/reference/code/how-a-script-runs#limits).
+
+### Stop a fetch before it starts
+
+Pass an `AbortSignal` as `signal` when a later `fetch` may no longer be needed.
+If the signal has already aborted when you call `fetch`, nothing is sent, and `fetch` rejects with the signal's reason.
+A request that is already on its way cannot be canceled, so `AbortSignal.timeout` does not put a time limit on it.
+The bot's own [limit for one bot call](/reference/code/how-a-script-runs#limits) ends a slow request.
+
+## How a script gets its grants
+
+When you save, the bot reads the whole saved code, with the shared libraries it imports, and finds the bot calls it names.
+It keeps that list with the version.
+To see the list, open the script on **Scripts** and look under **What it can do**.
+
+- Each `NomNomz.api` call in the code adds its grant key.
+- Each `NomNomz.api.actions.invoke('type', ...)` adds the grant for that one action type, so write the type as text in quotes.
+- Each `fetch(...)` adds `http.fetch`.
+- `NomNomz.template.render` adds `template.render`.
+- Each `bot.call('key', ...)` with the key written in quotes adds that key.
+  This does not work for an action, so use `NomNomz.api.actions.invoke` there.
+
+Write each call out in full, such as `NomNomz.api.chat.send(...)`.
+The bot reads the text of your code and does not follow a call through another name.
+
+When the script runs, the bot checks every key on the list before the script starts.
+A key that does not exist, or any key while Custom Code is off, stops the whole run before it starts.
+During the run, a call to a key that is not on the list stops the whole run with "Capability denied:" and the key.
+[How a script runs](/reference/code/how-a-script-runs#errors) lists these messages.
+
+A grant is not a team role.
+A role on the Permissions page decides who may edit a script, and a grant decides which calls its code may make.
+
+### Grant keys
+
+| Call | Grant key | Shown under **What it can do** |
+| --- | --- | --- |
+| `NomNomz.api.chat.send` | `chat.send` | Send chat messages |
+| `NomNomz.api.chat.reply` | `chat.reply` | Reply in chat |
+| `NomNomz.api.user.get` | `user.get` | Read a user profile |
+| `NomNomz.api.user.lookup` | `user.lookup` | Look up a user |
+| `NomNomz.api.economy.balance` | `economy.read` | Read the channel economy |
+| `NomNomz.api.music.nowPlaying` | `music.nowPlaying` | Music now playing |
+| `NomNomz.api.music.queue` | `music.queue` | Queue music |
+| `NomNomz.api.music.playNow` | `actions.invoke:play_track_once` | Run the play track once action |
+| `NomNomz.api.http.fetch` and `fetch` | `http.fetch` | Call a web address |
+| `NomNomz.api.storage.get` | `storage.get` | Read saved values |
+| `NomNomz.api.storage.set` | `storage.set` | Save values |
+| `NomNomz.api.storage.delete` | `storage.delete` | Remove saved values |
+| `NomNomz.api.storage.list` | `storage.list` | List saved values |
+| `NomNomz.api.tts.speak` | `tts.speak` | Speak with text to speech |
+| `NomNomz.api.tts.speakSequence` | `tts.speakSequence` | Tts speak sequence |
+| `NomNomz.api.tts.getVoice` | `tts.voice.get` | Read a viewer voice |
+| `NomNomz.api.tts.setVoice` | `tts.voice.set` | Set a viewer voice |
+| `NomNomz.api.tts.listVoices` | `tts.voice.list` | List voices |
+| `NomNomz.api.stats.viewer` | `stats.viewer` | Read viewer stats |
+| `NomNomz.api.stats.stream` | `stats.stream` | Read stream stats |
+| `NomNomz.api.widget.emit` | `widget.emit` | Send an update to a widget |
+| `NomNomz.api.reward.get` | `reward.get` | Read channel point rewards |
+| `NomNomz.api.reward.update` | `reward.update` | Change channel point rewards |
+| `NomNomz.api.schedule.pipeline` | `schedule.pipeline` | Schedule a pipeline |
+| `NomNomz.api.actions.invoke('type', ...)` | `actions.invoke:` and the type | Run the ... action, with the type in words |
+| `NomNomz.template.render` | `template.render` | Template render |
+
+For what each call takes and gives back, see:
+
+- [Chat, music and voice](/reference/code/sdk-chat-music-voice)
+- [Data and storage](/reference/code/sdk-data-and-storage)
+- [Widgets, actions and templates](/reference/code/sdk-widgets-actions-templates)
+
+## Read why a bot call failed
+
+Most bot calls that fail give back an empty answer, such as `null`, `false` or an empty list, and the script goes on.
+`NomNomz.lastError` then says why, with a `code` and a `message`.
+
+Two calls report a failure in their own way:
+
+- `NomNomz.api.actions.invoke` gives back an object with `success` set to `false` and the reason in `error`.
+  Check `result.success`, because `if (!result)` does not notice a failed action.
+  An action that takes longer than the [limit for one bot call](/reference/code/how-a-script-runs#limits) gives `null` instead, so `if (!result || !result.success)` catches both.
+- `fetch` rejects, with the message in its error.
+
+A call to a key that is not on the list is not a failed call; it stops the run, as [How a script gets its grants](#how-a-script-gets-its-grants) says.
+
+| Code | Meaning |
+| --- | --- |
+| `invalid_argument` | The bot cannot use a value, for example text that is empty or only spaces. |
+| `not_found` | No viewer, widget or reward matches the name, or Twitch has no user with that login. |
+| `refused` | The bot will not do it, for example the widget is turned off or the host is not approved. |
+| `rate_limited` | The service behind the call reported too many requests. |
+| `limit_exceeded` | The call went over a limit, for example the lookups or the data allowed in one run, or the 200 script keys a channel can hold. |
+| `upstream_failed` | The service behind the call did not answer with success, or the call took longer than its own time limit. |
+
+Every bot call clears `NomNomz.lastError` first, so it only ever describes the last call.
+Read or copy the error before you make another call.
+
+### One rule for a bad value
+
+This rule covers every member of `bot`, and every `NomNomz.api` call unless its own description says otherwise.
+
+| Value | Result |
+| --- | --- |
+| A required value that is left out or `null` | The whole run stops. It is not a failed call. The error names the call and the value, such as "chat.send needs a message". |
+| An optional value that is left out or `null` | The value is skipped, and the call does what it does without it. |
+| A value the bot cannot use, such as text that is empty or only spaces | A failed call with the code `invalid_argument`. The script goes on. |
+| A name that matches nothing | A failed call with the code `not_found`. The script goes on. |
+
+A value of another type is turned into text first, so the number `5` becomes `"5"`.
+
+For the members of `bot`, only the first row applies, with these messages:
+
+| Member | A value that is left out or `null` | Empty text |
+| --- | --- | --- |
+| `bot.getVar(key)` | Stops the run: "bot.getVar needs a key". | Used as it is. |
+| `bot.setVar(key, value)` | Stops the run: "bot.setVar needs a key" or "bot.setVar needs a value". | Used as it is. |
+| `bot.send(message)` | Stops the run: "bot.send needs a message". | Used as it is. |
+| `bot.call(key, ...args)` | Stops the run: "bot.call needs a key", or "bot.call needs a value for argument 1" for the first argument after the key. | Passed to the call, which can fail it with `invalid_argument`. |
+
+`bot.getVar`, `bot.setVar` and `bot.send` never fail a call.
+A `bot.call` that the bot fails is a failed call, the same as a `NomNomz.api` call.
+
+This script stores the first word after the command, or "chat" when there is none, and posts the reason when the store refuses it:
+
+```js
+const saved = NomNomz.api.storage.set('last.hug', bot.args[0] || 'chat');
+
+if (!saved) {
+  NomNomz.api.chat.send('Not saved: ' + NomNomz.lastError.message);
+}
+```
+
+When the store works, the script posts nothing.
+The store refuses a new key when the channel already holds 200 script keys.
+Chat then shows "Not saved: Storage is full: this channel already holds 200 script keys." in the channel's one bot voice.
+
+## Troubleshooting
+
+::Troubleshooting
+
+**The run stops with "Capability denied:" for a call that is in your code.**
+The call is probably written through another name, such as `NomNomz.api['chat']['send'](...)` or `const f = fetch; f(url)`, which adds no grant.
+Write the call out in full and save again.
+One call written in full is enough for the grant to cover the others of the same kind in that version.
+An action key in `bot.call` adds no grant either, because the bot picks up only keys made of letters, digits and dots there.
+
+**The save fails with "NomNomz.api.actions.invoke needs its action type as a string literal (for example 'tts_synthesize'): a grant is per action type, so a computed type can never be granted."**
+The action type is built in code.
+Write it as text in quotes, with one `invoke` call for each type you need.
+
+**The editor marks a `bot.getVar` key as a likely typo.**
+The editor knows the script's triggers, and none of them sets that key.
+When an earlier step or `bot.setVar` sets it, write `bot.getVar(key, true)` to say the key is meant.
+The `true` only quiets the editor; the run reads the variable the same way.
+
+**A timer stops the run with "setTimeout needs a function to call".**
+The first value you passed is not a function.
+The message starts with the name of the call you used, such as `setInterval`.
+
+**An interval repeats less often than you asked.**
+An interval repeats every 4 milliseconds at the shortest.
+
+**A script still runs while Custom Code is off.**
+A script with no bot call at all needs no grant, so it runs either way.
+
+::
+
+## Related pages
+
+- [How a script runs](/reference/code/how-a-script-runs)
+- [Settings in code](/reference/code/widget-settings)
+- [Chat, music and voice](/reference/code/sdk-chat-music-voice)
+- [Data and storage](/reference/code/sdk-data-and-storage)
+- [Widgets, actions and templates](/reference/code/sdk-widgets-actions-templates)

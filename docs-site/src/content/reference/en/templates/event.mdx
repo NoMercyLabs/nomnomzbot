@@ -1,0 +1,267 @@
+---
+title: Event helpers
+description: Put the values of an event in a reply, such as the tier of a sub or the bits of a cheer, and see which event fills each helper.
+---
+
+An event helper only gets a value from the event that started the reply, and each event fills its own set.
+Open an event on the **Event responses** page of the dashboard, and the help under **Your line** says "You can use:" with the helpers for that event.
+
+Type one in your line, braces included.
+For the **Cheer** event, that can be:
+
+```
+Thanks {user} for {bits} bits!
+```
+
+`{user}` gives the name of the viewer who cheered, and `{bits}` gives the number of bits.
+When a viewer cheers 100 bits, chat shows their name and `100` in place of the braces.
+
+Event helpers also work in a [pipeline](/reference/commands/pipelines) that an event starts, and some work in Discord notifications.
+
+## Helpers in a chat command
+
+A chat command has no event behind it, so it cannot fill an event helper.
+If you copy `{tier}` from a sub response into a chat command, the command does not save.
+The dashboard names the helper and says where it works instead, such as event responses, pipelines and Discord notifications.
+For a value a command can use, see [Variables and templates](/reference/commands/variables-and-templates).
+
+## Subscriptions and gifts
+
+These events also run for YouTube memberships and Kick subs, where [some values differ](#values-on-you-tube-and-kick).
+
+`{user}` is the name of the viewer who subscribed or gifted.
+
+On Twitch, `{tier}` is the tier number of the sub: `1`, `2` or `3`.
+A Prime sub gives `1`, the same as a paid Tier 1 sub.
+Write the word yourself if you want it, for example `Tier {tier}`.
+
+**New Twitch subscriber** fills `{tier}`.
+A viewer who got the sub as a gift is not announced here: **Twitch gift sub received** announces them instead.
+
+**Twitch resub message** fills `{tier}`, `{months}`, `{streak}`, `{message}` and `{also_said}`.
+`{months}` is the total number of months the viewer has been subscribed.
+`{streak}` is the number of months in a row, and it is `0` when the viewer chose not to share it.
+Use `{months}` in a line that has to be right for everyone.
+`{message}` is what the viewer wrote with the resub, and it is empty when they wrote nothing.
+
+`{also_said}` is a ready-made clause for that message.
+It starts with a space, then reads `They also said: "..."`, with the message in quotes.
+It is empty when the viewer wrote nothing, so you can put it straight after a sentence:
+
+```
+Thanks {user} for {months} months!{also_said}
+```
+
+**Gifted Twitch subs** announces the gifter of a batch of subs.
+It fills `{tier}`, `{count}` (how many subs were gifted) and `{anonymous}`.
+**Twitch gift sub received** announces each viewer who got a gifted sub.
+It fills `{gifter}`, `{gifter.id}`, `{tier}` and `{anonymous}`.
+There, `{user}` is the viewer who got the sub.
+
+When the gifter stays anonymous, the bot uses the separate responses **Anonymous gifted Twitch subs** and **Anonymous Twitch gift sub received**.
+[Anonymous gifts](#anonymous-gifts) shows what the helpers give there.
+
+## Cheers
+
+**Cheer** fills `{user}`, `{bits}`, `{message}`, `{also_said}` and `{anonymous}`.
+`{user}` is the name of the viewer who cheered, or `Anonymous` when they stayed anonymous.
+On Twitch, `{bits}` is the number of bits.
+The same event runs for a YouTube Super Chat and for gifted Kicks, where [the number means something else](#values-on-you-tube-and-kick).
+
+`{message}` is the cheer text with the cheer emotes removed, so `Cheer100 great stream` gives `great stream`.
+`{also_said}` works the same as for a resub.
+
+## Follows and raids
+
+**New follower** fills `{user}` and `{followed_at}`.
+`{followed_at}` is the date and time of the follow, written as one long timestamp, so it reads badly in a chat line.
+
+**Incoming raid**, **Outgoing raid** and **Raid starts** fill `{user}` and `{viewers}`, the number of viewers in the raid.
+For an incoming raid, `{user}` is the channel that raids you.
+For the other two, it is the channel you raid.
+
+## Rewards
+
+**Reward redeemed** fills `{user}`, `{reward}`, `{reward.id}`, `{redemption.id}`, `{cost}` and `{input}`.
+`{user}` is the viewer who redeemed the reward.
+`{input}` is the text the viewer typed with the redemption, and it is empty when the reward asks for none.
+
+The responses for a reward that is paused, resumed, switched on or switched off fill `{reward}`, `{reward.id}` and `{cost}`.
+
+## Moderation and duration
+
+The bot sends a ban, timeout or unban response only for an action the bot itself made.
+
+**Ban** fills `{user}`, `{moderator}`, `{reason}` and `{duration}`.
+A timeout uses the same **Ban** response.
+`{user}` is the viewer who was banned or timed out.
+`{moderator}` is the display name of the moderator who acted.
+`{reason}` is empty when the moderator gave no reason.
+**Unban** fills `{user}` and `{moderator}`, where `{user}` is the viewer who was unbanned.
+
+`{duration}` depends on the event:
+
+| Event | `{duration}` gives | Example |
+| --- | --- | --- |
+| A ban | the word `permanent` | `permanent` |
+| A timeout | the length in whole minutes, or in seconds when it is not whole minutes | `10 minutes` |
+| **Stream ends** | the length of the stream, in hours, minutes and seconds | `02:15:30` |
+| A Discord stream-end notification | the length of the stream, in hours and minutes | `2h 15m` |
+
+## Stream start and end
+
+**Stream goes live** fills `{broadcaster}`, `{title}` and `{game}`.
+The title and the category are the ones on the stream when it goes live.
+**Stream ends** fills `{broadcaster}` and `{duration}`.
+
+## Supporters
+
+Supporter events come from a connected tip, membership, merch or charity service.
+Each one starts the response for its own kind and also the response for any supporter event.
+They fill the `{supporter.*}` helpers, and `{user}` is the supporter's name.
+
+`{supporter.amount}` is the amount in whole currency units, with no trailing zeros.
+So 5 euro gives `5`, and 12.50 euro gives `12.5`.
+`{supporter.currency}` is the three-letter code, such as `EUR`.
+`{supporter.amount}`, `{supporter.currency}`, `{supporter.tier}` and `{supporter.quantity}` are empty when the service does not send them.
+
+## OBS and VTube Studio fields
+
+An OBS event response fills `{obs.event.type}` and one helper for each field that OBS sends with the event, such as `{obs.event.sceneName}`.
+A VTube Studio event works the same way, such as `{vts.event.modelName}`.
+The field names come from OBS and VTube Studio, and each event lists its own under **Your line**.
+A text field gives its text, an empty field gives nothing, and any other value gives its raw text.
+
+## The platform of an event
+
+`{provider}` gives the platform a follow, sub, gift or cheer came from: `twitch`, `kick` or `youtube`.
+It works in the line of an event response only.
+The help under **Your line** does not list it, but you can type it there.
+
+Raids, bans, unbans, moderator changes, hype trains, polls and predictions fill it too, always with `twitch`.
+So do **Ad break starts**, the voice trigger event, and the events for first-time and returning chatters, watch streaks and mod anniversaries.
+Any other event leaves `{provider}` in the line as you typed it.
+That includes **Stream goes live**, **Stream ends**, **Reward redeemed**, and the supporter, OBS and VTube Studio events.
+
+## Values on YouTube and Kick
+
+YouTube and Kick support runs the same responses as Twitch subs and cheers, so check your wording if you stream there.
+A line such as `{bits} bits` reads wrong for a Super Chat.
+
+| Helper | On YouTube | On Kick |
+| --- | --- | --- |
+| `{tier}` | The name of the membership level | Always `1` |
+| `{streak}` | Always `0` | Always `0` |
+| `{bits}` | The amount of a Super Chat or Super Sticker in hundredths of the currency, so 5.00 gives `500` | The number of Kicks |
+| `{message}` for a cheer | The Super Chat text, or the description of the Super Sticker | The text sent with the Kicks |
+| `{message}` for a resub | The text of the member milestone | Always empty |
+
+## Anonymous gifts
+
+In both anonymous responses, `{anonymous}` is `true`.
+In **Anonymous gifted Twitch subs**, the gifter's name is `{user}`, and it is `Anonymous`.
+In **Anonymous Twitch gift sub received**, `{gifter}` is `Anonymous` and `{gifter.id}` is empty.
+
+If **Gifted Twitch subs** runs something under **Actions**, an anonymous batch runs that too, and the bot does not use **Anonymous gifted Twitch subs**.
+Your actions then get `true` for `{anonymous}` and `Anonymous` for `{user}`, so a pipeline can check `{anonymous}` and send a different line.
+
+## Held messages
+
+Moderation can hold a viewer's text.
+While the bot's moderation queue still holds it, `{message}` and `{also_said}` are empty in the response.
+The same goes for `{input}` on a reward redemption.
+The rest of the line is still sent.
+
+## Reference
+
+The examples show the shape of a value.
+Your results depend on the channel and the event.
+**Use in** lists the places that accept each helper.
+
+| Helper | What it gives | Example | Use in |
+| --- | --- | --- | --- |
+| `{also_said}` | A space, then `They also said:` and the viewer's message in quotes; empty when there is no message | ` They also said: "Great stream!"` | event responses, pipelines |
+| `{anonymous}` | `true` when the gifter or cheerer stayed anonymous, otherwise `false` | `false` | event responses, pipelines |
+| `{bits}` | How many bits were cheered; on YouTube the amount paid in hundredths, on Kick the number of Kicks | `100` | event responses, pipelines, Discord |
+| `{broadcaster}` | The display name of the channel that went live or ended its stream | `Example_Channel` | Discord, event responses, pipelines |
+| `{cost}` | The channel-point reward's cost | `500` | event responses, pipelines |
+| `{count}` | How many subs were gifted in one batch | `12` | event responses, pipelines, Discord |
+| `{duration}` | `permanent` for a ban, a length for a timeout, or the length of the stream that ended | `10 minutes` | event responses, pipelines, Discord |
+| `{followed_at}` | The date and time of the follow, as a full timestamp | `2026-10-06T18:30:00.0000000+00:00` | event responses, pipelines |
+| `{game}` | The stream category when the stream goes live | `Just Chatting` | Discord, event responses, pipelines |
+| `{gifter}` | Who gifted the sub to this viewer; `Anonymous` when the gifter stayed anonymous | `Example_Supporter` | event responses, pipelines |
+| `{gifter.id}` | The gifter's platform user ID; empty when the gifter stayed anonymous | `987654321` | event responses, pipelines |
+| `{input}` | The text the viewer typed with the redemption; empty when there is none or moderation holds it | `Hello chat` | event responses, pipelines |
+| `{message}` | The viewer's resub or cheer message; empty when there is none or moderation holds it | `Great stream!` | event responses, pipelines, Discord |
+| `{moderator}` | The display name of the moderator who acted | `Example_Moderator` | event responses, pipelines |
+| `{months}` | The total months the viewer has been subscribed | `12` | event responses, pipelines, Discord |
+| `{obs.event.<field>}` | One field that OBS sent with the event, such as `{obs.event.sceneName}` | `{obs.event.sceneName}` gives `Scene 1` | event responses, pipelines |
+| `{provider}` | The platform a follow, sub, gift or cheer came from; `twitch` for the other events that fill it | `twitch` | event responses |
+| `{reason}` | The reason the moderator gave; empty when there is none | `Spam` | event responses, pipelines |
+| `{redemption.id}` | The ID of this one redemption | `e5f6a7b8` | event responses, pipelines |
+| `{reward}` | The channel-point reward's title | `Hydrate` | event responses, pipelines |
+| `{reward.id}` | The channel-point reward's Twitch ID | `a1b2c3d4` | event responses, pipelines |
+| `{streak}` | The months the viewer has been subscribed in a row; `0` when a Twitch viewer does not share it, and always `0` on YouTube and Kick | `6` | event responses, pipelines, Discord |
+| `{supporter.amount}` | The amount in whole currency units, with no trailing zeros; empty when not sent | `12.5` | event responses, pipelines |
+| `{supporter.currency}` | The three-letter currency code; empty when not sent | `EUR` | event responses, pipelines |
+| `{supporter.kind}` | The kind of supporter event: `tip`, `membership`, `merch` or `charity` | `tip` | event responses, pipelines |
+| `{supporter.message}` | The message the supporter added, if any | `Keep it up!` | event responses, pipelines |
+| `{supporter.name}` | The supporter's display name | `Example_Supporter` | event responses, pipelines |
+| `{supporter.quantity}` | How many items the supporter gave; empty when not sent | `1` | event responses, pipelines |
+| `{supporter.tier}` | The supporter's membership tier; empty when not sent | `Gold` | event responses, pipelines |
+| `{tier}` | The sub tier: `1`, `2` or `3` on Twitch, where a Prime sub gives `1`; the membership level name on YouTube; always `1` on Kick; `Tier 1`, `Tier 2` or `Tier 3` in Discord | `1` | event responses, pipelines, Discord |
+| `{title}` | The stream title when the stream goes live | `Cozy coding night` | Discord, event responses, pipelines |
+| `{user}` | The name of the viewer or channel the event is about, such as the cheerer, the new sub or the raider; [User helpers](/reference/templates/user) lists the other helpers about a person | `Example_Viewer` | event responses, pipelines, Discord, commands, webhooks, viewer text |
+| `{viewers}` | The number of viewers in the raid | `25` | event responses, pipelines, Discord |
+| `{vts.event.<field>}` | One field that VTube Studio sent with the event, such as `{vts.event.modelName}` | `{vts.event.modelName}` gives `Model 1` | event responses, pipelines |
+
+## Troubleshooting
+
+::Troubleshooting
+
+**Chat shows a helper with its braces.**
+The event does not fill that helper, so the bot sends it exactly as you typed it.
+Compare it with the list under **Your line**.
+
+::
+
+::Troubleshooting
+
+**A resub line says 0 months in a row.**
+The viewer did not share their streak with Twitch, or the resub came from YouTube or Kick.
+Use `{months}` instead of `{streak}`.
+
+::
+
+::Troubleshooting
+
+**A Discord notification says "Tier Tier 1".**
+In a Discord notification, `{tier}` already gives the full words, such as `Tier 1`.
+Leave out the word you typed before it.
+
+::
+
+::Troubleshooting
+
+**A helper that a viewer typed with a reward redemption stays as typed.**
+The bot fills in a helper inside `{input}` only when the [Viewer Templates setting and permissions](/reference/settings/features#viewer-templates) allow it.
+
+::
+
+::Troubleshooting
+
+**A helper that a viewer typed in a resub, cheer or tip message stays as typed.**
+The bot does not fill in helpers inside `{message}`, `{also_said}` or `{supporter.message}`, whatever the Viewer Templates setting is.
+
+::
+
+::Troubleshooting
+
+**A word is missing from a cheer message.**
+The bot removes every word made of letters followed by a number, because cheer emotes look like that.
+A word such as `PS5` goes too.
+A Discord notification keeps the whole text, cheer emotes included.
+
+::
+
+Back to [Template helpers](/reference/templates/overview).

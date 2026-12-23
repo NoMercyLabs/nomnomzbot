@@ -1,0 +1,240 @@
+---
+title: Polls and predictions
+description: Start and end a Twitch poll, run a prediction from start to payout or refund, and read the history of past polls and predictions.
+---
+
+**Polls** sits in the **Live** group of the sidebar and opens the page **Polls and predictions**.
+The **Now** panel shows what is running and the button it needs next, and the results go to **History** below it.
+
+These are Twitch's own polls and predictions.
+They go live on Twitch the moment you choose the start button, and viewers take part there.
+
+To try it out, start with a one-minute poll without channel points.
+Nobody's points are at stake, and it ends by itself.
+
+## Who can use this
+
+The Twitch channel must be an Affiliate or Partner.
+Twitch gives polls and predictions to no other channel, and the start buttons do not check this for you.
+
+By default, the broadcaster, editors, lead moderators and moderators can run polls and predictions.
+The broadcaster can [ask for a higher role](#ask-for-a-higher-role) and still let one moderator in.
+
+The bot uses the broadcaster's Twitch connection for all of this, also when a moderator chooses the button.
+That connection needs two Twitch permissions, which the first Twitch sign-in does not ask for:
+
+1. Sign in to the dashboard as the broadcaster, and open **Settings**, then **Integrations**.
+2. If the page shows a notice about Twitch permissions to grant, choose **Grant permissions**.
+3. If the list names **Run polls** or **Run predictions**, go on to Twitch and approve with the broadcaster's own account.
+
+## Start a poll
+
+1. Open **Polls** in the sidebar.
+   With nothing running, the **Now** panel says "Nothing is running. Start something for your viewers."
+2. Choose **Start a poll**.
+   A dialog with the same name opens.
+3. Type the **Question** and fill in the **Choices**.
+4. Set **Minutes**.
+5. Leave **Let viewers vote with channel points** off for a plain vote.
+   Turn it on to let viewers buy extra votes, and set the price in **Channel points per vote**, which then appears.
+6. Choose **Start poll**.
+   The poll is live on Twitch at once.
+   The dialog shows the votes as they come in.
+7. Choose **Close** to go back to the page.
+   This does not end the poll.
+
+| Label | What you can enter | Default |
+| --- | --- | --- |
+| **Question** | Up to 60 characters. Required. | Empty |
+| **Choices** | 2 to 5 choices of up to 25 characters. **Add choice** adds one, and the button beside a choice removes it. | 2 empty choices |
+| **Minutes** | A whole number from 1 to 30 | 2 |
+| **Let viewers vote with channel points** | On or off | Off |
+| **Channel points per vote** | A whole number of 1 or more | 10 |
+
+**Start poll** stays off until every field is valid and at least 2 choices have text.
+A choice you leave empty is not sent to Twitch.
+
+While the poll runs, the **Now** panel shows a countdown and a bar for each choice, with its votes and its share.
+The start buttons come back when nothing is running.
+
+## End a poll early
+
+A poll ends by itself when its minutes are over, and its result moves to **History**.
+To stop it sooner, choose **End poll** in the **Now** panel or in the dialog.
+There is no confirm step, and the votes so far become the result.
+The poll moves to **History** with the badge **Ended early**.
+
+## Run a prediction
+
+Viewers put their channel points on an outcome, and you decide which outcome won.
+Twitch pays out on your choice, so pick outcomes that nobody can argue about, such as "Beats the boss" and "Does not beat the boss".
+
+1. Open **Polls** and choose **Prediction** in the **Now** panel.
+   The **Start a prediction** dialog opens.
+2. Type the **Question** and fill in the **Outcomes**.
+3. Set **Minutes to predict**, the time viewers have to put points in.
+   It is not the time until you know the result.
+4. Choose **Start prediction**.
+   The prediction is live on Twitch at once.
+   Choose **Close** to go back to the page. The prediction keeps running.
+5. To stop new points before the minutes are over, choose **Lock predictions** in the **Now** panel.
+   The countdown changes to **Locked**.
+6. When you know the result, choose **Pick the winner** in the **Now** panel.
+   The dialog opens and says "Voting is closed. Pick the winning outcome to pay out."
+7. Select the round button beside the outcome that won.
+   Before you go on, check that the selected outcome is the one that really won.
+   The next step pays out at once, without a confirm step, and you cannot undo it.
+8. Choose **Resolve prediction**.
+   Twitch pays out the points, and the prediction moves to **History**.
+
+| Label | What you can enter | Default |
+| --- | --- | --- |
+| **Question** | Up to 45 characters. Required. | Empty |
+| **Outcomes** | 2 to 10 outcomes of up to 25 characters. **Add outcome** adds one, and the button beside an outcome removes it. | 2 empty outcomes |
+| **Minutes to predict** | A whole number from 1 to 30 | 2 |
+
+**Start prediction** stays off until every field is valid and at least 2 outcomes have text.
+
+Each bar in the **Now** panel shows three numbers.
+The votes are the viewers who chose that outcome, and the points are what they put in together.
+The percentage is that outcome's share of all points, not of the viewers.
+
+While viewers can still put points in, **Details** in the **Now** panel opens the dialog of the running prediction.
+Its **Lock prediction** button does the same as **Lock predictions** in the panel.
+
+## Cancel a prediction
+
+Cancel when no outcome is fair, for example when the game crashed or you changed plans.
+Every viewer gets their points back, and no outcome wins.
+You can do this before or after the prediction is locked, but not after you resolved it.
+
+1. In the **Now** panel, choose **Details**, or **Pick the winner** when the prediction is locked.
+   You do not have to pick an outcome.
+2. Choose **Cancel prediction** in the dialog.
+   A question opens: "Cancel this prediction?"
+3. Choose **Cancel prediction** again to confirm.
+   The prediction moves to **History** with the badge **Canceled**.
+
+## Read the history
+
+**History** holds the Twitch polls and predictions the bot saw, also those started on Twitch itself.
+
+Each card shows the question, the type, the start date and a bar for each option.
+A trophy marks the winner.
+
+**Show** picks which cards you see, and the browser remembers it.
+
+| **Show** | Cards |
+| --- | --- |
+| **All** | Everything |
+| **Twitch polls** | Polls on Twitch |
+| **Predictions** | Predictions on Twitch |
+| **Chat polls** | [Polls held in chat](#chat-polls) instead of on Twitch |
+
+**Sort by** sets the order: **Newest**, **A to Z** or **Most votes**.
+The arrow button beside it turns the order around.
+
+A Twitch poll or prediction without a badge ran to its normal end.
+These badges mean something else happened:
+
+| Badge | What happened |
+| --- | --- |
+| **Canceled** | The prediction was canceled and viewers got their points back. There is no winner. |
+| **Ended early** | Someone ended the poll before its minutes were over. The votes up to then count. |
+| **No result recorded** | The bot saw the start but not the end, so it does not know the result. Look on Twitch for it. |
+
+Cards without any votes fold into one line at the end, such as "3 with no votes".
+Choose the line to open them.
+A card with **No result recorded** is usually in there, because the bot has no votes for it.
+
+### Chat polls
+
+In a chat poll, viewers vote by typing the number of an option in chat.
+The dashboard has no button to start or close one.
+**History** only shows chat polls that another program opened through the bot's API.
+
+A chat poll never has a badge, also while people can still vote.
+The trophy appears once the poll is closed and one option has more votes than every other.
+
+## Start from the home page
+
+You can do the same from the **Quick actions** panel on **Home**, without opening **Polls**.
+**Start a poll** and **Start a prediction** open the same dialogs.
+While one runs, **Open poll** or **Open prediction** brings its dialog back, where you end, lock, resolve or cancel it.
+Only the history is missing there.
+The [dashboard tour](/reference/getting-started/dashboard-tour#home) shows the other panels on **Home**.
+
+## Ask for a higher role
+
+By default, a moderator can open the page and do everything on it.
+The broadcaster can ask for a higher role on [Permissions](/reference/settings/permissions), separately for looking and for changing, and separately for polls and for predictions.
+The role cannot go lower than a moderator.
+
+### Let one moderator in anyway
+
+Say the broadcaster raised **Start and end Twitch polls** to **Editor**, but one moderator may still run polls tonight.
+The broadcaster gives that moderator a [permit](/reference/settings/permits) in chat:
+
+```text
+!permit @moderatorname live-ops:polls:write 120
+```
+
+The number is how many minutes the permit lasts, and without it the permit never runs out.
+Each raised action needs its own permit, with its key:
+
+| Key you type | Name on the Permissions page |
+| --- | --- |
+| `live-ops:polls:read` | **See Twitch polls** |
+| `live-ops:polls:write` | **Start and end Twitch polls** |
+| `live-ops:predictions:read` | **See predictions** |
+| `live-ops:predictions:write` | **Start and settle predictions** |
+
+## Troubleshooting
+
+::Troubleshooting
+
+**Polls is not in the sidebar.**
+Your role may not open it, or your permit ran out.
+Ask the broadcaster to check your role on [Permissions](/reference/settings/permissions), or to give you a new permit.
+
+**A viewer has a permit, but the dashboard says "No access to" your channel.**
+The dashboard opens a channel only for its broadcaster and moderators, so a permit alone does not let a viewer in.
+Make the viewer a moderator on Twitch if they should run polls or predictions.
+
+**Start a poll or Prediction is missing from the Now panel.**
+Something is still running, or your role may look but not start one.
+If nothing runs, ask the broadcaster to check your role.
+
+**The poll or prediction shows for a moment and then disappears.**
+Twitch or the bot refused it, and [Action required](/reference/getting-started/dashboard-tour#action-required) lists it as "Not saved".
+Check these in order:
+
+1. Whether the Twitch channel is an Affiliate or Partner. Twitch refuses every other channel.
+2. The Twitch permissions **Run polls** and **Run predictions**, as [Who can use this](#who-can-use-this) shows.
+3. Whether a poll or prediction already runs on Twitch.
+4. The words in the question and the options. The bot refuses a word that its text filter blocks, so try other words.
+
+**A prediction runs, but the Now panel shows a poll.**
+The panel shows one at a time, and the poll goes first.
+The prediction comes back when the poll ends, or when you choose **End poll**.
+
+**A past poll or prediction is not in the history.**
+Set **Show** to **All** and open the "with no votes" line.
+If it is not there either, the bot was offline or not connected when it ran.
+
+**A prediction has other percentages in History than in the Now panel.**
+**History** counts the viewers who chose each outcome, while the **Now** panel counts their points.
+
+**A tied Twitch poll shows a winner.**
+The trophy goes to the first of the tied choices.
+
+**Viewers on Kick or YouTube cannot take part.**
+Polls and predictions run on Twitch only, also when those platforms are connected.
+
+::
+
+## Related pages
+
+- [Dashboard tour](/reference/getting-started/dashboard-tour)
+- [Chat page](/reference/community/chat-page)
+- [Permissions](/reference/settings/permissions)

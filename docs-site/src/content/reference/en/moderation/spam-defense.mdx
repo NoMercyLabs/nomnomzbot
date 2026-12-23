@@ -1,0 +1,471 @@
+---
+title: Spam defense
+description: Set how the bot spots spam waves and raids in your chat, and what it may do about them.
+---
+
+Your channel's spam policy is on the **Spam defense** page, in the **Moderation** group of the main sidebar.
+Spam defense is on from the start, but by default it only watches: ordinary spam is recorded and stays in chat.
+The bot does ban accounts that seem to sell viewers or followers, until you [save watch-only mode yourself](#start-in-watch-only-mode).
+
+For a rule about one word, link or kind of message, use a [chat filter](/reference/moderation/automod-and-chat-filters) instead.
+
+## Who can use this page
+
+Only the **Broadcaster** can open this page and change the policy.
+The Broadcaster can also give one person a [permit](/reference/settings/permits) to manage the spam policy, and the page then opens for them too.
+
+A **Moderator**, **Lead moderator** or **Editor** without that permit cannot open it.
+They can still see whether the bot removes spam: open **Chat**, then **Chat settings**, and read **Spam defense removes spam** under **Protection**.
+When the bot only watches, that line gives the reason.
+The tools for [removing spam in your own name](#remove-spam-in-your-name-in-other-channels) and for a [lockdown](#raid-lockdown) are in **Chat settings** too.
+The roles are explained on [Permissions](/reference/settings/permissions).
+
+The bot can only act where the connected account is allowed to moderate.
+Check that account on [Connect platforms](/reference/getting-started/connect-platforms) before you let spam defense act.
+
+## Change the policy
+
+Before you turn **Watch only, do not act** off, know what follows.
+Once the channel's first seven days are over, the bot removes messages, times accounts out and bans them without asking you.
+
+1. Open **Spam defense** in the **Moderation** group of the main sidebar.
+   Each group of settings has its own card, and on a phone **Jump to a section** takes you to one.
+2. Change a number or flip a switch.
+   The header shows "Unsaved changes", and **Save** becomes active.
+3. Choose **Save**.
+   The bot stores every setting at once and shows "Spam defense saved."
+
+To go back, choose **Reset to defaults**.
+It fills every box with the bot's default values, and nothing is stored until you choose **Save**.
+
+## Start in watch-only mode
+
+**Watch only, do not act** shows as on from the start, but a default is not the same as a saved choice.
+While spam defense is on, the bot still acts on messages that sell viewers until you save watch-only mode yourself.
+
+Even then, on Twitch it still restricts strangers who [flood your chat together](#raids-and-floods-of-strangers).
+
+**Save** needs a changed value, and the switch is already on.
+So save it together with the threshold you want to change:
+
+1. Leave **Watch only, do not act** on.
+2. Change the threshold, or any other value.
+3. Choose **Save**.
+   The bot stores the new value and watch-only mode together, and shows "Spam defense saved."
+
+### The first seven days
+
+Every channel has a first watch period of seven days, in which ordinary spam is only recorded even when watch-only mode is off.
+The days count from the date your channel was added to the bot.
+There is one exception: if spam defense was off and you save it switched on for the first time, the seven days start on that day.
+
+Once you have saved the policy with spam defense on, no new period ever starts.
+If you turn spam defense off after those days and later on again, with watch-only mode off, the bot can act at once.
+
+### Messages that sell viewers
+
+Until you save watch-only mode yourself, the bot acts at once on a message that seems to sell viewers or followers, also in the first seven days.
+It deletes the message and permanently bans the sender, on Twitch, Kick and YouTube.
+
+Any one of these is enough:
+
+- **A word such as "viewers" or "followers" with a link** to a site that is not widely known.
+- **A word such as "viewers" or "followers" with the name of a promotion bot**, such as `stream_promotion_bot` or `viewboostbot`.
+  No link is needed, and it also counts for someone who chatted here before.
+- **A sales pitch such as "cheap viewers"**, without a link, as someone's first message in your channel.
+  It does not count in the 10 minutes after a raid.
+
+A viewer at the **Regular** tier or higher is never banned this way, and [Trust](#trust) shows how a viewer gets there.
+Below that tier, an ordinary viewer who writes such a message is banned too.
+
+## Settings and defaults
+
+A share runs from 0 to 1, so 0.8 means 80 percent.
+
+### Master
+
+| Setting | Default | Allowed values |
+| --- | --- | --- |
+| **Spam defense enabled** | On | On or off |
+| **Watch only, do not act** | On | On or off |
+
+With **Spam defense enabled** on, **Watch only, do not act** decides whether the bot may act on what it finds.
+
+With **Spam defense enabled** off, the bot stops checking messages for spam and new followers for follow bots, and it no longer acts on messages that sell viewers.
+The watch for [floods of strangers](#raids-and-floods-of-strangers) on Twitch is separate.
+It keeps running, and it still records and restricts the accounts it catches.
+
+### Trust
+
+The bot gives each viewer a trust tier, and the tier decides how far it may go.
+From low to high:
+
+| Tier | How a viewer gets it |
+| --- | --- |
+| **Untrusted** | Twitch marks the viewer as a restricted suspicious user, or no higher tier fits. |
+| **Newcomer** | An account of at least 7 days that has followed you for 24 hours. |
+| **Known** | An account of at least 30 days that has followed you for 7 days and sent 5 messages here. |
+| **Regular** | An account of at least 182 days that has followed you for 30 days and sent 50 messages here. |
+| **SemiTrusted** | A subscriber, a Twitch partner or affiliate, or a viewer with enough watch hours. |
+| **Trusted** | On Twitch, a streamer whose channel you moderate. |
+| **Established** | A VIP, or a viewer who reaches the thresholds for days, messages and active days. |
+
+You and your moderators are never checked.
+A viewer who repeats what you or a moderator just wrote is not judged for it either.
+
+A Twitch suspicious-user flag is stronger than VIP, watch hours and time in your chat.
+A restricted viewer drops to the lowest tier, and a monitored viewer gets no higher than **Newcomer**.
+
+| Setting | Default | Allowed values |
+| --- | --- | --- |
+| **Days around before a viewer counts as established** | 90 days | 0 or more |
+| **Messages before a viewer counts as established** | 300 messages | 0 or more |
+| **Separate active days before a viewer counts as established** | 30 days | 0 or more |
+| **Strike-free days before a viewer counts as established** | 180 days | 0 or more |
+| **Watch hours here that earn protection** | 10 hours | 1 to 200 |
+| **Watch hours across all channels that earn protection** | 25 hours | 1 to 500 |
+
+The four "established" values sit together under **Trust ladder thresholds**.
+The days around count from the viewer's first message in your channel.
+
+**Strike-free days before a viewer counts as established** has no effect today: a recent strike does not keep anyone out of the **Established** tier.
+
+Either watch-hours value is enough to earn protection.
+The first counts hours in your channel, the second counts hours in every channel on the same bot server.
+
+#### What the bot does at each tier
+
+| Viewer | Weak sign of spam | Clear sign of spam | Strong sign of spam |
+| --- | --- | --- | --- |
+| Below **Regular** | Recorded only | Message removed | Message removed, account timed out or banned |
+| **Regular** to **Trusted** | Recorded only | Recorded only | Recorded only |
+| **Established** | Recorded only | Recorded only | Recorded only |
+
+One exception applies below **Regular**: when unusually many people send their first message in the same minute, a weak sign in someone's first message can be enough to remove it.
+The setting **Join rate that counts as unusual** decides when that starts.
+
+One exception applies from **Regular** to **Trusted**: a link that is known to be bad is still removed, without a timeout or ban.
+
+A link to a site that is not widely known counts as a clear sign when the viewer is below the **Known** tier.
+To let viewers share such a site, add it to the allowed links of a [chat filter](/reference/moderation/automod-and-chat-filters) that is on.
+
+#### How long a punishment lasts
+
+An account that spams on its own is timed out for the channel's automatic timeout length, or 10 minutes when none is set.
+On Twitch, the ladder picks the punishment instead when both **Escalation ladder** and **Count AutoMod holds** are on under [Escalation](/reference/moderation/trust-and-escalation#escalation).
+
+A viewer seller or a confirmed campaign skips all of that and gets a permanent ban.
+
+These trust tiers are separate from the score on [Trust and escalation](/reference/moderation/trust-and-escalation).
+
+### New accounts and new followers
+
+| Setting | Default | Allowed values |
+| --- | --- | --- |
+| **Newest account age that can chat freely** | 0 days (off) | 0 to 365 |
+| **Newest follow that can chat freely** | 0 days (off) | 0 to 90 |
+| **Keep gated messages for a moderator** | On | On or off |
+
+A message from an account or follow younger than your limit is removed, and the account itself is left alone.
+With **Keep gated messages for a moderator** on, the removed message waits in the moderation queue.
+With it off, nothing is kept.
+
+These viewers are not held:
+
+- A viewer at the **Regular** tier or higher.
+- For the account limit, an account whose age the bot cannot see.
+- For the follow limit, a viewer who does not follow you.
+
+### Message content
+
+| Setting | Default | Allowed values |
+| --- | --- | --- |
+| **How similar counts as the same spam** | 0.6 | 0 to 1 |
+| **Shortest message that can be matched** | 8 characters | 2 to 50 |
+| **Restrict other alphabets to established viewers** | Off | On or off |
+
+A lower similarity catches more variations of a known spam text, but also more ordinary messages with the same phrasing.
+A higher one catches only near copies, and 0 switches this comparison off, so only exact copies count.
+Messages below the shortest length are never compared, so greetings and single emotes do not look like a campaign.
+
+Other alphabets are those without Latin letters, such as Japanese, Korean, Cyrillic or Arabic.
+With the switch on, such a message is removed when its writer is below the **Regular** tier, but the writer is never timed out or banned for the alphabet alone.
+Leave it off if your viewers write in one of these alphabets.
+
+### Coordinated campaigns
+
+A campaign is a group of accounts that post the same message close together.
+Different capitals, spaces, punctuation or lookalike letters do not hide it, but a reworded message counts as a different group.
+The bot looks at how many of the accounts are strangers, because regulars who join in on a joke also post the same text.
+For a campaign, a stranger is any account below the **Regular** tier, even one that has chatted in your channel before.
+
+| Setting | Default | Allowed values |
+| --- | --- | --- |
+| **Share of strangers that makes it a campaign** | 0.8 | 0.5 to 1 |
+| **Share at which the group is exonerated** | 0.65 | 0.3 to 0.95 |
+| **Fewest accounts that can be a campaign** | 5 accounts | 2 to 100 |
+| **How long a group is watched** | 600 seconds | 30 to 3600 |
+| **Longest a group can stay open** | 1800 seconds | 60 to 7200 |
+| **Head start before acting** | 8 seconds | 0 to 120 |
+| **Undo automatically when a group is exonerated** | On | On or off |
+
+A group becomes a campaign when it has enough accounts and a high enough share of strangers.
+The bot then waits for the head start, so regulars get a moment to join in and lower that share.
+After that, when the bot may act, each stranger who posts the message is banned, even if it is their first time.
+An account that posted it earlier is not banned for the campaign unless it posts the message again.
+
+Each new match keeps the group open for the watched time again, up to the longest time.
+
+When enough regulars join in and the share of strangers falls below the second threshold, the group is exonerated.
+The bot stops acting on it.
+With **Undo automatically when a group is exonerated** on, it also lifts the bans and timeouts it gave the group.
+
+Deleted messages do not come back.
+
+Two pairs must stay in order, and **Save** is inactive while one is not:
+
+- **Share at which the group is exonerated** must be below **Share of strangers that makes it a campaign**.
+- **Longest a group can stay open** must be at least **How long a group is watched**.
+
+### Sudden activity
+
+| Setting | Default | Allowed values |
+| --- | --- | --- |
+| **Follow rate that counts as unusual** | 5 times | 1.5 to 50 |
+| **Join rate that counts as unusual** | 4 times | 1.5 to 50 |
+
+Each value is a number of times your channel's normal rate, so a lower number reacts sooner.
+
+**Follow rate that counts as unusual** works on Twitch.
+During a follow spike, the bot examines each new follower and blocks and bans the ones that look like follow bots.
+A viewer who chatted before, in any channel on the same bot server, is left out.
+In watch-only mode and in the first seven days, the accounts are only recorded.
+
+**Join rate that counts as unusual** looks at how many people send their first message in the same minute.
+Above the limit, a weak sign of spam in someone's first message can be enough to remove it, when that viewer is below the **Regular** tier.
+Nobody is acted on just for arriving, and the 10 minutes after a raid do not count.
+
+### Raid lockdown
+
+A lockdown is a button you press, on Twitch only.
+It turns on Shield Mode, followers-only chat, slow mode and unique chat together, and puts your own chat settings back when it ends.
+
+A lead moderator or higher can start one:
+
+1. Open **Chat**, then **Chat settings**.
+2. Under **Lockdown**, choose **Start lockdown**.
+   The panel shows until when the lockdown is on.
+3. Choose **End lockdown** to stop early.
+
+| Setting | Default | Allowed values |
+| --- | --- | --- |
+| **How long the room stays tightened** | 15 minutes | 1 to 240 |
+| **Keep it tightened while the attack continues** | On | On or off |
+| **Longest the room can stay tightened** | 60 minutes | 5 to 480 |
+
+**How long the room stays tightened** decides when a lockdown ends by itself.
+The dashboard has no way to add time to a lockdown that is on, so start a new one after it ends if the attack goes on.
+That is why **Keep it tightened while the attack continues** changes nothing today.
+
+**Longest the room can stay tightened** must be at least **How long the room stays tightened**, or **Save** stays inactive.
+
+### Shared spam list
+
+| Setting | Default | Allowed values |
+| --- | --- | --- |
+| **Use the shared spam list** | On | On or off |
+| **Share what you catch** | Off | On or off |
+| **Reports needed before a shared pattern acts** | 3 reports | 1 to 20 |
+
+None of these three settings changes what the bot does today.
+The bot stores your choices, but it gets no spam list from other bot servers.
+It uses the spam patterns of its own server, and those act without any number of reports.
+
+## Where the values come from
+
+A channel that never saved a spam policy follows the bot's default values.
+The person who runs your bot can change those defaults, and your channel then follows the change.
+
+Your first **Save** stores every value for your channel.
+From then on, a changed default no longer reaches you.
+
+The defaults listed under [Settings and defaults](#settings-and-defaults) are the ones the bot is delivered with.
+
+## Settings marked Not yet active
+
+The dashboard puts the badge **Not yet active** on six settings.
+Two of them do have an effect, so set them with care:
+
+- **Join rate that counts as unusual**, as described under [Sudden activity](#sudden-activity).
+- **How long the room stays tightened**, each time someone starts a [lockdown](#raid-lockdown).
+
+For the other four, the bot stores your choice and does not act on it:
+
+- **Keep it tightened while the attack continues**
+- **Longest the room can stay tightened**, which only limits the value you can save for how long the room stays tightened
+- **Use the shared spam list**
+- **Share what you catch**
+
+Two settings have no badge but change nothing either:
+
+- **Strike-free days before a viewer counts as established**, as described under [Trust](#trust).
+- **Reports needed before a shared pattern acts**.
+
+## Text outside chat
+
+Spam defense also checks text that viewers send around your chat:
+
+- The text of a reward redemption or a custom Power-up.
+- The message with Bits or a resubscription.
+- A command whispered to the bot.
+- A request on your public song request page.
+
+When spam defense may act and the text is spam, it is not read aloud, shown or passed on, and nothing it would have started runs.
+A refused song request answers "This request was refused."
+The sender gets the same timeout or ban as for a chat message.
+A song request from the public page is only refused, because the bot has no account to act on there.
+
+Being a subscriber or VIP does not protect anyone here.
+Unless they earned a high enough [tier](#trust) in another way, such as watch hours, the bot treats them as an ordinary viewer and can time them out or ban them.
+Your moderators are left alone here on Twitch only.
+
+While the bot only watches, this text passes, with two exceptions:
+
+- Text that sells viewers is stopped and its sender banned, under the same [rules as in chat](#messages-that-sell-viewers).
+- Text from an account caught in a [flood of strangers](#raids-and-floods-of-strangers) is stopped in every mode, also with spam defense off.
+
+If the spam check itself fails, the text passes.
+
+Unban requests are checked as well, but only to mark a likely spam request for your moderators.
+
+## Raids and floods of strangers
+
+On Twitch, the bot watches your chat for 10 minutes after a raid arrives, and also when many strangers start to chat within a minute.
+This runs in every channel, also with **Spam defense enabled** off or **Watch only, do not act** on.
+
+This watch counts strangers more narrowly than a [campaign](#coordinated-campaigns) does.
+Here a stranger is someone who never chatted in your channel before and is not a VIP, subscriber or moderator.
+The bot steps in only when at least half of the people chatting are strangers and one of these is true:
+
+- At least 5 strangers post the same line of 12 letters or more.
+  Two are enough when the raiding channel is marked as hostile.
+- At least 3 strangers share a line, and at least half of them have names that look generated.
+
+It then restricts those accounts on Twitch, so their messages no longer show in chat, and it never bans them.
+The bot also blocks the text they send with alerts, rewards and whispered commands, so it is not shown or read aloud.
+If Shield Mode was off, the bot turns it on, and turns it off again once it has seen no sign of the attack for 15 minutes.
+
+The Twitch restriction stays until someone lifts it on Twitch.
+The bot's own block stays even after that, and the dashboard has no control to lift it.
+
+## Remove spam in your name in other channels
+
+If you moderate channels that did not add the bot, it can remove spam there with your moderator access.
+It deletes the spam message and bans the sender as you, and it never writes in that chat.
+
+Such a channel follows the bot's default policy, which only watches.
+So by default the bot removes only [messages that sell viewers or followers](#messages-that-sell-viewers) there, even when you allow it to act.
+Other spam is recorded and stays in chat, and only that channel's Broadcaster can change its policy.
+
+You can allow it for every channel or for one at a time.
+
+- **Every channel:** open **Chat**, then **Chat settings**, and turn on **Remove spam in my name in every channel I moderate** under **Spam**.
+  It also covers channels you moderate later.
+  Whoever can open the **Spam defense** page finds the same switch there, above the policy.
+- **One channel:** switch to that channel, open **Chat**, then **Chat settings**, and turn on **Remove spam in my name** under **Spam**.
+  When your switch for every channel is on, a line there says the channel is already covered.
+
+The **Spam** part shows only to someone who may ban viewers in the channel that is open, which a moderator may by default.
+Both switches save at once, count only for you, and can only be set by you.
+You can turn them off at any time.
+
+When the bot sees a message it would remove there and nobody has allowed it to act, an **Action required** notice tells you for 24 hours.
+Spam that is only recorded gives no notice.
+
+## Guarantees with no switch
+
+The card **Guarantees with no switch** at the bottom of the policy lists rules that no setting can turn off:
+
+- An established viewer is never acted on automatically for a chat message.
+- A moderator, a Twitch subscriber or a viewer with real watch time is never timed out or banned automatically for a chat message.
+- Nobody is timed out or banned for being quiet, being new or arriving during an attack.
+  Every action needs something that account did itself.
+- A raid is answered with stricter chat rules, not with mass bans.
+- A message is judged after it appears in chat, so spam can be visible for a moment.
+
+The first two do not hold for a viewer whom Twitch marks as a suspicious user, because that flag [lowers their tier](#trust).
+Moderators keep their protection even then.
+For rewards, Bits messages and other [text outside chat](#text-outside-chat), being a subscriber or VIP does not count.
+
+## Troubleshooting
+
+::Troubleshooting
+
+**Save stays inactive.**
+Either nothing has changed, or a value is not allowed.
+Look for a red line under a setting, for example "Enter a value from 0 to 365."
+In **Trust**, also look for an empty or negative number, because those four "established" boxes show no red line for it.
+
+::
+
+::Troubleshooting
+
+**The policy could not be saved.**
+The message "The spam defense could not be saved" gives the reason.
+Correct the value it names, then choose **Save** again.
+
+::
+
+::Troubleshooting
+
+**Spam stays in chat.**
+Open **Chat**, then **Chat settings**, and read **Spam defense removes spam** under **Protection**.
+It tells you when the bot only watches, and until which date.
+If that date is later than you expect, see [The first seven days](#the-first-seven-days).
+
+If the bot may act, check that the connected account is a moderator in your channel.
+Also remember that messages from a viewer at the **Regular** tier or higher normally stay in chat, as shown under [What the bot does at each tier](#what-the-bot-does-at-each-tier).
+
+::
+
+::Troubleshooting
+
+**A viewer was banned for selling viewers, but was only chatting.**
+Unban them, then save watch-only mode as shown under [Start in watch-only mode](#start-in-watch-only-mode).
+To keep this protection when a link caused the ban, leave watch-only mode unsaved and add the site to the allowed links of a [chat filter](/reference/moderation/automod-and-chat-filters) that is on.
+
+::
+
+::Troubleshooting
+
+**A viewer is still banned after their group was exonerated.**
+The platform can refuse to lift a ban.
+That account then stays banned until you unban it yourself.
+
+::
+
+::Troubleshooting
+
+**Shield Mode stays on after the flood has stopped.**
+The bot can keep it on for up to about 30 minutes after it restricted the last account.
+It looks back over the last 15 minutes of chat, so a message from a new viewer can make it count the same flood again.
+If you want it off sooner, turn Shield Mode off on Twitch.
+
+::
+
+::Troubleshooting
+
+**A friendly raid was caught as a flood of strangers.**
+Open each viewer's card in Twitch chat and remove the restriction there.
+Their messages then show in chat again.
+Text they send with a cheer, a resubscription, a reward or a whispered command stays blocked by the bot, and you cannot lift that yourself.
+
+::
+
+## Related pages
+
+- [Moderation overview](/reference/moderation/overview)
+- [AutoMod and chat filters](/reference/moderation/automod-and-chat-filters)
+- [Trust and escalation](/reference/moderation/trust-and-escalation)
+- [Connect platforms](/reference/getting-started/connect-platforms)
+- [Permissions](/reference/settings/permissions)

@@ -1,0 +1,333 @@
+---
+title: Dashboard tour
+description: Where the pages, the header tools and the channel switcher are, and why your sidebar shows the pages it does.
+---
+
+The dashboard shows one channel at a time, and the sidebar lists the pages your role in that channel may open.
+A friend with another role sees a different list.
+
+For a first visit, open **Home** to see the channel right now, then go to **Commands** to [make your first command](/reference/getting-started/first-command).
+Both pages open for a moderator and up by default.
+
+After you [sign in](/reference/getting-started/sign-in) for the first time, the dashboard opens on your own channel.
+If you have no channel of your own, it opens on a channel you moderate.
+After that, the browser remembers the last channel you picked in the channel switcher.
+
+## The sidebar groups
+
+**Home** and **People** stand on their own at the top.
+The other pages sit in groups:
+
+| Group | Pages |
+| --- | --- |
+| **Live** | **Analytics**, **Chat**, **OBS**, **Polls**, **Stream**, **Viewer chat**, **VTube Studio** |
+| **Moderation** | **AutoMod filters**, **Banned people**, **Blocked terms**, **Chat filters**, **Escalation**, **Spam defense**, **Unban requests**, **Viewer reports** |
+| **Music and voice** | **Media share**, **Music**, **Sounds**, **Text to speech** |
+| **Build** | **Commands**, **Event responses**, **Gallery**, **Library**, **Overlays**, **Pipelines**, **Random Responses**, **Scripts**, **Triggers and timers**, **Visual editor**, **Voice triggers** |
+| **Loyalty** | **Channel points**, **Economy**, **Games**, **Giveaways**, **Quotes**, **Supporters** |
+| **Setup** | **Settings**, **Your data** |
+
+Inside a group, the pages are in alphabetical order in the language you use.
+Every group starts open.
+Click a heading to fold its group, and click it again to unfold it; the browser remembers your choice.
+
+**Visual editor** is off by default, and it shows only when the people who run your bot have switched it on for your channel.
+**Gallery** and **Library** show **Coming soon**, because those pages are not built yet.
+
+### The settings list
+
+**Settings** swaps the sidebar for a list of settings pages.
+A moderator and up sees it by default, with only the settings pages their role may open.
+**Back to dashboard** at the top of that list takes you to the first page of your sidebar.
+
+**Readability** comes first, and everyone who can open **Settings** has it.
+The rest sit in groups:
+
+| Group | Settings pages |
+| --- | --- |
+| **Bot** | **Ad scheduler**, **Bot basics**, **Bot personality**, **Engagement triggers**, **Features**, **Shoutouts**, **White-label bot** |
+| **Connections** | **Discord**, **Federation**, **Guest Star**, **Integrations**, **Supporter sources** |
+| **Developers** | **API and devices**, **Custom event feeds**, **Webhooks** |
+| **Access** | **Event journal**, **Permissions**, **Trust policy** |
+| **Account** | **Billing**, **Channel management**, **Resource limits** |
+
+**Billing** is there only on the hosted bot, not on a bot that runs on your own server.
+
+[Your data](/reference/settings/your-data-and-privacy) sits next to **Settings** and is about you, not about the channel.
+There you download or erase what the bot holds about you.
+
+## Why a page is missing
+
+Most pages need a permission in the selected channel, and you see a page only when your role there holds it.
+The dashboard opens for your own channel and for channels you moderate.
+Elsewhere you have the viewer chat and the [viewer pages](/reference/community/viewer-pages).
+
+By default, your role opens these pages:
+
+| Role | Pages in the sidebar | Settings pages |
+| --- | --- | --- |
+| Moderator | All pages except **Scripts** and **Spam defense** | **Readability**, **Engagement triggers**, **Features**, **Shoutouts**, **Discord**, **Guest Star**, **Integrations**, **Supporter sources**, **Custom event feeds** and **Webhooks** |
+| Lead moderator | The same as a moderator | **Federation** as well |
+| Editor | **Scripts** as well | **API and devices** as well |
+| Broadcaster | **Spam defense** as well | All of them |
+
+**Viewer chat** is the chat for people without the full one, so it leaves the sidebar once you may open **Chat**.
+**Your data** needs no role at all.
+
+Opening a page does not mean you may change everything on it.
+A moderator can open **Integrations**, for example, but connecting an account takes an editor by default.
+
+The broadcaster can change most of this on [Permissions](/reference/settings/permissions), so the same role can see different pages in two channels.
+
+## Home
+
+**Home** shows the channel now.
+While you are streaming, its header says **Live on** and the platforms, with how long you have been streaming, the viewers, the followers and the category.
+Offline, it says **Offline**, with when the last stream ended and how long it was.
+The main button is **Open chat** while you are streaming, for the [Chat page](/reference/community/chat-page).
+Offline, it is **Edit stream info**, for the [Stream page](/reference/community/stream-page).
+
+Below the header are the panels.
+Each one shows only when your role may read its data, and a moderator sees all of them by default.
+
+### Review queue
+
+**Review queue** holds the chat messages that wait for a decision, with the reason and how long each has waited.
+Choose **Allow** or **Deny** for each one.
+Twitch drops a held message after a while, so look here often during a stream.
+[Review queue](/reference/moderation/overview#review-queue) explains where the messages come from and what each button does.
+
+### Needs attention
+
+**Needs attention** lists problems that need someone, such as a connection that needs a new sign-in.
+It shows the same items as [Action required](#action-required) in the header, apart from changes that did not save.
+
+### Connections
+
+**Connections** lists Twitch, Kick and YouTube, each with its account and whether it is live.
+The YouTube line can also show how much of the day's [YouTube quota](/reference/integrations/youtube#limits) is left.
+For Kick and YouTube, an editor and up can choose **Connect** here; [Connect platforms](/reference/getting-started/connect-platforms) covers what follows.
+
+Under **Bot and services** you see each service, such as Spotify, as connected or not.
+**Sign in again** means the service no longer accepts the bot's access, and [Integrations](/reference/integrations/integrations-page) is where you repair it.
+The broadcaster also sees the **Bot account**, the account the bot chats with.
+It says **Shared bot** when your channel uses the bot's own account, and **Not in chat** when the bot is not in your chat.
+
+### Quick actions
+
+**Quick actions** holds the things you reach for during a stream.
+
+- **Next ad break** counts down to the next ads and shows how long they last and how many snoozes are left. **Snooze 5 min** pushes them back, and takes an editor and up by default.
+- **Song queue** shows how many songs wait. When there are any, **Open queue** goes to the **Music** page, where you manage [song requests](/reference/music/song-requests).
+- **Timers** shows how many are on and which comes next. **Open timers** lets you [pause or resume a timer](/reference/automation/timers-and-chat-triggers#pause-a-timer-from-home). A paused timer keeps its settings.
+- **Poll or prediction** has **Start a poll** and **Start a prediction**. While one runs, its title shows here, and you open it to end the poll, or to lock, resolve or cancel the prediction. [Polls and predictions](/reference/economy/polls-and-predictions) has the steps.
+- **Suggested shoutouts** shows streamers who are in your chat today. **Shoutout** sends one, and **Not now** hides that person for the rest of the stream. It appears only when there is [someone to suggest](/reference/moderation/shoutouts#send-a-suggested-shoutout).
+
+### Happening now
+
+**Happening now** lists the follows, subs, raids and other events of this stream, newest first.
+Offline, the panel is called **Last stream** and shows the events of that stream.
+**All events** opens [Events](/reference/community/events), a page that is not in the sidebar.
+
+The replay button on a row runs the response to that event again, so the chat line, the voice and the overlay alerts repeat.
+Any command or pipeline attached to the event also runs for real, so [check what a replay does](/reference/community/events#replay-an-event) before you use it.
+
+## The header tools
+
+The page header is the row with the page title.
+Two tools sit at the end of that row: the Shield mode button and **Action required**.
+By default, a moderator sees **Action required**, and a lead moderator and up sees both.
+
+### Shield mode
+
+Shield mode is the Twitch switch that puts your strictest chat protection on at once, for a hate raid or a wave of spam.
+You see the button only when you may change Shield mode.
+
+The label on the button is the state now, not the action.
+**Shield off** means Shield mode is off, and a click turns it on.
+**Shield on**, with a check mark on the shield icon, means it is on, and a click turns it off.
+On a narrow page header, only the icon shows.
+
+On a window 768 px or wider, one click switches Shield mode on Twitch at once, without asking.
+On a narrower window, a dialog asks first and names the channel.
+Choose **Turn on** or **Turn off** to make the change, or **Cancel** to leave it as it is.
+
+You can also press **Ctrl+Shift+S**, or **Cmd+Shift+S** on a Mac, on any page where the button shows.
+The keys work while you type, and a narrow window still asks first.
+
+A moderator without the button still sees **Shield mode on** in the **Review queue** panel on **Home** while it is on.
+To let a moderator use it, the broadcaster opens [Permissions](/reference/settings/permissions) and gives the **Lead moderator** role under **Team**, or gives only this permission to one person under **Per person**.
+
+### Action required
+
+The **Action required** button has an inbox icon, and a number on it shows how many items wait.
+It opens a list of problems, such as a connection that needs a new sign-in or chat messages held for review.
+When the list is empty, it says "Nothing needs your attention."
+
+Many items have **Open**, or a button with its own name, such as **Open OBS**, which takes you to a page in the dashboard.
+Some have only **Dismiss**, and you go to the right page yourself.
+For a connection that needs a new sign-in, that is [Integrations](/reference/integrations/integrations-page) in **Settings**.
+
+**Open** on a viewer report or an unban request goes to **People**, but you answer them on **Viewer reports** and **Unban requests**, in the **Moderation** group of the sidebar.
+
+**Dismiss** takes an item off the list, here and in **Needs attention** on **Home**.
+It does not fix the problem, and the item comes back only when the same problem happens again.
+
+A change of yours that did not save stands at the top as **Not saved**, with the page and the reason.
+Choose **Open** to go back to that page and try again.
+
+For held messages, this list only tells you that they are there.
+You allow or deny them in the **Review queue** panel on **Home** or on the **Chat** page.
+
+## The channel switcher
+
+The channel switcher shows the open channel, and it is how you move to another one.
+On a window 1024 px or wider, it is at the top of the sidebar, and it also says **Live** or **Offline** for that channel.
+On a narrower window, it is at the left of the top bar and shows only the name.
+
+1. Click the channel switcher.
+2. Optional: type part of a name in **Find a channel**.
+3. Choose a channel.
+
+Where you land depends on the group you choose from:
+
+| Group | What it holds | What opens |
+| --- | --- | --- |
+| **Your channel** | Your own channel. | The page you are on, for that channel. |
+| **Channels you moderate** | Every channel you moderate, with the live ones first. | The page you are on, for that channel. |
+| **Recent channels** | Channels you visited lately. | The viewer chat of that channel. |
+| **Visit a channel** | Other channels that use this bot. | The viewer chat of that channel. |
+| **More on Twitch** | Channels that do not use this bot. They show when you type a name. | The viewer chat of that channel. |
+
+If you have one item open, such as one pipeline in its editor, the new channel opens on **Home** instead.
+If your role there may not open the page you were on, the dashboard says so or takes you to the first page you may open.
+
+You can choose a channel you moderate even when its streamer does not use the bot.
+The dashboard then sets the channel up for moderation first.
+Things that need the streamer's own sign-in, such as polls, predictions and ads, stay closed there until they [sign in](/reference/getting-started/sign-in).
+
+The accent color of the dashboard follows the chat color of the channel's owner, which helps you see that you switched.
+
+## On a smaller window
+
+| Window width | What you see |
+| --- | --- |
+| 1024 px and wider | The full sidebar, with the channel switcher at its top |
+| 600 to 1023 px | A column of icons at the left |
+| Under 600 px | A bar of pages at the bottom |
+
+Below 1024 px, a top bar holds the channel switcher at the left and your account picture at the right.
+Under 768 px, the top bar and the page header stay in view while you scroll, and the channel switcher list rises from the bottom of the window.
+
+The column of icons shows every page of your sidebar, with a line between the groups.
+Point at an icon to read its name.
+On a touch screen, a tap opens the page at once and shows no name.
+
+The bottom bar holds up to five pages.
+When your role opens more, it holds four, and **More** opens the rest under their group headings.
+**Home**, **Chat**, **Stream** and **Commands** get a place in the bar first.
+To put **More** away, choose **Close** or swipe it down.
+
+**Settings** swaps the pages for the settings list here too, with **Back to dashboard** in the first place.
+
+## The account menu
+
+The account menu is at the bottom of the sidebar, where its button shows your name and your role in the channel.
+On a window under 1024 px, the menu is behind your picture in the top bar, and your role does not show.
+
+The menu holds:
+
+- **Readability**, which sets [how text looks for you](/reference/settings/readability) on every page, saved on this device.
+- **Documentation**, which opens this guide in a new tab.
+- **Viewer pages**, which opens the [pages a viewer sees](/reference/community/viewer-pages). **Dashboard** in their header brings you back.
+- **Language**, which changes the language of the dashboard.
+- **Fullscreen**, when your browser supports it. An iPhone does not.
+- **Platform admin**, only for the people who run the bot.
+- **Sign out**.
+
+In your own channel, you also see **View as moderator** and **View as viewer**.
+Nobody else gets these two.
+**View as moderator** keeps you in the dashboard and shows it the way a moderator sees it, so you can check what they can reach before you invite one.
+**View as viewer** leaves the dashboard and opens the viewer pages of your channel.
+A bar at the top says "Viewing as a moderator" or "Viewing as a viewer", and you cannot switch channels while it is there.
+Choose **Exit** in that bar to get your own view back.
+After **View as viewer**, that also returns you to the page you left.
+
+## Keyboard shortcuts
+
+Press **?** on any page to open **Keyboard shortcuts**, a list of the keys that work on that page.
+It does not open while you type in a field.
+Press **?** again or choose **Close** to put it away.
+
+On a page with a search field, **/** jumps to that field.
+Some pages add keys of their own, such as **Chat** and the pipeline editor, and the list shows those too.
+
+## Troubleshooting
+
+::Troubleshooting
+
+**A page vanished from the sidebar.**
+Check the channel in the channel switcher first, because your role can differ per channel.
+If the channel is right, the broadcaster may have changed what your role opens on [Permissions](/reference/settings/permissions).
+
+**Pages drop out just after the dashboard opens.**
+The sidebar shows every page until your permissions for the channel have loaded.
+Then only the pages your role may open stay.
+
+**A group does not fold, or has no heading.**
+The group of the page you have open stays unfolded, and opening a page from a folded group unfolds it again.
+A group shows its heading only when you can open two or more of its pages.
+
+**The screen says "You cannot open this page".**
+Your role in this channel does not hold the permission for that page.
+This can happen right after you switch channels, because the dashboard tries to keep you on the same page.
+Choose **Back to Dashboard** to go to the first page you may open.
+If you need the page, ask the broadcaster to change your role or the page's permission on [Permissions](/reference/settings/permissions).
+
+**You asked for one page and another one opened.**
+For **Viewer chat**, the dashboard says: "Viewer chat is for people without the full chat. You have the full chat, so it opened instead."
+For **Billing** on your own server, it says that billing exists only on the hosted bot.
+When your role loses a page while you have it open, the first page of your sidebar opens instead.
+
+**The Shield mode button is gone.**
+It shows only when your role may change Shield mode and the dashboard could read the state from Twitch.
+After you switch channels, it can be gone for a moment while the dashboard reads the new state.
+The **Visual editor** has no page header, so go to another page to use Shield mode or **Action required**.
+
+**An item under Action required has no Open button.**
+Go to the page it is about.
+For a connection or a missing Twitch permission, that is **Integrations** in **Settings**.
+For a Discord post that failed, it is **Discord** in **Settings**.
+For a webhook, or a script that calls a host you have not allowed, it is **Webhooks** in **Settings**.
+For a channel-point reward, it is **Channel points** in the sidebar.
+
+**The channel switcher and the account menu are gone on Chat.**
+On a window of 1080 to 1279 px, an open **Display** panel folds the sidebar to icons.
+Close **Display** to get them back.
+
+**The account menu says "Moderator", but you have a higher role.**
+The menu shows **Broadcaster** in your own channel and **Moderator** in every other one.
+A lead moderator or an editor also reads **Moderator** there, and still has every page of their own role.
+
+**A quick action says "Only the broadcaster can use this. Ask them to sign in."**
+This usually means the streamer of that channel has never signed in to the bot.
+Ads, polls and predictions need their sign-in, so ask them to [sign in](/reference/getting-started/sign-in) once.
+If they already use the bot, your role is not allowed to do this, and they can change that on [Permissions](/reference/settings/permissions).
+
+**The page says "No access to" and a channel name.**
+You opened a link to a channel you do not moderate.
+Pick one of your channels in the channel switcher, or ask the streamer to make you a moderator.
+
+**It says "The channel you had open is no longer available."**
+The channel was removed, or you no longer moderate it.
+The dashboard put you on your own channel; choose **Got it** to close the message.
+
+**The dashboard says a channel is suspended.**
+The people who run the bot stopped it for that channel, and no page opens there.
+The screen shows the **Reason** and the date after **Since**.
+Choose **Contact us** when it is there, or ask the people who run the bot.
+If you have another channel, you can still switch to it.
+
+::
+
+Running it for yourself, your friends and your community is free. You may not earn money with it: no selling it, and no paid hosting or paid service built on it.

@@ -1,0 +1,617 @@
+---
+title: Text to speech
+description: Turn on text to speech, pick the channel voice, choose who is heard, add pronunciation rules, store your own voice key and read the history.
+---
+
+The bot does not read chat messages aloud by itself.
+It speaks when something you set up asks for it, such as a chat command or a channel-point reward.
+The sound plays through a browser source in OBS called **TTS caption**, so add that source first.
+
+You need the **Moderator** role or higher to change the speech settings.
+
+## Hear your first spoken reply
+
+1. In the dashboard, open the **OBS** page, choose **Overlays in OBS**, and find **TTS caption** in **Required overlays**.
+2. Choose **Connect**, then **Copy address**.
+3. In the OBS app, add a source of the type **Browser** and paste the address into its URL field.
+   Enter the width and height that the dialog shows.
+   Tick **Control audio via OBS**, and leave **Shutdown source when not visible** off.
+   Save the source; the dialog then changes to **Loaded in OBS**.
+4. Open **Text to speech** and choose **Rules**. Set these for the test:
+   - **Read messages aloud** on.
+   - **Skip bot messages** off. It starts on, and a command's reply is a bot message.
+   - **Moderators approve first** off. When it is on, lines are held instead of played.
+   - **Who may be heard** on **Everyone**, and **Minimum bits** at 0.
+5. Choose a voice on **Voices** and use its play button to hear a sample.
+   The sample plays in your browser only, so it does not test OBS.
+6. On a [chat command](/reference/commands/create-a-command), enable **Read it aloud**, save it and run the command in chat.
+
+You hear the reply through OBS, and **TTS caption** shows the words.
+
+To let only moderators start speech, continue with [Let only moderators be heard](#let-only-moderators-be-heard).
+To have viewers' own words read, use [Rewards that speak](#rewards-that-speak).
+
+## Find your way around
+
+| Tab | What it holds |
+| --- | --- |
+| **Overview** | The **Spoken history** and a short summary of the **Settings**. |
+| **Voices** | The voice list, where you pick the channel voice. |
+| **Rules** | The **Speaking** settings, the **Message rules** and the **Rewards that speak**. |
+| **Pronunciation** | Rules that make the bot say a word another way. |
+| **Keys** | Your own voice provider keys, your monthly budgets, and how your channel name is spoken. |
+
+On **Overview**, choose a row under **Settings** to open the place where you change it.
+The rows are **Voice**, **Who may use it**, **Message limits**, **Words and pronunciation** and **Speaker overlay**.
+
+The **Speaker overlay** row opens **Required overlays** on the **OBS** page, where **TTS caption** is listed.
+**Bot Audio** in that list is a different source, for sound clips and redemption sounds.
+[OBS browser source](/reference/overlays/obs-browser-source) explains the setup dialog in full.
+
+## Who can use this page
+
+A **Moderator**, **Lead moderator**, **Editor** or **Broadcaster** may open the page and change the settings.
+By default, switching a reward on in **Rewards that speak** needs the **Editor** role.
+The roles are explained on [Permissions](/reference/settings/permissions).
+
+The **Broadcaster** may also let a **VIP** open the page.
+A VIP then sees the settings, but cannot change them.
+The play buttons are switched off for a VIP: playing a voice sample needs **Moderator** or higher.
+The **Keys** tab shows only to someone who may change the settings.
+
+## Which voice speaks
+
+A line the bot writes, such as a command reply or an event response, is spoken in the channel voice by default.
+A viewer's own words, such as a reward's typed text, are read in the viewer's own voice.
+
+Some event replies contain both the bot's announcement and the viewer's own message, such as a resubscription message.
+The bot can speak those parts in their respective voices within the same reply.
+
+### The voice of a viewer
+
+A viewer with no voice of their own gets one the first time their words are read.
+The bot picks an English voice, or one that speaks many languages, from the channel's provider.
+It prefers a voice that matches the viewer's pronouns (he: male, she: female, others: neutral), and picks at random among those.
+The viewer keeps that voice.
+
+A viewer changes it in chat with `!voice`:
+
+| Type in chat | What happens |
+| --- | --- |
+| `!voice languages` | Lists the languages. |
+| `!voice get en` | Lists the first 12 voices of a language. `en-US` works too. |
+| `!voice set <name>` | Picks a voice. |
+| `!voice <search words>` | Looks for a voice. Several matches are listed, not picked. |
+| `!voice current` | Says which voice they have. |
+| `!voice roulette` | Picks a random voice and keeps it. |
+| `!voice clear` | Removes their voice. `reset` and `default` do the same. |
+
+Each viewer can use `!voice` once every 12 seconds by default.
+[Built-in commands](/reference/commands/built-in-commands) shows how to change the command's cooldown and who may use it.
+
+A moderator sets someone else's voice with `!voice set @viewer <name>`, or with **Change voice** on that person's profile, as [People](/reference/community/people#give-someone-their-own-voice) shows.
+Moderators, and VIPs you let in, can also pick their own voice in the **Your voice** panel on their [viewer page](/reference/community/viewer-pages#your-voice).
+
+### The voice of a pipeline step
+
+On a **Read aloud (TTS)** step in a [pipeline](/reference/commands/pipelines), these fields decide how the line sounds:
+
+| Field | What it does |
+| --- | --- |
+| **As** | Whose voice speaks. `bot` or `channel` is the channel voice. `viewer` or `user` is the viewer who triggered the step. `broadcaster` is the broadcaster's own saved voice. A platform user id speaks as that person. Blank uses the channel voice for the bot's words and the viewer's voice for the viewer's words. |
+| **Voice (optional)** | One voice for this line only. A voice the bot does not know makes the step fail. |
+| **Provider** | The voice service for this line: `edge`, `azure` or `elevenlabs`. Blank uses the channel's provider. The provider must be set up. |
+| **Share** | The [budget share](#set-a-monthly-budget-for-each-provider) this line counts against. Blank uses the default share. A name that does not exist makes the step fail. |
+| **Rate** | The speed as a percent of normal, from -50% to +50%. ElevenLabs stops at -30% and +20%. |
+
+### Which settings apply to a line
+
+A command reply or a **Read aloud (TTS)** step follows these settings:
+**Read messages aloud**, **Skip bot messages**, **Who may be heard**, **Minimum bits**, **Maximum characters**, **Censor profanity** and the pronunciation rules.
+**Cooldown** applies only to a viewer's lines.
+
+**Skip bot messages** starts on.
+While it is on, the bot does not read command replies, timer messages, or pipeline steps where the bot speaks its own words.
+The step counts as done, and nothing is heard.
+Switch it off if you want those lines spoken.
+A step that reads only a viewer's words is not affected.
+
+A command's **Read it aloud** reply always counts as **Everyone** with 0 bits, even when a moderator runs the command.
+So any **Who may be heard** above **Everyone**, or any **Minimum bits** above 0, stops that reply.
+
+A **Read aloud (TTS)** step is different.
+In a pipeline started by a chat command, it carries the role of the person who ran the command.
+With **Who may be heard** on **Moderators**, that step speaks for a moderator and stays silent for an ordinary viewer.
+
+### Names and emotes
+
+When the bot says a viewer's name, it reads a name such as `smirking_squiggly` as "smirking squiggly".
+A number range such as `10-30` stays as written.
+A Twitch channel emote is read by its name, without the short prefix that all of that channel's emotes share.
+
+## Turn text to speech on or off
+
+1. Open **Text to speech** in the sidebar and choose the **Rules** tab.
+2. In **Speaking**, switch **Read messages aloud** on or off.
+   The header badge changes to "Text to speech is on" or "Text to speech is off".
+
+When it is off, the bot reads nothing aloud.
+A new channel starts with it on.
+
+## Pick the channel voice
+
+1. Open the **Voices** tab.
+2. Type in **Search voices**, or choose a language chip: **All**, **English**, **Dutch**, **German**, **French**, **Spanish** or **Other**.
+3. Choose the play button on a row to hear a sample of the voice.
+4. Click the row to make it the channel voice.
+   The **Channel voice** panel shows the voice you picked, with its own play button.
+   Picking a voice also sets **Voice provider** to that voice's service.
+
+The voices are grouped by language and country.
+A row shows the voice's gender, and up to two styles when it has them.
+The number on a chip is how many voices it holds.
+A plus sign after it means more voices are still to load.
+**Load more voices** at the bottom adds the next part of the list.
+Your browser remembers the chip you chose last.
+
+Until you pick a voice, the channel follows the platform voice.
+The **Channel voice** panel then says "This channel follows the platform voice until you pick one."
+To go back to it, switch **Follow the platform voice** on in **Message rules**.
+
+## Speaking settings
+
+The **Speaking** panel on the **Rules** tab sets when the bot reads aloud, and how much.
+Each row shows its default under the row.
+A change saves when you switch it, choose it, or leave the box.
+
+| Setting | What it does | Default |
+| --- | --- | --- |
+| **Read messages aloud** | Off: the bot stays silent. | On |
+| **Voice source** | **Free bot voice**, or **My own key** (see [Use your own voice key](#use-your-own-voice-key)). | **Free bot voice** |
+| **Voice provider** | The service that makes the speech. **Free bot voice** offers **Microsoft Edge**. **My own key** offers **Azure** and **ElevenLabs**. | **Microsoft Edge** |
+| **Who may be heard** | The lowest role that is read aloud: **Everyone**, **Twitch subscribers**, **VIPs**, **Moderators** or **Broadcaster**. | **Everyone** |
+| **Maximum characters** | The longest line, from 1 to 500. | 500 characters |
+| **Cooldown** | Seconds a viewer waits between their spoken lines, from 0 to 3600. 0 means none. | 0 seconds |
+| **Skip bot messages** | Do not read what bots write. This includes your own bot's command replies and timer messages; see [Which settings apply to a line](#which-settings-apply-to-a-line). | On |
+
+A bot line longer than **Maximum characters** is cut at the last whole word that fits.
+A viewer's own words that are too long are not read at all.
+
+## Choose who is heard
+
+**Who may be heard** sits in the **Speaking** panel on the **Rules** tab; set it there to the lowest role that is read aloud.
+It checks the role of the person who asked for the line.
+A lead moderator or an editor counts as a moderator, and an artist counts as a VIP.
+
+Any choice above **Everyone** silences every command's **Read it aloud** reply, even when a moderator runs the command.
+That reply does not carry the role of the person who ran it.
+
+### Let only moderators be heard
+
+Use a [pipeline](/reference/commands/pipelines), a list of steps the bot runs, instead of **Read it aloud**.
+Its speech step knows who ran the command.
+
+1. On the **Rules** tab, set **Who may be heard** to **Moderators**.
+   Keep **Skip bot messages** off and **Minimum bits** at 0.
+2. Make a pipeline with one **Read aloud (TTS)** step, write the line in **Text to read**, and save it.
+   To check a [pronunciation rule](#add-a-pronunciation-rule) as well, put its phrase in the line.
+3. On a chat command, set **Reaction** to **Actions**, pick the pipeline and save the command.
+4. Ask a moderator to run the command in chat.
+
+The moderator's command is heard through OBS.
+When an ordinary viewer runs it, the bot reads nothing.
+Test it from chat: **Run live** in the pipeline editor does not carry your role.
+
+### Message rules
+
+The **Message rules** panel on the same tab decides what else the bot reads aloud.
+
+| Setting | What it does | Default |
+| --- | --- | --- |
+| **Follow the platform voice** | Use the platform voice until you pick your own. | On |
+| **Read usernames** | Say who wrote the message before the message, such as "Sam says hello". | On |
+| **Moderators approve first** | Holds each accepted line instead of playing it; see [Approval](#approval). | Off |
+| **Viewers pick their own voice** | Viewers change their voice with `!voice`. Off: moderators only. | On |
+| **Censor profanity** | Mask mild swearing before it is spoken. | On |
+| **Minimum bits** | The bits a line needs to be read, from 0 to 1,000,000. 0 means none. | 0 |
+
+**Read usernames** adds the name to a line that is only the viewer's own chat words.
+A reward's text is read as the viewer typed it, without the name.
+With the switch off, event responses are also spoken without the viewer's name.
+
+When **Censor profanity** removes every word of a line, the bot reads nothing.
+The bot refuses a line with words that can get your channel banned, and no setting changes that.
+Only the [TTS: make audio](#make-speech-without-playing-it) step does not make this check.
+
+A line from [Rewards that speak](#rewards-that-speak) skips **Who may be heard**, **Minimum bits** and **Cooldown**, because the viewer already paid with channel points.
+A **Read aloud (TTS)** step in that reward's pipeline does not skip them.
+
+### Approval
+
+With **Moderators approve first** on, the bot holds every accepted line, including its own replies.
+The dashboard has no screen to approve held lines, so leave this switch off when you want speech to play.
+
+A held line expires after 10 minutes.
+When a held line came from **Rewards that speak**, the viewer then gets their channel points back.
+
+Turning the switch off lets new lines play at once.
+It does not play the lines that are already held.
+
+### Reset the settings
+
+**Reset to defaults** sits at the bottom of the **Speaking** and **Message rules** panels.
+It puts every setting in both panels back to its default, except **Follow the platform voice**.
+**Skip bot messages** goes back to on, so command replies are silent again.
+
+The reset also removes your [provider budgets](#set-a-monthly-budget-for-each-provider) and the **Fallback order**.
+Write those down first if you want them back.
+It keeps your keys, the channel voice, your pronunciation rules and the viewers' own voices.
+
+## Rewards that speak
+
+The **Rewards that speak** panel on the **Rules** tab lists your channel-point rewards, each with its cost.
+Switch a reward on to have the bot read aloud the text the viewer types when they redeem it.
+This switch needs the **Editor** role by default.
+The line is spoken in the viewer's own voice.
+When the bot refuses the line, the viewer gets their channel points back.
+
+Create the reward first on [Channel-point rewards](/reference/automation/rewards).
+Turn on **Viewer must type a message** there, so the viewer can supply the text.
+With no rewards, the panel says "No rewards yet. Create a reward first."
+
+## Add a pronunciation rule
+
+A pronunciation rule makes the bot say a replacement whenever a phrase appears in a line.
+
+1. Open the **Pronunciation** tab and choose **Add rule**.
+   The **Add a pronunciation rule** dialog opens.
+2. Type the phrase in **Phrase**, up to 100 characters.
+3. Type what the bot should say in **Say instead**, up to 200 characters.
+4. Optional: type the sound of the word in **Exact sound (IPA)**, up to 200 characters.
+   IPA is the International Phonetic Alphabet, for example `vjuː` for "Vue".
+5. Choose **Match**: **Whole word, any case**, or **Exact text**.
+6. Choose **Add rule**.
+   The dialog closes and the rule shows in the list.
+
+A voice that reads IPA, such as an Azure voice, says the exact sound.
+Every other voice says the text in **Say instead**, so always fill in both.
+If the voice service refuses the sound, the bot speaks the line with **Say instead**.
+
+**Phrase** and **Say instead** must both hold text.
+A second rule with the same phrase and match is refused with "A rule with this phrase and match already exists."
+
+### Find, change or delete a rule
+
+**Search pronunciation rules** looks in both the phrase and the replacement.
+You can sort the list by **Phrase** or **Say instead**.
+
+1. Choose a rule in the list.
+   It opens beside the list, with the same fields as the dialog.
+2. Change the fields and save.
+3. Use the play button to hear the rule in the channel voice.
+   It plays the saved rule, so save your change before you listen.
+
+To delete the open rule, choose its delete button.
+The **Delete this rule?** dialog opens, and **Delete rule** removes it.
+
+## Use your own voice key
+
+Your own key lets the bot speak with a paid provider voice, billed to your own provider account.
+Get the key from the provider's own site first.
+
+1. Open the **Keys** tab.
+2. Paste the key in **Azure speech key** or **ElevenLabs key**.
+3. For Azure, type the region of your key in **Azure region**.
+   It saves when you leave the box.
+4. Choose **Save key**.
+   A "The key is stored." message shows, the box empties, and the badge changes to **Key stored**.
+5. Open the **Rules** tab and set **Voice source** to **My own key**.
+   Then pick **Azure** or **ElevenLabs** in **Voice provider**.
+
+The key is never shown again.
+The box then says "A key is stored. Type to replace it."
+To replace the key, paste the new one and choose **Save key**.
+
+**Remove key** deletes the stored key, and the badge changes to **No key**.
+For Azure, it also clears the region.
+
+## Set a monthly budget for each provider
+
+The **Provider budgets** card sits under the keys on the **Keys** tab.
+It reads "Set monthly character limits and choose which provider speaks when one runs out or fails."
+
+1. Choose the **Add … budget** button of the provider, which carries the provider's name.
+   Each provider you have not added yet has its own button.
+2. Type the limit in **Characters per month**.
+   Under it, "Used" and "left" show the characters spent so far this calendar month.
+3. Optional: choose **Add share** to split the limit.
+   Give the share a **Share name** and its own **Characters per month**.
+   The shares together cannot pass the provider's limit, and the rest is the **Default share**.
+4. Under **Fallback order**, choose **Add** followed by a provider to put it in the list, and use **Move up** and **Move down** to order it.
+5. Choose **Save budgets**.
+   A message says "Provider budgets saved".
+
+Every limit and share must be a whole number above 0, and a share name cannot be `default` or repeat.
+**Save budgets** stays off until every value passes.
+**Remove** drops a budget, a share or a fallback.
+
+The channel's provider speaks first.
+When a line would go over its budget or share, the bot tries the **Fallback order** from top to bottom.
+It does the same when the provider fails, but only if you saved a budget for at least one provider, or the step names a **Provider**.
+Otherwise a failed line is not spoken.
+It is also not spoken when no provider is left.
+
+The voice can change on a fallback; see [Troubleshooting](#troubleshooting).
+
+The dashboard notifies you when a budget or a share reaches 80%, and again at 100%.
+To count a line against a named share, put that name in the **Share** field of its **Read aloud (TTS)** step.
+
+## Set how your channel name is spoken
+
+The **Keys** tab also holds **How to say the channel name**.
+
+1. Type the spelling that sounds right, up to 100 characters, for example with spaces between the parts of the name.
+2. Choose **Preview** to hear it in the channel voice.
+3. Choose **Save spelling**.
+   A "The spelling is saved." message shows.
+
+Leave the box empty to read the name as it is written.
+
+## Read the speech history
+
+The **Spoken history** on the **Overview** tab lists the lines the bot sent to be read aloud, newest first.
+Each row shows the text, who asked for it, the voice and how long ago it was sent.
+You can also sort the list by name or by who asked.
+A row is saved before the line reaches OBS, so a row does not prove that the line played.
+**Show older messages** at the bottom loads the next 50 lines.
+
+A line spoken before the bot kept the text shows "Spoken before the bot kept the text."
+With nothing spoken yet, the panel says "Nothing has been read aloud yet. Messages show here as the bot speaks them."
+
+## Other places that speak
+
+### Coordinate speech with other steps
+
+A reward might lower the music, speak a line, then restore the volume.
+The **Mode** field of a **Read aloud (TTS)** step decides when the next step begins:
+
+- `async` is the default. The next step begins as soon as the line is sent, while it may still be playing.
+- `sync` waits for the length of the clip, up to 60 seconds, plus a quarter second.
+
+`sync` is a timed wait.
+It does not check that OBS finished playing.
+A line held for approval is not waited for.
+Both modes set `{tts.durationMs}` and `{tts.voiceId}` for later steps.
+
+To keep other speech out of a sequence of lines, reserve the voice:
+
+1. Add **Reserve scene** before the first line.
+   It sets `{scene.token}`.
+2. Put `{scene.token}` in **Scene token** on each **Read aloud (TTS)** step of the sequence.
+3. Set **Mode** to `sync` on each line that must finish before the next step.
+4. Add **Release scene** with the same token after the last line.
+
+Other new speech waits until the reservation ends.
+Speech that is already playing is not stopped.
+The settings on this page still apply to every line in the sequence.
+
+**Max hold seconds** is 60 by default, and can be 1 to 120.
+The reservation ends after that time even if the pipeline stops early.
+A channel has one reservation at a time: a new **Reserve scene** replaces the old one, and the old token cannot release it.
+
+### Make speech without playing it
+
+The **TTS: make audio** step makes the speech audio without playing it.
+It gives `{tts.audioUrl}`, `{tts.durationMs}` and `{tts.voiceId}` to later steps, for example for a widget.
+Leave **Voice (optional)** empty for the channel voice; **Rate** and **Pitch** each take -50 to 50.
+
+Switch **Play on audio** on to play the clip through **TTS caption** as well.
+If that source is not open in OBS, the step waits up to 2 minutes for it and then fails.
+
+This step goes straight to the voice service.
+Your pronunciation rules still apply, but the settings on the **Rules** tab that silence, shorten, hold or censor a line do not.
+It also does not check for words that can get your channel banned, so write its text yourself and keep viewers' words out of it.
+
+### Several voices in one line
+
+The **Segments** field of a **Read aloud (TTS)** step speaks one line as a list of blocks, each with its own voice and delivery.
+When it is set, it replaces **Text to read**.
+
+Choose **Add spoken block**, type the text in **Words** and fill in **Voice**.
+Leave the other fields empty for a natural reading.
+Repeat this for each part of the line, and choose **Add pause** where you want silence.
+A line can hold at most 20 blocks.
+
+<details>
+<summary>Change how a block sounds</summary>
+
+**Rate**, **Pitch** and **Volume** are a percent change from normal, from -50 to 50.
+**Silence after (ms)** adds up to 5000 milliseconds of silence after the block.
+**Emphasize this block** puts the stress on it.
+
+**Speaking style** sets the mood, such as **Cheerful** or **Whispering**.
+**Read as** tells the voice how to say numbers, dates and spelled-out words.
+For dates and times, use an unambiguous format.
+Both lists start on **Natural reading**.
+
+With **Moderators approve first** on, the whole line is held as one text in the first block's voice.
+
+</details>
+
+<details>
+<summary>Write the blocks as JSON or a template</summary>
+
+Choose **Edit JSON or template** to type the list yourself, and **Edit blocks** to go back.
+Every value in the list accepts [template variables](/reference/commands/variables-and-templates).
+The whole list can also come from one variable, such as one a paired program hands over.
+
+A text block has `text`, and optionally `voice`, `rate`, `pitch`, `volume`, `stress` and `breakAfterMs`.
+`rate`, `pitch` and `volume` are a percent change from normal, such as `20` or `-10%`.
+Each one is limited to -50 to 50; a bigger value counts as 50.
+`stress` set to `true` marks the block that carries the stress; `breakAfterMs` is silence after the block, up to 5000 ms.
+A text block can also have `style` and `sayAs`.
+`style` is one of `cheerful`, `excited`, `sad`, `whispering`, `shouting`, `friendly`, `unfriendly`, `terrified` and `hopeful`.
+`sayAs` is one of `spell-out`, `cardinal`, `ordinal`, `digits`, `date`, `time` and `telephone`.
+A pause block has only `pause`, in milliseconds, and adds silence after the block before it.
+Blocks go in any order.
+
+```json
+[
+  { "text": "Welcome back", "voice": "en-US-AriaNeural" },
+  { "pause": 400 },
+  { "text": "everyone", "stress": true }
+]
+```
+
+A [code script](/reference/code/sdk-chat-music-voice) can pass the same blocks.
+
+</details>
+
+<details>
+<summary>What each voice provider does with the blocks</summary>
+
+Azure speaks the blocks in one clip, and makes a stressed block slower, higher and louder.
+It uses a speaking style only when the chosen voice supports it.
+Other providers approximate the style with the controls they have.
+
+Edge cannot stress a word, so it joins neighboring blocks that sound the same and cuts at a pause.
+
+ElevenLabs speaks neighboring blocks with the same voice and speed as one text.
+It follows the rate from -30% to +20%, and a style changes only the speed.
+It skips pauses, silence after a block, pitch, volume and stress.
+
+A pause block at the start of the list adds no silence with any provider.
+
+</details>
+
+### Assign a viewer's voice from a pipeline
+
+**TTS: set viewer voice** saves the voice you choose in **Voice id** as a viewer's own voice.
+**TTS: clear viewer voice** removes it.
+Use them when a reward changes a viewer's voice for future messages; they do not change the channel voice.
+To change only one spoken line, use **Voice (optional)** on that line's **Read aloud (TTS)** step instead.
+
+Leave **Target variable** empty to use the person who triggered the pipeline.
+**Read messages aloud** and **Viewers pick their own voice** must then both be on.
+
+To change another viewer's voice, enter the name of a variable that holds their platform user id, such as `target.id`, without braces.
+If that variable is missing or empty, the step changes the voice of the person who triggered it.
+The step does not check whether that person may change someone else's voice, so limit who can trigger the pipeline.
+
+After a voice is cleared, the viewer gets a new random voice the next time their words are read, as explained in [The voice of a viewer](#the-voice-of-a-viewer).
+
+### Commands, scripts and rewards
+
+Text to speech also runs from other places in the bot:
+
+- A command reply with **Read it aloud** switched on, on [Create a command](/reference/commands/create-a-command).
+- A timer with **Read it aloud** switched on, on [Timers and chat triggers](/reference/automation/timers-and-chat-triggers).
+- An event response with **Read it aloud** switched on, on [Event responses](/reference/automation/event-responses).
+- The `!quote` command with **Read it aloud** switched on, on [Quotes](/reference/commands/quotes).
+- A shoutout that speaks its announcement.
+- A **Read aloud (TTS)** step in a [pipeline](/reference/commands/pipelines).
+- A code script, with the calls on [Chat, music and voice](/reference/code/sdk-chat-music-voice).
+
+They follow the settings listed in [Which settings apply to a line](#which-settings-apply-to-a-line).
+**Skip bot messages** does not silence event responses about a viewer, quotes or shoutouts.
+It also does not silence a code script, unless the bot account itself started that script.
+
+To let your own website read its text aloud with the bot's voices, see [Read aloud for a page](/reference/audio/read-aloud-api).
+
+## Limits on a hosted plan
+
+A self-hosted bot has no plan limit.
+A hosted plan can set a lower limit than **Maximum characters**.
+The hosted Free plan allows 200 characters a line, and 25,000 characters a month on **Free bot voice**.
+**My own key** does not count toward the monthly total.
+Once the month's total is used up, new lines on **Free bot voice** are not spoken until the next month.
+
+Running it for yourself, your friends and your community is free. You may not earn money with it: no selling it, and no paid hosting or paid service built on it.
+
+## Troubleshooting
+
+::Troubleshooting
+
+**A command reply, a timer or a pipeline line is not read aloud.**
+Switch **Skip bot messages** off on the **Rules** tab.
+It starts on, and the bot then skips the lines it writes itself.
+Then check that **Who may be heard** is **Everyone** and **Minimum bits** is 0.
+To keep a higher role there, see [Let only moderators be heard](#let-only-moderators-be-heard).
+
+::
+
+::Troubleshooting
+
+**The dashboard says "TTS has no TTS Caption page".**
+Another overlay is connected, but **TTS caption** is not.
+Speech stays silent until you add that source in OBS.
+
+::
+
+::Troubleshooting
+
+**A number you typed on the Rules tab changes or is refused.**
+A number above or below the range is set to the nearest allowed value, so 5000 in **Cooldown** becomes 3600.
+**Minimum bits** is refused instead: a value above 1,000,000 shows "The minimum bits is between 0 and 1,000,000." in red.
+
+::
+
+::Troubleshooting
+
+**Reset to defaults is grayed out.**
+The button is grayed out while the settings it checks have their defaults.
+It does not check **Cooldown**, the provider budgets or the **Fallback order**.
+When only those differ, change them back by hand.
+
+::
+
+::Troubleshooting
+
+**A Read aloud (TTS) step with Segments fails.**
+The list must be valid JSON with 1 to 20 blocks, and at least one block needs `text`.
+Every block must be an object with `text` or `pause`.
+Any `rate`, `pitch` or `volume` must be a number.
+
+::
+
+::Troubleshooting
+
+**A reward is redeemed, but nothing is read aloud.**
+Check that **Read messages aloud** is on, and that the reward is switched on in **Rewards that speak**.
+The viewer must type text when they redeem it.
+Check that **TTS caption** is loaded in OBS and its audio reaches the mixer.
+If **Moderators approve first** is on, the line is held and the dashboard cannot approve it.
+Switch it off to play new lines at once.
+
+::
+
+::Troubleshooting
+
+**A viewer's long message is not read at all.**
+The message is longer than **Maximum characters**.
+A viewer's own words are not cut.
+**Maximum characters** can go no higher than 500, so if it is already 500, ask the viewer for a shorter line.
+If it is lower, raise it up to 500.
+On a hosted plan, the plan's own line limit can also be lower than that.
+
+::
+
+::Troubleshooting
+
+**The voice suddenly sounds different, or speech stops partway through the month.**
+Open **Provider budgets** on the **Keys** tab and look at "Used" and "left".
+When a budget runs out, the next provider in **Fallback order** speaks, and the voice can change.
+Edge and Azure keep the voice the line already had, but replace an ElevenLabs voice with a standard one.
+ElevenLabs uses its own default voice, or the first in its list.
+With no fallback, the line is not spoken.
+Raise the limit or add a fallback, then choose **Save budgets**.
+
+::
+
+## Related pages
+
+- [Channel-point rewards](/reference/automation/rewards)
+- [OBS browser source](/reference/overlays/obs-browser-source)
+- [Built-in commands](/reference/commands/built-in-commands)
+- [Chat, music and voice](/reference/code/sdk-chat-music-voice)
+- [Read aloud for a page](/reference/audio/read-aloud-api)

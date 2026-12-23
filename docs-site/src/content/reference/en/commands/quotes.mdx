@@ -1,0 +1,235 @@
+---
+title: Quotes
+description: Keep, add, edit, delete and read back the channel's quotes on the Quotes page and with !quote in chat.
+---
+
+Your channel's quotes live on **Quotes** in the dashboard sidebar, and chat reaches the same collection with `!quote`.
+The bot numbers each quote for you, and that number stays with the quote for good, so `!quote 12` keeps finding the same line after you fix a typo in it.
+
+## Who can use quotes
+
+By default, everyone in chat can read a quote with `!quote`.
+The **Quotes** page is for **VIP** and up, and so is adding or editing a quote.
+Deleting one takes a **Moderator** or higher.
+You can [require a higher role](#change-who-can-use-quotes), for the page and for `!quote` separately.
+
+While you're offline, `!quote` answers only the broadcaster and the channel's moderators.
+Anyone else gets no reply, and a quote a **VIP** tries to add or edit in chat is not saved.
+To let everyone use it offline too, turn on **Keep commands and rewards on while offline** in [Bot basics and personality](/reference/settings/bot-basics-and-personality#keep-commands-and-rewards-on-while-offline).
+The **Quotes** page works whether you're live or not.
+
+## Add a quote
+
+1. Open **Quotes** and choose **New quote**.
+2. Type the line in **Quote**.
+3. Put the speaker's name in **Said by**, or leave it empty.
+4. Check **Game**.
+   While you're live, it already holds the game you're streaming.
+   For another one, type its name and choose it from the results.
+5. Leave **Said at** empty for a line that was just said, or pick the date and time of an older one.
+6. Choose **Add quote**.
+
+The dialog closes, and the quote shows at the top of the list with its new number.
+Type `!quote` and that number in chat, such as `!quote 12`, and the bot reads your line back.
+
+## Use quotes in chat
+
+Type `!quote` for a random quote, or add a number to ask for one, such as `!quote 12`.
+Use your channel's command prefix if it isn't `!`.
+
+To save what someone just said in Twitch chat, reply to their message with `!quote add`.
+The bot saves their message with their name as **Said by**, and answers with the new quote and its number, such as **#12**.
+To save a line you type yourself, send `!quote add` and the line as a normal message, not as a reply.
+
+| Message | Result |
+| --- | --- |
+| `!quote` | Reads a random quote. |
+| `!quote 12` | Reads quote 12, also when you send it as a reply. |
+| A reply with `!quote add` | Saves the message you replied to, with its writer as **Said by**. Text you type after `add` is ignored. |
+| A reply with only `!quote` | Does the same as `!quote add` for someone who may add quotes. For everyone else it reads a random quote. |
+| `!quote add That was closer than expected.` | Saves that line with an empty **Said by**, when the message is not a reply. |
+| `!quote edit 12 That was much closer than expected.` | Replaces quote 12's line and keeps its **Said by**, **Game** and **Said at**. `update` also works. |
+| `!quote delete 12` | Deletes quote 12. `del` and `remove` also work. |
+
+A quote saved from chat has an empty **Game**, even while you're live.
+Fill it in on the page when you [edit the quote](#edit-a-quote), and add a missing **Said by** there too.
+
+A change made in chat shows on the **Quotes** page right away.
+
+## Edit a quote
+
+Choose the quote in the list.
+It opens with its number as the title and its fields filled in.
+If you don't see it, [search for it](#find-a-quote) first.
+
+Change what you need and choose **Save changes**, and the row shows the new text under the same number.
+If you empty **Said at**, the quote keeps the date it had.
+
+For another **Game**, type its name and choose it from the results.
+Text you only type there is not saved.
+
+The footer counts your changes, for example "2 unsaved changes", and **Discard** puts back the saved quote.
+If you leave with unsaved changes, the page asks "Save your changes?", with **Save**, **Discard** and **Keep editing**.
+
+## Delete a quote
+
+A deleted quote is gone for good, and its number is never given to another quote.
+Anyone who asks for that number in chat is told the bot couldn't find it.
+
+1. Choose the quote in the list to open it.
+2. Choose **Delete** at the bottom of the open quote.
+   A dialog opens and asks "Delete quote 12?".
+3. Choose **Delete quote** in the dialog to confirm, or **Cancel** to keep the quote.
+
+The quote leaves the list.
+
+## Find a quote
+
+Type part of the line or of the **Said by** name in **Search quotes** above the list.
+The search looks through every quote of the channel, not only the ones on screen.
+Type capital letters the way the quote has them, because `closer` can miss a quote that starts with "Closer".
+
+The search does not look up a number.
+To read quote 12, type `!quote 12` in chat.
+
+**Sort by** orders the list by **Newest** or **A to Z**, and the button beside it turns the order around.
+**Newest** goes by quote number, with the highest number first.
+**A to Z** goes by the **Said by** name, and quotes without a name always come last.
+The page remembers your choice in this browser.
+
+Each row shows the number and the line, then the name, the game and the date.
+Choose **Show more** at the bottom for more rows.
+
+## Pick a random quote
+
+Choose **Random quote** at the top of the page, and one quote, picked at random, opens as if you chose it in the list.
+Nothing is posted to chat.
+
+## Post a quote from a pipeline
+
+A [pipeline](/reference/commands/pipelines) can post a quote in chat with the step **Post quote**, under **Quotes** in the list of steps.
+Leave the step's only field empty for a random quote, for example on a timer that brings back an old line now and then.
+Pick a quote in that field, and the step posts that same quote every time.
+
+When a command runs the pipeline and the field is empty, a number typed after the command chooses the quote.
+With a command called `throwback`, `!throwback 12` posts quote 12 and `!throwback` posts a random one.
+
+Later steps in the pipeline can use the posted line as `{quote}`.
+To put a quote inside a reply of your own instead, use the [quote helpers](/reference/templates/quote).
+
+## Chat cooldown and reading aloud
+
+`!quote` has a 45-second chat cooldown by default.
+You change it in **Chat cooldown (seconds)** when you [change `!quote` on Built-in commands](/reference/commands/built-in-commands#change-a-built-in-command).
+The cooldown covers every form of `!quote`: reading, adding, editing and deleting.
+The broadcaster and the channel's moderators skip it.
+
+To have the bot also speak each quote it reads, turn on **Read it aloud** for `!quote` in the same place.
+It speaks only when text-to-speech is set up for your channel, and the chat reply goes out either way.
+
+## Change who can use quotes
+
+Set the lowest role for each action in the **Quotes** area on [Permissions](/reference/settings/permissions#set-the-lowest-role-for-an-action).
+You can make an action stricter than its default, never looser.
+Adding, editing and deleting need the same role on the page and in chat.
+
+| Action | Who may do it by default | Name on the Permissions page |
+| --- | --- | --- |
+| Open the page, search and pick a random quote | **VIP** and up | **See quotes** |
+| Add and edit a quote | **VIP** and up | **Add and change quotes** |
+| Delete a quote | **Moderator** and up | **Remove quotes** |
+
+The **New quote**, **Save changes** and **Delete** buttons show only to someone who may use them.
+Someone who may only view quotes can still open one and read its fields.
+
+None of these three limits reading a quote in chat.
+For that, raise **Who can use it** for `!quote` when you [change it on Built-in commands](/reference/commands/built-in-commands#change-a-built-in-command).
+That role then counts for every form of `!quote`, so adding, editing and deleting in chat need it too.
+
+## What a quote holds
+
+| Field | What it holds |
+| --- | --- |
+| **Quote** | The line. Up to 500 characters. |
+| **Said by** | A name, with or without the `@`. Optional. Up to 100 characters. |
+| **Game** | A game from the Twitch categories, or a name you typed yourself. Optional. Up to 100 characters. |
+| **Said at** | The date and time. Empty on a new quote means the time you save it. |
+
+You pick **Said at** in your own time zone, and everyone who opens the page sees it in theirs.
+Chat replies do not show the date.
+
+When **Said by** is the name of a chatter in your channel, the quote also shows under **Quotes** on that viewer's profile.
+
+## When something looks wrong
+
+::Troubleshooting
+
+**A viewer or VIP types `!quote` and the bot says nothing.**
+While you're offline, only the broadcaster and moderators get an answer.
+Go live, or turn on **Keep commands and rewards on while offline** in [Bot basics and personality](/reference/settings/bot-basics-and-personality#keep-commands-and-rewards-on-while-offline).
+If you are live, check that `!quote` is switched on in [Built-in commands](/reference/commands/built-in-commands).
+
+**A quote you know exists is not in the list.**
+The list starts with 50 quotes and holds at most 100, even when you choose **Show more** again.
+Search for its line or its **Said by** name, or turn the order around to start from the oldest.
+
+**The list shows "No quote matches your search."**
+Check the capital letters first, then try a shorter part of the line.
+
+**The list shows "No quotes yet."**
+The channel has no quotes.
+Someone who may add quotes can choose **Make the first one**, which opens the same dialog as **New quote**.
+Until then, **Random quote** shows "That could not be found. This channel has no quotes yet."
+
+**The list shows "The quotes could not be loaded."**
+The page could not get the quotes from the bot.
+Choose **Try again**.
+
+**A new quote is not at the top of the list.**
+The list is not sorted by newest first, or your search hides the quote.
+Clear the search and set **Sort by** to **Newest**, with the highest number first.
+
+**The dialog shows "Type the quote."**
+**Quote** is empty.
+Type the line, then save again.
+
+**The game you type is not in the results.**
+When the search finds no category at all, a line such as **Use "My own game" as typed** appears under "No category found."
+Choose it to keep your own words.
+While the search still finds categories, that line is not there.
+On a new quote you don't need it, because **Add quote** saves the text you typed in **Game**.
+
+**A quote has a game it shouldn't have.**
+Choose another game and save.
+You can change a filled-in **Game**, but not empty it.
+
+**The Post quote step posts nothing.**
+The channel has no quotes yet, or the quote with that number was deleted or never existed.
+The step fails, and the pipeline stops there unless **Keep going if this step fails** is on.
+
+**A reply with `!quote` saved a message by mistake.**
+A moderator can remove it with `!quote delete` and its number, such as `!quote delete 12`.
+A **VIP** can't delete it by default, but can fix the line with `!quote edit`.
+
+**A reply on Kick or YouTube does not save the message.**
+The bot reads the replied-to message on Twitch only.
+Type the line after `!quote add` instead, and fill in **Said by** on the page.
+
+**The bot says someone may not add, edit or delete quotes.**
+Their role is below the one set for that action.
+Check the roles under [Change who can use quotes](#change-who-can-use-quotes).
+
+**On a phone, the list is gone after you choose a quote.**
+The open quote takes the place of the list.
+Choose **Back** to return to it.
+
+**On a narrow screen, there is no button that says Random quote.**
+The button shows only its dice icon there.
+
+::
+
+## Related pages
+
+- [Built-in commands](/reference/commands/built-in-commands)
+- [Permissions](/reference/settings/permissions)
+- [Create a command](/reference/commands/create-a-command)

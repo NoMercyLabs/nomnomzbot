@@ -1,0 +1,164 @@
+---
+title: Event journal
+description: Inspect recorded channel events, export or import their history, and rebuild the summaries that use it.
+---
+
+The **Event journal** records the events the bot receives or creates for your channel.
+Use it to investigate when something happened, move recorded history to another installation, or rebuild summaries after an import.
+It sits in the **Access** group of the settings sidebar.
+
+| Tab | What it holds |
+| --- | --- |
+| **What happened** | Recorded channel events, newest first. |
+| **Backup and rebuild** | Save or load the journal, rebuild the pages built from it, and copy history from the old bot. |
+
+## What the event journal is
+
+The journal stores events such as follows, chat messages, raids, bans and settings changes that the bot recorded.
+It is the underlying history from which the bot builds viewer profiles, analytics and the event log.
+It cannot recover an event the bot never recorded.
+
+Viewer profiles, analytics and the event log are built from the journal.
+When the journal gets new events from a file, the bot moves these pages forward by itself within a short time.
+Run **Rebuild pages** only to link event-log rows to viewers after an import, or to build the pages again from a clean state.
+
+## Who can use this page
+
+Only the **Broadcaster** can open this page.
+Opening it needs the **Export journal** action, and that action cannot be given to anyone else.
+A moderator cannot open **What happened**, even with a grant to one person on the **Per person** tab.
+The same is true for **Import journal** and **Import old history**.
+The roles and the per-person grants are explained on [Permissions](/reference/settings/permissions).
+The way around the dashboard is on the [Dashboard tour](/reference/getting-started/dashboard-tour).
+
+## Read what happened
+
+1. Open **Settings**, then **Event journal** in the settings sidebar.
+   The **What happened** tab opens with the newest events at the top.
+2. Read each line.
+   It shows who did it, what happened, and when.
+3. Use **Previous** and **Next** at the bottom to move between pages.
+   The footer shows "Page 1 of" and the number of pages.
+
+The person on a line is the viewer or user the bot saved with the event.
+A line with no person shows **Bot** when the bot made the change, or **API key** when a tool with an API key made it.
+Older events can have no person and no badge.
+
+The same event from the same place and the same person, several times in a row, shows as one line.
+That line ends with the count, such as "10 times".
+
+The card header shows how many events match the filters.
+Each line shows how long ago the event happened, such as "5 minutes ago".
+
+### Filter the list
+
+| Filter | What it does | Default |
+| --- | --- | --- |
+| **Event** | Shows one kind of event, such as **New follower** or **Incoming raid**. | **All events** |
+| **Source** | Shows events from one place. | **Everywhere** |
+| **From date** | Shows events from this day on. | Empty |
+| **To date** | Shows events before this day starts, so events on this day itself are left out. | Empty |
+| **Show bot activity** | Shows the bot's own upkeep events too. | Off |
+
+**Source** has these choices: **Twitch**, **Twitch chat**, **The bot**, **A webhook**, **A linked bot** and **An import**.
+
+A change to a filter takes you back to page 1.
+**Clear filters** shows when **Event**, **Source**, **From date** or **To date** is set.
+It resets those four filters.
+It does not change **Show bot activity**.
+The dashboard remembers your filters on this device.
+
+**Show bot activity** is off by default.
+Bot activity is every event that is not on the **Event** list.
+While it is hidden, the footer says how many entries it hid on the page.
+
+When nothing matches, the list shows "No events match these filters."
+
+## Save the journal to a file
+
+1. Open the **Backup and rebuild** tab.
+2. In the **Journal file** card, choose **Export journal**.
+   The card shows a clock while the bot prepares the file.
+   A large journal can take a few minutes.
+3. The download starts by itself.
+   The card shows how many events it saved.
+
+The file holds the whole journal of the channel, one event per line.
+Keep it as a backup, or load it into another NomNomzBot.
+
+A journal export backs up event history, rather than the complete installation.
+For a self-hosted bot, also preserve the database, uploaded files and secret keys using the [self-hosting backup guidance](/reference/self-hosting/install-with-docker#where-your-data-lives).
+
+## Load a saved journal
+
+1. On the **Backup and rebuild** tab, in the **Journal file** card, choose **Import journal**.
+2. Pick a journal file you saved before.
+   The card shows how many lines it read, how many events were new, how many were already there, and how many it upgraded to the current format.
+
+Loading adds only the events that are missing.
+An event that is already in the journal is skipped, so you can load the same file twice.
+If one line in the file fails, nothing from the file is added.
+
+The new events reach the pages by themselves within a short time.
+Imported history shows in profiles and analytics without a rebuild.
+Choose **Rebuild pages** (see the next section) only to link event-log rows to viewers.
+
+## Use the pages built from the journal
+
+The **Pages built from the journal** card has two buttons.
+
+| Button | What it does |
+| --- | --- |
+| **Replay imported events** | Marks the imported events as processed. It does not re-send chat, play audio or repeat outside actions. |
+| **Rebuild pages** | Clears the pages built from the journal and builds them again from the first event. |
+
+Imported history reaches profiles and analytics without **Rebuild pages**.
+Choose **Rebuild pages** to link event-log rows to viewers, or to build every page again from a clean state.
+Most channels never need **Replay imported events**.
+It changes nothing you can see in the pages, and it never runs old alerts or commands again.
+It is safe to choose twice: when nothing new was imported, it does nothing.
+
+### Rebuild the pages
+
+Do not run it during a stream.
+Until the rebuild ends, viewer profiles and analytics show partial numbers.
+Point balances, lifetime totals, watch streaks and reward redemptions are cleared too, so balances read 0 until the rebuild ends.
+
+1. Choose **Rebuild pages**.
+   A dialog asks "Rebuild the pages built from the journal?"
+2. Choose **Rebuild pages** in the dialog.
+   The card lists each rebuilt part by its technical name, with the number of events applied, for example "viewer-profile: 1200 events applied".
+
+The journal itself stays as it is.
+Only the pages built from it are cleared and filled again.
+
+## Copy history from the old bot
+
+The **History from the old bot** card copies the channel history of the old bot into the journal.
+Choose **Import old history** to run it.
+
+The card then shows how many rows it read, how many it imported, how many were already there, and how many it did not recognize.
+It also shows how big the journal was before and after.
+Each kind of row it did not recognize gets its own line with a count.
+
+Running it again adds nothing twice.
+The bot only reads the old bot's history file.
+It never changes that file.
+Run **Rebuild pages** afterward, so the pages are built again cleanly and event-log rows are linked to viewers.
+
+::Troubleshooting
+
+**Import old history shows an error in red.**
+The text says what went wrong.
+A common cause is that the bot could not find the old bot's history file.
+Copy the error text and send it to the person who runs the bot for you.
+If the file is missing, they can put it where the bot looks for it.
+Then you choose **Import old history** again.
+
+::
+
+## Related pages
+
+- [Your data and privacy](/reference/settings/your-data-and-privacy)
+- [Permissions](/reference/settings/permissions)
+- [Dashboard tour](/reference/getting-started/dashboard-tour)

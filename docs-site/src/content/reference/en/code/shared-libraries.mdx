@@ -1,0 +1,172 @@
+---
+title: Shared libraries
+description: Write a function once in a library, import it with @lib in your scripts and Vue widgets, and fix the build errors an import can give.
+---
+
+A library is a script of your channel with the kind **Library**.
+It has no trigger and never runs by itself.
+Your other scripts and your Vue widgets import its code with an import line.
+The bot then copies the library's code into the build of each script or widget that imports it.
+
+Only your own channel's libraries can be imported.
+A library of another channel is never visible to your code, even with the same name.
+
+## Make a library
+
+You need a channel where you can open **Scripts** and write code; [Code scripts](/reference/code/scripts) covers that.
+
+1. Open **Scripts** and choose **New script**.
+2. Set **Kind** to **Library**.
+   The dialog says "Shared code. Write a function once, and use it in all your scripts and Vue widgets."
+3. Type a **Name** and choose **Create library**.
+
+The library opens with a small example: one exported function, `greet`, that turns a name into a greeting.
+That example is saved and built as the library's first version straight away, so you can import it before you change anything.
+
+A library has no on or off switch, because it never runs.
+Its panel shows **Use it in your code** with the import line for this library, and **Used by** with the scripts and widgets that import it.
+While nothing imports it, **Used by** says "Nothing uses this library yet."
+
+Choose **Edit code** to change the library.
+Write each function you want to share with `export`, and choose **Save & Compile**.
+
+## Pick a name
+
+The name you type becomes the import name.
+The bot writes it in lower case and turns every run of other characters into one dash.
+Only the letters a to z and the digits stay, and a dash at the start or the end is dropped.
+"My Greetings!" becomes `my-greetings`, so code imports it as `@lib/my-greetings`.
+
+A name needs at least one letter or digit.
+A name such as "!!!" is refused with "A library name needs at least one letter (a-z) or digit, because code imports it by name."
+
+Two libraries of one channel cannot share an import name.
+Say you already have a library called "My Greetings!" and you make a new one called "my greetings".
+Both turn into `my-greetings`, so the bot refuses the new name: "The library "My Greetings!" already uses the import name '@lib/my-greetings'. Pick another name."
+A library called "Greetings" is fine next to them, because its import name is `greetings`.
+
+Only libraries that still exist count.
+Once you delete a library, its import name is free again.
+
+## Import it in a script
+
+Put `@lib/` in front of the library's import name:
+
+```ts
+import { greet } from '@lib/my-greetings';
+
+NomNomz.api.chat.send(greet('chat'));
+```
+
+Choose **Save & Compile** on the script.
+When the import works, the script saves without a build error, and the next time it runs it sends the greeting from the library.
+
+The bot reads three forms of import:
+
+- `import { greet } from '@lib/my-greetings';`, and any other line with `from '@lib/...'`
+- `import '@lib/my-greetings';`
+- `import('@lib/my-greetings')`
+
+An `@lib/` text inside a comment or inside a quoted string is not an import, so commenting out an import line really switches it off.
+
+The import gives you everything the library's entry file exports.
+When that file has an `export default`, you can import the default as well:
+
+```ts
+import greet from '@lib/my-greetings';
+```
+
+The import always ends at the library's name.
+You cannot reach a single file inside a library, such as `@lib/my-greetings/format`: export what you need from the library's entry file instead.
+
+## Import it in a Vue widget
+
+A Vue widget imports a library the same way, in the script block of its component:
+
+```vue
+<script setup lang="ts">
+import { greet } from '@lib/my-greetings';
+</script>
+```
+
+Only a widget whose framework is Vue can import a library.
+You pick the framework when you make the widget: in **New overlay**, set **Code language** to **Vue**.
+The dialog says this cannot change after you create the overlay, so for a plain widget, make a new Vue one.
+Any other widget is refused with "Only a Vue widget can import a library script: a vanilla widget has no build step. Change the widget's framework to Vue to use @lib imports."
+
+## Which version an import gets
+
+An import always gets the library's live version.
+A save that builds makes its version live, and so does choosing an older version in the version history.
+Code you typed in the library but did not save is not part of it, and neither is a save that failed to build.
+
+A library can have more than one file.
+Its own imports such as `./format` stay inside the library, so they find the library's files and never your script's files.
+
+A library can import other libraries too.
+The bot follows each of those imports in turn and builds all of them into the script or widget that started it.
+
+## When you save a library
+
+When you save a library with **Save & Compile**, the bot builds every script and widget that imports it again, with the new code.
+The editor then says "Saved. These now use the new code:" with their names.
+
+A script or widget that does not build with the new code keeps its old code and keeps working.
+The editor names it: "... does not work with the new code, so it keeps the old code:", followed by the reason.
+Fix that script or widget, or change the library back, before you rely on the new code there.
+
+Making an older version of the library live from its version history rebuilds them the same way, and names any that fail.
+
+A library that is in use cannot be renamed or deleted, because its name is how the code finds it.
+The bot refuses with "This library is used by: ... Remove its import there first.", listing the scripts and widgets to change first.
+
+## Fix an import that does not build
+
+A bad import stops the build of the script, widget or library that has it.
+The error names the file, the line and the column of the import.
+
+| The build says | Why | What to do |
+| --- | --- | --- |
+| `'@lib/...' is not a library name. Use the library's name in lower case with dashes, for example '@lib/my-greetings'.` | The text after `@lib/` has a capital letter, a space, a slash or another character that no import name can have. | Write the import name: lower-case letters and digits, with single dashes between them. |
+| `Unknown library '@lib/...' in this channel.` | No library of your channel has that import name. | Check the name in **Use it in your code** on the library, or make the library first. |
+| `Library '@lib/...' has no published version yet.` | The library exists, but no version of it ever saved and built. | Open the library, fix its build errors and choose **Save & Compile**. |
+| `Import cycle: '@lib/...' is already being built (...)` | A library imports itself, directly or through other libraries. The brackets show the chain of import names. | Move the shared part into a third library that both can import, or drop one of the imports. |
+
+<details>
+<summary>A library that built once still has no published version</summary>
+
+The bot also checks the inside of the live version.
+It needs the version's files and its project manifest, the record that names the entry file the library starts from.
+That entry file must be one of the files.
+If any of this is missing, the build says "has no published version yet", the same as for a library that never built.
+Save the library again with **Save & Compile** to make a complete live version.
+
+</details>
+
+### Import cycles
+
+Take two libraries, "Greetings" and "My Greetings!".
+"My Greetings!" imports `@lib/greetings`, and that works.
+Now you add `import { greet } from '@lib/my-greetings';` to "Greetings" and save.
+The save fails with "Import cycle: '@lib/greetings' is already being built (greetings -> my-greetings -> greetings)."
+"Greetings" keeps its last working version, so "My Greetings!" is not affected.
+
+A library that imports its own name is a cycle on its own.
+A script is different: a script whose name gives the same import name as a library may still import that library.
+
+## What the editor offers
+
+The [code editor](/reference/code/code-editor) knows your channel's libraries.
+After `import x from '@lib/` it lists the library names, and after `import x from './` it lists your project's own files.
+The list stops at a library's name: it never shows the files inside a library, because an import cannot reach them.
+
+<details>
+<summary>Other imports and the editor's checks</summary>
+
+What else the editor offers after `import` depends on what you are writing.
+A script can import only `@lib` libraries and its own files.
+A Vue widget can also import `vue`, and from VueUse only `@vueuse/core`.
+
+The editor checks your use of a library against the library's live version, with the same naming rule and the same default-export rule as the bot's build.
+
+</details>

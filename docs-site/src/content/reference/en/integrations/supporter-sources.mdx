@@ -1,0 +1,269 @@
+---
+title: Supporter sources
+description: Connect a tip, membership, merch or charity service, check that its events arrive, and pause or remove it.
+---
+
+Supporter sources live under **Settings**, in the **Connections** group, on the page **Supporter sources**.
+The list **Services your supporters use** has a row for every service the bot can take events from.
+Connect only the ones your community already uses; a row you leave alone does nothing.
+
+A new source is switched on as soon as you save it.
+The events it sends show up under **Tips and memberships** on the **Supporters** page.
+What the bot says or shows for an event is set up separately, with an [event response](/reference/automation/event-responses) or an overlay alert.
+
+## Who can change a source
+
+By default, a moderator can open **Supporter sources** and read the list.
+Only the broadcaster sees **Set up**, **Manage** and **Remove**, and that right cannot be given to anyone else.
+A source holds a secret or an account that belongs to the streamer, which is why it stays with the broadcaster.
+
+## Pick your service
+
+Have the key, address or account your service needs ready before you set it up.
+
+| Service | What you give the bot | What it records |
+| --- | --- | --- |
+| **Buy Me a Coffee** | The webhook signing secret, then the bot's address goes into Buy Me a Coffee | Tips, memberships |
+| **DonorDrive** | The public donations-feed address | Charity donations |
+| **Fourthwall** | The webhook secret, then the bot's address goes into Fourthwall | Tips, merch orders, memberships |
+| **Ko-fi** | The verification token, then the bot's address goes into Ko-fi | Tips, memberships, shop orders as merch |
+| **Pally** | Your Pally API key | Tips |
+| **Patreon** | A Patreon account [the bot is already connected to](#connect-patreon-shopify-or-treatstream) | New memberships |
+| **Shopify** | A Shopify account [the bot is already connected to](#connect-patreon-shopify-or-treatstream) | New orders, as merch |
+| **StreamElements** | Your StreamElements JWT token | Tips |
+| **Streamlabs** | Your Streamlabs socket API token | Tips |
+| **Tipeee** | Your Tipeee API key | Tips |
+| **Treatstream** | A Treatstream account [the bot is already connected to](#connect-patreon-shopify-or-treatstream) | Tips |
+
+## Connect a service with a key or token
+
+This covers StreamElements, Streamlabs, Tipeee and Pally.
+Copy the key or token from your account on that service first.
+
+1. Choose **Set up** on the service's row.
+2. Paste the key or token into **Secret or token**.
+3. Leave **Receive events** on, at the top of the dialog, and choose **Save**.
+
+The dashboard says "Connection saved." and the row now shows **Connected**, with **Manage** in place of **Set up**.
+Within about 30 seconds the bot is listening to the service, and it reconnects on its own if the connection drops.
+The next tip shows up under **Tips and memberships** on the **Supporters** page.
+
+The key is never shown again after you save it.
+When you open **Manage** later, the box says "A secret is stored. Type a new one to replace it."
+
+## Connect Buy Me a Coffee, Fourthwall or Ko-fi
+
+These three services post each event to an address of the bot.
+The bot makes that address the first time you save a secret for the service, so the secret goes in first.
+For Ko-fi the secret is the verification token.
+For Buy Me a Coffee and Fourthwall it is the secret the service signs its webhooks with.
+
+1. Choose **Set up** on the service's row, paste the secret into **Secret or token**, and choose **Save**.
+2. Choose **Manage** on the same row.
+   The dialog now shows **Address to give the service**.
+3. Copy the address with the copy button beside it, and paste it into the webhook settings on the service.
+
+The next event from the service shows up under **Tips and memberships** on the **Supporters** page.
+The bot checks every delivery against the secret, so nothing is recorded if the two do not match.
+
+### If the service wants the address first
+
+If the service wants the address before it shows you a secret, save any placeholder text as the secret in step 1, and give the service the address.
+Then choose **Manage** again, paste the real secret and choose **Save**.
+The address stays the same.
+
+## Connect DonorDrive
+
+DonorDrive uses the **Secret or token** box for something else: the public donations-feed address of your participant page.
+It must be a full address that starts with `https://`.
+It is not your password, and nothing secret is needed.
+
+The first check after you save records every donation already in the feed.
+Each of those donations can start your charity event response and alert at that moment.
+
+1. Choose **Set up** on the DonorDrive row.
+2. Paste the feed address into **Secret or token**.
+3. Choose **Save**.
+   The row now shows **Connected**.
+
+After that, the bot checks the feed every 15 seconds and adds only the new donations.
+
+## Connect Patreon, Shopify or Treatstream
+
+These three use a connected account instead of a secret, and the dashboard has no button to connect one.
+You can only set up a service here if its account is already connected to the bot.
+
+To find out, open **Home** and look under **Bot and services** in the **Connections** panel.
+If the service says **Not connected** there, leave its row on **Supporter sources** alone.
+If it says **Connected**, set it up like this:
+
+1. On **Supporter sources**, choose **Set up** on the service's row.
+2. Pick the account in **Connected account**.
+3. Choose **Save**.
+   The row now shows **Connected**.
+
+For Patreon and Shopify, saving makes the bot register its own webhook on your Patreon campaign or your shop.
+You do not paste anything on their side, even though **Manage** shows an **Address to give the service** afterward.
+Patreon then reports each new pledge as a membership, and Shopify reports each new order as merch.
+For Treatstream, the bot listens to the service with your account.
+
+## Check that events arrive
+
+**Connected** means the source is saved with **Receive events** on.
+It does not prove the service has delivered anything.
+The proof is the first real event.
+
+After that, the row shows **Last event** with the date and time of the newest one, and the event appears in **Tips and memberships** on the **Supporters** page.
+Until then a set-up row says **No events yet**.
+
+The [Supporters page](/reference/community/supporters) shows the newest 50 events, newest first.
+Each one has the supporter's name, the kind of event and the time, plus the amount and tier when the service sent them.
+
+### Tell which service an event came from
+
+The list on the **Supporters** page does not name the service.
+With more than one service connected, compare the event's time with **Last event** on each source row.
+The row with the same time is the one that sent it.
+This only works for the newest event of each service, because **Last event** moves on with every new one.
+The dashboard cannot tell you which service sent an older event.
+
+## Pause, change or remove a source
+
+A paused source drops new events without recording them, so a tip that arrives during the pause is not picked up later.
+Only DonorDrive catches up when you resume it.
+
+1. Choose **Manage** on the service's row.
+2. Turn **Receive events** off.
+3. Choose **Save**.
+   The row shows **Paused**.
+
+To resume, follow the same steps with **Receive events** turned on.
+A key or secret you saved earlier stays stored, so you do not paste it again.
+Two services behave differently when you resume them:
+
+- **Treatstream:** pick your account again in **Connected account** before you save.
+  That box always opens on **No account connected**, and the bot cannot listen to Treatstream if you save it that way.
+- **DonorDrive:** the bot records the donations from the pause that are still in the feed.
+  Each one can start your event response and alert at that moment.
+
+To change a secret, type the new one into **Secret or token** under **Manage** and choose **Save**.
+
+### Remove a source
+
+Pause Buy Me a Coffee, Fourthwall, Ko-fi, Patreon or Shopify instead of removing it, unless you are sure you are done with it.
+Removing one of these five also shuts down the bot's address for it.
+If you try to set it up again on this channel, the dialog says "The connection could not be saved."
+You can set up any of the other services again whenever you like.
+
+To remove a source, choose **Remove** on its row, then **Remove connection**.
+The bot stops listening to the service, and events already recorded stay.
+
+Removing a source does not cancel its key or secret.
+If the old one must stop working, reset it on the service itself; do not rely on **Remove connection** for that.
+
+## Thank supporters in chat and on stream
+
+Every recorded event can start an event response, which you set up on [Event responses](/reference/automation/event-responses).
+Bind it to a single kind (tip, membership, merch order or charity donation) or to any supporter event.
+When you bind both, both run.
+The reply can use the supporter's name, the amount, the currency, the tier and their message, and the bot answers in the channel's one bot voice.
+
+Each event can also show an alert in an overlay, as described on [Widgets and alerts](/reference/overlays/widgets-and-alerts).
+
+## Sort the list
+
+Above the list, **Sort by** switches between **A to Z** and **Status**.
+**Status** puts the sources you use at the top, and the dashboard remembers your choice in this browser.
+
+## Leave the addresses on the Webhooks page alone
+
+Once you set up Buy Me a Coffee, Fourthwall, Ko-fi, Patreon or Shopify, its address also appears on the **Webhooks** page, under a name such as "kofi (supporters)".
+Manage it from **Supporter sources** rather than there.
+How inbound addresses work in general is on [Webhooks and event feeds](/reference/integrations/webhooks-and-event-feeds).
+
+## Troubleshooting
+
+::Troubleshooting
+
+**A webhook service shows Connected, but no tip ever arrives.**
+For Buy Me a Coffee, Fourthwall or Ko-fi, check that the address from **Address to give the service** is pasted into the service's webhook settings.
+Then check that the secret on the service matches the one you saved, and save it again under **Manage** if you are not sure.
+
+::
+
+::Troubleshooting
+
+**StreamElements, Streamlabs, Tipeee or Pally shows Connected, but nothing arrives.**
+The key or token is probably wrong or was reset on the service.
+Copy a fresh one, paste it under **Manage** and save; the bot reconnects with it within about 30 seconds.
+
+::
+
+::Troubleshooting
+
+**The dialog says no account is connected yet.**
+Patreon, Shopify and Treatstream need an account that is already connected.
+The dialog sends you to **Integrations**, but that page has no row for these three, so you cannot connect the account there.
+Close the dialog and leave the service's row alone.
+
+::
+
+::Troubleshooting
+
+**Patreon or Shopify shows "The connection could not be saved."**
+Look for the service under **Bot and services** in the **Connections** panel on **Home**.
+If it says **Connected**, open the dialog again, pick the account in **Connected account** and choose **Save**.
+If it says **Not connected**, the bot can no longer use that account, and the dashboard has no button to connect it again.
+If you removed this source before, saving keeps failing, because a removed webhook service cannot be set up again.
+
+::
+
+::Troubleshooting
+
+**DonorDrive shows Connected, but no donation appears.**
+Check that you saved the public donations-feed address, starting with `https://`, and not a password or account name.
+
+::
+
+::Troubleshooting
+
+**DonorDrive donations show no amount.**
+DonorDrive's feed carries no currency, so **Tips and memberships** leaves the amount out.
+
+::
+
+::Troubleshooting
+
+**DonorDrive donations made during a pause appear after you resume.**
+The first check after you resume reads whatever is still in the feed.
+
+::
+
+::Troubleshooting
+
+**Tips stopped coming in.**
+Open **Manage** and check that **Receive events** is on.
+Treatstream also stops listening when you save without an account, so pick yours in **Connected account** and save again.
+
+::
+
+::Troubleshooting
+
+**Save cannot be chosen.**
+**Save** stays unavailable until you change something in the dialog.
+
+::
+
+::Troubleshooting
+
+**Follows, subscriptions or cheers from StreamElements or Streamlabs do not appear.**
+The bot ignores those and records only the tips from these two services.
+
+::
+
+::Troubleshooting
+
+**The service sent the same payment twice, but the list shows it once.**
+The bot keeps one record per payment, so a tip is not counted or thanked twice.
+
+::

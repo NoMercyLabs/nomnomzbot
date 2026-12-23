@@ -1,0 +1,258 @@
+---
+title: Analytics
+description: Read how the channel did over 30 days, 90 days or 12 months, compare single streams, and save a stream recap as a picture.
+---
+
+**Analytics** sits in the **Live** group of the sidebar.
+Pick a period in **Range**, and the tabs show your channel's numbers for it.
+The **Recaps** tab works per stream instead: it keeps the end credits of your past streams, which you can save as a picture.
+
+By default a **Moderator**, **Lead moderator**, **Editor** or the **Broadcaster** can open the page, and the sidebar shows **Analytics** only to them.
+[Permissions](/reference/settings/permissions) explains the roles.
+
+## Pick the period
+
+Choose **30 days**, **90 days** or **12 months** in **Range** at the top of the page.
+On a narrow screen, **Range** sits in the bar at the bottom of the screen.
+The page starts on **30 days**, and your browser remembers the last range you chose.
+
+A range counts back whole days from today, today included, so **12 months** is the last 365 days.
+The range applies to every tab except **Recaps**, which always lists every recap the bot kept.
+
+### A stream and a range count differently
+
+The range numbers add up whole days, including the chat, follows and subs that came in while you were offline.
+A stream row on **Streams** counts only what happened between the moment that stream started and the moment it ended.
+So the chat lines of your streams do not add up to the **Chat lines** at the top of **Overview**, and neither number is wrong.
+Compare one stream with another on **Streams**, and use **Overview** when you want the whole period.
+
+## Read the overview
+
+**Overview** opens with a row of numbers for the range.
+
+| Number | What it counts |
+| --- | --- |
+| **Streams** | The streams that started in the range, with the total time live under it. |
+| **Chat lines** | Every chat line the bot recorded in the range, with the lines per live hour under it. |
+| **New follows** | The new follows. |
+| **Twitch subs** | New, renewed and gifted subs together. |
+| **Bits cheered** | The Bits cheered. |
+| **Peak viewers** | The highest viewer count the bot sampled on any day of the range. |
+
+Under the numbers, **Follows** charts the new follows per day.
+**Chatters** charts how many different people chatted each day.
+A line above each chart sums it up, for example "You gained 120 follows in the last 30 days."
+
+With **12 months**, both charts show one bar per month.
+A **Chatters** bar then adds up the daily counts, so someone who chatted on ten days counts ten times.
+Pick **30 days** or **90 days** to see how many different people chat in a day.
+
+**Highlights** gives your average stream length and your **Top category**, the one you spent the most live time in, with its hours and number of streams.
+The totals for **Commands**, **Rewards** and **Song requests** sit below it.
+
+## Compare your streams
+
+**Streams** lists **Every stream** that started in the range, newest first.
+The line above the table gives your average stream length and the day with the busiest chat.
+
+| Column | What it shows |
+| --- | --- |
+| **Started** | The day and time the stream started. |
+| **Length** | How long the stream ran. |
+| **Category** | The stream's category. |
+| **Chat lines** | The chat lines during the stream. |
+| **Chatters** | The different people who chatted during the stream. |
+| **New follows** | The follows during the stream. |
+| **Peak viewers** | The highest viewer count of the stream. |
+
+Use **Sort by** above the table to order the list by **Started**, **Length**, **Chat lines** or **Chatters**.
+The button beside it flips the order, and your browser remembers the choice.
+
+## See when chat is busy
+
+**Chat** shows which days and hours your chat is most active.
+It counts every chat line the bot recorded in the range, including lines from hours you were not live.
+
+**When chat is busy** is a grid with one row per weekday, Monday first, and one square per hour.
+The more a square stands out from the background, the more chat it had, as the scale from **Fewer** to **More** under the grid shows.
+The sentence above the grid names the busiest hour, for example "Chat is busiest on Friday from 20:00 to 21:00."
+Point at a square to see its day, its hour and its line count.
+
+The grid uses your channel's time zone, and the line under the title names it, for example "Times are in Europe/Amsterdam."
+You set it as **Timezone** in [Bot basics](/reference/settings/bot-basics-and-personality#timezone).
+Until you do, the times are in UTC.
+
+**Busy days and hours** puts the same count in two lists.
+The line on top names the day with the most chat, and says when some weekdays had none.
+**By day of the week** gives each weekday's chat lines and its busiest hour, or "no chat".
+**Busiest hours** gives the seven busiest hours of the day, each with its share of all chat.
+
+## Read your YouTube numbers
+
+**YouTube** shows your own YouTube channel's numbers per day, newest first, for the chosen range.
+When the tab shows **Open connected services** instead of numbers, the bot still needs your permission to read them:
+
+1. Choose **Open connected services**.
+2. When the YouTube row says **Connect**, choose it and finish on Google's page.
+   This connects your channel, but does not ask for the analytics yet.
+3. Choose **Reconnect** on the YouTube row, and leave **See your YouTube analytics** ticked on Google's page.
+
+[YouTube](/reference/integrations/youtube#allow-the-member-list-and-the-analytics) explains what each permission allows.
+
+The numbers come from YouTube and can be two days behind.
+The line above the table adds up the range, for example "1,200 views, 40 hr watched, 15 YouTube subscribers net."
+
+| Column | What it shows |
+| --- | --- |
+| **Day** | The day. |
+| **Views** | The views that day. |
+| **Watch time** | The time watched that day. |
+| **YouTube subscribers gained** | The subscribers gained. |
+| **YouTube subscribers lost** | The subscribers lost. |
+| **Estimated revenue** | The revenue YouTube estimates, or **None** for a day without a value. |
+
+## Save a stream recap
+
+A stream recap is the end-credit picture of one stream.
+The bot keeps one by itself when your stream goes offline.
+
+Your **Raid Recap** overlay draws the picture, with its own layout and colors, so your channel needs that overlay before you can save one.
+[Add a ready-made overlay](/reference/overlays/set-up-overlays#add-a-ready-made-overlay) shows how to get it from the catalog.
+To save a picture, you do not need to have it open in OBS.
+
+1. Open the **Recaps** tab.
+   **Stream recaps** lists every kept recap, newest first.
+2. Choose **Open** on the stream you want.
+   A dialog draws the recap, with the stream title on top and the picture size under it.
+3. Choose **Save as PNG**.
+   Your browser saves the picture as `recap-` followed by the stream's start date, such as `recap-2026-12-20.png`.
+
+### Find a recap in the list
+
+| Column | What it shows |
+| --- | --- |
+| **Stream** | The day the stream started. |
+| **Title** | The stream title. |
+| **Length** | How long the stream ran. |
+| **Peak** | The highest viewer count, or a dash when the bot has no count. |
+| **Chat** | The chat lines in the stream. |
+
+Choose a column name to sort by it, and choose it again to flip the order.
+The table shows 12 recaps to a page, with **Previous** and **Next** under it when there are more.
+
+### When the bot keeps a recap
+
+Each stream has one recap, and a newer version replaces the older one.
+
+- When you raid out, the bot shows the **Raid Recap** overlay on stream and keeps the recap at that moment.
+  For this, the overlay must be switched on and open in an OBS browser source.
+- When the stream goes offline, the bot builds the recap again from the whole stream.
+- When the bot itself starts, it makes the recaps that past streams still miss and rebuilds the ones that are out of date.
+
+### The size of the picture
+
+The picture gets the size of your stream output.
+The bot reads that size from OBS when the raid recap runs while you are live.
+Without it, the picture is 1920 x 1080, and the dialog says "1920 x 1080 (assumed, this recap stored no stream size)".
+
+## On a narrow screen
+
+**Streams** hides **Category**, **Chatters**, **New follows** and **Peak viewers**.
+The category and a line such as "32 chatters, 5 new follows" sit under the start time instead.
+**YouTube** hides the subscribers gained and lost, and **Recaps** shows each recap as a card.
+
+## Link to a tab
+
+Bookmark or share the page address to open the same tab again.
+The range is not part of the address, so each browser shows the range it used last.
+
+## Troubleshooting
+
+::Troubleshooting
+
+**A number is 0, or Peak viewers says "No data".**
+The bot counts only what it recorded, and a day without records counts as 0 in the numbers and the charts.
+So a 0 can mean that nothing happened, or that the bot has no record of it.
+**Peak viewers** says **No data** when the bot has no viewer count in the range.
+
+::
+
+::Troubleshooting
+
+**The Chatters line names more people than you ever had on one day.**
+With **12 months**, "At most 45 people chatted on one day." gives the total of your highest month, not of one day.
+Choose **30 days** or **90 days** to get the real number for one day.
+
+::
+
+::Troubleshooting
+
+**A stream says "Not known".**
+Under **Length**, the stream is still live, or the bot noted its end too late.
+Twitch ends every stream within 48 hours, so the bot does not show a longer time.
+Under **Peak viewers**, the bot has no viewer count for that stream.
+
+::
+
+::Troubleshooting
+
+**The YouTube tab says "This channel is not connected to YouTube."**
+Connect YouTube first, then choose **Reconnect** to allow the analytics, as in [Read your YouTube numbers](#read-your-you-tube-numbers).
+
+::
+
+::Troubleshooting
+
+**The YouTube tab says "The bot may not read your YouTube analytics yet."**
+YouTube is connected without the analytics permission.
+Choose **Open connected services**, then **Reconnect** on the YouTube row, and leave **See your YouTube analytics** ticked.
+
+::
+
+::Troubleshooting
+
+**The YouTube tab has no Estimated revenue column.**
+YouTube reports no revenue for your channel, and the tab says "YouTube gives no revenue for this channel. Revenue needs the YouTube Partner Program."
+The other numbers still show.
+
+::
+
+::Troubleshooting
+
+**The Recaps tab says "No recap was kept yet."**
+The bot has not kept a recap for this channel yet.
+One appears after your next stream goes offline, or when you next [raid a channel](/reference/community/stream-page#raid-a-channel) with the **Raid Recap** overlay open in OBS.
+
+::
+
+::Troubleshooting
+
+**The recap shows details instead of a picture.**
+Your channel has no **Raid Recap** overlay, so the dialog offers **Close** instead of **Save as PNG**.
+[Add the overlay from the catalog](/reference/overlays/set-up-overlays#add-a-ready-made-overlay), then open the recap again.
+Until then you can still read the recap as text, under **Time live**, **Twitch subscriptions**, **New followers**, **Raids in**, **Top chatters**, **Song requests**, **Bits**, **Redemptions** and **Top commands**.
+
+::
+
+::Troubleshooting
+
+**"The PNG could not be made. Try again."**
+The picture failed in the browser.
+Choose **Save as PNG** again.
+
+::
+
+::Troubleshooting
+
+**A panel says "This could not load."**
+The dashboard could not read the numbers.
+Choose **Try again** on the panel.
+
+::
+
+## Related pages
+
+- [Stream](/reference/community/stream-page)
+- [People](/reference/community/people)
+- [YouTube](/reference/integrations/youtube)
+- [Permissions](/reference/settings/permissions)

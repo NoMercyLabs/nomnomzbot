@@ -1,0 +1,431 @@
+---
+title: Song requests
+description: Let viewers request songs in chat, work the request queue, and set who may request, the limits and the blocked songs.
+---
+
+A viewer types `!sr` with a song name or link, and an accepted request waits in **Request queue** on the **Music** page.
+You move or remove songs there during the stream.
+To decide what gets in, choose **Request rules** in the header at the top of that same page.
+
+Requests are already open in a new channel, and they stay the way you leave them from one stream to the next.
+
+Start with Spotify if you have it, because everyone may already request from it.
+It needs a connected Premium account, and Spotify open on the device that plays the music.
+
+YouTube needs no account, only the **Music Player** browser source loaded in OBS.
+YouTube songs are off at first.
+The **Broadcaster** opens them to viewers in **Request rules**, on the [Sources tab](#sources-tab).
+
+[Music player](/reference/music/music-player) shows how to set up either one.
+
+## Who can use this
+
+| Role | What they may do |
+| --- | --- |
+| **Moderator**, **Lead moderator**, **Editor**, **Broadcaster** | Open **Request rules**, change the rules, and work the queue: play next, move, remove, ban and open or close it. |
+| **Broadcaster** only | Pick who may request from Spotify and from YouTube. |
+| **VIP** | Open the **Music** page and read the rules when the **Broadcaster** allows it. |
+
+The roles are explained on [Permissions](/reference/settings/permissions).
+
+## Request a song in chat
+
+Try it yourself first.
+Type `!sr` and a song name in your chat, the same way a viewer does:
+
+```text
+!sr song name
+```
+
+You and your moderators can do this while you're offline, but by default your viewers only get an answer while you're live.
+
+The bot looks the song up, checks it against your [request rules](#set-the-request-rules) and puts it in the queue.
+It answers in chat with the song, the artist, the place in the queue, a rough wait in minutes and seconds, and a link.
+For example: "Added Song Name by Artist Name. Queue position 3, plays in about 8:20."
+The song now shows in **Request queue** on the **Music** page.
+
+If the bot refuses the song, its answer gives the reason, and [Why the bot refuses a request](#why-the-bot-refuses-a-request) says what to do about it.
+
+### Links and song names
+
+A song name is looked up on the service set under **Search first** on the [Sources tab](#sources-tab).
+A pasted link goes to the service that owns it, and it must point to one song.
+A link to a music service other than Spotify and YouTube is refused, so the viewer sends the song name instead.
+
+By default, a viewer has to wait 12 seconds before they can use `!sr` again.
+[Cooldowns and permissions](/reference/commands/cooldowns-and-permissions) shows how to change that.
+
+### Take back a request
+
+A viewer types `!wrongsong` to take back their own last request in the current queue.
+When none of their songs is waiting, it skips their song that is playing now.
+
+To take back a different one, they add the number that `!queue` shows, for example `!wrongsong 3`.
+That number is only the song's place right now, so check `!queue` again before using it.
+
+| Where the song is | What the bot does |
+| --- | --- |
+| Waiting in the queue | Removes it. The song does not play. |
+| Already sent to Spotify's own queue | Skips it when it starts. Spotify cannot delete from its own queue. |
+| Playing now | Skips it at once. |
+
+A viewer can never take back someone else's request.
+
+## Work the request queue
+
+The **Request queue** panel lists the songs that wait, in the order they play.
+The header shows the count, for example "4 waiting", and a badge: **Open** or **Closed**.
+When nothing waits, it shows "No songs are waiting."
+
+The bot shares the turns between viewers instead of playing requests strictly in the order they came in.
+A viewer's first waiting song goes ahead of another viewer's second one, and a song that is playing already counts as that viewer's turn.
+A new request can therefore land in the middle of the queue, and the numbers of the songs behind it go up.
+
+| A row shows | Example |
+| --- | --- |
+| The queue number | `#1` |
+| The cover | The song's picture |
+| The song and the artist | Song Name, Artist Name |
+| Who asked for it | "Requested by viewername" |
+| What it waits for, when a YouTube song has no player | "Waiting for the Music Player in OBS", with a **Music Player** button that opens the setup steps |
+
+| Control | What it does |
+| --- | --- |
+| **Open queue** / **Close queue** | Opens or closes the queue to new requests, at once. |
+| The drag handle | Drag a row to move the song. |
+| **Play next** | Moves the song to the top of the queue. |
+| The trash button | Asks "Remove this song?". **Remove** takes it out of the queue. |
+| The ban button | Asks "Ban this song?". **Ban song** takes it out of the queue and blocks it, so nobody can request it again. |
+| **Pick a requester** and **Remove all**, at the top of the panel | Takes out every waiting song of one viewer. Pick the viewer, choose **Remove all**, and choose **Remove all** again in the dialog. The picker shows only when a viewer has two or more songs waiting. |
+
+### The song that is up next
+
+The bot hands one song at a time to the player, just before its turn.
+That song stays at the front: you cannot move it, and **Play next** puts another song right behind it.
+
+You can still remove it.
+If it has started, the bot skips it at once.
+If Spotify already holds it, the bot skips it when it starts.
+The same happens when a moderator types `!clearsongs`.
+It also happens when a pipeline, the list of steps a command or reward runs, has the **Clear a viewer's song requests** step.
+
+## Set the request rules
+
+Start with the defaults: each viewer can have 5 songs waiting, and a song can last up to 6 minutes.
+If long songs take up too much of the stream, lower **Longest song** first.
+If a few people fill the queue, lower **Songs per person**.
+
+The rules apply when a request arrives, so changing them does not clear the songs already waiting.
+**Allow YouTube songs** is different.
+Turning it off takes the waiting YouTube songs out of the queue and stops a YouTube song that plays, within about 20 seconds.
+
+1. On the **Music** page, choose **Request rules** in the page header.
+   The **Request rules** panel opens at the side, with three tabs: **Requests**, **Sources** and **Blocked**.
+2. Change the rules on the **Requests** and **Sources** tabs.
+   **Spotify requests** and **YouTube requests** on the **Sources** tab save as soon as you pick a role.
+   Everything else on these two tabs waits for **Save**.
+3. Choose **Save**.
+   **Save** and **Discard** go gray, and the bot uses the new rules from the next request on.
+
+**Discard** puts every field back as it was saved.
+**Save** stays off while a number is outside its range.
+
+The **Requests are open** switch above the tabs saves at once.
+It is on by default, and it opens or closes the queue, the same as **Open queue** and **Close queue**.
+When it is off, the bot answers a request with "The song queue is closed."
+
+The [volume switches](#volume-switches) near it do not affect requests, so leave them alone for now.
+
+### Requests tab
+
+The **Queue** group is about the queue as a whole.
+
+| Field | What it sets | Default |
+| --- | --- | --- |
+| **Songs in the queue, at most** | How many songs the queue holds, from 1 to 500. | 50 |
+| **Longest song (minutes:seconds)** | The longest song a viewer may request, from 0:10 to 60:00. | 6:00 |
+| **Remove songs when the requester leaves (minutes)** | How long a requester may stay away from Twitch chat before their waiting songs leave the queue, from 0 to 240. 0 keeps the songs. | 15 |
+| **Allow explicit songs** | Whether a song marked explicit may be requested. | On |
+
+When a requester's time is up, the bot says in chat that they left and their songs are out of the queue.
+Coming back or chatting restarts the clock.
+
+The **Per person** group is about one viewer.
+**Songs per person** counts only what waits right now, so a viewer can request again when one of their songs has played.
+**Songs per person per stream** counts every accepted request until your next stream starts.
+Removing a song does not give that request back.
+
+| Field | What it sets | Default |
+| --- | --- | --- |
+| **Songs per person** | How many songs one viewer can have in the queue at a time, from 1 to 50. | 5 |
+| **Songs per person per stream** | How many songs one viewer may request in one stream, from 0 to 100. 0 turns the limit off. | 0 |
+
+The **By role** group sets a different **Songs per person** number for one role.
+From the lowest role to the highest, the boxes are **Viewers**, **Twitch subscribers**, **VIPs**, **Moderators** and **Me**, which is the broadcaster.
+A blank box shows **Same** and counts as the **Songs per person** number.
+
+A higher role never gets fewer songs than a role below it.
+With **Twitch subscribers** at 10 and **VIPs** at 3, a VIP can still have 10 songs waiting, even without a subscription.
+To give a role fewer songs, lower the boxes below it too.
+
+Moderators and the broadcaster may go past the limits on this tab, and may request explicit songs.
+**Songs per person** starts to count for them too once you put a number in any **By role** box.
+
+### Sources tab
+
+To open YouTube to viewers, turn on **Allow YouTube songs** and choose **Save**.
+Then pick **Everyone** under **YouTube requests**, which only the **Broadcaster** can do.
+
+| Field | What it sets | Default |
+| --- | --- | --- |
+| **Allow Spotify songs** | Whether viewers may request from Spotify. | On |
+| **Spotify requests** | Who may request from Spotify. Only the **Broadcaster** sees it, while Spotify is allowed. | **Everyone** |
+| **Allow YouTube songs** | Whether viewers may request from YouTube. | Off |
+| **YouTube requests** | Who may request from YouTube. Only the **Broadcaster** sees it, while YouTube is allowed. | **Only me** |
+| **Music videos only** | Takes only videos in YouTube's Music category or from an official artist (- Topic) channel. Shows while YouTube is allowed. | On |
+| **Search first** | The service a song name is searched on: **Automatic**, **Spotify** or **YouTube**. | **Automatic** |
+
+**Spotify requests** and **YouTube requests** offer the same choices, from widest to narrowest: **Everyone**, **Twitch subscribers and up**, **VIPs and up**, **Artists and up**, **Moderators and up**, **Lead moderators and up**, **Editors and up** and **Only me**.
+
+Connecting the services is on [Spotify](/reference/integrations/spotify) and [YouTube](/reference/integrations/youtube).
+
+This tab also holds the **Banger playlist** group, which decides where `!banger` saves a song.
+Leave its [fields](#banger-playlist) alone for now.
+
+### Blocked tab
+
+The **Blocked** tab lists the songs nobody may request, each with its reason when it has one.
+When the list is empty, it shows "No songs are blocked."
+
+A song gets on the list through `!bansong` in chat or the ban button in the **Request queue**.
+A blocked song is refused on every way in: chat, a channel-point reward and a script.
+Moderators and the broadcaster cannot request it either.
+
+**Allow** takes a song off the list at once.
+The tab shows "Song Name can be requested again." with an **Undo** button for a short time.
+**Undo** blocks the song again.
+
+### Reset the rules
+
+**Reset to default** in the panel footer shows when a rule differs from the default.
+The dialog lists the rules that go back to the default.
+The switches above the tabs, the banger playlist, and the roles under **Spotify requests** and **YouTube requests** stay as they are.
+
+The reset also discards every other unsaved edit in the panel.
+If you had turned on **Allow YouTube songs**, the reset turns it off again, because off is the default.
+That takes the waiting YouTube songs out of the queue.
+
+Choose **Reset to default** in the dialog to confirm.
+
+## Why the bot refuses a request
+
+Some rules stop everyone, and others leave moderators and the broadcaster alone.
+
+Take a viewer who requests a song that someone else already has in the queue.
+The bot refuses it as a duplicate, even when that viewer has no songs waiting.
+A moderator who requests the same song gets the same answer, and no setting changes this.
+The song is going to play anyway, so the viewer can wait for it or pick another.
+
+These rules stop everyone:
+
+| The request | The bot answers |
+| --- | --- |
+| The song already waits in the queue | "Song Name" is already in the queue (requested by viewername). |
+| The song plays now | "Song Name" is playing right now. |
+| The song is on the **Blocked** tab | "Song Name" is blocked in this channel. |
+| The queue is closed | The song queue is closed. |
+| The link's service is off on the **Sources** tab | This channel does not take song requests from that music service. Send a song name instead. |
+| The person's role is below **Spotify requests** or **YouTube requests** | Your role can't request songs from that music service in this channel. Send a song name instead. |
+| A YouTube video is not music and **Music videos only** is on | That video can't be requested. YouTube requests must be in YouTube's Music category or come from an official artist (- Topic) channel. Send a YouTube Music link, or a song name. |
+
+These limits do not hold back moderators and the broadcaster, except **Songs per person** once a **By role** box holds a number:
+
+| The request | The bot answers |
+| --- | --- |
+| The queue holds **Songs in the queue, at most** | The queue is full (50 max) — try again once it's shorter. |
+| The viewer has **Songs per person** queued | You already have 5 request(s) queued — wait for one to play before adding more. |
+| The viewer reached **Songs per person per stream** | You already requested 3 song(s) this stream. That is the limit. |
+| The song is longer than **Longest song** | Failed to add to queue. "Song Name" exceeds the maximum allowed duration of 6 minutes. |
+| The song is explicit and **Allow explicit songs** is off | "Song Name" is explicit, and explicit songs are not allowed here. |
+
+<details>
+<summary>The song or link itself cannot be used</summary>
+
+The viewer can solve these with another link or a song name.
+
+| What the bot found | What helps |
+| --- | --- |
+| No song matches the search text. | Add the artist's name. |
+| Only a song that is not close enough. The reply names it. | Request that song by its full name and artist, when it is the right one. |
+| A link the bot cannot read, or cannot use here. | Paste the full link, or send the song name. |
+| A playlist, album, episode, show or artist page. | Paste the link of one track. |
+| A video that does not exist or is private. | Try another upload. |
+| A video whose uploader does not allow it on other sites. | Try another upload. |
+| A video that is age-restricted on YouTube. | Try another upload. |
+| A live stream or a premiere. | Send a regular video. |
+| A video with no known length. | Try another upload. |
+| A track that cannot play in the streamer's country. | Try a different version of the song. |
+
+</details>
+
+<details>
+<summary>The music service or the player has a problem</summary>
+
+These are for the streamer to solve, not the viewer.
+
+| What the reply says | What to do |
+| --- | --- |
+| Nothing is playing on any device right now. | Start Spotify on a device, or [pick one](/reference/music/music-player#pick-the-spotify-device). |
+| The audio overlay is not open. | Load the [Music Player](/reference/music/music-player#add-the-music-player-to-your-streaming-software) in OBS. |
+| A Premium account is required. | Use a Spotify account with Premium. |
+| The music connection needs to be reconnected, or does not have permission. | Reconnect the service on the **Integrations** page, as shown on [Spotify](/reference/integrations/spotify). |
+| YouTube's daily request limit is used up. | Wait until the time in the reply, or request from Spotify. |
+| The music service is rate-limiting this channel. | Wait for the number of minutes in the reply. |
+| The music provider is temporarily unavailable. | Try again in a moment. |
+
+</details>
+
+### Let a refused song through
+
+A moderator or the broadcaster can let one song past the queue size, **Songs per person** or **Longest song**.
+It also works for a YouTube link refused under **Music videos only**.
+You have 15 minutes from the refusal to let the song in.
+A blocked song or a duplicate stays refused.
+
+1. In chat, use your chat app's reply to answer the bot's refusal message.
+   You can also reply to the viewer's own message.
+2. Type `!permit` and nothing else.
+   The bot answers, for example "Queued Song Name for viewername.", and the song joins the queue.
+
+## Banger playlist
+
+Anyone in chat can type `!banger` while a song plays, and the bot saves that song.
+The **Banger playlist** group on the [Sources tab](#sources-tab) decides where it goes, and its fields wait for **Save**.
+
+| Field | What it sets | Default |
+| --- | --- | --- |
+| **Playlist** | The playlist of yours that `!banger` adds to. | **Choose automatically** |
+| **Make a playlist on first use** | Whether the bot makes a playlist named "Bangers" when you have not picked one. | Off |
+| **Save bangers to** | One place for every banger, or a playlist for each viewer. | **Likes or channel playlist** |
+
+If you change nothing, songs go to your Liked Songs on Spotify or your likes on YouTube.
+To collect them in one playlist instead, pick it under **Playlist**, or turn on **Make a playlist on first use**.
+
+**A playlist per person, per year** and **A playlist per person, all time** under **Save bangers to** give each viewer who types `!banger` a playlist of their own.
+The yearly one has the year in its name.
+The bot makes those playlists on your account, on the service the song plays from.
+
+A song that is already on the playlist is not added twice.
+
+## Other music chat commands
+
+A music moderator is a moderator, or a viewer the broadcaster gave the right to moderate the music queue on the **Permissions** settings page.
+
+| Command | Who may use it | What it does |
+| --- | --- | --- |
+| `!sr` | Everyone | Requests a song. |
+| `!wrongsong` | Everyone | Takes back the viewer's own request. |
+| `!queue` | Everyone | Shows the caller's own waiting requests with their queue numbers and a rough wait. A caller with no waiting request sees the first five songs. With a name, for example `!queue @viewername`, it shows that viewer's requests. |
+| `!skip` | Everyone | Skips the song that plays now. A viewer can skip only their own song, and a music moderator can skip any song. |
+| `!skip 2` | Everyone | Removes the viewer's own second waiting request, not the queue's second song. Any number works the same way. |
+| `!voteskip` | Everyone | Votes to skip the song that plays now. The third vote skips it, and each viewer has one vote per song. |
+| `!songhistory` | Everyone | Lists the last five requested songs. |
+| `!banger` | Everyone | Saves the song that plays now to the [banger playlist](#banger-playlist). |
+| `!playlist` | Everyone | Answers with the link to the banger playlist. |
+| `!closequeue` | A music moderator | Closes the queue to new requests. The music keeps playing and the queued songs stay. |
+| `!openqueue` | A music moderator | Opens the queue to new requests again. |
+| `!clearsongs` | A music moderator | Removes all of a viewer's queued requests, for example `!clearsongs viewername`. |
+| `!bansong` | A music moderator | Blocks the song that plays now and skips it. Text after the command is saved as the reason. |
+
+After a skip, moderators share a pause of 30 seconds.
+Two moderators who react to the same song therefore do not skip two songs.
+
+[Built-in commands](/reference/commands/built-in-commands) shows how to reword the bot's reply to each of these commands.
+
+### Take back a song by its code
+
+A song can also come from a channel-point reward or from a pipeline.
+The bot's reply to such a request shows a four-character code in place of the link.
+With that code, for example `!wrongsong K7QM`, the viewer takes back that song wherever it is in the queue.
+
+## Volume switches
+
+Two of the switches above the tabs in **Request rules** are about volume, not requests.
+Like **Requests are open**, they save at once.
+
+| Switch | What it does | Default |
+| --- | --- | --- |
+| **Ease volume up** | Raises the volume in small steps when it goes up by more than 10 points, instead of jumping. | On |
+| **Ease volume down** | Lowers the volume in the same small steps. | Off |
+
+They only work with Spotify, as [Ease the volume](/reference/music/music-player#ease-the-volume) explains.
+
+## What survives a bot restart
+
+The waiting songs and their order come back after a restart if the queue last changed less than 4 hours ago.
+An older queue starts empty, so requests from an earlier stream do not come back.
+
+## Troubleshooting
+
+::Troubleshooting
+
+**Nobody gets an answer to `!sr`.**
+The bot stays silent when **Playback** on the **Now playing** panel is off.
+It also stays silent when it has no service to use: Spotify is not connected or not allowed, and **Allow YouTube songs** is off.
+Turn **Playback** on, then [connect Spotify](/reference/integrations/spotify) or allow YouTube songs on the [Sources tab](#sources-tab).
+A channel-point reward or a pipeline that requests a song still gets an answer in both cases.
+
+**The bot answers you, but not your viewers.**
+While you're offline, only you and your moderators get an answer.
+Go live, or turn on **Keep commands and rewards on while offline** in [Bot basics and personality](/reference/settings/bot-basics-and-personality).
+
+**The bot refuses every request.**
+Check these, in order:
+
+1. The **Request queue** badge must read **Open**. If it reads **Closed**, choose **Open queue**.
+2. **Allow Spotify songs** and **Allow YouTube songs** on the **Sources** tab. A service that is off takes no requests.
+3. **YouTube requests** on the **Sources** tab. By default, only the broadcaster may request from YouTube, and only the **Broadcaster** can change this. Pick **Everyone**, or the lowest role you want.
+
+**Songs are accepted but nothing plays.**
+Look at the **Request queue** panel.
+"Spotify has no active device. Open Spotify on a device to play requests." means Spotify is not open anywhere the bot can play.
+Open it, or [pick the Spotify device](/reference/music/music-player#pick-the-spotify-device) from this panel.
+"Waiting for the Music Player in OBS" means the browser source is not loaded.
+
+**A viewer's first request landed further back than you expected.**
+While **Songs per person per stream** is on, a viewer's first request of the stream goes behind the other first requests that already wait.
+Choose **Play next** on the song to bring it forward.
+
+**A viewer's songs disappeared from the queue.**
+The viewer was probably away from Twitch chat longer than **Remove songs when the requester leaves (minutes)**.
+Set it to 0 to keep the songs of people who leave.
+
+**The songs of someone who left are still in the queue.**
+The bot checks who is in Twitch chat every 5 minutes, so a song can stay a few minutes past the limit.
+Songs from the broadcaster and from people on Kick or YouTube always stay.
+So does a song the player already has.
+
+**`!permit` does not bring the song back.**
+The 15 minutes are probably over, or the bot restarted after the refusal.
+Ask the viewer to request the song again.
+The bot also remembers only one song per viewer: when another of their songs is refused for a reason `!permit` can lift, that newer one takes its place.
+
+**The bot answers `Usage: !sr <song name or URL>`.**
+There was no song after `!sr`.
+Type the song name or the link in the same message.
+
+**A moderator is told "Stop requesting songs, your permission has been revoked".**
+That person has banned 10 or more songs with `!bansong`, and the bot now refuses their own `!sr` requests.
+It adds a warning to its `!bansong` reply from the sixth ban on, and from the eleventh the reply says their permission is revoked.
+Only bans still on the **Blocked** tab count, so choose **Allow** on some of them to bring the number under 10.
+
+::
+
+## Related pages
+
+- [Music player](/reference/music/music-player)
+- [Built-in commands](/reference/commands/built-in-commands)
+- [Cooldowns and permissions](/reference/commands/cooldowns-and-permissions)
+- [Permissions](/reference/settings/permissions)
+- [Spotify](/reference/integrations/spotify)
+- [YouTube](/reference/integrations/youtube)

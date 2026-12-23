@@ -1,0 +1,478 @@
+---
+title: Discord
+description: Link a Discord server, post a message there for stream events, let viewers pick roles, and get a role while you are live.
+---
+
+Open **Settings**, then **Discord** in **Connections**.
+A server you link there starts quiet: the bot posts nothing in it until you turn on **Post to this server**.
+
+Start with a go-live message in the channel your community already uses for announcements, and leave the rest alone until that message has posted.
+After that, you can let viewers [pick a role with a button](#add-a-self-assign-role) or have the bot give you a [role while you are live](#set-up-the-live-role).
+
+## Link a Discord server
+
+Check these things first:
+
+- Only the **Broadcaster** can link a server. [Who can use this page](#who-can-use-this-page) lists what the other roles may do.
+- Your Discord account needs the Manage Server permission in the server you want to link.
+- The person who runs the bot server has [set up Discord on it](#set-up-discord-on-the-bot-server) once, with a Discord app and a bot token.
+- If you want the live role later, connect your Twitch account to Discord before you add the bot.
+  In Discord, open User Settings, then Connections, and choose Twitch.
+
+Then link the server:
+
+1. On the **Discord** page, find the **Discord server** panel.
+2. Choose **Add the bot to your server**.
+   Discord's own page opens in a small window.
+3. Pick your server on Discord's page and accept the permissions.
+4. Return to the **Discord** page.
+   The panel shows the server name and **Linked and ready**.
+5. Turn on **Post to this server**.
+
+Adding the bot on Discord's page also approves the server for it, so nobody has to approve it a second time.
+
+<details>
+<summary>What the bot uses each Discord permission for</summary>
+
+| Discord permission | What the bot uses it for |
+| --- | --- |
+| View Channel, Send Messages, Embed Links, Read Message History | Posting messages and cards. |
+| Mention Everyone | Mentioning a role that members cannot mention themselves. |
+| Manage Roles | Giving and taking roles, and giving itself access to a channel you pick. |
+| Create Invite | Making the invite link for the `!discord` chat command. Discord does not ask for this one when you add the bot, so [give it yourself](#invite-viewers-from-chat). |
+
+Discord also shares your server list, your Discord name and your connected accounts.
+The bot uses the connected accounts to match your Twitch account to your Discord account.
+
+</details>
+
+## Turn on notifications
+
+The **Notifications** panel has one row per event, and each event posts in one Discord channel.
+Begin with **Stream goes live**.
+Its message is already written, with your title, game and channel link in it.
+
+1. Choose **Set up** on the **Stream goes live** row.
+   A panel opens with the event's name at the top.
+2. Check **Discord channel**.
+   The bot picks a channel whose name fits the event, such as one with "live" in its name.
+   You can pick another text or announcement channel.
+3. Leave **Ping role** on **No ping**, so the message mentions nobody.
+4. Read **Message**, and change it if you like.
+   A placeholder is a word in braces, such as `{title}`, that the bot replaces with the real value when it posts.
+   The ready text and card are written for Twitch, so change them first [if you also stream on Kick or YouTube](#if-you-also-stream-on-kick-or-youtube).
+5. Read the draft under **Preview**.
+   It changes while you type, shows the placeholders as you typed them, and saves nothing.
+   **Save and show real values** is different: it saves the rule first, and a new rule is then live.
+6. Choose **Save**.
+   The row shows **On**, and the rule works from that moment.
+
+At your next stream start, the message appears in the Discord channel and the row under **Recent posts** shows **Posted**.
+
+Set up the other events the same way, with **Set up** on their own rows.
+
+### Change or remove a notification
+
+Each row shows **Not set up**, **On** or **Off**.
+
+- To change a rule, choose **Edit** on its row, change it and choose **Save**.
+- To keep a rule but stop it, turn off **Send this notification** and choose **Save**.
+  The row shows **Off**.
+- Remove a rule only when you are sure, because you cannot set up a notification for that event on the same server again.
+  Choose **Remove** on its row, then **Remove rule**.
+  Messages already sent stay in Discord, but they leave the **Recent posts** list.
+
+### See the message with values filled in
+
+The Discord bot you added posts exactly what **Message** and **Embed** say, with the placeholders filled in.
+
+**Save and show real values** posts nothing in Discord.
+It fills some placeholders with sample values, so check the final wording on the first real post.
+
+### Placeholders for each event
+
+You can use these placeholders in **Message** and in the card.
+The editor also lists them under **Message**.
+
+| Event | Placeholders the bot fills |
+| --- | --- |
+| **Stream goes live** | `{broadcaster}`, `{channel.name}`, `{title}`, `{game}`, `{channel.url}`, `{channel.avatar}`, `{stream.thumbnail}` |
+| **New follower** | `{user}`, `{channel.display}` |
+| **New subscriber (Twitch, Kick, YouTube)** | `{user}`, `{tier}`, `{channel.display}` |
+| **Gifted subs (Twitch, Kick, YouTube)** | `{user}`, `{count}`, `{tier}`, `{channel.display}` |
+| **Cheer** | `{user}`, `{bits}`, `{message}`, `{channel.display}` |
+| **Incoming raid** | `{user}`, `{viewers}`, `{channel.display}` |
+| **Stream ends** | `{broadcaster}`, `{duration}`, `{channel.name}` |
+| **Renewed subscription (Twitch, Kick, YouTube)** | `{user}`, `{tier}`, `{months}`, `{streak}`, `{message}`, `{channel.display}` |
+| **Poll ends** | `{poll.title}`, `{poll.winner}`, `{poll.winner.votes}`, `{poll.results}`, `{channel.display}` |
+| **Prediction resolved** | `{prediction.title}`, `{prediction.winner}`, `{prediction.winner.points}`, `{prediction.winner.users}`, `{channel.display}` |
+
+Every event also fills `{channel.url}`, `{stream.url}`, `{channel.login}`, `{channel.avatar}` and `{stream.thumbnail}`.
+These five describe your Twitch channel, even when the event comes from [Kick or YouTube](#if-you-also-stream-on-kick-or-youtube).
+
+Some events have their own behavior:
+
+- An anonymous cheer or gift shows "Anonymous" as the name.
+- Gifted subs post through **Gifted subs**, and not once more through **New subscriber**.
+- A poll posts only when it completes.
+- A prediction posts only when it has a winner, not when you cancel it.
+- `{message}` is empty when moderation held the viewer's text.
+
+A new rule starts with a ready message for its event.
+For **Stream goes live**, the message is this line:
+
+```
+{channel.name} is live on Twitch streaming {game}, {title}. Come hang out: {channel.url}
+```
+
+### The embed
+
+The **Embed** box adds a card under the message.
+A new **Stream goes live** rule starts with a ready card.
+
+| Card part | Ready value for **Stream goes live** |
+| --- | --- |
+| **Title** | `{title}` |
+| **Title link** | `{channel.url}` |
+| **Author name** | `{channel.name} is now live on Twitch!` |
+| **Author icon link** | `{channel.avatar}` |
+| **Image link** | `{stream.thumbnail}` |
+| **Color** | `#9146FF` |
+| A field | **Game**, with the value `{game}` |
+| **Show the time** | On |
+| **Button label** | `Watch Stream` |
+| **Button link** | `{channel.url}` |
+
+The other card parts are **Description**, **Thumbnail link**, **Author link**, **Footer text** and **Footer icon link**.
+**Add field** adds a **Field name** and **Field value** pair, and **Remove field** takes it away.
+A field without a name is dropped when you save.
+A card with every part empty is not sent.
+
+<details>
+<summary>Longest text per card part</summary>
+
+| Card part | Characters |
+| --- | --- |
+| **Title**, **Author name**, **Field name** | 256 |
+| **Description** | 4096 |
+| **Field value** | 1024 |
+| **Footer text** | 2048 |
+| **Button label** | 80 |
+
+</details>
+
+### If you also stream on Kick or YouTube
+
+A stream start on Kick or YouTube posts through the same **Stream goes live** rule.
+The name, title and game come from that stream, but the ready text still says Twitch, and its links and pictures still show your Twitch channel.
+
+To make one rule fit every platform:
+
+1. Take "on Twitch" out of **Message** and **Author name**.
+2. Replace `{channel.url}` in **Message**, **Title link** and **Button link** with a web address that suits all your viewers, such as a page that lists your channels.
+3. Empty **Image link**, because it shows the picture of your Twitch stream.
+4. Choose **Save**.
+
+Without a Twitch channel in the bot, the link placeholders describe the Kick or YouTube channel instead.
+Kick then has a channel link but no stream picture, and YouTube has neither.
+A card part that uses only an empty placeholder is left out.
+
+## Add a self-assign role
+
+A self-assign role is a Discord role that viewers take or leave with a button in Discord.
+Before you start, ask the person who runs the bot server if [the self-assign button](#the-self-assign-button) is set up there.
+Without that, the button does nothing for viewers.
+
+Create the role in Discord first.
+In Discord's Server Settings, under Roles, drag the bot's own role above it.
+The bot can only give roles that sit below its own.
+
+1. In the **Self-assign roles** panel, choose **Add role**.
+   The **New role** panel opens.
+2. Pick the role in **Discord role**.
+   You cannot change this choice after you save.
+   **Display name** fills in with the role's name.
+   Change it when you want.
+3. Leave **Viewers can pick this role** on, and leave **Send a direct message** off.
+4. Choose **Save**.
+   The role shows in the list with "0 opted in".
+5. Choose **Edit** on the role.
+6. Pick a channel in **Button channel**.
+7. Choose **Post button**.
+   The bot posts the message in that channel immediately, without another question.
+   Each press posts one more message.
+
+The message says "Click to toggle the", then the role name, and has one button that starts with "Notify me".
+Press it yourself to check that you get the role.
+
+A viewer who presses the button gets the role, or loses it when they had it.
+Discord shows only that viewer a short line that says the role was added or removed.
+The list shows how many viewers opted in.
+
+### Change or remove a self-assign role
+
+To stop viewers from taking or leaving the role, turn off **Viewers can pick this role** and choose **Save**.
+The button stays in Discord and answers "Self-assign is currently disabled for this role."
+
+**Send a direct message** is off by default.
+It is meant to send each member who took the role a direct message whenever a notification pings that role.
+A notification saves only with **No ping**, so turning this on sends nothing.
+
+One role cannot be both a self-assign role and the live role.
+
+Remove a self-assign role only when you are sure, because you cannot add the same Discord role here again afterward.
+Choose **Edit**, then **Remove role**, then **Remove**.
+**Keep** closes the question and changes nothing.
+Members who have the role keep it in Discord.
+The old button message also stays until you delete it in Discord, and it answers "This button isn't active anymore."
+
+## Set up the live role
+
+The live role is a Discord role the bot gives to you while you are live.
+It goes to your own Discord account, the one linked to your Twitch, and the bot never touches your other Discord roles.
+The bot learns that account when you add it to your server.
+If your Twitch was not connected to Discord at that moment, connect it in Discord under User Settings, then Connections, and add the bot to the same server again.
+
+Create the role in Discord first.
+In Discord's Server Settings, under Roles, drag the bot's own role above the live role, and check that the bot's role has the Manage Roles permission.
+Also check that **Post to this server** is on, because the bot gives the role only then.
+
+1. In the **Live role** panel, pick a role in **Role**.
+2. Leave **Give the role while live** on.
+3. Choose **Save**.
+4. Start your next Twitch stream.
+   The role appears on your Discord account, and the panel shows **Applied right now**.
+
+The bot takes the role back when the stream ends.
+If you save during a stream, the role comes with the next one.
+
+With a Twitch channel in the bot, a stream on Kick or YouTube alone does not give you the role, even though it posts your go-live message.
+
+### Stop or remove the live role
+
+To stop the live role, turn off **Give the role while live** and choose **Save**.
+During a stream, the role stays on you until that stream ends.
+To remove the setting completely, choose **Remove rule**.
+While the role is on you, **Remove rule** does not show and you cannot pick another role.
+
+## Send a Discord message from a pipeline
+
+A [pipeline](/reference/commands/pipelines) can post in Discord at any moment you choose, for example from a chat command or a channel-point reward.
+Both steps are in the **Discord** group of the step list.
+
+| Step | What it does |
+| --- | --- |
+| **Discord notification** | Sends one of the notifications you set up on the **Discord** page. The rule must be on. |
+| The step described as "Post a message in a Discord channel you pick" | Posts a message you write in the step, with an optional card. It needs no notification rule and mentions no role. |
+
+In **Discord notification**, pick the notification under **Trigger type**.
+**Dedup key** is optional.
+A second post with the same key is skipped, which stops double posts.
+
+In the other step, pick the server and the channel, and write the message.
+The card has a title, a description and a color such as `#9146FF`.
+The step lists only a server that is linked, approved and has **Post to this server** on.
+It shows channels the bot cannot post in, but you cannot pick them.
+
+[Event responses](/reference/automation/event-responses) explains pipelines that run on events.
+
+## Invite viewers from chat
+
+Viewers can type `!discord` in chat to get an invite link to your server.
+Everyone can use the chat command, and it waits 60 seconds between uses.
+The invite does not expire, and it opens the first channel the bot can post in.
+
+The bot needs the Create Invite permission in Discord for this.
+Give it to the bot's role in Server Settings, under Roles.
+
+The chat command stays silent until the server is linked, approved and has **Post to this server** on.
+[Built-in commands](/reference/commands/built-in-commands#commands-that-need-a-feature) explains commands that need a feature.
+
+## Read the recent posts
+
+**Recent posts** lists the newest 10 posts, with the event and the time.
+
+| The row shows | What it means |
+| --- | --- |
+| **Posted** | The message is in Discord. |
+| **Skipped, already posted** | The bot already posted this event once. |
+| A reason, such as "Discord link is not active" | The message did not go out. Either the bot did not send it, or Discord refused it. |
+
+A failed post also shows as "A Discord post failed" under **Needs attention** on **Home** and in [Action required](/reference/getting-started/dashboard-tour#action-required).
+It goes away after a later post succeeds.
+
+## Check the server's status
+
+The **Discord server** panel shows one of these under the server name:
+
+| Status | What it means |
+| --- | --- |
+| **Linked and ready** | The bot is in the server, and the server approved it. |
+| **Waiting for the server admin to approve** | The bot is in the server, but its approval was withdrawn. Choose **Use another server** and pick the same server to approve it again. |
+| **The bot is not in the server** | The link exists, but the bot is not in the server. |
+
+When the bot is not in the server, the panel shows **Add the bot to your server** and **Check again**.
+**Check again** asks Discord again if the bot is there.
+The notifications, self-assign roles and live role show only while the bot is in the server.
+
+## Move to a different server
+
+Disconnect the old server before you add the new one, and do it while you are offline, so the live role does not stay on you.
+If you pick a new server with **Use another server** instead, the old one stays linked and keeps getting posts, while the page shows only the new one.
+
+1. Choose **Disconnect server**, then **Disconnect**.
+   This removes the notification rules and self-assign roles of the old server from the bot, and you [cannot set them up there again](#link-the-same-server-again).
+2. Choose **Add the bot to your server** and pick the new server on Discord's page.
+3. Turn on **Post to this server**, and set up your notifications and roles again.
+
+## Pause, withdraw or disconnect
+
+| Action | What happens |
+| --- | --- |
+| Turn off **Post to this server** | The bot posts nothing in this Discord server, and does not give the live role. |
+| **Withdraw approval**, then **Withdraw approval** | Posting and the live role halt until the server is approved again. Nothing is deleted. |
+| **Disconnect server**, then **Disconnect** | The bot stops posting to this server, and its notification rules and self-assign roles are removed from the bot for good. |
+
+Turn off **Post to this server** when you may come back, because it keeps everything you set up.
+
+To approve the server again, choose **Use another server** and pick the same server on Discord's page.
+
+Before you disconnect, the dialog lists the rules and roles that use this server.
+Also check your pipelines yourself for steps that post in Discord.
+Turn off the live role and let the stream end first, so the role does not stay on you.
+People keep the Discord roles they took.
+
+### Link the same server again
+
+You can add the bot to a server you disconnected earlier.
+**Post to this server** then returns to its earlier setting, so check it.
+
+The notifications and self-assign roles you had there do not come back, and the bot cannot save them again on that server.
+You can still set up events that had no notification before, and add Discord roles you did not use before.
+For an event you had before, post with [a pipeline step](#send-a-discord-message-from-a-pipeline) instead.
+
+## Who can use this page
+
+| Role | What they may do |
+| --- | --- |
+| **Moderator** | See the server, the notifications, the roles, the live role and the recent posts. |
+| **Lead moderator**, **Editor** | Also set up, change and remove notifications, self-assign roles and the live role. |
+| **Broadcaster** | Also add the bot, turn posting on or off, withdraw approval and disconnect the server. |
+
+[Permissions](/reference/settings/permissions) explains the roles.
+
+## Set up Discord on the bot server
+
+If someone else runs the bot server, this is their job and you can skip it.
+They do it once, for every channel on it.
+
+[First-run setup](/reference/self-hosting/first-run-setup#discord) has the steps for the Discord app, its client ID and secret, and its bot token.
+The person who runs the bot server can change all three later in **Admin**, under [**Providers**](/reference/self-hosting/admin-console#providers).
+
+### The self-assign button
+
+The button works only on a bot server that runs the [full Docker setup](/reference/self-hosting/install-with-docker#install-the-full-setup) and has a public `https` address.
+It does not work on the lite Docker setup.
+
+<details>
+<summary>Connect the button, for the person who runs the bot server</summary>
+
+Discord sends each press of the button to your bot, and the bot uses the app's public key to check that the press really comes from Discord.
+Set the key first, because Discord tests the address when you save it.
+
+1. On the Discord developer page, open General Information in your application and copy the Public Key.
+2. Open `.env` in the project folder and paste the key after `DISCORD_PUBLIC_KEY=`.
+3. Run `docker compose up -d`, and wait until the bot is running again.
+4. Go back to General Information.
+   In Interactions Endpoint URL, enter your bot's public address with `/api/v1/discord/interactions` added, such as `https://bot.example.com/api/v1/discord/interactions`.
+5. Save the changes in Discord.
+   When Discord accepts the address, the button is ready to use.
+
+</details>
+
+## Troubleshooting
+
+::Troubleshooting
+
+**Discord opens in the same tab instead of a small window.**
+Your browser blocked the window.
+Continue in that tab, and Discord brings you back afterward.
+
+**Nothing appears in Discord after an event.**
+Look at **Recent posts** first.
+"Discord link is not active" means the server is not approved or **Post to this server** is off.
+When there is no row for the event, check that its rule shows **On**.
+
+**A server you moved away from still gets posts.**
+It is still linked, but the page shows only the newest link.
+Remove the bot from the old server in Discord, and the posts there end.
+The bot keeps trying, so "A Discord post failed" can show on **Home**.
+Do not disconnect the new server to reach the old one, because you [cannot set up its notifications again](#link-the-same-server-again).
+
+**A notification or self-assign role you removed does not save when you add it again.**
+The bot cannot bring back a removed one on the same server.
+For a role, make a new role in Discord and add that one.
+For a notification, post with [a pipeline step](#send-a-discord-message-from-a-pipeline) instead.
+
+**A notification with a role under Ping role does not save.**
+Set **Ping role** back to **No ping** and choose **Save** again.
+
+**A notification does not save after you changed the text.**
+Check the spelling of each placeholder.
+The bot refuses a placeholder it does not know.
+
+**The page shows "The bot was not added to your server".**
+The message under it says what went wrong.
+Choose **Try again** to start again, or **Dismiss** to close it.
+When it names a wrong client secret, the person who runs the bot server corrects it in **Admin**, under **Providers**.
+
+**The page says "The Discord app is not set up yet".**
+An admin of the bot server enters the Discord client ID and client secret first.
+
+**The pickers say "The Discord bot is not connected to your Discord server."**
+Add the bot to your server first.
+
+**The pickers say "The Discord bot is not set up on this bot server yet."**
+The person who runs the bot server must add the Discord bot token in **Admin**, under **Providers**.
+
+**The editor says "The bot cannot post in" and names channels.**
+The bot gives itself access the first time it needs to.
+If it cannot, allow View Channel and Send Messages for the bot's role in that channel's Permissions in Discord.
+
+**A post fails because the bot could not give itself access.**
+In Discord, open Server Settings, then Roles, and give the bot's role the Manage Roles permission.
+Then try again.
+
+**A viewer presses the self-assign button and gets no answer from the bot.**
+The bot server does not receive the presses.
+The person who runs it sets up [the self-assign button](#the-self-assign-button).
+
+**The self-assign button answers "Something went wrong — please try again later."**
+In Discord, open Server Settings, then Roles.
+Drag the bot's role above the role viewers pick, and check that it has Manage Roles.
+
+**The live role does not save, and asks for your Discord account.**
+In Discord, open User Settings, then Connections, and connect your Twitch account.
+Then add the bot to your server again.
+
+**You are live, but the live role is not on your account.**
+The bot shows no message when it cannot give the role.
+With a Twitch channel in the bot, only a Twitch stream gives it, not a stream on Kick or YouTube alone.
+Check that the server shows **Linked and ready**, and that **Post to this server** and **Give the role while live** are on.
+Check that the bot's role sits above the live role in Discord.
+The role then comes with your next stream.
+
+**The stream ended, but the live role is still on your account.**
+When the bot missed the end of the stream, it takes the role back the next time it starts.
+
+**The bot answers the invite command with "The Discord invite isn't available right now".**
+Give the bot's role the Create Invite permission in Discord, then try `!discord` again.
+
+::
+
+## Related pages
+
+- [Connect platforms](/reference/getting-started/connect-platforms)
+- [Pipelines](/reference/commands/pipelines)
+- [Event responses](/reference/automation/event-responses)
+- [Permissions](/reference/settings/permissions)

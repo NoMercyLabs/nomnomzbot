@@ -1,0 +1,216 @@
+---
+title: White-label bot
+description: Connect your own bot account on Twitch so the bot chats as that account, and go back to the shared bot.
+---
+
+Your channel's own bot is a separate Twitch account that types the bot's lines in your chat instead of the shared bot.
+You connect it in **Settings**, under **White-label bot** in the **Bot** group.
+Your commands and settings stay as they are; only the account that types the bot's messages changes.
+It is optional, and the bot keeps working [without one](#read-the-status).
+
+## Before you connect
+
+In the dashboard, only the broadcaster can connect, change or disconnect the bot account.
+Make the bot account on Twitch first, as its own account.
+The sign-in has to happen as that account, so if your browser is signed in to Twitch as you, use a private window for the Twitch step.
+The bot refuses two accounts: your own broadcaster account, and the shared bot's account.
+Either one ends the sign-in with "The sign-in did not finish. Try again.", and nothing changes.
+
+On a self-hosted bot, every channel can connect its own bot account.
+On a hosted installation, the channel's plan must include its own bot account, or the sign-in stops with the same message.
+
+## Connect your own bot
+
+1. In **Settings**, open **White-label bot** and choose **Connect your own bot**.
+   The card shows "Starting the sign-in...", then a sign-in code with "Waiting for you to approve the code...".
+2. Go to Twitch's page for sign-in codes, `www.twitch.tv/activate`.
+   If your browser is signed in to Twitch as you, choose **Copy link** and paste the address into a private window.
+   Otherwise choose **Open www.twitch.tv**, which opens the same page in a new tab.
+3. Sign in there as the bot account.
+   If the page asks for the code, type the one from the card, then approve the sign-in.
+
+The dashboard keeps checking with Twitch while the code shows, so you do not need to come back and press anything.
+Once Twitch confirms, a message pops up: "Your bot account is connected."
+The top row of the card now shows the bot's name, its `@` handle and its picture, with a **Connected** badge.
+
+Now use one of your commands in chat.
+The reply comes from the bot account's name.
+
+Then [make the bot account a moderator](/reference/getting-started/bot-account#keep-the-bot-a-moderator) in your channel, because Twitch limits what it can do without that role.
+
+<details>
+<summary>Sign in with the browser instead of the code</summary>
+
+Under the code, the card shows "Can't use the code? Sign in on the Twitch page in this browser instead."
+Choose **Sign in with the browser**, and the Twitch sign-in page opens in a new tab.
+Sign in there as the bot account and approve, not as yourself.
+
+When you go back to the dashboard tab, the code is still there, waiting, and no message pops up.
+Look at the top row of the card instead: it can change to your bot's name and the **Connected** badge by itself.
+Reload the page to close the code and get the latest status.
+If the row still says **Not connected** after that, the sign-in did not go through.
+
+If the sign-in cannot start, a short error message pops up, such as "The bot had a problem. Try again in a moment."
+Choose **Sign in with the browser** again.
+
+</details>
+
+### Stop a sign-in
+
+To stop a sign-in and close the code, choose **Cancel** next to the code.
+After a failed sign-in, **Cancel** also shows under the error.
+
+## Send a message as your bot
+
+While your own bot account is connected, you as the broadcaster get a choice in the chat message box: **Send as**, with **You** and **Bot**.
+**Bot** sends your message from your own bot account.
+
+## Read the status
+
+The card **Your channel's own bot** has one row that says which account chats for your channel.
+
+With your own bot account connected, the row shows its name, `@` handle and picture, and a **Connected** badge.
+
+Without it, the row says "Your channel uses the shared bot" followed by the shared bot's name.
+Under that it says "Your channel uses the shared NomNomzBot account.", and the badge reads **Not connected**.
+
+When the installation has a shared bot, it types for every channel without its own bot account.
+A self-hosted bot uses your own Twitch account until a separate bot account is registered.
+[Bot account](/reference/getting-started/bot-account) explains that order.
+
+## Use another bot account
+
+You can move your channel to a different bot account without disconnecting the current one first.
+
+1. In the row **Use another account**, choose **Change account**.
+   The card shows a new sign-in code.
+2. Open `www.twitch.tv/activate` in a private window, so Twitch does not sign you in as yourself or as the old bot.
+3. Sign in there as the new bot account, type the code from the card if the page asks for it, and approve the sign-in.
+   The message "Your bot account is connected." pops up in the dashboard.
+4. [Make the new account a moderator](/reference/getting-started/bot-account#keep-the-bot-a-moderator) in your channel, because the role does not move over from the old account.
+5. Use one of your commands in chat.
+   The reply now comes from the new account.
+
+## Go back to the shared bot
+
+1. In the row **Go back to the shared bot**, choose **Disconnect**.
+2. A dialog asks "Disconnect" followed by the bot's name, and lists what happens: the shared bot answers commands and events in your channel again, and the Twitch account itself stays as it is.
+   Choose **Disconnect** in the dialog.
+
+A message pops up: "Your bot account is disconnected. The shared bot speaks again."
+The row goes back to the shared bot, and the next bot message comes from the shared bot.
+With no shared bot, it comes from your own Twitch account.
+To use your own bot account again, connect it again with a new code.
+
+If you ever switched to a different account with **Change account**, you need a second disconnect, and [The shared bot does not come back](#the-shared-bot-does-not-come-back) has the steps.
+
+## Let a moderator see the status
+
+Only you see this page at first.
+To show it to a moderator, give them a [permit](/reference/settings/permits#give-one-action-for-a-while-then-take-it-back) in chat for the action **See the channel's own bot account**.
+Its key is `channelbot:read`, and the number is how many minutes the permit lasts:
+
+```text
+!permit @moderatorname channelbot:read 30
+```
+
+The moderator can then open **White-label bot** in **Settings** and see the status, without the buttons.
+Connecting, changing and disconnecting the bot account stay with you.
+
+The permit does not open the dashboard itself, so it only helps someone who can already open your channel's dashboard.
+
+## Troubleshooting
+
+### The shared bot does not come back
+
+This happens when you used **Change account** before you chose **Disconnect**.
+If you disconnected first and then connected a different account, one disconnect is enough.
+The message says the shared bot speaks again, but your channel is still tied to one of your own bot accounts, and the bot keeps trying to chat as your own bot.
+
+1. Choose **Connect your own bot** and sign in with the account you changed to.
+2. Choose **Disconnect** again.
+3. Use one of your commands in chat. The reply now comes from the shared bot.
+
+If it does not, do the same with the account you had before the change.
+
+### The bot still chats as the old account
+
+After a change of bot account, the replies in chat should come from the new one.
+If they still come from the old account, choose **Change account** and sign in once more as the new account.
+
+### The card shows the old account's name
+
+After **Change account**, the top row can go back to the old account's name when you reload the page, even though the bot chats as the new account.
+The **Disconnect** dialog then asks about the old name too.
+Go by the name on the bot's replies in chat.
+
+### Messages on the card
+
+::Troubleshooting
+
+**The disconnect fails.**
+A short error message pops up, such as "The bot had a problem. Try again in a moment.", and your bot account stays connected.
+Choose **Disconnect** again.
+
+::
+
+::Troubleshooting
+
+**The dashboard warns that the bot is not a moderator in your channel.**
+Twitch limits what a bot can do without that role.
+[Keep the bot a moderator](/reference/getting-started/bot-account#keep-the-bot-a-moderator) shows the fix.
+
+::
+
+::Troubleshooting
+
+**The row says "Shared bot" without a name.**
+Right after a disconnect, the name can be missing even when a shared bot serves your channel.
+Reload the page to see it.
+If the name is still missing and you never used **Change account**, no shared bot serves your channel, and your own Twitch account types the bot's lines.
+
+::
+
+::Troubleshooting
+
+**The card shows "The bot account could not be loaded."**
+The status did not load.
+Use the button on the card to try again.
+
+::
+
+::Troubleshooting
+
+**The card shows "The sign-in did not finish. Try again."**
+The card shows this message for every failed sign-in that is not a timeout or a refusal on Twitch.
+The sign-in code could not start, the bot did not accept the account, or the check with Twitch failed.
+Check that you signed in as the bot account, not as yourself and not as the shared bot.
+Check that a hosted channel's plan includes its own bot account.
+Then choose **Try again**, which starts a new code.
+
+::
+
+::Troubleshooting
+
+**The card shows "The code ran out of time. Start again to get a new one."**
+The code was not approved in time.
+Choose **Try again** for a new code.
+
+::
+
+::Troubleshooting
+
+**The card shows "The sign-in was denied on Twitch."**
+The approval was refused on the Twitch page.
+Choose **Try again** and approve the new code.
+
+::
+
+## Free use and hosting
+
+Running it for yourself, your friends and your community is free. You may not earn money with it: no selling it, and no paid hosting or paid service built on it.
+
+## Related pages
+
+- [Bot account](/reference/getting-started/bot-account)
+- [First-run setup](/reference/self-hosting/first-run-setup)

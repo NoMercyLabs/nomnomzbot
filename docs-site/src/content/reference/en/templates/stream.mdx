@@ -1,0 +1,182 @@
+---
+title: Stream helpers
+description: The stream helpers for the stream right now, the last stream that ended, and the counts and top lists of a stream.
+---
+
+Type a stream helper in a reply, and the bot fills it in when it sends the message.
+It works in commands, event responses, timers, pipelines, Discord notifications and webhooks.
+
+For a command about the game you're playing right now, use `{stream.game}`.
+It reads your live channel, like every helper under [Live now](#live-now).
+For a recap of the stream you're running, or the one you just ended, pick from [Counts and top lists](#counts-and-top-lists).
+To talk about your previous stream while you're live, pick from [The last stream](#the-last-stream), for example `{stream.last.messages}`.
+
+## Live now
+
+These read your channel as it is when the bot sends the message.
+Some of them have [no value while you're offline](#when-a-helper-has-no-value).
+
+| Helper | What it gives | Example |
+| --- | --- | --- |
+| `{stream.game}` | The current category, empty when none is set | `Just Chatting` |
+| `{stream.game.boxart}` | The link to the box art of the current category | A link to a picture of 285 by 380 pixels |
+| `{stream.game.link}` | The Twitch directory link of the current category | `https://twitch.tv/directory/category/software-and-game-development` |
+| `{stream.game.short}` | The current category, cut to 40 characters and closed with `…` | `Software and Game Development` |
+| `{stream.id}` | The bot's own id for the running stream, not the id Twitch gives it | `01K7Z3V9Q2M4X8R6T1B5N0C7DE` |
+| `{stream.isLive}` | `true` while live, `false` while offline | `true` |
+| `{stream.startedAt}` | The moment the stream went live, as a full timestamp; empty when no start time is known | `2026-10-06T18:00:00.0000000+00:00` |
+| `{stream.startedAt.local}` | The time the stream went live, as a 24-hour clock in your channel time zone (UTC when none is set) | `13:15` |
+| `{stream.startedAt.relative}` | How long ago the stream went live, rounded | `2 hours ago` |
+| `{stream.status}` | `live` or `offline` | `live` |
+| `{stream.title}` | The current title, empty when none is set | `Cozy coding night` |
+| `{stream.title.short}` | The title cut to the number of characters you give, from 1 to 140, and closed with `…`; a title that fits stays whole | `{stream.title.short:8}` gives `Building…` |
+| `{stream.uptime}` | How long the stream has been live; `offline` while offline | `2h 15m` |
+| `{stream.uptime.clock}` | How long the stream has been live, as a clock; under an hour it reads `15:00` | `2:15:00` |
+| `{stream.uptime.hours}` | How many hours the stream has been live, with up to two decimals | `2.25` |
+| `{stream.uptime.long}` | How long the stream has been live, in words, with two units at most | `2 hours, 15 minutes` |
+| `{stream.uptime.minutes}` | How many whole minutes the stream has been live | `135` |
+| `{stream.uptime.since}` | The time the stream went live in your channel time zone, with words before it | `live since 13:15` |
+| `{stream.viewers}` | The current viewer count; `0` while offline | `42` |
+| `{stream.viewers.compact}` | The current viewer count, short from 1,000 up: 1,234 reads `1.2k` and 3,400,000 reads `3.4M`; below 1,000 the count stays whole | `1.2k` |
+
+### Only in a Discord notification
+
+When you put one of these in a command, event response, timer, pipeline or webhook, the bot refuses to save the text and names the helper.
+
+| Helper | What it gives | Example |
+| --- | --- | --- |
+| `{stream.thumbnail}` | The link to the live preview picture; empty on a platform other than Twitch | A link to a picture of 1280 by 720 pixels |
+| `{stream.url}` | The link to your channel page on Twitch or Kick | `https://www.twitch.tv/example_channel` |
+
+## Counts and top lists
+
+These read the newest stream the bot has recorded for your channel.
+While you're live, that is the stream you're running.
+After you end it, it is still that stream, so a recap command keeps working until you go live again.
+
+A helper that names a top viewer, such as `{stream.bits.top}`, has nothing to show when nobody cheered.
+Your recap then posts the helper itself, braces and all, so [give it a second text](#when-a-helper-has-no-value).
+
+| Helper | What it gives | Example |
+| --- | --- | --- |
+| `{stream.bits.top}` | The viewer who cheered the most bits, with their total | `ViewerOne (500)` |
+| `{stream.bits.total}` | All bits cheered | `1,250` |
+| `{stream.chatters.unique}` | How many different viewers chatted | `33` |
+| `{stream.commandsRun}` | How many times a command ran | `88` |
+| `{stream.followers.new}` | How many follows came in | `6` |
+| `{stream.followers.latest}` | The newest follower, [up to the fifth](#how-the-bot-counts) | `ViewerTwo` |
+| `{stream.followers.newList}` | The names of the first five people who followed, in the order they followed; empty when nobody followed | `ViewerOne, ViewerTwo` |
+| `{stream.messages}` | How many chat messages were sent | `2,430` |
+| `{stream.raiders}` | The names of the channels that raided, biggest raid first, up to five; empty when no raid came in | `OtherStreamer, ThirdStreamer` |
+| `{stream.raiders.count}` | The same number as `{stream.raids.in}` | `2` |
+| `{stream.raids.in}` | How many raids came in, up to five | `2` |
+| `{stream.raids.lastRaider}` | The channel that raided with the most viewers | `OtherStreamer` |
+| `{stream.raids.lastRaiderViewers}` | The viewer count of that biggest raid | `25` |
+| `{stream.redemptions}` | How many channel point rewards were redeemed | `14` |
+| `{stream.songRequesters}` | How many songs were requested | `4` |
+| `{stream.subs.gifted}` | How many subscriptions were gifted | `5` |
+| `{stream.subs.new}` | How many new subscriptions came in, gifts not included | `3` |
+| `{stream.subs.resubs}` | How many resubscriptions were shared in chat | `2` |
+| `{stream.subs.selfSubs}` | How many people subscribed or resubscribed for themselves, gifts not included, up to five | `1` |
+| `{stream.subs.topGifter}` | The viewer who gifted the most subscriptions | `ViewerTwo` |
+| `{stream.subs.total}` | New, resubscribed and gifted subscriptions added together | `10` |
+| `{stream.topChatter}` | The viewer with the most chat messages, with their count | `ViewerOne (140)` |
+| `{stream.topChatters}` | The viewers with the most chat messages, most first; give how many after a colon, up to five names | `{stream.topChatters:3}` gives `ViewerOne, ViewerTwo, ViewerThree` |
+| `{stream.topCommand}` | The command that ran most often, without its prefix, with its count | `hug (31)` |
+| `{stream.viewers.peak}` | The highest viewer count | `57` |
+
+### Across your streams
+
+These look across the streams the bot has recorded for your channel, not only the newest one.
+
+| Helper | What it gives | Example |
+| --- | --- | --- |
+| `{stream.count}` | How many streams the bot has recorded | `214` |
+| `{stream.count.month}` | How many of them started this month | `11` |
+| `{stream.games.history}` | The categories your latest streams started with, newest first, each named once; give how many, from 1 to 25, after a colon | `{stream.games.history:3}` gives `Software and Game Development, Just Chatting, Minecraft` |
+| `{stream.hours.month}` | How many hours you streamed this month, with up to two decimals, followed by `h`; a running stream is added after it ends | `46h` |
+| `{stream.number}` | The number of your newest stream, from the same count as `{stream.count}`, written with `stream #` in front | `stream #214` |
+
+## The last stream
+
+These read the newest stream that has ended.
+While you're live, that is the stream before this one.
+Once you go offline, it is the stream you just ended, and [Counts and top lists](#counts-and-top-lists) has more detail about it.
+
+| Helper | What it gives | Example |
+| --- | --- | --- |
+| `{stream.last.duration}` | How long it lasted | `4h 10m` |
+| `{stream.last.endedAt}` | The date it ended, in UTC | `2026-10-24` |
+| `{stream.last.followers}` | How many people followed during it | `9` |
+| `{stream.last.game}` | The category it started with | `Just Chatting` |
+| `{stream.last.messages}` | How many chat messages it had | `3,102` |
+| `{stream.last.peak}` | Its highest viewer count | `61` |
+| `{stream.last.relative}` | How long ago it ended, rounded | `2 days ago` |
+| `{stream.last.since}` | How long ago it ended, in words, with two units at most | `1 day, 16 hours` |
+| `{stream.last.subs}` | How many new subscriptions it had, gifted ones included and resubscriptions not | `4` |
+| `{stream.last.title}` | The title it started with | `Chill Saturday` |
+
+## When a helper has no value
+
+A helper with no value stays in the message as you typed it.
+To send something else in that case, write the helper name after `if.` and add a second text:
+
+```
+{if.stream.bits.top:Most bits from {stream.bits.top}|No cheers this time}
+```
+
+This gives `Most bits from ViewerOne (500)`, or `No cheers this time` when nobody cheered.
+[Condition helpers](/reference/templates/if) explains this form.
+
+**It didn't happen this stream.** These stay as typed when the stream had nothing of that kind:
+
+- `{stream.bits.top}`
+- `{stream.subs.topGifter}`
+- `{stream.raids.lastRaider}` and `{stream.raids.lastRaiderViewers}`
+- `{stream.followers.latest}`
+- `{stream.topCommand}`
+- `{stream.topChatter}` and `{stream.topChatters:3}`
+- `{stream.viewers.peak}`, when the bot has no viewer count for the stream
+
+**Hype trains in a recap.** Leave `{stream.hypetrains}` (the number of hype trains) and `{stream.hypetrains.topLevel}` (the highest level) out of your replies, because both stay as typed even after a hype train.
+To talk about a train while it is running, use the [hype train helpers](/reference/templates/hypetrain).
+
+**No category or title is set.** `{stream.game}` and `{stream.title}` leave an empty space.
+`{stream.game.short}`, `{stream.game.link}`, `{stream.game.boxart}` and `{stream.title.short:8}` stay as typed.
+
+**The number is missing or out of range.** `{stream.title.short}`, `{stream.games.history}` and `{stream.topChatters}` need a number after a colon, or they stay as typed.
+The title takes 1 to 140 and the other two take 1 to 25; a number outside that range has the same result.
+
+**No stream is recorded yet.** Everything under **The last stream** stays as typed until you've ended a stream.
+The counts and top lists stay as typed too, with four exceptions: `{stream.count}` and `{stream.count.month}` give `0`, `{stream.hours.month}` gives `0h` and `{stream.number}` gives `stream #0`.
+
+**You're offline.** `{stream.uptime}` and `{stream.status}` give `offline`, `{stream.viewers}` gives `0` and `{stream.isLive}` gives `false`.
+`{stream.startedAt}` leaves an empty space.
+The other uptime, start time and viewer forms under **Live now**, and `{stream.id}`, stay as typed until you're live.
+
+## How the bot counts
+
+**Lists stop at five.** A list of viewer or channel names holds at most five, even when you ask `{stream.topChatters}` for more.
+After the fifth follow of a stream, `{stream.followers.latest}` keeps naming the fifth person.
+A channel that raided twice is named twice in `{stream.raiders}`.
+
+**Category and title changes.** The bot records the category and title a stream goes live with.
+If you start in Just Chatting and switch to Minecraft, `{stream.last.game}` and `{stream.games.history}` give Just Chatting for that stream.
+`{stream.game}` and `{stream.title}` do follow the change.
+
+**Gifted subscriptions.** `{stream.last.subs}` includes them and `{stream.subs.new}` does not, so the two can differ for the same stream.
+
+**Banned viewers.** The counts and top lists leave out viewers who are banned in your channel.
+The helpers for the last stream count everyone.
+
+**Months and history.** The monthly helpers and `{stream.games.history}` read your newest 100 recorded streams.
+A month follows your channel time zone.
+You get fewer categories than you asked for when those streams hold fewer.
+
+**Large numbers.** Counts under **Counts and top lists** and **The last stream** use the thousands separator of your channel language.
+`{stream.viewers}`, `{stream.uptime.minutes}` and `{stream.number}` are written without one, so 1,234 viewers reads `1234`.
+
+**Text a viewer writes.** Viewers can use `{stream.game}`, `{stream.isLive}`, `{stream.title}` and `{stream.uptime}` in their own text, such as the words after a command.
+The [Viewer Templates setting and permissions](/reference/settings/features) decide who can.
+
+Back to [Template helpers](/reference/templates/overview). For the places helpers work, special characters and HTML, read [Variables and templates](/reference/commands/variables-and-templates).

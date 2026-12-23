@@ -1,0 +1,246 @@
+---
+title: Spotify
+description: Connect your Spotify account through your own Spotify app, check that it works, and fix or change the connection later.
+---
+
+You connect Spotify on the **Integrations** page, under **Settings**, through a Spotify app of your own.
+That app is a free registration on Spotify's developer page, and it gives you two codes: a **Client ID** and a **Client secret**.
+You make it once, and the dashboard shows you the steps.
+
+After that, you see and control the playing song on the **Music** page, and viewers can add [song requests](/reference/music/song-requests).
+The music itself keeps playing on your own Spotify device, such as your PC or phone.
+
+Before you start, check that:
+
+- You can sign in to the Spotify account that plays your music on stream.
+- That account has Spotify Premium. Spotify asks for it to make an app, and to let the bot play, pause, skip or queue songs.
+- You are an **Editor** or the **Broadcaster** on the channel.
+- The dashboard's address in your browser starts with `https://`. If you open it on `localhost`, [switch to `127.0.0.1` first](#connect-a-bot-on-your-own-computer), because Spotify refuses `localhost`.
+
+## Choose the app, then connect your account
+
+The whole setup runs from one dialog:
+
+1. Open **Settings** in the sidebar, then **Integrations**.
+2. Find **Spotify** in the **Connected services** list and choose **Connect**. The dialog **Connect Spotify** opens.
+3. [Make your Spotify app](#make-your-spotify-app) with the steps in the dialog.
+4. [Fill in its two codes](#add-your-spotify-app) and choose **Continue to Spotify**.
+5. [Sign in to Spotify](#connect-your-spotify-account) and accept the permissions.
+
+When you are done, the **Spotify** row reads **Connected** and shows the name of your Spotify account.
+
+## Make your Spotify app
+
+Keep the dialog open beside the Spotify page, because you copy an address out of it.
+
+1. Choose **Open this page** in the dialog, or go to the [Spotify developer page](https://developer.spotify.com/dashboard) yourself.
+   Sign in with the Spotify account that plays your music.
+   If you make the app with another account, [add the one that plays your music](#use-a-different-account-than-the-one-that-made-the-app) before you connect.
+2. Select **Create app**. Type any name and description, for example "My stream bot".
+3. Copy the address from the dialog with its copy button.
+   Paste it into the **Redirect URIs** field on Spotify and select **Add**.
+   Don't type it yourself: Spotify sends you back to this address after you sign in, so it must match exactly.
+   It looks like this, with your bot's own address at the start:
+
+   ```
+   https://your-dashboard.example.com/api/v1/integrations/spotify/callback
+   ```
+
+4. If Spotify asks which APIs you use, select **Web API** and **Web Playback SDK**. Accept the terms and save.
+5. Open the **Settings** of your new app. Copy the **Client ID**, then select **View client secret** and copy that too.
+
+## Add your Spotify app
+
+1. In the dialog, paste the two codes into **Client ID** and **Client secret**.
+2. Choose **Continue to Spotify**. The button stays gray until both fields are filled in.
+
+The bot saves both codes.
+The secret is stored encrypted, and the dashboard never shows it again.
+
+## Connect your Spotify account
+
+Spotify's sign-in page opens in a new window and asks you to give the bot these permissions:
+
+- **Control your playback**: see what plays, play, pause, skip, queue songs, and pick the device.
+- **Use your library**: read your private playlists and saved songs, and add songs to them. The `!banger` command needs this to save a song to your [banger playlist](/reference/music/song-requests#sources-tab).
+
+1. Check which account Spotify shows. It must be the one that plays your music on stream.
+2. Accept the permissions. The window closes by itself.
+3. Look at the **Spotify** row. It now sits under **In use**, reads **Connected** and shows the account name.
+
+### Check that it works
+
+1. Start a song in Spotify on the device you stream with.
+2. Open **Music** in the dashboard. The badge beside the page title reads **Spotify connected**, and the song shows under **Now playing**.
+
+If another song shows, or none, the bot may be connected to a different account.
+Compare the name on the **Spotify** row with the account in the Spotify player you stream with.
+If they differ, [connect the right account](#connect-a-different-spotify-account).
+If the row shows no name, look under [Troubleshooting](#troubleshooting).
+
+From here, [Music player](/reference/music/music-player) covers the controls and [the Spotify device](/reference/music/music-player#pick-the-spotify-device), and [Song requests](/reference/music/song-requests#set-the-request-rules) covers who may request what.
+
+## Reconnect
+
+The **Spotify** row has a **Reconnect** button from the moment you are connected.
+You can use it at any time to switch to another account or another Spotify app.
+
+You have to use it when the row reads **Sign in again**.
+Spotify no longer accepts the saved sign-in then, so the bot cannot see or control your music until you reconnect:
+
+1. Choose **Reconnect** on the **Spotify** row. The dialog **Reconnect Spotify** opens with your **Client ID** filled in.
+2. Leave **Client secret** empty. The field says "Saved. Type a new one to replace it."
+3. Choose **Continue to Spotify** and sign in.
+
+The row reads **Connected** again.
+
+### Connect a different Spotify account
+
+Spotify uses the account your browser is already signed in to, and that is how the wrong one gets connected.
+You can switch while the row still reads **Connected**. The new account replaces the old one, so you do not have to disconnect first.
+
+1. Open [spotify.com](https://www.spotify.com/) in the same browser and sign out.
+2. Sign in there with the account that plays your music.
+   If that account did not make the app, [add it to the app](#use-a-different-account-than-the-one-that-made-the-app) first.
+3. In the dashboard, choose **Reconnect** on the **Spotify** row, then **Continue to Spotify**.
+4. Accept the permissions, then check that the row shows the right account name.
+
+### Change the Spotify app
+
+Do this when you made a new app, or when you replaced the secret on Spotify's developer page.
+The new codes are saved before Spotify opens, so finish the sign-in once you start. Your old sign-in belongs to the old app.
+
+1. Choose **Reconnect** on the **Spotify** row.
+2. For a new app, replace the **Client ID** and type the new **Client secret**.
+   For a new secret on the same app, type only the **Client secret**.
+   **Show the setup steps** brings back the steps to make an app.
+3. Choose **Continue to Spotify** and sign in. The row reads **Connected** when it worked.
+
+## Disconnect Spotify
+
+Disconnecting stops everything that uses your Spotify account, so read the list in the dialog first.
+
+1. Choose **Disconnect** on the **Spotify** row. The dialog **Disconnect Spotify?** opens.
+   It lists the pipelines with music steps that stop working, when you have any.
+2. Choose **Disconnect**. A message says "Spotify is disconnected."
+
+The bot stops using its saved sign-in.
+Your **Client ID** and secret stay saved, so connecting again takes only a sign-in.
+
+Spotify still lists your app as allowed on your account, because the bot cannot remove it there.
+To remove it too, open [Apps on your Spotify account page](https://www.spotify.com/account/apps/) and remove the app by the name you gave it.
+
+**Take back all access** on the same page disconnects Spotify together with every other service.
+Use it when you think someone got into your channel. You then sign in to each service again.
+
+## Use a different account than the one that made the app
+
+Your Spotify app works straight away for the account that made it.
+If your music plays on another account, add that one before you connect: open your app on Spotify's developer page and add the account under **User Management**.
+
+You can add up to five other Spotify users.
+Spotify describes the current limits on its [access tiers page](https://developer.spotify.com/documentation/web-api/concepts/access-tiers).
+
+## Connect a bot on your own computer
+
+Spotify refuses a redirect address on `localhost`, but it accepts `http://127.0.0.1` with a port, which reaches the same computer.
+The dialog builds its address from the one you open the dashboard on, so switch before you copy it:
+
+1. On the computer that runs the bot, open the dashboard with `127.0.0.1` in place of `localhost`, and keep the port.
+   For example, `http://localhost:5080` becomes `http://127.0.0.1:5080`.
+2. Your browser treats this as a new site, so sign in again.
+   Use [a code](/reference/getting-started/sign-in#sign-in-with-a-code), because the sign-in buttons need the address you registered with the platform.
+3. [Set up Spotify](#choose-the-app-then-connect-your-account) from there. The address in the dialog now starts with `http://127.0.0.1`.
+
+Once Spotify is connected, you can open the dashboard on `localhost` again.
+Go back to `127.0.0.1` whenever you reconnect.
+
+## Spotify audio in an OBS browser source
+
+Connecting Spotify lets the bot control your music. It does not bring the sound into OBS.
+Spotify keeps playing on your own device, and OBS has to capture that device.
+
+On Windows, the simplest way is one extra source in OBS:
+
+1. Start a song in the Spotify desktop app.
+2. In OBS, add an **Application Audio Capture** source and choose Spotify as its window.
+3. Check that its bar moves in the OBS audio mixer.
+
+YouTube requests play through the **Music Player** browser source instead, which you [add to your streaming software](/reference/music/music-player#add-the-music-player-to-your-streaming-software) separately.
+
+## Who can use this page
+
+| Role | What they may do |
+| --- | --- |
+| **Moderator**, **Lead moderator** | See whether Spotify is connected, and to which account. |
+| **Editor**, **Broadcaster** | Fill in the Spotify app, connect, reconnect and disconnect. |
+| **Broadcaster** | Also use **Take back all access**, which disconnects every service at once. |
+
+The roles are explained on [Permissions](/reference/settings/permissions).
+
+## Troubleshooting
+
+::Troubleshooting
+
+**Spotify opens in the dashboard tab instead of a new window.**
+Your browser blocks new windows.
+Sign in there, and the tab comes back to the dashboard afterward.
+
+**Spotify says the redirect address is invalid.**
+Look at the start of the address in the dialog.
+If it starts with `https://` or `http://127.0.0.1`, your Spotify app has a different address saved.
+Copy the address from the dialog again.
+Then open the **Settings** of your app on Spotify's developer page and paste it into **Redirect URIs**.
+
+If it starts with `http://localhost`, Spotify never accepts it. [Open the dashboard on `127.0.0.1`](#connect-a-bot-on-your-own-computer), then paste the new address.
+
+Any other `http://` address, such as `http://192.168.1.20:5080`, is refused too.
+Set up an `https` address for the bot, as [If you open the bot from another computer](/reference/self-hosting/install-with-docker#if-you-open-the-bot-from-another-computer) explains.
+
+**The dialog says "The address could not be loaded. Close this window and open it again."**
+The dashboard could not get the redirect address from the bot.
+Close the dialog and choose **Connect** again.
+
+**A message says "The connect did not work".**
+The message gives the reason.
+If you accepted the permissions on Spotify, the **Client secret** is probably wrong: copy it again from Spotify and type it in the dialog.
+If you canceled on Spotify or waited longer than 10 minutes, choose **Connect** again.
+
+**The row shows "Sign in again (the saved login is unreadable)".**
+The bot cannot read the saved Spotify sign-in.
+Choose **Reconnect** and sign in to Spotify again.
+
+**Spotify is connected, but no song shows and nothing works.**
+Look at the **Spotify** row.
+If it shows "Now playing overlays and song request commands" instead of an account name, Spotify did not tell the bot whose account it is.
+That happens when the account you signed in with is not on your Spotify app.
+[Add it to the app](#use-a-different-account-than-the-one-that-made-the-app) under **User Management**, then reconnect.
+
+If the row names an account that does not play your music, [connect the right one](#connect-a-different-spotify-account).
+
+**The bot answers that it needs a Premium account.**
+Spotify lets the bot control playback only on Spotify Premium.
+Check the plan of the account on the **Spotify** row.
+
+**The Music page says "Spotify has no active device. Open Spotify on a device to play requests."**
+Spotify is connected, but it is not open anywhere.
+Open Spotify and start a song, or [pick the device](/reference/music/music-player#pick-the-spotify-device) on the **Music** page.
+
+**The Music Player in OBS says "Reconnect Spotify with streaming permission".**
+The **Music Player** can be a Spotify device only on a connection that already has the permission to play in the browser.
+**Connect** and **Reconnect** do not ask for that permission, so reconnecting does not help.
+[Capture the Spotify app in OBS](#spotify-audio-in-an-obs-browser-source) instead.
+
+**A notice says "Spotify paused your music until" a certain time.**
+Spotify blocked your app because it sent too many requests.
+Song requests and **Now playing** wait until that time, then start again by themselves.
+The notice suggests making a new app to continue sooner, but that does not help: the bot waits until that time with a new app too.
+
+::
+
+## Related pages
+
+- [Integrations page](/reference/integrations/integrations-page) explains the rows and badges every service shares.
+- [Connect platforms](/reference/getting-started/connect-platforms) shows how the stream platforms connect.
+- [Music player](/reference/music/music-player) shows what plays and how to control it.
+- [YouTube](/reference/integrations/youtube) is the other music source.

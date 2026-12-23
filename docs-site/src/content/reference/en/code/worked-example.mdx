@@ -1,0 +1,214 @@
+---
+title: A worked example
+description: Build one short script that answers a chat command, keeps a count in storage, and replies with the new count.
+---
+
+When a viewer types `!hugs`, the bot adds one to a hug count for the whole channel and answers with the new number.
+A script on the **Scripts** page does the counting, and a command on the **Commands** page runs that script.
+
+## Before you start
+
+Custom Code must be on for the channel, and it is off for a new channel.
+[Code scripts](/reference/code/scripts) shows where you switch it on and who may change scripts.
+When the channel's plan does not include code scripts, the **Scripts** page shows "Code scripts need the Base plan." and **Edit code** cannot be used.
+
+## The script
+
+The script reads the count, adds one, stores the result and answers the viewer.
+It announces the new count only after storage accepts it.
+When the write is refused, it posts the reason instead, so chat never hears about a count that was not kept.
+That reason comes from `NomNomz.lastError`, which holds the error of the last bot call that failed, or `null` when the last call went well.
+Its `message` is the error in words.
+
+```ts
+const key: string = 'hugs.count';
+
+const stored: string | null = NomNomz.api.storage.get(key);
+const count: number = Number(stored ?? '0') + 1;
+
+const saved: boolean = NomNomz.api.storage.set(key, String(count));
+
+if (saved) {
+  NomNomz.api.chat.reply(`Hugs given in this channel: ${count}`);
+} else {
+  NomNomz.api.chat.reply(`The count was not saved: ${NomNomz.lastError?.message ?? 'no reason given'}`);
+}
+```
+
+| Call | What it does |
+| --- | --- |
+| `NomNomz.api.storage.get(key)` | Gives the stored count as text, or `null` when nothing is stored yet, so the first run counts from 0 and gives 1. |
+| `NomNomz.api.storage.set(key, String(count))` | Stores the new count as text. It gives `true` when the value is stored and `false` when it is refused. |
+| `NomNomz.api.chat.reply(...)` | Answers the viewer's `!hugs` message in chat. |
+
+The count belongs to the channel, not to the script or to one viewer.
+Every viewer adds to the same number, and every script of the channel that uses the key `hugs.count` reads and writes that same value.
+[Storage](/reference/code/sdk-data-and-storage#storage) lists the key and size limits.
+
+## 1. Create the script
+
+1. Open **Scripts** in the sidebar and choose **New script**.
+2. Leave **Kind** on **Script**, type `hugs` in **Name** and choose **Create script**.
+   The new script opens beside the list, switched off, with a small example in its code.
+3. Choose **Edit code**.
+   The code editor opens.
+4. Replace the example with the code from [The script](#the-script).
+5. Choose **Save & Compile**.
+
+When the build works, the bot saves the code as the next version, and that version is the one the script runs from now on.
+When the build fails, the bot saves nothing and the editor shows the reason.
+
+Close the editor, and leave the script switched off while you test it.
+
+## 2. Test run it
+
+On the script's **Test** card, choose **Run test**.
+The card shows **Worked** with the time in milliseconds, and a **Timeline** of what the run did.
+
+A test run is a dry run, and nothing it does reaches chat.
+The read of the count is real, but the store and the reply are only recorded.
+So the stored count does not change, and every test shows the same number.
+
+On a channel that has never counted a hug, the **Timeline** has two lines:
+
+1. **Effect**: "Save values: hugs.count | 1", the key and the value the run would store.
+2. **Chat**: "Hugs given in this channel: 1", the line the bot would post.
+
+## 3. Run it from chat
+
+1. On **Scripts**, switch `hugs` on.
+   A script that is off never runs from chat.
+2. Open **Commands** in the sidebar and choose **New command**.
+3. Type `hugs` in **Name**.
+4. Under **Reaction**, choose **Code script**.
+5. Under **Script**, pick `hugs`.
+6. Choose **Create command**.
+
+The command is on straight away.
+It answers everyone and has no cooldown until you change that, as [Cooldowns and permissions](/reference/commands/cooldowns-and-permissions) explains.
+
+You can test it while you are offline, as the broadcaster or a moderator.
+Ordinary viewers only get an answer while you are live, unless you switch on **Keep commands and rewards on while offline** in [Bot basics](/reference/settings/bot-basics-and-personality#keep-commands-and-rewards-on-while-offline).
+
+Now type `!hugs` in your chat, with your channel's own prefix if you changed it.
+The bot answers under your message with "Hugs given in this channel: 1", and the next `!hugs` gives 2.
+
+## Edit the script and keep the count
+
+The count is stored for the channel under its key, apart from the script's code.
+Saving a new version, going back to an older one under **History**, or renaming the script leaves the stored count alone.
+
+Say viewers have used `!hugs` twice, so the count is 2.
+Choose **Edit code** and change only the words of the first reply.
+Keep `${count}` in the text, because that is where the number goes:
+
+```ts
+NomNomz.api.chat.reply(`Hug number ${count}`);
+```
+
+Then choose **Save & Compile**.
+The new version runs at once, because the script is already on, and the next `!hugs` gives "Hug number 3".
+
+To try an edit before you save it, use **Run & test** inside the editor, as [The code editor](/reference/code/code-editor#test-a-script) explains.
+The **Test** card on the **Scripts** page always runs the saved version.
+
+A copy made with **Duplicate** keeps the count, because it uses the same key.
+The copy and the original then add to one number.
+
+## Start a fresh count
+
+To set the count back to zero, store `'0'` under the key once, or remove the key with `NomNomz.api.storage.delete`.
+
+Changing the key in the script also starts a fresh count.
+With a new key such as `hugs.total`, the next `!hugs` gives 1.
+The old key and its value stay stored and still count toward the channel's key limit.
+
+## What the script may use
+
+Under **What it can do**, the script's card lists **Read saved values**, **Save values** and **Reply in chat**.
+The bot takes that list from the calls in your code each time you save, and the script may use nothing outside it.
+When you add another bot call, save again and the list follows.
+[How a script gets its grants](/reference/code/sdk-script-basics#how-a-script-gets-its-grants) explains the rule.
+
+## What happens on each run
+
+The bot posts the script's answer as a threaded reply to the viewer's message, in the channel's one bot voice.
+When the platform refuses the thread, the bot posts the line with a mention of the viewer instead.
+
+When a run does not end cleanly, the bot answers the viewer with one failure notice in its [reply voice](/reference/settings/bot-basics-and-personality#reply-voice).
+In the default tone it says "Sorry, that command hit a snag and didn't finish."
+When the script itself fails, the script's card shows **Last run failed** with the error.
+After a good run it shows **Last run worked** with the time.
+[How a script runs](/reference/code/how-a-script-runs) lists every check and the run limits.
+
+## When two hugs arrive together
+
+Two runs at the same moment can read the same old count, and then one hug is lost.
+That is fine for a fun count, but not for a total that must be exact under heavy use.
+
+## When a call fails
+
+These calls follow [One rule for a bad value](/reference/code/sdk-script-basics#one-rule-for-a-bad-value).
+A call that fails gives back its empty result and sets `NomNomz.lastError`, with a `code` and a `message`, and the script goes on.
+A required value that is left out or `null` is different: it stops the whole run.
+
+| What goes wrong | What happens |
+| --- | --- |
+| The channel already holds 200 storage keys and this key is new | `storage.set` gives `false` with the code `limit_exceeded`. The script posts the reason. |
+| The value is too long | `storage.set` gives `false` with the code `invalid_argument`. The script posts the reason. |
+| The reply does not reach chat | The call fails with the code `upstream_failed`, and the script goes on. The run still counts as worked, so no failure notice follows. |
+| The reply text is empty | The call fails with the code `invalid_argument`, and the script goes on. |
+| A required value is left out or `null` | The whole run stops with an error that names the call and the value, for example "chat.reply needs a message". |
+
+## If the command does not answer
+
+::Troubleshooting
+
+**The bot says the command hit a snag.**
+Open the script on **Scripts**.
+If the script is switched off, switch it on.
+Then check that Custom Code is still on for the channel.
+If the page shows "Code scripts need the Base plan.", the channel's plan does not include code scripts.
+The script also needs a saved version that built, so choose **Save & Compile** again if you are not sure.
+If the card shows **Last run failed**, read the error and run a test.
+
+**Every script in the channel has stopped running.**
+The channel may have used up its script time, which is how long all its scripts together may run in one month.
+Scripts run again when a new month starts, on the first day.
+[Script time each month](/reference/code/how-a-script-runs#script-time-each-month) explains what counts toward it.
+
+**The bot refuses the command name.**
+Another command of the channel already uses it, so pick a different name.
+
+**The script shows as "hugs (off)" in the Script list.**
+It is still switched off.
+Switch it on under **Scripts**, or the command cannot run it.
+
+**The script runs, but its text never appears in chat.**
+If you changed the script, check which call sends the text.
+`NomNomz.api.chat.reply` answers the viewer, and `NomNomz.api.chat.send` posts an ordinary chat line.
+Scripts also have a different call, `bot.send`, which hands text to a [pipeline](/reference/code/how-a-script-runs#what-comes-back-to-the-pipeline) and never posts in chat.
+If your script uses `bot.send`, replace it with one of the two chat calls and choose **Save & Compile**.
+
+**The reply comes without the number.**
+The text of the reply lost its `${count}`.
+Put it back where the number belongs and choose **Save & Compile**.
+
+**The Test card has no event to pick.**
+That is normal for this script, because it reads nothing from the message that starts it.
+
+**An ordinary viewer gets no answer at all.**
+The channel is offline.
+Go live, or switch on **Keep commands and rewards on while offline**.
+
+::
+
+Running it for yourself, your friends and your community is free. You may not earn money with it: no selling it, and no paid hosting or paid service built on it.
+
+## Related pages
+
+- [Code scripts](/reference/code/scripts)
+- [The code editor](/reference/code/code-editor)
+- [Chat, music and voice](/reference/code/sdk-chat-music-voice)
+- [Data and storage](/reference/code/sdk-data-and-storage)
+- [How a script runs](/reference/code/how-a-script-runs)

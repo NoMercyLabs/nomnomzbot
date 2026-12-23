@@ -1,0 +1,285 @@
+---
+title: Currency and balances
+description: Set up the channel currency, add earning rules, change or freeze a viewer's balance and make savings jars.
+---
+
+Viewers earn nothing until you switch on the channel currency and a rule that pays it out.
+Both are on **Economy** in the sidebar.
+Start with the rule for chat messages, because one message is enough to see it work.
+
+This currency is the bot's own, separate from Twitch channel points.
+
+## Who can use this page
+
+By default, you need to be a **Moderator**, **Lead moderator**, **Editor** or **Broadcaster** to see and change the currency, the balances and the earning rules.
+A tab you may not read does not show.
+Savings jars have [their own access rules](#make-a-savings-jar).
+
+## Set up the currency
+
+1. Open **Economy** in the sidebar and choose the **Currency** tab.
+2. Keep `points` as the **Currency name**, or type your own, for example `coins`.
+   If you change it, change **Plural name** too.
+3. Turn on **Currency on**.
+4. Choose **Save currency**.
+   The bot can now pay it out, but nobody earns until you switch on a rule.
+
+You can leave the other settings alone for now.
+
+| Label | What it does | Default |
+| --- | --- | --- |
+| **Currency on** | When it is off, viewers cannot earn or spend, you cannot adjust a balance, and the balance commands stay silent in chat. | Off |
+| **Currency name** | The name the bot uses for an amount of 1. It is required. | points |
+| **Plural name** | The name the bot uses for any amount that is not 1. | points |
+| **Starting balance** | What a viewer already holds the first time they earn. It cannot be negative. | 0 |
+| **Highest balance** | The most one viewer can hold. Leave it empty for no limit. It must be at least the starting balance. | No limit |
+| **Decimal places** | A number from 0 to 8. Viewers see no change from it. | 0 |
+| **Currency icon URL** | A link to an image. Viewers see no change from it. | Empty |
+
+With an empty name, the card shows "Give the currency a name."
+
+## Switch on an earning rule
+
+A new channel already has a rule for each way to earn, all switched off.
+The **Chat messages** rule pays 1 for every message, also while you are offline.
+It starts paying the moment you switch it on, so set the amount first if 1 is not what you want.
+The bot must be [connected to your channel](/reference/getting-started/connect-platforms) to see chat.
+
+1. Choose the **Earning rules** tab, then **Chat messages** in the list.
+   Its settings open beside the list, or in place of it on a phone.
+2. To pay a different amount, change **Amount earned** and choose **Save changes**.
+3. Turn on **Enabled** at the top of the rule.
+   The switch saves at once, and the **Off** badge on the row goes away.
+
+## Check the setup
+
+Type a message in your own chat, then open the **Balances** tab.
+Your name is in the list, with the amount you just earned.
+If it is not there, see [Troubleshooting](#troubleshooting).
+
+Viewers can now spend what they earn on an entry for a [giveaway](/reference/economy/giveaways) or a bet in a [game](/reference/economy/leaderboards-and-games).
+
+## Change a viewer's balance
+
+Correct a balance or hand out a bonus on the **Balances** tab.
+A viewer shows there once they have earned or been given currency for the first time.
+
+The amount you type is added to what the viewer has, so `25` gives them 25 more.
+To take 25 away, type `-25`.
+
+1. On the **Balances** tab, choose the viewer in the list.
+   If you do not see them, type part of their name in **Search viewers**.
+   Their wallet opens, which is the bot's record of what this one viewer holds.
+2. Type an **Amount**, as a whole number.
+3. Type a **Reason**, which the bot keeps with the change.
+4. Choose **Adjust balance**.
+   The two fields empty, and the wallet and the row show the new balance.
+
+### Freeze a wallet
+
+A frozen wallet cannot earn or spend, and you cannot adjust it.
+Turn on **Frozen** at the top of the open wallet, or the switch at the end of the viewer's row.
+The row then shows **Frozen**.
+Turn the switch off to unfreeze it.
+
+### What the list shows
+
+Each row shows the balance and a line such as "12 earned, 5 spent".
+Amounts you add by hand count as earned there.
+The list holds the 100 highest balances, and **Search viewers** looks through every wallet.
+**Sort by** orders it by **Balance** or **A to Z**, and the button beside it turns the order around.
+
+## Let viewers see their balance
+
+In chat, `!points` answers with the balance of the viewer who types it, and `!balance` does the same.
+Both stay silent until the channel has at least one [leaderboard](/reference/economy/leaderboards-and-games), so add one first.
+They are [built-in commands](/reference/commands/built-in-commands), and you can switch them off or change the reply there.
+
+Viewers who sign in to the dashboard also see a **Points** tile on [My channel](/reference/community/viewer-pages).
+
+## Pay for more than chat
+
+Each rule pays for one kind of activity, and a change to its amount applies to everyone.
+Switch the others on the same way as **Chat messages**.
+
+Lower the amount of **Raids** before you switch it on.
+It pays the streamer who raids you for every raider, so 20 raiders at the start amount of 500 make 10,000.
+
+**Cheers** also counts per unit.
+At the start amount of 1, a cheer of 100 bits pays 100, and a YouTube Super Chat of 5.00 pays 500.
+
+| Source | Who earns, and when | What **Amount earned** counts for | Start amount |
+| --- | --- | --- | --- |
+| **Chat messages** | A viewer who sends a chat message. | Each message. | 1 |
+| **Follows** | A viewer who follows the channel on Twitch or Kick. | Each follow. | 100 |
+| **Twitch subscriptions** | A viewer who subscribes on Twitch or Kick, or becomes a member on YouTube. Sharing a resubscription on Twitch, renewing on Kick or reaching a member milestone on YouTube pays again. On Twitch and YouTube, a viewer who receives a gift earns too. | Each of those events. | 200 |
+| **Twitch gift subscriptions** | A viewer who gives subscriptions on Twitch or Kick, or memberships on YouTube. | Each gift. | 200 |
+| **Cheers** | A viewer who cheers bits on Twitch, gives Kicks on Kick, or sends a Super Chat or Super Sticker on YouTube. | Each bit, each Kick, or each hundredth of the YouTube amount, such as one cent. | 1 |
+| **Raids** | The streamer who raids you on Twitch. | Each raider. | 500 |
+| **Supporter events** | Nobody at the moment. See [Troubleshooting](#troubleshooting). | Nothing. | 250 |
+| **Watch time** | Nobody at the moment. See [Troubleshooting](#troubleshooting). | Nothing. | 10 |
+
+An anonymous cheer or gift on Twitch pays nobody.
+
+**Search rules** finds a rule by name.
+**Sort by** orders the rules by **A to Z** or **Amount**, and the button beside it turns the order around.
+
+### Add a rule again after you delete it
+
+A rule you add yourself starts switched on, so it pays from the moment you save it.
+
+1. Choose **New rule** at the top of the page.
+2. Choose a **Source**, and type the **Amount earned**.
+   The list offers only the sources that have no rule.
+   When none is missing, it says "Every source has a rule".
+3. Choose **Save rule**.
+   The rule shows in the list, switched on.
+
+### Switch off or delete a rule
+
+- To stop a rule for a while, turn off its switch.
+  The row shows **Off**; on a phone, only the switch shows it.
+- To delete a rule, choose it in the list, choose **Delete** below its settings, then **Delete rule** in "Delete this rule?".
+  Viewers stop earning from this source, and the balances they already have stay.
+
+When the list is empty, the card shows "No earning rules yet. Viewers earn nothing until you add one."
+
+## Move currency with a pipeline
+
+A [pipeline](/reference/commands/pipelines) is a saved list of steps the bot runs in order, and some of those steps can change or read a balance.
+They fail when a viewer starts the pipeline with a chat command or a channel point reward.
+Use them in a pipeline you pick as a [giveaway](/reference/economy/giveaways) prize, where they work on the winner's balance.
+If you run the pipeline live from the editor to try it, they work on your own balance.
+
+You find the steps under **Economy** when you add one:
+
+- **Grant currency** adds an amount to the balance.
+- **Deduct currency** takes an amount away.
+- **Check balance** reads the balance, so a later step can use it.
+  You can also give it a minimum, and then it fails for a viewer who holds less.
+
+The amount to add or take away is a whole number above 0, and you can write a reason with it.
+
+## Make a savings jar
+
+A savings jar is a shared pot of currency with an optional goal.
+Viewers cannot fill it from chat, and the dashboard has no button to put currency in or take it out.
+Currency goes in through the **Contribute to jar** step in a pipeline, which takes it from a viewer's balance.
+That step has the same limit as [the other currency steps](#move-currency-with-a-pipeline): it fails when a viewer starts the pipeline with a command or a reward.
+
+Anyone who may open **Economy** may see the jars, make one and invite a channel.
+Changing, closing or deleting a jar needs a **Moderator** or higher.
+
+1. Choose the **Savings jars** tab, then **New jar** at the top of the page.
+2. Type a **Jar name**.
+   You can leave the other fields empty.
+3. Choose **Create jar**.
+   The jar shows in the list, open and empty.
+
+| Label | What it does |
+| --- | --- |
+| **Jar name** | The name of the jar. It is required. |
+| **About this jar** | A short text about the jar. |
+| **Goal** | The amount to save. The row then shows how much of the goal is saved. |
+| **Jar icon URL** | A link to an image. |
+| **Take-out cap per channel** | The most one channel can take out at one time. Leave it empty for no limit. |
+
+**Search jars** finds a jar by name.
+**Sort by** orders the jars by **A to Z**, **Newest** or **Balance**, and the button beside it turns the order around.
+
+### Change a jar
+
+1. Choose the jar in the list.
+   Its settings open, with the same fields as a new jar.
+2. Change the fields.
+3. Choose **Save changes**, or **Discard** to go back to the saved values.
+
+A **Goal** or **Take-out cap per channel** can be changed but not removed.
+To be rid of one, make a new jar.
+
+### Open, close or delete a jar
+
+Close a jar to pause deposits without losing what is in it.
+Turn off the switch on its row, or **Open** at the top of the open jar, and the row shows **Closed**.
+Turn the switch on again to open it.
+
+Deleting a jar also removes the currency in it, and nobody gets it back.
+To do that, choose the jar in the list, choose **Delete** below its settings, then **Delete jar** in the dialog.
+
+Only the channel that made a jar may change, close or delete it.
+
+### Invite a channel to a jar
+
+You can share a jar with another channel on this bot, but the dashboard has no button to accept the invite.
+The other channel can only accept through the bot's API, and until then it cannot use the jar.
+Ask the person who runs the bot first whether they can arrange that, and do not send the invite if they cannot.
+
+1. Ask the same person for the other channel's **Channel ID**.
+   It is a long code of letters, digits and dashes, not the Twitch name.
+2. Choose the jar in the list, then choose **Invite a channel** below its settings.
+3. Type the code in **Channel ID**.
+   You can leave the other fields as they are.
+4. Choose **Send invite**.
+   The dialog closes.
+
+Once the other channel has accepted, the jar also shows on its own **Savings jars** tab.
+
+| Label | What it does | Default |
+| --- | --- | --- |
+| **Role** | **Partner** or **Viewer**. Both roles may use the jar the same way. | **Partner** |
+| **Put-in cap per stream** | The most the other channel can put in during one stream. | No limit |
+| **Take-out cap** | The most the other channel can take out at one time. | No limit |
+
+The bot refuses a second invite to a channel that is already invited.
+
+## Troubleshooting
+
+::Troubleshooting
+
+**A chat message does not change the balance.**
+Check that **Currency on** and the **Chat messages** rule are both on, and that the viewer's wallet is not **Frozen**.
+Then compare the balance with **Highest balance**.
+When a payout would go above it, the viewer gets nothing, not a part of the amount.
+A viewer the bot has muted or shadowbanned earns nothing for chat either.
+
+**A viewer is not on the Balances tab.**
+They have no wallet yet, so you cannot adjust their balance.
+Ask them to send one chat message while the **Chat messages** rule is on.
+They then show in the list, and you can add or take away currency.
+
+**Adjust balance is refused.**
+The balance cannot go below 0 or above **Highest balance**, and the wallet must not be **Frozen**.
+The currency must also be on.
+"Enter a whole amount that is not zero, and a reason" means one of the two fields is empty or not valid.
+
+**The Watch time or Supporter events rule pays nobody.**
+Both rules can be switched on, but the bot does not pay them out, so leave them off.
+A supporter event is a tip, membership, merch order or charity donation from a [connected service](/reference/integrations/supporter-sources).
+The bot cannot tell yet which viewer it belongs to.
+You can thank a supporter by hand with **Adjust balance**.
+
+**Seconds per payout changes nothing.**
+This field in a rule does not slow payouts down, so chat still pays for every message.
+Leave it empty.
+
+**A viewer from Kick or YouTube is in the list twice.**
+What they earn from chat goes into one wallet.
+What they earn from follows, subscriptions, gifts and cheers goes into another with the same name.
+`!points` reads that second one, so it can answer a lower balance than you expect.
+
+**A currency step in a pipeline fails with "requires a valid triggering viewer".**
+A viewer started the pipeline with a chat command or a channel point reward, and the step cannot find their wallet.
+See [Move currency with a pipeline](#move-currency-with-a-pipeline) for the starts that work.
+
+**!points gives no answer.**
+Add a [leaderboard](/reference/economy/leaderboards-and-games), and check that **Currency on** is on.
+
+::
+
+## Related pages
+
+- [Store](/reference/economy/store), for the items on the **Store** tab
+- [Leaderboards and games](/reference/economy/leaderboards-and-games), for the rankings on the **Leaderboards** tab
+- [Giveaways](/reference/economy/giveaways)
+- [Pipelines](/reference/commands/pipelines)
+- [Dashboard tour](/reference/getting-started/dashboard-tour)

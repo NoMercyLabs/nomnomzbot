@@ -1,0 +1,111 @@
+---
+title: Viewer reports
+description: Review concerns about a person in chat, dismiss or escalate reports, and follow up through the channel's moderation tools.
+---
+
+Reports about people in your chat wait on the **Viewer reports** page, in the sidebar's **Moderation** group.
+You read the reason, then dismiss the report or escalate it.
+Neither choice punishes the reported person. A timeout or a ban is a separate step.
+
+## Who can use this page
+
+These are the default roles. You can change them in [Permissions](/reference/settings/permissions).
+
+| Who | What they can do |
+| --- | --- |
+| A **Moderator** or higher | Open the page and read every report. |
+| A **Lead moderator** or higher | Also **Dismiss** or **Escalate** an open report. |
+
+## Read the reports
+
+1. Open **Viewer reports** in the **Moderation** group of the main sidebar.
+   The list starts with the open reports, newest first.
+2. Read the row.
+   It shows the reported person's name, with the reason under it.
+   After the reason comes who filed the report and when, as "Filed by (name) 5 minutes ago".
+
+To see reports that someone already decided on, choose **Escalated** or **Dismissed** in **Show reports that are**.
+
+## Dismiss or escalate a report
+
+Look at the person before you decide.
+The report has no link to them, so find them in [People](/reference/community/people), where their profile shows their moderation history.
+If they need a timeout or a ban, give it there.
+If someone already dealt with them, you only need to dismiss the report.
+
+Your choice saves at once, and you can't change it on this page afterward.
+
+1. Go back to **Viewer reports** and find the report in the **Open** list.
+2. Choose **Dismiss** if nothing more needs to happen.
+   Choose **Escalate** if a moderator should still look into it.
+
+The page confirms it with "The report about (name) is dismissed." or "The report about (name) is escalated."
+The report leaves the **Open** list, and you find it under its new status.
+The bot records who made the choice and when.
+
+**Escalate** doesn't message anyone.
+Tell your moderators to check the **Escalated** list.
+
+## Open reports as notices
+
+An open report also appears as a notice in the **Needs attention** panel on the dashboard home, and in the **Action required** inbox.
+The notice says "(name) was reported by a viewer" and gives the reason.
+Its **Open** button takes you to [People](/reference/community/people), not to the report.
+
+The notice goes away once the report is dismissed or escalated.
+**Dismiss** on the notice itself hides only the notice. The report stays **Open** in **Viewer reports**.
+
+## How a report arrives
+
+By default, any signed-in viewer can report a person in your channel.
+The permission is called **Report a viewer**, and you can limit it in [Permissions](/reference/settings/permissions).
+The dashboard has no button for filing a report.
+
+## Troubleshooting
+
+::Troubleshooting
+
+**A report has no Dismiss or Escalate button.**
+The buttons show only on open reports, so a report that was already dismissed or escalated has none.
+If an open report has none either, your role can read reports but not decide on them.
+Ask the streamer for the **Handle reports** permission.
+
+::
+
+::Troubleshooting
+
+**The row says "Filed by a viewer" instead of a name.**
+The bot has no name for the person who filed it.
+You can handle the report as usual.
+
+::
+
+::Troubleshooting
+
+**The list is empty.**
+No report has the status you chose.
+The list then says "No open reports. Nobody has asked for help.", "No escalated reports." or "No dismissed reports."
+
+::
+
+::Troubleshooting
+
+**The page shows "The report about (name) could not be changed."**
+The bot did not save the choice.
+The report stays as it was. Try again.
+
+::
+
+::Troubleshooting
+
+**The page shows "The reports could not be loaded."**
+The list did not load.
+Choose **Try again** in the **Viewer reports** list to load it again.
+
+::
+
+## Related pages
+
+- [People](/reference/community/people) opens a person's profile and moderation history.
+- [Chat page](/reference/community/chat-page) lets you review messages and act on them.
+- [Moderation overview](/reference/moderation/overview) explains the separate queue for held messages.

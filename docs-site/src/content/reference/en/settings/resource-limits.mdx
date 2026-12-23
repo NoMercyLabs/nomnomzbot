@@ -1,0 +1,247 @@
+---
+title: Resource limits
+description: Read the limits that apply to your channel, how much of each you use, and what the bot does when you reach one.
+---
+
+When the bot refuses a new command or an upload, the reason it shows tells you which limit you reached.
+[Match that reason](#what-happens-at-a-limit) to a limit, then open **Resource limits** in the settings sidebar to see how much of it the channel uses.
+You make room on the page of the command, timer or sound clip itself.
+
+If the **New command** button is locked before you can save anything, [your role is the reason](#a-missing-permission-is-not-a-limit).
+
+## Who can use this page
+
+Only the broadcaster may open **Resource limits**.
+If you are a moderator, ask the broadcaster to read the channel's limit for you.
+
+## What happens at a limit
+
+The bot refuses the save or upload that would go over the limit.
+Nothing is made, and the page where you saved shows the reason.
+Your existing commands and timers keep working.
+
+Do not change your plan to get more commands, timers or variations.
+The bot's message says "Upgrade your tier", but that advice is wrong for these three: every plan has the same limit.
+Delete one you no longer use instead.
+
+| You try to | The reason reads | What helps |
+| --- | --- | --- |
+| Make a command | "Your plan allows up to 1500 custom commands. Upgrade your tier or remove one first." | Delete a command. |
+| Make a timer | "Your plan allows up to 200 timers. Upgrade your tier or remove one first." | Delete a timer. |
+| Add a response variation to a command | "Your plan allows up to 100 response variations per command. Upgrade your tier or remove one first." | Delete a variation. |
+| Add a message variation to a timer | "Your plan allows up to 100 message variations per timer. Upgrade your tier or remove one first." | Delete a variation. |
+| Upload a sound clip | "Channel has reached the 100 clip limit." | Delete a sound clip. |
+| Upload a sound clip | "This upload would use … MB of your … MB sound clip storage limit." | Delete a sound clip. |
+| Upload a channel asset, such as an overlay file | "This upload would use … MB of your … MB channel asset storage limit." | Upload a smaller file, or change to a plan with more storage. The dashboard has no button to delete a channel asset. |
+
+A deleted sound clip frees its storage at once.
+
+### A missing permission is not a limit
+
+Without the right role, you cannot start a new command or timer at all.
+The **New command** or **New timer** button is locked.
+Point at it, and it says "You can view this, but your role cannot change it."
+
+On **Sounds**, the **New sound clip** button does not show at all.
+In an overlay, the settings are locked, so you cannot upload a file there.
+
+Deleting something or changing plans does not help here.
+
+Moderators may make commands and timers and upload sound clips by default.
+If a moderator cannot, the channel has set a higher role for that action.
+Some actions need an **Editor** from the start, such as changing an overlay or writing a script.
+The broadcaster can change the role for an action on the [Permissions](/reference/settings/permissions#set-the-lowest-role-for-an-action) page.
+
+If the bot refuses an action because of your role, the message starts with "You do not have the right for this."
+It then names the role the action needs and the role you hold.
+
+### When a message is not read out or a script does not run
+
+Reading a message aloud (text-to-speech, or TTS) and running a script have limits too.
+You reach these while the bot is at work, so there is no save that fails.
+
+| What stops | The reason reads | What helps |
+| --- | --- | --- |
+| One long message | "That message is too long to read out (N/cap characters)." N is the length of the message, and cap is the longest one allowed. | Shorten the message, or [raise the cap](#length-of-one-tts-line). |
+| A message too big for what is left this month, on the bot's shared voices | "This channel has used its TTS characters for this month." | Wait for the new month, or change to a plan with more. |
+| Every script | "Sandbox execution quota exhausted for this period." | Wait for the new month, or change to a plan with more. |
+
+Where you find the reason depends on what started it.
+For a step in a pipeline, open the pipeline and choose **Runs** to [read what the run did](/reference/commands/pipelines#read-what-a-run-did).
+For a script that runs without a pipeline, see [When a direct run fails](/reference/code/how-a-script-runs#when-a-direct-run-fails).
+When an event response reads its message aloud, the dashboard shows no reason.
+
+When a channel-point reward only reads the viewer's text aloud, a refused read-out returns the points.
+The bot also tells the viewer in chat that the reward could not run.
+Your dashboard then warns that the reward did not run, and suggests giving it something to do.
+Before you change the reward, check **TTS characters this month** and **Length of one TTS line** on **Resource limits** for a limit that stopped it.
+If Twitch refuses the refund, the warning asks you to refund the viewer by hand.
+
+### When a monthly allowance is spent
+
+A spent allowance also stops things you already made.
+Once the script time is spent, your scripts do not run until the new month, but you can still save them.
+Both allowances start again on the first day of the next month, in UTC.
+Deleting a sound clip does not give you more.
+
+On a plan with a monthly TTS limit, the total counts the characters of every line the bot made audio for.
+Lines spoken with your own provider key do not count.
+[How a script runs](/reference/code/how-a-script-runs#script-time-each-month) explains what counts as script time.
+
+## What the page shows
+
+**Resource limits** has three cards, from top to bottom.
+
+| Card | What it holds |
+| --- | --- |
+| **Plan** | "The plan that sets your limits." |
+| **Limits** | "How much of each limited resource this channel uses right now." |
+| **Usage this period** | Metered use in the current period, with its start and end dates. |
+
+## Plan
+
+The **Plan** card has three lines.
+
+| Line | What it shows |
+| --- | --- |
+| **Plan** | The name of the channel's plan. Without a name, it shows **Your plan**. |
+| **Custom bot name** | **Included** or **Not included**. |
+| **Priority support** | **Included** or **Not included**. |
+
+On the hosted bot, the **Change plan** button opens the [Billing](/reference/settings/billing) page.
+A bot you run on your own server has no plans to choose from, so it has no **Change plan** button and no Billing page.
+
+## Limits
+
+The **Limits** card puts each resource in a group, and the group tells you how the limit fills up.
+
+| Group | What it means on the page | Resources |
+| --- | --- | --- |
+| **Storage** | "Disk space for your uploads. Deleting a file frees its space at once." | **Sound clip storage**, **Channel asset storage** |
+| **Monthly allowance** | "Time and characters you can use each month. It starts again every period." | **Script run time per month**, **TTS characters this month** |
+| **Per message** | "The longest a single message can be. It is a cap, not a total." | **Length of one TTS line** |
+| **Abuse protection** | "The same generous limit for every channel. It only stops runaway use." | **Custom commands**, **Timers** |
+
+The line about deleting a file helps only with sound clips, because the dashboard has no button to delete a channel asset.
+
+Storage, the monthly allowance and the length of one TTS line normally come from the plan.
+On a bot you host yourself, they have no limit by default.
+
+### Read a meter
+
+The amount next to a resource reads "used of limit", for example "3 of 200", and the bar below it shows how full that is.
+Storage shows as a file size, and script time as a length of time.
+
+| How full | What you see |
+| --- | --- |
+| Under 80% | A muted bar. |
+| 80% or more | A darker bar. |
+| At or over the limit | A red bar and red figures. |
+| No limit | The amount followed by "No limit", for example "3.2 MB · No limit", with no bar. |
+| Not included | "Not included", with no bar. Your plan does not have this resource, so you did not use it up. |
+
+### Abuse protection limits
+
+Changing plans does not raise these limits.
+Each row also shows "Safety limit for every channel:" and the value.
+
+| Resource | Safety limit |
+| --- | --- |
+| **Custom commands** | 1,500 |
+| **Timers** | 200 |
+
+### Length of one TTS line
+
+This row under **Per message** has no bar, because each message is measured by itself.
+It shows the most characters your plan allows in one message, or **No cap**.
+
+**Maximum characters** in your [speaking settings](/reference/audio/text-to-speech#speaking-settings) also applies.
+It starts at 500, which is also the highest you can set.
+The stricter of the two wins, so a line can still be too long when this row shows **No cap**.
+
+To allow longer messages, raise whichever of the two is lower.
+If that is **Maximum characters**, you can set it up to 500.
+If it is the number in this row, a plan with longer lines helps, but never past your **Maximum characters**.
+
+The bot refuses a viewer's message that is too long, but it reads out a shortened version of its own reply.
+
+### Sort a group
+
+Each group has its own sort control next to its name.
+**A to Z** is the order you start with, and **Most used** puts the resource closest to its limit first.
+The button beside them turns the order around, and the dashboard remembers your choice in this browser.
+
+## Usage this period
+
+The **Usage this period** card is for metered use that has no row under **Limits**.
+The monthly TTS characters and the script run time already have a row there.
+So the card normally shows "Nothing is metered yet this period."
+
+Under the card's title you see the start and end of the period, for example "Nov 1, 2026 to Dec 1, 2026".
+
+## Troubleshooting
+
+::Troubleshooting
+
+**The reason names a limit that has no row under Limits.**
+Two fixed limits have no row there: 100 variations for each command or timer, and 100 sound clips for the channel.
+Delete a variation or a sound clip to make room.
+
+::
+
+::Troubleshooting
+
+**A script stopped working partway through the month.**
+Look at **Script run time per month** under **Limits**.
+A red bar means the time is spent, and the scripts run again when the new month starts.
+
+::
+
+::Troubleshooting
+
+**TTS characters or script run time stays at "0 · No limit".**
+The bot only counts a monthly allowance that has a limit.
+Without one, the amount normally stays at 0, however much the bot reads out or runs.
+For storage, commands and timers, the amount in a "No limit" row is real.
+
+::
+
+::Troubleshooting
+
+**A script cannot be saved, and the reason reads "Code scripts need the Base plan."**
+Your plan has no scripts, so **Script run time per month** shows **Not included**.
+Change to a plan that includes them.
+
+::
+
+::Troubleshooting
+
+**Your limit is not 1,500 commands or 200 timers.**
+The person who runs the bot can set a different limit for one channel, including a safety limit.
+That limit counts while it is active, and changing plans does not remove it.
+Go by the number on your own **Resource limits** page.
+
+::
+
+::Troubleshooting
+
+**There is room under every limit, but a feature does nothing.**
+Some features have their own switch on [Features](/reference/settings/features).
+
+::
+
+::Troubleshooting
+
+**A card shows an error.**
+The card shows "The limits could not be loaded.", "The plan could not be loaded." or "The usage could not be loaded."
+Choose **Try again** on that card to load it again.
+
+::
+
+Running it for yourself, your friends and your community is free. You may not earn money with it: no selling it, and no paid hosting or paid service built on it.
+
+## Related pages
+
+- [Billing](/reference/settings/billing)
+- [Features](/reference/settings/features)
+- [Dashboard tour](/reference/getting-started/dashboard-tour)

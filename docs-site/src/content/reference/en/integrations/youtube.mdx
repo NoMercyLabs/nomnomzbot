@@ -1,0 +1,189 @@
+---
+title: YouTube
+description: Connect your YouTube account for clips and your YouTube numbers, and set up YouTube song requests, which need no connection.
+---
+
+Your YouTube connection and YouTube song requests are set up separately.
+Song requests and playback work without the connection.
+The connection is for your own YouTube account, such as uploading a clip to it or liking a video.
+
+The bot does not join your YouTube live chat today, even when the connection shows **Connected**.
+It answers no commands there, and a Super Chat or a new member sets off nothing.
+
+| You want | What you set up | Where its state shows |
+| --- | --- | --- |
+| Clip uploads, your YouTube numbers, likes and playlists | The YouTube connection of your channel | The **YouTube** row on **Home**, **Stream** and **Integrations** |
+| YouTube song requests | The **Music Player** browser source in OBS, and the switch [**Allow YouTube songs**](#what-the-music-player-does-with-you-tube), which starts off | The [Music page](/reference/music/music-player) |
+
+To connect your account, follow the steps on [Connect platforms](/reference/getting-started/connect-platforms#connect-kick-or-you-tube).
+If you only want YouTube music, [add the Music Player to OBS](/reference/music/music-player#add-the-music-player-to-your-streaming-software), then turn on **Allow YouTube songs** on the [Sources tab](/reference/music/song-requests#sources-tab).
+
+## Who can use this
+
+| Role | What they may do |
+| --- | --- |
+| **Moderator**, **Lead moderator** | See the YouTube row and its status, and [upload a clip](#upload-a-clip-to-you-tube) to the broadcaster's YouTube channel. |
+| **Editor**, **Broadcaster** | The same, and connect, reconnect and disconnect YouTube. |
+
+The roles are explained on [Permissions](/reference/settings/permissions).
+
+## What the connection asks for
+
+Sign in with the Google account that owns your YouTube channel.
+**Connect** opens Google's own sign-in page in a new window and asks for **Manage your channel**.
+The bot uses it to upload clips, and to like videos or change playlists for you.
+When you accept, the window closes and the row shows **Connected**.
+
+The member list and the analytics need [extra permissions](#allow-the-member-list-and-the-analytics), which you can give later.
+
+## What the music player does with YouTube
+
+YouTube songs play in the **Music Player** browser source in OBS, not on your YouTube account.
+They are off until you turn on **Allow YouTube songs** on the [Sources tab](/reference/music/song-requests#sources-tab).
+At first only the broadcaster may request them.
+To let your viewers do it too, the broadcaster sets **YouTube requests** on the same tab to **Everyone**.
+
+The browser source tells the bot what happens to the video, and the bot acts on it.
+
+| In the browser source | What the bot does |
+| --- | --- |
+| The video plays or is paused | It updates what the Music page shows as now playing. |
+| A song request ended or failed | It starts the next song request. |
+
+If a request waits for the player, the Music page says so.
+
+Liking a video, changing a YouTube playlist and following a channel happen on your own YouTube account.
+The music buttons and actions that do this need the connection.
+Without it they change nothing, and your song requests keep playing.
+
+## The YouTube row on the Stream page
+
+On the [Stream page](/reference/community/stream-page), the **Overview** tab has a panel **Where it goes**.
+Its YouTube row shows **Connected** with the account name, or **Not connected**.
+
+A person who may change connections sees **Connect** beside **Not connected**.
+The panel asks "Open YouTube to connect?" before the sign-in window opens.
+
+## The YouTube row on the Integrations page
+
+Open **Settings** in the sidebar, then **Integrations**.
+A Moderator and up can open this page.
+
+In the **Connected services** list, YouTube is under **In use** when it is connected and under **You can add** when it is not.
+
+| Status | What it means |
+| --- | --- |
+| **Connected** | The connection works. The account name is under **YouTube**. |
+| **Not connected** | No YouTube account is connected, or the saved login stopped working or cannot be read. Choose **Connect** and sign in. |
+
+This status is about your account only.
+It never tells you whether the **Music Player** in OBS works.
+
+### Allow the member list and the analytics
+
+**Connect** asks only for **Manage your channel**.
+Two more permissions are separate, so a channel that does not need them never grants them.
+When you may connect services, a connected YouTube row says **Reconnect to also allow** and names each permission not yet granted.
+
+| Permission | What it unlocks |
+| --- | --- |
+| **See your channel members** | The **YouTube members** tab on [People](/reference/community/people#see-your-youtube-members), the YouTube members tile on [Supporters](/reference/community/supporters), the **YouTube member count** in the [Labels widget](/reference/overlays/widgets-and-alerts#labels), and `{channel.members}` in a message. |
+| **See your YouTube analytics** | The **YouTube** tab on [Analytics](/reference/community/analytics#read-your-you-tube-numbers): views, watch time, subscribers gained and lost, and estimated revenue per day. |
+
+Your permission alone does not open the member list: Google must also give the bot access to it.
+Until Google does, the members stay hidden.
+
+**Reconnect** opens Google's consent page for **Manage your channel** and both extra permissions at once.
+You can untick one there, and what the channel already allowed stays allowed.
+
+Your YouTube subscriber count needs neither permission.
+It shows in the **YouTube subscribers** tile on Supporters and in **YouTube subscriber count** in the Labels widget, and it fills `{channel.subs.youtube}` in a message.
+If you hide the count on YouTube, the bot cannot show it either.
+
+## Upload a clip to YouTube
+
+With YouTube connected, you can send a Twitch clip to your own YouTube channel as a video.
+
+1. Open the **Clips** tab on the [Stream page](/reference/community/stream-page) and choose **Upload to YouTube** on a clip.
+2. Fill in **Title**, **Description** and **Who can see it**.
+   The title starts as the clip's Twitch title.
+3. Choose **Upload**.
+
+**Who can see it** starts on **Private: only you**.
+The other choices are **Unlisted: anyone with the link** and **Public: everyone**.
+
+When the upload is done, the tab says "The clip is on your YouTube channel."
+[Put a clip on YouTube](/reference/community/stream-page#put-a-clip-on-you-tube) explains each message you can get when an upload is refused.
+
+## Disconnect YouTube
+
+When you disconnect, clip uploads, your YouTube numbers, the member list, likes and playlists stop until you connect again.
+Song requests from YouTube keep playing; to stop those, turn off **Allow YouTube songs** instead.
+
+1. On the **YouTube** row of **Connected services**, choose **Disconnect**.
+   The dialog **Disconnect YouTube?** opens.
+2. Choose **Disconnect** in the dialog.
+   A message says "YouTube is disconnected."
+   The row moves to **You can add** and shows **Not connected**.
+
+## Limits
+
+**Daily quota.** Google gives the bot a daily allowance for what it does on YouTube, shared by every channel on the bot.
+The YouTube row under **Connections** on **Home** shows what is left, such as "8,500 quota left".
+The allowance starts again at midnight Pacific time.
+
+**Clip uploads.** Google allows 100 uploads a day, shared by every channel on the bot, and the **Clips** tab shows how many are left.
+
+**Several Music Players.** Only one browser source plays the channel's YouTube music at a time, so a second one does not play the song twice.
+
+**Member and subscriber counts.** The bot refreshes them at most every 5 minutes.
+
+## Troubleshooting
+
+::Troubleshooting
+
+**"The YouTube quota for today is used up" shows under Action required.**
+Google allows a fixed number of YouTube requests per day, shared by every channel on the bot.
+Until midnight Pacific time, YouTube can refuse what the bot asks of it.
+The bot tries again every few minutes, and the notice goes away by itself when YouTube answers.
+
+**You are live on YouTube, but the bot does nothing in chat.**
+The bot does not join YouTube live chat today, so there is nothing for you to fix.
+Your go-live event response does not run for the YouTube stream either.
+Moderate that chat in YouTube itself.
+
+**The YouTube members or the YouTube analytics stay hidden.**
+Choose **Reconnect** on the YouTube row, and leave the extra permissions ticked on Google's page.
+For the members, Google must also give the bot access, and a channel without channel memberships has no members to show.
+
+**The analytics show no revenue.**
+Revenue needs the YouTube Partner Program.
+The other numbers show without it.
+
+**A message shows `{channel.members}` or `{channel.subs.youtube}` instead of a number.**
+The bot could not read that count.
+For the members, check the permission above.
+For the subscribers, check that YouTube is connected and that you do not hide the count on YouTube.
+
+**The Disconnect YouTube dialog says music steps stop working.**
+The dialog counts every music step in your [pipelines](/reference/commands/pipelines), also those for Spotify.
+Only the steps that like a YouTube video, change a YouTube playlist or follow a YouTube channel need the connection.
+The other music steps keep working.
+
+**Disconnect is grayed out.**
+Your channel always keeps one streaming platform, and YouTube is the only one it has.
+The row says "This is your only streaming platform. Connect another one before you disconnect it."
+
+**YouTube is connected, but YouTube songs do not play.**
+The connection has nothing to do with playing songs.
+Check the **Music Player** browser source in OBS and the **Allow YouTube songs** switch.
+If only your viewers are refused, check who **YouTube requests** allows.
+
+::
+
+## Related pages
+
+- [Connect platforms](/reference/getting-started/connect-platforms) shows how YouTube and the other platforms connect.
+- [Integrations page](/reference/integrations/integrations-page) explains the rows and buttons every service shares.
+- [Stream page](/reference/community/stream-page) shows the stream info, the platform panel and the clips.
+- [Music player](/reference/music/music-player) shows what plays and how to control it.

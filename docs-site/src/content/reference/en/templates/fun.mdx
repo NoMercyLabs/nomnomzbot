@@ -1,0 +1,158 @@
+---
+title: Fun helpers
+description: Roll dice, flip a coin, spin the slots, rate a word and answer with the 8-ball, with 26 template helpers.
+---
+
+Helpers on this page: `{fun.*}`.
+
+You type these helpers into a reply the same way as any other helper.
+Nearly all of them work in commands, event responses, timers, pipeline steps, Discord notifications and webhook bodies, and in a viewer's own text when the [Viewer Templates setting and permissions](/reference/settings/features) allow it.
+The **Use in** column under [All fun helpers](#all-fun-helpers) shows the places where each one works.
+
+Most fun helpers draw a new result every time the reply runs, so your results can differ from the examples here.
+The ratings keep the same answer all day.
+If chat shows a helper with its braces, look under [Troubleshooting](#troubleshooting).
+
+## Roll dice
+
+`{fun.dice}` rolls one six-sided die and gives the number.
+Put a number after a colon for a die with that many sides, so `{fun.dice:20}` gives a number from 1 to 20.
+Write the count, a `d` and the sides for more than one die: `{fun.dice:2d6}` rolls two six-sided dice and gives the total, such as `7`.
+
+`{fun.dice.detail:2d6}` shows each roll and then the total, such as `2 + 1 = 3`.
+With one die it shows just the number.
+
+`{fun.dice.emoji}` shows a die face such as `⚄`, and `{fun.dice.emoji:3}` shows three faces in a row.
+
+The highest numbers you can use are under [Limits](#limits).
+
+## Flip, draw and spin
+
+`{fun.coin}` gives `heads` or `tails`, and `{fun.coin.emoji}` puts a coin in front, as in `🪙 heads`.
+`{fun.card}` draws one card from a deck of 52, such as `Q♥` or `10♠`.
+`{fun.roulette}` gives `click`, or `bang` one time in six.
+
+`{fun.rps}` picks a hand, such as `🪨 rock`.
+`{fun.rps.vs:rock}` plays against the hand you give it, which is `rock`, `paper` or `scissors`.
+It gives the bot's hand and the result for your side: `paper — you lose`, `scissors — you win` or `rock — a draw`.
+
+`{fun.slots}` spins three reels from 🍒, 🍋, 🔔, 🍇, ⭐ and 7️⃣, such as `🍒 🍋 🍒`.
+`{fun.slots.win}` then gives `true` when all three reels of that spin match, and `false` when they do not.
+Put it after the spin in the same reply.
+Combined with [the if helper](/reference/templates/if), one reply can spin and answer:
+
+```
+{fun.slots} {if:{fun.slots.win}|JACKPOT!|Better luck next time}
+```
+
+## Ratings that stay the same all day
+
+These helpers give a score that does not change when someone asks again the same day.
+A new day starts at midnight in your channel's time zone, and the scores can change then.
+Capitals do not matter, so `Pizza` and `pizza` get the same score.
+
+`{fun.rate:pizza}` rates the word from 1 to 10, as in `8/10`.
+Every viewer gets the same rating for the same word.
+In a command, `{args}` holds what the viewer types after the command, so `{fun.rate:{args}}` rates whatever they typed.
+
+`{fun.percent:luck}` gives a score from 0 to 100, as in `8%`.
+It also depends on the viewer, so two viewers asking about `luck` get their own scores.
+It needs a trigger that brings a viewer, so it does not work in timers or Discord notifications.
+
+`{fun.love:Alexander|Bo}` gives a love score from 0 to 100 for two names with a pipe between them, as in `22%`.
+The order of the names does not change the score.
+In a command such as `!love @someone`, let two other helpers fill in the names: `{fun.love:{user.display}|{target.displayname}}`.
+[`{user.display}`](/reference/templates/user) is the name of the viewer who typed the command, and [`{target.displayname}`](/reference/templates/target) is the name of the person they typed after it.
+
+`{fun.ship:Alexander|Bo}` blends two names into one: the first half of the first name and the last third of the second.
+It gives `Alexander + Bo = Alexo`.
+The ship name is not random, so the same two names always give the same blend.
+
+## Answer with the 8-ball
+
+`{fun.8ball}` needs a pick list named `8ball` in your channel.
+Make it on the [Random Responses](/reference/commands/pick-lists) page and add your answers to it.
+The helper then gives one answer from that list each time, such as `It is certain`.
+
+The ready-made `!8ball` command keeps its answers in the command itself and does not make this list.
+`{fun.8ball}` reads your channel's lists, so it does not work in a viewer's own text.
+
+## Countdowns, bars and text art
+
+`{fun.countdown:3}` counts down to 1 as `3… 2… 1…`.
+`{fun.meter:60}` draws a bar of 10 blocks with the percent, as in `██████░░░░ 60%`, the same as `{meter}`.
+
+`{fun.flip:table}` flips a table and turns your text upside down: `(╯°□°)╯︵ ǝlqɐʇ`.
+`{fun.unflip}`, `{fun.shrug}` and `{fun.lenny}` always give the same face.
+`{fun.random.emoji}`, `{fun.random.animal}`, `{fun.random.food}` and `{fun.random.color.name}` each pick one from a fixed set.
+
+## Limits
+
+A die has 2 to 1000 sides, and one roll has 1 to 100 dice.
+`{fun.dice.emoji}` shows up to 20 faces, and `{fun.countdown}` starts from 20 at most.
+Above its limit, a helper shows its braces in chat instead of a result.
+
+The random emoji, animal, food and color name each come from a set of 12.
+
+A viewer's own text gets 20 dice at most.
+When a viewer asks for more dice, more faces or a longer countdown there, the bot uses 20.
+
+## Troubleshooting
+
+::Troubleshooting
+
+**Chat shows a fun helper with its braces.**
+The helper got an input it cannot use, such as a word where it wants a number, or a number past its [limit](#limits).
+Correct the input in your reply.
+If you placed another helper inside it, chat shows that one's result between the braces.
+
+**Chat shows `{fun.rate:}` with nothing after the colon.**
+Your reply uses `{fun.rate:{args}}`, and the viewer typed nothing after the command.
+It works when they add a word.
+
+**Chat shows `{fun.love:ViewerOne|}` with one name in it.**
+The viewer typed no name after the command, so there is no second name to score.
+It works when they add one, as in `!love @someone`.
+
+**`{fun.slots.win}` always gives `false`.**
+There is no `{fun.slots}` before it in the same reply.
+Put the spin first.
+
+**Chat shows `{fun.8ball}`.**
+Your channel has no pick list named `8ball`, or the list is empty.
+Make the list or add answers to it on the [Random Responses](/reference/commands/pick-lists) page.
+
+::
+
+## All fun helpers
+
+| Helper | What it gives | Example | Use in |
+| --- | --- | --- | --- |
+| `{fun.8ball}` | One answer from your own pick list named 8ball. With no list of that name, or an empty list, the helper stays as typed | `It is certain` | Commands, event responses, timers, pipelines, Discord, webhooks |
+| `{fun.card}` | Draws a playing card from a deck of 52 | `Q♥` | Commands, event responses, timers, pipelines, Discord, webhooks, viewer text |
+| `{fun.coin}` | Flips a coin: heads or tails | `heads` | Commands, event responses, timers, pipelines, Discord, webhooks, viewer text |
+| `{fun.coin.emoji}` | Flips a coin and shows it with a coin emoji | `🪙 heads` | Commands, event responses, timers, pipelines, Discord, webhooks, viewer text |
+| `{fun.countdown}` | Counts down from your number to 1 (up to 20) | `{fun.countdown:3}` gives `3… 2… 1…` | Commands, event responses, timers, pipelines, Discord, webhooks, viewer text |
+| `{fun.dice}` | Rolls dice and gives the total: one six-sided die, one die with your number of sides (2 to 1000), or several dice like 2d6 (up to 100) | `{fun.dice:20}` gives `5` | Commands, event responses, timers, pipelines, Discord, webhooks, viewer text |
+| `{fun.dice.detail}` | Rolls dice like 2d6 and shows every roll, then the total | `{fun.dice.detail:2d6}` gives `2 + 1 = 3` | Commands, event responses, timers, pipelines, Discord, webhooks, viewer text |
+| `{fun.dice.emoji}` | Shows one die face, or as many as you ask for (up to 20) | `{fun.dice.emoji:3}` gives `⚁ ⚀ ⚂` | Commands, event responses, timers, pipelines, Discord, webhooks, viewer text |
+| `{fun.flip}` | Flips a table and turns your text upside down | `{fun.flip:table}` gives `(╯°□°)╯︵ ǝlqɐʇ` | Commands, event responses, timers, pipelines, Discord, webhooks, viewer text |
+| `{fun.lenny}` | A lenny face | `( ͡° ͜ʖ ͡°)` | Commands, event responses, timers, pipelines, Discord, webhooks, viewer text |
+| `{fun.love}` | A love score from 0 to 100 percent for two names with a pipe between them, the same all day whichever name comes first | `{fun.love:{user.display}\|{target.displayname}}` gives `22%` | Commands, event responses, timers, pipelines, Discord, webhooks, viewer text |
+| `{fun.meter}` | A progress bar with its percent, the same as meter | `{fun.meter:60}` gives `██████░░░░ 60%` | Commands, event responses, timers, pipelines, Discord, webhooks, viewer text |
+| `{fun.percent}` | A percentage for something, the same all day for the same viewer and thing | `{fun.percent:luck}` gives `8%` | Commands, event responses, pipelines, webhooks, viewer text |
+| `{fun.random.animal}` | A random animal with its emoji | `🦊 fox` | Commands, event responses, timers, pipelines, Discord, webhooks, viewer text |
+| `{fun.random.color.name}` | A random color name | `teal` | Commands, event responses, timers, pipelines, Discord, webhooks, viewer text |
+| `{fun.random.emoji}` | A random party emoji from a fixed, safe set | `🎉` | Commands, event responses, timers, pipelines, Discord, webhooks, viewer text |
+| `{fun.random.food}` | A random food with its emoji | `🍕 pizza` | Commands, event responses, timers, pipelines, Discord, webhooks, viewer text |
+| `{fun.rate}` | Rates something from 1 to 10, the same all day for the same thing | `{fun.rate:pizza}` gives `8/10` | Commands, event responses, timers, pipelines, Discord, webhooks, viewer text |
+| `{fun.roulette}` | Pulls the trigger: click, or bang one time in six | `click` | Commands, event responses, timers, pipelines, Discord, webhooks, viewer text |
+| `{fun.rps}` | Picks rock, paper or scissors | `🪨 rock` | Commands, event responses, timers, pipelines, Discord, webhooks, viewer text |
+| `{fun.rps.vs}` | Plays rock, paper, scissors against your choice and says who won | `{fun.rps.vs:rock}` gives `rock — a draw` | Commands, event responses, timers, pipelines, Discord, webhooks, viewer text |
+| `{fun.ship}` | Blends two names, with a pipe between them, into a ship name | `{fun.ship:Alexander\|Bo}` gives `Alexander + Bo = Alexo` | Commands, event responses, timers, pipelines, Discord, webhooks, viewer text |
+| `{fun.shrug}` | A shrug | `¯\_(ツ)_/¯` | Commands, event responses, timers, pipelines, Discord, webhooks, viewer text |
+| `{fun.slots}` | Spins a slot machine with three reels | `🍒 🍋 🍒` | Commands, event responses, timers, pipelines, Discord, webhooks, viewer text |
+| `{fun.slots.win}` | True when the last slot machine spin before it in the same reply matched on all three reels, otherwise false | `false` | Commands, event responses, timers, pipelines, Discord, webhooks, viewer text |
+| `{fun.unflip}` | Puts the table back | `┬─┬ノ( º _ ºノ)` | Commands, event responses, timers, pipelines, Discord, webhooks, viewer text |
+
+Back to [Template helpers](/reference/templates/overview). For the places helpers work, special characters and HTML, read [Variables and templates](/reference/commands/variables-and-templates).

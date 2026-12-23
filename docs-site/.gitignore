@@ -1,0 +1,17 @@
+node_modules/
+dist/
+.astro/
+.yarn/*
+!.yarn/releases
+!.yarn/plugins
+*.log
+# Atlas acceptance results are the audit trail; they belong in git.
+!docs-work/results/*.log
+# NomNomzBot has no Kotlin or Gradle code; the KMP app is gone (2026-10-21).
+*.kt
+*.kts
+*.gradle
+*.gradle.kts
+src/examples-kmp/
+# Built by `yarn build:search` from src/content.
+public/searchIndex.json

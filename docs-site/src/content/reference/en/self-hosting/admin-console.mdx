@@ -1,0 +1,542 @@
+---
+title: Admin console
+description: Watch the health of your own installation, look after its channels and people, and set its platform-wide defaults from the admin console.
+---
+
+The admin console covers your whole installation, where the rest of the dashboard covers one channel.
+**System** shows whether the installation is healthy, and **Tenants** opens the channel that needs your attention.
+
+## Who can open it
+
+Only an administrator of the installation sees the console.
+On your own server, the first account that signs in becomes the administrator, so sign in yourself before you share the address.
+
+### Make another account an administrator
+
+Use this to let a friend help you, or to get in yourself when someone else signed in first.
+On your own server, every administrator can do everything in the console, so only add someone you trust with the whole installation.
+
+The bot recognizes the account by its Twitch ID, the number Twitch gives each account, and not by its name.
+
+1. Open [**People**](/reference/community/people) in the dashboard of your own channel and search for the account's login. If the bot does not know it yet, choose **Look up on Twitch**.
+2. Open the profile and copy the number next to **Twitch ID**, under **Identity** on the **Overview** tab.
+3. Put that number after `INITIAL_ADMIN_TWITCH_ID=` in `.env`.
+4. Start the bot again with the `docker compose` command ending in `up -d` that you [installed it with](/reference/self-hosting/install-with-docker). A plain restart keeps the old value.
+5. Sign in with that account, or sign out and in again. **Platform admin** is now in its account menu.
+
+If you cannot open **People** yourself, ask the person who signed in first to look up your number there.
+
+## Open the console
+
+Open the account menu at the bottom of the dashboard sidebar and choose **Platform admin**.
+The console has its own sidebar, with its pages in the groups **Activity**, **People**, **Safety** and **Configuration**.
+**Exit admin** at the top takes you back to your channel.
+
+Start on [System](#system).
+When every part there says **Healthy**, your installation is running as it should.
+When one channel has a problem, open that channel from [Tenants](#tenants-and-the-channel-console).
+
+Leave the **Safety** and **Configuration** pages alone until you have a reason to change them, because several of them reach every channel at once.
+
+## Activity
+
+These pages show what the installation is doing.
+Most only read.
+**Webhook deliveries** and **Scheduled jobs** let you try something again, and **Event replay** rebuilds data.
+
+| Page | What it shows | What you can do |
+| --- | --- | --- |
+| **Overview** | **Channels**, **Active channels** (those that are live now), **Users**, **System**, **Bot uptime** and **Events today**. It refreshes every 30 seconds. | Read only. The **System** figure here always says "Healthy", so judge health on the [System](#system) page. |
+| **EventSub health** | Whether Twitch is reaching each channel: "Working", "N of M need attention" or "No Twitch subscriptions". **Details** lists each subscription with its state, when it was last confirmed and its last error. | Read only. When a channel says "Re-authorize the channel.", its streamer has to sign in to the bot again. |
+| **Webhook deliveries** | Every outgoing [webhook](/reference/integrations/webhooks-and-event-feeds) delivery: endpoint, event, status, response code, duration, attempt, time sent and error. | **Replay** sends a delivery again as a new attempt. It shows only while the endpoint still exists and is switched on. |
+| **Scheduled jobs** | The pipelines that wait to run or have run: channel, pipeline, state, when it is due, when it ran, and who started it. | **Retry** queues a failed job again as a new run, as long as its pipeline still exists. |
+| **Channel usage** | The latest metering period of each channel, with its usage, **TTS characters** and **Cost**. A usage without a price shows "No price yet". | Read only. |
+| **Error budget** | Webhook delivery per channel over the last 24 hours: attempts, errors, error rate and budget left. A channel that has used it all shows "Budget spent". | Read only. |
+| **Event replay** | The earlier replays, by every operator. | Rebuild a channel's data from its events, as described below. |
+| **Audit log** | Some of the changes operators made, with the operator, permission, channel, reason and outcome (**Allowed** or **Denied**). New entries appear by themselves. See [what it records](#what-the-audit-log-records). | Filter by **Permission**, **Outcome**, **Operator**, **Channel**, **From day** and **To day**. |
+
+### What the audit log records
+
+On your own server, the audit log records these changes:
+
+- a webhook delivery sent again
+- a scheduled job tried again
+- an event replay
+- a change to a feature flag
+- a change to a platform default
+- a new version of system content that you publish
+- a plan you gift to a channel, or a gift you end
+
+Other work in the console leaves no entry there.
+That includes suspending a channel, opening a support session, changing someone's access and looking a person up on **Support**, even where the dashboard says the audit log keeps your reason.
+Setting a channel's own tier, giving the founders badge, adding, drafting or retiring system content and changing the audio library leave none either.
+The hosted bot also records every operator permission check, and marks emergency access as **Break-glass**.
+
+### Replay events
+
+Use a replay when one kind of stored data looks wrong for one channel.
+The bot reads the events it recorded in the period you choose, and rebuilds that data from them.
+
+1. Choose the **Channel** and the **Projection**, which is the kind of data to rebuild.
+2. Choose an **Event type**, or leave it on **All event types**.
+3. Fill in **From** and **To**.
+4. Choose **Count events** to see how many events match. If you change anything above, count again.
+5. Choose **Replay**, read the summary, and confirm with **Replay events**.
+
+When it ends, the page says how many events went into the projection, and the run appears in **Replay history**.
+
+## People
+
+### Tenants and the channel console
+
+**Tenants** lists everyone who joined, newest first: streamers with their channel, and viewers who signed in.
+Search by name, and filter by **Kind** (**Streamer** or **Viewer**), **Status** (**Active**, **Suspended** or **Banned**) and **Live** (**Live** or **Offline**).
+Open a viewer to see their login, platforms, last activity and creation date.
+Open a streamer to reach their channel console.
+
+The console names the channel at the top, with its live state, its status and its tier.
+**Copy link** copies an address that opens the same tab again, which is handy when two of you look at one problem.
+**All tenants** takes you back to the list.
+
+| Tab | What it holds |
+| --- | --- |
+| **Summary** | The runs of the last 24 hours, how many failed, the last failure, and facts such as the owner, the number of members and the reason for a suspension. |
+| **Runs** | Every command, pipeline, script and timer run, newest first. **Show** switches between **All runs** and **Failures only**, and **Pipeline** keeps one pipeline. Open a run to read its steps, how many calls it made and the limit it hit. |
+| **TTS** | The last 50 clips the channel spoke, and for the last 24 hours the number of clips, how many failed and how long the voice service took. |
+| **Connections** | Every platform and integration link of the channel, with its scopes, when its token expires, its last activity and its last problem. Look for **Sign in again**, **Cannot decrypt token** and **Missing scopes**. No token is ever shown. |
+| **Moderation** | The last 50 messages the spam defense judged: the signals, the trust tier, the outcome and the reason. It notes a call a moderator overturned, and what a dry run would have done. The message text is never shown. |
+| **Dispatch** | The last 50 Discord notifications, each **Sent**, **Failed** or **Skipped, already sent**, with the error of a failed one. |
+| **Billing** | The channel's gifted plans, and its invoices on the hosted bot. You can gift a plan here, set the channel's own tier or give it the founders badge. See [Billing](#billing). |
+| **People** | The channel's members, each as **Owner**, **Moderator**, **Member** or **Viewer**. |
+| **Limits** | The limits you set for this channel alone. |
+| **Audit** | The [audit log](#what-the-audit-log-records) entries about this channel. |
+| **Data** | Suspend, export, erase and the other [actions on the whole channel](#act-on-the-whole-channel). |
+
+A failed run names what went wrong: **Limit**, **Timeout**, **Host call error**, **Script error**, **Permission**, **Platform API error** or **Canceled**.
+
+### Limit one channel
+
+To hold one channel back or give it more room, set a limit on its **Limits** tab.
+
+1. Choose **Add limit**.
+2. Type the **Limit key** exactly as it is in the table below.
+3. Enter a whole number as the **Value**, and write a **Reason**.
+4. Set **Expires at** if the limit should end by itself.
+5. Choose **Save limit**. It replaces any earlier limit with the same key.
+
+| Limit key | What the value counts | Without a limit of your own |
+| --- | --- | --- |
+| `custom_commands` | Custom commands | 1500 |
+| `timers` | Timers | 200 |
+| `response_variations_per_trigger` | Different replies for one trigger | 100 |
+| `tts_max_characters` | Text-to-speech characters in one line | The channel's own **Maximum characters**, at most 500 |
+| `tts_monthly_characters` | Text-to-speech characters in a calendar month | No limit |
+| `sandbox_exec_ms` | Script running time in a month, in milliseconds | 600000, which is 10 minutes |
+| `sound_clip_storage_bytes` | Storage for sound clips, in bytes | 104857600, which is 100 MB |
+| `channel_asset_storage_bytes` | Storage for the channel's other files, in bytes | 104857600, which is 100 MB |
+
+The last column is for a channel on your own server without a gifted plan.
+Your own channel, as the owner of the installation, has no limit on script running time.
+The storage limits do count for it.
+For `tts_max_characters`, the lower of your limit and the channel's own setting counts, so a value above 500 changes nothing.
+Choose the cross beside a limit to give the channel that normal allowance back.
+
+### Act on the whole channel
+
+The people of a suspended channel see that it is suspended, since when and why.
+Write the justification for a suspension as something they may read.
+
+The actions are on the **Data** tab.
+All of them except **Export data** ask for a justification.
+
+| Action | What happens |
+| --- | --- |
+| **Suspend** | The bot stops serving the channel until you reinstate it. You choose the new status, **Suspended** or **Banned**. You cannot suspend your own channel; another operator has to. |
+| **Reinstate** | The bot serves the channel again. It takes the place of **Suspend** on a channel that is not active. |
+| **Begin access** | Opens a support session on the channel that ends at the time you set in **Expires at**. **Break glass (emergency access)** marks it as an emergency. The channel gets a notice about it. |
+| **Re-run migrations** | Applies every database upgrade that is still missing. All channels share one database, so this reaches the whole installation and not only this channel. |
+| **Export data** | Downloads the channel's data as a JSON file. |
+| **Erase channel** | Removes the channel and its data. The dialog counts what goes and says for how many days it can be restored. After that it is gone for good. |
+
+You can also give the people of a suspended channel a way to reach you.
+On the **Tenants** page, fill in the **Support page address** under **Support contact** and choose **Save address**.
+They then get a **Contact us** button to that page.
+Without it, they are told to ask the people who run the bot.
+
+### Act as someone
+
+When a streamer or moderator reports something you cannot see yourself, you can use the dashboard as that person.
+Everything you do is real: a setting you change is changed for them.
+
+1. Choose **Act as** in the channel console. You can also choose **Act as** under **Act as someone** on the **Access** page, and pick the **Channel** first.
+2. Write the **Reason**.
+3. Choose how long: 30 minutes, 1 hour, 2 hours or 4 hours.
+4. Pick the **Person**. The channel's owner is chosen for you.
+5. Confirm.
+
+While you act as them, a bar at the top says "Acting as" and their name.
+Choose **Exit** in that bar to stop.
+You return to the admin page you came from, and the same happens when the time runs out.
+The bot keeps your reason with the session, and the channel gets a notice that someone acted as one of its people.
+
+### Support
+
+**Support** is the help desk view of one person.
+Write a reason first, because the search stays closed without one, then search for the person.
+You see who they are and when they were last seen, with their username, platform and Twitch ID.
+Below that are their community, moderation and trust standing, their history, and the commands and pipelines their channel built.
+You cannot change anything here.
+
+## Safety
+
+### Spam defaults
+
+**Spam defaults** holds the values every new channel starts with for [spam defense](/reference/moderation/spam-defense).
+A channel that never changed a setting keeps following them, so one edit here moves all of those channels at once.
+The settings are the same as on the channel's own page, and each one says what it costs you.
+**Guarantees with no switch** lists what the spam defense always does, whatever you set.
+Nothing changes until you choose **Save defaults**.
+
+### Trust and safety
+
+**Trust and safety** is for accounts that need a human decision.
+Write a **Reason for access** first, because nothing loads until you do.
+
+- **Review queue** holds the automatic account actions that wait for you. **Overturn** reverses the action on the real account. **Keep action** leaves it as it is, and also teaches the spam defense of every channel to act on messages like that one.
+- **Cross-channel signals** lists accounts flagged in two or more channels.
+- **Network blocks** lists the accounts you blocked across channels. **Lift**, then **Lift block**, unbans the account in the channels the block touched.
+
+A network block bans the account only in channels whose streamer switched on **Ban here** under **Network blocks** on their [Federation page](/reference/moderation/linked-channels).
+That switch is off by default.
+The block also signs the account out of the bot, stops it from signing in again until you lift the block, and revokes the API keys it made for good.
+
+To block an account:
+
+1. Search for it by name under **Account to block**. An account without a Twitch link cannot be blocked this way.
+2. Write the **Reason**.
+3. Choose **Preview block** to see how many channels it would be banned in right now.
+4. Choose **Apply block** and confirm. The bans happen right away.
+
+### Data requests
+
+**Data requests** lists the erasure, export and opt-out requests people made about their data.
+Filter by status and type.
+A person shows as a code, never by name.
+
+When an erasure failed, you can run it again.
+An erasure cannot be undone.
+Choose **Retry** to see how much it erases, then **Retry erasure**.
+
+Read [Your data and privacy](/reference/settings/your-data-and-privacy) for the channel side of these requests.
+
+## Configuration
+
+### System
+
+Your installation is healthy when every part under **Service health** says **Healthy**.
+A part with a problem says **Degraded** or **Unhealthy**, and the list updates by itself.
+
+| Part | What Healthy tells you |
+| --- | --- |
+| **Bot API** | The server answers the dashboard and the bot. |
+| **Database** | The bot can reach the database that stores every channel and setting. |
+| **Cache** (lite setup) or **Shared cache** (full setup) | The fast storage for live data works. |
+| **Database upgrades** | The database matches this version of the bot. |
+| **Twitch events** | Twitch is sending the bot its live events, such as follows and raids. |
+| **Twitch events after an update** | The bot has taken over the Twitch events after its last start. |
+| **Restart in progress** | The bot is running normally and is not shutting down. |
+| **Twitch bot account** | The bot account is signed in and can speak in chat. |
+| **disk** | The data disk has at least 10 GB free and is less than 80% full. |
+
+Below the list are the running version, its uptime, and its memory and processor use, followed by today's events, the live channels and the known users.
+The **Updates** card checks GitHub every few hours for a newer stable release; see [Updates](/reference/self-hosting/updates).
+
+#### Rotate the encryption key
+
+Use this to change an `ENCRYPTION_KEY` that you set yourself.
+If you left it empty, there is no previous key to enter, so leave it as it is.
+
+**Rotate encryption key** moves every stored data key from your previous encryption key to a new one.
+The server has to run with the new key before you choose it.
+From that restart until the rotation is done, the bot cannot read the secrets it saved.
+If the server runs a different key than the new one you enter, the bot's tokens become invalid and the bot must be authorized again.
+
+1. Copy the current value of `ENCRYPTION_KEY` in `.env` to a safe place. This is your previous key.
+2. Make a new random value, as in [Start full by hand](/reference/self-hosting/install-with-docker#start-full-by-hand), and put it after `ENCRYPTION_KEY=` in `.env`.
+3. Start the bot again with the `docker compose` command ending in `up -d`. A plain restart keeps the old value.
+4. Choose **Rotate encryption key**.
+5. Enter the **Previous key** and the **New key**.
+6. Choose **Rotate key**.
+
+The result says how many keys were moved, were already current or failed.
+A key that neither of the two can open is listed and left as it was.
+Running it a second time changes nothing.
+Keep `ENCRYPTION_KEY` somewhere safe, and leave it alone during an [update](/reference/self-hosting/updates).
+
+### Feature flags
+
+A flag switches a feature on or off for every channel.
+Choose **New flag** to make one, or pick a flag to edit it.
+
+| Field | What it does |
+| --- | --- |
+| **Key** | The name the bot knows the flag by. You cannot change it after you create the flag. |
+| **Description** | A note for you. |
+| **On for every channel** | Turns the feature on or off. |
+| **Rollout share (percent)** | Lets the flag reach only part of the channels, from 0 to 100. |
+| **Lowest tier that gets it** | Leaves out channels below a plan. Channels on your own server count as **Base**, so a higher plan here leaves out every channel without a [gifted plan](#billing). |
+| **Consent the channel must give first** | Is saved with the flag as a note. It leaves out no channel. |
+| **Only in this deployment mode** | Leave it empty on your own server. The bot counts your channels as hosted, so a flag limited to self-hosted reaches none of them. |
+
+When you choose **Save changes**, **Who this reaches** counts every active channel without an override of its own.
+The count does not apply the rollout share, the lowest tier or the deployment mode, so the flag can reach fewer channels.
+**Save flag change** makes the change real.
+
+One channel can differ from the rest.
+Under **Channel overrides**, enter the **Channel ID**.
+Switch **Force the flag on for this channel** on to give that channel the feature.
+Leave the switch off to take the feature away from it.
+You can add a **Reason** and an **Ends at** time.
+**Save override** makes that channel ignore the flag's own state until you remove the override or it ends.
+
+### Providers
+
+**Providers** holds the OAuth apps of the services you connect, such as Twitch, Spotify and Discord.
+Each shows where its client ID and secret come from: **Stored** here, **Environment**, or **Not set**.
+
+Choose **Edit** to enter a **Client ID** and a **New client secret**.
+YouTube also has a **New API key**, and Discord a **New bot token**.
+The bot stores a secret sealed and never shows it again, so keep your own copy.
+An empty box leaves that value as it is.
+**Clear stored**, then **Clear now**, removes every stored value for the provider, and the bot then uses the environment.
+
+### Content
+
+**System content** manages the ready-made items channels can install: commands, widgets, pipelines, code scripts, event responses, timers, rewards, random responses and sound clips.
+Filter by **Kind** and open an item to see how many copies are installed, how many are behind the current version and how many a channel edited.
+
+Choose **New definition** to add an item.
+Give it a **Kind**, a **Key**, a **Display name** and a **Description**, fill in its content, and choose **Create**.
+Most kinds have the same editor a channel uses, and **Edit JSON** shows the raw content.
+
+To change an item, publish a new version:
+
+1. Open the item, choose **Draft new version**, make your changes and choose **Save draft**.
+2. Pick the draft and choose a **Publish mode**.
+3. Choose **Preview** to see how many channels it touches and how many it skips.
+4. Choose **Publish**. The page then says how many channels were updated.
+
+| Publish mode | What channels get |
+| --- | --- |
+| **Publish as new** | Nothing right away. The version becomes the current one, and installed copies stay as they are. |
+| **Update copies nobody edited** | The new version in every copy they never edited. Edited copies are skipped. |
+| **Force** | Nothing: the bot [refuses a force publish](#troubleshooting) from this page. The mode stands for the new version in every copy, with the edits of channels lost. |
+
+**Retire** stops an item being offered.
+Installed copies keep running, and nothing in any channel changes.
+
+The **Audio library** holds the sound files that sound clips here use.
+**Upload audio** takes an mp3, ogg or wav file of up to 10 MB and 3 minutes.
+You can delete a file once no item uses it, and channels that already installed the sound keep their copy.
+
+### Access
+
+**Access** shows who holds platform access, and it is where you take that access away.
+**Principals** lists the people and service accounts, and **Roles** shows which permissions each role gives.
+Under **Act as someone**, the **Act as** button starts a [session as one person](#act-as-someone).
+
+You cannot add a person here.
+To let a friend help you run the installation, [make their account an administrator](#make-another-account-an-administrator), and they appear in the list after they sign in.
+They can then do everything you can, because roles limit nobody on your own server.
+
+If the person's Twitch ID is in `INITIAL_ADMIN_TWITCH_ID`, take it out and start the bot again with `up -d` first.
+Otherwise they become an administrator again at their next sign-in.
+To stop someone, choose **Deactivate** and then **Deactivate principal**.
+**Reactivate** gives the access back right away, without a question.
+**Hide inactive principals** leaves deactivated people out of the list.
+
+The role controls only change what someone may do on the hosted bot:
+
+- **Assign role** asks for a **Role**, and optionally when it **Expires** and a **Reason**. Leave **Expires** empty for no end date.
+- The cross on a role removes it, after you confirm with **Revoke role**.
+
+### Platform bot
+
+The shared bot account speaks for every channel that has no bot of its own.
+The page shows its state: **Never connected**, **Connected and working** or **Connected, token unusable**.
+A channel with its own [white-label bot](/reference/settings/white-label-bot) is not affected when you replace it.
+
+1. Write a **Reason** and choose **Preview channels** to see how many channels speak through it.
+2. Choose **Reconnect for N channels**.
+3. Choose **Open Twitch**, sign in there as the new bot account and enter the code the page shows.
+4. Wait on the page until Twitch confirms it.
+
+### Platform defaults
+
+These are the values a channel follows until it sets its own.
+A change reaches every channel that has no setting of its own.
+
+| Panel | What you set |
+| --- | --- |
+| **Action roles** | The lowest role that may do each action. |
+| **Built-in replies** | The wording of each reply of the [built-in commands](/reference/commands/built-in-commands). **Use the shipped wording** goes back to the original. |
+| **Event responses** | Whether the bot responds to each event, its message, and whether it also speaks it. See [event responses](/reference/automation/event-responses). |
+| **Text-to-speech voice** | The voice for channels that picked none. See [text-to-speech](/reference/audio/text-to-speech). |
+
+1. Choose **Edit**, or **Change voice** for the voice, and pick a value.
+2. Read how many channels it changes and how many keep their own setting.
+3. If the page shows "I understand this lowers a protected default for every channel above.", tick it. You see it for every change to the role of a protected action, also when you raise it.
+4. Choose the apply button, which names the number of channels, such as **Apply to 12 channels**.
+
+Roles run from **Everyone**, **Twitch subscribers**, **VIPs**, **Artists**, **Moderators**, **Lead moderators** and **Editors** up to **The broadcaster**.
+An action you changed is marked **Changed**, with the shipped default next to it.
+
+## Billing
+
+Nobody pays for a plan on your own server, so the sidebar has no **Billing** page.
+Invite codes and prices exist only on the hosted bot.
+
+Your channels still get what the **Base** plan allows.
+That means the [limits on scripts and storage](#limit-one-channel), and no bot account of their own.
+To change a single limit, [set it on the channel](#limit-one-channel).
+
+To give one channel a larger plan, gift it one:
+
+1. Open the **Billing** tab in its channel console and choose **Gift a plan**.
+2. Pick **Pro** or **Premium** as the **Tier**.
+3. Enter the number of **Months**, or switch on **Forever**, and write a **Reason**.
+4. Choose **Review changes**, then **Apply grant**.
+
+The gift appears on the same tab, where **End now** takes it back.
+
+Running it for yourself, your friends and your community is free. You may not earn money with it: no selling it, and no paid hosting or paid service built on it.
+
+### Set a channel's own tier
+
+A gift sits on top of the tier a channel already has, and that is the better choice for most channels because you can end it.
+**Grant tier** on the same tab changes the channel's own tier instead.
+It asks for no reason or length, and the tier stays until you grant another one.
+
+1. Choose the tier under **Pick a tier**.
+2. Choose **Grant tier**, then **Apply grant**. The new tier counts right away.
+
+**End now** does not undo this, because no gift is made.
+To go back, grant **Base** the same way.
+While a channel also has a gift, the higher of the two tiers counts.
+
+### Give the founders badge
+
+**Grant founders badge**, then **Apply grant**, marks the channel as a founder and changes none of its limits.
+The console has no button to take the badge back.
+The streamer sees the badge on their own **Billing** page, and that page exists only on the hosted bot.
+
+## Channel diagnostics
+
+Your own monitoring can read the same facts as the channel console, through the bot's API and as a signed-in administrator.
+Ask for one channel and name the sections you want: `summary`, `runs`, `tts`, `connections`, `moderation`, `dispatch` or `eventsub`.
+Without a name you get all of them.
+You can narrow the runs to failures or to one pipeline, and read a single run with its steps.
+
+An unknown section name is refused with a list of the ones that exist.
+A channel or run that does not exist is reported as not found, and someone who is not an administrator is refused.
+The [developer overview](/reference/code/overview) links to the list of API addresses.
+
+## Troubleshooting
+
+::Troubleshooting
+
+**Follows, subscriptions or other Twitch events stopped for one channel.**
+Under **Activity**, open **EventSub health** and find the channel.
+If it says "Re-authorize the channel.", ask the streamer to sign in to the bot again.
+If it says "N of M need attention", open **Details** and read the last error.
+If it says "Working", open the streamer in **Tenants** to reach their channel console, and look at its **Connections** tab for a sign-in problem.
+Then open the **Runs** tab and set **Show** to **Failures only** to find a command or pipeline that failed.
+
+::
+
+::Troubleshooting
+
+**Twitch events stopped for every channel.**
+Open **System** and look at **Twitch events** and **Twitch bot account**.
+If the bot account is the problem, reconnect it on **Platform bot**.
+
+::
+
+::Troubleshooting
+
+**The account menu has no Platform admin.**
+The item hides while you view as another role, so go back to your own view first; see the [dashboard tour](/reference/getting-started/dashboard-tour).
+If it is still missing, your account is not an administrator.
+[Make it one](#make-another-account-an-administrator), then sign in again.
+
+::
+
+::Troubleshooting
+
+**A feature flag reaches fewer channels than Who this reaches says.**
+The count does not apply the rollout share, the lowest tier or the deployment mode.
+Check those three fields on the flag.
+
+::
+
+::Troubleshooting
+
+**An admin page is missing, or its address opens the home page.**
+**Billing** is always missing on your own server.
+On the hosted bot, a page is missing when your role does not include it, and another administrator can give you a role that does on **Access**.
+
+::
+
+::Troubleshooting
+
+**The disk part on System says Degraded.**
+The data disk has less than 10 GB free or is at least 80% full.
+Clear old images or logs before it fills.
+
+::
+
+::Troubleshooting
+
+**Platform bot says "The reconnect did not start. Check the reason and try again."**
+A channel may have joined, left or got its own bot since you chose **Preview channels**, and the bot then refuses the old number.
+Reload the page, write the **Reason** again, choose **Preview channels** and continue with the new number.
+
+::
+
+::Troubleshooting
+
+**A channel cannot connect its own bot account.**
+The **Base** plan, which every channel on your own server starts with, does not include one.
+Gift the channel **Pro** or **Premium**, as [Billing](#billing) describes, and let the streamer try again.
+
+::
+
+::Troubleshooting
+
+**Force publish is refused.**
+The bot asks for a publish note with a force publish, and the page has no field for one.
+Use **Update copies nobody edited** instead. Copies a channel edited stay as they are.
+
+::
+
+::Troubleshooting
+
+**A block preview says 0 channels.**
+No channel that knows this account has switched on **Ban here**.
+Ask the streamers who want the ban to switch it on, then preview again.
+If you apply the block anyway, a channel that switches it on later bans the account when it next chats there.
+
+::
+
+::Troubleshooting
+
+**Access warns "You lose this access in your own session."**
+The page shows this when you change your own account.
+On your own server a role change does not take your access away, and the bot refuses to deactivate the account you are using.
+
+::
+
+## Related pages
+
+- [First-run setup](/reference/self-hosting/first-run-setup)
+- [Updates](/reference/self-hosting/updates)

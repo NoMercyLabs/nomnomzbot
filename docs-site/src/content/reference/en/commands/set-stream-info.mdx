@@ -1,0 +1,221 @@
+---
+title: Set stream info
+description: Change the stream title, category, tags, language, content labels and branded content from a pipeline step or a script.
+---
+
+**Set stream info** is a pipeline step that changes your stream: the title, the category, the tags, the stream language, the content labels and the branded-content mark.
+Put it in a [pipeline](/reference/commands/pipelines), and whatever starts that pipeline can change the stream: a chat command, a timer or an event response.
+You find it in the pipeline editor under **Stream** in **Steps to add**.
+
+Every field is optional, and a field you leave empty keeps its current value on the stream.
+So a step with only a title changes the title and leaves everything else alone.
+
+## Before you start
+
+The step changes the stream of the channel that owns the pipeline, whoever typed the command.
+It uses that channel's own connection, which needs permission to change the stream.
+Without that permission the run fails and says so; see [Troubleshooting](#troubleshooting).
+All the fields work on Twitch.
+On YouTube the step changes only the title, and on Kick it cannot change anything today; [On Kick and YouTube](#on-kick-and-you-tube) explains both.
+
+Anyone who can start the pipeline can rename your stream, so limit who can start it.
+For a command, you do that with **Who can use it** on the command itself, because the step has no such setting.
+A new command starts at **Everyone**; [Cooldowns and permissions](/reference/commands/cooldowns-and-permissions#set-who-can-use-a-command) explains the roles.
+
+## Change the title with a !title command
+
+This makes a `!title` command that sets the title to whatever follows the command in chat.
+It leaves every other field alone.
+
+1. Open **Pipelines**, choose **New pipeline**, type a name in **Name** and choose **Make pipeline**.
+2. Choose **Add a step at the end**, then choose **Set stream info** under **Stream**.
+   Its fields open in **Step details**.
+3. Write `{args}` in **Title**.
+   `{args}` fills in with the words after the command, so `!title Chill games and chat` sets the title to "Chill games and chat".
+   [Variables and templates](/reference/commands/variables-and-templates) lists the other values you can use.
+4. Leave the other fields empty, and choose **Save** above the steps.
+5. Open **Commands**, choose **New command**, and type `title` as the name.
+   Set **Reaction** to **Actions**, pick your pipeline, and choose **Create command**.
+   [Pipelines](/reference/commands/pipelines#connect-it-to-a-command) covers this part in full.
+6. In the editor of the new command, set **Who can use it** to **Moderators** or **Only you**, and choose **Save changes**.
+   Until you save, every viewer can use the command.
+
+Now type `!title` followed by a new title in chat.
+The stream title changes on the platform.
+
+## Set up the start of a stream
+
+One step can set several things at once, for a command such as `!start`.
+The tags you set replace all of the current tags, so list every tag you want to keep.
+
+1. Open **Pipelines**, choose **New pipeline**, type a name in **Name** and choose **Make pipeline**.
+2. Choose **Add a step at the end**, then choose **Set stream info** under **Stream**, and write the title in **Title**.
+3. In **Category**, search for the game or category by name and pick it from the list.
+4. Under **Tags**, choose **Add an item** once for each tag and type it.
+5. Choose **Save** above the steps.
+6. Open **Commands**, choose **New command**, and type `start` as the name.
+   Set **Reaction** to **Actions**, pick your pipeline, and choose **Create command**.
+7. In the editor of the new command, set **Who can use it** to **Moderators** or **Only you**, and choose **Save changes**.
+   Until you save, every viewer can use the command.
+
+A live run changes your real stream at once: the title, the category and the tags.
+A dry run only records the step and changes nothing on the stream; [Pipelines](/reference/commands/pipelines#check-it-with-a-dry-run) explains the difference.
+To test the step for real, open the pipeline in the pipeline editor.
+Select **Run live** in **How to run** above the steps, and choose the **Run live** button beside it.
+**Run this pipeline live?** opens; choose **Run now**.
+After the live run, the step's result reads "stream info updated", and the new title, category and tags show on your channel.
+
+## What each field takes
+
+Fill in at least one field, because a step with every field empty fails.
+
+| Field | What you enter | Empty means |
+| --- | --- | --- |
+| **Title** | The new stream title, up to 140 characters on Twitch and 100 on YouTube. Words in braces, such as `{args}`, fill in from the run, and spaces at the start and end are cut. | The title stays as it is. |
+| **Category** | The game or category. Search for it by name and pick it from the list. | The category stays as it is. |
+| **Tags** | The tags to set, one per item. Up to 10 tags, each up to 25 characters, with no spaces or special characters. | The tags stay as they are. |
+| **Language** | The language you stream in. Search by its name or its code, such as English or `en`. Pick **Other** for a language without a code. | The language stays as it is. |
+| **Labels on** | The content labels to switch on. | The labels stay as they are. |
+| **Labels off** | The content labels to switch off. | The labels stay as they are. |
+| **Branded content** | **On** marks the stream as having paid promotion, such as a sponsor. **Off** clears the mark. | The mark stays as it is. |
+
+### Content labels
+
+**Labels on** and **Labels off** each pick from six labels: **Politics and sensitive social issues**, **Drugs or alcohol**, **Sexual themes**, **Violent or graphic scenes**, **Gambling** and **Strong language**.
+Only the labels you pick change; every other label keeps its current setting.
+A label cannot be in both lists.
+
+The mature-game label is not on the list.
+Twitch sets that one from the category, so it changes when you change the category.
+
+## Change the stream from a script
+
+A code script runs the same step with `NomNomz.api.actions.invoke`, under the name `set_stream_info`.
+In a script the call returns its result directly, so it needs no `await`.
+It takes the same seven fields, all optional: `title`, `category`, `tags`, `language`, `labels_on`, `labels_off` and `branded_content`.
+
+```js
+const result = NomNomz.api.actions.invoke('set_stream_info', {
+  title: 'Chill games and chat',
+  category: 'Just Chatting',
+  tags: ['Chill', 'Cozy'],
+});
+```
+
+A call can set a single field, for example only `{ language: 'nl' }`.
+The label names are the ones Twitch uses: `DebatedSocialIssuesAndPolitics`, `DrugsIntoxication`, `SexualThemes`, `ViolentGraphic`, `Gambling` and `ProfanityVulgarity`.
+`branded_content` takes `'on'` or `'off'`.
+Send the exact name of a category, because on Twitch any other name takes the first result of Twitch's category search.
+
+An overlay widget makes the same call with `await NomNomz.actions.invoke('set_stream_info', { ... })`.
+In a widget the call returns a promise, so it needs `await`.
+[Widgets, actions and templates](/reference/code/sdk-widgets-actions-templates#run-a-pipeline-action) explains the result, the permission a script needs, and the other actions.
+
+## On Kick and YouTube
+
+The step uses the platform the channel is connected to, and a platform that cannot take a field says so in the failure text.
+It never applies the change to another platform.
+
+On YouTube, the step changes only the title, and only while you are live, because YouTube keeps the title on the live broadcast.
+Each other case fails with its own message:
+
+- Offline: "The channel is not live — YouTube titles are set on the active broadcast."
+- A title over 100 characters: "YouTube broadcast titles are capped at 100 characters."
+- A category or tags: "YouTube live streams have no category or tags to set — only the title can be changed."
+- A language, content labels or branded content: "YouTube live streams have no Twitch-style content labels to set."
+
+On Kick, the step cannot change the stream today, because the bot's Kick connection does not include the permission to do that.
+Change the title and category on Kick itself.
+A step that runs on a Kick channel fails with one of these messages:
+
+- A title or a category: "The Kick connection is missing the required scope."
+- Tags: "Kick channels have no stream tags to set."
+- A language, content labels or branded content: "Kick channels have no content labels to set."
+
+## Troubleshooting
+
+::Troubleshooting
+
+**The run fails with "set_stream_info needs at least one of a title, a category, tags, a language, content labels or branded content".**
+Every field was empty when the step ran, so nothing was sent.
+Fill in at least one field.
+If **Title** holds only `{args}`, the command was typed with nothing after it, so type it again with a title.
+Empty items under **Tags** do not count as a value.
+
+**The tags did not change.**
+Every item under **Tags** is empty, and the step skips empty items.
+Type a tag in at least one of them.
+
+**Add an item does nothing under Tags.**
+The list already has 10 tags, which is the most the step takes.
+Remove one before you add another.
+
+**The run fails with "set_stream_info takes at most 10 tags".**
+A script sent more than 10 tags.
+Send 10 or fewer.
+
+**The run fails with "set_stream_info tags are at most 25 characters long".**
+The message names the tag that is too long.
+Shorten it.
+
+**The run fails with "set_stream_info language must be a language Twitch takes".**
+The message names the value that was given.
+Pick the language from the list in **Language**, or send a code such as `en`, `asl` or `other`.
+
+**The run fails with "set_stream_info cannot set the content label".**
+The message names the label and lists the six labels that can be set.
+Use one of those.
+
+**The run fails with "is in both the on list and the off list".**
+The named label is in **Labels on** and in **Labels off**.
+Remove it from one of them.
+
+**The run fails with "set_stream_info branded_content must be 'on' or 'off'".**
+A script sent another value.
+Send `'on'`, `'off'`, or leave the field out.
+
+**The run fails with "set_stream_info is missing a permission".**
+The channel's connection does not have the permission this step needs.
+On Twitch, open **Integrations** in **Settings** and choose **Grant permissions** in the notice at the top, as [Missing Twitch permissions](/reference/integrations/integrations-page#missing-twitch-permissions) shows.
+
+**The run fails with "Twitch rejected the token.", "Twitch rejected the token after refresh." or "Stored token could not be read."**
+The bot's Twitch sign-in no longer works, so running the step again does not help.
+Ask the channel owner to open **Integrations** in **Settings**, choose **Reconnect** on the **Twitch** row and sign in again.
+[Integrations page](/reference/integrations/integrations-page#twitch) shows the steps.
+The row can still read **Connected** while the sign-in is broken.
+
+**The run says "stream info updated", but the category did not change.**
+On Twitch, the category name found no result in Twitch's category search, so the step left the category as it was and set the other fields.
+Pick the category from the list in **Category**, or send its exact name from a script.
+
+**The run fails with "Twitch request failed (400)".**
+Twitch refused the change, and the message does not say why.
+Check the title first: Twitch refuses one over 140 characters, so make it shorter.
+If the step sets tags, check those next, because Twitch refuses a tag with a space or a special character, and a tag that its AutoMod filter rejects.
+If **Category** is the only field you set, Twitch's search may not have found that name, so pick the category from the list.
+
+**The run fails with "No usable YouTube token on the primary channel." or "The YouTube connection is missing the required scope."**
+The bot's YouTube sign-in no longer works, or it lacks the permission to change the title.
+Connect YouTube again: choose **Reconnect** on the YouTube row, as [Renew a service](/reference/getting-started/connect-platforms#renew-a-service) shows.
+
+**The run fails with "The YouTube API quota has been exhausted for this connection."**
+Google allows the bot a fixed number of YouTube requests per day, and today's are used up.
+Change the title on YouTube itself, or run the step again after midnight Pacific time.
+
+**The run fails with "The Kick connection is missing the required scope.", "No usable Kick token for this channel." or "Kick is temporarily unavailable."**
+The step cannot change a Kick channel today, so running it again or connecting Kick again does not help.
+Change the title on Kick itself.
+
+**The run fails with another message.**
+If the message names a limit or a field the platform does not take, change that field first.
+Otherwise the platform did not accept the change, so run the step again after a moment.
+Another number in "Twitch request failed" is the error code Twitch sent back.
+
+::
+
+## Related pages
+
+- [Pipelines](/reference/commands/pipelines)
+- [Cooldowns and permissions](/reference/commands/cooldowns-and-permissions)
+- [Variables and templates](/reference/commands/variables-and-templates)
+- [Widgets, actions and templates](/reference/code/sdk-widgets-actions-templates)

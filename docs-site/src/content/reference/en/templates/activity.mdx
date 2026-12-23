@@ -1,0 +1,174 @@
+---
+title: Chat activity helpers
+description: The activity helpers for chat speed, who is chatting now, stream and daily totals, and the top or a random chatter.
+---
+
+The `{activity.*}` helpers read your channel's chat at the moment the reply goes out.
+They work in a command reply, an event response, a timer, a pipeline step, a Discord notification and a webhook body.
+They do not work in a viewer's own text, even with **Viewer Templates** on in [Features](/reference/settings/features).
+If you have not used braces in a reply yet, read [Variables and templates](/reference/commands/variables-and-templates) first.
+
+Pick the period first.
+For someone who is chatting right now, use the helpers in [Who is chatting right now](#who-is-chatting-right-now).
+For the person who talked most all stream, use the helpers in [Your latest stream](#your-latest-stream).
+
+When a helper has nothing to show, it prints as you typed it, braces and all.
+Each platform's chat is counted on its own, so a command typed in YouTube chat counts only your YouTube chat.
+For events, timers and notifications, see [Which chat is counted](#which-chat-is-counted).
+
+## Who is chatting right now
+
+To name someone who is in chat now, rather than whoever talked most over a long stretch, pick from the last few minutes:
+
+```
+{activity.random.recent:5}, you have been chosen!
+```
+
+This gives `ViewerTwo, you have been chosen!`.
+The `5` is the number of minutes to look back.
+You can use any whole number from 1 to 60.
+When nobody chatted in those minutes, the reply shows `{activity.random.recent:5}` as typed, so give a quiet chat a longer window.
+
+| Helper | What it gives | Example |
+| --- | --- | --- |
+| `{activity.mpm}` | Messages in the last minute. With minutes, the average per minute over that many minutes, rounded to a whole number | `{activity.mpm:5}` gives `18` |
+| `{activity.messages.hour}` | Messages in the last 60 minutes | `1,080` |
+| `{activity.chatters.active}` | Different people who chatted in the number of minutes you give. It needs that number | `{activity.chatters.active:10}` gives `12` |
+| `{activity.random.recent}` | One person picked at random from those who chatted in the number of minutes you give. Everyone has the same chance, however many messages they sent. It needs that number | `{activity.random.recent:5}` gives `ViewerTwo` |
+| `{activity.top.hour}` | The person who sent the most messages in the last 60 minutes | `ViewerTwo` |
+| `{activity.last.chatter}` | The last person who chatted in the last 60 minutes, other than the person who set off the reply | `ViewerTwo` |
+
+Only `{activity.last.chatter}` skips the person who set off the reply.
+The other helpers can name them, so someone who uses your command can be picked at random too.
+In an event response, the person who set it off is the viewer the event is about, such as a new follower.
+A timer has nobody behind it, so there `{activity.last.chatter}` names the last person who chatted.
+
+## Your latest stream
+
+These helpers count the saved chat of your latest stream: the one you are live in now, or the last one when you are offline.
+People who are banned in your channel are left out.
+Before your first stream, they print as typed.
+
+| Helper | What it gives | Example |
+| --- | --- | --- |
+| `{activity.messages.stream}` | Messages in the stream | `2,430` |
+| `{activity.top.stream}` | The person who sent the most messages, with their count in brackets | `ViewerOne (140)` |
+| `{activity.top.list}` | The top chatters, each name followed by its count after a space, separated by commas. It needs how many people to list | `{activity.top.list:3}` gives `ViewerOne 140, ViewerTwo 96, ViewerThree 40` |
+
+`{activity.top.stream}` puts the count in brackets and `{activity.top.list}` does not, so pick the one whose shape fits your sentence.
+The list shows at most 5 people.
+
+## What the bot has counted live
+
+These helpers read what the bot holds right now, not the saved chat of a stream.
+`{activity.chatters.now}` and `{activity.chatters.lurkers}` ask Twitch who is in chat, so use them only in replies for Twitch.
+
+| Helper | What it gives | Example |
+| --- | --- | --- |
+| `{activity.chatters.now}` | People connected to your Twitch chat right now, as Twitch counts them | `51` |
+| `{activity.chatters.unique}` | Different people who have chatted since your stream went live | `33` |
+| `{activity.chatters.lurkers}` | People in chat who have not chatted: the Twitch count minus `{activity.chatters.unique}`, never below 0 | `18` |
+| `{activity.commands.stream}` | Commands that ran successfully since the bot joined your chat | `88` |
+| `{activity.last.message.ago}` | How long since the last message that starts with your command prefix or runs one of your commands | `4s`, `3m 12s` or `1h 5m` |
+
+Use `{activity.last.message.ago}` outside a command reply, such as in a timer.
+In a command reply it gives about `0s`, because the command that was just typed is the last message it counts.
+
+`{activity.commands.stream}` does not start again with a new stream.
+See [When the live counts start again](#when-the-live-counts-start-again).
+
+## Today and the last 90 days
+
+These helpers read the bot's saved chat history.
+
+| Helper | What it gives | Example |
+| --- | --- | --- |
+| `{activity.messages.today}` | Messages today, or `0` when nobody has chatted yet | `2,610` |
+| `{activity.top.today}` | The person who sent the most messages today | `ViewerOne` |
+| `{activity.top.today.count}` | How many messages that person sent today | `140` |
+| `{activity.busiestHour}` | The hour of the day with the most messages over the last 90 days, in your channel time zone, on the 24-hour clock | `21:00` |
+| `{activity.busiestDay}` | The day of the week with the most messages over the last 90 days, in your channel's language | `Friday` |
+
+Your channel time zone is the **Timezone** setting on **Bot basics**, in the **Commands and language** card.
+UTC is used when none is set.
+
+## Which chat is counted
+
+No helper here adds your platforms together.
+A command reply counts the chat it was typed in, and an event response counts the platform the event came from.
+So `{activity.messages.hour}` gives your YouTube messages in YouTube chat and your Twitch messages in Twitch chat.
+A timer, a Discord notification and a webhook body count your Twitch chat.
+
+To show the messages of a platform you choose while you are live, use the [platform chat totals](/reference/templates/platform#followers-and-chat-totals).
+
+## When the live counts start again
+
+`{activity.chatters.unique}` starts again when your stream goes live.
+If the bot joined your chat after that, it counts from the moment it joined.
+It keeps counting after the stream ends, and it includes people you banned.
+
+`{activity.commands.stream}` starts again when the bot joins your chat again, such as after a restart.
+`{activity.last.message.ago}` starts again at that moment too, and also when your stream goes live.
+A mistyped command such as `!typo` counts as a message for it.
+
+The bot also lets go of all three after a quiet time.
+That happens when you are offline and nobody has used a command for more than 2 hours.
+The 2 hours start again when your stream goes live or the bot joins your chat.
+A message that only starts with your command prefix starts them again too.
+The counts come back, from the start, with the next chat message or when your stream goes live.
+
+## Ties and long lists
+
+When people tie in `{activity.top.stream}` or `{activity.top.list}`, they go in order by name.
+Capital letters come before lowercase letters, so `Zed` comes before `abe`, and `{activity.top.stream}` names the first of them.
+For `{activity.top.hour}`, the one who chatted first in that hour wins.
+For `{activity.top.today}`, either person can be named.
+
+When two hours tie for busiest, the earlier hour wins.
+When two days tie, the day earlier in the week wins, with Sunday as the first day.
+
+`{activity.top.list}` accepts a number up to 25, but `{activity.top.list:6}` prints the same as `{activity.top.list:5}`.
+
+## How counts are written
+
+Counts use the digit grouping of your channel's language, so English gives `1,080`.
+That is the **Language** setting, next to **Timezone**, and English is used when none is set.
+
+Most counts give `0` when there is nothing to count, like `{activity.messages.today}` before the first message of the day.
+`{activity.top.today.count}` prints as typed instead.
+
+## Troubleshooting
+
+::Troubleshooting
+
+**A helper prints with its braces.**
+Check that the number it needs is there and in range: minutes go from 1 to 60, and `{activity.top.list}` takes 1 to 25.
+A helper that names a person, an hour or a day also does this when it has no chat to read yet.
+
+**`{activity.chatters.now}` or `{activity.chatters.lurkers}` prints with its braces.**
+Twitch did not answer, or the reply went to YouTube or Kick chat.
+
+**A live count prints with its braces in an event response, a Discord notification or a webhook body.**
+It went out while you were offline, after [the bot had let go of the count](#when-the-live-counts-start-again).
+A follow in that quiet time still gets its response, but it does not bring the count back.
+The next chat message does.
+
+**`{activity.top.list}` prints nothing at all.**
+Your latest stream has no counted chat yet.
+`{activity.top.stream}` prints as typed in the same case.
+
+**The counts of the last hour are too low after a restart.**
+The bot keeps that hour in memory, so a restart sets the counts back to `0`.
+The helpers that name someone from that hour print as typed until people chat again.
+
+**The lurker count is too low.**
+People who chatted and then left still count as chatters, so `{activity.chatters.lurkers}` can drop as far as `0`.
+
+**The newest messages are missing from today.**
+The three today helpers, `{activity.messages.today}`, `{activity.top.today}` and `{activity.top.today.count}`, read days that run from midnight to midnight UTC.
+They pick the UTC day that has today's date in your channel time zone.
+Outside UTC, messages near the start or the end of your day can fall on another date.
+
+::
+
+Back to [Template helpers](/reference/templates/overview).

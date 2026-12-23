@@ -1,0 +1,199 @@
+---
+title: Ad scheduler
+description: Let the bot snooze a Twitch ad while chat is busy, start one when chat is quiet, and see when the next ad is due.
+---
+
+The ad scheduler watches your chat while you're live and moves your Twitch ads around it.
+When an ad is close and chat is busy, or a raid or a hype train just happened, the bot snoozes the ad.
+With your permission it can also start an ad when chat goes quiet, so the break lands in a lull.
+
+The scheduler starts at **Off**, and the bot leaves your ads alone until you pick a mode and save.
+
+## Before you start
+
+Only the broadcaster sees this page by default, because it can start ads on your channel.
+[Permissions](/reference/settings/permissions) explains the roles.
+
+Ad control works on Twitch only.
+Twitch must allow ads on your channel.
+The bot moves the ads Twitch plans; only an **Ads per hour** target in **Full** mode starts an ad when Twitch has none planned.
+It also needs Twitch's ad permissions, which a first connect doesn't ask for, so grant them first.
+
+## Grant the ad permissions
+
+Without these permissions the bot can't read your ad schedule.
+In **Delay only** or **Full**, the page then shows a Twitch refusal during your stream.
+In **Off** or **Warn only**, **Next ad** just stays at **None yet**.
+
+1. Open **Settings** and choose **Integrations** under the **Connections** heading.
+2. A notice at the top says how many more Twitch permissions there are to grant. Choose **Grant permissions**.
+3. Follow the steps in the window, and choose **Authorize** on Twitch.
+
+The window says "Permissions granted" once Twitch approves.
+The permissions the bot already had stay as they were.
+
+## Switch it on
+
+Start with **Delay only**.
+It can push an ad back but never starts one, so the worst it can do is leave your ads on Twitch's own schedule.
+
+1. Open **Settings** in the sidebar and choose **Ad scheduler** in the **Bot** group.
+2. Under **Mode**, choose **Delay only**. **Save** lights up once you change something.
+3. Leave everything under **When** and **Never run an ad after** as it is for now.
+4. Choose **Save**.
+
+A message says "Ad scheduler saved".
+While you're live, the bot uses the new settings within 15 seconds.
+Right after an ad the bot started, it waits until a minute after that ad ends, and your new settings apply from then.
+
+Go live and look at the **Right now** panel at the top of the page, which refreshes at the same pace.
+Its **Next ad** row shows the time Twitch has planned for your next ad.
+When the bot snoozes that ad, the time moves later.
+
+## Choose a mode
+
+**Off**, the default, and **Warn only** both leave your ads alone.
+The warnings before an ad don't depend on the mode, but they need the ad permissions too.
+A widget that listens for the **Ad break is near** event gets a warning 5 minutes, 2 minutes, 60 seconds, 30 seconds and 10 seconds before the ad.
+No built-in overlay listens for it; only a [widget you build](/reference/code/sdk-widgets-actions-templates) can.
+Chat gets one warning about 3 minutes before, through the **Ad break coming** [event response](/reference/automation/event-responses), so it follows that response's switch and wording.
+An ad due within 10 minutes of going live gets no chat warning.
+
+**Delay only** snoozes ads and never starts one.
+**Full** snoozes ads too, and it also starts a due ad as soon as chat goes quiet.
+
+Because **Full** starts ads, choosing it shows the switch **Yes, the bot may start ads on my channel**.
+Until you turn that on, the page says "Turn on the switch to use full mode." and **Save** stays off.
+
+## Keep ads out of a busy moment
+
+Say your chat runs at around 15 messages a minute during the exciting parts, and an ad keeps landing right in them.
+The default **Busy above** is 20, so the bot treats that chat as normal and lets the ad run.
+
+Use **Delay only** for this.
+**Full** would also start a due ad when chat goes quiet, so a short lull between two exciting parts can get the break.
+
+1. Set **Mode** to **Delay only**.
+2. Lower **Busy above** to 12, so 15 messages a minute counts as busy. **Quiet below** must stay under it, and its default of 5 is fine.
+3. Raise **Most snoozes per stream** to 5, so the bot can push back more ads in a long stream. This only helps while Twitch still has snoozes left for your channel, and you cannot change Twitch's own limit. To see how many Twitch still allows, open **Home** while an ad is planned: the **Next ad break** row in **Quick actions** shows the snoozes left.
+4. Leave all four switches under **Never run an ad after** on: **A raid**, **A hype train**, **A burst of Twitch gift subs** and **A goal reached**.
+5. Choose **Save**.
+
+From then on, an ad that comes due while chat is at 12 or more gets pushed back, until the bot or Twitch runs out of snoozes for this stream.
+
+## How the bot decides
+
+The bot only acts on an ad that is due within the next 5 minutes, because further out the moment can still change.
+
+First, if a moment you ticked under **Never run an ad after** happened within the last **Hold off after an event** minutes, the bot snoozes the ad.
+
+Otherwise the chat rate decides.
+At or above **Busy above**, the bot snoozes the ad.
+At or below **Quiet below**, in **Full** mode, it starts the ad straight away.
+Anywhere between the two, the ad runs when Twitch planned it.
+
+A snooze is Twitch's own, and Twitch gives each channel a limited number.
+The bot also keeps its own limit, **Most snoozes per stream**, which starts from zero at every stream.
+When either runs out, the ad runs when Twitch planned it, even in busy chat.
+
+An ad the bot starts is as long as the break Twitch had planned, or 60 seconds when Twitch names no length.
+The bot then leaves your ads alone until a minute after that ad ends.
+
+## The settings under When
+
+| Setting | Default | Allowed values |
+| --- | --- | --- |
+| **Busy above (messages per minute)** | 20 | 1 to 1000 |
+| **Quiet below (messages per minute)** | 5 | 0 or more, and lower than **Busy above** |
+| **Hold off after an event (minutes)** | 10 | 0 to 60, where 0 means a moment never holds an ad |
+| **Most snoozes per stream** | 3 | 0 to 10 |
+| **Ads per hour to aim for (0 = no target, Full mode only)** | 0 | 0 to 6 |
+
+### Ads per hour
+
+The target works only in **Full** mode with the switch on.
+It spaces your ads evenly, so 2 ads per hour means one every 30 minutes.
+The time counts from the last ad of this stream, or from going live.
+
+When that time has passed, the bot starts an ad early, as long as Twitch's next ad is more than 5 minutes away or not planned.
+It still waits for quiet chat, and for any ticked moment to pass.
+
+## Never run an ad after
+
+These switches pick the moments that hold an ad back, and all of them are on by default.
+
+- **A raid**: a raid into your channel.
+- **A hype train**: one starting, or moving forward.
+- **A burst of Twitch gift subs**: one gift of 5 or more subs at once. Despite the name, a gift of 5 or more Kick subs or YouTube memberships counts too.
+- **A goal reached**: a goal that ends with its target reached.
+
+After a ticked moment, for as many minutes as **Hold off after an event** says, the bot starts no ad and snoozes one that comes due.
+A moment you switch off no longer holds an ad back.
+
+## What the page shows right now
+
+The **Right now** panel holds these rows.
+
+**Chat messages per minute** is the rate the bot compares with your limits, taken over the last 3 minutes.
+The number in parentheses is the average over the last hour.
+**Different chatters** counts the people who wrote in chat in those 3 minutes.
+
+**Next ad** fills in while you're live in every mode, and shows the date when the ad isn't today.
+**Last decision** shows the reason for the bot's latest choice as a short code, such as `busy_chat:40`.
+Before the first choice it says **None yet**.
+
+<details>
+<summary>What the Last decision codes mean</summary>
+
+`busy_chat:40` means chat ran at 40 messages a minute, so the bot snoozed the ad, or wanted to but had no snoozes left.
+`quiet_chat:2` means it started an ad at 2 messages a minute.
+`hold_off_raid:3` means a raid 3 minutes ago, so the bot snoozed the ad, or wanted to but had no snoozes left.
+Another moment shows its own name in place of `raid`, such as `hold_off_goal`.
+`target:2_per_hour` means it started an ad for an **Ads per hour** target of 2.
+
+</details>
+
+Under these rows, a line for each platform says whether the bot has ad control there.
+Kick, YouTube and X show the chat numbers only.
+
+## Troubleshooting
+
+::Troubleshooting
+
+**Next ad says "None yet" during a stream.**
+If a Twitch refusal shows under the rows, your connection can't read your ad schedule, so fix that first.
+In **Off** or **Warn only** no refusal shows, so check that you granted the [ad permissions](#grant-the-ad-permissions).
+With the permissions granted and no refusal, Twitch has no ad planned for your channel right now, or doesn't run ads on your channel at all.
+The bot has no ad to move then, though an **Ads per hour** target in **Full** mode can still start one.
+
+**The page shows "Twitch refused" and "The bot stopped trying. Save the policy again to retry."**
+The bot can't act for your Twitch account.
+Most often an ad permission is missing, and the line reads "Twitch refused: missing_scope."
+
+Grant it as [Grant the ad permissions](#grant-the-ad-permissions) shows.
+Then come back to the ad scheduler and save it, because a save clears the stop.
+**Save** lights up only after a change, so change one value and save.
+If you want the old value back, set it again and save a second time.
+
+The bot tries again on its next round, at least 10 minutes after the refusal.
+
+**The page shows "Twitch refused" without "The bot stopped trying".**
+Twitch turned one request down for a reason that can pass, such as too many requests at once.
+The bot retries by itself after 10 minutes, and the line goes away once Twitch answers.
+
+**The page says "The ad scheduler was not saved: A value is out of range, or the quiet limit is not below the busy limit."**
+Check the numbers against [The settings under When](#the-settings-under-when) and save again.
+
+**An ad ran in the middle of a busy chat.**
+The bot had used up **Most snoozes per stream**, or Twitch had no snoozes left for your channel.
+**Last decision** still shows `busy_chat` or a `hold_off` code, because the bot wanted to snooze but had none left.
+Raise **Most snoozes per stream** if Twitch still allows snoozes.
+Twitch's own limit can't be changed.
+
+::
+
+## Related pages
+
+- [Stream page](/reference/community/stream-page), where an editor or the broadcaster can start an ad by hand
+- [Connect platforms](/reference/getting-started/connect-platforms)
+- [Permissions](/reference/settings/permissions)

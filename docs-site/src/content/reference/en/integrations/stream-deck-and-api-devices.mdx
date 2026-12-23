@@ -1,0 +1,288 @@
+---
+title: Stream Deck and API devices
+description: Make an API key for a tool and choose what it may do, pair a Stream Deck, and cut off one tool without touching the others.
+---
+
+Every outside tool that controls your channel gets its own key in NomNomzBot.
+You choose what each key you make may do; a paired Stream Deck gets a fixed set.
+Its key shows up in the same list and you revoke it the same way.
+A key belongs to one channel, and taking it away from one tool never touches the others.
+
+You find all of this under **Settings**, in the **Developers** group, on **API and devices**.
+The page works on the channel you have selected in the dashboard.
+
+Anyone with the **Editor** role can open the page and read the list of keys.
+Only the **Broadcaster** can make a key, pair a device, revoke a key or give it a new secret, because a key can act on the channel without anyone signed in.
+Editors do not see the buttons for those.
+[Permissions](/reference/settings/permissions) explains the roles.
+
+## Make a key for a tool
+
+Touch Portal, a script you wrote, or any tool that asks for an API key gets a key you make by hand.
+Making the key adds no plugin to that tool; the tool has to know how to call the bot's [automation API](/reference/code/automation-api).
+For a Stream Deck, [pair the plugin](#connect-the-stream-deck-plugin) instead.
+
+The safest start is a key that does one job.
+For a button that starts one prepared [pipeline](/reference/commands/pipelines), allow only **Start pipelines** and pick only that pipeline.
+Run the pipeline from the dashboard first, so that if the button does nothing later, you know the problem is the connection and not the pipeline.
+
+Each key gets only the allowed actions you choose:
+
+| **Allowed actions** | What the tool may do with the key |
+| --- | --- |
+| **Start pipelines** | Start the channel's pipelines, run its chat commands with the broadcaster's rights, and use the music and OBS actions. Picking pipelines limits the key to those pipelines. |
+| **Read data** | Read the channel's pipelines and chat commands, the music player's state, devices and playlists, and the OBS scenes, sources, transitions, filters and stream or recording state. |
+| **Listen to events** | Receive the channel's events as they happen while the tool is connected, and read past events. |
+| **Speak as the bot** | Post its own messages and replies in chat, in the channel's one [bot voice](/reference/getting-started/bot-account). It can also send whispers, and those come from the streamer's own Twitch account. |
+
+1. Choose **New key**.
+   The **New API key** dialog opens.
+2. Type a name in **Name** that tells you which tool it is, for example "Touch Portal on my laptop".
+3. Choose the **Allowed actions**.
+   **Start pipelines**, **Read data** and **Listen to events** are on when the dialog opens, and **Speak as the bot** is off.
+   Turn off what the tool does not need.
+   Turn on **Speak as the bot** only when the tool must post its own text in chat.
+   A pipeline or chat command the tool starts can post in chat without it.
+4. With **Start pipelines** on, pick pipelines in **Pipelines it may start** to limit the key to them.
+   Such a key cannot start any other pipeline, and it cannot run chat commands or use the music and OBS actions.
+   Pick none and the key may start all of them.
+5. Pick a day in **Ends on**.
+   The key stops working at the end of that day.
+   Left empty, the key ends one year after you make it.
+6. Choose **Make key**.
+   The **Key for** dialog opens with the key in it.
+
+The key appears this one time only.
+The bot does not keep the key itself, so nobody can show it to you again.
+Choose **Copy key**, paste the key into your tool right away, and then choose **I copied it**.
+If you close the dialog before the key is in your tool, [make a new secret](#make-a-new-secret-for-a-key) for it.
+
+To check the key works, let the tool do one thing with it, such as press the button.
+The key's row then shows today under **Last used**.
+**Never** there means the tool has not reached the bot with this key yet.
+
+<details>
+<summary>Key limits and fingerprints</summary>
+
+An end day more than two years away is brought back to two years.
+
+The dashboard says the bot keeps only a fingerprint of the key.
+That is enough to recognize the key when a tool uses it, but not to show it to you again.
+
+Every key starts with `nnzb_ak_`.
+The key list shows that start and the four characters after it, which tell your keys apart.
+
+</details>
+
+## Connect the Stream Deck plugin
+
+A Stream Deck connects by pairing: the plugin fetches its own key, and you never copy one by hand.
+There are two plugins: **NomNomzBot Music** for the music player and **NomNomzBot OBS** for OBS.
+Both need the Stream Deck software 6.5 or later, on Windows 10 or later or on macOS 10.15 or later.
+
+Pairing gives the plugin access to the bot, and nothing more.
+The buttons only work once the bot itself can reach the thing they control, so connect your music service on [Spotify](/reference/integrations/spotify) and OBS on [OBS](/reference/integrations/obs) first.
+
+You do not choose the actions of a paired key.
+The plugin's key can always start pipelines, chat commands and actions, read data and listen to events.
+It cannot post its own text in chat, but a pipeline or chat command started with it still posts its replies there.
+The plugin has no field for a key you made by hand, so you cannot give it a key with fewer actions.
+To take a Stream Deck's access away, revoke its key in the list.
+
+Before you start, sign in to the dashboard as the broadcaster, in the browser the computer opens links with.
+If you want both plugins, pair the first one before you install the second, because only one plugin at a time can show its pairing page.
+
+1. Download the `.streamDeckPlugin` file from the [Music plugin release](https://github.com/NoMercyLabs/nomnomzbot/releases/tag/streamdeck-music-v1.0.1) or the [OBS plugin release](https://github.com/NoMercyLabs/nomnomzbot/releases/tag/streamdeck-obs-v1.0.1), and open it to install it in Stream Deck.
+   As soon as the plugin starts without a key, it opens **Connect your Stream Deck** in your browser.
+2. Enter your bot's address in **Bot URL**.
+   The field starts at `http://localhost:5080`, which only fits a bot running on that same computer; for any other bot, type the address you open the dashboard on.
+3. Choose **Authorize**.
+   The plugin page shows a code, and a second tab opens **API and devices** in the dashboard with that code already in **Code shown on the device**.
+4. Choose **Approve device**.
+   The dashboard says "Device approved. It appears in the key list."
+
+A few seconds later the plugin's buttons on your Stream Deck start working.
+Within about half a minute, the plugin's key also shows up as a new row in the key list.
+The plugin page can keep showing the code even though the pairing worked, so close that tab once the buttons work.
+
+The plugin's key lasts 30 days, and the plugin renews it by itself before then, so a Stream Deck that stays in use never needs to pair again.
+Each renewal sets the day under **Ends** to 30 days after the renewal.
+
+## Read the key list
+
+Each key is one row in **API keys**, newest first.
+
+| Column | What it shows |
+| --- | --- |
+| **Key** | The name, and the first characters of the key. |
+| **Allowed** | The allowed actions, each as one short word. A key limited to some pipelines also shows "Starts N chosen pipelines only". |
+| **Last used** | The day a tool last used the key, or **Never**. |
+| **Ends** | The day the key stops working. |
+| **State** | **Active**, **Expired** or **Revoked**. |
+
+<details>
+<summary>The short words in the Allowed column</summary>
+
+The list shows each allowed action as the word the bot uses for it.
+"invoke" is **Start pipelines**, "read" is **Read data**, "events" is **Listen to events**, and "chat" is **Speak as the bot**.
+
+</details>
+
+A key that may listen to events has an info button next to its words.
+It opens **Events this key can listen to**, with each event's name and what it means, which is what a tool needs to subscribe to.
+
+A paired device's key is named after what the device reports about itself, its kind first, for example "streamdeck: streamdeck" for the Stream Deck plugin.
+
+## Pair a device with a code
+
+Some devices and tools pair with a short code instead of a pasted key.
+In the **Pair a device** panel you either approve a code the device shows, or make a code to type into the device.
+Either way, the device gets its own key, which ends 30 days later.
+
+### When the device shows a code
+
+Approve only a device you trust.
+A device that shows its own code can ask for any of the allowed actions, including **Speak as the bot**, and the panel does not tell you which ones it asked for.
+
+1. Type the code into **Code shown on the device** and choose **Approve device**.
+   The code is good for ten minutes and works once.
+2. Find the device's new row in the key list and check **Allowed**.
+   If it may do more than you want, [revoke its key](#revoke-a-key).
+
+The Stream Deck plugins ask for nothing special, so they get the [fixed set](#connect-the-stream-deck-plugin).
+
+### When the device asks you for a code
+
+Use **Make a code for the device**.
+A device paired this way always gets the same actions as a [Stream Deck plugin](#connect-the-stream-deck-plugin).
+
+1. Type a name in **Device name** and choose **Make code**.
+   The panel shows an eight-character code and the time it stops working.
+2. Type the code into the device before that time, which is five minutes away.
+   The code works once.
+
+The device then shows up in the key list with its own key.
+
+## Replace a tool or take its access away
+
+Because every tool has its own key, you can swap one tool for another without a gap.
+Set up the new tool first, with a new key or a new pairing, and check that it works: its row shows a day under **Last used**.
+Then revoke the old tool's row.
+The new key keeps working, since revoking only ever touches the one key you chose.
+
+### Revoke a key
+
+1. Choose the trash-can button at the right end of the key's row.
+   The dialog asks "Revoke" with the key's name.
+2. Choose **Revoke key**.
+
+From then on, the bot refuses every new request and every new connection with that key, and a paired device has to pair again.
+Close the old tool as well.
+A tool that listens to events holds a connection open, and it can keep using that connection until it closes.
+
+The row stays in the list as **Revoked**, without the buttons for revoking it or making a new secret.
+A revoked key cannot come back; make a new one instead.
+
+### Make a new secret for a key
+
+A new secret is for a key you lost or think someone else has seen.
+The key keeps its name, its allowed actions and its end day, and only the secret changes.
+
+1. Choose the button with the circling arrows, just left of the trash-can button on the key's row.
+   The dialog asks "Make a new secret for" the key, and warns that the old secret stops working right away.
+2. Choose **Make new secret**.
+   The **Key for** dialog shows the new key once.
+3. Choose **Copy key**, paste the new key into your tool, and choose **I copied it**.
+
+The tool cannot connect again until it has the new key.
+A connection that was already open with the old key stays open until the tool closes it, just as after [revoking](#revoke-a-key).
+
+A Stream Deck plugin has nowhere to paste a new key, so revoke its key and pair it again instead.
+With Stream Deck running, the plugin notices the revoked key by itself, usually within 15 seconds, and opens **Connect your Stream Deck** again.
+If nothing opens, press one of its buttons.
+
+## Troubleshooting
+
+::Troubleshooting
+
+**Make key does nothing.**
+A key needs a name and at least one allowed action.
+
+::
+
+::Troubleshooting
+
+**Pipelines it may start is missing from the dialog.**
+The field only shows when **Start pipelines** is on and the channel has at least one pipeline.
+
+::
+
+::Troubleshooting
+
+**The dashboard asks you to sign in while you pair a Stream Deck.**
+Sign in as the broadcaster and go back to **API and devices**.
+Type the code the plugin page shows into **Code shown on the device**, then choose **Approve device**.
+
+::
+
+::Troubleshooting
+
+**The plugin page says it could not reach the bot.**
+The address in **Bot URL** is wrong, or the bot is not reachable from that computer.
+Type the address you open the dashboard on, and choose **Authorize** again.
+
+::
+
+::Troubleshooting
+
+**The dashboard says "Invalid or expired pairing code."**
+The code was used already, or its time ran out.
+A code the plugin shows is good for ten minutes, and a code from **Make code** for five.
+Get a fresh code: choose **Authorize** again in the plugin, or choose **Make code** again in the dashboard.
+
+::
+
+::Troubleshooting
+
+**Pairing says there are too many attempts.**
+Wait the number of seconds the message names, then try again.
+In the dashboard, each account may try five codes a minute.
+A device typing a code from **Make code** may try five codes a minute from one network address, and all devices together 30 a minute.
+
+::
+
+::Troubleshooting
+
+**Making a key fails because the name already exists.**
+Another key in this channel has that name, perhaps a revoked one, because a revoked key keeps its name.
+Pick a different name.
+
+::
+
+::Troubleshooting
+
+**The list shows more than one key named "streamdeck: streamdeck".**
+The Music and OBS plugins each have their own key, and both report the same name.
+A plugin that pairs again also gets a new key.
+When the name is already taken, the new key gets a short code in brackets after it.
+If you cannot tell which row belongs to which plugin, work through the old rows one at a time, with Stream Deck running.
+Revoke one row, and pair the plugin that opens **Connect your Stream Deck**.
+Only then revoke the next old row, because two plugins cannot show their pairing pages at the same time.
+If no page opens, even after you press a button of each plugin, no plugin was using that key and you can go on to the next row.
+
+::
+
+::Troubleshooting
+
+**The key is lost.**
+The bot cannot show it again.
+Make a new secret for the key and put the new key into the tool.
+
+::
+
+## Related pages
+
+- [Automation API](/reference/code/automation-api) covers the requests a tool or script makes with a key, and their limits.
+- [Pipelines](/reference/commands/pipelines)
+- [Permissions](/reference/settings/permissions)
+- [Dashboard tour](/reference/getting-started/dashboard-tour)

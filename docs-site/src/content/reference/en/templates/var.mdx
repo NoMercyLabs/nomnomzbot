@@ -1,0 +1,157 @@
+---
+title: Variable helpers
+description: Keep a value for the rest of a reply, reuse another command's reply, read custom data and restyle text.
+---
+
+`{set:name=value}` keeps a value while the bot builds one reply, and `{var.name}` prints it wherever you need it.
+Type them in a reply field, such as a command's **Reply**.
+If braces in a reply are new to you, start with [Variables and templates](/reference/commands/variables-and-templates).
+
+## Reuse a value inside one reply
+
+Put the `{set}` first, then read the value with `{var.name}`:
+
+```text
+{set:mood=happy}I feel {var.mood}.
+```
+
+The bot types `I feel happy.`
+The `{set}` itself prints nothing.
+You choose the name: use letters, digits and underscores, and don't start it with a digit.
+
+The value can also come from another helper.
+The inner helper runs first, and `{set}` keeps its result.
+This reply works out a number once with a [math helper](/reference/templates/math) and shows it twice.
+In it, `{args.1}` is the first word the viewer types [after the command](/reference/templates/args):
+
+```text
+{set:total={math:{args.1}*2}}Double that is {var.total}. Yes, {var.total}!
+```
+
+Say this is the reply of a command called `double`.
+When a viewer types `!double 21`, `{args.1}` is `21`, and the bot answers `Double that is 42. Yes, 42!`
+
+The value is gone once the reply is built, so the next use of the command starts without it.
+To keep a number between uses, show a [named counter](/reference/templates/list#count-something-with-a-named-counter) with `{count.deaths}` and change it with a pipeline step.
+A value saved for one viewer is read with `{viewer.data.<key>}`, under [Points and saved data](/reference/templates/user#points-and-saved-data).
+
+## Reuse another reply or a list entry
+
+`{include.cmd:hug}` prints the reply of your `hug` command, filled in for the same viewer.
+Keep `hug` switched on, because a command that is switched off cannot be included.
+Change the wording in that command, and every reply that includes it changes too.
+Only the reply text comes along: the include does not run the command's actions, and it does not check its permission or cooldown.
+
+`{include.builtin:uptime}` prints the reply of a built-in command.
+It works with `uptime`, `song` and `queue`.
+
+`{include.list:snacks|2}` prints the second entry of the [pick list](/reference/commands/pick-lists) called `snacks`.
+
+## All helpers
+
+All of these work in commands, event responses, timers, pipelines, Discord notifications and webhook bodies.
+They do not work in text that a viewer writes.
+
+| Helper | What it gives | Example |
+| --- | --- | --- |
+| `{set:name=value}` | Nothing in the reply; it keeps the value under the name | `{set:x=5}` prints nothing |
+| `{var.<name>}` | The value that `{set}` kept earlier in this reply | `{set:x=5}{var.x}` gives `5` |
+| `{include.cmd:name}` | The reply of another command of the channel | `{include.cmd:hug}` gives `ViewerOne sends a hug` |
+| `{include.builtin:name}` | The reply of the built-in `uptime`, `song` or `queue` | `{include.builtin:uptime}` gives `The stream has been live for 2h 5m.` |
+| `{include.list:name\|position}` | One entry of a pick list, counted from 1 | `{include.list:snacks\|2}` gives `cookies` |
+| `{custom.<name>.<field>}` | The latest value of a field in a custom event feed | `{custom.heartrate.bpm}` gives `128` |
+| `{transform.<name>:<text>}` | The text with one transform applied | `{transform.upper:hi}` gives `HI` |
+
+## Troubleshooting
+
+When a helper cannot work, the reply usually shows it as you typed it, braces and all.
+An empty gap means the helper worked but found no value.
+
+::Troubleshooting
+
+**The reply shows `{var.mood}`.**
+Nothing was kept under that name yet. Put the `{set}` before the read, and check that both use the same name.
+
+::
+
+::Troubleshooting
+
+**The reply shows the whole `{set}`.**
+The name has a space or another character it can't use, it starts with a digit, or the trigger already supplies a value with that name, such as `user`. Choose another name.
+
+::
+
+::Troubleshooting
+
+**The bot refuses to save `{mood}`.**
+A name you made with `{set}` is not a helper of its own. Read it with `{var.mood}`.
+
+::
+
+::Troubleshooting
+
+**The reply shows the include.**
+For `{include.cmd}`, check that the command exists, is switched on and has a text reply.
+If it does, the command is already in the chain or is more than 5 levels deep, as [Limits of an include](#limits-of-an-include) explains.
+For `{include.builtin}`, the name is not `uptime`, `song` or `queue`, or that command could not answer.
+For `{include.list}`, the position is missing or is not a whole number of 1 or more.
+
+::
+
+::Troubleshooting
+
+**`{include.list}` prints nothing.**
+No pick list has that name, or the list has fewer entries than the position you gave.
+
+::
+
+## Limits of an include
+
+- When the command has several replies, the include picks one of them.
+- Values from `{set}` do not cross into the included reply.
+- An included reply can include another command, up to 5 levels deep. A command already in the chain is not included again.
+
+## Custom data
+
+`{custom.heartrate.bpm}` prints the latest `bpm` value from your custom event feed with the **Event name** `heartrate`.
+Set up the feed first, as [Bring in outside data](/reference/integrations/webhooks-and-event-feeds#bring-in-outside-data) explains.
+The bot keeps the latest value for 24 hours.
+
+::Troubleshooting
+
+**`{custom.heartrate.bpm}` prints nothing.**
+The feed or the field does not exist, or no value arrived in the last 24 hours.
+
+::
+
+## Change how text looks
+
+`{transform.upper:{user}}` prints the viewer's name in capitals.
+Swap `upper` for another style, and put your own text or another helper after the colon.
+
+<details>
+<summary>All text styles</summary>
+
+| Transform | What it does | Example |
+| --- | --- | --- |
+| `upper` | All capitals | `{transform.upper:hi}` gives `HI` |
+| `lower` | All small letters | `{transform.lower:HI}` gives `hi` |
+| `title` | A capital at the start of each word | `{transform.title:hello world}` gives `Hello World` |
+| `spaced` | A space between all characters | `{transform.spaced:hype}` gives `h y p e` |
+| `alternating` | Switches between capitals and small letters, starting with a capital | `{transform.alternating:hello world}` gives `HeLlO wOrLd` |
+| `mocking` | The same, starting with a small letter | `{transform.mocking:hello world}` gives `hElLo WoRlD` |
+| `reverse` | The text backward | `{transform.reverse:hello}` gives `olleh` |
+| `trim` | Removes the spaces at the start and end | `[{transform.trim: hi }]` gives `[hi]` |
+| `truncate` | Cuts the text to the length you give, and adds an ellipsis when it cuts | `{transform.truncate.5:hello world}` gives `hello…` |
+
+</details>
+
+::Troubleshooting
+
+**A transform does not change the text.**
+The transform name is unknown, or `truncate` has no length.
+When the length is not a whole number, as in `{transform.truncate.abc:hello}`, the reply shows the whole helper instead.
+
+::
+
+Find the other helpers under [Template helpers](/reference/templates/overview).

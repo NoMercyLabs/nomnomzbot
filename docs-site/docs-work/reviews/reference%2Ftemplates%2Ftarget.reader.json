@@ -1,0 +1,60 @@
+{
+  "fingerprint": "4895e45be4d7047ce5a77b28e6ed2f2b5902e50b0125471ea89ab724b07b32b0",
+  "verdict": "PASS",
+  "answers": [
+    {
+      "question": 1,
+      "answer": "Use {target} for the name as typed, or a {target.*} helper for a detail about that person. The worked example uses {target.displayname} for the named person and {user} for the caller. The only helper on the page that takes arguments is {target.verb:<sing|plur>}, for example {target.verb:has|have}. {target.data.<key>} takes a key name. To cover the case where nobody is named, wrap the reply in the if helper with {target} as the condition.",
+      "quote": "{if:{target}|{user} sends a hug to {target.displayname}.|{user} sends a hug to the whole chat.}"
+    },
+    {
+      "question": 2,
+      "answer": "You need a reply in a command, event response, pipeline or webhook; timers do not offer these helpers. The command must be used with a name after it, because the target is the first word typed after the command. The page states both in its opening paragraphs.",
+      "quote": "These helpers work in commands, event responses, pipelines and webhooks. A timer has no target, so they are not offered there."
+    },
+    {
+      "question": 3,
+      "answer": "The target is the person the reply is about, and the user is the person who used the command. It worked when the reply shows the named person's display name where {target.displayname} was. {target.known} tells a stored person (true) from one the bot has no record of (false).",
+      "quote": "The target is the person a reply is about when that person is not the one who used it."
+    },
+    {
+      "question": 4,
+      "answer": "With !hug @someone, the target is someone, so {target.displayname} shows someone's display name. If the bot has never seen them, the name comes from Twitch, or the word as typed if no account has that name. With !hug alone there is no target: the bot does not use the caller in its place. {target} and {target.displayname} are empty, so the plain reply reads 'ViewerOne sends a hug to .' The if version takes its second branch instead.",
+      "quote": "The bot never fills in the caller when no name is given, so !hug on its own has no target at all."
+    },
+    {
+      "question": 5,
+      "answer": "The 'When nobody is named' list talks about 'the three message helpers' and 'the helpers that read the person's Twitch account, channel, points or channel record' before any of those helpers are introduced. I had to scroll down to the tables to see which helpers each phrase meant, then come back to the list. That cost a reread, not a wrong action. I did not have to guess at any step.",
+      "quote": "and the three message helpers are empty"
+    },
+    {
+      "question": 6,
+      "answer": "Read aloud, {target.verb:<sing|plur>} and the long 'When nobody is named' list of helper names are hard to follow. The list is a run of edge-case results that a listener cannot keep in their head. That costs attention, but it does not block the task.",
+      "quote": "takes the second form"
+    }
+  ],
+  "findings": [],
+  "warnings_released": true,
+  "warning_review": [
+    {
+      "id": "sentence-6-1",
+      "decision": "keep",
+      "reason": "This sentence sets up the empty-name case and leads straight into the if helper the reader needs; its length comes from the example reply it introduces and does not hide the instruction."
+    },
+    {
+      "id": "paragraph-8",
+      "decision": "keep",
+      "reason": "The paragraph says what the bot can read for a person it has a record of and what stays empty otherwise, which the reader needs to predict results; the helper names are a lookup list that the tables repeat, with no unrelated detail."
+    },
+    {
+      "id": "sentence-8-3",
+      "decision": "keep",
+      "reason": "It states where the name, ID and display name come from for a Twitch viewer the bot has not stored, which answers the reader's question about the named person; the wording is plain and nothing needs cutting."
+    },
+    {
+      "id": "sentence-8-4",
+      "decision": "keep",
+      "reason": "It is long and list-like, but it states the empty, false and zero results a streamer will see for an unstored person, which they need to avoid a surprise; the cost is listening attention, not task failure, as blind answer 6 notes."
+    }
+  ]
+}

@@ -1,0 +1,132 @@
+---
+title: Charity helpers
+description: The charity helpers for the campaign running on your Twitch channel, its progress and its donations.
+---
+
+The `{charity.*}` helpers read the charity campaign that is running on your Twitch channel.
+They work in a command reply, an event response, a timer, a pipeline step, a Discord notification and a webhook body.
+If you have not used braces in a reply yet, read [Variables and templates](/reference/commands/variables-and-templates) first.
+
+The bot asks Twitch for the campaign each time a reply uses these helpers, so the reply shows the amount at that moment.
+None of these helpers takes an input, so type each one exactly as shown.
+
+## The Twitch permission they need
+
+To read your campaign, the bot needs the Twitch permission `channel:read:charity`.
+Your first Twitch sign-in does not ask for it, so check it before your charity stream.
+Until you grant it, every charity helper prints as typed, and the rest of the reply still shows.
+
+### Grant the permission
+
+You need the **Moderator** role or higher in the dashboard to start this.
+The approval on Twitch must come from the streamer's own Twitch account.
+
+1. Open **Settings**, then **Integrations**.
+   When Twitch permissions are missing, a notice says how many there are to grant.
+2. Choose **Grant permissions**.
+   The dialog **Give the bot more Twitch permissions** opens.
+   Open **Show the Twitch permission names** and look for `channel:read:charity`.
+   If it is not in the list, the bot already has it, and you can choose **Cancel**.
+3. Choose **Continue to Twitch**, then **Open Twitch**, and sign in as the streamer.
+   If Twitch asks for a code, enter the one the dialog shows.
+4. Select **Authorize** on Twitch.
+   The dialog changes to **Permissions granted** by itself.
+5. Choose **Done**.
+
+This grants every permission in the list at once, and keeps everything you already allowed.
+The next reply with a charity helper can read your campaign.
+
+## Campaign progress
+
+| Helper | What it gives | Example |
+| --- | --- | --- |
+| `{charity.name}` | The name of the charity | `Sample Charity` |
+| `{charity.link}` | The website of the charity | `https://www.samplecharity.org` |
+| `{charity.raised}` | The money raised so far, with its currency | `€420.00` |
+| `{charity.target}` | The money target of the campaign, with its currency | `€1,000.00` |
+| `{charity.percent}` | The money raised as a percent of the target, rounded to a whole number | `42%` |
+| `{charity.bar}` | A bar of 10 blocks that fills as you get closer to the target, followed by the percent | `████░░░░░░ 42%` |
+
+In words, the example bar is four filled blocks, then six pale blocks, then 42%.
+Each filled block stands for one tenth of the target, rounded to the nearest block.
+
+If your campaign has no target, use `{charity.raised}` on its own.
+The target, percent and bar need one, as [Campaigns without a target](#campaigns-without-a-target) explains.
+
+## Donations
+
+| Helper | What it gives | Example |
+| --- | --- | --- |
+| `{charity.donations.count}` | How many donations the campaign has, up to 100 | `17` |
+| `{charity.donations.latest}` | The newest donation: the name of the donor, with the amount in brackets | `ViewerOne (€10.00)` |
+
+Before the first donation, `{charity.donations.count}` gives `0` and `{charity.donations.latest}` prints as typed.
+The same happens when no campaign is running, so a `0` does not tell you that a campaign is live.
+
+## Progress and the newest donation in one reply
+
+A `!charity` command can show how far the campaign is and thank the latest donor:
+
+```
+{charity.name}: {charity.raised} of {charity.target} {charity.bar}. Thank you, {charity.donations.latest}!
+```
+
+This gives `Sample Charity: €420.00 of €1,000.00 ████░░░░░░ 42%. Thank you, ViewerOne (€10.00)!`.
+
+Before the first donation, the end of that reply reads `Thank you, {charity.donations.latest}!`, braces and all.
+So start the campaign with the shorter reply, and add the thank-you once a donation is in:
+
+```
+{charity.name}: {charity.raised} of {charity.target} {charity.bar}
+```
+
+With no campaign running, every helper in these two replies prints as typed.
+So switch the command off between campaigns, as described in [Switch a command off](/reference/commands/create-a-command#switch-a-command-off).
+
+## When a helper prints its braces
+
+When a helper has nothing to show, it prints exactly as you typed it, braces and all.
+Check these causes in order.
+
+| Cause | How to tell |
+| --- | --- |
+| The helper is misspelled, or has something extra inside the braces | It differs from the name in the tables above |
+| The bot does not have the permission | `channel:read:charity` is in the list under **Grant permissions** on the Integrations page |
+| No campaign is running | Twitch shows no running campaign on your channel. `{charity.donations.count}` gives `0` then, and every other charity helper prints as typed |
+| The campaign lacks that one value | Only some helpers print as typed: the link without a website, the percent and bar without a target, or the latest donation before the first one |
+| The helper is in a viewer's own text | Charity helpers do not work there, even with **Viewer Templates** on in [Features](/reference/settings/features) |
+| Twitch did not answer | None of the causes above fits. Use the command again, because the next reply asks Twitch again |
+
+## If the Twitch approval does not go through
+
+The dialog gives the reason, such as a code that ran out.
+Choose **Try again** to get a new code.
+
+## The reminder on your Home page
+
+When a reply needs the permission and the bot does not have it, **Needs attention** on your Home page shows **Twitch permission missing: channel:read:charity**.
+The same item appears when Twitch refuses to send the bot your charity events.
+The bot can also ask for the permission once in your chat.
+
+If you choose **Dismiss**, the item stays away even though the permission is still missing.
+The list on the Integrations page still shows it.
+
+## Campaigns without a target
+
+A campaign without a target counts as a target of 0.
+`{charity.target}` then shows a zero amount, such as `€0.00`, and `{charity.percent}` and `{charity.bar}` print as typed.
+
+## Past the target, or past 100 donations
+
+Once you pass the target, the bar stays full and the percent keeps counting above 100%.
+The donation count stops at 100, so a campaign with more donations still shows `100`.
+
+## How amounts are written
+
+Amounts show the currency symbol and the decimal places Twitch gives.
+When the bot knows no symbol for a currency, its code follows the amount, as in `420.00 XYZ`.
+The commas and points in an amount follow your channel's **Language**, so English gives `€1,000.00`.
+You set it in [Bot basics and personality](/reference/settings/bot-basics-and-personality).
+With no language set, amounts use the English style.
+
+Back to [Template helpers](/reference/templates/overview).

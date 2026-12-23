@@ -1,0 +1,215 @@
+---
+title: Channel management
+description: Make the bot leave your channel and come back, reset the channel settings, or delete the channel.
+---
+
+If you only want a break from the bot in your Twitch chat, open **Channel management** in the settings sidebar and make it leave.
+Nothing is lost, and it can come back the moment you want it.
+
+You can also reset the channel's settings there, or delete the channel.
+Leave those two alone for a break, because neither can be undone.
+
+## Who can use this page
+
+Only the **Broadcaster** sees **Channel management** and its buttons.
+You cannot hand that right to a moderator or an editor; [Permissions](/reference/settings/permissions) explains the roles.
+
+## Let the bot join or leave
+
+While the bot is away, it answers no commands in your Twitch chat.
+It also stops listening to your Twitch channel events, so your [event responses](/reference/automation/event-responses) do not run for them.
+Everything you set up stays as it is.
+
+A leave does not always last.
+The bot can start answering again by itself after you sign in to the dashboard, after it renews its Twitch access in the background, or after the bot restarts.
+When that happens, [make it leave again](#the-bot-came-back-by-itself).
+
+[Timers](/reference/automation/timers-and-chat-triggers#edit-a-timer) keep posting while you are live, so switch those off first if you want a silent chat.
+If you also stream on YouTube or Kick, the bot [stays active there](#stop-the-bot-on-youtube-or-kick).
+
+1. On the card **The bot in your channel**, choose **Make the bot leave**.
+   A dialog asks **Make the bot leave your channel?** and lists what stops.
+2. Choose **Make the bot leave** in the dialog.
+
+The bot stops listening right away.
+Type one of your commands in your Twitch chat to check: no answer means it worked.
+Go by that and not by the card, which keeps saying **The bot is in your channel**.
+
+To bring the bot back, open [Bot basics](/reference/settings/bot-basics-and-personality#join-chat-automatically), switch on **Join chat automatically** and save.
+The bot listens again at once, and your command gets its answer.
+
+### The bot came back by itself
+
+If your commands get answers again after a leave, choose **Make the bot leave** on the card once more.
+**Join chat automatically** does not help here.
+That switch is still off from the first leave, even while the bot is answering.
+
+### Stop the bot on YouTube or Kick
+
+Making the bot leave does not reach your YouTube or Kick chat.
+It keeps answering commands there.
+
+For YouTube, [disconnect YouTube](/reference/integrations/youtube#disconnect-you-tube) on the Integrations page.
+Kick has no button of its own to disconnect.
+Only [Take back all access](/reference/integrations/integrations-page#take-back-all-access) removes the bot's Kick sign-in, and that disconnects every other service too.
+
+### When the bot has never joined
+
+On a channel the bot has never joined, the card shows **The bot is not in your channel** and a **Let the bot join** button.
+Choose it, and the bot starts listening to your chat and events straight away.
+
+The bot can join without being a moderator, but Twitch then limits what it can do.
+If its account is not a moderator, a notice on the dashboard home tells you, and [Keep the bot a moderator](/reference/getting-started/bot-account#keep-the-bot-a-moderator) shows the fix.
+
+## Reset the channel settings
+
+If you only want to change one setting, change it on its own page instead.
+A reset clears the channel's stored settings in one go, and the bot falls back to its defaults for them.
+
+Your commands, viewers and chat history stay.
+So do your command prefix, language, personality and viewer activity levels.
+Your text-to-speech settings, feature switches and engagement settings are not touched either.
+
+If you use Spotify, the reset removes the **Client ID** and **Client secret** of your own Spotify app.
+Spotify can keep working for a short while after that and then stop, so enter both codes again right after the reset.
+Have them ready before you start; you find them in [your app on Spotify's developer page](/reference/integrations/spotify#make-your-spotify-app).
+Your other connected accounts stay connected.
+
+The bot's own ban records go too.
+Everyone you banned stays banned on Twitch, but their profile in the dashboard no longer shows it.
+
+1. Choose **Reset settings** on the card **Reset the channel settings**.
+   A dialog opens with your channel name in its title.
+2. Read the list.
+   Each line is a count and a kind, such as "12 chat settings", so you see what goes.
+3. Type the channel name in the text field, exactly as the title shows it, capitals included.
+   The **Reset settings** button in the dialog stays off until the name matches.
+4. Choose **Reset settings** in the dialog.
+
+The dialog closes, and the bot uses its defaults for those settings from then on.
+If you use Spotify, choose **Reconnect** on its row on [Integrations](/reference/integrations/integrations-page), enter both codes and sign in.
+
+### What each line in the reset list covers
+
+| Kind in the list | What it covers |
+| --- | --- |
+| **chat settings** | Chat settings, such as the accounts you marked as **Relay account**. |
+| **moderation settings** | The bot's ban records, one for each banned viewer, and whether a timeout also clears what that viewer has waiting, such as queued songs. |
+| **music settings** | Your song request rules and player buttons, and the **Client ID** and **Client secret** of your Spotify app. |
+| **raid settings** | Your [raid rules](/reference/community/stream-page#set-the-raid-rules). |
+| **saved keys and sign-ins** | Keys and sign-ins saved as settings, except those of your Spotify app. |
+| **other settings** | Every other stored setting, such as the [theme color](/reference/overlays/set-up-overlays#theme-color) of your overlays. |
+
+When the channel has nothing stored, the list says "No settings are stored. A reset changes nothing."
+
+## Delete the channel
+
+A delete takes the channel out of the bot at once.
+Delete only a channel you never want to use here again.
+The dialog says "You can bring the channel back for 30 days", but that [does not work today](#bring-a-deleted-channel-back).
+
+The dialog can also say that connected accounts are disconnected.
+The delete does not do that: the bot keeps its access to your connected services.
+To take that access away, [disconnect each service on Integrations](/reference/integrations/integrations-page#disconnect-a-service) before you delete, because you cannot open that page for the channel afterwards.
+
+Your overlays do not stop by themselves either, although the dialog says they go blank.
+Remove their browser sources from OBS yourself.
+
+1. Choose **Delete channel** on the card **Delete this channel**.
+   A dialog opens with your channel name in its title.
+2. Read the list of what the delete takes with it.
+3. Type the channel name in the text field, exactly as the title shows it, capitals included.
+   The **Delete channel** button in the dialog stays off until the name matches.
+4. Choose **Delete channel** in the dialog.
+
+The channel is gone from your channel list, and the dashboard opens another channel you can manage, if you have one.
+
+### What the delete list counts
+
+The first lines count what the bot holds for the channel, grouped by area.
+They cover chat records, viewer records with their balances, and the things you built, such as commands, timers, pipelines, event responses, scripts, rewards and sound clips.
+Integrations, overlays with their uploaded files, and billing have their own lines, and a last line counts the rest.
+A channel with nothing stored reads "Nothing else depends on this channel."
+
+The other lines are about things outside the bot, for example "2 overlay sources in OBS go blank".
+A line only appears when its count is above zero.
+
+| Line in the dialog | What it counts |
+| --- | --- |
+| channel point rewards on Twitch stop working | [Rewards](/reference/automation/rewards) that were created on Twitch. |
+| overlay sources in OBS go blank | Switched-on widgets. The line only counts them; their browser sources in [OBS](/reference/integrations/obs) keep loading until you remove them. |
+| Twitch event subscriptions are removed | Active Twitch event subscriptions; the bot removes them within about five minutes. |
+| Discord notifications stop | [Discord](/reference/integrations/discord) servers that receive your notifications. |
+| outbound webhooks stop sending | Switched-on [webhooks](/reference/integrations/webhooks-and-event-feeds). |
+| connected accounts are disconnected | The service connections saved for the channel. The line only counts them; the delete does not disconnect them. |
+
+### Deletion limitations
+
+Your channel-point rewards stop working, but they stay listed on Twitch.
+
+Someone who moderates the channel on Twitch can still see it in their channel list, under **Channels you moderate**.
+Twitch supplies those names, so the delete does not remove it there.
+
+Deleting a channel is not the same as erasing your own data.
+For that, use [Your data and privacy](/reference/settings/your-data-and-privacy).
+
+## Bring a deleted channel back
+
+You cannot bring a deleted channel back today, even though the dashboard offers it.
+If you own another channel, its **Delete this channel** card lists the channels you deleted in the last 30 days, each with a date and a **Bring the channel back** button.
+The bot refuses that button, and the channel stays deleted.
+
+If the deleted channel was your only one, you do not see that list at all.
+Signing in again does not bring the channel back either.
+After the date has passed, the channel drops off the list.
+
+## Troubleshooting
+
+::Troubleshooting
+
+**The card says the bot is in your channel after you made it leave.**
+The card shows when the bot first joined and does not change when it leaves.
+To see whether the bot is away, type one of your commands in your Twitch chat.
+Making the bot leave also switches off **Join chat automatically** on [Bot basics](/reference/settings/bot-basics-and-personality#join-chat-automatically), but that switch only shows what you chose last.
+
+**The bot answers commands again after you made it leave.**
+It came back by itself, for example after you signed in to the dashboard.
+Choose **Make the bot leave** again.
+
+**The bot still posts in your Twitch chat after it left, without anyone using a command.**
+Your timers keep running while you are live.
+Switch them off on [Triggers and timers](/reference/automation/timers-and-chat-triggers#edit-a-timer).
+
+**After a reset, a banned viewer's profile has no Unban button.**
+The reset removed the bot's record of that ban, not the ban itself.
+Lift it on [Banned people](/reference/moderation/bans-and-blocked-terms#unban-a-person), which reads Twitch's own list.
+
+**Spotify stopped working after a reset.**
+The reset removed your Spotify app details.
+Choose **Reconnect** on the **Spotify** row of [Integrations](/reference/integrations/integrations-page) and enter both codes again.
+
+**You chose Bring the channel back, and the channel is still on the list.**
+The bot refused, and it does not always show an error.
+Trying again gives the same result.
+
+**A red line appears under the cards after you choose a button.**
+The bot refused the action, and the line says why.
+Fix what it names, and try again.
+
+**Choosing Delete channel or Reset settings shows an error and no dialog.**
+The bot could not count what the action would touch, and it does not offer the action without that count.
+Try again in a moment.
+
+**The card reads "The channel could not be loaded."**
+The bot did not answer when the page asked for the channel.
+Choose **Try again** on the card.
+
+::
+
+## Related pages
+
+- [Bot basics and personality](/reference/settings/bot-basics-and-personality)
+- [Integrations](/reference/integrations/integrations-page)
+- [Your data and privacy](/reference/settings/your-data-and-privacy)
+- [Permissions](/reference/settings/permissions)
+- [Dashboard tour](/reference/getting-started/dashboard-tour)

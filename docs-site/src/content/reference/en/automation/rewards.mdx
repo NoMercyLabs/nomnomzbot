@@ -1,0 +1,357 @@
+---
+title: Channel-point rewards
+description: Make a channel-point reward, choose what the bot does when a viewer redeems it, and complete or reject the requests that wait for you.
+---
+
+Open **Channel points**, in the **Loyalty** group of the sidebar.
+On the **Rewards** tab you make rewards and choose what the bot does when a viewer redeems one.
+Requests that wait for your decision are on the **Pending rewards** tab.
+
+The bot acts at the moment a viewer redeems.
+Completing or rejecting the request later never runs the action again.
+When the action fails, or the reward has nothing to run, the bot gives the points back by itself.
+
+## Make a new reward
+
+Before you start, you need:
+
+- a Twitch channel that is an Affiliate or Partner, as [What the bot needs from Twitch](#what-the-bot-needs-from-twitch) explains,
+- the **Editor** or **Broadcaster** role,
+- a name that no other reward on the channel has.
+
+1. Open the **Rewards** tab and choose **New reward**.
+2. Type the **Name**, up to 45 characters.
+3. Set the **Cost in points**. It starts at 100.
+4. Leave **Auto accept** off, which is how a new reward starts.
+   Each request then waits until you complete or reject it, or until its timer ends if you [set a timer](#set-limits).
+5. **Reaction** is what the bot does when a viewer redeems the reward.
+   Keep it on **Text**, so the bot answers with a line you write.
+   Type `Thanks for the points, {user}!` in **Chat reply**. The bot puts the viewer's name in place of `{user}`.
+   Leave **Send the reply to** on **Twitch chat**.
+6. Open **Limits** and check them. A new reward starts with [limits filled in](#set-limits).
+7. Choose **Create reward**.
+   Twitch makes the reward, and viewers can redeem it at once.
+8. Redeem it on Twitch.
+   The bot posts your reply in chat, and the request shows on the **Pending rewards** tab.
+
+To prepare a reward without showing it to viewers yet, switch **Enabled** off at the top of the dialog before you create it.
+
+## Work the queue
+
+The **Pending rewards** tab shows the requests that wait, with their number on the tab.
+Each request shows the reward, the cost, the viewer, how long ago it came in and the text the viewer typed.
+On a busy channel, check the reward requests queue on Twitch too, because an [older request can be missing here](#troubleshooting).
+
+The reaction of a waiting request has already run.
+Look at what happened on stream, then decide:
+
+| Button | When to use it | What happens |
+| --- | --- | --- |
+| **Complete** (check mark) | The viewer got what they paid for. | The request is done. Twitch keeps the points spent, and nothing runs again. |
+| **Reject** (cross) | The viewer should get their points back. | After you confirm, Twitch cancels the request and returns the points. What already ran is not undone. |
+
+**Complete** works at once and does not ask you to confirm.
+The request leaves the list after either choice, and neither can be undone.
+
+A request is always in one of these states:
+
+- **Pending**: it waits for a decision.
+- **Completed**: the points stay spent.
+- **Canceled**: the viewer has the points back.
+
+### Handle many requests at once
+
+Tick requests before you use the **Complete** and **Reject** buttons at the bottom of the list.
+With nothing ticked, these buttons act on every request in the open list.
+
+1. Choose a reward in the row above the list to see only its requests, or choose **All requests**.
+   Only rewards with waiting requests are in that row, and the page remembers your choice.
+2. Tick the requests you want, or tick **Select all requests**.
+3. Read the number on the button, for example **Complete 3**.
+   That is how many requests it acts on.
+4. Choose **Complete** or **Reject**.
+
+Some requests can go through while others fail.
+The list then loads again and shows the ones that still wait.
+
+## What the bot needs from Twitch
+
+Channel-point rewards exist only on Twitch.
+Channel points are separate from the bot's own [channel currency](/reference/economy/currency-and-balances).
+The channel must be connected to Twitch, as [Connect platforms](/reference/getting-started/connect-platforms) explains.
+
+Twitch gives channel points only to an Affiliate or Partner channel.
+On any other channel, the page says "Channel points need Twitch Affiliate or Partner."
+**New reward** and the **Pending rewards** tab are then hidden, and the switches cannot be used.
+
+When your stream ends, the bot turns off the rewards it made.
+It turns the same ones back on when you go live.
+To keep them on, use **Keep commands and rewards on while offline** in [Bot basics and personality](/reference/settings/bot-basics-and-personality#keep-commands-and-rewards-on-while-offline).
+
+## Who can use this page
+
+These are the default roles.
+The **Broadcaster** can change them on [Permissions](/reference/settings/permissions).
+
+| What you want to do | Lowest role |
+| --- | --- |
+| Open the page and read both tabs | **Moderator** |
+| Complete a request | **Moderator** |
+| Reject a request | **Moderator** |
+| Make, change, copy, switch or delete a reward | **Editor** |
+
+The **Broadcaster** may also let a **VIP** open the page.
+Completing and rejecting are two separate permissions, so you may have only one of the two buttons.
+Without the right to change rewards, you can read the settings but not change them.
+
+## Read the reward list
+
+Type in **Search rewards** to find a reward by name.
+Sort the list by name or by **Cost**.
+
+Each row shows the name, the cost, a short text after the cost, and an on and off switch.
+Choose a row to open the reward beside the list.
+
+| Text after the cost | What it means |
+| --- | --- |
+| A pipeline name | It runs that [pipeline](/reference/commands/pipelines). |
+| A line of text | It sends that chat reply. |
+| **Only lands in the queue** | The list found no pipeline and no chat reply to show. The reward can still do something, such as send a random reply or run a code script, a command or a single action. Open the reward to see. |
+
+A row can also carry a badge.
+
+| Badge | Meaning |
+| --- | --- |
+| **Off** | Viewers cannot redeem the reward. |
+| **Paused** | Viewers see the reward on Twitch but cannot redeem it. |
+| **Not on Twitch** | The reward is saved in the bot only, so viewers cannot see it. [Duplicate it](#copy-a-reward) to make a copy on Twitch. |
+
+## Edit a reward
+
+1. Choose the reward in the list.
+2. Change the fields you want.
+   The footer counts them, for example "2 unsaved changes".
+3. Choose **Save changes**.
+   The count leaves the footer, and the change is live on Twitch at once.
+
+**Discard** puts every field back as it was saved.
+If Twitch refuses a change, the editor shows the reason and keeps what you typed.
+
+To change only the name, first save or discard your other changes.
+Then choose **Rename** beside the name at the top, type the new name and choose **Save name**.
+If you rename with other changes still open, the **Name** field keeps the old name, and the next **Save changes** puts it back.
+
+| Field | What it sets |
+| --- | --- |
+| **Name** | The name viewers see on Twitch, up to 45 characters. |
+| **Cost in points** | What one redemption costs, at least 1. |
+| **Description** | The text viewers see under the reward on Twitch, up to 200 characters. |
+| **Viewer must type a message** | The viewer has to type a text to redeem the reward. |
+| **Auto accept** | The bot completes the request for you when its action worked. Off on a new reward. See [Let the bot complete requests](#let-the-bot-complete-requests). |
+| **Paused** | Viewers still see the reward but cannot redeem it. |
+| **Color** | The reward's color on Twitch, such as `#9146FF`. An empty field keeps the color it has. |
+
+### Choose what the reward does
+
+**Reaction** sets what happens when a viewer redeems the reward.
+A reward has one reaction: when you save a new one, the old one is cleared.
+
+| **Reaction** | What you fill in |
+| --- | --- |
+| **Text** | **Chat reply**, up to 500 characters, and [where it goes](/reference/commands/variables-and-templates#where-a-reply-goes) in **Send the reply to**. |
+| **Random reply** | Choose **Edit replies** and add your lines. The bot picks one each time. |
+| **Code script** | The script to run. |
+| **Actions** | A saved [pipeline](/reference/commands/pipelines), a command or a single action. |
+
+For **Actions**, open the picker and choose what to run.
+**Create a new pipeline** in the picker makes an empty pipeline named after the reward.
+**Add actions instead**, under the picker, makes one from the first step you pick.
+
+When you pick a pipeline, its steps show under the picker.
+You can change them there, and they save together with the reward.
+The pipeline itself changes, so anything else that runs it gets the new steps too.
+To work on the steps in the full editor, choose **Open in the pipeline editor**.
+
+A reply can hold the helpers `{user}`, `{reward}`, `{cost}` and `{input}`.
+`{input}` is the text the viewer typed.
+[Rewards on Event helpers](/reference/templates/event#rewards) lists them all.
+
+The **HTML** switch and the **Look** options are for a reply that goes to **Chat overlay** or **Both**.
+For any other choice, the **HTML** switch is locked and **Look** is hidden.
+Turn **HTML** on when your reply holds markup, so `<b>bold</b>` shows as bold text on the overlay.
+**Look** sets the highlight, the size and the show time, up to 2 minutes.
+With **Chat overlay**, keep the overlay open in your streaming software.
+With no overlay open, the reply fails and the bot gives the points back.
+
+Always give a reward something to do.
+A reward saved with an empty **Chat reply** cannot run, so the bot gives the points back.
+
+For a reward that you carry out yourself, type a short **Chat reply** such as `{user} redeemed {reward}.`.
+Set **Send the reply to** to **Nowhere** when you want no line in chat.
+The request then waits in the queue until you complete it.
+
+### Read the viewer's text aloud
+
+Speech is separate from the reaction, so a reward can do both.
+
+1. Turn on **Viewer must type a message** for the reward and save it.
+2. Switch the reward on under [Rewards that speak](/reference/audio/text-to-speech#rewards-that-speak), on the **Text to speech** page.
+
+Keep a **Chat reply** on the reward, even when you only want speech.
+After the speech, the bot still runs the reaction, and an empty **Chat reply** counts as a failed one.
+The viewer then gets the points back, even though the bot spoke the text.
+When you want no line in chat, write a short reply and set **Send the reply to** to **Nowhere**.
+
+### Set limits
+
+**Limits** sits at the end of the form and starts folded.
+Its header sums up what is set, for example "5 per stream · 30s cooldown", or says "No limits".
+
+| Field | What it sets | A new reward starts with |
+| --- | --- | --- |
+| **Limit per stream** | The most redemptions in one stream. | 100 |
+| **Limit per viewer per stream** | The most redemptions for one viewer in one stream. | 5 |
+| **Cooldown in seconds** | The wait between any two redemptions. | 60 |
+| **Timer in seconds** | A countdown that starts when a viewer redeems the reward, up to 86,400 seconds (24 hours). | Empty |
+
+Empty a field to remove that limit.
+
+The timer runs beside the reaction and does not delay it.
+When the countdown ends, the bot completes the request, even with **Auto accept** off.
+
+### Let the bot complete requests
+
+**Auto accept** is off on a new reward, so a request whose action worked stays in the queue until someone completes or rejects it.
+Switch it on, and the bot completes the request as soon as the action worked.
+
+When the action fails, or the reward has nothing to run, the bot gives the points back.
+It does this with **Auto accept** on or off.
+The bot tells the viewer in chat, for example "this reward could not run right now. Your points have been refunded."
+You also get a notice under [Action required](/reference/getting-started/dashboard-tour#action-required) that names the reward.
+
+A pipeline can decide for itself with the **Complete redemption** and **Refund redemption** steps.
+The bot then leaves that request alone.
+
+<details>
+<summary>A reward another app made</summary>
+
+The editor says "Another app made this reward, so Twitch only lets that app change it."
+A reward you made on Twitch itself counts as one of these.
+You can read its fields, but you cannot change them or use its switch.
+
+**Duplicate** makes a copy that the bot owns and you can change.
+**Delete** removes the reward from this list only.
+It stays on Twitch, and the bot does not list it again.
+
+Twitch also lets only that app complete or reject its requests.
+Handle those in the reward requests queue on Twitch.
+
+</details>
+
+## Switch a reward on or off
+
+Use the switch on the reward's row, or **Enabled** at the top of its editor.
+The switch saves at once and changes the reward on Twitch too.
+
+A reward that is off cannot be redeemed.
+To keep it visible on Twitch while nobody can redeem it, turn on **Paused** in the editor and save.
+
+Pausing or resuming a reward can also post a line in chat, through **Reward paused** and **Reward resumed** in [Event responses](/reference/automation/event-responses).
+
+## Rewards you made on Twitch
+
+The bot also lists the rewards you made on Twitch.
+When you make a new one there, it shows up in the list by itself.
+
+Twitch lets only the app that made a reward change it, so the bot cannot change these.
+To get one that you can change here, [duplicate it](#copy-a-reward).
+
+## Copy a reward
+
+1. Choose the reward in the list.
+2. Choose **Duplicate** at the bottom of the editor.
+   The copy opens, with "copy" after its name.
+3. Check its settings, then switch **Enabled** on.
+
+The copy starts switched off, so viewers cannot redeem it by surprise.
+The bot made the copy, so you can change everything about it.
+The original stays as it was.
+
+When you copy a reward you made on Twitch, choose its **Reaction** and set the **Color** and the **Limits** again.
+The bot does not take the color or the limits over from Twitch.
+Remove the original on Twitch when the copy is ready, or viewers see both.
+
+## Delete a reward
+
+1. Choose the reward in the list.
+2. Choose **Delete** at the bottom of the editor.
+   The dialog counts the redemptions the reward has had, or says "No viewer has redeemed this reward."
+3. Choose **Delete reward**.
+   The reward leaves the list and Twitch.
+
+You cannot undo this.
+To stop a reward for a while, switch it off instead.
+
+## Troubleshooting
+
+::Troubleshooting
+
+**The bot gives the points back every time.**
+The reward has nothing to run, or its action fails.
+Open the reward and check that its **Reaction** is filled in.
+For a pipeline, open it and choose **Runs** to [see which step failed](/reference/commands/pipelines#read-what-a-run-did).
+
+**A viewer redeems the reward and nothing shows in chat.**
+Check **Send the reply to**.
+**Chat overlay** and **Nowhere** send nothing to Twitch chat.
+Also check the viewer's text: when the spam check blocks it, nothing runs and the request stays in the queue for you to reject.
+
+**The reply leaves out the viewer's text.**
+A message that is held for review, or that a moderator denied, is not shown or spoken.
+
+**All rewards went off after the stream.**
+The bot turns them off when the stream ends and back on when you go live.
+See [What the bot needs from Twitch](#what-the-bot-needs-from-twitch).
+
+**The bot says the reward already exists.**
+Twitch allows each reward name once per channel.
+Choose another name, or rename the reward that has it.
+
+**A reward from Twitch is not in the list.**
+A new reward shows up by itself, but the bot can miss one, for example while it is not running.
+It looks for missing rewards when you open the list, at most once every six hours.
+Open the page again later.
+
+**A copy has no description, or does not ask for the viewer's text.**
+You made the original on Twitch only recently, and the bot had not read those two settings yet.
+Set **Description** and **Viewer must type a message** on the copy.
+
+**The color or the limits of a reward do not save.**
+The reward has the **Not on Twitch** badge.
+On such a reward, only the timer under **Limits** can be saved.
+[Duplicate it](#copy-a-reward) and set the color and the limits on the copy.
+
+**The general Reward redeemed reply does not show.**
+The **Reward redeemed** reply in [Event responses](/reference/automation/event-responses) answers only for rewards whose reaction was never saved, such as one you just made on Twitch.
+A reward with a saved reaction uses its own, even when its **Chat reply** is empty.
+
+**An old request is missing from Pending rewards.**
+The list looks at the channel's newest 100 redemptions, and finished ones count too.
+An older request still waits on Twitch, but it is not in the list or in the number on the tab, and the bulk buttons do not reach it.
+Complete or reject it in the reward requests queue on Twitch.
+
+**A request comes back after you complete or reject it.**
+Twitch refused the change.
+If another app made the reward, handle the request on Twitch.
+
+::
+
+## Related pages
+
+- [Create a command](/reference/commands/create-a-command)
+- [Pipelines](/reference/commands/pipelines)
+- [Text to speech](/reference/audio/text-to-speech)
+- [Event responses](/reference/automation/event-responses)
+- [Event helpers](/reference/templates/event)
+- [Connect platforms](/reference/getting-started/connect-platforms)
+- [Permissions](/reference/settings/permissions)

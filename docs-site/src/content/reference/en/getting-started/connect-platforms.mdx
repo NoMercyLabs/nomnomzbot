@@ -1,0 +1,138 @@
+---
+title: Connect platforms
+description: Connect Kick or YouTube to the channel beside Twitch, and read the connection status on the Home page and the Stream page.
+---
+
+**Home** is the first page in the sidebar.
+Its **Connections** panel lists Twitch, Kick and YouTube for your channel, and under them the bot account and the services.
+Twitch is already connected, because you signed in with it, as [Sign in](/reference/getting-started/sign-in) explains.
+Kick and YouTube each connect from a **Connect** button on their own row.
+
+To see that button, you need the role that may connect and disconnect integrations.
+By default that is an **Editor** or the **Broadcaster**.
+You also need your own account on the platform you connect.
+
+## Connect Kick or YouTube
+
+1. On **Home**, find the platform's row in the **Connections** panel. Its line reads "Not connected".
+2. Choose **Connect** on that row. The row now asks "Connect YouTube to this channel?", or the same for Kick.
+3. Choose the **Connect** button beside the question. The platform's sign-in opens in a new window. The row on Home already shows a **Done** button, but you are not connected yet, so leave it alone.
+4. In the new window, sign in to the platform and approve the connection. The window says "Connected" and closes by itself.
+
+Home now shows your account name on the platform's row, so the platform is connected.
+
+## Read the status on Home
+
+On the Kick and YouTube rows, the line under the platform name tells you where you stand:
+
+- "Not connected" with a gray dot: the channel has no working connection to this platform. If you connected it before, [connect it again](#connect-kick-or-you-tube).
+- Your account name and Live, with a green dot: you are live on that platform now.
+- Your account name and Offline, with a gray dot: you are not broadcasting there. The platform is still connected.
+
+The Twitch row shows the name of the channel you have open, with Live or Offline.
+It keeps showing that name when the connection to Twitch stops working.
+
+When a saved sign-in stops working, the **Needs attention** panel on Home names the platform or service, for example "Twitch: sign in again".
+The item stays there until the sign-in is renewed or someone chooses **Dismiss**.
+
+When YouTube is connected, its line ends with a number, such as "8,500 quota left".
+That is what remains of the [daily allowance](/reference/integrations/youtube#limits) Google gives the bot for YouTube.
+
+### Bot and services
+
+Under the platform rows, the **Bot and services** group shows a badge on each row.
+By default, only the broadcaster sees the **Bot account** row:
+
+- "Shared bot": the bot chats here from the shared bot account, which the row names. You do not need to connect anything.
+- "Connected": the bot chats from your channel's own bot account, which the row names.
+- "Not in chat": no bot account is working in this channel. If none is connected, the bot replies in chat from your own Twitch account, as [Bot account](/reference/getting-started/bot-account) explains.
+
+The other rows are services, such as Spotify, and each reads "Connected" or "Not connected".
+If a service you connected before reads "Not connected", [renew it](#renew-a-service).
+
+## Other routes
+
+### Renew a service
+
+You renew Twitch, Spotify, Discord and YouTube on the **Integrations** page.
+You need the same role as for connecting a platform.
+Kick is not on that page, so you renew it with [the steps that connect it](#connect-kick-or-you-tube).
+
+1. Choose **Settings** in the sidebar. The sidebar changes to the list of settings pages.
+2. Under the **Connections** heading of that list, choose **Integrations**.
+3. Choose **Reconnect** on the service's row. If the row reads "Not connected", the button is **Connect** instead. For Twitch, a dialog opens here, and you finish with the [Twitch steps](/reference/integrations/integrations-page#twitch) instead of the steps below.
+4. For Spotify, a dialog about your Spotify app usually opens first. Leave the saved details as they are and choose **Continue to Spotify**.
+5. Sign in again in the window that opens, and approve the connection.
+6. When the window closes, choose **Back to dashboard**, the first entry in the sidebar. On Home, a renewed service such as Spotify reads "Connected", and YouTube shows your account name.
+
+### Connect from Stream
+
+You can also connect Kick and YouTube from **Stream**, in the **Live** group of the sidebar.
+On its **Overview** tab, the **Where it goes** panel has the same **Connect** button and steps.
+There the question reads "Open YouTube to connect?", or the same for Kick.
+
+Each platform has a badge instead of a dot: "Connected" next to the account name, or "Not connected".
+Twitch always reads "Connected" here, even when its connection stopped working.
+To see whether you are live, look at Home.
+
+## Troubleshooting
+
+::Troubleshooting
+
+**You do not see the Connect button.**
+Your role may not connect integrations.
+Ask the broadcaster or an editor to connect the platform.
+To do it yourself, ask the broadcaster to give you the **Editor** role on [Permissions](/reference/settings/permissions#your-team).
+
+**You closed the sign-in window before you approved, and the row still shows Done.**
+Nothing is connected yet.
+Choose **Done** to bring the **Connect** button back, then start again.
+
+**Kick or YouTube reads "Not connected", but you connected it before.**
+The saved sign-in stopped working, or someone disconnected the platform.
+Choose **Connect** on its row and sign in again.
+
+**Home shows your Twitch name, but the bot's Twitch features stopped working.**
+Look for "Twitch: sign in again" under **Needs attention** on Home.
+If it is there, [renew Twitch](#renew-a-service).
+If it is not, someone may have dismissed it, or Twitch was disconnected.
+The Twitch row on the [Integrations page](/reference/integrations/integrations-page#read-a-row) reads "Not connected" after a disconnect, but it does not show a sign-in that stopped working.
+Renewing Twitch fixes both.
+
+**No new window opens, and the dashboard tab goes to the platform.**
+Your browser blocked the new window.
+Sign in and approve there.
+The tab then comes back to the page you started from, and the row shows your account name.
+
+**A connected platform shows only the account name, without Live or Offline.**
+The stream state has not loaded yet.
+
+**You cannot find a button to connect a service that Home lists.**
+Home lists **Kick bot account**, **Patreon**, **Shopify** and **TreatStream**, but these four have no row on **Integrations**.
+You cannot connect or renew them from the dashboard, so leave their rows on Home as they are.
+
+**The X Live row on Stream has no Connect button.**
+You cannot connect X Live, so its row reads "Not available yet".
+
+**You can open Integrations, but you cannot renew a service.**
+A Moderator can see the services, but by default only an Editor or the Broadcaster can renew one.
+Ask one of them to do it.
+
+**The row shows "That did not work." after you confirm.**
+The bot could not start the connection, so no window opened.
+Choose **Done** on the row, then start again from step 2.
+
+**A message starting "The connect did not work:" shows as the window closes.**
+The platform did not finish the connection, and the message names the reason.
+Choose **Done** on the row, then start again from step 2.
+
+**The panel says "Connections could not load." or "The connections could not load."**
+Choose the panel's **Try again** button.
+
+::
+
+## Related pages
+
+- [Bot account](/reference/getting-started/bot-account)
+- [Stream page](/reference/community/stream-page)
+- [YouTube](/reference/integrations/youtube)

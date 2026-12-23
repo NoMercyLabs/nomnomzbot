@@ -1,0 +1,300 @@
+---
+title: Read aloud for a page
+description: Let a web page read its text aloud with a neural voice from the bot, with one request per sentence.
+---
+
+NomNomzBot has a public route that turns a short piece of text into an MP3 clip, spoken by a neural voice on the bot's server.
+A web page sends one sentence, gets the audio back and plays it in the visitor's browser.
+The voice is the bot's, not the browser's, so every visitor hears the same one.
+For speech heard on your stream, use [Text to speech](/reference/audio/text-to-speech) instead.
+
+Your own site can use it once the person who runs the bot allows that site's origin: its scheme, host and port.
+That list lives in the bot's configuration, not in the dashboard, so adding a site needs access to the bot's server.
+Do that first, with the steps in [Set the allowed sites](#set-the-allowed-sites).
+
+## Send a request
+
+Send one request for each piece of text.
+The route sits on the address of your bot.
+The examples use `bot.example.com` for the bot and `www.example.com` for your site; write your own addresses instead.
+
+```http
+POST /api/v1/public/read-aloud
+Host: bot.example.com
+Origin: https://www.example.com
+Content-Type: application/json
+
+{ "text": "Welcome to the stream.", "locale": "en" }
+```
+
+| Field | What it holds |
+| --- | --- |
+| `text` | The text to speak. 1 to 500 characters after the spaces at both ends are trimmed, counted the way JavaScript's `length` does. |
+| `locale` | The language of the page: `en`, `nl`, or a locale such as `nl-NL` or `pt_BR`. It also picks the voice, as [Which voice speaks](#which-voice-speaks) explains. |
+
+Both fields are required.
+The request needs no sign-in, but its `Origin` must be an allowed site.
+A browser fills in that header itself.
+A good answer is the audio itself in the `audio/mpeg` format (MP3), not a link to it.
+Any other answer is not audio, so check the status before you play anything.
+
+Read a successful answer as a blob, play it through an audio element, and release the temporary address when playback ends.
+Call this function from a visitor's play control, and show any error beside that control.
+
+```js
+async function readSentence(text, locale) {
+  const response = await fetch("https://bot.example.com/api/v1/public/read-aloud", {
+    method: "POST",
+    headers: { "Content-Type": "application/json" },
+    body: JSON.stringify({ text, locale }),
+  });
+
+  if (!response.ok) {
+    throw new Error(`Read aloud failed (${response.status}).`);
+  }
+
+  const clip = URL.createObjectURL(await response.blob());
+  const audio = new Audio(clip);
+  const release = () => URL.revokeObjectURL(clip);
+  audio.addEventListener("ended", release, { once: true });
+  audio.addEventListener("error", release, { once: true });
+
+  try {
+    await audio.play();
+  } catch (error) {
+    release();
+    throw error;
+  }
+
+  return audio;
+}
+```
+
+When it works, the visitor hears the sentence in the bot's voice.
+
+To try the route from a terminal, send the `Origin` header yourself.
+`curl` sends none on its own, and the bot refuses a request without one.
+
+```sh
+curl -X POST https://bot.example.com/api/v1/public/read-aloud \
+  -H "Origin: https://bot.example.com" \
+  -H "Content-Type: application/json" \
+  -d '{"text":"Welcome to the stream.","locale":"en"}' \
+  -o clip.mp3
+```
+
+The `Origin` here is the bot's own public address, which is always allowed, so you can try this before you add any site.
+If it gets a 403, check that the bot knows its address, as in [Set the public address](#set-the-public-address).
+
+### Choose POST or GET
+
+Use `POST` from a script on a page of an allowed site.
+It is the form the dashboard uses, and its answer carries no cache header.
+
+The route also answers `GET`, with the same two fields as the query values `text` and `locale`.
+Use `GET` through `fetch` when the same sentences are read again and again.
+A good `GET` answer may be cached, and a clip the browser already holds costs no request and no part of the rate limit.
+The text then sits in the address and may be kept by every cache on the way, so use it only for text that is public anyway.
+
+<details>
+<summary>How long a GET answer may be cached</summary>
+
+A browser may keep the clip for 7 days.
+A shared cache, such as a CDN in front of the bot, may keep it for 30 days.
+
+</details>
+
+The bot refuses a `GET` that carries no `Origin` header, which is what an audio element sends.
+[If a request is refused](#if-a-request-is-refused) covers that and the other refusals.
+
+## Pick one sentence at a time
+
+The route takes up to 500 characters per request and does not care whether the text is a full sentence.
+One sentence per request still works best, because it gives the visitor a natural point to pause, repeat or skip.
+Split the page into sentences and ask for the next one while the current one plays, so the gap between them stays short.
+Network and synthesis time can still leave a small pause.
+Keep each clip in the page's memory until the reading stops, so going back to a sentence costs nothing.
+
+## Which voice speaks
+
+The route always picks the voice itself, from the language of the request.
+It never uses the voice of a channel or of a viewer, and the request has no field to ask for one.
+
+| Language | Voice |
+| --- | --- |
+| English (`en`, or a locale such as `en-US`) | The platform voice. A new bot ships with **Aria (US)**. |
+| Any other language | A Microsoft Edge voice for that language from the bot's voice list. A voice whose country code repeats the language code comes first, so `nl` gets an `nl-NL` voice before an `nl-BE` one. |
+| A language with no voice | The platform voice. |
+
+Only the language part of `locale` counts, so `nl`, `nl-NL` and `nl_BE` all get the same voice.
+The same language always gets the same voice, until the voice list or the platform voice changes.
+The person who runs the bot changes the platform voice on the admin **Platform defaults** page, in the **Text-to-speech voice** card, with **Change voice**.
+That is also the voice every channel speaks with until it picks its own.
+
+When the voice's service fails, the answer is 503, and the bot tries no other voice.
+
+<details>
+<summary>The exact voice order</summary>
+
+When two voices fit the language equally well, the first one in alphabetical order of their voice IDs wins.
+
+</details>
+
+## Answers and limits
+
+| Answer | Meaning |
+| --- | --- |
+| 200 | Audio, in the `audio/mpeg` format. |
+| 400 | The `text` or `locale` is missing or empty, the `locale` is not a language or locale code, or the text is longer than 500 characters. |
+| 403 | The site that sent the request is not allowed. See [Use it from another site](#use-it-from-another-site). |
+| 429 | Too many requests from this IP address. The limit is 40 requests a minute. |
+| 503 | The voice cannot speak right now, or it returned an empty clip. Stop reading and tell the visitor. |
+
+A 429 answer carries a `Retry-After` header with the number of seconds to wait.
+A script on another site sees the 429 status but cannot read that header, because the route does not expose it.
+Stop the automatic requests and offer the visitor a way to try again later.
+
+The bot keeps recent clips in memory, so the same text in the same voice does not need a new one.
+
+<details>
+<summary>How many clips the bot makes and keeps</summary>
+
+The bot makes at most 2 clips at the same moment, shared by every visitor of that bot process.
+A request that finds both slots busy waits up to 30 seconds for one, and then answers 503.
+The 30 seconds cover only the wait for a slot, not the time it takes to make the clip.
+
+The bot keeps up to 200 clips in memory, shared with the rest of its text to speech.
+When the memory is full, the clip used longest ago makes room.
+A restart of the bot clears them all.
+
+</details>
+
+## Use it from another site
+
+The bot answers only a request whose `Origin` header names an allowed site.
+A browser adds that header to every `POST`, and to a `fetch` that goes to a different origin.
+The bot's own public address is always allowed, and other sites come from the `ReadAloud:Origins` setting.
+The route takes no cookies or sign-in details from the other site, so the page gets the audio and nothing else.
+
+### Set the allowed sites
+
+Only the person who runs the bot can change this list, and the bot reads it when it starts.
+The list goes into the compose file itself, because the shipped files have no `.env` line for it.
+
+Your list replaces the default one, which holds `https://docs.nomnomz.bot` and `https://docs-dev.nomnomz.bot`.
+Add those two again if you still want them.
+
+1. Open the compose file you use, `docker-compose.lite.yml` or `docker-compose.yml`, in the bot's project folder.
+2. Find the bot's `environment` list.
+   In `docker-compose.lite.yml` it is under the `api` service.
+   In `docker-compose.yml` it is in the `x-api-service` block at the top of the file.
+3. Add one line for each site after the last item of that list.
+   Write the site as the browser shows it, with the scheme, the host and any port, and no slash at the end.
+   The first line ends in `__0`, the next in `__1`, and so on.
+4. Start the bot again, the same way you started it in [Install with Docker](/reference/self-hosting/install-with-docker).
+
+In `docker-compose.lite.yml`, the lines have six spaces in front:
+
+```yaml
+      - ReadAloud__Origins__0=https://docs.nomnomz.bot
+      - ReadAloud__Origins__1=https://www.example.com
+```
+
+In `docker-compose.yml`, they have four:
+
+```yaml
+    - ReadAloud__Origins__0=https://docs.nomnomz.bot
+    - ReadAloud__Origins__1=https://www.example.com
+```
+
+In `docker-compose.yml`, do not add a second `environment` key to `api-blue` or `api-green`.
+Those two services share the list at the top, and a second key would replace all of it.
+
+### Set the public address
+
+The bot takes its own public address from `API_BASE_URL` in the `.env` file, which reaches it as the `App:BaseUrl` setting.
+Without that line, the address is `http://localhost:5080`.
+If that line already holds your public address, leave it alone.
+The bot also builds its Twitch sign-in return address from this setting, so if you use your own Twitch app, register the new address there too.
+
+1. Open `.env` in the bot's project folder.
+   If you run lite and have no `.env`, make a new, empty file with that name.
+2. Set the address in this line, and leave any other lines as they are:
+
+   ```ini
+   API_BASE_URL=https://bot.example.com
+   ```
+
+3. Start the bot again, the same way you started it before.
+
+Do not copy `.env.example` just for this line.
+It holds a development `ENCRYPTION_KEY`, and the bot does not start with that key.
+Its `API_IMAGE` line also makes lite use an image you build yourself instead of the ready-made one.
+If you want the full file, [Install with Docker](/reference/self-hosting/install-with-docker#if-you-open-the-bot-from-another-computer) shows which lines to change.
+
+### What the origin check protects
+
+The origin check keeps other websites from using the voice in a visitor's browser.
+It does not prove who the caller is, because a program outside a browser can send any `Origin` it likes.
+That is why the text, rate and slot limits apply as well.
+
+## How the dashboard reads its own pages
+
+The dashboard has a **Read aloud** button on its Privacy Policy and Terms of Service pages.
+It uses this route one sentence at a time, in the language the visitor has chosen for the dashboard.
+
+While it reads, a bar lets the visitor pause, move between paragraphs and sections, change the speed and stop.
+Pause keeps the place.
+The reading stops when the visitor presses **Stop reading** or Escape, or leaves the page, and the kept clips are then thrown away.
+When the bot cannot speak, the reading stops and the page says "The voice is not available right now. Try again in a moment."
+
+<details>
+<summary>What the dashboard reads, and its controls</summary>
+
+It reads headings, paragraphs, list items, definition terms and descriptions, table cells and figure captions.
+It skips code blocks, menus, page headers and footers, hidden text, and anything marked `aria-hidden="true"` or `data-read-skip`.
+It starts at the first block near the top of the screen, not at the top of the page.
+
+The bar has these controls:
+
+- **Previous section** and **Next section**
+- **Previous paragraph** and **Next paragraph**
+- **Play** or **Pause**
+- The reading speed, which cycles through 0.75, 1, 1.25 and 1.5 times. The browser remembers the choice for the next visit.
+- **Stop reading**
+
+Escape stops the reading only while the focus is on the page itself or on that bar.
+
+</details>
+
+## If a request is refused
+
+::Troubleshooting
+
+**A `POST` from your site gets a 403.**
+Compare your site's origin with the list in [Set the allowed sites](#set-the-allowed-sites), including the scheme and the port.
+Then check that the bot was started again after the change.
+
+**An audio element pointed at the `GET` address gets a 403.**
+The browser sends no `Origin` header with it.
+Get the clip with `fetch` and play the blob, as in [Send a request](#send-a-request).
+
+**A `GET` from a page on the bot's own address gets a 403.**
+A browser adds no `Origin` to a `GET` that stays on the same origin.
+Use `POST` there.
+A `GET` from an allowed site on another origin does carry the header, even when both share a domain, such as `www.example.com` and `bot.example.com`.
+
+**A server-side script or a `curl` call gets a 403.**
+Neither sends `Origin` on its own, so add the header yourself.
+
+**A 400 has a body that names a field.**
+The `text` or `locale` is missing, empty or only spaces.
+The web framework refuses that request before the route runs, so this answer carries no `Cache-Control: no-store` header.
+Every other 400, and every 403 and 503 from the route, does carry it, so no cache keeps the refusal.
+
+::
+
+## Related
+
+- [Text to speech](/reference/audio/text-to-speech)
+- [Install with Docker](/reference/self-hosting/install-with-docker)
