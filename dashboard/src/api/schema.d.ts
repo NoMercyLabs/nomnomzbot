@@ -86197,7 +86197,9 @@ export interface paths {
         /** Get a viewer's assigned TTS voice (404 when they use the channel default). */
         get: {
             parameters: {
-                query?: never;
+                query?: {
+                    platform?: string;
+                };
                 header?: never;
                 path: {
                     channelId: string;
@@ -86276,7 +86278,9 @@ export interface paths {
         /** Assign a specific TTS voice to a viewer. */
         put: {
             parameters: {
-                query?: never;
+                query?: {
+                    platform?: string;
+                };
                 header?: never;
                 path: {
                     channelId: string;
@@ -86362,7 +86366,9 @@ export interface paths {
         /** Remove a viewer's voice assignment so they fall back to the channel default. */
         delete: {
             parameters: {
-                query?: never;
+                query?: {
+                    platform?: string;
+                };
                 header?: never;
                 path: {
                     channelId: string;

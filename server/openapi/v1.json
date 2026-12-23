@@ -103424,6 +103424,14 @@
             }
           },
           {
+            "name": "platform",
+            "in": "query",
+            "schema": {
+              "type": "string",
+              "default": "twitch"
+            }
+          },
+          {
             "name": "version",
             "in": "path",
             "required": true,
@@ -103525,6 +103533,14 @@
             "required": true,
             "schema": {
               "type": "string"
+            }
+          },
+          {
+            "name": "platform",
+            "in": "query",
+            "schema": {
+              "type": "string",
+              "default": "twitch"
             }
           },
           {
@@ -103649,6 +103665,14 @@
             "required": true,
             "schema": {
               "type": "string"
+            }
+          },
+          {
+            "name": "platform",
+            "in": "query",
+            "schema": {
+              "type": "string",
+              "default": "twitch"
             }
           },
           {
