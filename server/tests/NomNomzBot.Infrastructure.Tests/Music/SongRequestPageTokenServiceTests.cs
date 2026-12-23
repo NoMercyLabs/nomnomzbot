@@ -196,17 +196,31 @@ public sealed class SongRequestPageTokenServiceTests
     public async Task ResolveByChannelName_opens_the_twitch_channel_when_a_youtube_one_has_the_same_name()
     {
         (SongRequestPageTokenService sut, AuthDbContext db, IMusicConfigService config) =
-            await BuildAsync();
+            await BuildAsync(seedChannel: false);
+        Guid owner = Guid.NewGuid();
+        // The YouTube row comes first in every way: stored first, lowest id and oldest.
         db.Channels.Add(
             new()
             {
-                OwnerUserId = db.Channels.Single().OwnerUserId,
+                Id = Guid.Parse("0192a000-0000-7000-8000-00000000e001"),
+                OwnerUserId = owner,
                 Provider = AuthEnums.Platform.YouTube,
                 ExternalChannelId = "UCcool",
                 Name = "CoolStreamer",
                 NameNormalized = "coolstreamer",
                 SongRequestPageToken = "youtube-token",
                 CreatedAt = new(2020, 1, 1, 0, 0, 0, DateTimeKind.Utc),
+            }
+        );
+        await db.SaveChangesAsync();
+        db.Channels.Add(
+            new()
+            {
+                Id = Channel,
+                OwnerUserId = owner,
+                TwitchChannelId = "t1",
+                Name = "CoolStreamer",
+                NameNormalized = "coolstreamer",
             }
         );
         await db.SaveChangesAsync();

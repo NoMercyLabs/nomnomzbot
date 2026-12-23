@@ -87,7 +87,7 @@ public sealed class VipStandingSeedOnOnboardingHandler(
                 Result<Application.Identity.Dtos.UserDto> userResult = await users.GetOrCreateAsync(
                     vip.UserId,
                     vip.UserLogin,
-                    vip.UserName ?? vip.UserLogin,
+                    vip.UserName,
                     cancellationToken: ct
                 );
                 if (userResult.IsFailure)

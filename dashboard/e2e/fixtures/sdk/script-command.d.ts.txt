@@ -1274,7 +1274,7 @@ interface NnzBotAccountDisconnected {
 interface NnzChannelOnboarded {
   /** The id of the user who owns the channel. */
   ownerUserId: string;
-  /** The Twitch user id (a number as text) of the channel. */
+  /** The Twitch user id (a number as text) of the channel. Empty for a YouTube or Kick channel. */
   twitchChannelId: string;
   /** The name of the channel. */
   name: string;

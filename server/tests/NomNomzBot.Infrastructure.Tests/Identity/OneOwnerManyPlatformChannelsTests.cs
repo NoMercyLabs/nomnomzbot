@@ -9,6 +9,7 @@
 //  SPDX-License-Identifier: PolyForm-Noncommercial-1.0.0
 // -----------------------------------------------------------------------------
 
+using System.Security.Claims;
 using FluentAssertions;
 using Microsoft.EntityFrameworkCore;
 using Microsoft.Extensions.DependencyInjection;
@@ -235,9 +236,9 @@ public sealed class OneOwnerManyPlatformChannelsTests
                 .GetChannelsAsync(streamer.User.Id.ToString(), new PaginationParams());
 
             list.IsSuccess.Should().BeTrue(list.ErrorMessage);
-            list.Value.Items.Select(c => c.Id)
+            list.Value.Items.Select(c => Guid.Parse(c.Id))
                 .Should()
-                .Equal(streamer.Twitch.Id.ToString(), streamer.YouTube.Id.ToString());
+                .Equal(streamer.Twitch.Id, streamer.YouTube.Id);
         }
     }
 
@@ -286,7 +287,10 @@ public sealed class OneOwnerManyPlatformChannelsTests
             );
 
             JsonWebToken token = new JsonWebTokenHandler().ReadJsonWebToken(minted.AccessToken);
-            token.Subject.Should().Be(streamer.User.Id.ToString());
+            token
+                .GetClaim(ClaimTypes.NameIdentifier)
+                .Value.Should()
+                .Be(streamer.User.Id.ToString());
             token
                 .GetClaim(JwtTokenService.TenantClaim)
                 .Value.Should()

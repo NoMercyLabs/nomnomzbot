@@ -40,7 +40,7 @@ namespace NomNomzBot.Infrastructure.Tests.Identity;
 public sealed class PlatformAdminServiceTests
 {
     private static readonly DateTimeOffset Now = new(2026, 7, 17, 3, 0, 0, TimeSpan.Zero);
-    private static readonly PaginationParams Page = new(1, 25, null, null);
+    private static readonly PaginationParams Page = new();
 
     private static (
         PlatformAdminService Sut,
@@ -1100,12 +1100,12 @@ public sealed class PlatformAdminServiceTests
         Result<PagedList<AdminTenantDto>> first = await sut.ListTenantsAsync(
             principal,
             new(null, null, null, null),
-            new(1, 2, null, null)
+            new(PageSize: 2)
         );
         Result<PagedList<AdminTenantDto>> second = await sut.ListTenantsAsync(
             principal,
             new(null, null, null, null),
-            new(2, 2, null, null)
+            new(2, 2)
         );
 
         first.Value.TotalCount.Should().Be(3);
