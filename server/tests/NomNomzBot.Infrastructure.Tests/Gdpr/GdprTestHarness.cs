@@ -67,6 +67,15 @@ internal sealed class GdprTestDbContext : DbContext, IApplicationDbContext
         typeof(NomNomzBot.Domain.Tts.Entities.TtsApprovalQueueEntry),
         typeof(NomNomzBot.Domain.MediaShare.Entities.MediaShareRequest),
         typeof(NomNomzBot.Domain.Moderation.Entities.ModerationQueueItem),
+        typeof(Channel),
+        typeof(NomNomzBot.Domain.Commands.Entities.VoiceTranscriptSegment),
+        typeof(NomNomzBot.Domain.Commands.Entities.CommandUsage),
+        typeof(NomNomzBot.Domain.EventStore.Entities.EventJournal),
+        typeof(NomNomzBot.Domain.Webhooks.Entities.OutboundWebhookDelivery),
+        typeof(NomNomzBot.Domain.Rewards.Entities.Redemption),
+        typeof(NomNomzBot.Domain.Rewards.Entities.WatchStreak),
+        typeof(NomNomzBot.Domain.Economy.Entities.CatalogPurchase),
+        typeof(NomNomzBot.Domain.Supporters.Entities.SupporterEvent),
     ];
 
     public GdprTestDbContext(DbContextOptions<GdprTestDbContext> options)
@@ -116,6 +125,26 @@ internal sealed class GdprTestDbContext : DbContext, IApplicationDbContext
                 b.Ignore(entityType.ClrType);
         }
 
+        // The tests seed rows without their channel, so no row may carry a foreign key to one.
+        foreach (Type kept in KeptEntityTypes)
+        foreach (
+            System.Reflection.PropertyInfo channel in kept.GetProperties()
+                .Where(property => property.PropertyType == typeof(Channel))
+        )
+            b.Entity(kept).Ignore(channel.Name);
+        b.Entity<Channel>().HasKey(e => e.Id);
+        b.Entity<Channel>().Ignore(e => e.User).Ignore(e => e.Events);
+        b.Entity<NomNomzBot.Domain.Commands.Entities.VoiceTranscriptSegment>().HasKey(e => e.Id);
+        b.Entity<NomNomzBot.Domain.Commands.Entities.CommandUsage>().HasKey(e => e.Id);
+        b.Entity<NomNomzBot.Domain.EventStore.Entities.EventJournal>().HasKey(e => e.Id);
+        b.Entity<NomNomzBot.Domain.Webhooks.Entities.OutboundWebhookDelivery>().HasKey(e => e.Id);
+        b.Entity<NomNomzBot.Domain.Rewards.Entities.Redemption>().HasKey(e => e.Id);
+        b.Entity<NomNomzBot.Domain.Rewards.Entities.WatchStreak>().HasKey(e => e.Id);
+        b.Entity<NomNomzBot.Domain.Economy.Entities.CatalogPurchase>().HasKey(e => e.Id);
+        b.Entity<NomNomzBot.Domain.Supporters.Entities.SupporterEvent>().HasKey(e => e.Id);
+        b.Entity<NomNomzBot.Domain.Supporters.Entities.SupporterEvent>()
+            .Ignore(e => e.SupporterUser);
+
         b.Entity<User>().HasKey(e => e.Id);
         b.Entity<UserIdentity>().HasKey(e => e.Id);
 
@@ -160,7 +189,7 @@ internal sealed class GdprTestDbContext : DbContext, IApplicationDbContext
     }
 
     // ── Unmapped IApplicationDbContext surface — never reached by these tests ──
-    public DbSet<Channel> Channels => throw new NotSupportedException();
+    public DbSet<Channel> Channels => Set<Channel>();
     public DbSet<NomNomzBot.Domain.Billing.Entities.TenantLimitOverride> TenantLimitOverrides =>
         throw new NotSupportedException();
     public DbSet<NomNomzBot.Domain.Billing.Entities.EntitlementGrant> EntitlementGrants =>
@@ -172,7 +201,7 @@ internal sealed class GdprTestDbContext : DbContext, IApplicationDbContext
     public DbSet<NomNomzBot.Domain.Rewards.Entities.Reward> Rewards =>
         throw new NotSupportedException();
     public DbSet<NomNomzBot.Domain.Rewards.Entities.Redemption> Redemptions =>
-        throw new NotSupportedException();
+        Set<NomNomzBot.Domain.Rewards.Entities.Redemption>();
     public DbSet<NomNomzBot.Domain.Rewards.Entities.RedemptionTimer> RedemptionTimers =>
         throw new NotSupportedException();
     public DbSet<NomNomzBot.Domain.Commands.Entities.ChatTrigger> ChatTriggers =>
@@ -180,7 +209,7 @@ internal sealed class GdprTestDbContext : DbContext, IApplicationDbContext
     public DbSet<NomNomzBot.Domain.Commands.Entities.VoiceTrigger> VoiceTriggers =>
         throw new NotSupportedException();
     public DbSet<NomNomzBot.Domain.Commands.Entities.VoiceTranscriptSegment> VoiceTranscriptSegments =>
-        throw new NotSupportedException();
+        Set<NomNomzBot.Domain.Commands.Entities.VoiceTranscriptSegment>();
     public DbSet<NomNomzBot.Domain.Moderation.Entities.ChannelModerationStanding> ChannelModerationStandings =>
         throw new NotSupportedException();
     public DbSet<NomNomzBot.Domain.Moderation.Entities.ChannelLowTrustStatus> ChannelLowTrustStatuses =>
@@ -332,7 +361,7 @@ internal sealed class GdprTestDbContext : DbContext, IApplicationDbContext
     public DbSet<Domain.Commands.Entities.PlatformBuiltinReplyDefault> PlatformBuiltinReplyDefaults =>
         throw new NotSupportedException();
     public DbSet<NomNomzBot.Domain.Rewards.Entities.WatchStreak> WatchStreaks =>
-        throw new NotSupportedException();
+        Set<NomNomzBot.Domain.Rewards.Entities.WatchStreak>();
     public DbSet<NomNomzBot.Domain.Commands.Entities.ScheduledPipelineTask> ScheduledPipelineTasks =>
         throw new NotSupportedException();
     public DbSet<NomNomzBot.Domain.Commands.Entities.Pipeline> Pipelines =>
@@ -366,11 +395,11 @@ internal sealed class GdprTestDbContext : DbContext, IApplicationDbContext
     public DbSet<NomNomzBot.Domain.Supporters.Entities.SupporterConnection> SupporterConnections =>
         throw new NotSupportedException();
     public DbSet<NomNomzBot.Domain.Supporters.Entities.SupporterEvent> SupporterEvents =>
-        throw new NotSupportedException();
+        Set<NomNomzBot.Domain.Supporters.Entities.SupporterEvent>();
     public DbSet<NomNomzBot.Domain.Commands.Entities.CommandUsage> CommandUsages =>
-        throw new NotSupportedException();
+        Set<NomNomzBot.Domain.Commands.Entities.CommandUsage>();
     public DbSet<NomNomzBot.Domain.EventStore.Entities.EventJournal> EventJournals =>
-        throw new NotSupportedException();
+        Set<NomNomzBot.Domain.EventStore.Entities.EventJournal>();
     public DbSet<NomNomzBot.Domain.EventStore.Entities.TenantSequence> TenantSequences =>
         throw new NotSupportedException();
     public DbSet<NomNomzBot.Domain.EventStore.Entities.ProjectionCheckpoint> ProjectionCheckpoints =>
@@ -396,7 +425,7 @@ internal sealed class GdprTestDbContext : DbContext, IApplicationDbContext
     public DbSet<NomNomzBot.Domain.Economy.Entities.CatalogItem> CatalogItems =>
         throw new NotSupportedException();
     public DbSet<NomNomzBot.Domain.Economy.Entities.CatalogPurchase> CatalogPurchases =>
-        throw new NotSupportedException();
+        Set<NomNomzBot.Domain.Economy.Entities.CatalogPurchase>();
     public DbSet<NomNomzBot.Domain.Economy.Entities.GameConfig> GameConfigs =>
         throw new NotSupportedException();
     public DbSet<NomNomzBot.Domain.Economy.Entities.GamePlay> GamePlays =>
@@ -436,7 +465,7 @@ internal sealed class GdprTestDbContext : DbContext, IApplicationDbContext
     public DbSet<NomNomzBot.Domain.Webhooks.Entities.OutboundWebhookEndpoint> OutboundWebhookEndpoints =>
         throw new NotSupportedException();
     public DbSet<NomNomzBot.Domain.Webhooks.Entities.OutboundWebhookDelivery> OutboundWebhookDeliveries =>
-        throw new NotSupportedException();
+        Set<NomNomzBot.Domain.Webhooks.Entities.OutboundWebhookDelivery>();
     public DbSet<NomNomzBot.Domain.Webhooks.Entities.InboundWebhookEndpoint> InboundWebhookEndpoints =>
         throw new NotSupportedException();
     public DbSet<HttpEgressAllowlist> HttpEgressAllowlists => throw new NotSupportedException();
