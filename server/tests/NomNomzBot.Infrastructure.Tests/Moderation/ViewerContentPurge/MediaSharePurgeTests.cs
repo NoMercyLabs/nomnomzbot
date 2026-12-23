@@ -88,6 +88,7 @@ public sealed class MediaSharePurgeTests
                 RequireApproval = true,
                 MaxDurationSeconds = 180,
                 MaxQueueLength = 20,
+                PerUserCooldownSeconds = 0,
             }
         );
         await db.SaveChangesAsync();
