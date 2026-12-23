@@ -24,10 +24,24 @@ function triggersOf(command: ViewerCommand): ChannelCommand[] {
   }));
 }
 
+// A word can be one command's name and another one's alias. The list offers each word once: the first one wins.
+function oncePerWord(commands: ChannelCommand[]): ChannelCommand[] {
+  const seen = new Set<string>();
+
+  return commands.filter(({ name }) => {
+    const word = name.toLowerCase();
+    const fresh = !seen.has(word);
+
+    seen.add(word);
+
+    return fresh;
+  });
+}
+
 // The commands the "!" list offers: the bot names the enabled ones this person may run and what each one takes.
 export function useChannelCommands(channelId: MaybeRefOrGetter<string | null>) {
   const runnable = useViewerCommands(channelId);
 
   return computed<ChannelCommand[]>(() =>
-    (runnable.data.value ?? []).flatMap(triggersOf));
+    oncePerWord((runnable.data.value ?? []).flatMap(triggersOf)));
 }

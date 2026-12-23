@@ -38,10 +38,11 @@ watch(() => props.suggestions[props.active]?.insert, () => {
     :aria-label="$t('dashboard.chat.composer.suggestions')"
     class="w-full sm:w-80 max-h-[min(--spacing(77),40dvh)] overflow-y-auto rounded-md border border-input bg-popover p-1 text-popover-foreground"
   >
+    <!-- Keyed by place: two providers may hold the same emote code, and equal keys leave old rows behind. -->
     <li
       v-for="(suggestion, at) in suggestions"
       :id="`${listId}-${at}`"
-      :key="suggestion.kind + suggestion.insert"
+      :key="at"
       :data-suggestion="suggestion.insert"
       role="option"
       :aria-selected="at === active"

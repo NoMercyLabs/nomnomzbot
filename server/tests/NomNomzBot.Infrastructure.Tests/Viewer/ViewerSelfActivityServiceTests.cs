@@ -308,6 +308,60 @@ public sealed class ViewerSelfActivityServiceTests
         result.Value[0].CooldownSeconds.Should().Be(45);
     }
 
+    // Stoney 2026-12-23: "I have duplicate commands listed". A channel's own command and a built-in can share a
+    // word; chat runs one of them, so the list names one.
+    [Fact]
+    public async Task A_word_a_command_and_a_built_in_share_is_listed_once_as_the_one_chat_runs()
+    {
+        Harness h = Build(callerLevel: 0);
+        Command hug = NewCommand("hug", description: "own hug");
+        hug.Aliases = ["Lurk"];
+        Command regex = NewCommand("uptime", description: "own pattern");
+        regex.MatchMode = "Regex";
+        h.Db.Commands.AddRange(
+            NewCommand("banger", description: "own banger"),
+            NewCommand("quote", minLevel: 100),
+            NewCommand("game", enabled: false),
+            NewCommand("optout", description: "never runs"),
+            hug,
+            regex
+        );
+        h.Db.SaveChanges();
+        h.Builtins.ListAsync(Arg.Any<string>(), Arg.Any<CancellationToken>())
+            .Returns(
+                Result.Success<IReadOnlyList<BuiltinCommandDto>>([
+                    Builtin("!banger", "Everyone", 0),
+                    Builtin("!game", "Everyone", 0),
+                    Builtin("!lurk", "Everyone", 0),
+                    Builtin("!optout", "Everyone", 0) with
+                    {
+                        IsReserved = true,
+                    },
+                    Builtin("!quote", "Everyone", 0),
+                    Builtin("!uptime", "Everyone", 0),
+                ])
+            );
+
+        Result<IReadOnlyList<ViewerCommandDto>> result = await h.Sut.ListCommandsAsync(
+            ChannelOne,
+            Caller
+        );
+
+        (string Name, string? Description)[] listedOnce =
+        [
+            ("banger", "own banger"),
+            ("!game", null),
+            ("hug", "own hug"),
+            ("!optout", null),
+            ("uptime", "own pattern"),
+            ("!uptime", null),
+        ];
+        result
+            .Value.Select(command => (command.Name, command.Description))
+            .Should()
+            .BeEquivalentTo(listedOnce);
+    }
+
     [Fact]
     public async Task A_command_and_a_built_in_say_which_names_they_answer_to_and_what_they_take()
     {

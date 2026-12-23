@@ -77,11 +77,25 @@ public sealed class ViewerSelfActivityService(
         if (level.IsFailure)
             return level.WithValue<IReadOnlyList<ViewerCommandDto>>([]);
 
-        List<ViewerCommandDto> custom = await ListRunnableCustomAsync(channelId, level.Value, ct);
-        List<ViewerCommandDto> builtIn = await ListRunnableBuiltinsAsync(
+        IReadOnlyList<BuiltinCommandDto> enabledBuiltins = await ListEnabledBuiltinsAsync(
             channelId,
+            ct
+        );
+        List<AuthoredCommand> authored = await ListEnabledAuthoredAsync(
+            channelId,
+            AlwaysOnWords(enabledBuiltins),
+            ct
+        );
+        List<ViewerCommandDto> custom = await ListRunnableCustomAsync(
+            channelId,
+            authored,
             level.Value,
             ct
+        );
+        List<ViewerCommandDto> builtIn = ListRunnableBuiltins(
+            enabledBuiltins,
+            WordsOf(authored),
+            level.Value
         );
         Dictionary<string, DateTime> lastUsed = await LastUsedByNameAsync(
             channelId,
@@ -106,45 +120,60 @@ public sealed class ViewerSelfActivityService(
         return Result.Success(ordered);
     }
 
+    /// <summary>
+    /// The channel's own enabled commands. One whose word is an always-on built-in's never runs
+    /// (ChatMessageHandler), so it is left out.
+    /// </summary>
+    private async Task<List<AuthoredCommand>> ListEnabledAuthoredAsync(
+        Guid channelId,
+        HashSet<string> alwaysOn,
+        CancellationToken ct
+    )
+    {
+        List<AuthoredCommand> enabled = await db
+            .Commands.Where(c => c.BroadcasterId == channelId && c.IsEnabled)
+            .Select(c => new AuthoredCommand(
+                c.Id,
+                c.Name,
+                c.Description,
+                c.CooldownSeconds,
+                c.UserCooldownSeconds,
+                c.MinPermissionLevel,
+                c.PrefixMode == "Default" && c.MatchMode != "Regex",
+                c.Aliases
+            ))
+            .ToListAsync(ct);
+
+        return [.. enabled.Where(c => !c.TypedWithPrefix || !alwaysOn.Contains(Normalize(c.Name)))];
+    }
+
     private async Task<List<ViewerCommandDto>> ListRunnableCustomAsync(
         Guid channelId,
+        List<AuthoredCommand> authored,
         int callerLevel,
         CancellationToken ct
     )
     {
         IReadOnlyDictionary<Guid, IReadOnlyList<CommandArgument>> taken =
             await arguments.ListForChannelAsync(channelId, ct);
-        var runnable = await db
-            .Commands.Where(c =>
-                c.BroadcasterId == channelId && c.IsEnabled && c.MinPermissionLevel <= callerLevel
-            )
-            .Select(c => new
-            {
-                c.Id,
-                c.Name,
-                c.Description,
-                c.CooldownSeconds,
-                c.UserCooldownSeconds,
-                c.Aliases,
-            })
-            .ToListAsync(ct);
 
         return
         [
-            .. runnable.Select(c => new ViewerCommandDto(
-                c.Name,
-                c.Description,
-                ShownCooldown(c.CooldownSeconds, c.UserCooldownSeconds),
-                null,
-                c.Aliases,
-                taken.GetValueOrDefault(c.Id, [])
-            )),
+            .. authored
+                .Where(c => c.MinPermissionLevel <= callerLevel)
+                .Select(c => new ViewerCommandDto(
+                    c.Name,
+                    c.Description,
+                    ShownCooldown(c.CooldownSeconds, c.UserCooldownSeconds),
+                    null,
+                    c.Aliases,
+                    taken.GetValueOrDefault(c.Id, [])
+                )),
         ];
     }
 
-    private async Task<List<ViewerCommandDto>> ListRunnableBuiltinsAsync(
+    private async Task<IReadOnlyList<BuiltinCommandDto>> ListEnabledBuiltinsAsync(
         Guid channelId,
-        int callerLevel,
         CancellationToken ct
     )
     {
@@ -152,13 +181,35 @@ public sealed class ViewerSelfActivityService(
             channelId.ToString(),
             ct
         );
-        if (listed.IsFailure)
-            return [];
+        return listed.IsSuccess ? [.. listed.Value.Where(b => b.IsEnabled)] : [];
+    }
 
+    private static bool AlwaysRuns(BuiltinCommandDto builtin) =>
+        builtin.IsReserved || builtin.IsAlwaysOn;
+
+    private static HashSet<string> AlwaysOnWords(IReadOnlyList<BuiltinCommandDto> enabled) =>
+        [.. enabled.Where(AlwaysRuns).Select(b => Normalize(b.Name))];
+
+    /// <summary>Every word a channel command answers to in place of a built-in, also above the caller's level.</summary>
+    private static HashSet<string> WordsOf(List<AuthoredCommand> authored) =>
+        [
+            .. authored
+                .Where(c => c.TypedWithPrefix)
+                .SelectMany(c => c.Aliases.Prepend(c.Name))
+                .Select(Normalize),
+        ];
+
+    private List<ViewerCommandDto> ListRunnableBuiltins(
+        IReadOnlyList<BuiltinCommandDto> enabled,
+        HashSet<string> authoredWords,
+        int callerLevel
+    )
+    {
         return
         [
-            .. listed
-                .Value.Where(b => b.IsEnabled && MinLevel(b) <= callerLevel)
+            .. enabled
+                .Where(b => MinLevel(b) <= callerLevel)
+                .Where(b => AlwaysRuns(b) || !authoredWords.Contains(Normalize(b.Name)))
                 .Select(b => new ViewerCommandDto(
                     b.Name,
                     null,
@@ -227,4 +278,16 @@ public sealed class ViewerSelfActivityService(
             .Select(u => u.TwitchUserId)
             .FirstOrDefaultAsync(ct);
     }
+
+    /// <summary>TypedWithPrefix: chat runs it on the channel's own prefix and its name, like a built-in.</summary>
+    private sealed record AuthoredCommand(
+        Guid Id,
+        string Name,
+        string? Description,
+        int CooldownSeconds,
+        int UserCooldownSeconds,
+        int MinPermissionLevel,
+        bool TypedWithPrefix,
+        List<string> Aliases
+    );
 }

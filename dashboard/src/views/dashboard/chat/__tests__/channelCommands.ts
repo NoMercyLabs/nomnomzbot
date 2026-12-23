@@ -48,4 +48,6 @@ export const channelCommands = [
   command('setpronoun', [argument('user'), argument('text', 'pronoun')]),
   command('ratio', [argument('user'), argument('user')]),
   command('quote', [quoteAction]),
+  // The same word as hug's alias: the list offers it once.
+  command('cuddle', []),
 ];
