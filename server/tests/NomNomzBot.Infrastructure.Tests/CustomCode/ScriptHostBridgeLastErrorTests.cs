@@ -55,6 +55,7 @@ public sealed class ScriptHostBridgeLastErrorTests
         new(
             Channel,
             Viewer.ToString(),
+            "twitch",
             replyTo,
             chat ?? Substitute.For<IChatProvider>(),
             Substitute.For<ICurrencyAccountService>(),
