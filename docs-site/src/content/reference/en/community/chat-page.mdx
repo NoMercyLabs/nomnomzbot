@@ -36,8 +36,9 @@ The send box has no platform picker, so what you type still goes to Twitch only.
 
 ### Send as the bot
 
-A broadcaster whose channel has its [own bot account](/reference/getting-started/bot-account) also sees **Send as** beside the box, with **You** and **Bot**.
-Everyone else always sends as themselves.
+A broadcaster whose channel has its [own bot account](/reference/getting-started/bot-account) can type `/bot` and then the message.
+That one message goes out from the bot account. The next one is from you again.
+Everyone else always sends as themselves, and `/bot` is not in their list.
 
 You do not need this for command replies or [event responses](/reference/automation/event-responses).
 The bot sends those itself.
@@ -52,7 +53,7 @@ A command reply shows [inside the line of the command it answers](#see-what-a-co
 | Emote and emoji suggestions | Type `:` and two letters. |
 | Chatter suggestions | Type `@` and one letter. Names that start with what you typed come first, then shorter names, then A to Z. |
 | Twitch command suggestions | Type `/` at the start of the message. |
-| Channel command suggestions | Type `!` and one letter at the start of the message. The list holds the commands you may use in this channel. After a command that takes a user, type a space and the box suggests chatters, if your role may see the channel's commands. |
+| Channel command suggestions | Type `!` and one letter at the start of the message. The list holds the commands you may use in this channel. After you pick a command, the box offers what comes next: chatters for a user, the options for a choice, or a short hint for anything else. |
 | Suggestions shown | Up to 12, or every matching `/` command. Up and Down move, Tab or Enter picks, Escape hides the list. |
 | Earlier messages | Up at the start of the box brings back an older message you sent. Down at the end brings a newer one, then your draft. Up to 50 are kept while the page is open. |
 
@@ -69,6 +70,7 @@ Each one needs the same permission as its button elsewhere in the dashboard.
 | `/clear` | Clears the chat for everyone at once. There is no question first. |
 | `/slow seconds`, `/followers minutes`, `/subscribers`, `/emoteonly`, `/uniquechat` | Switches a chat mode on. Add `off` to the name to switch it off, such as `/slowoff`. |
 | `/announce message` | Sends an announcement. |
+| `/bot message` | Sends the message from [your own bot account](#send-as-the-bot). Only for the broadcaster. |
 | `/shoutout name` | Gives a Twitch shoutout. |
 | `/w name message` | Sends a whisper from your own account. |
 | `/color color` | Changes your own name color. |
