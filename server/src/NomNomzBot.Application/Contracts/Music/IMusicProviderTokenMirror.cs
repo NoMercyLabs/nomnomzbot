@@ -27,6 +27,13 @@ namespace NomNomzBot.Application.Contracts.Music;
 /// </summary>
 public interface IMusicProviderTokenMirror
 {
+    /// <summary>Removes the mirrored copy on a disconnect. A non-music provider is a no-op.</summary>
+    Task RemoveAsync(
+        Guid broadcasterId,
+        string provider,
+        CancellationToken cancellationToken = default
+    );
+
     /// <summary>
     /// Upserts the music-provider <c>Service</c> row for <paramref name="broadcasterId"/> from the tokens +
     /// client credentials a connect just produced. No-op when <paramref name="provider"/> is not a music

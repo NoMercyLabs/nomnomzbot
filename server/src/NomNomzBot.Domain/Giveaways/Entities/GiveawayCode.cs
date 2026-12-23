@@ -19,8 +19,10 @@ namespace NomNomzBot.Domain.Giveaways.Entities;
 /// decrypted only to whisper the winner, or for the broadcaster-gated reveal when the whisper failed.
 /// A code is assigned to at most one winner, ever.
 /// </summary>
-public class GiveawayCode : SoftDeletableEntity, ITenantScoped
+public class GiveawayCode : SoftDeletableEntity, ITenantScoped, ISealedSecretHolder
 {
+    public void ShredSecrets() => CodeCipher = string.Empty;
+
     public Guid Id { get; set; } = MonotonicGuid.Create();
 
     public Guid BroadcasterId { get; set; }

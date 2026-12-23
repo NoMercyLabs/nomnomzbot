@@ -27,6 +27,8 @@ using NomNomzBot.Domain.Webhooks.Entities;
 using NomNomzBot.Infrastructure.CustomEvents;
 using NomNomzBot.Infrastructure.Giveaways;
 using NomNomzBot.Infrastructure.Identity;
+using NomNomzBot.Infrastructure.Music;
+using NomNomzBot.Infrastructure.Platform.Persistence;
 using NomNomzBot.Infrastructure.Supporters;
 using NomNomzBot.Infrastructure.Supporters.Adapters;
 using NomNomzBot.Infrastructure.Tests.Commands;
@@ -270,6 +272,96 @@ public sealed class RemovedSecretTests : IDisposable
             .AsNoTracking()
             .SingleAsync();
         stored.AuthSecretCipher.Should().BeNull();
+    }
+
+    [Fact]
+    public async Task Startup_clears_rows_removed_earlier_and_leaves_live_rows_alone()
+    {
+        SupporterConnection removed = new()
+        {
+            Id = Guid.CreateVersion7(),
+            BroadcasterId = RealCommandsDb.Channel,
+            SourceKey = "kofi",
+            AuthSecretCipher = "sealed:old",
+            DeletedAt = DateTime.UtcNow.AddDays(-2),
+        };
+        SupporterConnection live = new()
+        {
+            Id = Guid.CreateVersion7(),
+            BroadcasterId = RealCommandsDb.Channel,
+            SourceKey = "patreon",
+            AuthSecretCipher = "sealed:live",
+        };
+        _database.Db.SupporterConnections.AddRange(removed, live);
+        _database.Db.Services.Add(
+            new()
+            {
+                Name = "spotify",
+                BroadcasterId = RealCommandsDb.Channel,
+                AccessToken = "sealed:copy",
+            }
+        );
+        _database.Db.IntegrationConnections.Add(
+            new()
+            {
+                BroadcasterId = RealCommandsDb.Channel,
+                Provider = "spotify",
+                Status = "revoked",
+            }
+        );
+        await _database.Db.SaveChangesAsync();
+        RemovedSecretShredSeeder seeder = new(
+            _database.Db,
+            new MusicProviderTokenMirror(
+                _database.Db,
+                Protector(),
+                NullLogger<MusicProviderTokenMirror>.Instance
+            )
+        );
+
+        await seeder.SeedAsync();
+
+        Dictionary<string, string?> ciphers = await _database
+            .Db.SupporterConnections.IgnoreQueryFilters()
+            .AsNoTracking()
+            .ToDictionaryAsync(row => row.SourceKey, row => row.AuthSecretCipher);
+        ciphers["kofi"].Should().BeNull();
+        ciphers["patreon"].Should().Be("sealed:live");
+        (await _database.Db.Services.CountAsync()).Should().Be(0);
+    }
+
+    [Fact]
+    public async Task Startup_keeps_the_music_copy_of_a_connected_login()
+    {
+        _database.Db.Services.Add(
+            new()
+            {
+                Name = "spotify",
+                BroadcasterId = RealCommandsDb.Channel,
+                AccessToken = "sealed:copy",
+            }
+        );
+        _database.Db.IntegrationConnections.Add(
+            new()
+            {
+                BroadcasterId = RealCommandsDb.Channel,
+                Provider = "spotify",
+                Status = "connected",
+            }
+        );
+        await _database.Db.SaveChangesAsync();
+        RemovedSecretShredSeeder seeder = new(
+            _database.Db,
+            new MusicProviderTokenMirror(
+                _database.Db,
+                Protector(),
+                NullLogger<MusicProviderTokenMirror>.Instance
+            )
+        );
+
+        await seeder.SeedAsync();
+
+        (await _database.Db.Services.SingleAsync()).AccessToken.Should().Be("sealed:copy");
     }
 
     [Fact]

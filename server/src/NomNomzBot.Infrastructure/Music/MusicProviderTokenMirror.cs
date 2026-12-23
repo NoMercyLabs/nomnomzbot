@@ -61,6 +61,23 @@ public sealed class MusicProviderTokenMirror : IMusicProviderTokenMirror
         _logger = logger;
     }
 
+    public async Task RemoveAsync(
+        Guid broadcasterId,
+        string provider,
+        CancellationToken cancellationToken = default
+    )
+    {
+        if (!MusicProviders.Contains(provider))
+            return;
+
+        string name = provider.ToLowerInvariant();
+        List<Service> copies = await _db
+            .Services.Where(s => s.BroadcasterId == broadcasterId && s.Name == name)
+            .ToListAsync(cancellationToken);
+        _db.Services.RemoveRange(copies);
+        await _db.SaveChangesAsync(cancellationToken);
+    }
+
     public async Task MirrorAsync(
         Guid broadcasterId,
         string provider,

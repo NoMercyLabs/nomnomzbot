@@ -371,11 +371,15 @@ public sealed class IntegrationOAuthService : IIntegrationOAuthService
             cancellationToken
         );
 
-        return await _vault.RevokeConnectionAsync(
+        Result revoked = await _vault.RevokeConnectionAsync(
             connection.Id,
             "user_disconnect",
             cancellationToken
         );
+        if (revoked.IsSuccess)
+            await _musicTokenMirror.RemoveAsync(broadcasterId, provider, cancellationToken);
+
+        return revoked;
     }
 
     /// <summary>

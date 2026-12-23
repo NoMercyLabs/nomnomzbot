@@ -401,10 +401,14 @@ public sealed class IntegrationTokenVault : IIntegrationTokenVault
         DateTime now = _timeProvider.GetUtcNow().UtcDateTime;
         List<IntegrationToken> tokens = await _db
             .IntegrationTokens.IgnoreQueryFilters()
-            .Where(t => t.ConnectionId == connectionId && t.DeletedAt == null)
+            .Where(t => t.ConnectionId == connectionId)
             .ToListAsync(cancellationToken);
         foreach (IntegrationToken token in tokens)
-            token.DeletedAt = now;
+        {
+            // Also a token that was deleted before: no cipher outlives the connection.
+            token.ShredSecrets();
+            token.DeletedAt ??= now;
+        }
 
         connection.Status = AuthEnums.IntegrationStatus.Revoked;
         await _db.SaveChangesAsync(cancellationToken);

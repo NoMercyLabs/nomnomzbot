@@ -22,8 +22,10 @@ namespace NomNomzBot.Domain.CustomEvents.Entities;
 /// <c>custom.&lt;name&gt;</c> event on each ingest; the event fires pipeline triggers, seeds template
 /// variables, and pushes live values to overlays. Soft-delete, tenant-scoped.
 /// </summary>
-public class CustomDataSource : SoftDeletableEntity, ITenantScoped
+public class CustomDataSource : SoftDeletableEntity, ITenantScoped, ISealedSecretHolder
 {
+    public void ShredSecrets() => AuthSecretCipher = null;
+
     public Guid Id { get; set; } = Guid.CreateVersion7();
     public Guid BroadcasterId { get; set; }
 

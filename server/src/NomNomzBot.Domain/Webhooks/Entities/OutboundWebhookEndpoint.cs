@@ -19,8 +19,14 @@ namespace NomNomzBot.Domain.Webhooks.Entities;
 /// pins to an H.7 <c>HttpEgressAllowlist</c> row for the actual SSRF boundary (reuse, not duplicate).
 /// Auto-disables after consecutive failures.
 /// </summary>
-public class OutboundWebhookEndpoint : SoftDeletableEntity, ITenantScoped
+public class OutboundWebhookEndpoint : SoftDeletableEntity, ITenantScoped, ISealedSecretHolder
 {
+    public void ShredSecrets()
+    {
+        SigningSecretEnvelope = string.Empty;
+        SecondarySigningSecretEnvelope = null;
+    }
+
     public Guid Id { get; set; } = Guid.CreateVersion7();
     public Guid BroadcasterId { get; set; }
     public string Name { get; set; } = null!;

@@ -139,6 +139,15 @@ public sealed class SoftDeleteInterceptor(
             }
         }
 
+        foreach (EntityEntry<SoftDeletableEntity> entry in newlyDeleted)
+        {
+            if (entry.Entity is ISealedSecretHolder holder)
+            {
+                holder.ShredSecrets();
+                entry.DetectChanges();
+            }
+        }
+
         return newlyDeleted;
     }
 
