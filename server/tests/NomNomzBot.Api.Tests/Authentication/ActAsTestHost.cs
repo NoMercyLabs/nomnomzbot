@@ -83,6 +83,7 @@ internal sealed class ActAsTestHost : IAsyncDisposable
     }
 
     public TestServer Server => _host.GetTestServer();
+    public IServiceProvider Services => _host.Services;
     public HttpClient Client { get; private set; } = null!;
     public IEventBus EventBus { get; }
 
