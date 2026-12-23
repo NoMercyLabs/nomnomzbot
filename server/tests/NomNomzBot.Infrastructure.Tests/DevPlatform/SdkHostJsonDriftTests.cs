@@ -66,6 +66,7 @@ public sealed partial class SdkHostJsonDriftTests
         new(
             Channel,
             Viewer.ToString(),
+            "twitch",
             null,
             Substitute.For<IChatProvider>(),
             Substitute.For<ICurrencyAccountService>(),
@@ -242,7 +243,7 @@ public sealed partial class SdkHostJsonDriftTests
         AuthDbContext db = await SeedViewerAsync("bamo", "555003", null);
         ITtsConfigService ttsConfig = Substitute.For<ITtsConfigService>();
         ttsConfig
-            .GetUserVoiceAsync(Channel, "555003", Arg.Any<CancellationToken>())
+            .GetUserVoiceAsync(Channel, "twitch", "555003", Arg.Any<CancellationToken>())
             .Returns(Result.Success(new UserTtsVoiceDto("555003", "en-GB-Sonia")));
         ttsConfig
             .SearchVoicesAsync(Arg.Any<TtsVoiceQuery>(), Arg.Any<CancellationToken>())

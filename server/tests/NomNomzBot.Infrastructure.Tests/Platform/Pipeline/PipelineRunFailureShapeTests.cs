@@ -134,7 +134,12 @@ public sealed class PipelineRunFailureShapeTests
             .Returns(Result.Success());
         IScriptHostBridgeFactory bridgeFactory = Substitute.For<IScriptHostBridgeFactory>();
         bridgeFactory
-            .Create(Arg.Any<Guid>(), Arg.Any<string>(), Arg.Any<ScriptReplyTarget?>())
+            .Create(
+                Arg.Any<Guid>(),
+                Arg.Any<string>(),
+                Arg.Any<string>(),
+                Arg.Any<ScriptReplyTarget?>()
+            )
             .Returns(bridge ?? new ScriptedBridge(waitMs: 0));
 
         ScriptRunner runner = new(

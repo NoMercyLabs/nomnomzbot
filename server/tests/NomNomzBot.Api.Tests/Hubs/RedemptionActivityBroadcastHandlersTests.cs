@@ -158,10 +158,10 @@ public sealed class RedemptionActivityBroadcastHandlersTests
         IHubUserEnricher enricher = Substitute.For<IHubUserEnricher>();
         Guid channel = Guid.CreateVersion7();
         enricher
-            .EnrichAsync(channel, "u1", Arg.Any<CancellationToken>())
+            .EnrichAsync(channel, "twitch", "u1", Arg.Any<CancellationToken>())
             .Returns(new HubUserEnrichment("Viewer", null, null, null, "#1E90FF"));
         enricher
-            .EnrichAsync(channel, "u2", Arg.Any<CancellationToken>())
+            .EnrichAsync(channel, "twitch", "u2", Arg.Any<CancellationToken>())
             .Returns((HubUserEnrichment?)null);
 
         await new AutomaticRewardBroadcastHandler(notifier, db, null, enricher).HandleAsync(

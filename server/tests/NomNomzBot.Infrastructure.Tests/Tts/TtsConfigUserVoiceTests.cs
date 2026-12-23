@@ -92,6 +92,7 @@ public sealed class TtsConfigUserVoiceTests
 
         Result<UserTtsVoiceDto> result = await h.Service.SetUserVoiceAsync(
             Tenant,
+            "twitch",
             Viewer,
             Set("voice-that-does-not-exist")
         );
@@ -108,6 +109,7 @@ public sealed class TtsConfigUserVoiceTests
 
         Result<UserTtsVoiceDto> result = await h.Service.SetUserVoiceAsync(
             Tenant,
+            "twitch",
             Viewer,
             Set("voice-a")
         );
@@ -138,6 +140,7 @@ public sealed class TtsConfigUserVoiceTests
 
         Result<UserTtsVoiceDto> result = await h.Service.SetUserVoiceAsync(
             Tenant,
+            "twitch",
             Viewer,
             Set("voice-b")
         );
@@ -153,7 +156,11 @@ public sealed class TtsConfigUserVoiceTests
     {
         Harness h = Build("voice-a");
 
-        Result<UserTtsVoiceDto> result = await h.Service.GetUserVoiceAsync(Tenant, Viewer);
+        Result<UserTtsVoiceDto> result = await h.Service.GetUserVoiceAsync(
+            Tenant,
+            "twitch",
+            Viewer
+        );
 
         result.IsFailure.Should().BeTrue();
         result.ErrorCode.Should().Be("NOT_FOUND");
@@ -173,7 +180,11 @@ public sealed class TtsConfigUserVoiceTests
         );
         await h.Db.SaveChangesAsync();
 
-        Result<UserTtsVoiceDto> result = await h.Service.GetUserVoiceAsync(Tenant, Viewer);
+        Result<UserTtsVoiceDto> result = await h.Service.GetUserVoiceAsync(
+            Tenant,
+            "twitch",
+            Viewer
+        );
 
         result.IsSuccess.Should().BeTrue();
         result.Value.UserId.Should().Be(Viewer);
@@ -194,7 +205,7 @@ public sealed class TtsConfigUserVoiceTests
         );
         await h.Db.SaveChangesAsync();
 
-        Result result = await h.Service.ClearUserVoiceAsync(Tenant, Viewer);
+        Result result = await h.Service.ClearUserVoiceAsync(Tenant, "twitch", Viewer);
 
         result.IsSuccess.Should().BeTrue();
         (await h.Db.UserTtsVoices.CountAsync()).Should().Be(0);
@@ -205,7 +216,7 @@ public sealed class TtsConfigUserVoiceTests
     {
         Harness h = Build("voice-a");
 
-        Result result = await h.Service.ClearUserVoiceAsync(Tenant, Viewer);
+        Result result = await h.Service.ClearUserVoiceAsync(Tenant, "twitch", Viewer);
 
         result.IsFailure.Should().BeTrue();
         result.ErrorCode.Should().Be("NOT_FOUND");
@@ -225,11 +236,13 @@ public sealed class TtsConfigUserVoiceTests
 
         Result<UserTtsVoiceDto> first = await h.Service.SetUserVoiceAsync(
             Tenant,
+            "twitch",
             "viewer-1",
             Set("voice-a")
         );
         Result<UserTtsVoiceDto> second = await h.Service.SetUserVoiceAsync(
             Tenant,
+            "twitch",
             "viewer-2",
             Set("voice-b")
         );

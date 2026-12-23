@@ -11,6 +11,7 @@
 
 using NomNomzBot.Application.Common.Models;
 using NomNomzBot.Application.Music.Dtos;
+using NomNomzBot.Domain.Identity.Enums;
 using NomNomzBot.Domain.Music.Events;
 using NomNomzBot.Domain.Music.Interfaces;
 
@@ -102,7 +103,8 @@ public interface IMusicService
         // display name used as the fair-queue owner key: only a stable id can carry a viewer's request
         // history, since a display name changes underneath it. Null for dashboard/script callers, which
         // have no viewer behind them and so write no history.
-        string? requesterUserId = null
+        string? requesterUserId = null,
+        string requesterPlatform = AuthEnums.Platform.Twitch
     );
 
     /// <summary>

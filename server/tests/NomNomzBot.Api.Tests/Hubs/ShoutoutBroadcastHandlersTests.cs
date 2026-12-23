@@ -187,7 +187,7 @@ public sealed class ShoutoutBroadcastHandlersTests
         await using WidgetTestDbContext db = WidgetTestDbContext.New();
         Guid channel = Guid.CreateVersion7();
         enricher
-            .EnrichAsync(channel, "source-1", Arg.Any<CancellationToken>())
+            .EnrichAsync(channel, "twitch", "source-1", Arg.Any<CancellationToken>())
             .Returns(new HubUserEnrichment("SourceStreamer", "https://cdn/avatar.png", null, null));
         ShoutoutReceivedBroadcastHandler handler = new(
             notifier,
@@ -236,7 +236,7 @@ public sealed class ShoutoutBroadcastHandlersTests
         await using WidgetTestDbContext db = WidgetTestDbContext.New();
         Guid channel = Guid.CreateVersion7();
         enricher
-            .EnrichAsync(channel, "source-1", Arg.Any<CancellationToken>())
+            .EnrichAsync(channel, "twitch", "source-1", Arg.Any<CancellationToken>())
             .Returns(new HubUserEnrichment("SourceStreamer", "https://cdn/avatar.png", null, null));
         Widget widget = new()
         {

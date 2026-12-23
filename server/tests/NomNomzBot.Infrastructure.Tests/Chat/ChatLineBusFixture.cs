@@ -209,7 +209,8 @@ internal sealed class ChatLineBusFixture
             string twitchUserId,
             string text,
             CancellationToken ct = default,
-            DateTimeOffset? occurredAt = null
+            DateTimeOffset? occurredAt = null,
+            string platform = "twitch"
         ) => Task.FromResult(Held);
 
         public async Task<bool> IsChatLineHeldAsync(
@@ -217,7 +218,8 @@ internal sealed class ChatLineBusFixture
             string twitchUserId,
             string text,
             DateTimeOffset occurredAt,
-            CancellationToken ct = default
+            CancellationToken ct = default,
+            string platform = "twitch"
         )
         {
             bool held = Held;

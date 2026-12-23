@@ -79,7 +79,7 @@ public sealed class HubUserEnrichmentStoreTests
         await db.SaveChangesAsync();
 
         HubUserEnrichmentStore store = new(db);
-        HubUserEnrichment? result = await store.LoadAsync(broadcasterId, "u1");
+        HubUserEnrichment? result = await store.LoadAsync(broadcasterId, "twitch", "u1");
 
         result.Should().NotBeNull();
         result.DisplayName.Should().Be("Stoney");
@@ -108,7 +108,7 @@ public sealed class HubUserEnrichmentStoreTests
         await db.SaveChangesAsync();
 
         HubUserEnrichmentStore store = new(db);
-        HubUserEnrichment? result = await store.LoadAsync(Guid.CreateVersion7(), "u2");
+        HubUserEnrichment? result = await store.LoadAsync(Guid.CreateVersion7(), "twitch", "u2");
 
         result.Should().NotBeNull();
         result
@@ -156,6 +156,7 @@ public sealed class HubUserEnrichmentStoreTests
         HubUserEnrichmentStore store = new(db);
         IReadOnlyDictionary<string, HubUserEnrichment> result = await store.LoadManyAsync(
             broadcasterId,
+            "twitch",
             ["u1", "u2", "never-seen"]
         );
 
@@ -167,12 +168,60 @@ public sealed class HubUserEnrichmentStoreTests
     }
 
     [Fact]
+    public async Task A_kick_chatter_does_not_get_the_twitch_persons_name_for_the_same_number()
+    {
+        HubUserEnrichmentTestDbContext db = HubUserEnrichmentTestDbContext.New();
+        Guid kickPerson = Guid.CreateVersion7();
+        db.Users.AddRange(
+            new()
+            {
+                Id = Guid.CreateVersion7(),
+                TwitchUserId = "4242",
+                Username = "twitch_person",
+                UsernameNormalized = "twitch_person",
+                DisplayName = "Twitch Person",
+            },
+            new()
+            {
+                Id = kickPerson,
+                Username = "kick_person",
+                UsernameNormalized = "kick_person",
+                DisplayName = "Kick Person",
+            }
+        );
+        await db.SaveChangesAsync();
+        HubUserEnrichmentStore store = new(db);
+
+        HubUserEnrichment? unknownOnKick = await store.LoadAsync(kickPerson, "kick", "4242");
+        db.UserIdentities.Add(
+            new()
+            {
+                UserId = kickPerson,
+                Provider = "kick",
+                ProviderUserId = "4242",
+                ProviderUsername = "kick_person",
+            }
+        );
+        await db.SaveChangesAsync();
+
+        unknownOnKick.Should().BeNull();
+        (await store.LoadAsync(kickPerson, "kick", "4242"))!.DisplayName.Should().Be("Kick Person");
+        (await store.LoadAsync(kickPerson, "twitch", "4242"))!
+            .DisplayName.Should()
+            .Be("Twitch Person");
+    }
+
+    [Fact]
     public async Task Unknown_twitch_user_id_returns_null()
     {
         HubUserEnrichmentTestDbContext db = HubUserEnrichmentTestDbContext.New();
         HubUserEnrichmentStore store = new(db);
 
-        HubUserEnrichment? result = await store.LoadAsync(Guid.CreateVersion7(), "never-seen");
+        HubUserEnrichment? result = await store.LoadAsync(
+            Guid.CreateVersion7(),
+            "twitch",
+            "never-seen"
+        );
 
         result.Should().BeNull();
     }

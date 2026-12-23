@@ -116,7 +116,8 @@ public sealed class ResubscriptionBroadcastHandler : IEventHandler<Resubscriptio
                 @event.UserId,
                 @event.Message,
                 ct,
-                @event.OccurredAt
+                @event.OccurredAt,
+                @event.Provider
             );
 
         ResubAlertDto dto = new(

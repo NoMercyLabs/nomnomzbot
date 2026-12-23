@@ -203,11 +203,11 @@ public sealed class SharedPlatformIdMatchTests
     {
         using SharedPlatformIdFixture people = await SharedPlatformIdFixture.CreateAsync();
         HeldTextService held = new(people.Db, TimeProvider.System);
-        people.Db.ModerationQueueItems.Add(HeldLine(await people.SeedKickPersonAsync()));
+        people.Db.ModerationQueueItems.Add(HeldLine("kick", await people.SeedKickPersonAsync()));
         await people.Db.SaveChangesAsync();
 
         bool afterKickHold = await IsHeldAsync(held);
-        people.Db.ModerationQueueItems.Add(HeldLine(people.TwitchPerson));
+        people.Db.ModerationQueueItems.Add(HeldLine("twitch", people.TwitchPerson));
         await people.Db.SaveChangesAsync();
 
         afterKickHold.Should().BeFalse();
@@ -666,10 +666,11 @@ public sealed class SharedPlatformIdMatchTests
         return page.Value.Items.Single().RequestedByName;
     }
 
-    private static ModerationQueueItem HeldLine(Guid person) =>
+    private static ModerationQueueItem HeldLine(string platform, Guid person) =>
         new()
         {
             BroadcasterId = SharedPlatformIdFixture.Channel,
+            Provider = platform,
             TargetUserId = person,
             TargetTwitchUserId = SharedPlatformIdFixture.SharedId,
             MessageContentSnapshot = "same words",

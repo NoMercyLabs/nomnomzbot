@@ -17,11 +17,13 @@ namespace NomNomzBot.Infrastructure.Music;
 /// <summary>A viewer's song request that a limit refused, kept so a moderator can admit it with permission.</summary>
 /// <param name="RequestedBy">The fair-queue owner key (the viewer's display name).</param>
 /// <param name="RequesterUserId">The viewer's platform id, for their request history.</param>
+/// <param name="RequesterPlatform">The platform that id belongs to.</param>
 /// <param name="Track">The resolved track, so admitting it never searches again.</param>
 /// <param name="RefusedBy">The error code of the rule that refused it.</param>
 internal sealed record RefusedSongRequest(
     string RequestedBy,
     string? RequesterUserId,
+    string RequesterPlatform,
     TrackInfo Track,
     string RefusedBy
 );

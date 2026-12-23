@@ -84,7 +84,7 @@ internal sealed class HubUserEnrichmentTestDbContext : DbContext, IApplicationDb
     }
 
     public DbSet<User> Users => Set<User>();
-    public DbSet<UserIdentity> UserIdentities => throw new NotSupportedException();
+    public DbSet<UserIdentity> UserIdentities => Set<UserIdentity>();
     public DbSet<Pronoun> Pronouns => Set<Pronoun>();
     public DbSet<ChannelCommunityStanding> ChannelCommunityStandings =>
         Set<ChannelCommunityStanding>();
@@ -113,6 +113,7 @@ internal sealed class HubUserEnrichmentTestDbContext : DbContext, IApplicationDb
     private static readonly HashSet<Type> Mapped =
     [
         typeof(User),
+        typeof(UserIdentity),
         typeof(Pronoun),
         typeof(ChannelCommunityStanding),
     ];

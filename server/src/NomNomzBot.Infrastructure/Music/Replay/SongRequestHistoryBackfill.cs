@@ -18,6 +18,7 @@ using NomNomzBot.Application.Abstractions.Persistence;
 using NomNomzBot.Application.Common.Models;
 using NomNomzBot.Application.Contracts.EventStore;
 using NomNomzBot.Application.Music.Services;
+using NomNomzBot.Domain.Identity.Enums;
 using NomNomzBot.Domain.Music.ValueObjects;
 using NomNomzBot.Domain.Platform.Entities;
 
@@ -88,8 +89,8 @@ public sealed partial class SongRequestHistoryBackfill : ISongRequestHistoryBack
         List<string> commands = [.. options.CommandNames.Select(c => c.Trim().ToLowerInvariant())];
         LedgerState ledger = await LoadLedgerAsync(broadcasterId, cancellationToken);
         HashSet<string> alreadyImported = ledger.SourceRefs;
-        Dictionary<(string, string), int> legacyPerPair = ledger.LegacyCountPerPair;
-        Dictionary<(string, string), int> seenPerPair = [];
+        Dictionary<ViewerTrack, int> legacyPerPair = ledger.LegacyCountPerPair;
+        Dictionary<ViewerTrack, int> seenPerPair = [];
 
         int scanned = 0;
         int found = 0;
@@ -151,7 +152,7 @@ public sealed partial class SongRequestHistoryBackfill : ISongRequestHistoryBack
                 // What holds is per (viewer, track): the ledger keeps whichever source saw MORE of that
                 // request, never their sum. A journal row is therefore only written once this pair's
                 // journal count has overtaken what the legacy import already contributed.
-                (string, string) pair = (request.UserId, request.TrackUri);
+                ViewerTrack pair = new(request.Platform, request.UserId, request.TrackUri);
                 seenPerPair[pair] = seenPerPair.GetValueOrDefault(pair) + 1;
                 if (seenPerPair[pair] <= legacyPerPair.GetValueOrDefault(pair))
                 {
@@ -167,6 +168,7 @@ public sealed partial class SongRequestHistoryBackfill : ISongRequestHistoryBack
                     {
                         BroadcasterId = broadcasterId,
                         UserId = request.UserId,
+                        Provider = request.Platform,
                         RecordType = SongRequestHistory.RecordType,
                         Data = JsonSerializer.Serialize(
                             new SongRequestHistory(
@@ -220,19 +222,24 @@ public sealed partial class SongRequestHistoryBackfill : ISongRequestHistoryBack
         CancellationToken cancellationToken
     )
     {
-        List<(string UserId, string Data)> rows = await _db
+        var rows = await _db
             .Records.AsNoTracking()
             .Where(r =>
                 r.BroadcasterId == broadcasterId && r.RecordType == SongRequestHistory.RecordType
             )
-            .Select(r => new ValueTuple<string, string>(r.UserId, r.Data))
+            .Select(r => new
+            {
+                r.Provider,
+                r.UserId,
+                r.Data,
+            })
             .ToListAsync(cancellationToken);
 
         HashSet<string> refs = new(StringComparer.Ordinal);
-        Dictionary<(string, string), int> legacy = [];
-        foreach ((string userId, string data) in rows)
+        Dictionary<ViewerTrack, int> legacy = [];
+        foreach (var row in rows)
         {
-            SongRequestHistory? history = Deserialize(data);
+            SongRequestHistory? history = Deserialize(row.Data);
             if (history?.SourceRef is not { } sourceRef)
                 continue;
 
@@ -240,7 +247,7 @@ public sealed partial class SongRequestHistoryBackfill : ISongRequestHistoryBack
             if (!sourceRef.StartsWith("legacy:", StringComparison.Ordinal))
                 continue;
 
-            (string, string) pair = (userId, history.TrackUri);
+            ViewerTrack pair = new(row.Provider, row.UserId, history.TrackUri);
             legacy[pair] = legacy.GetValueOrDefault(pair) + 1;
         }
 
@@ -262,8 +269,10 @@ public sealed partial class SongRequestHistoryBackfill : ISongRequestHistoryBack
 
     private sealed record LedgerState(
         HashSet<string> SourceRefs,
-        Dictionary<(string, string), int> LegacyCountPerPair
+        Dictionary<ViewerTrack, int> LegacyCountPerPair
     );
+
+    private sealed record ViewerTrack(string Platform, string UserId, string TrackUri);
 
     /// <summary>The request carried by this event, or null when the event is not a song request at all.
     /// A non-null result with a null uri is a request whose track cannot be recovered.</summary>
@@ -295,7 +304,12 @@ public sealed partial class SongRequestHistoryBackfill : ISongRequestHistoryBack
         if (title is null || userId is null || !rewardTitles.Contains(title))
             return null;
 
-        return new(userId, TrackUriFrom(payload["UserInput"]?.Value<string>()));
+        // Only Twitch has channel-point rewards.
+        return new(
+            AuthEnums.Platform.Twitch,
+            userId,
+            TrackUriFrom(payload["UserInput"]?.Value<string>())
+        );
     }
 
     private static RequestedTrack? ReadChatCommand(JObject payload, List<string> commands)
@@ -313,7 +327,8 @@ public sealed partial class SongRequestHistoryBackfill : ISongRequestHistoryBack
         if (!commands.Contains(firstWord))
             return null;
 
-        return new(userId, TrackUriFrom(trimmed));
+        string platform = payload["Provider"]?.Value<string>() ?? AuthEnums.Platform.Twitch;
+        return new(platform, userId, TrackUriFrom(trimmed));
     }
 
     private static string? TrackUriFrom(string? input)
@@ -359,5 +374,5 @@ public sealed partial class SongRequestHistoryBackfill : ISongRequestHistoryBack
         }
     }
 
-    private sealed record RequestedTrack(string UserId, string? TrackUri);
+    private sealed record RequestedTrack(string Platform, string UserId, string? TrackUri);
 }

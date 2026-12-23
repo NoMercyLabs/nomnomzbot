@@ -96,11 +96,7 @@ public abstract class TwitchAlertHandlerBase<TEvent> : IEventResponsePresenter, 
             && await gate.BlocksAsync(
                 new ViewerTextEntry(
                     @event.BroadcasterId,
-                    @event switch
-                    {
-                        IProviderScopedEvent scoped => scoped.Provider,
-                        _ => AuthEnums.Platform.Twitch,
-                    },
+                    PlatformOf(@event),
                     EventTypeKey,
                     userId,
                     GetUserLogin(@event) ?? userId,
@@ -110,6 +106,13 @@ public abstract class TwitchAlertHandlerBase<TEvent> : IEventResponsePresenter, 
                 ct
             );
     }
+
+    private static string PlatformOf(TEvent @event) =>
+        @event switch
+        {
+            IProviderScopedEvent scoped => scoped.Provider,
+            _ => AuthEnums.Platform.Twitch,
+        };
 
     private async Task<Dictionary<string, string>> OutputVariablesAsync(
         IServiceScope scope,
@@ -130,7 +133,8 @@ public abstract class TwitchAlertHandlerBase<TEvent> : IEventResponsePresenter, 
                 userId,
                 viewerText,
                 ct,
-                @event.OccurredAt
+                @event.OccurredAt,
+                PlatformOf(@event)
             )
         )
         {

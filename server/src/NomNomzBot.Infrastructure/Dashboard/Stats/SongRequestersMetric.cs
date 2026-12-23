@@ -14,7 +14,9 @@ using Microsoft.EntityFrameworkCore;
 using NomNomzBot.Application.Abstractions.Persistence;
 using NomNomzBot.Application.Dashboard.Dtos;
 using NomNomzBot.Application.Dashboard.Stats;
+using NomNomzBot.Domain.Identity.Entities;
 using NomNomzBot.Domain.Music.ValueObjects;
+using NomNomzBot.Infrastructure.Identity;
 
 namespace NomNomzBot.Infrastructure.Dashboard.Stats;
 
@@ -46,21 +48,31 @@ public sealed class SongRequestersMetric(IApplicationDbContext db, StreamBanFilt
                 && r.CreatedAt >= from
                 && r.CreatedAt <= to
             )
-            .Select(r => new { r.UserId, r.Data })
+            .Select(r => new
+            {
+                r.Provider,
+                r.UserId,
+                r.Data,
+            })
             .ToListAsync(ct);
 
-        List<string> requesterIds = rows.Where(r => IsSong(r.Data)).Select(r => r.UserId).ToList();
-        List<string> distinct = requesterIds.Distinct().ToList();
-        Dictionary<string, string> names = await db
-            .Users.AsNoTracking()
-            .Where(u => u.TwitchUserId != null && distinct.Contains(u.TwitchUserId))
-            .ToDictionaryAsync(u => u.TwitchUserId!, u => u.DisplayName, ct);
+        List<(string Platform, string Id)> requesters =
+        [
+            .. rows.Where(r => IsSong(r.Data)).Select(r => (r.Provider, r.UserId)),
+        ];
+        Dictionary<(string Platform, string Id), User> people = await db.HoldersOfAccountsAsync(
+            db.Users.AsNoTracking(),
+            requesters,
+            ct
+        );
 
         return new()
         {
-            Total = requesterIds.Count,
+            Total = requesters.Count,
             Top = StreamRanking.TopOfNames(
-                requesterIds.Select(id => names.GetValueOrDefault(id, id))
+                requesters.Select(account =>
+                    people.GetValueOrDefault(account)?.DisplayName ?? account.Id
+                )
             ),
         };
     }

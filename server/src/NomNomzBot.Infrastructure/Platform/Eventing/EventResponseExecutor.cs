@@ -288,9 +288,10 @@ public sealed class EventResponseExecutor : IEventResponseExecutor
         if (_heldText is not { } heldText || string.IsNullOrEmpty(viewerUserId))
             return variables;
 
+        string platform = variables.GetValueOrDefault("user.provider") ?? AuthEnums.Platform.Twitch;
         List<string> held = [];
         foreach (string words in TtsViewerWords.Words(variables))
-            if (await IsHeldAsync(heldText, broadcasterId, viewerUserId, words, ct))
+            if (await IsHeldAsync(heldText, broadcasterId, platform, viewerUserId, words, ct))
                 held.Add(words);
         if (held.Count == 0)
             return variables;
@@ -307,6 +308,7 @@ public sealed class EventResponseExecutor : IEventResponseExecutor
     private async Task<bool> IsHeldAsync(
         IHeldTextService heldText,
         Guid broadcasterId,
+        string platform,
         string viewerUserId,
         string words,
         CancellationToken ct
@@ -319,7 +321,8 @@ public sealed class EventResponseExecutor : IEventResponseExecutor
                 viewerUserId,
                 words,
                 DateTimeOffset.UtcNow,
-                ct
+                ct,
+                platform
             );
         }
         catch (Exception ex) when (ex is not OperationCanceledException)

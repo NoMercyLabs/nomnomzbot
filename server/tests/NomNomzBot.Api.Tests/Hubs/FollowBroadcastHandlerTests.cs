@@ -49,7 +49,7 @@ public sealed class FollowBroadcastHandlerTests
         await using WidgetTestDbContext db = WidgetTestDbContext.New();
         Guid channel = Guid.CreateVersion7();
         enricher
-            .EnrichAsync(channel, "u1", Arg.Any<CancellationToken>())
+            .EnrichAsync(channel, "twitch", "u1", Arg.Any<CancellationToken>())
             .Returns(
                 new HubUserEnrichment("Stoney", "https://cdn/avatar.png", "they/them", "Subscriber")
             );
@@ -93,7 +93,7 @@ public sealed class FollowBroadcastHandlerTests
         await using WidgetTestDbContext db = WidgetTestDbContext.New();
         Guid channel = Guid.CreateVersion7();
         enricher
-            .EnrichAsync(channel, "u1", Arg.Any<CancellationToken>())
+            .EnrichAsync(channel, "twitch", "u1", Arg.Any<CancellationToken>())
             .Returns((HubUserEnrichment?)null);
         FollowBroadcastHandler handler = new(
             notifier,
@@ -133,7 +133,7 @@ public sealed class FollowBroadcastHandlerTests
         await using WidgetTestDbContext db = WidgetTestDbContext.New();
         Guid channel = Guid.CreateVersion7();
         enricher
-            .EnrichAsync(channel, "u1", Arg.Any<CancellationToken>())
+            .EnrichAsync(channel, "twitch", "u1", Arg.Any<CancellationToken>())
             .Returns(
                 new HubUserEnrichment("Stoney", "https://cdn/avatar.png", "they/them", "Subscriber")
             );
