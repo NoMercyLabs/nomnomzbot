@@ -169,12 +169,20 @@ public sealed class ConsentServiceTests
         Harness h = await BuildAsync();
         using GdprSqliteDatabase _ = h.Database;
         Guid otherChannel = Guid.Parse("0192a000-0000-7000-8000-00000000b0c2");
-        (await h.Sut.GrantAsync(Grant())).IsSuccess.Should().BeTrue();
-        (await h.Sut.GrantAsync(Grant(consentType: "marketing", broadcasterId: otherChannel)))
+        (await h.Sut.GrantAsync(Grant(consentType: "age_18_gambling"))).IsSuccess.Should().BeTrue();
+        (await h.Sut.GrantAsync(Grant("age_18_gambling", broadcasterId: otherChannel)))
             .IsSuccess.Should()
             .BeTrue();
-        // Platform-wide ToS row (null broadcaster).
-        (await h.Sut.GrantAsync(new(Subject, null, "tos_privacy", "contract", null, null, null)))
+        // Platform-wide row (null broadcaster).
+        (
+            await h.Sut.GrantAsync(
+                new(Subject, null, "age_18_gambling", "consent", null, null, null)
+            )
+        )
+            .IsSuccess.Should()
+            .BeTrue();
+        // Nothing in the product records this type, so the person's list leaves it out.
+        (await h.Sut.GrantAsync(Grant(consentType: "marketing")))
             .IsSuccess.Should()
             .BeTrue();
 
@@ -189,6 +197,10 @@ public sealed class ConsentServiceTests
 
         everything.Value.Should().HaveCount(3);
         channelView.Value.Should().HaveCount(2); // the channel's row + the platform-wide row
-        channelView.Value.Select(c => c.ConsentType).Should().NotContain("marketing");
+        channelView.Value.Select(c => c.BroadcasterId).Should().NotContain(otherChannel);
+        everything
+            .Value.Select(c => c.ConsentType)
+            .Should()
+            .OnlyContain(t => t == "age_18_gambling");
     }
 }

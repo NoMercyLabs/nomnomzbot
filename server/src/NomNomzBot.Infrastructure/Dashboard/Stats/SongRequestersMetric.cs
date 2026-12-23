@@ -66,13 +66,15 @@ public sealed class SongRequestersMetric(IApplicationDbContext db, StreamBanFilt
             ct
         );
 
+        HiddenPeople hidden = await db.HiddenFromBoardsAsync(window.ChannelId, ct);
+
         return new()
         {
             Total = requesters.Count,
             Top = StreamRanking.TopOfNames(
-                requesters.Select(account =>
-                    people.GetValueOrDefault(account)?.DisplayName ?? account.Id
-                )
+                requesters
+                    .Where(account => !hidden.HasAccount(account.Platform, account.Id))
+                    .Select(account => people.GetValueOrDefault(account)?.DisplayName ?? account.Id)
             ),
         };
     }

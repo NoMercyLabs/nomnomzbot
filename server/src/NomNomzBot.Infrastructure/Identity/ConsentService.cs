@@ -17,6 +17,7 @@ using NomNomzBot.Application.Abstractions.Persistence;
 using NomNomzBot.Application.Common.Models;
 using NomNomzBot.Application.Contracts.Gdpr;
 using NomNomzBot.Application.Services;
+using NomNomzBot.Domain.Economy.Entities;
 using NomNomzBot.Domain.Identity.Entities;
 using NomNomzBot.Domain.Identity.Events;
 using NomNomzBot.Domain.Platform.Interfaces;
@@ -32,12 +33,14 @@ namespace NomNomzBot.Infrastructure.Identity;
 public sealed class ConsentService : IConsentService
 {
     /// <summary>The closed consent-type vocabulary (gdpr-crypto.md O.5 [VC:enum]).</summary>
+    private const string AgeConsentType = "age_18_gambling";
+
     private static readonly IReadOnlySet<string> ConsentTypes = new HashSet<string>(
         StringComparer.Ordinal
     )
     {
         "tos_privacy",
-        "age_18_gambling",
+        AgeConsentType,
         "pronoun_special_category",
         "leaderboard_opt_in",
         "marketing",
@@ -121,6 +124,7 @@ public sealed class ConsentService : IConsentService
         record.WithdrawnAt = null;
         record.ExpiresAt = null;
 
+        await MirrorOnAgeCacheAsync(record, now, cancellationToken);
         await _db.SaveChangesAsync(cancellationToken);
 
         await PublishConsentChangedAsync(record, cancellationToken);
@@ -149,7 +153,9 @@ public sealed class ConsentService : IConsentService
             return Result.Failure("No active consent of that type exists.", "NOT_FOUND");
 
         record.Status = "withdrawn";
-        record.WithdrawnAt = _timeProvider.GetUtcNow().UtcDateTime;
+        DateTime now = _timeProvider.GetUtcNow().UtcDateTime;
+        record.WithdrawnAt = now;
+        await MirrorOnAgeCacheAsync(record, now, cancellationToken);
         await _db.SaveChangesAsync(cancellationToken);
 
         await PublishConsentChangedAsync(record, cancellationToken);
@@ -188,9 +194,10 @@ public sealed class ConsentService : IConsentService
         CancellationToken cancellationToken = default
     )
     {
+        // Only what the product records is shown; a choice nothing reads would be a false promise.
         IQueryable<ConsentRecord> query = _db
             .ConsentRecords.AsNoTracking()
-            .Where(r => r.SubjectUserId == subjectUserId);
+            .Where(r => r.SubjectUserId == subjectUserId && r.ConsentType == AgeConsentType);
 
         // A channel context returns that channel's rows plus platform-wide (null-broadcaster) rows; no
         // context returns everything — the my-data page shows the subject's whole ledger.
@@ -202,6 +209,35 @@ public sealed class ConsentService : IConsentService
             .ThenBy(r => r.BroadcasterId)
             .ToListAsync(cancellationToken);
         return Result.Success<IReadOnlyList<ConsentRecordDto>>([.. records.Select(ToDto)]);
+    }
+
+    // The gambling gate and the profile read this cache; it follows the ledger. The caller saves.
+    private async Task MirrorOnAgeCacheAsync(
+        ConsentRecord record,
+        DateTime now,
+        CancellationToken cancellationToken
+    )
+    {
+        if (record.ConsentType != AgeConsentType)
+            return;
+
+        List<ViewerAgeConsent> caches = await _db
+            .ViewerAgeConsents.IgnoreQueryFilters()
+            .Where(cache =>
+                cache.ViewerUserId == record.SubjectUserId
+                && cache.DeletedAt == null
+                && (record.BroadcasterId == null || cache.BroadcasterId == record.BroadcasterId)
+            )
+            .ToListAsync(cancellationToken);
+        foreach (ViewerAgeConsent cache in caches)
+        {
+            cache.Granted = record.Status == "granted";
+            cache.RevokedAt = cache.Granted switch
+            {
+                true => null,
+                false => now,
+            };
+        }
     }
 
     /// <summary>The single (soft-delete-filtered) row for the ledger key — latest-wins upsert target.</summary>

@@ -14,6 +14,7 @@ using NomNomzBot.Application.Abstractions.Persistence;
 using NomNomzBot.Application.Chat;
 using NomNomzBot.Application.Dashboard.Dtos;
 using NomNomzBot.Application.Dashboard.Stats;
+using NomNomzBot.Infrastructure.Identity;
 
 namespace NomNomzBot.Infrastructure.Dashboard.Stats;
 
@@ -33,10 +34,18 @@ public sealed class TopChattersMetric(IApplicationDbContext db, StreamBanFilter 
             .WrittenByPeople()
             .InWindow(window)
             .WithoutBanned(banned)
-            .Select(m => new { m.UserId, m.DisplayName })
+            .Select(m => new
+            {
+                m.Provider,
+                m.UserId,
+                m.DisplayName,
+            })
             .ToListAsync(ct);
+        HiddenPeople hidden = await db.HiddenFromBoardsAsync(window.ChannelId, ct);
         return StreamRanking.Top(
-            rows.GroupBy(r => r.UserId).Select(g => (g.First().DisplayName, g.Count()))
+            rows.Where(r => !hidden.HasAccount(r.Provider, r.UserId))
+                .GroupBy(r => r.UserId)
+                .Select(g => (g.First().DisplayName, g.Count()))
         );
     }
 

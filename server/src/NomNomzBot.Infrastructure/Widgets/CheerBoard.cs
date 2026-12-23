@@ -14,6 +14,8 @@ using System.Text.Json;
 using Microsoft.EntityFrameworkCore;
 using NomNomzBot.Application.Abstractions.Persistence;
 using NomNomzBot.Domain.Identity.Entities;
+using NomNomzBot.Domain.Identity.Enums;
+using NomNomzBot.Infrastructure.Identity;
 
 namespace NomNomzBot.Infrastructure.Widgets;
 
@@ -54,11 +56,13 @@ internal static class CheerBoard
             )
             .ToListAsync(cancellationToken);
 
+        HiddenPeople hidden = await db.HiddenFromBoardsAsync(broadcasterId, cancellationToken);
+
         Dictionary<string, CheerSeedPayload> board = new(StringComparer.Ordinal);
         foreach (ChannelEvent row in rows)
         {
             CheerSeedPayload? cheer = ReadCheer(row, from);
-            if (cheer is null)
+            if (cheer is null || hidden.HasAccount(AuthEnums.Platform.Twitch, cheer.UserId))
                 continue;
 
             board[cheer.DisplayName] = board.TryGetValue(

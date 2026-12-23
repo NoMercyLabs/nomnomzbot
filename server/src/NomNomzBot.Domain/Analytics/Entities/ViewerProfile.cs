@@ -39,4 +39,7 @@ public class ViewerProfile : SoftDeletableEntity, ITenantScoped
     public bool IsSubscriber { get; set; }
     public string? SubTier { get; set; }
     public bool IsAnalyticsOptedOut { get; set; }
+
+    // True when a privacy opt-out set the flag above, so opting back in may clear it.
+    public bool AnalyticsOptOutFromPrivacy { get; set; }
 }

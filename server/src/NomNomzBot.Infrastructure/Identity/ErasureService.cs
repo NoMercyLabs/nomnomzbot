@@ -1306,8 +1306,14 @@ public sealed class ErasureService : IErasureService
                         )
                         .ToListAsync(token);
                     foreach (Domain.Analytics.Entities.ViewerProfile profile in profiles)
+                    {
                         profile.IsAnalyticsOptedOut = true;
+                        profile.AnalyticsOptOutFromPrivacy = true;
+                    }
                     CountStep(tablesAffected, ref rowsAffected, "ViewerProfiles", profiles.Count);
+
+                    // Leaderboards and later profiles read this, not the flags above.
+                    await _db.MarkAsync(user, request.BroadcasterId, now, token);
 
                     erasureRequest.Status = "completed";
                     erasureRequest.RowsAffected = rowsAffected;
@@ -1372,6 +1378,52 @@ public sealed class ErasureService : IErasureService
                 cancellationToken
             );
         }
+    }
+
+    public async Task<Result> RequestOptBackInAsync(
+        RequestOptOutRequest request,
+        CancellationToken cancellationToken = default
+    )
+    {
+        if (!RequestedByValues.Contains(request.RequestedBy))
+            return Result.Failure(
+                $"Unknown requester kind '{request.RequestedBy}'.",
+                "VALIDATION_FAILED"
+            );
+
+        User? user = await _db.Users.FirstOrDefaultAsync(
+            u => u.Id == request.SubjectUserId,
+            cancellationToken
+        );
+        if (user is null)
+            return Result.Failure("The subject was not found.", "NOT_FOUND");
+
+        await _unitOfWork.ExecuteInTransactionAsync(
+            async token =>
+            {
+                DateTime now = _timeProvider.GetUtcNow().UtcDateTime;
+                int profiles = await _db.LiftAsync(user, request.BroadcasterId, now, token);
+                _db.ComplianceAuditLogs.Add(
+                    BuildAuditRow(
+                        requestType: "consent_change",
+                        erasureRequestId: null,
+                        ConsentService.ComputeSubjectIdHash(user.Id),
+                        request.BroadcasterId,
+                        request.RequestedBy,
+                        ["ViewerProfiles"],
+                        profiles,
+                        keysShredded: 0,
+                        outcome: "completed",
+                        now
+                    )
+                );
+                await _db.SaveChangesAsync(token);
+                return Result.Success(profiles);
+            },
+            cancellationToken,
+            shouldCommit: applied => applied.IsSuccess
+        );
+        return Result.Success();
     }
 
     // ── Reads ──────────────────────────────────────────────────────────────────
@@ -1569,7 +1621,7 @@ public sealed class ErasureService : IErasureService
 
     private ComplianceAuditLog BuildAuditRow(
         string requestType,
-        Guid erasureRequestId,
+        Guid? erasureRequestId,
         string subjectIdHash,
         Guid? broadcasterId,
         string requestedBy,

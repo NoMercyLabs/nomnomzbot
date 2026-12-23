@@ -15,6 +15,7 @@ using NomNomzBot.Application.Common.Models;
 using NomNomzBot.Application.Contracts.Analytics;
 using NomNomzBot.Domain.Analytics.Entities;
 using NomNomzBot.Domain.Rewards.Entities;
+using NomNomzBot.Infrastructure.Identity;
 
 namespace NomNomzBot.Infrastructure.Services.Analytics;
 
@@ -171,6 +172,9 @@ public sealed class ViewerAnalyticsService(IApplicationDbContext db) : IViewerAn
         );
         if (profile is null)
             return Result.Failure("Viewer profile not found.", "NOT_FOUND");
+
+        if (!optedOut && await db.CoversAsync(broadcasterId, viewerUserId, ct))
+            return Result.Failure("The viewer chose to be left out.", "FORBIDDEN");
 
         profile.IsAnalyticsOptedOut = optedOut;
         await db.SaveChangesAsync(ct);

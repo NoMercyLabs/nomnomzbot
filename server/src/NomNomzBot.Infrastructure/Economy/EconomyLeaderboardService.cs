@@ -17,6 +17,7 @@ using NomNomzBot.Application.DTOs.Economy;
 using NomNomzBot.Application.Economy.Services;
 using NomNomzBot.Domain.Economy.Entities;
 using NomNomzBot.Domain.Economy.Enums;
+using NomNomzBot.Infrastructure.Identity;
 
 namespace NomNomzBot.Infrastructure.Economy;
 
@@ -235,12 +236,15 @@ public sealed class EconomyLeaderboardService(IApplicationDbContext db, TimeProv
                     OptedOutAt = now,
                 }
             );
-        else if (existing.DeletedAt is not null)
+        else
         {
-            existing.DeletedAt = null; // re-activate a previously opted-in row
-            existing.OptedOutAt = now;
+            if (existing.DeletedAt is not null)
+            {
+                existing.DeletedAt = null; // re-activate a previously opted-in row
+                existing.OptedOutAt = now;
+            }
+            existing.WithoutOwnChoice = false;
         }
-        // else already opted out — idempotent no-op
         await db.SaveChangesAsync(ct);
         return Result.Success();
     }
@@ -260,7 +264,10 @@ public sealed class EconomyLeaderboardService(IApplicationDbContext db, TimeProv
         );
         if (existing is not null)
         {
-            existing.DeletedAt = clock.GetUtcNow().UtcDateTime;
+            existing.WithoutOwnChoice = true;
+            // A privacy opt-out keeps the row until it is lifted itself.
+            if (!existing.HeldByPrivacy)
+                existing.DeletedAt = clock.GetUtcNow().UtcDateTime;
             await db.SaveChangesAsync(ct);
         }
         return Result.Success();
@@ -272,14 +279,8 @@ public sealed class EconomyLeaderboardService(IApplicationDbContext db, TimeProv
         CancellationToken ct = default
     )
     {
-        bool optedOut = await db.LeaderboardOptOuts.AnyAsync(
-            o =>
-                o.BroadcasterId == broadcasterId
-                && o.ViewerUserId == viewerUserId
-                && o.DeletedAt == null,
-            ct
-        );
-        return Result.Success(new LeaderboardConsentDto(!optedOut));
+        HiddenPeople hidden = await db.HiddenFromBoardsAsync(broadcasterId, ct);
+        return Result.Success(new LeaderboardConsentDto(!hidden.UserIds.Contains(viewerUserId)));
     }
 
     private async Task<List<(CurrencyAccount Account, long Value)>> RankedAccountsAsync(
@@ -289,10 +290,8 @@ public sealed class EconomyLeaderboardService(IApplicationDbContext db, TimeProv
         CancellationToken ct
     )
     {
-        List<Guid> optedOut = await db
-            .LeaderboardOptOuts.Where(o => o.BroadcasterId == broadcasterId && o.DeletedAt == null)
-            .Select(o => o.ViewerUserId)
-            .ToListAsync(ct);
+        HiddenPeople hidden = await db.HiddenFromBoardsAsync(broadcasterId, ct);
+        List<Guid> optedOut = [.. hidden.UserIds];
 
         if (string.Equals(config.Scope, "jar", StringComparison.OrdinalIgnoreCase))
             return await RankJarContributorsAsync(broadcasterId, config, optedOut, take, ct);

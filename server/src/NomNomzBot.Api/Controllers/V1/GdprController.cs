@@ -117,16 +117,43 @@ public class GdprController : BaseController
     /// <summary>Opt out of legitimate-interest processing (marketing / leaderboards / analytics).</summary>
     [HttpPost("opt-out")]
     [ProducesResponseType<StatusResponseDto<ErasureRequestDto>>(StatusCodes.Status200OK)]
-    public async Task<IActionResult> RequestOptOut(CancellationToken ct)
+    public async Task<IActionResult> RequestOptOut(
+        [FromQuery] bool everyChannel,
+        CancellationToken ct
+    )
     {
         if (!TryGetCaller(out Guid callerId))
             return UnauthenticatedResponse();
         Result<ErasureRequestDto> result = await _erasure.RequestOptOutAsync(
-            new(callerId, _currentTenant.BroadcasterId, SelfService),
+            new(callerId, ReachOf(everyChannel), SelfService),
             ct
         );
         return ResultResponse(result);
     }
+
+    /// <summary>Opt back in, in the same reach as the opt-out being undone.</summary>
+    [NotDestructive(
+        "Lifts the caller's own privacy opt-out flags; the only row it removes is the one that opt-out created."
+    )]
+    [HttpDelete("opt-out")]
+    public async Task<IActionResult> OptBackIn([FromQuery] bool everyChannel, CancellationToken ct)
+    {
+        if (!TryGetCaller(out Guid callerId))
+            return UnauthenticatedResponse();
+        Result result = await _erasure.RequestOptBackInAsync(
+            new(callerId, ReachOf(everyChannel), SelfService),
+            ct
+        );
+        return ResultResponse(result);
+    }
+
+    // No channel means every channel; the request header alone cannot say that, it always names one.
+    private Guid? ReachOf(bool everyChannel) =>
+        everyChannel switch
+        {
+            true => null,
+            false => _currentTenant.BroadcasterId,
+        };
 
     /// <summary>List the caller's own GDPR requests, newest first.</summary>
     [HttpGet("requests")]

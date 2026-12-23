@@ -11,6 +11,7 @@
 
 using NomNomzBot.Application.Dashboard.Dtos;
 using NomNomzBot.Application.Dashboard.Stats;
+using NomNomzBot.Infrastructure.Identity;
 
 namespace NomNomzBot.Infrastructure.Dashboard.Stats;
 
@@ -24,11 +25,13 @@ public sealed class BitsMetric(StreamFactReader facts) : StreamMetric<StreamStat
     )
     {
         List<StreamFact> cheers = await facts.OfTypeAsync(window, "channel.cheer", ct);
+        HiddenPeople hidden = await facts.HiddenAsync(window, ct);
         return new()
         {
             Total = cheers.Sum(f => f.Int("bits")),
             Top = StreamRanking.Top(
                 cheers
+                    .Where(f => !hidden.HasAccount(f.Platform(), f.Text("userId")))
                     .GroupBy(f => f.NameOf("userDisplayName"))
                     .Select(g => (g.Key, g.Sum(f => f.Int("bits"))))
             ),

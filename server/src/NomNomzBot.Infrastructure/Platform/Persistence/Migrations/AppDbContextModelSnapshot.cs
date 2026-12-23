@@ -270,6 +270,9 @@ namespace NomNomzBot.Infrastructure.Platform.Persistence.Migrations
                         .ValueGeneratedOnAdd()
                         .HasColumnType("uuid");
 
+                    b.Property<bool>("AnalyticsOptOutFromPrivacy")
+                        .HasColumnType("boolean");
+
                     b.Property<Guid>("BroadcasterId")
                         .HasColumnType("uuid");
 
@@ -4247,6 +4250,9 @@ namespace NomNomzBot.Infrastructure.Platform.Persistence.Migrations
                     b.Property<Guid?>("DeletedBy")
                         .HasColumnType("uuid");
 
+                    b.Property<bool>("HeldByPrivacy")
+                        .HasColumnType("boolean");
+
                     b.Property<DateTime>("OptedOutAt")
                         .HasColumnType("timestamp with time zone");
 
@@ -4260,6 +4266,9 @@ namespace NomNomzBot.Infrastructure.Platform.Persistence.Migrations
 
                     b.Property<Guid>("ViewerUserId")
                         .HasColumnType("uuid");
+
+                    b.Property<bool>("WithoutOwnChoice")
+                        .HasColumnType("boolean");
 
                     b.HasKey("Id");
 
@@ -7180,6 +7189,9 @@ namespace NomNomzBot.Infrastructure.Platform.Persistence.Migrations
                         .IsRequired()
                         .HasMaxLength(20)
                         .HasColumnType("character varying(20)");
+
+                    b.Property<bool>("PrivacyOptOutEverywhere")
+                        .HasColumnType("boolean");
 
                     b.Property<string>("ProfileImageUrl")
                         .HasMaxLength(2048)
