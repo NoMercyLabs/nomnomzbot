@@ -200,10 +200,10 @@ public sealed class ActAsIdentitySwapTests : IAsyncLifetime
 
         JsonNode.DeepEquals(actingAs, asTarget).Should().BeTrue();
         actingAs!["grantedClasses"]!.AsArray().Should().HaveCount(2, "anda_six owns this channel");
-        asAdmin!["grantedClasses"]!
-            .AsArray()
+        asAdmin!["success"]!
+            .GetValue<bool>()
             .Should()
-            .BeEmpty("the admin himself holds no role there");
+            .BeFalse("the admin himself holds no role there");
     }
 
     [Fact]

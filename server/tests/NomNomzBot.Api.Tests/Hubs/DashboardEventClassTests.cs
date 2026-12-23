@@ -74,7 +74,8 @@ public sealed class DashboardEventClassTests
             Substitute.For<IOperatorChatSender>(),
             Substitute.For<IExternalChatRelay>(),
             Substitute.For<IChatSenderPolicy>(),
-            new()
+            new(),
+            RolelessDashboardAccess.Over(access, authorization)
         )
         {
             Context = context,

@@ -27,6 +27,7 @@ public static class LiveAccessRegistration
         services.AddSingleton<IConnectionSweeper, DashboardAccessSweeper>();
         services.AddSingleton<IConnectionSweeper, AdminAccessSweeper>();
         services.AddSingleton<IConnectionSweeper, ObsBridgeSweeper>();
+        services.AddScoped<IDashboardReadAccess, DashboardReadAccess>();
         services.AddHostedService<ConnectionSweepService>();
         return services;
     }

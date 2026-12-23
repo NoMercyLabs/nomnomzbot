@@ -200,26 +200,36 @@ public sealed class DashboardAccessSweeper(
             scope.ServiceProvider.GetRequiredService<IChannelAccessService>();
         IActionAuthorizationService authorization =
             scope.ServiceProvider.GetRequiredService<IActionAuthorizationService>();
-
-        async Task<bool> MayAsync(string action) =>
-            await authorization.AuthorizeActionAsync(entry.UserId, entry.ChannelId, action)
-                is { IsSuccess: true, Value: true };
+        IDashboardReadAccess dashboard =
+            scope.ServiceProvider.GetRequiredService<IDashboardReadAccess>();
 
         ChannelWatch held = entry.Watch;
-        List<string> classes = [];
-        bool viewerChat = false;
-        bool resolves = await access.CanResolveTenantAsync(entry.UserId.ToString(), entry.Channel);
-        if (resolves)
+        IReadOnlyList<string>? classes = held.Dashboard switch
         {
-            foreach (string eventClass in held.Classes)
-                if (await MayAsync(DashboardEventClasses.ReadActionFor(eventClass)))
-                    classes.Add(eventClass);
-            viewerChat = held.ViewerChat && await MayAsync("chat:viewer:read");
-        }
+            true => await dashboard.AdmitAsync(
+                entry.UserId,
+                entry.ChannelId,
+                held.Classes,
+                cancellationToken
+            ),
+            false => null,
+        };
+        bool viewerChat =
+            held.ViewerChat
+            && await access.CanResolveTenantAsync(
+                entry.UserId.ToString(),
+                entry.Channel,
+                cancellationToken
+            )
+            && await authorization.AuthorizeActionAsync(
+                entry.UserId,
+                entry.ChannelId,
+                "chat:viewer:read",
+                cancellationToken
+            )
+                is { IsSuccess: true, Value: true };
 
-        bool hadRights = held.Classes.Count > 0 || held.ViewerChat;
-        bool lostAll = !resolves || (hadRights && classes.Count == 0 && !viewerChat);
-        if (lostAll)
+        if (classes is null && !viewerChat)
         {
             await EndAsync(entry, cancellationToken);
             return true;
@@ -227,14 +237,19 @@ public sealed class DashboardAccessSweeper(
 
         ChannelWatch now = held with
         {
-            Classes = classes,
+            Classes = classes ?? [],
             ViewerChat = viewerChat,
+            Dashboard = classes is not null,
             CheckedMarks = fingerprint,
         };
         // A join that ran meanwhile replaced the watch; the next sweep checks that one.
         if (!entry.Connection.Channels.TryUpdate(entry.Channel, now, held))
             return false;
-        if (classes.Count == held.Classes.Count && viewerChat == held.ViewerChat)
+        if (
+            now.Classes.Count == held.Classes.Count
+            && now.ViewerChat == held.ViewerChat
+            && now.Dashboard == held.Dashboard
+        )
             return false;
 
         await NarrowAsync(entry, now, cancellationToken);
@@ -254,6 +269,12 @@ public sealed class DashboardAccessSweeper(
                 DashboardEventClasses.ClassGroup(entry.Channel, lost),
                 cancellationToken
             );
+        if (entry.Watch.Dashboard && !now.Dashboard)
+            await hub.Groups.RemoveFromGroupAsync(
+                connectionId,
+                DashboardEventClasses.BaseGroup(entry.Channel),
+                cancellationToken
+            );
         if (entry.Watch.ViewerChat && !now.ViewerChat)
             await hub.Groups.RemoveFromGroupAsync(
                 connectionId,
@@ -265,7 +286,7 @@ public sealed class DashboardAccessSweeper(
 
         await hub
             .Clients.Client(connectionId)
-            .ChannelAccessChanged(new(entry.Channel, now.Classes, HasAccess: true));
+            .ChannelAccessChanged(new(entry.Channel, now.Classes, HasAccess: now.Dashboard));
     }
 
     private async Task EndAsync(Watched entry, CancellationToken cancellationToken)

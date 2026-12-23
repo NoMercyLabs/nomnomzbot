@@ -71,7 +71,8 @@ public sealed class ViewerMusicGroupTests
             Substitute.For<IOperatorChatSender>(),
             Substitute.For<IExternalChatRelay>(),
             Substitute.For<IChatSenderPolicy>(),
-            new()
+            new(),
+            RolelessDashboardAccess.Over(access, authorization)
         )
         {
             Context = context,
@@ -104,14 +105,10 @@ public sealed class ViewerMusicGroupTests
 
         JoinChannelResponse response = await hub.Subscribe(Channel.ToString(), ["music"]);
 
-        response.GrantedClasses.Should().BeEmpty();
+        response.Success.Should().BeFalse();
         await groups
             .DidNotReceive()
-            .AddToGroupAsync(
-                "conn-viewer-gate",
-                $"channel-{Channel}:music",
-                Arg.Any<CancellationToken>()
-            );
+            .AddToGroupAsync("conn-viewer-gate", Arg.Any<string>(), Arg.Any<CancellationToken>());
     }
 
     [Fact]

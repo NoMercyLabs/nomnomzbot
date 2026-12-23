@@ -18,6 +18,7 @@ using Microsoft.Extensions.Logging.Abstractions;
 using NomNomzBot.Api.Authorization;
 using NomNomzBot.Api.Controllers.V1;
 using NomNomzBot.Api.Hubs;
+using NomNomzBot.Api.Hubs.Access;
 using NomNomzBot.Api.Hubs.Clients;
 using NomNomzBot.Api.Hubs.Dtos;
 using NomNomzBot.Api.Models;
@@ -327,7 +328,8 @@ public sealed class ViewerChatTests
             Substitute.For<IOperatorChatSender>(),
             Substitute.For<IExternalChatRelay>(),
             Substitute.For<IChatSenderPolicy>(),
-            new()
+            new(),
+            Substitute.For<IDashboardReadAccess>()
         )
         {
             Context = context,

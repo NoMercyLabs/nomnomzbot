@@ -120,7 +120,8 @@ public sealed class DashboardHubAuthorizationTests
             operatorSender,
             Substitute.For<IExternalChatRelay>(),
             senderPolicy,
-            new()
+            new(),
+            RolelessDashboardAccess.Over(access, gate2)
         )
         {
             Context = context,
@@ -361,24 +362,18 @@ public sealed class DashboardHubAuthorizationTests
     // ── Multi-channel watch (a moderator monitoring several channels in one session) ──────────────
 
     [Fact]
-    public async Task Joining_without_any_read_right_joins_only_the_base_group()
+    public async Task Joining_without_any_access_is_refused_and_joins_no_group()
     {
         Fixture f = Build(entryAllowed: true, gate2Allows: false, connectionId: "conn-viewer");
 
         JoinChannelResponse response = await f.Hub.JoinChannel(Channel.ToString());
 
-        response.Success.Should().BeTrue();
-        response.GrantedClasses.Should().BeEmpty();
-        await f
-            .Groups.Received(1)
-            .AddToGroupAsync("conn-viewer", $"channel-{Channel}", Arg.Any<CancellationToken>());
+        response.Success.Should().BeFalse();
+        response.Error.Should().Be("Access denied");
+        response.GrantedClasses.Should().BeNull();
         await f
             .Groups.DidNotReceive()
-            .AddToGroupAsync(
-                "conn-viewer",
-                Arg.Is<string>(g => g.StartsWith($"channel-{Channel}:")),
-                Arg.Any<CancellationToken>()
-            );
+            .AddToGroupAsync("conn-viewer", Arg.Any<string>(), Arg.Any<CancellationToken>());
     }
 
     [Fact]
