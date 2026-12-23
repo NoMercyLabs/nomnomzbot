@@ -59,11 +59,45 @@ public sealed class WhisperCommandHandlerFeatureGateTests
         await whispers.Received(1).SendAsBotAsync(StoneyId, BotId, "42", "Queue: Song A");
     }
 
+    [Fact]
+    public async Task A_whispered_command_the_channel_switched_off_is_not_run_and_not_answered()
+    {
+        MusicChannelFixture music = new(songRequestsOn: true, provider: "spotify");
+        (WhisperCommandHandler handler, ITwitchWhispersApi whispers, IBuiltinCommand queue) = Build(
+            music,
+            channel => channel.DisabledBuiltins["queue"] = 0
+        );
+
+        await handler.HandleAsync(Whisper("!queue"));
+
+        await queue.DidNotReceiveWithAnyArgs().ExecuteAsync(default!);
+        await whispers
+            .DidNotReceiveWithAnyArgs()
+            .SendAsBotAsync(default, default!, default!, default!);
+    }
+
+    [Fact]
+    public async Task A_whispered_command_the_channel_keeps_for_a_role_is_not_run_and_points_to_chat()
+    {
+        MusicChannelFixture music = new(songRequestsOn: true, provider: "spotify");
+        (WhisperCommandHandler handler, ITwitchWhispersApi whispers, IBuiltinCommand queue) = Build(
+            music,
+            channel => channel.BuiltinMinPermissionOverrides["queue"] = 10
+        );
+
+        await handler.HandleAsync(Whisper("!queue stoney_eagle"));
+
+        await queue.DidNotReceiveWithAnyArgs().ExecuteAsync(default!);
+        await whispers
+            .Received(1)
+            .SendAsBotAsync(StoneyId, BotId, "42", "!queue works in chat only.");
+    }
+
     private static (
         WhisperCommandHandler Handler,
         ITwitchWhispersApi Whispers,
         IBuiltinCommand Queue
-    ) Build(MusicChannelFixture music)
+    ) Build(MusicChannelFixture music, Action<ChannelContext>? configure = null)
     {
         IBuiltinCommand queue = Substitute.For<IBuiltinCommand>();
         queue.BuiltinKey.Returns("queue");
@@ -82,6 +116,7 @@ public sealed class WhisperCommandHandlerFeatureGateTests
             ChannelName = "stoney_eagle",
         };
         channel.SessionChatters["42"] = new("twitch", "42");
+        configure?.Invoke(channel);
         IChannelRegistry registry = Substitute.For<IChannelRegistry>();
         registry.GetAll().Returns([channel]);
 
