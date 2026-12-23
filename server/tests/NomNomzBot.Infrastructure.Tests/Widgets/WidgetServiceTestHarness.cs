@@ -64,6 +64,13 @@ internal sealed class WidgetTestDbContext : DbContext, IApplicationDbContext
             b.HasKey(u => u.Id);
         });
 
+        modelBuilder.Entity<UserIdentity>(b =>
+        {
+            b.HasKey(i => i.Id);
+            b.Ignore(i => i.User);
+            b.Ignore(i => i.Connection);
+        });
+
         // The REAL configurations — so the JSON converters and the unique (WidgetId, VersionNumber) index are
         // the ones under test, not a test-only stand-in.
         modelBuilder.ApplyConfiguration(new WidgetConfiguration());
@@ -148,6 +155,9 @@ internal sealed class WidgetTestDbContext : DbContext, IApplicationDbContext
                 && t != typeof(NomNomzBot.Domain.Platform.Entities.Configuration)
                 && t != typeof(NomNomzBot.Domain.CustomCode.Entities.CodeScript)
                 && t != typeof(NomNomzBot.Domain.CustomCode.Entities.CodeScriptVersion)
+                // The cheer board leaves opted-out people out, so it reads these two.
+                && t != typeof(NomNomzBot.Domain.Economy.Entities.LeaderboardOptOut)
+                && t != typeof(UserIdentity)
             ),
     ];
 
@@ -242,7 +252,7 @@ internal sealed class WidgetTestDbContext : DbContext, IApplicationDbContext
         throw new NotSupportedException();
     public DbSet<TenantSequence> TenantSequences => throw new NotSupportedException();
     public DbSet<User> Users => Set<User>();
-    public DbSet<UserIdentity> UserIdentities => throw new NotSupportedException();
+    public DbSet<UserIdentity> UserIdentities => Set<UserIdentity>();
     public DbSet<ConsentRecord> ConsentRecords => throw new NotSupportedException();
     public DbSet<ErasureRequest> ErasureRequests => throw new NotSupportedException();
     public DbSet<ChannelModerator> ChannelModerators => throw new NotSupportedException();
@@ -441,7 +451,7 @@ internal sealed class WidgetTestDbContext : DbContext, IApplicationDbContext
     public DbSet<NomNomzBot.Domain.Economy.Entities.LeaderboardConfig> LeaderboardConfigs =>
         throw new NotSupportedException();
     public DbSet<NomNomzBot.Domain.Economy.Entities.LeaderboardOptOut> LeaderboardOptOuts =>
-        throw new NotSupportedException();
+        Set<NomNomzBot.Domain.Economy.Entities.LeaderboardOptOut>();
     public DbSet<NomNomzBot.Domain.Economy.Entities.LeaderboardSnapshot> LeaderboardSnapshots =>
         throw new NotSupportedException();
     public DbSet<NomNomzBot.Domain.Billing.Entities.BillingTier> BillingTiers =>

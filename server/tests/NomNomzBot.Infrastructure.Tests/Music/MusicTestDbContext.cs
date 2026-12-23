@@ -192,6 +192,8 @@ internal sealed class MusicTestDbContext : DbContext, IApplicationDbContext
                 && t != typeof(Record)
                 && t != typeof(User)
                 && t != typeof(UserIdentity)
+                // Mapped for real: the requester ranking leaves opted-out people out.
+                && t != typeof(LeaderboardOptOut)
                 && t != typeof(ActionDefinition)
                 && t != typeof(ChannelActionOverride)
                 // Mapped for real: a song request reads the channel's title blocklist from it.
@@ -429,7 +431,7 @@ internal sealed class MusicTestDbContext : DbContext, IApplicationDbContext
     public DbSet<SavingsJarMembership> SavingsJarMemberships => throw new NotSupportedException();
     public DbSet<JarContribution> JarContributions => throw new NotSupportedException();
     public DbSet<LeaderboardConfig> LeaderboardConfigs => throw new NotSupportedException();
-    public DbSet<LeaderboardOptOut> LeaderboardOptOuts => throw new NotSupportedException();
+    public DbSet<LeaderboardOptOut> LeaderboardOptOuts => Set<LeaderboardOptOut>();
     public DbSet<LeaderboardSnapshot> LeaderboardSnapshots => throw new NotSupportedException();
     public DbSet<BillingTier> BillingTiers => throw new NotSupportedException();
     public DbSet<TierLimit> TierLimits => throw new NotSupportedException();

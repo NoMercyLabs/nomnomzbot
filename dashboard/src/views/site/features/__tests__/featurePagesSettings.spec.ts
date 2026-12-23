@@ -26,7 +26,7 @@ const shown = {
   customFeeds: 'Charity drive milestones',
   pickLists: '{list.pick.hype-lines}',
   federation: 'Shared chat bans',
-  yourData: 'Show my pronouns',
+  yourData: 'I am 18 or older (gambling features)',
   eventJournal: 'Incoming raid',
   channelManagement: 'The bot is in your channel',
   featureSwitches: '7TV Emotes',

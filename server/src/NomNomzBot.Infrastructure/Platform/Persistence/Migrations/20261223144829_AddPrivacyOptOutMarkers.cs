@@ -15,28 +15,32 @@ namespace NomNomzBot.Infrastructure.Platform.Persistence.Migrations
                 table: "ViewerProfiles",
                 type: "boolean",
                 nullable: false,
-                defaultValue: false);
+                defaultValue: false
+            );
 
             migrationBuilder.AddColumn<bool>(
                 name: "PrivacyOptOutEverywhere",
                 table: "Users",
                 type: "boolean",
                 nullable: false,
-                defaultValue: false);
+                defaultValue: false
+            );
 
             migrationBuilder.AddColumn<bool>(
                 name: "HeldByPrivacy",
                 table: "LeaderboardOptOuts",
                 type: "boolean",
                 nullable: false,
-                defaultValue: false);
+                defaultValue: false
+            );
 
             migrationBuilder.AddColumn<bool>(
                 name: "WithoutOwnChoice",
                 table: "LeaderboardOptOuts",
                 type: "boolean",
                 nullable: false,
-                defaultValue: false);
+                defaultValue: false
+            );
         }
 
         /// <inheritdoc />
@@ -44,19 +48,14 @@ namespace NomNomzBot.Infrastructure.Platform.Persistence.Migrations
         {
             migrationBuilder.DropColumn(
                 name: "AnalyticsOptOutFromPrivacy",
-                table: "ViewerProfiles");
+                table: "ViewerProfiles"
+            );
 
-            migrationBuilder.DropColumn(
-                name: "PrivacyOptOutEverywhere",
-                table: "Users");
+            migrationBuilder.DropColumn(name: "PrivacyOptOutEverywhere", table: "Users");
 
-            migrationBuilder.DropColumn(
-                name: "HeldByPrivacy",
-                table: "LeaderboardOptOuts");
+            migrationBuilder.DropColumn(name: "HeldByPrivacy", table: "LeaderboardOptOuts");
 
-            migrationBuilder.DropColumn(
-                name: "WithoutOwnChoice",
-                table: "LeaderboardOptOuts");
+            migrationBuilder.DropColumn(name: "WithoutOwnChoice", table: "LeaderboardOptOuts");
         }
     }
 }
