@@ -103,7 +103,7 @@ internal sealed class CustomDataPollService : ICustomDataPollService
             source.LastAttemptAt = now.UtcDateTime;
 
             PollOutcome outcome;
-            string? errorMessage = null;
+            string? errorMessage;
             try
             {
                 (outcome, errorMessage) = await PollSourceAsync(source, ct);
