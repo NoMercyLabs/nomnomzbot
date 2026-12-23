@@ -37,7 +37,7 @@ function choose(person: ViewerOption): void {
 </script>
 
 <template>
-  <div class="relative w-64">
+  <div class="relative max-w-64 min-w-44 flex-1 max-md:max-w-none max-md:flex-none">
     <div v-if="picked" data-person-picked class="flex min-h-9 items-center justify-between gap-2 rounded-md border px-3 text-sm">
       <span class="truncate">{{ picked.label }}</span>
       <Button variant="ghost" size="icon" :aria-label="$t('dashboard.settings.permissions.person.clear')" @click="emit('pick', null)">
@@ -51,7 +51,7 @@ function choose(person: ViewerOption): void {
       </PopoverAnchor>
       <PopoverContent
         align="start"
-        class="max-h-56 w-64 gap-0 overflow-auto p-1"
+        class="max-h-56 w-(--reka-popover-trigger-width) min-w-64 gap-0 overflow-auto p-1"
         @open-auto-focus.prevent
       >
         <button

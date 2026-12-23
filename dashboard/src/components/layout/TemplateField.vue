@@ -274,7 +274,7 @@ defineExpose({ insert });
       </PopoverAnchor>
       <PopoverContent
         align="start"
-        class="w-(--reka-popover-anchor-width) gap-0 p-0"
+        class="w-(--reka-popover-trigger-width) gap-0 p-0"
         @open-auto-focus.prevent
         @close-auto-focus.prevent
         @interact-outside.prevent

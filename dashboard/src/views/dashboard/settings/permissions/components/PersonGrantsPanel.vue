@@ -243,7 +243,10 @@ async function add(): Promise<void> {
         </template>
       </SummaryRow>
     </RowGroup>
-    <div v-if="canManage" class="flex flex-wrap items-center gap-2 pt-3">
+    <div
+      v-if="canManage"
+      class="flex flex-wrap items-center gap-2 pt-3 max-md:flex-col max-md:items-stretch max-md:*:w-full"
+    >
       <PersonPicker
         :picked="picked"
         :label="$t('dashboard.settings.permissions.grants.person')"
@@ -256,9 +259,11 @@ async function add(): Promise<void> {
         :placeholder="$t('dashboard.settings.permissions.grants.capability')"
         :options="options"
       />
-      <label class="flex items-center gap-2 text-sm text-muted-foreground">
+      <label
+        class="flex items-center gap-2 text-sm whitespace-nowrap text-muted-foreground max-md:flex-col max-md:items-start"
+      >
         {{ $t("dashboard.settings.permissions.grants.ends") }}
-        <Input v-model="ends" type="datetime-local" data-grant-end class="w-auto" />
+        <Input v-model="ends" type="datetime-local" data-grant-end class="w-auto max-md:w-full" />
       </label>
       <Button
         variant="outline"

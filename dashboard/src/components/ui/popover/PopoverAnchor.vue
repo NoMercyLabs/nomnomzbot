@@ -6,10 +6,8 @@ const props = defineProps<PopoverAnchorProps>()
 </script>
 
 <template>
-  <PopoverAnchor
-    data-slot="popover-anchor"
-    v-bind="props"
-  >
+  <!-- No data-slot of its own: with as-child it would replace the field's slot, and the field would lose its look. -->
+  <PopoverAnchor v-bind="props">
     <slot />
   </PopoverAnchor>
 </template>

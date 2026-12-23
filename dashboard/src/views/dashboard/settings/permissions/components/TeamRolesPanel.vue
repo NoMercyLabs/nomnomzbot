@@ -128,7 +128,10 @@ async function add(): Promise<void> {
         </template>
       </SummaryRow>
     </RowGroup>
-    <div v-if="canManage" class="flex flex-wrap items-center gap-2 px-2 pt-3">
+    <div
+      v-if="canManage"
+      class="flex flex-wrap items-center gap-2 px-2 pt-3 max-md:flex-col max-md:items-stretch max-md:*:w-full"
+    >
       <PersonPicker :picked="picked" :label="$t('dashboard.settings.permissions.team.person')" @pick="picked = $event" />
       <OptionSelect
         v-model="newRole"
