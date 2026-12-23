@@ -52,7 +52,6 @@ import { useCancelRaid, useStartRaid } from '@/api/raids';
 import { useStartCommercial } from '@/api/schedule';
 import type { CommandArgument } from '@/api/viewer';
 import InlineNotice from '@/components/layout/InlineNotice.vue';
-import SegmentedControl from '@/components/layout/SegmentedControl.vue';
 import { Button } from '@/components/ui/button';
 import { Kbd } from '@/components/ui/kbd';
 import { Spinner } from '@/components/ui/spinner';
@@ -60,7 +59,7 @@ import { useBackLayer } from '@/composables/useBackCloses';
 import { useTouchScreen } from '@/composables/useLayout';
 import { keyCaps, useShortcut } from '@/composables/useShortcut';
 import { lookup as tableEntry, merge } from '@/lib/array';
-import { claimError, errorText } from '@/lib/errors';
+import { errorText } from '@/lib/errors';
 
 import { ChatInput, EmoteNode, type EmoteImage } from '../chatEditor';
 import { composerBox } from '../composerBox';
@@ -115,39 +114,34 @@ const emoteChannel = (): string | null =>
   canReadEmotes.value
     ? props.channelId
     : null;
-const botSender = useSendChat(() =>
-  props.channelId);
-// Your own messages show in the feed at once; a bot send waits for the server, as its name is not known here.
+// Your own messages show in the feed at once.
 const optimistic = useOptimisticSend(() =>
   props.channelId, props.viewer
   ? 'viewer'
   : 'operator');
 const listId = useId();
 
-// You is the default. Bot is offered only when the server says this caller may send as the channel's own bot.
+// The box sends as you. "/bot" is offered only when the server says you may send as the channel's own bot.
 const botQuery = useCanSendAsBot(() =>
   props.viewer
     ? null
     : props.channelId);
-const canChooseBot = computed<boolean>(() => botQuery.data.value === true);
-const chosenIdentity = ref<'you' | 'bot'>('you');
-const senderIdentity = computed<'you' | 'bot'>(() =>
-  canChooseBot.value && chosenIdentity.value === 'bot'
-    ? 'bot'
-    : 'you');
-const senderOptions = computed(() => [
-  {
-    value: 'you' as const,
-    label: t('dashboard.chat.composer.sender.you'),
-  },
-  {
-    value: 'bot' as const,
-    label: t('dashboard.chat.composer.sender.bot'),
-  },
-]);
 
 const commandChannel = () =>
   props.channelId;
+const botSender = useSendChat(commandChannel);
+
+// The bot answers the line you were answering, and that reply is then done.
+async function sendAsBot(message: string): Promise<void> {
+  await botSender.mutateAsync({
+    message,
+    senderIdentity: 'bot',
+    replyToMessageId: replyTo.value?.id ?? null,
+  });
+
+  replyTo.value = null;
+}
+
 const slashActions = {
   ban: useBanUser(commandChannel).mutateAsync,
   unban: useUnbanUser(commandChannel).mutateAsync,
@@ -164,6 +158,7 @@ const slashActions = {
   commercial: useStartCommercial(commandChannel).mutateAsync,
   marker: useCreateStreamMarker(commandChannel).mutateAsync,
   announce: useSendAnnouncement(commandChannel).mutateAsync,
+  bot: sendAsBot,
   color: useSetChatColor(commandChannel).mutateAsync,
   whisper: useSendWhisper(commandChannel).mutateAsync,
 } as const satisfies SlashActions;
@@ -173,7 +168,6 @@ const text = ref('');
 // True while a slash command runs, so a double Enter cannot fire /ban or /timeout twice.
 const running = ref(false);
 const caret = ref(0);
-const failed = ref(false);
 const trayHeight = ref(0);
 const touch = useTouchScreen();
 const look = computed(() =>
@@ -220,6 +214,7 @@ const list = useComposerSuggestions(
   () => props.chatters,
   commands,
   argumentsHint,
+  () => botQuery.data.value === true,
 );
 const listOpen = computed(() => list.suggestions.value.length > 0 && threadTarget.value === null);
 const chosen = computed(() =>
@@ -462,21 +457,8 @@ function onKey(event: KeyboardEvent): boolean {
 const tooLong = computed(() => text.value.length > chatMessageMaxLength);
 const showCount = computed(() => text.value.length > COUNT_FROM);
 const canSend = computed(
-  () => text.value.trim() !== '' && !tooLong.value && !botSender.isPending.value && !running.value,
+  () => text.value.trim() !== '' && !tooLong.value && !running.value,
 );
-const problem = computed<string>(() => {
-  if (tooLong.value)
-    return t('dashboard.chat.composer.tooLong', { max: chatMessageMaxLength });
-
-  return failed.value
-    ? t('dashboard.chat.composer.failed')
-    : '';
-});
-
-const placeholder = computed<string>(() =>
-  t(senderIdentity.value === 'bot'
-    ? 'dashboard.chat.composer.placeholderBot'
-    : 'dashboard.chat.composer.placeholder'));
 
 // The editable box carries the combobox role; it grows with the text.
 const boxAttributes = computed(() => {
@@ -488,7 +470,7 @@ const boxAttributes = computed(() => {
     'aria-autocomplete': 'list',
     'aria-expanded': String(listOpen.value),
     'aria-label': t('dashboard.chat.composer.label'),
-    'aria-placeholder': placeholder.value,
+    'aria-placeholder': t('dashboard.chat.composer.placeholder'),
     'aria-invalid': String(tooLong.value),
     class: look.value.box,
   };
@@ -553,7 +535,6 @@ async function submit(): Promise<boolean> {
   if (!canSend.value)
     return false;
 
-  failed.value = false;
   notice.value = null;
 
   if (!props.viewer && isInterceptedSlash(text.value)) {
@@ -568,32 +549,13 @@ async function submit(): Promise<boolean> {
     return false;
   }
 
-  if (senderIdentity.value === 'you') {
-    const sent = optimistic.send(text.value, replyTo.value);
+  const sent = optimistic.send(text.value, replyTo.value);
 
-    if (sent) {
-      clearSent();
-    }
-
-    return sent;
-  }
-
-  try {
-    await botSender.mutateAsync({
-      message: text.value,
-      senderIdentity: 'bot',
-      replyToMessageId: replyTo.value?.id ?? null,
-    });
-
+  if (sent) {
     clearSent();
-
-    return true;
-  } catch (error: unknown) {
-    claimError(error);
-    failed.value = true;
-
-    return false;
   }
+
+  return sent;
 }
 </script>
 
@@ -633,7 +595,7 @@ async function submit(): Promise<boolean> {
       :class="look.hint"
       :hint="argumentHint"
     />
-    <!-- On touch the field takes a whole line, so the You/Bot choice and the count sit on the line above. -->
+    <!-- On touch the field takes a whole line, so the count sits on the line above. -->
     <div class="relative flex items-end gap-2" :class="{ 'flex-wrap': touch }">
       <ComposerSuggestions
         v-if="listOpen"
@@ -641,15 +603,6 @@ async function submit(): Promise<boolean> {
         :suggestions="list.suggestions.value"
         :active="list.active.value"
         @pick="choose"
-      />
-      <!-- Only the broadcaster with their own bot account sees this; the server refuses a bot send for anyone else. -->
-      <SegmentedControl
-        v-if="canChooseBot"
-        v-model="chosenIdentity"
-        data-sender-choice
-        :class="{ 'order-first': touch }"
-        :label="$t('dashboard.chat.composer.sender.label')"
-        :options="senderOptions"
       />
       <!-- The open emote tray of a phone lies here, so the chat ends above it. Half the screen at most, for the feed. -->
       <div
@@ -668,7 +621,7 @@ async function submit(): Promise<boolean> {
             class="pointer-events-none absolute inset-y-0 flex items-center text-muted-foreground"
             :class="look.placeholder"
           >
-            <span class="truncate">{{ placeholder }}</span>
+            <span class="truncate">{{ $t('dashboard.chat.composer.placeholder') }}</span>
           </span>
           <!-- The same quiet key cap as the search field, until you are in the box. -->
           <Kbd
@@ -703,7 +656,7 @@ async function submit(): Promise<boolean> {
             :disabled="!canSend"
             :aria-label="$t('dashboard.chat.composer.send')"
           >
-            <Spinner v-if="botSender.isPending.value" data-icon />
+            <Spinner v-if="running" data-icon />
             <PaperPlaneSend v-else data-icon class="size-5" aria-hidden="true" />
           </Button>
         </div>
@@ -717,11 +670,13 @@ async function submit(): Promise<boolean> {
         {{ $t('dashboard.chat.composer.count', { count: text.length, max: chatMessageMaxLength }) }}
       </span>
       <Button v-if="!touch" type="submit" :disabled="!canSend">
-        <Spinner v-if="botSender.isPending.value" />
+        <Spinner v-if="running" />
         {{ $t('dashboard.chat.composer.send') }}
       </Button>
     </div>
-    <InlineNotice v-if="problem" tone="error" compact>{{ problem }}</InlineNotice>
+    <InlineNotice v-if="tooLong" tone="error" compact>
+      {{ $t('dashboard.chat.composer.tooLong', { max: chatMessageMaxLength }) }}
+    </InlineNotice>
     <InlineNotice v-if="notice" data-slash-notice :tone="notice.tone" compact>
       {{ notice.text }}
     </InlineNotice>

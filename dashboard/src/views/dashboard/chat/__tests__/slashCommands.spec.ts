@@ -99,6 +99,7 @@ function platform() {
     commercial: vi.fn<SlashActions['commercial']>(answer('commercial', null)),
     marker: vi.fn<SlashActions['marker']>(answer('marker', null)),
     announce: vi.fn<SlashActions['announce']>(record('announce')),
+    bot: vi.fn<SlashActions['bot']>(record('bot')),
     color: vi.fn<SlashActions['color']>(answer('color', null)),
     whisper: vi.fn<SlashActions['whisper']>(record('whisper')),
   } as const satisfies SlashActions;
@@ -153,6 +154,7 @@ describe('runSlash: every Twitch command reaches the platform', () => {
     ['/marker', 'marker', null],
     ['/marker big play', 'marker', 'big play'],
     ['/announce raid in five', 'announce', 'raid in five'],
+    ['/bot back in five', 'bot', 'back in five'],
     ['/color HotPink', 'color', 'HotPink'],
     ['/w far_away see you there', 'whisper', { toTwitchUserId: 'tw-77', message: 'see you there' }],
   ])('%s sends %s', async (line, action, payload) => {
@@ -226,6 +228,7 @@ describe('runSlash: refusals say why and send nothing', () => {
     ['/followers 4y', { key: 'badNumber', params: { min: 0, max: 129_600 } }],
     ['/commercial 500', { key: 'badNumber', params: { min: 1, max: 180 } }],
     ['/announce', { key: 'missingText', params: { name: 'announce' } }],
+    ['/bot', { key: 'missingText', params: { name: 'bot' } }],
     ['/color', { key: 'missingText', params: { name: 'color' } }],
     ['/w viewer_one', { key: 'missingText', params: { name: 'w' } }],
     ['/vip ghost', { key: 'unknownTarget', params: { name: 'ghost' } }],

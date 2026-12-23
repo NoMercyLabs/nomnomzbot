@@ -41,6 +41,7 @@ export type SlashActions = {
   commercial: (lengthSeconds: number) => Promise<Commercial | null>;
   marker: (description: string | null) => Promise<StreamMarker | null>;
   announce: (message: string) => Promise<void>;
+  bot: (message: string) => Promise<void>;
   color: (color: string) => Promise<ChatIdentity | null>;
   whisper: (input: WhisperInput) => Promise<void>;
 };
@@ -377,6 +378,21 @@ const commands = [
         return refuse('missingText', { name: command });
 
       await actions.announce(message);
+
+      return done();
+    },
+  },
+  // One message from the channel's own bot account; the server refuses it for anyone but its broadcaster.
+  {
+    name: 'bot',
+    hint: '<message>',
+    run: async ({ command, words, actions }) => {
+      const message = textOf(words);
+
+      if (message === null)
+        return refuse('missingText', { name: command });
+
+      await actions.bot(message);
 
       return done();
     },

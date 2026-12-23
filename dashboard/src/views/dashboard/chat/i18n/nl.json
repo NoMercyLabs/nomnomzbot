@@ -561,6 +561,7 @@
             "uniquechatoff": "Unieke chat staat uit.",
             "clear": "De chat is gewist.",
             "announce": "De aankondiging is verstuurd.",
+            "bot": "De bot heeft je bericht verstuurd.",
             "color": "Je naamkleur is nu {color}.",
             "raid": "De raid naar {name} begint.",
             "unraid": "De raid is geannuleerd.",
@@ -571,7 +572,6 @@
         "send": "Stuur",
         "count": "{count}/{max}",
         "tooLong": "Een bericht is maximaal {max} tekens.",
-        "failed": "Het bericht is niet verstuurd.",
         "pending": {
           "sending": "Wordt verstuurd",
           "notSent": "Niet verstuurd",
@@ -579,12 +579,6 @@
           "held": "Door AutoMod vastgehouden voor controle",
           "retry": "Opnieuw proberen",
           "dismiss": "Dit bericht weghalen"
-        },
-        "placeholderBot": "Stuur een bericht als de bot",
-        "sender": {
-          "label": "Versturen als",
-          "you": "Jij",
-          "bot": "Bot"
         }
       },
       "picker": {

@@ -2522,30 +2522,46 @@ describe('ChatView composer suggestions', () => {
     expect(document.body.querySelector('[data-reply-banner]')).not.toBeNull();
   });
 
-  // Stoney 2026-12-12: the bot choice exists only for the broadcaster with their own bot account; the server
-  // says so through chat/sender-options.
-  it('offers You and Bot, and sends as the bot only after Bot is chosen, when the server allows it', async () => {
+  // Stoney 2026-12-12: only the broadcaster with their own bot account may talk as the bot; the server says so
+  // through chat/sender-options. 2026-12-23: no You/Bot switch beside the box, "/bot" sends one message.
+  it('sends one message as the bot with /bot, and the next one as you, when the server allows it', async () => {
     canSendAsBot = true;
     await open();
-    const choice = document.body.querySelector<HTMLElement>('[data-sender-choice]');
+    expect(document.body.querySelector('[data-sender-choice]')).toBeNull();
 
-    expect(choice).not.toBeNull();
+    await type('/bo');
+    expect(options()).toHaveLength(1);
+
+    await type('/bot second half starts now');
+    await send();
+
+    expect(writes()[0]!.body).toEqual(expect.objectContaining({
+      message: 'second half starts now',
+      senderIdentity: 'bot',
+    }));
 
     await type('first');
     await send();
-    expect(writes()[0]!.body).toEqual(expect.objectContaining({ senderIdentity: 'you' }));
-
-    choice!.querySelector<HTMLElement>('[value="bot"]')!.click();
-    await settle();
-    await type('second');
-    await send();
-    expect(writes()[1]!.body).toEqual(expect.objectContaining({ senderIdentity: 'bot' }));
+    expect(writes()[1]!.body).toEqual(expect.objectContaining({ message: 'first', senderIdentity: 'you' }));
   });
 
-  // Stoney 2026-10-14 and 2026-12-12: anyone else never sees a bot choice and never sends as the bot.
-  it('speaks only as you: no sender choice, and the emote list is yours', async () => {
+  it('answers the open reply with /bot and closes it', async () => {
+    canSendAsBot = true;
     await open();
-    expect(document.body.querySelector('[data-sender-choice]')).toBeNull();
+    action('m2', 'reply').click();
+    await settle();
+    await type('/bot thanks');
+    await send();
+
+    expect(writes()[0]!.body).toEqual(expect.objectContaining({ senderIdentity: 'bot', replyToMessageId: 'm2' }));
+    expect(document.body.querySelector('[data-reply-banner]')).toBeNull();
+  });
+
+  // Stoney 2026-10-14 and 2026-12-12: anyone else is never offered the bot and never sends as the bot.
+  it('speaks only as you: no /bot offered, and the emote list is yours', async () => {
+    await open();
+    await type('/bo');
+    expect(options()).toEqual([]);
 
     await type('hello');
     await send();

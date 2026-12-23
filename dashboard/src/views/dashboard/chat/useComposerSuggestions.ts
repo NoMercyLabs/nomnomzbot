@@ -57,6 +57,7 @@ export function useComposerSuggestions(
   chatters: MaybeRefOrGetter<readonly string[]>,
   commands: MaybeRefOrGetter<readonly ChannelCommand[]>,
   hintOf: HintOf,
+  canSendAsBot: MaybeRefOrGetter<boolean>,
 ) {
   const emoji = shallowRef<EmojiEntry[]>([]);
   const dismissed = ref(false);
@@ -99,7 +100,7 @@ export function useComposerSuggestions(
       return [];
 
     if (found.trigger === '/')
-      return commandSuggestions(found.query);
+      return commandSuggestions(found.query, toValue(canSendAsBot));
 
     if (found.trigger === '!')
       return channelCommandSuggestions(toValue(commands), found.query, hintOf);
