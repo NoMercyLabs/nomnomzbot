@@ -242,9 +242,7 @@ public sealed class RoleBroadcastHandlersTests
                 userDisplayName: Arg.Any<string?>(),
                 source: Arg.Any<IDomainEvent?>()
             );
-        await widgets
-            .DidNotReceiveWithAnyArgs()
-            .BroadcastOverlayEventAsync(default!, default!, default);
+        await widgets.DidNotReceiveWithAnyArgs().BroadcastOverlayEventAsync(default!, default!);
     }
 
     [Fact]
