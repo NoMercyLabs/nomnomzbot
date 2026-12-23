@@ -19,9 +19,7 @@ You need the **Moderator** role or higher to change the speech settings.
    Save the source; the dialog then changes to **Loaded in OBS**.
 4. Open **Text to speech** and choose **Rules**. Set these for the test:
    - **Read messages aloud** on.
-   - **Skip bot messages** off. It starts on, and a command's reply is a bot message.
    - **Moderators approve first** off. When it is on, lines are held instead of played.
-   - **Who may be heard** on **Everyone**, and **Minimum bits** at 0.
 5. Choose a voice on **Voices** and use its play button to hear a sample.
    The sample plays in your browser only, so it does not test OBS.
 6. On a [chat command](/reference/commands/create-a-command), enable **Read it aloud**, save it and run the command in chat.
@@ -106,20 +104,19 @@ On a **Read aloud (TTS)** step in a [pipeline](/reference/commands/pipelines), t
 
 ### Which settings apply to a line
 
-A command reply or a **Read aloud (TTS)** step follows these settings:
-**Read messages aloud**, **Skip bot messages**, **Who may be heard**, **Minimum bits**, **Maximum characters**, **Censor profanity** and the pronunciation rules.
+Every line follows **Read messages aloud**, **Maximum characters**, **Censor profanity** and the pronunciation rules.
 **Cooldown** applies only to a viewer's lines.
 
+A command reply or a timer line with **Read it aloud** on is always spoken while **Read messages aloud** is on.
+You asked to hear it, so **Skip bot messages**, **Who may be heard** and **Minimum bits** do not stop it.
+
+A **Read aloud (TTS)** step in a pipeline does follow those three settings.
 **Skip bot messages** starts on.
-While it is on, the bot does not read command replies, timer messages, or pipeline steps where the bot speaks its own words.
+While it is on, the bot skips each step where it speaks its own words.
 The step counts as done, and nothing is heard.
-Switch it off if you want those lines spoken.
+Switch it off if you want those steps spoken.
 A step that reads only a viewer's words is not affected.
 
-A command's **Read it aloud** reply always counts as **Everyone** with 0 bits, even when a moderator runs the command.
-So any **Who may be heard** above **Everyone**, or any **Minimum bits** above 0, stops that reply.
-
-A **Read aloud (TTS)** step is different.
 In a pipeline started by a chat command, it carries the role of the person who ran the command.
 With **Who may be heard** on **Moderators**, that step speaks for a moderator and stays silent for an ordinary viewer.
 
@@ -172,7 +169,7 @@ A change saves when you switch it, choose it, or leave the box.
 | **Who may be heard** | The lowest role that is read aloud: **Everyone**, **Twitch subscribers**, **VIPs**, **Moderators** or **Broadcaster**. | **Everyone** |
 | **Maximum characters** | The longest line, from 1 to 500. | 500 characters |
 | **Cooldown** | Seconds a viewer waits between their spoken lines, from 0 to 3600. 0 means none. | 0 seconds |
-| **Skip bot messages** | Do not read what bots write. This includes your own bot's command replies and timer messages; see [Which settings apply to a line](#which-settings-apply-to-a-line). | On |
+| **Skip bot messages** | Do not read what bots write. This includes pipeline steps where your own bot speaks its own words, but not a reply with **Read it aloud** on; see [Which settings apply to a line](#which-settings-apply-to-a-line). | On |
 
 A bot line longer than **Maximum characters** is cut at the last whole word that fits.
 A viewer's own words that are too long are not read at all.
@@ -183,16 +180,16 @@ A viewer's own words that are too long are not read at all.
 It checks the role of the person who asked for the line.
 A lead moderator or an editor counts as a moderator, and an artist counts as a VIP.
 
-Any choice above **Everyone** silences every command's **Read it aloud** reply, even when a moderator runs the command.
-That reply does not carry the role of the person who ran it.
+A command's **Read it aloud** reply is spoken for everyone who may run the command, whatever you choose here.
+To limit that reply, set **Who can use it** on the command.
 
 ### Let only moderators be heard
 
 Use a [pipeline](/reference/commands/pipelines), a list of steps the bot runs, instead of **Read it aloud**.
-Its speech step knows who ran the command.
+Its speech step follows **Who may be heard**.
 
 1. On the **Rules** tab, set **Who may be heard** to **Moderators**.
-   Keep **Skip bot messages** off and **Minimum bits** at 0.
+   Switch **Skip bot messages** off and keep **Minimum bits** at 0.
 2. Make a pipeline with one **Read aloud (TTS)** step, write the line in **Text to read**, and save it.
    To check a [pronunciation rule](#add-a-pronunciation-rule) as well, put its phrase in the line.
 3. On a chat command, set **Reaction** to **Actions**, pick the pipeline and save the command.
@@ -221,7 +218,7 @@ With the switch off, event responses are also spoken without the viewer's name.
 
 When **Censor profanity** removes every word of a line, the bot reads nothing.
 The bot refuses a line with words that can get your channel banned, and no setting changes that.
-Only the [TTS: make audio](#make-speech-without-playing-it) step does not make this check.
+The [TTS: make audio](#make-speech-without-playing-it) step makes the same check: it makes no audio, fails, and says why.
 
 A line from [Rewards that speak](#rewards-that-speak) skips **Who may be heard**, **Minimum bits** and **Cooldown**, because the viewer already paid with channel points.
 A **Read aloud (TTS)** step in that reward's pipeline does not skip them.
@@ -241,7 +238,7 @@ It does not play the lines that are already held.
 
 **Reset to defaults** sits at the bottom of the **Speaking** and **Message rules** panels.
 It puts every setting in both panels back to its default, except **Follow the platform voice**.
-**Skip bot messages** goes back to on, so command replies are silent again.
+**Skip bot messages** goes back to on, so pipeline steps where the bot speaks its own words are silent again.
 
 The reset also removes your [provider budgets](#set-a-monthly-budget-for-each-provider) and the **Fallback order**.
 Write those down first if you want them back.
@@ -337,9 +334,8 @@ Every limit and share must be a whole number above 0, and a share name cannot be
 
 The channel's provider speaks first.
 When a line would go over its budget or share, the bot tries the **Fallback order** from top to bottom.
-It does the same when the provider fails, but only if you saved a budget for at least one provider, or the step names a **Provider**.
-Otherwise a failed line is not spoken.
-It is also not spoken when no provider is left.
+It does the same when the provider fails, also when you saved no budget.
+The line is not spoken when no provider is left.
 
 The voice can change on a fallback; see [Troubleshooting](#troubleshooting).
 
@@ -410,7 +406,7 @@ If that source is not open in OBS, the step waits up to 2 minutes for it and the
 
 This step goes straight to the voice service.
 Your pronunciation rules still apply, but the settings on the **Rules** tab that silence, shorten, hold or censor a line do not.
-It also does not check for words that can get your channel banned, so write its text yourself and keep viewers' words out of it.
+Text with words that can get your channel banned makes no audio: the step fails and says why.
 
 ### Several voices in one line
 
@@ -513,7 +509,7 @@ Text to speech also runs from other places in the bot:
 - A code script, with the calls on [Chat, music and voice](/reference/code/sdk-chat-music-voice).
 
 They follow the settings listed in [Which settings apply to a line](#which-settings-apply-to-a-line).
-**Skip bot messages** does not silence event responses about a viewer, quotes or shoutouts.
+**Skip bot messages** does not silence command replies, timers, event responses about a viewer, quotes or shoutouts.
 It also does not silence a code script, unless the bot account itself started that script.
 
 To let your own website read its text aloud with the bot's voices, see [Read aloud for a page](/reference/audio/read-aloud-api).
@@ -532,9 +528,13 @@ Running it for yourself, your friends and your community is free. You may not ea
 
 ::Troubleshooting
 
-**A command reply, a timer or a pipeline line is not read aloud.**
+**A command reply or a timer is not read aloud.**
+Check that **Read it aloud** is on for it, and that it is sent to **Twitch chat** or **Both**.
+On the **Rules** tab, **Read messages aloud** must be on and **Moderators approve first** off.
+
+**A Read aloud (TTS) step in a pipeline is silent.**
 Switch **Skip bot messages** off on the **Rules** tab.
-It starts on, and the bot then skips the lines it writes itself.
+It starts on, and the bot then skips the steps where it speaks its own words.
 Then check that **Who may be heard** is **Everyone** and **Minimum bits** is 0.
 To keep a higher role there, see [Let only moderators be heard](#let-only-moderators-be-heard).
 

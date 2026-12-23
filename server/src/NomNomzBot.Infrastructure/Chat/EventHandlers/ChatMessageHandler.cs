@@ -1182,7 +1182,8 @@ public sealed class ChatMessageHandler
                     BitsAmount: 0,
                     CommunityStanding: "broadcaster",
                     SourceMessageId: @event.MessageId,
-                    StreamId: null
+                    StreamId: null,
+                    AlreadyPaid: true
                 ),
                 ct
             );

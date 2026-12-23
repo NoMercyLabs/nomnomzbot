@@ -54,6 +54,8 @@ public sealed class ReadAloudService(
                 $"Read-aloud text must be 1 to {MaxTextLength} characters.",
                 "VALIDATION_FAILED"
             );
+        if (TtsSpeechSafety.Holds(spoken))
+            return Result.Failure<TtsResult>(TtsSpeechSafety.RefusalMessage, "VALIDATION_FAILED");
 
         string voiceId = await ResolveVoiceIdAsync(locale, ct);
         if (!await Slots.WaitAsync(WaitForSlot, ct))

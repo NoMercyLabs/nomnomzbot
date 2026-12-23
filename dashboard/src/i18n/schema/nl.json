@@ -2798,7 +2798,7 @@
         "help": "Toonhoogte als percentage, van -50 (lager) tot 50 (hoger). Leeg laten voor de normale toonhoogte."
       },
       "play_on_audio": {
-        "help": "Speel de spraak ook af op de Audio-overlay, de browserbron die OBS mixt. De stap mislukt als er geen Audio-overlay verbonden is."
+        "help": "Speel de spraak ook af op de TTS Caption-overlay, de browserbron in OBS die alle spraak afspeelt. De stap wacht hoogstens 2 minuten op die bron en mislukt daarna."
       },
       "rate": {
         "help": "Spreeksnelheid als percentage, van -50 (langzamer) tot 50 (sneller). Leeg laten voor de normale snelheid."

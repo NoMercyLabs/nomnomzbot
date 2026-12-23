@@ -38,7 +38,7 @@ All from the LOCKED schema Domain P (TTS) + Q.1 (`CryptoKey`, referenced) + R.1 
 | `ProfanityCensorEnabled` | `bool` | **Opt-OUT** light swear filter. New-channel default (binding): `true`; the streamer may disable. |
 | `ModApprovalRequired` | `bool` | When true, utterances enter the approval queue, not direct dispatch. New-channel default (binding): `false`. |
 | `MinPermission` | `string(20)` | Lowest community standing allowed to trigger TTS: `everyone`\|`subscribers`\|`vip`\|`moderators`\|`broadcaster` (default `everyone`). Enforced by the dispatch gate (`standing_gate` reject). |
-| `SkipBotMessages` | `bool` | Intended: do not read the bot's own chat lines aloud (default `true`). **Persisted and returned, but no server-side reader enforces it yet.** |
+| `SkipBotMessages` | `bool` | Do not read the bot's own lines aloud (default `true`). Enforced by the `play_tts` action for bot-authored text. A reply with "Read it aloud" on is exempt: the streamer asked to hear it. |
 | `ReadUsernames` | `bool` | Intended: prefix each chat utterance with the author's name (default `true`). **Persisted and returned, but no server-side reader enforces it yet.** |
 | `ViewerVoiceSelfServiceEnabled` | `bool` | When true, a viewer may pick their OWN voice via the self-service route + `!voice` chat command (the moderator can still override any viewer). New-channel default (binding): `true`; the streamer may lock it off. |
 | `MinBitsToTts` | `int?` | Null = no bits gate. |
@@ -399,7 +399,7 @@ public sealed record TtsConfigDto(
     string? DefaultVoiceId,         // the EFFECTIVE voice: the platform default when the channel follows it
     int MaxCharacters,
     string MinPermission,           // everyone|subscribers|vip|moderators|broadcaster
-    bool SkipBotMessages,           // persisted; not yet enforced server-side (§1)
+    bool SkipBotMessages,           // enforced by play_tts; read-aloud replies are exempt (§1)
     bool ReadUsernames,             // persisted; not yet enforced server-side (§1)
     bool ProfanityCensorEnabled,    // opt-out censor
     bool ModApprovalRequired,

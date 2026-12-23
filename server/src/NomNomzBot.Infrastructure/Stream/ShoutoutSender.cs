@@ -335,7 +335,8 @@ public sealed class ShoutoutSender : IShoutoutSender
             SourceMessageId: null,
             StreamId: null,
             Speaker: TtsSpeaker.Bot,
-            SpokenNames: [targetDisplayName, targetLogin]
+            SpokenNames: [targetDisplayName, targetLogin],
+            AlreadyPaid: true
         );
 
     // The row keeps what viewers saw (announcement text, who it named, whether it was spoken), so a dashboard

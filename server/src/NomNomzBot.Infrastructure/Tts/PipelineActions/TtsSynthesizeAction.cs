@@ -26,9 +26,9 @@ namespace NomNomzBot.Infrastructure.Tts.PipelineActions;
 /// speaks immediately on the standard TTS overlay bus). Any step after this one can read
 /// <c>{{tts.audioUrl}}</c> (a playable URL) and <c>{{tts.durationMs}}</c> (the REAL measured audio
 /// length, not a guess) — e.g. to hand an already-synthesized clip + its exact duration to a
-/// <c>widget_event</c> payload, or to size a <c>wait</c> step precisely around it. Does not touch the
-/// TTS gate/censor/ledger/mod-approval pipeline (that is <c>play_tts</c>'s job for viewer-facing
-/// messages) — this is for a streamer-authored line inside their own pipeline.
+/// <c>widget_event</c> payload, or to size a <c>wait</c> step precisely around it. Text that can get
+/// the channel banned makes no audio, like every other spoken line. The rest of the TTS gate (role, bits,
+/// censor, ledger, mod approval) is <c>play_tts</c>'s job; this step is for a streamer-authored line.
 /// </summary>
 public sealed class TtsSynthesizeAction : ICommandAction
 {
@@ -154,6 +154,8 @@ public sealed class TtsSynthesizeAction : ICommandAction
             )
         )
             return ActionResult.Failure("Redemption text is held by AutoMod.");
+        if (TtsSpeechSafety.Holds(text))
+            return ActionResult.Failure($"tts_synthesize: {TtsSpeechSafety.RefusalMessage}");
 
         string voiceTemplate = action.GetString("voice") ?? string.Empty;
         string? voiceId = null;
@@ -205,6 +207,9 @@ public sealed class TtsSynthesizeAction : ICommandAction
             text,
             ctx.CancellationToken
         );
+        // Checked again: a pronunciation rule changes what is really said.
+        if (TtsSpeechSafety.Holds(pronounced.Text))
+            return ActionResult.Failure($"tts_synthesize: {TtsSpeechSafety.RefusalMessage}");
         string spokenText = _spokenNames.ApplyToText(
             pronounced.Text,
             SpokenNameVariables.From(ctx.Variables, ctx.TriggeredByDisplayName)

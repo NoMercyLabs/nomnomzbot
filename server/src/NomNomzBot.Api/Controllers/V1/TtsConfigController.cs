@@ -123,7 +123,8 @@ public class TtsConfigController : BaseController
             CommunityStanding: "broadcaster",
             SourceMessageId: null,
             StreamId: null,
-            ChannelEventId: null
+            ChannelEventId: null,
+            AlreadyPaid: true
         );
 
         Result<TtsDispatchOutcome> result = await _ttsDispatchService.RequestSpeakAsync(

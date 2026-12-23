@@ -155,9 +155,9 @@ public sealed record TtsQueueEntryDto(
 /// shown chat text is never changed. Every <c>@mention</c> in the text is cleaned too, with no list needed.
 /// </param>
 /// <param name="AlreadyPaid">
-/// The request was already paid for or gated elsewhere, such as a channel point redemption, so the chat gates do
-/// not apply: the bits floor (<c>MinBitsToTts</c>), the role floor (<c>MinPermission</c>) and the per-viewer
-/// cooldown (<c>CooldownSeconds</c>). TTS being off, the length cap, the censor and mod approval still apply.
+/// The request was already paid for or gated elsewhere, such as a channel point redemption, or it is a line the
+/// streamer asked to hear, such as a reply set to be read aloud. So the chat gates do not apply: the bits floor
+/// (<c>MinBitsToTts</c>), the role floor (<c>MinPermission</c>) and the per-viewer cooldown (<c>CooldownSeconds</c>). TTS being off, the length cap, the censor and mod approval still apply.
 /// </param>
 /// <param name="SceneToken">
 /// The <see cref="ITtsSceneReservation"/> token of the scripted sequence this line belongs to (a BSOD-style
