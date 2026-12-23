@@ -66,7 +66,7 @@ const attention = computed(() =>
     <ResponsivePopoverTrigger>
       <Button variant="outline" :size="count ? 'default' : 'icon'" data-error-inbox :aria-label="t('frame.inbox.title')">
         <Inbox class="size-5" aria-hidden="true" />
-        <Badge v-if="count" variant="secondary">{{ count }}</Badge>
+        <Badge v-if="count" data-icon="inline-end" variant="secondary" class="border-input">{{ count }}</Badge>
       </Button>
     </ResponsivePopoverTrigger>
     <ResponsivePopoverContent align="end" class="w-80 p-0" :title="t('frame.inbox.title')">

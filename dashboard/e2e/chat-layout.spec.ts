@@ -107,7 +107,49 @@ function toolbarFaults(): string[] {
     faults.push(`row is ${row.scrollWidth - row.clientWidth}px too wide`);
   }
 
+  const icons = [...row.querySelectorAll<SVGElement>('button svg')].map((icon) =>
+    icon.getBoundingClientRect().width).filter((size) =>
+    size > 0);
+
+  if (icons.some((size) =>
+    size !== 20)) {
+    faults.push(`icon sizes ${icons.join(', ')}`);
+  }
+
+  const feed = document.querySelector<HTMLElement>('[data-virtual-scroll]');
+
+  if (!feed)
+    return ['the feed is not drawn yet'];
+
+  const start = row.getBoundingClientRect().left;
+  const card = feed.closest<HTMLElement>('[data-slot="panel-card"]')!.getBoundingClientRect().left;
+  const search = row.querySelector<HTMLElement>('input')!.closest<HTMLElement>('[data-slot="search-field"]')!;
+  const lead = search.getBoundingClientRect().left;
+
+  // A phone draws the card edge to edge, so there the row keeps the page's own inset.
+  if (innerWidth >= 768 && (Math.abs(start - card) > 1 || Math.abs(lead - card) > 1)) {
+    faults.push(`row starts at ${start}, search at ${lead}, feed card at ${card}`);
+  }
+
   return faults;
+}
+
+// The header buttons whose content is nearer one side than the other.
+function unevenHeader(): string[] {
+  const button = document.querySelector<HTMLElement>('[data-error-inbox]');
+
+  if (!button || button.getBoundingClientRect().width === 0)
+    return [];
+
+  const box = button.getBoundingClientRect();
+  const parts = [...button.children].map((child) =>
+    child.getBoundingClientRect());
+  const left = parts[0]!.left - box.left;
+  const right = box.right - parts.at(-1)!.right;
+
+  return Math.abs(left - right) <= 1
+    ? []
+    : [`inbox button: ${left}px left, ${right}px right, ${parts.length} parts`];
 }
 
 // The parts of the message box another element covers or that sit off the screen.
@@ -130,6 +172,74 @@ function coveredComposer(): string[] {
   });
 }
 
+// What is wrong with the open message tray of one line: a missing button, a second row, a part outside the
+// feed, or message text underneath it.
+function trayFaults(words: string): string[] {
+  const feed = document.querySelector<HTMLElement>('[data-virtual-scroll]')!;
+  const lines = [...document.querySelectorAll<HTMLElement>('[data-line-id]')];
+  const line = lines.find((row) =>
+    row.textContent?.includes(words))!;
+  const tray = line.querySelector<HTMLElement>('[data-tray]')!;
+  const edge = tray.getBoundingClientRect();
+  const room = feed.getBoundingClientRect();
+  const buttons = [...tray.querySelectorAll<HTMLElement>('button')].map((button) =>
+    button.getBoundingClientRect());
+  const centers = buttons.map((box) =>
+    Math.round(box.top + box.height / 2));
+  const faults: string[] = [];
+
+  if (buttons.length !== 5) {
+    faults.push(`${buttons.length} buttons`);
+  }
+
+  if (Math.max(...centers) - Math.min(...centers) > 1) {
+    faults.push(`button centers at ${centers.join(', ')}`);
+  }
+
+  // Without a flex row the buttons only share a line by chance of their text baseline.
+  const display = getComputedStyle(tray).display;
+
+  if (display !== 'flex') {
+    faults.push(`the tray is display: ${display}`);
+  }
+
+  const outside = buttons.some((box) =>
+    box.left < room.left || box.right > room.right ||
+    box.top < room.top || box.bottom > room.bottom);
+
+  if (outside) {
+    faults.push('a button is outside the feed');
+  }
+
+  for (const paragraph of feed.querySelectorAll('[data-line-id] p')) {
+    const range = document.createRange();
+
+    range.selectNodeContents(paragraph);
+
+    const covered = [...range.getClientRects()].some((text) =>
+      text.left < edge.right - 1 && text.right > edge.left + 1 &&
+      text.top < edge.bottom - 4 && text.bottom > edge.top + 4);
+
+    if (covered) {
+      faults.push(`covers "${paragraph.textContent?.trim().slice(-30)}"`);
+    }
+  }
+
+  return faults;
+}
+
+for (const width of [390, 1280]) {
+  test(`chat ${width}px: the moderator tray is one row inside the feed`, async ({ page }) => {
+    await openChat(page, 'nl', width);
+
+    const words = 'that last build';
+
+    await page.locator('[data-line-id]', { hasText: words }).hover();
+
+    await expect.poll(() => page.evaluate(trayFaults, words)).toEqual([]);
+  });
+}
+
 for (const locale of LOCALES) {
   for (const width of WIDTHS) {
     test(`chat ${locale} ${width}px: square icons, one toolbar row, a free message box`, async ({ page }) => {
@@ -138,6 +248,7 @@ for (const locale of LOCALES) {
       await expect.poll(() => page.evaluate(crookedIcons)).toEqual([]);
       await expect.poll(() => page.evaluate(toolbarFaults)).toEqual([]);
       await expect.poll(() => cutPlaceholder(page)).toEqual([]);
+      await expect.poll(() => page.evaluate(unevenHeader)).toEqual([]);
       await expect.poll(() => page.evaluate(coveredComposer)).toEqual([]);
     });
   }

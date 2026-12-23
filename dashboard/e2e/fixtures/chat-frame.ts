@@ -37,6 +37,10 @@ extraReplies.push({
         'chat:send',
         // Without it the page is the viewer chat: no search, no mod tools, no dock link.
         'moderation:chat:settings:read',
+        // A moderator's full message tray: timeout, ban, delete and profile next to reply.
+        'moderation:ban',
+        'moderation:delete_message',
+        'community:read',
       ],
     },
   }),

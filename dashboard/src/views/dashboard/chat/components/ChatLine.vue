@@ -508,7 +508,8 @@ function pick(event: MouseEvent): void {
       <!-- At the row's top-right corner, above the row: never over this line or a name, and touching the row
            so the hover holds on the way up (owner 2026-10-13 and 2026-10-14). Its own layer and `invisible`
            when hidden: a fast sweep left half-painted trays over the row above (owner 2026-10-14).
-           At the top of the feed it hangs below the row, or the feed would cut it off. -->
+           At the top of the feed it hangs below the row, or the feed would cut it off.
+           A phone has no free room beside the lines, so there the open tray is part of the row. -->
       <div
         v-if="!line.removed && !line.sending && hasActions"
         :class="[
@@ -516,7 +517,7 @@ function pick(event: MouseEvent): void {
           tray.below.value ? 'top-full -translate-y-0.5' : 'bottom-full translate-y-0.5',
         ]"
         :data-tray-below="tray.below.value ? '' : undefined"
-        class="absolute z-10 flexitems-center border invisible opacity-0 will-change-[opacity] group-hover/line:visible group-hover/line:opacity-100 group-focus-within/line:visible group-focus-within/line:opacity-100 has-aria-expanded:visible has-aria-expanded:opacity-100"
+        class="absolute z-10 flex items-center border invisible opacity-0 will-change-[opacity] group-hover/line:visible group-hover/line:opacity-100 group-focus-within/line:visible group-focus-within/line:opacity-100 has-aria-expanded:visible has-aria-expanded:opacity-100 max-md:static max-md:ml-auto max-md:hidden max-md:w-fit max-md:translate-y-0 max-md:group-hover/line:flex max-md:group-focus-within/line:flex max-md:has-aria-expanded:flex"
         data-tray
         role="group"
         :aria-label="$t('dashboard.chat.line.actions', { name: line.displayName })"
