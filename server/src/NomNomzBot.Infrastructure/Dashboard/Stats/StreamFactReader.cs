@@ -15,6 +15,7 @@ using Microsoft.EntityFrameworkCore;
 using NomNomzBot.Application.Abstractions.Persistence;
 using NomNomzBot.Application.Dashboard.Dtos;
 using NomNomzBot.Application.Dashboard.Stats;
+using NomNomzBot.Domain.Identity.Enums;
 
 namespace NomNomzBot.Infrastructure.Dashboard.Stats;
 
@@ -38,6 +39,8 @@ public sealed record StreamFact(string Type, JsonObject Data)
 
     /// <summary>The platform id of the person the fact is about: viewer, gifter or raider.</summary>
     public string? PersonId() => Text("userId") ?? Text("gifterUserId") ?? Text("fromUserId");
+
+    public string Platform() => Text("provider") ?? AuthEnums.Platform.Twitch;
 
     public DateTime OccurredAt() => TryOccurredAt(Data, out DateTime at) ? at : DateTime.MaxValue;
 
@@ -122,7 +125,7 @@ public sealed class StreamFactReader(IApplicationDbContext db, StreamBanFilter b
             StreamFact fact = new(row.Type, data);
             if (row.Type == "channel.raid" && ownerId is not null && fact.PersonId() == ownerId)
                 continue;
-            if (!banned.HasPlatformId(fact.PersonId()))
+            if (!banned.HasAccount(fact.Platform(), fact.PersonId()))
                 facts.Add(fact);
         }
 

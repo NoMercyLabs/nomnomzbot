@@ -9,6 +9,8 @@
 //  SPDX-License-Identifier: PolyForm-Noncommercial-1.0.0
 // -----------------------------------------------------------------------------
 
+using NomNomzBot.Domain.Identity.Enums;
+
 namespace NomNomzBot.Application.Moderation.Services;
 
 /// <summary>
@@ -19,7 +21,7 @@ namespace NomNomzBot.Application.Moderation.Services;
 public interface IHeldTextService
 {
     /// <summary>
-    /// True when a queue row of this channel matches the viewer and the text (same Twitch user id, same text
+    /// True when a queue row of this channel matches the viewer and the text (same platform and id, same text
     /// after trimming and collapsing whitespace, created within two minutes of now) and that row is not
     /// approved: pending, denied, actioned and expired rows all hold the text back. False when the matching row
     /// is approved, or when no row appears within the wait.
@@ -29,7 +31,8 @@ public interface IHeldTextService
         string twitchUserId,
         string text,
         CancellationToken ct = default,
-        DateTimeOffset? occurredAt = null
+        DateTimeOffset? occurredAt = null,
+        string platform = AuthEnums.Platform.Twitch
     );
 
     /// <summary>
@@ -42,6 +45,7 @@ public interface IHeldTextService
         string twitchUserId,
         string text,
         DateTimeOffset occurredAt,
-        CancellationToken ct = default
+        CancellationToken ct = default,
+        string platform = AuthEnums.Platform.Twitch
     );
 }

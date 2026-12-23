@@ -682,7 +682,8 @@ public sealed class MusicService : IMusicService
         string? requestedBy = null,
         int? requesterRoleLevel = null,
         CancellationToken cancellationToken = default,
-        string? requesterUserId = null
+        string? requesterUserId = null,
+        string requesterPlatform = AuthEnums.Platform.Twitch
     )
     {
         if (!Guid.TryParse(broadcasterId, out Guid tenantId))
@@ -776,7 +777,7 @@ public sealed class MusicService : IMusicService
             )
                 _refused.Remember(
                     broadcasterId,
-                    new(requestedBy, requesterUserId, closest, "TRACK_NOT_MUSIC")
+                    new(requestedBy, requesterUserId, requesterPlatform, closest, "TRACK_NOT_MUSIC")
                 );
             return ProviderFailureResult<MusicTrack>(provider, tenantId, failure);
         }
@@ -810,7 +811,8 @@ public sealed class MusicService : IMusicService
             requestedBy,
             cancellationToken,
             requesterUserId,
-            requesterRoleLevel
+            requesterRoleLevel,
+            requesterPlatform: requesterPlatform
         );
         if (enqueued.IsFailure)
         {
@@ -819,6 +821,7 @@ public sealed class MusicService : IMusicService
                 trackInfo,
                 requestedBy,
                 requesterUserId,
+                requesterPlatform,
                 enqueued
             );
             return Result.Failure<MusicTrack>(
@@ -865,7 +868,8 @@ public sealed class MusicService : IMusicService
             held.RequestedBy,
             cancellationToken,
             held.RequesterUserId,
-            admittedByPermission: true
+            admittedByPermission: true,
+            requesterPlatform: held.RequesterPlatform
         );
         return enqueued.IsFailure
             ? Result.Failure<MusicTrack>(
@@ -894,6 +898,7 @@ public sealed class MusicService : IMusicService
         TrackInfo trackInfo,
         string? requestedBy,
         string? requesterUserId,
+        string requesterPlatform,
         Result refusal
     )
     {
@@ -903,7 +908,7 @@ public sealed class MusicService : IMusicService
         )
             _refused.Remember(
                 broadcasterId,
-                new(requestedBy, requesterUserId, trackInfo, refusal.ErrorCode!)
+                new(requestedBy, requesterUserId, requesterPlatform, trackInfo, refusal.ErrorCode!)
             );
     }
 
@@ -1224,7 +1229,8 @@ public sealed class MusicService : IMusicService
         CancellationToken cancellationToken,
         string? requesterUserId = null,
         int? requesterRoleLevel = null,
-        bool admittedByPermission = false
+        bool admittedByPermission = false,
+        string requesterPlatform = AuthEnums.Platform.Twitch
     )
     {
         string trackUri = trackInfo.TrackUri;
@@ -1408,8 +1414,9 @@ public sealed class MusicService : IMusicService
             trackInfo,
             requestedBy,
             SongRequestPlaybackQueue.IdOf(entry),
-            cancellationToken,
-            requesterUserId
+            requesterUserId,
+            requesterPlatform,
+            cancellationToken
         );
         return Result.Success();
     }
@@ -1594,8 +1601,9 @@ public sealed class MusicService : IMusicService
         TrackInfo trackInfo,
         string? requestedBy,
         string queueItemId,
-        CancellationToken cancellationToken,
-        string? requesterUserId = null
+        string? requesterUserId,
+        string requesterPlatform,
+        CancellationToken cancellationToken
     )
     {
         await RecordRequestHistoryAsync(
@@ -1603,6 +1611,7 @@ public sealed class MusicService : IMusicService
             trackInfo,
             queueItemId,
             requesterUserId,
+            requesterPlatform,
             cancellationToken
         );
 
@@ -3193,6 +3202,7 @@ public sealed class MusicService : IMusicService
         TrackInfo trackInfo,
         string queueItemId,
         string? requesterUserId,
+        string requesterPlatform,
         CancellationToken cancellationToken
     )
     {
@@ -3206,6 +3216,7 @@ public sealed class MusicService : IMusicService
                 {
                     BroadcasterId = tenantId,
                     UserId = requesterUserId,
+                    Provider = requesterPlatform,
                     // Counted only once it plays: see SongRequestPlayedHistoryWriter.
                     RecordType = SongRequestHistory.PendingRecordType,
                     Data = System.Text.Json.JsonSerializer.Serialize(

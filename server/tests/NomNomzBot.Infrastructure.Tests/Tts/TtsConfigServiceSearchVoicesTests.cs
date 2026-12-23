@@ -229,6 +229,7 @@ public sealed class TtsConfigServiceSearchVoicesTests
 
         Result<UserTtsVoiceDto> result = await sut.SetUserVoiceAsync(
             Guid.Parse("0192a000-0000-7000-8000-000000000e01"),
+            "twitch",
             "viewer-1",
             new() { VoiceId = "en-us-arianeural" }
         );

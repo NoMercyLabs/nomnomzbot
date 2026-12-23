@@ -110,7 +110,7 @@ public sealed class RewardRedeemedBroadcastHandlerTests
         await using WidgetTestDbContext db = WidgetTestDbContext.New();
         Guid channel = Guid.CreateVersion7();
         enricher
-            .EnrichAsync(channel, "u1", Arg.Any<CancellationToken>())
+            .EnrichAsync(channel, "twitch", "u1", Arg.Any<CancellationToken>())
             .Returns(
                 new HubUserEnrichment(
                     "Stoney",
@@ -156,7 +156,7 @@ public sealed class RewardRedeemedBroadcastHandlerTests
         await using WidgetTestDbContext db = WidgetTestDbContext.New();
         Guid channel = Guid.CreateVersion7();
         enricher
-            .EnrichAsync(channel, "u1", Arg.Any<CancellationToken>())
+            .EnrichAsync(channel, "twitch", "u1", Arg.Any<CancellationToken>())
             .Returns((HubUserEnrichment?)null);
         RewardRedeemedBroadcastHandler handler = new(
             notifier,
@@ -201,7 +201,7 @@ public sealed class RewardRedeemedBroadcastHandlerTests
         await using WidgetTestDbContext db = WidgetTestDbContext.New();
         Guid channel = Guid.CreateVersion7();
         enricher
-            .EnrichAsync(channel, "u1", Arg.Any<CancellationToken>())
+            .EnrichAsync(channel, "twitch", "u1", Arg.Any<CancellationToken>())
             .Returns((HubUserEnrichment?)null);
         RewardRedeemedEvent redemption = Event(channel);
         RewardRedeemedBroadcastHandler handler = new(
@@ -237,7 +237,7 @@ public sealed class RewardRedeemedBroadcastHandlerTests
         await using WidgetTestDbContext db = WidgetTestDbContext.New();
         Guid channel = Guid.CreateVersion7();
         enricher
-            .EnrichAsync(channel, "u1", Arg.Any<CancellationToken>())
+            .EnrichAsync(channel, "twitch", "u1", Arg.Any<CancellationToken>())
             .Returns(new HubUserEnrichment("Stoney", "https://cdn/avatar.png", "she/her", "Vip"));
         Widget widget = new()
         {
@@ -298,7 +298,7 @@ public sealed class RewardRedeemedBroadcastHandlerTests
         await using WidgetTestDbContext db = WidgetTestDbContext.New();
         Guid channel = Guid.CreateVersion7();
         enricher
-            .EnrichAsync(channel, "u1", Arg.Any<CancellationToken>())
+            .EnrichAsync(channel, "twitch", "u1", Arg.Any<CancellationToken>())
             .Returns((HubUserEnrichment?)null);
         Widget widget = new()
         {
@@ -351,7 +351,7 @@ public sealed class RewardRedeemedBroadcastHandlerTests
         await using WidgetTestDbContext db = WidgetTestDbContext.New();
         Guid channel = Guid.CreateVersion7();
         enricher
-            .EnrichAsync(channel, "u1", Arg.Any<CancellationToken>())
+            .EnrichAsync(channel, "twitch", "u1", Arg.Any<CancellationToken>())
             .Returns((HubUserEnrichment?)null);
         Widget widget = new()
         {

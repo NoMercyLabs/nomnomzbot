@@ -13,23 +13,32 @@ using Microsoft.EntityFrameworkCore;
 using NomNomzBot.Application.Abstractions.Persistence;
 using NomNomzBot.Domain.Chat.Entities;
 using NomNomzBot.Domain.Commands.Entities;
+using NomNomzBot.Domain.Identity.Entities;
+using NomNomzBot.Domain.Identity.Enums;
 using NomNomzBot.Domain.Moderation.Entities;
 using NomNomzBot.Domain.Rewards.Entities;
+using NomNomzBot.Infrastructure.Identity;
 using Record = NomNomzBot.Domain.Platform.Entities.Record;
 
 namespace NomNomzBot.Infrastructure.Dashboard.Stats;
 
 /// <summary>
-/// The people banned in one channel when the recap is built. Platform ids (the chat, redemption, song request and
-/// channel-fact rows carry these) and local user ids (the command usage rows carry these) are both kept, so each
-/// metric can ask in the key its own rows use.
+/// The people banned in one channel when the recap is built. Platform accounts (the chat, redemption, song request
+/// and channel-fact rows carry these) and local user ids (the command usage rows carry these) are both kept, so
+/// each metric can ask in the key its own rows use.
 /// </summary>
-public sealed record BannedPeople(HashSet<string> PlatformIds, HashSet<Guid> UserIds)
+public sealed record BannedPeople(
+    HashSet<(string Platform, string Id)> Accounts,
+    HashSet<Guid> UserIds
+)
 {
     public static readonly BannedPeople None = new([], []);
 
-    public bool HasPlatformId(string? platformId) =>
-        platformId is not null && PlatformIds.Contains(platformId);
+    public bool HasAccount(string platform, string? id) =>
+        id is not null && Accounts.Contains((platform, id));
+
+    public ILookup<string, string> IdsByPlatform() =>
+        Accounts.ToLookup(account => account.Platform, account => account.Id);
 }
 
 /// <summary>
@@ -71,8 +80,15 @@ public sealed class StreamBanFilter(IApplicationDbContext db)
             })
             .ToListAsync(ct);
 
-        Dictionary<string, bool> newestIsBan = ledger
-            .GroupBy(e => e.SubjectTwitchUserId)
+        Dictionary<(Guid UserId, string Id), string> otherPlatforms = await OtherPlatformsAsync(
+            [.. ledger.Select(e => e.SubjectUserId).Distinct()],
+            ct
+        );
+        (string Platform, string Id) AccountOf(Guid userId, string id) =>
+            (otherPlatforms.GetValueOrDefault((userId, id), AuthEnums.Platform.Twitch), id);
+
+        Dictionary<(string Platform, string Id), bool> newestIsBan = ledger
+            .GroupBy(e => AccountOf(e.SubjectUserId, e.SubjectTwitchUserId))
             .ToDictionary(
                 g => g.Key,
                 g =>
@@ -86,27 +102,57 @@ public sealed class StreamBanFilter(IApplicationDbContext db)
             .Select(c => c.Key.Substring(4))
             .ToListAsync(ct);
 
-        HashSet<string> platformIds = newestIsBan
+        HashSet<(string Platform, string Id)> accounts = newestIsBan
             .Where(p => p.Value)
             .Select(p => p.Key)
             .ToHashSet();
-        foreach (string id in listed.Where(id => !newestIsBan.ContainsKey(id)))
-            platformIds.Add(id);
+        // The channel's ban list is read from Twitch, so its ids are Twitch ids.
+        accounts.UnionWith(
+            listed
+                .Select(id => (AuthEnums.Platform.Twitch, id))
+                .Where(account => !newestIsBan.ContainsKey(account))
+        );
 
-        if (platformIds.Count == 0)
+        if (accounts.Count == 0)
             return BannedPeople.None;
 
-        List<string> ids = platformIds.ToList();
-        List<Guid> known = await db
-            .Users.AsNoTracking()
-            .Where(u => u.TwitchUserId != null && ids.Contains(u.TwitchUserId))
-            .Select(u => u.Id)
-            .ToListAsync(ct);
-        HashSet<Guid> userIds = known.ToHashSet();
-        foreach (var entry in ledger.Where(e => platformIds.Contains(e.SubjectTwitchUserId)))
+        Dictionary<(string Platform, string Id), User> known = await db.HoldersOfAccountsAsync(
+            db.Users.AsNoTracking(),
+            accounts,
+            ct
+        );
+        HashSet<Guid> userIds = known.Values.Select(user => user.Id).ToHashSet();
+        foreach (
+            var entry in ledger.Where(e =>
+                accounts.Contains(AccountOf(e.SubjectUserId, e.SubjectTwitchUserId))
+            )
+        )
             userIds.Add(entry.SubjectUserId);
 
-        return new BannedPeople(platformIds, userIds);
+        return new BannedPeople(accounts, userIds);
+    }
+
+    /// <summary>
+    /// The accounts these people hold outside Twitch. The ledger keeps an id without its platform, so the
+    /// person's own accounts say which platform the id belongs to.
+    /// </summary>
+    private async Task<Dictionary<(Guid UserId, string Id), string>> OtherPlatformsAsync(
+        List<Guid> userIds,
+        CancellationToken ct
+    )
+    {
+        List<UserIdentity> identities = await db
+            .UserIdentities.AsNoTracking()
+            .Where(identity =>
+                userIds.Contains(identity.UserId) && identity.Provider != AuthEnums.Platform.Twitch
+            )
+            .ToListAsync(ct);
+        return identities
+            .DistinctBy(identity => (identity.UserId, identity.ProviderUserId))
+            .ToDictionary(
+                identity => (identity.UserId, identity.ProviderUserId),
+                identity => identity.Provider
+            );
     }
 }
 
@@ -118,16 +164,23 @@ public static class StreamBanQueries
         BannedPeople banned
     )
     {
-        List<string> ids = banned.PlatformIds.ToList();
-        return rows.Where(m => !ids.Contains(m.UserId));
+        foreach (IGrouping<string, string> onPlatform in banned.IdsByPlatform())
+        {
+            string platform = onPlatform.Key;
+            List<string> ids = [.. onPlatform];
+            rows = rows.Where(m => m.Provider != platform || !ids.Contains(m.UserId));
+        }
+
+        return rows;
     }
 
+    /// <summary>Only Twitch has channel-point rewards, so a redemption's viewer id is a Twitch id.</summary>
     public static IQueryable<Redemption> WithoutBanned(
         this IQueryable<Redemption> rows,
         BannedPeople banned
     )
     {
-        List<string> ids = banned.PlatformIds.ToList();
+        List<string> ids = [.. banned.IdsByPlatform()[AuthEnums.Platform.Twitch]];
         return rows.Where(r => !ids.Contains(r.UserId));
     }
 
@@ -136,8 +189,14 @@ public static class StreamBanQueries
         BannedPeople banned
     )
     {
-        List<string> ids = banned.PlatformIds.ToList();
-        return rows.Where(r => !ids.Contains(r.UserId));
+        foreach (IGrouping<string, string> onPlatform in banned.IdsByPlatform())
+        {
+            string platform = onPlatform.Key;
+            List<string> ids = [.. onPlatform];
+            rows = rows.Where(r => r.Provider != platform || !ids.Contains(r.UserId));
+        }
+
+        return rows;
     }
 
     public static IQueryable<CommandUsage> WithoutBanned(

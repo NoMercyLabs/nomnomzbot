@@ -97,7 +97,12 @@ public sealed class ViewerProfileServiceTests
                 Arg.Any<CancellationToken>()
             )
             .Returns(Result.Success(new PagedList<QuoteDto>([], 1, 10, 0)));
-        tts.GetUserVoiceAsync(Arg.Any<Guid>(), Arg.Any<string>(), Arg.Any<CancellationToken>())
+        tts.GetUserVoiceAsync(
+                Arg.Any<Guid>(),
+                Arg.Any<string>(),
+                Arg.Any<string>(),
+                Arg.Any<CancellationToken>()
+            )
             .Returns(
                 Errors.NotFound<Application.Tts.Dtos.UserTtsVoiceDto>("TTS voice assignment", "")
             );

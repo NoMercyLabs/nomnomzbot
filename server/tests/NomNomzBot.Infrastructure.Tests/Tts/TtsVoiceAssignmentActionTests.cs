@@ -77,6 +77,7 @@ public sealed class TtsVoiceAssignmentActionTests
         ITtsConfigService tts = Substitute.For<ITtsConfigService>();
         tts.SetOwnVoiceAsync(
                 ChannelId,
+                "twitch",
                 TriggeringUserId,
                 Arg.Any<SetUserVoiceDto>(),
                 Arg.Any<CancellationToken>()
@@ -93,11 +94,13 @@ public sealed class TtsVoiceAssignmentActionTests
         await tts.Received(1)
             .SetOwnVoiceAsync(
                 ChannelId,
+                "twitch",
                 TriggeringUserId,
                 Arg.Is<SetUserVoiceDto>(r => r.VoiceId == "en-US-AnaNeural"),
                 Arg.Any<CancellationToken>()
             );
-        await tts.DidNotReceiveWithAnyArgs().SetUserVoiceAsync(default, default!, default!);
+        await tts.DidNotReceiveWithAnyArgs()
+            .SetUserVoiceAsync(default, default!, default!, default!);
     }
 
     [Fact]
@@ -106,6 +109,7 @@ public sealed class TtsVoiceAssignmentActionTests
         ITtsConfigService tts = Substitute.For<ITtsConfigService>();
         tts.SetUserVoiceAsync(
                 ChannelId,
+                "twitch",
                 TargetUserId,
                 Arg.Any<SetUserVoiceDto>(),
                 Arg.Any<CancellationToken>()
@@ -122,18 +126,20 @@ public sealed class TtsVoiceAssignmentActionTests
         await tts.Received(1)
             .SetUserVoiceAsync(
                 ChannelId,
+                "twitch",
                 TargetUserId,
                 Arg.Is<SetUserVoiceDto>(r => r.VoiceId == "en-US-AnaNeural"),
                 Arg.Any<CancellationToken>()
             );
-        await tts.DidNotReceiveWithAnyArgs().SetOwnVoiceAsync(default, default!, default!);
+        await tts.DidNotReceiveWithAnyArgs()
+            .SetOwnVoiceAsync(default, default!, default!, default!);
     }
 
     [Fact]
     public async Task Clear_voice_with_no_target_clears_the_triggering_users_own_voice()
     {
         ITtsConfigService tts = Substitute.For<ITtsConfigService>();
-        tts.ClearOwnVoiceAsync(ChannelId, TriggeringUserId, Arg.Any<CancellationToken>())
+        tts.ClearOwnVoiceAsync(ChannelId, "twitch", TriggeringUserId, Arg.Any<CancellationToken>())
             .Returns(Result.Success());
         TtsClearVoiceAction action = new(tts);
 
@@ -144,15 +150,20 @@ public sealed class TtsVoiceAssignmentActionTests
 
         result.Succeeded.Should().BeTrue();
         await tts.Received(1)
-            .ClearOwnVoiceAsync(ChannelId, TriggeringUserId, Arg.Any<CancellationToken>());
-        await tts.DidNotReceiveWithAnyArgs().ClearUserVoiceAsync(default, default!);
+            .ClearOwnVoiceAsync(
+                ChannelId,
+                "twitch",
+                TriggeringUserId,
+                Arg.Any<CancellationToken>()
+            );
+        await tts.DidNotReceiveWithAnyArgs().ClearUserVoiceAsync(default, default!, default!);
     }
 
     [Fact]
     public async Task Clear_voice_with_a_resolved_target_clears_that_viewers_voice_not_the_callers()
     {
         ITtsConfigService tts = Substitute.For<ITtsConfigService>();
-        tts.ClearUserVoiceAsync(ChannelId, TargetUserId, Arg.Any<CancellationToken>())
+        tts.ClearUserVoiceAsync(ChannelId, "twitch", TargetUserId, Arg.Any<CancellationToken>())
             .Returns(Result.Success());
         TtsClearVoiceAction action = new(tts);
 
@@ -163,7 +174,7 @@ public sealed class TtsVoiceAssignmentActionTests
 
         result.Succeeded.Should().BeTrue();
         await tts.Received(1)
-            .ClearUserVoiceAsync(ChannelId, TargetUserId, Arg.Any<CancellationToken>());
-        await tts.DidNotReceiveWithAnyArgs().ClearOwnVoiceAsync(default, default!);
+            .ClearUserVoiceAsync(ChannelId, "twitch", TargetUserId, Arg.Any<CancellationToken>());
+        await tts.DidNotReceiveWithAnyArgs().ClearOwnVoiceAsync(default, default!, default!);
     }
 }

@@ -40,6 +40,34 @@ public static class PlatformUserQueries
         );
     }
 
+    /// <summary>The holders of many accounts on several platforms, keyed by platform and id.</summary>
+    public static async Task<Dictionary<(string Platform, string Id), User>> HoldersOfAccountsAsync(
+        this IApplicationDbContext db,
+        IQueryable<User> people,
+        IEnumerable<(string Platform, string Id)> accounts,
+        CancellationToken ct = default
+    )
+    {
+        Dictionary<(string Platform, string Id), User> holders = [];
+        foreach (
+            IGrouping<string, (string Platform, string Id)> onPlatform in accounts
+                .Distinct()
+                .GroupBy(account => account.Platform)
+        )
+        {
+            Dictionary<string, User> found = await db.HoldersOnPlatformAsync(
+                people,
+                onPlatform.Key,
+                [.. onPlatform.Select(account => account.Id)],
+                ct
+            );
+            foreach ((string id, User holder) in found)
+                holders[(onPlatform.Key, id)] = holder;
+        }
+
+        return holders;
+    }
+
     /// <summary>
     /// The holders of many ids on one platform, keyed by that id. An id nobody holds is absent.
     /// <paramref name="people"/> is the user query to read from, so a caller can include what it shows.

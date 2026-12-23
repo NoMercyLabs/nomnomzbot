@@ -134,6 +134,7 @@ public sealed class ScriptHostBridgeTests
         return new(
             channel,
             triggeringUserId ?? Viewer.ToString(),
+            "twitch",
             replyTo,
             chat ?? Substitute.For<IChatProvider>(),
             currency ?? Substitute.For<ICurrencyAccountService>(),
@@ -1621,7 +1622,7 @@ public sealed class ScriptHostBridgeTests
         );
         ITtsConfigService ttsConfig = Substitute.For<ITtsConfigService>();
         ttsConfig
-            .GetUserVoiceAsync(Channel, "555003", Arg.Any<CancellationToken>())
+            .GetUserVoiceAsync(Channel, "twitch", "555003", Arg.Any<CancellationToken>())
             .Returns(Result.Success(new UserTtsVoiceDto("555003", "en-GB-Sonia")));
         ttsConfig
             .SearchVoicesAsync(Arg.Any<TtsVoiceQuery>(), Arg.Any<CancellationToken>())
@@ -1649,7 +1650,7 @@ public sealed class ScriptHostBridgeTests
         );
         ITtsConfigService ttsConfig = Substitute.For<ITtsConfigService>();
         ttsConfig
-            .GetUserVoiceAsync(Channel, "555004", Arg.Any<CancellationToken>())
+            .GetUserVoiceAsync(Channel, "twitch", "555004", Arg.Any<CancellationToken>())
             .Returns(Result.Failure<UserTtsVoiceDto>("No voice assigned.", "NOT_FOUND"));
 
         Build(ttsConfig: ttsConfig, db: db)
@@ -1670,6 +1671,7 @@ public sealed class ScriptHostBridgeTests
         ttsConfig
             .SetUserVoiceAsync(
                 Channel,
+                "twitch",
                 "555005",
                 Arg.Any<SetUserVoiceDto>(),
                 Arg.Any<CancellationToken>()
@@ -1690,6 +1692,7 @@ public sealed class ScriptHostBridgeTests
             .Received(1)
             .SetUserVoiceAsync(
                 Channel,
+                "twitch",
                 "555005",
                 Arg.Is<SetUserVoiceDto>(r => r.VoiceId == "en-GB-Sonia"),
                 Arg.Any<CancellationToken>()
@@ -1706,7 +1709,7 @@ public sealed class ScriptHostBridgeTests
         );
         ITtsConfigService ttsConfig = Substitute.For<ITtsConfigService>();
         ttsConfig
-            .ClearUserVoiceAsync(Channel, "555006", Arg.Any<CancellationToken>())
+            .ClearUserVoiceAsync(Channel, "twitch", "555006", Arg.Any<CancellationToken>())
             .Returns(Result.Success());
 
         Build(ttsConfig: ttsConfig, db: db)
@@ -1716,8 +1719,10 @@ public sealed class ScriptHostBridgeTests
 
         await ttsConfig
             .Received(1)
-            .ClearUserVoiceAsync(Channel, "555006", Arg.Any<CancellationToken>());
-        await ttsConfig.DidNotReceiveWithAnyArgs().SetUserVoiceAsync(default, default!, default!);
+            .ClearUserVoiceAsync(Channel, "twitch", "555006", Arg.Any<CancellationToken>());
+        await ttsConfig
+            .DidNotReceiveWithAnyArgs()
+            .SetUserVoiceAsync(default, default!, default!, default!);
     }
 
     [Fact]
@@ -1732,6 +1737,7 @@ public sealed class ScriptHostBridgeTests
         ttsConfig
             .SetUserVoiceAsync(
                 Arg.Any<Guid>(),
+                Arg.Any<string>(),
                 Arg.Any<string>(),
                 Arg.Any<SetUserVoiceDto>(),
                 Arg.Any<CancellationToken>()
@@ -1759,6 +1765,7 @@ public sealed class ScriptHostBridgeTests
             .SetUserVoiceAsync(
                 Arg.Any<Guid>(),
                 Arg.Any<string>(),
+                Arg.Any<string>(),
                 Arg.Any<SetUserVoiceDto>(),
                 Arg.Any<CancellationToken>()
             )
@@ -1777,6 +1784,7 @@ public sealed class ScriptHostBridgeTests
             .Received(1)
             .SetUserVoiceAsync(
                 channelB,
+                "twitch",
                 "777",
                 Arg.Any<SetUserVoiceDto>(),
                 Arg.Any<CancellationToken>()

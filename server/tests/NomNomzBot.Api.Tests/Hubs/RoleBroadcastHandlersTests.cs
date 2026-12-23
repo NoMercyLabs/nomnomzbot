@@ -254,7 +254,7 @@ public sealed class RoleBroadcastHandlersTests
         await using WidgetTestDbContext db = WidgetTestDbContext.New();
         Guid channel = Guid.CreateVersion7();
         enricher
-            .EnrichAsync(channel, "u1", Arg.Any<CancellationToken>())
+            .EnrichAsync(channel, "twitch", "u1", Arg.Any<CancellationToken>())
             .Returns(
                 new HubUserEnrichment("UserOne", "https://cdn/avatar.png", "he/him", "Moderator")
             );
@@ -304,7 +304,7 @@ public sealed class RoleBroadcastHandlersTests
         await using WidgetTestDbContext db = WidgetTestDbContext.New();
         Guid channel = Guid.CreateVersion7();
         enricher
-            .EnrichAsync(channel, "u1", Arg.Any<CancellationToken>())
+            .EnrichAsync(channel, "twitch", "u1", Arg.Any<CancellationToken>())
             .Returns(
                 new HubUserEnrichment("UserOne", "https://cdn/avatar.png", "he/him", "Moderator")
             );

@@ -33,8 +33,8 @@ public sealed class HubUserEnricherTests
         HubUserEnricher enricher = NewEnricher(store);
         Guid channel = Guid.CreateVersion7();
 
-        HubUserEnrichment? first = await enricher.EnrichAsync(channel, "u1");
-        HubUserEnrichment? second = await enricher.EnrichAsync(channel, "u1");
+        HubUserEnrichment? first = await enricher.EnrichAsync(channel, "twitch", "u1");
+        HubUserEnrichment? second = await enricher.EnrichAsync(channel, "twitch", "u1");
 
         store.CallCount.Should().Be(1, "the second call within the TTL must be served from cache");
         first.Should().BeSameAs(second);
@@ -50,8 +50,8 @@ public sealed class HubUserEnricherTests
         HubUserEnricher enricher = NewEnricher(store);
         Guid channel = Guid.CreateVersion7();
 
-        await enricher.EnrichAsync(channel, "u1");
-        await enricher.EnrichAsync(channel, "u2");
+        await enricher.EnrichAsync(channel, "twitch", "u1");
+        await enricher.EnrichAsync(channel, "twitch", "u2");
 
         store.CallCount.Should().Be(2);
     }
@@ -62,8 +62,8 @@ public sealed class HubUserEnricherTests
         CountingStore store = new(new("Stoney", null, null, null));
         HubUserEnricher enricher = NewEnricher(store);
 
-        await enricher.EnrichAsync(Guid.CreateVersion7(), "u1");
-        await enricher.EnrichAsync(Guid.CreateVersion7(), "u1");
+        await enricher.EnrichAsync(Guid.CreateVersion7(), "twitch", "u1");
+        await enricher.EnrichAsync(Guid.CreateVersion7(), "twitch", "u1");
 
         store
             .CallCount.Should()
@@ -77,8 +77,8 @@ public sealed class HubUserEnricherTests
         HubUserEnricher enricher = NewEnricher(store);
         Guid channel = Guid.CreateVersion7();
 
-        HubUserEnrichment? first = await enricher.EnrichAsync(channel, "u1");
-        HubUserEnrichment? second = await enricher.EnrichAsync(channel, "u1");
+        HubUserEnrichment? first = await enricher.EnrichAsync(channel, "twitch", "u1");
+        HubUserEnrichment? second = await enricher.EnrichAsync(channel, "twitch", "u1");
 
         first.Should().BeNull();
         second.Should().BeNull();
@@ -93,7 +93,11 @@ public sealed class HubUserEnricherTests
         CountingStore store = new(new("Stoney", null, null, null));
         HubUserEnricher enricher = NewEnricher(store);
 
-        HubUserEnrichment? result = await enricher.EnrichAsync(Guid.CreateVersion7(), string.Empty);
+        HubUserEnrichment? result = await enricher.EnrichAsync(
+            Guid.CreateVersion7(),
+            "twitch",
+            string.Empty
+        );
 
         result.Should().BeNull();
         store.CallCount.Should().Be(0);
@@ -107,9 +111,11 @@ public sealed class HubUserEnricherTests
         Guid channel = Guid.CreateVersion7();
         List<string> viewers = [.. Enumerable.Range(0, 200).Select(line => $"u{line % 40}")];
 
-        await enricher.PrimeAsync(channel, viewers);
+        await enricher.PrimeAsync(channel, viewers.Select(viewer => ("twitch", viewer)));
         foreach (string viewer in viewers)
-            (await enricher.EnrichAsync(channel, viewer))!.DisplayName.Should().Be("Stoney");
+            (await enricher.EnrichAsync(channel, "twitch", viewer))!
+                .DisplayName.Should()
+                .Be("Stoney");
 
         store.Batches.Should().ContainSingle().Which.Should().HaveCount(40);
         store.CallCount.Should().Be(0);
@@ -126,7 +132,8 @@ public sealed class HubUserEnricherTests
 
         public Task<HubUserEnrichment?> LoadAsync(
             Guid broadcasterId,
-            string twitchUserId,
+            string platform,
+            string platformUserId,
             CancellationToken ct = default
         )
         {
@@ -136,13 +143,14 @@ public sealed class HubUserEnricherTests
 
         public Task<IReadOnlyDictionary<string, HubUserEnrichment>> LoadManyAsync(
             Guid broadcasterId,
-            IReadOnlyList<string> twitchUserIds,
+            string platform,
+            IReadOnlyList<string> platformUserIds,
             CancellationToken ct = default
         )
         {
-            Batches.Add(twitchUserIds);
+            Batches.Add(platformUserIds);
             return Task.FromResult<IReadOnlyDictionary<string, HubUserEnrichment>>(
-                twitchUserIds.ToDictionary(id => id, _ => result)
+                platformUserIds.ToDictionary(id => id, _ => result)
             );
         }
     }
@@ -153,7 +161,8 @@ public sealed class HubUserEnricherTests
 
         public Task<HubUserEnrichment?> LoadAsync(
             Guid broadcasterId,
-            string twitchUserId,
+            string platform,
+            string platformUserId,
             CancellationToken ct = default
         )
         {
@@ -163,7 +172,8 @@ public sealed class HubUserEnricherTests
 
         public Task<IReadOnlyDictionary<string, HubUserEnrichment>> LoadManyAsync(
             Guid broadcasterId,
-            IReadOnlyList<string> twitchUserIds,
+            string platform,
+            IReadOnlyList<string> platformUserIds,
             CancellationToken ct = default
         ) => throw new InvalidOperationException("DB unavailable");
     }

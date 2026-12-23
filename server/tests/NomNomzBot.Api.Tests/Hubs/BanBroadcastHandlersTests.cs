@@ -36,7 +36,7 @@ public sealed class BanBroadcastHandlersTests
         await using WidgetTestDbContext db = WidgetTestDbContext.New();
         Guid channel = Guid.CreateVersion7();
         enricher
-            .EnrichAsync(channel, "target1", Arg.Any<CancellationToken>())
+            .EnrichAsync(channel, "twitch", "target1", Arg.Any<CancellationToken>())
             .Returns(
                 new HubUserEnrichment("Naughty", "https://cdn/avatar.png", "he/him", "Everyone")
             );
@@ -91,7 +91,7 @@ public sealed class BanBroadcastHandlersTests
         await using WidgetTestDbContext db = WidgetTestDbContext.New();
         Guid channel = Guid.CreateVersion7();
         enricher
-            .EnrichAsync(channel, "target2", Arg.Any<CancellationToken>())
+            .EnrichAsync(channel, "twitch", "target2", Arg.Any<CancellationToken>())
             .Returns((HubUserEnrichment?)null);
         UserTimedOutBroadcastHandler handler = new(
             notifier,
@@ -139,7 +139,7 @@ public sealed class BanBroadcastHandlersTests
         await using WidgetTestDbContext db = WidgetTestDbContext.New();
         Guid channel = Guid.CreateVersion7();
         enricher
-            .EnrichAsync(channel, "target1", Arg.Any<CancellationToken>())
+            .EnrichAsync(channel, "twitch", "target1", Arg.Any<CancellationToken>())
             .Returns(new HubUserEnrichment("Reformed", null, "they/them", null));
         UserUnbannedBroadcastHandler handler = new(
             notifier,
@@ -182,7 +182,7 @@ public sealed class BanBroadcastHandlersTests
         await using WidgetTestDbContext db = WidgetTestDbContext.New();
         Guid channel = Guid.CreateVersion7();
         enricher
-            .EnrichAsync(channel, "target1", Arg.Any<CancellationToken>())
+            .EnrichAsync(channel, "twitch", "target1", Arg.Any<CancellationToken>())
             .Returns(
                 new HubUserEnrichment("Naughty", "https://cdn/avatar.png", "he/him", "Everyone")
             );

@@ -17,6 +17,7 @@ using NomNomzBot.Application.Music.Dtos;
 using NomNomzBot.Application.Music.Services;
 using NomNomzBot.Domain.Identity.Entities;
 using NomNomzBot.Domain.Music.ValueObjects;
+using NomNomzBot.Infrastructure.Identity;
 
 namespace NomNomzBot.Infrastructure.Music;
 
@@ -48,15 +49,18 @@ public sealed class MusicHistoryReader(IApplicationDbContext db) : IMusicHistory
             .Take(limit)
             .Select(r => new
             {
+                r.Provider,
                 r.UserId,
                 r.Data,
                 r.CreatedAt,
             })
             .ToListAsync(cancellationToken);
 
-        List<string> ids = rows.Select(r => r.UserId).Distinct().ToList();
-        Dictionary<string, string> names = await NamesAsync(ids, cancellationToken);
-        Dictionary<string, string?> colors = await ColorsAsync(ids, cancellationToken);
+        Dictionary<(string Platform, string Id), User> people = await db.HoldersOfAccountsAsync(
+            db.Users.AsNoTracking(),
+            rows.Select(r => (r.Provider, r.UserId)),
+            cancellationToken
+        );
 
         List<SongHistoryItemDto> items = [];
         foreach (var row in rows)
@@ -65,6 +69,7 @@ public sealed class MusicHistoryReader(IApplicationDbContext db) : IMusicHistory
             if (track is null)
                 continue;
 
+            User? requester = people.GetValueOrDefault((row.Provider, row.UserId));
             items.Add(
                 new SongHistoryItemDto(
                     track.TrackName,
@@ -72,9 +77,9 @@ public sealed class MusicHistoryReader(IApplicationDbContext db) : IMusicHistory
                     track.ImageUrl,
                     track.Provider,
                     row.UserId,
-                    names.GetValueOrDefault(row.UserId, row.UserId),
+                    requester?.DisplayName ?? row.UserId,
                     row.CreatedAt,
-                    colors.GetValueOrDefault(row.UserId)
+                    requester?.Color
                 )
             );
         }
@@ -93,26 +98,39 @@ public sealed class MusicHistoryReader(IApplicationDbContext db) : IMusicHistory
             .Where(r =>
                 r.BroadcasterId == broadcasterId && r.RecordType == SongRequestHistory.RecordType
             )
-            .GroupBy(r => r.UserId)
-            .Select(g => new { UserId = g.Key, Count = g.Count() })
+            .GroupBy(r => new { r.Provider, r.UserId })
+            .Select(g => new
+            {
+                g.Key.Provider,
+                g.Key.UserId,
+                Count = g.Count(),
+            })
             .OrderByDescending(g => g.Count)
             .ThenBy(g => g.UserId)
+            .ThenBy(g => g.Provider)
             .Take(limit)
             .ToListAsync(cancellationToken);
 
-        List<string> countIds = counts.Select(c => c.UserId).ToList();
-        Dictionary<string, string> names = await NamesAsync(countIds, cancellationToken);
-        Dictionary<string, string?> colors = await ColorsAsync(countIds, cancellationToken);
+        Dictionary<(string Platform, string Id), User> people = await db.HoldersOfAccountsAsync(
+            db.Users.AsNoTracking(),
+            counts.Select(c => (c.Provider, c.UserId)),
+            cancellationToken
+        );
 
-        List<TopRequesterDto> top =
-        [
-            .. counts.Select(c => new TopRequesterDto(
-                c.UserId,
-                names.GetValueOrDefault(c.UserId, c.UserId),
-                c.Count,
-                colors.GetValueOrDefault(c.UserId)
-            )),
-        ];
+        List<TopRequesterDto> top = [];
+        foreach (var count in counts)
+        {
+            User? requester = people.GetValueOrDefault((count.Provider, count.UserId));
+            top.Add(
+                new(
+                    count.UserId,
+                    requester?.DisplayName ?? count.UserId,
+                    count.Count,
+                    requester?.Color
+                )
+            );
+        }
+
         return Result.Success(top);
     }
 
@@ -161,37 +179,27 @@ public sealed class MusicHistoryReader(IApplicationDbContext db) : IMusicHistory
             .OrderByDescending(r => r.CreatedAt)
             .ThenByDescending(r => r.Id)
             .Take(5)
-            .Select(r => new { r.UserId, r.Data })
+            .Select(r => new
+            {
+                r.Provider,
+                r.UserId,
+                r.Data,
+            })
             .ToListAsync(cancellationToken);
 
         // Contains is a coarse filter: "track:a" also matches "track:ab", so the exact uri decides.
-        string? userId = candidates
-            .FirstOrDefault(c => Deserialize(c.Data)?.TrackUri == trackUri)
-            ?.UserId;
-        if (userId is null)
+        var request = candidates.FirstOrDefault(c => Deserialize(c.Data)?.TrackUri == trackUri);
+        if (request is null)
             return null;
 
-        Dictionary<string, string> names = await NamesAsync([userId], cancellationToken);
-        return names.GetValueOrDefault(userId, userId);
+        Dictionary<string, User> people = await db.HoldersOnPlatformAsync(
+            db.Users.AsNoTracking(),
+            request.Provider,
+            [request.UserId],
+            cancellationToken
+        );
+        return people.GetValueOrDefault(request.UserId)?.DisplayName ?? request.UserId;
     }
-
-    private async Task<Dictionary<string, string?>> ColorsAsync(
-        List<string> platformIds,
-        CancellationToken cancellationToken
-    ) =>
-        await db
-            .Users.AsNoTracking()
-            .Where(u => u.TwitchUserId != null && platformIds.Contains(u.TwitchUserId))
-            .ToDictionaryAsync(u => u.TwitchUserId!, u => u.Color, cancellationToken);
-
-    private async Task<Dictionary<string, string>> NamesAsync(
-        List<string> platformIds,
-        CancellationToken cancellationToken
-    ) =>
-        await db
-            .Users.AsNoTracking()
-            .Where(u => u.TwitchUserId != null && platformIds.Contains(u.TwitchUserId))
-            .ToDictionaryAsync(u => u.TwitchUserId!, u => u.DisplayName, cancellationToken);
 
     private static SongRequestHistory? Deserialize(string data)
     {

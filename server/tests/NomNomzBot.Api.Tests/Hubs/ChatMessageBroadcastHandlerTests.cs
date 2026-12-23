@@ -232,7 +232,7 @@ public sealed class ChatMessageBroadcastHandlerTests
             .DecorateAsync(Arg.Any<ChatMessageReceivedEvent>(), Arg.Any<CancellationToken>())
             .Returns(new DecoratedChatMessage { Fragments = [] });
         enricher
-            .EnrichAsync(channel, "u1", Arg.Any<CancellationToken>())
+            .EnrichAsync(channel, "twitch", "u1", Arg.Any<CancellationToken>())
             .Returns(new HubUserEnrichment("Stoney", "https://cdn/avatar.png", "they/them", "Vip"));
 
         ChatMessageBroadcastHandler handler = new(
@@ -442,7 +442,7 @@ public sealed class ChatMessageBroadcastHandlerTests
             .DecorateAsync(Arg.Any<ChatMessageReceivedEvent>(), Arg.Any<CancellationToken>())
             .Returns(new DecoratedChatMessage { Fragments = [] });
         enricher
-            .EnrichAsync(channel, "u1", Arg.Any<CancellationToken>())
+            .EnrichAsync(channel, "twitch", "u1", Arg.Any<CancellationToken>())
             .Returns((HubUserEnrichment?)null);
 
         ChatMessageBroadcastHandler handler = new(
@@ -485,7 +485,7 @@ public sealed class ChatMessageBroadcastHandlerTests
             .DecorateAsync(Arg.Any<ChatMessageReceivedEvent>(), Arg.Any<CancellationToken>())
             .Returns(new DecoratedChatMessage { Fragments = [] });
         enricher
-            .EnrichAsync(channel, "u1", Arg.Any<CancellationToken>())
+            .EnrichAsync(channel, "twitch", "u1", Arg.Any<CancellationToken>())
             .Returns((HubUserEnrichment?)null);
         paintResolver
             .ResolveAsync("u1", Arg.Any<CancellationToken>())
@@ -560,7 +560,7 @@ public sealed class ChatMessageBroadcastHandlerTests
             .DecorateAsync(Arg.Any<ChatMessageReceivedEvent>(), Arg.Any<CancellationToken>())
             .Returns(new DecoratedChatMessage { Fragments = [] });
         enricher
-            .EnrichAsync(channel, "u1", Arg.Any<CancellationToken>())
+            .EnrichAsync(channel, "twitch", "u1", Arg.Any<CancellationToken>())
             .Returns((HubUserEnrichment?)null);
         paintResolver.ResolveAsync("u1", Arg.Any<CancellationToken>()).Returns((ChatPaint?)null);
 
@@ -663,7 +663,7 @@ public sealed class ChatMessageBroadcastHandlerTests
             .DecorateAsync(default!, Arg.Any<CancellationToken>());
         await enricher
             .DidNotReceiveWithAnyArgs()
-            .EnrichAsync(default, default!, Arg.Any<CancellationToken>());
+            .EnrichAsync(default, default!, default!, Arg.Any<CancellationToken>());
         await paintResolver
             .DidNotReceiveWithAnyArgs()
             .ResolveAsync(default!, Arg.Any<CancellationToken>());
@@ -732,7 +732,7 @@ public sealed class ChatMessageBroadcastHandlerTests
             .DecorateAsync(Arg.Any<ChatMessageReceivedEvent>(), Arg.Any<CancellationToken>())
             .Returns(new DecoratedChatMessage { Fragments = [] });
         enricher
-            .EnrichAsync(channel, "u1", Arg.Any<CancellationToken>())
+            .EnrichAsync(channel, "twitch", "u1", Arg.Any<CancellationToken>())
             .Returns(new HubUserEnrichment("Stoney", "https://cdn/avatar.png", "they/them", "Vip"));
 
         ChatMessageBroadcastHandler handler = new(
@@ -781,7 +781,7 @@ public sealed class ChatMessageBroadcastHandlerTests
             .DecorateAsync(Arg.Any<ChatMessageReceivedEvent>(), Arg.Any<CancellationToken>())
             .Returns(new DecoratedChatMessage { Fragments = [] });
         enricher
-            .EnrichAsync(channel, "u1", Arg.Any<CancellationToken>())
+            .EnrichAsync(channel, "twitch", "u1", Arg.Any<CancellationToken>())
             .Returns((HubUserEnrichment?)null);
 
         // A chat widget bound to "ChatMessage" (chat_box/emote_wall) and a bystander bound to "follow".

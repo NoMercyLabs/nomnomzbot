@@ -94,7 +94,7 @@ public sealed class NnzSdkTemplateRenderTests
             Substitute.For<IMentionTargetResolver>(),
             Substitute.For<IStreamStatsService>(),
             resolver
-        ).Create(Channel, "u1", null);
+        ).Create(Channel, "u1", "twitch", null);
     }
 
     private static async Task<ScriptExecutionOutcomeResult> Run(string js)

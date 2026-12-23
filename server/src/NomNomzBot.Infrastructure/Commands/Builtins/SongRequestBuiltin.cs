@@ -14,6 +14,7 @@ using NomNomzBot.Application.Commands.Builtin.Personality;
 using NomNomzBot.Application.Common.Models;
 using NomNomzBot.Application.Music.Services;
 using NomNomzBot.Domain.Chat.Events;
+using NomNomzBot.Domain.Identity.Enums;
 using NomNomzBot.Domain.Platform.Interfaces;
 using NomNomzBot.Infrastructure.Music;
 
@@ -79,7 +80,8 @@ public sealed class SongRequestBuiltin : IBuiltinCommand
             ct,
             // The requester's platform id, so this request lands in THEIR history. The display name above is
             // only the fair-queue owner key and cannot own a history that outlives a rename.
-            context.TriggeringUserId
+            context.TriggeringUserId,
+            context.TriggeringPlatform ?? AuthEnums.Platform.Twitch
         );
 
         if (requested.IsFailure)

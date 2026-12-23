@@ -37,6 +37,7 @@ public sealed partial class HeldTextService : IHeldTextService
     private readonly TimeProvider _timeProvider;
     private readonly HashSet<(
         Guid BroadcasterId,
+        string Platform,
         string TwitchUserId,
         string Text,
         DateTimeOffset OccurredAt
@@ -53,7 +54,8 @@ public sealed partial class HeldTextService : IHeldTextService
         string twitchUserId,
         string text,
         CancellationToken ct = default,
-        DateTimeOffset? occurredAt = null
+        DateTimeOffset? occurredAt = null,
+        string platform = AuthEnums.Platform.Twitch
     )
     {
         DateTimeOffset startedAt = _timeProvider.GetUtcNow();
@@ -66,7 +68,11 @@ public sealed partial class HeldTextService : IHeldTextService
         {
             lock (_completedNoHolds)
             {
-                if (_completedNoHolds.Contains((broadcasterId, twitchUserId, wanted, eventAt)))
+                if (
+                    _completedNoHolds.Contains(
+                        (broadcasterId, platform, twitchUserId, wanted, eventAt)
+                    )
+                )
                     return false;
             }
         }
@@ -75,6 +81,7 @@ public sealed partial class HeldTextService : IHeldTextService
         {
             List<ModerationQueueStatus> matches = await MatchesAsync(
                 broadcasterId,
+                platform,
                 twitchUserId,
                 wanted,
                 from,
@@ -87,13 +94,13 @@ public sealed partial class HeldTextService : IHeldTextService
 
             if (occurredAt is not null && startedAt - matchAt > MatchWindow)
             {
-                RememberNoHold(broadcasterId, twitchUserId, wanted, occurredAt);
+                RememberNoHold(broadcasterId, platform, twitchUserId, wanted, occurredAt);
                 return false;
             }
 
             if (_timeProvider.GetUtcNow() - startedAt >= MaxWait)
             {
-                RememberNoHold(broadcasterId, twitchUserId, wanted, occurredAt);
+                RememberNoHold(broadcasterId, platform, twitchUserId, wanted, occurredAt);
                 return false;
             }
 
@@ -106,11 +113,13 @@ public sealed partial class HeldTextService : IHeldTextService
         string twitchUserId,
         string text,
         DateTimeOffset occurredAt,
-        CancellationToken ct = default
+        CancellationToken ct = default,
+        string platform = AuthEnums.Platform.Twitch
     )
     {
         List<ModerationQueueStatus> matches = await MatchesAsync(
             broadcasterId,
+            platform,
             twitchUserId,
             Normalize(text),
             (occurredAt - MatchWindow).UtcDateTime,
@@ -122,6 +131,7 @@ public sealed partial class HeldTextService : IHeldTextService
 
     private async Task<List<ModerationQueueStatus>> MatchesAsync(
         Guid broadcasterId,
+        string platform,
         string twitchUserId,
         string wanted,
         DateTime from,
@@ -134,7 +144,7 @@ public sealed partial class HeldTextService : IHeldTextService
                 .Where(i =>
                     i.BroadcasterId == broadcasterId
                     && i.TargetTwitchUserId == twitchUserId
-                    && i.Provider == AuthEnums.Platform.Twitch
+                    && i.Provider == platform
                     && i.CreatedAt >= from
                     && i.CreatedAt <= to
                 )
@@ -150,6 +160,7 @@ public sealed partial class HeldTextService : IHeldTextService
 
     private void RememberNoHold(
         Guid broadcasterId,
+        string platform,
         string twitchUserId,
         string text,
         DateTimeOffset? occurredAt
@@ -159,7 +170,7 @@ public sealed partial class HeldTextService : IHeldTextService
             return;
 
         lock (_completedNoHolds)
-            _completedNoHolds.Add((broadcasterId, twitchUserId, text, eventAt));
+            _completedNoHolds.Add((broadcasterId, platform, twitchUserId, text, eventAt));
     }
 
     [GeneratedRegex(@"\s+")]
@@ -204,6 +215,10 @@ internal static class HeldJournalEventText
             if (string.IsNullOrWhiteSpace(userId) || string.IsNullOrWhiteSpace(text))
                 return false;
 
+            // An event that carries no provider exists on Twitch only.
+            string platform =
+                payload.GetValue("Provider", StringComparison.OrdinalIgnoreCase)?.Value<string>()
+                ?? AuthEnums.Platform.Twitch;
             DateTimeOffset occurredAt = new(
                 DateTime.SpecifyKind(committed.OccurredAt, DateTimeKind.Utc)
             );
@@ -214,14 +229,16 @@ internal static class HeldJournalEventText
                     userId,
                     text,
                     occurredAt,
-                    ct
+                    ct,
+                    platform
                 ),
                 false => await heldText.IsTextHeldAsync(
                     broadcasterId,
                     userId,
                     text,
                     ct,
-                    occurredAt
+                    occurredAt,
+                    platform
                 ),
             };
         }

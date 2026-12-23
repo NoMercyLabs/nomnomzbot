@@ -612,7 +612,7 @@ public sealed class ChatControllerTests
 
         IHubUserEnricher enricher = Substitute.For<IHubUserEnricher>();
         enricher
-            .EnrichAsync(Broadcaster, "twitch-42", Arg.Any<CancellationToken>())
+            .EnrichAsync(Broadcaster, "twitch", "twitch-42", Arg.Any<CancellationToken>())
             .Returns(new HubUserEnrichment("Viewer1", "https://cdn/avatar.png", "She/Her", "Vip"));
 
         ChatController controller = Build(db, decorator, enricher: enricher);

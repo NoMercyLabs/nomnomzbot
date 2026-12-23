@@ -1698,7 +1698,8 @@ public sealed partial class MusicStatePollingServiceTests
             string? requestedBy = null,
             int? requesterRoleLevel = null,
             CancellationToken cancellationToken = default,
-            string? requesterUserId = null
+            string? requesterUserId = null,
+            string requesterPlatform = "twitch"
         ) => throw new NotSupportedException();
 
         public Task<Result<MusicTrack>> AdmitPermittedRequestAsync(

@@ -143,6 +143,7 @@ public sealed class TtsViewerSelfServiceTests
 
         Result<UserTtsVoiceDto> set = await config.SetOwnVoiceAsync(
             Channel,
+            "twitch",
             ViewerId,
             new() { VoiceId = "en-GB-SoniaNeural" }
         );
@@ -162,6 +163,7 @@ public sealed class TtsViewerSelfServiceTests
 
         Result<UserTtsVoiceDto> set = await config.SetOwnVoiceAsync(
             Channel,
+            "twitch",
             ViewerId,
             new() { VoiceId = "en-GB-SoniaNeural" }
         );
@@ -178,6 +180,7 @@ public sealed class TtsViewerSelfServiceTests
 
         Result<UserTtsVoiceDto> set = await config.SetOwnVoiceAsync(
             Channel,
+            "twitch",
             ViewerId,
             new() { VoiceId = "en-GB-SoniaNeural" }
         );
@@ -191,11 +194,16 @@ public sealed class TtsViewerSelfServiceTests
     {
         (TtsConfigService config, TtsTestDbContext db) = await BuildAsync();
 
-        (await config.GetOwnVoiceAsync(Channel, ViewerId)).Value.Should().BeNull();
+        (await config.GetOwnVoiceAsync(Channel, "twitch", ViewerId)).Value.Should().BeNull();
 
-        await config.SetOwnVoiceAsync(Channel, ViewerId, new() { VoiceId = "en-US-GuyNeural" });
+        await config.SetOwnVoiceAsync(
+            Channel,
+            "twitch",
+            ViewerId,
+            new() { VoiceId = "en-US-GuyNeural" }
+        );
 
-        Result<UserTtsVoiceDto?> after = await config.GetOwnVoiceAsync(Channel, ViewerId);
+        Result<UserTtsVoiceDto?> after = await config.GetOwnVoiceAsync(Channel, "twitch", ViewerId);
         after.Value!.VoiceId.Should().Be("en-US-GuyNeural");
     }
 
