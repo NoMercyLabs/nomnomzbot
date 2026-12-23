@@ -93,8 +93,31 @@ public record DashboardChatMessageDto(
     // Bot line only: the id of the chat message it answers, so a client can draw it inside that message's command line.
     string? AnswersMessageId = null,
     // Command message only (history): what the run did. Live, the same shape arrives with the command-executed event.
-    CommandOutcomeDto? CommandOutcome = null
+    CommandOutcomeDto? CommandOutcome = null,
+    // History only, Kind "event": the channel event this line tells. Live, the client builds the same line from
+    // the ChannelEvent push.
+    ChatEventDto? Event = null,
+    // History only, MessageType "redemption": the reward or Power-up this line tells.
+    ChatRedemptionDto? Redemption = null
 );
+
+/// <summary>
+/// A channel event as a chat line. <c>Type</c> is the live event name (<c>follow</c>, <c>hype_train_begin</c>);
+/// <c>Amount</c> is its headline number (bits, viewers, level, subs given, seconds of ads, goal amount).
+/// </summary>
+public record ChatEventDto(
+    string Type,
+    int? Amount = null,
+    string? Title = null,
+    string? Tier = null,
+    int? Months = null
+);
+
+/// <summary>
+/// A redemption as a chat line. <c>Kind</c> is reward | automatic_reward | power_up | custom_power_up;
+/// <c>CostUnit</c> is channel_points | bits.
+/// </summary>
+public record ChatRedemptionDto(string Kind, string Title, int Cost, string CostUnit);
 
 /// <summary>
 /// The facts behind a chat line's hints. The client decides what each one looks like and whether it shows, so a

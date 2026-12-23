@@ -128,6 +128,14 @@ internal sealed class ChatControllerTestDbContext : DbContext, IApplicationDbCon
             e.Ignore(s => s.Channel);
         });
 
+        // Chat history places the stored channel events between the messages.
+        b.Entity<ChannelEvent>(e =>
+        {
+            e.HasKey(c => c.Id);
+            e.Ignore(c => c.Channel);
+            e.Ignore(c => c.User);
+        });
+
         b.Entity<Channel>(e =>
         {
             e.HasKey(c => c.Id);
@@ -161,6 +169,7 @@ internal sealed class ChatControllerTestDbContext : DbContext, IApplicationDbCon
         typeof(Channel),
         typeof(User),
         typeof(NomNomzBot.Domain.Stream.Entities.Stream),
+        typeof(ChannelEvent),
     ];
 
     private static readonly IReadOnlyList<Type> UnmappedEntities =
@@ -262,7 +271,7 @@ internal sealed class ChatControllerTestDbContext : DbContext, IApplicationDbCon
     public DbSet<EventSubConduit> EventSubConduits => throw new NotSupportedException();
     public DbSet<EventSubConduitShard> EventSubConduitShards => throw new NotSupportedException();
     public DbSet<IdempotencyKey> IdempotencyKeys => throw new NotSupportedException();
-    public DbSet<ChannelEvent> ChannelEvents => throw new NotSupportedException();
+    public DbSet<ChannelEvent> ChannelEvents => Set<ChannelEvent>();
     public DbSet<NomNomzBot.Domain.Stream.Entities.Stream> Streams =>
         Set<NomNomzBot.Domain.Stream.Entities.Stream>();
     public DbSet<NomNomzBot.Domain.Stream.Entities.StreamRecap> StreamRecaps =>

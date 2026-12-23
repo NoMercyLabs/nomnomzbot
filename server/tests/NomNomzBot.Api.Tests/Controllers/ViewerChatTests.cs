@@ -22,6 +22,7 @@ using NomNomzBot.Api.Hubs.Clients;
 using NomNomzBot.Api.Hubs.Dtos;
 using NomNomzBot.Api.Models;
 using NomNomzBot.Api.RateLimiting;
+using NomNomzBot.Api.Tests.Hubs;
 using NomNomzBot.Application.Abstractions.Auth;
 using NomNomzBot.Application.Chat.Decoration;
 using NomNomzBot.Application.Chat.Services;
@@ -68,7 +69,8 @@ public sealed class ViewerChatTests
             currentUser,
             sender,
             Substitute.For<IChatEmoteCatalogue>(),
-            new ChatThreadService(db)
+            new ChatThreadService(db),
+            TestChatEventHistory.On(db)
         );
     }
 

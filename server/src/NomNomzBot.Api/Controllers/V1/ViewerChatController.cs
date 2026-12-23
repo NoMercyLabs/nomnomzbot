@@ -49,6 +49,7 @@ public class ViewerChatController : BaseController
     private readonly IOperatorChatSender _sender;
     private readonly IChatEmoteCatalogue _emoteCatalogue;
     private readonly IChatThreadService _threads;
+    private readonly ChatEventHistory _events;
 
     public ViewerChatController(
         IApplicationDbContext db,
@@ -57,9 +58,11 @@ public class ViewerChatController : BaseController
         ICurrentUserService currentUser,
         IOperatorChatSender sender,
         IChatEmoteCatalogue emoteCatalogue,
-        IChatThreadService threads
+        IChatThreadService threads,
+        ChatEventHistory events
     )
     {
+        _events = events;
         _db = db;
         _decorator = decorator;
         _enricher = enricher;
@@ -108,8 +111,15 @@ public class ViewerChatController : BaseController
             rows,
             ct
         );
+        List<DashboardChatMessageDto> lines = await _events.MergeAsync(
+            broadcasterId,
+            messages,
+            limit,
+            ChatAudience.Viewers,
+            ct
+        );
 
-        return Ok(new StatusResponseDto<List<DashboardChatMessageDto>> { Data = messages });
+        return Ok(new StatusResponseDto<List<DashboardChatMessageDto>> { Data = lines });
     }
 
     /// <summary>The visible messages in a reply thread, oldest first.</summary>

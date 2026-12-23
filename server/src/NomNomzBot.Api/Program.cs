@@ -170,6 +170,7 @@ try
     // the enricher cache-gates it so a burst of hub events for the same viewer is one DB read, not N.
     builder.Services.AddScoped<IHubUserEnrichmentStore, HubUserEnrichmentStore>();
     builder.Services.AddScoped<IHubUserEnricher, HubUserEnricher>();
+    builder.Services.AddScoped<ChatEventHistory>();
 
     // Register event handlers declared in the API layer (e.g. ChatMessageBroadcastHandler)
     builder.Services.AddEventHandlersFromAssembly(typeof(Program).Assembly);
