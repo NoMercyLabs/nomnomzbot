@@ -1168,6 +1168,18 @@ public static partial class ToneTemplateCatalog
             catalog,
             Dutch,
             key,
+            BuiltinResponseSlots.Permit.BroadcasterReserved,
+            informative: ["Broadcaster is voorbehouden aan de eigenaar van het kanaal."],
+            friendly: ["Sorry, alleen de eigenaar van het kanaal kan Broadcaster zijn."],
+            sassy: ["Er is hier maar één Broadcaster, en die plek is bezet."],
+            hype: ["ALLEEN DE EIGENAAR IS BROADCASTER! KAN NIET!"],
+            chill: ["broadcaster is alleen voor de eigenaar van het kanaal."]
+        );
+
+        Translate(
+            catalog,
+            Dutch,
+            key,
             BuiltinResponseSlots.Permit.CapabilityDenied,
             informative:
             [
@@ -1280,6 +1292,18 @@ public static partial class ToneTemplateCatalog
             sassy: ["De permit wil niet weg. Probeer het nog eens."],
             hype: ["INTREKKEN MISLUKT! PROBEER HET NOG EENS!"],
             chill: ["kon die permit niet intrekken."]
+        );
+
+        Translate(
+            catalog,
+            Dutch,
+            key,
+            BuiltinResponseSlots.Unpermit.NothingToRevoke,
+            informative: ["{user} heeft geen permit om in te trekken."],
+            friendly: ["Er valt niets in te trekken, {user} heeft die permit niet."],
+            sassy: ["Je kunt niet afpakken wat {user} nooit had."],
+            hype: ["NIETS OM IN TE TREKKEN! {user} HEEFT DIE PERMIT NIET!"],
+            chill: ["{user} heeft die permit niet."]
         );
     }
 

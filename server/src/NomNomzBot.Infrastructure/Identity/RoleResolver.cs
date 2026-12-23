@@ -278,8 +278,9 @@ public sealed class RoleResolver(
         );
 
         ManagementRole? permitRole = activePermits
-            .Where(p => p is { GrantType: PermitGrantType.Role, GrantedRole: not null })
-            .Select(p => (ManagementRole?)p.GrantedRole!.Value)
+            .Where(p => p.GrantType == PermitGrantType.Role)
+            .Select(p => p.GrantedRole)
+            .Where(role => role?.IsGrantable() == true)
             .OrderByDescending(r => r!.Value.ToLevel())
             .FirstOrDefault();
         int permitRoleLevel = permitRole?.ToLevel() ?? 0;

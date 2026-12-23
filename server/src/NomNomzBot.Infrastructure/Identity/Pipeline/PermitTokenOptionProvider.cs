@@ -21,7 +21,7 @@ namespace NomNomzBot.Infrastructure.Identity.Pipeline;
 
 /// <summary>
 /// Supplies what <c>permit</c> and <c>unpermit</c> can grant, for the <c>permit_token</c> picker kind: the management
-/// roles (the <see cref="ManagementRole"/> values, saved as their lower-case names) first, then every capability the
+/// roles a person can be given (saved as their lower-case names, never Broadcaster) first, then every capability the
 /// channel's action matrix marks as grantable through a permit (saved as its action key, with the matrix description as
 /// the secondary text). A saved role alias such as <c>mod</c> finds the role it stands for. An action matrix that
 /// cannot be read is unavailable with the service's reason.
@@ -53,6 +53,7 @@ internal sealed class PermitTokenOptionProvider : IPipelineOptionProvider
         List<PipelineOption> roles =
         [
             .. Enum.GetValues<ManagementRole>()
+                .Where(r => r.IsGrantable())
                 .Select(r => PipelineOptionPage.Option(RoleValue(r), r.ToString(), "Role")),
         ];
         List<PipelineOption> capabilities =

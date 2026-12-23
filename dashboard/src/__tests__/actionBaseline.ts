@@ -205,8 +205,6 @@ export const actionBaseline: Record<string, readonly string[]> = {
   'overlay/storage': ['GET /overlay/storage/{key}'],
   'overlay/stream-stats': ['GET /overlay/stream-stats'],
   'overlay/template-render': ['GET /overlay/template-render'],
-  permits: ['GET /channels/{channelId}/permits'],
-  'permits/capability': ['POST /channels/{channelId}/permits/capability'],
   'permits/role': ['POST /channels/{channelId}/permits/role'],
   picklists: ['GET /picklists/{id}'],
   'picklists/pick': ['GET /picklists/{id}/pick'],

@@ -27,7 +27,7 @@ import { timersKey } from '@/api/liveOps';
 import { musicConfigKey, musicQueueKey } from '@/api/music';
 import { networkBlockOptInKey } from '@/api/networkBlockOptIn';
 import { communityListsKey, viewerProfilesKey } from '@/api/people';
-import { actionMatrixKey, membersKey } from '@/api/permissions';
+import { actionMatrixKey, membersKey, personGrantsKey } from '@/api/permissions';
 import { personalityKey } from '@/api/personalitySettings';
 import { pipelinesKey } from '@/api/pipelines';
 import { quotesKey } from '@/api/quotes';
@@ -107,7 +107,7 @@ export const configDomainKeys: Record<string, readonly QueryKeyBuilder[]> = {
   quotes: [quotesKey],
   games: [gamesKey],
   supporters: [supporterEventsKey],
-  permissions: [membersKey, actionMatrixKey],
+  permissions: [membersKey, actionMatrixKey, personGrantsKey],
   'event-journal': [eventJournalKey],
   channels: [myChannelsKey, deletedChannelsKey, channelInfoKey, botStatusKey],
 };

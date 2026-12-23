@@ -672,7 +672,6 @@ export const apiOperations = {
   'reset action level': 'settings',
   'person grants': 'settings',
   'grant person capability': 'settings',
-  'revoke person capability': 'settings',
   'trust policy': 'settings',
   'trust policy defaults': 'settings',
   'save trust policy': 'settings',

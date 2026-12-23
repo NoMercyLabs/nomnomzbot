@@ -38,7 +38,7 @@ import { usePanelState } from '@/composables/usePanelState';
 import { errorText } from '@/lib/errors';
 
 import { areaOf, useActionAbout, useActionName, useAreaLabel } from '../actionArea';
-import { isAllowedGrant } from '../personGrant';
+import { capabilityGrants } from '../personGrant';
 import OptionSelect, { type Option } from './OptionSelect.vue';
 import PersonPicker from './PersonPicker.vue';
 
@@ -88,10 +88,10 @@ const sort = useListSortControl<'name' | 'capability'>('person-grants', () => [
 
 // The grants in the open order: by person, or by the capability they carry.
 const rows = computed(() =>
-  sort.sorted((grants.data.value ?? []).filter(isAllowedGrant), (row, key) =>
+  sort.sorted(capabilityGrants(grants.data.value ?? []), (row, key) =>
     key === 'name'
-      ? (row.subjectName ?? row.subjectId)
-      : nameOf(row.resourceId ?? '')),
+      ? (row.username ?? row.userId)
+      : nameOf(row.capabilityActionKey)),
 );
 
 // The capabilities read by type: one section per area, the sections and the names inside them in name order.
@@ -157,7 +157,7 @@ async function run(action: Promise<void>): Promise<void> {
 async function give(): Promise<void> {
   if (picked.value === null || capability.value === undefined) return;
 
-  await run(grant.mutateAsync({ userId: picked.value.id, permission: capability.value }));
+  await run(grant.mutateAsync({ platformUserId: picked.value.id, actionKey: capability.value }));
   picked.value = null;
   confirming.value = false;
 }
@@ -191,10 +191,10 @@ async function add(): Promise<void> {
       <SummaryRow
         v-for="row in rows"
         :key="row.id"
-        :data-grant="`${row.subjectId}:${row.resourceId}`"
-        :title="row.subjectName ?? row.subjectId"
-        :detail="row.resourceId == null ? undefined : nameOf(row.resourceId)"
-        :meta="row.resourceId == null ? undefined : aboutOf(row.resourceId)"
+        :data-grant="`${row.userId}:${row.capabilityActionKey}`"
+        :title="row.username ?? row.userId"
+        :detail="nameOf(row.capabilityActionKey)"
+        :meta="aboutOf(row.capabilityActionKey)"
       >
         <template #end>
           <RowEditDelete
@@ -204,11 +204,11 @@ async function add(): Promise<void> {
             edit-label=""
             :delete-label="
               $t('dashboard.settings.permissions.grants.revoke', {
-                name: row.subjectName ?? row.subjectId,
+                name: row.username ?? row.userId,
               })
             "
             @delete="
-              run(revoke.mutateAsync({ userId: row.subjectId, permission: row.resourceId ?? '' }))
+              run(revoke.mutateAsync({ userId: row.userId, actionKey: row.capabilityActionKey }))
             "
           />
         </template>

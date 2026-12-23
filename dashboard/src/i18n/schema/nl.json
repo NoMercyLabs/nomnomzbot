@@ -648,6 +648,10 @@
           "description": "De bot kan het account van de vrager niet vinden.",
           "label": "Account niet gevonden"
         },
+        "broadcasterreserved": {
+          "description": "Iemand probeerde de rol Broadcaster te geven. Alleen de eigenaar van het kanaal heeft die.",
+          "label": "Broadcaster geweigerd"
+        },
         "capabilitydenied": {
           "description": "Het recht bestaat niet, kan niet worden gedeeld, of de persoon heeft het niet.",
           "label": "Recht geweigerd"
@@ -1225,6 +1229,10 @@
         "notarget": {
           "description": "De persoon noemde geen gebruiker.",
           "label": "Geen gebruiker genoemd"
+        },
+        "nothingtorevoke": {
+          "description": "De gebruiker heeft die permit niet.",
+          "label": "Niets om in te trekken"
         },
         "revoked": {
           "description": "Een permit van een gebruiker is verwijderd.",
@@ -2257,7 +2265,7 @@
         "help": "De rol of bevoegdheid die aan het doel wordt toegekend."
       },
       "target_variable": {
-        "help": "De variabele met de kijker aan wie de toestemming wordt verleend. Leeg richt zich op de gebruiker die deze pipeline activeerde."
+        "help": "De variabele met de kijker aan wie de toestemming wordt verleend. Leeg richt zich op de kijker die in het bericht wordt genoemd."
       }
     },
     "pick_from_list": {
@@ -2798,13 +2806,13 @@
         "help": "De rol of bevoegdheid die van het doel wordt ingetrokken. Leeg laten om elke toestemming van het doel in te trekken."
       },
       "target_variable": {
-        "help": "De variabele met de kijker van wie de toestemming wordt ingetrokken. Leeg richt zich op de gebruiker die deze pipeline activeerde."
+        "help": "De variabele met de kijker van wie de toestemming wordt ingetrokken. Leeg richt zich op de kijker die in het bericht wordt genoemd."
       }
     },
     "unwhitelist": {
       "description": "Verwijder de handmatige community-status-uitzondering van een kijker",
       "target_variable": {
-        "help": "De variabele met de kijker van wie de uitzondering wordt verwijderd. Leeg richt zich op de gebruiker die deze pipeline activeerde."
+        "help": "De variabele met de kijker van wie de uitzondering wordt verwijderd. Leeg richt zich op de kijker die in het bericht wordt genoemd."
       }
     },
     "vts_color_tint": {
@@ -2912,7 +2920,7 @@
         "help": "De community-status om toe te kennen: subscriber, vip, artist of moderator."
       },
       "target_variable": {
-        "help": "De variabele met de kijker aan wie de uitzondering wordt toegekend. Leeg richt zich op de gebruiker die deze pipeline activeerde."
+        "help": "De variabele met de kijker aan wie de uitzondering wordt toegekend. Leeg richt zich op de kijker die in het bericht wordt genoemd."
       }
     },
     "widget_event": {
@@ -4049,7 +4057,7 @@
     "operator_lt": "kleiner dan",
     "operator_lte": "kleiner dan of gelijk aan",
     "operator_ne": "is niet gelijk aan",
-    "permit": "Links toestaan",
+    "permit": "Persoonlijke toestemming geven",
     "pick_from_list": "Kies uit lijst",
     "play_game": "Spel spelen",
     "play_sound": "Geluid afspelen",
@@ -4107,7 +4115,7 @@
     "tts_clear_voice": "TTS: kijkerstem wissen",
     "tts_set_voice": "TTS: kijkerstem instellen",
     "tts_synthesize": "TTS: audio maken",
-    "unpermit": "Linktoestemming intrekken",
+    "unpermit": "Persoonlijke toestemming intrekken",
     "unwhitelist": "Van toegestane lijst halen",
     "user_role": "Gebruikersrol",
     "var_compare": "Waarden vergelijken",

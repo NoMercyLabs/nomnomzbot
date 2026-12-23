@@ -77,9 +77,10 @@ While the permit runs, the person counts as that role everywhere in the bot.
 A VIP who holds a **Lead moderator** permit for the evening counts as a **Lead moderator** until it ends.
 [Permissions](/reference/settings/permissions#how-the-bot-decides-what-someone-may-do) explains how roles rank.
 
-Use the full role names: `moderator`, `leadmoderator`, `editor` and `broadcaster`.
-They work with both `!permit` and `!unpermit`.
-Only you, the broadcaster, can give `broadcaster`, because nobody can give a role above their own.
+The roles you can give are `moderator`, `leadmoderator` and `editor`.
+The short names `mod`, `leadmod` and `supermod` work too; `leadmod` and `supermod` both mean **Lead moderator**.
+All of them work with both `!permit` and `!unpermit`.
+Nobody can give `broadcaster`, not even you, because only the owner of the channel has that role.
 Anything after the name that is not a role name is read as an action key.
 
 ## Take a permit back
@@ -90,7 +91,8 @@ Anything after the name that is not a role name is read as an action key.
 
 With only a name, the bot takes back every permit that person holds in this channel, and its answer says all of them were taken back.
 Add a role or a key to take back just that one.
-`!unpermit` knows only the full role names: `moderator`, `leadmoderator`, `editor` and `broadcaster`.
+`!unpermit` takes the same role names as `!permit`, the short ones too.
+When the person has no such permit, the bot says there is nothing to take back.
 
 ```text
 !unpermit @helpername leadmoderator
@@ -107,12 +109,13 @@ A permit given in chat shows `!permit` under the line.
 
 If you may give permits, each line has a **Revoke** button.
 It takes the permit back at once, with no confirm, because you can always give it again.
-The profile has no button to give a permit, so you give one in chat with `!permit`.
+The profile has no button to give a permit.
+Give one in chat with `!permit`, or give one action on [the Per person tab](/reference/settings/permissions#the-per-person-tab) of **Permissions**.
 
 ## How long a permit lasts
 
 The permit stops working the moment its minutes have passed, and it drops off the lists.
-Before then, it ends only when someone takes it back, in chat or on the person's profile.
+Before then, it ends only when someone takes it back: in chat, on the person's profile, or on the **Per person** tab of **Permissions**.
 Removing the person from your team does not end it, because a permit is not a team role.
 
 ## Permits for other features
@@ -170,8 +173,8 @@ It lets that one song through, as [Song requests](/reference/music/song-requests
 
 A [pipeline](/reference/commands/pipelines) is a saved list of steps that the bot runs in order.
 It can give and take back permits with two steps in the **Identity** group.
-**Individual permission for links** gives a permit, and **Take back link permission** takes one back.
-Both take any role or action key, not only links.
+**Give individual permission** gives a permit, and **Take back individual permission** takes one back.
+Both take the same role names and action keys as the chat commands.
 The person who starts the pipeline must be someone who may give permits, the same as in chat.
 
 <details>
@@ -181,8 +184,8 @@ Fill in the person and the role or key, because an empty field does not work the
 With no person named, the step stops when the run has no person to use, and says to mention a user with `@name`.
 With no role or key named, the step reads the first word after the chat command.
 In `!yourcommand @viewername`, that first word is the `@name` itself, not a role or a key.
-**Individual permission for links** then fails, because no action has that key.
-**Take back link permission** then takes nothing back, but still reports that it did.
+**Give individual permission** then fails, because no action has that key.
+**Take back individual permission** then fails too, and says the person has no permit to take back.
 It takes back every permit only when no word follows the chat command at all.
 Empty minutes give a permit with no end.
 
@@ -199,7 +202,7 @@ Give that one moderator `permit:issue` with `!permit`, or lower **Give a viewer 
 **The bot refuses a !permit for another reason.**
 The reply says what stopped it.
 A part of the command or the `@name` may be missing.
-The role may be above the giver's own.
+The role may be above the giver's own, or it may be `broadcaster`, which nobody can give.
 The action may not exist, may be one that cannot be handed out, or may be one the giver cannot use.
 
 **A permit never ran out.**
@@ -216,12 +219,9 @@ Switch it on under **Settings**, then **Features**.
 The bot looks every `@name` up on Twitch.
 Check the spelling, and use the Twitch name, not a name from another platform.
 
-**!unpermit answered, but the permit is still on the profile.**
-What you typed did not match the permit.
-The bot gives the same answer even when nothing matched, so the answer alone does not prove the permit is gone.
-One cause is a short role name.
-`!permit` also takes `mod`, `leadmod` and `supermod`, but `!unpermit` does not.
-Type the full role name or the exact key, or only the name to take back everything.
+**!unpermit says there is no permit to take back, but the profile shows one.**
+What you typed did not match that permit.
+Type the role or the exact key that the profile shows, or only the name to take back everything.
 
 **The permit is gone, but the person still has access.**
 Their chat role or team role already allows the action.

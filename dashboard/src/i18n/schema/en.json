@@ -648,6 +648,10 @@
           "description": "The bot cannot find the account of the person who asks.",
           "label": "Account not found"
         },
+        "broadcasterreserved": {
+          "description": "Someone tried to give the Broadcaster role. Only the channel owner has it.",
+          "label": "Broadcaster refused"
+        },
         "capabilitydenied": {
           "description": "The right does not exist, cannot be shared, or the person does not have it.",
           "label": "Right refused"
@@ -1225,6 +1229,10 @@
         "notarget": {
           "description": "The person did not mention a user.",
           "label": "No user named"
+        },
+        "nothingtorevoke": {
+          "description": "The user does not have that individual permission.",
+          "label": "Nothing to take back"
         },
         "revoked": {
           "description": "One individual permission of a user is removed.",
@@ -2257,7 +2265,7 @@
         "help": "The role or capability being granted to the target."
       },
       "target_variable": {
-        "help": "The variable holding the viewer to grant the individual permission to. Blank targets the user who triggered this pipeline."
+        "help": "The variable holding the viewer to grant the individual permission to. Blank targets the viewer mentioned in the message."
       }
     },
     "pick_from_list": {
@@ -2798,13 +2806,13 @@
         "help": "The role or capability being revoked from the target. Leave blank to revoke every individual permission the target holds."
       },
       "target_variable": {
-        "help": "The variable holding the viewer to revoke the individual permission from. Blank targets the user who triggered this pipeline."
+        "help": "The variable holding the viewer to revoke the individual permission from. Blank targets the viewer mentioned in the message."
       }
     },
     "unwhitelist": {
       "description": "Remove a viewer's manual community-standing override",
       "target_variable": {
-        "help": "The variable holding the viewer to remove the override from. Blank targets the user who triggered this pipeline."
+        "help": "The variable holding the viewer to remove the override from. Blank targets the viewer mentioned in the message."
       }
     },
     "vts_color_tint": {
@@ -2912,7 +2920,7 @@
         "help": "The community standing to grant: subscriber, vip, artist or moderator."
       },
       "target_variable": {
-        "help": "The variable holding the viewer to grant the override to. Blank targets the user who triggered this pipeline."
+        "help": "The variable holding the viewer to grant the override to. Blank targets the viewer mentioned in the message."
       }
     },
     "widget_event": {
@@ -4049,7 +4057,7 @@
     "operator_lt": "less than",
     "operator_lte": "less or equal",
     "operator_ne": "not equals",
-    "permit": "Individual permission for links",
+    "permit": "Give individual permission",
     "pick_from_list": "Pick from list",
     "play_game": "Play game",
     "play_sound": "Play sound",
@@ -4107,7 +4115,7 @@
     "tts_clear_voice": "TTS: clear viewer voice",
     "tts_set_voice": "TTS: set viewer voice",
     "tts_synthesize": "TTS: make audio",
-    "unpermit": "Take back link permission",
+    "unpermit": "Take back individual permission",
     "unwhitelist": "Remove from allow list",
     "user_role": "User role",
     "var_compare": "Compare values",

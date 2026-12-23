@@ -18,6 +18,30 @@ import { personChanged } from './people';
 
 const version = '1';
 
+// The one call that takes a permit back: the profile and the Permissions page both use it.
+export async function revokePermit(
+  channelId: string,
+  userId: string,
+  actionKeyOrRole: string,
+): Promise<void> {
+  const { error, response } = await client.DELETE(
+    '/api/v{version}/channels/{channelId}/permits/{userId}',
+    {
+      params: {
+        path: {
+          version,
+          channelId,
+          userId,
+        },
+        query: { actionKeyOrRole },
+      },
+    },
+  );
+
+  if (error !== undefined)
+    throw failed('revoke permit', response.status, error);
+}
+
 // One permit of one person: the person's internal id (the permit names it), what the permit grants (a role name or
 // an action key, as the bot matches it) and the person's Twitch id, so their profile reads again.
 export type RevokePermitInput = {
@@ -31,24 +55,8 @@ export function useRevokePermit(channelId: MaybeRefOrGetter<string | null>) {
   const queries = useQueryClient();
 
   return useMutation({
-    mutationFn: async ({ userId, grants }: RevokePermitInput): Promise<void> => {
-      const { error, response } = await client.DELETE(
-        '/api/v{version}/channels/{channelId}/permits/{userId}',
-        {
-          params: {
-            path: {
-              version,
-              channelId: toValue(channelId) as string,
-              userId,
-            },
-            query: { actionKeyOrRole: grants },
-          },
-        },
-      );
-
-      if (error !== undefined)
-        throw failed('revoke permit', response.status, error);
-    },
+    mutationFn: ({ userId, grants }: RevokePermitInput) =>
+      revokePermit(toValue(channelId) as string, userId, grants),
     onSuccess: (_data: void, { twitchUserId }: RevokePermitInput) =>
       personChanged(queries, toValue(channelId) as string, twitchUserId),
   });

@@ -22,7 +22,8 @@ namespace NomNomzBot.Application.Contracts.Authorization;
 public interface IPermitService
 {
     /// <summary>
-    /// <c>!permit @user &lt;role&gt;</c>. No-escalation: the granted role must be ≤ the grantor's resolved level
+    /// <c>!permit @user &lt;role&gt;</c>. Broadcaster is only ever the channel owner, so it is refused for every
+    /// grantor (<c>VALIDATION_FAILED</c>). No-escalation: the granted role must be ≤ the grantor's resolved level
     /// (else <c>FORBIDDEN</c>). Optional expiry. Emits <c>PermitGrantedEvent</c>.
     /// </summary>
     Task<Result<PermitGrantDto>> GrantRoleAsync(
@@ -53,7 +54,8 @@ public interface IPermitService
 
     /// <summary>
     /// <c>!unpermit @user [actionKey|role]</c>. Revokes matching active grants (sets <c>RevokedAt</c>); a null
-    /// selector revokes all of the user's active grants. Emits <c>PermitRevokedEvent</c> per revoked grant.
+    /// selector revokes all of the user's active grants. A role goes by every name <c>!permit</c> accepts. Emits
+    /// <c>PermitRevokedEvent</c> per revoked grant; <c>NOT_FOUND</c> when no active grant matches.
     /// </summary>
     Task<Result> RevokeAsync(
         Guid broadcasterId,

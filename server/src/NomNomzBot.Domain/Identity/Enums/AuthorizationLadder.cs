@@ -46,6 +46,13 @@ public static class AuthorizationLadder
             _ => 0,
         };
 
+    /// <summary>
+    /// Whether a person can be given this role. Broadcaster belongs to the channel owner alone, and a number
+    /// that names no role is no role.
+    /// </summary>
+    public static bool IsGrantable(this ManagementRole role) =>
+        role is ManagementRole.Moderator or ManagementRole.LeadModerator or ManagementRole.Editor;
+
     /// <summary>The unified-ladder value of a Plane-A <see cref="CommunityStanding"/> (0/2/4/6/10).</summary>
     public static int ToLevel(this CommunityStanding standing) =>
         standing switch

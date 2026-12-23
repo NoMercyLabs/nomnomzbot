@@ -115,6 +115,73 @@ public sealed class ChannelPermissionsBroadcastHandlerTests
     }
 
     [Fact]
+    public async Task A_granted_permit_pushes_a_created_permissions_change_for_the_person()
+    {
+        IDashboardNotifier notifier = Substitute.For<IDashboardNotifier>();
+        Guid channel = Guid.CreateVersion7();
+        Guid person = Guid.CreateVersion7();
+
+        await new ChannelPermissionsBroadcastHandler(notifier).HandleAsync(
+            new PermitGrantedEvent
+            {
+                BroadcasterId = channel,
+                GrantId = Guid.CreateVersion7(),
+                TargetUserId = person,
+                GrantType = PermitGrantType.Capability,
+                GrantedRole = null,
+                CapabilityActionKey = "commands:write",
+                GrantedByUserId = channel,
+                ExpiresAt = null,
+            }
+        );
+
+        await notifier
+            .Received(1)
+            .SendConfigChangedAsync(
+                channel.ToString(),
+                Arg.Is<ConfigChangedDto>(dto =>
+                    dto.BroadcasterId == channel.ToString()
+                    && dto.Domain == "permissions"
+                    && dto.EntityId == person.ToString()
+                    && dto.Action == "created"
+                ),
+                Arg.Any<CancellationToken>()
+            );
+    }
+
+    [Fact]
+    public async Task A_revoked_permit_pushes_a_deleted_permissions_change_for_the_person()
+    {
+        IDashboardNotifier notifier = Substitute.For<IDashboardNotifier>();
+        Guid channel = Guid.CreateVersion7();
+        Guid person = Guid.CreateVersion7();
+
+        await new ChannelPermissionsBroadcastHandler(notifier).HandleAsync(
+            new PermitRevokedEvent
+            {
+                BroadcasterId = channel,
+                GrantId = Guid.CreateVersion7(),
+                TargetUserId = person,
+                RevokedByUserId = channel,
+                Reason = "unpermit",
+            }
+        );
+
+        await notifier
+            .Received(1)
+            .SendConfigChangedAsync(
+                channel.ToString(),
+                Arg.Is<ConfigChangedDto>(dto =>
+                    dto.BroadcasterId == channel.ToString()
+                    && dto.Domain == "permissions"
+                    && dto.EntityId == person.ToString()
+                    && dto.Action == "deleted"
+                ),
+                Arg.Any<CancellationToken>()
+            );
+    }
+
+    [Fact]
     public async Task An_action_level_override_pushes_a_permissions_change_for_the_action()
     {
         IDashboardNotifier notifier = Substitute.For<IDashboardNotifier>();

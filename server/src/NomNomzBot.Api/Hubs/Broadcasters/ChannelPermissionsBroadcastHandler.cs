@@ -17,13 +17,15 @@ using NomNomzBot.Domain.Platform.Interfaces;
 namespace NomNomzBot.Api.Hubs.Broadcasters;
 
 /// <summary>
-/// A channel's permission changes reach its open dashboards live: the team roles and the action-level matrix
-/// reload on the Permissions page. A management-role change and an action-level override are forwarded as a
-/// <c>permissions</c> config change, so the page needs no bespoke hub event.
+/// A channel's permission changes reach its open dashboards live: the team roles, the permits per person and the
+/// action-level matrix reload on the Permissions page. Each change is forwarded as a <c>permissions</c> config
+/// change, so the page needs no bespoke hub event.
 /// </summary>
 public sealed class ChannelPermissionsBroadcastHandler(IDashboardNotifier notifier)
     : IEventHandler<ManagementRoleChangedEvent>,
-        IEventHandler<ActionLevelOverriddenEvent>
+        IEventHandler<ActionLevelOverriddenEvent>,
+        IEventHandler<PermitGrantedEvent>,
+        IEventHandler<PermitRevokedEvent>
 {
     private const string Domain = "permissions";
 
@@ -32,6 +34,12 @@ public sealed class ChannelPermissionsBroadcastHandler(IDashboardNotifier notifi
 
     public Task HandleAsync(ActionLevelOverriddenEvent @event, CancellationToken ct = default) =>
         PushAsync(@event, @event.ActionDefinitionId, "updated", ct);
+
+    public Task HandleAsync(PermitGrantedEvent @event, CancellationToken ct = default) =>
+        PushAsync(@event, @event.TargetUserId, "created", ct);
+
+    public Task HandleAsync(PermitRevokedEvent @event, CancellationToken ct = default) =>
+        PushAsync(@event, @event.TargetUserId, "deleted", ct);
 
     private static string RoleAction(ManagementRoleChangedEvent @event)
     {

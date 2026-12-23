@@ -3030,8 +3030,8 @@
     <string name="pipelines_block_open_giveaway">Open giveaway</string>
     <string name="pipelines_block_enter_giveaway">Enter giveaway</string>
     <string name="pipelines_block_draw_giveaway">Draw giveaway winner</string>
-    <string name="pipelines_block_permit">Individual permission for links</string>
-    <string name="pipelines_block_unpermit">Take back link permission</string>
+    <string name="pipelines_block_permit">Give individual permission</string>
+    <string name="pipelines_block_unpermit">Take back individual permission</string>
     <string name="pipelines_block_whitelist">Add to allow list</string>
     <string name="pipelines_block_unwhitelist">Remove from allow list</string>
     <string name="pipelines_block_set_pronoun">Set pronoun</string>
@@ -5807,7 +5807,7 @@
     <string name="pipeline_open_giveaway_giveaway_id_help">Which giveaway to open for entries.</string>
     <string name="pipeline_permit_duration_minutes_help">How long the individual permission lasts, in minutes. Leave blank for one that never expires on its own.</string>
     <string name="pipeline_permit_role_or_capability_help">The role or capability being granted to the target.</string>
-    <string name="pipeline_permit_target_variable_help">The variable holding the viewer to grant the individual permission to. Blank targets the user who triggered this pipeline.</string>
+    <string name="pipeline_permit_target_variable_help">The variable holding the viewer to grant the individual permission to. Blank targets the viewer mentioned in the message.</string>
     <string name="pipeline_pick_from_list_list_help">The random response to draw an entry from.</string>
     <string name="pipeline_pick_from_list_variable_help">The variable the picked entry is stored in. Later steps read it in curly braces: leave this empty and use {pick}, or set it to prize and use {prize}. The pick is rolled once here, so every step that reads it sees the same entry.</string>
     <string name="pipeline_play_game_bet_help">How much currency the viewer wagers on this play.</string>
@@ -5885,8 +5885,8 @@
     <string name="pipeline_tts_set_voice_target_variable_help">The variable holding the target viewer's platform user id. Blank assigns the voice of the user who triggered this pipeline.</string>
     <string name="pipeline_tts_clear_voice_target_variable_help">The variable holding the target viewer's platform user id. Blank clears the voice of the user who triggered this pipeline.</string>
     <string name="pipeline_unpermit_role_or_capability_help">The role or capability being revoked from the target. Leave blank to revoke every individual permission the target holds.</string>
-    <string name="pipeline_unpermit_target_variable_help">The variable holding the viewer to revoke the individual permission from. Blank targets the user who triggered this pipeline.</string>
-    <string name="pipeline_unwhitelist_target_variable_help">The variable holding the viewer to remove the override from. Blank targets the user who triggered this pipeline.</string>
+    <string name="pipeline_unpermit_target_variable_help">The variable holding the viewer to revoke the individual permission from. Blank targets the viewer mentioned in the message.</string>
+    <string name="pipeline_unwhitelist_target_variable_help">The variable holding the viewer to remove the override from. Blank targets the viewer mentioned in the message.</string>
     <string name="pipeline_vts_color_tint_a_help">The tint's alpha (opacity) channel, 0-255. Leave blank for fully opaque.</string>
     <string name="pipeline_vts_color_tint_art_mesh_tag_help">Limits the tint to art meshes matching this tag. Leave blank to tint the whole model.</string>
     <string name="pipeline_vts_color_tint_b_help">The tint's blue channel, 0-255.</string>
@@ -5898,7 +5898,7 @@
     <string name="pipeline_vts_move_model_size_help">The model's scale. Leave blank to leave the size unchanged.</string>
     <string name="pipeline_vts_move_model_time_seconds_help">How long the move animates over, in seconds. Defaults to a short animation.</string>
     <string name="pipeline_vts_move_model_x_help">The model's horizontal position. Leave blank to leave the x position unchanged.</string>
-    <string name="pipeline_whitelist_target_variable_help">The variable holding the viewer to grant the override to. Blank targets the user who triggered this pipeline.</string>
+    <string name="pipeline_whitelist_target_variable_help">The variable holding the viewer to grant the override to. Blank targets the viewer mentioned in the message.</string>
     <string name="pipeline_whitelist_standing_help">The community standing to grant: subscriber, vip, artist or moderator.</string>
     <string name="pipeline_vts_move_model_y_help">The model's vertical position. Leave blank to leave the y position unchanged.</string>
     <string name="pipeline_vts_request_payload_json_help">The JSON payload for the raw VTube Studio API request. Leave blank for requests that need no data.</string>

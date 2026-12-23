@@ -12,7 +12,7 @@
 // Permissions: the team and its roles, the lowest role for each action, and the dangerous capabilities given to one person.
 // Each is its own tab, and the bot's long list of actions is split by area, so the page never runs on for miles.
 // The tab (?view=) and the area (?area=) sit in the address, so a link or the Back button lands on the same place.
-// What the caller may change follows the bot's own gate (roles:manage); a reader sees the page without the controls.
+// What the caller may change follows the bot's own gates (roles:manage; permit:issue for a person's capabilities); a reader sees the page without the controls.
 import { computed, ref } from 'vue';
 import { useI18n } from 'vue-i18n';
 
@@ -43,7 +43,7 @@ import ActionAreaList from './components/ActionAreaList.vue';
 import ActionMatrixPanel from './components/ActionMatrixPanel.vue';
 import PersonGrantsPanel from './components/PersonGrantsPanel.vue';
 import TeamRolesPanel from './components/TeamRolesPanel.vue';
-import { isAllowedGrant } from './personGrant';
+import { capabilityGrants } from './personGrant';
 
 const { t } = useI18n();
 const { channelId } = useCurrentChannel();
@@ -63,7 +63,7 @@ const counts = computed(() =>
   ({
     team: members.data.value?.length,
     actions: matrix.data.value?.length,
-    capabilities: grants.data.value?.filter(isAllowedGrant).length,
+    capabilities: grants.data.value && capabilityGrants(grants.data.value).length,
   }) as const satisfies Record<PermissionsTab, number | undefined>);
 
 const specs = (): readonly TabSpec<PermissionsTab>[] =>
@@ -138,7 +138,7 @@ const areaOpen = computed<boolean>(() => pane.id.value !== null);
     </ListDetail>
 
     <div v-else data-view="permissions" class="flex flex-col gap-4">
-      <PersonGrantsPanel v-if="view === 'capabilities'" :can-manage="access.can('roles:manage')" />
+      <PersonGrantsPanel v-if="view === 'capabilities'" :can-manage="access.can('permit:issue')" />
       <TeamRolesPanel v-else :can-manage="access.can('roles:manage')" />
     </div>
   </SettingsPageFrame>

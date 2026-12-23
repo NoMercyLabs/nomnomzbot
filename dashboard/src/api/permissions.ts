@@ -21,11 +21,13 @@ import type { KeyParts } from '@/lib/array';
 
 import { channelQuery, failed, refusal } from './channelQuery';
 import { client } from './client';
+import { revokePermit } from './permits';
 import type { components } from './schema';
+import { internalUserId } from './viewer';
 
 export type Membership = components['schemas']['ChannelMembership'];
 export type ActionPermission = components['schemas']['ActionPermission'];
-export type PersonGrant = components['schemas']['Permission'];
+export type PersonGrant = components['schemas']['PermitGrant'];
 
 // The ladder, lowest first. The bot compares the numbers; the page only ever shows the names.
 export const rungs = [
@@ -125,7 +127,7 @@ async function readMatrix(channelId: string): Promise<ActionPermission[]> {
 
 async function readGrants(channelId: string): Promise<PersonGrant[]> {
   const { data, error, response } = await client.GET(
-    '/api/v{version}/channels/{channelId}/permissions',
+    '/api/v{version}/channels/{channelId}/permits',
     { params: { path: { version, channelId } } },
   );
 
@@ -137,7 +139,7 @@ async function readGrants(channelId: string): Promise<PersonGrant[]> {
   return rows;
 }
 
-// The bot publishes PermissionChanged when a person's grant changes (realtime/liveSync.ts).
+// The bot publishes PermissionChanged when a person's role or permit changes (realtime/liveSync.ts).
 export function useMembers(
   channelId: MaybeRefOrGetter<string | null>,
 ): UseQueryReturnType<Membership[], Error> {
@@ -158,20 +160,43 @@ export function usePersonGrants(
 
 export type SetMemberRole = { userId: string; role: TeamRole };
 
+async function putRole(channelId: string, { userId, role }: SetMemberRole): Promise<void> {
+  const { error, response } = await client.PUT('/api/v{version}/channels/{channelId}/roles', {
+    params: { path: { version, channelId } },
+    body: { userId, role: teamRoles.indexOf(role) },
+  });
+
+  if (error !== undefined)
+    throw refusal('set management role', error, response.status);
+}
+
 export function useSetMemberRole(
   channelId: MaybeRefOrGetter<string | null>,
 ): UseMutationReturnType<void, Error, SetMemberRole, undefined> {
   const queries = useQueryClient();
 
   return useMutation<void, Error, SetMemberRole, undefined>({
-    mutationFn: async ({ userId, role }: SetMemberRole): Promise<void> => {
-      const { error, response } = await client.PUT('/api/v{version}/channels/{channelId}/roles', {
-        params: { path: { version, channelId: toValue(channelId) as string } },
-        body: { userId, role: teamRoles.indexOf(role) },
-      });
+    mutationFn: (member: SetMemberRole) => putRole(toValue(channelId) as string, member),
+    onSuccess: async (): Promise<void> => {
+      await queries.invalidateQueries({ queryKey: membersKey(toValue(channelId)) });
+    },
+  });
+}
 
-      if (error !== undefined)
-        throw refusal('set management role', error, response.status);
+// A person picked from the search, so known here by their platform id.
+export type AddMember = { platformUserId: string; role: TeamRole };
+
+export function useAddMember(
+  channelId: MaybeRefOrGetter<string | null>,
+): UseMutationReturnType<void, Error, AddMember, undefined> {
+  const queries = useQueryClient();
+
+  return useMutation<void, Error, AddMember, undefined>({
+    mutationFn: async ({ platformUserId, role }: AddMember): Promise<void> => {
+      const channel = toValue(channelId) as string;
+      const userId = await internalUserId(channel, platformUserId);
+
+      await putRole(channel, { userId, role });
     },
     onSuccess: async (): Promise<void> => {
       await queries.invalidateQueries({ queryKey: membersKey(toValue(channelId)) });
@@ -280,7 +305,8 @@ export const namedGrants = {
 export const namedGrantSlug = (key: string): string | undefined =>
   (namedGrants as Record<string, string | undefined>)[key];
 
-export type GrantCapability = { userId: string; permission: string };
+// A person picked from the search, so known here by their platform id.
+export type GrantCapability = { platformUserId: string; actionKey: string };
 
 export function useGrantCapability(
   channelId: MaybeRefOrGetter<string | null>,
@@ -288,12 +314,15 @@ export function useGrantCapability(
   const queries = useQueryClient();
 
   return useMutation<void, Error, GrantCapability, undefined>({
-    mutationFn: async (grant: GrantCapability): Promise<void> => {
+    mutationFn: async ({ platformUserId, actionKey }: GrantCapability): Promise<void> => {
+      const channel = toValue(channelId) as string;
+      const userId = await internalUserId(channel, platformUserId);
+
       const { error, response } = await client.POST(
-        '/api/v{version}/channels/{channelId}/permissions',
+        '/api/v{version}/channels/{channelId}/permits/capability',
         {
-          params: { path: { version, channelId: toValue(channelId) as string } },
-          body: grant,
+          params: { path: { version, channelId: channel } },
+          body: { userId, actionKey },
         },
       );
 
@@ -306,30 +335,16 @@ export function useGrantCapability(
   });
 }
 
+export type RevokeCapability = { userId: string; actionKey: string };
+
 export function useRevokeCapability(
   channelId: MaybeRefOrGetter<string | null>,
-): UseMutationReturnType<void, Error, GrantCapability, undefined> {
+): UseMutationReturnType<void, Error, RevokeCapability, undefined> {
   const queries = useQueryClient();
 
-  return useMutation<void, Error, GrantCapability, undefined>({
-    mutationFn: async ({ userId, permission }: GrantCapability): Promise<void> => {
-      const { error, response } = await client.DELETE(
-        '/api/v{version}/channels/{channelId}/permissions/{userId}',
-        {
-          params: {
-            path: {
-              version,
-              channelId: toValue(channelId) as string,
-              userId,
-            },
-            query: { permission },
-          },
-        },
-      );
-
-      if (error !== undefined)
-        throw refusal('revoke person capability', error, response.status);
-    },
+  return useMutation<void, Error, RevokeCapability, undefined>({
+    mutationFn: ({ userId, actionKey }: RevokeCapability) =>
+      revokePermit(toValue(channelId) as string, userId, actionKey),
     onSuccess: async (): Promise<void> => {
       await queries.invalidateQueries({ queryKey: personGrantsKey(toValue(channelId)) });
     },
