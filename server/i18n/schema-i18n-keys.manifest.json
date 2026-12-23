@@ -310,6 +310,8 @@
     "builtin.reply.permit.grantedrole.label",
     "builtin.reply.permit.grantedsongrequest.description",
     "builtin.reply.permit.grantedsongrequest.label",
+    "builtin.reply.permit.granteduntil.description",
+    "builtin.reply.permit.granteduntil.label",
     "builtin.reply.permit.grantfailed.description",
     "builtin.reply.permit.grantfailed.label",
     "builtin.reply.permit.nopendingrequest.description",
