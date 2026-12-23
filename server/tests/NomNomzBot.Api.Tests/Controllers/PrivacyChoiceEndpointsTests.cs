@@ -47,8 +47,6 @@ public sealed class PrivacyChoiceEndpointsTests : IDisposable
     private readonly SqliteConnection _connection = new("DataSource=:memory:");
     private readonly AppDbContext _db;
     private readonly FakeTimeProvider _clock = new(new(2026, 12, 23, 12, 0, 0, TimeSpan.Zero));
-    private readonly ICurrentUserService _currentUser = Substitute.For<ICurrentUserService>();
-    private readonly ICurrentTenantService _currentTenant = Substitute.For<ICurrentTenantService>();
     private readonly ConsentService _consents;
     private readonly GdprController _gdpr;
 
@@ -70,9 +68,11 @@ public sealed class PrivacyChoiceEndpointsTests : IDisposable
         );
         _db.SaveChanges();
 
-        _currentUser.UserId.Returns(Viewer.ToString());
-        _currentUser.IsAuthenticated.Returns(true);
-        _currentTenant.BroadcasterId.Returns(Channel);
+        ICurrentUserService currentUser = Substitute.For<ICurrentUserService>();
+        currentUser.UserId.Returns(Viewer.ToString());
+        currentUser.IsAuthenticated.Returns(true);
+        ICurrentTenantService currentTenant = Substitute.For<ICurrentTenantService>();
+        currentTenant.BroadcasterId.Returns(Channel);
 
         IEventBus events = Substitute.For<IEventBus>();
         _consents = new(_db, events, _clock, NullLogger<ConsentService>.Instance);
@@ -86,7 +86,7 @@ public sealed class PrivacyChoiceEndpointsTests : IDisposable
             _clock,
             NullLogger<ErasureService>.Instance
         );
-        _gdpr = new(erasure, _consents, _currentUser, _currentTenant);
+        _gdpr = new(erasure, _consents, currentUser, currentTenant);
     }
 
     [Fact]
