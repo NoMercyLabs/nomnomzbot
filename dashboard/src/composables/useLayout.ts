@@ -44,10 +44,15 @@ export function useNarrowScreen(): ComputedRef<boolean> {
   return useBreakpoints(widths).smaller('tablet');
 }
 
+// A screen worked with the finger: a phone or a tablet.
+export function useTouchScreen(): Ref<boolean> {
+  return useMediaQuery('(pointer: coarse)');
+}
+
 // A phone: a narrow window with a coarse (touch) pointer. A narrow desktop window is not a phone.
 export function usePhone(): ComputedRef<boolean> {
   const narrow = useNarrowScreen();
-  const touch = useMediaQuery('(pointer: coarse)');
+  const touch = useTouchScreen();
 
   return computed(() =>
     narrow.value && touch.value);

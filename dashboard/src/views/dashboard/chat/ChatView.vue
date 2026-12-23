@@ -51,6 +51,7 @@ import { useBackLayer } from '@/composables/useBackCloses';
 import { useCurrentChannel } from '@/composables/useCurrentChannel';
 import { useDocumentTop } from '@/composables/useDocumentTop';
 import { useNarrowScreen, usePhone, useScreenFrom } from '@/composables/useLayout';
+import { useOnScreenKeyboard } from '@/composables/useOnScreenKeyboard';
 import { usePanelState } from '@/composables/usePanelState';
 import { useQueueDecision } from '@/composables/useQueueDecision';
 import ShieldToggle from '@/layouts/dashboard/ShieldToggle.vue';
@@ -166,6 +167,8 @@ const searchShown = computed(() => !docked.value || dockSearchOpen.value);
 // Below md the frame lets the page grow, so the chat body takes the screen height left under whatever stands above
 // it and above the bottom bar. The feed scrolls inside that, so the page does not and the bar covers nothing.
 const narrow = useNarrowScreen();
+// frame.css takes the app's bottom bar away while this is open, so nothing sits between box and keyboard.
+const keyboard = useOnScreenKeyboard();
 const body = useTemplateRef<HTMLElement>('body');
 const bottomBar = ref<HTMLElement | null>(null);
 
@@ -594,6 +597,7 @@ async function confirmBan(): Promise<void> {
   <div
     ref="body"
     data-page-body
+    :data-keyboard-open="keyboard.open.value || undefined"
     :style="bodyStyle"
     class="flex min-h-0 flex-1 flex-col"
     :class="docked ? 'gap-0 p-0' : 'gap-3 p-6 max-md:py-0'"

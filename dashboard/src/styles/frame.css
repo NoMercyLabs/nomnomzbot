@@ -376,3 +376,9 @@ body:has([data-slot='side-panel'][data-see-through]) [data-slot='sheet-overlay']
 .overflow-y-auto:not(.overflow-x-auto, .overflow-auto) {
   overflow-x: hidden;
 }
+
+/* Chat with the phone keyboard open: the message box sits on the keyboard, so the app's bottom bar leaves
+   (Stoney, 2026-12-23). Only the chat page marks its body, so no other page is touched. */
+:root:has([data-page-body][data-keyboard-open]) :is([data-slot='bottom-bar'], [data-slot='viewer-nav']) {
+  display: none;
+}

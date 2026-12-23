@@ -1,0 +1,360 @@
+// -----------------------------------------------------------------------------
+//  Copyright (c) NoMercy Labs.
+//
+//  This file is part of NomNomzBot. You may use, change and share it for free,
+//  for any noncommercial purpose, under the PolyForm Noncommercial License
+//  1.0.0. You may not earn money with it. Distributed WITHOUT ANY WARRANTY.
+//  See LICENSE for details, and TRADEMARKS.md for the name and logo.
+//
+//  SPDX-License-Identifier: PolyForm-Noncommercial-1.0.0
+// -----------------------------------------------------------------------------
+
+// Stoney, 2026-12-23: "Can we get our input more mobile friendly like discord and detect a mobile keyboard for a
+// send button in the keyboard so we can hide it if available?" Measured on a touch phone. The keyboard is
+// simulated by making the page shorter, as Chrome on Android does with interactive-widget=resizes-content.
+import { devices, expect, type Locator, type Page, test } from '@playwright/test';
+
+const PAGE_URL = '/e2e/fixtures/chat-composer.html';
+const HEIGHT = 844;
+const HEIGHT_WITH_KEYBOARD = 500;
+const WIDTHS = [360, 390] as const;
+
+test.use({
+  headless: true,
+  hasTouch: true,
+  isMobile: true,
+  // The Android user agent: the editor handles Enter differently for an Android keyboard.
+  userAgent: devices['Pixel 5'].userAgent,
+});
+
+async function openChat(page: Page, width: number, query = ''): Promise<void> {
+  await page.setViewportSize({
+    width,
+    height: HEIGHT,
+  });
+
+  await page.goto(`${PAGE_URL}${query}`, { timeout: 300_000 });
+  await page.locator('body[data-ready="true"]').waitFor({ timeout: 120_000 });
+  await page.locator('[data-composer]').waitFor();
+}
+
+async function openKeyboard(page: Page, width: number): Promise<void> {
+  await composer(page).tap();
+
+  await page.setViewportSize({
+    width,
+    height: HEIGHT_WITH_KEYBOARD,
+  });
+}
+
+async function closeKeyboard(page: Page, width: number): Promise<void> {
+  await page.setViewportSize({
+    width,
+    height: HEIGHT,
+  });
+}
+
+function composer(page: Page): Locator {
+  return page.locator('[data-composer]');
+}
+
+function sendButton(page: Page): Locator {
+  return page.locator('form:has([data-composer]) button[type="submit"]');
+}
+
+function emoteButton(page: Page): Locator {
+  return page.locator('[data-emote-picker]');
+}
+
+function bottomBar(page: Page): Locator {
+  return page.locator('[data-slot="bottom-bar"]');
+}
+
+function linesWith(page: Page, text: string): Locator {
+  return page.locator('[data-line-id]', { hasText: text });
+}
+
+type Box = NonNullable<Awaited<ReturnType<Locator['boundingBox']>>>;
+
+async function boxOf(locator: Locator): Promise<Box> {
+  const box = await locator.boundingBox();
+
+  if (box === null)
+    throw new Error('not on screen');
+
+  return box;
+}
+
+// The field's corner against the Send circle: the outer radius is the inner radius plus the gap between them.
+function corners(): { field: number; concentric: number } {
+  const field = document.querySelector('[data-composer-box]') as HTMLElement;
+  const send = field.querySelector('button[type="submit"]') as HTMLElement;
+  const outer = field.getBoundingClientRect();
+  const inner = send.getBoundingClientRect();
+
+  const radiusOf = (element: HTMLElement, height: number): number => {
+    const drawn = Number.parseFloat(getComputedStyle(element).borderTopRightRadius);
+
+    return Math.min(drawn, height / 2);
+  };
+
+  return {
+    field: radiusOf(field, outer.height),
+    concentric: radiusOf(send, inner.height) + (outer.right - inner.right),
+  };
+}
+
+function sideways(): number {
+  return document.documentElement.scrollWidth - document.documentElement.clientWidth;
+}
+
+for (const width of WIDTHS) {
+  test.describe(`at ${width}`, () => {
+    test('the box, the emote button and Send are one rounded field', async ({ page }) => {
+      await openChat(page, width);
+      await composer(page).fill('hello');
+
+      const field = page.locator('[data-composer-box]');
+      const outer = await boxOf(field);
+      const send = await boxOf(sendButton(page));
+      const emote = await boxOf(emoteButton(page));
+      const form = await boxOf(page.locator('form:has([data-composer])'));
+
+      expect(outer.width).toBeGreaterThanOrEqual(form.width - 1);
+      await expect(field.locator('button[type="submit"]')).toHaveCount(1);
+      await expect(field.locator('[data-emote-picker]')).toHaveCount(1);
+      await expect(field).toHaveCSS('border-top-style', 'solid');
+      await expect(composer(page)).toHaveCSS('border-top-width', '0px');
+      await expect(composer(page)).toHaveCSS('font-size', '16px');
+      await expect(sendButton(page)).toHaveAccessibleName('Send');
+      await expect(sendButton(page)).toHaveText('');
+      expect(Math.min(send.width, send.height)).toBeGreaterThanOrEqual(44);
+      expect(Math.min(emote.width, emote.height)).toBeGreaterThanOrEqual(44);
+
+      const radius = await page.evaluate(corners);
+
+      expect(Math.abs(radius.field - radius.concentric)).toBeLessThanOrEqual(1);
+
+      // The two buttons in the field have one shape, also while the emote button shows its pressed state.
+      const round = await sendButton(page).evaluate((button) =>
+        getComputedStyle(button).borderTopRightRadius);
+
+      await expect(emoteButton(page)).toHaveCSS('border-top-right-radius', round);
+    });
+
+    test('Send appears only with text and the text stays where it is', async ({ page }) => {
+      await openChat(page, width);
+
+      await expect(sendButton(page)).toHaveCount(0);
+
+      const empty = await boxOf(composer(page));
+
+      await composer(page).fill('hello');
+      await expect(sendButton(page)).toBeVisible();
+
+      const typed = await boxOf(composer(page));
+
+      expect(typed.x).toBe(empty.x);
+      expect(typed.y).toBe(empty.y);
+      await expect(composer(page)).toHaveAttribute('enterkeyhint', 'send');
+    });
+
+    test('long text grows the field and the buttons stay at its bottom', async ({ page }) => {
+      await openChat(page, width);
+      await composer(page).fill('a long chat message '.repeat(20));
+
+      const field = await boxOf(page.locator('[data-composer-box]'));
+      const send = await boxOf(sendButton(page));
+
+      expect(field.height).toBeGreaterThan(100);
+      expect(field.height).toBeLessThanOrEqual(140);
+      expect(field.y + field.height - (send.y + send.height)).toBeLessThanOrEqual(6);
+      expect(await page.evaluate(sideways)).toBe(0);
+    });
+
+    test('the open keyboard puts the field on it and keeps the newest line', async ({ page }) => {
+      await openChat(page, width);
+      await expect(bottomBar(page)).toBeVisible();
+
+      await openKeyboard(page, width);
+
+      await expect(bottomBar(page)).toBeHidden();
+      await expect(page.locator('[data-line-id]').last()).toBeInViewport();
+
+      const field = await boxOf(page.locator('[data-composer-box]'));
+
+      expect(HEIGHT_WITH_KEYBOARD - (field.y + field.height)).toBeLessThanOrEqual(16);
+
+      await closeKeyboard(page, width);
+
+      await expect(bottomBar(page)).toBeVisible();
+    });
+
+    test('a send by the keyboard key is learned and hides Send while the keyboard is open', async ({ page }) => {
+      await openChat(page, width);
+      await openKeyboard(page, width);
+      await composer(page).pressSequentially('first one');
+      await page.keyboard.press('Enter');
+
+      await expect(linesWith(page, 'first one')).toHaveCount(1);
+      await expect(composer(page)).toHaveText('');
+      await expect(composer(page)).toBeFocused();
+
+      await composer(page).pressSequentially('second one');
+
+      await expect(sendButton(page)).toHaveCount(0);
+
+      await closeKeyboard(page, width);
+
+      await expect(sendButton(page)).toBeVisible();
+
+      expect(await page.evaluate(() =>
+        localStorage.getItem('nnz.chat.keyboard-send'))).toBe('true');
+    });
+
+    test('a send without the on-screen keyboard, or by the button, proves nothing', async ({ page }) => {
+      await openChat(page, width);
+      await composer(page).pressSequentially('by a real keyboard');
+      await page.keyboard.press('Enter');
+      await openKeyboard(page, width);
+      await composer(page).pressSequentially('by the button');
+      await sendButton(page).tap();
+
+      await expect(linesWith(page, 'by the button')).toHaveCount(1);
+
+      await composer(page).pressSequentially('still here');
+
+      await expect(sendButton(page)).toBeVisible();
+    });
+
+    test('tapping Send or the emote button keeps the keyboard', async ({ page }) => {
+      await openChat(page, width);
+      await openKeyboard(page, width);
+      await composer(page).pressSequentially('kept');
+      await sendButton(page).tap();
+
+      await expect(composer(page)).toBeFocused();
+      await expect(linesWith(page, 'kept')).toHaveCount(1);
+
+      await emoteButton(page).tap();
+      await expect(page.locator('[data-picker]')).toBeVisible();
+
+      await expect(composer(page)).toBeFocused();
+    });
+
+    // Android sends Enter while the word is still being composed: key code 229 and an insertParagraph.
+    test('Enter during a composed word sends the whole word once', async ({ page }) => {
+      await openChat(page, width);
+      await openKeyboard(page, width);
+      await composer(page).pressSequentially('hello ');
+
+      const session = await page.context().newCDPSession(page);
+
+      await session.send('Input.imeSetComposition', {
+        text: 'wonderful',
+        selectionStart: 9,
+        selectionEnd: 9,
+      });
+
+      await session.send('Input.dispatchKeyEvent', {
+        type: 'keyDown',
+        windowsVirtualKeyCode: 229,
+        key: 'Enter',
+        text: '\r',
+      });
+
+      await session.send('Input.dispatchKeyEvent', {
+        type: 'keyUp',
+        windowsVirtualKeyCode: 13,
+        key: 'Enter',
+      });
+
+      await expect(linesWith(page, 'hello wonderful')).toHaveCount(1);
+      await expect(composer(page)).toHaveText('');
+      await expect(composer(page).locator('p')).toHaveCount(1);
+    });
+
+    // The hardest Android case: the word is committed and the line broken in one go, before the editor has read
+    // either.
+    test('a word committed together with the new line is not lost', async ({ page }) => {
+      await openChat(page, width);
+      await openKeyboard(page, width);
+      await composer(page).pressSequentially('hello ');
+
+      await composer(page).evaluate((box) => {
+        box.dispatchEvent(new KeyboardEvent('keydown', { keyCode: 229, bubbles: true }));
+        document.execCommand('insertText', false, 'wonderful');
+
+        // execCommand fires no beforeinput, so it is sent here; a refused one breaks no line.
+        const breaking = new InputEvent('beforeinput', {
+          inputType: 'insertParagraph',
+          bubbles: true,
+          cancelable: true,
+        });
+
+        if (box.dispatchEvent(breaking)) {
+          document.execCommand('insertParagraph');
+        }
+      });
+
+      await expect(linesWith(page, 'hello wonderful')).toHaveCount(1);
+      await expect(composer(page)).toHaveText('');
+      await expect(composer(page).locator('p')).toHaveCount(1);
+    });
+
+    test('the reply, the count and the You/Bot choice leave the field its full width', async ({ page }) => {
+      await openChat(page, width, '?bot');
+      // A touch screen has no hover, so the line's reply button is clicked where it hides.
+      await page.locator('[data-line-action="reply"]').last().dispatchEvent('click');
+      await composer(page).fill('a long chat message '.repeat(23));
+
+      await expect(page.locator('[data-reply-banner]')).toBeVisible();
+      await expect(page.locator('[data-composer-count]')).toBeVisible();
+      await expect(page.locator('[data-sender-choice]')).toBeVisible();
+
+      const field = await boxOf(page.locator('[data-composer-box]'));
+      const form = await boxOf(page.locator('form:has([data-composer])'));
+
+      expect(field.width).toBeGreaterThanOrEqual(form.width - 1);
+      expect(await page.evaluate(sideways)).toBe(0);
+    });
+  });
+}
+
+test('the popout window has the same field', async ({ page }) => {
+  await openChat(page, 390, '?path=/popout/chat');
+  await composer(page).fill('hello');
+
+  await expect(page.locator('[data-composer-box] button[type="submit"]')).toHaveCount(1);
+});
+
+const VIEWER_CHATS = [
+  {
+    frame: 'dashboard',
+    path: '/app/viewer-chat',
+    bar: 'bottom-bar',
+  },
+  {
+    frame: 'viewer',
+    path: '/me/crumb_tv/chat',
+    bar: 'viewer-nav',
+  },
+] as const;
+
+for (const { frame, path, bar } of VIEWER_CHATS) {
+  test(`the viewer chat in the ${frame} frame puts the field on the keyboard`, async ({ page }) => {
+    await openChat(page, 390, `?chat=viewer&path=${path}`);
+    await expect(page.locator(`[data-slot="${bar}"]`)).toBeVisible();
+
+    await openKeyboard(page, 390);
+    await composer(page).fill('hello');
+
+    await expect(page.locator('[data-composer-box] button[type="submit"]')).toHaveCount(1);
+    await expect(page.locator(`[data-slot="${bar}"]`)).toBeHidden();
+
+    const field = await boxOf(page.locator('[data-composer-box]'));
+
+    expect(HEIGHT_WITH_KEYBOARD - (field.y + field.height)).toBeLessThanOrEqual(16);
+    expect(HEIGHT_WITH_KEYBOARD - (field.y + field.height)).toBeGreaterThanOrEqual(0);
+  });
+}

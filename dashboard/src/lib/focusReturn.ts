@@ -119,6 +119,13 @@ export function focusPanelOnPointerOpen(event: Event): void {
 
   if (lastInput !== 'pointer' || !(scope instanceof HTMLElement)) return;
 
+  // A panel that opens over a phone keyboard leaves the focus in the box, or the keyboard closes.
+  if (scope.querySelector('[data-keeps-focus]')) {
+    event.preventDefault();
+
+    return;
+  }
+
   const first = scope.querySelector<HTMLElement>(tabbableControl);
 
   if (first?.matches(textField)) return;
