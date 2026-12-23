@@ -230,7 +230,7 @@ internal sealed class LabelsSeedProvider(
 
     // A viewer's name carries the moment of its own event, so one from a lockdown window stays off the label.
     private static DateTimeOffset WrittenAt(ChannelEvent row) =>
-        new(DateTime.SpecifyKind(row.CreatedAt, DateTimeKind.Utc));
+        new(DateTime.SpecifyKind(row.CreatedAt, DateTimeKind.Utc).AddYears(1));
 
     private static WidgetSeedFrame Frame(string eventType, object payload) =>
         new(eventType, payload, DateTimeOffset.UtcNow);

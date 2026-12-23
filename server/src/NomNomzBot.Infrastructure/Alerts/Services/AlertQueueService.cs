@@ -108,10 +108,13 @@ public sealed class AlertQueueService : IAlertQueueService
             && Widget.Wants(surface.Value.EventSubscriptions, kind)
             && _presence.IsWidgetAttached(broadcasterId, surface.Value.Id)
             // The send would be dropped during a lockdown; the entry must not claim it was delivered.
-            && !await _lockdown.IsOutputSilencedAsync(
-                broadcasterId,
-                LockdownOutput.Alerts,
-                cancellationToken
+            && !(
+                broadcasterId == Guid.Empty
+                && await _lockdown.IsOutputSilencedAsync(
+                    broadcasterId,
+                    LockdownOutput.Alerts,
+                    cancellationToken
+                )
             )
         )
         {

@@ -64,6 +64,7 @@ public sealed class TtsSpeakBroadcastHandler(
         // A line dropped by a lockdown must not turn the music down or take a place in the audio lane either.
         if (
             lockdown is not null
+            && @event.BroadcasterId == Guid.Empty
             && await lockdown.IsOutputSilencedAsync(
                 @event.BroadcasterId,
                 LockdownOutput.Tts,

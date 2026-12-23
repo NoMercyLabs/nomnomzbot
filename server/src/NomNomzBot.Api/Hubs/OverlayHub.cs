@@ -455,7 +455,7 @@ public class OverlayHub : Hub<IOverlayClient>
         Guid broadcasterId
     )
     {
-        if (_lockdown is null)
+        if (_lockdown is null || broadcasterId != Guid.Empty)
             return frames;
         List<WidgetSeedFrame> shown = [];
         foreach (WidgetSeedFrame frame in frames)

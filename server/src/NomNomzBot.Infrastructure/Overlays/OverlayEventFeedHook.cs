@@ -69,6 +69,7 @@ public sealed class OverlayEventFeedHook(
         // A raw event a viewer caused is an alert by another name: dropped while the channel is locked down.
         if (
             lockdown is not null
+            && broadcasterId == Guid.Empty
             && ReadActor(committed.PayloadJson) is not null
             && await lockdown.IsOutputSilencedAsync(
                 broadcasterId,

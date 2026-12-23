@@ -138,6 +138,7 @@ public sealed class LockdownGatedWidgetNotifier(IWidgetNotifier inner, ILockdown
         if (
             output is LockdownOutput kind
             && Guid.TryParse(broadcasterId, out Guid channel)
+            && channel == Guid.Empty
             && await lockdown.IsOutputSilencedAsync(channel, kind, ct)
         )
             return;
