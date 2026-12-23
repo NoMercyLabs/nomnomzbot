@@ -81,13 +81,7 @@ public sealed class RemovedSecretTests : IDisposable
             .UpsertAsync(
                 RealCommandsDb.Channel,
                 RealCommandsDb.Owner,
-                new()
-                {
-                    SourceKey = "kofi",
-                    ConnectionMode = "webhook",
-                    AuthSecret = secret,
-                    IsEnabled = true,
-                }
+                new("kofi", "webhook", secret, IntegrationConnectionId: null, IsEnabled: true)
             );
 
     [Fact]
