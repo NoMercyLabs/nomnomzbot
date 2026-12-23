@@ -84,7 +84,7 @@ public sealed class BangerBuiltin(
             loaded.Value,
             ct
         );
-        if (target.IsFailure && target.ErrorCode == NoPlaylistCode)
+        if (target is { IsFailure: true, ErrorCode: NoPlaylistCode })
             return await SaveToLikesAsync(context, nowPlaying, variables, ct);
 
         if (target.IsFailure)

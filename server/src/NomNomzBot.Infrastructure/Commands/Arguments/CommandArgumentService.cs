@@ -83,7 +83,7 @@ public sealed class CommandArgumentService(
             .Join(
                 db.CodeScriptVersions,
                 script => script.CurrentVersionId,
-                version => (Guid?)version.Id,
+                version => version.Id,
                 (script, version) =>
                     new
                     {
