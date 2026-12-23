@@ -92,7 +92,7 @@ public sealed class GifPageImageAdapterTests
         return new(
             [new HtmlFragmentAdapter(), new GifPageImageAdapter(previews)],
             features,
-            Substitute.For<ICacheService>(),
+            ChatTestSets.Over(Substitute.For<ICacheService>()),
             Substitute.For<IUserService>(),
             Substitute.For<IRoleResolver>(),
             Substitute.For<IChatLinkAllowlist>(),

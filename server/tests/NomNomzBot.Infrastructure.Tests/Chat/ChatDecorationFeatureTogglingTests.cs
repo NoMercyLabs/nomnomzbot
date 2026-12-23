@@ -69,12 +69,15 @@ public sealed class ChatDecorationFeatureTogglingTests
         );
 
         FeatureServiceTestDbContext db = FeatureServiceTestDbContext.New();
-        EventBus eventBus = BuildEventBus(cache);
+        // One shared block for the bus and the decorator, as in the running app: the eviction must reach the copy
+        // the decorator holds.
+        ChatSharedSetCache sets = ChatTestSets.Over(cache);
+        EventBus eventBus = BuildEventBus(sets);
         FeatureService features = new(db, TimeProvider.System, eventBus, UngatedFlags());
         ChatMessageDecorator decorator = new(
             EmoteChain(cache),
             features,
-            cache,
+            sets,
             Substitute.For<IUserService>(),
             Substitute.For<IRoleResolver>(),
             Substitute.For<IChatLinkAllowlist>(),
@@ -122,14 +125,14 @@ public sealed class ChatDecorationFeatureTogglingTests
         FeatureService features = new(
             db,
             TimeProvider.System,
-            BuildEventBus(cache),
+            BuildEventBus(ChatTestSets.Over(cache)),
             UngatedFlags()
         );
         ILinkPreviewService previews = Substitute.For<ILinkPreviewService>();
         ChatMessageDecorator decorator = new(
             [new ExplodeTextAdapter(), new LinkPreviewAdapter(previews), new ImplodeTextAdapter()],
             features,
-            cache,
+            ChatTestSets.Over(cache),
             Substitute.For<IUserService>(),
             Substitute.For<IRoleResolver>(),
             Substitute.For<IChatLinkAllowlist>(),
@@ -168,7 +171,7 @@ public sealed class ChatDecorationFeatureTogglingTests
         FeatureService features = new(
             db,
             TimeProvider.System,
-            BuildEventBus(cache),
+            BuildEventBus(ChatTestSets.Over(cache)),
             UngatedFlags()
         );
 
@@ -179,7 +182,7 @@ public sealed class ChatDecorationFeatureTogglingTests
         ChatMessageDecorator decorator = new(
             [new ExplodeTextAdapter(), new LinkPreviewAdapter(previews), new ImplodeTextAdapter()],
             features,
-            cache,
+            ChatTestSets.Over(cache),
             Substitute.For<IUserService>(),
             Substitute.For<IRoleResolver>(),
             Substitute.For<IChatLinkAllowlist>(),
@@ -212,10 +215,10 @@ public sealed class ChatDecorationFeatureTogglingTests
     // The real EventBus (Infrastructure.Platform.Eventing), wired with ONLY ChatDecorationRulesCacheInvalidator as
     // its IEventHandler<ChannelConfigChangedEvent> — the exact production seam FeatureService.ToggleFeatureAsync
     // publishes through.
-    private static EventBus BuildEventBus(ICacheService cache)
+    private static EventBus BuildEventBus(ChatSharedSetCache sets)
     {
         ServiceCollection services = new();
-        services.AddSingleton(cache);
+        services.AddSingleton(sets);
         services.AddScoped<
             IEventHandler<ChannelConfigChangedEvent>,
             ChatDecorationRulesCacheInvalidator
@@ -234,8 +237,8 @@ public sealed class ChatDecorationFeatureTogglingTests
     private static IChatDecorationAdapter[] EmoteChain(ICacheService cache) =>
         [
             new ExplodeTextAdapter(),
-            new ThirdPartyEmoteAdapter(cache),
-            new TwitchEmoteUrlAdapter(cache),
+            new ThirdPartyEmoteAdapter(ChatTestSets.Over(cache)),
+            new TwitchEmoteUrlAdapter(ChatTestSets.Over(cache)),
             new ImplodeTextAdapter(),
         ];
 

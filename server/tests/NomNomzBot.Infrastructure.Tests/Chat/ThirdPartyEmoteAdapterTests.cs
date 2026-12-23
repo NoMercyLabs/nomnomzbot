@@ -65,7 +65,7 @@ public sealed class ThirdPartyEmoteAdapterTests
             new HashSet<string> { "use_7tv" },
             Text("PepeLaugh")
         );
-        await new ThirdPartyEmoteAdapter(cache).DecorateAsync(context);
+        await new ThirdPartyEmoteAdapter(ChatTestSets.Over(cache)).DecorateAsync(context);
 
         ChatMessageFragment fragment = context.Fragments.Should().ContainSingle().Subject;
         fragment.Type.Should().Be("emote");
@@ -86,7 +86,7 @@ public sealed class ThirdPartyEmoteAdapterTests
 
         // 7TV cached + present, but the channel has not enabled use_7tv.
         ChatDecorationContext context = Context(new HashSet<string>(), Text("PepeLaugh"));
-        ThirdPartyEmoteAdapter adapter = new(cache);
+        ThirdPartyEmoteAdapter adapter = new(ChatTestSets.Over(cache));
 
         adapter.AppliesTo(context).Should().BeFalse();
         await adapter.DecorateAsync(context);
@@ -111,7 +111,7 @@ public sealed class ThirdPartyEmoteAdapterTests
             new HashSet<string> { "use_7tv", "use_bttv" },
             Text("Pog")
         );
-        await new ThirdPartyEmoteAdapter(cache).DecorateAsync(context);
+        await new ThirdPartyEmoteAdapter(ChatTestSets.Over(cache)).DecorateAsync(context);
 
         context
             .Fragments.Should()
@@ -128,7 +128,7 @@ public sealed class ThirdPartyEmoteAdapterTests
             new HashSet<string> { "use_7tv" },
             Text("PepeLaugh")
         );
-        await new ThirdPartyEmoteAdapter(new FakeCache()).DecorateAsync(context);
+        await new ThirdPartyEmoteAdapter(ChatTestSets.Over(new FakeCache())).DecorateAsync(context);
 
         ChatMessageFragment fragment = context.Fragments.Should().ContainSingle().Subject;
         fragment.Type.Should().Be("text");
@@ -150,7 +150,7 @@ public sealed class ThirdPartyEmoteAdapterTests
             Text(" "),
             Text("PepeLaugh")
         );
-        await new ThirdPartyEmoteAdapter(cache).DecorateAsync(context);
+        await new ThirdPartyEmoteAdapter(ChatTestSets.Over(cache)).DecorateAsync(context);
 
         context
             .Fragments.Select(fragment => (fragment.Type, fragment.Text))

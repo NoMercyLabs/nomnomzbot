@@ -9,7 +9,6 @@
 //  SPDX-License-Identifier: PolyForm-Noncommercial-1.0.0
 // -----------------------------------------------------------------------------
 
-using NomNomzBot.Application.Abstractions.Caching;
 using NomNomzBot.Application.Chat.Decoration;
 using NomNomzBot.Application.Chat.Services;
 using NomNomzBot.Domain.Chat.Enums;
@@ -28,11 +27,11 @@ namespace NomNomzBot.Infrastructure.Chat.Adapters;
 /// </summary>
 public sealed class TwitchEmoteUrlAdapter : IChatDecorationAdapter
 {
-    private readonly ICacheService _cache;
+    private readonly ChatSharedSetCache _sets;
 
-    public TwitchEmoteUrlAdapter(ICacheService cache)
+    public TwitchEmoteUrlAdapter(ChatSharedSetCache sets)
     {
-        _cache = cache;
+        _sets = sets;
     }
 
     public int Order => 30;
@@ -65,12 +64,12 @@ public sealed class TwitchEmoteUrlAdapter : IChatDecorationAdapter
         IReadOnlyList<ChatEmote>? channel = string.IsNullOrEmpty(twitchBroadcasterId) switch
         {
             true => null,
-            false => await _cache.GetAsync<IReadOnlyList<ChatEmote>>(
+            false => await _sets.GetAsync<IReadOnlyList<ChatEmote>>(
                 ChatEmoteCacheKeys.Channel(EmoteProvider.Twitch, twitchBroadcasterId),
                 ct
             ),
         };
-        IReadOnlyList<ChatEmote>? global = await _cache.GetAsync<IReadOnlyList<ChatEmote>>(
+        IReadOnlyList<ChatEmote>? global = await _sets.GetAsync<IReadOnlyList<ChatEmote>>(
             ChatEmoteCacheKeys.Global(EmoteProvider.Twitch),
             ct
         );
@@ -117,7 +116,7 @@ public sealed class TwitchEmoteUrlAdapter : IChatDecorationAdapter
         if (ownerId is null)
             return null;
 
-        ChatEmoteOwner? cached = await _cache.GetAsync<ChatEmoteOwner>(
+        ChatEmoteOwner? cached = await _sets.GetAsync<ChatEmoteOwner>(
             ChatEmoteCacheKeys.TwitchOwner(ownerId),
             ct
         );

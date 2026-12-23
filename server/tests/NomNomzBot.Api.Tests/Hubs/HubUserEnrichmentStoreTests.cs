@@ -118,6 +118,55 @@ public sealed class HubUserEnrichmentStoreTests
     }
 
     [Fact]
+    public async Task A_batch_gives_each_viewer_their_own_fields_and_leaves_out_the_unknown()
+    {
+        HubUserEnrichmentTestDbContext db = HubUserEnrichmentTestDbContext.New();
+        Guid broadcasterId = Guid.CreateVersion7();
+        Guid vipId = Guid.CreateVersion7();
+        db.Users.AddRange(
+            new()
+            {
+                Id = vipId,
+                TwitchUserId = "u1",
+                Username = "viewer1",
+                UsernameNormalized = "viewer1",
+                DisplayName = "Viewer1",
+            },
+            new()
+            {
+                Id = Guid.CreateVersion7(),
+                TwitchUserId = "u2",
+                Username = "viewer2",
+                UsernameNormalized = "viewer2",
+                DisplayName = "Viewer2",
+            }
+        );
+        db.ChannelCommunityStandings.Add(
+            new()
+            {
+                BroadcasterId = broadcasterId,
+                UserId = vipId,
+                Standing = CommunityStanding.Vip,
+                LevelValue = CommunityStanding.Vip.ToLevel(),
+                Source = StandingSource.EventSubBadge,
+            }
+        );
+        await db.SaveChangesAsync();
+
+        HubUserEnrichmentStore store = new(db);
+        IReadOnlyDictionary<string, HubUserEnrichment> result = await store.LoadManyAsync(
+            broadcasterId,
+            ["u1", "u2", "never-seen"]
+        );
+
+        result.Keys.Should().BeEquivalentTo(["u1", "u2"]);
+        result["u1"].DisplayName.Should().Be("Viewer1");
+        result["u1"].CommunityStanding.Should().Be("Vip");
+        result["u2"].DisplayName.Should().Be("Viewer2");
+        result["u2"].CommunityStanding.Should().BeNull();
+    }
+
+    [Fact]
     public async Task Unknown_twitch_user_id_returns_null()
     {
         HubUserEnrichmentTestDbContext db = HubUserEnrichmentTestDbContext.New();

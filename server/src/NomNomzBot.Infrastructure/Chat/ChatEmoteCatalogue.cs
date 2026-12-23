@@ -36,18 +36,6 @@ public sealed class ChatEmoteCatalogue : IChatEmoteCatalogue
     private static readonly TimeSpan TwitchGlobalTtl = TimeSpan.FromHours(6);
     private static readonly TimeSpan TwitchChannelTtl = TimeSpan.FromHours(1);
 
-    // The user's cross-channel emotes change with every subscription, and Twitch sends no event for it. They are
-    // kept only long enough that a burst of readers costs one Twitch read; the dashboard asks again when the
-    // picker opens, when its tab gets the focus and once a minute.
-    private static readonly TimeSpan TwitchUserTtl = TimeSpan.FromSeconds(30);
-
-    // Get User Emotes is cursor-paged; cap the walk so a pathological account can never spin the catalogue. This is a
-    // safety backstop, NOT an expected ceiling: a serious multi-channel subscriber genuinely reaches several thousand
-    // usable emotes, and the old 10-page (1000-emote) cap silently truncated their tail — dropping real, owned emotes
-    // (e.g. a sub emote from a heavily-subbed channel) from the picker. 50 × 100 = 5000 covers any real account;
-    // hitting it is logged at WARNING (see below), never silent.
-    private const int MaxUserEmotePages = 50;
-
     // Precedence low-to-high is applied by add order below (first-wins dedup): Twitch native before third-party.
     private static readonly EmoteProvider[] ThirdParty =
     [
@@ -61,6 +49,7 @@ public sealed class ChatEmoteCatalogue : IChatEmoteCatalogue
     private readonly ITwitchIdentityResolver _identity;
     private readonly ChatEmoteOwnerDirectory _owners;
     private readonly IThirdPartyEmoteProviderRegistry _providers;
+    private readonly ChatPersonalEmotes _personal;
     private readonly ILogger<ChatEmoteCatalogue> _logger;
 
     public ChatEmoteCatalogue(
@@ -69,9 +58,11 @@ public sealed class ChatEmoteCatalogue : IChatEmoteCatalogue
         ITwitchIdentityResolver identity,
         ChatEmoteOwnerDirectory owners,
         IThirdPartyEmoteProviderRegistry providers,
+        ChatPersonalEmotes personal,
         ILogger<ChatEmoteCatalogue> logger
     )
     {
+        _personal = personal;
         _cache = cache;
         _assets = assets;
         _identity = identity;
@@ -411,10 +402,8 @@ public sealed class ChatEmoteCatalogue : IChatEmoteCatalogue
 
     // The logged-in OPERATOR's emotes across every channel they can use them in (subs, follower rewards, bits
     // tiers, global) — Get User Emotes on the OPERATOR's OWN token, so a moderator's personal emotes are correct
-    // on any channel they operate, not only their own. Cursor-paged: follow NextCursor until exhausted or the
-    // page cap. Keyed to the OPERATOR's resolved Twitch id (never the tenant's) so one operator's subscription
-    // emotes never leak into another operator's composer on the same channel; a missing user:read:emotes scope,
-    // an operator with no linked Twitch identity, or any fetch failure degrades this source to empty.
+    // on any channel they operate, not only their own. Keyed to the OPERATOR's resolved Twitch id (never the
+    // tenant's) so one operator's emotes never reach another's composer.
     private async Task<IReadOnlyList<ChatEmote>> TwitchUserEmotesAsync(
         Guid operatorUserId,
         string? broadcasterTwitchId,
@@ -427,49 +416,7 @@ public sealed class ChatEmoteCatalogue : IChatEmoteCatalogue
         if (string.IsNullOrEmpty(operatorTwitchId))
             return [];
 
-        string key = ChatEmoteCacheKeys.TwitchUser(operatorTwitchId, broadcasterTwitchId);
-        IReadOnlyList<ChatEmote>? cached = await _cache.GetAsync<IReadOnlyList<ChatEmote>>(key, ct);
-        if (cached is not null)
-            return cached;
-
-        List<ChatEmote> mapped = [];
-        string? cursor = null;
-        int page = 0;
-
-        do
-        {
-            Result<TwitchPage<TwitchUserEmote>> fetched =
-                await _assets.GetUserEmotesAsOperatorAsync(
-                    operatorUserId,
-                    broadcasterTwitchId,
-                    cursor,
-                    ct
-                );
-            if (fetched.IsFailure)
-            {
-                _logger.LogDebug(
-                    "ChatEmoteCatalogue: Twitch user emotes fetch failed for operator {OperatorUserId}, omitting",
-                    operatorUserId
-                );
-                return [];
-            }
-
-            mapped.AddRange(fetched.Value.Items.Select(TwitchEmoteMapper.FromUser));
-
-            cursor = fetched.Value.NextCursor;
-            page++;
-        } while (cursor is not null && page < MaxUserEmotePages);
-
-        if (cursor is not null)
-            _logger.LogWarning(
-                "ChatEmoteCatalogue: Twitch user emotes for operator {OperatorUserId} hit the {MaxPages}-page cap ({Emotes} emotes) and were TRUNCATED — raise MaxUserEmotePages; the operator is missing usable emotes from their picker",
-                operatorUserId,
-                MaxUserEmotePages,
-                MaxUserEmotePages * 100
-            );
-
-        await _cache.SetAsync<IReadOnlyList<ChatEmote>>(key, mapped, TwitchUserTtl, ct);
-        return mapped;
+        return await _personal.GetAsync(operatorUserId, operatorTwitchId, broadcasterTwitchId, ct);
     }
 
     // Dedup by code, CASE-SENSITIVE, first-wins. Emote codes are case-sensitive everywhere — Twitch "Kappa", and

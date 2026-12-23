@@ -66,7 +66,7 @@ public sealed class ChatBadgeResolverTests
         );
         services.AddScoped<ChatBadgeCacheWarmer>();
         ServiceProvider provider = services.BuildServiceProvider();
-        return new(cache, provider.GetRequiredService<IServiceScopeFactory>());
+        return new(ChatTestSets.Over(cache), provider.GetRequiredService<IServiceScopeFactory>());
     }
 
     private static ITwitchChatAssetsApi FailingAssets()

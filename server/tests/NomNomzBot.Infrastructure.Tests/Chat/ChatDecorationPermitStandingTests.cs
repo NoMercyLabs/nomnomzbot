@@ -411,7 +411,7 @@ public sealed class ChatDecorationPermitStandingTests
         return new(
             adapters,
             features,
-            cache,
+            ChatTestSets.Over(cache),
             users,
             roles,
             allowlist,

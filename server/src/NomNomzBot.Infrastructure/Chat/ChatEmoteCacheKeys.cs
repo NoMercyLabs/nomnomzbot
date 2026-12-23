@@ -58,6 +58,9 @@ internal static class ChatEmoteCacheKeys
     public static string TwitchUser(string twitchUserId, string? viewedTwitchChannelId) =>
         $"chat:emotes:{EmoteShape}:twitch:user:{twitchUserId}:channel:{viewedTwitchChannelId ?? "none"}";
 
+    /// <summary><c>{setKey}:fetched-at</c> — when a stored set was last read from its source.</summary>
+    public static string FetchedAt(string setKey) => $"{setKey}:fetched-at";
+
     /// <summary>
     /// <c>chat:emotes:twitch:owner:{twitchUserId}</c> — a Twitch emote owner's login and display name, fetched once per
     /// owner by the warm path so chat decoration never calls Helix.

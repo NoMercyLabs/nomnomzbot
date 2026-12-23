@@ -29,7 +29,7 @@ public sealed class ChatDecorationRulesCacheInvalidatorTests
         string key = $"chat:decoration:rules:{channel}";
         await cache.SetAsync(key, new HashSet<string> { "use_7tv" });
 
-        ChatDecorationRulesCacheInvalidator handler = new(cache);
+        ChatDecorationRulesCacheInvalidator handler = new(ChatTestSets.Over(cache));
         await handler.HandleAsync(
             new()
             {
@@ -52,7 +52,7 @@ public sealed class ChatDecorationRulesCacheInvalidatorTests
         HashSet<string> rules = ["use_7tv", "use_bttv", "use_ffz"];
         await cache.SetAsync(key, rules);
 
-        ChatDecorationRulesCacheInvalidator handler = new(cache);
+        ChatDecorationRulesCacheInvalidator handler = new(ChatTestSets.Over(cache));
         await handler.HandleAsync(
             new()
             {
@@ -70,7 +70,7 @@ public sealed class ChatDecorationRulesCacheInvalidatorTests
     public async Task A_platform_level_event_with_no_broadcaster_is_a_no_op()
     {
         FakeCache cache = new();
-        ChatDecorationRulesCacheInvalidator handler = new(cache);
+        ChatDecorationRulesCacheInvalidator handler = new(ChatTestSets.Over(cache));
 
         // Must not throw building a "chat:decoration:rules:00000000-0000-0000-0000-000000000000" key for a
         // platform-wide (non-tenant) event — it simply has nothing to invalidate.

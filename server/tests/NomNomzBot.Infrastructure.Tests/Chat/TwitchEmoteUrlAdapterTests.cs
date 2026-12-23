@@ -94,7 +94,7 @@ public sealed class TwitchEmoteUrlAdapterTests
             Fragments = [fragment],
         };
 
-        await new TwitchEmoteUrlAdapter(cache).DecorateAsync(context);
+        await new TwitchEmoteUrlAdapter(ChatTestSets.Over(cache)).DecorateAsync(context);
 
         return context.Fragments[0].Emote!;
     }
