@@ -14,6 +14,7 @@ using NomNomzBot.Application.Abstractions.Persistence;
 using NomNomzBot.Application.Common.Models;
 using NomNomzBot.Application.Notifications.Dtos;
 using NomNomzBot.Application.Notifications.Services;
+using NomNomzBot.Domain.Identity.Enums;
 using NomNomzBot.Domain.Moderation.Entities;
 using NomNomzBot.Domain.Moderation.Enums;
 using NomNomzBot.Domain.Moderation.Events;
@@ -132,7 +133,13 @@ public sealed class HeldChatMessageSource(IApplicationDbContext db) : IActionReq
     /// at all (such a hold stays its own single item).
     /// </summary>
     private static string? SourceUserKeyOf(ModerationQueueItem item) =>
-        item.TargetTwitchUserId ?? item.TargetUserId?.ToString() ?? item.TargetUsernameSnapshot;
+        item.TargetTwitchUserId switch
+        {
+            { } platformUserId when item.Provider != AuthEnums.Platform.Twitch =>
+                $"{item.Provider}:{platformUserId}",
+            { } twitchUserId => twitchUserId,
+            null => item.TargetUserId?.ToString() ?? item.TargetUsernameSnapshot,
+        };
 
     private async Task<List<ModerationQueueItem>> LoadPendingHoldsAsync(
         Guid channelId,

@@ -271,6 +271,7 @@ public sealed class VoiceBuiltin : IBuiltinCommand
         );
         Result<UserTtsVoiceDto> set = await _tts.SetOwnVoiceAsync(
             context.BroadcasterId,
+            context.TriggeringPlatform ?? AuthEnums.Platform.Twitch,
             context.TriggeringUserId,
             new() { VoiceId = pick.Id },
             ct
@@ -337,6 +338,7 @@ public sealed class VoiceBuiltin : IBuiltinCommand
     {
         Result<UserTtsVoiceDto?> own = await _tts.GetOwnVoiceAsync(
             context.BroadcasterId,
+            context.TriggeringPlatform ?? AuthEnums.Platform.Twitch,
             context.TriggeringUserId,
             ct
         );
@@ -376,6 +378,7 @@ public sealed class VoiceBuiltin : IBuiltinCommand
     {
         Result cleared = await _tts.ClearOwnVoiceAsync(
             context.BroadcasterId,
+            context.TriggeringPlatform ?? AuthEnums.Platform.Twitch,
             context.TriggeringUserId,
             ct
         );
@@ -584,6 +587,7 @@ public sealed class VoiceBuiltin : IBuiltinCommand
 
         Result<UserTtsVoiceDto> set = await _tts.SetOwnVoiceAsync(
             context.BroadcasterId,
+            context.TriggeringPlatform ?? AuthEnums.Platform.Twitch,
             context.TriggeringUserId,
             new() { VoiceId = pick.Id },
             ct
@@ -620,6 +624,7 @@ public sealed class VoiceBuiltin : IBuiltinCommand
     {
         Result<UserTtsVoiceDto> set = await _tts.SetUserVoiceAsync(
             context.BroadcasterId,
+            viewer.Provider,
             viewer.ProviderUserId,
             new() { VoiceId = pick.Id },
             ct

@@ -27,6 +27,7 @@ using NomNomzBot.Application.Tts.Dtos;
 using NomNomzBot.Application.Tts.Services;
 using NomNomzBot.Application.Widgets.Dtos;
 using NomNomzBot.Application.Widgets.Services;
+using NomNomzBot.Domain.Identity.Enums;
 
 namespace NomNomzBot.Api.Controllers.V1;
 
@@ -487,13 +488,15 @@ public class TtsConfigController : BaseController
     public async Task<IActionResult> GetUserVoice(
         string channelId,
         string userId,
-        CancellationToken ct
+        CancellationToken ct,
+        [FromQuery] string platform = AuthEnums.Platform.Twitch
     )
     {
         if (!Guid.TryParse(channelId, out Guid broadcasterId))
             return BadRequestResponse("Invalid channel id.");
         Result<UserTtsVoiceDto> result = await _ttsConfigService.GetUserVoiceAsync(
             broadcasterId,
+            platform,
             userId,
             ct
         );
@@ -508,13 +511,15 @@ public class TtsConfigController : BaseController
         string channelId,
         string userId,
         [FromBody] SetUserVoiceDto request,
-        CancellationToken ct
+        CancellationToken ct,
+        [FromQuery] string platform = AuthEnums.Platform.Twitch
     )
     {
         if (!Guid.TryParse(channelId, out Guid broadcasterId))
             return BadRequestResponse("Invalid channel id.");
         Result<UserTtsVoiceDto> result = await _ttsConfigService.SetUserVoiceAsync(
             broadcasterId,
+            platform,
             userId,
             request,
             ct
@@ -532,12 +537,18 @@ public class TtsConfigController : BaseController
     public async Task<IActionResult> ClearUserVoice(
         string channelId,
         string userId,
-        CancellationToken ct
+        CancellationToken ct,
+        [FromQuery] string platform = AuthEnums.Platform.Twitch
     )
     {
         if (!Guid.TryParse(channelId, out Guid broadcasterId))
             return BadRequestResponse("Invalid channel id.");
-        Result result = await _ttsConfigService.ClearUserVoiceAsync(broadcasterId, userId, ct);
+        Result result = await _ttsConfigService.ClearUserVoiceAsync(
+            broadcasterId,
+            platform,
+            userId,
+            ct
+        );
         return ResultResponse(result);
     }
 
@@ -558,6 +569,7 @@ public class TtsConfigController : BaseController
 
         Result<UserTtsVoiceDto?> result = await _ttsConfigService.GetOwnVoiceAsync(
             caller.BroadcasterId,
+            caller.Platform!,
             caller.ExternalUserId!,
             ct
         );
@@ -581,6 +593,7 @@ public class TtsConfigController : BaseController
 
         Result<UserTtsVoiceDto> result = await _ttsConfigService.SetOwnVoiceAsync(
             caller.BroadcasterId,
+            caller.Platform!,
             caller.ExternalUserId!,
             request,
             ct
@@ -602,6 +615,7 @@ public class TtsConfigController : BaseController
 
         Result result = await _ttsConfigService.ClearOwnVoiceAsync(
             caller.BroadcasterId,
+            caller.Platform!,
             caller.ExternalUserId!,
             ct
         );
@@ -636,20 +650,21 @@ public class TtsConfigController : BaseController
                 NotFoundResponse($"Connect your {provider} account to pick a voice.")
             );
 
-        return CallerVoice.Ok(broadcasterId, externalUserId);
+        return CallerVoice.Ok(broadcasterId, provider, externalUserId);
     }
 
     // The outcome of resolving the caller to their on-provider external id: either the ids to act on, or the
     // short-circuit error response to return unchanged.
     private readonly record struct CallerVoice(
         Guid BroadcasterId,
+        string? Platform,
         string? ExternalUserId,
         IActionResult? Error
     )
     {
-        public static CallerVoice Ok(Guid broadcasterId, string externalUserId) =>
-            new(broadcasterId, externalUserId, null);
+        public static CallerVoice Ok(Guid broadcasterId, string platform, string externalUserId) =>
+            new(broadcasterId, platform, externalUserId, null);
 
-        public static CallerVoice Fail(IActionResult error) => new(default, null, error);
+        public static CallerVoice Fail(IActionResult error) => new(default, null, null, error);
     }
 }

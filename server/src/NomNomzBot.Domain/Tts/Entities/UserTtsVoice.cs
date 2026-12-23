@@ -26,6 +26,10 @@ public class UserTtsVoice : BaseEntity, ITenantScoped
     [MaxLength(50)]
     public string UserId { get; set; } = null!;
 
+    /// <summary>The platform <see cref="UserId"/> belongs to; two platforms can hand out the same number.</summary>
+    [MaxLength(20)]
+    public string Provider { get; set; } = "twitch";
+
     [MaxLength(255)]
     public string VoiceId { get; set; } = null!;
 }

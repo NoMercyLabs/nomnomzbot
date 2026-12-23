@@ -23,6 +23,7 @@ public class ModerationQueueItemConfiguration : IEntityTypeConfiguration<Moderat
 
         builder.Property(e => e.BroadcasterId).IsRequired();
         builder.Property(e => e.TargetTwitchUserId).HasMaxLength(50);
+        builder.Property(e => e.Provider).IsRequired().HasMaxLength(20).HasDefaultValue("twitch");
         builder.Property(e => e.TargetUsernameSnapshot).HasMaxLength(50);
         builder.Property(e => e.AutoModMessageId).HasMaxLength(100);
         builder.Property(e => e.MessageContentSnapshot).HasMaxLength(500);

@@ -203,8 +203,10 @@ public sealed class TtsDispatchService : ITtsDispatchService
                     {
                         true => await ResolveVoiceAsync(
                             request.BroadcasterId,
-                            part.SpeakerTwitchUserId ?? request.RequestedByTwitchUserId,
-                            request.RequesterPlatform,
+                            new(
+                                part.SpeakerTwitchUserId ?? request.RequestedByTwitchUserId,
+                                request.RequesterPlatform
+                            ),
                             null,
                             config,
                             false,
@@ -253,8 +255,7 @@ public sealed class TtsDispatchService : ITtsDispatchService
                     return TtsPreparation.Skipped;
                 string? resolvedVoice = await ResolveVoiceAsync(
                     request.BroadcasterId,
-                    request.RequestedByTwitchUserId,
-                    request.RequesterPlatform,
+                    RequesterOf(request),
                     request.VoiceIdOverride,
                     config,
                     false,
@@ -519,8 +520,7 @@ public sealed class TtsDispatchService : ITtsDispatchService
 
         string? voiceId = await ResolveVoiceAsync(
             request.BroadcasterId,
-            request.RequestedByTwitchUserId,
-            request.RequesterPlatform,
+            RequesterOf(request),
             request.VoiceIdOverride,
             config,
             request.AssignVoiceIfMissing,
@@ -580,7 +580,7 @@ public sealed class TtsDispatchService : ITtsDispatchService
             config,
             spokenText,
             voiceId,
-            request.RequestedByTwitchUserId,
+            RequesterOf(request),
             wasCensored,
             wasModApproved: null,
             request.StreamId,
@@ -694,8 +694,7 @@ public sealed class TtsDispatchService : ITtsDispatchService
                 if (!resolvedVoices.TryGetValue((speaker, owner), out voiceId))
                     resolvedVoices[(speaker, owner)] = voiceId = await ResolveVoiceAsync(
                         request.BroadcasterId,
-                        owner,
-                        request.RequesterPlatform,
+                        new(owner, request.RequesterPlatform),
                         null,
                         config,
                         request.AssignVoiceIfMissing,
@@ -767,7 +766,7 @@ public sealed class TtsDispatchService : ITtsDispatchService
             config,
             spokenText,
             segments[0].VoiceId,
-            request.RequestedByTwitchUserId,
+            RequesterOf(request),
             wasCensored,
             wasModApproved: null,
             request.StreamId,
@@ -820,7 +819,7 @@ public sealed class TtsDispatchService : ITtsDispatchService
             configResult.Value,
             spokenText,
             entry.VoiceId,
-            entry.RequestedByTwitchUserId,
+            new(entry.RequestedByTwitchUserId, entry.RequesterPlatform),
             entry.WasCensored,
             wasModApproved: true,
             entry.StreamId,
@@ -994,6 +993,7 @@ public sealed class TtsDispatchService : ITtsDispatchService
             BroadcasterId = request.BroadcasterId,
             RequestedByUserId = request.RequestedByUserId,
             RequestedByTwitchUserId = request.RequestedByTwitchUserId,
+            RequesterPlatform = request.RequesterPlatform,
             RequestedByDisplayName = request.RequestedByDisplayName,
             OriginalText = originalText,
             CensoredText = wasCensored ? spokenText : null,
@@ -1021,6 +1021,7 @@ public sealed class TtsDispatchService : ITtsDispatchService
                 OriginalText = originalText,
                 WasCensored = wasCensored,
                 RequestedByTwitchUserId = request.RequestedByTwitchUserId,
+                RequesterPlatform = request.RequesterPlatform,
             },
             ct
         );
@@ -1195,7 +1196,7 @@ public sealed class TtsDispatchService : ITtsDispatchService
         double? ratePercent,
         double? pitchPercent,
         IReadOnlyList<TtsSegment>? segments,
-        string requestedByTwitchUserId,
+        TtsRequester requester,
         bool wasCensored,
         bool? wasModApproved,
         Guid? streamId,
@@ -1335,7 +1336,7 @@ public sealed class TtsDispatchService : ITtsDispatchService
             await RecordFailedClipAsync(
                 NewLedgerRow(
                     broadcasterId,
-                    requestedByTwitchUserId,
+                    requester,
                     provider,
                     selectedVoice,
                     text,
@@ -1432,7 +1433,7 @@ public sealed class TtsDispatchService : ITtsDispatchService
         TtsConfigDto config,
         string text,
         string voiceId,
-        string requestedByTwitchUserId,
+        TtsRequester requester,
         bool wasCensored,
         bool? wasModApproved,
         Guid? streamId,
@@ -1482,7 +1483,7 @@ public sealed class TtsDispatchService : ITtsDispatchService
                 config,
                 text,
                 voiceId,
-                requestedByTwitchUserId,
+                requester,
                 wasCensored,
                 wasModApproved,
                 streamId,
@@ -1505,7 +1506,7 @@ public sealed class TtsDispatchService : ITtsDispatchService
         TtsConfigDto config,
         string text,
         string voiceId,
-        string requestedByTwitchUserId,
+        TtsRequester requester,
         bool wasCensored,
         bool? wasModApproved,
         Guid? streamId,
@@ -1525,7 +1526,7 @@ public sealed class TtsDispatchService : ITtsDispatchService
         if (metered && !await TtsMonthlyAllowance.FitsAsync(_usage, broadcasterId, text.Length, ct))
             return await PublishRejectAsync(
                 broadcasterId,
-                requestedByTwitchUserId,
+                requester,
                 "monthly_limit",
                 "This channel has used its TTS characters for this month.",
                 "QUOTA_EXCEEDED",
@@ -1566,7 +1567,7 @@ public sealed class TtsDispatchService : ITtsDispatchService
                 ratePercent,
                 pitchPercent,
                 segments,
-                requestedByTwitchUserId,
+                requester,
                 wasCensored,
                 wasModApproved,
                 streamId,
@@ -1607,7 +1608,7 @@ public sealed class TtsDispatchService : ITtsDispatchService
                     await RecordFailedClipAsync(
                         NewLedgerRow(
                             broadcasterId,
-                            requestedByTwitchUserId,
+                            requester,
                             config.DefaultProvider,
                             voiceId,
                             text,
@@ -1620,7 +1621,7 @@ public sealed class TtsDispatchService : ITtsDispatchService
                     );
                 return await PublishRejectAsync(
                     broadcasterId,
-                    requestedByTwitchUserId,
+                    requester,
                     (synthesized.ErrorCode == "BYOK_UNAVAILABLE") switch
                     {
                         true => "byok_unavailable",
@@ -1644,7 +1645,7 @@ public sealed class TtsDispatchService : ITtsDispatchService
             await RecordFailedClipAsync(
                 NewLedgerRow(
                     broadcasterId,
-                    requestedByTwitchUserId,
+                    requester,
                     synth.Provider,
                     synth.VoiceId,
                     text,
@@ -1657,7 +1658,7 @@ public sealed class TtsDispatchService : ITtsDispatchService
             );
             return await PublishRejectAsync(
                 broadcasterId,
-                requestedByTwitchUserId,
+                requester,
                 "synthesis_failed",
                 "The TTS provider returned no audio.",
                 "SERVICE_UNAVAILABLE",
@@ -1686,7 +1687,7 @@ public sealed class TtsDispatchService : ITtsDispatchService
 
         TtsUsageRecord usage = NewLedgerRow(
             broadcasterId,
-            requestedByTwitchUserId,
+            requester,
             synth.Provider,
             synth.VoiceId,
             text,
@@ -1736,7 +1737,8 @@ public sealed class TtsDispatchService : ITtsDispatchService
                 Provider = synth.Provider,
                 CharacterCount = text.Length,
                 DurationMs = synth.DurationMs,
-                RequestedByTwitchUserId = requestedByTwitchUserId,
+                RequestedByTwitchUserId = requester.UserId,
+                RequesterPlatform = requester.Platform,
                 DispatchMode = config.Mode == "byok" ? "byok" : "self_host",
                 ContentHash = null,
                 AudioUrl = dataUri,
@@ -1791,7 +1793,7 @@ public sealed class TtsDispatchService : ITtsDispatchService
 
     private TtsUsageRecord NewLedgerRow(
         Guid broadcasterId,
-        string requestedByTwitchUserId,
+        TtsRequester requester,
         string provider,
         string voiceId,
         string text,
@@ -1804,7 +1806,8 @@ public sealed class TtsDispatchService : ITtsDispatchService
         new()
         {
             BroadcasterId = broadcasterId,
-            UserId = requestedByTwitchUserId,
+            UserId = requester.UserId,
+            RequesterPlatform = requester.Platform,
             CharacterCount = text.Length,
             Provider = provider,
             VoiceId = voiceId,
@@ -1852,6 +1855,7 @@ public sealed class TtsDispatchService : ITtsDispatchService
         return await _db.TtsUsageRecords.AnyAsync(
             u =>
                 u.BroadcasterId == request.BroadcasterId
+                && u.RequesterPlatform == request.RequesterPlatform
                 && u.UserId == request.RequestedByTwitchUserId
                 && !u.Failed
                 && u.OccurredAt > windowStart,
@@ -1903,8 +1907,7 @@ public sealed class TtsDispatchService : ITtsDispatchService
 
         string? voiceId = await ResolveVoiceAsync(
             broadcasterId,
-            requestedByTwitchUserId,
-            AuthEnums.Platform.Twitch,
+            new(requestedByTwitchUserId, AuthEnums.Platform.Twitch),
             voiceIdOverride,
             configResult.Value,
             assignVoiceIfMissing: false,
@@ -1920,8 +1923,7 @@ public sealed class TtsDispatchService : ITtsDispatchService
 
     private async Task<string?> ResolveVoiceAsync(
         Guid broadcasterId,
-        string requestedByTwitchUserId,
-        string requesterPlatform,
+        TtsRequester requester,
         string? voiceIdOverride,
         TtsConfigDto config,
         bool assignVoiceIfMissing,
@@ -1932,14 +1934,9 @@ public sealed class TtsDispatchService : ITtsDispatchService
         if (!string.IsNullOrWhiteSpace(voiceIdOverride))
             return voiceIdOverride;
 
-        if (speaker == TtsSpeaker.Viewer && !string.IsNullOrWhiteSpace(requestedByTwitchUserId))
+        if (speaker == TtsSpeaker.Viewer && !string.IsNullOrWhiteSpace(requester.UserId))
         {
-            string? userVoice = await _db
-                .UserTtsVoices.Where(v =>
-                    v.BroadcasterId == broadcasterId && v.UserId == requestedByTwitchUserId
-                )
-                .Select(v => v.VoiceId)
-                .FirstOrDefaultAsync(ct);
+            string? userVoice = await SavedVoiceAsync(broadcasterId, requester, ct);
             if (!string.IsNullOrWhiteSpace(userVoice))
                 return userVoice;
 
@@ -1947,8 +1944,7 @@ public sealed class TtsDispatchService : ITtsDispatchService
             {
                 string? assigned = await AssignFirstVoiceAsync(
                     broadcasterId,
-                    requestedByTwitchUserId,
-                    requesterPlatform,
+                    requester,
                     config.DefaultProvider,
                     ct
                 );
@@ -1973,8 +1969,7 @@ public sealed class TtsDispatchService : ITtsDispatchService
     /// </summary>
     private async Task<string?> AssignFirstVoiceAsync(
         Guid broadcasterId,
-        string requestedByTwitchUserId,
-        string requesterPlatform,
+        TtsRequester requester,
         string voiceProvider,
         CancellationToken ct
     )
@@ -1983,7 +1978,7 @@ public sealed class TtsDispatchService : ITtsDispatchService
         List<TtsVoice> catalogue = await _db
             .TtsVoices.Where(v => v.Provider.ToLower() == providerLower)
             .ToListAsync(ct);
-        User? viewer = await _db.UsersOnPlatform(requesterPlatform, requestedByTwitchUserId)
+        User? viewer = await _db.UsersOnPlatform(requester.Platform, requester.UserId)
             .Include(u => u.Pronoun)
             .Include(u => u.AltPronoun)
             .FirstOrDefaultAsync(ct);
@@ -2000,7 +1995,8 @@ public sealed class TtsDispatchService : ITtsDispatchService
         UserTtsVoice row = new()
         {
             BroadcasterId = broadcasterId,
-            UserId = requestedByTwitchUserId,
+            Provider = requester.Platform,
+            UserId = requester.UserId,
             VoiceId = chosen,
         };
         _db.UserTtsVoices.Add(row);
@@ -2012,14 +2008,26 @@ public sealed class TtsDispatchService : ITtsDispatchService
         catch (DbUpdateException)
         {
             _db.UserTtsVoices.Remove(row);
-            return await _db
-                .UserTtsVoices.Where(v =>
-                    v.BroadcasterId == broadcasterId && v.UserId == requestedByTwitchUserId
-                )
-                .Select(v => v.VoiceId)
-                .FirstOrDefaultAsync(ct);
+            return await SavedVoiceAsync(broadcasterId, requester, ct);
         }
     }
+
+    private Task<string?> SavedVoiceAsync(
+        Guid broadcasterId,
+        TtsRequester requester,
+        CancellationToken ct
+    ) =>
+        _db
+            .UserTtsVoices.Where(v =>
+                v.BroadcasterId == broadcasterId
+                && v.Provider == requester.Platform
+                && v.UserId == requester.UserId
+            )
+            .Select(v => (string?)v.VoiceId)
+            .FirstOrDefaultAsync(ct);
+
+    private static TtsRequester RequesterOf(TtsSpeakRequest request) =>
+        new(request.RequestedByTwitchUserId, request.RequesterPlatform);
 
     private Task<Result<TtsDispatchOutcome>> RejectRequestAsync(
         TtsSpeakRequest request,
@@ -2030,7 +2038,7 @@ public sealed class TtsDispatchService : ITtsDispatchService
     ) =>
         PublishRejectAsync(
             request.BroadcasterId,
-            request.RequestedByTwitchUserId,
+            RequesterOf(request),
             reason,
             message,
             errorCode,
@@ -2039,7 +2047,7 @@ public sealed class TtsDispatchService : ITtsDispatchService
 
     private async Task<Result<TtsDispatchOutcome>> PublishRejectAsync(
         Guid broadcasterId,
-        string requestedByTwitchUserId,
+        TtsRequester requester,
         string reason,
         string message,
         string errorCode,
@@ -2051,7 +2059,8 @@ public sealed class TtsDispatchService : ITtsDispatchService
             {
                 BroadcasterId = broadcasterId,
                 Reason = reason,
-                RequestedByTwitchUserId = requestedByTwitchUserId,
+                RequestedByTwitchUserId = requester.UserId,
+                RequesterPlatform = requester.Platform,
             },
             ct
         );

@@ -25,9 +25,13 @@ public class Record : SoftDeletableEntity, ITenantScoped
 
     public string Data { get; set; } = null!;
 
-    // Twitch user id (string) — a first-class indexed attribute, NOT an FK to Users.Id.
+    // Platform user id (string) — a first-class indexed attribute, NOT an FK to Users.Id.
     [MaxLength(50)]
     public string UserId { get; set; } = null!;
+
+    /// <summary>The platform <see cref="UserId"/> belongs to; two platforms can hand out the same number.</summary>
+    [MaxLength(20)]
+    public string Provider { get; set; } = "twitch";
 
     [ForeignKey(nameof(BroadcasterId))]
     public virtual Channel Channel { get; set; } = null!;

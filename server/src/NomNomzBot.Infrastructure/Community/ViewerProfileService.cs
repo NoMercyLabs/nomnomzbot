@@ -481,6 +481,7 @@ public sealed class ViewerProfileService(
         {
             Result<UserTtsVoiceDto> voiceResult = await tts.GetUserVoiceAsync(
                 broadcasterId,
+                AuthEnums.Platform.Twitch,
                 user.TwitchUserId,
                 ct
             );

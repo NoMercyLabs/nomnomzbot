@@ -20,6 +20,7 @@ using NomNomzBot.Domain.Moderation.SpamDefense;
 using NomNomzBot.Domain.Music.Interfaces;
 using NomNomzBot.Domain.Platform.Interfaces;
 using NomNomzBot.Domain.Tts.Events;
+using NomNomzBot.Infrastructure.Identity;
 
 namespace NomNomzBot.Api.Hubs.Broadcasters;
 
@@ -128,7 +129,11 @@ public sealed class TtsSpeakBroadcastHandler(
             new TtsSpeakWidgetPayload(
                 @event.Text,
                 @event.VoiceId,
-                await DisplayNameOfAsync(@event.RequestedByTwitchUserId, cancellationToken),
+                await DisplayNameOfAsync(
+                    @event.RequesterPlatform,
+                    @event.RequestedByTwitchUserId,
+                    cancellationToken
+                ),
                 @event.DurationMs,
                 AudioUrl: null
             ),
@@ -160,13 +165,16 @@ public sealed class TtsSpeakBroadcastHandler(
 
     private static string? NullIfEmpty(string value) => value.Length == 0 ? null : value;
 
-    private async Task<string> DisplayNameOfAsync(string? twitchUserId, CancellationToken ct)
+    private async Task<string> DisplayNameOfAsync(
+        string platform,
+        string? platformUserId,
+        CancellationToken ct
+    )
     {
-        if (string.IsNullOrEmpty(twitchUserId))
+        if (string.IsNullOrEmpty(platformUserId))
             return "";
-        string? name = await db
-            .Users.AsNoTracking()
-            .Where(u => u.TwitchUserId == twitchUserId)
+        string? name = await db.UsersOnPlatform(platform, platformUserId)
+            .AsNoTracking()
             .Select(u => u.DisplayName)
             .FirstOrDefaultAsync(ct);
         return name ?? "";

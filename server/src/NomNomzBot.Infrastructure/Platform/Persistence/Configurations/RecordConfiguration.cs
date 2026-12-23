@@ -32,6 +32,7 @@ public class RecordConfiguration : IEntityTypeConfiguration<Record>
         builder.Property(e => e.Data).IsRequired();
 
         builder.Property(e => e.UserId).IsRequired().HasMaxLength(50);
+        builder.Property(e => e.Provider).IsRequired().HasMaxLength(20).HasDefaultValue("twitch");
 
         builder
             .HasOne(e => e.Channel)

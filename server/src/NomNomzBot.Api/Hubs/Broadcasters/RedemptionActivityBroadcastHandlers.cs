@@ -12,6 +12,7 @@
 using NomNomzBot.Api.Hubs.Dtos;
 using NomNomzBot.Application.Abstractions.Persistence;
 using NomNomzBot.Application.Moderation.Services;
+using NomNomzBot.Domain.Identity.Enums;
 using NomNomzBot.Domain.Platform.Interfaces;
 using NomNomzBot.Domain.Rewards.Events;
 
@@ -270,7 +271,12 @@ internal static class RedemptionActivityText
         if (enricher is null)
             return null;
 
-        HubUserEnrichment? enrichment = await enricher.EnrichAsync(broadcasterId, userId, ct);
+        HubUserEnrichment? enrichment = await enricher.EnrichAsync(
+            broadcasterId,
+            AuthEnums.Platform.Twitch,
+            userId,
+            ct
+        );
         return enrichment?.Color;
     }
 }

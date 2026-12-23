@@ -52,6 +52,7 @@ public sealed class UserBannedBroadcastHandler : IEventHandler<UserBannedEvent>
 
         HubUserEnrichment? enrichment = await _enricher.EnrichAsync(
             @event.BroadcasterId,
+            @event.Provider,
             @event.TargetUserId,
             ct
         );
@@ -122,6 +123,7 @@ public sealed class UserTimedOutBroadcastHandler : IEventHandler<UserTimedOutEve
 
         HubUserEnrichment? enrichment = await _enricher.EnrichAsync(
             @event.BroadcasterId,
+            @event.Provider,
             @event.TargetUserId,
             ct
         );
@@ -192,6 +194,7 @@ public sealed class UserUnbannedBroadcastHandler : IEventHandler<UserUnbannedEve
 
         HubUserEnrichment? enrichment = await _enricher.EnrichAsync(
             @event.BroadcasterId,
+            AuthEnums.Platform.Twitch,
             @event.TargetUserId,
             ct
         );

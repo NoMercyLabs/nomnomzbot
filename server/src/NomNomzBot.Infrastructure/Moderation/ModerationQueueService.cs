@@ -115,6 +115,7 @@ public sealed class ModerationQueueService : IModerationQueueService
             Source = source,
             Status = ModerationQueueStatus.Pending,
             TargetUserId = targetUserId,
+            Provider = provider,
             TargetTwitchUserId = twitchUserId,
             TargetUsernameSnapshot = username,
             AutoModMessageId = autoModMessageId,
@@ -144,21 +145,6 @@ public sealed class ModerationQueueService : IModerationQueueService
         return Result.Success(item.Id);
     }
 
-    /// <summary>
-    /// The row keeps the sender's raw platform id. When the resolved person does not hold it as their Twitch id,
-    /// a Twitch ban or timeout would hit a stranger with the same number.
-    /// </summary>
-    private Task<bool> IsSenderFromAnotherPlatformAsync(
-        ModerationQueueItem item,
-        CancellationToken cancellationToken
-    ) =>
-        _db.Users.AnyAsync(
-            user =>
-                user.Id == item.TargetUserId
-                && (user.TwitchUserId == null || user.TwitchUserId != item.TargetTwitchUserId),
-            cancellationToken
-        );
-
     public async Task<Result<Guid>> EnqueueFlagAsync(
         Guid broadcasterId,
         ModerationQueueSource source,
@@ -166,7 +152,8 @@ public sealed class ModerationQueueService : IModerationQueueService
         string twitchUserId,
         string? username,
         string reason,
-        CancellationToken cancellationToken = default
+        CancellationToken cancellationToken = default,
+        string provider = AuthEnums.Platform.Twitch
     )
     {
         Guid existing = await _db
@@ -187,6 +174,7 @@ public sealed class ModerationQueueService : IModerationQueueService
             Source = source,
             Status = ModerationQueueStatus.Pending,
             TargetUserId = targetUserId,
+            Provider = provider,
             TargetTwitchUserId = twitchUserId,
             TargetUsernameSnapshot = username,
             MessageContentSnapshot = Truncate(reason, 500),
@@ -387,7 +375,8 @@ public sealed class ModerationQueueService : IModerationQueueService
                 "This held message has no sender to act on.",
                 "VALIDATION_FAILED"
             );
-        if (followUp != "none" && await IsSenderFromAnotherPlatformAsync(item, cancellationToken))
+        // A Twitch ban or timeout would hit a stranger who has the same number there.
+        if (followUp != "none" && item.Provider != AuthEnums.Platform.Twitch)
             return Result.Failure<ResolveModerationQueueItemResultDto>(
                 "This sender is not on Twitch, so a timeout or ban from the queue cannot reach them.",
                 "VALIDATION_FAILED"

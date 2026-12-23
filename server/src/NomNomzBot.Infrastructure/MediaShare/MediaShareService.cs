@@ -58,7 +58,8 @@ public sealed class MediaShareService : IMediaShareService
         Guid broadcasterId,
         Guid requesterUserId,
         SubmitMediaRequest request,
-        CancellationToken ct = default
+        CancellationToken ct = default,
+        string requesterPlatform = AuthEnums.Platform.Twitch
     )
     {
         MediaShareConfig config =
@@ -168,6 +169,7 @@ public sealed class MediaShareService : IMediaShareService
             BroadcasterId = broadcasterId,
             RequesterUserId = requesterUserId,
             RequesterTwitchUserId = HashViewer(requesterUserId),
+            Provider = requesterPlatform,
             SourceType = media.SourceType,
             SourceUrl = request.Url.Trim(),
             MediaRef = media.MediaRef,

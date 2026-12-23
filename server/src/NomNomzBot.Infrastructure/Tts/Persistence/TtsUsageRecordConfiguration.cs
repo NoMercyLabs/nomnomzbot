@@ -24,6 +24,11 @@ public class TtsUsageRecordConfiguration : IEntityTypeConfiguration<TtsUsageReco
         builder.Property(e => e.BroadcasterId).IsRequired();
 
         builder.Property(e => e.UserId).IsRequired().HasMaxLength(50);
+        builder
+            .Property(e => e.RequesterPlatform)
+            .IsRequired()
+            .HasMaxLength(20)
+            .HasDefaultValue("twitch");
 
         builder.Property(e => e.CharacterCount).IsRequired();
 

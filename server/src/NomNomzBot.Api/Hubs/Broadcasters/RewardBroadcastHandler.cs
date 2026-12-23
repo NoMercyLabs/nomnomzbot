@@ -77,6 +77,7 @@ public sealed class RewardRedeemedBroadcastHandler : IEventHandler<RewardRedeeme
 
         HubUserEnrichment? enrichment = await _enricher.EnrichAsync(
             @event.BroadcasterId,
+            AuthEnums.Platform.Twitch,
             @event.UserId,
             ct
         );

@@ -138,6 +138,7 @@ public sealed class ShoutoutReceivedBroadcastHandler : IEventHandler<ShoutoutRec
 
         HubUserEnrichment? enrichment = await _enricher.EnrichAsync(
             @event.BroadcasterId,
+            AuthEnums.Platform.Twitch,
             @event.FromBroadcasterId,
             ct
         );

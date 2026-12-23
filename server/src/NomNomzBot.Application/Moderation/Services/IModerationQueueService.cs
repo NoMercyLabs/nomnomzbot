@@ -54,7 +54,8 @@ public interface IModerationQueueService
         string twitchUserId,
         string? username,
         string reason,
-        CancellationToken cancellationToken = default
+        CancellationToken cancellationToken = default,
+        string provider = AuthEnums.Platform.Twitch
     );
 
     /// <summary>

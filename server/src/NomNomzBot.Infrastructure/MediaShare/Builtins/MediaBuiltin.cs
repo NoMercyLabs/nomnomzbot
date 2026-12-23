@@ -16,6 +16,7 @@ using NomNomzBot.Application.Identity.Dtos;
 using NomNomzBot.Application.Identity.Services;
 using NomNomzBot.Application.MediaShare.Dtos;
 using NomNomzBot.Application.MediaShare.Services;
+using NomNomzBot.Domain.Identity.Enums;
 using NomNomzBot.Infrastructure.Identity;
 
 namespace NomNomzBot.Infrastructure.MediaShare.Builtins;
@@ -81,7 +82,8 @@ public sealed class MediaBuiltin : IBuiltinCommand
             context.BroadcasterId,
             viewerUserId,
             new(url) { ApproveWithoutReview = context.RoleLevel >= ModeratorLevel },
-            ct
+            ct,
+            context.TriggeringPlatform ?? AuthEnums.Platform.Twitch
         );
         return result.IsFailure switch
         {

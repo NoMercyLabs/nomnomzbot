@@ -11,6 +11,7 @@
 
 using NomNomzBot.Application.Contracts.Twitch;
 using NomNomzBot.Domain.Commands.ValueObjects;
+using NomNomzBot.Domain.Identity.Enums;
 
 namespace NomNomzBot.Application.Abstractions.Pipeline;
 
@@ -31,5 +32,6 @@ public sealed record QueuedShoutout(
     Guid? ActorUserId = null,
     DateTimeOffset? NotBefore = null,
     BindingTarget? Response = null,
-    IReadOnlyDictionary<string, string>? ResponseVariables = null
+    IReadOnlyDictionary<string, string>? ResponseVariables = null,
+    string TriggeredByPlatform = AuthEnums.Platform.Twitch
 );

@@ -19,6 +19,7 @@ using NomNomzBot.Application.Abstractions.Pipeline;
 using NomNomzBot.Application.Common.Interfaces;
 using NomNomzBot.Application.Contracts.Security;
 using NomNomzBot.Domain.Platform.Interfaces;
+using NomNomzBot.Infrastructure.Identity;
 
 namespace NomNomzBot.Infrastructure.Stream;
 
@@ -271,9 +272,7 @@ public sealed class ShoutoutQueueWorker : BackgroundService
             return OutboundSanction.UserAction(ShoutoutActionKey, actorUserId);
 
         IApplicationDbContext db = services.GetRequiredService<IApplicationDbContext>();
-        Guid? actor = await db
-            .Users.AsNoTracking()
-            .Where(u => u.TwitchUserId == item.TriggeredByUserId)
+        Guid? actor = await db.UsersOnPlatform(item.TriggeredByPlatform, item.TriggeredByUserId)
             .Select(u => (Guid?)u.Id)
             .FirstOrDefaultAsync(cancellationToken);
         return OutboundSanction.UserAction(ShoutoutActionKey, actor);

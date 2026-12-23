@@ -12,6 +12,7 @@
 using NomNomzBot.Application.Abstractions.Pipeline;
 using NomNomzBot.Application.Common.Models;
 using NomNomzBot.Domain.CustomCode.Enums;
+using NomNomzBot.Domain.Identity.Enums;
 
 namespace NomNomzBot.Application.Contracts.CustomCode;
 
@@ -128,7 +129,8 @@ public sealed record ScriptInvocation(
     string TriggeredByDisplayName,
     IReadOnlyList<string> Args,
     IReadOnlyDictionary<string, string> Variables,
-    ScriptReplyTarget? ReplyTo = null
+    ScriptReplyTarget? ReplyTo = null,
+    string TriggeredByPlatform = AuthEnums.Platform.Twitch
 );
 
 /// <summary>The chat message a script's <c>chat.reply</c> answers, and who wrote it (for the @mention fallback).</summary>

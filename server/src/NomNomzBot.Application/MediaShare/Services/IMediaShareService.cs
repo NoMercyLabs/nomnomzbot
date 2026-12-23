@@ -11,6 +11,7 @@
 
 using NomNomzBot.Application.Common.Models;
 using NomNomzBot.Application.MediaShare.Dtos;
+using NomNomzBot.Domain.Identity.Enums;
 
 namespace NomNomzBot.Application.MediaShare.Services;
 
@@ -30,7 +31,8 @@ public interface IMediaShareService
         Guid broadcasterId,
         Guid requesterUserId,
         SubmitMediaRequest request,
-        CancellationToken ct = default
+        CancellationToken ct = default,
+        string requesterPlatform = AuthEnums.Platform.Twitch
     );
 
     /// <summary>Approve a pending item → approved, appended to the play order.</summary>

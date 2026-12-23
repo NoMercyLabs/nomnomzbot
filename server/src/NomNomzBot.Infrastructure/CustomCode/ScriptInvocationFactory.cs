@@ -32,6 +32,7 @@ public static class ScriptInvocationFactory
     public static ScriptInvocation Create(
         string executionId,
         string triggeredByUserId,
+        string triggeredByPlatform,
         string triggeredByDisplayName,
         IReadOnlyList<string> args,
         IReadOnlyDictionary<string, string> variables,
@@ -44,6 +45,7 @@ public static class ScriptInvocationFactory
             triggeredByDisplayName,
             args,
             new Dictionary<string, string>(variables),
-            string.IsNullOrEmpty(messageId) ? null : new ScriptReplyTarget(messageId, chatName)
+            string.IsNullOrEmpty(messageId) ? null : new ScriptReplyTarget(messageId, chatName),
+            TriggeredByPlatform: triggeredByPlatform
         );
 }

@@ -39,6 +39,9 @@ public sealed class TtsUtteranceDispatchedEvent : DomainEventBase
     /// <summary>The requesting viewer's raw platform id (empty for a system/timer-triggered utterance).</summary>
     public required string RequestedByTwitchUserId { get; init; }
 
+    /// <summary>The platform the requester's id belongs to: <c>twitch</c>, <c>kick</c> or <c>youtube</c>.</summary>
+    public string RequesterPlatform { get; init; } = "twitch";
+
     /// <summary>Which dispatch plane carried the utterance (tts.md §3.4): <c>self_host</c> | <c>byok</c>.</summary>
     public required string DispatchMode { get; init; }
 
@@ -80,6 +83,9 @@ public sealed class TtsUtteranceRejectedEvent : DomainEventBase
 
     /// <summary>The Twitch user id of the viewer who asked for the speech, a number as text.</summary>
     public required string RequestedByTwitchUserId { get; init; }
+
+    /// <summary>The platform the requester's id belongs to: <c>twitch</c>, <c>kick</c> or <c>youtube</c>.</summary>
+    public string RequesterPlatform { get; init; } = "twitch";
 }
 
 /// <summary>
@@ -100,6 +106,9 @@ public sealed class TtsUtteranceQueuedEvent : DomainEventBase
 
     /// <summary>The Twitch user id of the viewer who asked for the speech, a number as text.</summary>
     public required string RequestedByTwitchUserId { get; init; }
+
+    /// <summary>The platform the requester's id belongs to: <c>twitch</c>, <c>kick</c> or <c>youtube</c>.</summary>
+    public string RequesterPlatform { get; init; } = "twitch";
 }
 
 /// <summary>

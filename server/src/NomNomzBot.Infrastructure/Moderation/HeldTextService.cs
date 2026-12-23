@@ -127,25 +127,23 @@ public sealed partial class HeldTextService : IHeldTextService
         DateTime from,
         DateTime to,
         CancellationToken ct
-    ) => (
+    ) =>
+        (
             await _db
                 .ModerationQueueItems.AsNoTracking()
                 .Where(i =>
                     i.BroadcasterId == broadcasterId
                     && i.TargetTwitchUserId == twitchUserId
+                    && i.Provider == AuthEnums.Platform.Twitch
                     && i.CreatedAt >= from
                     && i.CreatedAt <= to
-                    // The queue has no platform column: a line of a person who holds this number on another
-                    // platform is not this viewer's line.
-                    && !_db.UserIdentities.Any(identity =>
-                        identity.UserId == i.TargetUserId
-                        && identity.Provider != AuthEnums.Platform.Twitch
-                        && identity.ProviderUserId == twitchUserId
-                    )
                 )
                 .Select(i => new { i.Status, i.MessageContentSnapshot })
                 .ToListAsync(ct)
-        ).Where(i => Normalize(i.MessageContentSnapshot) == wanted).Select(i => i.Status).ToList();
+        )
+            .Where(i => Normalize(i.MessageContentSnapshot) == wanted)
+            .Select(i => i.Status)
+            .ToList();
 
     private static string Normalize(string? text) =>
         WhitespaceRun().Replace(text ?? string.Empty, " ").Trim();

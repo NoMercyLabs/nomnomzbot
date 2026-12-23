@@ -9,6 +9,7 @@
 //  SPDX-License-Identifier: PolyForm-Noncommercial-1.0.0
 // -----------------------------------------------------------------------------
 
+using Microsoft.EntityFrameworkCore;
 using NomNomzBot.Application.Abstractions.Persistence;
 using NomNomzBot.Domain.Identity.Entities;
 using NomNomzBot.Domain.Identity.Enums;
@@ -19,7 +20,7 @@ namespace NomNomzBot.Infrastructure.Identity;
 /// Finds the person behind an id a platform sent. Two platforms can hand out the same number, so the id
 /// only names a person together with its platform.
 /// </summary>
-internal static class PlatformUserQueries
+public static class PlatformUserQueries
 {
     public static IQueryable<User> UsersOnPlatform(
         this IApplicationDbContext db,
@@ -37,5 +38,43 @@ internal static class PlatformUserQueries
                 && identity.ProviderUserId == externalId
             )
         );
+    }
+
+    /// <summary>
+    /// The holders of many ids on one platform, keyed by that id. An id nobody holds is absent.
+    /// <paramref name="people"/> is the user query to read from, so a caller can include what it shows.
+    /// </summary>
+    public static async Task<Dictionary<string, User>> HoldersOnPlatformAsync(
+        this IApplicationDbContext db,
+        IQueryable<User> people,
+        string provider,
+        IReadOnlyList<string> externalIds,
+        CancellationToken ct = default
+    )
+    {
+        Dictionary<string, User> holders = new(StringComparer.Ordinal);
+        if (provider == AuthEnums.Platform.Twitch)
+        {
+            List<User> onTwitch = await people
+                .Where(user => user.TwitchUserId != null && externalIds.Contains(user.TwitchUserId))
+                .ToListAsync(ct);
+            foreach (User user in onTwitch)
+                holders[user.TwitchUserId!] = user;
+            return holders;
+        }
+
+        List<UserIdentity> accounts = await db
+            .UserIdentities.Where(identity =>
+                identity.Provider == provider && externalIds.Contains(identity.ProviderUserId)
+            )
+            .ToListAsync(ct);
+        List<Guid> holderIds = [.. accounts.Select(account => account.UserId)];
+        Dictionary<Guid, User> found = await people
+            .Where(user => holderIds.Contains(user.Id))
+            .ToDictionaryAsync(user => user.Id, ct);
+        foreach (UserIdentity account in accounts)
+            if (found.TryGetValue(account.UserId, out User? holder))
+                holders[account.ProviderUserId] = holder;
+        return holders;
     }
 }

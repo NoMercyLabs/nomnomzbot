@@ -44,6 +44,10 @@ public class ModerationQueueItem : SoftDeletableEntity, ITenantScoped
     [MaxLength(50)]
     public string? TargetTwitchUserId { get; set; }
 
+    /// <summary>The platform <see cref="TargetTwitchUserId"/> belongs to.</summary>
+    [MaxLength(20)]
+    public string Provider { get; set; } = "twitch";
+
     [MaxLength(50)]
     public string? TargetUsernameSnapshot { get; set; }
 

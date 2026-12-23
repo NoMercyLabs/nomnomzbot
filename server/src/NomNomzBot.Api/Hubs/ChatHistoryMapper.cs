@@ -16,6 +16,7 @@ using NomNomzBot.Application.Chat.Decoration;
 using NomNomzBot.Application.Chat.Services;
 using NomNomzBot.Domain.Chat.Entities;
 using NomNomzBot.Domain.Chat.Events;
+using NomNomzBot.Domain.Identity.Enums;
 
 namespace NomNomzBot.Api.Hubs;
 
@@ -57,8 +58,13 @@ public static class ChatHistoryMapper
         await enricher.PrimeAsync(
             broadcasterId,
             rows.Where(row => row.Kind == "message")
-                .SelectMany(row => new[] { row.UserId, row.SourceChannelId })
-                .OfType<string>(),
+                .SelectMany(row =>
+                    new[]
+                    {
+                        (row.Provider, row.UserId),
+                        (AuthEnums.Platform.Twitch, row.SourceChannelId ?? string.Empty),
+                    }
+                ),
             ct
         );
 
@@ -79,6 +85,7 @@ public static class ChatHistoryMapper
             );
             HubUserEnrichment? enrichment = await enricher.EnrichAsync(
                 broadcasterId,
+                row.Provider,
                 row.UserId,
                 ct
             );
@@ -88,7 +95,12 @@ public static class ChatHistoryMapper
             HubUserEnrichment? sourceChannel = string.IsNullOrEmpty(row.SourceChannelId) switch
             {
                 true => null,
-                false => await enricher.EnrichAsync(broadcasterId, row.SourceChannelId, ct),
+                false => await enricher.EnrichAsync(
+                    broadcasterId,
+                    AuthEnums.Platform.Twitch,
+                    row.SourceChannelId,
+                    ct
+                ),
             };
 
             // The same audience split as the hints: no hint service means a viewer or an overlay.

@@ -644,12 +644,13 @@ public class TtsConfigService : ITtsConfigService
 
     public async Task<Result<UserTtsVoiceDto>> GetUserVoiceAsync(
         Guid broadcasterId,
+        string platform,
         string userId,
         CancellationToken cancellationToken = default
     )
     {
         UserTtsVoice? assignment = await _db.UserTtsVoices.FirstOrDefaultAsync(
-            v => v.BroadcasterId == broadcasterId && v.UserId == userId,
+            v => v.BroadcasterId == broadcasterId && v.Provider == platform && v.UserId == userId,
             cancellationToken
         );
 
@@ -661,6 +662,7 @@ public class TtsConfigService : ITtsConfigService
 
     public async Task<Result<UserTtsVoiceDto>> SetUserVoiceAsync(
         Guid broadcasterId,
+        string platform,
         string userId,
         SetUserVoiceDto request,
         CancellationToken cancellationToken = default
@@ -675,7 +677,7 @@ public class TtsConfigService : ITtsConfigService
             return Errors.NotFound<UserTtsVoiceDto>("TTS voice", request.VoiceId);
 
         UserTtsVoice? existing = await _db.UserTtsVoices.FirstOrDefaultAsync(
-            v => v.BroadcasterId == broadcasterId && v.UserId == userId,
+            v => v.BroadcasterId == broadcasterId && v.Provider == platform && v.UserId == userId,
             cancellationToken
         );
 
@@ -689,6 +691,7 @@ public class TtsConfigService : ITtsConfigService
                 new()
                 {
                     BroadcasterId = broadcasterId,
+                    Provider = platform,
                     UserId = userId,
                     VoiceId = request.VoiceId,
                 }
@@ -762,7 +765,9 @@ public class TtsConfigService : ITtsConfigService
 
         Dictionary<string, UserTtsVoice> existing = await _db
             .UserTtsVoices.Where(v =>
-                v.BroadcasterId == broadcasterId && userIds.Contains(v.UserId)
+                v.BroadcasterId == broadcasterId
+                && v.Provider == Domain.Identity.Enums.AuthEnums.Platform.Twitch
+                && userIds.Contains(v.UserId)
             )
             .ToDictionaryAsync(v => v.UserId, cancellationToken);
 
@@ -820,6 +825,7 @@ public class TtsConfigService : ITtsConfigService
                 UserTtsVoice created = new()
                 {
                     BroadcasterId = broadcasterId,
+                    Provider = Domain.Identity.Enums.AuthEnums.Platform.Twitch,
                     UserId = row.TwitchUserId,
                     VoiceId = resolvedVoiceId,
                 };
@@ -835,12 +841,13 @@ public class TtsConfigService : ITtsConfigService
 
     public async Task<Result> ClearUserVoiceAsync(
         Guid broadcasterId,
+        string platform,
         string userId,
         CancellationToken cancellationToken = default
     )
     {
         UserTtsVoice? existing = await _db.UserTtsVoices.FirstOrDefaultAsync(
-            v => v.BroadcasterId == broadcasterId && v.UserId == userId,
+            v => v.BroadcasterId == broadcasterId && v.Provider == platform && v.UserId == userId,
             cancellationToken
         );
 
@@ -854,6 +861,7 @@ public class TtsConfigService : ITtsConfigService
 
     public async Task<Result<UserTtsVoiceDto>> SetOwnVoiceAsync(
         Guid broadcasterId,
+        string platform,
         string viewerUserId,
         SetUserVoiceDto request,
         CancellationToken cancellationToken = default
@@ -863,18 +871,28 @@ public class TtsConfigService : ITtsConfigService
         if (gate.IsFailure)
             return Result.Failure<UserTtsVoiceDto>(gate.ErrorMessage!, gate.ErrorCode!);
         // The self-service gate passed; the upsert + catalogue validation is the same as the moderator path.
-        return await SetUserVoiceAsync(broadcasterId, viewerUserId, request, cancellationToken);
+        return await SetUserVoiceAsync(
+            broadcasterId,
+            platform,
+            viewerUserId,
+            request,
+            cancellationToken
+        );
     }
 
     public async Task<Result<UserTtsVoiceDto?>> GetOwnVoiceAsync(
         Guid broadcasterId,
+        string platform,
         string viewerUserId,
         CancellationToken cancellationToken = default
     )
     {
         // A read is never gated — showing "you use the channel default" is harmless even when self-service is off.
         UserTtsVoice? assignment = await _db.UserTtsVoices.FirstOrDefaultAsync(
-            v => v.BroadcasterId == broadcasterId && v.UserId == viewerUserId,
+            v =>
+                v.BroadcasterId == broadcasterId
+                && v.Provider == platform
+                && v.UserId == viewerUserId,
             cancellationToken
         );
         return Result.Success(
@@ -884,6 +902,7 @@ public class TtsConfigService : ITtsConfigService
 
     public async Task<Result> ClearOwnVoiceAsync(
         Guid broadcasterId,
+        string platform,
         string viewerUserId,
         CancellationToken cancellationToken = default
     )
@@ -891,7 +910,12 @@ public class TtsConfigService : ITtsConfigService
         Result gate = await CheckSelfServiceEnabledAsync(broadcasterId, cancellationToken);
         if (gate.IsFailure)
             return gate;
-        Result cleared = await ClearUserVoiceAsync(broadcasterId, viewerUserId, cancellationToken);
+        Result cleared = await ClearUserVoiceAsync(
+            broadcasterId,
+            platform,
+            viewerUserId,
+            cancellationToken
+        );
         // Resetting a voice you never set is a no-op success, not an error, for a viewer-facing command.
         return cleared.IsSuccess || cleared.ErrorCode == "NOT_FOUND" ? Result.Success() : cleared;
     }

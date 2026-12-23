@@ -58,7 +58,7 @@ public sealed class ChatEventHistory(
             broadcasterId,
             events
                 .Where(entry => NeedsViewer(entry.Kind, entry.Data))
-                .Select(entry => UserId(entry.Data)),
+                .Select(entry => (ProviderOf(entry.Data), UserId(entry.Data))),
             ct
         );
 
@@ -97,6 +97,9 @@ public sealed class ChatEventHistory(
         return await query.OrderByDescending(row => row.CreatedAt).Take(limit * 2).ToListAsync(ct);
     }
 
+    private static string ProviderOf(ChannelEventData data) =>
+        data.Text("provider") ?? AuthEnums.Platform.Twitch;
+
     private async Task<DashboardChatMessageDto> LineAsync(
         Guid broadcasterId,
         ChannelEvent row,
@@ -106,10 +109,10 @@ public sealed class ChatEventHistory(
     )
     {
         DateTimeOffset at = MomentOf(row, data);
-        string provider = data.Text("provider") ?? AuthEnums.Platform.Twitch;
+        string provider = ProviderOf(data);
         HubUserEnrichment? viewer = null;
         if (NeedsViewer(kind, data))
-            viewer = await enricher.EnrichAsync(broadcasterId, UserId(data), ct);
+            viewer = await enricher.EnrichAsync(broadcasterId, provider, UserId(data), ct);
         (string userId, string name) = Person(kind, data, viewer);
         if (await IsNameHeldAsync(broadcasterId, kind, data, provider, at, ct))
             name = kind.HeldNamePlaceholder ?? name;
