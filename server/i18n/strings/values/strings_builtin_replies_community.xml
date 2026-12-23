@@ -129,6 +129,8 @@
     <string name="builtin_reply_media_cooldown_description">The viewer shares media too soon after the last one.</string>
     <string name="builtin_reply_media_queuefull_label">Queue full</string>
     <string name="builtin_reply_media_queuefull_description">The media queue is full.</string>
+    <string name="builtin_reply_media_currencyoff_label">Currency is off</string>
+    <string name="builtin_reply_media_currencyoff_description">Sharing has a price, but the channel currency is switched off.</string>
     <string name="builtin_reply_media_unavailable_label">Lookup failed</string>
     <string name="builtin_reply_media_unavailable_description">Twitch or YouTube could not answer.</string>
     <string name="builtin_reply_media_failed_label">Share failed</string>

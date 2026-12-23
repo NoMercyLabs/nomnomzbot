@@ -68,14 +68,42 @@ public sealed class MediaSharePlaybackService(
         Guid broadcasterId,
         Guid requestId,
         CancellationToken ct = default
-    ) => queue.SkipAsync(broadcasterId, requestId, ct);
+    ) =>
+        RemoveAsync(
+            broadcasterId,
+            requestId,
+            () => queue.SkipAsync(broadcasterId, requestId, ct),
+            ct
+        );
 
     public Task<Result<MediaShareRequestDto>> RejectItemAsync(
         Guid broadcasterId,
         Guid requestId,
         Guid moderatorUserId,
         CancellationToken ct = default
-    ) => queue.RejectAsync(broadcasterId, requestId, moderatorUserId, ct);
+    ) =>
+        RemoveAsync(
+            broadcasterId,
+            requestId,
+            () => queue.RejectAsync(broadcasterId, requestId, moderatorUserId, ct),
+            ct
+        );
+
+    /// <summary>A removed item that was on stream must leave it: the player gets the next item or a stop.</summary>
+    private async Task<Result<MediaShareRequestDto>> RemoveAsync(
+        Guid broadcasterId,
+        Guid requestId,
+        Func<Task<Result<MediaShareRequestDto>>> remove,
+        CancellationToken ct
+    )
+    {
+        bool wasPlaying = (await CurrentAsync(broadcasterId, ct))?.Id == requestId;
+        Result<MediaShareRequestDto> removed = await remove();
+        if (removed.IsSuccess && wasPlaying)
+            await LoadNextOrIdleAsync(broadcasterId, ct, alwaysStop: true);
+
+        return removed;
+    }
 
     public async Task<Result> ReportStateAsync(
         Guid broadcasterId,

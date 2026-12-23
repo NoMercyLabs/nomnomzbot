@@ -130,6 +130,7 @@ A viewer keeps the offense count they already have.
 A ban always takes the viewer's waiting content off your stream.
 Their song requests leave the queue, and their song is skipped if it is playing.
 Speech lines waiting for approval are rejected, and channel point redemptions still in the queue are canceled, so the viewer gets those points back.
+Their [media share](/reference/audio/media-share) items are removed, the one that is playing stops, and the viewer gets back what they paid.
 A ban also removes the person's **Moderator**, **Lead moderator** or **Editor** role in the bot.
 
 A ban or a timeout always stops a speech line of the viewer that is playing.
@@ -183,14 +184,6 @@ Until then, a chat filter that steps up the ladder removes the message and gives
 **No step runs in a channel that did not add the bot.**
 A moderator of that channel has to turn on **Remove spam in my name** first, as shown under [Channels that are not set up](#channels-that-are-not-set-up).
 Steps from a chat filter do not work there at all.
-
-::
-
-::Troubleshooting
-
-**A banned viewer's media is still waiting.**
-The **Timeouts and viewer content** panel names media, but the viewer's items can stay in the [Media share](/reference/audio/media-share) queue after a ban or timeout.
-Check that queue yourself.
 
 ::
 

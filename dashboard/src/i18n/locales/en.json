@@ -1378,6 +1378,8 @@
         "attention_song_lost_title_many": "{count} song requests were lost",
         "attention_song_lost_message": "“{trackName}” for {requestedBy} left the player queue before it played. Any cost was refunded.",
         "attention_song_lost_unnamed_message": "A request left the player queue before it played. Any cost was refunded.",
+        "attention_media_refund_failed_title": "A media share refund did not go through",
+        "attention_media_refund_failed_message": "{viewerName} is still owed {amount} for a shared clip that was removed. Add the amount on the Economy page.",
         "attention_redemption_not_run_title": "The reward “{rewardTitle}” did not run",
         "attention_redemption_nothing_to_run_message": "{viewerName} redeemed it, but it has no pipeline, command or reply to run. Their points were refunded. Give the reward something to do on the Rewards page.",
         "attention_redemption_run_failed_message": "{viewerName} redeemed it, but its run failed. Their points were refunded. Check the reward on the Rewards page.",

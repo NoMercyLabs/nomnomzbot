@@ -64,7 +64,8 @@ public sealed class MediaSharePurge(
             .ToListAsync(ct);
 
         int removed = 0;
-        foreach (MediaShareRequest row in rows)
+        // The playing item goes last: by then none of this viewer's items can be loaded after it.
+        foreach (MediaShareRequest row in rows.OrderBy(r => r.Status == MediaShareStatus.Playing))
         {
             bool done = row.Status switch
             {

@@ -89,10 +89,11 @@ public sealed partial class MediaSourceResolver : IMediaSourceResolver
     )
     {
         Result<IReadOnlyList<TwitchClip>> lookup = await _clips.GetClipsByIdsAsync([slug], ct);
+        // A failed lookup says nothing about the clip or the viewer: it is our side that is unavailable.
         if (lookup.IsFailure)
             return Result.Failure<ResolvedMedia>(
                 lookup.ErrorMessage ?? "The clip could not be looked up.",
-                lookup.ErrorCode
+                "SERVICE_UNAVAILABLE"
             );
 
         TwitchClip? clip = lookup.Value.FirstOrDefault();

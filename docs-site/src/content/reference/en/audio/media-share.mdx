@@ -69,21 +69,27 @@ Choose **Settings** on the **Media share** page to set the length, queue and wai
 | **Allow YouTube videos** | Accepts YouTube video links, including Shorts. | On |
 | **Twitch subscribers only** | Only your Twitch subscribers can share media. | Off |
 | **Longest item (seconds)** | The bot refuses a clip or video that is longer than this. It must be at least 1. | 180 seconds |
-| **Cost per item (points)** | The channel currency a viewer pays to share one item. 0 means free. Turn the currency on before you set a cost, as [Charge points for an item](#charge-points-for-an-item) explains. | 0 (free) |
+| **Cost per item (points)** | The channel currency a viewer pays to share one item. 0 means free. You can set a new cost only while the currency is on, as [Charge points for an item](#charge-points-for-an-item) explains. | 0 (free) |
 | **Longest queue** | The most items that can wait, be up next or play at the same time. It must be at least 1. | 20 |
 | **Wait between items per viewer (seconds)** | How long a viewer waits after an accepted item before they can share the next one. 0 means no wait. | 60 seconds |
 
 ## Charge points for an item
 
 Viewers pay in the channel currency, which is off until you turn it on.
-[Set up the currency](/reference/economy/currency-and-balances#set-up-the-currency) first, because with a cost set and the currency off, the bot refuses everything viewers share.
+[Set up the currency](/reference/economy/currency-and-balances#set-up-the-currency) first.
 Then set **Cost per item (points)** in the **Media share** settings and choose **Save settings**.
+While the currency is off, the settings show a warning and a new cost is not saved.
+
+If you switch the currency off later and a cost is still set, the bot refuses everything viewers share and tells them that the currency is off.
+Switch the currency back on, or set the cost to 0.
 
 The viewer pays when they share the item, before anyone approves it.
 A plain Twitch clip link in chat costs the same as `!media`.
 
 When a paid item is rejected, removed or skipped before it has finished, the bot refunds the viewer.
-The refund is the cost that is set at that moment, not what the viewer paid, so change the cost only when no paid item is waiting.
+The viewer gets back exactly what they paid, also when you changed the cost in the meantime.
+
+If a refund does not go through, a notice appears under **Needs attention** on **Home** with the viewer's name and the amount.
 
 ## How viewers share media
 
@@ -100,8 +106,8 @@ Viewers in your Kick or YouTube chat can post a Twitch clip link instead, withou
 Everyone can use `!media`.
 `!play` skips the review, and it needs at least the **Moderator** role.
 You can raise the role of either command on [Built-in commands](/reference/commands/built-in-commands#change-a-built-in-command), but you cannot lower it.
-To change what the bot answers, open `!media` there.
-It holds the replies of both commands, so a reply you change counts for `!play` too.
+To change what the bot answers, open `!media` or `!play` there.
+Both show the same replies, so a reply you change counts for both.
 
 ### Add an item with !play
 
@@ -155,8 +161,9 @@ With **Accept media from viewers** off, nobody gets an answer.
 | The viewer is not a subscriber while **Twitch subscribers only** is on | The viewer cannot share media now. |
 | The viewer shares again within the wait | The viewer must wait before the next item. |
 | The queue is at **Longest queue** | The queue is full. |
-| The bot cannot look up a YouTube video | Try again in a moment. |
-| Anything else, such as too few points, a cost while the currency is off, or a Twitch clip lookup that fails | Check your points and try again. |
+| The bot cannot look up a clip or video | Try again in a moment. |
+| A cost is set and the currency is off | The currency is switched off, and the streamer can fix that. |
+| Anything else, such as too few points | Check your points and try again. |
 
 A refused item costs the viewer nothing.
 
@@ -217,7 +224,14 @@ The dialog **Remove this item?** shows the title; choose **Remove** there too.
 The item moves to **History** as rejected and cannot be played again.
 
 Both refund the viewer if they paid.
-You can also remove a played or skipped item from **History**, so nobody can replay it, but that gives no refund.
+You can also remove a played or skipped item from **History**, so nobody can replay it.
+A played item gives no refund.
+A skipped item gives a refund only if the viewer has not had one yet.
+
+### When a viewer is banned
+
+A ban removes the viewer's waiting and approved items, stops their item if it is playing, and refunds what they paid.
+A timeout does the same when **Remove content on a timeout** is on, as [Timeouts and viewer content](/reference/moderation/trust-and-escalation#timeouts-and-viewer-content) explains.
 
 ## Play items on stream
 
@@ -297,22 +311,25 @@ If the viewer paid for the missing item, give the points back with [Adjust balan
 If the bot then says the queue is full, raise **Longest queue**, because the missing item still counts.
 You can run into this once your channel has about 100 shared items, and the newest items in **History** can be missing then too.
 
-**A viewer is told to check their points, but has enough.**
-When **Cost per item (points)** is above 0, check that **Currency on** is on in [Currency and balances](/reference/economy/currency-and-balances#set-up-the-currency).
-The bot gives the same answer when it cannot look up a Twitch clip, so ask the viewer to try again a little later.
+**A viewer is told that the currency is off.**
+Switch **Currency on** on in [Currency and balances](/reference/economy/currency-and-balances#set-up-the-currency), or set **Cost per item (points)** to 0.
 
 **A Twitch clip link in chat did not reach the queue.**
 The bot refuses such a link without a reply.
 Send the link with `!media` in Twitch chat, and the answer says why.
+
+**A Twitch clip link gets "try again in a moment".**
+Twitch could not be reached to look up the clip.
+Ask the viewer to try again a little later.
 
 **Every YouTube link gets "try again in a moment", while Twitch clips work.**
 The bot needs a YouTube Data API key to look up videos, and only the person who runs the bot can add one.
 Ask them to open [Providers](/reference/self-hosting/admin-console#providers) in the admin console, choose **Edit** for YouTube, fill in **New API key** and save.
 
 **A viewer says their points did not come back.**
-Open the viewer's wallet on the **Balances** tab.
+Look under **Needs attention** on **Home** for the amount that is still owed, and open the viewer's wallet on the **Balances** tab.
 A refund cannot go through when the wallet is **Frozen**, when the currency is off, or when it would lift the balance above **Highest balance**.
-Put that right first, then give the points back with [Adjust balance](/reference/economy/currency-and-balances#change-a-viewer-s-balance), because the bot does not try again.
+Put that right first, then give the points back with [Adjust balance](/reference/economy/currency-and-balances#change-a-viewer-s-balance), because the bot does not try again by itself.
 
 **Someone used `!media` or `!play` in Kick or YouTube chat.**
 The bot takes everyone who uses these commands for a Twitch viewer, so the item and its cost can land on someone else.

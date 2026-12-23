@@ -62,6 +62,7 @@
         "subOnlyHelp": "Only Twitch subscribers can share media. Everyone else is turned away.",
         "maxDurationSeconds": "Longest item (seconds)",
         "entryCost": "Cost per item (points)",
+        "currencyOff": "Your channel currency is switched off, so viewers cannot pay this price. Switch it on on the Economy page, or set the cost to 0.",
         "maxQueueLength": "Longest queue",
         "perUserCooldownSeconds": "Wait between items per viewer (seconds)"
       }

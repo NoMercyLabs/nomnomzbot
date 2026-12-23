@@ -109,6 +109,13 @@ internal sealed class MediaSubmitReplies(IBuiltinResponseComposer composer)
                 null,
                 ct
             ),
+            "CURRENCY_DISABLED" => ReplyAsync(
+                context,
+                BuiltinResponseSlots.Media.CurrencyOff,
+                "I can't take media right now: the channel's currency is switched off. The streamer can fix that.",
+                null,
+                ct
+            ),
             "SERVICE_UNAVAILABLE" => ReplyAsync(
                 context,
                 BuiltinResponseSlots.Media.Unavailable,
