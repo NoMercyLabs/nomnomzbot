@@ -16,6 +16,7 @@ using Microsoft.Extensions.Caching.Memory;
 using Microsoft.Extensions.DependencyInjection;
 using Microsoft.Extensions.Logging.Abstractions;
 using Microsoft.Extensions.Time.Testing;
+using NomNomzBot.Application.Abstractions.Auth;
 using NomNomzBot.Application.Abstractions.Persistence;
 using NomNomzBot.Application.Chat.Services;
 using NomNomzBot.Application.Common.Models;
@@ -276,7 +277,7 @@ public class SpamDefenseModeratorYesTests : IDisposable
     private async Task<SpamDetection> StoredDetectionAsync(string userId)
     {
         await using AppDbContext db = NewDbContext();
-        return await db.SpamDetections.SingleAsync(d => d.SubjectTwitchUserId == userId);
+        return await db.SpamDetections.SingleAsync(d => d.SubjectPlatformUserId == userId);
     }
 
     private async Task AssertNothingWasDoneOnThePlatformAsync()
