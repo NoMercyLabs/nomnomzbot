@@ -70,7 +70,7 @@ public sealed class ViewerTextSpamGate : IViewerTextSpamGate
                 OutboundSanction.ChannelConfiguration("spam_defense")
             );
 
-            (bool isBroadcaster, bool isModerator) = await RolesAsync(entry, ct);
+            SpeakerRoles roles = await RolesAsync(entry, ct);
             SpamEvaluationResult? result = await _spamDefense.EvaluateAsync(
                 new SpamEvaluationRequest(
                     entry.BroadcasterId,
@@ -79,10 +79,10 @@ public sealed class ViewerTextSpamGate : IViewerTextSpamGate
                     entry.PlatformUserId,
                     entry.DisplayName,
                     entry.Text,
-                    isBroadcaster,
-                    isModerator,
-                    IsVip: false,
-                    IsSubscriber: false
+                    roles.IsBroadcaster,
+                    roles.IsModerator,
+                    roles.IsVip,
+                    roles.IsSubscriber
                 ),
                 ct
             );
@@ -128,11 +128,16 @@ public sealed class ViewerTextSpamGate : IViewerTextSpamGate
         }
     }
 
+    private sealed record SpeakerRoles(
+        bool IsBroadcaster,
+        bool IsModerator,
+        bool IsVip,
+        bool IsSubscriber
+    );
+
     // The channel's own streamer and moderators are never judged, on any platform they are known on.
-    private async Task<(bool IsBroadcaster, bool IsModerator)> RolesAsync(
-        ViewerTextEntry entry,
-        CancellationToken ct
-    )
+    // Text outside chat carries no badges, so VIP and subscriber come from the stored standing.
+    private async Task<SpeakerRoles> RolesAsync(ViewerTextEntry entry, CancellationToken ct)
     {
         string provider = entry.Provider.ToLowerInvariant();
         IQueryable<User> speaker = _db.UsersOnPlatform(provider, entry.PlatformUserId);
@@ -146,7 +151,23 @@ public sealed class ViewerTextSpamGate : IViewerTextSpamGate
                 ct
             );
 
-        return (await IsBroadcasterAsync(entry, provider, speaker, ct), isModerator);
+        var standing = await _db
+            .ChannelCommunityStandings.IgnoreQueryFilters()
+            .AsNoTracking()
+            .Where(row =>
+                row.BroadcasterId == entry.BroadcasterId
+                && speaker.Any(user => user.Id == row.UserId)
+            )
+            .Select(row => new { row.Standing, row.SubTier })
+            .FirstOrDefaultAsync(ct);
+
+        return new SpeakerRoles(
+            await IsBroadcasterAsync(entry, provider, speaker, ct),
+            isModerator,
+            IsVip: standing?.Standing == CommunityStanding.Vip,
+            IsSubscriber: standing?.Standing == CommunityStanding.Subscriber
+                || !string.IsNullOrEmpty(standing?.SubTier)
+        );
     }
 
     private async Task<bool> IsBroadcasterAsync(

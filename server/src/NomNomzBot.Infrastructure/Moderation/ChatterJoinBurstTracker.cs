@@ -34,6 +34,16 @@ public sealed class ChatterJoinBurstTracker
             return state.Observe(userId, at, burstFactor);
     }
 
+    /// <summary>Whether the minute of <paramref name="at"/> is already a burst, without counting a join.</summary>
+    public bool IsBurst(Guid broadcasterId, DateTimeOffset at)
+    {
+        if (!_channels.TryGetValue(broadcasterId, out ChannelState? state))
+            return false;
+
+        lock (state)
+            return state.IsBurst(at);
+    }
+
     private sealed class ChannelState
     {
         private readonly ChannelBaseline _baseline = new();
@@ -41,17 +51,14 @@ public sealed class ChatterJoinBurstTracker
         private DateTimeOffset _minuteStart = DateTimeOffset.MinValue;
         private bool _burst;
 
+        private static DateTimeOffset MinuteOf(DateTimeOffset at) =>
+            new(at.Year, at.Month, at.Day, at.Hour, at.Minute, 0, TimeSpan.Zero);
+
+        public bool IsBurst(DateTimeOffset at) => _burst && MinuteOf(at) == _minuteStart;
+
         public bool Observe(string userId, DateTimeOffset at, double burstFactor)
         {
-            DateTimeOffset minute = new(
-                at.Year,
-                at.Month,
-                at.Day,
-                at.Hour,
-                at.Minute,
-                0,
-                TimeSpan.Zero
-            );
+            DateTimeOffset minute = MinuteOf(at);
             if (minute > _minuteStart)
                 CloseMinute(minute);
 

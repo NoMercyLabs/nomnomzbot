@@ -88,6 +88,14 @@ public sealed class FollowBotSweepService
         HashSet<string> withHistory = await HistoryAsync(broadcasterId, ids, windowStart, ct);
         HashSet<string> moderators = await ModeratorsAsync(broadcasterId, ids, ct);
         Dictionary<string, TwitchUser> profiles = await ProfilesAsync(ids, ct);
+        IReadOnlyDictionary<string, DateTime> strikes = await UpheldStrikes.LastAsync(
+            _db,
+            broadcasterId,
+            AuthEnums.Platform.Twitch,
+            ids,
+            ct
+        );
+        DateTime sweptAt = _time.GetUtcNow().UtcDateTime;
 
         List<FollowCandidate> candidates =
         [
@@ -96,7 +104,12 @@ public sealed class FollowBotSweepService
                     f,
                     profiles.GetValueOrDefault(f.UserId),
                     withHistory.Contains(f.UserId),
-                    TierOf(f, moderators.Contains(f.UserId), settings)
+                    TierOf(
+                        f,
+                        moderators.Contains(f.UserId),
+                        UpheldStrikes.DaysSince(strikes, f.UserId, sweptAt),
+                        settings
+                    )
                 )
             ),
         ];
@@ -234,6 +247,7 @@ public sealed class FollowBotSweepService
     private static SpamTrustTier TierOf(
         FollowObservation follow,
         bool isModeratorHere,
+        double daysSinceLastUpheldStrike,
         SpamDefenseSettings settings
     ) =>
         TrustTierLadder.Resolve(
@@ -247,7 +261,7 @@ public sealed class FollowBotSweepService
             new ChannelParticipation
             {
                 IsModeratorHere = isModeratorHere,
-                DaysSinceLastUpheldStrike = double.MaxValue,
+                DaysSinceLastUpheldStrike = daysSinceLastUpheldStrike,
             },
             new AccountRiskAssessment(1.0, [], IsSemiTrusted: false),
             settings.TrustThresholds

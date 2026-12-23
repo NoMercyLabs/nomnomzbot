@@ -447,8 +447,8 @@ public sealed class SpamDefenseService : ISpamDefenseService
         );
 
         // A chatter's first message here is a join. A wave of joins over this channel's own baseline,
-        // with no raid to explain it, is judged more closely (§L3): new accounts weigh more, and a weak
-        // signal from a newcomer is lifted to a held message. It never selects an account by itself.
+        // with no raid to explain it, is judged more closely (§L3): for that minute new accounts weigh
+        // more, and a newcomer's weak signal is held. It never selects an account by itself.
         bool firstMessage = !await HasChattedBeforeAsync(request, ct);
         bool outsideARaid = firstMessage && !await RaidArrivedRecentlyAsync(request, ct);
         bool joinBurst =
@@ -460,23 +460,35 @@ public sealed class SpamDefenseService : ISpamDefenseService
                 settings.JoinBurstFactor
             )
             && outsideARaid;
+        bool burstMinute =
+            joinBurst
+            || (
+                !firstMessage
+                && _joinBursts.IsBurst(request.BroadcasterId, _time.GetUtcNow())
+                && !await RaidArrivedRecentlyAsync(request, ct)
+            );
+        AccountRiskWeights weights = burstMinute switch
+        {
+            true => AccountRiskWeights.DuringJoinBurst,
+            false => AccountRiskWeights.Default,
+        };
 
-        (SpamTrustTier tier, AccountFacts facts) = await ResolveTierAsync(
+        (SpamTrustTier tier, AccountFacts facts, double coefficient) = await ResolveTierAsync(
             request,
             settings,
             ct,
-            joinBurst switch
-            {
-                true => AccountRiskWeights.DuringJoinBurst,
-                false => AccountRiskWeights.Default,
-            }
+            weights
         );
         bool shielded = TrustTierLadder.IsShieldedFromAutomatedAccountAction(tier);
         bool newcomerPitch =
             content.Signals.Contains(ContentSignal.AudiencePitch) && !shielded && outsideARaid;
         if (newcomerPitch)
             content = content with { Confidence = SpamConfidence.High };
-        else if (joinBurst && !shielded && content.Confidence == SpamConfidence.Low)
+        else if (
+            !shielded
+            && content.Confidence == SpamConfidence.Low
+            && (joinBurst || coefficient >= weights.HoldWeakSignalAt)
+        )
             content = content with { Confidence = SpamConfidence.Medium };
 
         // Enforcement switched on inside the observation window still only observes: the window is the
@@ -737,7 +749,7 @@ public sealed class SpamDefenseService : ISpamDefenseService
             isVip,
             isSubscriber
         );
-        (SpamTrustTier tier, _) = await ResolveTierAsync(request, settings, ct);
+        (SpamTrustTier tier, _, _) = await ResolveTierAsync(request, settings, ct);
         return tier;
     }
 
@@ -749,7 +761,11 @@ public sealed class SpamDefenseService : ISpamDefenseService
     /// when they first spoke here, how much they have said, and on how many separate days, which is the
     /// part that stops a burst of messages in one night from buying immunity.</para>
     /// </summary>
-    private async Task<(SpamTrustTier Tier, AccountFacts Facts)> ResolveTierAsync(
+    private async Task<(
+        SpamTrustTier Tier,
+        AccountFacts Facts,
+        double Coefficient
+    )> ResolveTierAsync(
         SpamEvaluationRequest request,
         SpamDefenseSettings settings,
         CancellationToken ct,
@@ -773,7 +789,7 @@ public sealed class SpamDefenseService : ISpamDefenseService
             ?? LowTrustStatuses.None;
 
         if (request.IsVip && lowTrustStatus == LowTrustStatuses.None)
-            return (SpamTrustTier.Established, new AccountFacts());
+            return (SpamTrustTier.Established, new AccountFacts(), 1.0);
 
         if (
             lowTrustStatus == LowTrustStatuses.None
@@ -784,7 +800,7 @@ public sealed class SpamDefenseService : ISpamDefenseService
                 ct
             )
         )
-            return (SpamTrustTier.Trusted, new AccountFacts());
+            return (SpamTrustTier.Trusted, new AccountFacts(), 1.0);
 
         DateTime now = _time.GetUtcNow().UtcDateTime;
 
@@ -808,13 +824,35 @@ public sealed class SpamDefenseService : ISpamDefenseService
             false => await mine.Select(m => m.CreatedAt.Date).Distinct().CountAsync(ct),
         };
 
+        // A strike only matters to someone with the history for a strike-free rung, so a newcomer's
+        // line costs no strike queries.
+        double daysSinceStrike = double.MaxValue;
+        if (
+            messagesHere
+            >= Math.Min(
+                TrustTierLadder.RegularMessageCount,
+                settings.TrustThresholds.EstablishedMessages
+            )
+        )
+            daysSinceStrike = UpheldStrikes.DaysSince(
+                await UpheldStrikes.LastAsync(
+                    _db,
+                    request.BroadcasterId,
+                    request.Provider,
+                    [request.PlatformUserId],
+                    ct
+                ),
+                request.PlatformUserId,
+                now
+            );
+
         ChannelParticipation participation = new()
         {
             DaysSinceFirstMessageHere = firstHere is null ? 0 : (now - firstHere.Value).TotalDays,
             MessagesHere = messagesHere,
             MessageCountHere = messagesHere,
             DistinctActiveDaysHere = distinctDays,
-            DaysSinceLastUpheldStrike = double.MaxValue,
+            DaysSinceLastUpheldStrike = daysSinceStrike,
         };
 
         // Watch time is the strongest standing signal we own (§L1.2): real seconds the viewer was
@@ -876,7 +914,7 @@ public sealed class SpamDefenseService : ISpamDefenseService
             !followFeedsGate
             && !TrustTierLadder.FollowCanChangeTier(facts, participation, risk, thresholds)
         )
-            return (tierWithoutFollow, facts);
+            return (tierWithoutFollow, facts, risk.Coefficient);
 
         FollowLookup follow = await _follows.ResolveAsync(
             request.BroadcasterId,
@@ -896,7 +934,20 @@ public sealed class SpamDefenseService : ISpamDefenseService
         else if (follow.State == FollowState.NotFollowing)
             facts = facts with { Follow = FollowState.NotFollowing };
 
-        return (TrustTierLadder.Resolve(facts, participation, risk, thresholds), facts);
+        // Scored again: the follow is known now, and not following is one of the marks.
+        double coefficient = AccountRisk
+            .Assess(
+                facts,
+                settings.SemiTrustedWatchHoursHere,
+                settings.SemiTrustedWatchHoursInstance,
+                riskWeights
+            )
+            .Coefficient;
+        return (
+            TrustTierLadder.Resolve(facts, participation, risk, thresholds),
+            facts,
+            coefficient
+        );
     }
 
     /// <summary>
