@@ -216,6 +216,28 @@ public sealed class PrivacyChoiceEndpointsTests : IDisposable
         (await StateAsync()).Should().Be(new PrivacyOptOutStateDto(false, false));
     }
 
+    [Fact]
+    public async Task Requests_are_listed_newest_first()
+    {
+        await _gdpr.RequestOptOut(everyChannel: false, CancellationToken.None);
+        _clock.Advance(TimeSpan.FromDays(1));
+        await _gdpr.RequestOptOut(everyChannel: true, CancellationToken.None);
+
+        IActionResult result = await _gdpr.ListRequests(
+            new PageRequestDto(),
+            CancellationToken.None
+        );
+
+        PaginatedResponse<ErasureRequestDto> page = ((OkObjectResult)result)
+            .Value.Should()
+            .BeOfType<PaginatedResponse<ErasureRequestDto>>()
+            .Subject;
+        page.Data.Select(request => request.RequestedAt)
+            .Should()
+            .HaveCount(2)
+            .And.BeInDescendingOrder();
+    }
+
     private async Task<PrivacyOptOutStateDto> StateAsync()
     {
         IActionResult result = await _gdpr.GetOptOutState(CancellationToken.None);
