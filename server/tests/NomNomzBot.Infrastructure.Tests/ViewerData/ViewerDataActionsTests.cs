@@ -195,6 +195,39 @@ public sealed class ViewerDataActionsTests
     }
 
     [Fact]
+    public async Task Target_OtherVariable_NeverTakesTheMentionedViewersName()
+    {
+        _users
+            .GetOrCreateByPlatformIdAsync("222", Arg.Any<string>(), Arg.Any<CancellationToken>())
+            .Returns(Result.Success(Dto(Bob, "bob", "Bob")));
+        AdjustViewerDataAction sut = new(_service, _users, _db, new MentionTargetResolver(_db));
+        PipelineExecutionContext ctx = Context(
+            "111",
+            ("target.id", "111"),
+            ("target.name", "alice"),
+            ("target", "alice"),
+            ("raid.id", "222")
+        );
+
+        ActionResult result = await sut.ExecuteAsync(
+            ctx,
+            Action("adjust_viewer_data", ("key", "deaths"), ("target", "{raid.id}"))
+        );
+
+        result.Succeeded.Should().BeTrue();
+        (await _db.ViewerData.SingleAsync()).ViewerUserId.Should().Be(Bob);
+        await _users
+            .DidNotReceive()
+            .GetOrCreateAsync(
+                "222",
+                Arg.Any<string>(),
+                Arg.Any<string>(),
+                Arg.Any<string>(),
+                Arg.Any<CancellationToken>()
+            );
+    }
+
+    [Fact]
     public async Task Target_LoginOfAKnownLocalUser_Resolves()
     {
         SetViewerDataAction sut = new(

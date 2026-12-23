@@ -37,6 +37,16 @@ public interface IUserService
     );
 
     /// <summary>
+    /// The user behind a platform id when no name is known for them: a stored name is never changed, and an
+    /// unseen id is created under the id until that person is seen.
+    /// </summary>
+    Task<Result<UserDto>> GetOrCreateByPlatformIdAsync(
+        string platformUserId,
+        string provider = AuthEnums.Platform.Twitch,
+        CancellationToken cancellationToken = default
+    );
+
+    /// <summary>
     /// Saves a Twitch account read from Helix as a <c>User</c>: creates it when the Twitch id is new, otherwise
     /// refreshes its login, display name and (when Twitch sent one) profile image. Same get-or-create path as
     /// <see cref="GetOrCreateAsync"/>, so the person is "known" afterwards and a profile can open.
