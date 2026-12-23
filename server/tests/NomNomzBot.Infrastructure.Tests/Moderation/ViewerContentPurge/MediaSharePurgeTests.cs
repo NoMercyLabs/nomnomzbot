@@ -57,6 +57,7 @@ public sealed class MediaSharePurgeTests
                 UserId = id,
                 Provider = "twitch",
                 ProviderUserId = twitchId,
+                ProviderUsername = name,
             }
         );
     }
