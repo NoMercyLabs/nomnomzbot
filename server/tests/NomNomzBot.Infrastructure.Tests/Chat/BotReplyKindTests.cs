@@ -126,7 +126,16 @@ public sealed class BotReplyKindTests
         AuthDbContext db = AuthTestBuilder.NewContext();
         await new ChatMessagePersistenceHandler(db).HandleAsync(Message("msg-sr-9", "!sr tune"));
         CommandOutcomePersistenceHandler handler = new(db);
-        SongRequestOutcome song = new(true, null, "Tune", "Artist", "spotify", 3);
+        SongRequestOutcome song = new(
+            true,
+            null,
+            "Tune",
+            "Artist",
+            "spotify",
+            3,
+            "https://open.spotify.com/track/1",
+            "https://i.scdn.co/image/1"
+        );
 
         await handler.HandleAsync(
             new CommandExecutedEvent
