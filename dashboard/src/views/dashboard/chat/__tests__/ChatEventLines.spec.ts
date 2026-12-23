@@ -30,10 +30,12 @@ import AttentionLine from '../components/AttentionLine.vue';
 import EventLine from '../components/EventLine.vue';
 import { keepsLine, shownEvent, type ChatEventDisplay } from '../eventDisplay';
 import en from '../i18n/en.json';
+import nl from '../i18n/nl.json';
 import { lineMutedText, lineToneIcon, lineToneLoud, lineToneWash } from '../lineTone';
 
 i18n.global.mergeLocaleMessage('en', appWords);
 i18n.global.mergeLocaleMessage('en', en);
+i18n.global.mergeLocaleMessage('nl', nl);
 
 const who = {
   userId: 'u1',
@@ -89,7 +91,7 @@ const redemption = rewardLine({
   timestamp: '2026-12-22T20:00:00Z',
 });
 const follow = hubEvent('follow', { displayName: 'Supporter' });
-const hypeLevel = hubEvent('hype_train_progress', { level: 3 });
+const hypeLevel = hubEvent('hype_train_progress', { level: 3 }, null);
 const poll = hubEvent('poll_begin', { title: 'Next game?' });
 
 function mounted(line: ChatLine): VueWrapper {
@@ -167,7 +169,7 @@ describe('event lines: who, what and how much', () => {
   });
 
   it('a hype train level up names the level', () => {
-    expect(amounts(mounted(hypeLevel as ChatLine))).toEqual(['level 3']);
+    expect(amounts(mounted(hypeLevel as ChatLine))).toEqual(['Level 3']);
   });
 
   it('a poll shows its question', () => {
@@ -185,7 +187,7 @@ describe('event lines: who, what and how much', () => {
         targetAmount: 50,
       },
       'Goal started',
-      'New substarget 50',
+      'New subs target 50',
     ],
     [
       'goal_end',
@@ -195,7 +197,7 @@ describe('event lines: who, what and how much', () => {
         targetAmount: 50,
       },
       'Goal ended',
-      'New subsreached 48',
+      'New subs reached 48',
     ],
     ['charity_start', { title: 'Clean Water' }, 'Charity campaign started', 'Clean Water'],
     ['charity_stop', { title: 'Clean Water' }, 'Charity campaign ended', 'Clean Water'],
@@ -203,7 +205,7 @@ describe('event lines: who, what and how much', () => {
     const wrapper = mounted(hubEvent(type, data, null) as ChatLine);
 
     expect(wrapper.get('[data-line-label]').text()).toBe(label);
-    expect(wrapper.get('p.wrap-anywhere').text()).toBe(words);
+    expect(wrapper.get('p.wrap-anywhere').text().replace(/\s+/g, ' ')).toBe(words);
   });
 });
 
@@ -259,9 +261,91 @@ describe('event levels', () => {
   });
 });
 
+const wordsOf = (line: ChatLine | null): string =>
+  mounted(line as ChatLine).get('p.wrap-anywhere').text().replace(/\s+/g, ' ');
+
+function inDutch(check: () => void): void {
+  i18n.global.locale.value = 'nl';
+
+  try {
+    check();
+  } finally {
+    i18n.global.locale.value = 'en';
+  }
+}
+
+const gift = { amount: 5, tier: '1' } as const;
+
+describe('an event whose person is anonymous or was erased', () => {
+  it.each([
+    ['gift', gift],
+    ['cheer', { amount: 500 }],
+    ['subscription', { tier: '1' }],
+    ['resub', { tier: '1', months: 3 }],
+    ['raid', { amount: 20 }],
+    ['follow', {}],
+    ['shoutout_received', { amount: 20 }],
+  ])('%s starts with a translated name', (type, data: EventData) => {
+    const unnamed = hubEvent(type, data, null);
+    const named = { ...hubEvent(type, data, 'Anonymous') as ChatLine, userId: '' };
+
+    expect(wordsOf(unnamed)).toMatch(/^Someone anonymous/);
+    expect(wordsOf(named)).toMatch(/^Someone anonymous/);
+
+    inDutch(() => {
+      expect(wordsOf(unnamed)).toMatch(/^Iemand anoniem/);
+    });
+  });
+
+  it('a gift from Twitch\'s stand-in account names no account and opens no profile', () => {
+    const line = {
+      ...giftBomb,
+      username: 'ananonymousgifter',
+      displayName: 'AnAnonymousGifter',
+    } as const satisfies ChatLine;
+
+    expect(wordsOf(line)).toMatch(/^Someone anonymous/);
+    expect(mounted(line).find('[data-user]').exists()).toBe(false);
+  });
+
+  it('a reward starts with a translated name', () => {
+    expect(wordsOf({
+      ...redemption,
+      userId: '',
+      displayName: 'Anonymous',
+    }))
+      .toBe('Someone anonymous redeemed Hydrate 500 points');
+  });
+
+  it('a person who is really named Anonymous keeps the name', () => {
+    expect(wordsOf(hubEvent('follow', {}, 'Anonymous'))).toMatch(/^Anonymous/);
+  });
+});
+
+describe('the words of a reward line', () => {
+  it('follow the word order of the language', () => {
+    expect(wordsOf(redemption)).toBe('Supporter redeemed Hydrate 500 points');
+
+    inDutch(() => {
+      expect(wordsOf(redemption)).toBe('Supporter wisselde Hydrate in 500 punten');
+    });
+  });
+});
+
 describe('an event with no person', () => {
+  it('starts with a capital in each language', () => {
+    expect(wordsOf(hypeLevel)).toBe('Level 3');
+
+    inDutch(() => {
+      expect(wordsOf(hypeLevel)).toBe('Niveau 3');
+    });
+  });
+
   it('starts at the line\'s edge, with no gap where a name would be', () => {
-    expect(mounted(poll as ChatLine).get('[data-event-title]').classes()).toContain('first:ms-0');
+    const classes = mounted(poll as ChatLine).get('[data-event-title]').classes();
+
+    expect(classes.filter((name) =>
+      name.startsWith('ms-'))).toEqual([]);
   });
 });
 

@@ -353,6 +353,14 @@ export type ChatEvent = {
   recipient: string | null;
 };
 
+const personlessGroups: ReadonlySet<EventGroup> =
+  new Set(['stream', 'hypeTrain', 'polls', 'goals', 'adBreaks']);
+
+// True when a person did it, so the line must name someone.
+export function hasPerson(event: ChatEvent): boolean {
+  return !personlessGroups.has(event.group);
+}
+
 // A cheer a person typed: still a chat message, so the chat draws it as a message line with an event header.
 export function isCheerMessage(line: ChatLine): boolean {
   return !line.event && (line.kind ?? 'message') === 'message' && Number(line.bitsAmount) > 0;

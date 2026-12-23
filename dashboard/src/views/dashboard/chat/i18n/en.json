@@ -270,7 +270,7 @@
       },
       "redemption": {
         "label": "Reward redeemed",
-        "redeemed": "redeemed",
+        "sentence": "{name} redeemed {reward}",
         "cost": {
           "channel_points": "{amount} points",
           "bits": "{amount} Bits"
@@ -412,6 +412,7 @@
           "modiversary": "Moderator anniversary",
           "giftedDrops": "Gifted Drops"
         },
+        "anonymous": "Someone anonymous",
         "verb": {
           "streamOffline": "The stream is offline",
           "raid": "raided with",
@@ -420,7 +421,6 @@
           "sub": "subscribed on Twitch",
           "resub": "resubscribed on Twitch",
           "cheer": "cheered",
-          "redemption": "redeemed",
           "follow": "followed",
           "shoutoutReceived": "shouted you out to",
           "shoutoutSent": "got your shoutout",
