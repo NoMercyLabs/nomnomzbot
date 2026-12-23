@@ -94,6 +94,7 @@ internal sealed partial class BroadcastHelperFixture : IAsyncDisposable
             .AddSingleton(YouTubeChat)
             .AddSingleton<TimeProvider>(Clock)
             .AddTemplateHelpers(typeof(TemplateResolver).Assembly);
+        Privacy.AddTo(services);
         UseSeededActivityProvider(services);
         _services = services.BuildServiceProvider();
         FeedActivity();
@@ -142,7 +143,13 @@ internal sealed partial class BroadcastHelperFixture : IAsyncDisposable
     public Task<string> RenderAsync(string template, Dictionary<string, string>? seeds = null) =>
         _resolver.ResolveAsync(template, seeds ?? Seeds(), ChannelA);
 
-    public ValueTask DisposeAsync() => _services.DisposeAsync();
+    public OptOutDatabase Privacy { get; } = new();
+
+    public async ValueTask DisposeAsync()
+    {
+        await _services.DisposeAsync();
+        Privacy.Dispose();
+    }
 
     partial void ConfigureActivity();
 

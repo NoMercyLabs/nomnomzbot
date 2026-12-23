@@ -92,7 +92,9 @@ internal sealed class LiveEventsHelperFixture : IAsyncDisposable
                 }
             );
 
-        _services = new ServiceCollection()
+        ServiceCollection services = new();
+        Privacy.AddTo(services);
+        _services = services
             .AddSingleton(HypeTrain)
             .AddSingleton(Goals)
             .AddSingleton(Charity)
@@ -119,7 +121,13 @@ internal sealed class LiveEventsHelperFixture : IAsyncDisposable
     public Task<string> RenderAsync(string template) =>
         _resolver.ResolveAsync(template, new Dictionary<string, string>(), ChannelA);
 
-    public ValueTask DisposeAsync() => _services.DisposeAsync();
+    public OptOutDatabase Privacy { get; } = new();
+
+    public async ValueTask DisposeAsync()
+    {
+        await _services.DisposeAsync();
+        Privacy.Dispose();
+    }
 
     private static ChannelContext Context() =>
         new()
