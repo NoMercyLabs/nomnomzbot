@@ -52,6 +52,7 @@ internal static class PersonDataTables
     >(StringComparer.Ordinal)
     {
         ["ChatMessages"] = "ChatMessages",
+        ["ChannelEvents"] = "ChannelEvents",
         ["Records"] = "Records",
         ["Services"] = "ConnectedServices",
         ["IntegrationConnections"] = "Connections",
