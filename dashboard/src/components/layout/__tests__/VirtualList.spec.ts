@@ -465,6 +465,18 @@ describe('a list that changes height', () => {
     wrapper.unmount();
   });
 
+  // The browser runs scroll events before the observer, so the scroll of one change can land on the next height.
+  it('keeps following when a scroll event comes between the new height and its report', async () => {
+    const wrapper = await open();
+
+    viewportHeight = VIEWPORT_HEIGHT - HINT_HEIGHT;
+    await wrapper.find('[data-virtual-scroll]').trigger('scroll');
+    await shrink();
+
+    expect(scroller(wrapper).scrollTop).toBe(BOTTOM_OF(50) + HINT_HEIGHT);
+    wrapper.unmount();
+  });
+
   it('keeps the last row in view also while the pointer rests on the feed', async () => {
     const wrapper = await open({ pauseOnHover: true });
 

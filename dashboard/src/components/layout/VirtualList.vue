@@ -67,6 +67,9 @@ type Options = PartialKeys<
 
 const tailRoom = ref(0);
 
+// The height of the view the size observer last told of.
+let reportedHeight: number | undefined;
+
 const options = computed(() => ({
   count: props.items.length,
   paddingEnd: tailRoom.value,
@@ -79,12 +82,11 @@ const options = computed(() => ({
     : 'start',
   scrollEndThreshold: AT_BOTTOM_SLACK,
   observeElementRect: (instance, report) => {
-    let height: number | undefined;
-
     return observeElementRect(instance, (rect) => {
-      const resized = height !== undefined && height !== rect.height;
+      const height = instance.scrollElement?.clientHeight;
+      const resized = reportedHeight !== undefined && reportedHeight !== height;
 
-      height = rect.height;
+      reportedHeight = height;
       report(rect);
 
       if (resized) {
@@ -166,6 +168,10 @@ function onScroll(): void {
   if (!element) return;
 
   middleIndex = middleRow(element);
+
+  // The view has a new height the observer has yet to report: a late scroll event says nothing about the reader.
+  if (reportedHeight !== undefined && reportedHeight !== viewportHeight(element)) return;
+
   atBottom.value = maxOffset(element) - element.scrollTop <= AT_BOTTOM_SLACK;
 
   if (atBottom.value) {
@@ -204,6 +210,11 @@ watch(tailRoom, () => {
 // A line opened or closed under the list. The last row stays in view, also under the pointer; only rows
 // that arrived while the pointer held the feed keep waiting for it to leave.
 function followViewport(): void {
+  // A taller view can bring a reader who was above the end down to it.
+  if (!atBottom.value) {
+    onScroll();
+  }
+
   if (!props.stick || !atBottom.value || newBelow.value > 0) return;
 
   measureTailRoom();
