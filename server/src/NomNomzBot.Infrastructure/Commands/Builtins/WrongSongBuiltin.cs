@@ -32,6 +32,7 @@ public sealed class WrongSongBuiltin(IEnumerable<ICommandAction> actions) : IBui
 
     // Everyone: the action itself only ever removes the caller's own request.
     public int DefaultMinPermissionLevel => 0;
+    public IReadOnlyList<CommandArgument> Arguments => [];
 
     public Task<Result<string>> ExecuteAsync(
         BuiltinCommandContext context,

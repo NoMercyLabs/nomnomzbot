@@ -37,6 +37,7 @@ public sealed class VoteSkipBuiltin(
     public int DefaultCooldownSeconds => 0;
     public int DefaultUserCooldownSeconds => 0;
     public int DefaultMinPermissionLevel => 0;
+    public IReadOnlyList<CommandArgument> Arguments => [];
 
     public async Task<Result<string>> ExecuteAsync(
         BuiltinCommandContext context,

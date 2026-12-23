@@ -210,6 +210,7 @@ public sealed class ChatMessageHandlerOfflineGateTests
         public string BuiltinKey => "uptime";
         public int DefaultCooldownSeconds => 0;
         public int DefaultMinPermissionLevel => 0;
+        public IReadOnlyList<CommandArgument> Arguments => [];
 
         public Task<Result<string>> ExecuteAsync(
             BuiltinCommandContext context,

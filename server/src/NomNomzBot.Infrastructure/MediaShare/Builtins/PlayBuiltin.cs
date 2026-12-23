@@ -45,6 +45,8 @@ public sealed class PlayBuiltin : IBuiltinCommand
     public string? FeatureArea => BuiltinFeatureAreas.MediaShare;
     public int DefaultCooldownSeconds => 0;
     public int DefaultMinPermissionLevel => 10; // Moderator on the unified ladder.
+    public IReadOnlyList<CommandArgument> Arguments =>
+        [CommandArgument.Text("link", required: true)];
 
     public async Task<Result<string>> ExecuteAsync(
         BuiltinCommandContext context,

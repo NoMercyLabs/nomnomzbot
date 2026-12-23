@@ -77,6 +77,8 @@ public abstract class GamePlayBuiltinBase : IBuiltinCommand
     // The game's own CooldownSeconds config governs pacing — no second cooldown layer here.
     public int DefaultCooldownSeconds => 0;
     public int DefaultMinPermissionLevel => 0;
+    public IReadOnlyList<CommandArgument> Arguments =>
+        [CommandArgument.Number("amount", required: true)];
 
     public async Task<Result<string>> ExecuteAsync(
         BuiltinCommandContext context,

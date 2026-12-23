@@ -33,6 +33,7 @@ public abstract class QueueRequestsBuiltin(
 
     // Checked in ExecuteAsync through the gate, so a non-mod chatter who holds the grant passes.
     public int DefaultMinPermissionLevel => 0;
+    public IReadOnlyList<CommandArgument> Arguments => [];
 
     protected abstract bool Open { get; }
     protected abstract string ChangedSlot { get; }

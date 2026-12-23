@@ -203,9 +203,17 @@ public sealed class GdprSelfServiceExecutor
 /// <summary>!forgetme [confirm] — reserved self-service erasure (two-step, gdpr-crypto.md §9).</summary>
 public sealed class ForgetMeBuiltin(GdprSelfServiceExecutor executor) : IBuiltinCommand
 {
+    /// <summary>The second step of an erasure, shared with <c>!gdpr forget</c>.</summary>
+    internal static readonly CommandArgument Confirmation = CommandArgument.Choice(
+        "confirmation",
+        required: false,
+        CommandArgumentOption.Of("confirm")
+    );
+
     public string BuiltinKey => BuiltinResponseSlots.Forgetme.Key;
     public int DefaultCooldownSeconds => 0;
     public int DefaultMinPermissionLevel => 0;
+    public IReadOnlyList<CommandArgument> Arguments => [Confirmation];
     public bool IsReserved => true;
 
     public Task<Result<string>> ExecuteAsync(
@@ -220,6 +228,7 @@ public sealed class MyDataBuiltin(GdprSelfServiceExecutor executor) : IBuiltinCo
     public string BuiltinKey => "mydata";
     public int DefaultCooldownSeconds => 0;
     public int DefaultMinPermissionLevel => 0;
+    public IReadOnlyList<CommandArgument> Arguments => [];
     public bool IsReserved => true;
 
     public Task<Result<string>> ExecuteAsync(
@@ -238,6 +247,16 @@ public sealed class GdprBuiltin(GdprSelfServiceExecutor executor) : IBuiltinComm
     public string BuiltinKey => "gdpr";
     public int DefaultCooldownSeconds => 0;
     public int DefaultMinPermissionLevel => 0;
+    public IReadOnlyList<CommandArgument> Arguments =>
+        [
+            CommandArgument.Choice(
+                "action",
+                required: true,
+                CommandArgumentOption.Of("status"),
+                CommandArgumentOption.Of("export"),
+                CommandArgumentOption.Of("forget", ForgetMeBuiltin.Confirmation)
+            ),
+        ];
     public bool IsReserved => true;
 
     public Task<Result<string>> ExecuteAsync(

@@ -32,6 +32,7 @@ public sealed class SoClipBuiltin(IEnumerable<ICommandAction> actions, IShoutout
 
     // Moderators and up, the level of a hand-made !so.
     public int DefaultMinPermissionLevel => 10;
+    public IReadOnlyList<CommandArgument> Arguments => [CommandArgument.User(required: true)];
 
     public Task<bool> IsAvailableToAsync(
         BuiltinCommandContext context,

@@ -73,6 +73,20 @@ public sealed class QuoteBuiltin : IBuiltinCommand
 
     // Read is Everyone; the mutating sub-commands self-gate on the quotes:write / quotes:delete capability.
     public int DefaultMinPermissionLevel => 0;
+    public IReadOnlyList<CommandArgument> Arguments =>
+        [
+            CommandArgument.Choice(
+                "action",
+                required: false,
+                CommandArgumentOption.Of("add", CommandArgument.Text("quote", required: true)),
+                CommandArgumentOption.Of(
+                    "edit",
+                    CommandArgument.Number("number", required: true),
+                    CommandArgument.Text("quote", required: true)
+                ),
+                CommandArgumentOption.Of("del", CommandArgument.Number("number", required: true))
+            ),
+        ];
 
     public async Task<Result<string>> ExecuteAsync(
         BuiltinCommandContext context,

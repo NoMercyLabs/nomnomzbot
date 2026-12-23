@@ -10,12 +10,15 @@
 // -----------------------------------------------------------------------------
 
 using FluentAssertions;
+using Microsoft.Extensions.Caching.Memory;
+using NomNomzBot.Application.Commands.Builtin;
 using NomNomzBot.Application.Commands.Services;
 using NomNomzBot.Application.Common.Models;
 using NomNomzBot.Application.Contracts.Authorization;
 using NomNomzBot.Application.Contracts.Viewer;
 using NomNomzBot.Domain.Chat.Entities;
 using NomNomzBot.Domain.Commands.Entities;
+using NomNomzBot.Infrastructure.Commands.Arguments;
 using NomNomzBot.Infrastructure.Services.Viewer;
 using NomNomzBot.Infrastructure.Tests.Identity;
 using NSubstitute;
@@ -59,7 +62,17 @@ public sealed class ViewerSelfActivityServiceTests
             .ListAsync(Arg.Any<string>(), Arg.Any<CancellationToken>())
             .Returns(Result.Success<IReadOnlyList<BuiltinCommandDto>>([]));
         SeedWorld(db);
-        return new(new(db, roles, builtins), db, builtins);
+        IBuiltinCommandCatalog catalog = Substitute.For<IBuiltinCommandCatalog>();
+        IBuiltinCommand soclip = Substitute.For<IBuiltinCommand>();
+        soclip.Arguments.Returns([CommandArgument.User(required: true)]);
+        catalog.Get("soclip").Returns(soclip);
+        CommandArgumentService arguments = new(
+            db,
+            catalog,
+            [],
+            new MemoryCache(new MemoryCacheOptions())
+        );
+        return new(new(db, roles, builtins, arguments), db, builtins);
     }
 
     private static void SeedWorld(AuthDbContext db)
@@ -293,6 +306,51 @@ public sealed class ViewerSelfActivityServiceTests
 
         result.Value.Select(c => c.Name).Should().Equal("!uptime");
         result.Value[0].CooldownSeconds.Should().Be(45);
+    }
+
+    [Fact]
+    public async Task A_command_and_a_built_in_say_which_names_they_answer_to_and_what_they_take()
+    {
+        Harness h = Build();
+        Command hug = NewCommand("hug");
+        hug.TemplateResponse = "{user.name} gives {args} a big warm hug!";
+        hug.Aliases = ["knuffel"];
+        h.Db.Commands.Add(hug);
+        h.Db.SaveChanges();
+        h.Builtins.ListAsync(Arg.Any<string>(), Arg.Any<CancellationToken>())
+            .Returns(
+                Result.Success<IReadOnlyList<BuiltinCommandDto>>([
+                    Builtin("!soclip", "Everyone", 0),
+                ])
+            );
+
+        Result<IReadOnlyList<ViewerCommandDto>> result = await h.Sut.ListCommandsAsync(
+            ChannelOne,
+            Caller
+        );
+
+        result
+            .Value.Select(command => new
+            {
+                command.Name,
+                command.Aliases,
+                Kinds = command.Arguments.Select(argument => argument.Kind),
+            })
+            .Should()
+            .BeEquivalentTo([
+                new
+                {
+                    Name = "hug",
+                    Aliases = (string[])["knuffel"],
+                    Kinds = (string[])["user"],
+                },
+                new
+                {
+                    Name = "!soclip",
+                    Aliases = (string[])[],
+                    Kinds = (string[])["user"],
+                },
+            ]);
     }
 
     [Fact]

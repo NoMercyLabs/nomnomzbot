@@ -232,6 +232,7 @@ public sealed class BuiltinEffectiveRoleTests
         public string BuiltinKey => BuiltinEffectiveRoleTests.BuiltinKey;
         public int DefaultCooldownSeconds => 0;
         public int DefaultMinPermissionLevel => floor;
+        public IReadOnlyList<CommandArgument> Arguments => [];
 
         public Task<Result<string>> ExecuteAsync(
             BuiltinCommandContext context,

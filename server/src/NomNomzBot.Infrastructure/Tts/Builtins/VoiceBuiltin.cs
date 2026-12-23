@@ -82,6 +82,19 @@ public sealed class VoiceBuiltin : IBuiltinCommand
 
     // Everyone may run it; the real gate (TTS enabled + viewer self-service allowed) is enforced in the service.
     public int DefaultMinPermissionLevel => 0;
+    public IReadOnlyList<CommandArgument> Arguments =>
+        [
+            CommandArgument.Choice(
+                "action",
+                required: false,
+                CommandArgumentOption.Of("set", CommandArgument.Text("voice", required: true)),
+                CommandArgumentOption.Of("get", CommandArgument.Text("language", required: true)),
+                CommandArgumentOption.Of("current"),
+                CommandArgumentOption.Of("languages"),
+                CommandArgumentOption.Of("roulette"),
+                CommandArgumentOption.Of("clear")
+            ),
+        ];
 
     public async Task<Result<string>> ExecuteAsync(
         BuiltinCommandContext context,

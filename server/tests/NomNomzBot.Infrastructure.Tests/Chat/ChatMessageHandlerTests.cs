@@ -2779,6 +2779,7 @@ public sealed class ChatMessageHandlerTests
         public string BuiltinKey => ChatMessageHandlerTests.BuiltinKey;
         public int DefaultCooldownSeconds => 0;
         public int DefaultMinPermissionLevel => 0;
+        public IReadOnlyList<CommandArgument> Arguments => [];
 
         public Task<Result<string>> ExecuteAsync(
             BuiltinCommandContext context,
@@ -2794,6 +2795,7 @@ public sealed class ChatMessageHandlerTests
         public string BuiltinKey => ChatMessageHandlerTests.BuiltinKey;
         public int DefaultCooldownSeconds => 0;
         public int DefaultMinPermissionLevel => 0;
+        public IReadOnlyList<CommandArgument> Arguments => [];
 
         public Task<Result<string>> ExecuteAsync(
             BuiltinCommandContext context,

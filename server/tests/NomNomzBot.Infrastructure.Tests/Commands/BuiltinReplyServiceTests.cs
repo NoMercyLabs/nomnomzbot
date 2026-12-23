@@ -342,6 +342,7 @@ public sealed class BuiltinReplyServiceTests
         public string BuiltinKey { get; } = builtinKey;
         public int DefaultCooldownSeconds => 5;
         public int DefaultMinPermissionLevel => 0;
+        public IReadOnlyList<CommandArgument> Arguments => [];
         public bool IsReserved { get; } = reserved;
 
         public Task<Result<string>> ExecuteAsync(

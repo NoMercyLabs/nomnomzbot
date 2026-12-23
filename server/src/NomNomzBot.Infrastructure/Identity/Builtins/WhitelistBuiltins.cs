@@ -47,6 +47,17 @@ public sealed class WhitelistBuiltin(
     public string BuiltinKey => "whitelist";
     public int DefaultCooldownSeconds => 0;
     public int DefaultMinPermissionLevel => WhitelistSupport.BroadcasterLevel;
+    public IReadOnlyList<CommandArgument> Arguments =>
+        [
+            CommandArgument.User(required: true),
+            CommandArgument.Choice(
+                "level",
+                required: true,
+                CommandArgumentOption.Of("subscriber"),
+                CommandArgumentOption.Of("vip"),
+                CommandArgumentOption.Of("moderator")
+            ),
+        ];
 
     public async Task<Result<string>> ExecuteAsync(
         BuiltinCommandContext context,
@@ -154,6 +165,7 @@ public sealed class UnwhitelistBuiltin(
     public string BuiltinKey => "unwhitelist";
     public int DefaultCooldownSeconds => 0;
     public int DefaultMinPermissionLevel => WhitelistSupport.BroadcasterLevel;
+    public IReadOnlyList<CommandArgument> Arguments => [CommandArgument.User(required: true)];
 
     public async Task<Result<string>> ExecuteAsync(
         BuiltinCommandContext context,

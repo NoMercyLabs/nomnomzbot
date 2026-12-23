@@ -37,6 +37,7 @@ public sealed class DisallowBuiltin : IBuiltinCommand
 
     // LeadModerator on the unified ladder (Moderator 10, LeadModerator 20, Editor 30, Broadcaster 40).
     public int DefaultMinPermissionLevel => 20;
+    public IReadOnlyList<CommandArgument> Arguments => [MassBanArgs.Argument];
 
     public async Task<Result<string>> ExecuteAsync(
         BuiltinCommandContext context,

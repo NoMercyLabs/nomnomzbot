@@ -56,6 +56,7 @@ public sealed class CommandsBuiltin : IBuiltinCommand
     public string BuiltinKey => "commands";
     public int DefaultCooldownSeconds => 120;
     public int DefaultMinPermissionLevel => 0;
+    public IReadOnlyList<CommandArgument> Arguments => [];
 
     public async Task<Result<string>> ExecuteAsync(
         BuiltinCommandContext context,

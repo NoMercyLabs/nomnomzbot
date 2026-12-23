@@ -36,6 +36,7 @@ public sealed class PlaylistBuiltin(
     public string? FeatureArea => BuiltinFeatureAreas.MusicPlayback;
     public int DefaultCooldownSeconds => 60;
     public int DefaultMinPermissionLevel => 0;
+    public IReadOnlyList<CommandArgument> Arguments => [];
 
     public async Task<Result<string>> ExecuteAsync(
         BuiltinCommandContext context,

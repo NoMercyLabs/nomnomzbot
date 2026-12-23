@@ -679,6 +679,8 @@ internal sealed class AuthDbContext : DbContext, IApplicationDbContext
             .WithOne(c => c.Step)
             .HasForeignKey(c => c.PipelineStepId);
         b.Entity<NomNomzBot.Domain.Commands.Entities.PipelineStepCondition>().HasKey(e => e.Id);
+        b.Entity<NomNomzBot.Domain.PickLists.Entities.PickList>().HasKey(e => e.Id);
+        b.Entity<NomNomzBot.Domain.PickLists.Entities.PickList>().Ignore(e => e.Channel);
         // Mapped (not ignored) — S-ADMIN-7b's cross-tenant person history reads the REAL journal, so this
         // harness needs it queryable the same way the production AppDbContext does.
         b.ApplyConfiguration(
@@ -735,7 +737,7 @@ internal sealed class AuthDbContext : DbContext, IApplicationDbContext
     public DbSet<NomNomzBot.Domain.Music.Entities.BlockedTrack> BlockedTracks =>
         throw new NotSupportedException();
     public DbSet<NomNomzBot.Domain.PickLists.Entities.PickList> PickLists =>
-        throw new NotSupportedException();
+        Set<NomNomzBot.Domain.PickLists.Entities.PickList>();
 
     // Widget: mapped scalar-only (Channel nav ignored, Settings/EventSubscriptions JSON-converted — the
     // same shape WidgetTestDbContext uses) so the marketplace bundle-import round-trip tests can drive the

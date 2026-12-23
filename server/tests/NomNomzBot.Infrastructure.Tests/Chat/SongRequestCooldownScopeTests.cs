@@ -205,6 +205,7 @@ public sealed class SongRequestCooldownScopeTests
         public int DefaultCooldownSeconds => globalSeconds;
         public int DefaultUserCooldownSeconds => userSeconds;
         public int DefaultMinPermissionLevel => 0;
+        public IReadOnlyList<CommandArgument> Arguments => [];
 
         public Task<Result<string>> ExecuteAsync(
             BuiltinCommandContext context,
