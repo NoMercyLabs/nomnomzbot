@@ -12,7 +12,6 @@
 using System.Text.Json;
 using FluentAssertions;
 using NomNomzBot.Domain.Music.ValueObjects;
-using NomNomzBot.Domain.Platform.Entities;
 using NomNomzBot.Infrastructure.Tests.Platform.Templating.Helpers.Broadcast;
 using NomNomzBot.Infrastructure.Tests.Platform.Templating.Helpers.Composing;
 using NomNomzBot.Infrastructure.Tests.Platform.Templating.Helpers.LiveEvents;
