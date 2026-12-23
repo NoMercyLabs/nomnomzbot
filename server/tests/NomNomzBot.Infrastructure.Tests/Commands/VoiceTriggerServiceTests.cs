@@ -209,6 +209,78 @@ public sealed class VoiceTriggerServiceTests
     }
 
     [Fact]
+    public async Task A_ready_trigger_beats_a_longer_one_that_is_still_cooling_down()
+    {
+        (VoiceTriggerService service, AuthDbContext db, _, _, FakeTimeProvider clock) = Build();
+        await service.CreateAsync(
+            Tenant.ToString(),
+            new() { Word = "hello everyone", CooldownSeconds = 60 }
+        );
+        await service.ReportAsync(Tenant, "hello everyone");
+        await service.CreateAsync(Tenant.ToString(), new() { Word = "wave" });
+        clock.Advance(TimeSpan.FromSeconds(1));
+
+        Result<VoiceTriggerReportResultDto> report = await service.ReportAsync(
+            Tenant,
+            "hello everyone, wave"
+        );
+
+        report.Value.Fired.Should().BeTrue();
+        report.Value.Word.Should().Be("wave");
+        (await db.VoiceTriggers.SingleAsync(trigger => trigger.Word == "hello everyone"))
+            .CurrentCount.Should()
+            .Be(1, "a waiting trigger does not count again");
+        (await db.VoiceTriggers.SingleAsync(trigger => trigger.Word == "wave"))
+            .CurrentCount.Should()
+            .Be(1);
+    }
+
+    [Fact]
+    public async Task Between_two_ready_triggers_the_longer_phrase_wins()
+    {
+        (VoiceTriggerService service, AuthDbContext db, _, IEventBus eventBus, _) = Build();
+        await service.CreateAsync(Tenant.ToString(), new() { Word = "hello" });
+        await service.CreateAsync(Tenant.ToString(), new() { Word = "hello everyone" });
+
+        Result<VoiceTriggerReportResultDto> report = await service.ReportAsync(
+            Tenant,
+            "hello everyone"
+        );
+
+        report.Value.Word.Should().Be("hello everyone");
+        (await db.VoiceTriggers.SingleAsync(trigger => trigger.Word == "hello"))
+            .CurrentCount.Should()
+            .Be(0);
+        await eventBus
+            .Received(1)
+            .PublishAsync(
+                Arg.Is<VoiceTriggerFiredEvent>(fired => fired.Word == "hello everyone"),
+                Arg.Any<CancellationToken>()
+            );
+    }
+
+    [Fact]
+    public async Task Between_two_phrases_of_the_same_length_the_older_trigger_wins()
+    {
+        (VoiceTriggerService service, AuthDbContext db, _, _, _) = Build();
+        await service.CreateAsync(Tenant.ToString(), new() { Word = "newer" });
+        await service.CreateAsync(Tenant.ToString(), new() { Word = "older" });
+        DateTime firstDay = new(2026, 9, 1, 0, 0, 0, DateTimeKind.Utc);
+        (await db.VoiceTriggers.SingleAsync(trigger => trigger.Word == "newer")).CreatedAt =
+            firstDay.AddDays(1);
+        (await db.VoiceTriggers.SingleAsync(trigger => trigger.Word == "older")).CreatedAt =
+            firstDay;
+        await db.SaveChangesAsync();
+
+        Result<VoiceTriggerReportResultDto> report = await service.ReportAsync(
+            Tenant,
+            "newer and older"
+        );
+
+        report.Value.Word.Should().Be("older");
+    }
+
+    [Fact]
     public async Task Update_clears_the_sticker_via_the_empty_guid_sentinel()
     {
         (VoiceTriggerService service, _, _, _, _) = Build();

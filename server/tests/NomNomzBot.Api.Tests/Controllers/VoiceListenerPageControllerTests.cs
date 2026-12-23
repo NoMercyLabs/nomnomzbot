@@ -114,6 +114,21 @@ public sealed class VoiceListenerPageControllerTests
         html.Should().Contain("restartDelay()");
     }
 
+    [Fact]
+    public void Get_SaysWhatHappensToEveryPhraseTheListenerHears()
+    {
+        (VoiceListenerPageController controller, _) = CreateController();
+
+        string html = ((ContentResult)controller.Get("listener-token")).Content!;
+
+        html.Should().NotContain("Nothing you say is sent anywhere");
+        html.Should().Contain("every phrase it hears, not only your trigger words");
+        html.Should().Contain("While you are live, it keeps them as the transcript of that stream");
+        html.Should().Contain("Live or not, it also records them in its event history");
+        html.Should().Contain("It does not delete either one on its own");
+        html.Should().Contain("your overlays, and to the apps and webhooks you set up");
+    }
+
     private static (
         VoiceListenerPageController Controller,
         DefaultHttpContext Context
