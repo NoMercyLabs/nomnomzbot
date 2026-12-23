@@ -10,10 +10,10 @@
 // -----------------------------------------------------------------------------
 
 using FluentAssertions;
-using Microsoft.Data.Sqlite;
 using Microsoft.EntityFrameworkCore;
 using Microsoft.Extensions.DependencyInjection;
 using Microsoft.Extensions.Logging.Abstractions;
+using Microsoft.IdentityModel.JsonWebTokens;
 using NomNomzBot.Application.Abstractions.Persistence;
 using NomNomzBot.Application.Commands.Builtin;
 using NomNomzBot.Application.Common.Models;
@@ -29,40 +29,42 @@ using NomNomzBot.Domain.Identity.Events;
 using NomNomzBot.Domain.Platform.Interfaces;
 using NomNomzBot.Infrastructure.Identity;
 using NomNomzBot.Infrastructure.Identity.Jobs;
-using NomNomzBot.Infrastructure.Platform.Persistence;
+using NomNomzBot.Infrastructure.Platform.Auth;
 using NomNomzBot.Infrastructure.Rewards.EventHandlers;
+using NomNomzBot.Infrastructure.Tests.Platform.Persistence;
 using NSubstitute;
 
 namespace NomNomzBot.Infrastructure.Tests.Identity;
 
 /// <summary>
-/// One streamer has one channel row per platform. The real schema accepts them, the Twitch channel stays the
-/// streamer's own channel everywhere one is picked, and Twitch-only work leaves the other rows alone.
+/// One streamer has one channel row per platform. The real schema of both stores accepts them, the Twitch
+/// channel stays the streamer's own channel everywhere one is picked, Twitch-only work leaves the other rows
+/// alone, and two streamers who each hold several channels never get each other's.
 /// </summary>
 public sealed class OneOwnerManyPlatformChannelsTests
 {
     // The Twitch identity AuthServiceReAuthOnboardingRepublishTests.Build signs in as.
     private const string OwnerTwitchId = "tw-100";
+    private const int BroadcasterLevel = 40;
 
     private static readonly DateTime Older = new(2026, 1, 1, 0, 0, 0, DateTimeKind.Utc);
     private static readonly DateTime Newer = new(2026, 6, 1, 0, 0, 0, DateTimeKind.Utc);
+    private static readonly OAuthCallbackDto Callback = new() { Code = "auth-code" };
+    private static readonly AuthContextDto Context = new("web", "127.0.0.1", "test-agent");
 
-    [Fact]
-    public async Task The_real_schema_holds_a_twitch_a_youtube_and_a_kick_channel_for_one_owner()
+    [Theory]
+    [MemberData(nameof(RealSchemaStore.Providers), MemberType = typeof(RealSchemaStore))]
+    public async Task The_real_schema_holds_a_twitch_a_youtube_and_a_kick_channel_for_one_owner(
+        string provider
+    )
     {
-        await using SqliteConnection connection = new("DataSource=:memory:");
-        await connection.OpenAsync();
-        DbContextOptions<AppDbContext> options = new DbContextOptionsBuilder<AppDbContext>()
-            .UseSqlite(connection)
-            .Options;
-        await using AppDbContext db = new(options);
-        await db.Database.EnsureCreatedAsync();
-        User owner = NewOwner();
-        db.Users.Add(owner);
-        db.Channels.Add(NewChannel(owner.Id, AuthEnums.Platform.Twitch, OwnerTwitchId, Older));
-        await db.SaveChangesAsync();
+        await using RealSchemaStore store = await RealSchemaStore.OpenAsync(provider);
+        User owner = NewOwner("stoney", OwnerTwitchId);
+        store.Db.Users.Add(owner);
+        store.Db.Channels.Add(NewChannel(owner, AuthEnums.Platform.Twitch, OwnerTwitchId, Older));
+        await store.Db.SaveChangesAsync();
 
-        PlatformChannelProvisioner provisioner = new(db);
+        PlatformChannelProvisioner provisioner = new(store.Db);
         Guid youTube = await provisioner.GetOrCreateAsync(
             owner.Id,
             AuthEnums.Platform.YouTube,
@@ -83,8 +85,8 @@ public sealed class OneOwnerManyPlatformChannelsTests
         );
 
         youTubeAgain.Should().Be(youTube, "the same platform account keeps its row");
-        List<Channel> channels = await db
-            .Channels.AsNoTracking()
+        List<Channel> channels = await store
+            .Db.Channels.AsNoTracking()
             .Where(c => c.OwnerUserId == owner.Id)
             .ToListAsync();
         channels
@@ -101,27 +103,64 @@ public sealed class OneOwnerManyPlatformChannelsTests
             .BeNull("a Kick channel has no Twitch id");
     }
 
-    [Fact]
-    public async Task Twitch_sign_in_creates_the_twitch_channel_beside_an_existing_youtube_one()
+    [Theory]
+    [MemberData(nameof(RealSchemaStore.Providers), MemberType = typeof(RealSchemaStore))]
+    public async Task Switching_the_youtube_account_adds_a_second_youtube_channel(string provider)
     {
-        AuthDbContext db = AuthTestBuilder.NewContext();
-        User owner = NewOwner();
-        Channel youTube = NewChannel(owner.Id, AuthEnums.Platform.YouTube, "UCstoney", Older);
-        db.Users.Add(owner);
-        db.Channels.Add(youTube);
-        await db.SaveChangesAsync();
+        await using RealSchemaStore store = await RealSchemaStore.OpenAsync(provider);
+        Streamer owner = await SeedStreamerAsync(store, "stoney", OwnerTwitchId);
+
+        Guid switched = await new PlatformChannelProvisioner(store.Db).GetOrCreateAsync(
+            owner.User.Id,
+            AuthEnums.Platform.YouTube,
+            "UCother",
+            "Other"
+        );
+
+        switched.Should().NotBe(owner.YouTube.Id);
+        (await store.Db.Channels.CountAsync(c => c.Provider == AuthEnums.Platform.YouTube))
+            .Should()
+            .Be(2);
+    }
+
+    [Theory]
+    [MemberData(nameof(RealSchemaStore.Providers), MemberType = typeof(RealSchemaStore))]
+    public async Task One_platform_account_still_cannot_have_two_channels(string provider)
+    {
+        await using RealSchemaStore store = await RealSchemaStore.OpenAsync(provider);
+        Streamer owner = await SeedStreamerAsync(store, "stoney", OwnerTwitchId);
+        User stranger = NewOwner("stranger", "tw-300");
+        store.Db.Users.Add(stranger);
+        await store.Db.SaveChangesAsync();
+        store.Db.Channels.Add(
+            NewChannel(stranger, AuthEnums.Platform.YouTube, owner.YouTube.ExternalChannelId, Newer)
+        );
+
+        Func<Task> save = () => store.Db.SaveChangesAsync();
+
+        await save.Should().ThrowAsync<DbUpdateException>();
+    }
+
+    [Theory]
+    [MemberData(nameof(RealSchemaStore.Providers), MemberType = typeof(RealSchemaStore))]
+    public async Task Twitch_sign_in_creates_the_twitch_channel_beside_an_existing_youtube_one(
+        string provider
+    )
+    {
+        await using RealSchemaStore store = await RealSchemaStore.OpenAsync(provider);
+        User owner = NewOwner("stoney", OwnerTwitchId);
+        store.Db.Users.Add(owner);
+        store.Db.Channels.Add(NewChannel(owner, AuthEnums.Platform.YouTube, "UCstoney", Older));
+        await store.Db.SaveChangesAsync();
         RecordingEventBus bus = new();
 
         Result<AuthResultDto> signIn = await AuthServiceReAuthOnboardingRepublishTests
-            .Build(db, bus)
-            .HandleTwitchCallbackAsync(
-                new() { Code = "auth-code" },
-                new AuthContextDto("web", "127.0.0.1", "test-agent")
-            );
+            .Build(store.Db, bus)
+            .HandleTwitchCallbackAsync(Callback, Context);
 
         signIn.IsSuccess.Should().BeTrue(signIn.ErrorMessage);
-        Channel twitch = await db
-            .Channels.AsNoTracking()
+        Channel twitch = await store
+            .Db.Channels.AsNoTracking()
             .SingleAsync(c => c.Provider == AuthEnums.Platform.Twitch);
         twitch.OwnerUserId.Should().Be(owner.Id);
         twitch.TwitchChannelId.Should().Be(OwnerTwitchId);
@@ -132,47 +171,149 @@ public sealed class OneOwnerManyPlatformChannelsTests
             .Be(twitch.Id);
     }
 
-    [Fact]
-    public async Task The_own_channel_is_the_twitch_one_even_when_the_youtube_row_is_older()
+    [Theory]
+    [MemberData(nameof(RealSchemaStore.Providers), MemberType = typeof(RealSchemaStore))]
+    public async Task Sign_in_opens_the_owners_own_twitch_channel_and_adds_none(string provider)
     {
-        (AuthDbContext db, User owner, Channel twitch, _) = await SeedTwoPlatformsAsync();
+        await using RealSchemaStore store = await RealSchemaStore.OpenAsync(provider);
+        await SeedStreamerAsync(store, "other", "tw-200");
+        Streamer owner = await SeedStreamerAsync(store, "stoney", OwnerTwitchId);
+        ISessionService sessions = Substitute.For<ISessionService>();
+        List<(Guid UserId, Guid? ChannelId)> opened = [];
+        sessions
+            .CreateSessionAsync(
+                Arg.Any<Guid>(),
+                Arg.Any<Guid?>(),
+                Arg.Any<AuthContextDto>(),
+                Arg.Any<CancellationToken>()
+            )
+            .Returns(call =>
+            {
+                opened.Add((call.ArgAt<Guid>(0), call.ArgAt<Guid?>(1)));
+                return Result.Success(
+                    new SessionTokensDto("jwt", "refresh", Newer, Newer, Guid.NewGuid())
+                );
+            });
 
-        Guid own = await new ChannelAccessService(db).ResolveOwnChannelAsync(owner.Id.ToString());
+        Result<AuthResultDto> signIn = await AuthServiceReAuthOnboardingRepublishTests
+            .Build(store.Db, new RecordingEventBus(), sessionsOverride: sessions)
+            .HandleTwitchCallbackAsync(Callback, Context);
 
-        own.Should().Be(twitch.Id);
+        signIn.IsSuccess.Should().BeTrue(signIn.ErrorMessage);
+        opened.Should().Equal((owner.User.Id, owner.Twitch.Id));
+        (await store.Db.Channels.CountAsync()).Should().Be(4);
     }
 
-    [Fact]
-    public async Task The_channel_list_opens_on_the_twitch_channel()
+    [Theory]
+    [MemberData(nameof(RealSchemaStore.Providers), MemberType = typeof(RealSchemaStore))]
+    public async Task The_own_channel_is_the_twitch_one_even_when_the_youtube_row_is_older(
+        string provider
+    )
     {
-        (AuthDbContext db, User owner, Channel twitch, Channel youTube) =
-            await SeedTwoPlatformsAsync();
+        await using RealSchemaStore store = await RealSchemaStore.OpenAsync(provider);
+        foreach (Streamer streamer in await SeedTwoStreamersAsync(store))
+        {
+            Guid own = await new ChannelAccessService(store.Db).ResolveOwnChannelAsync(
+                streamer.User.Id.ToString()
+            );
 
-        Result<PagedList<ChannelSummaryDto>> list = await BuildChannelService(db)
-            .GetChannelsAsync(owner.Id.ToString(), new PaginationParams(1, 25));
-
-        list.IsSuccess.Should().BeTrue(list.ErrorMessage);
-        list.Value.Items.Select(c => c.Id)
-            .Should()
-            .Equal(twitch.Id.ToString(), youTube.Id.ToString());
+            own.Should().Be(streamer.Twitch.Id);
+        }
     }
 
-    [Fact]
-    public async Task Onboarding_works_on_the_twitch_channel()
+    [Theory]
+    [MemberData(nameof(RealSchemaStore.Providers), MemberType = typeof(RealSchemaStore))]
+    public async Task The_channel_list_opens_on_the_twitch_channel_and_holds_all_of_that_owner_only(
+        string provider
+    )
     {
-        (AuthDbContext db, User owner, Channel twitch, _) = await SeedTwoPlatformsAsync();
+        await using RealSchemaStore store = await RealSchemaStore.OpenAsync(provider);
+        foreach (Streamer streamer in await SeedTwoStreamersAsync(store))
+        {
+            Result<PagedList<ChannelSummaryDto>> list = await BuildChannelService(store.Db)
+                .GetChannelsAsync(streamer.User.Id.ToString(), new PaginationParams());
 
-        Result<ChannelDto> onboarded = await BuildChannelService(db)
-            .OnboardAsync(owner.Id.ToString(), new() { BroadcasterId = owner.Id.ToString() });
+            list.IsSuccess.Should().BeTrue(list.ErrorMessage);
+            list.Value.Items.Select(c => c.Id)
+                .Should()
+                .Equal(streamer.Twitch.Id.ToString(), streamer.YouTube.Id.ToString());
+        }
+    }
+
+    [Theory]
+    [MemberData(nameof(RealSchemaStore.Providers), MemberType = typeof(RealSchemaStore))]
+    public async Task An_owner_is_broadcaster_on_all_their_channels_and_nobody_on_the_others(
+        string provider
+    )
+    {
+        await using RealSchemaStore store = await RealSchemaStore.OpenAsync(provider);
+        Streamer[] streamers = await SeedTwoStreamersAsync(store);
+        RoleResolver roles = new(
+            store.Db,
+            TimeProvider.System,
+            Substitute.For<IActAsMembershipOverlay>(),
+            Substitute.For<IViewAsScope>()
+        );
+
+        foreach (Streamer caller in streamers)
+        foreach (Streamer owner in streamers)
+        foreach (Channel channel in new[] { owner.Twitch, owner.YouTube })
+            (await roles.ResolveEffectiveLevelAsync(caller.User.Id, channel.Id))
+                .Value.Should()
+                .Be(caller == owner ? BroadcasterLevel : 0);
+    }
+
+    [Theory]
+    [MemberData(nameof(RealSchemaStore.Providers), MemberType = typeof(RealSchemaStore))]
+    public async Task Acting_as_an_owner_opens_that_owners_twitch_channel(string provider)
+    {
+        await using RealSchemaStore store = await RealSchemaStore.OpenAsync(provider);
+        IamRoleAssignment grant = new()
+        {
+            PrincipalId = Guid.NewGuid(),
+            ExpiresAt = DateTime.UtcNow.AddHours(1),
+        };
+
+        foreach (Streamer streamer in await SeedTwoStreamersAsync(store))
+        {
+            ImpersonationTokenDto minted = await ImpersonationTokenMinter.MintAsync(
+                store.Db,
+                PlatformAdminServiceTests.Jwt(),
+                grant,
+                streamer.User,
+                CancellationToken.None
+            );
+
+            JsonWebToken token = new JsonWebTokenHandler().ReadJsonWebToken(minted.AccessToken);
+            token.Subject.Should().Be(streamer.User.Id.ToString());
+            token
+                .GetClaim(JwtTokenService.TenantClaim)
+                .Value.Should()
+                .Be(streamer.Twitch.Id.ToString());
+        }
+    }
+
+    [Theory]
+    [MemberData(nameof(RealSchemaStore.Providers), MemberType = typeof(RealSchemaStore))]
+    public async Task Onboarding_works_on_the_twitch_channel(string provider)
+    {
+        await using RealSchemaStore store = await RealSchemaStore.OpenAsync(provider);
+        Streamer owner = await SeedStreamerAsync(store, "stoney", OwnerTwitchId);
+        string userId = owner.User.Id.ToString();
+
+        Result<ChannelDto> onboarded = await BuildChannelService(store.Db)
+            .OnboardAsync(userId, new() { BroadcasterId = userId });
 
         onboarded.IsSuccess.Should().BeTrue(onboarded.ErrorMessage);
-        onboarded.Value.Id.Should().Be(twitch.Id.ToString());
+        onboarded.Value.Id.Should().Be(owner.Twitch.Id.ToString());
     }
 
-    [Fact]
-    public async Task The_twitch_list_jobs_read_the_twitch_channel_only()
+    [Theory]
+    [MemberData(nameof(RealSchemaStore.Providers), MemberType = typeof(RealSchemaStore))]
+    public async Task The_twitch_list_jobs_read_the_twitch_channel_only(string provider)
     {
-        (AuthDbContext db, _, Channel twitch, _) = await SeedTwoPlatformsAsync();
+        await using RealSchemaStore store = await RealSchemaStore.OpenAsync(provider);
+        Streamer owner = await SeedStreamerAsync(store, "stoney", OwnerTwitchId);
         List<Guid> standingReads = [];
         List<Guid> roleReads = [];
         ITwitchStandingSnapshotBuilder standings = Substitute.For<ITwitchStandingSnapshotBuilder>();
@@ -184,7 +325,7 @@ public sealed class OneOwnerManyPlatformChannelsTests
             .BuildAsync(Arg.Do<Guid>(roleReads.Add), Arg.Any<CancellationToken>())
             .Returns<ManagementSnapshot>(_ => throw new InvalidOperationException("stop"));
         IServiceScopeFactory scopes = new ServiceCollection()
-            .AddSingleton<IApplicationDbContext>(db)
+            .AddSingleton<IApplicationDbContext>(store.Db)
             .AddSingleton(standings)
             .AddSingleton(roles)
             .AddSingleton(Substitute.For<ICommunityStandingService>())
@@ -201,8 +342,8 @@ public sealed class OneOwnerManyPlatformChannelsTests
             NullLogger<ManagementRoleReconcileService>.Instance
         ).TickAsync(CancellationToken.None);
 
-        standingReads.Should().Equal(twitch.Id);
-        roleReads.Should().Equal(twitch.Id);
+        standingReads.Should().Equal(owner.Twitch.Id);
+        roleReads.Should().Equal(owner.Twitch.Id);
     }
 
     [Fact]
@@ -229,56 +370,63 @@ public sealed class OneOwnerManyPlatformChannelsTests
 
     // ─── scaffolding ───────────────────────────────────────────────────────────
 
+    private sealed record Streamer(User User, Channel Twitch, Channel YouTube);
+
+    private static async Task<Streamer[]> SeedTwoStreamersAsync(RealSchemaStore store) =>
+        [
+            await SeedStreamerAsync(store, "stoney", OwnerTwitchId),
+            await SeedStreamerAsync(store, "other", "tw-200"),
+        ];
+
     /// <summary>An owner whose YouTube row is older and sorts first by name, so only the platform can pick Twitch.</summary>
-    private static async Task<(
-        AuthDbContext Db,
-        User Owner,
-        Channel Twitch,
-        Channel YouTube
-    )> SeedTwoPlatformsAsync()
+    private static async Task<Streamer> SeedStreamerAsync(
+        RealSchemaStore store,
+        string login,
+        string twitchId
+    )
     {
-        AuthDbContext db = AuthTestBuilder.NewContext();
-        User owner = NewOwner();
-        Channel youTube = NewChannel(owner.Id, AuthEnums.Platform.YouTube, "UCstoney", Older);
-        youTube.Name = "a-stoney";
-        db.Users.Add(owner);
-        db.Channels.Add(youTube);
-        await db.SaveChangesAsync();
-        Channel twitch = NewChannel(owner.Id, AuthEnums.Platform.Twitch, OwnerTwitchId, Newer);
-        db.Channels.Add(twitch);
-        await db.SaveChangesAsync();
-        return (db, owner, twitch, youTube);
+        User owner = NewOwner(login, twitchId);
+        Channel youTube = NewChannel(owner, AuthEnums.Platform.YouTube, $"UC{login}", Older);
+        youTube.Name = $"a-{login}";
+        store.Db.Users.Add(owner);
+        store.Db.Channels.Add(youTube);
+        await store.Db.SaveChangesAsync();
+        Channel twitch = NewChannel(owner, AuthEnums.Platform.Twitch, twitchId, Newer);
+        store.Db.Channels.Add(twitch);
+        await store.Db.SaveChangesAsync();
+        return new(owner, twitch, youTube);
     }
 
-    private static User NewOwner() =>
+    private static User NewOwner(string login, string twitchId) =>
         new()
         {
-            TwitchUserId = OwnerTwitchId,
-            Username = "stoney",
-            UsernameNormalized = "stoney",
-            DisplayName = "Stoney",
+            Id = Guid.NewGuid(),
+            TwitchUserId = twitchId,
+            Username = login,
+            UsernameNormalized = login,
+            DisplayName = login,
         };
 
     private static Channel NewChannel(
-        Guid ownerId,
+        User owner,
         string provider,
         string externalId,
         DateTime createdAt
     ) =>
         new()
         {
-            OwnerUserId = ownerId,
+            OwnerUserId = owner.Id,
             Provider = provider,
             ExternalChannelId = externalId,
             TwitchChannelId = provider == AuthEnums.Platform.Twitch ? externalId : null,
-            Name = "stoney",
-            NameNormalized = "stoney",
+            Name = owner.Username,
+            NameNormalized = owner.Username,
             Enabled = true,
             IsOnboarded = true,
             CreatedAt = createdAt,
         };
 
-    private static ChannelService BuildChannelService(AuthDbContext db) =>
+    private static ChannelService BuildChannelService(IApplicationDbContext db) =>
         new(
             db,
             TimeProvider.System,

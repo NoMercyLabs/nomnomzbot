@@ -128,7 +128,7 @@ public sealed class PlatformAdminServiceTests
     /// <c>ValidateAccessToken</c>). A second instance from this same fixed config verifies tokens the service
     /// under test minted — identical secret/issuer/audience is all validation needs.
     /// </summary>
-    private static JwtTokenService Jwt() =>
+    internal static JwtTokenService Jwt() =>
         new(
             new ConfigurationBuilder()
                 .AddInMemoryCollection(
@@ -855,6 +855,81 @@ public sealed class PlatformAdminServiceTests
         row.Channel.IsLive.Should().BeTrue();
         row.Channel.IsOnboarded.Should().BeTrue();
         row.Channel.SuspendedAt.Should().Be(suspendedAt);
+    }
+
+    [Fact]
+    public async Task ListTenants_lists_every_platform_channel_inside_its_own_owners_row()
+    {
+        (PlatformAdminService sut, AuthDbContext db, _, _, _) = Build();
+        Guid principal = SeedPrincipal(db, "tenant:read");
+        Guid first = SeedStreamerWithTwoChannels(db, "first", youTubeLive: true);
+        Guid second = SeedStreamerWithTwoChannels(db, "second", youTubeLive: false);
+        await db.SaveChangesAsync();
+
+        Result<PagedList<AdminTenantDto>> all = await sut.ListTenantsAsync(
+            principal,
+            new(null, null, null, null),
+            Page
+        );
+        Result<PagedList<AdminTenantDto>> live = await sut.ListTenantsAsync(
+            principal,
+            new(null, null, true, null),
+            Page
+        );
+        Result<PagedList<AdminTenantDto>> offline = await sut.ListTenantsAsync(
+            principal,
+            new(null, null, false, null),
+            Page
+        );
+
+        all.Value.TotalCount.Should().Be(2, "a person is one row, however many channels they own");
+        foreach ((Guid owner, string name) in new[] { (first, "first"), (second, "second") })
+        {
+            AdminTenantDto row = all.Value.Items.Single(i => i.UserId == owner);
+            row.Channels.Select(c => (c.Provider, c.Name))
+                .Should()
+                .Equal(
+                    (AuthEnums.Platform.Twitch, name),
+                    (AuthEnums.Platform.YouTube, $"{name}yt")
+                );
+            row.Channel.Should().Be(row.Channels[0], "the main channel is the Twitch one");
+        }
+        live.Value.Items.Select(i => i.UserId).Should().Equal(first);
+        offline
+            .Value.Items.Select(i => i.UserId)
+            .Should()
+            .Equal([second], "live on YouTube is not offline");
+    }
+
+    /// <summary>A streamer whose offline Twitch channel was added after an older YouTube one.</summary>
+    private static Guid SeedStreamerWithTwoChannels(
+        AuthDbContext db,
+        string login,
+        bool youTubeLive
+    )
+    {
+        Guid owner = SeedPerson(
+            db,
+            login,
+            login,
+            [AuthEnums.Platform.Twitch],
+            withSession: true,
+            channelName: login,
+            configureChannel: c => c.CreatedAt = Now.UtcDateTime
+        );
+        db.Channels.Add(
+            new()
+            {
+                OwnerUserId = owner,
+                Provider = AuthEnums.Platform.YouTube,
+                ExternalChannelId = $"UC{login}",
+                Name = $"{login}yt",
+                NameNormalized = $"{login}yt",
+                IsLive = youTubeLive,
+                CreatedAt = Now.UtcDateTime.AddDays(-9),
+            }
+        );
+        return owner;
     }
 
     [Fact]

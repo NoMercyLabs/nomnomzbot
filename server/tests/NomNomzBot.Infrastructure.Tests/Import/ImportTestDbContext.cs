@@ -116,7 +116,6 @@ internal sealed class ImportTestDbContext : DbContext, IApplicationDbContext
             e.HasKey(u => u.Id);
             e.Ignore(u => u.Pronoun);
             e.Ignore(u => u.AltPronoun);
-            e.Ignore(u => u.Channel);
         });
         modelBuilder.Entity<NomNomzBot.Domain.Chat.Entities.ChatMessage>(e =>
         {

@@ -5707,7 +5707,6 @@ namespace NomNomzBot.Infrastructure.Platform.Persistence.Migrations
                         .HasDatabaseName("IX_Channel_OverlayToken");
 
                     b.HasIndex("OwnerUserId")
-                        .IsUnique()
                         .HasDatabaseName("IX_Channel_OwnerUserId");
 
                     b.HasIndex("SongRequestPageToken")
@@ -13473,8 +13472,8 @@ namespace NomNomzBot.Infrastructure.Platform.Persistence.Migrations
             modelBuilder.Entity("NomNomzBot.Domain.Identity.Entities.Channel", b =>
                 {
                     b.HasOne("NomNomzBot.Domain.Identity.Entities.User", "User")
-                        .WithOne("Channel")
-                        .HasForeignKey("NomNomzBot.Domain.Identity.Entities.Channel", "OwnerUserId")
+                        .WithMany()
+                        .HasForeignKey("OwnerUserId")
                         .OnDelete(DeleteBehavior.Cascade)
                         .IsRequired();
 
@@ -14107,11 +14106,6 @@ namespace NomNomzBot.Infrastructure.Platform.Persistence.Migrations
                     b.Navigation("PlatformConnections");
 
                     b.Navigation("Streams");
-                });
-
-            modelBuilder.Entity("NomNomzBot.Domain.Identity.Entities.User", b =>
-                {
-                    b.Navigation("Channel");
                 });
 
             modelBuilder.Entity("NomNomzBot.Domain.Integrations.Entities.IntegrationConnection", b =>

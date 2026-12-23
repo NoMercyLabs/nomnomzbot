@@ -39,7 +39,7 @@ public sealed class EventSubSubscribeOnOnboardingHandler(
 {
     public async Task HandleAsync(ChannelOnboardedEvent @event, CancellationToken ct = default)
     {
-        if (@event.BroadcasterId == Guid.Empty)
+        if (!@event.HasTwitchChannel())
             return;
 
         // A standby's subscribe is always refused, and BotLifecycleService subscribes every channel the moment

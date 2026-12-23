@@ -196,6 +196,38 @@ public sealed class OwnerSignInOnboardsChannelTests
         (await SubscribedChannelsAsync(database)).Should().NotContain(first.Value);
     }
 
+    [Fact]
+    public async Task The_bot_subscribes_twitch_events_only_for_the_owners_twitch_channel()
+    {
+        string database = Guid.NewGuid().ToString();
+        AuthDbContext db = AuthTestBuilder.NewContext(database);
+        Guid ownerId = await SeedUserAsync(db, OwnerTwitchId, "stoney");
+        Channel twitch = new()
+        {
+            OwnerUserId = ownerId,
+            TwitchChannelId = OwnerTwitchId,
+            ExternalChannelId = OwnerTwitchId,
+            Name = "stoney",
+            NameNormalized = "stoney",
+            Enabled = true,
+            IsOnboarded = true,
+        };
+        Channel youTube = new()
+        {
+            OwnerUserId = ownerId,
+            Provider = AuthEnums.Platform.YouTube,
+            ExternalChannelId = "UCstoney",
+            Name = "stoney",
+            NameNormalized = "stoney",
+            Enabled = true,
+            IsOnboarded = true,
+        };
+        db.Channels.AddRange(twitch, youTube);
+        await db.SaveChangesAsync();
+
+        (await SubscribedChannelsAsync(database)).Distinct().Should().Equal(twitch.Id);
+    }
+
     // ─── scaffolding ───────────────────────────────────────────────────────────
 
     private static async Task<Guid> SeedUserAsync(AuthDbContext db, string twitchId, string login)

@@ -22,6 +22,7 @@ using NomNomzBot.Application.Identity.Services;
 using NomNomzBot.Application.Music.Services;
 using NomNomzBot.Domain.Analytics.Entities;
 using NomNomzBot.Domain.Identity.Entities;
+using NomNomzBot.Domain.Identity.Enums;
 using NomNomzBot.Domain.Platform.Interfaces;
 using NomNomzBot.Infrastructure.Analytics;
 using NomNomzBot.Infrastructure.Music;
@@ -112,6 +113,31 @@ public sealed class ChatterPresencePollServiceTests
             .Returns(
                 Result.Success(new TwitchPage<TwitchChatter>(chatters, null, chatters.Length))
             );
+
+    [Fact]
+    public async Task Only_the_twitch_channel_of_a_streamer_live_on_two_platforms_is_read()
+    {
+        Rig rig = Build();
+        Channel twitch = AddChannel(rig.Db, live: true, "streamer");
+        Channel youTube = AddChannel(rig.Db, live: true, "streameryt");
+        youTube.OwnerUserId = twitch.OwnerUserId;
+        youTube.Provider = AuthEnums.Platform.YouTube;
+        await rig.Db.SaveChangesAsync();
+        ReturnsChatters(rig, twitch.Id, new TwitchChatter("111", "kana", "Kana"));
+        ReturnsChatters(rig, youTube.Id, new TwitchChatter("222", "miko", "Miko"));
+
+        int read = await rig.Sut.PollLiveChannelsAsync(
+            rig.Db,
+            rig.Api,
+            rig.Resolver,
+            CancellationToken.None
+        );
+
+        read.Should().Be(1);
+        ViewerProfile profile = await rig.Db.ViewerProfiles.SingleAsync();
+        profile.BroadcasterId.Should().Be(twitch.Id);
+        profile.ViewerTwitchUserId.Should().Be("111");
+    }
 
     [Fact]
     public async Task A_present_but_silent_chatter_gets_a_profile_stamped_with_the_poll_time()

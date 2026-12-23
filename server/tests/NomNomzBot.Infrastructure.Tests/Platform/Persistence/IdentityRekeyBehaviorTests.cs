@@ -116,12 +116,12 @@ public sealed class IdentityRekeyBehaviorTests
             b.Ignore<ChannelEvent>();
 
             b.Entity<User>().HasKey(e => e.Id);
-            b.Entity<User>().Ignore(e => e.Channel).Ignore(e => e.Pronoun);
+            b.Entity<User>().Ignore(e => e.Pronoun);
             b.Entity<User>().HasIndex(e => e.TwitchUserId).IsUnique();
 
             b.Entity<Channel>().HasKey(e => e.Id);
             b.Entity<Channel>().HasIndex(e => e.TwitchChannelId).IsUnique();
-            b.Entity<Channel>().HasIndex(e => e.OwnerUserId).IsUnique();
+            b.Entity<Channel>().HasIndex(e => e.OwnerUserId);
             // The List<string>/List<string> JSON columns are not exercised by these tests.
             b.Entity<Channel>().Ignore(e => e.Tags).Ignore(e => e.ContentLabels);
             b.Entity<Channel>()

@@ -62,7 +62,6 @@ internal sealed class WidgetTestDbContext : DbContext, IApplicationDbContext
         modelBuilder.Entity<User>(b =>
         {
             b.HasKey(u => u.Id);
-            b.Ignore(u => u.Channel);
         });
 
         // The REAL configurations — so the JSON converters and the unique (WidgetId, VersionNumber) index are
