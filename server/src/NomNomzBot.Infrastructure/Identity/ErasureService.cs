@@ -1380,6 +1380,22 @@ public sealed class ErasureService : IErasureService
         }
     }
 
+    public async Task<Result<PrivacyOptOutStateDto>> GetOptOutStateAsync(
+        Guid subjectUserId,
+        Guid? broadcasterId,
+        CancellationToken cancellationToken = default
+    )
+    {
+        bool everyChannel = await _db.Users.AnyAsync(
+            user => user.Id == subjectUserId && user.PrivacyOptOutEverywhere,
+            cancellationToken
+        );
+        bool thisChannel =
+            broadcasterId is Guid channel
+            && await _db.HeldInChannelAsync(channel, subjectUserId, cancellationToken);
+        return Result.Success(new PrivacyOptOutStateDto(thisChannel, everyChannel));
+    }
+
     public async Task<Result> RequestOptBackInAsync(
         RequestOptOutRequest request,
         CancellationToken cancellationToken = default

@@ -131,6 +131,21 @@ public class GdprController : BaseController
         return ResultResponse(result);
     }
 
+    /// <summary>The caller's own opt-outs, for this channel and for every channel.</summary>
+    [HttpGet("opt-out")]
+    [ProducesResponseType<StatusResponseDto<PrivacyOptOutStateDto>>(StatusCodes.Status200OK)]
+    public async Task<IActionResult> GetOptOutState(CancellationToken ct)
+    {
+        if (!TryGetCaller(out Guid callerId))
+            return UnauthenticatedResponse();
+        Result<PrivacyOptOutStateDto> result = await _erasure.GetOptOutStateAsync(
+            callerId,
+            _currentTenant.BroadcasterId,
+            ct
+        );
+        return ResultResponse(result);
+    }
+
     /// <summary>Opt back in, in the same reach as the opt-out being undone.</summary>
     [NotDestructive(
         "Lifts the caller's own privacy opt-out flags; the only row it removes is the one that opt-out created."

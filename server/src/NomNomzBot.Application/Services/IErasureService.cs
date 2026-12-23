@@ -53,6 +53,13 @@ public interface IErasureService
         CancellationToken cancellationToken = default
     );
 
+    /// <summary>Which opt-outs the person has, for the channel given and for every channel.</summary>
+    Task<Result<PrivacyOptOutStateDto>> GetOptOutStateAsync(
+        Guid subjectUserId,
+        Guid? broadcasterId,
+        CancellationToken cancellationToken = default
+    );
+
     /// <summary>
     /// Undoes what an opt-out in the same reach set: a null channel lifts the every-channel choice, a channel
     /// lifts that channel's. A leaderboard opt-out the person set on their own stays.

@@ -10,13 +10,16 @@
 // -----------------------------------------------------------------------------
 
 using FluentAssertions;
+using Microsoft.AspNetCore.Mvc;
 using Microsoft.Data.Sqlite;
 using Microsoft.EntityFrameworkCore;
 using Microsoft.Extensions.Logging.Abstractions;
 using Microsoft.Extensions.Time.Testing;
 using NomNomzBot.Api.Controllers.V1;
+using NomNomzBot.Api.Models;
 using NomNomzBot.Application.Abstractions.Auth;
 using NomNomzBot.Application.Common.Models;
+using NomNomzBot.Application.Contracts.Gdpr;
 using NomNomzBot.Application.DTOs.Economy;
 using NomNomzBot.Application.Identity.Dtos;
 using NomNomzBot.Application.Identity.Services;
@@ -185,6 +188,41 @@ public sealed class PrivacyChoiceEndpointsTests : IDisposable
         await _gdpr.OptBackIn(everyChannel: true, CancellationToken.None);
 
         profile.IsAnalyticsOptedOut.Should().BeFalse();
+    }
+
+    [Fact]
+    public async Task The_state_says_which_opt_outs_the_caller_has()
+    {
+        (await StateAsync()).Should().Be(new PrivacyOptOutStateDto(false, false));
+
+        await _gdpr.RequestOptOut(everyChannel: false, CancellationToken.None);
+        (await StateAsync()).Should().Be(new PrivacyOptOutStateDto(true, false));
+
+        await _gdpr.RequestOptOut(everyChannel: true, CancellationToken.None);
+        (await StateAsync()).Should().Be(new PrivacyOptOutStateDto(true, true));
+
+        await _gdpr.OptBackIn(everyChannel: false, CancellationToken.None);
+        (await StateAsync()).Should().Be(new PrivacyOptOutStateDto(false, true));
+
+        await _gdpr.OptBackIn(everyChannel: true, CancellationToken.None);
+        (await StateAsync()).Should().Be(new PrivacyOptOutStateDto(false, false));
+    }
+
+    [Fact]
+    public async Task A_leaderboard_left_without_privacy_is_not_reported_as_an_opt_out()
+    {
+        await new EconomyLeaderboardService(_db, _clock).OptOutAsync(Channel, Viewer);
+
+        (await StateAsync()).Should().Be(new PrivacyOptOutStateDto(false, false));
+    }
+
+    private async Task<PrivacyOptOutStateDto> StateAsync()
+    {
+        IActionResult result = await _gdpr.GetOptOutState(CancellationToken.None);
+        return ((OkObjectResult)result)
+            .Value.Should()
+            .BeOfType<StatusResponseDto<PrivacyOptOutStateDto>>()
+            .Subject.Data!;
     }
 
     private static CurrencyAccount Account(Guid viewer, string externalId, long balance) =>

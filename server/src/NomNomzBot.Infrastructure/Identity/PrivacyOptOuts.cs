@@ -32,7 +32,16 @@ public static class PrivacyOptOuts
         CancellationToken ct = default
     ) =>
         await db.Users.AnyAsync(user => user.Id == userId && user.PrivacyOptOutEverywhere, ct)
-        || await db
+        || await db.HeldInChannelAsync(broadcasterId, userId, ct);
+
+    /// <summary>Whether the person opted out for this channel itself, whatever they chose for every channel.</summary>
+    public static Task<bool> HeldInChannelAsync(
+        this IApplicationDbContext db,
+        Guid broadcasterId,
+        Guid userId,
+        CancellationToken ct = default
+    ) =>
+        db
             .LeaderboardOptOuts.IgnoreQueryFilters()
             .AnyAsync(
                 row =>
