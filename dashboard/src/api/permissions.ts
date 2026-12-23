@@ -305,8 +305,12 @@ export const namedGrants = {
 export const namedGrantSlug = (key: string): string | undefined =>
   (namedGrants as Record<string, string | undefined>)[key];
 
-// A person picked from the search, so known here by their platform id.
-export type GrantCapability = { platformUserId: string; actionKey: string };
+// A person picked from the search, so known here by their platform id. No end: the grant never ends.
+export type GrantCapability = {
+  platformUserId: string;
+  actionKey: string;
+  expiresAt?: string;
+};
 
 export function useGrantCapability(
   channelId: MaybeRefOrGetter<string | null>,
@@ -314,7 +318,11 @@ export function useGrantCapability(
   const queries = useQueryClient();
 
   return useMutation<void, Error, GrantCapability, undefined>({
-    mutationFn: async ({ platformUserId, actionKey }: GrantCapability): Promise<void> => {
+    mutationFn: async ({
+      platformUserId,
+      actionKey,
+      expiresAt,
+    }: GrantCapability): Promise<void> => {
       const channel = toValue(channelId) as string;
       const userId = await internalUserId(channel, platformUserId);
 
@@ -322,7 +330,11 @@ export function useGrantCapability(
         '/api/v{version}/channels/{channelId}/permits/capability',
         {
           params: { path: { version, channelId: channel } },
-          body: { userId, actionKey },
+          body: {
+            userId,
+            actionKey,
+            expiresAt,
+          },
         },
       );
 

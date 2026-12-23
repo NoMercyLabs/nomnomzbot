@@ -687,6 +687,9 @@
           "person": "Person to give a capability",
           "capability": "Capability",
           "add": "Give capability",
+          "ends": "Ends (empty: never)",
+          "endsAt": "Ends {when}",
+          "endPassed": "Pick an end in the future, or leave the field empty.",
           "confirmTitle": "Give {name} {capability}?",
           "confirm": "Give it",
           "known": {
