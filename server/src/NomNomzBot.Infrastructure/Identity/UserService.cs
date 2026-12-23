@@ -125,11 +125,26 @@ public class UserService : IUserService
             cancellationToken
         );
 
-    public Task<Result<UserDto>> GetOrCreateByPlatformIdAsync(
+    public async Task<Result<UserDto>> GetOrCreateByPlatformIdAsync(
         string platformUserId,
         string provider = AuthEnums.Platform.Twitch,
         CancellationToken cancellationToken = default
-    ) => Task.FromResult(Errors.NotFound<UserDto>("User", platformUserId));
+    )
+    {
+        Result<Guid> resolved = await _identities.ResolveUserAsync(
+            provider,
+            platformUserId,
+            getOrCreate: true,
+            cancellationToken
+        );
+        if (resolved.IsFailure)
+            return Result.Failure<UserDto>(
+                resolved.ErrorMessage ?? "The user could not be resolved.",
+                resolved.ErrorCode
+            );
+
+        return await GetAsync(resolved.Value.ToString(), cancellationToken);
+    }
 
     public Task<Result<UserDto>> UpsertTwitchProfileAsync(
         string twitchUserId,

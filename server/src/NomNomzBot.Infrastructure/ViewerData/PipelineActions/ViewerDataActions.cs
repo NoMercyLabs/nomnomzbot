@@ -276,14 +276,7 @@ internal static class ViewerDataActionSupport
             return Result.Success(alreadyGuid);
 
         if (resolved.All(char.IsAsciiDigit))
-        {
-            string login = ctx.Variables.GetValueOrDefault("target.name") ?? resolved;
-            string display = ctx.Variables.GetValueOrDefault("target") ?? login;
-            return ToUserId(
-                await users.GetOrCreateTargetUserAsync(ctx, resolved, login, display),
-                verb
-            );
-        }
+            return ToUserId(await users.GetOrCreateStepTargetAsync(ctx, resolved), verb);
 
         Guid known = await db
             .Users.AsNoTracking()

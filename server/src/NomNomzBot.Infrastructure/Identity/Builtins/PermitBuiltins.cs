@@ -21,6 +21,7 @@ using NomNomzBot.Application.Music.Services;
 using NomNomzBot.Domain.Identity.Enums;
 using NomNomzBot.Infrastructure.Commands.Builtins;
 using NomNomzBot.Infrastructure.Identity.PipelineActions;
+using NomNomzBot.Infrastructure.Platform.Templating.Helpers.Broadcast;
 
 namespace NomNomzBot.Infrastructure.Identity.Builtins;
 
@@ -350,8 +351,12 @@ public sealed class PermitBuiltin : IBuiltinCommand
                     _ => await GrantFailedAsync(context, ct),
                 };
 
-            return await ReplyAsync(
+            return await ReplyGrantedAsync(
                 context,
+                expiresAt,
+                granted.Value,
+                role.ToString(),
+                target.Value.Label,
                 BuiltinResponseSlots.Permit.GrantedRole,
                 "Granted {permit.role} to {user}.",
                 PermitBuiltinSupport.Vars(
@@ -388,11 +393,49 @@ public sealed class PermitBuiltin : IBuiltinCommand
                 false => await GrantFailedAsync(context, ct),
             };
 
-        return await ReplyAsync(
+        return await ReplyGrantedAsync(
             context,
+            expiresAt,
+            grantedCapability.Value,
+            token,
+            target.Value.Label,
             BuiltinResponseSlots.Permit.GrantedCapability,
             "Granted {permit.capability} to {user}.",
             capabilityVars,
+            ct
+        );
+    }
+
+    /// <summary>The confirmation of a grant; one that ends earlier than asked says for how long.</summary>
+    private Task<Result<string>> ReplyGrantedAsync(
+        BuiltinCommandContext context,
+        DateTime? requested,
+        PermitGrantDto grant,
+        string given,
+        string label,
+        string slot,
+        string neutralFallback,
+        Dictionary<string, string> variables,
+        CancellationToken ct
+    )
+    {
+        TimeSpan? shortened = PermitCommandSupport.ShortenedTo(
+            requested,
+            grant.ExpiresAt,
+            _clock.GetUtcNow().UtcDateTime
+        );
+        if (shortened is not TimeSpan left)
+            return ReplyAsync(context, slot, neutralFallback, variables, ct);
+
+        return ReplyAsync(
+            context,
+            BuiltinResponseSlots.Permit.GrantedUntil,
+            "Granted {permit.grant} to {user} for {permit.left}: your own access ends then.",
+            PermitBuiltinSupport.Vars(
+                ("permit.grant", given),
+                ("user", label),
+                ("permit.left", BroadcastText.Brief(left))
+            ),
             ct
         );
     }

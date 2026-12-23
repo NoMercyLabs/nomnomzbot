@@ -70,7 +70,7 @@ public sealed class UnpermitAction : ICommandAction
         if (invoker.IsFailure)
             return ActionResult.Failure(invoker.ErrorMessage!);
 
-        Result<Guid> target = await PermitCommandSupport.ResolveTargetAsync(
+        Result<(Guid UserId, string Label)> target = await PipelineTargetResolver.ResolveAsync(
             _users,
             ctx,
             action,
@@ -86,7 +86,7 @@ public sealed class UnpermitAction : ICommandAction
 
         Result revoked = await _permits.RevokeAsync(
             ctx.BroadcasterId,
-            target.Value,
+            target.Value.UserId,
             selector,
             invoker.Value,
             ctx.CancellationToken
@@ -94,7 +94,7 @@ public sealed class UnpermitAction : ICommandAction
         if (revoked.IsFailure)
             return ActionResult.Failure(revoked.ErrorMessage ?? "unpermit: revoke failed");
 
-        string targetLabel = PermitCommandSupport.TargetLabel(ctx);
+        string targetLabel = target.Value.Label;
         return ActionResult.Success(
             (selector is null) switch
             {

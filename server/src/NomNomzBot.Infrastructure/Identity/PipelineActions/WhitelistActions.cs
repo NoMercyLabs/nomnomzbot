@@ -61,63 +61,6 @@ internal static class WhitelistCommandSupport
             false => Result.Failure<Guid>($"{verb}: only the broadcaster may do this", "FORBIDDEN"),
         };
     }
-
-    public static Task<Result<Guid>> ResolveTargetAsync(
-        IUserService users,
-        PipelineExecutionContext ctx,
-        ActionDefinition action,
-        string verb
-    )
-    {
-        string targetVariable = action.GetString("target_variable") ?? "target.id";
-        string? targetId = ctx.Variables.GetValueOrDefault(targetVariable);
-        if (string.IsNullOrWhiteSpace(targetId))
-            return Task.FromResult(
-                Result.Failure<Guid>(
-                    $"{verb}: no target — mention a user with @name",
-                    "VALIDATION_FAILED"
-                )
-            );
-
-        string login = ctx.Variables.GetValueOrDefault("target.name") ?? targetId;
-        string display = ctx.Variables.GetValueOrDefault("target.display") ?? login;
-        return ResolveUserAsync(users, ctx, targetId, login, display, verb);
-    }
-
-    public static string TargetLabel(PipelineExecutionContext ctx) =>
-        ctx.Variables.GetValueOrDefault("target.display")
-        ?? ctx.Variables.GetValueOrDefault("target")
-        ?? "the user";
-
-    private static async Task<Result<Guid>> ResolveUserAsync(
-        IUserService users,
-        PipelineExecutionContext ctx,
-        string platformUserId,
-        string username,
-        string displayName,
-        string verb
-    )
-    {
-        Result<Application.Identity.Dtos.UserDto> user = await users.GetOrCreateTargetUserAsync(
-            ctx,
-            platformUserId,
-            username,
-            displayName
-        );
-        if (user.IsFailure)
-            return Result.Failure<Guid>(
-                $"{verb}: the target user could not be resolved",
-                user.ErrorCode
-            );
-        return Guid.TryParse(user.Value.Id, out Guid id) switch
-        {
-            true => Result.Success(id),
-            false => Result.Failure<Guid>(
-                $"{verb}: the target user could not be resolved",
-                "VALIDATION_FAILED"
-            ),
-        };
-    }
 }
 
 /// <summary>
@@ -189,7 +132,7 @@ public sealed class WhitelistAction : ICommandAction
         if (!WhitelistCommandSupport.Levels.TryGetValue(levelName, out CommunityStanding standing))
             return ActionResult.Failure($"whitelist: unknown standing \"{levelName}\"");
 
-        Result<Guid> target = await WhitelistCommandSupport.ResolveTargetAsync(
+        Result<(Guid UserId, string Label)> target = await PipelineTargetResolver.ResolveAsync(
             _users,
             ctx,
             action,
@@ -200,15 +143,13 @@ public sealed class WhitelistAction : ICommandAction
 
         Result saved = await _standings.SetManualStandingAsync(
             ctx.BroadcasterId,
-            target.Value,
+            target.Value.UserId,
             standing,
             ctx.CancellationToken
         );
         return saved.IsSuccess switch
         {
-            true => ActionResult.Success(
-                $"Granted {levelName} to {WhitelistCommandSupport.TargetLabel(ctx)}."
-            ),
+            true => ActionResult.Success($"Granted {levelName} to {target.Value.Label}."),
             false => ActionResult.Failure(saved.ErrorMessage ?? "whitelist: save failed"),
         };
     }
@@ -270,7 +211,7 @@ public sealed class UnwhitelistAction : ICommandAction
         if (invoker.IsFailure)
             return ActionResult.Failure(invoker.ErrorMessage!);
 
-        Result<Guid> target = await WhitelistCommandSupport.ResolveTargetAsync(
+        Result<(Guid UserId, string Label)> target = await PipelineTargetResolver.ResolveAsync(
             _users,
             ctx,
             action,
@@ -281,13 +222,13 @@ public sealed class UnwhitelistAction : ICommandAction
 
         Result<bool> removed = await _standings.RemoveManualStandingAsync(
             ctx.BroadcasterId,
-            target.Value,
+            target.Value.UserId,
             ctx.CancellationToken
         );
         if (removed.IsFailure)
             return ActionResult.Failure(removed.ErrorMessage ?? "unwhitelist: remove failed");
 
-        string label = WhitelistCommandSupport.TargetLabel(ctx);
+        string label = target.Value.Label;
         return ActionResult.Success(
             removed.Value ? $"Removed {label}'s override." : $"{label} had no override."
         );

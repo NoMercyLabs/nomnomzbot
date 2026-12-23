@@ -62,6 +62,12 @@ public sealed class PermitService(
                 "FORBIDDEN"
             );
 
+        DateTime? roleEnd = await roleResolver.ResolveRoleEndAsync(
+            grantedByUserId,
+            broadcasterId,
+            role,
+            cancellationToken
+        );
         PermitGrant grant = new()
         {
             BroadcasterId = broadcasterId,
@@ -69,7 +75,13 @@ public sealed class PermitService(
             GrantType = PermitGrantType.Role,
             GrantedRole = role,
             GrantedByUserId = grantedByUserId,
-            ExpiresAt = expiresAt,
+            ExpiresAt = await CapAtGiversEndAsync(
+                expiresAt,
+                roleEnd,
+                grantedByUserId,
+                broadcasterId,
+                cancellationToken
+            ),
             Reason = reason,
         };
         db.PermitGrants.Add(grant);
@@ -114,6 +126,12 @@ public sealed class PermitService(
                 "FORBIDDEN"
             );
 
+        DateTime? capabilityEnd = await roleResolver.ResolveCapabilityEndAsync(
+            grantedByUserId,
+            broadcasterId,
+            actionKey,
+            cancellationToken
+        );
         PermitGrant grant = new()
         {
             BroadcasterId = broadcasterId,
@@ -121,7 +139,13 @@ public sealed class PermitService(
             GrantType = PermitGrantType.Capability,
             ActionDefinitionId = action.Id,
             GrantedByUserId = grantedByUserId,
-            ExpiresAt = expiresAt,
+            ExpiresAt = await CapAtGiversEndAsync(
+                expiresAt,
+                capabilityEnd,
+                grantedByUserId,
+                broadcasterId,
+                cancellationToken
+            ),
             Reason = reason,
         };
         db.PermitGrants.Add(grant);
@@ -130,6 +154,28 @@ public sealed class PermitService(
         await PublishGrantedAsync(grant, actionKey, cancellationToken);
         string? username = await LookupUsernameAsync(targetUserId, cancellationToken);
         return Result.Success(ToDto(grant, username, actionKey));
+    }
+
+    /// <summary>
+    /// Nobody gives access that lasts longer than their own: the earliest of the asked end, the end of the
+    /// giver's right to what is given, and the end of their right to permit. <c>null</c> means no end.
+    /// </summary>
+    private async Task<DateTime?> CapAtGiversEndAsync(
+        DateTime? requested,
+        DateTime? givenRightEnd,
+        Guid grantedByUserId,
+        Guid broadcasterId,
+        CancellationToken cancellationToken
+    )
+    {
+        DateTime? permitRightEnd = await roleResolver.ResolveCapabilityEndAsync(
+            grantedByUserId,
+            broadcasterId,
+            PermitCommandSupport.PermitIssueActionKey,
+            cancellationToken
+        );
+
+        return new[] { requested, givenRightEnd, permitRightEnd }.Min();
     }
 
     public async Task<Result> RevokeAsync(

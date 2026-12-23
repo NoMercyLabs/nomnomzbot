@@ -15,6 +15,7 @@ using NomNomzBot.Application.Common.Models;
 using NomNomzBot.Application.Contracts.Authorization;
 using NomNomzBot.Application.Identity.Services;
 using NomNomzBot.Domain.Identity.Enums;
+using NomNomzBot.Infrastructure.Platform.Templating.Helpers.Broadcast;
 
 namespace NomNomzBot.Infrastructure.Identity.PipelineActions;
 
@@ -86,7 +87,7 @@ public sealed class PermitAction : ICommandAction
         if (invoker.IsFailure)
             return ActionResult.Failure(invoker.ErrorMessage!);
 
-        Result<Guid> target = await PermitCommandSupport.ResolveTargetAsync(
+        Result<(Guid UserId, string Label)> target = await PipelineTargetResolver.ResolveAsync(
             _users,
             ctx,
             action,
@@ -107,14 +108,14 @@ public sealed class PermitAction : ICommandAction
         DateTime? expiresAt =
             durationMinutes > 0 ? _clock.GetUtcNow().UtcDateTime.AddMinutes(durationMinutes) : null;
 
-        string targetLabel = PermitCommandSupport.TargetLabel(ctx);
+        (Guid targetId, string targetLabel) = target.Value;
 
         // A token that names a management role is a role grant; anything else is a capability (action-key) grant.
         if (PermitCommandSupport.TryParseManagementRole(token, out ManagementRole role))
         {
             Result<PermitGrantDto> granted = await _permits.GrantRoleAsync(
                 ctx.BroadcasterId,
-                target.Value,
+                targetId,
                 role,
                 invoker.Value,
                 expiresAt,
@@ -123,14 +124,14 @@ public sealed class PermitAction : ICommandAction
             );
             return granted.IsSuccess switch
             {
-                true => ActionResult.Success($"Granted {role} to {targetLabel}."),
+                true => Confirm($"{role}", targetLabel, expiresAt, granted.Value),
                 false => ActionResult.Failure(granted.ErrorMessage ?? "permit: role grant failed"),
             };
         }
 
         Result<PermitGrantDto> grantedCapability = await _permits.GrantCapabilityAsync(
             ctx.BroadcasterId,
-            target.Value,
+            targetId,
             token,
             invoker.Value,
             expiresAt,
@@ -139,10 +140,32 @@ public sealed class PermitAction : ICommandAction
         );
         return grantedCapability.IsSuccess switch
         {
-            true => ActionResult.Success($"Granted {token} to {targetLabel}."),
+            true => Confirm(token, targetLabel, expiresAt, grantedCapability.Value),
             false => ActionResult.Failure(
                 grantedCapability.ErrorMessage ?? "permit: capability grant failed"
             ),
         };
+    }
+
+    private ActionResult Confirm(
+        string given,
+        string targetLabel,
+        DateTime? requested,
+        PermitGrantDto grant
+    )
+    {
+        TimeSpan? shortened = PermitCommandSupport.ShortenedTo(
+            requested,
+            grant.ExpiresAt,
+            _clock.GetUtcNow().UtcDateTime
+        );
+        string reply = shortened switch
+        {
+            TimeSpan left =>
+                $"Granted {given} to {targetLabel} for {BroadcastText.Brief(left)}: your own access ends then.",
+            null => $"Granted {given} to {targetLabel}.",
+        };
+
+        return ActionResult.Success(reply);
     }
 }

@@ -62,6 +62,8 @@ public static partial class ToneTemplateCatalog
         samples["media.title"] = "Insane 1v4 clutch";
         samples["permit.role"] = "Moderator";
         samples["permit.capability"] = "quotes:write";
+        samples["permit.grant"] = "Moderator";
+        samples["permit.left"] = "1h";
         samples["whitelist.level"] = "vip";
         AddMassBanSamples(samples);
     }
@@ -1133,6 +1135,30 @@ public static partial class ToneTemplateCatalog
             sassy: ["{user} now holds {permit.capability}. Use it wisely."],
             hype: ["{user} GOT {permit.capability}! POWER UP!"],
             chill: ["gave {permit.capability} to {user}."]
+        );
+
+        Add(
+            catalog,
+            key,
+            BuiltinResponseSlots.Permit.GrantedUntil,
+            variables: ["permit.grant", "permit.left", "user"],
+            informative:
+            [
+                "Granted {permit.grant} to {user} for {permit.left}: your own access ends then.",
+            ],
+            friendly:
+            [
+                "{user} has {permit.grant} for {permit.left}, because your own access ends then.",
+            ],
+            sassy:
+            [
+                "{user} gets {permit.grant} for {permit.left}: your own access ends then, so theirs does too.",
+            ],
+            hype:
+            [
+                "{user} HAS {permit.grant} FOR {permit.left}! That is when your own access ends.",
+            ],
+            chill: ["gave {user} {permit.grant} for {permit.left}: your own access ends then."]
         );
 
         Add(

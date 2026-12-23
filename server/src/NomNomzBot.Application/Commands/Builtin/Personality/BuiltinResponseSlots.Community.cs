@@ -284,6 +284,9 @@ public static partial class BuiltinResponseSlots
         /// <summary>A capability was granted.</summary>
         public const string GrantedCapability = "grantedcapability";
 
+        /// <summary>A grant was made to end earlier than asked, with the giver's own access.</summary>
+        public const string GrantedUntil = "granteduntil";
+
         /// <summary>The role is above the caller's own level.</summary>
         public const string RoleTooHigh = "roletoohigh";
 
