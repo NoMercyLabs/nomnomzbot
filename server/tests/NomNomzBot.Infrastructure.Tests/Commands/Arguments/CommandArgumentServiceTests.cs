@@ -26,6 +26,7 @@ using NomNomzBot.Domain.Platform.Interfaces;
 using NomNomzBot.Infrastructure.Commands;
 using NomNomzBot.Infrastructure.Commands.Arguments;
 using NomNomzBot.Infrastructure.Identity.PipelineActions;
+using NomNomzBot.Infrastructure.PickLists.PipelineActions;
 using NomNomzBot.Infrastructure.Platform.Pipeline;
 using NomNomzBot.Infrastructure.Platform.Templating;
 using NomNomzBot.Infrastructure.Stream.PipelineActions;
@@ -53,7 +54,7 @@ public sealed class CommandArgumentServiceTests : IDisposable
         _arguments = new(
             _db,
             Substitute.For<IBuiltinCommandCatalog>(),
-            [Bare<ShoutoutAction>(), Bare<SetPronounAction>()],
+            [Bare<ShoutoutAction>(), Bare<SetPronounAction>(), Bare<PickFromListAction>()],
             _cache
         );
     }
@@ -136,18 +137,79 @@ public sealed class CommandArgumentServiceTests : IDisposable
         (await ReadAsync(AddCommand("yell", pipeline))).Should().Be("text");
     }
 
+    // An imported pipeline has only its graph: no step rows exist until somebody saves it.
+    [Theory]
+    [InlineData(
+        """{"steps":[{"action":{"type":"send_reply","message":"YELL WHAT?!"},"condition":{"type":"comparison","left":"{args.count}","operator":"eq","right":"0"},"stop_on_match":true},{"action":{"type":"play_tts","text":"{args}"}}]}""",
+        "text"
+    )]
+    [InlineData(
+        """{"steps":[{"action":{"type":"send_message","message":"No data."},"condition":{"type":"comparison","left":"{target.messages}","operator":"lte","right":"0"},"stop_on_match":true}]}""",
+        "user"
+    )]
+    [InlineData(
+        """{"steps":[{"action":{"type":"set_pronoun","username":"{args.1}","pronoun":"{args.2}"},"continue_on_error":true}]}""",
+        "user text"
+    )]
+    [InlineData(
+        """{"steps":[{"action":{"type":"pick_from_list","list":"verdicts","variable":"line"}},{"action":{"type":"send_message","message":"{line}"}}]}""",
+        "user"
+    )]
+    [InlineData("""{"steps":[{"action":{"type":"send_message","message":"Hi."}}]}""", "")]
+    [InlineData("{}", "")]
+    [InlineData("this is not a graph", "")]
+    public async Task A_pipeline_stored_as_only_a_graph_says_what_it_takes(
+        string graph,
+        string expected
+    )
+    {
+        AddPickList("verdicts", "The People versus {target}.");
+        Pipeline pipeline = AddPipeline("imported");
+        pipeline.GraphJsonCache = graph;
+
+        (await ReadAsync(AddCommand("imported", pipeline))).Should().Be(expected);
+    }
+
+    [Fact]
+    public async Task A_script_started_from_only_a_graph_counts()
+    {
+        CodeScript script = AddScript("bot.say(bot.args.join(' '));");
+        Pipeline pipeline = AddPipeline("translate");
+        pipeline.GraphJsonCache = $$$"""
+            {"steps":[{"action":{"type":"run_code","code_script_id":"{{{script.Id}}}"}}]}
+            """;
+
+        (await ReadAsync(AddCommand("translate", pipeline))).Should().Be("text");
+    }
+
+    [Fact]
+    public async Task An_edit_of_only_a_graph_shows_on_the_next_read()
+    {
+        Pipeline pipeline = AddPipeline("yell");
+        pipeline.GraphJsonCache = """{"steps":[{"action":{"type":"play_tts","text":"A"}}]}""";
+        Command command = AddCommand("yell", pipeline);
+        string before = await ReadAsync(command);
+
+        pipeline.GraphJsonCache = """{"steps":[{"action":{"type":"play_tts","text":"{args}"}}]}""";
+
+        (before, await ReadAsync(command)).Should().Be(("", "text"));
+    }
+
+    // The engine runs the rows when there are any, so an old graph beside them says nothing.
+    [Fact]
+    public async Task A_graph_beside_step_rows_does_not_count()
+    {
+        Pipeline pipeline = AddPipeline("yell");
+        pipeline.GraphJsonCache = """{"steps":[{"action":{"type":"play_tts","text":"{args}"}}]}""";
+        AddStep(pipeline, "play_tts", new { text = "Hello." });
+
+        (await ReadAsync(AddCommand("yell", pipeline))).Should().Be("");
+    }
+
     [Fact]
     public async Task A_line_from_a_pick_list_counts_as_the_step_that_draws_it()
     {
-        _db.PickLists.Add(
-            new()
-            {
-                Id = Guid.CreateVersion7(),
-                BroadcasterId = Channel,
-                Name = "karen_lines",
-                Items = ["{target} wants to see the manager."],
-            }
-        );
+        AddPickList("karen_lines", "{target} wants to see the manager.");
         Pipeline pipeline = AddPipeline("karen");
         AddStep(pipeline, "send_message", new { message = "{list.pick.karen_lines}" });
 
@@ -364,6 +426,17 @@ public sealed class CommandArgumentServiceTests : IDisposable
         _db.Pipelines.Add(pipeline);
         return pipeline;
     }
+
+    private void AddPickList(string name, string line) =>
+        _db.PickLists.Add(
+            new()
+            {
+                Id = Guid.CreateVersion7(),
+                BroadcasterId = Channel,
+                Name = name,
+                Items = [line],
+            }
+        );
 
     private PipelineStep AddStep<T>(Pipeline pipeline, string action, T config)
     {
