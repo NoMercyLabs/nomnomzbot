@@ -237,7 +237,6 @@ internal sealed class ReadModelRebuildDbContext : DbContext, IApplicationDbConte
         modelBuilder.Ignore<NomNomzBot.Domain.Economy.Entities.SavingsJarMembership>();
         modelBuilder.Ignore<NomNomzBot.Domain.Economy.Entities.JarContribution>();
         modelBuilder.Ignore<NomNomzBot.Domain.Economy.Entities.LeaderboardConfig>();
-        modelBuilder.Ignore<NomNomzBot.Domain.Economy.Entities.LeaderboardOptOut>();
         modelBuilder.Ignore<NomNomzBot.Domain.Economy.Entities.LeaderboardSnapshot>();
         modelBuilder.Ignore<NomNomzBot.Domain.Billing.Entities.BillingTier>();
         modelBuilder.Ignore<NomNomzBot.Domain.Billing.Entities.TierLimit>();
@@ -479,7 +478,7 @@ internal sealed class ReadModelRebuildDbContext : DbContext, IApplicationDbConte
     public DbSet<NomNomzBot.Domain.Economy.Entities.LeaderboardConfig> LeaderboardConfigs =>
         throw new NotSupportedException();
     public DbSet<NomNomzBot.Domain.Economy.Entities.LeaderboardOptOut> LeaderboardOptOuts =>
-        throw new NotSupportedException();
+        Set<NomNomzBot.Domain.Economy.Entities.LeaderboardOptOut>();
     public DbSet<NomNomzBot.Domain.Economy.Entities.LeaderboardSnapshot> LeaderboardSnapshots =>
         throw new NotSupportedException();
     public DbSet<NomNomzBot.Domain.Billing.Entities.BillingTier> BillingTiers =>
