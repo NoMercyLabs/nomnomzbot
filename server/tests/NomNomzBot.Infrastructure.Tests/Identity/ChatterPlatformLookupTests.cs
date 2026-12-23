@@ -173,10 +173,12 @@ public sealed class ChatterPlatformLookupTests
     }
 
     [Theory]
-    [InlineData(true, 1)]
-    [InlineData(false, 0)]
-    public async Task An_erased_kick_persons_history_rows_go_unless_another_person_holds_the_same_number(
+    [InlineData(true, AuthEnums.Platform.Kick, 0)]
+    [InlineData(true, AuthEnums.Platform.Twitch, 1)]
+    [InlineData(false, AuthEnums.Platform.Kick, 0)]
+    public async Task An_erased_kick_persons_history_rows_go_and_the_twitch_rows_with_the_same_number_stay(
         bool twitchPersonHoldsIt,
+        string rowPlatform,
         int rowsLeft
     )
     {
@@ -198,6 +200,7 @@ public sealed class ChatterPlatformLookupTests
                 RecordType = "song_request",
                 Data = "{}",
                 UserId = number,
+                Provider = rowPlatform,
             }
         );
         await people.Db.SaveChangesAsync();
@@ -306,6 +309,7 @@ public sealed class ChatterPlatformLookupTests
                 RecordType = "song_request",
                 Data = name,
                 UserId = number,
+                Provider = platform,
                 CreatedAt = writtenAt,
             }
         );

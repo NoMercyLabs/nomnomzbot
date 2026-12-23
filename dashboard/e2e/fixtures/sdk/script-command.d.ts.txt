@@ -3181,6 +3181,8 @@ interface NnzTtsUtteranceDispatched {
   durationMs: number;
   /** The requesting viewer's raw platform id (empty for a system/timer-triggered utterance). */
   requestedByTwitchUserId: string;
+  /** The platform the requester's id belongs to: twitch, kick or youtube. */
+  requesterPlatform: string;
   /** Which dispatch plane carried the utterance (tts.md §3.4): self_host | byok. */
   dispatchMode: string;
   /** Content-addressed hash of the server-synthesized audio; null on the client-edge plane (no server audio). */
@@ -3205,6 +3207,8 @@ interface NnzTtsUtteranceQueued {
   wasCensored: boolean;
   /** The Twitch user id of the viewer who asked for the speech, a number as text. */
   requestedByTwitchUserId: string;
+  /** The platform the requester's id belongs to: twitch, kick or youtube. */
+  requesterPlatform: string;
 }
 
 /** A TTS request was refused before any audio played (tts.md §3.4) — the channel has TTS disabled, the text exceeded the character cap, or it was empty. Truthful: nothing was synthesized or charged. */
@@ -3213,6 +3217,8 @@ interface NnzTtsUtteranceRejected {
   reason: string;
   /** The Twitch user id of the viewer who asked for the speech, a number as text. */
   requestedByTwitchUserId: string;
+  /** The platform the requester's id belongs to: twitch, kick or youtube. */
+  requesterPlatform: string;
 }
 
 /** A moderator approved or rejected a queued TTS utterance (tts.md P.1a). On approval the utterance is then synthesized and dispatched (a separate TtsUtteranceDispatchedEvent fires); on rejection nothing is spoken. */

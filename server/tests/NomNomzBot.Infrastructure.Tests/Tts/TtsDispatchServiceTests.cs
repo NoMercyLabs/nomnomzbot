@@ -1187,15 +1187,19 @@ public sealed class TtsDispatchServiceTests
     public async Task A_kick_viewer_with_the_same_id_is_not_held_by_the_twitch_viewers_cooldown()
     {
         Harness h = Build(cooldownSeconds: 30);
-        await h.Service.RequestSpeakAsync(Speak("from twitch"));
+        await h.Service.RequestSpeakAsync(SpeakAsViewer("from twitch"));
 
         Result<TtsDispatchOutcome> kick = await h.Service.RequestSpeakAsync(
-            Speak("from kick") with
+            SpeakAsViewer("from kick") with
             {
                 RequesterPlatform = AuthEnums.Platform.Kick,
             }
         );
+        Result<TtsDispatchOutcome> twitchAgain = await h.Service.RequestSpeakAsync(
+            SpeakAsViewer("twitch again")
+        );
 
+        twitchAgain.ErrorCode.Should().Be("RATE_LIMITED");
         kick.IsSuccess.Should().BeTrue(kick.ErrorMessage);
     }
 
@@ -1213,9 +1217,11 @@ public sealed class TtsDispatchServiceTests
         );
         await h.Db.SaveChangesAsync();
 
-        Result<TtsDispatchOutcome> twitch = await h.Service.RequestSpeakAsync(Speak("from twitch"));
+        Result<TtsDispatchOutcome> twitch = await h.Service.RequestSpeakAsync(
+            SpeakAsViewer("from twitch")
+        );
         Result<TtsDispatchOutcome> kick = await h.Service.RequestSpeakAsync(
-            Speak("from kick") with
+            SpeakAsViewer("from kick") with
             {
                 RequesterPlatform = AuthEnums.Platform.Kick,
             }
