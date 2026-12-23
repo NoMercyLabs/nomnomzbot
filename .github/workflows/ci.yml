@@ -30,6 +30,7 @@ jobs:
       server: ${{ steps.paths.outputs.server }}
       dashboard: ${{ steps.paths.outputs.dashboard }}
       code: ${{ steps.paths.outputs.code }}
+      docs: ${{ steps.paths.outputs.docs }}
     steps:
       - name: Checkout
         uses: actions/checkout@v4
@@ -55,7 +56,41 @@ jobs:
           # A push of only documents (**/*.md, .claude/docs/**, docs/**, docs-site/**) builds no image. No file list at all counts as code.
           code="$(echo "$files" | grep -vE '(^|/)[^/]*\.md$|^\.claude/docs/|^docs/|^docs-site/' | grep -c . || true)"
           echo "code=$([ -z "$files" ] || [ "$code" != 0 ] && echo true || echo false)" >> "$GITHUB_OUTPUT"
+          # The same files that make pages.yml publish, plus this workflow and pages.yml themselves.
+          docs="$(echo "$files" | grep -cE '^docs-site/|/Content/Identity/ActionDefinitionSeeder\.cs$|/settings/permissions/i18n/en\.json$|^\.github/workflows/(ci|pages)\.yml$' || true)"
+          echo "docs=$([ "$docs" != 0 ] && echo true || echo false)" >> "$GITHUB_OUTPUT"
           echo "$files"
+
+  # The documentation as pages.yml builds it, before master: only the built pages show a link to a heading that
+  # does not exist. On master pages.yml does this itself, so the job runs for lanes and pull requests only.
+  docs:
+    name: Documentation
+    needs: changes
+    if: needs.changes.outputs.docs == 'true' && github.ref != 'refs/heads/master'
+    runs-on: ubuntu-latest
+    defaults:
+      run:
+        working-directory: docs-site
+    steps:
+      - name: Checkout
+        uses: actions/checkout@v7
+
+      # Corepack runs before setup-node's yarn cache step, or the runner's Yarn 1 refuses the project.
+      - name: Enable Corepack
+        run: corepack enable
+
+      - name: Set up Node
+        uses: actions/setup-node@v7
+        with:
+          node-version-file: docs-site/.nvmrc
+          cache: yarn
+          cache-dependency-path: docs-site/yarn.lock
+
+      - name: Install
+        run: yarn install --immutable
+
+      - name: Build the documentation
+        run: yarn build
 
   # The Infrastructure suite is most of the test time, so it runs as four parts next to each other (Stoney,
   # 2026-12-08: "optimize the release cycle speed once a push is ready to be made"). Part 3 is everything
