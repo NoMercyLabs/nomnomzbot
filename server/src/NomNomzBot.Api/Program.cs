@@ -163,7 +163,6 @@ try
 
     // Hub notifiers
     builder.Services.AddScoped<IDashboardNotifier, DashboardNotifier>();
-    builder.Services.AddScoped<IWidgetNotifier, WidgetNotifier>();
     // The hub-backed adapters that replace Infrastructure's silent stand-ins (the overlay, sound, chat-push,
     // journal, action-required and OBS-bridge seams) are registered in one place: HubSeamRegistration.
 

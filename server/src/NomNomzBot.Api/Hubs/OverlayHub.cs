@@ -23,10 +23,12 @@ using NomNomzBot.Application.Abstractions.Persistence;
 using NomNomzBot.Application.Common.Models;
 using NomNomzBot.Application.MediaShare.Dtos;
 using NomNomzBot.Application.MediaShare.Services;
+using NomNomzBot.Application.Moderation.Services;
 using NomNomzBot.Application.Music.Services;
 using NomNomzBot.Application.Notifications.Services;
 using NomNomzBot.Application.Widgets.Dtos;
 using NomNomzBot.Application.Widgets.Services;
+using NomNomzBot.Domain.Moderation.SpamDefense;
 using NomNomzBot.Domain.Music.Interfaces;
 using NomNomzBot.Domain.Music.ValueObjects;
 using NomNomzBot.Domain.Platform.Events;
@@ -58,6 +60,7 @@ public class OverlayHub : Hub<IOverlayClient>
     private readonly ILogger<OverlayHub> _logger;
     private readonly IPlaybackInputSink? _playback;
     private readonly NowPlayingSeed? _nowPlaying;
+    private readonly ILockdownService? _lockdown;
 
     public OverlayHub(
         IApplicationDbContext db,
@@ -70,9 +73,11 @@ public class OverlayHub : Hub<IOverlayClient>
         IEnumerable<IWidgetSeedProvider> seedProviders,
         ILogger<OverlayHub> logger,
         IPlaybackInputSink? playback = null,
-        NowPlayingSeed? nowPlaying = null
+        NowPlayingSeed? nowPlaying = null,
+        ILockdownService? lockdown = null
     )
     {
+        _lockdown = lockdown;
         _playback = playback;
         _nowPlaying = nowPlaying;
         _seedProviders = seedProviders.ToList();
@@ -433,7 +438,10 @@ public class OverlayHub : Hub<IOverlayClient>
             return [];
         try
         {
-            return await provider.SeedAsync(broadcasterId, widget, Context.ConnectionAborted);
+            return await WithoutSilencedAsync(
+                await provider.SeedAsync(broadcasterId, widget, Context.ConnectionAborted),
+                broadcasterId
+            );
         }
         catch (Exception ex) when (ex is not OperationCanceledException)
         {
@@ -445,6 +453,36 @@ public class OverlayHub : Hub<IOverlayClient>
             );
             return [];
         }
+    }
+
+    // A replay is stream output too: nothing now while locked down, and never what happened inside a window.
+    private async Task<IReadOnlyList<WidgetSeedFrame>> WithoutSilencedAsync(
+        IReadOnlyList<WidgetSeedFrame> frames,
+        Guid broadcasterId
+    )
+    {
+        if (_lockdown is null)
+            return frames;
+        List<WidgetSeedFrame> shown = [];
+        foreach (WidgetSeedFrame frame in frames)
+            if (
+                LockdownOutputKinds.Of(frame.EventType) is not LockdownOutput kind
+                || !(
+                    await _lockdown.IsOutputSilencedAsync(
+                        broadcasterId,
+                        kind,
+                        Context.ConnectionAborted
+                    )
+                    || await _lockdown.WasOutputSilencedAsync(
+                        broadcasterId,
+                        kind,
+                        frame.OccurredAt,
+                        Context.ConnectionAborted
+                    )
+                )
+            )
+                shown.Add(frame);
+        return shown;
     }
 
     // What the page receives is the saved bag plus the defaults its settings.json declares; if the lookup fails
