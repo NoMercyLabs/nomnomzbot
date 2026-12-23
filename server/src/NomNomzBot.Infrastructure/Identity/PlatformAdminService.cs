@@ -22,6 +22,7 @@ using NomNomzBot.Domain.Identity.Entities;
 using NomNomzBot.Domain.Identity.Enums;
 using NomNomzBot.Domain.Identity.Events;
 using NomNomzBot.Domain.Platform.Interfaces;
+using NomNomzBot.Infrastructure.Platform;
 
 namespace NomNomzBot.Infrastructure.Identity;
 
@@ -148,9 +149,13 @@ public sealed class PlatformAdminService(
                         .Order(StringComparer.Ordinal)
                         .ToList()
             );
-        Dictionary<Guid, AdminTenantChannelDto> channelByOwner = await db
+        List<Channel> ownedChannels = await db
             .Channels.Where(c => ids.Contains(c.OwnerUserId))
-            .ToDictionaryAsync(
+            .MainFirst()
+            .ToListAsync(ct);
+        Dictionary<Guid, AdminTenantChannelDto> channelByOwner = ownedChannels
+            .DistinctBy(c => c.OwnerUserId)
+            .ToDictionary(
                 c => c.OwnerUserId,
                 c => new AdminTenantChannelDto(
                     c.Id,
@@ -160,8 +165,7 @@ public sealed class PlatformAdminService(
                     c.IsLive,
                     c.IsOnboarded,
                     c.SuspendedAt
-                ),
-                ct
+                )
             );
 
         List<AdminTenantDto> items = page.Select(p =>

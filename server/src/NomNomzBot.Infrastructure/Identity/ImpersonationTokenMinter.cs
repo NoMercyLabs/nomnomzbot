@@ -15,6 +15,7 @@ using NomNomzBot.Application.Abstractions.Auth;
 using NomNomzBot.Application.Abstractions.Persistence;
 using NomNomzBot.Application.Identity.Dtos;
 using NomNomzBot.Domain.Identity.Entities;
+using NomNomzBot.Infrastructure.Platform;
 
 namespace NomNomzBot.Infrastructure.Identity;
 
@@ -38,9 +39,7 @@ internal static class ImpersonationTokenMinter
         // — null when the target owns no channel (a moderator or viewer). Ordered so a user who owns several
         // channels always resolves the same one.
         Guid? tenantId = await db
-            .Channels.Where(c => c.OwnerUserId == target.Id)
-            .OrderBy(c => c.CreatedAt)
-            .ThenBy(c => c.Id)
+            .Channels.OwnedBy(target.Id)
             .Select(c => (Guid?)c.Id)
             .FirstOrDefaultAsync(ct);
 

@@ -121,6 +121,4 @@ public class User : BaseEntity
     // This moderator's own yes for every channel they moderate that did not onboard, new ones included: spam
     // defence may act there in their name while they read its chat. Only they set it (Stoney, 2026-11-28).
     public bool RemovesSpamInOwnNameEverywhere { get; set; }
-
-    public virtual Channel? Channel { get; set; }
 }

@@ -75,11 +75,11 @@ public class UserConfiguration : IEntityTypeConfiguration<User>
             .HasForeignKey(e => e.AltPronounId)
             .OnDelete(DeleteBehavior.SetNull);
 
-        // Inverse of Channel.User (one-to-one; the channel's OwnerUserId FK targets this user).
+        // Inverse of Channel.User: one owner, one channel per platform.
         builder
-            .HasOne(e => e.Channel)
+            .HasMany<Channel>()
             .WithOne(c => c.User)
-            .HasForeignKey<Channel>(c => c.OwnerUserId)
+            .HasForeignKey(c => c.OwnerUserId)
             .OnDelete(DeleteBehavior.Cascade);
     }
 }

@@ -345,12 +345,12 @@ public class UserService : IUserService
             cancellationToken
         );
 
-        bool ownsChannel = await _db.Channels.AnyAsync(
+        int ownedChannels = await _db.Channels.CountAsync(
             c => c.OwnerUserId == userGuid,
             cancellationToken
         );
 
-        int channelsCount = moderatorChannels + (ownsChannel ? 1 : 0);
+        int channelsCount = moderatorChannels + ownedChannels;
 
         UserStatsDto dto = new(
             messageCount,
