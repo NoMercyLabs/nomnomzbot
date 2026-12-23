@@ -17,7 +17,8 @@ const withMouse = {
     'dark:bg-input/30 border-input focus-visible:border-ring focus-visible:ring-ring/50',
     'aria-invalid:ring-destructive/20 dark:aria-invalid:ring-destructive/40',
     'aria-invalid:border-destructive dark:aria-invalid:border-destructive/50 aria-invalid:ring-3',
-    'focus-visible:ring-3 max-h-32 min-h-9 w-full min-w-0 overflow-y-auto rounded-md border',
+    // Four whole lines at most: 4 x 28px, the padding and the border.
+    'focus-visible:ring-3 max-h-30 min-h-9 w-full min-w-0 overflow-y-auto rounded-md border',
     'bg-transparent py-0.75 ps-2.5 pe-2.5 text-base leading-7 break-words whitespace-pre-wrap',
     'shadow-xs transition-[color,box-shadow] outline-none md:text-sm',
   ].join(' '),

@@ -1040,6 +1040,25 @@
       "mediaShare": "Media share",
       "discord": "Discord",
       "settings": "Settings",
+      "short": {
+        "triggersTimers": "Triggers",
+        "vtubeStudio": "VTube",
+        "voiceTriggers": "Voice",
+        "pickLists": "Random",
+        "eventResponses": "Events",
+        "visualEditor": "Editor",
+        "channelPoints": "Points",
+        "giveaways": "Giveaways",
+        "tts": "TTS",
+        "mediaShare": "Media",
+        "settingsPages": {
+          "yourData": "Your data"
+        },
+        "back": {
+          "admin": "Back",
+          "dashboard": "Back"
+        }
+      },
       "back": {
         "admin": "Exit admin",
         "dashboard": "Back to dashboard"

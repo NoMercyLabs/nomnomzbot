@@ -64,7 +64,13 @@ const attention = computed(() =>
 <template>
   <ResponsivePopover v-model:open="open">
     <ResponsivePopoverTrigger>
-      <Button variant="outline" :size="count ? 'default' : 'icon'" data-error-inbox :aria-label="t('frame.inbox.title')">
+      <Button
+        variant="outline"
+        :size="count ? 'default' : 'icon'"
+        :class="count ? '[--button-icon:20px]!' : 'button-icon-only'"
+        data-error-inbox
+        :aria-label="t('frame.inbox.title')"
+      >
         <Inbox class="size-5" aria-hidden="true" />
         <Badge v-if="count" data-icon="inline-end" variant="secondary" class="border-input">{{ count }}</Badge>
       </Button>

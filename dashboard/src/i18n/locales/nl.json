@@ -1040,6 +1040,26 @@
       "mediaShare": "Media delen",
       "discord": "Discord",
       "settings": "Instellingen",
+      "short": {
+        "commands": "Commando",
+        "triggersTimers": "Triggers",
+        "vtubeStudio": "VTube",
+        "voiceTriggers": "Spraak",
+        "pickLists": "Reacties",
+        "eventResponses": "Events",
+        "visualEditor": "Editor",
+        "channelPoints": "Punten",
+        "giveaways": "Acties",
+        "tts": "TTS",
+        "mediaShare": "Media",
+        "settingsPages": {
+          "yourData": "Gegevens"
+        },
+        "back": {
+          "admin": "Terug",
+          "dashboard": "Terug"
+        }
+      },
       "back": {
         "admin": "Admin verlaten",
         "dashboard": "Terug naar het dashboard"

@@ -540,8 +540,8 @@ describe('AdminAccessView', () => {
 
     const button = document.body.querySelector('[data-deactivate]')!;
 
-    expect(button.className).toContain('text-(--kit-danger)');
-    expect(button.className).not.toContain('bg-(--kit-danger)');
+    expect(button.className).toContain('text-destructive');
+    expect(button.className).not.toContain('bg-destructive');
   });
 
   it('says a principal with no active roles holds none, with no zero-plus-plural', async () => {
@@ -702,8 +702,8 @@ describe('AdminAccessView', () => {
     const deactivate = document.body.querySelector('[data-deactivate]')!;
     const assign = document.body.querySelector('[data-assign]')!;
 
-    expect(deactivate.className).toContain('text-(--kit-danger)');
-    expect(assign.className).not.toContain('text-(--kit-danger)');
+    expect(deactivate.className).toContain('text-destructive');
+    expect(assign.className).not.toContain('text-destructive');
     expect(document.body.querySelector('[data-assignment]')!.className).toContain('h-9');
   });
 

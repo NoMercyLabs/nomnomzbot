@@ -26,7 +26,7 @@ const visible = computed<boolean>(() => current.value !== undefined && preview.r
 </script>
 
 <template>
-  <Button v-if="visible" as-child variant="ghost" size="sm">
+  <Button v-if="visible" as-child variant="ghost">
     <RouterLink to="/app">{{ t('frame.viewerDashboard') }}</RouterLink>
   </Button>
 </template>

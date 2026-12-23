@@ -179,6 +179,18 @@ function onScroll(): void {
   }
 }
 
+// While the list follows its newest row, the row the top edge cuts through is not drawn, unless that would
+// empty a third of the view. Scrolling up shows it.
+function isCutAtTop(row: { start: number; end: number }): boolean {
+  const element = scrollArea.value;
+  const top = virtualizer.value.scrollOffset ?? 0;
+
+  if (!props.stick || !atBottom.value || !element)
+    return false;
+
+  return row.start < top - 1 && row.end > top + 1 && row.end - top < viewportHeight(element) / 3;
+}
+
 function scrollToBottom(): void {
   const element = scrollArea.value;
 
@@ -203,6 +215,14 @@ watch(
 // The room appeared, grew or shrank: a reader at the bottom stays at the bottom of it.
 watch(tailRoom, () => {
   if (!props.stick || !atBottom.value || held.value) return;
+
+  scrollToBottom();
+}, { flush: 'post' });
+
+// A row that turned out higher than its estimate moves the end away without a scroll event: on a phone the feed
+// opened a few lines above its newest row.
+watch(() => virtualizer.value.getTotalSize(), () => {
+  if (!props.stick || !atBottom.value || held.value || newBelow.value > 0) return;
 
   scrollToBottom();
 }, { flush: 'post' });
@@ -337,7 +357,8 @@ onMounted(async () => {
           :data-key="String(row.key)"
           :aria-posinset="row.index + 1"
           :aria-setsize="items.length"
-          class="absolute top-0 left-0 w-full [&:has([data-tray-below]):is(:hover,:focus-within)]:z-10"
+          class="absolute top-0 left-0 w-full"
+          :class="{ 'opacity-0': isCutAtTop(row) }"
           :style="{ transform: `translateY(${row.start}px)` }"
         >
           <slot :item="items[row.index]!" :index="row.index" />

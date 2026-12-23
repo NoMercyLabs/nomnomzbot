@@ -17,6 +17,8 @@ import { ApiError } from '@/api/errors';
 import type { ChatSettings } from '@/api/modTools';
 
 import { tokenAt } from '../composerSuggest';
+import en from '../i18n/en.json';
+import nl from '../i18n/nl.json';
 import {
   askedBan,
   buildSlashTargets,
@@ -304,6 +306,29 @@ describe('buildSlashTargets', () => {
     ]);
 
     expect(result.map((target) => target.userId)).toEqual(['u1']);
+  });
+});
+
+// The "/" list showed "<user> [seconds] [reason]" in English to a Dutch reader.
+describe('the argument words of the "/" commands', () => {
+  const names = [...new Set(slashCommands.flatMap(({ takes }) =>
+    takes.map(({ name }) =>
+      name)))];
+
+  it.each([
+    ['English', en.dashboard.chat.composer.argument],
+    ['Dutch', nl.dashboard.chat.composer.argument],
+  ])('exist in %s', (_language, words) => {
+    expect(names.filter((name) =>
+      !(name in words))).toEqual([]);
+  });
+
+  it('name what /timeout takes, the user required and the rest optional', () => {
+    const timeout = slashCommands.find(({ name }) =>
+      name === 'timeout')!;
+
+    expect(timeout.takes.map(({ name, required }) =>
+      [name, required])).toEqual([['user', true], ['seconds', false], ['reason', false]]);
   });
 });
 

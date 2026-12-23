@@ -100,7 +100,7 @@ export function useComposerSuggestions(
       return [];
 
     if (found.trigger === '/')
-      return commandSuggestions(found.query, toValue(canSendAsBot));
+      return commandSuggestions(found.query, toValue(canSendAsBot), hintOf);
 
     if (found.trigger === '!')
       return channelCommandSuggestions(toValue(commands), found.query, hintOf);

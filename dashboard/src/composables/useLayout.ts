@@ -16,6 +16,8 @@ import { computed, type ComputedRef, type Ref } from 'vue';
 // check of its own (structure.spec guards it): it names a width from this table and gets a ref back.
 // Stoney 2026-10-18: "extract things like these into reusables".
 export const widths = {
+  // A chat feed keeps a free strip beside its text for the line buttons from here.
+  lineTray: 576,
   // The frame shows an icon rail from here; below it, a bottom bar.
   rail: 600,
   // Below this width a screen is a phone width (a phone also has a coarse pointer, see usePhone).

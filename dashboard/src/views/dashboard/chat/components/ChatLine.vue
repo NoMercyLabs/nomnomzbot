@@ -9,7 +9,7 @@
   SPDX-License-Identifier: PolyForm-Noncommercial-1.0.0
 -->
 <script setup lang="ts">
-// One chat line. The action tray floats over the line on hover or focus and never moves it.
+// One chat line. The action tray sits in free room beside the text, or inside the row of a narrow feed.
 // Reply hands the line to the composer, Timeout picks its length in a menu, Delete runs at once,
 // Ban asks the page for its confirm dialog, and Profile opens the one profile dialog of the frame.
 import { computed, ref } from 'vue';
@@ -39,8 +39,6 @@ import {
 import { canSanction, type RoleKey } from '@/components/layout/profile/profileRoles';
 import { Tooltip, TooltipContent, TooltipTrigger } from '@/components/ui/tooltip';
 import { useTime } from '@/composables/useTime';
-import { usePhone } from '@/composables/useLayout';
-import { useTraySide } from '@/composables/useTraySide';
 import { formatLength, TIMEOUT_LENGTHS } from '@/lib/time';
 import { useProfileDialogStore } from '@/stores/profileDialog';
 
@@ -78,6 +76,8 @@ const props = defineProps<{
   shared?: boolean;
   // The event this message tells (a cheer): it gets the event's header and tint and keeps every line action.
   event?: ChatEvent | null;
+  // The feed has no room beside the text (useTrayInRow): a press opens the tray inside the row.
+  trayInRow?: boolean;
 }>();
 
 const emit = defineEmits<{
@@ -94,7 +94,6 @@ const profile = useProfileDialogStore();
 const amountWords = useEventAmountWords();
 const access = useChannelAccess(() => props.channelId);
 
-const tray = useTraySide();
 const clock = useTime();
 const time = computed<string>(() =>
   props.display.timestamps === '12'
@@ -343,22 +342,43 @@ function pick(event: MouseEvent): void {
   // 2026-12-22: "when i highlight a part of a chat message i don't want it to open any menus or dialogs").
   if ((window.getSelection()?.toString() ?? '') !== '') return;
 
-  // A touch screen has no hover: there the tap opens the line's tray, and its Profile button opens the chatter.
+  // Where the tray opens in the row, the press opens it, and its Profile button opens the chatter.
   if (tapOpensTray.value) return;
 
   emit('focus', props.line);
 }
 
-const phone = usePhone();
 const tapOpensTray = computed<boolean>(() =>
-  phone.value && hasActions.value && !props.line.removed && !props.line.sending);
+  props.trayInRow === true && hasActions.value && !props.line.removed && !props.line.sending);
+
+const trayClass = computed<string>(() => {
+  if (props.trayInRow)
+    return 'mt-1 hidden w-full max-w-96 *:flex-1 group-focus-within/line:flex has-aria-expanded:flex';
+
+  const place = props.compact
+    ? 'right-1'
+    : 'right-3';
+
+  return `${place} absolute top-1/2 flex -translate-y-1/2 invisible opacity-0 will-change-[opacity] group-hover/line:visible group-hover/line:opacity-100 group-focus-within/line:visible group-focus-within/line:opacity-100 has-aria-expanded:visible has-aria-expanded:opacity-100`;
+});
+
+// The strip the text leaves for the tray: as wide as the most buttons this person sees, so every line ends at
+// the same edge, also a line with fewer buttons.
+const textRoom = computed(() => {
+  const moderates = !props.viewer && access.can('moderation:ban');
+  const deletes = !props.viewer && access.can('moderation:delete_message');
+  const shown = [canReply.value, moderates, moderates, deletes, canOpenProfile.value];
+  const buttons = shown.filter(Boolean).length;
+
+  return props.trayInRow || buttons === 0
+    ? undefined
+    : { paddingInlineEnd: `${buttons * 2.25 + 0.75}rem` };
+});
 
 // The tray that opened under a tap on the lowest line grows the row past the feed's edge. The list measures
 // the new height first, so the scroll waits two frames.
 function showTray(event: FocusEvent): void {
   const row = event.currentTarget;
-
-  tray.place(event);
 
   if (!tapOpensTray.value || !(row instanceof HTMLElement)) return;
 
@@ -390,7 +410,6 @@ function showTray(event: FocusEvent): void {
     :style="lineStyle"
     :tabindex="tapOpensTray ? -1 : undefined"
     @click="pick"
-    @pointerenter="tray.place"
     @focusin="showTray"
   >
     <time
@@ -424,7 +443,7 @@ function showTray(event: FocusEvent): void {
         :class="display.rows === 'two' ? 'size-9' : 'size-6'"
       >{{ line.displayName.charAt(0).toUpperCase() }}</span>
     </span>
-    <div class="min-w-0 flex-1">
+    <div class="min-w-0 flex-1" :style="textRoom">
       <button
         v-if="replyParent"
         data-reply-parent
@@ -530,20 +549,14 @@ function showTray(event: FocusEvent): void {
       </p>
       <ChatLinkPreviews v-if="!line.removed" :fragments="line.fragments" :display="display" />
       <ChatSendStatus v-if="line.sending && line.sending.state !== 'pending'" :line="line" :sending="line.sending" />
-      <!-- At the row's top-right corner, above the row: never over this line or a name, and touching the row
-           so the hover holds on the way up (owner 2026-10-13 and 2026-10-14). Its own layer and `invisible`
-           when hidden: a fast sweep left half-painted trays over the row above (owner 2026-10-14).
-           At the top of the feed it hangs below the row, or the feed would cut it off.
-           A phone has no free room beside the lines, so there the open tray is part of the row. A mouse
-           window, however narrow, keeps the floating tray: no line may move under the pointer. -->
+      <!-- In the free strip the text leaves at the end of the row, so it covers no word of any line and moves none
+           (Stoney 2026-12-23: it covered text at 1280). Its own layer and `invisible` when hidden: a fast sweep
+           left half-painted trays behind (owner 2026-10-14). A narrow feed has no room for the strip: there a
+           press opens the tray as the last part of the row, over its whole width. -->
       <div
         v-if="!line.removed && !line.sending && hasActions"
-        :class="[
-          compact ? 'right-1' : 'right-3',
-          tray.below.value ? 'top-full -translate-y-0.5' : 'bottom-full translate-y-0.5',
-        ]"
-        :data-tray-below="tray.below.value ? '' : undefined"
-        class="absolute z-10 flex items-center border invisible opacity-0 will-change-[opacity] group-hover/line:visible group-hover/line:opacity-100 group-focus-within/line:visible group-focus-within/line:opacity-100 has-aria-expanded:visible has-aria-expanded:opacity-100 phone:static phone:ml-auto phone:hidden phone:w-fit phone:translate-y-0 phone:group-focus-within/line:flex phone:has-aria-expanded:flex"
+        :class="trayClass"
+        class="z-10 items-center border"
         data-tray
         role="group"
         :aria-label="$t('dashboard.chat.line.actions', { name: line.displayName })"
@@ -558,6 +571,7 @@ function showTray(event: FocusEvent): void {
               @click="emit('reply', line)"
             >
               <EmailReply class="size-5" aria-hidden="true" />
+              <span v-if="trayInRow && viewer">{{ $t('dashboard.chat.reply.tip') }}</span>
             </Button>
           </TooltipTrigger>
           <TooltipContent>{{ $t('dashboard.chat.reply.tip') }}</TooltipContent>

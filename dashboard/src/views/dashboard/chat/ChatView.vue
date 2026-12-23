@@ -74,6 +74,7 @@ import ChatIdentityPanel from './components/ChatIdentityPanel.vue';
 import ChatLine from './components/ChatLine.vue';
 import ChatShieldAlarm from './components/ChatShieldAlarm.vue';
 import ChatStatusStrip from './components/ChatStatusStrip.vue';
+import { useTrayInRow } from './trayPlace';
 import { useChatAlarm } from './useChatAlarm';
 import RedemptionLine from './components/RedemptionLine.vue';
 import ModToolsPanel from './components/ModToolsPanel.vue';
@@ -184,9 +185,17 @@ const { height: bottomBarHeight } = useElementSize(bottomBar, { width: 0, height
 const above = useDocumentTop(body);
 
 // The viewer frame keeps 6rem of bottom padding for its fixed nav (pb-24), so the body claims what the nav covers.
-const bodyStyle = computed<Record<string, string> | undefined>(() => {
-  if (!narrow.value || poppedOut.value)
+const bodyStyle = computed(() => {
+  if (poppedOut.value || (!narrow.value && !viewerRoute))
     return undefined;
+
+  // The wide viewer frame grows with its page too. Its nav stands above the chat, and 1rem of padding is under it.
+  if (!narrow.value) {
+    return {
+      height: `calc(100svh - ${above.value}px - 1rem)`,
+      flex: 'none',
+    };
+  }
 
   const height = `calc(100svh - ${above.value}px - ${bottomBarHeight.value}px)`;
   const marginBottom = viewerRoute
@@ -208,6 +217,8 @@ watch(dockSearchOpen, (open) => {
 });
 
 const display = useChatDisplay();
+const feedRoom = useTemplateRef<HTMLElement>('feedRoom');
+const trayInRow = useTrayInRow(feedRoom, display);
 const eventDisplay = useChatEventDisplay();
 const displayOpen = ref(false);
 const modToolsOpen = ref(false);
@@ -637,7 +648,11 @@ async function confirmBan(): Promise<void> {
             </Button>
           </template>
           <!-- On a phone the emote tray may take the room under the feed, so the feed gives way below its usual least height. -->
-          <div class="flex h-full min-h-80 flex-col gap-2 phone:min-h-0" :class="{ 'bg-destructive/8': alarm.kind.value }">
+          <div
+            ref="feedRoom"
+            class="flex h-full min-h-80 flex-col gap-2 phone:min-h-0"
+            :class="{ 'bg-destructive/8': alarm.kind.value }"
+          >
             <ChatShieldAlarm
               v-if="alarm.kind.value"
               :kind="alarm.kind.value"
@@ -723,6 +738,7 @@ async function confirmBan(): Promise<void> {
                   :parent="parentOf(item)"
                   :viewer="viewerMode"
                   :shared="sharedSession"
+                  :tray-in-row="trayInRow"
                   @ban="askBan"
                   @focus="pickChatter"
                   @reply="startReply"

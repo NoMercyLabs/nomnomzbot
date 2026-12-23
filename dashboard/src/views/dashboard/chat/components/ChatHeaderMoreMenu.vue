@@ -46,9 +46,9 @@ const { copy, failed, message } = useCopy();
       <DropdownMenuTrigger as-child>
         <Button
           data-chat-more
-          variant="ghost"
+          variant="outline"
           size="icon"
-          class="button-icon-only"
+          class="button-icon-only border-input"
           :aria-label="$t('dashboard.chat.dock.more')"
         >
           <MenuDotsHorizontal class="size-5" aria-hidden="true" />

@@ -9,7 +9,8 @@
   SPDX-License-Identifier: PolyForm-Noncommercial-1.0.0
 -->
 <script setup lang="ts">
-// The list floating above the send box while a word is being completed. A press keeps the cursor in the box.
+// The list above the send box while a word is being completed. It has its own place under the feed, so it covers no
+// chat line. A press keeps the cursor in the box.
 import type { Suggestion } from '../composerSuggest';
 
 defineProps<{
@@ -28,7 +29,7 @@ const emit = defineEmits<{ pick: [suggestion: Suggestion] }>();
     data-suggestions
     role="listbox"
     :aria-label="$t('dashboard.chat.composer.suggestions')"
-    class="absolute inset-s-0 bottom-full z-20 mb-2 w-80 max-h-77 overflow-y-auto rounded-md border border-input bg-popover p-1 text-popover-foreground shadow-md"
+    class="w-full sm:w-80 max-h-[min(--spacing(77),40dvh)] overflow-y-auto rounded-md border border-input bg-popover p-1 text-popover-foreground"
   >
     <li
       v-for="(suggestion, at) in suggestions"
@@ -38,7 +39,7 @@ const emit = defineEmits<{ pick: [suggestion: Suggestion] }>();
       role="option"
       :aria-selected="at === active"
       class="flex cursor-pointer items-center gap-2 rounded-[calc(var(--radius-md)-4px)] px-2 py-1.5 text-sm"
-      :class="{ 'bg-muted': at === active }"
+      :class="{ 'bg-foreground/15': at === active }"
       @mousedown.prevent
       @click="emit('pick', suggestion)"
     >

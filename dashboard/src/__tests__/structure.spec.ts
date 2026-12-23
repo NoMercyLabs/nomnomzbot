@@ -149,8 +149,11 @@ describe('folder layout', () => {
   // with red text, so a loud filled button does not outrank the row's Edit.
   // Exception (2026-10-26): the editor footer Delete (EditorFooter) is the same quiet ghost with red text, on
   // the left of every editor, so it never outranks Save; its confirm dialog carries the danger.
+  // Exception: Deactivate in the admin access rows is quiet for the same reason. It had this look through
+  // --kit-danger, a fill color that is too dark to read as text on the dark theme.
   it('marks a harmful button only with the destructive variant, never a red class', () => {
     const quietDelete: readonly string[] = [
+      'views/dashboard/admin/AdminAccessView.vue',
       'views/dashboard/settings/integrations/IntegrationsView.vue',
       // The same row as Integrations, with the same quiet button.
       'views/dashboard/supporters/SupporterSourcesView.vue',

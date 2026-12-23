@@ -96,13 +96,15 @@
    corner less the tray's padding, from the same two values, so the two can never drift apart again (owner
    2026-12-22: "what happend to concentric?", after the xl radius token grew to 24px under a fixed 10px). */
 [data-tray] .group\/button[data-size^='icon'] {
+  --button-icon: 20px;
   border-color: transparent;
   border-radius: calc(var(--tray-radius) - var(--tray-pad));
 }
-/* The tray floats above a hovered row, and a hovered button lifts above the tray (owner 2026-10-13). */
+/* The tray lies on its row, exactly as high as a row of one line, and a hovered button lifts above the tray (owner
+   2026-10-13). */
 [data-tray] {
   --tray-radius: 12px;
-  --tray-pad: 2px;
+  --tray-pad: 1px;
   padding: var(--tray-pad);
   border-radius: var(--tray-radius);
   background: color-mix(in oklab, var(--foreground) 10%, var(--popover));

@@ -22,6 +22,7 @@ import type { StreamMarker } from '@/api/liveOps';
 import type { ChatModeChange, ChatSettings } from '@/api/modTools';
 import type { ShoutoutInput } from '@/api/people';
 import type { Commercial } from '@/api/schedule';
+import type { CommandArgument } from '@/api/viewer';
 
 // The calls the commands make, one per dashboard hook; the send box hands in the mutations it holds. Each one
 // reaches Twitch through the server, with the same permission check as its own dashboard page.
@@ -83,9 +84,25 @@ type SlashContext = {
 
 type SlashCommand = {
   name: string;
-  hint: string;
+  // Named by the words under dashboard.chat.composer.argument, so the list shows them in the reader's language.
+  takes: readonly CommandArgument[];
   run: (context: SlashContext) => Promise<SlashOutcome>;
 };
+
+function takesWord(name: string, required: boolean) {
+  return {
+    kind: 'text',
+    name,
+    required,
+    options: [],
+  } as const satisfies CommandArgument;
+}
+
+const needs = (name: string) =>
+  takesWord(name, true);
+
+const maybe = (name: string) =>
+  takesWord(name, false);
 
 type NumberRange = { min: number; max: number };
 
@@ -215,7 +232,7 @@ function onChatter<T>(context: SlashContext, act: (person: SlashTarget) => Promi
 function chatMode(name: string, change: ChatModeChange) {
   return {
     name,
-    hint: '',
+    takes: [],
     run: async ({ actions }) => {
       await actions.chatModes(change);
 
@@ -228,7 +245,7 @@ function chatMode(name: string, change: ChatModeChange) {
 const commands = [
   {
     name: 'ban',
-    hint: '<user> [reason]',
+    takes: [needs('user'), maybe('reason')],
     run: (context) =>
       onChatter(context, (person) =>
         context.actions.ban({
@@ -239,14 +256,14 @@ const commands = [
   },
   {
     name: 'unban',
-    hint: '<user>',
+    takes: [needs('user')],
     run: (context) =>
       onPerson(context, (person) =>
         context.actions.unban({ targetUserId: person.userId, scope: 'this_channel' })),
   },
   {
     name: 'timeout',
-    hint: '<user> [seconds] [reason]',
+    takes: [needs('user'), maybe('seconds'), maybe('reason')],
     run: async (context) => {
       const seconds = numberOf(context.words[1], defaultTimeoutSeconds, timeoutRange);
 
@@ -263,56 +280,56 @@ const commands = [
   },
   {
     name: 'untimeout',
-    hint: '<user>',
+    takes: [needs('user')],
     run: (context) =>
       onPerson(context, (person) =>
         context.actions.unban({ targetUserId: person.userId, scope: 'this_channel' })),
   },
   {
     name: 'delete',
-    hint: '<user>',
+    takes: [needs('user')],
     run: (context) =>
       onChatter(context, (person) =>
         context.actions.remove(person.lastMessageId)),
   },
   {
     name: 'mod',
-    hint: '<user>',
+    takes: [needs('user')],
     run: (context) =>
       onPerson(context, (person) =>
         context.actions.moderator({ userId: person.userId, moderator: true })),
   },
   {
     name: 'unmod',
-    hint: '<user>',
+    takes: [needs('user')],
     run: (context) =>
       onPerson(context, (person) =>
         context.actions.moderator({ userId: person.userId, moderator: false })),
   },
   {
     name: 'vip',
-    hint: '<user>',
+    takes: [needs('user')],
     run: (context) =>
       onPerson(context, (person) =>
         context.actions.vip({ userId: person.userId, vip: true })),
   },
   {
     name: 'unvip',
-    hint: '<user>',
+    takes: [needs('user')],
     run: (context) =>
       onPerson(context, (person) =>
         context.actions.vip({ userId: person.userId, vip: false })),
   },
   {
     name: 'shoutout',
-    hint: '<user>',
+    takes: [needs('user')],
     run: (context) =>
       onPerson(context, (person) =>
         context.actions.shoutout({ targetTwitchUserId: person.userId })),
   },
   {
     name: 'w',
-    hint: '<user> <message>',
+    takes: [needs('user'), needs('message')],
     run: async (context) => {
       const message = textOf(context.words.slice(1));
 
@@ -325,7 +342,7 @@ const commands = [
   },
   {
     name: 'slow',
-    hint: '[seconds]',
+    takes: [maybe('seconds')],
     run: async ({ words, actions }) => {
       const seconds = numberOf(words[0], defaultSlowSeconds, slowRange);
 
@@ -340,7 +357,7 @@ const commands = [
   chatMode('slowoff', { slowMode: false }),
   {
     name: 'followers',
-    hint: '[minutes, or 1h, 1d, 1w]',
+    takes: [maybe('duration')],
     run: async ({ words, actions }) => {
       const minutes = minutesOf(words[0]);
 
@@ -361,7 +378,7 @@ const commands = [
   chatMode('uniquechatoff', { uniqueChatMode: false }),
   {
     name: 'clear',
-    hint: '',
+    takes: [],
     run: async ({ actions }) => {
       await actions.clear();
 
@@ -370,7 +387,7 @@ const commands = [
   },
   {
     name: 'announce',
-    hint: '<message>',
+    takes: [needs('message')],
     run: async ({ command, words, actions }) => {
       const message = textOf(words);
 
@@ -385,7 +402,7 @@ const commands = [
   // One message from the channel's own bot account; the server refuses it for anyone but its broadcaster.
   {
     name: 'bot',
-    hint: '<message>',
+    takes: [needs('message')],
     run: async ({ command, words, actions }) => {
       const message = textOf(words);
 
@@ -399,7 +416,7 @@ const commands = [
   },
   {
     name: 'color',
-    hint: '<color>',
+    takes: [needs('color')],
     run: async ({ command, words, actions }) => {
       const color = words[0];
 
@@ -413,14 +430,14 @@ const commands = [
   },
   {
     name: 'raid',
-    hint: '<channel>',
+    takes: [needs('channel')],
     run: (context) =>
       onPerson(context, (person) =>
         context.actions.raid(person.userId)),
   },
   {
     name: 'unraid',
-    hint: '',
+    takes: [],
     run: async ({ actions }) => {
       await actions.unraid();
 
@@ -429,7 +446,7 @@ const commands = [
   },
   {
     name: 'commercial',
-    hint: '[seconds]',
+    takes: [maybe('seconds')],
     run: async ({ words, actions }) => {
       const seconds = numberOf(words[0], defaultCommercialSeconds, commercialRange);
 
@@ -443,7 +460,7 @@ const commands = [
   },
   {
     name: 'marker',
-    hint: '[description]',
+    takes: [maybe('description')],
     run: async ({ words, actions }) => {
       await actions.marker(textOf(words));
 
@@ -454,8 +471,8 @@ const commands = [
 
 export type SlashCommandName = (typeof commands)[number]['name'];
 
-// What the "/" suggestions list: each command's name and the words it takes.
-export const slashCommands = commands.map(({ name, hint }) => ({ name, hint }));
+// What the "/" suggestions list: each command's name and the arguments it takes.
+export const slashCommands = commands.map(({ name, takes }) => ({ name, takes }));
 
 export type SlashResult =
   | {

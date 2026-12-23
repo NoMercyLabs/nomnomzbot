@@ -92,7 +92,7 @@ function spoken(item: StatusItem): string {
         <span
           data-status-text
           :aria-hidden="top.secondsLeft !== null"
-          class="min-w-0 truncate"
+          class="line-clamp-2 min-w-0 text-balance"
         >{{ text(top) }}</span>
         <template v-if="top.secondsLeft !== null">
           <span data-status-clock aria-hidden="true" class="flex-none font-medium tabular-nums">{{ clock(top) }}</span>
@@ -133,7 +133,7 @@ function spoken(item: StatusItem): string {
               class="flex min-h-9 items-center gap-2 rounded-sm px-2 text-sm"
             >
               <span aria-hidden="true" class="size-2 flex-none rounded-full" :class="dotColors[item.color]" />
-              <span class="min-w-0 flex-1 truncate">{{ text(item) }}</span>
+              <span class="line-clamp-2 min-w-0 flex-1 text-balance">{{ text(item) }}</span>
               <span v-if="item.secondsLeft !== null" aria-hidden="true" class="flex-none tabular-nums">{{ clock(item) }}</span>
             </li>
           </ul>
