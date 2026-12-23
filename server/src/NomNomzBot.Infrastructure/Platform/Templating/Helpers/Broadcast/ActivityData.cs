@@ -69,7 +69,7 @@ internal sealed class ActivityData
                 ct
             ) switch
             {
-                { } days => (long?)days.Sum(d => d.TotalMessages),
+                { } days => days.Sum(d => d.TotalMessages),
                 _ => null,
             }
         );
@@ -82,7 +82,7 @@ internal sealed class ActivityData
                 ct
             ) switch
             {
-                { } page => (long?)page.Total,
+                { } page => page.Total,
                 _ => null,
             }
         );
