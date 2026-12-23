@@ -17,6 +17,7 @@ using NomNomzBot.Infrastructure.Tests.Platform.Templating.Helpers.Broadcast;
 using NomNomzBot.Infrastructure.Tests.Platform.Templating.Helpers.Composing;
 using NomNomzBot.Infrastructure.Tests.Platform.Templating.Helpers.LiveEvents;
 using NomNomzBot.Infrastructure.Tests.Platform.Templating.Helpers.Music;
+using Record = NomNomzBot.Domain.Platform.Entities.Record;
 
 namespace NomNomzBot.Infrastructure.Tests.Platform.Templating.Helpers;
 
