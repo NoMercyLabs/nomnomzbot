@@ -8,7 +8,7 @@
 	},
 	"scripts": {
 		"dev": "astro dev --host",
-		"build": "node scripts/check-mdx-braces.mjs && node scripts/check-reference.mjs && yarn type-check && node --test \"scripts/*.test.mjs\" && yarn build:search && astro build && node scripts/check-reference.mjs --rendered",
+		"build": "node scripts/gen-permission-keys.mjs && node scripts/check-mdx-braces.mjs && node scripts/check-reference.mjs && yarn type-check && node --test \"scripts/*.test.mjs\" && yarn build:search && astro build && node scripts/check-reference.mjs --rendered",
 		"type-check": "astro sync && tsc --noEmit",
 		"test": "node --test \"scripts/*.test.mjs\"",
 		"check:braces": "node scripts/check-mdx-braces.mjs",
