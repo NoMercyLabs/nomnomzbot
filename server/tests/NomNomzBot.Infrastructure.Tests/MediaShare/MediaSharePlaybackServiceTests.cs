@@ -614,4 +614,46 @@ public sealed class MediaSharePlaybackServiceTests
         result.IsFailure.Should().BeTrue();
         result.ErrorCode.Should().Be("VALIDATION_FAILED");
     }
+
+    [Fact]
+    public async Task SkipItem_OfThePlayingItem_LoadsTheNextOne()
+    {
+        Harness h = Build();
+        Guid playing = Seed(h, "playing", MediaShareStatus.Playing, null);
+        Guid next = Seed(h, "next", MediaShareStatus.Approved, 1);
+
+        (await h.Sut.SkipItemAsync(Channel, playing)).IsSuccess.Should().BeTrue();
+
+        StatusOf(h, playing).Should().Be(MediaShareStatus.Skipped);
+        StatusOf(h, next).Should().Be(MediaShareStatus.Playing);
+        MediaPlayerCommandIssuedEvent load = OnlyCommand(h);
+        load.Command.Should().Be("load");
+        load.RequestId.Should().Be(next);
+    }
+
+    [Fact]
+    public async Task RejectItem_OfThePlayingItem_WithNothingWaiting_StopsThePlayer()
+    {
+        Harness h = Build();
+        Guid playing = Seed(h, "playing", MediaShareStatus.Playing, null);
+
+        (await h.Sut.RejectItemAsync(Channel, playing, Viewer)).IsSuccess.Should().BeTrue();
+
+        StatusOf(h, playing).Should().Be(MediaShareStatus.Rejected);
+        OnlyCommand(h).Command.Should().Be("stop");
+    }
+
+    [Fact]
+    public async Task RemovingAWaitingItem_LeavesThePlayerAlone()
+    {
+        Harness h = Build();
+        Seed(h, "playing", MediaShareStatus.Playing, null);
+        Guid approved = Seed(h, "approved", MediaShareStatus.Approved, 1);
+        Guid pending = Seed(h, "pending", MediaShareStatus.Pending, null);
+
+        (await h.Sut.SkipItemAsync(Channel, approved)).IsSuccess.Should().BeTrue();
+        (await h.Sut.RejectItemAsync(Channel, pending, Viewer)).IsSuccess.Should().BeTrue();
+
+        h.Bus.Published.OfType<MediaPlayerCommandIssuedEvent>().Should().BeEmpty();
+    }
 }

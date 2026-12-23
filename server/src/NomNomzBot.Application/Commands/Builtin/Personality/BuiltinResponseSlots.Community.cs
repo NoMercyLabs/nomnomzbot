@@ -253,6 +253,9 @@ public static partial class BuiltinResponseSlots
 
         /// <summary>The submission failed for another reason (for example not enough points).</summary>
         public const string Failed = "failed";
+
+        /// <summary>Sharing has a price, but the channel's currency is switched off.</summary>
+        public const string CurrencyOff = "currencyoff";
     }
 
     /// <summary><c>!permit</c> — grant a temporary role or capability.</summary>

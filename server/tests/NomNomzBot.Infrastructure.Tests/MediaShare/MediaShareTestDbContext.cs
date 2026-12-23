@@ -112,6 +112,13 @@ internal sealed class MediaShareTestDbContext : DbContext, IApplicationDbContext
             e.Ignore(x => x.AltPronoun);
         });
         b.Entity<UserIdentity>(e => e.HasKey(x => x.Id));
+        b.Entity<CurrencyConfig>(e =>
+        {
+            e.HasKey(x => x.Id);
+            e.HasQueryFilter(x => x.DeletedAt == null);
+        });
+        b.Entity<CurrencyLedgerEntry>(e => e.HasKey(x => x.Id));
+        b.Entity<EventJournal>(e => e.HasKey(x => x.Id));
 
         foreach (Type entity in UnmappedEntities)
             b.Ignore(entity);
@@ -141,6 +148,9 @@ internal sealed class MediaShareTestDbContext : DbContext, IApplicationDbContext
         typeof(ChannelCommunityStanding),
         typeof(User),
         typeof(UserIdentity),
+        typeof(CurrencyConfig),
+        typeof(CurrencyLedgerEntry),
+        typeof(EventJournal),
     ];
 
     private static readonly IReadOnlyList<Type> UnmappedEntities =
@@ -338,7 +348,7 @@ internal sealed class MediaShareTestDbContext : DbContext, IApplicationDbContext
     public DbSet<NomNomzBot.Domain.Engagement.Entities.ViewerEngagementState> ViewerEngagementStates =>
         throw new NotSupportedException();
     public DbSet<CommandUsage> CommandUsages => throw new NotSupportedException();
-    public DbSet<EventJournal> EventJournals => throw new NotSupportedException();
+    public DbSet<EventJournal> EventJournals => Set<EventJournal>();
     public DbSet<TenantSequence> TenantSequences => throw new NotSupportedException();
     public DbSet<ProjectionCheckpoint> ProjectionCheckpoints => throw new NotSupportedException();
     public DbSet<ChannelMembership> ChannelMemberships => throw new NotSupportedException();
@@ -353,10 +363,10 @@ internal sealed class MediaShareTestDbContext : DbContext, IApplicationDbContext
     public DbSet<IamRoleAssignment> IamRoleAssignments => throw new NotSupportedException();
     public DbSet<SecurityNotice> SecurityNotices => throw new NotSupportedException();
     public DbSet<IamAuditLog> IamAuditLogs => throw new NotSupportedException();
-    public DbSet<CurrencyConfig> CurrencyConfigs => throw new NotSupportedException();
+    public DbSet<CurrencyConfig> CurrencyConfigs => Set<CurrencyConfig>();
     public DbSet<EarningRule> EarningRules => throw new NotSupportedException();
     public DbSet<CurrencyAccount> CurrencyAccounts => throw new NotSupportedException();
-    public DbSet<CurrencyLedgerEntry> CurrencyLedgerEntries => throw new NotSupportedException();
+    public DbSet<CurrencyLedgerEntry> CurrencyLedgerEntries => Set<CurrencyLedgerEntry>();
     public DbSet<CatalogItem> CatalogItems => throw new NotSupportedException();
     public DbSet<CatalogPurchase> CatalogPurchases => throw new NotSupportedException();
     public DbSet<GameConfig> GameConfigs => throw new NotSupportedException();

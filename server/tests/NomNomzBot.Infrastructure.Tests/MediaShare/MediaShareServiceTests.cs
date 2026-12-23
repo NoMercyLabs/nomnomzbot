@@ -600,6 +600,7 @@ public sealed class MediaShareServiceTests
     public async Task UpdateConfig_PersistsAndRoundTrips()
     {
         Harness h = Build();
+        SeedCurrency(h.Db, enabled: true);
 
         await h.Sut.UpdateConfigAsync(
             Channel,
@@ -615,4 +616,155 @@ public sealed class MediaShareServiceTests
         dto.MaxQueueLength.Should().Be(10);
         dto.PerUserCooldownSeconds.Should().Be(30);
     }
+
+    // ─── Entry cost and the channel currency ──────────────────────────────────
+
+    [Theory]
+    [InlineData(null)]
+    [InlineData(false)]
+    public async Task UpdateConfig_ANewCostWhileCurrencyIsOff_IsRefused_AndNothingIsSaved(
+        bool? currencyEnabled
+    )
+    {
+        Harness h = Build();
+        if (currencyEnabled is { } enabled)
+            SeedCurrency(h.Db, enabled);
+
+        Result<MediaShareConfigDto> saved = await h.Sut.UpdateConfigAsync(
+            Channel,
+            new(true, false, true, false, 90, 250, 10, 30, null)
+        );
+
+        saved.ErrorCode.Should().Be("CURRENCY_DISABLED");
+        saved
+            .ErrorMessage.Should()
+            .Be("Switch the channel's currency on before you set a price for sharing media.");
+        (await h.Db.MediaShareConfigs.CountAsync()).Should().Be(0);
+    }
+
+    [Fact]
+    public async Task UpdateConfig_AnUnchangedCostWhileCurrencyIsOff_StillSavesTheOtherSettings()
+    {
+        Harness h = Build();
+        SeedConfig(h.Db, entryCost: 250);
+
+        Result<MediaShareConfigDto> saved = await h.Sut.UpdateConfigAsync(
+            Channel,
+            new(true, false, true, false, 90, 250, 10, 30, null)
+        );
+
+        saved.IsSuccess.Should().BeTrue(saved.ErrorMessage);
+        saved.Value.MaxDurationSeconds.Should().Be(90);
+        saved.Value.EntryCost.Should().Be(250);
+    }
+
+    // ─── Refunds ──────────────────────────────────────────────────────────────
+
+    [Fact]
+    public async Task Refund_PaysWhatTheViewerPaid_NotTodaysPrice_AndClearsTheReference()
+    {
+        Harness h = Build();
+        Guid request = await SubmitPaidAsync(h, paid: 100);
+        MediaShareConfig config = await h.Db.MediaShareConfigs.SingleAsync();
+        config.EntryCost = 250;
+        await h.Db.SaveChangesAsync();
+
+        (await h.Sut.RejectAsync(Channel, request, Mod)).IsSuccess.Should().BeTrue();
+
+        Refunds(h).Should().ContainSingle().Which.Amount.Should().Be(100);
+        (await h.Db.MediaShareRequests.SingleAsync()).EntryCostLedgerEntryId.Should().BeNull();
+        h.Bus.Published.OfType<MediaRefundFailedEvent>().Should().BeEmpty();
+    }
+
+    [Fact]
+    public async Task Refund_ThatFails_KeepsTheReference_IsReported_AndARemovePaysItOnce()
+    {
+        Harness h = Build();
+        Guid request = await SubmitPaidAsync(h, paid: 100);
+        h.Accounts.PostLedgerEntryAsync(
+                Arg.Any<Guid>(),
+                Arg.Is<PostLedgerEntryCommand>(c =>
+                    c.EntryType == nameof(CurrencyEntryType.RefundMedia)
+                ),
+                Arg.Any<CancellationToken>()
+            )
+            .Returns(
+                Result.Failure<CurrencyLedgerEntryDto>(
+                    "Currency is disabled.",
+                    "CURRENCY_DISABLED"
+                ),
+                Result.Success(Ledger())
+            );
+
+        (await h.Sut.SkipAsync(Channel, request)).IsSuccess.Should().BeTrue();
+
+        MediaShareRequest skipped = await h.Db.MediaShareRequests.SingleAsync();
+        skipped.Status.Should().Be(MediaShareStatus.Skipped);
+        skipped.EntryCostLedgerEntryId.Should().Be(42);
+        MediaRefundFailedEvent failed = h
+            .Bus.Published.OfType<MediaRefundFailedEvent>()
+            .Should()
+            .ContainSingle()
+            .Subject;
+        failed.BroadcasterId.Should().Be(Channel);
+        failed.RequestId.Should().Be(request);
+        failed.Amount.Should().Be(100);
+
+        (await h.Sut.RejectAsync(Channel, request, Mod)).IsSuccess.Should().BeTrue();
+        (await h.Sut.RejectAsync(Channel, request, Mod)).IsSuccess.Should().BeFalse();
+
+        Refunds(h).Should().HaveCount(2);
+        (await h.Db.MediaShareRequests.SingleAsync()).EntryCostLedgerEntryId.Should().BeNull();
+    }
+
+    [Fact]
+    public async Task Removing_APlayedItem_PaysNothingBack()
+    {
+        Harness h = Build();
+        Guid request = await SubmitPaidAsync(h, paid: 100);
+        (await h.Db.MediaShareRequests.SingleAsync()).Status = MediaShareStatus.Played;
+        await h.Db.SaveChangesAsync();
+
+        (await h.Sut.RejectAsync(Channel, request, Mod)).IsSuccess.Should().BeTrue();
+
+        Refunds(h).Should().BeEmpty();
+    }
+
+    /// <summary>A request whose entry cost really sits in the ledger, as entry 42.</summary>
+    private static async Task<Guid> SubmitPaidAsync(Harness h, long paid)
+    {
+        SeedConfig(h.Db, requireApproval: true, entryCost: paid);
+        SeedCurrency(h.Db, enabled: true);
+        Result<MediaShareRequestDto> submitted = await h.Sut.SubmitAsync(Channel, Viewer, Req());
+        h.Db.CurrencyLedgerEntries.Add(
+            new()
+            {
+                Id = 42,
+                BroadcasterId = Channel,
+                TenantPosition = 1,
+                AccountId = Guid.NewGuid(),
+                ViewerUserId = Viewer,
+                ViewerTwitchUserId = "111",
+                Amount = -paid,
+                EntryType = CurrencyEntryType.SpendMedia,
+            }
+        );
+        await h.Db.SaveChangesAsync();
+        return submitted.Value.Id;
+    }
+
+    private static void SeedCurrency(MediaShareTestDbContext db, bool enabled)
+    {
+        db.CurrencyConfigs.Add(new() { BroadcasterId = Channel, IsEnabled = enabled });
+        db.SaveChanges();
+    }
+
+    private static List<PostLedgerEntryCommand> Refunds(Harness h) =>
+        [
+            .. h
+                .Accounts.ReceivedCalls()
+                .Select(call => call.GetArguments()[1])
+                .OfType<PostLedgerEntryCommand>()
+                .Where(c => c.EntryType == nameof(CurrencyEntryType.RefundMedia)),
+        ];
 }

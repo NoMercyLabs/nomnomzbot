@@ -112,7 +112,9 @@ public class MediaShareController : BaseController
         if (!TryGetActor(out Guid moderatorUserId))
             return UnauthenticatedResponse("No acting user resolved.");
 
-        return ResultResponse(await _media.RejectAsync(broadcasterId, id, moderatorUserId, ct));
+        return ResultResponse(
+            await _playback.RejectItemAsync(broadcasterId, id, moderatorUserId, ct)
+        );
     }
 
     /// <summary>Skip an approved/playing item (refunds the entry cost if charged).</summary>
@@ -124,7 +126,7 @@ public class MediaShareController : BaseController
         if (_tenant.BroadcasterId is not { } broadcasterId)
             return UnauthenticatedResponse("No tenant resolved.");
 
-        return ResultResponse(await _media.SkipAsync(broadcasterId, id, ct));
+        return ResultResponse(await _playback.SkipItemAsync(broadcasterId, id, ct));
     }
 
     /// <summary>Move an approved item to a new 1-based play position.</summary>

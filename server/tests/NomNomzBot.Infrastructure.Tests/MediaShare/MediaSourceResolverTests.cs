@@ -163,6 +163,23 @@ public sealed class MediaSourceResolverTests
         result.ErrorCode.Should().Be("NOT_FOUND");
     }
 
+    [Fact]
+    public async Task TwitchClip_WhenTwitchCannotAnswer_IsUnavailable_NotAFailedSubmission()
+    {
+        ITwitchClipsApi api = Substitute.For<ITwitchClipsApi>();
+        api.GetClipsByIdsAsync(Arg.Any<IReadOnlyList<string>>(), Arg.Any<CancellationToken>())
+            .Returns(Result.Failure<IReadOnlyList<TwitchClip>>("Twitch is down.", "TWITCH_ERROR"));
+        MediaSourceResolver sut = Build(api);
+
+        Result<ResolvedMedia> result = await sut.ResolveAsync(
+            "https://clips.twitch.tv/CleverClipSlug",
+            true,
+            true
+        );
+
+        result.ErrorCode.Should().Be("SERVICE_UNAVAILABLE");
+    }
+
     [Theory]
     [InlineData("https://example.com/whatever")]
     [InlineData("not a url at all")]
