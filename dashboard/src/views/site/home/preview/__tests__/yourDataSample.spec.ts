@@ -18,7 +18,10 @@ type SampleRequest = { requestType: string; requestedAt: string };
 function sampleData<Data>(path: string): Data {
   const reply = yourDataReplies.find((item) => item.path === path);
 
-  return (reply?.body(new URL('http://bot.invalid')) as { data: Data }).data;
+  if (!reply)
+    throw new Error(`No sample reply for ${path}`);
+
+  return (reply.body(new URL('http://bot.invalid')) as { data: Data }).data;
 }
 
 describe('the sample requests', () => {
