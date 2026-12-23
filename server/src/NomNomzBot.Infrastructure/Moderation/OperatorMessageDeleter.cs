@@ -9,7 +9,6 @@
 //  SPDX-License-Identifier: PolyForm-Noncommercial-1.0.0
 // -----------------------------------------------------------------------------
 
-using System.Text.Json;
 using Microsoft.EntityFrameworkCore;
 using Microsoft.Extensions.Logging;
 using NomNomzBot.Application.Abstractions.Persistence;
@@ -32,10 +31,6 @@ namespace NomNomzBot.Infrastructure.Moderation;
 /// </summary>
 public sealed class OperatorMessageDeleter : IOperatorMessageDeleter
 {
-    // Its own record type — a deleted chat message is not a Twitch-viewer-targeted moderation_action (ban/
-    // timeout/warn), so it does not share that shape's TargetUserId-is-a-Twitch-id assumption.
-    private const string AuditRecordType = "chat_action";
-
     private readonly ITwitchModerationApi _moderation;
     private readonly ITwitchIdentityResolver _identity;
     private readonly IApplicationDbContext _db;
@@ -156,20 +151,12 @@ public sealed class OperatorMessageDeleter : IOperatorMessageDeleter
             new()
             {
                 BroadcasterId = broadcasterId,
-                RecordType = AuditRecordType,
-                Data = JsonSerializer.Serialize(
-                    new ChatAuditActionData { Action = "message_deleted", MessageId = messageId }
-                ),
+                // Not a moderation_action row: that shape assumes a targeted viewer.
+                RecordType = ChatAuditActionData.RecordType,
+                Data = ChatAuditActionData.Deletion(messageId),
                 UserId = operatorUserId.ToString(),
             }
         );
         await _db.SaveChangesAsync(ct);
-    }
-
-    /// <summary>The recorded shape of a <see cref="AuditRecordType"/> row — one deleted chat message.</summary>
-    private sealed class ChatAuditActionData
-    {
-        public string Action { get; set; } = string.Empty;
-        public string MessageId { get; set; } = string.Empty;
     }
 }

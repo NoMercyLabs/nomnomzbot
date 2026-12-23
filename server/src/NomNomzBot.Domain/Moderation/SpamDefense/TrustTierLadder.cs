@@ -97,6 +97,9 @@ public sealed record TrustTierThresholds
 /// </summary>
 public static class TrustTierLadder
 {
+    /// <summary>Messages here before the Regular rung is in reach.</summary>
+    public const int RegularMessageCount = 50;
+
     /// <summary>
     /// The shipped capability floors (§L4). Editable per channel by the operator; the non-Latin gate
     /// defaults OFF (Regular) because Japanese, Korean, Cyrillic and Arabic chat is written by real
@@ -172,7 +175,8 @@ public static class TrustTierLadder
                     Follow: FollowState.Following,
                     FollowAgeHours: >= 30 * 24
                 }
-            && participation is { MessageCountHere: >= 50, DaysSinceLastUpheldStrike: >= 90 }
+            && participation
+                is { MessageCountHere: >= RegularMessageCount, DaysSinceLastUpheldStrike: >= 90 }
         )
             return SpamTrustTier.Regular;
 

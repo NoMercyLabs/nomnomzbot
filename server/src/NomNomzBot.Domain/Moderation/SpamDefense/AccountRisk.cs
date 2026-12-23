@@ -130,6 +130,9 @@ public sealed record AccountRiskWeights
     public double NotFollowing { get; init; } = 1.2;
     public double DefaultProfile { get; init; } = 1.15;
     public double GeneratedHandle { get; init; } = 1.4;
+
+    /// <summary>The coefficient from which a weak signal is held for a moderator instead of only flagged.</summary>
+    public double HoldWeakSignalAt { get; init; } = 1.5;
 }
 
 /// <summary>
