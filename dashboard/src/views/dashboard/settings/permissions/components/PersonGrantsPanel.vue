@@ -37,7 +37,7 @@ import { useListSortControl } from '@/composables/useListSort';
 import { usePanelState } from '@/composables/usePanelState';
 import { errorText } from '@/lib/errors';
 
-import { areaOf, useActionName, useAreaLabel } from '../actionArea';
+import { areaOf, useActionAbout, useActionName, useAreaLabel } from '../actionArea';
 import { isAllowedGrant } from '../personGrant';
 import OptionSelect, { type Option } from './OptionSelect.vue';
 import PersonPicker from './PersonPicker.vue';
@@ -68,6 +68,18 @@ const nameOf = (key: string): string =>
   namedGrantSlug(key) === undefined
     ? actionName({ actionKey: key, description: descriptionOf(key) })
     : knownText(key, 'name');
+
+// What the capability allows, left out when the name already says exactly that.
+const actionAbout = useActionAbout();
+
+const aboutOf = (key: string): string | undefined => {
+  const about = actionAbout({ actionKey: key, description: descriptionOf(key) });
+
+  if (about === nameOf(key))
+    return undefined;
+
+  return about;
+};
 
 const sort = useListSortControl<'name' | 'capability'>('person-grants', () => [
   { value: 'name', label: t('listSort.keys.name') },
@@ -103,6 +115,16 @@ const picking = computed(() => {
   return key !== undefined && namedGrantSlug(key) !== undefined
     ? key
     : undefined;
+});
+
+// Under the picker: a known consequence first, else the sentence that says what the capability allows.
+const hint = computed<string | undefined>(() => {
+  if (picking.value !== undefined)
+    return knownText(picking.value, 'detail');
+
+  return capability.value === undefined
+    ? undefined
+    : aboutOf(capability.value);
 });
 
 const confirming = ref(false);
@@ -172,6 +194,7 @@ async function add(): Promise<void> {
         :data-grant="`${row.subjectId}:${row.resourceId}`"
         :title="row.subjectName ?? row.subjectId"
         :detail="row.resourceId == null ? undefined : nameOf(row.resourceId)"
+        :meta="row.resourceId == null ? undefined : aboutOf(row.resourceId)"
       >
         <template #end>
           <RowEditDelete
@@ -214,8 +237,8 @@ async function add(): Promise<void> {
         {{ $t("dashboard.settings.permissions.grants.add") }}
       </Button>
     </div>
-    <p v-if="picking && canManage" data-grant-hint class="pt-3 text-sm text-muted-foreground">
-      {{ knownText(picking, "detail") }}
+    <p v-if="hint && canManage" data-grant-hint class="pt-3 text-sm text-pretty text-muted-foreground">
+      {{ hint }}
     </p>
     <InlineNotice v-if="error" tone="error" compact class="pt-3">{{ error }}</InlineNotice>
   </PanelCard>

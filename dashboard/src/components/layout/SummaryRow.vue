@@ -82,10 +82,11 @@ const titleClass = computed<string>(() =>
   props.truncate
     ? 'truncate'
     : `wrap-break-word ${clampClass.value}`);
+// A wrapped sentence never ends with one word alone on a line.
 const detailClass = computed<string>(() =>
   props.truncate
     ? 'truncate'
-    : clampClass.value);
+    : `text-pretty ${clampClass.value}`);
 
 // A picked row keeps its on/off switch beside the text at every width, so the switches of a list form one column
 // (owner 2026-12-07, the Scripts list: some switches had dropped to a second line).
@@ -132,7 +133,7 @@ const bodyClass = computed<string>(() => {
         <span
           v-if="meta || $slots.meta"
           data-slot="summary-row-meta"
-          class="block w-0 min-w-full text-xs text-muted-foreground"
+          class="block w-0 min-w-full text-xs text-pretty text-muted-foreground"
         ><slot name="meta">{{ meta }}</slot></span>
         <!-- Invisible and without height: it only measures the text, so the row knows the room to keep. -->
         <i

@@ -48,6 +48,24 @@ public sealed class ActionDefinitionSeederTests
     }
 
     [Fact]
+    public async Task An_install_from_before_the_descriptions_gets_them_on_the_next_start()
+    {
+        AuthDbContext db = AuthTestBuilder.NewContext();
+        await SeedAsync(db);
+        ActionDefinition stored = await db.ActionDefinitions.SingleAsync(a =>
+            a.ActionKey == "moderation:ban"
+        );
+        string? written = stored.Description;
+        stored.Description = null;
+        await db.SaveChangesAsync();
+
+        await SeedAsync(db);
+
+        written.Should().NotBeNullOrWhiteSpace();
+        stored.Description.Should().Be(written);
+    }
+
+    [Fact]
     public async Task Upgrade_copies_a_customized_request_level_to_spotify_and_leaves_youtube_at_its_default()
     {
         AuthDbContext db = AuthTestBuilder.NewContext();

@@ -33,59 +33,193 @@ public sealed class IamCatalogSeeder : ISeeder
 
     public int Order => 6;
 
-    /// <summary>C.1 rows: key → (category, sensitive) exactly as roles-permissions.md §C.1 tables them.</summary>
+    /// <summary>
+    /// C.1 rows: key → (category, sensitive) exactly as roles-permissions.md §C.1 tables them, plus the plain
+    /// sentence the dashboard shows in its own language (<c>dashboard.admin.access.permissionAbout</c>).
+    /// </summary>
     private static readonly IReadOnlyList<(
         string Key,
         IamCategory Category,
-        bool IsSensitive
+        bool IsSensitive,
+        string Description
     )> Permissions =
     [
-        (IamPermissionKeys.TenantRead, IamCategory.Tenant, false),
-        (IamPermissionKeys.TenantAccess, IamCategory.Tenant, true),
-        (IamPermissionKeys.TenantSuspend, IamCategory.Tenant, true),
-        (IamPermissionKeys.IamManage, IamCategory.Iam, true),
-        (IamPermissionKeys.IamPrincipalCreate, IamCategory.Iam, true),
-        (IamPermissionKeys.AuditRead, IamCategory.Audit, false),
-        (IamPermissionKeys.FeatureFlagWrite, IamCategory.FeatureFlag, true),
-        (IamPermissionKeys.BillingRead, IamCategory.Billing, false),
-        (IamPermissionKeys.BillingWrite, IamCategory.Billing, true),
-        (IamPermissionKeys.BillingRefund, IamCategory.Billing, true),
-        (IamPermissionKeys.PlatformAnalyticsRead, IamCategory.Tenant, false),
+        (
+            IamPermissionKeys.TenantRead,
+            IamCategory.Tenant,
+            false,
+            "See the channels on this install and check their health."
+        ),
+        (
+            IamPermissionKeys.TenantAccess,
+            IamCategory.Tenant,
+            true,
+            "Open one channel as support, with the visit on record."
+        ),
+        (
+            IamPermissionKeys.TenantSuspend,
+            IamCategory.Tenant,
+            true,
+            "Suspend a channel, lift that again and set the support contact."
+        ),
+        (
+            IamPermissionKeys.IamManage,
+            IamCategory.Iam,
+            true,
+            "Manage platform roles and operators, and run core system tasks."
+        ),
+        (
+            IamPermissionKeys.IamPrincipalCreate,
+            IamCategory.Iam,
+            true,
+            "Add a new platform operator."
+        ),
+        (
+            IamPermissionKeys.AuditRead,
+            IamCategory.Audit,
+            false,
+            "Read the audit log and see the linked bot servers."
+        ),
+        (
+            IamPermissionKeys.FeatureFlagWrite,
+            IamCategory.FeatureFlag,
+            true,
+            "Switch features for every channel and set the spam protection defaults."
+        ),
+        (
+            IamPermissionKeys.BillingRead,
+            IamCategory.Billing,
+            false,
+            "See the plans, usage and invoices of channels."
+        ),
+        (
+            IamPermissionKeys.BillingWrite,
+            IamCategory.Billing,
+            true,
+            "Change plans and the billing of channels."
+        ),
+        (IamPermissionKeys.BillingRefund, IamCategory.Billing, true, "Refund a payment."),
+        (
+            IamPermissionKeys.PlatformAnalyticsRead,
+            IamCategory.Tenant,
+            false,
+            "See numbers about the whole install."
+        ),
         // GDPR erasure of another subject — destructive, distinct from the tenant:access support-visit key.
-        (IamPermissionKeys.ComplianceErasure, IamCategory.Tenant, true),
+        (
+            IamPermissionKeys.ComplianceErasure,
+            IamCategory.Tenant,
+            true,
+            "Erase the personal data of one person in every channel."
+        ),
         // Gallery review approves community code that renders on streamers' overlays — sensitive.
-        (IamPermissionKeys.GalleryReview, IamCategory.Iam, true),
+        (
+            IamPermissionKeys.GalleryReview,
+            IamCategory.Iam,
+            true,
+            "Review and pin the widgets sent to the gallery."
+        ),
         // IPC dev-mode keys open a tokenless local control surface — sensitive, owner-only.
-        (IamPermissionKeys.SystemIpcManage, IamCategory.FeatureFlag, true),
+        (
+            IamPermissionKeys.SystemIpcManage,
+            IamCategory.FeatureFlag,
+            true,
+            "Manage the keys local developer tools use on a self-hosted bot."
+        ),
         // Act-as impersonation mints a token carrying another user's full identity — sensitive.
-        (IamPermissionKeys.UserImpersonate, IamCategory.Iam, true),
+        (
+            IamPermissionKeys.UserImpersonate,
+            IamCategory.Iam,
+            true,
+            "Act as another user to reproduce a support problem."
+        ),
         // Platform content authoring/propagation (platform-admin.md §4) — new IamCategory.Content bucket.
-        (IamPermissionKeys.ContentRead, IamCategory.Content, false),
-        (IamPermissionKeys.ContentAuthor, IamCategory.Content, true),
-        (IamPermissionKeys.ContentPublish, IamCategory.Content, true),
+        (
+            IamPermissionKeys.ContentRead,
+            IamCategory.Content,
+            false,
+            "See the system commands, widgets, pipelines, scripts and sounds."
+        ),
+        (
+            IamPermissionKeys.ContentAuthor,
+            IamCategory.Content,
+            true,
+            "Write and edit drafts of the system content."
+        ),
+        (
+            IamPermissionKeys.ContentPublish,
+            IamCategory.Content,
+            true,
+            "Publish system content to channels."
+        ),
         // force overwrites tenant-edited copies — the most sensitive publish mode (§2.1).
-        (IamPermissionKeys.ContentPublishForce, IamCategory.Content, true),
+        (
+            IamPermissionKeys.ContentPublishForce,
+            IamCategory.Content,
+            true,
+            "Publish over the copies that channels changed themselves."
+        ),
         // Per-tenant quota exceptions and lifecycle recovery/destruction (S-ADMIN-3).
-        (IamPermissionKeys.TenantQuotaManage, IamCategory.Tenant, true),
-        (IamPermissionKeys.TenantRemigrate, IamCategory.Tenant, true),
+        (
+            IamPermissionKeys.TenantQuotaManage,
+            IamCategory.Tenant,
+            true,
+            "Give one channel a higher or lower limit."
+        ),
+        (
+            IamPermissionKeys.TenantRemigrate,
+            IamCategory.Tenant,
+            true,
+            "Run the waiting database updates of a channel again."
+        ),
         // The most destructive tenant operation in the product — deliberately its own key, never bundled
         // implicitly with tenant:suspend or tenant:access.
-        (IamPermissionKeys.TenantErase, IamCategory.Tenant, true),
+        (
+            IamPermissionKeys.TenantErase,
+            IamCategory.Tenant,
+            true,
+            "Erase one channel and all its data for good."
+        ),
         // Cross-tenant person lookup (S-ADMIN-7a) — reads one subject's real state in EVERY tenant, so it
         // crosses the tenant boundary by design and is always audited against the subject.
-        (IamPermissionKeys.UserSupportView, IamCategory.Iam, true),
+        (
+            IamPermissionKeys.UserSupportView,
+            IamCategory.Iam,
+            true,
+            "Look up one person in every channel, without changing anything."
+        ),
         // Cross-tenant abuse correlation + automatic-action review queue (S-ADMIN-8a) — crosses the
         // tenant boundary to correlate an actor and can reverse an automatic account action.
-        (IamPermissionKeys.TrustSafetyReview, IamCategory.Tenant, true),
+        (
+            IamPermissionKeys.TrustSafetyReview,
+            IamCategory.Tenant,
+            true,
+            "See spam catches about a person everywhere and confirm or undo them."
+        ),
         // The network-wide block (S-ADMIN-8b) — bans an actor across EVERY tenant at once and installs a
         // durable deny flag. Deliberately excluded from platform-super-admin's bundle below: a dangerous
         // capability like this is assigned to a NAMED operator via its own role, never inherited wholesale.
-        (IamPermissionKeys.NetworkBlockManage, IamCategory.Tenant, true),
+        (
+            IamPermissionKeys.NetworkBlockManage,
+            IamCategory.Tenant,
+            true,
+            "Block a person in every channel at once, and lift that block."
+        ),
         // Re-connecting/replacing the shared platform bot (S-BOT-PLATFORM-UI) — platform-wide by nature
         // (every channel without its own custom bot resolves through this identity), so its own key.
-        (IamPermissionKeys.PlatformBotManage, IamCategory.Iam, true),
+        (
+            IamPermissionKeys.PlatformBotManage,
+            IamCategory.Iam,
+            true,
+            "Reconnect or replace the shared bot account."
+        ),
         // Platform defaults (A4) — one edit moves every channel that has no setting of its own.
-        (IamPermissionKeys.PlatformDefaultsManage, IamCategory.Content, true),
+        (
+            IamPermissionKeys.PlatformDefaultsManage,
+            IamCategory.Content,
+            true,
+            "Change the defaults for channels that have no own setting."
+        ),
     ];
 
     /// <summary>C.2 + C.3 rows: system role → its bundled permission keys, verbatim from §C.2.</summary>
@@ -197,13 +331,16 @@ public sealed class IamCatalogSeeder : ISeeder
     {
         Dictionary<string, IamPermission> permissionsByKey =
             await _db.IamPermissions.ToDictionaryAsync(p => p.Key, StringComparer.Ordinal, ct);
-        foreach ((string key, IamCategory category, bool sensitive) in Permissions)
+        foreach (
+            (string key, IamCategory category, bool sensitive, string description) in Permissions
+        )
         {
             if (permissionsByKey.TryGetValue(key, out IamPermission? existing))
             {
-                // The catalog is authoritative — re-sync category/sensitivity on existing installs.
+                // The catalog is authoritative — re-sync it onto existing installs.
                 existing.Category = category;
                 existing.IsSensitive = sensitive;
+                existing.Description = description;
             }
             else
             {
@@ -212,6 +349,7 @@ public sealed class IamCatalogSeeder : ISeeder
                     Key = key,
                     Category = category,
                     IsSensitive = sensitive,
+                    Description = description,
                 };
                 _db.IamPermissions.Add(created);
                 permissionsByKey[key] = created;

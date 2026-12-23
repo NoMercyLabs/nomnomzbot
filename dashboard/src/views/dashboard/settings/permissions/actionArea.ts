@@ -21,18 +21,21 @@ export const areaOf = (actionKey: string): string => actionKey.split(/[:.]/)[0] 
 // so moderation:delete_message reads moderation_delete_message.
 export const actionNameSlug = (actionKey: string): string => actionKey.replace(/[^a-z0-9]+/gi, '_');
 
-// A search finds an action by its plain name, its key or the bot's description of it, in any case.
+// A search finds an action by its plain name, its key or the sentence that says what it allows, in any case.
 export function matchesSearch(
   row: ActionPermission,
   search: string,
   nameOf: (row: ActionPermission) => string,
+  aboutOf: (row: ActionPermission) => string | undefined,
 ): boolean {
   const needle = search.trim().toLowerCase();
 
   if (needle === '')
     return true;
 
-  return `${nameOf(row)} ${row.actionKey} ${row.description ?? ''}`.toLowerCase().includes(needle);
+  const words = [nameOf(row), row.actionKey, aboutOf(row) ?? ''];
+
+  return words.join(' ').toLowerCase().includes(needle);
 }
 
 const isChanged = (row: ActionPermission): boolean => row.overrideLevel != null;
@@ -90,6 +93,20 @@ export function useActionName(): (action: NamedAction) => string {
       return description;
 
     return t('dashboard.settings.permissions.matrix.unnamed', { area: labelOf(areaOf(actionKey)) });
+  };
+}
+
+// What a person with the action can do, as one sentence in the viewer's language. An action the bot adds later,
+// with no words here yet, shows the bot's own sentence.
+export function useActionAbout(): (action: NamedAction) => string | undefined {
+  const { t, te } = useI18n();
+
+  return ({ actionKey, description }) => {
+    const key = `dashboard.settings.permissions.about.${actionNameSlug(actionKey)}`;
+
+    return te(key)
+      ? t(key)
+      : (description ?? undefined);
   };
 }
 

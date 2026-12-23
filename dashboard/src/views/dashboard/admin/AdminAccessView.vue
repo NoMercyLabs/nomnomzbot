@@ -59,13 +59,15 @@ import {
 import { useListSortControl } from '@/composables/useListSort';
 import { usePanelState } from '@/composables/usePanelState';
 import { usePlatformCan } from '@/composables/usePlatformCan';
+import { sortedByText } from '@/lib/order';
+import { actionNameSlug } from '@/views/dashboard/settings/permissions/actionArea';
 
 import AccessScope from './components/AccessScope.vue';
 import ActAsDialog from './components/ActAsDialog.vue';
 
 type Step = 'assign' | 'revoke' | 'deactivate';
 
-const { t } = useI18n();
+const { t, te } = useI18n();
 const { can } = usePlatformCan();
 const me = useCurrentUser();
 
@@ -135,6 +137,18 @@ const principalState = usePanelState(principals, (rows) =>
   rows.length === 0);
 const roleState = usePanelState(roles, (rows) =>
   rows.length === 0);
+
+// The keys of a role in key order, so the keys for one purpose stand together.
+const inOrder = (keys: string[]): string[] => sortedByText(keys, (key) => key);
+
+// What a key allows. A key the bot adds later, with no words here yet, shows the key alone.
+function aboutPermission(key: string): string | undefined {
+  const message = `dashboard.admin.access.permissionAbout.${actionNameSlug(key)}`;
+
+  return te(message)
+    ? t(message)
+    : undefined;
+}
 
 type PrincipalSort = 'name' | 'roles' | 'expires';
 
@@ -457,13 +471,12 @@ async function submit(): Promise<void> {
             </SummaryRow>
           </CollapsibleTrigger>
           <CollapsibleContent>
-            <ul class="flex flex-wrap gap-1.5 pr-3 pb-2 pl-10">
-              <li
-                v-for="key in role.permissionKeys"
-                :key="key"
-                class="rounded-md border border-border px-2 py-0.5 font-mono text-xs"
-              >
-                {{ key }}
+            <ul class="grid gap-3 pt-1 pr-3 pb-3 pl-10">
+              <li v-for="key in inOrder(role.permissionKeys)" :key="key" :data-permission="key">
+                <p v-if="aboutPermission(key)" data-permission-about class="text-sm text-pretty">
+                  {{ aboutPermission(key) }}
+                </p>
+                <p class="font-mono text-xs wrap-anywhere text-muted-foreground">{{ key }}</p>
               </li>
             </ul>
           </CollapsibleContent>
