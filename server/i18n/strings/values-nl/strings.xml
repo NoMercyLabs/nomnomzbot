@@ -5864,7 +5864,7 @@
     <string name="pipeline_tts_synthesize_voice_help">De TTS-stem die wordt gebruikt. Leeg laten om de standaardstem van het kanaal te gebruiken.</string>
     <string name="pipeline_tts_synthesize_rate_help">Spreeksnelheid als percentage, van -50 (langzamer) tot 50 (sneller). Leeg laten voor de normale snelheid.</string>
     <string name="pipeline_tts_synthesize_pitch_help">Toonhoogte als percentage, van -50 (lager) tot 50 (hoger). Leeg laten voor de normale toonhoogte.</string>
-    <string name="pipeline_tts_synthesize_play_on_audio_help">Speel de spraak ook af op de Audio-overlay, de browserbron die OBS mixt. De stap mislukt als er geen Audio-overlay verbonden is.</string>
+    <string name="pipeline_tts_synthesize_play_on_audio_help">Speel de spraak ook af op de TTS Caption-overlay, de browserbron in OBS die alle spraak afspeelt. De stap wacht hoogstens 2 minuten op die bron en mislukt daarna.</string>
     <string name="pipeline_tts_set_voice_voice_id_help">De catalogusstem-id om toe te wijzen.</string>
     <string name="pipeline_tts_set_voice_target_variable_help">De variabele met het platform-gebruikers-id van de doelkijker. Leeg wijst de stem toe van de gebruiker die deze pipeline activeerde.</string>
     <string name="pipeline_tts_clear_voice_target_variable_help">De variabele met het platform-gebruikers-id van de doelkijker. Leeg wist de stem van de gebruiker die deze pipeline activeerde.</string>

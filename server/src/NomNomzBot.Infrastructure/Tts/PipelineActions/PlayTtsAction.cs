@@ -73,11 +73,16 @@ public sealed class PlayTtsAction : ICommandAction
 
     /// <summary>
     /// True when the line is the bot's own and the channel's <c>SkipBotMessages</c> setting is on. This is the one
-    /// place the setting is read: a skipped line is never prepared, queued or charged.
+    /// place the setting is read: a skipped line is never prepared, queued or charged. A reply the streamer set
+    /// to be read aloud is not skipped.
     /// </summary>
-    private async Task<bool> SkipsBotLineAsync(TtsSpeakRequest request, CancellationToken ct)
+    private async Task<bool> SkipsBotLineAsync(
+        TtsSpeakRequest request,
+        ActionDefinition action,
+        CancellationToken ct
+    )
     {
-        if (request.Speaker != TtsSpeaker.Bot)
+        if (request.Speaker != TtsSpeaker.Bot || ReplyTtsPipeline.IsSpokenReply(action))
             return false;
         return await TtsReadingRules.SkipBotMessagesAsync(_config, request.BroadcasterId, ct);
     }
@@ -199,7 +204,7 @@ public sealed class PlayTtsAction : ICommandAction
             );
             if (request is null || error is not null)
                 return;
-            if (await SkipsBotLineAsync(request, ct))
+            if (await SkipsBotLineAsync(request, action, ct))
                 return;
             TtsPreparation preparation = await _dispatch.PrepareSpeakAsync(request, ct);
             _prepared[(ctx.ExecutionId, stepId)] = preparation.Clip;
@@ -284,7 +289,7 @@ public sealed class PlayTtsAction : ICommandAction
             return error;
         if (request is null)
             return ActionResult.Failure("play_tts could not resolve its request.");
-        if (await SkipsBotLineAsync(request, ctx.CancellationToken))
+        if (await SkipsBotLineAsync(request, action, ctx.CancellationToken))
             return ActionResult.Success("play_tts:skipped bot message");
 
         Result<TtsDispatchOutcome> result = (prepared is { IsSuccess: true }) switch
@@ -549,6 +554,7 @@ public sealed class PlayTtsAction : ICommandAction
             },
             SpokenNames: SpokenNameVariables.From(ctx.Variables, ctx.TriggeredByDisplayName),
             Emotes: TtsViewerWords.EmotesIn(ctx.Variables, ctx.TriggeredByDisplayName),
+            AlreadyPaid: ReplyTtsPipeline.IsSpokenReply(action),
             SceneToken: sceneToken,
             ProviderOverride: providerOverride,
             BudgetShare: budgetShare,

@@ -21,7 +21,6 @@ using NomNomzBot.Application.Tts.Dtos;
 using NomNomzBot.Application.Tts.Services;
 using NomNomzBot.Domain.Identity.Entities;
 using NomNomzBot.Domain.Identity.Enums;
-using NomNomzBot.Domain.Moderation.ChatSafety;
 using NomNomzBot.Domain.Platform.Interfaces;
 using NomNomzBot.Domain.Tts.Entities;
 using NomNomzBot.Domain.Tts.Events;
@@ -138,7 +137,7 @@ public sealed class TtsDispatchService : ITtsDispatchService
     )
     {
         request = WithEmotesSpoken(request);
-        if (HoldsBannableSpeech(request))
+        if (TtsSpeechSafety.Holds(request))
             return TtsPreparation.Skipped;
         string text;
         string voiceId;
@@ -425,12 +424,11 @@ public sealed class TtsDispatchService : ITtsDispatchService
                 ct
             );
 
-        // Speech is heard on the stream, so it can get the channel banned. No setting turns this off.
-        if (HoldsBannableSpeech(request))
+        if (TtsSpeechSafety.Holds(request))
             return await RejectRequestAsync(
                 request,
                 "bannable_speech",
-                "The bot does not say this: it holds words that can get the channel banned.",
+                TtsSpeechSafety.RefusalMessage,
                 "VALIDATION_FAILED",
                 ct
             );
@@ -959,14 +957,6 @@ public sealed class TtsDispatchService : ITtsDispatchService
         };
     }
 
-    /// <summary>Segments play as one line, so they are also read as one: a slur cut over two voices is still a slur.</summary>
-    private static bool HoldsBannableSpeech(TtsSpeakRequest request) =>
-        BannableSpeech.IsIn(request.Text)
-        || (
-            request.Segments is { Count: > 0 } segments
-            && BannableSpeech.IsIn(string.Join(' ', segments.Select(segment => segment.Text)))
-        );
-
     /// <summary>Includes the requester even when a producer supplies no separate name list.</summary>
     private static List<string> KnownNames(TtsSpeakRequest request)
     {
@@ -1202,7 +1192,8 @@ public sealed class TtsDispatchService : ITtsDispatchService
         Guid? streamId,
         string? providerOverride,
         string? requestedShare,
-        CancellationToken ct
+        CancellationToken ct,
+        string? failedProvider = null
     )
     {
         string first = string.IsNullOrWhiteSpace(providerOverride) switch
@@ -1219,8 +1210,10 @@ public sealed class TtsDispatchService : ITtsDispatchService
         foreach (string provider in config.FallbackProviders ?? [])
             if (!candidates.Contains(provider))
                 candidates.Add(provider);
+        if (failedProvider is not null)
+            candidates.Remove(failedProvider);
 
-        string? reason = null;
+        string? reason = failedProvider is null ? null : "provider_failure";
         foreach (string provider in candidates)
         {
             TtsProviderBudgetStatusDto? budget = config.ProviderBudgets?.FirstOrDefault(item =>
@@ -1356,6 +1349,91 @@ public sealed class TtsDispatchService : ITtsDispatchService
         );
     }
 
+    /// <summary>
+    /// The channel's own provider first (or the clip it already prepared), then the set fallback order. When no
+    /// provider makes audio, the failure is the one of the channel's own provider: that is the one to repair.
+    /// </summary>
+    private async Task<Result<TtsBudgetedAudio>> SynthesizeOrFallBackAsync(
+        Guid broadcasterId,
+        TtsConfigDto config,
+        string text,
+        string voiceId,
+        double? ratePercent,
+        double? pitchPercent,
+        IReadOnlyList<TtsSegment>? segments,
+        TtsRequester requester,
+        bool wasCensored,
+        bool? wasModApproved,
+        Guid? streamId,
+        TtsPreparedClip? prepared,
+        CancellationToken ct
+    )
+    {
+        long startedAt = _clock.GetTimestamp();
+        Result<TtsResult> own = prepared switch
+        {
+            not null => Result.Success(prepared.Audio),
+            null => await SynthesizeAudioAsync(
+                broadcasterId,
+                config,
+                text,
+                voiceId,
+                ratePercent,
+                pitchPercent,
+                segments,
+                ct
+            ),
+        };
+        if (own is { IsSuccess: true, Value.AudioData.Length: > 0 })
+            return Result.Success(new TtsBudgetedAudio(own.Value, "default", FallbackReason: null));
+
+        TtsResult? silent = own.IsSuccess ? own.Value : null;
+        if (own.ErrorCode != "BYOK_UNAVAILABLE")
+            await RecordFailedClipAsync(
+                NewLedgerRow(
+                    broadcasterId,
+                    requester,
+                    silent?.Provider ?? config.DefaultProvider,
+                    silent?.VoiceId ?? voiceId,
+                    text,
+                    wasCensored,
+                    wasModApproved,
+                    streamId,
+                    synthesisMs: prepared?.SynthesisMs ?? ElapsedMs(startedAt),
+                    failed: true
+                )
+            );
+
+        Result<TtsBudgetedAudio> fallback = await SynthesizeBudgetedAsync(
+            broadcasterId,
+            config,
+            text,
+            voiceId,
+            ratePercent,
+            pitchPercent,
+            segments,
+            requester,
+            wasCensored,
+            wasModApproved,
+            streamId,
+            providerOverride: null,
+            requestedShare: null,
+            ct,
+            failedProvider: config.DefaultProvider
+        );
+        if (fallback.IsSuccess)
+            return fallback;
+
+        return silent switch
+        {
+            null => Result.Failure<TtsBudgetedAudio>(own.ErrorMessage!, own.ErrorCode!),
+            _ => Result.Failure<TtsBudgetedAudio>(
+                "The TTS provider returned no audio.",
+                "SERVICE_UNAVAILABLE"
+            ),
+        };
+    }
+
     private async Task PublishBudgetWarningsAsync(
         Guid broadcasterId,
         TtsProviderBudgetStatusDto budget,
@@ -1449,9 +1527,12 @@ public sealed class TtsDispatchService : ITtsDispatchService
         string? sourceMessageId = null
     )
     {
+        // Checked again on the pronounced text: a pronunciation rule changes what is really said.
+        string pronouncedText;
         if (segments is not null)
         {
             List<TtsSegment> lexed = [];
+            List<string> pronouncedParts = [];
             foreach (TtsSegment segment in segments)
             {
                 TtsPronouncedText spoken = await _lexicon.PronounceAsync(
@@ -1459,6 +1540,7 @@ public sealed class TtsDispatchService : ITtsDispatchService
                     segment.Text,
                     ct
                 );
+                pronouncedParts.Add(spoken.Text);
                 lexed.Add(
                     segment with
                     {
@@ -1469,13 +1551,24 @@ public sealed class TtsDispatchService : ITtsDispatchService
             }
             segments = lexed;
             text = string.Join(' ', lexed.Select(s => s.Text));
+            pronouncedText = string.Join(' ', pronouncedParts);
         }
         else
         {
             TtsPronouncedText spoken = await _lexicon.PronounceAsync(broadcasterId, text, ct);
+            pronouncedText = spoken.Text;
             text = _spokenNames.ApplyToText(spoken.Text, spokenNames);
             segments = OneBlockWithSounds(text, voiceId, ratePercent, pitchPercent, spoken);
         }
+        if (TtsSpeechSafety.Holds(pronouncedText))
+            return await PublishRejectAsync(
+                broadcasterId,
+                requester,
+                "bannable_speech",
+                TtsSpeechSafety.RefusalMessage,
+                "VALIDATION_FAILED",
+                ct
+            );
 
         return await (
             SynthesizeStorePlayAsync(
@@ -1584,13 +1677,9 @@ public sealed class TtsDispatchService : ITtsDispatchService
             selectedShare = selected.Value.Share;
             fallbackReason = selected.Value.FallbackReason;
         }
-        else if (matchesPreparation)
-        {
-            synth = prepared!.Audio;
-        }
         else
         {
-            Result<TtsResult> synthesized = await SynthesizeAudioAsync(
+            Result<TtsBudgetedAudio> spoken = await SynthesizeOrFallBackAsync(
                 broadcasterId,
                 config,
                 text,
@@ -1598,73 +1687,39 @@ public sealed class TtsDispatchService : ITtsDispatchService
                 ratePercent,
                 pitchPercent,
                 segments,
+                requester,
+                wasCensored,
+                wasModApproved,
+                streamId,
+                matchesPreparation switch
+                {
+                    true => prepared,
+                    false => null,
+                },
                 ct
             );
-            if (synthesized.IsSuccess)
-                synth = synthesized.Value;
-            else
-            {
-                if (synthesized.ErrorCode != "BYOK_UNAVAILABLE")
-                    await RecordFailedClipAsync(
-                        NewLedgerRow(
-                            broadcasterId,
-                            requester,
-                            config.DefaultProvider,
-                            voiceId,
-                            text,
-                            wasCensored,
-                            wasModApproved,
-                            streamId,
-                            synthesisMs: ElapsedMs(synthesisStartedAt),
-                            failed: true
-                        )
-                    );
+            if (spoken.IsFailure)
                 return await PublishRejectAsync(
                     broadcasterId,
                     requester,
-                    (synthesized.ErrorCode == "BYOK_UNAVAILABLE") switch
+                    (spoken.ErrorCode == "BYOK_UNAVAILABLE") switch
                     {
                         true => "byok_unavailable",
                         false => "synthesis_failed",
                     },
-                    synthesized.ErrorMessage
-                        ?? "The TTS provider could not synthesize this utterance.",
+                    spoken.ErrorMessage ?? "The TTS provider could not synthesize this utterance.",
                     "SERVICE_UNAVAILABLE",
                     ct
                 );
-            }
+            synth = spoken.Value.Audio;
+            fallbackReason = spoken.Value.FallbackReason;
         }
 
-        int synthesisMs = matchesPreparation switch
+        int synthesisMs = ReferenceEquals(synth, prepared?.Audio) switch
         {
             true => prepared!.SynthesisMs,
             false => ElapsedMs(synthesisStartedAt),
         };
-        if (synth.AudioData.Length == 0)
-        {
-            await RecordFailedClipAsync(
-                NewLedgerRow(
-                    broadcasterId,
-                    requester,
-                    synth.Provider,
-                    synth.VoiceId,
-                    text,
-                    wasCensored,
-                    wasModApproved,
-                    streamId,
-                    synthesisMs,
-                    failed: true
-                )
-            );
-            return await PublishRejectAsync(
-                broadcasterId,
-                requester,
-                "synthesis_failed",
-                "The TTS provider returned no audio.",
-                "SERVICE_UNAVAILABLE",
-                ct
-            );
-        }
 
         string fileName = $"tts-{Guid.CreateVersion7():n}.mp3";
         using (MemoryStream audio = new(synth.AudioData))

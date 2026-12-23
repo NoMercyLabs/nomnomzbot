@@ -205,7 +205,8 @@ public sealed class QuoteBuiltin : IBuiltinCommand
             CommunityStanding: "everyone",
             SourceMessageId: context.MessageId,
             StreamId: null,
-            SpokenNames: quote.QuotedDisplayName is { } author ? [author] : null
+            SpokenNames: quote.QuotedDisplayName is { } author ? [author] : null,
+            AlreadyPaid: true
         );
 
         await _tts.RequestSpeakAsync(request, ct);

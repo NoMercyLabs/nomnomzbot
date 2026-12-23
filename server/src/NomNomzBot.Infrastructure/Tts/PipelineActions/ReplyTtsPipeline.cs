@@ -9,6 +9,7 @@
 //  SPDX-License-Identifier: PolyForm-Noncommercial-1.0.0
 // -----------------------------------------------------------------------------
 
+using System.Text.Json;
 using NomNomzBot.Application.Abstractions.Pipeline;
 
 namespace NomNomzBot.Infrastructure.Tts.PipelineActions;
@@ -16,8 +17,30 @@ namespace NomNomzBot.Infrastructure.Tts.PipelineActions;
 /// <summary>Runs one resolved chat reply through the existing play_tts pipeline action.</summary>
 internal static class ReplyTtsPipeline
 {
-    private const string Graph =
-        """{"steps":[{"action":{"type":"play_tts","text":"{tts.reply}"}}]}""";
+    /// <summary>
+    /// Marks a <c>play_tts</c> step as a reply the streamer set to be read aloud. The rules about who may be
+    /// heard, and "Skip bot messages", are for other lines and do not silence it.
+    /// </summary>
+    public const string SpokenReply = "spoken_reply";
+
+    private const string Graph = $$$"""
+        {"steps":[{"action":{"type":"play_tts","text":"{tts.reply}","{{{SpokenReply}}}":true}}]}
+        """;
+
+    /// <summary>The same step for a run that is already going; it reads the reply from <c>tts.reply</c>.</summary>
+    public static ActionDefinition Step() =>
+        new()
+        {
+            Type = "play_tts",
+            Parameters = new()
+            {
+                ["text"] = JsonSerializer.SerializeToElement("{tts.reply}"),
+                [SpokenReply] = JsonSerializer.SerializeToElement(value: true),
+            },
+        };
+
+    public static bool IsSpokenReply(ActionDefinition action) =>
+        string.Equals(action.GetString(SpokenReply), "true", StringComparison.OrdinalIgnoreCase);
 
     public static Task<PipelineExecutionResult> QueueAsync(
         IPipelineEngine engine,

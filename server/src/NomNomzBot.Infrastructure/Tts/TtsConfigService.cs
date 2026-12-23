@@ -602,6 +602,14 @@ public class TtsConfigService : ITtsConfigService
                 true => new(text, []),
                 false => await _lexicon.PronounceAsync(broadcasterId, text, cancellationToken),
             };
+            if (
+                !isIntroduction
+                && (TtsSpeechSafety.Holds(text) || TtsSpeechSafety.Holds(pronounced.Text))
+            )
+                return Result.Failure<TtsTestResultDto>(
+                    TtsSpeechSafety.RefusalMessage,
+                    "VALIDATION_FAILED"
+                );
             string spoken = _spokenNames.ApplyToText(pronounced.Text, []);
             // A text with exact sounds travels as one block, so the sample sounds like the live line.
             TtsResult result = (pronounced.Phonemes.Count == 0) switch

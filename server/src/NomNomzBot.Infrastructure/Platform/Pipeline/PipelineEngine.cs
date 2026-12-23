@@ -1104,12 +1104,7 @@ public sealed class PipelineEngine : IPipelineEngine
         )
         {
             ctx.Variables["tts.reply"] = ChatMentionName.ToSpoken(result.Output, ctx.Variables);
-            ActionDefinition speech = new()
-            {
-                Type = "play_tts",
-                Parameters = new() { ["text"] = JsonSerializer.SerializeToElement("{tts.reply}") },
-            };
-            await ExecuteActionAsync(ctx, speech, ct);
+            await ExecuteActionAsync(ctx, ReplyTtsPipeline.Step(), ct);
         }
         return result;
     }
