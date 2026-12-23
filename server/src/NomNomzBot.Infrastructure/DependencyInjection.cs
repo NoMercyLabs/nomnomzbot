@@ -405,6 +405,9 @@ public static class DependencyInjection
             infrastructure,
             ServiceLifetime.Scoped
         );
+        // One short in-process hold for the sets every chat line reads; shared by all the decoration readers.
+        services.AddMemoryCache();
+        services.AddSingleton<Chat.ChatSharedSetCache>();
         // Badge + cheermote resolvers (cache-only; not name-convention "*Service", so registered explicitly). Singleton.
         services.AddSingleton<Application.Chat.Services.IChatBadgeResolver, ChatBadgeResolver>();
         services.AddScoped<Application.Chat.Services.IChatIdentityService, ChatIdentityService>();
@@ -573,6 +576,8 @@ public static class DependencyInjection
         services.AddScoped<IOperatorModeratedChannelResolver, OperatorModeratedChannelResolver>();
         // Composer emote catalogue (scoped — reads the warm decoration cache + fetches Twitch emotes; chat-client.md §3.2).
         services.AddScoped<ChatEmoteOwnerDirectory>();
+        services.AddScoped<ChatPersonalEmotes>();
+        services.AddSingleton<ChatPersonalEmoteRefresher>();
         services.AddScoped<Application.Chat.Services.IChatEmoteCatalogue, ChatEmoteCatalogue>();
         services.AddScoped<Application.Chat.Services.IChatHintService, ChatHintService>();
         // The out-of-process CLI runner behind the widget build service (esbuild). Not an I<X>Service, so it is

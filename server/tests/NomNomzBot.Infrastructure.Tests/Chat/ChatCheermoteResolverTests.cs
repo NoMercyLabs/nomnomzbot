@@ -57,7 +57,7 @@ public sealed class ChatCheermoteResolverTests
             ChatCheermoteCacheKeys.Channel(Broadcaster),
             cheermotes
         );
-        return new(cache);
+        return new(ChatTestSets.Over(cache));
     }
 
     [Fact]
@@ -106,12 +106,9 @@ public sealed class ChatCheermoteResolverTests
     [Fact]
     public async Task An_unwarmed_channel_resolves_to_null()
     {
-        CheermoteImage? image = await new ChatCheermoteResolver(new FakeCache()).ResolveAsync(
-            Broadcaster,
-            "Cheer",
-            100,
-            1
-        );
+        ChatCheermoteResolver resolver = new(ChatTestSets.Over(new FakeCache()));
+
+        CheermoteImage? image = await resolver.ResolveAsync(Broadcaster, "Cheer", 100, 1);
 
         image.Should().BeNull();
     }

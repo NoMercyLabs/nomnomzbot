@@ -31,29 +31,58 @@ public sealed class HubUserEnrichmentStore(IApplicationDbContext db) : IHubUserE
         CancellationToken ct = default
     )
     {
-        User? user = await db
-            .Users.Include(u => u.Pronoun)
-            .Include(u => u.AltPronoun)
-            .FirstOrDefaultAsync(u => u.TwitchUserId == twitchUserId, ct);
-
-        if (user is null)
-            return null;
-
-        // Nullable projection: distinguishes "no standing row for this viewer in this channel" (null) from the
-        // explicit CommunityStanding.Everyone value (a real, recorded row at the floor of the ladder).
-        CommunityStanding? standing = await db
-            .ChannelCommunityStandings.Where(s =>
-                s.BroadcasterId == broadcasterId && s.UserId == user.Id
-            )
-            .Select(s => (CommunityStanding?)s.Standing)
-            .FirstOrDefaultAsync(ct);
-
-        return new(
-            user.DisplayName,
-            user.ProfileImageUrl,
-            UserPronounDisplay.Format(user.Pronoun, user.AltPronoun),
-            standing?.ToString(),
-            user.Color
+        IReadOnlyDictionary<string, HubUserEnrichment> loaded = await LoadManyAsync(
+            broadcasterId,
+            [twitchUserId],
+            ct
         );
+        return loaded.GetValueOrDefault(twitchUserId);
+    }
+
+    public async Task<IReadOnlyDictionary<string, HubUserEnrichment>> LoadManyAsync(
+        Guid broadcasterId,
+        IReadOnlyList<string> twitchUserIds,
+        CancellationToken ct = default
+    )
+    {
+        List<User> users = await db
+            .Users.Include(user => user.Pronoun)
+            .Include(user => user.AltPronoun)
+            .Where(user => twitchUserIds.Contains(user.TwitchUserId))
+            .ToListAsync(ct);
+
+        List<Guid> userIds = [.. users.Select(user => user.Id)];
+        // A viewer with no standing row in this channel stays absent here, which is not the same as the explicit
+        // CommunityStanding.Everyone value (a real, recorded row at the floor of the ladder).
+        Dictionary<Guid, CommunityStanding> standings = await db
+            .ChannelCommunityStandings.Where(row =>
+                row.BroadcasterId == broadcasterId && userIds.Contains(row.UserId)
+            )
+            .ToDictionaryAsync(row => row.UserId, row => row.Standing, ct);
+
+        Dictionary<string, HubUserEnrichment> loaded = new(StringComparer.Ordinal);
+        foreach (User user in users)
+        {
+            if (user.TwitchUserId is not { } twitchUserId)
+                continue;
+
+            string? standingName = standings.TryGetValue(
+                user.Id,
+                out CommunityStanding standing
+            ) switch
+            {
+                true => standing.ToString(),
+                false => null,
+            };
+            loaded[twitchUserId] = new(
+                user.DisplayName,
+                user.ProfileImageUrl,
+                UserPronounDisplay.Format(user.Pronoun, user.AltPronoun),
+                standingName,
+                user.Color
+            );
+        }
+
+        return loaded;
     }
 }

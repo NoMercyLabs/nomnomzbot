@@ -9,7 +9,6 @@
 //  SPDX-License-Identifier: PolyForm-Noncommercial-1.0.0
 // -----------------------------------------------------------------------------
 
-using NomNomzBot.Application.Abstractions.Caching;
 using NomNomzBot.Application.Chat.Services;
 using NomNomzBot.Application.Contracts.Twitch;
 using NomNomzBot.Domain.Chat.ValueObjects;
@@ -24,11 +23,11 @@ namespace NomNomzBot.Infrastructure.Chat;
 /// </summary>
 public sealed class ChatCheermoteResolver : ICheermoteResolver
 {
-    private readonly ICacheService _cache;
+    private readonly ChatSharedSetCache _sets;
 
-    public ChatCheermoteResolver(ICacheService cache)
+    public ChatCheermoteResolver(ChatSharedSetCache sets)
     {
-        _cache = cache;
+        _sets = sets;
     }
 
     public async Task<CheermoteImage?> ResolveAsync(
@@ -39,7 +38,7 @@ public sealed class ChatCheermoteResolver : ICheermoteResolver
         CancellationToken ct = default
     )
     {
-        IReadOnlyList<TwitchCheermote>? cheermotes = await _cache.GetAsync<
+        IReadOnlyList<TwitchCheermote>? cheermotes = await _sets.GetAsync<
             IReadOnlyList<TwitchCheermote>
         >(ChatCheermoteCacheKeys.Channel(broadcasterId), ct);
         if (cheermotes is null)

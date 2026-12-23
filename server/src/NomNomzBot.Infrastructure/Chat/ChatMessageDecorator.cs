@@ -10,7 +10,6 @@
 // -----------------------------------------------------------------------------
 
 using Microsoft.Extensions.Logging;
-using NomNomzBot.Application.Abstractions.Caching;
 using NomNomzBot.Application.Chat.Decoration;
 using NomNomzBot.Application.Chat.Services;
 using NomNomzBot.Application.Common.Models;
@@ -54,7 +53,7 @@ public sealed class ChatMessageDecorator : IChatMessageDecorator
 
     private readonly IReadOnlyList<IChatDecorationAdapter> _adapters;
     private readonly IFeatureService _features;
-    private readonly ICacheService _cache;
+    private readonly ChatSharedSetCache _sets;
     private readonly IUserService _users;
     private readonly IRoleResolver _roles;
     private readonly IChatLinkAllowlist _linkAllowlist;
@@ -64,7 +63,7 @@ public sealed class ChatMessageDecorator : IChatMessageDecorator
     public ChatMessageDecorator(
         IEnumerable<IChatDecorationAdapter> adapters,
         IFeatureService features,
-        ICacheService cache,
+        ChatSharedSetCache sets,
         IUserService users,
         IRoleResolver roles,
         IChatLinkAllowlist linkAllowlist,
@@ -75,7 +74,7 @@ public sealed class ChatMessageDecorator : IChatMessageDecorator
         _badgeResolver = badgeResolver;
         _adapters = [.. adapters.OrderBy(adapter => adapter.Order)];
         _features = features;
-        _cache = cache;
+        _sets = sets;
         _users = users;
         _roles = roles;
         _linkAllowlist = linkAllowlist;
@@ -360,7 +359,7 @@ public sealed class ChatMessageDecorator : IChatMessageDecorator
     )
     {
         string cacheKey = ChatDecorationRulesCacheKeys.Channel(broadcasterId);
-        HashSet<string>? cached = await _cache.GetAsync<HashSet<string>>(cacheKey, ct);
+        HashSet<string>? cached = await _sets.GetAsync<HashSet<string>>(cacheKey, ct);
         if (cached is not null)
             return cached;
 
@@ -381,7 +380,7 @@ public sealed class ChatMessageDecorator : IChatMessageDecorator
             if (toggles.TryGetValue(key, out bool on) ? on : defaultOn)
                 enabled.Add(key);
 
-        await _cache.SetAsync(cacheKey, enabled, RulesCacheTtl, ct);
+        await _sets.SetAsync(cacheKey, enabled, RulesCacheTtl, ct);
         return enabled;
     }
 

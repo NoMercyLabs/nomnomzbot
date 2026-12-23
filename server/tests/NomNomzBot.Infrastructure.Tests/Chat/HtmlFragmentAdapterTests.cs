@@ -124,7 +124,7 @@ public sealed class HtmlFragmentAdapterTests
         return new(
             [new HtmlFragmentAdapter()],
             features,
-            Substitute.For<ICacheService>(),
+            ChatTestSets.Over(Substitute.For<ICacheService>()),
             users,
             roles,
             Substitute.For<IChatLinkAllowlist>(),

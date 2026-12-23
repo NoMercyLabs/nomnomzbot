@@ -53,6 +53,15 @@ public static class ChatHistoryMapper
                 .FirstOrDefaultAsync(ct)
             ?? string.Empty;
 
+        // Every viewer of the page in one batch, so the rows below do not each ask the database.
+        await enricher.PrimeAsync(
+            broadcasterId,
+            rows.Where(row => row.Kind == "message")
+                .SelectMany(row => new[] { row.UserId, row.SourceChannelId })
+                .OfType<string>(),
+            ct
+        );
+
         // Sequential on purpose: each message stays on the SAME request-scoped DbContext one at a time, avoiding the
         // "second operation on this context" hazard a concurrent fan-out would risk. Both steps are cache-backed.
         List<DashboardChatMessageDto> messages = new(rows.Count);

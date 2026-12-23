@@ -11,7 +11,6 @@
 
 using System.Collections.Concurrent;
 using Microsoft.Extensions.DependencyInjection;
-using NomNomzBot.Application.Abstractions.Caching;
 using NomNomzBot.Application.Chat.Decoration;
 using NomNomzBot.Application.Chat.Services;
 using NomNomzBot.Application.Contracts.Twitch;
@@ -35,16 +34,16 @@ public sealed class ChatBadgeResolver : IChatBadgeResolver
 
     private static readonly TimeSpan RetryAfter = TimeSpan.FromMinutes(1);
 
-    private readonly ICacheService _cache;
+    private readonly ChatSharedSetCache _sets;
     private readonly IServiceScopeFactory _scopes;
 
     // Keyed by the channel set's cache key, so a tenant channel and an off-bot channel share one guard.
     private readonly ConcurrentDictionary<string, DateTimeOffset> _failedUntil = new();
     private readonly ConcurrentDictionary<string, Task> _inFlight = new();
 
-    public ChatBadgeResolver(ICacheService cache, IServiceScopeFactory scopes)
+    public ChatBadgeResolver(ChatSharedSetCache sets, IServiceScopeFactory scopes)
     {
-        _cache = cache;
+        _sets = sets;
         _scopes = scopes;
     }
 
@@ -120,7 +119,7 @@ public sealed class ChatBadgeResolver : IChatBadgeResolver
         CancellationToken ct
     )
     {
-        if (await _cache.ExistsAsync(channelKey, ct))
+        if (await _sets.GetAsync<IReadOnlyList<TwitchChatBadgeSet>>(channelKey, ct) is not null)
             return;
         if (
             _failedUntil.TryGetValue(channelKey, out DateTimeOffset until)
@@ -131,6 +130,8 @@ public sealed class ChatBadgeResolver : IChatBadgeResolver
         Task warming = _inFlight.GetOrAdd(channelKey, key => WarmChannelAsync(key, warm));
         await warming.WaitAsync(ct);
         _inFlight.TryRemove(new KeyValuePair<string, Task>(channelKey, warming));
+        // The warmer wrote the set behind the held copy.
+        _sets.Forget(channelKey);
     }
 
     private async Task WarmChannelAsync(
@@ -163,7 +164,7 @@ public sealed class ChatBadgeResolver : IChatBadgeResolver
         CancellationToken ct
     )
     {
-        IReadOnlyList<TwitchChatBadgeSet>? sets = await _cache.GetAsync<
+        IReadOnlyList<TwitchChatBadgeSet>? sets = await _sets.GetAsync<
             IReadOnlyList<TwitchChatBadgeSet>
         >(cacheKey, ct);
         if (sets is null)

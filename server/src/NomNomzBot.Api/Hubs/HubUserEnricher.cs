@@ -42,6 +42,16 @@ public interface IHubUserEnricher
         string twitchUserId,
         CancellationToken ct = default
     );
+
+    /// <summary>
+    /// Loads every viewer of a list in one batch, so the <see cref="EnrichAsync"/> calls that follow are served from
+    /// the cache. A failed batch caches nothing and each viewer is then looked up on its own.
+    /// </summary>
+    Task PrimeAsync(
+        Guid broadcasterId,
+        IEnumerable<string> twitchUserIds,
+        CancellationToken ct = default
+    );
 }
 
 /// <summary>
@@ -54,6 +64,13 @@ public interface IHubUserEnrichmentStore
     Task<HubUserEnrichment?> LoadAsync(
         Guid broadcasterId,
         string twitchUserId,
+        CancellationToken ct = default
+    );
+
+    /// <summary>Loads many viewers at once, keyed by Twitch user id. A viewer never seen is absent.</summary>
+    Task<IReadOnlyDictionary<string, HubUserEnrichment>> LoadManyAsync(
+        Guid broadcasterId,
+        IReadOnlyList<string> twitchUserIds,
         CancellationToken ct = default
     );
 }
@@ -83,7 +100,7 @@ public sealed class HubUserEnricher(
         if (string.IsNullOrEmpty(twitchUserId))
             return null;
 
-        string cacheKey = $"{CacheKeyPrefix}{broadcasterId}:{twitchUserId}";
+        string cacheKey = CacheKey(broadcasterId, twitchUserId);
         if (cache.TryGetValue(cacheKey, out HubUserEnrichment? cached))
             return cached;
 
@@ -108,4 +125,49 @@ public sealed class HubUserEnricher(
         cache.Set(cacheKey, enrichment, CacheTtl);
         return enrichment;
     }
+
+    public async Task PrimeAsync(
+        Guid broadcasterId,
+        IEnumerable<string> twitchUserIds,
+        CancellationToken ct = default
+    )
+    {
+        List<string> missing =
+        [
+            .. twitchUserIds
+                .Where(twitchUserId => !string.IsNullOrEmpty(twitchUserId))
+                .Distinct(StringComparer.Ordinal)
+                .Where(twitchUserId =>
+                    !cache.TryGetValue(CacheKey(broadcasterId, twitchUserId), out _)
+                ),
+        ];
+        if (missing.Count == 0)
+            return;
+
+        IReadOnlyDictionary<string, HubUserEnrichment> loaded;
+        try
+        {
+            loaded = await store.LoadManyAsync(broadcasterId, missing, ct);
+        }
+        catch (Exception ex)
+        {
+            logger.LogDebug(
+                ex,
+                "Hub user enrichment batch of {Count} failed for {BroadcasterId}",
+                missing.Count,
+                broadcasterId
+            );
+            return;
+        }
+
+        foreach (string twitchUserId in missing)
+            cache.Set(
+                CacheKey(broadcasterId, twitchUserId),
+                loaded.GetValueOrDefault(twitchUserId),
+                CacheTtl
+            );
+    }
+
+    private static string CacheKey(Guid broadcasterId, string twitchUserId) =>
+        $"{CacheKeyPrefix}{broadcasterId}:{twitchUserId}";
 }

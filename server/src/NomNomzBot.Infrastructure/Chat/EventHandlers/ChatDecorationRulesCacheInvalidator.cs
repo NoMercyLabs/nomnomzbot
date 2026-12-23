@@ -9,7 +9,6 @@
 //  SPDX-License-Identifier: PolyForm-Noncommercial-1.0.0
 // -----------------------------------------------------------------------------
 
-using NomNomzBot.Application.Abstractions.Caching;
 using NomNomzBot.Domain.Platform.Events;
 using NomNomzBot.Domain.Platform.Interfaces;
 
@@ -28,11 +27,11 @@ namespace NomNomzBot.Infrastructure.Chat.EventHandlers;
 /// </summary>
 public sealed class ChatDecorationRulesCacheInvalidator : IEventHandler<ChannelConfigChangedEvent>
 {
-    private readonly ICacheService _cache;
+    private readonly ChatSharedSetCache _sets;
 
-    public ChatDecorationRulesCacheInvalidator(ICacheService cache)
+    public ChatDecorationRulesCacheInvalidator(ChatSharedSetCache sets)
     {
-        _cache = cache;
+        _sets = sets;
     }
 
     public Task HandleAsync(
@@ -43,7 +42,7 @@ public sealed class ChatDecorationRulesCacheInvalidator : IEventHandler<ChannelC
         if (@event.BroadcasterId == Guid.Empty || @event.Domain != "features")
             return Task.CompletedTask;
 
-        return _cache.RemoveAsync(
+        return _sets.RemoveAsync(
             ChatDecorationRulesCacheKeys.Channel(@event.BroadcasterId),
             cancellationToken
         );

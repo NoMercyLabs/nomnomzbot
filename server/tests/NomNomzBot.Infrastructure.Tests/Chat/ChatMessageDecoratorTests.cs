@@ -179,8 +179,8 @@ public sealed class ChatMessageDecoratorTests
     private static IChatDecorationAdapter[] EmoteChain(ICacheService cache) =>
         [
             new ExplodeTextAdapter(),
-            new ThirdPartyEmoteAdapter(cache),
-            new TwitchEmoteUrlAdapter(cache),
+            new ThirdPartyEmoteAdapter(ChatTestSets.Over(cache)),
+            new TwitchEmoteUrlAdapter(ChatTestSets.Over(cache)),
             new ImplodeTextAdapter(),
         ];
 
@@ -209,7 +209,7 @@ public sealed class ChatMessageDecoratorTests
         return new(
             adapters,
             features,
-            cache,
+            ChatTestSets.Over(cache),
             Substitute.For<IUserService>(),
             Substitute.For<IRoleResolver>(),
             Substitute.For<IChatLinkAllowlist>(),

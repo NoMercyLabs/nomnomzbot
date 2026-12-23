@@ -9,7 +9,6 @@
 //  SPDX-License-Identifier: PolyForm-Noncommercial-1.0.0
 // -----------------------------------------------------------------------------
 
-using NomNomzBot.Application.Abstractions.Caching;
 using NomNomzBot.Application.Chat.Decoration;
 using NomNomzBot.Application.Chat.Services;
 using NomNomzBot.Domain.Chat.Enums;
@@ -37,11 +36,11 @@ public sealed class ThirdPartyEmoteAdapter : IChatDecorationAdapter
         (EmoteProvider.Ffz, "use_ffz"),
     ];
 
-    private readonly ICacheService _cache;
+    private readonly ChatSharedSetCache _sets;
 
-    public ThirdPartyEmoteAdapter(ICacheService cache)
+    public ThirdPartyEmoteAdapter(ChatSharedSetCache sets)
     {
-        _cache = cache;
+        _sets = sets;
     }
 
     public int Order => 20;
@@ -97,7 +96,7 @@ public sealed class ThirdPartyEmoteAdapter : IChatDecorationAdapter
         CancellationToken ct
     )
     {
-        IReadOnlyList<ChatEmote>? set = await _cache.GetAsync<IReadOnlyList<ChatEmote>>(
+        IReadOnlyList<ChatEmote>? set = await _sets.GetAsync<IReadOnlyList<ChatEmote>>(
             cacheKey,
             ct
         );

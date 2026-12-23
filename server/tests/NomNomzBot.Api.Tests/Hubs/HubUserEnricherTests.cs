@@ -99,12 +99,30 @@ public sealed class HubUserEnricherTests
         store.CallCount.Should().Be(0);
     }
 
+    [Fact]
+    public async Task A_primed_list_loads_in_one_batch_and_no_viewer_is_loaded_alone()
+    {
+        CountingStore store = new(new("Stoney", null, null, null));
+        HubUserEnricher enricher = NewEnricher(store);
+        Guid channel = Guid.CreateVersion7();
+        List<string> viewers = [.. Enumerable.Range(0, 200).Select(line => $"u{line % 40}")];
+
+        await enricher.PrimeAsync(channel, viewers);
+        foreach (string viewer in viewers)
+            (await enricher.EnrichAsync(channel, viewer))!.DisplayName.Should().Be("Stoney");
+
+        store.Batches.Should().ContainSingle().Which.Should().HaveCount(40);
+        store.CallCount.Should().Be(0);
+    }
+
     private static HubUserEnricher NewEnricher(IHubUserEnrichmentStore store) =>
         new(store, new MemoryCache(new MemoryCacheOptions()), NullLogger<HubUserEnricher>.Instance);
 
     private sealed class CountingStore(HubUserEnrichment result) : IHubUserEnrichmentStore
     {
         public int CallCount { get; private set; }
+
+        public List<IReadOnlyList<string>> Batches { get; } = [];
 
         public Task<HubUserEnrichment?> LoadAsync(
             Guid broadcasterId,
@@ -114,6 +132,18 @@ public sealed class HubUserEnricherTests
         {
             CallCount++;
             return Task.FromResult<HubUserEnrichment?>(result);
+        }
+
+        public Task<IReadOnlyDictionary<string, HubUserEnrichment>> LoadManyAsync(
+            Guid broadcasterId,
+            IReadOnlyList<string> twitchUserIds,
+            CancellationToken ct = default
+        )
+        {
+            Batches.Add(twitchUserIds);
+            return Task.FromResult<IReadOnlyDictionary<string, HubUserEnrichment>>(
+                twitchUserIds.ToDictionary(id => id, _ => result)
+            );
         }
     }
 
@@ -130,5 +160,11 @@ public sealed class HubUserEnricherTests
             CallCount++;
             throw new InvalidOperationException("DB unavailable");
         }
+
+        public Task<IReadOnlyDictionary<string, HubUserEnrichment>> LoadManyAsync(
+            Guid broadcasterId,
+            IReadOnlyList<string> twitchUserIds,
+            CancellationToken ct = default
+        ) => throw new InvalidOperationException("DB unavailable");
     }
 }
