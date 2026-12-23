@@ -9,10 +9,12 @@
 //  SPDX-License-Identifier: PolyForm-Noncommercial-1.0.0
 // -----------------------------------------------------------------------------
 
+using Microsoft.AspNetCore.Mvc;
 using NomNomzBot.Api.Authorization;
 using NomNomzBot.Api.Identifiers;
 using NomNomzBot.Api.Pagination;
 using NomNomzBot.Api.RateLimiting;
+using NomNomzBot.Application.AutomationApi.Dtos;
 
 namespace NomNomzBot.Api.Extensions;
 
@@ -42,6 +44,11 @@ public static class ApiControllerExtensions
                 options.Filters.Add<ListPaginationFilter>();
             })
             .AddJsonOptions(o => o.UseApiJsonConventions());
+
+        // The automation stream reads and writes JSON outside MVC, with the same conventions.
+        services.AddSingleton(
+            new AutomationWireJson(new JsonOptions().UseApiJsonConventions().JsonSerializerOptions)
+        );
 
         // The built-in {x:guid} inline constraint would 404 a 26-char ULID before model binding.
         services.Configure<RouteOptions>(options =>

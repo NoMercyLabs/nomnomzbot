@@ -12,10 +12,13 @@
 using System.Text.Json;
 using FluentAssertions;
 using Microsoft.Extensions.Logging.Abstractions;
+using NomNomzBot.Application.AutomationApi.Dtos;
 using NomNomzBot.Application.AutomationApi.Services;
+using NomNomzBot.Domain.Platform;
 using NomNomzBot.Domain.Supporters.Events;
 using NomNomzBot.Infrastructure.AutomationApi.Events;
 using NomNomzBot.Infrastructure.AutomationApi.Stream;
+using NSubstitute;
 
 namespace NomNomzBot.Infrastructure.Tests.AutomationApi;
 
@@ -49,9 +52,29 @@ public sealed class AutomationEventBridgeHandlerTests
                 sink.Add(frame);
                 return Task.CompletedTask;
             },
+            EndAsync = _ => Task.CompletedTask,
         };
         session.Subscribe([pattern]);
         return session;
+    }
+
+    private static AutomationEventBridgeHandler<SupporterEventReceived> Handler(
+        AutomationEventRegistry events,
+        AutomationSessionRegistry sessions
+    )
+    {
+        IAutomationTokenAuthenticator authenticator =
+            Substitute.For<IAutomationTokenAuthenticator>();
+        authenticator
+            .IsStillValidAsync(Arg.Any<AutomationPrincipal>(), Arg.Any<CancellationToken>())
+            .Returns(true);
+        return new(
+            events,
+            sessions,
+            authenticator,
+            new(new(JsonSerializerDefaults.Web)),
+            NullLogger<AutomationEventBridgeHandler<SupporterEventReceived>>.Instance
+        );
     }
 
     private static SupporterEventReceived Tip(Guid broadcasterId) =>
@@ -85,10 +108,9 @@ public sealed class AutomationEventBridgeHandlerTests
         sessions.Register(Session(Channel, ["events"], "Supporter.Received", [], throws: true));
         sessions.Register(Session(Channel, ["events"], "*", afterDeadSocket));
 
-        AutomationEventBridgeHandler<SupporterEventReceived> handler = new(
+        AutomationEventBridgeHandler<SupporterEventReceived> handler = Handler(
             new AutomationEventRegistry([new SupporterReceivedEventDescriptor()]),
-            sessions,
-            NullLogger<AutomationEventBridgeHandler<SupporterEventReceived>>.Instance
+            sessions
         );
         await handler.HandleAsync(Tip(Channel));
 
@@ -101,7 +123,7 @@ public sealed class AutomationEventBridgeHandlerTests
         JsonElement frame = JsonDocument.Parse(subscribed[0]).RootElement;
         frame.GetProperty("op").GetString().Should().Be("event");
         frame.GetProperty("type").GetString().Should().Be("Supporter.Received");
-        frame.GetProperty("broadcasterId").GetGuid().Should().Be(Channel);
+        frame.GetProperty("broadcasterId").GetString().Should().Be(OwnedIdCodec.Encode(Channel));
         JsonElement data = frame.GetProperty("data");
         data.GetProperty("supporterDisplayName").GetString().Should().Be("GenerousViewer");
         data.TryGetProperty("supporterUserId", out _)
@@ -117,10 +139,9 @@ public sealed class AutomationEventBridgeHandlerTests
         sessions.Register(Session(Channel, ["events"], "*", sink));
 
         // The registry knows NO descriptor for this event type — default-deny.
-        AutomationEventBridgeHandler<SupporterEventReceived> handler = new(
+        AutomationEventBridgeHandler<SupporterEventReceived> handler = Handler(
             new AutomationEventRegistry([]),
-            sessions,
-            NullLogger<AutomationEventBridgeHandler<SupporterEventReceived>>.Instance
+            sessions
         );
         await handler.HandleAsync(Tip(Channel));
 

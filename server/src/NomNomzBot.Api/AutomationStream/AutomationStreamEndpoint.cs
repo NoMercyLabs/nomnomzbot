@@ -158,16 +158,20 @@ internal sealed class WebSocketStreamConnection : IAutomationStreamConnection
 
     public async Task CloseAsync(string reason, CancellationToken ct)
     {
-        if (_socket.State is WebSocketState.Open or WebSocketState.CloseReceived)
+        // Send only: the receive loop may be waiting, and it reads the client's answer itself.
+        await _sendGate.WaitAsync(ct);
+        try
         {
-            try
-            {
-                await _socket.CloseAsync(WebSocketCloseStatus.PolicyViolation, reason, ct);
-            }
-            catch (WebSocketException)
-            {
-                // Already gone — closing a dead socket is a no-op.
-            }
+            if (_socket.State is WebSocketState.Open or WebSocketState.CloseReceived)
+                await _socket.CloseOutputAsync(WebSocketCloseStatus.PolicyViolation, reason, ct);
+        }
+        catch (WebSocketException)
+        {
+            // Already gone — closing a dead socket is a no-op.
+        }
+        finally
+        {
+            _sendGate.Release();
         }
     }
 }

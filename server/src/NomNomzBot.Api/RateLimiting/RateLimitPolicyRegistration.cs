@@ -11,6 +11,7 @@
 
 using System.Threading.RateLimiting;
 using Microsoft.AspNetCore.RateLimiting;
+using NomNomzBot.Api.Models;
 
 namespace NomNomzBot.Api.RateLimiting;
 
@@ -64,8 +65,8 @@ public static class RateLimitPolicyRegistration
         options.RejectionStatusCode = StatusCodes.Status429TooManyRequests;
 
         // Every 429 carries Retry-After so a throttled client knows when to try again, regardless of
-        // which tier rejected it or how much of that tier's window remains.
-        options.OnRejected = (rejectedContext, _) =>
+        // which tier rejected it or how much of that tier's window remains. Its body is the normal error shape.
+        options.OnRejected = async (rejectedContext, ct) =>
         {
             TimeSpan retryAfter = rejectedContext.Lease.TryGetMetadata(
                 MetadataName.RetryAfter,
@@ -78,7 +79,15 @@ public static class RateLimitPolicyRegistration
             rejectedContext.HttpContext.Response.Headers.RetryAfter = (
                 (int)Math.Ceiling(retryAfter.TotalSeconds)
             ).ToString();
-            return ValueTask.CompletedTask;
+            await rejectedContext.HttpContext.Response.WriteAsJsonAsync(
+                new StatusResponseDto<object>
+                {
+                    Status = "error",
+                    Message = "Too many requests. Try again after the time in Retry-After.",
+                    Code = "RATE_LIMITED",
+                },
+                ct
+            );
         };
     }
 }

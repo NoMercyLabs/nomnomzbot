@@ -153,6 +153,10 @@ public sealed class AutomationStreamCoordinatorTests
                 }
             );
 
+        authenticator
+            .IsStillValidAsync(Arg.Any<AutomationPrincipal>(), Arg.Any<CancellationToken>())
+            .Returns(true);
+
         IAutomationCommandService commands = Substitute.For<IAutomationCommandService>();
         commands
             .InvokePipelineAsync(
@@ -199,6 +203,7 @@ public sealed class AutomationStreamCoordinatorTests
                 profile,
                 channelRegistry,
                 clock,
+                new(new(JsonSerializerDefaults.Web)),
                 NullLogger<AutomationStreamCoordinator>.Instance
             ),
             Connection = new(),

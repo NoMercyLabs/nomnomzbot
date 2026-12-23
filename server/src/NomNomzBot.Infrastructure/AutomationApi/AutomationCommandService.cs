@@ -31,6 +31,7 @@ using NomNomzBot.Domain.Chat.Interfaces;
 using NomNomzBot.Domain.Commands.Enums;
 using NomNomzBot.Domain.Commands.ValueObjects;
 using NomNomzBot.Domain.Identity.Entities;
+using NomNomzBot.Domain.Platform;
 using NomNomzBot.Infrastructure.AutomationApi.Events;
 using MusicPlaylistDto = NomNomzBot.Application.Music.Services.MusicPlaylistDto;
 using PipelineEntity = NomNomzBot.Domain.Commands.Entities.Pipeline;
@@ -215,7 +216,11 @@ public class AutomationCommandService : IAutomationCommandService
                 correlationId,
                 Accepted: true,
                 target.Kind.ToString().ToLowerInvariant(),
-                target.Kind == BindingTargetKind.Action ? target.ActionType : target.Id
+                target.Kind switch
+                {
+                    BindingTargetKind.Action => target.ActionType,
+                    _ => OwnedIdCodec.ToWire(target.Id),
+                }
             )
         );
     }
@@ -246,7 +251,7 @@ public class AutomationCommandService : IAutomationCommandService
             true => new(),
             false => new Dictionary<string, string>(request.Variables),
         };
-        variables["automation.correlation_id"] = correlationId.ToString();
+        variables["automation.correlation_id"] = OwnedIdCodec.Encode(correlationId);
         foreach ((string name, string value) in inputs)
             variables[name] = value;
         return variables;
@@ -330,7 +335,12 @@ public class AutomationCommandService : IAutomationCommandService
         if (channel is null)
             return Errors.NotFound<AutomationInfo>("Channel", principal.BroadcasterId.ToString());
         return Result.Success(
-            new AutomationInfo(channel.Id, channel.Name, channel.Provider, ApiVersion: "1")
+            new AutomationInfo(
+                channel.Id,
+                channel.Name,
+                channel.Provider,
+                ApiVersion: AutomationApiVersion.Current
+            )
         );
     }
 

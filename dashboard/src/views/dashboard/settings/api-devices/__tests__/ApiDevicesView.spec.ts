@@ -170,6 +170,18 @@ describe('API and devices', () => {
     expect(rows[1]?.querySelector('[data-revoke]')).toBeNull();
   });
 
+  it('says why an expired key cannot be rotated, and still lets it be revoked', async () => {
+    tokens = [token('t3', 'Old deck', { expiresAt: '2026-01-01T00:00:00Z' })];
+    await open();
+
+    const row = q<HTMLElement>('[data-token-row]');
+
+    expect(row.dataset.state).toBe('expired');
+    expect(row.querySelector('[data-rotate]')).toBeNull();
+    expect(row.querySelector('[data-revoke]')).not.toBeNull();
+    expect(row.textContent).toContain('An expired key cannot be rotated. Make a new key.');
+  });
+
   it('on a phone stacks each key as a card with last used, ends and state as labeled lines and the actions at the end', async () => {
     await open();
 

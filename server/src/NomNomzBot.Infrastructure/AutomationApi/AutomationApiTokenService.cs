@@ -179,6 +179,10 @@ public class AutomationApiTokenService : IAutomationApiTokenService
             return Errors
                 .ValidationFailed("A revoked token cannot be rotated — create a new one.")
                 .ToTyped<IssuedAutomationTokenDto>();
+        if (token.ExpiresAt is { } expiry && expiry <= _clock.GetUtcNow().UtcDateTime)
+            return Errors
+                .ValidationFailed("An expired token cannot be rotated — create a new one.")
+                .ToTyped<IssuedAutomationTokenDto>();
 
         (string secret, string hash, string prefix) = MintSecret();
         token.TokenHash = hash;

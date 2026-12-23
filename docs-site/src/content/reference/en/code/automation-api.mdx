@@ -77,8 +77,8 @@ A refused answer has `status: "error"`, a readable `message` and a machine-reada
 REST leaves out a field that has no value instead of sending `null`, so test whether the field is there.
 
 Check the HTTP status before you read `code`, because some refusals come without a `code`.
-Two of them can have no body at all: the 401 for a bad key, and the 429 of the [shared address limit](#rate-limits), which sends only the `Retry-After` header.
-A 400 does have a body.
+One can have no body at all: the 401 for a bad key.
+A 429 has a body with the code `RATE_LIMITED`, and a 400 has a body too.
 For malformed JSON, a required field left out or a text that is too long, that body holds `title`, `status` and an `errors` object that names what is wrong, and no `code`.
 A 403 always has a body with a `code`, so your tool can tell a missing permission from a bad key.
 
@@ -109,6 +109,7 @@ On any 429, wait the number of seconds in `Retry-After` before you try again.
 `POST /automation/v1/refresh` gives the key you sent a new secret and sets its end to 30 days from now.
 That is the case even for a dashboard key that had longer to go.
 The old secret stops working at once, so save `data.secret` before the next request.
+An event stream that signed in with the old secret is closed, so connect it again with the new one.
 Refresh before the key ends: an expired or revoked key gets the same 401 here as on any other route, and a paired device then has to pair again.
 
 ### Invoke a target
@@ -152,9 +153,8 @@ That is checked on every call, so taking the permission away from that person st
 ### Match a run to its report
 
 A pipeline can report back itself, with the variable `automation.correlation_id`.
-It holds the same id as `executionId`, but written as a GUID, while REST writes `executionId` as a ULID.
-Convert one of them before you compare, or send an id of your own in `variables`.
-`targetId` is a GUID too for a pipeline or custom command, next to a ULID `pipelineId`.
+It holds the same text as `executionId`, a ULID, so you can compare the two as they are.
+`targetId` is a ULID too for a pipeline or custom command.
 
 ### Send a whisper
 
@@ -237,7 +237,7 @@ A native client can send `Authorization: Bearer <key>` on the handshake.
 A wrong or expired header fails the handshake with 401, so no socket opens.
 A browser cannot set that header, so it connects without one and authenticates inside the socket.
 
-The bot first sends `hello`, with `data.instanceId`, `apiVersion`, `authRequired` and `authTimeoutSeconds` (10).
+The bot first sends `hello`, with `data.instanceId`, `apiVersion` (`"1"`, as on REST), `authRequired` and `authTimeoutSeconds` (10).
 With a valid handshake header `authRequired` is `false`, and you can subscribe straight away.
 Otherwise send this within 10 seconds, or the bot closes the socket:
 
@@ -261,12 +261,14 @@ Subscriptions add up for the life of the connection, and there is no unsubscribe
 The bot accepts a pattern that matches no event.
 
 An event arrives as a frame with `op: "event"`, `type`, `broadcasterId`, `occurredAt` and `data`.
+`broadcasterId` is the `channelId` that `GET /automation/v1/info` returns.
 The stream does not replay what you missed.
 After a reconnect, authenticate and subscribe again, read [past events](#read-past-events) for the gap, and read the current music or OBS state if the tool shows it.
 
-The bot checks the key only when the socket signs in.
-A stream that is already open keeps receiving events and can still start pipelines after its key is revoked, expires or gets a new secret.
-The change takes effect at the next connection, so after a key refresh or a new secret, close the socket and connect again with the new secret.
+A stream lives only as long as its key.
+When the key is revoked, expires or gets a new secret, the bot sends no further event, accepts no further operation and closes the socket with status 1008 and the reason `the key is no longer valid`.
+The close usually comes at once, and at the latest within a few seconds.
+After a key refresh or a new secret, connect again with the new secret.
 
 ### Invoke and chat on the stream
 
@@ -274,11 +276,14 @@ The stream also takes `sendChat` and `invoke`, with their fields at the top of t
 `sendChat` reads the same three fields as REST and answers `data.sent: true`.
 A whisper without the streamer's Twitch permission arrives here as `internal_error`, and its `message` names the missing permission.
 
-Use the stream's `invoke` only for a pipeline without required inputs, and name it with `pipelineName`.
-For `kind` targets and `inputs`, use REST.
-The frame can also carry `args` and `variables`.
-It accepts `pipelineId` as well, but only as a GUID, so a ULID id from the REST lists does not work there.
-The answer holds `pipelineId`, `executionId` and `accepted`, with ids written as GUIDs.
+The stream's `invoke` takes the same fields as [REST](#invoke-a-target), with one difference: send the target's id as `targetId`, because `id` in a frame only matches the answer to your request.
+
+```json
+{ "op": "invoke", "id": "run-1", "kind": "pipeline", "targetId": "<id from GET /automation/v1/pipelines>", "inputs": { "amount": 5 } }
+```
+
+`data` in the answer is the same as the REST answer's `data`.
+The older `pipelineName` and `pipelineId` fields still work.
 
 ### Stream errors and frame limits
 
@@ -291,12 +296,12 @@ An error answer has `status: "error"` and `error` with `code` and `message`.
 | `scope_denied` | A missing scope or a target outside the key's list. |
 | `rate_limited` | Too many calls; there is no `Retry-After` on the stream. |
 | `not_found` | The pipeline does not exist or is switched off. |
-| `invalid_request` | A bad or missing field, or invalid JSON once you are signed in. |
+| `invalid_request` | A bad or missing field, invalid JSON, or JSON that is not an object. |
 | `unknown_op` | An operation the stream does not know. |
 | `internal_error` | Anything else. |
 
 Send text frames only, each holding one JSON object of at most 256 KiB.
-Some bad frames end the connection without an error answer; see [Troubleshooting](#troubleshooting).
+A binary or oversized frame ends the connection; see [Troubleshooting](#troubleshooting).
 
 ## Automation event payloads
 
@@ -375,14 +380,13 @@ An automation key does not work here.
 | --- | --- | --- |
 | `GET /api/v1/channels/{channelId}/automation/tokens` | `automation:tokens:read` | Lists keys, newest first, without secrets. |
 | `POST /api/v1/channels/{channelId}/automation/tokens` | `automation:tokens:write` | Makes a key and returns its secret once. |
-| `POST /api/v1/channels/{channelId}/automation/tokens/{tokenId}/rotate` | `automation:tokens:write` | Gives a key a new secret, returned once, and keeps its end day. |
+| `POST /api/v1/channels/{channelId}/automation/tokens/{tokenId}/rotate` | `automation:tokens:write` | Gives a key a new secret, returned once, and keeps its end day. An expired key is refused with `VALIDATION_FAILED`; make a new key. |
 | `DELETE /api/v1/channels/{channelId}/automation/tokens/{tokenId}` | `automation:tokens:write` | Revokes a key. The row stays, marked with `revokedAt`. |
 | `GET /api/v1/channels/{channelId}/automation/events/catalog` | `automation:tokens:read` | The event names a key can subscribe to. |
 | `POST /api/v1/automation/pair-codes` | `automation:tokens:write` | Makes a pairing code from `deviceLabel` and optional `scopes`. |
 | `POST /api/v1/automation/pair/device/approve` | `automation:tokens:write` | Approves a device from its `userCode`. |
 
-Revoking a key or giving it a new secret does not close an event stream that is already open.
-To cut a tool off at once, also stop the tool, or its open stream goes on until it disconnects.
+Revoking a key or giving it a new secret also [closes its open event streams](#websocket-protocol).
 
 To make a key, send `name` (up to 100 characters, not used before in the channel, revoked keys included), `scopes` (at least one), and optionally `allowedPipelineIds`, `allowedTargets` (each with `kind`, `id`, `actionType`, `params`) and `expiresAt`.
 A taken name returns `ALREADY_EXISTS` with 409.
@@ -425,10 +429,9 @@ Wait the number of seconds in `Retry-After`, then try again.
 
 ### The stream closes without an error answer
 
-Before you are signed in, any frame that is not valid JSON ends the connection.
-At any time, so does valid JSON that is not an object, such as an array, and so does a binary frame or one larger than 256 KiB.
-The bot also closes the socket when no valid `authenticate` arrives within 10 seconds.
-Correct the frame, then connect, authenticate and subscribe again.
+A binary frame or one larger than 256 KiB ends the connection.
+The bot also closes the socket when no valid `authenticate` arrives within 10 seconds, and when the key stops being valid.
+Correct the cause, then connect, authenticate and subscribe again.
 
 ## The older way to name a pipeline
 

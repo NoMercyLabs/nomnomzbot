@@ -25,6 +25,7 @@ using NomNomzBot.Application.Contracts.Music;
 using NomNomzBot.Application.Contracts.Twitch;
 using NomNomzBot.Application.Music.Services;
 using NomNomzBot.Application.Obs.Services;
+using NomNomzBot.Domain.Automation.Entities;
 using NomNomzBot.Domain.Commands.Entities;
 using NomNomzBot.Domain.Commands.ValueObjects;
 using NomNomzBot.Domain.Enums.Deployment;
@@ -119,7 +120,7 @@ internal sealed class AutomationStreamTestHost : IAsyncDisposable
     public Task RevokeElsewhereAsync(Guid tokenId) =>
         _host.SeedAsync(async db =>
         {
-            NomNomzBot.Domain.Automation.Entities.AutomationApiToken token =
+            AutomationApiToken token =
                 await db.AutomationApiTokens.FindAsync(tokenId)
                 ?? throw new InvalidOperationException("The key is not stored.");
             token.RevokedAt = Clock.GetUtcNow().UtcDateTime;

@@ -22,6 +22,7 @@ using NomNomzBot.Application.Contracts.EventStore;
 using NomNomzBot.Domain.Chat.Entities;
 using NomNomzBot.Domain.Chat.Events;
 using NomNomzBot.Domain.EventStore.Entities;
+using NomNomzBot.Domain.Platform;
 using NomNomzBot.Domain.Supporters.Events;
 using NomNomzBot.Infrastructure.AutomationApi.Events;
 using NomNomzBot.Infrastructure.AutomationApi.Stream;
@@ -85,7 +86,7 @@ public sealed class AutomationHistoryServiceTests
             .Equal("Supporter.Received", "Twitch.ChatMessage");
         JsonElement chat = JsonSerializer.SerializeToElement(result.Value.Items[1]);
         chat.GetProperty("op").GetString().Should().Be("event");
-        chat.GetProperty("broadcasterId").GetString().Should().Be(Channel.ToString("D"));
+        chat.GetProperty("broadcasterId").GetString().Should().Be(OwnedIdCodec.Encode(Channel));
         chat.GetProperty("data").GetProperty("message").GetString().Should().Be("hello");
         JsonElement tip = JsonSerializer.SerializeToElement(result.Value.Items[0]);
         tip.GetProperty("data").TryGetProperty("supporterUserId", out _).Should().BeFalse();

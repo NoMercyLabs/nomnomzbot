@@ -25,4 +25,7 @@ public sealed class AutomationSessionRegistry : IAutomationSessionRegistry
 
     public IReadOnlyCollection<AutomationSession> SubscribersOf(string publicEventName) =>
         [.. _sessions.Values.Where(s => s.IsSubscribedTo(publicEventName))];
+
+    public IReadOnlyCollection<AutomationSession> HeldBy(Guid tokenId) =>
+        [.. _sessions.Values.Where(s => s.Principal.TokenId == tokenId)];
 }

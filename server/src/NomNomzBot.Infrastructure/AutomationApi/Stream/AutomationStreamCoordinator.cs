@@ -43,8 +43,13 @@ public interface IAutomationStreamConnection
 /// </summary>
 public sealed class AutomationStreamCoordinator
 {
-    private static readonly JsonSerializerOptions WireJson = new(JsonSerializerDefaults.Web);
     private static readonly TimeSpan AuthTimeout = TimeSpan.FromSeconds(10);
+
+    // How long an idle socket can outlive a key that was revoked in another process, or that expired.
+    private static readonly TimeSpan CredentialCheckInterval = TimeSpan.FromSeconds(5);
+
+    // How long a closed client may take to answer the close before the socket is dropped.
+    private static readonly TimeSpan CloseGrace = TimeSpan.FromSeconds(5);
 
     // The wire event key song.changed subscribers imply wanting fresh music state (SongChangedAutomationEventDescriptor).
     private const string SongChangedEventName = "song.changed";
@@ -54,6 +59,7 @@ public sealed class AutomationStreamCoordinator
     private readonly IDeploymentProfileService _profile;
     private readonly IChannelRegistry _channelRegistry;
     private readonly TimeProvider _clock;
+    private readonly AutomationWireJson _wire;
     private readonly ILogger<AutomationStreamCoordinator> _logger;
 
     public AutomationStreamCoordinator(
@@ -62,6 +68,7 @@ public sealed class AutomationStreamCoordinator
         IDeploymentProfileService profile,
         IChannelRegistry channelRegistry,
         TimeProvider clock,
+        AutomationWireJson wire,
         ILogger<AutomationStreamCoordinator> logger
     )
     {
@@ -70,6 +77,7 @@ public sealed class AutomationStreamCoordinator
         _profile = profile;
         _channelRegistry = channelRegistry;
         _clock = clock;
+        _wire = wire;
         _logger = logger;
     }
 
@@ -88,7 +96,7 @@ public sealed class AutomationStreamCoordinator
                 data = new
                 {
                     instanceId = _profile.Current.InstanceId,
-                    apiVersion = "1.0",
+                    apiVersion = AutomationApiVersion.Current,
                     authRequired = headerPrincipal is null,
                     authTimeoutSeconds = (int)AuthTimeout.TotalSeconds,
                 },
@@ -101,23 +109,83 @@ public sealed class AutomationStreamCoordinator
         if (principal is null)
             return; // timed out or closed before authenticating
 
+        // Cancelled only after the close grace: cancelling a receive drops the socket at once.
+        using CancellationTokenSource dropped = new(Timeout.InfiniteTimeSpan, _clock);
+        using CancellationTokenSource receiving = CancellationTokenSource.CreateLinkedTokenSource(
+            ct,
+            dropped.Token
+        );
+        using CancellationTokenSource watching = CancellationTokenSource.CreateLinkedTokenSource(
+            ct
+        );
+        int ended = 0;
         AutomationSession session = new()
         {
             SessionId = Guid.CreateVersion7().ToString(),
             Principal = principal,
             SendAsync = connection.SendAsync,
+            EndAsync = async closeCt =>
+            {
+                if (Interlocked.Exchange(ref ended, 1) == 1)
+                    return;
+                await connection.CloseAsync("the key is no longer valid", closeCt);
+                dropped.CancelAfter(CloseGrace);
+            },
         };
         _sessions.Register(session);
+        Task watcher = WatchKeyAsync(session, watching.Token);
         try
         {
             string? frame;
-            while ((frame = await connection.ReceiveTextAsync(ct)) is not null)
-                await HandleFrameAsync(connection, session, frame, ct);
+            while ((frame = await connection.ReceiveTextAsync(receiving.Token)) is not null)
+            {
+                if (Volatile.Read(ref ended) == 0 && await IsKeyValidAsync(session, ct))
+                    await HandleFrameAsync(connection, session, frame, ct);
+            }
         }
         finally
         {
             _sessions.Unregister(session.SessionId);
             _channelRegistry.ReleaseMusicDemand(principal.BroadcasterId, session.SessionId);
+            await watching.CancelAsync();
+            await watcher;
+        }
+    }
+
+    private async Task<bool> IsKeyValidAsync(AutomationSession session, CancellationToken ct)
+    {
+        using IServiceScope scope = _scopeFactory.CreateScope();
+        IAutomationTokenAuthenticator authenticator =
+            scope.ServiceProvider.GetRequiredService<IAutomationTokenAuthenticator>();
+        return await authenticator.EndUnlessValidAsync(session, ct);
+    }
+
+    /// <summary>Ends an idle session whose key expired or was changed by another process.</summary>
+    private async Task WatchKeyAsync(AutomationSession session, CancellationToken ct)
+    {
+        using PeriodicTimer timer = new(CredentialCheckInterval, _clock);
+        try
+        {
+            while (await timer.WaitForNextTickAsync(ct))
+            {
+                try
+                {
+                    if (!await IsKeyValidAsync(session, ct))
+                        return;
+                }
+                catch (Exception ex) when (ex is not OperationCanceledException)
+                {
+                    _logger.LogWarning(
+                        ex,
+                        "Automation stream key check failed for session {Session}; it is tried again.",
+                        session.SessionId
+                    );
+                }
+            }
+        }
+        catch (OperationCanceledException)
+        {
+            // The socket is gone; there is nothing left to watch.
         }
     }
 
@@ -137,7 +205,13 @@ public sealed class AutomationStreamCoordinator
             string? frame;
             while ((frame = await connection.ReceiveTextAsync(linked.Token)) is not null)
             {
-                using JsonDocument doc = JsonDocument.Parse(frame);
+                using JsonDocument? doc = ParseFrame(frame);
+                if (doc is null)
+                {
+                    await RespondBadFrameAsync(connection, null, ct);
+                    continue;
+                }
+
                 string op = GetString(doc, "op") ?? "";
                 string? id = GetString(doc, "id");
                 if (op != "authenticate")
@@ -191,10 +265,16 @@ public sealed class AutomationStreamCoordinator
         CancellationToken ct
     )
     {
+        using JsonDocument? doc = ParseFrame(frame);
+        if (doc is null)
+        {
+            await RespondBadFrameAsync(connection, null, ct);
+            return;
+        }
+
         string? id = null;
         try
         {
-            using JsonDocument doc = JsonDocument.Parse(frame);
             string op = GetString(doc, "op") ?? "";
             id = GetString(doc, "id");
             switch (op)
@@ -230,15 +310,40 @@ public sealed class AutomationStreamCoordinator
         }
         catch (JsonException)
         {
+            // A field of the wrong shape: the same request REST would refuse.
             await RespondErrorAsync(
                 connection,
                 id,
                 "invalid_request",
-                "Frames must be one JSON object.",
+                "A field of this request has the wrong form.",
                 ct
             );
         }
     }
+
+    private static JsonDocument? ParseFrame(string frame)
+    {
+        try
+        {
+            JsonDocument doc = JsonDocument.Parse(frame);
+            if (doc.RootElement.ValueKind == JsonValueKind.Object)
+                return doc;
+
+            doc.Dispose();
+            return null;
+        }
+        catch (JsonException)
+        {
+            return null;
+        }
+    }
+
+    private Task RespondBadFrameAsync(
+        IAutomationStreamConnection connection,
+        string? id,
+        CancellationToken ct
+    ) =>
+        RespondErrorAsync(connection, id, "invalid_request", "Frames must be one JSON object.", ct);
 
     private async Task HandleSubscribeAsync(
         IAutomationStreamConnection connection,
@@ -296,35 +401,18 @@ public sealed class AutomationStreamCoordinator
         CancellationToken ct
     )
     {
-        Dictionary<string, string>? variables = null;
-        if (
-            doc.RootElement.TryGetProperty("variables", out JsonElement varsEl)
-            && varsEl.ValueKind == JsonValueKind.Object
-        )
+        AutomationInvokeRequest? request = AutomationInvokeFrame.Read(doc.RootElement, _wire.Rest);
+        if (request is null)
         {
-            variables = new();
-            foreach (JsonProperty property in varsEl.EnumerateObject())
-                variables[property.Name] = property.Value.ToString();
+            await RespondErrorAsync(
+                connection,
+                id,
+                "invalid_request",
+                "A field of this request is too long.",
+                ct
+            );
+            return;
         }
-
-        List<string>? args = null;
-        if (
-            doc.RootElement.TryGetProperty("args", out JsonElement argsEl)
-            && argsEl.ValueKind == JsonValueKind.Array
-        )
-            args = [.. argsEl.EnumerateArray().Select(a => a.ToString())];
-
-        AutomationInvokeRequest request = new()
-        {
-            PipelineId = Guid.TryParse(GetString(doc, "pipelineId"), out Guid pipelineId) switch
-            {
-                true => pipelineId,
-                false => null,
-            },
-            PipelineName = GetString(doc, "pipelineName"),
-            Args = args,
-            Variables = variables,
-        };
 
         using IServiceScope scope = _scopeFactory.CreateScope();
         IAutomationCommandService commands =
@@ -342,12 +430,7 @@ public sealed class AutomationStreamCoordinator
         await RespondOkAsync(
             connection,
             id,
-            new
-            {
-                pipelineId = result.Value.PipelineId,
-                executionId = result.Value.ExecutionId,
-                accepted = result.Value.Accepted,
-            },
+            JsonSerializer.SerializeToElement(result.Value, _wire.Rest),
             ct
         );
     }
@@ -380,7 +463,7 @@ public sealed class AutomationStreamCoordinator
     }
 
     /// <summary>Maps the Result error vocabulary onto the §4.2 wire codes.</summary>
-    private static async Task RespondFailureAsync(
+    private async Task RespondFailureAsync(
         IAutomationStreamConnection connection,
         string? id,
         string? errorCode,
@@ -400,7 +483,7 @@ public sealed class AutomationStreamCoordinator
         await RespondErrorAsync(connection, id, wireCode, message ?? "Request failed.", ct);
     }
 
-    private static Task RespondOkAsync(
+    private Task RespondOkAsync(
         IAutomationStreamConnection connection,
         string? id,
         object data,
@@ -418,7 +501,7 @@ public sealed class AutomationStreamCoordinator
             ct
         );
 
-    private static Task RespondErrorAsync(
+    private Task RespondErrorAsync(
         IAutomationStreamConnection connection,
         string? id,
         string code,
@@ -437,11 +520,11 @@ public sealed class AutomationStreamCoordinator
             ct
         );
 
-    private static Task SendAsync(
+    private Task SendAsync(
         IAutomationStreamConnection connection,
         object frame,
         CancellationToken ct
-    ) => connection.SendAsync(JsonSerializer.Serialize(frame, WireJson), ct);
+    ) => connection.SendAsync(JsonSerializer.Serialize(frame, _wire.Frames), ct);
 
     private static string? GetString(JsonDocument doc, string property) =>
         doc.RootElement.TryGetProperty(property, out JsonElement el)
