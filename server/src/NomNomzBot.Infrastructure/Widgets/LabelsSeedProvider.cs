@@ -116,7 +116,10 @@ internal sealed class LabelsSeedProvider(
                     EventVariables.ReadString(vars, "user.name") ?? string.Empty,
                     followedAt
                 )
-            ),
+            ) with
+            {
+                OccurredAt = WrittenAt(row),
+            },
         ];
     }
 
@@ -140,7 +143,13 @@ internal sealed class LabelsSeedProvider(
         string userId = EventVariables.ReadString(vars, "user.id") ?? string.Empty;
         string tier = EventVariables.ReadString(vars, "tier") ?? string.Empty;
         if (row.Type == SubscribeType)
-            return [Frame("subscription", new SubscriptionSeedPayload(userId, name, tier))];
+            return
+            [
+                Frame("subscription", new SubscriptionSeedPayload(userId, name, tier)) with
+                {
+                    OccurredAt = WrittenAt(row),
+                },
+            ];
 
         string? message = EventVariables.ReadString(vars, "message");
         return
@@ -155,7 +164,10 @@ internal sealed class LabelsSeedProvider(
                     ReadInt(vars, "streak"),
                     string.IsNullOrEmpty(message) ? null : message
                 )
-            ),
+            ) with
+            {
+                OccurredAt = WrittenAt(row),
+            },
         ];
     }
 
@@ -215,6 +227,10 @@ internal sealed class LabelsSeedProvider(
             true => value,
             false => 0,
         };
+
+    // A viewer's name carries the moment of its own event, so one from a lockdown window stays off the label.
+    private static DateTimeOffset WrittenAt(ChannelEvent row) =>
+        new(DateTime.SpecifyKind(row.CreatedAt, DateTimeKind.Utc));
 
     private static WidgetSeedFrame Frame(string eventType, object payload) =>
         new(eventType, payload, DateTimeOffset.UtcNow);

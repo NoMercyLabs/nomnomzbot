@@ -114,6 +114,20 @@ public sealed class HubSeamRegistrationTests
     }
 
     [Fact]
+    public void Every_overlay_send_in_the_API_composition_goes_through_the_lockdown_gate()
+    {
+        ServiceCollection services = ApiComposition();
+        services.AddSignalR();
+        using ServiceProvider provider = services.BuildServiceProvider();
+        using IServiceScope scope = provider.CreateScope();
+
+        scope
+            .ServiceProvider.GetRequiredService<IWidgetNotifier>()
+            .Should()
+            .BeOfType<LockdownGatedWidgetNotifier>();
+    }
+
+    [Fact]
     public void Program_registers_the_hub_seams_after_Infrastructure()
     {
         string source = File.ReadAllText(LocateProgramCs());

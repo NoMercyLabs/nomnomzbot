@@ -63,6 +63,17 @@ public interface ILockdownService
     );
 
     /// <summary>
+    /// Whether a lockdown window covered <paramref name="at"/> for <paramref name="output"/>. A replay to a
+    /// page that joins later uses this, so what was dropped during the window never comes back.
+    /// </summary>
+    Task<bool> WasOutputSilencedAsync(
+        Guid broadcasterId,
+        LockdownOutput output,
+        DateTimeOffset at,
+        CancellationToken ct = default
+    );
+
+    /// <summary>
     /// Restore every window that has expired, was ended, or whose last restore left a control behind.
     /// Called by the sweep; safe to call at any time. Returns how many windows are now fully restored.
     /// </summary>

@@ -15,9 +15,11 @@ using NomNomzBot.Application.Abstractions.Persistence;
 using NomNomzBot.Application.Alerts.Dtos;
 using NomNomzBot.Application.Alerts.Services;
 using NomNomzBot.Application.Common.Models;
+using NomNomzBot.Application.Moderation.Services;
 using NomNomzBot.Application.Widgets.Dtos;
 using NomNomzBot.Application.Widgets.Services;
 using NomNomzBot.Domain.Alerts.Entities;
+using NomNomzBot.Domain.Moderation.SpamDefense;
 using NomNomzBot.Domain.Widgets.Entities;
 
 namespace NomNomzBot.Infrastructure.Alerts.Services;
@@ -49,15 +51,18 @@ public sealed class AlertQueueService : IAlertQueueService
     private readonly IOverlayPresenceRegistry _presence;
     private readonly IWidgetEventNotifier _notifier;
     private readonly TimeProvider _clock;
+    private readonly ILockdownService _lockdown;
 
     public AlertQueueService(
         IApplicationDbContext db,
         IWidgetService widgets,
         IOverlayPresenceRegistry presence,
         IWidgetEventNotifier notifier,
-        TimeProvider clock
+        TimeProvider clock,
+        ILockdownService lockdown
     )
     {
+        _lockdown = lockdown;
         _db = db;
         _widgets = widgets;
         _presence = presence;
@@ -102,6 +107,12 @@ public sealed class AlertQueueService : IAlertQueueService
             surface is { IsSuccess: true, Value.IsEnabled: true }
             && Widget.Wants(surface.Value.EventSubscriptions, kind)
             && _presence.IsWidgetAttached(broadcasterId, surface.Value.Id)
+            // The send would be dropped during a lockdown; the entry must not claim it was delivered.
+            && !await _lockdown.IsOutputSilencedAsync(
+                broadcasterId,
+                LockdownOutput.Alerts,
+                cancellationToken
+            )
         )
         {
             await _notifier.SendWidgetEventAsync(

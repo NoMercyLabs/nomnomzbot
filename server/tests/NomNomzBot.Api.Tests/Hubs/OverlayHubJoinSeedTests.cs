@@ -17,9 +17,11 @@ using NomNomzBot.Api.Hubs;
 using NomNomzBot.Api.Hubs.Dtos;
 using NomNomzBot.Api.Hubs.Overlay;
 using NomNomzBot.Application.Common.Models;
+using NomNomzBot.Application.Moderation.Services;
 using NomNomzBot.Application.Notifications.Services;
 using NomNomzBot.Application.Widgets.Dtos;
 using NomNomzBot.Application.Widgets.Services;
+using NomNomzBot.Domain.Moderation.SpamDefense;
 using NomNomzBot.Domain.Platform.Interfaces;
 using NomNomzBot.Domain.Widgets.Entities;
 using NSubstitute;
@@ -92,6 +94,32 @@ public sealed class OverlayHubJoinSeedTests
         join.Seed.Should().NotBeNull().And.BeEmpty();
     }
 
+    [Fact]
+    public async Task A_frame_written_during_a_lockdown_is_not_seeded_after_it()
+    {
+        using WidgetTestDbContext db = WidgetTestDbContext.New();
+        Guid widgetId = AddWidget(db, "labels");
+        await db.SaveChangesAsync();
+        FakeProvider labels = new(
+            "labels",
+            new WidgetSeedFrame("follow", new { user = "raider" }, First),
+            new WidgetSeedFrame("follow", new { user = "friend" }, First.AddHours(1))
+        );
+        ILockdownService lockdown = Substitute.For<ILockdownService>();
+        lockdown
+            .WasOutputSilencedAsync(
+                Broadcaster,
+                LockdownOutput.Alerts,
+                First,
+                Arg.Any<CancellationToken>()
+            )
+            .Returns(true);
+
+        JoinWidgetResponse join = await JoinAsync(db, widgetId, [labels], lockdown);
+
+        join.Seed!.Select(f => f.OccurredAt).Should().Equal(First.AddHours(1));
+    }
+
     private static Guid AddWidget(WidgetTestDbContext db, string naturalKey)
     {
         WidgetGalleryItem item = new() { Name = naturalKey, NaturalKey = naturalKey };
@@ -114,7 +142,8 @@ public sealed class OverlayHubJoinSeedTests
     private static async Task<JoinWidgetResponse> JoinAsync(
         WidgetTestDbContext db,
         Guid widgetId,
-        IEnumerable<IWidgetSeedProvider> providers
+        IEnumerable<IWidgetSeedProvider> providers,
+        ILockdownService? lockdown = null
     )
     {
         IWidgetService widgetService = Substitute.For<IWidgetService>();
@@ -142,7 +171,8 @@ public sealed class OverlayHubJoinSeedTests
             Substitute.For<IActionRequiredChangeNotifier>(),
             Substitute.For<IEventBus>(),
             providers,
-            NullLogger<OverlayHub>.Instance
+            NullLogger<OverlayHub>.Instance,
+            lockdown
         )
         {
             Context = context,
