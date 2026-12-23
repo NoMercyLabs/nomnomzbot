@@ -59,7 +59,150 @@ internal static class ChatEventCases
         ["moderator_removed"] = new(ModeratorRemovedAsync, new("moderator_removed"), "u1", "Ana"),
         ["vip_added"] = new(VipAddedAsync, new("vip_added"), "u1", "Ana"),
         ["vip_removed"] = new(VipRemovedAsync, new("vip_removed"), "u1", "Ana"),
+        ["hype_train_progress"] = new(
+            HypeTrainProgressAsync,
+            new("hype_train_progress", Amount: 3)
+        ),
+        ["stream_online"] = new(StreamOnlineAsync, new("stream_online", Title: "Building a bot")),
+        ["stream_offline"] = new(StreamOfflineAsync, new("stream_offline")),
+        ["goal_begin"] = new(GoalBeginAsync, new("goal_begin", Amount: 500, Title: "Road to 500")),
+        ["goal_end"] = new(GoalEndAsync, new("goal_end", Amount: 510, Title: "Road to 500")),
+        ["charity_start"] = new(CharityStartAsync, new("charity_start", Title: "Save the Trees")),
+        ["charity_stop"] = new(CharityStopAsync, new("charity_stop", Title: "Save the Trees")),
     };
+
+    private static Task HypeTrainProgressAsync(
+        WidgetTestDbContext db,
+        Guid channel,
+        DateTimeOffset at
+    ) =>
+        new HypeTrainProgressBroadcastHandler(
+            Substitute.For<IDashboardNotifier>(),
+            db,
+            Substitute.For<IWidgetNotifier>(),
+            Substitute.For<IAlertQueueService>(),
+            Substitute.For<IWidgetService>()
+        ).HandleAsync(
+            new()
+            {
+                BroadcasterId = channel,
+                OccurredAt = at,
+                HypeTrainId = "train-1",
+                Level = 3,
+                Total = 4000,
+                Progress = 200,
+                Goal = 2000,
+                TopContributions = [],
+                ExpiresAt = at.AddMinutes(5),
+            }
+        );
+
+    private static Task StreamOnlineAsync(
+        WidgetTestDbContext db,
+        Guid channel,
+        DateTimeOffset at
+    ) =>
+        new StreamOnlineLineBroadcastHandler(Substitute.For<IDashboardNotifier>(), db).HandleAsync(
+            new()
+            {
+                BroadcasterId = channel,
+                OccurredAt = at,
+                Provider = "twitch",
+                BroadcasterDisplayName = "Streamer",
+                StreamTitle = "Building a bot",
+                GameName = "Software and Game Development",
+                StartedAt = at,
+            }
+        );
+
+    private static Task StreamOfflineAsync(
+        WidgetTestDbContext db,
+        Guid channel,
+        DateTimeOffset at
+    ) =>
+        new StreamOfflineLineBroadcastHandler(Substitute.For<IDashboardNotifier>(), db).HandleAsync(
+            new()
+            {
+                BroadcasterId = channel,
+                OccurredAt = at,
+                Provider = "twitch",
+                BroadcasterDisplayName = "Streamer",
+                StreamDuration = TimeSpan.FromHours(3),
+                StreamStartedAt = at.AddHours(-3),
+            }
+        );
+
+    private static Task GoalBeginAsync(WidgetTestDbContext db, Guid channel, DateTimeOffset at) =>
+        new GoalBeganBroadcastHandler(Substitute.For<IDashboardNotifier>(), db).HandleAsync(
+            new()
+            {
+                BroadcasterId = channel,
+                OccurredAt = at,
+                GoalId = "goal-1",
+                Type = "follower",
+                Description = "Road to 500",
+                CurrentAmount = 480,
+                TargetAmount = 500,
+                StartedAt = at,
+            }
+        );
+
+    private static Task GoalEndAsync(WidgetTestDbContext db, Guid channel, DateTimeOffset at) =>
+        new GoalEndedBroadcastHandler(Substitute.For<IDashboardNotifier>(), db).HandleAsync(
+            new()
+            {
+                BroadcasterId = channel,
+                OccurredAt = at,
+                GoalId = "goal-1",
+                Type = "follower",
+                Description = "Road to 500",
+                CurrentAmount = 510,
+                TargetAmount = 500,
+                IsAchieved = true,
+                StartedAt = at.AddDays(-3),
+                EndedAt = at,
+            }
+        );
+
+    private static Task CharityStartAsync(
+        WidgetTestDbContext db,
+        Guid channel,
+        DateTimeOffset at
+    ) =>
+        new CharityStartedBroadcastHandler(Substitute.For<IDashboardNotifier>(), db).HandleAsync(
+            new()
+            {
+                BroadcasterId = channel,
+                OccurredAt = at,
+                CampaignId = "campaign-1",
+                CharityName = "Save the Trees",
+                CurrentAmountValue = 0,
+                CurrentAmountDecimalPlaces = 2,
+                CurrentAmountCurrency = "EUR",
+                TargetAmountValue = 100000,
+                TargetAmountDecimalPlaces = 2,
+                TargetAmountCurrency = "EUR",
+                StartedAt = at,
+            }
+        );
+
+    private static Task CharityStopAsync(WidgetTestDbContext db, Guid channel, DateTimeOffset at) =>
+        new CharityStoppedBroadcastHandler(Substitute.For<IDashboardNotifier>(), db).HandleAsync(
+            new()
+            {
+                BroadcasterId = channel,
+                OccurredAt = at,
+                CampaignId = "campaign-1",
+                CharityName = "Save the Trees",
+                CurrentAmountValue = 100000,
+                CurrentAmountDecimalPlaces = 2,
+                CurrentAmountCurrency = "EUR",
+                TargetAmountValue = 100000,
+                TargetAmountDecimalPlaces = 2,
+                TargetAmountCurrency = "EUR",
+                StoppedAt = at,
+            }
+        );
 
     private static Task FollowAsync(WidgetTestDbContext db, Guid channel, DateTimeOffset at) =>
         ChatEventWriters.Journal(

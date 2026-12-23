@@ -15,6 +15,7 @@ using NomNomzBot.Api.Hubs.Dtos;
 using NomNomzBot.Application.Alerts.Services;
 using NomNomzBot.Application.Widgets.Services;
 using NomNomzBot.Domain.Community.Events;
+using NomNomzBot.Domain.Platform;
 using NomNomzBot.Domain.Widgets.Entities;
 using NSubstitute;
 
@@ -87,7 +88,8 @@ public sealed class PredictionBroadcastHandlersTests
                     && ((PredictionBeganAlertDto)data).Outcomes[0]
                         == new PredictionOutcomeDto("o1", "Yes", 1000, 12, "blue")
                 ),
-                Arg.Any<CancellationToken>()
+                Arg.Any<CancellationToken>(),
+                source: Arg.Any<IDomainEvent?>()
             );
     }
 
@@ -238,7 +240,8 @@ public sealed class PredictionBroadcastHandlersTests
                     && ((PredictionLockedAlertDto)data).PredictionId == "pred-1"
                     && ((PredictionLockedAlertDto)data).Outcomes.Count == 2
                 ),
-                Arg.Any<CancellationToken>()
+                Arg.Any<CancellationToken>(),
+                source: Arg.Any<IDomainEvent?>()
             );
         await widgets
             .Received(1)
@@ -289,7 +292,8 @@ public sealed class PredictionBroadcastHandlersTests
                     && ((PredictionEndedAlertDto)data).WinningOutcomeId == "o1"
                     && ((PredictionEndedAlertDto)data).Outcomes.Count == 2
                 ),
-                Arg.Any<CancellationToken>()
+                Arg.Any<CancellationToken>(),
+                source: Arg.Any<IDomainEvent?>()
             );
         await widgets
             .Received(1)
@@ -335,7 +339,8 @@ public sealed class PredictionBroadcastHandlersTests
                 Arg.Any<string>(),
                 Arg.Any<string>(),
                 Arg.Any<object>(),
-                Arg.Any<CancellationToken>()
+                Arg.Any<CancellationToken>(),
+                source: Arg.Any<IDomainEvent?>()
             );
         await widgets
             .DidNotReceiveWithAnyArgs()

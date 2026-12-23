@@ -10,6 +10,7 @@
 // -----------------------------------------------------------------------------
 
 using FluentAssertions;
+using Microsoft.EntityFrameworkCore;
 using NomNomzBot.Api.Hubs;
 using NomNomzBot.Api.Hubs.Broadcasters;
 using NomNomzBot.Api.Hubs.Dtos;
@@ -35,6 +36,7 @@ public sealed class RedemptionActivityBroadcastHandlersTests
     {
         Guid channel = Guid.CreateVersion7();
         IDashboardNotifier notifier = Substitute.For<IDashboardNotifier>();
+        await using WidgetTestDbContext db = WidgetTestDbContext.New();
         IHeldTextService heldText = Substitute.For<IHeldTextService>();
         heldText
             .IsTextHeldAsync(
@@ -46,7 +48,7 @@ public sealed class RedemptionActivityBroadcastHandlersTests
             )
             .Returns(held);
 
-        await new AutomaticRewardBroadcastHandler(notifier, heldText).HandleAsync(
+        await new AutomaticRewardBroadcastHandler(notifier, db, heldText).HandleAsync(
             new AutomaticRewardRedeemedEvent
             {
                 BroadcasterId = channel,
@@ -59,7 +61,7 @@ public sealed class RedemptionActivityBroadcastHandlersTests
                 Message = "viewer message",
             }
         );
-        await new PowerUpBroadcastHandler(notifier, heldText).HandleAsync(
+        await new PowerUpBroadcastHandler(notifier, db, heldText).HandleAsync(
             new BitsUsedEvent
             {
                 BroadcasterId = channel,
@@ -72,7 +74,7 @@ public sealed class RedemptionActivityBroadcastHandlersTests
                 MessageText = "viewer message",
             }
         );
-        await new CustomPowerUpBroadcastHandler(notifier, heldText).HandleAsync(
+        await new CustomPowerUpBroadcastHandler(notifier, db, heldText).HandleAsync(
             new CustomPowerUpRedeemedEvent
             {
                 BroadcasterId = channel,
@@ -97,13 +99,19 @@ public sealed class RedemptionActivityBroadcastHandlersTests
             .ToList();
         sent.Should().HaveCount(3);
         sent.Select(item => item.UserInput).Should().OnlyContain(input => input == expected);
+
+        // The event log keeps the redemption, never the viewer's own words, held or not.
+        List<string?> stored = await db.ChannelEvents.Select(row => row.Data).ToListAsync();
+        stored.Should().HaveCount(3);
+        stored.Should().OnlyContain(data => data != null && !data.Contains("viewer message"));
     }
 
     [Fact]
     public async Task Automatic_reward_is_forwarded_with_its_kind_cost_in_points_and_message()
     {
         IDashboardNotifier notifier = Substitute.For<IDashboardNotifier>();
-        AutomaticRewardBroadcastHandler handler = new(notifier);
+        await using WidgetTestDbContext db = WidgetTestDbContext.New();
+        AutomaticRewardBroadcastHandler handler = new(notifier, db);
         Guid channel = Guid.CreateVersion7();
         DateTimeOffset occurredAt = new(2026, 10, 15, 20, 0, 0, TimeSpan.Zero);
 
@@ -146,6 +154,7 @@ public sealed class RedemptionActivityBroadcastHandlersTests
     public async Task Activity_lines_carry_the_viewers_chat_color()
     {
         IDashboardNotifier notifier = Substitute.For<IDashboardNotifier>();
+        await using WidgetTestDbContext db = WidgetTestDbContext.New();
         IHubUserEnricher enricher = Substitute.For<IHubUserEnricher>();
         Guid channel = Guid.CreateVersion7();
         enricher
@@ -155,7 +164,7 @@ public sealed class RedemptionActivityBroadcastHandlersTests
             .EnrichAsync(channel, "u2", Arg.Any<CancellationToken>())
             .Returns((HubUserEnrichment?)null);
 
-        await new AutomaticRewardBroadcastHandler(notifier, null, enricher).HandleAsync(
+        await new AutomaticRewardBroadcastHandler(notifier, db, null, enricher).HandleAsync(
             new AutomaticRewardRedeemedEvent
             {
                 BroadcasterId = channel,
@@ -167,7 +176,7 @@ public sealed class RedemptionActivityBroadcastHandlersTests
                 Cost = 50,
             }
         );
-        await new CustomPowerUpBroadcastHandler(notifier, null, enricher).HandleAsync(
+        await new CustomPowerUpBroadcastHandler(notifier, db, null, enricher).HandleAsync(
             new CustomPowerUpRedeemedEvent
             {
                 BroadcasterId = channel,
@@ -206,7 +215,8 @@ public sealed class RedemptionActivityBroadcastHandlersTests
     public async Task Custom_power_up_is_forwarded_with_its_title_and_cost_in_bits()
     {
         IDashboardNotifier notifier = Substitute.For<IDashboardNotifier>();
-        CustomPowerUpBroadcastHandler handler = new(notifier);
+        await using WidgetTestDbContext db = WidgetTestDbContext.New();
+        CustomPowerUpBroadcastHandler handler = new(notifier, db);
         Guid channel = Guid.CreateVersion7();
 
         await handler.HandleAsync(
@@ -245,7 +255,8 @@ public sealed class RedemptionActivityBroadcastHandlersTests
     public async Task Celebration_power_up_is_forwarded_as_a_power_up_line_in_bits()
     {
         IDashboardNotifier notifier = Substitute.For<IDashboardNotifier>();
-        PowerUpBroadcastHandler handler = new(notifier);
+        await using WidgetTestDbContext db = WidgetTestDbContext.New();
+        PowerUpBroadcastHandler handler = new(notifier, db);
         Guid channel = Guid.CreateVersion7();
 
         await handler.HandleAsync(
@@ -288,7 +299,8 @@ public sealed class RedemptionActivityBroadcastHandlersTests
     )
     {
         IDashboardNotifier notifier = Substitute.For<IDashboardNotifier>();
-        PowerUpBroadcastHandler handler = new(notifier);
+        await using WidgetTestDbContext db = WidgetTestDbContext.New();
+        PowerUpBroadcastHandler handler = new(notifier, db);
 
         await handler.HandleAsync(
             new BitsUsedEvent
@@ -310,7 +322,8 @@ public sealed class RedemptionActivityBroadcastHandlersTests
     public async Task An_event_with_no_channel_is_dropped()
     {
         IDashboardNotifier notifier = Substitute.For<IDashboardNotifier>();
-        CustomPowerUpBroadcastHandler handler = new(notifier);
+        await using WidgetTestDbContext db = WidgetTestDbContext.New();
+        CustomPowerUpBroadcastHandler handler = new(notifier, db);
 
         await handler.HandleAsync(
             new CustomPowerUpRedeemedEvent

@@ -11,6 +11,7 @@
 
 using FluentAssertions;
 using NomNomzBot.Api.Hubs;
+using NomNomzBot.Api.Hubs.Broadcasters;
 using NomNomzBot.Api.Hubs.Dtos;
 using NomNomzBot.Application.Moderation.Services;
 using NomNomzBot.Domain.Rewards.Events;
@@ -109,6 +110,127 @@ public sealed class ChatEventHistoryTests
         line.DisplayName.Should().Be("Ana");
         // The viewer's own text is scrubbed from the log on purpose.
         line.Message.Should().BeEmpty();
+    }
+
+    [Fact]
+    public async Task An_automatic_reward_comes_back_as_its_redemption_line()
+    {
+        await using WidgetTestDbContext db = WidgetTestDbContext.New();
+        await new AutomaticRewardBroadcastHandler(
+            Substitute.For<IDashboardNotifier>(),
+            db
+        ).HandleAsync(
+            new()
+            {
+                BroadcasterId = Channel,
+                OccurredAt = Noon,
+                RedemptionId = "auto-1",
+                UserId = "u1",
+                UserLogin = "ana",
+                UserDisplayName = "Ana",
+                RewardType = "random_sub_emote_unlock",
+                Cost = 50,
+            }
+        );
+
+        await ExpectRedemptionAsync(
+            db,
+            "redemption:auto-1",
+            new("automatic_reward", "random_sub_emote_unlock", 50, "channel_points")
+        );
+    }
+
+    [Fact]
+    public async Task A_power_up_comes_back_as_its_redemption_line()
+    {
+        await using WidgetTestDbContext db = WidgetTestDbContext.New();
+        BitsUsedEvent used = new()
+        {
+            BroadcasterId = Channel,
+            OccurredAt = Noon,
+            UserId = "u1",
+            UserLogin = "ana",
+            UserDisplayName = "Ana",
+            Type = "power_up",
+            PowerUpType = "celebration",
+            Bits = 100,
+        };
+        await new PowerUpBroadcastHandler(Substitute.For<IDashboardNotifier>(), db).HandleAsync(
+            used
+        );
+
+        await ExpectRedemptionAsync(
+            db,
+            $"redemption:{used.EventId}",
+            new("power_up", "celebration", 100, "bits")
+        );
+    }
+
+    [Fact]
+    public async Task A_custom_power_up_comes_back_as_its_redemption_line()
+    {
+        await using WidgetTestDbContext db = WidgetTestDbContext.New();
+        await new CustomPowerUpBroadcastHandler(
+            Substitute.For<IDashboardNotifier>(),
+            db
+        ).HandleAsync(
+            new()
+            {
+                BroadcasterId = Channel,
+                OccurredAt = Noon,
+                RedemptionId = "custom-1",
+                UserId = "u1",
+                UserLogin = "ana",
+                UserDisplayName = "Ana",
+                PowerUpId = "power-1",
+                PowerUpTitle = "Confetti",
+                Bits = 200,
+                Status = "unfulfilled",
+            }
+        );
+
+        await ExpectRedemptionAsync(
+            db,
+            "redemption:custom-1",
+            new("custom_power_up", "Confetti", 200, "bits")
+        );
+    }
+
+    private static async Task ExpectRedemptionAsync(
+        WidgetTestDbContext db,
+        string id,
+        ChatRedemptionDto redemption
+    )
+    {
+        List<DashboardChatMessageDto> lines = await ReadAsync(db);
+
+        DashboardChatMessageDto line = lines.Should().ContainSingle().Subject;
+        line.Id.Should().Be(id);
+        line.MessageType.Should().Be("redemption");
+        line.Redemption.Should().Be(redemption);
+        line.UserId.Should().Be("u1");
+        line.DisplayName.Should().Be("Ana");
+        line.Username.Should().Be("ana");
+        DateTimeOffset.Parse(line.Timestamp).Should().Be(Noon);
+    }
+
+    [Fact]
+    public async Task A_hype_train_level_is_one_line_however_often_the_train_ticks()
+    {
+        await using WidgetTestDbContext db = WidgetTestDbContext.New();
+        await FireAsync(db, "hype_train_begin", Noon);
+        await FireAsync(db, "hype_train_progress", Noon.AddSeconds(10));
+        await FireAsync(db, "hype_train_progress", Noon.AddSeconds(20));
+
+        List<DashboardChatMessageDto> lines = await ReadAsync(db);
+
+        lines
+            .Select(line => line.Event)
+            .Should()
+            .Equal(
+                new ChatEventDto("hype_train_begin", Amount: 1),
+                new ChatEventDto("hype_train_progress", Amount: 3)
+            );
     }
 
     private static Task RewardAsync(WidgetTestDbContext db) =>

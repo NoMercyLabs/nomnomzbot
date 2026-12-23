@@ -274,6 +274,8 @@ interface NnzDashboardChatMessageDto {
   botReplyKind?: string | null;
   answersMessageId?: string | null;
   commandOutcome?: NnzCommandOutcomeDto | null;
+  event?: NnzChatEventDto | null;
+  redemption?: NnzChatRedemptionDto | null;
 }
 
 interface NnzChatClearedDto {
@@ -881,6 +883,23 @@ interface NnzCommandOutcomeDto {
   failure?: string | null;
   pipelineName?: string | null;
   songRequest?: NnzSongRequestOutcomeDto | null;
+}
+
+/** A channel event as a chat line. Type is the live event name (follow, hype_train_begin); Amount is its headline number (bits, viewers, level, subs given, seconds of ads, goal amount). */
+interface NnzChatEventDto {
+  type: string;
+  amount?: number | null;
+  title?: string | null;
+  tier?: string | null;
+  months?: number | null;
+}
+
+/** A redemption as a chat line. Kind is reward | automatic_reward | power_up | custom_power_up; CostUnit is channel_points | bits. */
+interface NnzChatRedemptionDto {
+  kind: string;
+  title: string;
+  cost: number;
+  costUnit: string;
 }
 
 interface NnzHypeTrainContributionDto {

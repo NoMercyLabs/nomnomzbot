@@ -79,7 +79,8 @@ public sealed class CheerBroadcastHandler : IEventHandler<CheerEvent>
             dto,
             ct,
             userId: @event.IsAnonymous ? null : @event.UserId,
-            userDisplayName: @event.IsAnonymous ? "Anonymous" : @event.UserDisplayName
+            userDisplayName: @event.IsAnonymous ? "Anonymous" : @event.UserDisplayName,
+            source: @event
         );
 
         await OverlayAlertBroadcast.ToOverlaysAsync(

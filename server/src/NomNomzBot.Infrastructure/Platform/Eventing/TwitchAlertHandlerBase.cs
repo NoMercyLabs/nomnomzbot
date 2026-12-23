@@ -363,6 +363,7 @@ public abstract class TwitchAlertHandlerBase<TEvent> : IEventResponsePresenter, 
                     UserId = userId,
                     Type = EventTypeKey,
                     Data = JsonSerializer.Serialize(variables),
+                    CreatedAt = @event.OccurredAt.UtcDateTime,
                 }
             );
             await db.SaveChangesAsync(ct);

@@ -30,7 +30,7 @@ public sealed class RaidBroadcastHandler : IEventHandler<RaidEvent>
     private readonly IWidgetService _widgetService;
     private readonly IHeldTextService? _heldText;
 
-    private const string HeldNamePlaceholder = "A raiding channel";
+    internal const string HeldNamePlaceholder = "A raiding channel";
 
     public RaidBroadcastHandler(
         IDashboardNotifier notifier,
@@ -70,7 +70,8 @@ public sealed class RaidBroadcastHandler : IEventHandler<RaidEvent>
             dto,
             ct,
             userId: @event.FromUserId,
-            userDisplayName: displayName
+            userDisplayName: displayName,
+            source: @event
         );
 
         if (nameHeld)

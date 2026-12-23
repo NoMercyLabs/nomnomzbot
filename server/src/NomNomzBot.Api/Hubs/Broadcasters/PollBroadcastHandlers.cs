@@ -79,7 +79,13 @@ public sealed class PollBeganBroadcastHandler : IEventHandler<PollBeganEvent>
 
         PollBeganAlertDto dto = PollAlertMapper.Began(@event);
 
-        await _notifier.NotifyChannelAsync(@event.BroadcasterId.ToString(), "poll_begin", dto, ct);
+        await _notifier.NotifyChannelAsync(
+            @event.BroadcasterId.ToString(),
+            "poll_begin",
+            dto,
+            ct,
+            source: @event
+        );
 
         await OverlayAlertBroadcast.ToOverlaysAsync(
             _db,
@@ -182,7 +188,13 @@ public sealed class PollEndedBroadcastHandler : IEventHandler<PollEndedEvent>
 
         PollEndedAlertDto dto = PollAlertMapper.Ended(@event);
 
-        await _notifier.NotifyChannelAsync(@event.BroadcasterId.ToString(), "poll_end", dto, ct);
+        await _notifier.NotifyChannelAsync(
+            @event.BroadcasterId.ToString(),
+            "poll_end",
+            dto,
+            ct,
+            source: @event
+        );
 
         await OverlayAlertBroadcast.ToOverlaysAsync(
             _db,

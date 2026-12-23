@@ -12,6 +12,7 @@
 using Microsoft.AspNetCore.SignalR;
 using NomNomzBot.Api.Hubs.Clients;
 using NomNomzBot.Api.Hubs.Dtos;
+using NomNomzBot.Domain.Platform;
 
 namespace NomNomzBot.Api.Hubs;
 
@@ -21,6 +22,8 @@ public interface IDashboardNotifier
     /// Pushes a generic <c>ChannelEvent</c> to the channel group. Handlers whose event HAS an acting
     /// viewer (follow/sub/cheer/raid/…) pass <paramref name="userId"/>/<paramref name="userDisplayName"/>
     /// so the activity feed can render WHO without digging into the per-event <paramref name="data"/>.
+    /// An event the chat draws also passes itself as <paramref name="source"/>: the push then carries the id
+    /// and the moment the chat history gives the same event.
     /// </summary>
     Task NotifyChannelAsync(
         string broadcasterId,
@@ -28,7 +31,8 @@ public interface IDashboardNotifier
         object data,
         CancellationToken ct = default,
         string? userId = null,
-        string? userDisplayName = null
+        string? userDisplayName = null,
+        IDomainEvent? source = null
     );
     Task SendChatMessageAsync(
         string broadcasterId,
@@ -140,7 +144,8 @@ public class DashboardNotifier : IDashboardNotifier
         object data,
         CancellationToken ct = default,
         string? userId = null,
-        string? userDisplayName = null
+        string? userDisplayName = null,
+        IDomainEvent? source = null
     )
     {
         ChannelEventDto evt = new(
@@ -149,7 +154,9 @@ public class DashboardNotifier : IDashboardNotifier
             userId,
             userDisplayName,
             data,
-            _timeProvider.GetUtcNow().ToString("O")
+            (source?.OccurredAt ?? _timeProvider.GetUtcNow()).ToString("O"),
+            source?.EventId.ToString(),
+            (source as IProviderScopedEvent)?.Provider
         );
         Task classPush = _hub
             .Clients.Group(
@@ -210,13 +217,23 @@ public class DashboardNotifier : IDashboardNotifier
         string broadcasterId,
         RewardRedeemedDto dto,
         CancellationToken ct = default
-    ) => ClassGroup(broadcasterId, DashboardEventClasses.Activity).RewardRedeemed(dto);
+    ) =>
+        Task.WhenAll(
+            ClassGroup(broadcasterId, DashboardEventClasses.Activity).RewardRedeemed(dto),
+            _hub.Clients.Group(ViewerChatEvents.Group(broadcasterId))
+                .RewardRedeemed(ViewerChatEvents.ViewerSafe(dto))
+        );
 
     public Task SendRedemptionActivityAsync(
         string broadcasterId,
         RedemptionActivityDto dto,
         CancellationToken ct = default
-    ) => ClassGroup(broadcasterId, DashboardEventClasses.Activity).RedemptionActivity(dto);
+    ) =>
+        Task.WhenAll(
+            ClassGroup(broadcasterId, DashboardEventClasses.Activity).RedemptionActivity(dto),
+            _hub.Clients.Group(ViewerChatEvents.Group(broadcasterId))
+                .RedemptionActivity(ViewerChatEvents.ViewerSafe(dto))
+        );
 
     public Task SendRedemptionStatusChangedAsync(
         string broadcasterId,

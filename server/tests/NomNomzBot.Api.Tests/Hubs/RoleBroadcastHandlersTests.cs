@@ -18,6 +18,7 @@ using NomNomzBot.Application.Alerts.Services;
 using NomNomzBot.Application.Widgets.Services;
 using NomNomzBot.Domain.Identity.Entities;
 using NomNomzBot.Domain.Moderation.Events;
+using NomNomzBot.Domain.Platform;
 using NomNomzBot.Domain.Widgets.Entities;
 using NSubstitute;
 
@@ -70,7 +71,8 @@ public sealed class RoleBroadcastHandlersTests
                 ),
                 Arg.Any<CancellationToken>(),
                 userId: "u1",
-                userDisplayName: "UserOne"
+                userDisplayName: "UserOne",
+                source: Arg.Any<IDomainEvent?>()
             );
     }
 
@@ -111,7 +113,8 @@ public sealed class RoleBroadcastHandlersTests
                 ),
                 Arg.Any<CancellationToken>(),
                 userId: "u1",
-                userDisplayName: "UserOne"
+                userDisplayName: "UserOne",
+                source: Arg.Any<IDomainEvent?>()
             );
     }
 
@@ -155,7 +158,8 @@ public sealed class RoleBroadcastHandlersTests
                 ),
                 Arg.Any<CancellationToken>(),
                 userId: "u2",
-                userDisplayName: "UserTwo"
+                userDisplayName: "UserTwo",
+                source: Arg.Any<IDomainEvent?>()
             );
     }
 
@@ -196,7 +200,8 @@ public sealed class RoleBroadcastHandlersTests
                 ),
                 Arg.Any<CancellationToken>(),
                 userId: "u2",
-                userDisplayName: "UserTwo"
+                userDisplayName: "UserTwo",
+                source: Arg.Any<IDomainEvent?>()
             );
     }
 
@@ -234,7 +239,8 @@ public sealed class RoleBroadcastHandlersTests
                 Arg.Any<object>(),
                 Arg.Any<CancellationToken>(),
                 userId: Arg.Any<string?>(),
-                userDisplayName: Arg.Any<string?>()
+                userDisplayName: Arg.Any<string?>(),
+                source: Arg.Any<IDomainEvent?>()
             );
         await widgets
             .DidNotReceiveWithAnyArgs()
@@ -286,7 +292,8 @@ public sealed class RoleBroadcastHandlersTests
                 ),
                 Arg.Any<CancellationToken>(),
                 userId: "u1",
-                userDisplayName: "UserOne"
+                userDisplayName: "UserOne",
+                source: Arg.Any<IDomainEvent?>()
             );
     }
 

@@ -18,7 +18,11 @@ public record ChannelEventDto(
     string? UserId,
     string? UserDisplayName,
     object? Data,
-    string Timestamp
+    string Timestamp,
+    // The id and the platform the chat history gives this event, so a client that reads both shows it once.
+    // Null for an event the chat does not draw.
+    string? EventId = null,
+    string? Provider = null
 );
 
 /// <summary>Generic alert DTO for one-off dashboard notifications.</summary>
@@ -268,6 +272,21 @@ public record AdBreakBeganAlertDto(
     string? RequesterUserId,
     string? RequesterDisplayName
 );
+
+// ─── Stream, goal and charity alert data DTOs ─────────────────────────────────
+
+public record StreamOnlineAlertDto(
+    string Title,
+    string GameName,
+    DateTimeOffset StartedAt,
+    string Provider
+);
+
+public record StreamOfflineAlertDto(DateTimeOffset? StreamStartedAt, string Provider);
+
+public record GoalAlertDto(string Title, string GoalType, int CurrentAmount, int TargetAmount);
+
+public record CharityAlertDto(string Title);
 
 // ─── Shield mode alert data DTOs ──────────────────────────────────────────────
 
