@@ -338,11 +338,12 @@ internal sealed class CustomDataSourceService : ICustomDataSourceService
                 fieldMapCheck.ErrorCode
             );
 
-        Result egressCheck = await ValidateEgressAllowedAsync(
-            broadcasterId,
-            request.EndpointUrl,
-            ct
-        );
+        // A feed that is off sends nothing, so it can be switched off after its host left the list.
+        Result egressCheck = request.IsEnabled switch
+        {
+            true => await ValidateEgressAllowedAsync(broadcasterId, request.EndpointUrl, ct),
+            false => Result.Success(),
+        };
         if (egressCheck.IsFailure)
             return Result<CustomDataSourceDto>.Failure(
                 egressCheck.ErrorMessage,
@@ -466,7 +467,7 @@ internal sealed class CustomDataSourceService : ICustomDataSourceService
         if (source is null)
             return Result.Failure("Custom data source not found.", "NOT_FOUND");
 
-        return await _ingest.IngestAsync(broadcasterId, source.Name, samplePayload, ct);
+        return await _ingest.IngestAsync(broadcasterId, source.Id, samplePayload, ct);
     }
 
     public async Task<Result<CustomDataSourceTestFetchDto>> TestFetchAsync(
@@ -713,17 +714,7 @@ internal sealed class CustomDataSourceService : ICustomDataSourceService
         )
             return Result.Success();
 
-        string host = endpoint.Host;
-        bool allowed = await EgressHostAllowlist.IsHostAllowedAsync(_db, broadcasterId, host, ct);
-
-        return allowed switch
-        {
-            true => Result.Success(),
-            false => Result.Failure(
-                $"The target host '{host}' is not in an enabled egress allowlist.",
-                "EGRESS_NOT_ALLOWED"
-            ),
-        };
+        return await EgressHostAllowlist.CheckAsync(_db, broadcasterId, endpoint.Host, ct);
     }
 
     /// <summary>

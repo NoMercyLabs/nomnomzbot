@@ -11,6 +11,7 @@
 
 using Microsoft.EntityFrameworkCore;
 using NomNomzBot.Application.Abstractions.Persistence;
+using NomNomzBot.Application.Common.Models;
 using NomNomzBot.Domain.Platform.Entities;
 
 namespace NomNomzBot.Infrastructure.Sandbox;
@@ -33,13 +34,38 @@ public static class EgressHostAllowlist
         Guid broadcasterId,
         string host,
         CancellationToken ct
+    ) => ListedFor(db, broadcasterId, host).AnyAsync(ct);
+
+    /// <summary>The id of the row that allows the host, or the refusal every sender records and shows.</summary>
+    public static async Task<Result<Guid>> CheckAsync(
+        IApplicationDbContext db,
+        Guid broadcasterId,
+        string host,
+        CancellationToken ct
+    )
+    {
+        Guid? rowId = await ListedFor(db, broadcasterId, host)
+            .Select(row => (Guid?)row.Id)
+            .FirstOrDefaultAsync(ct);
+
+        return rowId switch
+        {
+            { } id => Result.Success(id),
+            null => Result.Failure<Guid>(
+                $"The host '{host}' is not switched on in the approved hosts list.",
+                "EGRESS_NOT_ALLOWED"
+            ),
+        };
+    }
+
+    private static IQueryable<HttpEgressAllowlist> ListedFor(
+        IApplicationDbContext db,
+        Guid broadcasterId,
+        string host
     )
     {
         string wanted = host.ToLowerInvariant();
         return Listed(db)
-            .AnyAsync(
-                row => row.BroadcasterId == broadcasterId && row.Fqdn.ToLower() == wanted,
-                ct
-            );
+            .Where(row => row.BroadcasterId == broadcasterId && row.Fqdn.ToLower() == wanted);
     }
 }

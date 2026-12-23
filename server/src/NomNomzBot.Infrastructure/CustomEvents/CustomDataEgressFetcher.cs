@@ -10,9 +10,9 @@
 // -----------------------------------------------------------------------------
 
 using System.Text;
-using Microsoft.EntityFrameworkCore;
 using Microsoft.Extensions.Logging;
 using NomNomzBot.Application.Abstractions.Persistence;
+using NomNomzBot.Application.Common.Models;
 using NomNomzBot.Application.CustomEvents.Services;
 using NomNomzBot.Infrastructure.Sandbox;
 
@@ -57,27 +57,23 @@ internal sealed class CustomDataEgressFetcher : ICustomDataEgressFetcher
 
         // ── SSRF gate ──────────────────────────────────────────────────────────────────────────
         // The endpoint host is user-supplied, so it MUST match an enabled egress-allowlist row for this channel
-        // before any fetch. This mirrors the outbound-webhook Fqdn match (the single H.7 boundary); the
-        // EgressHttpClient adds resolve-then-pin + non-public-IP rejection as defense in depth.
-        string host = endpoint.Host;
-        bool allowed = await _db.HttpEgressAllowlists.AnyAsync(
-            a =>
-                a.BroadcasterId == broadcasterId
-                && a.Fqdn == host
-                && a.IsEnabled
-                && a.DeletedAt == null,
+        // before any fetch; the EgressHttpClient adds resolve-then-pin + non-public-IP rejection.
+        Result<Guid> approvedHost = await EgressHostAllowlist.CheckAsync(
+            _db,
+            broadcasterId,
+            endpoint.Host,
             ct
         );
-        if (!allowed)
+        if (approvedHost.IsFailure)
         {
             _logger.LogWarning(
-                "Custom data egress fetch on channel {Channel} targets non-allowlisted host '{Host}' — skipped (SSRF egress gate).",
+                "Custom data egress fetch on channel {Channel} skipped: {Reason}",
                 broadcasterId,
-                host
+                approvedHost.ErrorMessage
             );
             return CustomDataEgressFetchResult.Fail(
                 CustomDataEgressFetchOutcome.NotAllowlisted,
-                $"The target host '{host}' is not in an enabled egress allowlist."
+                approvedHost.ErrorMessage!
             );
         }
 

@@ -75,7 +75,7 @@ public sealed class CustomDataPushBridge : IEventHandler<InboundWebhookReceivedE
 
         Result ingested = await _ingest.IngestAsync(
             source.BroadcasterId,
-            source.Name,
+            source.Id,
             FlatPayloadUnflattener.Unflatten(record.Value.PayloadJson),
             cancellationToken
         );

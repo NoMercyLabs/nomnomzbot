@@ -171,13 +171,18 @@ public sealed class HttpEgressAllowlistService(IApplicationDbContext db, TimePro
             return Result.Failure("Host not found.", "NOT_FOUND");
 
         DateTime now = clock.GetUtcNow().UtcDateTime;
-        // The outbound dispatcher does not re-read the allowlist when it sends, so the endpoints that used this
-        // host are switched off here, in the same save, or they would keep delivering to a removed host.
+        // Every send checks the list, so nothing reaches the host either way. The endpoints are switched off in
+        // the same save so the page shows them as off, with the reason.
         List<OutboundWebhookEndpoint> dependents = await OutboundUsing(row).ToListAsync(ct);
+        // A host may be 253 characters and the column holds 255, so the longest names are cut.
+        string reason = string.Concat(
+            $"The host {row.Fqdn} was removed from the approved hosts.".Take(255)
+        );
         foreach (OutboundWebhookEndpoint endpoint in dependents)
         {
             endpoint.IsEnabled = false;
             endpoint.DisabledAt = now;
+            endpoint.DisabledReason = reason;
             endpoint.UpdatedAt = now;
         }
         row.DeletedAt = now;

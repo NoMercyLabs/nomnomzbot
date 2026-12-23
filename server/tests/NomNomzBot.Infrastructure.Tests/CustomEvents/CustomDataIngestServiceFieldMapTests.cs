@@ -70,11 +70,14 @@ public sealed class CustomDataIngestServiceFieldMapTests
     {
         (CustomDataIngestService sut, AuthDbContext db, IEventBus eventBus, ICacheService _) =
             Build();
-        await SeedSourceAsync(db, "{\"bpm\":\"$.data.heartRate\",\"zone\":\"$.data.zone\"}");
+        CustomDataSource source = await SeedSourceAsync(
+            db,
+            "{\"bpm\":\"$.data.heartRate\",\"zone\":\"$.data.zone\"}"
+        );
 
         Result result = await sut.IngestAsync(
             Broadcaster,
-            "heartrate",
+            source.Id,
             "{\"data\":{\"heartRate\":128,\"zone\":\"cardio\"}}"
         );
 
@@ -101,14 +104,14 @@ public sealed class CustomDataIngestServiceFieldMapTests
         (CustomDataIngestService sut, AuthDbContext db, IEventBus eventBus, ICacheService _) =
             Build();
         // "bpm" resolves; "missing" points at a path this payload never has.
-        await SeedSourceAsync(
+        CustomDataSource source = await SeedSourceAsync(
             db,
             "{\"bpm\":\"$.data.heartRate\",\"missing\":\"$.data.doesNotExist\"}"
         );
 
         Result result = await sut.IngestAsync(
             Broadcaster,
-            "heartrate",
+            source.Id,
             "{\"data\":{\"heartRate\":128}}"
         );
 

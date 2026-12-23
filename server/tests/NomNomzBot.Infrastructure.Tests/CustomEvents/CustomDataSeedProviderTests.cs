@@ -44,21 +44,20 @@ public sealed class CustomDataSeedProviderTests
 
     private async Task IngestAsync(string sourceName, string rawPayload)
     {
-        _db.CustomDataSources.Add(
-            new CustomDataSource
-            {
-                BroadcasterId = Broadcaster,
-                Name = sourceName,
-                DisplayName = sourceName,
-                SourceKind = "poll",
-                FieldMapJson = "{\"bpm\":\"$.data.heartRate\"}",
-                IsEnabled = true,
-            }
-        );
+        CustomDataSource source = new()
+        {
+            BroadcasterId = Broadcaster,
+            Name = sourceName,
+            DisplayName = sourceName,
+            SourceKind = "poll",
+            FieldMapJson = "{\"bpm\":\"$.data.heartRate\"}",
+            IsEnabled = true,
+        };
+        _db.CustomDataSources.Add(source);
         await _db.SaveChangesAsync();
 
         CustomDataIngestService ingest = new(_db, Substitute.For<IEventBus>(), _cache);
-        Result result = await ingest.IngestAsync(Broadcaster, sourceName, rawPayload);
+        Result result = await ingest.IngestAsync(Broadcaster, source.Id, rawPayload);
         result.IsSuccess.Should().BeTrue();
     }
 
