@@ -11,6 +11,7 @@
 
 using Microsoft.AspNetCore.Builder;
 using Microsoft.AspNetCore.Hosting;
+using Microsoft.AspNetCore.Routing;
 using Microsoft.AspNetCore.TestHost;
 using Microsoft.Data.Sqlite;
 using Microsoft.EntityFrameworkCore;
@@ -98,7 +99,9 @@ internal sealed class ActAsTestHost : IAsyncDisposable
 
     public static async Task<ActAsTestHost> StartAsync(
         Guid adminUserId,
-        Action<IServiceCollection>? configureServices = null
+        Action<IServiceCollection>? configureServices = null,
+        Action<IApplicationBuilder>? configurePipeline = null,
+        Action<IEndpointRouteBuilder>? mapEndpoints = null
     )
     {
         SqliteConnection connection = new("Data Source=:memory:");
@@ -137,11 +140,13 @@ internal sealed class ActAsTestHost : IAsyncDisposable
                 .Configure(app =>
                 {
                     app.UseRouting();
+                    configurePipeline?.Invoke(app);
                     app.UseApiIdentity();
                     app.UseEndpoints(endpoints =>
                     {
                         endpoints.MapControllers();
                         endpoints.MapApiHubs();
+                        mapEndpoints?.Invoke(endpoints);
                     });
                 })
         );

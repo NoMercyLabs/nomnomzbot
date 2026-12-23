@@ -27,7 +27,7 @@ namespace NomNomzBot.Api.AutomationStream;
 /// </summary>
 public static class AutomationStreamEndpoint
 {
-    public static void MapAutomationStream(this WebApplication app)
+    public static void MapAutomationStream(this IEndpointRouteBuilder app)
     {
         app.Map(
             "/automation/v1/stream",
