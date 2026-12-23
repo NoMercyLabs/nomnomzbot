@@ -196,7 +196,7 @@ public sealed class AutomationHistoryService(
                     new AutomationEventFrame(
                         "event",
                         descriptor.PublicName,
-                        principal.BroadcasterId.ToString("D"),
+                        OwnedIdCodec.Encode(principal.BroadcasterId),
                         new DateTimeOffset(DateTime.SpecifyKind(row.OccurredAt, DateTimeKind.Utc)),
                         descriptor.ProjectPayload(domainEvent)
                     )

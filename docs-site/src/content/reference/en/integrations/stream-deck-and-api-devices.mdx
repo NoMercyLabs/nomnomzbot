@@ -177,11 +177,11 @@ The new key keeps working, since revoking only ever touches the one key you chos
 2. Choose **Revoke key**.
 
 From then on, the bot refuses every new request and every new connection with that key, and a paired device has to pair again.
-Close the old tool as well.
-A tool that listens to events holds a connection open, and it can keep using that connection until it closes.
+A connection that a tool already holds open to listen to events is closed too.
 
 The row stays in the list as **Revoked**, without the buttons for revoking it or making a new secret.
 A revoked key cannot come back; make a new one instead.
+A key past its end day shows as **Expired** and has no button for a new secret; make a new key instead.
 
 ### Make a new secret for a key
 
@@ -195,7 +195,7 @@ The key keeps its name, its allowed actions and its end day, and only the secret
 3. Choose **Copy key**, paste the new key into your tool, and choose **I copied it**.
 
 The tool cannot connect again until it has the new key.
-A connection that was already open with the old key stays open until the tool closes it, just as after [revoking](#revoke-a-key).
+A connection that was already open with the old key is closed, just as after [revoking](#revoke-a-key).
 
 A Stream Deck plugin has nowhere to paste a new key, so revoke its key and pair it again instead.
 With Stream Deck running, the plugin notices the revoked key by itself, usually within 15 seconds, and opens **Connect your Stream Deck** again.

@@ -5,6 +5,7 @@
         "never": "Nooit",
         "prefixHint": "{prefix}...",
         "noExpiry": "Geen einddatum",
+        "expiredHint": "Een verlopen sleutel kan niet vernieuwd worden. Maak een nieuwe sleutel.",
         "pinned": "Start alleen {count} gekozen pipelines",
         "columns": {
           "name": "Sleutel",

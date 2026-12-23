@@ -28,20 +28,24 @@ namespace NomNomzBot.Infrastructure.AutomationApi.Stream;
 public sealed class AutomationEventBridgeHandler<TEvent> : IEventHandler<TEvent>
     where TEvent : DomainEventBase
 {
-    private static readonly JsonSerializerOptions WireJson = new(JsonSerializerDefaults.Web);
-
     private readonly IAutomationEventRegistry _events;
     private readonly IAutomationSessionRegistry _sessions;
+    private readonly IAutomationTokenAuthenticator _authenticator;
+    private readonly AutomationWireJson _wire;
     private readonly ILogger<AutomationEventBridgeHandler<TEvent>> _logger;
 
     public AutomationEventBridgeHandler(
         IAutomationEventRegistry events,
         IAutomationSessionRegistry sessions,
+        IAutomationTokenAuthenticator authenticator,
+        AutomationWireJson wire,
         ILogger<AutomationEventBridgeHandler<TEvent>> logger
     )
     {
         _events = events;
         _sessions = sessions;
+        _authenticator = authenticator;
+        _wire = wire;
         _logger = logger;
     }
 
@@ -66,18 +70,19 @@ public sealed class AutomationEventBridgeHandler<TEvent> : IEventHandler<TEvent>
             new AutomationEventFrame(
                 "event",
                 descriptor.PublicName,
-                @event.BroadcasterId.ToString("D"),
+                OwnedIdCodec.Encode(@event.BroadcasterId),
                 @event.OccurredAt,
                 descriptor.ProjectPayload(@event)
             ),
-            WireJson
+            _wire.Frames
         );
 
         foreach (AutomationSession session in targets)
         {
             try
             {
-                await session.SendAsync(frame, cancellationToken);
+                if (await _authenticator.EndUnlessValidAsync(session, cancellationToken))
+                    await session.SendAsync(frame, cancellationToken);
             }
             catch (Exception ex)
             {

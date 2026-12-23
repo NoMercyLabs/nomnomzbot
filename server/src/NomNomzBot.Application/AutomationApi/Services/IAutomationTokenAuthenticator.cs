@@ -25,4 +25,10 @@ public interface IAutomationTokenAuthenticator
         string presentedSecret,
         CancellationToken ct = default
     );
+
+    /// <summary>
+    /// Whether the key this caller signed in with is still usable: the token exists, is not revoked or expired,
+    /// and its secret was not replaced. A long-lived connection asks this again before it gives anything out.
+    /// </summary>
+    Task<bool> IsStillValidAsync(AutomationPrincipal principal, CancellationToken ct = default);
 }

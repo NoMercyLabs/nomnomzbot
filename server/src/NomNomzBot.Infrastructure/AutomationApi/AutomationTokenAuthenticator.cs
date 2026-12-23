@@ -75,7 +75,32 @@ public class AutomationTokenAuthenticator : IAutomationTokenAuthenticator
                 JsonSerializer.Deserialize<List<string>>(token.ScopesJson) ?? [],
                 token.GetAllowedTargets()
             )
+            {
+                Credential = new(hash),
+            }
         );
+    }
+
+    public async Task<bool> IsStillValidAsync(
+        AutomationPrincipal principal,
+        CancellationToken ct = default
+    )
+    {
+        if (principal.Credential is not { } credential)
+            return false;
+
+        DateTime now = _clock.GetUtcNow().UtcDateTime;
+        return await _db
+            .AutomationApiTokens.IgnoreQueryFilters()
+            .AnyAsync(
+                t =>
+                    t.Id == principal.TokenId
+                    && t.TokenHash == credential.Hash
+                    && t.DeletedAt == null
+                    && t.RevokedAt == null
+                    && (t.ExpiresAt == null || t.ExpiresAt > now),
+                ct
+            );
     }
 
     /// <summary>One uniform rejection — why a credential failed is never disclosed to the caller.</summary>

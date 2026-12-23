@@ -5,6 +5,7 @@
         "never": "Never",
         "prefixHint": "{prefix}...",
         "noExpiry": "No end date",
+        "expiredHint": "An expired key cannot be rotated. Make a new key.",
         "pinned": "Starts {count} chosen pipelines only",
         "columns": {
           "name": "Key",

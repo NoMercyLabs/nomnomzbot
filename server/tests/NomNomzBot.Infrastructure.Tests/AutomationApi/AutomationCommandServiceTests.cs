@@ -36,6 +36,7 @@ using NomNomzBot.Domain.Chat.Interfaces;
 using NomNomzBot.Domain.Commands.Enums;
 using NomNomzBot.Domain.Commands.ValueObjects;
 using NomNomzBot.Domain.Music.Interfaces;
+using NomNomzBot.Domain.Platform;
 using NomNomzBot.Infrastructure.AutomationApi;
 using NomNomzBot.Infrastructure.Commands;
 using NomNomzBot.Infrastructure.Platform.Security;
@@ -430,7 +431,10 @@ public sealed class AutomationCommandServiceTests
         run.InitialVariables["trigger.source"].Should().Be("automation");
         run.InitialVariables["automation.correlation_id"]
             .Should()
-            .Be(result.Value.ExecutionId.ToString(), "the caller and the pipeline share the id");
+            .Be(
+                OwnedIdCodec.Encode(result.Value.ExecutionId),
+                "the caller and the pipeline share the id"
+            );
     }
 
     [Fact]
@@ -498,7 +502,7 @@ public sealed class AutomationCommandServiceTests
         result.Value.Accepted.Should().BeTrue();
         result.Value.PipelineId.Should().BeNull("a template command is not a pipeline run");
         result.Value.Kind.Should().Be("command");
-        result.Value.TargetId.Should().Be(commandId.ToString());
+        result.Value.TargetId.Should().Be(OwnedIdCodec.Encode(commandId));
 
         await WaitForChatAsync(h, "resolved:hug {user}");
     }
@@ -581,7 +585,7 @@ public sealed class AutomationCommandServiceTests
         run.PipelineId.Should().Be(PipelineId);
         run.InitialVariables["automation.correlation_id"]
             .Should()
-            .Be(result.Value.ExecutionId.ToString());
+            .Be(OwnedIdCodec.Encode(result.Value.ExecutionId));
     }
 
     [Fact]
@@ -944,7 +948,7 @@ public sealed class AutomationCommandServiceTests
         context
             .Variables["automation.correlation_id"]
             .Should()
-            .Be(result.Value.ExecutionId.ToString());
+            .Be(OwnedIdCodec.Encode(result.Value.ExecutionId));
         h.Db.Pipelines.Should().BeEmpty("a key must not create a wrapper pipeline");
         await h
             .Engine.DidNotReceive()

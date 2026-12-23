@@ -15,8 +15,8 @@ namespace NomNomzBot.Application.AutomationApi.Services;
 
 /// <summary>
 /// One live automation WebSocket connection (automation-api.md §4.2/D9). Sessions are in-memory and
-/// per-node — the cluster-wide event bus means every node serves its own sockets. Subscription
-/// patterns match catalog wire names exactly, or by wildcard (<c>*</c>, <c>Custom.*</c>).
+/// per process. The event bus is per process too, so a key changed elsewhere is found by reading the token
+/// again. Subscription patterns match catalog wire names exactly, or by wildcard (<c>*</c>, <c>Custom.*</c>).
 /// </summary>
 public sealed class AutomationSession
 {
@@ -29,6 +29,9 @@ public sealed class AutomationSession
 
     /// <summary>Writes one text frame to the socket; the connection serializes concurrent sends.</summary>
     public required Func<string, CancellationToken, Task> SendAsync { get; init; }
+
+    /// <summary>Closes the socket because its key stopped being valid. Safe to call more than once.</summary>
+    public required Func<CancellationToken, Task> EndAsync { get; init; }
 
     public void Subscribe(IEnumerable<string> patterns)
     {
@@ -70,4 +73,7 @@ public interface IAutomationSessionRegistry
 
     /// <summary>Sessions whose subscription patterns match <paramref name="publicEventName"/> (scope/tenant filtering is the caller's).</summary>
     IReadOnlyCollection<AutomationSession> SubscribersOf(string publicEventName);
+
+    /// <summary>This process's sessions that signed in with a key of <paramref name="tokenId"/>.</summary>
+    IReadOnlyCollection<AutomationSession> HeldBy(Guid tokenId);
 }

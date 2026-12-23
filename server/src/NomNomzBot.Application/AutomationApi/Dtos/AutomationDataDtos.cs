@@ -29,6 +29,9 @@ public sealed record AutomationPrincipal(
     IReadOnlyList<BindingTarget>? AllowedTargets
 )
 {
+    /// <summary>Which secret signed this caller in, so a replaced secret can be told apart later.</summary>
+    public AutomationCredentialStamp? Credential { get; init; }
+
     /// <summary>
     /// Whether this token may invoke <paramref name="target"/>. No pinned list (null or empty) allows every target;
     /// otherwise the kind must match and so must the id (an action: its action type), ignoring case.
@@ -43,6 +46,18 @@ public sealed record AutomationPrincipal(
                 StringComparison.OrdinalIgnoreCase
             )
         );
+}
+
+/// <summary>The stored hash of one secret. It never prints, so a logged principal cannot carry it.</summary>
+public sealed record AutomationCredentialStamp(string Hash)
+{
+    public override string ToString() => "***";
+}
+
+/// <summary>The one version text of the automation API, given by REST info and by the stream hello.</summary>
+public static class AutomationApiVersion
+{
+    public const string Current = "1";
 }
 
 /// <summary>

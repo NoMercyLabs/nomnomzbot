@@ -101,14 +101,20 @@ function stateOf(token: AutomationToken): string {
           {{ day(token.expiresAt) || $t('dashboard.settings.apiDevices.noExpiry') }}
         </TableCell>
         <TableCell :label="$t('dashboard.settings.apiDevices.columns.state')">
-          <StatusBadge
-            :tone="toneOf(token)"
-            :label="$t(`dashboard.settings.apiDevices.state.${stateOf(token)}`)"
-          />
+          <div class="min-w-0">
+            <StatusBadge
+              :tone="toneOf(token)"
+              :label="$t(`dashboard.settings.apiDevices.state.${stateOf(token)}`)"
+            />
+            <span v-if="stateOf(token) === 'expired'" class="block text-sm text-muted-foreground">
+              {{ $t('dashboard.settings.apiDevices.expiredHint') }}
+            </span>
+          </div>
         </TableCell>
         <TableCell v-if="can('automation:tokens:write')" stack="actions">
           <div v-if="stateOf(token) !== 'revoked'" class="flex justify-end gap-1">
             <Button
+              v-if="stateOf(token) === 'active'"
               data-rotate
               variant="ghost"
               size="icon"

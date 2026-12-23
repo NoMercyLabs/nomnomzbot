@@ -205,10 +205,7 @@ public sealed class AutomationApiTokenServiceTests
         row.ScopesJson.Should().Contain("invoke").And.Contain("read");
 
         // Nothing retrievable later carries the secret — the list DTO has only the display prefix.
-        Result<PagedList<AutomationTokenDto>> list = await sut.ListAsync(
-            Channel,
-            new(1, 25, null, null)
-        );
+        Result<PagedList<AutomationTokenDto>> list = await sut.ListAsync(Channel, new());
         list.Value.Items.Single().TokenPrefix.Should().Be(secret[..12]);
 
         AutomationTokenIssuedEvent issued = bus
@@ -223,12 +220,12 @@ public sealed class AutomationApiTokenServiceTests
     public async Task Create_rejects_a_duplicate_name_and_an_unknown_scope()
     {
         (AutomationApiTokenService sut, AutomationTestDbContext db, _, _) = Build();
-        await sut.CreateAsync(Channel, Creator, Request("deck"), CancellationToken.None);
+        await sut.CreateAsync(Channel, Creator, Request(), CancellationToken.None);
 
         Result<IssuedAutomationTokenDto> dup = await sut.CreateAsync(
             Channel,
             Creator,
-            Request("deck"),
+            Request(),
             CancellationToken.None
         );
         dup.IsFailure.Should().BeTrue();
@@ -373,10 +370,7 @@ public sealed class AutomationApiTokenServiceTests
         );
 
         // Another channel neither lists it nor may revoke it.
-        Result<PagedList<AutomationTokenDto>> otherList = await sut.ListAsync(
-            otherChannel,
-            new(1, 25, null, null)
-        );
+        Result<PagedList<AutomationTokenDto>> otherList = await sut.ListAsync(otherChannel, new());
         otherList.Value.TotalCount.Should().Be(0);
         Result<bool> foreignRevoke = await sut.RevokeAsync(
             otherChannel,
