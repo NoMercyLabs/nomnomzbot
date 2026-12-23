@@ -9,10 +9,16 @@
 //  SPDX-License-Identifier: PolyForm-Noncommercial-1.0.0
 // -----------------------------------------------------------------------------
 
+using System.Net;
+using System.Net.Http.Headers;
+using System.Net.Http.Json;
+using System.Text.Json.Nodes;
+using FluentAssertions;
 using Microsoft.Extensions.DependencyInjection;
 using Microsoft.Extensions.Time.Testing;
 using NomNomzBot.Api.Tests.Authentication;
 using NomNomzBot.Application.Common.Interfaces.Crypto;
+using NomNomzBot.Application.Identity.Dtos;
 using NomNomzBot.Application.Obs.Services;
 using NomNomzBot.Domain.Identity.Entities;
 using NomNomzBot.Domain.Identity.Enums;
@@ -33,6 +39,7 @@ public sealed class LiveAccessHost : IAsyncDisposable
     public static readonly Guid Second = Guid.Parse("0192c000-0000-7000-8000-000000000c01");
     public static readonly Guid SecondChannel = Guid.Parse("0192c000-0000-7000-8000-000000000c02");
     public static readonly Guid Moderator = Guid.Parse("0192c000-0000-7000-8000-000000000d01");
+    public static readonly Guid SupportGrant = Guid.Parse("0192c000-0000-7000-8000-00000000e001");
 
     private LiveAccessHost(ActAsTestHost host, FakeTimeProvider time)
     {
@@ -68,6 +75,55 @@ public sealed class LiveAccessHost : IAsyncDisposable
         HubTestClient.ConnectAsync(Host.Server, "/hubs/dashboard", token);
 
     public ValueTask DisposeAsync() => Host.DisposeAsync();
+
+    /// <summary>Gives the platform admin a support grant on <see cref="OwnerChannel"/>.</summary>
+    public Task GrantSupportAccessAsync() =>
+        Host.SeedAsync(db =>
+        {
+            IamRole support = new() { Name = "platform-support", IsSystem = true };
+            db.IamRoles.Add(support);
+            db.IamPrincipals.Add(
+                new()
+                {
+                    Id = ActAsTestHost.AdminPrincipalId,
+                    UserId = Admin,
+                    Name = "platform_admin",
+                    IsActive = true,
+                }
+            );
+            db.IamRoleAssignments.Add(
+                new()
+                {
+                    Id = SupportGrant,
+                    PrincipalId = ActAsTestHost.AdminPrincipalId,
+                    RoleId = support.Id,
+                    ScopeChannelId = OwnerChannel,
+                    ExpiresAt = DateTime.UtcNow.AddHours(4),
+                    Reason = "support ticket",
+                }
+            );
+            return Task.CompletedTask;
+        });
+
+    /// <summary>The admin's act-as token for <see cref="Owner"/>, minted by the real endpoint.</summary>
+    public async Task<string> ActAsOwnerTokenAsync()
+    {
+        using HttpRequestMessage request = new(
+            HttpMethod.Post,
+            $"/api/v1/admin/users/{Owner}/impersonate"
+        );
+        request.Headers.Authorization = new AuthenticationHeaderValue(
+            "Bearer",
+            await TokenAsync(Admin, AdminChannel)
+        );
+        request.Content = JsonContent.Create(
+            new ImpersonateUserRequest(SupportGrant, "support ticket")
+        );
+        HttpResponseMessage response = await Host.Client.SendAsync(request);
+        string body = await response.Content.ReadAsStringAsync();
+        response.StatusCode.Should().Be(HttpStatusCode.OK, body);
+        return JsonNode.Parse(body)!["data"]!["accessToken"]!.GetValue<string>();
+    }
 
     private static async Task SeedAsync(AppDbContext db)
     {
