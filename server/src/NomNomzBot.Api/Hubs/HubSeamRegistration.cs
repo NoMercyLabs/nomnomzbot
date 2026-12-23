@@ -12,6 +12,7 @@
 using Microsoft.Extensions.DependencyInjection.Extensions;
 using NomNomzBot.Api.Hubs.Broadcasters;
 using NomNomzBot.Api.Hubs.Overlay;
+using NomNomzBot.Application.Abstractions.Eventing;
 using NomNomzBot.Application.Chat.Services;
 using NomNomzBot.Application.Commands.Services;
 using NomNomzBot.Application.Contracts.EventStore;
@@ -76,12 +77,7 @@ public static class HubSeamRegistration
         services.Replace(
             ServiceDescriptor.Scoped<IOverlayRetractionNotifier, OverlayRetractionNotifierAdapter>()
         );
-        services.Replace(
-            ServiceDescriptor.Scoped<
-                NomNomzBot.Application.Abstractions.Eventing.IRealTimeNotifier,
-                RealTimeNotifierAdapter
-            >()
-        );
+        services.Replace(ServiceDescriptor.Scoped<IRealTimeNotifier, RealTimeNotifierAdapter>());
         services.Replace(ServiceDescriptor.Scoped<IOverlayEventFeed, OverlayEventFeedAdapter>());
         services.Replace(ServiceDescriptor.Scoped<IChatOverlayLineSender, ChatOverlayLineSender>());
         services.Replace(
