@@ -10,8 +10,8 @@
 // -----------------------------------------------------------------------------
 
 // On Twitch a sub, a gift, a raid and a cheer arrive twice: as a chat line (a notice, or the cheer message)
-// and as a channel event. The chat line is stored and comes back after a reload, so it wins; the channel
-// event line stays only where no chat line tells the same thing (Kick, YouTube).
+// and as a channel event. The chat line says more, so it wins; the channel event line stays only where no
+// chat line tells the same thing (Kick, YouTube). The server's history keeps the same rule (ChatEventTwins.cs).
 import type { ChatLine } from '@/api/chat';
 import { lookup } from '@/lib/array';
 
@@ -43,9 +43,16 @@ function closeInTime(first: ChatLine, second: ChatLine): boolean {
   return gap <= twinWindowMs;
 }
 
+// The event of an anonymous gifter or cheerer names nobody; its chat line stands on Twitch's own stand-in
+// accounts (ananonymousgifter, ananonymouscheerer).
+function isSamePerson(eventLine: ChatLine, chatLine: ChatLine): boolean {
+  return eventLine.userId === chatLine.userId ||
+    (eventLine.userId === '' && chatLine.username.toLowerCase().startsWith('ananonymous'));
+}
+
 function areTwins(eventLine: ChatLine, chatLine: ChatLine): boolean {
   return eventLine.event !== undefined &&
-    eventLine.userId === chatLine.userId &&
+    isSamePerson(eventLine, chatLine) &&
     eventLine.event.type === twinType(chatLine) &&
     closeInTime(eventLine, chatLine);
 }

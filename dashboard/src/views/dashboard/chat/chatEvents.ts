@@ -30,6 +30,7 @@ import type { LineTone } from './lineTone';
 export type EventLevel = 'quiet' | 'clear' | 'loud';
 
 export const eventGroups = [
+  'stream',
   'raids',
   'hypeTrain',
   'subs',
@@ -38,6 +39,7 @@ export const eventGroups = [
   'follows',
   'shoutouts',
   'polls',
+  'goals',
   'roles',
   'adBreaks',
   'milestones',
@@ -55,6 +57,18 @@ type EventKindSpec = {
 };
 
 const eventKinds = {
+  streamOnline: {
+    group: 'stream',
+    level: 'clear',
+    tone: 'primary',
+    icon: activityIcon('stream.online'),
+  },
+  streamOffline: {
+    group: 'stream',
+    level: 'quiet',
+    tone: 'neutral',
+    icon: activityIcon('stream.offline'),
+  },
   raid: {
     group: 'raids',
     level: 'loud',
@@ -195,6 +209,30 @@ const eventKinds = {
     tone: 'neutral',
     icon: activityIcon('channel.prediction.end'),
   },
+  goalBegin: {
+    group: 'goals',
+    level: 'quiet',
+    tone: 'neutral',
+    icon: activityIcon('channel.goal.begin'),
+  },
+  goalEnd: {
+    group: 'goals',
+    level: 'clear',
+    tone: 'success',
+    icon: activityIcon('channel.goal.end'),
+  },
+  charityStart: {
+    group: 'goals',
+    level: 'clear',
+    tone: 'success',
+    icon: activityIcon('channel.charity_campaign.start'),
+  },
+  charityStop: {
+    group: 'goals',
+    level: 'quiet',
+    tone: 'neutral',
+    icon: activityIcon('channel.charity_campaign.stop'),
+  },
   moderatorAdded: {
     group: 'roles',
     level: 'quiet',
@@ -288,10 +326,17 @@ const channelEventKinds = {
   moderator_removed: 'moderatorRemoved',
   vip_added: 'vipAdded',
   vip_removed: 'vipRemoved',
+  stream_online: 'streamOnline',
+  stream_offline: 'streamOffline',
+  goal_begin: 'goalBegin',
+  goal_end: 'goalEnd',
+  charity_start: 'charityStart',
+  charity_stop: 'charityStop',
 } as const satisfies Record<string, EventKind>;
 
 // An amount set apart on the line, each with its own words: 12 months, 500 Bits, 30 viewers.
-export type EventAmountKey = 'viewers' | 'bits' | 'tier' | 'months' | 'gifts' | 'level' | 'seconds';
+export type EventAmountKey =
+  'viewers' | 'bits' | 'tier' | 'months' | 'gifts' | 'level' | 'seconds' | 'target' | 'reached';
 
 export type EventAmount = { key: EventAmountKey; value: number | string };
 
@@ -302,7 +347,7 @@ export type ChatEvent = {
   tone: LineTone;
   icon: Component;
   amounts: readonly EventAmount[];
-  // A poll's or a prediction's question.
+  // A poll's or a prediction's question, a stream's title, the name of a goal or a charity.
   title: string | null;
   // Who got a gifted sub.
   recipient: string | null;
@@ -356,6 +401,12 @@ function amountsOf(kind: EventKind, line: ChatLine) {
 
   if (kind === 'adBreak')
     return amount('seconds', facts?.amount);
+
+  if (kind === 'goalBegin')
+    return amount('target', facts?.amount);
+
+  if (kind === 'goalEnd')
+    return amount('reached', facts?.amount);
 
   const tier = amount('tier', facts?.tier ?? tierOf(line.subTier ?? undefined));
 

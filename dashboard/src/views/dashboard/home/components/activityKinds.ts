@@ -17,13 +17,16 @@ import BirthdayCake from '~icons/nnz/birthday-cake';
 import ChatBubble from '~icons/nnz/chat-bubble';
 import Diamond from '~icons/nnz/diamond';
 import Fire from '~icons/nnz/fire';
+import Flag from '~icons/nnz/flag';
 import GiftCard from '~icons/nnz/gift-card';
 import Hammer from '~icons/nnz/hammer';
 import HeartBroken from '~icons/nnz/heart-broken';
+import LiveStream from '~icons/nnz/live-stream';
 import Megaphone from '~icons/nnz/megaphone';
 import Moderator from '~icons/nnz/moderator';
 import PaperPlaneSend from '~icons/nnz/paper-plane-send';
 import PresentationChart from '~icons/nnz/presentation-chart';
+import RightHandGiveLove from '~icons/nnz/right-hand-give-love';
 import Rocket from '~icons/nnz/rocket';
 import Star from '~icons/nnz/star';
 import SwordsCrossing from '~icons/nnz/swords-crossing';
@@ -243,6 +246,25 @@ const KINDS: Record<string, ActivityKind> = {
   'channel.prediction.lock': { icon: Trophy, label: 'channel_prediction_lock' },
   'channel.prediction.end': { icon: Trophy, label: 'channel_prediction_end' },
   'channel.ad_break.begin': { icon: Timer, label: 'channel_ad_break_begin' },
+  'channel.hype_train.progress': { icon: Rocket, label: 'channel_hype_train_progress' },
+  'channel.channel_points_automatic_reward_redemption.add': {
+    icon: Ticket,
+    label: 'channel_redemption',
+  },
+  'channel.power_up': { icon: Ticket, label: 'channel_power_up' },
+  'channel.custom_power_up_redemption.add': { icon: Ticket, label: 'channel_power_up' },
+  'stream.online': { icon: LiveStream, label: 'stream_online' },
+  'stream.offline': { icon: LiveStream, label: 'stream_offline' },
+  'channel.goal.begin': { icon: Flag, label: 'channel_goal_begin' },
+  'channel.goal.end': { icon: Flag, label: 'channel_goal_end' },
+  'channel.charity_campaign.start': {
+    icon: RightHandGiveLove,
+    label: 'channel_charity_campaign_start',
+  },
+  'channel.charity_campaign.stop': {
+    icon: RightHandGiveLove,
+    label: 'channel_charity_campaign_stop',
+  },
   'engagement.first_time_chatter': { icon: ChatBubble, label: 'engagement_first_time_chatter' },
   'engagement.returning_chatter': { icon: Wave, label: 'engagement_returning_chatter' },
   'engagement.watch_streak': { icon: Fire, label: 'engagement_watch_streak' },

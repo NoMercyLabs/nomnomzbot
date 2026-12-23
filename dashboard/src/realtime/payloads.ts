@@ -74,6 +74,9 @@ export type ChannelEventPayload = {
   userDisplayName: string | null;
   data: JsonValue;
   timestamp: string;
+  // The id the stored event has; a push that stands for no single event has none.
+  eventId?: string | null;
+  provider?: string | null;
 };
 
 // Hubs/Broadcasters/AdminHubStatusPublisher.cs: the anonymous { System, Stats } snapshot (IAdminClient.ReceiveSystemStatus).

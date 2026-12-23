@@ -167,6 +167,51 @@ describe('channel events in the chat feed', () => {
     ]);
   });
 
+  it('an event the server stored takes the stored id and its own platform', async () => {
+    const [queries, connection] = await started([]);
+
+    connection.receive('ChannelEvent', {
+      ...channelEvent('stream_online', { title: 'Late night coding' }, '2026-12-22T20:00:00Z'),
+      eventId: 'row-1',
+      provider: 'kick',
+    });
+
+    expect(lineAt(queries, 'event:row-1')).toMatchObject({
+      provider: 'kick',
+      event: { type: 'stream_online', title: 'Late night coding' },
+    });
+  });
+
+  it('an event the history already gave adds no second line', async () => {
+    const stored = chatAt('event:row-1', '2026-12-22T20:00:00Z', { kind: 'event' });
+    const [queries, connection] = await started([stored]);
+
+    connection.receive('ChannelEvent', {
+      ...channelEvent('follow', { displayName: 'NewFan' }, '2026-12-22T20:00:00Z'),
+      eventId: 'row-1',
+    });
+
+    expect(ids(queries)).toEqual(['event:row-1']);
+  });
+
+  it('an anonymous gift already told by its chat notice adds no second line', async () => {
+    const notice = chatAt('notice:g1', '2026-12-22T20:01:00Z', {
+      kind: 'notice',
+      noticeType: 'community_sub_gift',
+      userId: '274598607',
+      username: 'ananonymousgifter',
+    });
+    const [queries, connection] = await started([notice]);
+
+    connection.receive('ChannelEvent', {
+      ...channelEvent('gift', { count: 5 }, '2026-12-22T20:01:01Z'),
+      userId: null,
+      userDisplayName: null,
+    });
+
+    expect(ids(queries)).toEqual(['notice:g1']);
+  });
+
   it('a moderation event draws no event line', async () => {
     const [queries, connection] = await started([]);
 

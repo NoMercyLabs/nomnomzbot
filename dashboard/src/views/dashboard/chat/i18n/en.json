@@ -358,6 +358,8 @@
           "show": "Show events in chat",
           "showHelp": "Raids, Twitch subs, cheers and other events stand out in the chat, the biggest the most.",
           "group": {
+            "stream": "Stream start and end",
+            "goals": "Goals and charity campaigns",
             "raids": "Raids",
             "hypeTrain": "Hype trains",
             "subs": "Twitch subs and gift subs",
@@ -372,6 +374,12 @@
           }
         },
         "kind": {
+          "streamOnline": "Stream started",
+          "streamOffline": "Stream ended",
+          "goalBegin": "Goal started",
+          "goalEnd": "Goal ended",
+          "charityStart": "Charity campaign started",
+          "charityStop": "Charity campaign ended",
           "raid": "Raid",
           "unraid": "Raid canceled",
           "hypeTrainBegin": "Hype train started",
@@ -405,6 +413,7 @@
           "giftedDrops": "Gifted Drops"
         },
         "verb": {
+          "streamOffline": "The stream is offline",
           "raid": "raided with",
           "giftBomb": "gifted",
           "subGift": "gifted a Twitch sub to",
@@ -426,6 +435,8 @@
           "gifts": "{count} Twitch sub | {count} Twitch subs",
           "months": "{count} month | {count} months",
           "level": "level {count} | level {count}",
+          "target": "target {count} | target {count}",
+          "reached": "reached {count} | reached {count}",
           "tier": "Tier {tier}"
         }
       },

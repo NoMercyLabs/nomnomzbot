@@ -105,6 +105,87 @@ describe('useChatHistory', () => {
     ]);
   });
 
+  it('gives a stored event back as a full event line, with the fields the server left out empty', async () => {
+    const stored = {
+      ...line('event:row-1'),
+      kind: 'event',
+      event: { type: 'raid', amount: 40 },
+    };
+
+    http.GET.mockResolvedValue({ data: { data: [stored] }, response: ok });
+    const { queries } = mount(() => useChatHistory(channel));
+
+    await settle();
+
+    const [first] = queries.getQueryData<ChatLine[]>(chatKey(channel)) ?? [];
+
+    expect(first?.event).toEqual({
+      type: 'raid',
+      amount: 40,
+      title: null,
+      tier: null,
+      months: null,
+    });
+  });
+
+  it('gives a stored redemption back with its reward and cost', async () => {
+    const redemption = {
+      kind: 'automatic_reward',
+      title: 'Highlight',
+      cost: 200,
+      costUnit: 'channel_points',
+    };
+
+    http.GET.mockResolvedValue({
+      data: { data: [{ ...line('redemption:r1'), redemption }] },
+      response: ok,
+    });
+
+    const { queries } = mount(() => useChatHistory(channel));
+
+    await settle();
+
+    const [first] = queries.getQueryData<ChatLine[]>(chatKey(channel)) ?? [];
+
+    expect(first?.redemption).toEqual(redemption);
+  });
+
+  it('drops a live event line when the history holds the chat notice that tells it', async () => {
+    let finish: (answer: Answer) => void = () => {};
+
+    http.GET.mockReturnValue(new Promise<Answer>((done) => (finish = done)));
+    const { queries } = mount(() => useChatHistory(channel));
+    const raider = { userId: 'u9', username: 'raider' };
+    const live = {
+      ...line('event:row-1'),
+      ...raider,
+      kind: 'event',
+      event: {
+        type: 'raid',
+        amount: 40,
+        title: null,
+        tier: null,
+        months: null,
+      },
+    } as const satisfies ChatLine;
+
+    await settle();
+    queries.setQueryData<ChatLine[]>(chatKey(channel), [live]);
+
+    const notice = {
+      ...line('notice:r1'),
+      ...raider,
+      kind: 'notice',
+      noticeType: 'raid',
+    };
+
+    finish({ data: { data: [notice] }, response: ok });
+    await settle();
+
+    expect(queries.getQueryData<ChatLine[]>(chatKey(channel))?.map((entry) => entry.id))
+      .toEqual(['notice:r1']);
+  });
+
   // Owner 2026-10-14: "where do these come from? they are not from now". After a restart the history came
   // back as the newest lines only; older cached lines were appended under today's chat.
   it('puts older cached lines above a refetched history, never under it', async () => {

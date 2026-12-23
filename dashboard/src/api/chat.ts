@@ -22,9 +22,11 @@ import {
 import { computed, toValue, type MaybeRefOrGetter } from 'vue';
 
 import { merge } from '@/lib/array';
+import { hasChatTwin } from '@/realtime/eventTwins';
 import type { ChatMessagePayload, CommandOutcome } from '@/realtime/payloads';
 
 import { confirmSent, isAwaitingCopy } from './chatSent';
+import { storedLines } from './chatStored';
 import { client } from './client';
 import { failed, type ApiOperation } from './errors';
 import type { components, paths } from './schema';
@@ -43,7 +45,7 @@ export type ChatLineRemoval = 'deleted' | 'purged' | 'timeout' | 'banned' | 'cle
 export type ChatLineMark = { removed: ChatLineRemoval; timeoutSeconds?: number };
 
 // A redemption shown as a chat line: a custom reward, an automatic reward or a Power-up, with what it cost.
-// It is built from a live hub event, so a line from the stored history never carries one.
+// A live hub event and the stored history give the same line.
 export type ChatLineRedemption = {
   redemption: {
     kind: 'reward' | 'automatic_reward' | 'custom_power_up' | 'power_up';
@@ -53,8 +55,8 @@ export type ChatLineRedemption = {
   };
 };
 
-// A channel event the hub pushed (a follow, a hype train, a poll), shown as a chat line. It is built from a
-// live hub event, so a line from the stored history never carries one.
+// A channel event (a follow, a hype train, a poll) shown as a chat line. A live hub event and the stored
+// history give the same line.
 export type ChatLineEvent = {
   event: {
     type: string;
@@ -96,7 +98,7 @@ export type ChatLineUnconfirmed = { unconfirmed: { messageId: string | null } };
 export type ChatLineCommand = { command: { outcome: CommandOutcome | null; replies: ChatLine[] } };
 
 export type ChatLine =
-  Omit<ChatMessagePayload, 'kind' | 'removed'> &
+  Omit<ChatMessagePayload, 'kind' | 'removed' | 'event' | 'redemption'> &
   Partial<Pick<ChatMessagePayload, 'kind' | 'removed'>> &
   Partial<Pick<ChatLineMark, 'timeoutSeconds'>> &
   Partial<ChatLineRedemption> &
@@ -140,9 +142,11 @@ function ensureOk(response: Response, what: ApiOperation, error: unknown): void 
 // Lines that arrived live while the history call ran stay; the history wins on a shared id. Every line takes
 // its place by time: a refetch after a restart keeps older cached lines too, and those belong above, not
 // under today's chat (owner 2026-10-14: "where do these come from? they are not from now").
+// A live event line goes when the history holds the chat line that tells the same event.
 function mergeHistory(history: ChatLine[], live: ChatLine[] | undefined): ChatLine[] {
   const known = new Set<string>(history.map((line) => line.id));
-  const fresh: ChatLine[] = (live ?? []).filter((line) => !known.has(line.id));
+  const fresh: ChatLine[] = (live ?? []).filter((line) =>
+    !known.has(line.id) && !hasChatTwin(history, line));
   const joined = merge(history, fresh);
   const confirmed = fresh.some(isAwaitingCopy)
     ? history.reduce<readonly ChatLine[]>((lines, line) =>
@@ -164,7 +168,7 @@ async function readChatHistory(queries: QueryClient, id: string): Promise<ChatLi
 
   const live = queries.getQueryData<ChatLine[]>(chatKey(id));
 
-  return mergeHistory(data?.data ?? [], live);
+  return mergeHistory(storedLines(data?.data), live);
 }
 
 // The realtime layer keeps this entry current, so it never goes stale by age; a prefetch fills it once.
@@ -216,7 +220,7 @@ async function readChatThread(
 
   ensureOk(response, 'chat thread', error);
 
-  return data?.data ?? [];
+  return storedLines(data?.data);
 }
 
 export function useChatThread(
@@ -337,7 +341,7 @@ async function readViewerChat(queries: QueryClient, id: string): Promise<ChatLin
 
   const live = queries.getQueryData<ChatLine[]>(viewerChatKey(id));
 
-  return mergeHistory(data?.data ?? [], live);
+  return mergeHistory(storedLines(data?.data), live);
 }
 
 export function useViewerChatHistory(
@@ -428,7 +432,7 @@ async function readSearchPage(
   ensureOk(response, 'chat search', error);
 
   return {
-    messages: (data?.data?.messages ?? []) as ChatLine[],
+    messages: storedLines(data?.data?.messages),
     nextCursor: data?.data?.nextCursor ?? null,
   };
 }
@@ -474,7 +478,7 @@ async function readUserChatPage(
   ensureOk(response, 'user chat', error);
 
   return {
-    messages: (data?.data?.messages ?? []) as ChatLine[],
+    messages: storedLines(data?.data?.messages),
     nextCursor: data?.data?.nextCursor ?? null,
   };
 }
