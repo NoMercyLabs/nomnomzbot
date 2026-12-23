@@ -156,6 +156,16 @@ public sealed class OverlayImagesTests : IDisposable
     }
 
     [Fact]
+    public async Task A_page_of_any_origin_may_read_the_picture()
+    {
+        (OverlayImagesController controller, CountingHandler _) = Build(_ => Ok(Png(300)));
+
+        await controller.Get(Cdn, 64, CancellationToken.None);
+
+        controller.Response.Headers.AccessControlAllowOrigin.ToString().Should().Be("*");
+    }
+
+    [Fact]
     public async Task The_response_is_cacheable_for_a_year_with_an_etag_and_a_matching_etag_gets_304()
     {
         (OverlayImagesController controller, CountingHandler handler) = Build(_ => Ok(Png(300)));

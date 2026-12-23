@@ -103,6 +103,27 @@ public sealed class EditorPreviewSdkTests
             .Be("followers,chat");
     }
 
+    [Fact]
+    public void Stream_stats_in_the_preview_answer_every_metric_when_none_is_named()
+    {
+        Engine preview = Preview();
+        preview.Execute(
+            """
+            window.WIDGET_PREVIEW_STATS = {
+              stream: { id: "test-stream", startedAt: "2026-10-20T10:00:00Z", game: "Sample game" },
+              followers: 3,
+              commandsRun: { total: 55, top: [] },
+            };
+            var stats = null;
+            NomNomz.data.streamStats({ metrics: [] }).then(function (s) { stats = s; });
+            """
+        );
+
+        Text(preview, "stats.stream.game").Should().Be("Sample game");
+        Text(preview, "stats.followers").Should().Be("3");
+        Text(preview, "stats.commandsRun.total").Should().Be("55");
+    }
+
     // Stoney 2026-12-06: defineSettings is both the form and the typed values, "basically how vue prop definitions
     // work" — so the object it returns stays current when the dashboard changes a setting, like a prop does.
     [Fact]

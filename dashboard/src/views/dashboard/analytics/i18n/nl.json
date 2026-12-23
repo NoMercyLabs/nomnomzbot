@@ -100,6 +100,7 @@
         "page": "Pagina {current} van {pages}",
         "save": "Opslaan als PNG",
         "failed": "De PNG kon niet worden gemaakt. Probeer het opnieuw.",
+        "previewFailed": "Je recap-overlay kon niet worden getekend",
         "close": "Sluiten",
         "details": {
           "noOverlay": "Dit kanaal heeft geen terugblik-overlay geïnstalleerd, dus hier staan de details van deze stream. Installeer de terugblik-overlay om een plaatje te krijgen dat je kunt opslaan.",

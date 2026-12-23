@@ -313,12 +313,14 @@
   }
   function storage(key) { return readData("storage", key, null); }
   // The editor injects the server's sample of a stream's numbers (WIDGET_PREVIEW_STATS, the raid_recap.show sample), so a
-  // preview shows the same filled stream the live gallery does. Like the live read, it answers only the metrics asked for.
+  // preview shows the same filled stream the live gallery does. Like the live read, it answers only the metrics asked for,
+  // and every metric when none is named.
   function streamStats(options) {
     var metrics = options && options.metrics ? options.metrics : [];
     var sample = window.WIDGET_PREVIEW_STATS;
     var answer = { stream: (sample && sample.stream) || FIXTURE_STREAM_WINDOW };
-    metrics.forEach(function (key) { if (sample && sample[key] != null) answer[key] = sample[key]; });
+    var wanted = metrics.length ? metrics : Object.keys(sample || {});
+    wanted.forEach(function (key) { if (sample && sample[key] != null) answer[key] = sample[key]; });
     return readData("streamStats", metrics.join(","), answer);
   }
   // The same real pack files as /overlay/sdk.js. This frame has no address of its own, so paths start from its base

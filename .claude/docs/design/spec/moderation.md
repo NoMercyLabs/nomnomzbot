@@ -415,7 +415,8 @@ Decision (Stoney, 2026-11-02, owner-words.md): the default is a general rolling 
 - A fixed header: avatar (if any), title, channel name, date, time live.
 - One column of sections that rolls upward and loops. A section with no data is gone. Order: top chatters, subscriptions (gifters with counts, then self-subscribers), new followers, raids in, redemptions, song requests, bits, top commands, hype train line (only if a train ended), thank-you line.
 - `rollSeconds` default 40, held between 10 and 300. A short list still rolls with a gap before the loop.
-- `prefers-reduced-motion` stops the roll. `roll` off holds the top still (dashboard preview and PNG use this).
+- `prefers-reduced-motion` stops the roll. `roll` off holds the top still.
+- The saved picture (Analytics, Recaps; Stoney, 2026-12-23) is drawn from the channel's own recap widget, in its own saved code, at the size of the stream. The built-in widget draws its cards instead of the rolling list there: rows of four on a wide picture, rows of two on a tall one. A list that does not fit says how many more there are.
 - Neutral dark background, white text, no cards. One accent color on one line (time live). Avatar is a circle. No buttons.
 
 #### 4.2 Settings

@@ -81,6 +81,8 @@ public class OverlayImagesController : BaseController
         OptimizedImage image = result.Value;
         Response.Headers.CacheControl = ImmutableForAYear;
         Response.Headers.ETag = image.ETag;
+        // Public pictures: a sandboxed overlay preview has no origin of its own and must read them to save a still.
+        Response.Headers.AccessControlAllowOrigin = "*";
         if (Request.Headers.IfNoneMatch.Contains(image.ETag))
             return StatusCode(StatusCodes.Status304NotModified);
 

@@ -23,12 +23,13 @@ import { merge } from '@/lib/array';
 import AnalyticsRecaps from '../AnalyticsRecaps.vue';
 import en from '../i18n/en.json';
 import { pngSize } from '../recapExport';
+import { frameDocument, listensFor, pngOf, recapFrame, says } from './recapFrameFake';
 
 type Options = { params?: { path?: Record<string, unknown>; query?: Record<string, unknown> } };
-type CaptureOptions = {
+type CaptureRequest = {
+  id: string;
   width: number;
   height: number;
-  pixelRatio: number;
 };
 
 const queries: Array<Record<string, unknown> | undefined> = [];
@@ -100,6 +101,18 @@ vi.mock('@/api/client', () => ({
       if (path.endsWith('/widgets'))
         return { data: { data: widgets, hasMore: false }, response: { ok: true, status: 200 } };
 
+      const widgetId = options?.params?.path?.widgetId;
+
+      if (path.endsWith('/project')) {
+        return {
+          data: { data: { files: { 'index.vue': '' }, manifest: { entry: 'index.vue', dependencies: {} } } },
+          response: { ok: true, status: 200 },
+        };
+      }
+
+      if (path.endsWith('/build'))
+        return { data: `/* the saved build of ${widgetId} */`, response: { ok: true, status: 200 } };
+
       queries.push(options?.params?.query);
 
       return {
@@ -125,23 +138,17 @@ vi.mock('@/composables/useCurrentChannel', () => ({
   }),
 }));
 
-// A PNG whose header states the size the capture was asked for.
-const toPng = vi.hoisted(() =>
-  vi.fn<(node: HTMLElement, options: CaptureOptions) => Promise<string>>());
+vi.mock('@/components/code-editor/preview/toolchain', async (original) => ({
+  ...(await original<typeof import('@/components/code-editor/preview/toolchain')>()),
+  loadVueRuntime: async () => '/* vue runtime */',
+}));
 
-vi.mock('html-to-image', () => ({ toPng }));
+vi.mock('@/components/code-editor/preview/preview-sdk', async (original) => ({
+  ...(await original<typeof import('@/components/code-editor/preview/preview-sdk')>()),
+  loadPreviewSdk: async () => '/* sdk */',
+}));
 
-function pngOf(width: number, height: number): string {
-  const bytes = new Uint8Array(24);
-  const view = new DataView(bytes.buffer);
-
-  bytes.set([0x89, 0x50, 0x4e, 0x47, 0x0d, 0x0a, 0x1a, 0x0a], 0);
-  bytes.set([0x49, 0x48, 0x44, 0x52], 12);
-  view.setUint32(16, width);
-  view.setUint32(20, height);
-
-  return `data:image/png;base64,${btoa(String.fromCharCode(...bytes))}`;
-}
+vi.mock('@/components/code-editor/preview/overlay-theme', () => ({ loadOverlayTheme: async () => '' }));
 
 let mounted: VueWrapper | null = null;
 let pinia: Pinia;
@@ -162,9 +169,6 @@ beforeEach(() => {
     disconnect(): void {}
   });
 
-  toPng.mockImplementation(async (_node: HTMLElement, options: CaptureOptions) =>
-    pngOf(options.width * options.pixelRatio, options.height * options.pixelRatio));
-
   vi.spyOn(HTMLAnchorElement.prototype, 'click').mockImplementation(function (this: HTMLAnchorElement) {
     saved.push(this.href);
   });
@@ -176,7 +180,6 @@ afterEach(() => {
   document.body.innerHTML = '';
   vi.unstubAllGlobals();
   vi.restoreAllMocks();
-  toPng.mockReset();
 });
 
 let router: Router;
@@ -194,6 +197,32 @@ async function open(url = '/'): Promise<void> {
 
   await flushPromises();
   await new Promise((done) => setTimeout(done, 0));
+  await flushPromises();
+}
+
+async function openRecap(index: number): Promise<void> {
+  document.body.querySelectorAll<HTMLButtonElement>('[data-recap-open]')[index]!.click();
+  await flushPromises();
+  await new Promise((done) => setTimeout(done, 0));
+  await flushPromises();
+}
+
+const saveButton = (): HTMLButtonElement =>
+  document.body.querySelector<HTMLButtonElement>('[data-recap-save]')!;
+
+// Presses Save once the recap runs, and answers with a picture of the size the page asked for.
+async function savePicture(): Promise<void> {
+  const { target, sent } = recapFrame();
+
+  expect(saveButton().disabled).toBe(true);
+  await listensFor(target, ['raid_recap.show']);
+  expect(saveButton().disabled).toBe(false);
+
+  saveButton().click();
+  await flushPromises();
+  const ask = sent.find((message) => '__nnzCapture' in message)!.__nnzCapture as CaptureRequest;
+
+  says(target, { __nnzCaptured: { id: ask.id, url: pngOf(ask.width, ask.height) } });
   await flushPromises();
 }
 
@@ -371,27 +400,18 @@ describe('the Recaps tab', () => {
     expect(cell.getAttribute('title')).toBe('Celeste night');
   });
 
-  it('opens a recap drawn by the real raid_recap widget with that recap\'s data', async () => {
+  // Stoney 2026-12-23: "This is not my personal stream recap."
+  it('opens a recap drawn by the saved build of the channel\'s own widget, with that recap\'s data', async () => {
     await open();
-    document.body.querySelector<HTMLButtonElement>('[data-recap-open]')!.click();
-    await flushPromises();
-    await new Promise((done) => setTimeout(done, 0));
-    await flushPromises();
+    await openRecap(0);
+    const shown = recapFrame();
+    const page = await frameDocument(shown);
 
-    const frame = document.body.querySelector<HTMLElement>('[data-recap-frame]')!;
-
-    expect(frame.style.width).toBe('2560px');
-    expect(frame.style.height).toBe('1440px');
-    expect(frame.querySelector('.recap')).not.toBeNull();
-    expect(frame.querySelector('.recap')?.getAttribute('data-layout')).toBe('credits');
-    expect(frame.querySelector('.recap')?.getAttribute('data-motion')).toBe('fit');
-    expect(frame.querySelector('header.top .live')?.textContent).toContain('Time live');
-    expect(frame.querySelectorAll('.roll .track')).toHaveLength(1);
-    expect(frame.querySelector('[data-block="streamer"]')).toBeNull();
-
-    expect(frame.querySelector('header.top img.avatar')?.getAttribute('src')).toBe(
-      'https://cdn.example/stoney.png',
-    );
+    expect(shown.frame.style.width).toBe('1920px');
+    expect(shown.frame.style.height).toBe('1080px');
+    expect(page).toContain('the saved build of w-recap');
+    expect(page).toContain('Celeste night');
+    expect(page).toContain('https://cdn.example/stoney.png');
   });
 
   it('draws the watermark of a recap that stored no channel from the managed channel', async () => {
@@ -399,45 +419,25 @@ describe('the Recaps tab', () => {
     const thumbnails = [...document.body.querySelectorAll('[data-recap-row]')].map((row) => row.textContent);
 
     expect(thumbnails[1]).toContain('S');
-    document.body.querySelectorAll<HTMLButtonElement>('[data-recap-open]')[1]!.click();
-    await flushPromises();
-    await new Promise((done) => setTimeout(done, 0));
-    await flushPromises();
+    await openRecap(1);
+    const page = await frameDocument(recapFrame());
 
-    const frame = document.body.querySelector('[data-recap-frame]')!;
-
-    expect(frame.querySelector('[data-block="streamer"]')).toBeNull();
-    expect(frame.querySelector('img.avatar')?.getAttribute('src')).toBe('https://cdn.example/current.png');
-    expect(frame.querySelector('.channel')?.textContent).toContain('Stoney_Eagle');
+    expect(page).toContain('https://cdn.example/current.png');
+    expect(page).toContain('Stoney_Eagle');
   });
 
   it('saves the PNG at the stored resolution, and 1920 x 1080 for an old recap', async () => {
     await open();
-    const openButtons = document.body.querySelectorAll<HTMLButtonElement>('[data-recap-open]');
-
-    openButtons[0]!.click();
-    await flushPromises();
-    await new Promise((done) => setTimeout(done, 0));
-    document.body.querySelector<HTMLButtonElement>('[data-recap-save]')!.click();
-    await flushPromises();
+    await openRecap(0);
+    await savePicture();
 
     expect(pngSize(saved[0]!)).toEqual({ width: 2560, height: 1440 });
 
-    expect(toPng.mock.calls[0]![1]).toMatchObject({
-      width: 2560,
-      height: 1440,
-      pixelRatio: 1,
-    });
-
-    document.body.querySelector<HTMLButtonElement>('[role="dialog"] button[type="button"]')?.click();
     mounted!.unmount();
     document.body.innerHTML = '';
     await open();
-    document.body.querySelectorAll<HTMLButtonElement>('[data-recap-open]')[1]!.click();
-    await flushPromises();
-    await new Promise((done) => setTimeout(done, 0));
-    document.body.querySelector<HTMLButtonElement>('[data-recap-save]')!.click();
-    await flushPromises();
+    await openRecap(1);
+    await savePicture();
 
     expect(pngSize(saved[1]!)).toEqual({ width: 1920, height: 1080 });
   });
@@ -467,74 +467,41 @@ async function openLong(): Promise<void> {
   extra.push(longStats());
   await open('/?sort=started&dir=desc');
 
-  const index = titles().indexOf('Marathon');
-
-  document.body.querySelectorAll<HTMLButtonElement>('[data-recap-open]')[index]!.click();
-  await flushPromises();
-  await new Promise((done) => setTimeout(done, 0));
-  await flushPromises();
+  await openRecap(titles().indexOf('Marathon'));
 }
 
 describe('the recap dialog follows the channel recap overlay', () => {
-  it('draws the still recap with the theme, the layout and the toggles of the installed recap overlay, every section whole', async () => {
+  it('gives the recap the saved theme, color and toggles of the overlay, and every name of the stream', async () => {
     widgets = [
       recapWidget({
         overlayTheme: 'ink',
-        layout: 'credits',
         accentColor: '#ff0066',
         showRedemptions: false,
       }),
     ];
 
-    // jsdom has no layout: the credits column is 3000 px tall at the 1080 frame.
-    vi.spyOn(HTMLElement.prototype, 'offsetHeight', 'get').mockImplementation(function (this: HTMLElement) {
-      return this.classList.contains('credits')
-        ? 3000
-        : 0;
-    });
-
-    vi.spyOn(HTMLElement.prototype, 'clientHeight', 'get').mockImplementation(function (this: HTMLElement) {
-      return this.classList.contains('recap')
-        ? 1080
-        : 0;
-    });
-
     await openLong();
+    const page = await frameDocument(recapFrame());
 
-    const frame = document.body.querySelector<HTMLElement>('[data-recap-frame]')!;
-    const root = frame.querySelector<HTMLElement>('.recap')!;
-    const sections = [...frame.querySelectorAll('.credit')].map((section) => section.getAttribute('data-section'));
-    const chatters = frame.querySelectorAll('[data-section="chatters"] .entry');
-
-    expect(frame.getAttribute('data-nnz-theme')).toBe('ink');
-    expect(frame.style.getPropertyValue('--nnz-accent')).toBe('#ff0066');
-    expect(root.getAttribute('data-layout')).toBe('credits');
-    expect(root.getAttribute('data-motion')).toBe('fit');
-    expect(sections).toEqual(['chatters', 'subs', 'bits']);
-    expect(chatters).toHaveLength(40);
-    expect(frame.textContent).toContain('chatter40');
-    expect(frame.textContent).not.toContain('reward1');
-    expect(Number.parseFloat(root.style.getPropertyValue('--fit'))).toBeCloseTo((1080 - 128) / 3000, 3);
+    expect(page).toContain('"overlayTheme":"ink"');
+    expect(page).toContain('"accentColor":"#ff0066"');
+    expect(page).toContain('"showRedemptions":false');
+    expect(page).toContain('chatter40');
   });
 
-  it('draws the grid layout when the channel chose it', async () => {
-    widgets = [recapWidget({ layout: 'grid', overlayTheme: 'print' })];
+  it('runs the overlay that is switched on when another recap overlay is switched off', async () => {
+    widgets = [
+      {
+        ...recapWidget({}),
+        id: 'w-old',
+        isEnabled: false,
+      },
+      recapWidget({}),
+    ];
+
     await openLong();
 
-    const frame = document.body.querySelector<HTMLElement>('[data-recap-frame]')!;
-
-    expect(frame.querySelector('.recap')?.getAttribute('data-layout')).toBe('grid');
-    expect(frame.getAttribute('data-nnz-theme')).toBe('print');
-  });
-
-  it('falls back to the first theme and the theme accent for an unknown theme and a legacy accent', async () => {
-    widgets = [recapWidget({ overlayTheme: 'nope', accentColor: '#9146ff' })];
-    await openLong();
-
-    const frame = document.body.querySelector<HTMLElement>('[data-recap-frame]')!;
-
-    expect(frame.getAttribute('data-nnz-theme')).toBe('sticker');
-    expect(frame.style.getPropertyValue('--nnz-accent')).toBe('');
+    expect(await frameDocument(recapFrame())).toContain('the saved build of w-recap');
   });
 
   it('with no recap overlay installed shows a details modal with every recap section and its values', async () => {
@@ -544,7 +511,7 @@ describe('the recap dialog follows the channel recap overlay', () => {
     const details = document.body.querySelector('[data-recap-details]')!;
     const keys = [...details.querySelectorAll('[data-recap-section]')].map((section) => section.getAttribute('data-recap-section'));
 
-    expect(document.body.querySelector('[data-recap-frame]')).toBeNull();
+    expect(document.body.querySelector('[data-preview-frame]')).toBeNull();
     expect(document.body.querySelector('[data-recap-save]')).toBeNull();
     expect(keys).toEqual(['stream', 'subs', 'followers', 'raids', 'chatters', 'songs', 'bits', 'redemptions', 'commands']);
     expect(details.querySelectorAll('[data-recap-section="chatters"] [data-recap-entry]')).toHaveLength(40);

@@ -100,6 +100,7 @@
         "page": "Page {current} of {pages}",
         "save": "Save as PNG",
         "failed": "The PNG could not be made. Try again.",
+        "previewFailed": "Your recap overlay could not be drawn",
         "close": "Close",
         "details": {
           "noOverlay": "No recap overlay is installed for this channel, so here are the details of this stream. Install the recap overlay to get a picture you can save.",

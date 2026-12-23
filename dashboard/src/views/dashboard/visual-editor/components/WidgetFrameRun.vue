@@ -15,7 +15,6 @@
 // The preview builds once; it only builds again when asked, so a failed frame never retries by itself.
 import { useEventListener } from '@vueuse/core';
 import { computed, onBeforeUnmount, useTemplateRef, watch } from 'vue';
-import { useI18n } from 'vue-i18n';
 
 import { fetchWidgetBuild, type WidgetProject } from '@/api/widgetCode';
 import type { Widget } from '@/api/widgets';
@@ -23,6 +22,7 @@ import { splitSampleFiles } from '@/components/code-editor/fire/event-sample-fil
 import { widgetSampleOf } from '@/components/code-editor/fire/fire-sample';
 import { liveStockSamples, useLiveMusic } from '@/components/code-editor/preview/live-music';
 import { PREVIEW_FRAME_SRC, useFrameDocument } from '@/components/code-editor/preview/useFrameDocument';
+import { usePreviewFailure } from '@/components/code-editor/preview/usePreviewFailure';
 import { useWidgetPreview } from '@/components/code-editor/preview/useWidgetPreview';
 import { useCurrentChannel } from '@/composables/useCurrentChannel';
 import type { JsonObject, JsonValue } from '@/lib/json';
@@ -43,7 +43,6 @@ const emit = defineEmits<{
   failed: [reason: string];
 }>();
 
-const { t } = useI18n();
 const frame = useTemplateRef<HTMLIFrameElement>('frame');
 
 function ignore(): void {
@@ -117,20 +116,7 @@ const unregister = usePreviewFires().register(props.widget.id, fireOnce);
 
 onBeforeUnmount(unregister);
 
-const failure = computed<string | null>(() => {
-  const note = preview.note.value;
-
-  if (note?.error)
-    return [t(`codeEditor.labels.${note.key}`, note.values), note.detail].filter(Boolean).join(' ');
-
-  // A run error (a sample that asks the bot for speech, which the preview has not) leaves the widget on screen;
-  // the code editor shows it. Only a widget that does not build fails its box.
-  const error = preview.error.value;
-
-  return error?.kind === 'build'
-    ? error.message
-    : null;
-});
+const failure = usePreviewFailure(preview);
 
 watch(failure, (reason: string | null) => {
   if (reason !== null) {

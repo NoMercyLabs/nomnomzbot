@@ -339,6 +339,24 @@ describe('raid_recap widget', () => {
     expect(drawn * rowHeight).toBeLessThanOrEqual(100);
   });
 
+  it('says how many rows did not fit in the card, and says nothing when all of them do', async () => {
+    const total = streamRecap.songRequesters.top.length;
+
+    withLayout(100, 30);
+    const cut = show(streamRecap);
+
+    await flushPromises();
+
+    expect(cut.find('[data-block="songs"] .more').text()).toBe(`+${total - 3} more`);
+
+    withLayout(10000, 30);
+    const whole = show(streamRecap);
+
+    await flushPromises();
+
+    expect(whole.find('.more').exists()).toBe(false);
+  });
+
   it('keeps every row when the list fits the card', async () => {
     withLayout(10000, 30);
     const wrapper = show(streamRecap);
@@ -942,6 +960,42 @@ describe('raid_recap widget', () => {
       expect(wrapper.find('header .thanks').text()).toBe(
         'Thanks for watching! You spent 14 hours with us.',
       );
+    });
+
+    // Stoney 2026-12-23: "the default one is not good for an image export".
+    it('fills a still picture with the card grid, whatever layout the overlay rolls', async () => {
+      const wrapper = showWith(full, { layout: 'credits', fit: true });
+
+      await flushPromises();
+
+      expect(wrapper.find('.recap').attributes('data-layout')).toBe('grid');
+      expect(wrapper.find('.roll').exists()).toBe(false);
+      expect(wrapper.findAll('.grid [data-block]')).toHaveLength(8);
+    });
+
+    it('puts two cards in a row on a page taller than wide', async () => {
+      vi.stubGlobal('innerWidth', 1080);
+      vi.stubGlobal('innerHeight', 1920);
+      const wrapper = showWith(full, { layout: 'grid' });
+
+      await flushPromises();
+
+      const columns = spans(wrapper).map(([wide]) => wide);
+
+      expect(columns).toEqual(Array.from({ length: 8 }, () => 6));
+    });
+
+    it('draws a card with few rows big only when all of them fit at that size', async () => {
+      const wrapper = showWith(full, { layout: 'grid' });
+
+      await flushPromises();
+      expect(wrapper.find('[data-block="raids"]').classes()).toContain('sparse');
+
+      withLayout(0, 30);
+      window.dispatchEvent(new Event('resize'));
+      await flushPromises();
+
+      expect(wrapper.find('[data-block="raids"]').classes()).not.toContain('sparse');
     });
 
     it('keeps the default layout when the layout setting is not one of the two', async () => {

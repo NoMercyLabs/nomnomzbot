@@ -24,6 +24,7 @@ import PanelCard from '@/components/layout/PanelCard.vue';
 import { Avatar, AvatarFallback, AvatarImage } from '@/components/ui/avatar';
 import { Button } from '@/components/ui/button';
 import { Dialog, DialogClose, DialogContent, DialogDescription, DialogFooter, DialogHeader, DialogTitle } from '@/components/ui/dialog';
+import { Spinner } from '@/components/ui/spinner';
 import { Table, TableBody, TableCell, TableHead, TableHeader, TableRow } from '@/components/ui/table';
 import { useCurrentChannel } from '@/composables/useCurrentChannel';
 import { usePanelState } from '@/composables/usePanelState';
@@ -33,7 +34,7 @@ import { useTime } from '@/composables/useTime';
 import { overlayKind } from '../overlays/components/overlayKind';
 import RecapDetails from './RecapDetails.vue';
 import RecapPreview from './RecapPreview.vue';
-import { exportRecapPng, recapResolution } from './recapExport';
+import { recapResolution } from './recapExport';
 
 const { t } = useI18n();
 const time = useTime();
@@ -119,11 +120,14 @@ const failed = ref(false);
 
 const resolution = computed(() => recapResolution(opened.value ?? {}));
 
-// The channel's own recap overlay: the widget that listens for the recap event. Its settings dress the preview.
+// The channel's own recap overlay: the widget that listens for the recap event, first one that is switched on.
 const widgets = useWidgets(channelId);
-const recapWidget = computed(() =>
-  (widgets.data.value ?? []).find((widget) =>
-    overlayKind(widget.eventSubscriptions).key === 'raid'));
+const recapWidget = computed(() => {
+  const found = (widgets.data.value ?? []).filter((widget) =>
+    overlayKind(widget.eventSubscriptions).key === 'raid');
+
+  return found.find((widget) => widget.isEnabled) ?? found[0];
+});
 
 function started(recap: StreamRecap): string {
   return time.weekdayDate(recap.fromAt);
@@ -161,19 +165,18 @@ function close(open: boolean): void {
 }
 
 async function save(): Promise<void> {
-  const frame = preview.value?.frame;
+  if (!preview.value || !opened.value) return;
 
-  if (!frame || !opened.value) return;
+  const day = (opened.value.stats.stream.startedAt ?? '').slice(0, 10);
 
   saving.value = true;
   failed.value = false;
 
   try {
-    const url = await exportRecapPng(frame, resolution.value);
     const link = document.createElement('a');
 
-    link.href = url;
-    link.download = `recap-${(opened.value.stats.stream.startedAt ?? '').slice(0, 10)}.png`;
+    link.href = await preview.value.capture();
+    link.download = `recap-${day}.png`;
     link.click();
   } catch {
     failed.value = true;
@@ -257,11 +260,13 @@ async function save(): Promise<void> {
             {{ t(`${page}.${resolution.assumed ? 'sizeAssumed' : 'size'}`, { width: resolution.width, height: resolution.height }) }}
           </DialogDescription>
         </DialogHeader>
-        <RecapPreview v-if="opened && recapWidget"
+        <RecapPreview v-if="opened && recapWidget && channelId"
                       ref="preview"
+                      :key="recapWidget.id"
+                      :channel-id="channelId"
+                      :widget="recapWidget"
                       :recap="opened"
                       :size="resolution"
-                      :settings="recapWidget.settings"
         />
         <template v-else-if="opened">
           <p class="text-sm text-muted-foreground">{{ t(`${page}.details.noOverlay`) }}</p>
@@ -269,7 +274,14 @@ async function save(): Promise<void> {
         </template>
         <InlineNotice v-if="failed" tone="error" compact>{{ t(`${page}.failed`) }}</InlineNotice>
         <DialogFooter>
-          <Button v-if="recapWidget" :disabled="saving" data-recap-save @click="save">{{ t(`${page}.save`) }}</Button>
+          <Button v-if="recapWidget"
+                  :disabled="saving || !preview?.ready"
+                  data-recap-save
+                  @click="save"
+          >
+            <Spinner v-if="saving" data-icon />
+            {{ t(`${page}.save`) }}
+          </Button>
           <DialogClose v-else as-child>
             <Button variant="outline">{{ t(`${page}.close`) }}</Button>
           </DialogClose>

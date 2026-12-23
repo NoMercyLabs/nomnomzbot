@@ -9,116 +9,77 @@
   SPDX-License-Identifier: PolyForm-Noncommercial-1.0.0
 -->
 <script setup lang="ts">
-// One kept recap drawn by the real raid_recap widget (the same file the overlay serves), not a copy. The widget
-// talks to the overlay host's global `NomNomz`; this page is that host for one recap. The widget draws on a fixed
-// frame of the stream's output size, and the frame is scaled down to fit the dialog; the export reads the unscaled frame.
-// The widget gets the channel's own recap overlay settings (layout, toggles, labels, colors) and the overlay theme
-// goes on the frame; `fit` makes the credits layout one still that holds every section.
+// The still picture of one kept recap, scaled to the width of the dialog. An overlay is drawn for a 1080 pixel high
+// page, so the recap gets a page of that size in the shape of the stream; the saved picture enlarges it to the real
+// size, and a 1440p stream does not end up with small text.
+import { useQuery } from '@tanstack/vue-query';
 import { useElementSize } from '@vueuse/core';
-import { computed, onMounted, onUnmounted, ref } from 'vue';
+import { computed, useTemplateRef } from 'vue';
+import { useI18n } from 'vue-i18n';
 
 import type { StreamRecap } from '@/api/streamRecaps';
-import type { WidgetSettings } from '@/api/widgets';
-import { widgetSettingsHost } from '@/lib/widgetSettingsHost';
+import { widgetProjectOptions, type Widget } from '@/api/widgets';
+import InlineNotice from '@/components/layout/InlineNotice.vue';
+import { Spinner } from '@/components/ui/spinner';
 
-import RaidRecap from '../../../../../server/src/NomNomzBot.Infrastructure/Content/Widgets/Assets/raid_recap.vue';
-import { recapLook, type RecapSize } from './recapExport';
+import RecapFrame from './RecapFrame.vue';
+import { recapPage, type RecapSize } from './recapExport';
 
 const props = defineProps<{
+  channelId: string;
+  widget: Widget;
   recap: StreamRecap;
   size: RecapSize;
-  settings: WidgetSettings;
 }>();
 
-type Handler = (data: { stream: { id: string } }) => void;
+const { t } = useI18n();
+const project = useQuery(computed(() => widgetProjectOptions(props.channelId, props.widget.id)));
+const drawn = useTemplateRef<InstanceType<typeof RecapFrame>>('drawn');
+const box = useTemplateRef<HTMLElement>('box');
+const { width: boxWidth } = useElementSize(box);
 
-// The part of the overlay host's `NomNomz` this widget uses.
-type Host = ReturnType<typeof widgetSettingsHost> & {
-  on: (type: string, callback: Handler) => void;
-  off: (type: string) => void;
-  data: { streamStats: () => Promise<StreamRecap['stats']> };
-  image: (url: string) => string;
-};
+const page = computed<RecapSize>(() => recapPage(props.size));
+const pageStyle = computed(() => ({
+  width: `${page.value.width}px`,
+  height: `${page.value.height}px`,
+  transform: `scale(${boxWidth.value / page.value.width})`,
+}));
+const ready = computed<boolean>(() => drawn.value?.ready ?? false);
+const failure = computed<string | null>(() =>
+  project.error.value?.message ?? drawn.value?.failure ?? null);
 
-const handlers: Record<string, Handler> = {};
-const scope = globalThis as { NomNomz?: Host };
-const previous = scope.NomNomz;
-// The widget hides itself after its hold; a saved recap stays up for as long as the page is open.
-const HOLD_SECONDS = 86_400;
+async function capture(): Promise<string> {
+  if (!drawn.value)
+    throw new Error('The recap is not on the page.');
 
-// The theme stylesheet the overlay serves; the widget uses only its --nnz-* tokens and .nnz-* parts.
-const THEME_LINK = 'data-recap-theme';
-
-function linkTheme(): void {
-  if (document.head.querySelector(`link[${THEME_LINK}]`)) return;
-
-  const link = document.createElement('link');
-
-  link.rel = 'stylesheet';
-  link.href = '/overlay/theme.css';
-  link.setAttribute(THEME_LINK, '');
-  document.head.append(link);
+  return drawn.value.capture(props.size);
 }
 
-linkTheme();
-
-const look = computed(() => recapLook(props.settings));
-const lookStyle = computed(() =>
-  look.value.accent
-    ? { '--nnz-accent': look.value.accent }
-    : {});
-
-// A preview and its PNG are a still: the credits layout is scaled to hold every section instead of rolling.
-const host = {
-  ...widgetSettingsHost({
-    ...props.settings,
-    holdSeconds: HOLD_SECONDS,
-    roll: false,
-    fit: true,
-  }),
-  on: (type, callback) => {
-    handlers[type] = callback;
-  },
-  off: (type) => {
-    delete handlers[type];
-  },
-  data: { streamStats: async () => props.recap.stats },
-  // The overlay's image optimizer needs an overlay token; the signed-in page loads each image as it is.
-  image: (url) => url,
-} as const satisfies Host;
-
-scope.NomNomz = host;
-
-const frame = ref<HTMLElement | null>(null);
-const box = ref<HTMLElement | null>(null);
-const { width: boxWidth } = useElementSize(box);
-const scale = computed(() =>
-  boxWidth.value > 0
-    ? boxWidth.value / props.size.width
-    : 1);
-
-onMounted(() => handlers['raid_recap.show']?.({ stream: { id: props.recap.streamId } }));
-
-// After the widget is gone, because it still uses the host to stop. A newer preview keeps its own host.
-onUnmounted(() => {
-  if (scope.NomNomz === host) {
-    scope.NomNomz = previous;
-  }
-});
-
-defineExpose({ frame });
+defineExpose({ ready, capture });
 </script>
 
 <template>
-  <div ref="box" class="w-full overflow-hidden rounded-md" :style="{ aspectRatio: `${size.width} / ${size.height}` }">
-    <div
-      ref="frame"
-      data-recap-frame
-      class="relative origin-top-left overflow-hidden bg-black"
-      :data-nnz-theme="look.theme"
-      :style="{ ...lookStyle, width: `${size.width}px`, height: `${size.height}px`, transform: `scale(${scale})`, contain: 'layout paint' }"
-    >
-      <RaidRecap />
+  <InlineNotice v-if="failure" tone="error" :title="t('dashboard.analytics.recaps.previewFailed')">
+    {{ failure }}
+  </InlineNotice>
+  <div
+    v-show="!failure"
+    ref="box"
+    class="relative w-full overflow-hidden rounded-md bg-black"
+    :style="{ aspectRatio: `${size.width} / ${size.height}` }"
+  >
+    <RecapFrame
+      v-if="project.data.value"
+      ref="drawn"
+      class="origin-top-left"
+      :style="pageStyle"
+      :channel-id="channelId"
+      :widget="widget"
+      :project="project.data.value"
+      :recap="recap"
+    />
+    <div v-if="!ready" data-recap-loading class="absolute inset-0 grid place-items-center bg-black text-white">
+      <Spinner class="size-6" />
     </div>
   </div>
 </template>

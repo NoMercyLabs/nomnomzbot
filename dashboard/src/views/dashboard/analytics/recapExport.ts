@@ -9,10 +9,6 @@
 //  SPDX-License-Identifier: PolyForm-Noncommercial-1.0.0
 // -----------------------------------------------------------------------------
 
-import { toPng } from 'html-to-image';
-
-import type { WidgetSettings } from '@/api/widgets';
-
 export type RecapSize = { width: number; height: number };
 
 export type RecapResolution = RecapSize & { assumed: boolean };
@@ -39,26 +35,17 @@ export function recapResolution(recap: {
     : { ...FALLBACK, assumed: true };
 }
 
-// The looks of /overlay/theme.css; the first is the default. An unknown theme is the default.
-const THEMES = ['sticker', 'ink', 'print', 'classic'] as const;
+// Overlays are drawn for a page whose short side is this many pixels.
+const PAGE_SHORT_SIDE = 1080;
 
-// Accents saved before the themes existed mean "the theme's own accent" (the overlay SDK treats them the same way).
-const LEGACY_ACCENTS = ['#9146ff', '#f4b942'] as const;
+// The page a recap of this size is drawn on: the same shape, at the size overlays are made for.
+export function recapPage(size: RecapSize) {
+  const scale = Math.min(size.width, size.height) / PAGE_SHORT_SIDE;
 
-export type RecapLook = { theme: (typeof THEMES)[number]; accent: string };
-
-// The theme and the accent the channel's recap overlay would draw with, read from its saved settings.
-export function recapLook(settings: WidgetSettings) {
-  const wanted = settings.overlayTheme;
-  const theme = THEMES.find((known) => known === wanted) ?? THEMES[0];
-  const chosen = typeof settings.accentColor === 'string'
-    ? settings.accentColor.trim().toLowerCase()
-    : '';
-  const accent = LEGACY_ACCENTS.some((legacy) => legacy === chosen)
-    ? ''
-    : chosen;
-
-  return { theme, accent } as const satisfies RecapLook;
+  return {
+    width: Math.round(size.width / scale),
+    height: Math.round(size.height / scale),
+  } as const satisfies RecapSize;
 }
 
 export function pngSize(dataUrl: string) {
@@ -72,36 +59,4 @@ export function pngSize(dataUrl: string) {
   const height = view.getUint32(IHDR_HEIGHT);
 
   return { width, height } as const satisfies RecapSize;
-}
-
-// The capture draws a copy of the node with no stylesheet, so a paint on an svg path that reads a CSS variable has
-// nothing to resolve against and the path comes out unpainted (the logo vanished). Each such paint is set to its resolved color
-// for the capture; the returned function puts the original style back.
-function resolveSvgPaints(node: HTMLElement): () => void {
-  const paths = Array.from(node.querySelectorAll<SVGElement>('svg [style*="var("]'));
-  const originals = paths.map((path) => path.getAttribute('style') ?? '');
-
-  paths.forEach((path) => {
-    path.style.fill = getComputedStyle(path).fill;
-  });
-
-  return () => paths.forEach((path, i) => path.setAttribute('style', originals[i] ?? ''));
-}
-
-// Captures the node at exactly `size` pixels (one image pixel per CSS pixel) and checks the PNG that came back.
-export async function exportRecapPng(node: HTMLElement, size: RecapSize): Promise<string> {
-  const restore = resolveSvgPaints(node);
-  const url = await toPng(node, {
-    width: size.width,
-    height: size.height,
-    pixelRatio: 1,
-    cacheBust: true,
-    style: { transform: 'none' },
-  }).finally(restore);
-  const got = pngSize(url);
-
-  if (got.width !== size.width || got.height !== size.height)
-    throw new Error(`The PNG is ${got.width}x${got.height}, not ${size.width}x${size.height}.`);
-
-  return url;
 }

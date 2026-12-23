@@ -151,6 +151,7 @@ const settings = NomNomz.defineSettings({
     'hours.unit.one': 'hour',
     'hours.unit.other': 'hours',
     hypeTrain: 'Hype train reached level {level}.',
+    more: '+{count} more',
   }, {
     label: 'Texts',
     help: 'The words on the screen, as JSON. Keys such as title, kpi.duration and block.subs.',
@@ -203,13 +204,14 @@ const DEFAULT_LABELS: Record<string, string> = {
   'hours.unit.one': 'hour',
   'hours.unit.other': 'hours',
   hypeTrain: 'Hype train reached level {level}.',
+  more: '+{count} more',
 };
 
 type Recap = NnzStreamStatsDto;
 type NamedCounts = NnzStreamStatsDto['topChatters'];
 type MaybeNumber = number | null | undefined;
-/** `roll` moves, `still` stands, `reduced` is a list you scroll by hand, `fit` is one still with every section. */
-type Motion = 'roll' | 'still' | 'reduced' | 'fit';
+/** `roll` moves, `still` stands, `reduced` is a list you scroll by hand. */
+type Motion = 'roll' | 'still' | 'reduced';
 type Style = Record<string, string>;
 
 interface Row {
@@ -244,11 +246,11 @@ interface Placed {
 const SECONDS_PER_HOUR = 3600;
 const SECONDS_PER_MINUTE = 60;
 const DAYS_IN_HUE_WHEEL = 31;
-const FALLBACK_PAGE_PAD = 64;
 const GRID_COLUMNS = 12;
 const MAX_CARDS = 12;
 const MAX_CARDS_IN_ONE_ROW = 3;
 const MAX_CARDS_IN_TWO_ROWS = 8;
+const CARDS_IN_TALL_ROW = 2;
 const SPARSE_ROWS = 3;
 /** The order the sections roll in. */
 const SECTION_ORDER = [
@@ -265,9 +267,11 @@ const SECTION_ORDER = [
 const recap = ref<Recap>();
 const isVisible = ref(false);
 const hasReducedMotion = ref(false);
-const fitScale = ref(1);
+const isTall = ref(window.innerHeight > window.innerWidth);
 /** How many rows of each card fit. A card that is not measured yet shows all of its rows. */
 const shownRows = ref<Record<string, number>>({});
+/** The cards whose few rows do not fit at the big size. */
+const crowded = ref<string[]>([]);
 const root = useTemplateRef('root');
 const motionQuery = typeof matchMedia === 'function'
   ? matchMedia(REDUCED_MOTION)
@@ -355,11 +359,13 @@ const liveText = computed(() => {
   return `${label('kpi.duration')} ${time}`;
 });
 
-/** Only the recap page of the dashboard sets `fit`, for its preview and its picture. */
-const motion = computed<Motion>(() => {
-  if (shared.fit === true && settings.layout === 'credits')
-    return 'fit';
+/** The recap page of the dashboard sets `fit` for its picture: a still cannot roll, so it shows the cards. */
+const layout = computed(() =>
+  shared.fit === true
+    ? 'grid'
+    : settings.layout);
 
+const motion = computed<Motion>(() => {
   if (hasReducedMotion.value)
     return 'reduced';
 
@@ -373,10 +379,6 @@ const rootStyle = computed(() => {
 
   if (settings.accentColor && settings.accentColor !== START_COLOR) {
     style['--nnz-accent'] = settings.accentColor;
-  }
-
-  if (motion.value === 'fit') {
-    style['--fit'] = String(fitScale.value);
   }
 
   if (settings.maxHeight > 0) {
@@ -668,10 +670,20 @@ function cardsOf(data: Recap): Card[] {
     }));
 }
 
-/** How many cards each row of the grid holds: 5 cards are 3 over 2, 7 are 4 over 3, 9 are 3 over 3 over 3. */
+/**
+ * How many cards each row of the grid holds: 5 cards are 3 over 2, 7 are 4 over 3, 9 are 3 over 3 over 3.
+ * A page taller than wide holds two in a row, or names would not fit.
+ */
 function rowSizes(count: number): number[] {
   if (!count)
     return [];
+
+  if (isTall.value) {
+    const rows = Math.ceil(count / CARDS_IN_TALL_ROW);
+
+    return [...Array(rows).keys()].map((index) =>
+      Math.min(CARDS_IN_TALL_ROW, count - index * CARDS_IN_TALL_ROW));
+  }
 
   if (count <= MAX_CARDS_IN_ONE_ROW)
     return [count];
@@ -685,6 +697,16 @@ function rowSizes(count: number): number[] {
 
 function visibleRows(card: Card): Row[] {
   return card.rows.slice(0, shownRows.value[card.key]);
+}
+
+/** Says how many rows of a card did not fit. Empty when all of them show. */
+function moreText(card: Card): string {
+  const hidden = card.rows.slice(visibleRows(card).length);
+  const count = hidden.filter((row) => row.kind === 'row').length;
+
+  return count > 0
+    ? label('more').replace('{count}', String(count))
+    : '';
 }
 
 /** Counts the rows that fit whole in a card. A heading left at the end goes too. */
@@ -714,29 +736,38 @@ function measureCards(): void {
   shownRows.value = next;
 }
 
-/** Scales the whole credits column into the frame. */
-function measureFit(): void {
-  const frame = root.value;
-  const column = frame?.querySelector<HTMLElement>('.credits');
-
-  if (!frame || !column || motion.value !== 'fit') return;
-
-  const pagePad = getComputedStyle(frame).getPropertyValue('--page-pad');
-  const pad = Number.parseFloat(pagePad) || FALLBACK_PAGE_PAD;
-  const room = frame.clientHeight - 2 * pad;
-
-  fitScale.value = room > 0 && column.offsetHeight > room
-    ? room / column.offsetHeight
-    : 1;
+/** A card with few rows draws them big, unless that size would hide some of them. */
+function isSparse(card: Card): boolean {
+  return card.rows.length <= SPARSE_ROWS && !crowded.value.includes(card.key);
 }
 
-async function refit(): Promise<void> {
+/** Every row has to be drawn before the ones that fit can be counted. */
+async function drawAndMeasure(): Promise<void> {
   shownRows.value = {};
   await nextTick();
   measureCards();
-  measureFit();
+}
+
+async function measureAll(): Promise<void> {
+  crowded.value = [];
+  await drawAndMeasure();
+
+  crowded.value = placed.value
+    .map(({ card }) => card)
+    .filter((card) => isSparse(card) && visibleRows(card).length < card.rows.length)
+    .map((card) => card.key);
+
+  if (crowded.value.length) {
+    await drawAndMeasure();
+  }
+}
+
+/** The theme font loads after the first draw and has other sizes, so the rows are counted again with it. */
+async function refit(): Promise<void> {
+  isTall.value = window.innerHeight > window.innerWidth;
+  await measureAll();
   await document.fonts?.ready;
-  measureFit();
+  await measureAll();
 }
 
 /** No metric picked reads them all. When the read fails, the recap shows what the event brought. */
@@ -797,12 +828,12 @@ onUnmounted(() => {
        ref="root"
        class="nnz-widget nnz-plain recap"
        :data-visible="isVisible"
-       :data-layout="settings.layout"
+       :data-layout="layout"
        :data-motion="motion"
        :data-hue="settings.hueByDay ? 'day' : undefined"
        :style="rootStyle"
   >
-    <div v-if="settings.layout === 'credits'" class="credits">
+    <div v-if="layout === 'credits'" class="credits">
       <header class="nnz-card top">
         <img v-if="avatarUrl"
              class="nnz-avatar avatar"
@@ -840,7 +871,7 @@ onUnmounted(() => {
       </div>
     </div>
 
-    <div v-else class="wrap">
+    <div v-else class="wrap" :class="{ tall: isTall }">
       <header>
         <div class="nnz-card brand">
           <svg class="logo"
@@ -877,7 +908,7 @@ onUnmounted(() => {
         <div v-for="{ card, span, hasWatermark } in placed"
              :key="card.key"
              class="nnz-card card block"
-             :class="{ sparse: card.rows.length <= SPARSE_ROWS, bare: card.rows.length === 0 }"
+             :class="{ sparse: isSparse(card), bare: card.rows.length === 0 }"
              :data-block="card.key"
              :style="{ gridColumn: `span ${span}` }"
         >
@@ -902,6 +933,7 @@ onUnmounted(() => {
             </div>
           </div>
           <div v-if="card.note" class="hype">{{ card.note }}</div>
+          <div v-if="moreText(card)" class="more">{{ moreText(card) }}</div>
         </div>
       </section>
     </div>
@@ -962,11 +994,6 @@ onUnmounted(() => {
 .recap[data-motion='roll'] .roll { animation: roll var(--roll-seconds) linear infinite; will-change: transform; }
 .recap[data-motion='still'] .stage { mask-image: linear-gradient(to bottom, #000 calc(100% - var(--fade)), transparent 100%); } /* theme-exempt: a fade mask, not a visible color */
 .recap[data-motion='reduced'] .stage { overflow-y: auto; mask-image: none; scrollbar-width: none; }
-/* Fit (the dashboard preview and its PNG): the column keeps its natural height and is scaled down into the frame. */
-.recap[data-motion='fit'] .credits { bottom: auto; display: block; transform: scale(var(--fit, 1)); transform-origin: top center; }
-.recap[data-motion='fit'] .top { width: fit-content; margin: 0 auto 2rem; }
-.recap[data-motion='fit'] .stage { overflow: visible; container-type: normal; mask-image: none; }
-.recap[data-motion='fit'] .track { min-height: 0; }
 .stage::-webkit-scrollbar { display: none; }
 @keyframes roll { from { transform: translateY(0); } to { transform: translateY(-50%); } }
 
@@ -977,10 +1004,15 @@ header { display: flex; align-items: flex-end; justify-content: space-between; }
 .logo { width: 6.875rem; height: 6.875rem; flex: none; transform: skewX(-1deg); }
 h1 { font-size: 4rem; letter-spacing: -0.063rem; line-height: 1; margin: 0; }
 .sub { margin-top: 0.625rem; font-size: 1.625rem; }
-.kpis { display: grid; grid-template-columns: repeat(4, 1fr); gap: 1.5rem; }
+/* The padding of both card groups is the room of the theme's hard shadow, so their edges line up. */
+.kpis { display: grid; grid-template-columns: repeat(4, 1fr); gap: 1.5rem; padding-right: 0.625rem; }
+.tall header { flex-direction: column; align-items: flex-start; gap: 1.75rem; }
+.tall .kpis { grid-template-columns: repeat(2, 1fr); }
 .grid { display: grid; grid-template-columns: repeat(12, minmax(0, 1fr)); gap: 1.5rem; min-height: 0; padding: 0 0.625rem 0.625rem 0; }
 .block { position: relative; }
-.block > :not(.watermark) { position: relative; }
+.block > :not(.watermark, .more) { position: relative; }
+/* Beside the card's label, out of the flow: it shows after the rows are counted and must not take a row's room. */
+.more { position: absolute; top: 1.25rem; right: 1.5rem; padding: 0.375rem 0; font-size: 1.063rem; font-weight: 700; color: var(--nnz-muted); }
 .watermark { position: absolute; left: -8%; bottom: -12%; height: 90%; aspect-ratio: 1; border-radius: 50%; object-fit: cover; filter: grayscale(1); opacity: 0.12; pointer-events: none; }
 .card {
   padding: 1.25rem 1.5rem;
@@ -988,12 +1020,12 @@ h1 { font-size: 4rem; letter-spacing: -0.063rem; line-height: 1; margin: 0; }
   flex-direction: column;
   min-height: 0;
 }
-.label { align-self: flex-start; font-size: 1.063rem; letter-spacing: 0.087rem; text-transform: uppercase; margin-bottom: 0.75rem; }
+.label { align-self: flex-start; font-size: 1.063rem; letter-spacing: 0.087rem; text-transform: uppercase; margin-bottom: 0.5rem; }
 .kpi .num { font-size: 3.75rem; line-height: 1; font-variant-numeric: tabular-nums; }
 .kpi.lead .num { font-size: 4.75rem; color: var(--nnz-accent-text); }
 .kpi .note { margin-top: 0.5rem; font-size: 1.125rem; color: var(--nnz-muted); font-weight: 600; }
-.big { font-size: 2.75rem; line-height: 1; margin-bottom: 0.75rem; font-variant-numeric: tabular-nums; }
-.big small { font-size: 1.25rem; font-weight: 600; color: var(--nnz-muted); margin-left: 0.5rem; }
+.big { font-size: 2.75rem; line-height: 1; margin-bottom: 0.5rem; font-variant-numeric: tabular-nums; }
+.big small { font-size: 1.25rem; font-weight: 600; letter-spacing: normal; color: var(--nnz-muted); margin-left: 0.5rem; }
 .list { display: grid; gap: 0.375rem; padding-bottom: 0.375rem; }
 .list .nnz-row + .nnz-row { margin-top: 0; }
 .row { font-size: 1.25rem; font-weight: 700; padding: 0.375rem 0.75rem; }
@@ -1005,9 +1037,11 @@ h1 { font-size: 4rem; letter-spacing: -0.063rem; line-height: 1; margin: 0; }
 .scroll.fit { flex: 0 1 auto; }
 .wrap .hype { margin-top: 0.75rem; font-size: 1.188rem; }
 .wrap .thanks { max-width: 47.5rem; text-align: right; font-size: 1.625rem; font-weight: 600; color: inherit; }
-/* A card with three rows or fewer would sit mostly empty at the list size, so its type grows to fill it. */
-.sparse .big { font-size: 4rem; }
-.sparse .row { font-size: 1.75rem; padding: 0.625rem 0.875rem; }
+/* A card with three rows or fewer would sit mostly empty at the list size, so its rows grow. The count keeps the size of the other cards. */
+.sparse .row { font-size: 1.75rem; padding: 0.625rem 0.75rem; }
 .sparse .sect { font-size: 1.063rem; }
+/* Sticker rows have no background of their own, so they line up with the label and the count above them. */
+:root:not([data-nnz-theme]) .list .row,
+[data-nnz-theme='sticker'] .list .row { padding-inline: 0; }
 .bare .big { font-size: 7rem; margin-bottom: 0; }
 </style>
