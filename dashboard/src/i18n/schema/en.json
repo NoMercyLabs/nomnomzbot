@@ -668,6 +668,10 @@
           "description": "A moderator replied !permit and the held song request was queued.",
           "label": "Song request queued"
         },
+        "granteduntil": {
+          "description": "A role or right is given only until the giver's own access ends.",
+          "label": "Given until your access ends"
+        },
         "grantfailed": {
           "description": "The individual permission could not be given.",
           "label": "Grant failed"

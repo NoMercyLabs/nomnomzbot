@@ -10,6 +10,7 @@
 // -----------------------------------------------------------------------------
 
 using NomNomzBot.Application.Common.Models;
+using NomNomzBot.Domain.Identity.Enums;
 
 namespace NomNomzBot.Application.Contracts.Authorization;
 
@@ -20,6 +21,25 @@ namespace NomNomzBot.Application.Contracts.Authorization;
 /// </summary>
 public interface IRoleResolver
 {
+    /// <summary>
+    /// The moment this user's right to hand out <paramref name="role"/> runs out: the latest end among the
+    /// temporary sources. <c>null</c> when a lasting source gives it, so there is no limit.
+    /// </summary>
+    Task<DateTime?> ResolveRoleEndAsync(
+        Guid userId,
+        Guid broadcasterId,
+        ManagementRole role,
+        CancellationToken cancellationToken = default
+    );
+
+    /// <summary>As <see cref="ResolveRoleEndAsync"/>, for the right to use <paramref name="actionKey"/>.</summary>
+    Task<DateTime?> ResolveCapabilityEndAsync(
+        Guid userId,
+        Guid broadcasterId,
+        string actionKey,
+        CancellationToken cancellationToken = default
+    );
+
     /// <summary>The caller's effective unified-ladder level for the channel (MAX across planes).</summary>
     Task<Result<int>> ResolveEffectiveLevelAsync(
         Guid userId,

@@ -668,6 +668,10 @@
           "description": "Een moderator antwoordde met !permit en het vastgehouden verzoeknummer is in de wachtrij gezet.",
           "label": "Verzoeknummer in de wachtrij"
         },
+        "granteduntil": {
+          "description": "Een rol of recht is gegeven tot de eigen toegang van de gever stopt.",
+          "label": "Gegeven tot je toegang stopt"
+        },
         "grantfailed": {
           "description": "De permit kon niet worden gegeven.",
           "label": "Geven mislukt"

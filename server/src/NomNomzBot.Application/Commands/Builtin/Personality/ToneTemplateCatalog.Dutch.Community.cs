@@ -1156,6 +1156,30 @@ public static partial class ToneTemplateCatalog
             catalog,
             Dutch,
             key,
+            BuiltinResponseSlots.Permit.GrantedUntil,
+            informative:
+            [
+                "{permit.grant} gegeven aan {user} voor {permit.left}: dan stopt je eigen toegang.",
+            ],
+            friendly:
+            [
+                "{user} heeft {permit.grant} voor {permit.left}, want dan stopt je eigen toegang.",
+            ],
+            sassy:
+            [
+                "{user} krijgt {permit.grant} voor {permit.left}: dan stopt je eigen toegang, en die van {user} ook.",
+            ],
+            hype: ["{user} HEEFT {permit.grant} VOOR {permit.left}! Dan stopt je eigen toegang."],
+            chill:
+            [
+                "{permit.grant} gegeven aan {user} voor {permit.left}: dan stopt je eigen toegang.",
+            ]
+        );
+
+        Translate(
+            catalog,
+            Dutch,
+            key,
             BuiltinResponseSlots.Permit.RoleTooHigh,
             informative: ["Je kunt geen rol boven je eigen niveau toewijzen."],
             friendly: ["Sorry, je kunt alleen rollen toewijzen tot je eigen niveau."],

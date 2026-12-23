@@ -88,6 +88,38 @@ internal static class TriggeringUserLookup
             ),
         };
 
+    /// <summary>
+    /// The user behind an id a step was pointed at. The mention's names go only to the mentioned id; any
+    /// other person keeps the name already known for them.
+    /// </summary>
+    public static Task<Result<UserDto>> GetOrCreateStepTargetAsync(
+        this IUserService users,
+        PipelineExecutionContext run,
+        string targetId
+    )
+    {
+        if (targetId == run.Variables.GetValueOrDefault("target.id"))
+        {
+            string login = run.Variables.GetValueOrDefault("target.name") ?? targetId;
+            string display =
+                run.Variables.GetValueOrDefault("target.display")
+                ?? run.Variables.GetValueOrDefault("target")
+                ?? login;
+
+            return users.GetOrCreateTargetUserAsync(run, targetId, login, display);
+        }
+
+        return (targetId == run.TriggeredByUserId) switch
+        {
+            true => users.GetOrCreateTriggeringUserAsync(run),
+            false => users.GetOrCreateByPlatformIdAsync(
+                targetId,
+                AuthEnums.Platform.Twitch,
+                run.CancellationToken
+            ),
+        };
+    }
+
     // A mentioned Twitch user can hold the same number as the chatter; their different name tells them apart.
     private static bool IsTriggeringUser(PipelineExecutionContext run, string targetId)
     {

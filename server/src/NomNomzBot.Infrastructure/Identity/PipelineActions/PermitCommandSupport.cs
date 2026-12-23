@@ -26,7 +26,7 @@ namespace NomNomzBot.Infrastructure.Identity.PipelineActions;
 /// </summary>
 internal static class PermitCommandSupport
 {
-    private const string PermitIssueActionKey = "permit:issue";
+    public const string PermitIssueActionKey = "permit:issue";
 
     /// <summary>
     /// The management-role tokens a chat user might type: the enum names plus common chat aliases. Anything
@@ -94,40 +94,16 @@ internal static class PermitCommandSupport
     }
 
     /// <summary>
-    /// Resolve the target user's external id (from the configured <c>target_variable</c>, default <c>target.id</c>)
-    /// to a platform user Guid. Fails closed when no target variable is present.
+    /// How long a permit runs when it was stored with an earlier end than asked for, because the giver's own
+    /// access ends then; <c>null</c> when it was stored as asked.
     /// </summary>
-    public static Task<Result<Guid>> ResolveTargetAsync(
-        IUserService users,
-        PipelineExecutionContext ctx,
-        ActionDefinition action,
-        string verb
-    )
+    public static TimeSpan? ShortenedTo(DateTime? requested, DateTime? stored, DateTime now)
     {
-        string targetVariable = action.GetString("target_variable") ?? "target.id";
-        string? targetId = ctx.Variables.GetValueOrDefault(targetVariable);
-        if (string.IsNullOrWhiteSpace(targetId))
-            return Task.FromResult(
-                Result.Failure<Guid>(
-                    $"{verb}: no target — mention a user with @name",
-                    "VALIDATION_FAILED"
-                )
-            );
+        if (stored is not DateTime end || end >= requested)
+            return null;
 
-        string login = ctx.Variables.GetValueOrDefault("target.name") ?? targetId;
-        string display = ctx.Variables.GetValueOrDefault("target.display") ?? login;
-        return ResolveUserAsync(
-            targetId,
-            () => users.GetOrCreateTargetUserAsync(ctx, targetId, login, display),
-            $"{verb}: the target user could not be resolved"
-        );
+        return end - now;
     }
-
-    /// <summary>The name echoed back for the target in a confirmation message (display name, then login).</summary>
-    public static string TargetLabel(PipelineExecutionContext ctx) =>
-        ctx.Variables.GetValueOrDefault("target.display")
-        ?? ctx.Variables.GetValueOrDefault("target")
-        ?? "the user";
 
     private static async Task<Result<Guid>> ResolveUserAsync(
         string platformUserId,

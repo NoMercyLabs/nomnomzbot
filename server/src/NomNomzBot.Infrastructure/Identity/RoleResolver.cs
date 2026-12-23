@@ -194,8 +194,74 @@ public sealed class RoleResolver(
         return bundleId == Guid.Empty ? [] : [bundleId];
     }
 
-    /// <summary>Loads the three plane contributions and folds them into the effective level + winning source.</summary>
-    private async Task<AccessFacts> LoadFactsAsync(
+    public async Task<DateTime?> ResolveRoleEndAsync(
+        Guid userId,
+        Guid broadcasterId,
+        ManagementRole role,
+        CancellationToken cancellationToken = default
+    )
+    {
+        int level = role.ToLevel();
+        AccessFacts facts = await LoadFactsAsync(userId, broadcasterId, cancellationToken);
+        if (facts.LastingLevel >= level)
+            return null;
+
+        List<PermitGrant> permits = await ActivePermitsAsync(
+            userId,
+            broadcasterId,
+            cancellationToken
+        );
+        return LatestEnd([.. permits.Where(permit => permit.GrantedRole?.ToLevel() >= level)]);
+    }
+
+    public async Task<DateTime?> ResolveCapabilityEndAsync(
+        Guid userId,
+        Guid broadcasterId,
+        string actionKey,
+        CancellationToken cancellationToken = default
+    )
+    {
+        ActionDefinition? action = await db
+            .ActionDefinitions.Where(definition => definition.ActionKey == actionKey)
+            .FirstOrDefaultAsync(cancellationToken);
+        if (action is null)
+            return null;
+
+        int required = RequiredLevelInModeratorView(
+            await EffectiveActionLevelAsync(broadcasterId, action, cancellationToken),
+            actionKey,
+            await IsModeratorViewOnlyAsync(userId, broadcasterId, cancellationToken)
+        );
+        AccessFacts facts = await LoadFactsAsync(userId, broadcasterId, cancellationToken);
+        if (facts.LastingLevel >= required)
+            return null;
+
+        List<Guid?> grantedActionIds =
+        [
+            action.Id,
+            .. await BundleActionIdsAsync(actionKey, cancellationToken),
+        ];
+        List<PermitGrant> permits = await ActivePermitsAsync(
+            userId,
+            broadcasterId,
+            cancellationToken
+        );
+        return LatestEnd([
+            .. permits.Where(permit =>
+                permit.GrantedRole?.ToLevel() >= required
+                || grantedActionIds.Contains(permit.ActionDefinitionId)
+            ),
+        ]);
+    }
+
+    private static DateTime? LatestEnd(IReadOnlyList<PermitGrant> sources) =>
+        sources.Any(source => source.ExpiresAt is null) switch
+        {
+            true => null,
+            false => sources.Max(source => source.ExpiresAt),
+        };
+
+    private Task<List<PermitGrant>> ActivePermitsAsync(
         Guid userId,
         Guid broadcasterId,
         CancellationToken ct
@@ -203,6 +269,24 @@ public sealed class RoleResolver(
     {
         DateTime now = clock.GetUtcNow().UtcDateTime;
 
+        return db
+            .PermitGrants.Where(p =>
+                p.BroadcasterId == broadcasterId
+                && p.UserId == userId
+                && p.RevokedAt == null
+                && p.DeletedAt == null
+                && (p.ExpiresAt == null || p.ExpiresAt > now)
+            )
+            .ToListAsync(ct);
+    }
+
+    /// <summary>Loads the three plane contributions and folds them into the effective level + winning source.</summary>
+    private async Task<AccessFacts> LoadFactsAsync(
+        Guid userId,
+        Guid broadcasterId,
+        CancellationToken ct
+    )
+    {
         ChannelCommunityStanding? standing = await db
             .ChannelCommunityStandings.Where(s =>
                 s.BroadcasterId == broadcasterId && s.UserId == userId
@@ -213,15 +297,7 @@ public sealed class RoleResolver(
             .ChannelMemberships.Where(m => m.BroadcasterId == broadcasterId && m.UserId == userId)
             .FirstOrDefaultAsync(ct);
 
-        List<PermitGrant> activePermits = await db
-            .PermitGrants.Where(p =>
-                p.BroadcasterId == broadcasterId
-                && p.UserId == userId
-                && p.RevokedAt == null
-                && p.DeletedAt == null
-                && (p.ExpiresAt == null || p.ExpiresAt > now)
-            )
-            .ToListAsync(ct);
+        List<PermitGrant> activePermits = await ActivePermitsAsync(userId, broadcasterId, ct);
 
         List<Guid> capabilityActionIds =
         [
@@ -305,7 +381,8 @@ public sealed class RoleResolver(
             permitRole,
             capabilities,
             effective,
-            winning
+            winning,
+            Math.Max(communityLevel, managementLevel)
         );
     }
 
@@ -384,6 +461,7 @@ public sealed class RoleResolver(
         ManagementRole? PermitRole,
         IReadOnlyList<string> PermitCapabilities,
         int EffectiveLevel,
-        string WinningSource
+        string WinningSource,
+        int LastingLevel
     );
 }
