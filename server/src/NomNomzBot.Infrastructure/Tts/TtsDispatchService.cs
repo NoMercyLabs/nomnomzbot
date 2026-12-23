@@ -20,11 +20,13 @@ using NomNomzBot.Application.Sound.Services;
 using NomNomzBot.Application.Tts.Dtos;
 using NomNomzBot.Application.Tts.Services;
 using NomNomzBot.Domain.Identity.Entities;
+using NomNomzBot.Domain.Identity.Enums;
 using NomNomzBot.Domain.Moderation.ChatSafety;
 using NomNomzBot.Domain.Platform.Interfaces;
 using NomNomzBot.Domain.Tts.Entities;
 using NomNomzBot.Domain.Tts.Events;
 using NomNomzBot.Domain.Tts.Interfaces;
+using NomNomzBot.Infrastructure.Identity;
 
 namespace NomNomzBot.Infrastructure.Tts;
 
@@ -202,6 +204,7 @@ public sealed class TtsDispatchService : ITtsDispatchService
                         true => await ResolveVoiceAsync(
                             request.BroadcasterId,
                             part.SpeakerTwitchUserId ?? request.RequestedByTwitchUserId,
+                            request.RequesterPlatform,
                             null,
                             config,
                             false,
@@ -251,6 +254,7 @@ public sealed class TtsDispatchService : ITtsDispatchService
                 string? resolvedVoice = await ResolveVoiceAsync(
                     request.BroadcasterId,
                     request.RequestedByTwitchUserId,
+                    request.RequesterPlatform,
                     request.VoiceIdOverride,
                     config,
                     false,
@@ -516,6 +520,7 @@ public sealed class TtsDispatchService : ITtsDispatchService
         string? voiceId = await ResolveVoiceAsync(
             request.BroadcasterId,
             request.RequestedByTwitchUserId,
+            request.RequesterPlatform,
             request.VoiceIdOverride,
             config,
             request.AssignVoiceIfMissing,
@@ -690,6 +695,7 @@ public sealed class TtsDispatchService : ITtsDispatchService
                     resolvedVoices[(speaker, owner)] = voiceId = await ResolveVoiceAsync(
                         request.BroadcasterId,
                         owner,
+                        request.RequesterPlatform,
                         null,
                         config,
                         request.AssignVoiceIfMissing,
@@ -1898,6 +1904,7 @@ public sealed class TtsDispatchService : ITtsDispatchService
         string? voiceId = await ResolveVoiceAsync(
             broadcasterId,
             requestedByTwitchUserId,
+            AuthEnums.Platform.Twitch,
             voiceIdOverride,
             configResult.Value,
             assignVoiceIfMissing: false,
@@ -1914,6 +1921,7 @@ public sealed class TtsDispatchService : ITtsDispatchService
     private async Task<string?> ResolveVoiceAsync(
         Guid broadcasterId,
         string requestedByTwitchUserId,
+        string requesterPlatform,
         string? voiceIdOverride,
         TtsConfigDto config,
         bool assignVoiceIfMissing,
@@ -1940,6 +1948,7 @@ public sealed class TtsDispatchService : ITtsDispatchService
                 string? assigned = await AssignFirstVoiceAsync(
                     broadcasterId,
                     requestedByTwitchUserId,
+                    requesterPlatform,
                     config.DefaultProvider,
                     ct
                 );
@@ -1965,18 +1974,19 @@ public sealed class TtsDispatchService : ITtsDispatchService
     private async Task<string?> AssignFirstVoiceAsync(
         Guid broadcasterId,
         string requestedByTwitchUserId,
-        string provider,
+        string requesterPlatform,
+        string voiceProvider,
         CancellationToken ct
     )
     {
-        string providerLower = provider.ToLower();
+        string providerLower = voiceProvider.ToLower();
         List<TtsVoice> catalogue = await _db
             .TtsVoices.Where(v => v.Provider.ToLower() == providerLower)
             .ToListAsync(ct);
-        User? viewer = await _db
-            .Users.Include(u => u.Pronoun)
+        User? viewer = await _db.UsersOnPlatform(requesterPlatform, requestedByTwitchUserId)
+            .Include(u => u.Pronoun)
             .Include(u => u.AltPronoun)
-            .FirstOrDefaultAsync(u => u.TwitchUserId == requestedByTwitchUserId, ct);
+            .FirstOrDefaultAsync(ct);
 
         string? chosen = TtsFirstVoicePicker.Pick(
             catalogue,

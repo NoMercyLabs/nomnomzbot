@@ -14,6 +14,7 @@ using Microsoft.Extensions.DependencyInjection;
 using NomNomzBot.Application.Abstractions.Persistence;
 using NomNomzBot.Domain.Chat.Events;
 using NomNomzBot.Domain.Platform.Interfaces;
+using NomNomzBot.Infrastructure.Identity;
 
 namespace NomNomzBot.Infrastructure.Moderation.ChatSafety;
 
@@ -44,14 +45,14 @@ public sealed class ChatSafetyChatLineHandler : IEventHandler<ChatMessageReceive
             return;
 
         _meter.RecordChatLine(@event.BroadcasterId);
-        if (!_meter.MarkFirstLine(@event.BroadcasterId, @event.UserId))
+        if (!_meter.MarkFirstLine(@event.BroadcasterId, $"{@event.Provider}:{@event.UserId}"))
             return;
 
         using IServiceScope scope = _scopeFactory.CreateScope();
         DateTime? createdAt = await scope
             .ServiceProvider.GetRequiredService<IApplicationDbContext>()
-            .Users.AsNoTracking()
-            .Where(u => u.TwitchUserId == @event.UserId)
+            .UsersOnPlatform(@event.Provider, @event.UserId)
+            .AsNoTracking()
             .Select(u => u.AccountCreatedAt)
             .FirstOrDefaultAsync(ct);
 

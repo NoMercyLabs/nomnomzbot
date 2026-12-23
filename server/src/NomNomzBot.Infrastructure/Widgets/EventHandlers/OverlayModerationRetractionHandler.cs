@@ -13,9 +13,11 @@ using Microsoft.EntityFrameworkCore;
 using NomNomzBot.Application.Abstractions.Persistence;
 using NomNomzBot.Application.Widgets.Services;
 using NomNomzBot.Domain.Chat.Events;
+using NomNomzBot.Domain.Identity.Enums;
 using NomNomzBot.Domain.Moderation.Events;
 using NomNomzBot.Domain.Platform.Interfaces;
 using NomNomzBot.Domain.Widgets.Events;
+using NomNomzBot.Infrastructure.Identity;
 
 namespace NomNomzBot.Infrastructure.Widgets.EventHandlers;
 
@@ -58,10 +60,15 @@ public sealed class OverlayModerationRetractionHandler
         if (@event.BroadcasterId == Guid.Empty)
             return;
 
-        Guid? retractedBy = await ResolveUserIdAsync(@event.DeletedByUserId, cancellationToken);
+        Guid? retractedBy = await ResolveUserIdAsync(
+            @event.Provider,
+            @event.DeletedByUserId,
+            cancellationToken
+        );
         await RetractAsync(
             @event.BroadcasterId,
             @event.MessageId,
+            @event.Provider,
             @event.TargetUserId,
             "message_deleted",
             retractedBy,
@@ -77,10 +84,15 @@ public sealed class OverlayModerationRetractionHandler
         if (@event.BroadcasterId == Guid.Empty)
             return;
 
-        Guid? retractedBy = await ResolveUserIdAsync(@event.ModeratorUserId, cancellationToken);
+        Guid? retractedBy = await ResolveUserIdAsync(
+            @event.Provider,
+            @event.ModeratorUserId,
+            cancellationToken
+        );
         await RetractAsync(
             @event.BroadcasterId,
             sourceMessageId: null,
+            @event.Provider,
             @event.TargetUserId,
             "user_ban",
             retractedBy,
@@ -96,10 +108,15 @@ public sealed class OverlayModerationRetractionHandler
         if (@event.BroadcasterId == Guid.Empty)
             return;
 
-        Guid? retractedBy = await ResolveUserIdAsync(@event.ModeratorUserId, cancellationToken);
+        Guid? retractedBy = await ResolveUserIdAsync(
+            @event.Provider,
+            @event.ModeratorUserId,
+            cancellationToken
+        );
         await RetractAsync(
             @event.BroadcasterId,
             sourceMessageId: null,
+            @event.Provider,
             @event.TargetUserId,
             "user_timeout",
             retractedBy,
@@ -121,6 +138,7 @@ public sealed class OverlayModerationRetractionHandler
         await RetractAsync(
             @event.OriginBroadcasterId,
             sourceMessageId: null,
+            AuthEnums.Platform.Twitch,
             @event.TargetTwitchUserId,
             "mod_retract",
             @event.InitiatedByUserId,
@@ -131,6 +149,7 @@ public sealed class OverlayModerationRetractionHandler
     private async Task RetractAsync(
         Guid broadcasterId,
         string? sourceMessageId,
+        string platform,
         string? authorPlatformUserId,
         string reason,
         Guid? retractedByUserId,
@@ -140,7 +159,7 @@ public sealed class OverlayModerationRetractionHandler
         Guid? authorUserId = string.IsNullOrEmpty(authorPlatformUserId) switch
         {
             true => null,
-            false => await ResolveUserIdAsync(authorPlatformUserId, ct),
+            false => await ResolveUserIdAsync(platform, authorPlatformUserId, ct),
         };
 
         await _eventBus.PublishAsync(
@@ -167,13 +186,16 @@ public sealed class OverlayModerationRetractionHandler
         );
     }
 
-    private async Task<Guid?> ResolveUserIdAsync(string platformUserId, CancellationToken ct)
+    private async Task<Guid?> ResolveUserIdAsync(
+        string platform,
+        string platformUserId,
+        CancellationToken ct
+    )
     {
         if (string.IsNullOrEmpty(platformUserId))
             return null;
 
-        Guid id = await _db
-            .Users.Where(u => u.TwitchUserId == platformUserId)
+        Guid id = await _db.UsersOnPlatform(platform, platformUserId)
             .Select(u => u.Id)
             .FirstOrDefaultAsync(ct);
         return id == Guid.Empty ? null : id;

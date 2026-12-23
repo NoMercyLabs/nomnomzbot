@@ -12,6 +12,7 @@
 using Microsoft.EntityFrameworkCore;
 using NomNomzBot.Application.Abstractions.Persistence;
 using NomNomzBot.Domain.Identity.Enums;
+using NomNomzBot.Infrastructure.Identity;
 
 namespace NomNomzBot.Infrastructure.Platform.Eventing;
 
@@ -24,6 +25,7 @@ internal static class ViewerTtsStanding
     public static async Task<string> OfAsync(
         IApplicationDbContext db,
         Guid broadcasterId,
+        string viewerPlatform,
         string? viewerPlatformUserId,
         CancellationToken ct
     )
@@ -31,9 +33,8 @@ internal static class ViewerTtsStanding
         if (string.IsNullOrWhiteSpace(viewerPlatformUserId))
             return "broadcaster";
 
-        Guid? viewerId = await db
-            .Users.AsNoTracking()
-            .Where(u => u.TwitchUserId == viewerPlatformUserId)
+        Guid? viewerId = await db.UsersOnPlatform(viewerPlatform, viewerPlatformUserId)
+            .AsNoTracking()
             .Select(u => (Guid?)u.Id)
             .FirstOrDefaultAsync(ct);
         if (viewerId is null)

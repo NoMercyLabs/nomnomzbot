@@ -15,6 +15,7 @@ using NomNomzBot.Application.Common.Models;
 using NomNomzBot.Application.Tts.Dtos;
 using NomNomzBot.Application.Tts.Services;
 using NomNomzBot.Domain.Identity.Entities;
+using NomNomzBot.Domain.Identity.Enums;
 using NomNomzBot.Domain.Tts.Entities;
 
 namespace NomNomzBot.Infrastructure.Tts;
@@ -50,11 +51,10 @@ public class TtsHistoryService(IApplicationDbContext db) : ITtsHistoryService
 
         bool hasMore = rows.Count > take;
         List<string> requesterIds = rows.Take(take).Select(r => r.UserId).Distinct().ToList();
-        Dictionary<string, User> requesters = (
-            await db
-                .Users.Where(u => u.TwitchUserId != null && requesterIds.Contains(u.TwitchUserId))
-                .ToListAsync(cancellationToken)
-        ).ToDictionary(u => u.TwitchUserId!);
+        Dictionary<string, User> requesters = await RequestersAsync(
+            requesterIds,
+            cancellationToken
+        );
 
         List<TtsHistoryEntryDto> items =
         [
@@ -76,5 +76,41 @@ public class TtsHistoryService(IApplicationDbContext db) : ITtsHistoryService
         ];
 
         return Result.Success(new TtsHistoryPageDto(items, hasMore ? items[^1].Id : null));
+    }
+
+    // The history does not store the platform, so an id two people hold on different platforms names nobody.
+    private async Task<Dictionary<string, User>> RequestersAsync(
+        List<string> externalIds,
+        CancellationToken ct
+    )
+    {
+        List<UserIdentity> elsewhere = await db
+            .UserIdentities.Where(identity =>
+                identity.Provider != AuthEnums.Platform.Twitch
+                && externalIds.Contains(identity.ProviderUserId)
+            )
+            .ToListAsync(ct);
+        List<Guid> elsewhereUserIds = elsewhere.Select(identity => identity.UserId).ToList();
+        List<User> people = await db
+            .Users.Where(user =>
+                (user.TwitchUserId != null && externalIds.Contains(user.TwitchUserId))
+                || elsewhereUserIds.Contains(user.Id)
+            )
+            .ToListAsync(ct);
+
+        return people
+            .Where(user => user.TwitchUserId != null && externalIds.Contains(user.TwitchUserId))
+            .Select(user => (ExternalId: user.TwitchUserId!, User: user))
+            .Concat(
+                elsewhere.Join(
+                    people,
+                    identity => identity.UserId,
+                    user => user.Id,
+                    (identity, user) => (ExternalId: identity.ProviderUserId, User: user)
+                )
+            )
+            .GroupBy(holder => holder.ExternalId)
+            .Where(holders => holders.Select(holder => holder.User.Id).Distinct().Count() == 1)
+            .ToDictionary(holders => holders.Key, holders => holders.First().User);
     }
 }

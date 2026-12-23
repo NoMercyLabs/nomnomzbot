@@ -15,6 +15,7 @@ using NomNomzBot.Application.Abstractions.Persistence;
 using NomNomzBot.Application.Common.Models;
 using NomNomzBot.Application.Moderation.Dtos;
 using NomNomzBot.Domain.Identity.Entities;
+using NomNomzBot.Infrastructure.Identity;
 
 namespace NomNomzBot.Infrastructure.Moderation;
 
@@ -45,6 +46,7 @@ internal static class ModerationActionRecord
         IApplicationDbContext db,
         Guid tenantId,
         string action,
+        string platform,
         string targetUserId,
         string? reason,
         int? durationSeconds,
@@ -56,11 +58,8 @@ internal static class ModerationActionRecord
         if (!channelExists)
             return Errors.ChannelNotFound<ModerationActionResult>(tenantId.ToString());
 
-        // targetUserId is the platform user id passed to the platform API — resolve the username via TwitchUserId.
-        User? targetUser = await db.Users.FirstOrDefaultAsync(
-            u => u.TwitchUserId == targetUserId,
-            cancellationToken
-        );
+        User? targetUser = await db.UsersOnPlatform(platform, targetUserId)
+            .FirstOrDefaultAsync(cancellationToken);
 
         ModerationActionData actionData = new()
         {

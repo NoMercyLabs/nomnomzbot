@@ -72,6 +72,7 @@ public sealed class ChatterPlatformLookupTests
     public async Task Forgetme_from_kick_erases_the_kick_person_and_leaves_the_twitch_person_alone()
     {
         using SharedPlatformIdFixture people = await SharedPlatformIdFixture.CreateAsync();
+        Guid kickPerson = await people.SeedKickPersonAsync();
         people.Db.ChatMessages.AddRange(
             Message("twitch-line", AuthEnums.Platform.Twitch),
             Message("kick-line", AuthEnums.Platform.Kick)
@@ -90,7 +91,6 @@ public sealed class ChatterPlatformLookupTests
         await forgetMe.ExecuteAsync(SharedPlatformIdFixture.KickCommand("confirm"));
 
         await people.AssertTwitchPersonUnchangedAsync();
-        Guid kickPerson = await people.KickPersonAsync();
         ErasureRequest request = await people.Db.ErasureRequests.AsNoTracking().SingleAsync();
         request.SubjectUserId.Should().Be(kickPerson);
         request.Status.Should().Be("completed");
@@ -134,6 +134,85 @@ public sealed class ChatterPlatformLookupTests
             .ToListAsync();
         messagesLeft.Should().Equal(["kick-line"]);
     }
+
+    [Fact]
+    public async Task An_erased_kick_person_keeps_no_platform_account_and_comes_back_as_a_new_person()
+    {
+        using SharedPlatformIdFixture people = await SharedPlatformIdFixture.CreateAsync();
+        Guid erasedPerson = await people.SeedKickPersonAsync();
+        people.Db.UserIdentities.Add(
+            new()
+            {
+                UserId = erasedPerson,
+                Provider = AuthEnums.Platform.YouTube,
+                ProviderUserId = "old-youtube",
+                ProviderUsername = "old_youtube",
+                DeletedAt = DateTime.UtcNow,
+            }
+        );
+        people.Db.ChatMessages.Add(Message("kick-line", AuthEnums.Platform.Kick));
+        await people.Db.SaveChangesAsync();
+        int twitchIdentitiesBefore = await IdentityCountAsync(people, people.TwitchPerson);
+
+        await Erasure(people)
+            .RequestErasureAsync(
+                new(erasedPerson, SharedPlatformIdFixture.Channel, "self_service", "deployment")
+            );
+
+        (await IdentityCountAsync(people, erasedPerson)).Should().Be(0);
+        (await IdentityCountAsync(people, people.TwitchPerson)).Should().Be(twitchIdentitiesBefore);
+        (await people.Db.ChatMessages.IgnoreQueryFilters().AnyAsync())
+            .Should()
+            .BeFalse("the chat lines are found through the platform account, so they go first");
+        Guid returned = await people.SeedKickPersonAsync();
+        returned.Should().NotBe(erasedPerson);
+        User person = await people.Db.Users.SingleAsync(row => row.Id == returned);
+        person.Username.Should().Be(SharedPlatformIdFixture.KickLogin);
+        person.TwitchUserId.Should().BeNull();
+    }
+
+    [Theory]
+    [InlineData(true, 1)]
+    [InlineData(false, 0)]
+    public async Task An_erased_kick_persons_history_rows_go_unless_another_person_holds_the_same_number(
+        bool twitchPersonHoldsIt,
+        int rowsLeft
+    )
+    {
+        using SharedPlatformIdFixture people = await SharedPlatformIdFixture.CreateAsync();
+        Guid erasedPerson = await people.SeedKickPersonAsync();
+        string number = SharedPlatformIdFixture.SharedId;
+        if (!twitchPersonHoldsIt)
+        {
+            number = "5151";
+            UserIdentity kickAccount = await people.Db.UserIdentities.SingleAsync(identity =>
+                identity.UserId == erasedPerson
+            );
+            kickAccount.ProviderUserId = number;
+        }
+        people.Db.Records.Add(
+            new()
+            {
+                BroadcasterId = SharedPlatformIdFixture.Channel,
+                RecordType = "song_request",
+                Data = "{}",
+                UserId = number,
+            }
+        );
+        await people.Db.SaveChangesAsync();
+
+        await Erasure(people)
+            .RequestErasureAsync(
+                new(erasedPerson, SharedPlatformIdFixture.Channel, "self_service", "deployment")
+            );
+
+        (await people.Db.Records.IgnoreQueryFilters().CountAsync()).Should().Be(rowsLeft);
+    }
+
+    private static Task<int> IdentityCountAsync(SharedPlatformIdFixture people, Guid person) =>
+        people
+            .Db.UserIdentities.IgnoreQueryFilters()
+            .CountAsync(identity => identity.UserId == person);
 
     [Fact]
     public async Task Permit_from_kick_does_not_use_the_twitch_moderators_right()

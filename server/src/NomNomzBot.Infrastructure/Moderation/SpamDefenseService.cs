@@ -19,11 +19,13 @@ using NomNomzBot.Application.Contracts.Twitch;
 using NomNomzBot.Application.Moderation.Dtos;
 using NomNomzBot.Application.Moderation.Services;
 using NomNomzBot.Domain.Analytics.Entities;
+using NomNomzBot.Domain.Identity.Entities;
 using NomNomzBot.Domain.Identity.Enums;
 using NomNomzBot.Domain.Moderation.ChatFilters;
 using NomNomzBot.Domain.Moderation.Entities;
 using NomNomzBot.Domain.Moderation.Enums;
 using NomNomzBot.Domain.Moderation.SpamDefense;
+using NomNomzBot.Infrastructure.Identity;
 
 namespace NomNomzBot.Infrastructure.Moderation;
 
@@ -755,12 +757,15 @@ public sealed class SpamDefenseService : ISpamDefenseService
     )
     {
         // Twitch's own flag outranks a VIP badge: a restricted or monitored chatter is not waved through.
+        // The table is Twitch-only, so an id from another platform matches nothing in it.
+        bool isTwitch = request.Provider == AuthEnums.Platform.Twitch;
         string lowTrustStatus =
             await _db
                 .ChannelLowTrustStatuses.IgnoreQueryFilters()
                 .AsNoTracking()
                 .Where(s =>
-                    s.BroadcasterId == request.BroadcasterId
+                    isTwitch
+                    && s.BroadcasterId == request.BroadcasterId
                     && s.TwitchUserId == request.PlatformUserId
                 )
                 .Select(s => s.Status)
@@ -789,6 +794,7 @@ public sealed class SpamDefenseService : ISpamDefenseService
             .WrittenByPeople()
             .Where(m =>
                 m.BroadcasterId == request.BroadcasterId
+                && m.Provider == request.Provider
                 && m.UserId == request.PlatformUserId
                 && m.DeletedAt == null
             );
@@ -813,18 +819,18 @@ public sealed class SpamDefenseService : ISpamDefenseService
 
         // Watch time is the strongest standing signal we own (§L1.2): real seconds the viewer was
         // present, here and across every channel on this instance, from the watch projection.
+        IQueryable<User> person = _db.UsersOnPlatform(request.Provider, request.PlatformUserId);
         IQueryable<ViewerProfile> profiles = _db
             .ViewerProfiles.IgnoreQueryFilters()
             .AsNoTracking()
-            .Where(p => p.ViewerTwitchUserId == request.PlatformUserId && p.DeletedAt == null);
+            .Where(p => person.Any(user => user.Id == p.ViewerUserId) && p.DeletedAt == null);
         long secondsHere = await profiles
             .Where(p => p.BroadcasterId == request.BroadcasterId)
             .SumAsync(p => p.TotalWatchSeconds, ct);
         long secondsInstance = await profiles.SumAsync(p => p.TotalWatchSeconds, ct);
 
-        var account = await _db
-            .Users.AsNoTracking()
-            .Where(u => u.TwitchUserId == request.PlatformUserId)
+        var account = await person
+            .AsNoTracking()
             .Select(u => new { u.AccountCreatedAt, u.BroadcasterType })
             .FirstOrDefaultAsync(ct);
         DateTime? accountCreatedAt = account?.AccountCreatedAt;
@@ -911,6 +917,7 @@ public sealed class SpamDefenseService : ISpamDefenseService
             .AnyAsync(
                 m =>
                     m.BroadcasterId == request.BroadcasterId
+                    && m.Provider == request.Provider
                     && m.UserId == request.PlatformUserId
                     && m.Id != request.MessageId,
                 ct

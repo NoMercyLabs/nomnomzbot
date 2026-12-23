@@ -31,9 +31,11 @@ using NomNomzBot.Application.ViewerData.Services;
 using NomNomzBot.Application.Widgets.Services;
 using NomNomzBot.Domain.Chat.Entities;
 using NomNomzBot.Domain.Identity.Entities;
+using NomNomzBot.Domain.Identity.Enums;
 using NomNomzBot.Domain.Platform.Entities;
 using NomNomzBot.Domain.Platform.Interfaces;
 using NomNomzBot.Infrastructure.CustomEvents;
+using NomNomzBot.Infrastructure.Identity;
 using NomNomzBot.Infrastructure.Identity.Jobs;
 using NomNomzBot.Infrastructure.Platform.Templating.Dates;
 using NomNomzBot.Infrastructure.Platform.Templating.Parsing;
@@ -563,6 +565,7 @@ public sealed partial class LegacyTemplateHelpers
             {
                 await ResolveUserDbFieldsAsync(
                     vars,
+                    vars.GetValueOrDefault("user.provider") ?? AuthEnums.Platform.Twitch,
                     userId,
                     broadcasterId.Value,
                     needed.Contains("user.followAge"),
@@ -718,7 +721,8 @@ public sealed partial class LegacyTemplateHelpers
 
     private async Task ResolveUserDbFieldsAsync(
         Dictionary<string, string> vars,
-        string twitchUserId,
+        string platform,
+        string externalUserId,
         Guid broadcasterId,
         bool needFollowAge,
         bool needMessageCount,
@@ -731,11 +735,11 @@ public sealed partial class LegacyTemplateHelpers
             IApplicationDbContext db =
                 scope.ServiceProvider.GetRequiredService<IApplicationDbContext>();
 
-            // user.id is the Twitch string id (from the event); look the user up by TwitchUserId, not the Guid PK.
-            User? user = await db
-                .Users.Include(u => u.Pronoun)
+            // user.id is the id on the viewer's own platform (from the event), not the Guid PK.
+            User? user = await db.UsersOnPlatform(platform, externalUserId)
+                .Include(u => u.Pronoun)
                 .Include(u => u.AltPronoun)
-                .FirstOrDefaultAsync(u => u.TwitchUserId == twitchUserId, ct);
+                .FirstOrDefaultAsync(ct);
             if (user is null)
                 return;
 
@@ -774,12 +778,11 @@ public sealed partial class LegacyTemplateHelpers
             // the viewer does not follow, "unknown" only when the lookup itself fails — never a fake duration.
             // Only pay for the Helix call when the template actually asks for {user.followAge}.
             if (needFollowAge && !vars.ContainsKey("user.followAge"))
-                vars["user.followAge"] = await ResolveFollowAgeAsync(
-                    scope,
-                    broadcasterId,
-                    twitchUserId,
-                    ct
-                );
+                vars["user.followAge"] = (platform == AuthEnums.Platform.Twitch) switch
+                {
+                    true => await ResolveFollowAgeAsync(scope, broadcasterId, externalUserId, ct),
+                    false => "unknown",
+                };
 
             // {user.messageCount} aliases the same viewer-analytics aggregate {viewer.messages} reads —
             // one real per-channel chat-message count, not a second stubbed source of truth.
@@ -799,7 +802,7 @@ public sealed partial class LegacyTemplateHelpers
         }
         catch (Exception ex)
         {
-            _logger.LogDebug(ex, "Failed to resolve user DB fields for {UserId}", twitchUserId);
+            _logger.LogDebug(ex, "Failed to resolve user DB fields for {UserId}", externalUserId);
         }
     }
 
@@ -1342,6 +1345,8 @@ public sealed partial class LegacyTemplateHelpers
                 .FirstOrDefaultAsync(ct);
             if (viaIdentity != Guid.Empty)
                 return viaIdentity;
+            if (provider != AuthEnums.Platform.Twitch)
+                return null;
         }
 
         Guid viaTwitchId = await db

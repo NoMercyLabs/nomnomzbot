@@ -734,6 +734,7 @@ public class ModerationService : IModerationService
             _db,
             tenantId,
             action,
+            AuthEnums.Platform.Twitch,
             targetUserId,
             reason,
             durationSeconds,

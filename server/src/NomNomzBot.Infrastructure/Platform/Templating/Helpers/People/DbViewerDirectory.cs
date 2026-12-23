@@ -111,6 +111,8 @@ internal sealed class DbViewerDirectory : IViewerDirectory
                 return await db
                     .Users.AsNoTracking()
                     .FirstOrDefaultAsync(u => u.Id == viaIdentity, ct);
+            if (provider != DefaultProvider)
+                return null;
         }
 
         return await db

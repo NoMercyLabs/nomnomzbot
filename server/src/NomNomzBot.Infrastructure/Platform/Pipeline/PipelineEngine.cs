@@ -22,7 +22,9 @@ using NomNomzBot.Application.Common.Models;
 using NomNomzBot.Application.Contracts.CustomCode;
 using NomNomzBot.Domain.Commands.Entities;
 using NomNomzBot.Domain.Commands.Enums;
+using NomNomzBot.Domain.Identity.Enums;
 using NomNomzBot.Domain.Platform.Interfaces;
+using NomNomzBot.Infrastructure.Identity;
 using NomNomzBot.Infrastructure.Tts.PipelineActions;
 
 namespace NomNomzBot.Infrastructure.Platform.Pipeline;
@@ -2511,9 +2513,9 @@ public sealed class PipelineEngine : IPipelineEngine
 
     // ─── Persistence (H.4 PipelineExecution) ─────────────────────────────────
 
-    // Our user id, or the person behind a Twitch user id: chat, reward and event runs pass the Twitch id.
+    // Our user id, or the person behind a platform's user id: chat, reward and event runs pass the platform id.
     // The person is only a label on the history row; a failed lookup leaves it empty and never costs the row.
-    private async Task<Guid?> TriggeringPersonAsync(string triggeredBy)
+    private async Task<Guid?> TriggeringPersonAsync(string platform, string triggeredBy)
     {
         if (Guid.TryParse(triggeredBy, out Guid userId))
             return userId;
@@ -2523,8 +2525,7 @@ public sealed class PipelineEngine : IPipelineEngine
 
         try
         {
-            return await _db
-                .Users.Where(u => u.TwitchUserId == triggeredBy)
+            return await _db.UsersOnPlatform(platform, triggeredBy)
                 .Select(u => (Guid?)u.Id)
                 .FirstOrDefaultAsync(CancellationToken.None);
         }
@@ -2543,7 +2544,10 @@ public sealed class PipelineEngine : IPipelineEngine
         PipelineExecutionResult result
     )
     {
-        Guid? triggeredByUserId = await TriggeringPersonAsync(request.TriggeredByUserId);
+        Guid? triggeredByUserId = await TriggeringPersonAsync(
+            request.TriggeredByPlatform ?? AuthEnums.Platform.Twitch,
+            request.TriggeredByUserId
+        );
 
         // Step logs exclude StepExecutionLog.Output — it can carry chat/user content — per the
         // append-only, PII-excluded contract on PipelineExecution.StepLogsJson.

@@ -40,6 +40,7 @@ using NomNomzBot.Application.Widgets.Services;
 using NomNomzBot.Domain.Chat.Interfaces;
 using NomNomzBot.Domain.Chat.ValueObjects;
 using NomNomzBot.Domain.Identity.Entities;
+using NomNomzBot.Domain.Identity.Enums;
 using NomNomzBot.Infrastructure.Platform.Eventing;
 using NomNomzBot.Infrastructure.Sandbox;
 using NomNomzBot.Infrastructure.Tts.PipelineActions;
@@ -774,7 +775,10 @@ public sealed partial class ScriptHostBridge(
 
     // The speaker's real standing in this channel, so a script's TTS passes the same role floor a chat line would.
     private string StandingOf(string? platformUserId, CancellationToken ct) =>
-        ViewerTtsStanding.OfAsync(db, broadcasterId, platformUserId, ct).GetAwaiter().GetResult();
+        ViewerTtsStanding
+            .OfAsync(db, broadcasterId, AuthEnums.Platform.Twitch, platformUserId, ct)
+            .GetAwaiter()
+            .GetResult();
 
     private string? DispatchSpeak(TtsSpeakRequest request, CancellationToken ct)
     {
