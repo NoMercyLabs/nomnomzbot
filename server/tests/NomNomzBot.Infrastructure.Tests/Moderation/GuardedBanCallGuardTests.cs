@@ -81,6 +81,6 @@ public sealed class GuardedBanCallGuardTests
 
         directory.Should().NotBeNull("the test scans the server source tree");
 
-        return Path.Combine(directory!.FullName, "src");
+        return Path.Combine(directory.FullName, "src");
     }
 }
