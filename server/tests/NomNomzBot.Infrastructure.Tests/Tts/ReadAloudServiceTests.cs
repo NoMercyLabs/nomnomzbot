@@ -120,6 +120,18 @@ public sealed class ReadAloudServiceTests
             );
     }
 
+    [Fact]
+    public async Task BannedText_IsRefused_AndNeverReachesTheProvider()
+    {
+        (ReadAloudService service, ITtsService tts) = await BuildAsync();
+
+        Result<TtsResult> result = await service.SynthesizeAsync("hi n1gger", "en");
+
+        result.IsFailure.Should().BeTrue();
+        result.ErrorCode.Should().Be("VALIDATION_FAILED");
+        tts.ReceivedCalls().Should().BeEmpty();
+    }
+
     [Theory]
     [InlineData("")]
     [InlineData("   ")]

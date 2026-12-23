@@ -66,6 +66,7 @@ public sealed class ChatMessageHandlerDenialTtsTests
                     && r.RequestedByTwitchUserId == "tw-777"
                     && r.VoiceIdOverride == null
                     && r.BitsAmount == 0
+                    && r.AlreadyPaid
                 ),
                 Arg.Any<CancellationToken>()
             );

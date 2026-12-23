@@ -47,7 +47,7 @@ namespace NomNomzBot.Infrastructure.Tests.Tts;
 /// request pushes a TtsSpeak overlay payload (resolved voice + censored text) and synthesizes NO server audio, while
 /// the gates still reject before any push. Assertions are on the collaborators actually driven + the persisted ledger.
 /// </summary>
-public sealed class TtsDispatchServiceTests
+public sealed partial class TtsDispatchServiceTests
 {
     private static TtsProviderBudgetStatusDto Budget(string provider, int limit) =>
         new(provider, limit, 0, limit, [new("default", limit, 0, limit)]);
@@ -521,6 +521,7 @@ public sealed class TtsDispatchServiceTests
         public required FakeTimeProvider Clock { get; init; }
         public required IChannelNamePronunciationService ChannelNames { get; init; }
         public required ITtsSceneReservation SceneReservation { get; init; }
+        public required ITtsConfigService Config { get; init; }
     }
 
     private static Harness Build(
@@ -542,7 +543,8 @@ public sealed class TtsDispatchServiceTests
         IReadOnlyList<string>? fallbackProviders = null,
         IRewardService? rewards = null,
         TtsPaidLineLedger? ledger = null,
-        IOverlayAudioLane? lane = null
+        IOverlayAudioLane? lane = null,
+        bool skipBotMessages = false
     )
     {
         TtsTestDbContext db = TtsTestDbContext.New();
@@ -559,7 +561,7 @@ public sealed class TtsDispatchServiceTests
                         defaultVoice,
                         maxLength,
                         minPermission,
-                        false,
+                        skipBotMessages,
                         false,
                         censorEnabled,
                         modApprovalRequired,
@@ -671,6 +673,7 @@ public sealed class TtsDispatchServiceTests
             ChannelNames = channelNames,
             Clock = clock,
             SceneReservation = reservation,
+            Config = config,
         };
     }
 

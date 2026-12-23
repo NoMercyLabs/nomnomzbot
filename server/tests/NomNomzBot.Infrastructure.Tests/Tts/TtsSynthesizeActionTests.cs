@@ -79,6 +79,39 @@ public sealed class TtsSynthesizeActionTests
                 .SynthesizeAsync("DANGEROUS WORDS", "en-US-Guy", ct: Arg.Any<CancellationToken>());
     }
 
+    [Theory]
+    [InlineData("hi n1gger", null)]
+    [InlineData("hi JD", "hi n1gger")]
+    public async Task Banned_speech_makes_no_audio_and_the_step_says_why(
+        string text,
+        string? pronounced
+    )
+    {
+        IOverlayPresenceRegistry presence = Substitute.For<IOverlayPresenceRegistry>();
+        presence.IsTtsSourceConnected(Channel).Returns(true);
+        ISoundClipOverlayNotifier overlay = Substitute.For<ISoundClipOverlayNotifier>();
+        (
+            TtsSynthesizeAction action,
+            ITtsService tts,
+            ITtsConfigService config,
+            ISoundClipStore store
+        ) = Build(text, presence, overlay, pronounce: spoken => pronounced ?? spoken);
+        MockVoiceExists(config, "en-US-Guy");
+        PipelineExecutionContext context = Context();
+
+        ActionResult result = await action.ExecuteAsync(
+            context,
+            Action(("text", text), ("voice", "en-US-Guy"), ("play_on_audio", true))
+        );
+
+        result.Succeeded.Should().BeFalse();
+        result.ErrorMessage.Should().Contain("can get the channel banned");
+        tts.ReceivedCalls().Should().BeEmpty();
+        store.ReceivedCalls().Should().BeEmpty();
+        overlay.ReceivedCalls().Should().BeEmpty();
+        context.Variables.Should().NotContainKey("tts.audioUrl");
+    }
+
     private static readonly Guid Channel = Guid.Parse("019f2a00-2222-7000-8000-000000000002");
 
     private static PipelineExecutionContext Context() =>
@@ -112,7 +145,8 @@ public sealed class TtsSynthesizeActionTests
         IOverlayPresenceRegistry? presence = null,
         ISoundClipOverlayNotifier? overlay = null,
         IChannelAudioMixService? mix = null,
-        TimeProvider? clock = null
+        TimeProvider? clock = null,
+        Func<string, string>? pronounce = null
     )
     {
         // Only a `{{...}}` template resolves to resolvedText — a literal (e.g. an explicit voice id with no
@@ -137,7 +171,11 @@ public sealed class TtsSynthesizeActionTests
         ITtsLexiconService lexicon = Substitute.For<ITtsLexiconService>();
         lexicon
             .PronounceAsync(Arg.Any<Guid>(), Arg.Any<string>(), Arg.Any<CancellationToken>())
-            .Returns(ci => Task.FromResult(new TtsPronouncedText(ci.ArgAt<string>(1), [])));
+            .Returns(call =>
+            {
+                string text = call.ArgAt<string>(1);
+                return Task.FromResult(new TtsPronouncedText(pronounce?.Invoke(text) ?? text, []));
+            });
 
         return (
             new(

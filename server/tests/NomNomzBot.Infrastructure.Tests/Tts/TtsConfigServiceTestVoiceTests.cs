@@ -121,6 +121,26 @@ public sealed class TtsConfigServiceTestVoiceTests
     }
 
     [Fact]
+    public async Task TestVoiceAsync_WithBannedText_MakesNoAudioAndSaysWhy()
+    {
+        TtsTestDbContext db = TtsTestDbContext.New();
+        ITtsService tts = Substitute.For<ITtsService>();
+        tts.SynthesizeAsync(Arg.Any<string>(), "voice", ct: Arg.Any<CancellationToken>())
+            .Returns(new TtsResult([1], 100, "voice", "edge"));
+        TtsConfigService sut = NewSut(db, tts);
+
+        Result<TtsTestResultDto> result = await sut.TestVoiceAsync(
+            Guid.NewGuid(),
+            new() { Text = "hi n1gger", VoiceId = "voice" }
+        );
+
+        result.IsFailure.Should().BeTrue();
+        result.ErrorCode.Should().Be("VALIDATION_FAILED");
+        result.ErrorMessage.Should().Contain("can get the channel banned");
+        tts.ReceivedCalls().Should().BeEmpty();
+    }
+
+    [Fact]
     public async Task TestVoiceAsync_BlankTextForUnknownVoice_SpeaksEnglishIntroOnly()
     {
         TtsTestDbContext db = TtsTestDbContext.New();

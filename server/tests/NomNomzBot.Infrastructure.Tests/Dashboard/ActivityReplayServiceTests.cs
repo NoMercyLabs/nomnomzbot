@@ -627,7 +627,7 @@ public sealed class ActivityReplayServiceTests
             .Tts.Received(1)
             .RequestSpeakAsync(
                 Arg.Is<TtsSpeakRequest>(r =>
-                    r.Speaker == TtsSpeaker.Bot && r.Text.Contains("Go follow")
+                    r.Speaker == TtsSpeaker.Bot && r.Text.Contains("Go follow") && r.AlreadyPaid
                 ),
                 Arg.Any<CancellationToken>()
             );

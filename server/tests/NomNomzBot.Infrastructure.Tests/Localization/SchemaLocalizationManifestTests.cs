@@ -105,6 +105,20 @@ public sealed class SchemaLocalizationManifestTests
         groups.Should().BeEmpty();
     }
 
+    // The make-audio step plays on the TTS Caption source; the Audio source stays silent for it.
+    [Fact]
+    public void The_help_of_play_on_audio_names_the_overlay_that_plays_it()
+    {
+        const string key = "pipeline.tts_synthesize.play_on_audio.help";
+        DashboardStringsXmlCatalog catalog = new();
+
+        catalog.TryGetEnglish(key, out string english).Should().BeTrue();
+        catalog.TryGetDutch(key, out string dutch).Should().BeTrue();
+
+        english.Should().Contain("TTS Caption").And.NotContain("Audio overlay");
+        dutch.Should().Contain("TTS Caption").And.NotContain("Audio-overlay");
+    }
+
     [Fact]
     public void Every_manifest_key_has_both_english_and_dutch_translations()
     {

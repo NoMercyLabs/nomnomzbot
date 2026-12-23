@@ -307,6 +307,7 @@ public sealed class QuoteBuiltinTests
                     && r.Text == "Stoney_Eagle said: blame the lag"
                     && r.SpokenNames != null
                     && r.SpokenNames.Contains("Stoney_Eagle")
+                    && r.AlreadyPaid
                 ),
                 Arg.Any<CancellationToken>()
             );
