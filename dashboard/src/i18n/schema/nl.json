@@ -554,6 +554,10 @@
           "description": "De kijker deelt media te snel na de vorige.",
           "label": "Te snel"
         },
+        "currencyoff": {
+          "description": "Delen kost iets, maar de valuta van het kanaal staat uit.",
+          "label": "Valuta staat uit"
+        },
         "disabled": {
           "description": "Media delen staat uit in dit kanaal.",
           "label": "Media delen uit"

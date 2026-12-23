@@ -129,6 +129,8 @@
     <string name="builtin_reply_media_cooldown_description">De kijker deelt media te snel na de vorige.</string>
     <string name="builtin_reply_media_queuefull_label">Wachtrij vol</string>
     <string name="builtin_reply_media_queuefull_description">De mediawachtrij is vol.</string>
+    <string name="builtin_reply_media_currencyoff_label">Valuta staat uit</string>
+    <string name="builtin_reply_media_currencyoff_description">Delen kost iets, maar de valuta van het kanaal staat uit.</string>
     <string name="builtin_reply_media_unavailable_label">Opzoeken mislukt</string>
     <string name="builtin_reply_media_unavailable_description">Twitch of YouTube kon niet antwoorden.</string>
     <string name="builtin_reply_media_failed_label">Delen mislukt</string>

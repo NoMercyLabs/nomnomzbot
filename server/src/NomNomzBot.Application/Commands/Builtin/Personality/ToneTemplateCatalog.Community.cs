@@ -1084,6 +1084,24 @@ public static partial class ToneTemplateCatalog
         Add(
             catalog,
             key,
+            BuiltinResponseSlots.Media.CurrencyOff,
+            variables: [],
+            informative:
+            [
+                "I can't take media right now: the channel's currency is switched off. The streamer can fix that.",
+            ],
+            friendly:
+            [
+                "I can't take media just now, the channel's currency is switched off. The streamer can fix that!",
+            ],
+            sassy: ["The currency is off, so the media queue is too. Streamer, your move."],
+            hype: ["CURRENCY IS OFF! NO MEDIA UNTIL THE STREAMER SWITCHES IT ON!"],
+            chill: ["currency's off, so no media for now."]
+        );
+
+        Add(
+            catalog,
+            key,
             BuiltinResponseSlots.Media.Failed,
             variables: [],
             informative: ["I couldn't submit that. Check your points and try again."],

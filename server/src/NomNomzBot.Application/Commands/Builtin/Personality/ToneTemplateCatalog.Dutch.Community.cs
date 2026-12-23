@@ -1092,6 +1092,24 @@ public static partial class ToneTemplateCatalog
             catalog,
             Dutch,
             key,
+            BuiltinResponseSlots.Media.CurrencyOff,
+            informative:
+            [
+                "Ik kan nu geen media aannemen: de valuta van het kanaal staat uit. De streamer kan dat aanpassen.",
+            ],
+            friendly:
+            [
+                "Ik kan even geen media aannemen, de valuta van het kanaal staat uit. De streamer kan dat aanpassen!",
+            ],
+            sassy: ["De valuta staat uit, dus de mediawachtrij ook. Streamer, jij bent."],
+            hype: ["VALUTA STAAT UIT! GEEN MEDIA TOT DE STREAMER HEM AANZET!"],
+            chill: ["valuta staat uit, dus even geen media."]
+        );
+
+        Translate(
+            catalog,
+            Dutch,
+            key,
             BuiltinResponseSlots.Media.Failed,
             informative:
             [

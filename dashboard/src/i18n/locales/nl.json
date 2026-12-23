@@ -1377,6 +1377,8 @@
         "attention_script_host_unlisted_message": "Webaanroepen naar {host} worden geweigerd. Gebruikt door: {scripts}. Voeg {host} toe aan je toegestane hosts als je het vertrouwt.",
         "attention_song_lost_title_one": "Een verzoeknummer is verloren gegaan",
         "attention_song_lost_title_many": "{count} verzoeknummers zijn verloren gegaan",
+        "attention_media_refund_failed_title": "Een terugbetaling voor media delen is mislukt",
+        "attention_media_refund_failed_message": "{viewerName} krijgt nog {amount} terug voor een gedeelde clip die is verwijderd. Voeg het bedrag toe op de pagina Economie.",
         "attention_redemption_not_run_title": "De beloning “{rewardTitle}” is niet uitgevoerd",
         "attention_redemption_nothing_to_run_message": "{viewerName} wisselde hem in, maar hij heeft geen pipeline, commando of antwoord om uit te voeren. De punten zijn terugbetaald. Geef de beloning iets te doen op de pagina Beloningen.",
         "attention_redemption_run_failed_message": "{viewerName} wisselde hem in, maar de uitvoering mislukte. De punten zijn terugbetaald. Controleer de beloning op de pagina Beloningen.",

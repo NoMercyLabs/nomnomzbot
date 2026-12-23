@@ -34,6 +34,9 @@ public static partial class BuiltinResponseSlots
         ["unlurk"] = Lurk.Key,
         ["profile"] = Stats.Key,
         ["balance"] = Points.Key,
+        ["play"] = Media.Key,
+        ["wrongsong"] = Skip.Key,
+        ["soclip"] = Shoutout.Key,
     };
 
     /// <summary>

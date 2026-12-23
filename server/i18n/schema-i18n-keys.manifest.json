@@ -256,6 +256,8 @@
     "builtin.reply.media.accountunresolved.label",
     "builtin.reply.media.cooldown.description",
     "builtin.reply.media.cooldown.label",
+    "builtin.reply.media.currencyoff.description",
+    "builtin.reply.media.currencyoff.label",
     "builtin.reply.media.disabled.description",
     "builtin.reply.media.disabled.label",
     "builtin.reply.media.failed.description",

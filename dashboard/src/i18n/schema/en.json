@@ -554,6 +554,10 @@
           "description": "The viewer shares media too soon after the last one.",
           "label": "Too fast"
         },
+        "currencyoff": {
+          "description": "Sharing has a price, but the channel currency is switched off.",
+          "label": "Currency is off"
+        },
         "disabled": {
           "description": "Media share is turned off in this channel.",
           "label": "Media share off"

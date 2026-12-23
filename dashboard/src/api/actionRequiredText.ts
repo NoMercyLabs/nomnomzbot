@@ -44,6 +44,7 @@ const COUNTED_TITLES = [
 export const attentionPages = [
   'chat',
   'commands',
+  'economy',
   'music',
   'obs',
   'overlays',

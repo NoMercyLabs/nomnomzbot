@@ -62,6 +62,7 @@
         "subOnlyHelp": "Alleen abonnees kunnen media delen. Alle anderen worden geweigerd.",
         "maxDurationSeconds": "Langste item (seconden)",
         "entryCost": "Kosten per item (punten)",
+        "currencyOff": "De valuta van je kanaal staat uit, dus kijkers kunnen deze prijs niet betalen. Zet hem aan op de pagina Economie, of zet de kosten op 0.",
         "maxQueueLength": "Langste wachtrij",
         "perUserCooldownSeconds": "Wachttijd per kijker (seconden)"
       }

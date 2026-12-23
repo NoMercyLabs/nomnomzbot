@@ -14,7 +14,9 @@
 import type { UseQueryReturnType } from '@tanstack/vue-query';
 import { computed, ref, watch } from 'vue';
 
+import { useCurrencyConfig } from '@/api/economy';
 import { useSaveMediaShareConfig, type MediaShareConfig } from '@/api/mediaShare';
+import InlineNotice from '@/components/layout/InlineNotice.vue';
 import PanelCard from '@/components/layout/PanelCard.vue';
 import RowGroup from '@/components/layout/RowGroup.vue';
 import SettingRow from '@/components/layout/SettingRow.vue';
@@ -48,6 +50,15 @@ watch(
   },
   { immediate: true },
 );
+
+// A price needs a currency: the bot refuses a new one, and refuses shares, while it is off.
+const currency = useCurrencyConfig(() =>
+  props.channelId);
+
+const priceWithoutCurrency = computed<boolean>(() =>
+  Number(draft.value?.entryCost ?? 0) > 0 &&
+  currency.data.value !== undefined &&
+  currency.data.value?.isEnabled !== true);
 
 const switches = ['isEnabled', 'requireApproval', 'allowTwitchClips', 'allowYouTube'] as const;
 const numbers = [
@@ -144,6 +155,13 @@ function submit(): void {
           </SummaryRow>
         </label>
       </RowGroup>
+      <InlineNotice
+        v-if="priceWithoutCurrency"
+        data-media-share-currency-off
+        tone="warning"
+      >
+        {{ $t("dashboard.mediaShare.config.currencyOff") }}
+      </InlineNotice>
     </div>
     <template v-if="draft && can('media:write')" #footer>
       <div class="flex w-full justify-end gap-2">

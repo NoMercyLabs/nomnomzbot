@@ -253,10 +253,9 @@ public sealed class MediaShareService : IMediaShareService
                 "VALIDATION_FAILED"
             );
 
-        // A played or skipped item is removed from the history: it was delivered or already refunded.
-        bool finished = entity.Status is MediaShareStatus.Played or MediaShareStatus.Skipped;
+        // A played item was delivered. A skipped one still holding its reference is owed a refund.
         DateTime now = _clock.GetUtcNow().UtcDateTime;
-        if (!finished)
+        if (entity.Status != MediaShareStatus.Played)
             await RefundIfChargedAsync(broadcasterId, entity, ct);
         entity.Status = MediaShareStatus.Rejected;
         entity.QueuePosition = null;
@@ -505,6 +504,20 @@ public sealed class MediaShareService : IMediaShareService
             c => c.BroadcasterId == broadcasterId,
             ct
         );
+        // Only a new price is refused: an unchanged one must not block saving the other settings.
+        if (
+            request.EntryCost is > 0
+            && request.EntryCost != config?.EntryCost
+            && !await _db.CurrencyConfigs.AnyAsync(
+                c => c.BroadcasterId == broadcasterId && c.IsEnabled,
+                ct
+            )
+        )
+            return Result.Failure<MediaShareConfigDto>(
+                "Switch the channel's currency on before you set a price for sharing media.",
+                "CURRENCY_DISABLED"
+            );
+
         if (config is null)
         {
             config = new() { BroadcasterId = broadcasterId };
@@ -552,7 +565,11 @@ public sealed class MediaShareService : IMediaShareService
         return (max ?? 0) + 1;
     }
 
-    /// <summary>Refunds the entry cost once (clears the ledger reference so a double reject/skip can't).</summary>
+    /// <summary>
+    /// Pays back what the viewer's ledger entry took. The reference is cleared only once the refund is in the
+    /// ledger; a failed one keeps it, so a later remove retries, and is reported to the streamer. A refund never
+    /// blocks the moderation action.
+    /// </summary>
     private async Task RefundIfChargedAsync(
         Guid broadcasterId,
         MediaShareRequest entity,
@@ -562,35 +579,49 @@ public sealed class MediaShareService : IMediaShareService
         if (entity.EntryCostLedgerEntryId is null)
             return;
 
-        Result<CurrencyLedgerEntryDto> refund = await _accounts.PostLedgerEntryAsync(
-            broadcasterId,
-            new(
-                entity.RequesterUserId,
-                Math.Abs(await OriginalCostAsync(broadcasterId, ct)),
-                nameof(CurrencyEntryType.RefundMedia),
-                nameof(CurrencyLedgerSourceType.MediaShare),
-                SourceId: entity.Id,
-                EventId: null,
-                Reason: "Media share refund",
-                ActorUserId: null,
-                IdempotencyKey: $"media-refund:{entity.Id}"
-            ),
+        long paid = await _db
+            .CurrencyLedgerEntries.AsNoTracking()
+            .Where(e =>
+                e.BroadcasterId == broadcasterId && e.Id == entity.EntryCostLedgerEntryId.Value
+            )
+            .Select(e => -e.Amount)
+            .FirstOrDefaultAsync(ct);
+
+        if (paid > 0)
+        {
+            Result<CurrencyLedgerEntryDto> refund = await _accounts.PostLedgerEntryAsync(
+                broadcasterId,
+                new(
+                    entity.RequesterUserId,
+                    paid,
+                    nameof(CurrencyEntryType.RefundMedia),
+                    nameof(CurrencyLedgerSourceType.MediaShare),
+                    SourceId: entity.Id,
+                    // The ledger is unique on the event id, so two removes at once pay one refund.
+                    EventId: entity.Id,
+                    Reason: "Media share refund",
+                    ActorUserId: null,
+                    IdempotencyKey: $"media-refund:{entity.Id}"
+                ),
+                ct
+            );
+            if (refund.IsSuccess)
+            {
+                entity.EntryCostLedgerEntryId = null;
+                return;
+            }
+        }
+
+        await _eventBus.PublishAsync(
+            new MediaRefundFailedEvent
+            {
+                BroadcasterId = broadcasterId,
+                OccurredAt = _clock.GetUtcNow(),
+                RequestId = entity.Id,
+                Amount = paid,
+            },
             ct
         );
-        // A refund failure must not block the moderation action; the reference is cleared regardless so it
-        // is attempted at most once.
-        entity.EntryCostLedgerEntryId = null;
-        _ = refund;
-    }
-
-    private async Task<long> OriginalCostAsync(Guid broadcasterId, CancellationToken ct)
-    {
-        long? cost = await _db
-            .MediaShareConfigs.AsNoTracking()
-            .Where(c => c.BroadcasterId == broadcasterId)
-            .Select(c => c.EntryCost)
-            .FirstOrDefaultAsync(ct);
-        return cost ?? 0;
     }
 
     /// <summary>
