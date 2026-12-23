@@ -184,32 +184,34 @@ const matrix = actions.map((action) => {
   };
 });
 
-const grants = [
+// PermitGrantType: Role 0, Capability 1.
+const permits = [
   {
     name: 'nite_owl22',
-    resource: 'commands',
-    value: 'allow',
+    actionKey: 'commands:write',
     ago: 12 * day,
   },
   {
     name: 'daisy_plays',
-    resource: 'quotes',
-    value: 'allow',
+    actionKey: 'quotes:write',
     ago: 6 * day,
   },
-].map((grant, position) => ({
-  id: position + 1,
-  subjectType: 'user',
-  subjectId: `sample-viewer-${grant.name}`,
-  subjectName: grant.name,
-  resourceType: grant.resource,
-  resourceId: null,
-  permissionValue: grant.value,
-  createdAt: minutesAgo(grant.ago),
+].map((permit) => ({
+  id: `sample-permit-${permit.name}`,
+  userId: `sample-viewer-${permit.name}`,
+  username: permit.name,
+  grantType: 1,
+  grantedRole: null,
+  capabilityActionKey: permit.actionKey,
+  grantedByUserId: 'sample-viewer-crumb_tv',
+  expiresAt: null,
+  revokedAt: null,
+  reason: null,
+  createdAt: minutesAgo(permit.ago),
 }));
 
 export const roleReplies: FakeReply[] = [
   get(`${channelPath}/roles`, list(members)),
   get(`${channelPath}/action-permissions`, list(matrix)),
-  get(`${channelPath}/permissions`, list(grants)),
+  get(`${channelPath}/permits`, list(permits)),
 ];

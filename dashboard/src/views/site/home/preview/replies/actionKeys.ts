@@ -141,6 +141,7 @@ export const ownerActionKeys = [
   'obs:control',
   'obs:control:broadcast',
   'obs:scene:read',
+  'permit:issue',
   'picklists:delete',
   'picklists:write',
   'pipelines:read',
