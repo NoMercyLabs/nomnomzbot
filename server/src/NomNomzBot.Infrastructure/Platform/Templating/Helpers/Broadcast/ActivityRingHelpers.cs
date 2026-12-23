@@ -65,33 +65,30 @@ internal sealed class ActivityRingHelpers()
             minArgs: 1,
             maxArgs: 1
         ),
-        ActivityRows.OverRing(
+        ActivityRows.OverRingAsync(
             "activity.top.hour",
             "ViewerTwo",
-            call =>
-                call.Data.Recent(ChatActivityRing.Window)
-                    .GroupBy(e => e.UserId)
-                    .OrderByDescending(g => g.Count())
+            async call =>
+                (await call.Data.ShownAuthorsAsync(ChatActivityRing.Window, call.Ct))
+                    .OrderByDescending(author => author.Messages)
+                    .Select(author => author.Last.Name)
                     .FirstOrDefault()
-                    ?.Last()
-                    .Name
         ),
-        ActivityRows.OverRing(
+        ActivityRows.OverRingAsync(
             "activity.random.recent",
             "ViewerTwo",
-            call =>
+            async call =>
             {
                 if (!BroadcastText.TryCount(call.Args[0], MaxMinutes, out int minutes))
                     return null;
 
-                List<string> authors =
-                [
-                    .. call
-                        .Data.Recent(TimeSpan.FromMinutes(minutes))
-                        .GroupBy(e => e.UserId)
-                        .Select(g => g.Last().Name),
-                ];
-                return authors.Count == 0 ? null : authors[call.Data.Random.Next(authors.Count)];
+                IReadOnlyList<(ChatActivityEntry Last, int Messages)> authors =
+                    await call.Data.ShownAuthorsAsync(TimeSpan.FromMinutes(minutes), call.Ct);
+                return authors.Count switch
+                {
+                    0 => null,
+                    int count => authors[call.Data.Random.Next(count)].Last.Name,
+                };
             },
             minArgs: 1,
             maxArgs: 1

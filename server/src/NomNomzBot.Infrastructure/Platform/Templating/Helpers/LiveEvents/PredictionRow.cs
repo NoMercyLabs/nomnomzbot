@@ -14,6 +14,7 @@ using NomNomzBot.Application.Abstractions.Localization;
 using NomNomzBot.Application.Abstractions.Templating;
 using NomNomzBot.Application.Community.Dtos;
 using NomNomzBot.Application.Contracts.Twitch;
+using NomNomzBot.Infrastructure.Identity;
 using NomNomzBot.Infrastructure.Platform.Templating.Helpers.Numbers;
 
 namespace NomNomzBot.Infrastructure.Platform.Templating.Helpers.LiveEvents;
@@ -74,6 +75,34 @@ internal sealed record PredictionRow(
             call => call.Data.CurrentAsync(call.Ct),
             async call =>
                 call.Args.Count == args ? render(await call.Data.CurrentAsync(call.Ct), call) : null
+        );
+
+    /// <summary>A form that names people: it passes over the ones who may not be named.</summary>
+    public static PredictionRow CurrentShown(
+        string key,
+        string sample,
+        Func<TwitchPrediction, HiddenPeople, PredictionCall, string> render
+    ) =>
+        new(
+            key,
+            sample,
+            CurrentSource,
+            call => call.Data.CurrentAsync(call.Ct),
+            async call =>
+            {
+                if (call.Args.Count != 0)
+                    return null;
+
+                return await call.Data.CurrentAsync(call.Ct) switch
+                {
+                    { } prediction => render(
+                        prediction,
+                        await call.Data.HiddenAsync(call.Ct),
+                        call
+                    ),
+                    null => string.Empty,
+                };
+            }
         );
 
     /// <summary>A form over the newest finished prediction of the history.</summary>

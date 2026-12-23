@@ -240,7 +240,7 @@ public sealed class ChatMessageHandler
             // (the "welcome them in" chain: sound / overlay / chat, whatever the operator bound).
             bool firstOfSession = channelCtx.SessionChatters.TryAdd(
                 @event.UserId,
-                @event.UserDisplayName
+                new(@event.Provider, @event.UserDisplayName)
             );
             if (firstOfSession && channelCtx.IsLive && !featureIgnored)
                 await FireSessionFirstMessageAsync(@event, cancellationToken);

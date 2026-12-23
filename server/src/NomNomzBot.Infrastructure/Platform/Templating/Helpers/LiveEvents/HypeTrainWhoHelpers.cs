@@ -15,12 +15,7 @@ namespace NomNomzBot.Infrastructure.Platform.Templating.Helpers.LiveEvents;
 internal sealed class HypeTrainWhoHelpers()
     : LiveEventHelperGroup(
         "hypetrain",
-        LiveHypeTrainRows.Train(
-            "hypetrain.topContributor",
-            "ViewerOne",
-            (train, _) =>
-                train.TopContributions.MaxBy(c => c.Total) is { } top ? top.UserName : null
-        ),
+        LiveHypeTrainRows.TopContributor("hypetrain.topContributor", "ViewerOne"),
         LiveHypeTrainRows.Record(
             "hypetrain.record.level",
             "5",

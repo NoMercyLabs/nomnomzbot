@@ -9,6 +9,9 @@
 //  SPDX-License-Identifier: PolyForm-Noncommercial-1.0.0
 // -----------------------------------------------------------------------------
 
+using System.Text.Json.Serialization;
+using NomNomzBot.Domain.Identity.Enums;
+
 namespace NomNomzBot.Application.Music.Dtos;
 
 /// <summary>
@@ -24,7 +27,12 @@ public sealed record SongHistoryItemDto(
     string RequesterName,
     DateTime RequestedAt,
     string? RequesterColor = null
-);
+)
+{
+    /// <summary>The platform <see cref="RequesterId"/> belongs to; used inside the server only.</summary>
+    [JsonIgnore]
+    public string RequesterPlatform { get; init; } = AuthEnums.Platform.Twitch;
+}
 
 /// <summary>A viewer and how many songs they have requested in this channel, all time.</summary>
 public sealed record TopRequesterDto(

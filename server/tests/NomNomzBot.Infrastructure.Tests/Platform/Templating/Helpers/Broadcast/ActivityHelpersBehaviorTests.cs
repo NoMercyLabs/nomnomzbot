@@ -213,9 +213,9 @@ public sealed class ActivityHelpersBehaviorTests
         ChatActivityRing ring = new(clock);
         Guid other = Guid.Parse("00000000-0000-0000-0000-00000000000b");
 
-        ring.Record(BroadcastHelperFixture.ChannelA, "1", "One");
+        ring.Record(BroadcastHelperFixture.ChannelA, "twitch", "1", "One");
         clock.Advance(TimeSpan.FromMinutes(59));
-        ring.Record(other, "2", "Two");
+        ring.Record(other, "twitch", "2", "Two");
         clock.Advance(TimeSpan.FromMinutes(2));
 
         ring.Since(BroadcastHelperFixture.ChannelA, ChatActivityRing.Window).Should().BeEmpty();

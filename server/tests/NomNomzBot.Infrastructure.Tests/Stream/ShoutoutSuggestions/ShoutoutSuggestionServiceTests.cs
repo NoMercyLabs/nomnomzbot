@@ -166,7 +166,7 @@ public sealed class ShoutoutSuggestionServiceTests : IDisposable
 
     private void Chatter(string id, int archivesInWindow = 1)
     {
-        _context.SessionChatters[id] = "Chat" + id;
+        _context.SessionChatters[id] = new("twitch", "Chat" + id);
         DateTimeOffset now = _clock.GetUtcNow();
         _archives[id] = Enumerable
             .Range(0, archivesInWindow)
@@ -288,7 +288,7 @@ public sealed class ShoutoutSuggestionServiceTests : IDisposable
     public async Task A_chatter_with_a_stream_20_days_ago_is_suggested_with_that_stream_counted()
     {
         DateTimeOffset now = _clock.GetUtcNow();
-        _context.SessionChatters["41"] = "Chat41";
+        _context.SessionChatters["41"] = new("twitch", "Chat41");
         _archives["41"] = [now.AddDays(-20)];
 
         List<ShoutoutSuggestionDto> list = await SuggestAsync();
@@ -300,7 +300,7 @@ public sealed class ShoutoutSuggestionServiceTests : IDisposable
     public async Task The_30_day_window_counts_an_archive_made_exactly_30_days_ago_and_not_one_second_older()
     {
         DateTimeOffset now = _clock.GetUtcNow();
-        _context.SessionChatters["40"] = "Chat40";
+        _context.SessionChatters["40"] = new("twitch", "Chat40");
         _archives["40"] = [now.AddDays(-30), now.AddDays(-30).AddSeconds(-1), now.AddDays(-2)];
 
         List<ShoutoutSuggestionDto> list = await SuggestAsync();

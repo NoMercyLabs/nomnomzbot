@@ -67,6 +67,23 @@ public sealed class HiddenViewerVariableTests
         rendered.Should().Be("{activity.top.hour} {activity.random.recent:5}");
     }
 
+    [Fact]
+    public async Task An_account_on_another_platform_with_the_same_id_is_still_named()
+    {
+        await using BroadcastHelperFixture fixture = new();
+        fixture.Advance(TimeSpan.FromHours(2));
+        fixture.Say("ViewerTwo", BroadcastHelperFixture.ViewerTwoId);
+        fixture.Say("ViewerTwo", BroadcastHelperFixture.ViewerTwoId);
+        fixture.Say("KickViewer", BroadcastHelperFixture.ViewerTwoId, "kick");
+        fixture.Privacy.OptOut(
+            BroadcastHelperFixture.ChannelA,
+            BroadcastHelperFixture.ViewerTwoId,
+            everyChannel: true
+        );
+
+        (await fixture.RenderAsync("{activity.top.hour}")).Should().Be("KickViewer");
+    }
+
     [Theory]
     [InlineData(false)]
     [InlineData(true)]

@@ -11,6 +11,8 @@
 
 using System.Globalization;
 using NomNomzBot.Application.Contracts.Twitch;
+using NomNomzBot.Domain.Identity.Enums;
+using NomNomzBot.Infrastructure.Identity;
 using NomNomzBot.Infrastructure.Platform.Templating.Helpers.Numbers;
 using NomNomzBot.Infrastructure.Platform.Templating.Helpers.Stream;
 
@@ -76,10 +78,15 @@ internal static class PredictionText
         };
 
     /// <summary>The player who put the most points on any outcome: <c>ViewerOne (1,000)</c>.</summary>
-    public static string TopPredictor(TwitchPrediction prediction, CultureInfo culture) =>
+    public static string TopPredictor(
+        TwitchPrediction prediction,
+        HiddenPeople hidden,
+        CultureInfo culture
+    ) =>
         prediction
-            .Outcomes.SelectMany(o => o.TopPredictors ?? [])
-            .OrderByDescending(p => p.ChannelPointsUsed)
+            .Outcomes.SelectMany(outcome => outcome.TopPredictors ?? [])
+            .Where(predictor => !hidden.HasAccount(AuthEnums.Platform.Twitch, predictor.UserId))
+            .OrderByDescending(predictor => predictor.ChannelPointsUsed)
             .FirstOrDefault() switch
         {
             { } top => $"{top.UserName} ({Points(top.ChannelPointsUsed, culture)})",

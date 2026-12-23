@@ -13,12 +13,15 @@ using Microsoft.Extensions.DependencyInjection;
 using NomNomzBot.Application.Abstractions.Templating;
 using NomNomzBot.Application.Community.Dtos;
 using NomNomzBot.Application.Contracts.Twitch;
+using NomNomzBot.Infrastructure.Identity;
 
 namespace NomNomzBot.Infrastructure.Platform.Templating.Helpers.LiveEvents;
 
 /// <summary>What one render knows about the channel's predictions: fetched on the first ask and kept for the render.</summary>
-internal sealed class LivePredictionData(IServiceScopeFactory scopes, Guid? broadcasterId)
+internal sealed class LivePredictionData(TemplateRenderScope render, IServiceScopeFactory scopes)
 {
+    private readonly Guid? _broadcasterId = render.BroadcasterId;
+
     private const string ItemsKey = "live.prediction.data";
 
     private readonly object _gate = new();
@@ -30,7 +33,7 @@ internal sealed class LivePredictionData(IServiceScopeFactory scopes, Guid? broa
         if (scope.Items.TryGetValue(ItemsKey, out object? kept))
             return (LivePredictionData)kept;
 
-        LivePredictionData data = new(scopes, scope.BroadcasterId);
+        LivePredictionData data = new(scope, scopes);
         scope.Items[ItemsKey] = data;
         return data;
     }
@@ -51,20 +54,24 @@ internal sealed class LivePredictionData(IServiceScopeFactory scopes, Guid? broa
         lock (_gate)
             return _last ??= PollPredictionFetch.LastEndedAsync(
                 scopes,
-                broadcasterId,
+                _broadcasterId,
                 PollPredictionFetch.PredictionKind,
                 ct
             );
     }
 
+    /// <summary>The people a ranking passes over.</summary>
+    public Task<HiddenPeople> HiddenAsync(CancellationToken ct) =>
+        HiddenViewers.ForAsync(render, scopes, _broadcasterId!.Value, ct);
+
     private async Task<TwitchPrediction?> FetchCurrentAsync(CancellationToken ct) =>
         (
             await PollPredictionFetch.RunAsync<ITwitchPredictionsApi, TwitchPage<TwitchPrediction>>(
                 scopes,
-                broadcasterId,
+                _broadcasterId,
                 (service, token) =>
                     service.GetPredictionsAsync(
-                        broadcasterId!.Value,
+                        _broadcasterId!.Value,
                         null,
                         new TwitchPageRequest(PageSize: 1),
                         token

@@ -78,7 +78,7 @@ public sealed class WhisperCommandHandlerTests
             ChannelName = name,
         };
         foreach (string chatter in chatters)
-            ctx.SessionChatters[chatter] = chatter;
+            ctx.SessionChatters[chatter] = new("twitch", chatter);
         return ctx;
     }
 

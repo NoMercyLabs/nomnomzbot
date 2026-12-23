@@ -70,7 +70,7 @@ public sealed class ShoutoutSuggestionService(
         List<string> top = candidates
             .Where(id => streams.GetValueOrDefault(id) > 0)
             .OrderByDescending(id => streams[id])
-            .ThenBy(id => context.SessionChatters[id], StringComparer.OrdinalIgnoreCase)
+            .ThenBy(id => context.SessionChatters[id].DisplayName, StringComparer.OrdinalIgnoreCase)
             .Take(MaxSuggestions)
             .ToList();
         if (top.Count == 0)

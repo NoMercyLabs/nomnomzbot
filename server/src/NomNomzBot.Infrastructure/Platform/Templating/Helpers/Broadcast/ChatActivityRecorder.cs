@@ -27,7 +27,12 @@ internal sealed class ChatActivityRecorder(IEnumerable<ITemplateHelperProvider> 
         providers
             .OfType<ChatActivityTemplateHelpers>()
             .FirstOrDefault()
-            ?.Ring.Record(@event.BroadcasterId, @event.UserId, @event.UserDisplayName);
+            ?.Ring.Record(
+                @event.BroadcasterId,
+                @event.Provider,
+                @event.UserId,
+                @event.UserDisplayName
+            );
         return Task.CompletedTask;
     }
 }

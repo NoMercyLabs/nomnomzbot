@@ -173,7 +173,7 @@ internal sealed partial class BroadcastHelperFixture : IAsyncDisposable
             LastActivityAt = Now.AddSeconds(-4),
         };
         for (int i = 1; i <= 33; i++)
-            context.SessionChatters["id" + i] = "Chatter" + i;
+            context.SessionChatters["id" + i] = new("twitch", "Chatter" + i);
         return context;
     }
 

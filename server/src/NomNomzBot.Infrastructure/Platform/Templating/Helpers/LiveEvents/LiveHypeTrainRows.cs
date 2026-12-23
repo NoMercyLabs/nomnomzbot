@@ -10,6 +10,8 @@
 // -----------------------------------------------------------------------------
 
 using NomNomzBot.Application.Contracts.Twitch;
+using NomNomzBot.Domain.Identity.Enums;
+using NomNomzBot.Infrastructure.Identity;
 
 namespace NomNomzBot.Infrastructure.Platform.Templating.Helpers.LiveEvents;
 
@@ -31,6 +33,26 @@ internal static class LiveHypeTrainRows
                 call.Args.Count == 0 && await Data(call).CurrentAsync() is { } train
                     ? print(train, call)
                     : null
+        );
+
+    /// <summary>The biggest contributor of the running train among the people who may be named.</summary>
+    public static LiveEventRow TopContributor(string key, string sample) =>
+        Row(
+            key,
+            sample,
+            async call =>
+            {
+                if (call.Args.Count != 0 || await Data(call).CurrentAsync() is not { } train)
+                    return null;
+
+                HiddenPeople hidden = await Data(call).HiddenAsync();
+                return train
+                    .TopContributions.Where(contribution =>
+                        !hidden.HasAccount(AuthEnums.Platform.Twitch, contribution.UserId)
+                    )
+                    .MaxBy(contribution => contribution.Total)
+                    ?.UserName;
+            }
         );
 
     /// <summary>A row over the all-time record; it prints nothing when Twitch has no record yet.</summary>

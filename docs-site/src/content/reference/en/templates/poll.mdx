@@ -107,6 +107,8 @@ Each of these is empty while no prediction is running, except `{prediction.isAct
 | `{prediction.users.total}` | How many people bet | `12` |
 | `{prediction.topPredictor}` | The person with the biggest bet, and its points | `ViewerOne (1,000)` |
 
+`{prediction.topPredictor}` leaves out viewers who [stopped the use of their data](/reference/settings/your-data-and-privacy#stop-the-use-of-your-data) and names the next one.
+
 Outcome numbers work like poll option numbers, and shares round to the nearest percent in the same way.
 Points and people are counted with the thousands separator of the channel language.
 

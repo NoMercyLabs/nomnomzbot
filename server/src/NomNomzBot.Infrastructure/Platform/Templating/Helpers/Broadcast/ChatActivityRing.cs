@@ -14,7 +14,12 @@ using System.Collections.Concurrent;
 namespace NomNomzBot.Infrastructure.Platform.Templating.Helpers.Broadcast;
 
 /// <summary>One chat message as the ring remembers it.</summary>
-internal readonly record struct ChatActivityEntry(DateTimeOffset At, string UserId, string Name);
+internal readonly record struct ChatActivityEntry(
+    DateTimeOffset At,
+    string Provider,
+    string UserId,
+    string Name
+);
 
 /// <summary>
 /// The last hour of chat, per channel, in memory: who wrote and when. It answers the rolling-window rows
@@ -29,13 +34,13 @@ internal sealed class ChatActivityRing(TimeProvider clock)
     private readonly ConcurrentDictionary<Guid, Channel> _channels = new();
 
     /// <summary>Remembers a message; entries older than the window and entries over the cap are dropped.</summary>
-    public void Record(Guid channelId, string userId, string name)
+    public void Record(Guid channelId, string provider, string userId, string name)
     {
         DateTimeOffset now = clock.GetUtcNow();
         Channel channel = _channels.GetOrAdd(channelId, _ => new Channel());
         lock (channel.Gate)
         {
-            channel.Entries.Enqueue(new ChatActivityEntry(now, userId, name));
+            channel.Entries.Enqueue(new ChatActivityEntry(now, provider, userId, name));
             Trim(channel.Entries, now);
         }
     }

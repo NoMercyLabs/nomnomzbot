@@ -14,6 +14,7 @@ using NomNomzBot.Application.Abstractions.Templating;
 using NomNomzBot.Application.Contracts.Analytics;
 using NomNomzBot.Application.Contracts.Twitch;
 using NomNomzBot.Application.Dashboard.Dtos;
+using NomNomzBot.Infrastructure.Identity;
 using NomNomzBot.Infrastructure.Platform.Templating.Helpers.Stream;
 
 namespace NomNomzBot.Infrastructure.Platform.Templating.Helpers.Broadcast;
@@ -27,6 +28,11 @@ internal sealed class ActivityData
     private const string ItemKey = "activity.data";
     private const int BusiestLookbackDays = 90;
 
+    // Enough to step over every opted-out viewer at the head of the day's ranking.
+    private const int TopViewerCandidates = 1000;
+
+    private readonly TemplateRenderScope _scope;
+    private readonly IServiceScopeFactory _scopes;
     private readonly Guid _channelId;
     private readonly ChatActivityRing _ring;
     private readonly StreamHelperData _stream;
@@ -43,6 +49,8 @@ internal sealed class ActivityData
         Random random
     )
     {
+        _scope = scope;
+        _scopes = scopes;
         _channelId = channelId;
         _ring = ring;
         Random = random;
@@ -65,26 +73,7 @@ internal sealed class ActivityData
                 _ => null,
             }
         );
-        _topToday = new(async ct =>
-            (
-                await BroadcastFetch.RunAsync<
-                    IChannelAnalyticsService,
-                    IReadOnlyList<TopViewerDto>
-                >(
-                    scopes,
-                    (api, token) =>
-                        api.GetTopViewersAsync(
-                            channelId,
-                            TopViewerMetric.Messages,
-                            today,
-                            today,
-                            1,
-                            token
-                        ),
-                    ct
-                )
-            )?.FirstOrDefault()
-        );
+        _topToday = new(ct => ReadTopShownAsync(today, ct));
         _chattersNow = new(async ct =>
             await BroadcastFetch.RunAsync<ITwitchChatAssetsApi, TwitchPage<TwitchChatter>>(
                 scopes,
@@ -148,4 +137,49 @@ internal sealed class ActivityData
 
     public Task<ChannelChatHoursDto?> ChatHoursAsync(CancellationToken ct) =>
         _chatHours.GetAsync(ct);
+
+    /// <summary>Each viewer who may be named and wrote in the last <paramref name="span"/>: their latest message and count.</summary>
+    public async Task<IReadOnlyList<(ChatActivityEntry Last, int Messages)>> ShownAuthorsAsync(
+        TimeSpan span,
+        CancellationToken ct
+    )
+    {
+        IReadOnlyList<ChatActivityEntry> recent = Recent(span);
+        if (recent.Count == 0)
+            return [];
+
+        HiddenPeople hidden = await HiddenViewers.ForAsync(_scope, _scopes, _channelId, ct);
+        return
+        [
+            .. recent
+                .GroupBy(entry => (entry.Provider, entry.UserId))
+                .Where(author => !hidden.HasAccount(author.Key.Provider, author.Key.UserId))
+                .Select(author => (author.Last(), author.Count())),
+        ];
+    }
+
+    private async Task<TopViewerDto?> ReadTopShownAsync(DateOnly today, CancellationToken ct)
+    {
+        IReadOnlyList<TopViewerDto>? top = await BroadcastFetch.RunAsync<
+            IChannelAnalyticsService,
+            IReadOnlyList<TopViewerDto>
+        >(
+            _scopes,
+            (api, token) =>
+                api.GetTopViewersAsync(
+                    _channelId,
+                    TopViewerMetric.Messages,
+                    today,
+                    today,
+                    TopViewerCandidates,
+                    token
+                ),
+            ct
+        );
+        if (top is not { Count: > 0 })
+            return null;
+
+        HiddenPeople hidden = await HiddenViewers.ForAsync(_scope, _scopes, _channelId, ct);
+        return top.FirstOrDefault(viewer => !hidden.UserIds.Contains(viewer.ViewerUserId));
+    }
 }
