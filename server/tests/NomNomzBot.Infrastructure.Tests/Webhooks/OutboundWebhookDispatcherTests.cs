@@ -23,6 +23,7 @@ using NomNomzBot.Domain.Webhooks.Entities;
 using NomNomzBot.Domain.Webhooks.Enums;
 using NomNomzBot.Domain.Webhooks.Events;
 using NomNomzBot.Infrastructure.Tests.Discord;
+using NomNomzBot.Infrastructure.Tests.Egress;
 using NomNomzBot.Infrastructure.Tests.Identity;
 using NomNomzBot.Infrastructure.Webhooks;
 using NSubstitute;
@@ -106,6 +107,7 @@ public sealed class OutboundWebhookDispatcherTests
             UpdatedAt = Now.UtcDateTime,
         };
         db.OutboundWebhookEndpoints.Add(endpoint);
+        db.HttpEgressAllowlists.Add(ApprovedHosts.Row(Channel, endpoint.Fqdn));
         await db.SaveChangesAsync();
         return endpoint.Id;
     }

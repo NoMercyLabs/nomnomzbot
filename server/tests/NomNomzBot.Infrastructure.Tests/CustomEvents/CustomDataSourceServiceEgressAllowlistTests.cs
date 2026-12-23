@@ -17,6 +17,7 @@ using NomNomzBot.Application.CustomEvents.Services;
 using NomNomzBot.Domain.Platform.Entities;
 using NomNomzBot.Domain.Platform.Interfaces;
 using NomNomzBot.Infrastructure.CustomEvents;
+using NomNomzBot.Infrastructure.Tests.Egress;
 using NSubstitute;
 
 namespace NomNomzBot.Infrastructure.Tests.CustomEvents;
@@ -171,5 +172,40 @@ public sealed class CustomDataSourceServiceEgressAllowlistTests
         (await db.CustomDataSources.FindAsync(created.Value.Id))!
             .EndpointUrl.Should()
             .Be("https://allowed.example.com/data");
+    }
+
+    [Fact]
+    public async Task UpdateAsync_switches_a_feed_off_after_its_host_was_removed_but_not_on_again()
+    {
+        CustomDataSourceServiceTestDbContext db = CustomDataSourceServiceTestDbContext.New();
+        HttpEgressAllowlist approved = ApprovedHosts.Row(Broadcaster, "allowed.example.com");
+        db.HttpEgressAllowlists.Add(approved);
+        await db.SaveChangesAsync();
+        CustomDataSourceService service = Build(db);
+        UpsertCustomDataSourceRequest feed = Request("https://allowed.example.com/data");
+        Guid actor = Guid.CreateVersion7();
+        Guid feedId = (await service.CreateAsync(Broadcaster, actor, feed)).Value.Id;
+        approved.DeletedAt = DateTime.UtcNow;
+        await db.SaveChangesAsync();
+
+        Result<CustomDataSourceDto> off = await service.UpdateAsync(
+            Broadcaster,
+            feedId,
+            actor,
+            feed with
+            {
+                IsEnabled = false,
+            }
+        );
+        Result<CustomDataSourceDto> on = await service.UpdateAsync(
+            Broadcaster,
+            feedId,
+            actor,
+            feed
+        );
+
+        off.IsSuccess.Should().BeTrue(off.ErrorMessage);
+        on.ErrorCode.Should().Be("EGRESS_NOT_ALLOWED");
+        (await db.CustomDataSources.FindAsync(feedId))!.IsEnabled.Should().BeFalse();
     }
 }

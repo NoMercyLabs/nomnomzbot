@@ -10,6 +10,7 @@
 // -----------------------------------------------------------------------------
 
 using System.Runtime.CompilerServices;
+using System.Threading.Channels;
 using FluentAssertions;
 using Microsoft.EntityFrameworkCore;
 using Microsoft.Extensions.DependencyInjection;
@@ -21,9 +22,11 @@ using NomNomzBot.Application.Common.Interfaces.Crypto;
 using NomNomzBot.Application.CustomEvents.Services;
 using NomNomzBot.Domain.CustomEvents.Entities;
 using NomNomzBot.Domain.CustomEvents.Events;
+using NomNomzBot.Domain.Platform.Entities;
 using NomNomzBot.Infrastructure.CustomEvents;
 using NomNomzBot.Infrastructure.CustomEvents.Sockets;
 using NomNomzBot.Infrastructure.Platform.Deployment;
+using NomNomzBot.Infrastructure.Tests.Egress;
 using NomNomzBot.Infrastructure.Tests.Identity;
 using NSubstitute;
 
@@ -34,12 +37,14 @@ namespace NomNomzBot.Infrastructure.Tests.CustomEvents;
 /// ingest path: a reconcile opens one connection for an enabled socket source, applies the sealed secret as the
 /// preset's query-param token, and each inbound text frame flows through <see cref="CustomDataIngestService"/> —
 /// extracting the mapped <c>bpm</c> field, publishing exactly one <see cref="CustomDataReceivedEvent"/>, and
-/// stamping <c>LastReceivedAt</c>. A second test proves the reconcile connects ONLY enabled socket sources —
-/// a disabled socket and an enabled <c>poll</c> source open nothing.
+/// stamping <c>LastReceivedAt</c>. The reconcile connects ONLY enabled socket sources whose host is on the
+/// channel's allowed-hosts list, and closes a feed whose host leaves it.
 /// </summary>
 public sealed class CustomDataSocketHostedServiceTests
 {
+    private const string PulsoidHost = "dev.pulsoid.net";
     private static readonly Guid Channel = Guid.Parse("0192a000-0000-7000-8000-000000000f01");
+    private static readonly TimeSpan Patience = TimeSpan.FromSeconds(10);
 
     // A Pulsoid-shaped heart-rate frame: the field-map lifts $.data.heart_rate → bpm.
     private const string HeartRateFrame = """
@@ -54,6 +59,8 @@ public sealed class CustomDataSocketHostedServiceTests
     )> BuildAsync()
     {
         AuthDbContext db = AuthTestBuilder.NewContext();
+        db.HttpEgressAllowlists.Add(ApprovedHosts.Row(Channel, PulsoidHost));
+        await db.SaveChangesAsync();
 
         RecordingEventBus bus = new();
         CustomDataIngestService ingest = new(db, bus, Substitute.For<ICacheService>());
@@ -109,8 +116,7 @@ public sealed class CustomDataSocketHostedServiceTests
         frames.Enqueue(HeartRateFrame);
 
         await service.ReconcileOnceAsync(CancellationToken.None);
-        // Every queued frame consumed (and its ingest awaited) by the runner.
-        await frames.Drained.WaitAsync(TimeSpan.FromSeconds(10));
+        (await frames.IngestedAsync(Patience)).Should().BeTrue();
 
         // The runner handed the transport the endpoint with the UNSEALED token appended as the query param.
         frames.ConnectedEndpoints.Should().HaveCount(1);
@@ -153,10 +159,106 @@ public sealed class CustomDataSocketHostedServiceTests
         await db.SaveChangesAsync();
 
         await service.ReconcileOnceAsync(CancellationToken.None);
-        await frames.FirstConnected.WaitAsync(TimeSpan.FromSeconds(10)); // runner startup is async
+        (await frames.ConnectedAsync(Patience)).Should().BeTrue("runner startup is async");
 
         frames.ConnectedEndpoints.Should().HaveCount(1);
-        frames.ConnectedEndpoints[0].Host.Should().Be("dev.pulsoid.net");
+        frames.ConnectedEndpoints[0].Host.Should().Be(PulsoidHost);
+
+        await service.DisposeAsync();
+    }
+
+    [Fact]
+    public async Task Reconcile_ClosesAnOpenFeed_WhoseHostIsSwitchedOff_AndStoresNoFurtherFrame()
+    {
+        (
+            CustomDataSocketHostedService service,
+            AuthDbContext db,
+            RecordingEventBus bus,
+            QueueFrameSource frames
+        ) = await BuildAsync();
+        db.CustomDataSources.Add(Source());
+        await db.SaveChangesAsync();
+        frames.Enqueue(HeartRateFrame);
+        await service.ReconcileOnceAsync(CancellationToken.None);
+        (await frames.IngestedAsync(Patience)).Should().BeTrue();
+
+        (await db.HttpEgressAllowlists.SingleAsync()).IsEnabled = false;
+        await db.SaveChangesAsync();
+        await service.ReconcileOnceAsync(CancellationToken.None);
+        frames.Enqueue(HeartRateFrame);
+
+        frames.OpenConnections.Should().Be(0);
+        bus.Published.OfType<CustomDataReceivedEvent>().Should().ContainSingle();
+        (await db.CustomDataSources.SingleAsync()).LastError.Should().Contain(PulsoidHost);
+
+        await service.DisposeAsync();
+    }
+
+    [Fact]
+    public async Task Reconcile_ConnectsAFeedAgain_WhenItsHostIsSwitchedOnAgain()
+    {
+        (CustomDataSocketHostedService service, AuthDbContext db, _, QueueFrameSource frames) =
+            await BuildAsync();
+        HttpEgressAllowlist host = await db.HttpEgressAllowlists.SingleAsync();
+        host.IsEnabled = false;
+        db.CustomDataSources.Add(Source());
+        await db.SaveChangesAsync();
+        await service.ReconcileOnceAsync(CancellationToken.None);
+        (await frames.ConnectedAsync(TimeSpan.FromMilliseconds(500))).Should().BeFalse();
+
+        host.IsEnabled = true;
+        await db.SaveChangesAsync();
+        await service.ReconcileOnceAsync(CancellationToken.None);
+
+        (await frames.ConnectedAsync(Patience)).Should().BeTrue();
+        (await db.CustomDataSources.SingleAsync()).LastError.Should().BeNull();
+
+        await service.DisposeAsync();
+    }
+
+    [Fact]
+    public async Task Reconcile_DoesNotConnectAFeed_WhoseHostWasRemoved()
+    {
+        (CustomDataSocketHostedService service, AuthDbContext db, _, QueueFrameSource frames) =
+            await BuildAsync();
+        (await db.HttpEgressAllowlists.SingleAsync()).DeletedAt = DateTime.UtcNow;
+        db.CustomDataSources.Add(Source());
+        await db.SaveChangesAsync();
+
+        await service.ReconcileOnceAsync(CancellationToken.None);
+
+        (await frames.ConnectedAsync(TimeSpan.FromMilliseconds(500))).Should().BeFalse();
+        frames.ConnectedEndpoints.Should().BeEmpty();
+
+        await service.DisposeAsync();
+    }
+
+    [Fact]
+    public async Task ARenamedFeed_KeepsStoringItsFrames_UnderTheNewName()
+    {
+        (
+            CustomDataSocketHostedService service,
+            AuthDbContext db,
+            RecordingEventBus bus,
+            QueueFrameSource frames
+        ) = await BuildAsync();
+        CustomDataSource source = Source();
+        db.CustomDataSources.Add(source);
+        await db.SaveChangesAsync();
+        await service.ReconcileOnceAsync(CancellationToken.None);
+        (await frames.ConnectedAsync(Patience)).Should().BeTrue();
+
+        source.Name = "pulse";
+        await db.SaveChangesAsync();
+        frames.Enqueue(HeartRateFrame);
+        (await frames.IngestedAsync(Patience)).Should().BeTrue();
+
+        bus.Published.OfType<CustomDataReceivedEvent>()
+            .Should()
+            .ContainSingle()
+            .Which.SourceName.Should()
+            .Be("pulse");
+        (await db.CustomDataSources.SingleAsync()).LastReceivedAt.Should().NotBeNull();
 
         await service.DisposeAsync();
     }
@@ -164,25 +266,26 @@ public sealed class CustomDataSocketHostedServiceTests
     // ─── scaffolding ───────────────────────────────────────────────────────────
 
     /// <summary>
-    /// A scripted transport: yields the queued frames, then waits (an idle open socket) until cancelled.
-    /// <see cref="Drained"/> completes when every queued frame has been consumed, giving tests a race-free
-    /// point to assert the ingested consequences.
+    /// A scripted transport: an open socket that yields each frame a test enqueues until the runner is canceled.
+    /// The runner asks for the next frame only after it ingested the last one, so <see cref="IngestedAsync"/>
+    /// gives tests a race-free point to assert the consequences.
     /// </summary>
     private sealed class QueueFrameSource : ICustomDataSocketFrameSource
     {
-        private readonly Queue<string> _frames = new();
-        private readonly TaskCompletionSource _drained = new(
-            TaskCreationOptions.RunContinuationsAsynchronously
-        );
-        private readonly TaskCompletionSource _firstConnected = new(
-            TaskCreationOptions.RunContinuationsAsynchronously
-        );
+        private readonly Channel<string> _frames =
+            System.Threading.Channels.Channel.CreateUnbounded<string>();
+        private readonly SemaphoreSlim _connected = new(0);
+        private readonly SemaphoreSlim _ingested = new(0);
+        private int _openConnections;
 
         public List<Uri> ConnectedEndpoints { get; } = [];
-        public Task Drained => _drained.Task;
-        public Task FirstConnected => _firstConnected.Task;
+        public int OpenConnections => Volatile.Read(ref _openConnections);
 
-        public void Enqueue(string frame) => _frames.Enqueue(frame);
+        public void Enqueue(string frame) => _frames.Writer.TryWrite(frame);
+
+        public Task<bool> ConnectedAsync(TimeSpan within) => _connected.WaitAsync(within);
+
+        public Task<bool> IngestedAsync(TimeSpan within) => _ingested.WaitAsync(within);
 
         public async IAsyncEnumerable<string> ConnectAndReceiveAsync(
             Uri endpoint,
@@ -190,15 +293,20 @@ public sealed class CustomDataSocketHostedServiceTests
         )
         {
             ConnectedEndpoints.Add(endpoint);
-            _firstConnected.TrySetResult();
-            while (_frames.Count > 0)
+            Interlocked.Increment(ref _openConnections);
+            _connected.Release();
+            try
             {
-                string frame = _frames.Dequeue();
-                yield return frame;
+                await foreach (string frame in _frames.Reader.ReadAllAsync(ct))
+                {
+                    yield return frame;
+                    _ingested.Release();
+                }
             }
-            _drained.TrySetResult();
-            // An open, idle socket: stay connected until the runner is cancelled.
-            await Task.Delay(Timeout.InfiniteTimeSpan, ct);
+            finally
+            {
+                Interlocked.Decrement(ref _openConnections);
+            }
         }
     }
 

@@ -15,7 +15,7 @@ import { createPinia } from 'pinia';
 import { afterEach, beforeEach, describe, expect, it, vi } from 'vitest';
 import { computed } from 'vue';
 
-import { i18n } from '@/i18n';
+import { i18n, setLocale } from '@/i18n';
 
 import EgressAllowlistCard from '../components/EgressAllowlistCard.vue';
 import en from '../i18n/en.json';
@@ -60,11 +60,18 @@ vi.mock('@/api/client', () => ({
         return access.blastFails
           ? { error: { detail: 'down' }, response: { ok: false, status: 500 } }
           : ok({
-              categories: [{
-                categoryKey: 'outbound_webhooks',
-                count: 2,
-                sample: ['Home server', 'Backup'],
-              }],
+              categories: [
+                {
+                  categoryKey: 'blast_radius_category_outbound_webhook_endpoints',
+                  count: 2,
+                  sample: ['Home server', 'Backup'],
+                },
+                {
+                  categoryKey: 'blast_radius_category_custom_data_sources',
+                  count: 1,
+                  sample: ['Heart rate'],
+                },
+              ],
               isMinimum: false,
             });
       }
@@ -152,7 +159,8 @@ beforeEach(() => {
   store.hosts = [host('h1', 'hooks.example.com'), host('h2', 'old.example.com', false)];
 });
 
-afterEach(() => {
+afterEach(async () => {
+  await setLocale('en');
   wrapper?.unmount();
   document.body.innerHTML = '';
   vi.clearAllMocks();
@@ -238,6 +246,21 @@ describe('EgressAllowlistCard', () => {
     expect(page.findAll('[data-host]').map((row) => row.attributes('data-host'))).toEqual([
       'old.example.com',
     ]);
+  });
+
+  it.each([
+    ['en', '2 outbound webhooks: Home server, Backup'],
+    ['nl', '2 uitgaande webhooks: Home server, Backup'],
+  ] as const)('names both kinds that rely on a host in %s', async (locale, webhooks) => {
+    await setLocale(locale);
+    const page = await open();
+
+    await page.get('[data-host-remove="hooks.example.com"]').trigger('click');
+    await flushPromises();
+
+    expect(document.body.textContent).toContain(webhooks);
+    expect(document.body.textContent).toContain('1 feeds: Heart rate');
+    expect(document.body.textContent).not.toContain('blast_radius_category_');
   });
 
   it('offers no removal when the bot cannot count what relies on the host', async () => {

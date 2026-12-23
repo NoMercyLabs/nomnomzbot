@@ -24,6 +24,7 @@ using NomNomzBot.Application.Contracts.EventStore;
 using NomNomzBot.Application.Contracts.Webhooks;
 using NomNomzBot.Application.Moderation.Services;
 using NomNomzBot.Domain.Webhooks.Entities;
+using NomNomzBot.Infrastructure.Tests.Egress;
 using NomNomzBot.Infrastructure.Tests.Identity;
 using NomNomzBot.Infrastructure.Webhooks;
 using NSubstitute;
@@ -98,6 +99,7 @@ public sealed class OutboundWebhookDeliveryTruthTests
     )
     {
         AuthDbContext seedDb = AuthTestBuilder.NewContext(databaseName);
+        seedDb.HttpEgressAllowlists.Add(ApprovedHosts.Row(Channel, "api.example.com"));
         seedDb.OutboundWebhookEndpoints.Add(
             new OutboundWebhookEndpoint
             {
