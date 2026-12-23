@@ -10,8 +10,8 @@
 // -----------------------------------------------------------------------------
 
 // What the message box needs beyond the sample: a send that is accepted, and the two chats chosen in the
-// address (?chat=viewer for the viewer chat, ?bot for the You/Bot choice). Imported before the frame, so
-// these answers win.
+// address (?chat=viewer for the viewer chat, ?bot for a broadcaster who may send as the bot). Imported before
+// the frame, so these answers win.
 import { extraReplies } from '@/views/site/home/preview/fakeApi';
 import { list } from '@/views/site/home/preview/replies/shape';
 import { sampleReplies } from '@/views/site/home/preview/sampleReplies';

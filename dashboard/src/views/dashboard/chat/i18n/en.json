@@ -561,6 +561,7 @@
             "uniquechatoff": "Unique chat is off.",
             "clear": "The chat is cleared.",
             "announce": "The announcement is sent.",
+            "bot": "The bot sent your message.",
             "color": "Your name color is now {color}.",
             "raid": "The raid to {name} is starting.",
             "unraid": "The raid is canceled.",
@@ -571,7 +572,6 @@
         "send": "Send",
         "count": "{count}/{max}",
         "tooLong": "A message is at most {max} characters.",
-        "failed": "The message was not sent.",
         "pending": {
           "sending": "Sending",
           "notSent": "Not sent",
@@ -579,12 +579,6 @@
           "held": "Held by AutoMod for review",
           "retry": "Retry",
           "dismiss": "Remove this message"
-        },
-        "placeholderBot": "Send a message as the bot",
-        "sender": {
-          "label": "Send as",
-          "you": "You",
-          "bot": "Bot"
         }
       },
       "picker": {

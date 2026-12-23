@@ -328,8 +328,8 @@ for (const width of WIDTHS) {
       await expect(composer(page)).toHaveText('');
     });
 
-    test('the argument hint, the You/Bot choice and the count all stand above the field', async ({ page }) => {
-      await openChat(page, width, '?bot');
+    test('the argument hint and the count both stand above the field', async ({ page }) => {
+      await openChat(page, width);
       await composer(page).fill(`!sr ${'a long chat message '.repeat(22)}`);
 
       // Back to the word after the command: the count and the hint show together only there.
@@ -341,13 +341,11 @@ for (const width of WIDTHS) {
       await expect(hint).toBeVisible();
 
       const line = await boxOf(hint);
-      const choice = await boxOf(page.locator('[data-sender-choice]'));
       const count = await boxOf(page.locator('[data-composer-count]'));
       const field = await boxOf(page.locator('[data-composer-box]'));
       const form = await boxOf(page.locator('form:has([data-composer])'));
 
-      expect(line.y + line.height).toBeLessThanOrEqual(Math.min(choice.y, count.y));
-      expect(choice.y + choice.height).toBeLessThanOrEqual(field.y);
+      expect(line.y + line.height).toBeLessThanOrEqual(count.y);
       expect(count.y + count.height).toBeLessThanOrEqual(field.y);
       expect(field.width).toBeGreaterThanOrEqual(form.width - 1);
       expect(await page.evaluate(sideways)).toBe(0);
@@ -489,15 +487,14 @@ for (const width of WIDTHS) {
       await expect(composer(page).locator('p')).toHaveCount(1);
     });
 
-    test('the reply, the count and the You/Bot choice leave the field its full width', async ({ page }) => {
-      await openChat(page, width, '?bot');
+    test('the reply and the count leave the field its full width', async ({ page }) => {
+      await openChat(page, width);
       // A touch screen has no hover, so the line's reply button is clicked where it hides.
       await page.locator('[data-line-action="reply"]').last().dispatchEvent('click');
       await composer(page).fill('a long chat message '.repeat(23));
 
       await expect(page.locator('[data-reply-banner]')).toBeVisible();
       await expect(page.locator('[data-composer-count]')).toBeVisible();
-      await expect(page.locator('[data-sender-choice]')).toBeVisible();
 
       const field = await boxOf(page.locator('[data-composer-box]'));
       const form = await boxOf(page.locator('form:has([data-composer])'));
@@ -526,7 +523,7 @@ test.describe('with a mouse at 1280', () => {
   });
 
   test('a tall box keeps the row on one bottom line, 36px each', async ({ page }) => {
-    await openChat(page, 1280, '?bot');
+    await openChat(page, 1280);
     await typeFiveLines(page);
     await typeFiveLines(page);
     await page.keyboard.insertText('a long chat message '.repeat(20));
@@ -535,7 +532,6 @@ test.describe('with a mouse at 1280', () => {
 
     const box = await boxOf(composer(page));
     const controls = [
-      page.locator('[data-sender-choice]'),
       page.locator('[data-composer-count]'),
       emoteButton(page),
       sendButton(page),
@@ -547,6 +543,29 @@ test.describe('with a mouse at 1280', () => {
       expect(drawn.height).toBe(36);
       expect(Math.abs(drawn.y + drawn.height - (box.y + box.height))).toBeLessThanOrEqual(1);
     }
+  });
+
+  // Even for a broadcaster with their own bot account nothing stands before the box.
+  test('the list starts at the box and the hint at the typed text', async ({ page }) => {
+    await openChat(page, 1280, '?bot');
+    await composer(page).pressSequentially('!hu');
+
+    const box = await boxOf(composer(page));
+    const form = await boxOf(page.locator('form:has([data-composer])'));
+    const rows = await boxOf(page.getByRole('listbox'));
+
+    expect(box.x).toBe(form.x);
+    expect(Math.abs(rows.x - box.x)).toBeLessThanOrEqual(1);
+
+    await composer(page).fill('!sr ');
+
+    const hint = page.locator('[data-argument-hint]');
+
+    await expect(hint).toBeVisible();
+
+    const textStart = await composer(page).locator('p').evaluate(textLeft);
+
+    expect(Math.abs(await hint.evaluate(textLeft) - textStart)).toBeLessThanOrEqual(1);
   });
 });
 
