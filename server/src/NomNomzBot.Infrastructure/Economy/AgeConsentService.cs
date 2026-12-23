@@ -57,6 +57,10 @@ public sealed class AgeConsentService(
     )
     {
         ViewerAgeConsent? cache = await FindCacheAsync(broadcasterId, viewerUserId, ct);
+        // A withdrawal or revocation wins over the cache and over any inference until the viewer grants again.
+        if (cache?.RevokedAt is not null || await IsWithdrawnAsync(broadcasterId, viewerUserId, ct))
+            return Result.Success(false);
+
         // Affirmative consent and the monotonic account-age inference are authoritative once recorded; a
         // personnel inference is revocable, so it is NOT short-circuited (re-checked live below).
         if (
@@ -85,6 +89,27 @@ public sealed class AgeConsentService(
         }
 
         return Result.Success(false); // fail-closed
+    }
+
+    // The channel's own ledger row decides; a platform-wide row only counts when the channel has none.
+    private async Task<bool> IsWithdrawnAsync(
+        Guid broadcasterId,
+        Guid viewerUserId,
+        CancellationToken ct
+    )
+    {
+        string? status = await db
+            .ConsentRecords.IgnoreQueryFilters()
+            .Where(record =>
+                record.DeletedAt == null
+                && record.SubjectUserId == viewerUserId
+                && record.ConsentType == ConsentType
+                && (record.BroadcasterId == broadcasterId || record.BroadcasterId == null)
+            )
+            .OrderBy(record => record.BroadcasterId == null)
+            .Select(record => record.Status)
+            .FirstOrDefaultAsync(ct);
+        return status == "withdrawn";
     }
 
     public async Task<Result<AgeConsentDto>> GrantAsync(

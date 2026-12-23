@@ -30,6 +30,7 @@ using NomNomzBot.Domain.Identity.Entities;
 using NomNomzBot.Domain.Identity.Enums;
 using NomNomzBot.Domain.Moderation.Entities;
 using NomNomzBot.Domain.Moderation.SpamDefense;
+using NomNomzBot.Infrastructure.Identity;
 using NomNomzBot.Infrastructure.Identity.Jobs;
 
 namespace NomNomzBot.Infrastructure.Community;
@@ -425,10 +426,8 @@ public sealed class ViewerProfileService(
             w => w.BroadcasterId == broadcasterId && w.ViewerUserId == userId,
             ct
         );
-        bool optedOut = await db.LeaderboardOptOuts.AnyAsync(
-            o => o.BroadcasterId == broadcasterId && o.ViewerUserId == userId,
-            ct
-        );
+        HiddenPeople hidden = await db.HiddenFromBoardsAsync(broadcasterId, ct);
+        bool optedOut = hidden.UserIds.Contains(userId);
 
         return new ViewerEconomyDto(wallet, entryCount, winCount, optedOut);
     }

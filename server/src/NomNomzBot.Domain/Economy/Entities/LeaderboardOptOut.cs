@@ -25,4 +25,10 @@ public class LeaderboardOptOut : SoftDeletableEntity, ITenantScoped
     public Guid ViewerUserId { get; set; }
     public string ViewerTwitchUserId { get; set; } = null!;
     public DateTime OptedOutAt { get; set; }
+
+    // A privacy opt-out for this channel holds the row; the viewer's own opt-in does not lift that.
+    public bool HeldByPrivacy { get; set; }
+
+    // The viewer never chose this on the leaderboard itself, so lifting the privacy opt-out removes the row.
+    public bool WithoutOwnChoice { get; set; }
 }

@@ -16,6 +16,7 @@ using NomNomzBot.Application.Abstractions.Persistence;
 using NomNomzBot.Application.Dashboard.Dtos;
 using NomNomzBot.Application.Dashboard.Stats;
 using NomNomzBot.Domain.Identity.Enums;
+using NomNomzBot.Infrastructure.Identity;
 
 namespace NomNomzBot.Infrastructure.Dashboard.Stats;
 
@@ -74,6 +75,12 @@ public sealed class StreamFactReader(IApplicationDbContext db, StreamBanFilter b
 
     private StreamWindow? _window;
     private List<StreamFact>? _facts;
+
+    /// <summary>The people who opted out: named rankings leave them out, totals still count them.</summary>
+    public Task<HiddenPeople> HiddenAsync(
+        StreamWindow window,
+        CancellationToken cancellationToken
+    ) => db.HiddenFromBoardsAsync(window.ChannelId, cancellationToken);
 
     public async Task<List<StreamFact>> OfTypeAsync(
         StreamWindow window,

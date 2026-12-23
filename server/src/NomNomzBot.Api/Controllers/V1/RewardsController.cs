@@ -23,6 +23,7 @@ using NomNomzBot.Application.Common.Consequences;
 using NomNomzBot.Application.Common.Models;
 using NomNomzBot.Application.Rewards.Dtos;
 using NomNomzBot.Application.Rewards.Services;
+using NomNomzBot.Infrastructure.Identity;
 
 namespace NomNomzBot.Api.Controllers.V1;
 
@@ -59,7 +60,7 @@ public class RewardsController : BaseController
         int Points
     );
 
-    private sealed record ChatterTally(string UserId, int Count);
+    private sealed record ChatterTally(string Provider, string UserId, int Count);
 
     /// <summary>List all channel point rewards, paginated.</summary>
     [RequireAction("reward:read")]
@@ -402,6 +403,8 @@ public class RewardsController : BaseController
         if (!Guid.TryParse(channelId, out Guid broadcasterId))
             return BadRequestResponse("Invalid channel id.");
 
+        HiddenPeople hidden = await _db.HiddenFromBoardsAsync(broadcasterId, ct);
+
         // GroupBy+Select(new record)+OrderByDescending cannot be translated by the SQLite EF provider
         // — materialize after the GroupBy, then sort in memory.
         List<ChatterTally> topChatters =
@@ -410,10 +413,11 @@ public class RewardsController : BaseController
                 await _db
                     .ChatMessages.WrittenByPeople()
                     .Where(m => m.BroadcasterId == broadcasterId)
-                    .GroupBy(m => m.UserId)
-                    .Select(g => new ChatterTally(g.Key, g.Count()))
+                    .GroupBy(m => new { m.Provider, m.UserId })
+                    .Select(g => new ChatterTally(g.Key.Provider, g.Key.UserId, g.Count()))
                     .ToListAsync(ct)
             )
+                .Where(t => !hidden.HasAccount(t.Provider, t.UserId))
                 .OrderByDescending(t => t.Count)
                 .Take(50),
         ];

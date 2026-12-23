@@ -108,8 +108,9 @@ public sealed class MusicHistoryReader(IApplicationDbContext db) : IMusicHistory
             .OrderByDescending(g => g.Count)
             .ThenBy(g => g.UserId)
             .ThenBy(g => g.Provider)
-            .Take(limit)
             .ToListAsync(cancellationToken);
+        HiddenPeople hidden = await db.HiddenFromBoardsAsync(broadcasterId, cancellationToken);
+        counts = [.. counts.Where(c => !hidden.HasAccount(c.Provider, c.UserId)).Take(limit)];
 
         Dictionary<(string Platform, string Id), User> people = await db.HoldersOfAccountsAsync(
             db.Users.AsNoTracking(),

@@ -265,6 +265,9 @@ namespace NomNomzBot.Migrations.Sqlite.Migrations
                         .HasColumnType("TEXT")
                         .UseCollation("NOCASE");
 
+                    b.Property<bool>("AnalyticsOptOutFromPrivacy")
+                        .HasColumnType("INTEGER");
+
                     b.Property<Guid>("BroadcasterId")
                         .HasColumnType("TEXT")
                         .UseCollation("NOCASE");
@@ -4438,6 +4441,9 @@ namespace NomNomzBot.Migrations.Sqlite.Migrations
                         .HasColumnType("TEXT")
                         .UseCollation("NOCASE");
 
+                    b.Property<bool>("HeldByPrivacy")
+                        .HasColumnType("INTEGER");
+
                     b.Property<DateTime>("OptedOutAt")
                         .HasColumnType("TEXT");
 
@@ -4452,6 +4458,9 @@ namespace NomNomzBot.Migrations.Sqlite.Migrations
                     b.Property<Guid>("ViewerUserId")
                         .HasColumnType("TEXT")
                         .UseCollation("NOCASE");
+
+                    b.Property<bool>("WithoutOwnChoice")
+                        .HasColumnType("INTEGER");
 
                     b.HasKey("Id");
 
@@ -7523,6 +7532,9 @@ namespace NomNomzBot.Migrations.Sqlite.Migrations
                         .IsRequired()
                         .HasMaxLength(20)
                         .HasColumnType("TEXT");
+
+                    b.Property<bool>("PrivacyOptOutEverywhere")
+                        .HasColumnType("INTEGER");
 
                     b.Property<string>("ProfileImageUrl")
                         .HasMaxLength(2048)

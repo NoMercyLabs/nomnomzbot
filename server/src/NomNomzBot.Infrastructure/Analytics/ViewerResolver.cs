@@ -18,6 +18,7 @@ using NomNomzBot.Application.Identity.Dtos;
 using NomNomzBot.Application.Identity.Services;
 using NomNomzBot.Domain.Analytics.Entities;
 using NomNomzBot.Domain.Identity.Enums;
+using NomNomzBot.Infrastructure.Identity;
 
 namespace NomNomzBot.Infrastructure.Analytics;
 
@@ -57,8 +58,11 @@ public sealed class ViewerResolver(IApplicationDbContext db, IUserService userSe
         );
         if (profile is null)
         {
+            bool optedOut = await db.CoversAsync(broadcasterId, viewerUserId, ct);
             profile = new()
             {
+                IsAnalyticsOptedOut = optedOut,
+                AnalyticsOptOutFromPrivacy = optedOut,
                 BroadcasterId = broadcasterId,
                 ViewerUserId = viewerUserId,
                 // Holds the viewer's platform-native id under the tenant channel's provider (the column

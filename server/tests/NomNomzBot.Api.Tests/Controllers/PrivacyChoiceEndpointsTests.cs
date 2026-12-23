@@ -124,20 +124,40 @@ public sealed class PrivacyChoiceEndpointsTests : IDisposable
         _db.CurrencyAccounts.Add(Account(Bystander, "7", 100));
         await _db.SaveChangesAsync();
 
-        await _gdpr.RequestOptOut(CancellationToken.None);
+        await _gdpr.RequestOptOut(everyChannel: false, CancellationToken.None);
 
-        Result<IReadOnlyList<LeaderboardEntryDto>> board = await new EconomyLeaderboardService(
-            _db,
-            _clock
-        ).GetRankingAsync(Channel, config.Id, null);
-        board.Value.Select(entry => entry.SubjectUserId).Should().Equal(Bystander);
+        EconomyLeaderboardService boards = new(_db, _clock);
+        (await boards.GetRankingAsync(Channel, config.Id, null))
+            .Value.Select(entry => entry.SubjectUserId)
+            .Should()
+            .Equal(Bystander);
+        LeaderboardOptOut row = await _db.LeaderboardOptOuts.IgnoreQueryFilters().SingleAsync();
+        row.HeldByPrivacy.Should().BeTrue();
+
+        await _gdpr.OptBackIn(everyChannel: false, CancellationToken.None);
+
+        (await boards.GetRankingAsync(Channel, config.Id, null))
+            .Value.Select(entry => entry.SubjectUserId)
+            .Should()
+            .Equal(Viewer, Bystander);
+    }
+
+    [Fact]
+    public async Task Opting_back_in_keeps_the_leaderboard_opt_out_the_person_made_themselves()
+    {
+        EconomyLeaderboardService boards = new(_db, _clock);
+        await boards.OptOutAsync(Channel, Viewer);
+        await _gdpr.RequestOptOut(everyChannel: false, CancellationToken.None);
+
+        await _gdpr.OptBackIn(everyChannel: false, CancellationToken.None);
+
+        (await boards.GetConsentAsync(Channel, Viewer)).Value.OptedIn.Should().BeFalse();
     }
 
     [Fact]
     public async Task A_profile_made_after_an_every_channel_opt_out_is_opted_out()
     {
-        _currentTenant.BroadcasterId.Returns((Guid?)null);
-        await _gdpr.RequestOptOut(CancellationToken.None);
+        await _gdpr.RequestOptOut(everyChannel: true, CancellationToken.None);
 
         IUserService users = Substitute.For<IUserService>();
         users
@@ -162,6 +182,10 @@ public sealed class PrivacyChoiceEndpointsTests : IDisposable
             .ViewerProfiles.IgnoreQueryFilters()
             .SingleAsync(p => p.BroadcasterId == OtherChannel && p.ViewerUserId == Viewer);
         profile.IsAnalyticsOptedOut.Should().BeTrue();
+
+        await _gdpr.OptBackIn(everyChannel: true, CancellationToken.None);
+
+        profile.IsAnalyticsOptedOut.Should().BeFalse();
     }
 
     private static CurrencyAccount Account(Guid viewer, string externalId, long balance) =>

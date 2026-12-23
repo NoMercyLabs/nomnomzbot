@@ -54,6 +54,15 @@ public interface IErasureService
     );
 
     /// <summary>
+    /// Undoes what an opt-out in the same reach set: a null channel lifts the every-channel choice, a channel
+    /// lifts that channel's. A leaderboard opt-out the person set on their own stays.
+    /// </summary>
+    Task<Result> RequestOptBackInAsync(
+        RequestOptOutRequest request,
+        CancellationToken cancellationToken = default
+    );
+
+    /// <summary>
     /// Operator re-run of a FAILED erasure (the admin console's data-requests list): the same request row
     /// goes back to <c>running</c> and through the same pipeline as <see cref="RequestErasureAsync"/>,
     /// ending <c>completed</c> or <c>failed</c> again. The attempt is audited as <c>platform_iam</c>. Only a
