@@ -9,15 +9,12 @@
 //  SPDX-License-Identifier: PolyForm-Noncommercial-1.0.0
 // -----------------------------------------------------------------------------
 
-// Longer endings could be wider than the narrowest feed, so they wrap as they did.
-const longestEnding = 24;
-
 // A message cut before its last three words, which the line keeps together, so a wrapped message never ends
-// with one or two words alone. A message that is short or ends in long words has no ending to keep.
+// with one or two words alone. The rest is the space after them: a block drops the space at its own end.
 export function splitEnding(text: string) {
-  const ending = /(?<=\s)\S+\s+\S+\s+\S+\s*$/u.exec(text)?.[0] ?? '';
+  const found = /(?<=\s)(\S+\s+\S+\s+\S+)(\s*)$/u.exec(text);
 
-  return ending.length > longestEnding
-    ? { start: text, ending: '' }
-    : { start: text.slice(0, text.length - ending.length), ending };
+  return found
+    ? { start: text.slice(0, found.index), ending: found[1], rest: found[2] }
+    : { start: text, ending: '', rest: '' };
 }

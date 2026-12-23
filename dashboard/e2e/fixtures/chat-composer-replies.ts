@@ -56,6 +56,7 @@ if (asked.has('crowd')) {
   const sayings = [
     'this one is a rather long line that fills its row on a phone and on a wide desktop, because it goes on about the stream, the game, the music, the weather and everything else that anybody could ever want to talk about in one single message of a chat',
     'the crowd never saw it coming, that one last jump was all mine',
+    'crumb_tv casts Spank of Embarrassment on a friend. A flock of laughing fairies appears.',
     '!sr https://www.youtube.com/watch?v=dQw4w9WgXcQ and then some more words for a second row',
     'ok',
   ];

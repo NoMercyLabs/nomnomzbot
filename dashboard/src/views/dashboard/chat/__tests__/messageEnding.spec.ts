@@ -18,6 +18,15 @@ describe('the ending a message keeps on one line', () => {
     expect(splitEnding('that one last jump was all mine')).toEqual({
       start: 'that one last jump ',
       ending: 'was all mine',
+      rest: '',
+    });
+  });
+
+  it('is kept when its words are long, and the space after it stays outside', () => {
+    expect(splitEnding('A flock of laughing fairies appears. ')).toEqual({
+      start: 'A flock of ',
+      ending: 'laughing fairies appears.',
+      rest: ' ',
     });
   });
 
@@ -25,11 +34,11 @@ describe('the ending a message keeps on one line', () => {
     ['a message of three words', 'was all mine'],
     ['one word', 'ok'],
     ['no words', ''],
-    ['an ending wider than a narrow feed', 'look at https://example.com/a/very/long/address right now'],
   ])('is empty for %s', (_, text) => {
     expect(splitEnding(text)).toEqual({
       start: text,
       ending: '',
+      rest: '',
     });
   });
 });

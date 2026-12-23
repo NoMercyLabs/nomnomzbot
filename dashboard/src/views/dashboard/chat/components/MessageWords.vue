@@ -9,7 +9,7 @@
   SPDX-License-Identifier: PolyForm-Noncommercial-1.0.0
 -->
 <script setup lang="ts">
-// The last plain words of a message, with its ending kept on one line.
+// The last plain words of a message, with its ending kept on one line. An ending wider than the whole line wraps.
 import { computed } from 'vue';
 
 import { splitEnding } from '../messageEnding';
@@ -21,5 +21,5 @@ const words = computed(() =>
 </script>
 
 <template>
-  {{ words.start }}<span v-if="words.ending" class="whitespace-nowrap">{{ words.ending }}</span>
+  {{ words.start }}<span v-if="words.ending" class="inline-block max-w-full">{{ words.ending }}</span>{{ words.rest }}
 </template>
