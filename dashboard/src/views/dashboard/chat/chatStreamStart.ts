@@ -12,6 +12,7 @@
 import type { ChatLine } from '@/api/chat';
 import type { StreamInfo } from '@/api/stream';
 import { inOrder } from '@/realtime/chat';
+import { closeInTime } from '@/realtime/eventTwins';
 
 // The hard line at the start of the stream, as a line of the feed at the stream's own start time.
 export function streamStartLine(startedAt: string, channelId: string): ChatLine {
@@ -54,7 +55,13 @@ export function withStreamStart(
   if (!stream?.isLive || !stream.startedAt)
     return feed;
 
-  return inOrder(feed, streamStartLine(stream.startedAt, channelId));
+  const start = streamStartLine(stream.startedAt, channelId);
+
+  // The "Stream started" event of this same start would say it twice.
+  const others = feed.filter((line) =>
+    line.event?.type !== 'stream_online' || !closeInTime(line, start));
+
+  return inOrder(others, start);
 }
 
 // The row the view keeps at its top while the stream is young, or undefined when the feed has no such line.

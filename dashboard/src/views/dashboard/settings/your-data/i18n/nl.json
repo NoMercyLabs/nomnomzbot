@@ -71,6 +71,7 @@
             "gdpr_erasure_category_profile": "profiel",
             "gdpr_erasure_category_identities": "platformaccounts",
             "gdpr_erasure_category_chat_messages": "chatberichten",
+            "gdpr_erasure_category_channel_events": "kanaalgebeurtenissen",
             "gdpr_erasure_category_records": "records",
             "gdpr_erasure_category_viewer_data": "kijkergegevens",
             "gdpr_erasure_category_services": "serviceaccounts",

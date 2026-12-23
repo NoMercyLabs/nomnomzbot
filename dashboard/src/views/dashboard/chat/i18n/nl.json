@@ -273,7 +273,7 @@
       },
       "redemption": {
         "label": "Beloning ingewisseld",
-        "redeemed": "heeft ingewisseld:",
+        "sentence": "{name} wisselde {reward} in",
         "cost": {
           "channel_points": "{amount} punten",
           "bits": "{amount} Bits"
@@ -415,6 +415,7 @@
           "modiversary": "Moderatorjubileum",
           "giftedDrops": "Cadeau-Drops"
         },
+        "anonymous": "Iemand anoniem",
         "verb": {
           "streamOffline": "De stream is offline",
           "raid": "raidde met",
@@ -423,7 +424,6 @@
           "sub": "abonneerde op Twitch",
           "resub": "verlengde het abonnement op Twitch",
           "cheer": "cheerde",
-          "redemption": "wisselde in",
           "follow": "volgt nu",
           "shoutoutReceived": "gaf jou een shoutout naar",
           "shoutoutSent": "kreeg jouw shoutout",
