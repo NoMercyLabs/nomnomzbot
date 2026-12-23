@@ -173,8 +173,8 @@ function coveredComposer(): string[] {
 }
 
 // What is wrong with the open message tray of one line: a missing button, a second row, a part outside the
-// feed, or (where asked) message text underneath it. A mouse's tray floats over the line above.
-function trayFaults({ words, clearOfText }: { words: string; clearOfText: boolean }): string[] {
+// feed, or message text underneath it.
+function trayFaults(words: string): string[] {
   const feed = document.querySelector<HTMLElement>('[data-virtual-scroll]')!;
   const lines = [...document.querySelectorAll<HTMLElement>('[data-line-id]')];
   const line = lines.find((row) =>
@@ -211,11 +211,7 @@ function trayFaults({ words, clearOfText }: { words: string; clearOfText: boolea
     faults.push('a button is outside the feed');
   }
 
-  const texts = clearOfText
-    ? [...feed.querySelectorAll('[data-line-id] p')]
-    : [];
-
-  for (const paragraph of texts) {
+  for (const paragraph of feed.querySelectorAll('[data-line-id] p')) {
     const range = document.createRange();
 
     range.selectNodeContents(paragraph);
@@ -268,17 +264,20 @@ function newestTrayFaults(atBottom: boolean): string[] {
 
 const TRAY_LINE = 'that last build';
 
-for (const width of [390, 1280]) {
-  test(`chat ${width}px with a mouse: the moderator tray is one row inside the feed`, async ({ page }) => {
-    await openChat(page, 'nl', width);
-    await page.locator('[data-line-id]', { hasText: TRAY_LINE }).hover();
+test('chat 1280px with a mouse: the moderator tray is one row inside the feed, over no text', async ({ page }) => {
+  await openChat(page, 'nl', 1280);
+  await page.locator('[data-line-id]', { hasText: TRAY_LINE }).hover();
 
-    await expect.poll(() => page.evaluate(trayFaults, {
-      words: TRAY_LINE,
-      clearOfText: width >= 768,
-    })).toEqual([]);
-  });
-}
+  await expect.poll(() => page.evaluate(trayFaults, TRAY_LINE)).toEqual([]);
+});
+
+// The narrow feed has no free strip beside the text, so a click opens the tray in the row.
+test('chat 390px with a mouse: a click opens the moderator tray in the row, over no text', async ({ page }) => {
+  await openChat(page, 'nl', 390);
+  await page.getByText(TRAY_LINE).click();
+
+  await expect.poll(() => page.evaluate(trayFaults, TRAY_LINE)).toEqual([]);
+});
 
 // The OBS dock and the pop-out are this narrow: a line that grows under the pointer makes chat jump.
 test('chat 390px with a mouse: hovering a line moves no line', async ({ page }) => {
@@ -292,7 +291,7 @@ test('chat 390px with a mouse: hovering a line moves no line', async ({ page }) 
 
   await line.hover();
 
-  await expect(line.locator('[data-tray]')).toBeVisible();
+  await expect(line.locator('[data-tray]')).toBeHidden();
   expect(await page.evaluate(linePlaces)).toEqual(before);
 });
 
@@ -306,10 +305,7 @@ test.describe('on a touch phone', () => {
     await openChat(page, 'nl', 390);
     await page.getByText(TRAY_LINE).tap();
 
-    await expect.poll(() => page.evaluate(trayFaults, {
-      words: TRAY_LINE,
-      clearOfText: true,
-    })).toEqual([]);
+    await expect.poll(() => page.evaluate(trayFaults, TRAY_LINE)).toEqual([]);
   });
 
   test('a tap on the newest line keeps its tray in view and the feed at the bottom', async ({ page }) => {

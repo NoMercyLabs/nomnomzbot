@@ -211,7 +211,11 @@ export function emojiSuggestions(
 }
 
 // The "/" list. "/bot" is in it only for a caller who may send as the channel's own bot.
-export function commandSuggestions(query: string, canSendAsBot: boolean): Suggestion[] {
+export function commandSuggestions(
+  query: string,
+  canSendAsBot: boolean,
+  hintOf: HintOf,
+): Suggestion[] {
   return slashCommands
     .filter(({ name }) =>
       name.startsWith(query.toLowerCase()) && (canSendAsBot || name !== 'bot'))
@@ -219,7 +223,7 @@ export function commandSuggestions(query: string, canSendAsBot: boolean): Sugges
       kind: 'command',
       label: `/${command.name}`,
       insert: `/${command.name}`,
-      hint: command.hint,
+      hint: hintOf(command.takes),
       image: null,
       provider: null,
       skins: [],

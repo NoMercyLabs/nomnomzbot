@@ -392,6 +392,7 @@ function closeTones(isOpen: boolean): void {
         type="button"
         variant="ghost"
         size="icon"
+        class="button-icon-only"
         :aria-label="$t('dashboard.chat.picker.open')"
       >
         <Smile class="size-5" aria-hidden="true" />
@@ -411,9 +412,9 @@ function closeTones(isOpen: boolean): void {
         <div data-picker-rail class="flex min-w-0 shrink-0 gap-1 phone:items-center">
           <nav
             ref="rail"
-            class="flex w-9 shrink-0 flex-col gap-0.5 overflow-y-auto scrollbar-none phone:w-auto phone:min-w-0
-            phone:flex-1 phone:snap-x phone:snap-mandatory phone:flex-row phone:overflow-x-auto
-            phone:overflow-y-hidden"
+            class="flex h-75.5 w-9 shrink-0 snap-y snap-mandatory flex-col gap-0.5 overflow-y-auto scrollbar-none
+            phone:size-auto phone:min-w-0 phone:flex-1 phone:snap-x phone:flex-row
+            phone:overflow-x-auto phone:overflow-y-hidden"
             :aria-label="$t('dashboard.chat.picker.jump')"
           >
             <!-- list-order: the rail follows the picker's fixed section order (favorites, recent, channel, others, global, emoji groups), set by pickerSections -->
@@ -426,10 +427,10 @@ function closeTones(isOpen: boolean): void {
               :aria-label="title(section)"
               :aria-current="section.id === current || undefined"
               :disabled="!matched.has(section.id)"
-              class="flex size-9 shrink-0 cursor-pointer items-center justify-center rounded-[calc(var(--radius-md)-8px)]
+              class="flex size-9 shrink-0 snap-start cursor-pointer items-center justify-center rounded-[calc(var(--radius-md)-8px)]
               text-muted-foreground hover:bg-muted hover:text-foreground disabled:cursor-not-allowed
               disabled:opacity-40 disabled:grayscale disabled:hover:bg-transparent aria-[current]:bg-muted
-              aria-[current]:text-foreground phone:w-[calc((100%-6*(--spacing(0.5)))/7)] phone:snap-start"
+              aria-[current]:text-foreground phone:w-[calc((100%-6*(--spacing(0.5)))/7)]"
               @click="jump(section.id)"
             >
               <StarFilled v-if="section.id === 'favorites'" class="size-5" aria-hidden="true" />
@@ -564,13 +565,14 @@ function closeTones(isOpen: boolean): void {
         </PopoverContent>
       </Popover>
       <!-- A phone has no pointer to point with and a search box would raise the keyboard over the tray. -->
+      <!-- The hint keeps its place under the name, so the list does not move while the pointer goes over it. -->
       <p
         v-if="!phone"
         data-picker-preview
-        class="flex h-6 min-w-0 items-center gap-2 px-1 text-sm"
+        class="grid min-h-6 items-center px-1 text-sm *:col-start-1 *:row-start-1"
         aria-live="polite"
       >
-        <template v-if="shown">
+        <span v-if="shown" class="flex min-w-0 items-center gap-2">
           <StarFilled v-if="isFavorite(shown)" class="size-4 flex-none" :aria-label="$t('dashboard.chat.picker.favorites')" />
           <span class="truncate font-medium">{{ shown.label }}</span>
           <span class="shrink-0 text-xs text-muted-foreground">{{
@@ -578,8 +580,8 @@ function closeTones(isOpen: boolean): void {
               ? $t(`asset.providers.${shown.provider}`)
               : $t(`dashboard.chat.composer.kind.${shown.kind}`)
           }}</span>
-        </template>
-        <span v-else class="truncate text-muted-foreground">{{ $t('dashboard.chat.picker.hint') }}</span>
+        </span>
+        <span data-picker-hint class="text-balance text-muted-foreground" :class="{ invisible: shown }">{{ $t('dashboard.chat.picker.hint') }}</span>
       </p>
       <div v-if="!phone" class="flex items-center gap-2">
         <InputGroup data-picker-search class="flex-1 rounded-[calc(var(--radius-md)-8px)]">

@@ -51,6 +51,64 @@ extraReplies.push({
   ]),
 });
 
+// ?crowd: a full feed of long lines, short endings and commands, for a moderator who also opens Commands.
+if (asked.has('crowd')) {
+  const sayings = [
+    'this one is a rather long line that fills its row on a phone and on a wide desktop, because it goes on about the stream, the game, the music, the weather and everything else that anybody could ever want to talk about in one single message of a chat',
+    'the crowd never saw it coming, that one last jump was all mine',
+    '!sr https://www.youtube.com/watch?v=dQw4w9WgXcQ and then some more words for a second row',
+    'ok',
+  ];
+
+  extraReplies.push({
+    method: 'GET',
+    path: '/api/v1/channels/*/chat/messages',
+    body: () => ({
+      status: 'success',
+      data: Array.from({ length: 24 }, (_, at) => ({
+        id: `crowd-${at}`,
+        channelId: 'sample',
+        userId: String(at % 5),
+        displayName: `crumb_${at % 5}`,
+        username: `crumb_${at % 5}`,
+        message: sayings[at % sayings.length],
+        fragments: [{ type: 'text', text: sayings[at % sayings.length] }],
+        userType: '',
+        badges: [],
+        bitsAmount: 0,
+        color: null,
+        messageType: 'text',
+        isCommand: sayings[at % sayings.length]!.startsWith('!'),
+        timestamp: new Date(Date.now() - (24 - at) * 60_000).toISOString(),
+        provider: 'twitch',
+        kind: 'message',
+      })),
+    }),
+  });
+}
+
+if (asked.has('crowd') && asked.get('chat') !== 'viewer') {
+  extraReplies.push({
+    method: 'GET',
+    path: '/api/v1/channels/*/roles/effective/me',
+    body: () => ({
+      status: 'success',
+      data: {
+        heldActionKeys: [
+          'chat:read',
+          'chat:send',
+          'commands:read',
+          'community:read',
+          'moderation:ban',
+          'moderation:chat:settings:read',
+          'moderation:delete_message',
+          'timers:read',
+        ],
+      },
+    }),
+  });
+}
+
 if (asked.has('bot')) {
   extraReplies.push({
     method: 'GET',

@@ -31,16 +31,16 @@ import ViewerDashboardLink from './dashboard/ViewerDashboardLink.vue';
       <ViewAsBanner />
       <!-- Below the tablet width the header stays on top while the page scrolls (owner rule 2026-10-21). -->
       <header
-        class="mx-auto flex w-full max-w-4xl items-center justify-between px-6 py-4 max-md:sticky max-md:py-2 max-md:top-0 max-md:z-30 max-md:bg-background"
+        class="mx-auto flex w-full max-w-4xl items-center justify-between gap-2 px-6 py-4 max-md:sticky max-md:px-4 max-md:py-2 max-md:top-0 max-md:z-30 max-md:bg-background"
       >
         <span class="flex items-center gap-2 text-base font-semibold">
           <AppMark />
           <span class="max-sm:sr-only">{{ $t('frame.brand') }}</span>
         </span>
-        <span class="flex items-center gap-2">
+        <span class="flex min-w-0 items-center gap-2">
           <ViewerDashboardLink />
           <ViewerChannelFinder />
-          <LanguagePicker />
+          <LanguagePicker compact />
         </span>
       </header>
       <div data-slot="viewer-nav-row" class="mx-auto w-full max-w-4xl px-6">

@@ -29,7 +29,7 @@ import { splitBottomBar, type BottomBarSplit } from './bottomBarSplit';
 import type { NavEntry } from './navigation';
 import { useNavigation, type VisibleGroup } from './useNavigation';
 
-const { t } = useI18n();
+const { t, te } = useI18n();
 const { entries, groups, isCurrent, linkTo } = useNavigation();
 const more = ref(false);
 
@@ -37,6 +37,15 @@ const more = ref(false);
 const split = computed<BottomBarSplit>(() => splitBottomBar(entries.value));
 const barEntries = computed<NavEntry[]>(() => split.value.bar);
 const sheetEntries = computed<NavEntry[]>(() => split.value.sheet);
+
+// A name too long for a fifth of a phone has a short word for the bar; the sheet shows the full name.
+function barLabel(entry: NavEntry): string {
+  const short = `frame.nav.short.${entry.label}`;
+
+  return te(short)
+    ? t(short)
+    : t(`frame.nav.${entry.label}`);
+}
 
 // The sheet keeps the sidebar's groups, so 23 pages read as a few named lists. A group the bar emptied has no heading.
 const sheetGroups = computed<VisibleGroup[]>(() =>
@@ -59,21 +68,21 @@ const sheetGroups = computed<VisibleGroup[]>(() =>
       v-for="entry in barEntries"
       :key="entry.route"
       :variant="isCurrent(entry) ? 'secondary' : 'ghost'"
-      class="h-auto! min-h-11 min-w-0 flex-1 flex-col gap-1! px-1! py-1.5 text-xs"
+      class="h-auto! min-h-11 min-w-0 flex-1 flex-col gap-1! px-0! py-1.5 text-xs"
       as-child
     >
       <RouterLink :to="linkTo(entry)">
         <component :is="entry.icon" class="size-5" aria-hidden="true" />
-        <span class="min-w-0 max-w-full truncate text-center leading-tight">{{ t(`frame.nav.${entry.label}`) }}</span>
+        <span class="min-w-0 max-w-full truncate text-center leading-tight tracking-tight">{{ barLabel(entry) }}</span>
       </RouterLink>
     </Button>
     <!-- The rest opens in a bottom drawer, as the "More" tab of a phone app does: a handle to swipe it away,
          one full-width row per page. -->
     <Drawer v-if="sheetEntries.length" v-model:open="more">
       <DrawerTrigger as-child>
-        <Button variant="ghost" class="h-auto! min-h-11 min-w-0 flex-1 flex-col gap-1! px-1! py-1.5 text-xs">
+        <Button variant="ghost" class="h-auto! min-h-11 min-w-0 flex-1 flex-col gap-1! px-0! py-1.5 text-xs">
           <MenuDotsHorizontal class="size-5" aria-hidden="true" />
-          <span class="min-w-0 max-w-full truncate text-center leading-tight">{{ t('frame.nav.more') }}</span>
+          <span class="min-w-0 max-w-full truncate text-center leading-tight tracking-tight">{{ t('frame.nav.more') }}</span>
         </Button>
       </DrawerTrigger>
       <DrawerContent data-slot="more-drawer">

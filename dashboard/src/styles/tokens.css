@@ -239,7 +239,8 @@ html[data-density='touch'] {
   --muted-foreground: oklch(0.5 0 0);
   --accent: oklch(0.97 0 0);
   --accent-foreground: oklch(0.205 0 0);
-  --destructive: oklch(0.577 0.245 27.325);
+  /* shadcn ships 0.577; that is 4.34:1 as text on a quiet button. 0.54 holds 4.5:1 there. */
+  --destructive: oklch(0.54 0.22 27.325);
   --destructive-foreground: oklch(0.985 0 0);
   --border: oklch(0.922 0 0);
   --input: oklch(0.6 0 0); /* control edge: 3:1 or more on white */

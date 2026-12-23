@@ -15,7 +15,7 @@ import { computed, defineComponent, h, ref } from 'vue';
 import { createMemoryHistory, createRouter, type Router } from 'vue-router';
 
 import { queryPlugin } from '@/__tests__/queryPlugin';
-import { i18n } from '@/i18n';
+import { i18n, setLocale } from '@/i18n';
 
 import BottomBar from '../BottomBar.vue';
 import { dashboardNav } from '../navigation';
@@ -165,6 +165,29 @@ describe('the bottom bar tabs', () => {
 
     expect(icons.length).toBeGreaterThan(1);
     expect(icons.map((icon) => icon.classes().includes('size-5'))).toEqual(icons.map(() => true));
+  });
+
+  // Stoney's phone cut "Commando's" in the bar: a name too long for a fifth of a phone has a short word there.
+  it('shows the short word of a long name in the bar and keeps the full name elsewhere', async () => {
+    await setLocale('nl');
+
+    const router = makeRouter();
+
+    await router.push('/dashboard-analytics');
+
+    mounted = mount(BottomBar, {
+      attachTo: document.body,
+      global: { plugins: [router, i18n, queryPlugin()] },
+    });
+
+    await flushPromises();
+
+    const labels = mounted.findAll('nav > a').map((tab) => tab.text());
+
+    await setLocale('en');
+
+    expect(labels).toContain('Commando');
+    expect(labels).not.toContain('Commando\'s');
   });
 
   it('lets every tab and label shrink so a long label ends in an ellipsis instead of spilling', async () => {

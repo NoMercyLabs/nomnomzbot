@@ -13,7 +13,7 @@
 // The channel is named by its login in the address and found by its Twitch id in `?id=`. It reads the live
 // lines the hub pushes on the viewer's own token and sends on that token. There is no history and no
 // moderation here. Send is the one primary action; a missing Twitch permission shows the grant prompt.
-import { computed, ref } from 'vue';
+import { computed, ref, useTemplateRef } from 'vue';
 import { useRoute } from 'vue-router';
 
 import { useCurrentUser } from '@/api/auth';
@@ -30,6 +30,7 @@ import { readScope, useExternalChat } from '@/realtime/useExternalChat';
 
 import { useChatDisplay } from './chatDisplay';
 import ChatLine from './components/ChatLine.vue';
+import { useTrayInRow } from './trayPlace';
 
 const route = useRoute();
 const login = computed(() =>
@@ -38,6 +39,8 @@ const twitchId = String(route.query.id ?? '');
 
 const chat = useExternalChat(twitchId);
 const display = useChatDisplay();
+const feedRoom = useTemplateRef<HTMLElement>('feedRoom');
+const trayInRow = useTrayInRow(feedRoom, display);
 const currentUser = useCurrentUser();
 const me = computed<string | null>(() => currentUser.data.value?.username ?? null);
 
@@ -96,7 +99,7 @@ const sendScopes = computed(() =>
       :state="chat.lines.value.length === 0 ? 'empty' : 'ready'"
       :empty-text="$t('dashboard.chat.external.empty')"
     >
-      <div class="flex h-full min-h-80 flex-col">
+      <div ref="feedRoom" class="flex h-full min-h-80 flex-col">
         <VirtualList
           stick
           :items="chat.lines.value"
@@ -112,6 +115,7 @@ const sendScopes = computed(() =>
               :index="index"
               :me="me"
               :channel-login="login"
+              :tray-in-row="trayInRow"
               viewer
             />
           </template>

@@ -1744,23 +1744,25 @@ describe('ChatView display drawer', () => {
     });
 
     // Stoney 2026-10-13: the tray covered the end of a long message (right, centered). Stoney 2026-10-14:
-    // "what is this weird hover placement" — above the name it covered the line above where the eye reads.
-    // It sits at the row's top-right corner, above the row: never over this line, and over the quiet
-    // right end of the line above, touching the row so the hover holds on the way up.
-    it('floats the line actions at the top-right corner above the row, never over any name or this line', async () => {
+    // "what is this weird hover placement" — above the row it covered the line above. The row keeps a free strip at
+    // its right end, and the tray lies in it: over no word of this line or of the line above.
+    it('keeps a free strip at the right end of the row for the line actions', async () => {
       await open();
       const row = rowOf('m1');
       const tray: HTMLElement = row.querySelector('[data-tray]')!;
 
       // The row is the box the tray is placed against: no positioned wrapper sits between them.
       expect(tray.parentElement!.closest('.relative')).toBe(row);
-      expect(tray.classList).toContain('bottom-full');
       expect(tray.classList).toContain('right-3');
-      expect(tray.classList).not.toContain('left-0');
-      expect(tray.classList).not.toContain('top-1/2');
-      // Placed on the row's own top edge, it drops 2px into the row at every spacing, so no gap breaks the hover.
-      expect(tray.classList).toContain('translate-y-0.5');
-      expect([...tray.classList].some((name) => name.startsWith('-translate-y'))).toBe(false);
+      expect(tray.classList).toContain('top-1/2');
+      expect(tray.classList).toContain('-translate-y-1/2');
+      expect(tray.classList).not.toContain('bottom-full');
+
+      const words: HTMLElement = row.querySelector('[style*="padding-inline-end"]')!;
+
+      // One 36px button per action and 12px between the words and the tray.
+      expect(words.contains(row.querySelector('p'))).toBe(true);
+      expect(words.style.paddingInlineEnd).toBe(`${tray.querySelectorAll('button').length * 2.25 + 0.75}rem`);
     });
 
     // Stoney 2026-10-14: "what is this weird behavior for the quick actions?" Trays stayed up on rows the mouse

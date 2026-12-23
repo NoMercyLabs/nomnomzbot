@@ -30,6 +30,7 @@ import { shownNameColor, type ChatDisplay } from '../chatDisplay';
 import { useBrokenImages } from '../chatBrokenImages';
 import { textParts } from '../chatLinks';
 import ChatLink from './ChatLink.vue';
+import MessageWords from './MessageWords.vue';
 
 const props = defineProps<{
   fragments: ChatLine['fragments'];
@@ -53,6 +54,12 @@ function parts(text: string): ReturnType<typeof textParts> {
 
   return textParts(text, me, props.display.links && !props.removed);
 }
+
+const textOf = computed(() =>
+  props.fragments.map((fragment) =>
+    parts(fragment.text)));
+const ending = computed(() =>
+  textOf.value.at(-1)?.at(-1));
 
 // One card per emote fragment, by its place in the line; a fragment with no emote image has none.
 const emoteCards = computed<(AssetCard | null)[]>(() =>
@@ -117,10 +124,11 @@ function cheermoteUrl(fragment: ChatLine['fragments'][number]): string | undefin
       :style="{ color: shownNameColor(fragment.mention.color, display.nameColors) }"
     >{{ fragment.text }}</span>
     <template v-else>
-      <template v-for="(part, slot) in parts(fragment.text)" :key="slot">
+      <template v-for="(part, slot) in textOf[at]" :key="slot">
         <ChatLink v-if="part.href" :href="part.href" />
         <mark v-else-if="part.mention" data-mention class="bg-transparent font-bold text-foreground">{{ part.text }}</mark>
         <span v-else-if="part.at" data-mention-tag class="font-bold">{{ part.text }}</span>
+        <MessageWords v-else-if="part === ending" :text="part.text" />
         <template v-else>{{ part.text }}</template>
       </template>
     </template>

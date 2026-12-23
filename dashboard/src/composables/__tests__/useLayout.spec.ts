@@ -27,6 +27,7 @@ afterEach(() => {
 describe('the width table', () => {
   it('holds the widths the frame, the panels and the pages switch at', () => {
     expect(widths).toEqual({
+      lineTray: 576,
       rail: 600,
       tablet: 768,
       sidebar: 1024,

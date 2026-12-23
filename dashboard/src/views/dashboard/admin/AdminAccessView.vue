@@ -401,7 +401,7 @@ async function submit(): Promise<void> {
               }}</Button>
               <Button
                 variant="outline"
-                class="text-(--kit-danger)"
+                class="text-destructive"
                 data-deactivate
                 @click="open('deactivate', row)"
               >{{ $t("dashboard.admin.access.actions.deactivate") }}</Button>
@@ -491,7 +491,6 @@ async function submit(): Promise<void> {
       v-if="canActAs"
       class="shrink-0"
       pad
-      tier="quiet"
       :title="$t('dashboard.admin.actAs.panelTitle')"
       :description="$t('dashboard.admin.actAs.panelDescription')"
     >
@@ -513,14 +512,9 @@ async function submit(): Promise<void> {
       @submit="submit"
     >
       <div class="grid gap-3">
-        <p
-          v-if="ownAccount"
-          data-self-warning
-          class="text-sm font-medium text-(--kit-danger)"
-          role="alert"
-        >
+        <InlineNotice v-if="ownAccount" data-self-warning tone="error" compact>
           {{ $t("dashboard.admin.access.selfWarning") }}
-        </p>
+        </InlineNotice>
         <Field v-if="step === 'assign'">
           <FieldLabel for="access-role">{{ $t("dashboard.admin.access.assign.role") }}</FieldLabel>
           <Select v-model="roleId">

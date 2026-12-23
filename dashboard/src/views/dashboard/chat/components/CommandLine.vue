@@ -26,6 +26,7 @@ import type { ChatDisplay } from '../chatDisplay';
 import { botReplyKinds } from '../commandLines';
 import type { LineTone } from '../lineTone';
 import ChatLineFrame from './ChatLineFrame.vue';
+import MessageWords from './MessageWords.vue';
 
 const props = defineProps<{
   line: ChatLine;
@@ -126,11 +127,12 @@ const isFun = (reply: ChatLine): boolean =>
       {{ $t(`dashboard.chat.command.title.${title}`) }}
     </template>
     <p class="wrap-anywhere">
-      <UserName :user-id="line.userId" :name="line.displayName" />
-      <code data-command-name class="mx-1 rounded-sm bg-muted px-1 font-mono text-xs">{{
+      <!-- Real spaces, so the line also reads and copies as separate words. -->
+      <UserName :user-id="line.userId" :name="line.displayName" />{{ ' ' }}
+      <code data-command-name class="rounded-sm bg-muted px-1 font-mono text-xs">{{
         commandText
-      }}</code>
-      <span data-command-arguments>{{ argumentsText }}</span>
+      }}</code>{{ ' ' }}
+      <span data-command-arguments><MessageWords :text="argumentsText" /></span>
     </p>
     <p v-if="running" data-command-running class="text-muted-foreground">
       {{ $t('dashboard.chat.command.running') }}

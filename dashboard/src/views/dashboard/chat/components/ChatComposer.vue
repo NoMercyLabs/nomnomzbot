@@ -595,15 +595,15 @@ async function submit(): Promise<boolean> {
       :class="look.hint"
       :hint="argumentHint"
     />
+    <ComposerSuggestions
+      v-if="listOpen"
+      :list-id="listId"
+      :suggestions="list.suggestions.value"
+      :active="list.active.value"
+      @pick="choose"
+    />
     <!-- On touch the field takes a whole line, so the count sits on the line above. -->
     <div class="relative flex items-end gap-2" :class="{ 'flex-wrap': touch }">
-      <ComposerSuggestions
-        v-if="listOpen"
-        :list-id="listId"
-        :suggestions="list.suggestions.value"
-        :active="list.active.value"
-        @pick="choose"
-      />
       <!-- The open emote tray of a phone lies here, so the chat ends above it. Half the screen at most, for the feed. -->
       <div
         v-if="trayHeight > 0"
