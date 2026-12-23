@@ -119,10 +119,11 @@ public sealed class PlayTtsActionTests
 
     private static readonly Guid Channel = Guid.Parse("019f2a00-1111-7000-8000-000000000001");
 
-    private static PipelineExecutionContext Context() =>
+    private static PipelineExecutionContext Context(string? platform = null) =>
         new()
         {
             BroadcasterId = Channel,
+            TriggeredByPlatform = platform,
             TriggeredByUserId = "viewer-9",
             TriggeredByDisplayName = "viewer",
             MessageId = "m1",
@@ -753,7 +754,10 @@ public sealed class PlayTtsActionTests
             );
     }
 
-    private static async Task<TtsSpeakRequest> SpokenRequestAsync(string textTemplate)
+    private static async Task<TtsSpeakRequest> SpokenRequestAsync(
+        string textTemplate,
+        string? platform = null
+    )
     {
         (PlayTtsAction action, ITtsDispatchService d) = Build("resolved words");
         TtsSpeakRequest? seen = null;
@@ -771,10 +775,25 @@ public sealed class PlayTtsActionTests
                 )
             );
 
-        ActionResult result = await action.ExecuteAsync(Context(), Action(("text", textTemplate)));
+        ActionResult result = await action.ExecuteAsync(
+            Context(platform),
+            Action(("text", textTemplate))
+        );
 
         result.Succeeded.Should().BeTrue(result.ErrorMessage);
         return seen!;
+    }
+
+    [Theory]
+    [InlineData("{input}")]
+    [InlineData("Welcome to the stream, {user}!")]
+    public async Task ExecuteAsync_TheRequestNamesThePlatformOfTheRunsViewer(string textTemplate)
+    {
+        TtsSpeakRequest fromKick = await SpokenRequestAsync(textTemplate, "kick");
+        TtsSpeakRequest withoutPlatform = await SpokenRequestAsync(textTemplate);
+
+        fromKick.RequesterPlatform.Should().Be("kick");
+        withoutPlatform.RequesterPlatform.Should().Be("twitch");
     }
 
     [Theory]

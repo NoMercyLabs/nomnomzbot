@@ -14,8 +14,10 @@ using Microsoft.Extensions.Logging;
 using NomNomzBot.Application.Abstractions.Persistence;
 using NomNomzBot.Application.Contracts.Security;
 using NomNomzBot.Application.Moderation.Services;
+using NomNomzBot.Domain.Identity.Entities;
 using NomNomzBot.Domain.Identity.Enums;
 using NomNomzBot.Domain.Moderation.SpamDefense;
+using NomNomzBot.Infrastructure.Identity;
 
 namespace NomNomzBot.Infrastructure.Moderation;
 
@@ -126,36 +128,63 @@ public sealed class ViewerTextSpamGate : IViewerTextSpamGate
         }
     }
 
-    // The channel's own streamer and moderators are never judged. Only Twitch ids are known here.
+    // The channel's own streamer and moderators are never judged, on any platform they are known on.
     private async Task<(bool IsBroadcaster, bool IsModerator)> RolesAsync(
         ViewerTextEntry entry,
         CancellationToken ct
     )
     {
-        if (
-            !string.Equals(
-                entry.Provider,
-                AuthEnums.Platform.Twitch,
-                StringComparison.OrdinalIgnoreCase
-            )
-        )
-            return (false, false);
+        string provider = entry.Provider.ToLowerInvariant();
+        IQueryable<User> speaker = _db.UsersOnPlatform(provider, entry.PlatformUserId);
 
-        bool isBroadcaster = await _db
-            .Channels.AsNoTracking()
-            .AnyAsync(
-                c => c.Id == entry.BroadcasterId && c.TwitchChannelId == entry.PlatformUserId,
-                ct
-            );
         bool isModerator = await _db
             .ChannelModerators.AsNoTracking()
             .AnyAsync(
-                m =>
-                    m.ChannelId == entry.BroadcasterId
-                    && m.User.TwitchUserId == entry.PlatformUserId,
+                moderator =>
+                    moderator.ChannelId == entry.BroadcasterId
+                    && speaker.Any(user => user.Id == moderator.UserId),
                 ct
             );
 
-        return (isBroadcaster, isModerator);
+        return (await IsBroadcasterAsync(entry, provider, speaker, ct), isModerator);
+    }
+
+    private async Task<bool> IsBroadcasterAsync(
+        ViewerTextEntry entry,
+        string provider,
+        IQueryable<User> speaker,
+        CancellationToken ct
+    )
+    {
+        if (provider == AuthEnums.Platform.Twitch)
+            return await _db
+                .Channels.AsNoTracking()
+                .AnyAsync(
+                    channel =>
+                        channel.Id == entry.BroadcasterId
+                        && channel.TwitchChannelId == entry.PlatformUserId,
+                    ct
+                );
+
+        bool isConnectedChannel = await _db
+            .PlatformConnections.AsNoTracking()
+            .AnyAsync(
+                connection =>
+                    connection.ChannelId == entry.BroadcasterId
+                    && connection.Provider == provider
+                    && connection.ExternalChannelId == entry.PlatformUserId,
+                ct
+            );
+        if (isConnectedChannel)
+            return true;
+
+        return await _db
+            .Channels.AsNoTracking()
+            .AnyAsync(
+                channel =>
+                    channel.Id == entry.BroadcasterId
+                    && speaker.Any(user => user.Id == channel.OwnerUserId),
+                ct
+            );
     }
 }

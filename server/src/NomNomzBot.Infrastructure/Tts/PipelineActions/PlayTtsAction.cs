@@ -21,6 +21,7 @@ using NomNomzBot.Application.Contracts.Tts;
 using NomNomzBot.Application.Sound.Services;
 using NomNomzBot.Application.Tts.Dtos;
 using NomNomzBot.Application.Tts.Services;
+using NomNomzBot.Domain.Identity.Enums;
 using NomNomzBot.Domain.Tts.Interfaces;
 
 namespace NomNomzBot.Infrastructure.Tts.PipelineActions;
@@ -541,6 +542,11 @@ public sealed class PlayTtsAction : ICommandAction
             ),
             Segments: segments,
             Speaker: IsBotSpeaker(asField) ? TtsSpeaker.Bot : TtsSpeaker.Viewer,
+            RequesterPlatform: (speaker == ctx.TriggeredByUserId) switch
+            {
+                true => ctx.TriggeredByPlatform ?? AuthEnums.Platform.Twitch,
+                false => AuthEnums.Platform.Twitch,
+            },
             SpokenNames: SpokenNameVariables.From(ctx.Variables, ctx.TriggeredByDisplayName),
             Emotes: TtsViewerWords.EmotesIn(ctx.Variables, ctx.TriggeredByDisplayName),
             SceneToken: sceneToken,

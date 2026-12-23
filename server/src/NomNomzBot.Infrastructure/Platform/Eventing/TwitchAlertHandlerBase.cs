@@ -21,6 +21,7 @@ using NomNomzBot.Application.Contracts.CustomCode;
 using NomNomzBot.Application.Moderation.Services;
 using NomNomzBot.Domain.Identity.Enums;
 using NomNomzBot.Domain.Platform;
+using NomNomzBot.Infrastructure.Identity;
 
 namespace NomNomzBot.Infrastructure.Platform.Eventing;
 
@@ -341,14 +342,15 @@ public abstract class TwitchAlertHandlerBase<TEvent> : IEventResponsePresenter, 
 
             variables ??= ComposeVariables(@event);
 
-            // GetUserId returns the Twitch string id; ChannelEvent.UserId is the internal Users.Id Guid FK,
-            // so resolve it (null when the event has no user or the user is not yet persisted).
-            string? twitchUserId = GetUserId(@event);
-            Guid? userId = (twitchUserId is null) switch
+            // GetUserId returns the id on the event's platform; ChannelEvent.UserId is the internal Users.Id
+            // Guid FK, so resolve it (null when the event has no user or the user is not yet persisted).
+            string? externalUserId = GetUserId(@event);
+            string platform =
+                (@event as IProviderScopedEvent)?.Provider ?? AuthEnums.Platform.Twitch;
+            Guid? userId = (externalUserId is null) switch
             {
                 true => null,
-                false => await db
-                    .Users.Where(u => u.TwitchUserId == twitchUserId)
+                false => await db.UsersOnPlatform(platform, externalUserId)
                     .Select(u => (Guid?)u.Id)
                     .FirstOrDefaultAsync(ct),
             };

@@ -15,6 +15,7 @@ using NomNomzBot.Domain.Chat.Events;
 using NomNomzBot.Domain.Identity.Entities;
 using NomNomzBot.Domain.Identity.Enums;
 using NomNomzBot.Domain.Platform.Interfaces;
+using NomNomzBot.Infrastructure.Identity;
 
 namespace NomNomzBot.Infrastructure.Chat.EventHandlers;
 
@@ -40,22 +41,8 @@ public sealed class UserSeenOnChatRecorder(IApplicationDbContext db)
             return;
 
         bool isTwitch = @event.Provider == AuthEnums.Platform.Twitch;
-        User? user = isTwitch switch
-        {
-            true => await db.Users.FirstOrDefaultAsync(
-                u => u.TwitchUserId == @event.UserId,
-                cancellationToken
-            ),
-            false => await db.Users.FirstOrDefaultAsync(
-                u =>
-                    db.UserIdentities.Any(i =>
-                        i.UserId == u.Id
-                        && i.Provider == @event.Provider
-                        && i.ProviderUserId == @event.UserId
-                    ),
-                cancellationToken
-            ),
-        };
+        User? user = await db.UsersOnPlatform(@event.Provider, @event.UserId)
+            .FirstOrDefaultAsync(cancellationToken);
         if (user is null)
             return;
 

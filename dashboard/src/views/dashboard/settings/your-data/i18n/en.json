@@ -69,6 +69,7 @@
           "requested": "Your erasure is requested. It shows under your requests.",
           "category": {
             "gdpr_erasure_category_profile": "profile",
+            "gdpr_erasure_category_identities": "platform accounts",
             "gdpr_erasure_category_chat_messages": "chat messages",
             "gdpr_erasure_category_records": "records",
             "gdpr_erasure_category_viewer_data": "viewer data rows",

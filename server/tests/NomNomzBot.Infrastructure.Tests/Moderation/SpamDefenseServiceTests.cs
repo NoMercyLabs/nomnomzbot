@@ -755,11 +755,23 @@ public class SpamDefenseServiceTests : IDisposable
     private void SeedWatchHours(string userId, double hours, Guid? channel = null)
     {
         using AppDbContext db = NewDbContext();
+        User? viewer = db.Users.FirstOrDefault(user => user.TwitchUserId == userId);
+        if (viewer is null)
+        {
+            viewer = new()
+            {
+                TwitchUserId = userId,
+                Username = userId,
+                UsernameNormalized = userId,
+                DisplayName = userId,
+            };
+            db.Users.Add(viewer);
+        }
         db.ViewerProfiles.Add(
             new ViewerProfile
             {
                 BroadcasterId = channel ?? Channel,
-                ViewerUserId = Guid.NewGuid(),
+                ViewerUserId = viewer.Id,
                 ViewerTwitchUserId = userId,
                 TotalWatchSeconds = (long)(hours * 3600),
             }

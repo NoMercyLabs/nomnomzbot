@@ -11,6 +11,7 @@
 
 using NomNomzBot.Application.Common.Models;
 using NomNomzBot.Application.Tts.Services;
+using NomNomzBot.Domain.Identity.Enums;
 using NomNomzBot.Domain.Tts.Interfaces;
 
 namespace NomNomzBot.Application.Contracts.Tts;
@@ -169,6 +170,9 @@ public sealed record TtsQueueEntryDto(
 /// <param name="Source">
 /// The paid redemption this line speaks for, if any; a refused request refunds it (see <see cref="TtsRequestSource"/>).
 /// </param>
+/// <param name="RequesterPlatform">
+/// The chat platform the requester id and the speaker ids of the <paramref name="Segments"/> belong to.
+/// </param>
 public sealed record TtsSpeakRequest(
     Guid BroadcasterId,
     Guid RequestedByUserId,
@@ -192,7 +196,8 @@ public sealed record TtsSpeakRequest(
     string? SceneToken = null,
     string? ProviderOverride = null,
     string? BudgetShare = null,
-    TtsRequestSource? Source = null
+    TtsRequestSource? Source = null,
+    string RequesterPlatform = AuthEnums.Platform.Twitch
 );
 
 /// <summary>

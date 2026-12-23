@@ -645,6 +645,7 @@ public sealed class RewardRedeemedHandler
                 CommunityStanding: await ViewerTtsStanding.OfAsync(
                     db,
                     broadcasterId,
+                    AuthEnums.Platform.Twitch,
                     @event.UserId,
                     cancellationToken
                 ),

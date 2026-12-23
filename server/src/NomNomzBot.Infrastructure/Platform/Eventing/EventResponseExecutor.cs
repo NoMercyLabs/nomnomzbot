@@ -26,6 +26,7 @@ using NomNomzBot.Domain.Chat.ValueObjects;
 using NomNomzBot.Domain.Commands.Entities;
 using NomNomzBot.Domain.Commands.Enums;
 using NomNomzBot.Domain.Commands.ValueObjects;
+using NomNomzBot.Domain.Identity.Enums;
 using NomNomzBot.Infrastructure.Tts;
 using NomNomzBot.Infrastructure.Tts.PipelineActions;
 
@@ -490,7 +491,13 @@ public sealed class EventResponseExecutor : IEventResponseExecutor
                     ct
                 ),
                 variables,
-                await ViewerTtsStanding.OfAsync(_db, broadcasterId, viewerUserId, ct),
+                await ViewerTtsStanding.OfAsync(
+                    _db,
+                    broadcasterId,
+                    variables.GetValueOrDefault("user.provider") ?? AuthEnums.Platform.Twitch,
+                    viewerUserId,
+                    ct
+                ),
                 viewerUserId,
                 ct
             );
@@ -588,7 +595,9 @@ public sealed class EventResponseExecutor : IEventResponseExecutor
                     Emotes: TtsViewerWords.EmotesIn(
                         variables,
                         variables.GetValueOrDefault("viewer.name")
-                    )
+                    ),
+                    RequesterPlatform: variables.GetValueOrDefault("user.provider")
+                        ?? AuthEnums.Platform.Twitch
                 ),
                 ct
             );

@@ -3001,6 +3001,53 @@ public sealed class TtsDispatchServiceTests
         (await h.Db.UserTtsVoices.SingleAsync()).VoiceId.Should().Be(result.Value.VoiceId);
     }
 
+    [Theory]
+    [InlineData(false)]
+    [InlineData(true)]
+    public async Task RequestSpeakAsync_FirstVoice_OfAKickChatter_FitsTheKickPersonAndNotTheTwitchPersonWithTheSameId(
+        bool insideABotLine
+    )
+    {
+        Harness h = await BuildWithMixedCatalogueAsync(PronounOf("he", "him"));
+        User kickPerson = new()
+        {
+            Username = "kick_viewer",
+            UsernameNormalized = "kick_viewer",
+            DisplayName = "Kick Viewer",
+            Pronoun = PronounOf("she", "her"),
+        };
+        h.Db.Users.Add(kickPerson);
+        h.Db.UserIdentities.Add(
+            new()
+            {
+                UserId = kickPerson.Id,
+                Provider = "kick",
+                ProviderUserId = Viewer,
+                ProviderUsername = "kick_viewer",
+            }
+        );
+        await h.Db.SaveChangesAsync();
+
+        TtsSpeakRequest request = SpeakAsViewer("hi") with { RequesterPlatform = "kick" };
+        if (insideABotLine)
+            request = request with
+            {
+                RequestedByTwitchUserId = string.Empty,
+                Speaker = TtsSpeaker.Bot,
+                Segments =
+                [
+                    new("They said", Speaker: TtsSpeaker.Bot),
+                    new("hi", Speaker: TtsSpeaker.Viewer, SpeakerTwitchUserId: Viewer),
+                ],
+            };
+
+        await h.Service.RequestSpeakAsync(request);
+
+        (await h.Db.UserTtsVoices.SingleAsync())
+            .VoiceId.Should()
+            .Be("fr-FR-VivienneMultilingualNeural");
+    }
+
     [Fact]
     public async Task RequestSpeakAsync_FirstVoice_SheHer_IsAFemaleEnglishOrMultilingualVoice()
     {

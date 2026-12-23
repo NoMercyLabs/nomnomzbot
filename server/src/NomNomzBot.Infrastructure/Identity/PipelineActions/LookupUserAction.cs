@@ -15,6 +15,7 @@ using NomNomzBot.Application.Abstractions.Persistence;
 using NomNomzBot.Application.Abstractions.Pipeline;
 using NomNomzBot.Application.Commands.Builtin;
 using NomNomzBot.Domain.Identity.Entities;
+using NomNomzBot.Domain.Identity.Enums;
 using ActionDefinition = NomNomzBot.Application.Abstractions.Pipeline.ActionDefinition;
 
 namespace NomNomzBot.Infrastructure.Identity.PipelineActions;
@@ -70,13 +71,7 @@ public sealed class LookupUserAction : ICommandAction
         if (string.IsNullOrWhiteSpace(query))
             return ActionResult.Failure("lookup_user requires a 'user' parameter (a login or id).");
 
-        // A login can be all digits, so the platform id and the login are both matched; the id match wins.
-        string login = query.ToLowerInvariant();
-        User? found = await _db
-            .Users.AsNoTracking()
-            .Where(u => u.TwitchUserId == query || u.UsernameNormalized == login)
-            .OrderBy(u => u.TwitchUserId == query ? 0 : 1)
-            .FirstOrDefaultAsync(ctx.CancellationToken);
+        User? found = await FindAsync(ctx, query);
 
         ctx.Variables[FoundVariable] = found is null ? "false" : "true";
         ctx.Variables[AvatarVariable] = found?.ProfileImageUrl ?? string.Empty;
@@ -85,5 +80,23 @@ public sealed class LookupUserAction : ICommandAction
         ctx.Variables[DisplayNameVariable] = found?.DisplayName ?? string.Empty;
 
         return ActionResult.Success($"lookup_user:{query}");
+    }
+
+    private async Task<User?> FindAsync(PipelineExecutionContext ctx, string query)
+    {
+        // The run's own viewer: their id belongs to the platform the run came from.
+        string platform = ctx.TriggeredByPlatform ?? AuthEnums.Platform.Twitch;
+        if (platform != AuthEnums.Platform.Twitch && query == ctx.TriggeredByUserId)
+            return await _db.UsersOnPlatform(platform, query)
+                .AsNoTracking()
+                .FirstOrDefaultAsync(ctx.CancellationToken);
+
+        // A login can be all digits, so the platform id and the login are both matched; the id match wins.
+        string login = query.ToLowerInvariant();
+        return await _db
+            .Users.AsNoTracking()
+            .Where(u => u.TwitchUserId == query || u.UsernameNormalized == login)
+            .OrderBy(u => u.TwitchUserId == query ? 0 : 1)
+            .FirstOrDefaultAsync(ctx.CancellationToken);
     }
 }

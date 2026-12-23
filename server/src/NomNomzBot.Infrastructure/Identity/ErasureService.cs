@@ -124,6 +124,7 @@ public sealed class ErasureService : IErasureService
     // The i18n resource KEYS for the counted preview categories. The backend never ships a rendered
     // sentence: the dashboard owns en/nl. One key per row set the erasure pipeline actually destroys.
     private const string ProfileCategoryKey = "gdpr_erasure_category_profile";
+    private const string IdentitiesCategoryKey = "gdpr_erasure_category_identities";
     private const string ChatMessagesCategoryKey = "gdpr_erasure_category_chat_messages";
     private const string RecordsCategoryKey = "gdpr_erasure_category_records";
     private const string ViewerDataCategoryKey = "gdpr_erasure_category_viewer_data";
@@ -154,20 +155,16 @@ public sealed class ErasureService : IErasureService
 
         int chatMessages = await MessagesOf(_db.ChatMessages.IgnoreQueryFilters(), user)
             .CountAsync(cancellationToken);
-        // Record.UserId holds the Twitch id; a subject without one owns none.
-        string? platformId = user.TwitchUserId;
-        int records = (platformId is null) switch
-        {
-            true => 0,
-            false => await _db
-                .Records.IgnoreQueryFilters()
-                .CountAsync(r => r.UserId == platformId, cancellationToken),
-        };
+        int records = await RecordsOf(_db.Records.IgnoreQueryFilters(), user)
+            .CountAsync(cancellationToken);
+        int identities = await _db
+            .UserIdentities.IgnoreQueryFilters()
+            .CountAsync(identity => identity.UserId == user.Id, cancellationToken);
         int viewerData = await _db
             .ViewerData.IgnoreQueryFilters()
             .CountAsync(d => d.ViewerUserId == user.Id, cancellationToken);
         int services = await _db.Services.CountAsync(
-            s => s.UserId == user.TwitchUserId,
+            s => user.TwitchUserId != null && s.UserId == user.TwitchUserId,
             cancellationToken
         );
         int connections = await _db
@@ -202,6 +199,7 @@ public sealed class ErasureService : IErasureService
 
         List<ErasurePreviewCategoryDto> categories = [];
         AddCategory(categories, ProfileCategoryKey, user.IsAnonymized ? 0 : 1);
+        AddCategory(categories, IdentitiesCategoryKey, identities);
         AddCategory(categories, ChatMessagesCategoryKey, chatMessages);
         AddCategory(categories, RecordsCategoryKey, records);
         AddCategory(categories, ViewerDataCategoryKey, viewerData);
@@ -229,6 +227,28 @@ public sealed class ErasureService : IErasureService
                 && identity.DeletedAt == null
                 && identity.Provider == message.Provider
                 && identity.ProviderUserId == message.UserId
+            )
+        );
+
+    /// <summary>
+    /// The history rows of <paramref name="user"/>. <c>Record.UserId</c> has no platform beside it, so an id from
+    /// another platform than Twitch counts only when nobody else holds the same number.
+    /// </summary>
+    private IQueryable<Record> RecordsOf(IQueryable<Record> records, User user) =>
+        records.Where(record =>
+            (user.TwitchUserId != null && record.UserId == user.TwitchUserId)
+            || (
+                _db.UserIdentities.Any(identity =>
+                    identity.UserId == user.Id
+                    && identity.Provider != AuthEnums.Platform.Twitch
+                    && identity.ProviderUserId == record.UserId
+                )
+                && !_db.Users.Any(other =>
+                    other.Id != user.Id && other.TwitchUserId == record.UserId
+                )
+                && !_db.UserIdentities.Any(other =>
+                    other.UserId != user.Id && other.ProviderUserId == record.UserId
+                )
             )
         );
 
@@ -499,15 +519,17 @@ public sealed class ErasureService : IErasureService
         CountStep(tablesAffected, ref rowsAffected, "ChatMessages", messageCount);
 
         // 3. Hard delete: records (redemption/moderation history rows keyed by the platform id).
-        int recordCount = 0;
-        if (user.TwitchUserId is not null)
-        {
-            recordCount = await _db
-                .Records.IgnoreQueryFilters()
-                .Where(r => r.UserId == user.TwitchUserId)
-                .ExecuteDeleteAsync(cancellationToken);
-        }
+        int recordCount = await RecordsOf(_db.Records.IgnoreQueryFilters(), user)
+            .ExecuteDeleteAsync(cancellationToken);
         CountStep(tablesAffected, ref rowsAffected, "Records", recordCount);
+
+        // 3a. Hard delete: the platform accounts (id, login, name, picture). After steps 2 and 3, which find
+        //     the person's rows through them.
+        int identityCount = await _db
+            .UserIdentities.IgnoreQueryFilters()
+            .Where(identity => identity.UserId == user.Id)
+            .ExecuteDeleteAsync(cancellationToken);
+        CountStep(tablesAffected, ref rowsAffected, "UserIdentities", identityCount);
 
         // 4. Hard delete: per-viewer custom data (G.14) across EVERY channel — erasure ignores the
         //    soft-delete filter so already-soft-deleted rows are scrubbed too.
@@ -739,8 +761,6 @@ public sealed class ErasureService : IErasureService
 
         DateTime now = _timeProvider.GetUtcNow().UtcDateTime;
 
-        string? platformId = user.TwitchUserId;
-
         var chatMessages = await MessagesOf(_db.ChatMessages, user)
             .OrderByDescending(m => m.CreatedAt)
             .Select(m => new
@@ -754,8 +774,7 @@ public sealed class ErasureService : IErasureService
             .Take(10_000)
             .ToListAsync(cancellationToken);
 
-        var records = await _db
-            .Records.Where(r => platformId != null && r.UserId == platformId)
+        var records = await RecordsOf(_db.Records, user)
             .Select(r => new
             {
                 r.BroadcasterId,
@@ -767,7 +786,7 @@ public sealed class ErasureService : IErasureService
 
         // Service.UserId stores the external Twitch user id (not the internal key).
         var services = await _db
-            .Services.Where(s => s.UserId == user.TwitchUserId)
+            .Services.Where(s => user.TwitchUserId != null && s.UserId == user.TwitchUserId)
             .Select(s => new
             {
                 s.Name,
