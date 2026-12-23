@@ -191,6 +191,64 @@ public sealed class CommunityControllerTests
     }
 
     [Fact]
+    public async Task UnbanUser_under_act_as_goes_through_the_service_as_the_operator_and_clears_the_record()
+    {
+        CommunityControllerTestDbContext db = CommunityControllerTestDbContext.New();
+        db.Configurations.Add(
+            new()
+            {
+                BroadcasterId = Broadcaster,
+                Key = "ban:twitch-target",
+                Value = "{}",
+            }
+        );
+        await db.SaveChangesAsync();
+        Guid subject = Guid.CreateVersion7();
+        Guid operatorId = Guid.CreateVersion7();
+        IModerationService moderation = Substitute.For<IModerationService>();
+        moderation
+            .UnbanAsync(
+                Arg.Any<string>(),
+                Arg.Any<Guid>(),
+                Arg.Any<string>(),
+                Arg.Any<string?>(),
+                Arg.Any<CancellationToken>()
+            )
+            .Returns(Result.Success(new ModerationActionResult(true, null)));
+        ICurrentUserService currentUser = Substitute.For<ICurrentUserService>();
+        currentUser.UserId.Returns(subject.ToString());
+        currentUser.Impersonation.Returns(
+            new ImpersonationContext(operatorId, subject, Guid.CreateVersion7())
+        );
+        CommunityController controller = Build(
+            db,
+            Substitute.For<ITwitchChannelsApi>(),
+            currentUser: currentUser,
+            claimUserId: subject,
+            moderationService: moderation
+        );
+
+        IActionResult result = await controller.UnbanUser(
+            Broadcaster.ToString(),
+            "twitch-target",
+            CancellationToken.None
+        );
+
+        result.Should().BeOfType<NoContentResult>();
+        (await db.Configurations.AnyAsync(c => c.Key == "ban:twitch-target")).Should().BeFalse();
+        // The shared service path signs the unban like the ban and writes the mod log.
+        await moderation
+            .Received(1)
+            .UnbanAsync(
+                Broadcaster.ToString(),
+                subject,
+                "twitch-target",
+                operatorId.ToString(),
+                Arg.Any<CancellationToken>()
+            );
+    }
+
+    [Fact]
     public async Task GetPersonEmotes_returns_the_persons_channel_emotes_flattened_with_origin_owner_and_tier()
     {
         Guid person = Guid.CreateVersion7();
@@ -1598,15 +1656,26 @@ public sealed class CommunityControllerTests
         );
         await db.SaveChangesAsync();
 
-        ITwitchModerationApi moderation = Substitute.For<ITwitchModerationApi>();
+        IModerationService moderation = Substitute.For<IModerationService>();
         moderation
-            .UnbanUserAsync(Broadcaster, "twitch-777", Arg.Any<CancellationToken>())
-            .Returns(Result.Failure("target user is not banned", "NOT_FOUND"));
+            .UnbanAsync(
+                Broadcaster.ToString(),
+                Arg.Any<Guid>(),
+                "twitch-777",
+                Arg.Any<string?>(),
+                Arg.Any<CancellationToken>()
+            )
+            .Returns(
+                Result.Failure<ModerationActionResult>("target user is not banned", "NOT_FOUND")
+            );
+        ICurrentUserService currentUser = Substitute.For<ICurrentUserService>();
+        currentUser.UserId.Returns(Guid.CreateVersion7().ToString());
 
         CommunityController controller = Build(
             db,
             Substitute.For<ITwitchChannelsApi>(),
-            moderation
+            currentUser: currentUser,
+            moderationService: moderation
         );
 
         IActionResult result = await controller.UnbanUser(
