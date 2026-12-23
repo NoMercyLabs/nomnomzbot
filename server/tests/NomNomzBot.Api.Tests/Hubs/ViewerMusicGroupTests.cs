@@ -70,7 +70,8 @@ public sealed class ViewerMusicGroupTests
             authorization,
             Substitute.For<IOperatorChatSender>(),
             Substitute.For<IExternalChatRelay>(),
-            Substitute.For<IChatSenderPolicy>()
+            Substitute.For<IChatSenderPolicy>(),
+            new()
         )
         {
             Context = context,

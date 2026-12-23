@@ -65,7 +65,7 @@ The check `BackgroundWorkerListTests` (Infrastructure.Tests) fails when a worker
 - Api/Hubs/Broadcasters/AdminHubStatusPublisher.cs: pushes only to the hub connections of its own node
 - Api/Hubs/Broadcasters/ChatSafetyStatusBroadcaster.cs: reads this node's meters and pushes to this node's connections
 - Api/Hubs/ObsBridgeRegistryHealService.cs: lists only this node's live bridges, and listing one twice changes nothing
-- Api/Hubs/Overlay/OverlayTokenSweepService.cs: closes only the connections of its own node
+- Api/Hubs/Access/ConnectionSweepService.cs: ends only the connections of its own node
 - Infrastructure/BackgroundServices/BotShutdownAnnouncementService.cs: posts only when no successor waits
 - Infrastructure/Chat/Jobs/ChatDecorationRefreshService.cs: warms the cache of its own process
 - Infrastructure/Identity/Jobs/TenantAccessGrantExpiryService.cs: sets a revoke time that is the same on every run

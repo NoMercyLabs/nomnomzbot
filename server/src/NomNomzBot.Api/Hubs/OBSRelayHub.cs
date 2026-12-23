@@ -13,6 +13,7 @@ using System.Collections.Concurrent;
 using Microsoft.AspNetCore.Authorization;
 using Microsoft.AspNetCore.SignalR;
 using Microsoft.EntityFrameworkCore;
+using NomNomzBot.Api.Hubs.Access;
 using NomNomzBot.Api.Hubs.Clients;
 using NomNomzBot.Application.Abstractions.Persistence;
 using NomNomzBot.Application.Obs.Services;
@@ -55,6 +56,7 @@ public class OBSRelayHub : Hub<IOBSRelayClient>
     private readonly ObsBridgeEvents _events;
     private readonly TimeProvider _clock;
     private readonly ILogger<OBSRelayHub> _logger;
+    private readonly ObsBridgeConnections _open;
 
     public OBSRelayHub(
         IApplicationDbContext db,
@@ -63,9 +65,11 @@ public class OBSRelayHub : Hub<IOBSRelayClient>
         ObsBridgeCommandBook commands,
         ObsBridgeEvents events,
         TimeProvider clock,
-        ILogger<OBSRelayHub> logger
+        ILogger<OBSRelayHub> logger,
+        ObsBridgeConnections open
     )
     {
+        _open = open;
         _db = db;
         _bridges = bridges;
         _connections = connections;
@@ -114,6 +118,7 @@ public class OBSRelayHub : Hub<IOBSRelayClient>
         }
 
         await RecordAddressFormAsync(connection, byQuery, now);
+        _open.Track(Context, connection.BroadcasterId, BridgeTokenSeal.Hash(token));
         await RegisterAsync(connection, now);
     }
 
@@ -124,14 +129,7 @@ public class OBSRelayHub : Hub<IOBSRelayClient>
         string hash = BridgeTokenSeal.Hash(token);
         return await _db
             .ObsConnections.IgnoreQueryFilters()
-            .FirstOrDefaultAsync(c =>
-                c.DeletedAt == null
-                && c.IsEnabled
-                && (
-                    c.BridgeTokenHash == hash
-                    || (c.PreviousBridgeTokenHash == hash && c.PreviousBridgeTokenExpiresAt > now)
-                )
-            );
+            .FirstOrDefaultAsync(ObsConnection.Accepting(hash, now));
     }
 
     // The OBS and VTS pages show a notice while a source still connects by the old address form.
@@ -185,6 +183,7 @@ public class OBSRelayHub : Hub<IOBSRelayClient>
 
     public override async Task OnDisconnectedAsync(Exception? exception)
     {
+        _open.Remove(Context.ConnectionId);
         ConnectedAt.TryRemove(Context.ConnectionId, out _);
         if (ConnectionChannels.TryRemove(Context.ConnectionId, out Guid broadcasterId))
         {

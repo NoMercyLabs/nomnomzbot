@@ -119,7 +119,8 @@ public sealed class DashboardHubAuthorizationTests
             gate2,
             operatorSender,
             Substitute.For<IExternalChatRelay>(),
-            senderPolicy
+            senderPolicy,
+            new()
         )
         {
             Context = context,

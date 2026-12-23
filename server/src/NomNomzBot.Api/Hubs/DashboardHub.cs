@@ -12,6 +12,7 @@
 using System.Collections.Concurrent;
 using Microsoft.AspNetCore.Authorization;
 using Microsoft.AspNetCore.SignalR;
+using NomNomzBot.Api.Hubs.Access;
 using NomNomzBot.Api.Hubs.Clients;
 using NomNomzBot.Api.Hubs.Dtos;
 using NomNomzBot.Api.Identifiers;
@@ -28,16 +29,9 @@ namespace NomNomzBot.Api.Hubs;
 [Authorize]
 public class DashboardHub : Hub<IDashboardClient>
 {
-    // connectionId -> channelId -> the event CLASSES this connection subscribed for that channel. A dashboard
-    // connection may watch MANY channels at once (chat-client multi-watch: a moderator monitoring several
-    // channels' chat/events in one session), each with its own class set (BUILD item 5 — a chat-only pane
-    // need not receive live-ops/music pushes). SignalR groups fan the pushes; this map is the authoritative
-    // per-connection record of exactly which groups were joined, so LeaveChannel drops one channel's base +
-    // class groups and disconnect cleans up everything (not just the most recent join).
-    private static readonly ConcurrentDictionary<
-        string,
-        ConcurrentDictionary<string, IReadOnlyList<string>>
-    > ConnectionChannels = new();
+    // A connection may watch many channels, each with its own event classes. This record says which groups it
+    // joined, for leave, disconnect and the access sweep.
+    private readonly DashboardConnections _connections;
     private readonly IChannelRegistry _registry;
     private readonly ILogger<DashboardHub> _logger;
     private readonly IChatProvider _chat;
@@ -55,9 +49,11 @@ public class DashboardHub : Hub<IDashboardClient>
         IActionAuthorizationService authorization,
         IOperatorChatSender operatorSender,
         IExternalChatRelay externalChat,
-        IChatSenderPolicy senderPolicy
+        IChatSenderPolicy senderPolicy,
+        DashboardConnections connections
     )
     {
+        _connections = connections;
         _senderPolicy = senderPolicy;
         _externalChat = externalChat;
         _registry = registry;
@@ -73,21 +69,18 @@ public class DashboardHub : Hub<IDashboardClient>
     public override async Task OnConnectedAsync()
     {
         _logger.LogDebug("Dashboard connected: {ConnectionId}", Context.ConnectionId);
+        _connections.Track(Context);
         await base.OnConnectedAsync();
     }
 
     public override async Task OnDisconnectedAsync(Exception? exception)
     {
-        if (
-            ConnectionChannels.TryRemove(
-                Context.ConnectionId,
-                out ConcurrentDictionary<string, IReadOnlyList<string>>? channels
-            )
-        )
+        SignedInConnection? closed = _connections.Remove(Context.ConnectionId);
+        if (closed is not null)
         {
-            foreach ((string broadcasterId, IReadOnlyList<string> classes) in channels)
+            foreach ((string broadcasterId, ChannelWatch watch) in closed.Channels)
             {
-                await RemoveFromChannelGroupsAsync(broadcasterId, classes);
+                await RemoveFromChannelGroupsAsync(broadcasterId, watch.Classes);
                 if (Guid.TryParse(broadcasterId, out Guid tenantId))
                     _registry.ReleaseMusicDemand(tenantId, Context.ConnectionId);
             }
@@ -143,14 +136,11 @@ public class DashboardHub : Hub<IDashboardClient>
         ChannelContext? ctx = _registry.Get(tenantId);
         eventClasses = await GrantedClassesAsync(userId, tenantId, eventClasses);
 
-        ConcurrentDictionary<string, IReadOnlyList<string>> channels = ConnectionChannels.GetOrAdd(
-            Context.ConnectionId,
-            static _ => new()
-        );
+        ConcurrentDictionary<string, ChannelWatch> channels = _connections.Track(Context).Channels;
 
         // A re-join replaces the channel's class set — drop groups no longer wanted before adding.
-        if (channels.TryGetValue(broadcasterId, out IReadOnlyList<string>? previous))
-            foreach (string stale in previous.Except(eventClasses, StringComparer.Ordinal))
+        if (channels.TryGetValue(broadcasterId, out ChannelWatch? previous))
+            foreach (string stale in previous.Classes.Except(eventClasses, StringComparer.Ordinal))
                 await Groups.RemoveFromGroupAsync(
                     Context.ConnectionId,
                     DashboardEventClasses.ClassGroup(broadcasterId, stale)
@@ -165,7 +155,17 @@ public class DashboardHub : Hub<IDashboardClient>
                 Context.ConnectionId,
                 DashboardEventClasses.ClassGroup(broadcasterId, eventClass)
             );
-        channels[broadcasterId] = eventClasses;
+        channels.AddOrUpdate(
+            broadcasterId,
+            new ChannelWatch(eventClasses, ViewerChat: false, Dashboard: true),
+            (_, watch) =>
+                watch with
+                {
+                    Classes = eventClasses,
+                    Dashboard = true,
+                    CheckedMarks = null,
+                }
+        );
 
         // Fast music-poll cadence only while someone is actually subscribed to the music class for this
         // channel (a re-join that drops the class, e.g. switching to a chat-only pane, releases it).
@@ -283,6 +283,13 @@ public class DashboardHub : Hub<IDashboardClient>
             Context.ConnectionId,
             ViewerChatEvents.Group(tenantId.ToString())
         );
+        _connections
+            .Track(Context)
+            .Channels.AddOrUpdate(
+                tenantId.ToString(),
+                new ChannelWatch([], ViewerChat: true, Dashboard: false),
+                (_, watch) => watch with { ViewerChat = true, CheckedMarks = null }
+            );
         return new(true, null, null);
     }
 
@@ -376,6 +383,10 @@ public class DashboardHub : Hub<IDashboardClient>
             Context.ConnectionId,
             ViewerChatEvents.Group(tenantId.ToString())
         );
+        DropFromWatch(
+            tenantId.ToString(),
+            watch => watch with { ViewerChat = false, CheckedMarks = null }
+        );
     }
 
     public async Task LeaveChannel(string broadcasterId)
@@ -385,21 +396,36 @@ public class DashboardHub : Hub<IDashboardClient>
 
         broadcasterId = tenantId.ToString();
         IReadOnlyList<string> joinedClasses = DashboardEventClasses.All;
+        SignedInConnection? connection = _connections.Find(Context.ConnectionId);
         if (
-            ConnectionChannels.TryGetValue(
-                Context.ConnectionId,
-                out ConcurrentDictionary<string, IReadOnlyList<string>>? channels
-            )
+            connection is not null
+            && connection.Channels.TryGetValue(broadcasterId, out ChannelWatch? tracked)
         )
-        {
-            if (channels.TryRemove(broadcasterId, out IReadOnlyList<string>? tracked))
-                joinedClasses = tracked;
-            if (channels.IsEmpty)
-                ConnectionChannels.TryRemove(Context.ConnectionId, out _);
-        }
+            joinedClasses = tracked.Classes;
+        DropFromWatch(
+            broadcasterId,
+            watch => watch with { Classes = [], Dashboard = false, CheckedMarks = null }
+        );
 
         await RemoveFromChannelGroupsAsync(broadcasterId, joinedClasses);
         _registry.ReleaseMusicDemand(tenantId, Context.ConnectionId);
+    }
+
+    /// <summary>Narrows one watch; a watch with nothing left is forgotten.</summary>
+    private void DropFromWatch(string broadcasterId, Func<ChannelWatch, ChannelWatch> narrow)
+    {
+        SignedInConnection? connection = _connections.Find(Context.ConnectionId);
+        if (
+            connection is null
+            || !connection.Channels.TryGetValue(broadcasterId, out ChannelWatch? watch)
+        )
+            return;
+
+        ChannelWatch narrowed = narrow(watch);
+        if (narrowed is { Dashboard: false, ViewerChat: false })
+            connection.Channels.TryRemove(broadcasterId, out _);
+        else
+            connection.Channels[broadcasterId] = narrowed;
     }
 
     private async Task RemoveFromChannelGroupsAsync(
