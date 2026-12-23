@@ -277,11 +277,10 @@ internal sealed class EventStoreTestDbContext : DbContext, IApplicationDbContext
 
         // User: CurrencyAccountService joins Users to enrich the account list with a display name/avatar, so
         // this harness needs a real (if minimal) mapping rather than the throwing stub the rest of the unused
-        // surface uses. Channel/Pronoun/AltPronoun are Ignore()d below (not exercised here) — drop the navs so
+        // surface uses. Pronoun/AltPronoun are Ignore()d below (not exercised here) — drop the navs so
         // EF doesn't try to map an FK to an ignored entity, same pattern as PipelineExecution.Pipeline above.
         modelBuilder.Entity<NomNomzBot.Domain.Identity.Entities.User>(b =>
         {
-            b.Ignore(e => e.Channel);
             b.Ignore(e => e.Pronoun);
             b.Ignore(e => e.AltPronoun);
         });

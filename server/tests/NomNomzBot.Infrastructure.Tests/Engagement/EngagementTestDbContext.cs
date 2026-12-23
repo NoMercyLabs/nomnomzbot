@@ -117,7 +117,6 @@ internal sealed class EngagementTestDbContext : DbContext, IApplicationDbContext
         b.Entity<User>(e =>
         {
             e.HasKey(x => x.Id);
-            e.Ignore(x => x.Channel);
             e.Ignore(x => x.Pronoun);
             e.Ignore(x => x.AltPronoun);
         });
