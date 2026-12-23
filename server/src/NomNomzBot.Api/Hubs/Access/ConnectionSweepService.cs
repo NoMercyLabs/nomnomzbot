@@ -52,7 +52,7 @@ public sealed class ConnectionSweepService(
             {
                 await sweeper.SweepAsync(cancellationToken).ConfigureAwait(false);
             }
-            catch (Exception ex) when (ex is not OperationCanceledException)
+            catch (Exception ex) when (!cancellationToken.IsCancellationRequested)
             {
                 logger.LogError(ex, "{Sweeper} failed", sweeper.GetType().Name);
             }
