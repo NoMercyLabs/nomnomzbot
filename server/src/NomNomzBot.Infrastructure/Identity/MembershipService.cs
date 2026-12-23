@@ -57,7 +57,7 @@ public sealed class MembershipService(
                 "VALIDATION_FAILED"
             );
 
-        if (role == ManagementRole.Broadcaster)
+        if (!role.IsGrantable())
             return Result.Failure<ChannelMembershipDto>(
                 "Broadcaster is reserved for the channel owner.",
                 "VALIDATION_FAILED"

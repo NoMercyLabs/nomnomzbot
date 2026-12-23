@@ -287,6 +287,9 @@ public static partial class BuiltinResponseSlots
         /// <summary>The role is above the caller's own level.</summary>
         public const string RoleTooHigh = "roletoohigh";
 
+        /// <summary>Broadcaster belongs to the channel owner and cannot be given.</summary>
+        public const string BroadcasterReserved = "broadcasterreserved";
+
         /// <summary>The capability does not exist, cannot be delegated, or the caller does not hold it.</summary>
         public const string CapabilityDenied = "capabilitydenied";
 
@@ -328,6 +331,9 @@ public static partial class BuiltinResponseSlots
 
         /// <summary>One named grant was revoked.</summary>
         public const string Revoked = "revoked";
+
+        /// <summary>The user holds no grant that matches.</summary>
+        public const string NothingToRevoke = "nothingtorevoke";
 
         /// <summary>The revoke failed.</summary>
         public const string RevokeFailed = "revokefailed";

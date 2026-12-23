@@ -19,6 +19,7 @@ import type { ViewerOption } from '@/api/community';
 import {
   teamRoleOf,
   teamRoles,
+  useAddMember,
   useMembers,
   useRemoveMember,
   useSetMemberRole,
@@ -42,6 +43,7 @@ const { t } = useI18n();
 const { channelId } = useCurrentChannel();
 const members = useMembers(channelId);
 const setRole = useSetMemberRole(channelId);
+const addMember = useAddMember(channelId);
 const remove = useRemoveMember(channelId);
 const state = usePanelState(members);
 
@@ -79,7 +81,7 @@ const changeRole = (userId: string, role: TeamRole): Promise<void> =>
 async function add(): Promise<void> {
   if (picked.value === null) return;
 
-  await run(setRole.mutateAsync({ userId: picked.value.id, role: newRole.value }));
+  await run(addMember.mutateAsync({ platformUserId: picked.value.id, role: newRole.value }));
   picked.value = null;
 }
 </script>
@@ -134,7 +136,7 @@ async function add(): Promise<void> {
         :label="$t('dashboard.settings.permissions.team.newRole')"
         :options="addOptions"
       />
-      <Button data-member-add :disabled="picked === null || setRole.isPending.value" @click="add">
+      <Button data-member-add :disabled="picked === null || addMember.isPending.value" @click="add">
         <Add class="size-5" />
         {{ $t('dashboard.settings.permissions.team.add') }}
       </Button>

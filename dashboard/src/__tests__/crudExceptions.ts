@@ -58,6 +58,14 @@ export const crudExceptions = {
     'POST /channels/{channelId}/obs/scene-layout/edits':
       'Prepared for the visual editor, which writes nothing to OBS yet; the call comes with its save step.',
   },
+  permissions: {
+    'GET /channels/{channelId}/permissions':
+      'Old rows no gate reads. The Permissions page lists permits (api/permissions.ts); WP-COR-07 removes this path.',
+    'POST /channels/{channelId}/permissions':
+      'Old rows no gate reads. The Permissions page gives a permit (api/permissions.ts); WP-COR-07 removes this path.',
+    'DELETE /channels/{channelId}/permissions/{userId}':
+      'Old rows no gate reads. The Permissions page takes a permit back (api/permits.ts); WP-COR-07 removes this path.',
+  },
   'overlay/bundle': {
     'GET /overlay/bundle/{widgetId}':
       'The overlay browser source loads this with its overlay token; the dashboard reads the same build with its session.',

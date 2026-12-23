@@ -110,17 +110,10 @@ That works only for an action the bot lets you hand out.
 
 ## The Per person tab
 
-This tab does not let anyone use an action. For that, use a permit.
-
-::Callout
-
-The bot does not read this list when someone uses an action, so a capability given here opens nothing.
-To open one action to one person, give a permit with `!permit` and the action's key, as [Permits](/reference/settings/permits) shows.
-
-::
-
-<details>
-<summary>What the Per person tab shows</summary>
+This tab opens one action to one person, whatever their role is.
+It gives the same [permit](/reference/settings/permits) as `!permit` with the action's key.
+A permit given here has no end, so it stays until you take it back.
+For one that ends by itself, use `!permit` with a number of minutes.
 
 The tab shows **Personal capabilities**: "A dangerous capability goes to one person, never to a whole role."
 To add one:
@@ -132,9 +125,8 @@ To add one:
 
 For **OBS control** and **Bot manager**, the dashboard first shows what the person can and cannot do, and you confirm with **Give it**.
 The person then shows in the list with the capability, and the trash button takes it off again.
+The list also shows the actions you gave with `!permit`, but not permits for a role.
 "Nobody has a personal capability." means the list is empty.
-
-</details>
 
 ## Troubleshooting
 
@@ -159,9 +151,6 @@ Anyone else lands on a page that says they have no access, with a way back.
 
 **Broadcaster is switched off in a team member's row.**
 Only the channel owner is the broadcaster, so nobody else can get that role.
-
-**You gave someone a capability on the Per person tab, and they still cannot use the action.**
-The bot does not read that list, so give them a permit instead, as [The Per person tab](#the-per-person-tab) explains.
 
 **A team change did not save.**
 The bot refused it, and red text under the card gives the reason.

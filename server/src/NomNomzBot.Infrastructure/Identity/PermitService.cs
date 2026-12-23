@@ -17,12 +17,13 @@ using NomNomzBot.Domain.Identity.Entities;
 using NomNomzBot.Domain.Identity.Enums;
 using NomNomzBot.Domain.Identity.Events;
 using NomNomzBot.Domain.Platform.Interfaces;
+using NomNomzBot.Infrastructure.Identity.PipelineActions;
 
 namespace NomNomzBot.Infrastructure.Identity;
 
 /// <summary>
-/// <c>!permit</c> / <c>!unpermit</c> temporary delegation (roles-permissions §3.6). Role grants are bounded by
-/// no-escalation (≤ grantor's level); capability grants are default-deny (the action must be permit-grantable)
+/// <c>!permit</c> / <c>!unpermit</c> temporary delegation (roles-permissions §3.6). Role grants never give
+/// Broadcaster and are bounded by no-escalation (≤ grantor's level); capability grants are default-deny (the action must be permit-grantable)
 /// AND no-escalation (the grantor must hold the action themselves — so a Critical capability can only be
 /// delegated by someone who already clears its floor). Revocation marks <c>RevokedAt</c>; an expiry sweep
 /// revokes due grants across all channels.
@@ -44,6 +45,12 @@ public sealed class PermitService(
         CancellationToken cancellationToken = default
     )
     {
+        if (!role.IsGrantable())
+            return Result.Failure<PermitGrantDto>(
+                "Broadcaster is reserved for the channel owner.",
+                "VALIDATION_FAILED"
+            );
+
         Result<int> grantorLevel = await roleResolver.ResolveEffectiveLevelAsync(
             grantedByUserId,
             broadcasterId,
@@ -133,12 +140,14 @@ public sealed class PermitService(
         CancellationToken cancellationToken = default
     )
     {
+        DateTime now = clock.GetUtcNow().UtcDateTime;
         List<PermitGrant> active = await db
             .PermitGrants.Where(p =>
                 p.BroadcasterId == broadcasterId
                 && p.UserId == targetUserId
                 && p.RevokedAt == null
                 && p.DeletedAt == null
+                && (p.ExpiresAt == null || p.ExpiresAt > now)
             )
             .ToListAsync(cancellationToken);
 
@@ -148,9 +157,8 @@ public sealed class PermitService(
             cancellationToken
         );
         if (toRevoke.Count == 0)
-            return Result.Success();
+            return Result.Failure("This person has no permit to take back.", "NOT_FOUND");
 
-        DateTime now = clock.GetUtcNow().UtcDateTime;
         foreach (PermitGrant grant in toRevoke)
             grant.RevokedAt = now;
         await db.SaveChangesAsync(cancellationToken);
@@ -234,7 +242,7 @@ public sealed class PermitService(
         if (string.IsNullOrWhiteSpace(actionKeyOrRole))
             return active;
 
-        if (Enum.TryParse(actionKeyOrRole, ignoreCase: true, out ManagementRole role))
+        if (PermitCommandSupport.TryParseManagementRole(actionKeyOrRole, out ManagementRole role))
             return
             [
                 .. active.Where(p => p.GrantType == PermitGrantType.Role && p.GrantedRole == role),

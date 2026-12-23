@@ -163,6 +163,8 @@
     <string name="builtin_reply_permit_grantedcapability_description">Een recht is aan een gebruiker gegeven.</string>
     <string name="builtin_reply_permit_roletoohigh_label">Rol te hoog</string>
     <string name="builtin_reply_permit_roletoohigh_description">De rol staat boven het niveau van de vrager.</string>
+    <string name="builtin_reply_permit_broadcasterreserved_label">Broadcaster geweigerd</string>
+    <string name="builtin_reply_permit_broadcasterreserved_description">Iemand probeerde de rol Broadcaster te geven. Alleen de eigenaar van het kanaal heeft die.</string>
     <string name="builtin_reply_permit_capabilitydenied_label">Recht geweigerd</string>
     <string name="builtin_reply_permit_capabilitydenied_description">Het recht bestaat niet, kan niet worden gedeeld, of de persoon heeft het niet.</string>
     <string name="builtin_reply_permit_grantfailed_label">Geven mislukt</string>
@@ -175,6 +177,8 @@
     <string name="builtin_reply_unpermit_revokedall_description">Alle permits van een gebruiker zijn verwijderd.</string>
     <string name="builtin_reply_unpermit_revoked_label">Permit ingetrokken</string>
     <string name="builtin_reply_unpermit_revoked_description">Een permit van een gebruiker is verwijderd.</string>
+    <string name="builtin_reply_unpermit_nothingtorevoke_label">Niets om in te trekken</string>
+    <string name="builtin_reply_unpermit_nothingtorevoke_description">De gebruiker heeft die permit niet.</string>
     <string name="builtin_reply_unpermit_revokefailed_label">Intrekken mislukt</string>
     <string name="builtin_reply_unpermit_revokefailed_description">De permit kon niet worden verwijderd.</string>
     <string name="builtin_reply_whitelist_usage_label">Uitleg</string>

@@ -394,7 +394,7 @@ describe('Permissions', () => {
     expect(countOf('GET', '/roles')).toBe(reads + 1);
   });
 
-  it("adds the picked person to the team under the bot's own id", async () => {
+  it('adds the picked person to the team under the id the bot stores people by', async () => {
     await open();
     await type(q<HTMLInputElement>('[data-panel="team-roles"] [data-person-search]'), 'newb');
     await click(q('[data-person-option]'));

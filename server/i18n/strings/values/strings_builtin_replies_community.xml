@@ -163,6 +163,8 @@
     <string name="builtin_reply_permit_grantedcapability_description">A right is given to a user.</string>
     <string name="builtin_reply_permit_roletoohigh_label">Role too high</string>
     <string name="builtin_reply_permit_roletoohigh_description">The role is above the level of the person who asks.</string>
+    <string name="builtin_reply_permit_broadcasterreserved_label">Broadcaster refused</string>
+    <string name="builtin_reply_permit_broadcasterreserved_description">Someone tried to give the Broadcaster role. Only the channel owner has it.</string>
     <string name="builtin_reply_permit_capabilitydenied_label">Right refused</string>
     <string name="builtin_reply_permit_capabilitydenied_description">The right does not exist, cannot be shared, or the person does not have it.</string>
     <string name="builtin_reply_permit_grantfailed_label">Grant failed</string>
@@ -175,6 +177,8 @@
     <string name="builtin_reply_unpermit_revokedall_description">All individual permissions of a user are removed.</string>
     <string name="builtin_reply_unpermit_revoked_label">Individual permission revoked</string>
     <string name="builtin_reply_unpermit_revoked_description">One individual permission of a user is removed.</string>
+    <string name="builtin_reply_unpermit_nothingtorevoke_label">Nothing to take back</string>
+    <string name="builtin_reply_unpermit_nothingtorevoke_description">The user does not have that individual permission.</string>
     <string name="builtin_reply_unpermit_revokefailed_label">Revoke failed</string>
     <string name="builtin_reply_unpermit_revokefailed_description">The individual permission could not be removed.</string>
     <string name="builtin_reply_whitelist_usage_label">Usage</string>

@@ -331,16 +331,23 @@ public sealed class PermitBuiltin : IBuiltinCommand
                 ct
             );
             if (granted.IsFailure)
-                return PermitBuiltinSupport.IsRefusal(granted) switch
+                return granted.ErrorCode switch
                 {
-                    true => await ReplyAsync(
+                    "FORBIDDEN" => await ReplyAsync(
                         context,
                         BuiltinResponseSlots.Permit.RoleTooHigh,
                         "Cannot permit a role above your own level.",
                         null,
                         ct
                     ),
-                    false => await GrantFailedAsync(context, ct),
+                    "VALIDATION_FAILED" => await ReplyAsync(
+                        context,
+                        BuiltinResponseSlots.Permit.BroadcasterReserved,
+                        "Broadcaster is reserved for the channel owner.",
+                        null,
+                        ct
+                    ),
+                    _ => await GrantFailedAsync(context, ct),
                 };
 
             return await ReplyAsync(
@@ -568,13 +575,23 @@ public sealed class UnpermitBuiltin : IBuiltinCommand
             ct
         );
         if (revoked.IsFailure)
-            return await ReplyAsync(
-                context,
-                BuiltinResponseSlots.Unpermit.RevokeFailed,
-                "The permit could not be revoked.",
-                null,
-                ct
-            );
+            return revoked.ErrorCode switch
+            {
+                "NOT_FOUND" => await ReplyAsync(
+                    context,
+                    BuiltinResponseSlots.Unpermit.NothingToRevoke,
+                    "{user} has no permit to take back.",
+                    PermitBuiltinSupport.Vars(("user", target.Value.Label)),
+                    ct
+                ),
+                _ => await ReplyAsync(
+                    context,
+                    BuiltinResponseSlots.Unpermit.RevokeFailed,
+                    "The permit could not be revoked.",
+                    null,
+                    ct
+                ),
+            };
 
         return (selector is null) switch
         {

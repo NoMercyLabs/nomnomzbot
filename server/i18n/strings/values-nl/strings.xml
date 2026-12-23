@@ -3025,8 +3025,8 @@
     <string name="pipelines_block_open_giveaway">Winactie openen</string>
     <string name="pipelines_block_enter_giveaway">Meedoen aan winactie</string>
     <string name="pipelines_block_draw_giveaway">Winnaar van winactie trekken</string>
-    <string name="pipelines_block_permit">Links toestaan</string>
-    <string name="pipelines_block_unpermit">Linktoestemming intrekken</string>
+    <string name="pipelines_block_permit">Persoonlijke toestemming geven</string>
+    <string name="pipelines_block_unpermit">Persoonlijke toestemming intrekken</string>
     <string name="pipelines_block_whitelist">Aan toegestane lijst toevoegen</string>
     <string name="pipelines_block_unwhitelist">Van toegestane lijst halen</string>
     <string name="pipelines_block_set_pronoun">Voornaamwoord instellen</string>
@@ -5791,7 +5791,7 @@
     <string name="pipeline_open_giveaway_giveaway_id_help">Welke giveaway wordt geopend voor deelname.</string>
     <string name="pipeline_permit_duration_minutes_help">Hoe lang de toestemming geldig is, in minuten. Leeg laten voor een toestemming die nooit vanzelf verloopt.</string>
     <string name="pipeline_permit_role_or_capability_help">De rol of bevoegdheid die aan het doel wordt toegekend.</string>
-    <string name="pipeline_permit_target_variable_help">De variabele met de kijker aan wie de toestemming wordt verleend. Leeg richt zich op de gebruiker die deze pipeline activeerde.</string>
+    <string name="pipeline_permit_target_variable_help">De variabele met de kijker aan wie de toestemming wordt verleend. Leeg richt zich op de kijker die in het bericht wordt genoemd.</string>
     <string name="pipeline_pick_from_list_list_help">De keuzelijst waaruit een willekeurig item wordt getrokken.</string>
     <string name="pipeline_pick_from_list_variable_help">De variabele waarin het gekozen item wordt opgeslagen. Latere stappen lezen die met accolades: laat dit leeg en gebruik {pick}, of zet het op prijs en gebruik {prijs}. Het item wordt hier eenmaal getrokken, dus elke stap die het leest ziet hetzelfde item.</string>
     <string name="pipeline_play_game_bet_help">Hoeveel valuta de kijker inzet bij dit spel.</string>
@@ -5869,8 +5869,8 @@
     <string name="pipeline_tts_set_voice_target_variable_help">De variabele met het platform-gebruikers-id van de doelkijker. Leeg wijst de stem toe van de gebruiker die deze pipeline activeerde.</string>
     <string name="pipeline_tts_clear_voice_target_variable_help">De variabele met het platform-gebruikers-id van de doelkijker. Leeg wist de stem van de gebruiker die deze pipeline activeerde.</string>
     <string name="pipeline_unpermit_role_or_capability_help">De rol of bevoegdheid die van het doel wordt ingetrokken. Leeg laten om elke toestemming van het doel in te trekken.</string>
-    <string name="pipeline_unpermit_target_variable_help">De variabele met de kijker van wie de toestemming wordt ingetrokken. Leeg richt zich op de gebruiker die deze pipeline activeerde.</string>
-    <string name="pipeline_unwhitelist_target_variable_help">De variabele met de kijker van wie de uitzondering wordt verwijderd. Leeg richt zich op de gebruiker die deze pipeline activeerde.</string>
+    <string name="pipeline_unpermit_target_variable_help">De variabele met de kijker van wie de toestemming wordt ingetrokken. Leeg richt zich op de kijker die in het bericht wordt genoemd.</string>
+    <string name="pipeline_unwhitelist_target_variable_help">De variabele met de kijker van wie de uitzondering wordt verwijderd. Leeg richt zich op de kijker die in het bericht wordt genoemd.</string>
     <string name="pipeline_vts_color_tint_a_help">Het alfakanaal (dekking) van de tint, 0-255. Leeg laten voor volledig dekkend.</string>
     <string name="pipeline_vts_color_tint_art_mesh_tag_help">Beperkt de tint tot art-meshes die overeenkomen met deze tag. Leeg laten om het hele model te tinten.</string>
     <string name="pipeline_vts_color_tint_b_help">Het blauwkanaal van de tint, 0-255.</string>
@@ -5882,7 +5882,7 @@
     <string name="pipeline_vts_move_model_size_help">De schaal van het model. Leeg laten om de grootte ongewijzigd te laten.</string>
     <string name="pipeline_vts_move_model_time_seconds_help">Hoe lang de beweging duurt, in seconden. Standaard een korte animatie.</string>
     <string name="pipeline_vts_move_model_x_help">De horizontale positie van het model. Leeg laten om de x-positie ongewijzigd te laten.</string>
-    <string name="pipeline_whitelist_target_variable_help">De variabele met de kijker aan wie de uitzondering wordt toegekend. Leeg richt zich op de gebruiker die deze pipeline activeerde.</string>
+    <string name="pipeline_whitelist_target_variable_help">De variabele met de kijker aan wie de uitzondering wordt toegekend. Leeg richt zich op de kijker die in het bericht wordt genoemd.</string>
     <string name="pipeline_whitelist_standing_help">De community-status om toe te kennen: subscriber, vip, artist of moderator.</string>
     <string name="pipeline_vts_move_model_y_help">De verticale positie van het model. Leeg laten om de y-positie ongewijzigd te laten.</string>
     <string name="pipeline_vts_request_payload_json_help">De JSON-gegevens voor het onbewerkte VTube Studio API-verzoek. Laat leeg voor verzoeken die geen gegevens nodig hebben.</string>

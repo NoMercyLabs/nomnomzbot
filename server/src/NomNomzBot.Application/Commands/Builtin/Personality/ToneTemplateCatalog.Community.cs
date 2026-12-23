@@ -1150,6 +1150,18 @@ public static partial class ToneTemplateCatalog
         Add(
             catalog,
             key,
+            BuiltinResponseSlots.Permit.BroadcasterReserved,
+            variables: [],
+            informative: ["Broadcaster is reserved for the channel owner."],
+            friendly: ["Sorry, only the channel owner can be Broadcaster."],
+            sassy: ["There is one Broadcaster here, and that seat is taken."],
+            hype: ["ONLY THE CHANNEL OWNER IS BROADCASTER! NO CAN DO!"],
+            chill: ["broadcaster is just for the channel owner."]
+        );
+
+        Add(
+            catalog,
+            key,
             BuiltinResponseSlots.Permit.CapabilityDenied,
             variables: ["permit.capability"],
             informative:
@@ -1264,6 +1276,18 @@ public static partial class ToneTemplateCatalog
             sassy: ["The permit refuses to leave. Try again."],
             hype: ["THE REVOKE FAILED! TRY AGAIN!"],
             chill: ["couldn't revoke that permit."]
+        );
+
+        Add(
+            catalog,
+            key,
+            BuiltinResponseSlots.Unpermit.NothingToRevoke,
+            variables: ["user"],
+            informative: ["{user} has no permit to take back."],
+            friendly: ["There is nothing to take back, {user} doesn't have that permit."],
+            sassy: ["You can't take back what {user} never had."],
+            hype: ["NOTHING TO TAKE BACK! {user} HAS NO SUCH PERMIT!"],
+            chill: ["{user} doesn't have that permit."]
         );
     }
 
