@@ -18,6 +18,10 @@ export function humanize(key: string): string {
     .trim()
     .toLowerCase();
 
+  return capitalized(words);
+}
+
+export function capitalized(words: string): string {
   return words.charAt(0).toUpperCase() + words.slice(1);
 }
 

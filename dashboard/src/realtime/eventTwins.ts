@@ -37,17 +37,29 @@ function twinType(line: ChatLine): string | null {
   return lookup(noticeTwins, line.noticeType ?? undefined) ?? null;
 }
 
-function closeInTime(first: ChatLine, second: ChatLine): boolean {
+export function closeInTime(
+  first: Pick<ChatLine, 'timestamp'>,
+  second: Pick<ChatLine, 'timestamp'>,
+): boolean {
   const gap = Math.abs(Date.parse(first.timestamp) - Date.parse(second.timestamp));
 
   return gap <= twinWindowMs;
 }
 
-// The event of an anonymous gifter or cheerer names nobody; its chat line stands on Twitch's own stand-in
-// accounts (ananonymousgifter, ananonymouscheerer).
+// Twitch's own stand-in accounts for an anonymous person: ananonymousgifter, ananonymouscheerer.
+function isStandIn(line: ChatLine): boolean {
+  return line.username.toLowerCase().startsWith('ananonymous');
+}
+
+// The server names an anonymous or erased person "Anonymous", with no id.
+export function isAnonymous(line: ChatLine): boolean {
+  return isStandIn(line) || (line.userId === '' && ['', 'Anonymous'].includes(line.displayName));
+}
+
+// The event of an anonymous gifter or cheerer names nobody; its chat line stands on a stand-in account.
 function isSamePerson(eventLine: ChatLine, chatLine: ChatLine): boolean {
   return eventLine.userId === chatLine.userId ||
-    (eventLine.userId === '' && chatLine.username.toLowerCase().startsWith('ananonymous'));
+    (eventLine.userId === '' && isStandIn(chatLine));
 }
 
 function areTwins(eventLine: ChatLine, chatLine: ChatLine): boolean {

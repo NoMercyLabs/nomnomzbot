@@ -16,11 +16,11 @@ import { useI18n } from 'vue-i18n';
 import Coin from '~icons/nnz/coin';
 
 import type { ChatLine } from '@/api/chat';
-import UserName from '@/components/layout/UserName.vue';
 
 import { emoteVars, type ChatDisplay } from '../chatDisplay';
 import ChatFragments from './ChatFragments.vue';
 import ChatLineFrame from './ChatLineFrame.vue';
+import RedemptionWords from './RedemptionWords.vue';
 
 const props = defineProps<{
   line: ChatLine;
@@ -70,10 +70,8 @@ const inputStyle = computed(() =>
       {{ $t('dashboard.chat.redemption.label') }}
     </template>
     <p class="wrap-anywhere">
-      <UserName :user-id="line.userId" :name="line.displayName" />
-      <span class="ms-1 text-muted-foreground">{{ $t('dashboard.chat.redemption.redeemed') }}</span>
-      <strong data-redemption-title class="ms-1 font-medium">{{ title }}</strong>
-      <span data-redemption-cost class="ms-1 tabular-nums text-muted-foreground">{{ cost }}</span>
+      <RedemptionWords :line="line" :title="title" />
+      {{ ' ' }}<span data-redemption-cost class="tabular-nums text-muted-foreground">{{ cost }}</span>
       <span
         v-if="line.message"
         data-redemption-input

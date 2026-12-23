@@ -16,15 +16,17 @@ import { useI18n } from 'vue-i18n';
 
 import type { ChatLine } from '@/api/chat';
 import { useRewards } from '@/api/rewards';
-import UserName from '@/components/layout/UserName.vue';
+import { capitalized } from '@/lib/text';
 
 import type { ChatDisplay } from '../chatDisplay';
 import { emoteVars } from '../chatDisplay';
-import type { ChatEvent } from '../chatEvents';
+import { hasPerson, type ChatEvent } from '../chatEvents';
 import { lineMutedText } from '../lineTone';
 import { useEventAmountWords } from '../useEventAmountWords';
 import ChatFragments from './ChatFragments.vue';
 import ChatLineFrame from './ChatLineFrame.vue';
+import EventPerson from './EventPerson.vue';
+import RedemptionWords from './RedemptionWords.vue';
 
 const props = defineProps<{
   line: ChatLine;
@@ -59,8 +61,24 @@ const systemWords = computed<string | null>(() =>
 
 const amountWords = useEventAmountWords();
 
-const amounts = computed<string[]>(() =>
-  props.event.amounts.map(amountWords));
+const title = computed<string | null>(() =>
+  props.event.title ?? props.line.redemption?.title ?? null);
+
+const named = computed<boolean>(() =>
+  hasPerson(props.event) || props.line.displayName !== '');
+
+// The first word of the line is a capital, also when an amount leads it.
+const amounts = computed<string[]>(() => {
+  const amountLeads = !named.value && !title.value && !te(verbKey.value);
+
+  return props.event.amounts.map((amount, index) => {
+    const words = amountWords(amount);
+
+    return amountLeads && index === 0
+      ? capitalized(words)
+      : words;
+  });
+});
 
 const cost = computed<string | null>(() => {
   const redemption = props.line.redemption;
@@ -72,9 +90,6 @@ const cost = computed<string | null>(() => {
 
   return t(`dashboard.chat.redemption.cost.${redemption.costUnit}`, { amount });
 });
-
-const title = computed<string | null>(() =>
-  props.event.title ?? props.line.redemption?.title ?? null);
 
 const messageStyle = computed(() =>
   emoteVars(props.line, props.display));
@@ -107,18 +122,22 @@ const messageStyle = computed(() =>
       {{ $t(`dashboard.chat.event.kind.${event.kind}`) }}
     </template>
     <p class="wrap-anywhere">
-      <UserName v-if="line.displayName" :user-id="line.userId" :name="line.displayName" />
-      <span v-if="te(verbKey)" data-event-verb class="ms-1 first:ms-0" :class="lineMutedText">{{ $t(verbKey) }}</span>
-      <strong v-if="event.recipient" data-event-recipient class="ms-1 first:ms-0 font-medium">{{ event.recipient }}</strong>
-      <strong v-if="title" data-event-title class="ms-1 first:ms-0 font-medium">{{ title }}</strong>
-      <span
-        v-for="(words, index) in amounts"
-        :key="index"
-        data-event-amount
-        class="ms-1.5 first:ms-0 font-semibold tabular-nums whitespace-nowrap text-foreground"
-      >{{ words }}</span>
-      <span v-if="cost" data-event-amount class="ms-1.5 tabular-nums whitespace-nowrap" :class="lineMutedText">{{ cost }}</span>
-      <span v-if="systemWords" data-event-system class="ms-1 first:ms-0" :class="lineMutedText">{{ systemWords }}</span>
+      <RedemptionWords v-if="line.redemption" :line="line" :title="title ?? ''" />
+      <template v-else>
+        <EventPerson v-if="named" :line="line" />
+        <!-- The spaces are real text: a line may only break where it has one. -->
+        {{ ' ' }}<span v-if="te(verbKey)" data-event-verb :class="lineMutedText">{{ $t(verbKey) }}</span>
+        {{ ' ' }}<strong v-if="event.recipient" data-event-recipient class="font-medium">{{ event.recipient }}</strong>
+        {{ ' ' }}<strong v-if="title" data-event-title class="font-medium">{{ title }}</strong>
+      </template>
+      <template v-for="(words, index) in amounts" :key="index">
+        {{ ' ' }}<span
+          data-event-amount
+          class="font-semibold tabular-nums whitespace-nowrap text-foreground"
+        >{{ words }}</span>
+      </template>
+      {{ ' ' }}<span v-if="cost" data-event-amount class="tabular-nums whitespace-nowrap" :class="lineMutedText">{{ cost }}</span>
+      {{ ' ' }}<span v-if="systemWords" data-event-system :class="lineMutedText">{{ systemWords }}</span>
       <span
         v-if="line.message"
         data-event-message
