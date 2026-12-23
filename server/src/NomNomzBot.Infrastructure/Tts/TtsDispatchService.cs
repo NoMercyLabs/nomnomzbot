@@ -1628,7 +1628,7 @@ public sealed class TtsDispatchService : ITtsDispatchService
 
         TtsResult synth;
         string selectedShare = "default";
-        string? fallbackReason = null;
+        string? fallbackReason;
         long synthesisStartedAt = _clock.GetTimestamp();
         bool matchesPreparation =
             prepared is not null
@@ -1715,10 +1715,10 @@ public sealed class TtsDispatchService : ITtsDispatchService
             fallbackReason = spoken.Value.FallbackReason;
         }
 
-        int synthesisMs = ReferenceEquals(synth, prepared?.Audio) switch
+        int synthesisMs = prepared switch
         {
-            true => prepared!.SynthesisMs,
-            false => ElapsedMs(synthesisStartedAt),
+            { } playedClip when ReferenceEquals(synth, playedClip.Audio) => playedClip.SynthesisMs,
+            _ => ElapsedMs(synthesisStartedAt),
         };
 
         string fileName = $"tts-{Guid.CreateVersion7():n}.mp3";
