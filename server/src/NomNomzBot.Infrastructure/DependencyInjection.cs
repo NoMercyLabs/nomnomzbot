@@ -865,11 +865,19 @@ public static class DependencyInjection
         );
 
         // Poll-mode supporter ingress (supporter-events.md D3): DonorDrive-style public feeds on a ~15 s
-        // conditional-GET cadence.
-        services.AddHttpClient(
-            Supporters.SupporterPollHostedService.HttpClientName,
-            client => client.Timeout = TimeSpan.FromSeconds(10)
-        );
+        // conditional-GET cadence. The streamer types the feed address, so it dials through the egress guard.
+        // Redirects stay on: every hop opens its own checked connection.
+        services
+            .AddHttpClient(
+                Supporters.SupporterPollHostedService.HttpClientName,
+                client => client.Timeout = TimeSpan.FromSeconds(10)
+            )
+            .ConfigurePrimaryHttpMessageHandler(() =>
+            {
+                SocketsHttpHandler handler = Sandbox.EgressHttpClient.CreateHandler();
+                handler.AllowAutoRedirect = true;
+                return handler;
+            });
 
         // Live-socket supporter ingress (supporter-events.md D3): one stream per enabled socket/ws
         // connection whose provider has a dialect profile; the composite routes each profile to its
