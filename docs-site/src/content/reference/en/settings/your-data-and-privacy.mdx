@@ -1,15 +1,14 @@
 ---
 title: Your data and privacy
-description: Download your data, read and withdraw your consents, opt out of extra processing, and erase your data.
+description: Download your data, read and withdraw your consents, stop the use of your data, and erase your data.
 ---
 
 Open **Your data** in the dashboard menu, in the **Setup** group next to **Settings**.
 As a viewer, open **Me** on a channel's [viewer pages](/reference/community/viewer-pages) and choose **Open my data** in the **My data** panel.
 
 You download your data and change your consents in the panels at the top.
-**Opt out** and **Erase my data** are both in the last panel, **Erase your data**, each on its own row.
-**Opt out** erases nothing, even though it sits in that panel.
-An erasure cannot be undone.
+**Use of your data** stops or allows the use for leaderboards and analytics, and erases nothing.
+**Erase your data** is the last panel, and an erasure cannot be undone.
 Both open a dialog first, so one wrong click does nothing yet.
 
 ## Who can use this page
@@ -24,7 +23,7 @@ The person who runs the bot can, but only while they [act as you](/reference/sel
 | You want to | Choose | What happens to your data | Which channels |
 | --- | --- | --- | --- |
 | See what the bot holds about you | **Download my data** | Nothing changes. You get a copy. | Every channel, but chat messages and song requests come from the selected channel only. |
-| Keep your data, but stay out of the top-viewer rankings | **Opt out** | Your data stays. Your viewer profile is marked as opted out. | The selected channel only. |
+| Keep your data, but stay out of leaderboards and analytics | **Stop use** | Your data stays. You can allow the use again. | The selected channel, or every channel. You choose. |
 | Remove your data | **Erase my data** | Much of it is deleted, cleared or locked for good. [Some of it stays](#what-erasure-removes-and-retains), including a copy of your chat messages. | Every channel. |
 
 The selected channel is the one whose name shows in the [channel switcher](/reference/getting-started/dashboard-tour#the-channel-switcher), at the top of the sidebar.
@@ -66,56 +65,50 @@ Each download also shows under **Your requests** as **Download my data**.
 
 ## Read and withdraw your consents
 
-For most people **Your consents** shows "You have not given any consent yet.", because no dashboard page or chat command asks for these consents.
+**Your consents** lists what you agreed to.
+The bot asks for one consent: **I am 18 or older (gambling features)**.
+If you never gave it, the panel says "You have not given any consent yet."
 
-If you do have consents, each one has a switch that is on while the consent is given.
+The consent has a switch that is on while the consent is given.
 Turn it off to withdraw the consent.
+The gambling games then close for you.
 The change saves at once, and the row stays in the list so you can turn it on again.
 
 The list covers every channel, but a row does not name its channel.
-When the same consent shows more than once, turn off every row with that name to be sure you withdrew it everywhere.
-
-A switch changes only this record.
-It does not change what the games, leaderboards or pronoun display do for you.
-
-### The consents you can see
-
-The list can hold these consents:
-
-- **Terms of service and privacy policy**
-- **I am 18 or older (gambling features)**
-- **Show my pronouns**
-- **Appear on leaderboards**
-- **Product news and marketing**
+When the consent shows more than once, turn off every row to be sure you withdrew it everywhere.
 
 Under the name, "Legal basis:" gives the legal reason recorded for using that data.
-It reads `consent` when the reason is your agreement, `contract` when the data is needed for the service you use, or `legitimate_interest` when the bot has a reason of its own.
 
-## Opt out of extra processing
+## Stop the use of your data
 
-An opt-out takes you out of the channel's top-viewer rankings and keeps all your data.
-There is no button on this page to undo it.
+You can stop the bot from using your data for leaderboards and analytics.
+All your data stays, and you can allow the use again at any time.
 
-If you manage a channel on this bot, check the name in the channel switcher first, because the opt-out covers that channel only.
-To opt out on another channel you manage, choose it there before you start.
-If you manage none, it covers every channel on this bot where the bot already knows you.
+The **Use of your data** panel has a row for each reach:
 
-1. Choose **Opt out** in the **Erase your data** panel.
-   The dialog "Opt out of extra processing?" opens and tells you that nothing is deleted.
-2. Choose **Opt out** in the dialog.
-   The panel shows "Your opt-out is saved.", and the request shows under **Your requests** as **Opt out of processing**.
+- **This channel** covers the channel selected in the channel switcher.
+  You see this row only when you manage a channel on this bot.
+- **Every channel** covers every channel on this bot, also ones you visit later.
 
-### What an opt-out changes
+1. Choose **Stop use** on the row you want.
+   A dialog opens and tells you that nothing is deleted.
+2. Choose **Stop use** in the dialog.
+   The row now says that use is stopped, and the request shows under **Your requests** as **Stop use of my data**.
 
-A channel you start watching later is not included, so opt out again once you are there.
+To undo it, choose **Allow again** on the same row, and again in the dialog.
+While **Every channel** is stopped, the **This channel** row has no button.
+Allow every channel first.
+
+### What changes when you stop it
+
+You no longer show on the channel's leaderboards and top-viewer rankings, and that includes the currency leaderboards.
+If you had left a leaderboard yourself before, you stay off it after you choose **Allow again**.
 
 The bot still stores your chat messages and counts your activity.
-You also stay on the currency leaderboards, because those use their own exclusion; see [Leaderboards and games](/reference/economy/leaderboards-and-games#how-the-bot-ranks-viewers).
+A stream recap that was saved before you stopped the use keeps your name.
 
 The bot stops updating your "last seen" time from the list of people in Twitch chat.
 Because of that, a song you requested stays in the queue when you leave chat, instead of being taken out after the channel's away time.
-
-If you had given the **Product news and marketing** or **Appear on leaderboards** consent, the opt-out withdraws it for the channels it covers.
 
 ## Erase your data
 
@@ -202,7 +195,7 @@ To have them cleared, ask the person who runs the bot.
 
 ## Your requests
 
-**Your requests** lists every download, opt-out and erasure for you, newest first.
+**Your requests** lists every download, stop of use and erasure for you, newest first.
 That includes the ones you made in chat and any erasure the person who runs the bot made for you.
 The list updates by itself.
 
@@ -211,14 +204,13 @@ Each row has a name, a line with its date and scope, and a status badge on the r
 | Name | What you asked for |
 | --- | --- |
 | **Download my data** | A download of your data. |
-| **Opt out of processing** | An opt-out. |
+| **Stop use of my data** | To stop the use of your data for leaderboards and analytics. |
 | **Erase my data** | An erasure. |
 
 | Scope | Meaning |
 | --- | --- |
-| **Whole deployment** | Every channel on this bot. Downloads and erasures from this page and from chat always show this. |
+| **Every channel** | Every channel on this bot. Downloads and erasures from this page and from chat always show this. |
 | **One channel** | Only the channel you had selected. |
-| **This instance** | Set by the person who runs the bot, for an erasure they made. |
 
 | Status | Meaning |
 | --- | --- |
@@ -258,9 +250,9 @@ Messages and requests from an account that is not linked, or that you unlinked, 
 Only your 10,000 newest messages are.
 For the rest, ask the person who runs the bot.
 
-**You want to opt out on a channel where you only watch, but you manage another one.**
-**Opt out** covers only the channel you have selected, and you can select only channels you manage.
-Ask the person who runs the bot.
+**You want to stop the use on a channel where you only watch.**
+**This channel** covers only the channel you have selected, and you can select only channels you manage.
+Choose **Stop use** on the **Every channel** row instead.
 
 **A panel shows "Your consents could not be loaded." or "Your requests could not be loaded."**
 The panel has a **Try again** button.
