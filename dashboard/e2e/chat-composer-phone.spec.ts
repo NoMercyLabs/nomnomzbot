@@ -9,9 +9,8 @@
 //  SPDX-License-Identifier: PolyForm-Noncommercial-1.0.0
 // -----------------------------------------------------------------------------
 
-// Stoney, 2026-12-23: "Can we get our input more mobile friendly like discord and detect a mobile keyboard for a
-// send button in the keyboard so we can hide it if available?" Measured on a touch phone. The keyboard is
-// simulated by making the page shorter, as Chrome on Android does with interactive-widget=resizes-content.
+// The chat message box, measured on a touch phone and with a mouse. The keyboard is simulated by making the
+// page shorter, as Chrome on Android does with interactive-widget=resizes-content.
 import { devices, expect, type Locator, type Page, test } from '@playwright/test';
 
 const PAGE_URL = '/e2e/fixtures/chat-composer.html';
@@ -104,6 +103,36 @@ function corners(): { field: number; concentric: number } {
   };
 }
 
+// Types until the box holds five lines or more, the way a long message arrives from a keyboard.
+async function typeFiveLines(page: Page): Promise<void> {
+  const box = composer(page);
+
+  await box.click();
+
+  for (let i = 0; i < 40; i++) {
+    const height = await box.evaluate((element) =>
+      element.scrollHeight);
+
+    if (height >= 5 * 28) return;
+
+    await page.keyboard.insertText('a long chat message ');
+  }
+
+  throw new Error('the box never reached five lines');
+}
+
+// The category pictures that the strip shows only in part. The button's own padding may be cut.
+function cutIcons(rail: Element): number {
+  const view = rail.getBoundingClientRect();
+
+  return [...rail.querySelectorAll('button > *')].filter((picture) => {
+    const icon = picture.getBoundingClientRect();
+    const shown = Math.min(icon.right, view.right) - Math.max(icon.left, view.left);
+
+    return shown > 0.5 && shown < icon.width - 0.5;
+  }).length;
+}
+
 function sideways(): number {
   return document.documentElement.scrollWidth - document.documentElement.clientWidth;
 }
@@ -124,7 +153,8 @@ for (const width of WIDTHS) {
       await expect(field.locator('button[type="submit"]')).toHaveCount(1);
       await expect(field.locator('[data-emote-picker]')).toHaveCount(1);
       await expect(field).toHaveCSS('border-top-style', 'solid');
-      await expect(composer(page)).toHaveCSS('border-top-width', '0px');
+      // The box draws no frame of its own; the field around it does.
+      await expect(composer(page)).toHaveCSS('border-left-width', '0px');
       await expect(composer(page)).toHaveCSS('font-size', '16px');
       await expect(sendButton(page)).toHaveAccessibleName('Send');
       await expect(sendButton(page)).toHaveText('');
@@ -170,6 +200,56 @@ for (const width of WIDTHS) {
       expect(field.height).toBeLessThanOrEqual(140);
       expect(field.y + field.height - (send.y + send.height)).toBeLessThanOrEqual(6);
       expect(await page.evaluate(sideways)).toBe(0);
+    });
+
+    test('a growing field keeps the newest message in view', async ({ page }) => {
+      await openChat(page, width);
+
+      await expect(page.locator('[data-line-id]').last()).toBeInViewport({ ratio: 1 });
+
+      await typeFiveLines(page);
+
+      await expect(page.locator('[data-line-id]').last()).toBeInViewport({ ratio: 1 });
+    });
+
+    test('long text keeps its bottom padding at the end of the scroll', async ({ page }) => {
+      await openChat(page, width);
+      await typeFiveLines(page);
+      await typeFiveLines(page);
+      await page.keyboard.insertText('the end');
+
+      const box = await boxOf(composer(page));
+      const text = await boxOf(composer(page).locator('p').last());
+
+      expect(box.y + box.height - (text.y + text.height)).toBeGreaterThanOrEqual(7);
+    });
+
+    test('the emote tray clears the focus ring and cuts no category icon', async ({ page }) => {
+      await openChat(page, width);
+      await composer(page).tap();
+      await emoteButton(page).tap();
+
+      const tray = page.locator('[data-picker]');
+
+      await expect(tray).toBeVisible();
+      const field = await boxOf(page.locator('[data-composer-box]'));
+      const rail = tray.locator('[data-picker-rail] nav');
+
+      // The ring is 3px outside the field. Polled: the tray slides into place.
+      await expect.poll(async () => {
+        const box = await boxOf(tray);
+
+        return field.y - (box.y + box.height);
+      }).toBeGreaterThanOrEqual(3);
+
+      await expect.poll(() =>
+        rail.evaluate(cutIcons)).toBe(0);
+
+      await rail.evaluate((element) =>
+        element.scrollTo({ left: element.scrollWidth }));
+
+      await expect.poll(() =>
+        rail.evaluate(cutIcons)).toBe(0);
     });
 
     test('the open keyboard puts the field on it and keeps the newest line', async ({ page }) => {
@@ -320,6 +400,48 @@ for (const width of WIDTHS) {
     });
   });
 }
+
+test.describe('with a mouse at 1280', () => {
+  test.use({
+    hasTouch: false,
+    isMobile: false,
+    userAgent: devices['Desktop Chrome'].userAgent,
+  });
+
+  test('a growing box keeps the newest message in view', async ({ page }) => {
+    await openChat(page, 1280);
+
+    await expect(page.locator('[data-line-id]').last()).toBeInViewport({ ratio: 1 });
+
+    await typeFiveLines(page);
+
+    await expect(page.locator('[data-line-id]').last()).toBeInViewport({ ratio: 1 });
+  });
+
+  test('a tall box keeps the row on one bottom line, 36px each', async ({ page }) => {
+    await openChat(page, 1280, '?bot');
+    await typeFiveLines(page);
+    await typeFiveLines(page);
+    await page.keyboard.insertText('a long chat message '.repeat(20));
+
+    await expect(page.locator('[data-line-id]').last()).toBeInViewport({ ratio: 1 });
+
+    const box = await boxOf(composer(page));
+    const controls = [
+      page.locator('[data-sender-choice]'),
+      page.locator('[data-composer-count]'),
+      emoteButton(page),
+      sendButton(page),
+    ];
+
+    for (const control of controls) {
+      const drawn = await boxOf(control);
+
+      expect(drawn.height).toBe(36);
+      expect(Math.abs(drawn.y + drawn.height - (box.y + box.height))).toBeLessThanOrEqual(1);
+    }
+  });
+});
 
 test('the popout window has the same field', async ({ page }) => {
   await openChat(page, 390, '?path=/popout/chat');

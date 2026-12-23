@@ -32,7 +32,9 @@ const onTouch = {
     'has-[[aria-invalid=true]]:ring-destructive/20',
   ].join(' '),
   box: [
-    'max-h-32 min-h-11 w-full min-w-0 overflow-y-auto bg-transparent py-2 ps-3 pe-1 text-base',
+    // A border, not padding: it stays when long text is scrolled to its end.
+    'max-h-32 min-h-11 w-full min-w-0 overflow-y-auto border-y-8 border-transparent bg-transparent ps-3',
+    'pe-1 text-base',
     'leading-7 break-words whitespace-pre-wrap outline-none',
   ].join(' '),
   placeholder: 'inset-s-3 inset-e-0 text-base',
