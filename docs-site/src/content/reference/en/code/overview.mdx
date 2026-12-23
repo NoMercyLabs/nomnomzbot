@@ -1,0 +1,231 @@
+---
+title: Developer documentation
+description: Choose the right integration surface, understand its credentials and contracts, and find the script, widget and API references.
+---
+
+Pick the place your code runs first, because the examples, the event names and the sign-in all follow from it.
+A script runs inside the bot, from a command or a pipeline step.
+A widget runs in an OBS browser source.
+A tool outside the bot, such as a Stream Deck plugin, calls the Automation API.
+
+You can also change the bot itself, or let a public web page ask the bot to read its text aloud.
+
+For ordinary dashboard tasks, start with the [user guide](/reference/overview).
+
+## Choose where your code runs
+
+| What you are building | Surface | What you need |
+| --- | --- | --- |
+| Logic that runs from a command or a pipeline step | The `bot` and `NomNomz` script SDK, with calls that return right away | **Custom Code** switched on for the channel, the **Write scripts** permission, and a script that is switched on with a valid published version. |
+| An OBS browser-source widget | The browser `NomNomz` SDK, with calls that return promises | The **Create and change widgets** and **Build a widget** permissions, and a widget page served by the bot, with its overlay token. A standalone HTML file has no SDK and no connection. |
+| A Stream Deck plugin, local service or other outside tool | Automation REST and a raw WebSocket | The address you open the dashboard on, and an automation key with the scopes the tool needs. |
+| Dashboard features or changes to the bot | The server REST API and the dashboard SignalR hubs | A development checkout and a dashboard sign-in with the permissions the endpoint asks for. |
+| A public web page that reads its text aloud | The public read-aloud endpoint | A site origin the bot allows. No sign-in and no key. |
+
+## Credentials for each path
+
+Widgets, outside tools and dashboard work each have their own credential, and none of them accepts the credential of another.
+Scripts and the public read-aloud endpoint have none.
+
+### Scripts
+
+A script runs on the server for its channel, and it can only make the host calls its saved code uses.
+The bot works those calls out when you save, and it refuses the whole run when one of them is not allowed for the channel.
+To write scripts you need **Write scripts**.
+The **Editor** and the **Broadcaster** have it by default, and the broadcaster may open it to moderators on the **Permissions** settings page.
+[Code scripts](/reference/code/scripts) explains how to switch on **Custom Code**.
+
+### Widgets
+
+A widget connects with an overlay token.
+The token is part of the widget's browser source address, so anyone who has the address has the token.
+Your widget code does not need to read or send it, because the SDK uses it for the widget's live connection and its data reads.
+An action a widget invokes runs as the channel owner.
+
+The token only lets a finished widget connect.
+To create or change one you need **Create and change widgets**, and to build it you need **Build a widget**.
+The **Editor** and the **Broadcaster** have both by default, and the broadcaster may open them to moderators too.
+
+### Outside tools
+
+An outside tool uses an automation key.
+You make one under **Settings**, in the **Developers** group, on **API and devices**, where only the **Broadcaster** can create, rotate or remove keys.
+Each key belongs to one channel and carries the scopes you choose from `read`, `invoke`, `chat` and `events`.
+The tool also needs the bot's address, which is the address you open the dashboard on.
+[Stream Deck and API devices](/reference/integrations/stream-deck-and-api-devices) walks through making a key and pairing a device.
+
+### Dashboard work
+
+Dashboard work uses the dashboard sign-in.
+Most channel endpoints check a permission for the channel, the same ones the **Permissions** settings page shows.
+Admin endpoints check platform permissions instead.
+The endpoints for a person's own data need only the sign-in, and a few public endpoints need nothing.
+
+### Public read-aloud
+
+The bot answers only a request whose `Origin` is one it allows.
+A request with no `Origin` is refused.
+
+### Event names
+
+Events have different names and payloads on each path.
+Do not copy an event name from the widget stream to the dashboard stream or to the automation stream.
+For widgets, look the name up under [Widget event names](/reference/code/sdk-contracts#widget-event-names).
+For outside tools, use [Automation event payloads](/reference/code/automation-api#automation-event-payloads).
+
+## Example: an overlay and a desk control
+
+Say you want a browser overlay that reacts to new followers and a button on your desk that starts a pipeline.
+These are two paths, and each gets its own credential.
+
+The overlay is a widget.
+You build it in the bot's widget editor and listen for the widget event `follow` with `NomNomz.on('follow', …)`.
+When it is built, open it on the **Overlays** page and choose **Copy browser source address**.
+Paste that address into a browser source in OBS, and the overlay token travels with it.
+To check it, choose **Test** beside the follow event under **Reacts to**, and your overlay reacts in OBS.
+
+The desk control is an outside tool, so it needs an automation key, which the broadcaster makes on **API and devices**.
+Switch on only **Start pipelines**, which is the `invoke` scope, and pick the one pipeline under **Pipelines it may start**.
+If you pick none, the key may start every pipeline, command and Stream Deck action of the channel.
+The tool calls `POST /automation/v1/invoke` at the bot's address with that key, and the pipeline starts.
+
+The key cannot post chat messages itself or read events, but the pipeline it starts can still send chat.
+Neither credential works on the other path, so revoking the automation key stops the desk control and leaves the overlay running.
+
+## Write a script or widget
+
+Start with [Code scripts](/reference/code/scripts), then try the [worked example](/reference/code/worked-example).
+[The code editor](/reference/code/code-editor) shows the tool windows, the live preview and the fixes the editor offers.
+[Settings in code](/reference/code/widget-settings) declares a settings form with `defineSettings`, and [Shared libraries](/reference/code/shared-libraries) reuses code with `@lib/` imports.
+[How a script runs](/reference/code/how-a-script-runs) explains inputs, outputs and limits.
+[Script basics](/reference/code/sdk-script-basics) covers which calls a script may make and the difference between a failed host call and a stopped run.
+
+For calls into the bot, use [Chat, music and voice](/reference/code/sdk-chat-music-voice), [Data and storage](/reference/code/sdk-data-and-storage), and [Widgets, actions and templates](/reference/code/sdk-widgets-actions-templates).
+A script call returns its value straight away, so you use it without `await`.
+A widget call that returns a promise needs `await`.
+The [SDK contract lookup](/reference/code/sdk-contracts) lists exact method signatures, action inputs, event payloads and stream-metric types.
+
+### What a script test run does
+
+A test run of a script records its writes instead of doing them.
+Chat lines, text to speech, storage writes, widget messages, reward changes, scheduled pipelines, queued songs and invoked actions go into the test result, and nothing reaches chat or your overlays.
+Reads still happen for real, and so do HTTPS fetches.
+A passing test does not switch the script on, and it does not prove that a live action at Twitch or Spotify would succeed.
+
+### SDK types and the event catalog
+
+The code editor loads its types from the bot, so the completions match the events and settings your bot has today.
+
+You can fetch the same files with a dashboard sign-in that has **Read the widget SDK**.
+Moderators and up have it by default, and the broadcaster may open it to VIPs.
+An automation key does not work here.
+
+`GET /api/v1/sdk/types.d.ts` returns the TypeScript declarations as plain text.
+`context` is `script` or `widget`, and leaving it out means `script`.
+You can narrow the types with an optional parameter:
+
+| Parameter | Context | What it does |
+| --- | --- | --- |
+| `trigger` | `script` | Types `bot.getVar` to the variables of that trigger: an event response key, or `command`. |
+| `script` | `script` | Types the script's own triggers and the settings its published version declares. |
+| `widget` | `widget` | Types the widget's own settings from its settings form. |
+
+A script or widget with nothing to narrow gets the general declarations.
+
+`GET /api/v1/sdk/event-catalog?context=widget` returns the events that context can see.
+Each row has `wireName`, `tier`, `payloadSchema` and a `samplePayloadJson` that may be null.
+The catalog describes events; it does not make a script listen for them.
+A script runs from the triggers you set up for it.
+
+## Connect an external tool
+
+The [Automation API contract](/reference/code/automation-api) has the exact routes, request and response shapes, subscriptions, limits and errors.
+REST calls send the key as `Authorization: Bearer <key>`.
+
+The event stream is at `/automation/v1/stream`.
+It is plain JSON over a WebSocket, not SignalR, so any WebSocket client can use it.
+A native client sends the same `Authorization: Bearer` header on the handshake.
+A browser cannot set that header, so it connects without one and sends an `authenticate` message first.
+
+An invocation returns as soon as the bot has accepted it, with `accepted` set and an `executionId`.
+The pipeline then runs on its own, so the answer does not tell you that the work finished.
+
+A Stream Deck is paired, so you do not make its key by hand.
+A paired key gets the `invoke`, `read` and `events` scopes, unless the pairing request asks for a different set.
+
+For signed outbound webhooks, inbound notifications, custom feeds or dashboard SignalR subscriptions, use [Webhook and dashboard event contracts](/reference/code/webhooks-and-events).
+It explains how those transports differ from the Automation API and how each one delivers and retries.
+
+For a public web page, use [Read aloud for a page](/reference/audio/read-aloud-api).
+The endpoint is at `/api/v1/public/read-aloud`, takes one piece of text and a language code, and returns an MP3.
+The `GET` form tells browsers and caches to keep each clip, and the `POST` form does not.
+
+## Work on the application
+
+The [product repository](https://github.com/NoMercyLabs/nomnomzbot) contains the .NET backend and the Vue dashboard.
+Read its [contribution guide](https://github.com/NoMercyLabs/nomnomzbot/blob/master/CONTRIBUTING.md), [backend guide](https://github.com/NoMercyLabs/nomnomzbot/blob/master/server/README.md) and [dashboard guide](https://github.com/NoMercyLabs/nomnomzbot/blob/master/dashboard/README.md).
+The backend targets .NET 10, the dashboard needs Node.js `^22.18.0` or `>=24.12.0`, and the repository scripts run on PowerShell 7.
+To run the bot rather than change it, follow the [deployment instructions](https://github.com/NoMercyLabs/nomnomzbot/blob/master/DEPLOY.md).
+
+For the server's REST routes, read the [OpenAPI guide](https://github.com/NoMercyLabs/nomnomzbot/blob/master/server/openapi/README.md) and the snapshot beside it.
+
+<details>
+<summary>Browse the API on a running bot, and what the snapshot leaves out</summary>
+
+On a Development instance, the Scalar API browser is at `/scalar` and the OpenAPI document is at `/openapi/v1.json`.
+A production instance shows them only when its operator sets `Api:ExposeDocs=true`.
+
+The snapshot drives the dashboard's typed API client.
+It leaves out the WebSocket events, the widget SDK page and the read-aloud endpoint.
+For an endpoint that none of these guides cover, read its current controller and DTO rather than guessing the contract from a dashboard label.
+
+</details>
+
+## Troubleshooting
+
+::Troubleshooting
+
+**The browser source says "This overlay URL is missing its token." or "This overlay token is not valid."**
+The page was opened with an incomplete or old address, and it shows this in a dark box at the top left.
+Open the widget on the **Overlays** page, choose **Copy browser source address**, and paste that address into OBS.
+
+::
+
+::Troubleshooting
+
+**An open widget shows "Widget token invalid or revoked — reconnect from the dashboard" in a red box.**
+Its token stopped working while the page was open.
+Copy the address again from the **Overlays** page and paste it into OBS.
+
+::
+
+::Troubleshooting
+
+**The editor says "SDK types could not load. Type checking is off until you reopen this file."**
+Close the file and open it again.
+If it stays, check that your role has **Read the widget SDK**.
+
+::
+
+::Troubleshooting
+
+**`types.d.ts` returns 400 or 404.**
+A 400 means the bot does not accept the parameters, and the message in the answer names the problem.
+Check the spelling of `context` and `trigger` first: a trigger is `command` or an event response key.
+Then check that each parameter goes with its context, and that you did not send `trigger` and `script` together.
+A 404 means the `script` or `widget` you named does not exist or belongs to another channel.
+
+::
+
+::Troubleshooting
+
+**The event stream refuses or closes the connection.**
+A 401 on the handshake means the key in the header is wrong, expired or revoked.
+Without a header, the bot closes the connection when no valid `authenticate` message arrives within 10 seconds.
+It also closes on a binary frame, or on a text frame larger than 256 KiB.
+
+::
+
+## Use and sharing
+
+NomNomzBot is free to use, change and share. You may not earn money with it.

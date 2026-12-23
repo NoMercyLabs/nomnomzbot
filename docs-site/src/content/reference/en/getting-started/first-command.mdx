@@ -1,0 +1,84 @@
+---
+title: Your first command
+description: Make one chat command in the dashboard and see the bot answer it in your chat.
+---
+
+Commands live on the **Commands** page of the dashboard.
+A new command is switched on the moment you create it, so you can try it in chat right away.
+A `schedule` command that answers with your stream times is a good first one, because a plain text reply is all it needs.
+
+Before you start:
+
+- You need to be the broadcaster, or a moderator of the channel on Twitch.
+- If you help with more than one channel, switch the dashboard to the right channel first (see the [Dashboard tour](/reference/getting-started/dashboard-tour)).
+- Know the channel's prefix, the character chat types in front of a command name. It is `!` until the broadcaster sets a different one. The broadcaster finds it under **Settings**, then **Bot basics**, as **Command prefix**. Only the broadcaster can open that page, so a moderator asks them.
+
+## Make the command
+
+1. Open **Commands** in the sidebar and choose **New command**.
+   The **New command** dialog opens.
+   On an empty list, **Make the first command** opens the same dialog.
+2. Type `schedule` in **Name**, without the prefix.
+3. Leave **Reaction** on **Text**.
+4. In **Reply**, write your stream times the way you would say them in chat, for example `Live Monday and Thursday from 8 PM`.
+5. Leave everything else alone for now, and choose **Create command**.
+
+The new command opens in the editor, already switched on.
+
+## Try it in chat
+
+You can test while the channel is offline, as long as you are the broadcaster or a moderator.
+
+In the channel's Twitch chat, type the prefix and the name, for example `!schedule`, and press Enter.
+The bot answers with your reply.
+
+## When viewers get an answer
+
+A new command starts with **Who can use it** set to **Everyone**, but viewers get an answer only while the channel is live.
+
+The broadcaster can let them use commands offline too:
+
+1. Open **Settings** in the sidebar, then **Bot basics**.
+2. Turn on **Keep commands and rewards on while offline**.
+3. Choose **Save**.
+
+## Change the command later
+
+Open the command on the **Commands** page to get back to its editor.
+If you change the reply, choose **Save changes** before you try it again.
+The **Enabled** switch at the top turns the command off and on.
+
+Each command also has its own **Prefix** setting.
+It starts at **Channel default**, which uses the channel's **Command prefix**.
+**Custom** or **None** replaces the channel prefix for that one command.
+
+::Troubleshooting
+
+**The channel is not in the channel switcher.**
+Being an editor of the channel on Twitch is not enough.
+Ask the streamer to make you a moderator there.
+
+**The command has a different name than I typed.**
+The **New command** dialog drops a leading `!` and saves the name in lowercase, so `!Schedule` becomes `schedule`.
+
+**The bot does not answer me.**
+Check these first:
+
+1. You typed in the chat of the channel you picked in the dashboard.
+2. You typed the channel's own prefix, not a `!` from habit. A moderator can ask the broadcaster which one it is.
+3. The **Enabled** switch in the editor is on. A command that is off answers nobody.
+4. If you edited the reply, you chose **Save changes**.
+
+For other causes, such as cooldowns, see Troubleshooting on [Create a command](/reference/commands/create-a-command).
+
+**The bot answers me but not a viewer.**
+If the channel is offline, viewers get no answer.
+Test again while the channel is live, or have the broadcaster turn on **Keep commands and rewards on while offline** and choose **Save**.
+If someone changed **Who can use it** in the editor, the viewer may not be allowed to use the command.
+
+::
+
+## Next steps
+
+- Add details that change from one use to the next, such as the game being played, on [Variables and templates](/reference/commands/variables-and-templates).
+- Change who may use the command, its prefix or its cooldown on [Create a command](/reference/commands/create-a-command).

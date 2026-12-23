@@ -1,0 +1,496 @@
+---
+title: Set up overlays
+description: Create an overlay in the dashboard, choose its settings, switch it on or off and keep it up to date.
+---
+
+Your channel already has overlays for alerts, speech, sounds, music and shared videos, so you only connect those to OBS.
+You make any other overlay on the **Overlays** page, and it is switched on as soon as you create it.
+
+Each overlay has its own web address, which you paste into a **Browser** source in OBS.
+Nothing shows on your stream until OBS has that address, even while the dashboard is open.
+
+## Who can use this page
+
+An **Editor** and the **Broadcaster** may create, change, test and delete overlays.
+A **Moderator** may look at them, set the audio levels, and copy an address with **Connect** or **Configure** beside an overlay in the list.
+
+The roles are explained on [Permissions](/reference/settings/permissions).
+The broadcaster can also [let moderators change overlays](#let-moderators-change-overlays).
+
+## Put the supplied overlays on stream
+
+Start here if you want alerts, speech, sounds, music or shared videos without writing code.
+
+1. Open **OBS**, choose **Overlays in OBS**, and find **Required overlays**.
+2. Choose **Connect** on the overlay for the feature you want.
+   A dialog opens with the settings OBS needs.
+3. Choose **Copy address** and paste the address into a **Browser** source in OBS.
+4. In the same source, enter the **Width and height** from the dialog.
+5. Tick **Control audio via OBS** only when the dialog says "Tick it".
+   Leave **Shutdown source when not visible** off, or the overlay misses events while it is hidden.
+
+Once OBS has loaded the overlay, its button on the **OBS** page reads **Configure** instead of **Connect**.
+
+| Overlay | What it does on stream |
+| --- | --- |
+| **Alerts** | Shows follows, subs, cheers, raids and other alerts, one at a time. |
+| **Bot Audio** | Plays sound clips. Speech does not play here. |
+| **TTS caption** | Plays spoken messages and shows who speaks and the words. |
+| **Music Player** | Plays Spotify and YouTube music. |
+| **Media share** | Plays the clips and videos viewers share, after you approve them. |
+| **Stage** | Plays full-screen effects that a command or pipeline starts, such as confetti, a shake or a flash. It draws nothing while idle. |
+| **Media Pop** | Shows the pictures, GIFs and clips a reward or command plays, as [Media Pop](/reference/overlays/media-pop) explains. |
+
+[OBS browser source](/reference/overlays/obs-browser-source) walks through the OBS side and shows how to check the result.
+
+The supplied overlays are also in the list on **Overlays**, where you change their settings and test them.
+
+## Create an overlay
+
+Most overlays start from the catalog, where ready-made ones wait to be added and adjusted.
+You can also start a blank one and write its code yourself.
+
+### Add a ready-made overlay
+
+1. Open **Overlays** in the sidebar and choose **New overlay**.
+2. Choose **Choose from the catalog**.
+   **Search overlays** narrows the list, and **Back** returns to the first view.
+3. Pick an overlay and choose **Add overlay**.
+   The new overlay opens beside the list, switched on.
+4. Choose **Connect** beside the new overlay in the list, then **Copy address**.
+5. Paste the address into a **Browser** source in OBS.
+   Set the width, the height, **Control audio via OBS** and **Shutdown source when not visible** as the dialog shows.
+
+Once OBS has loaded it, the overlay's line in the list reads **A browser source is open**.
+
+These ready-made overlays come with the bot:
+
+| Overlay | What it shows |
+| --- | --- |
+| **Chat Box** | Your chat, with emotes, badges and name colors. |
+| **Countdown / Timer** | A countdown for "starting soon" or "be right back". |
+| **Custom Data** | A live value you send in, such as your heart rate. |
+| **Drop Game** | The game where chatters type `!drop` and try to land on the target. |
+| **Emote Wall** | Emotes from chat that float across the screen. |
+| **Event Ticker** | A scrolling line of your latest follows, subs and cheers. |
+| **Goal Bar** | A bar that fills up toward your follower, sub or bits goal. |
+| **Labels** | One live number or name, such as your latest follower or sub count. |
+| **Lucky Feather** | Who holds the Lucky Feather, and every steal. |
+| **Now Playing** | The song that plays now. It hides while nothing plays. |
+| **Poll / Prediction** | The votes of a running poll or prediction. |
+| **Raffle** | Who joined the raffle, the pot and the winner. |
+| **Raid Recap** | The end credits of your stream, shown when you raid out. |
+| **Recent Followers** | A list of your newest followers. |
+| **Redemption Alert** | Who redeemed which channel point reward. |
+| **Shoutout Clip** | A random clip of the channel you shout out with `!soclip`, with credit to its maker. |
+| **Socials** | Your social accounts, one after the other. |
+| **SR Queue** | The next requested songs. It hides while the queue is empty. |
+| **Sub Train** | A count of subs that come in quickly after each other. |
+| **Top Cheerers** | The viewers who cheered the most bits this stream. |
+
+An overlay marked **Made by the community** comes from another author.
+
+### Start a blank overlay
+
+1. Choose **New overlay** and type a name in **Name**, for example `My alerts`.
+2. Choose a **Code language**, or keep **Vue**.
+   You cannot change it after you create the overlay.
+3. Choose **Create overlay**.
+   The new overlay opens beside the list, switched on, with a small starter in the language you chose.
+4. Choose **Copy browser source address** and paste the address into a **Browser** source in OBS.
+5. Make that source 1920 x 1080 and leave **Shutdown source when not visible** off.
+
+The starter shows in OBS right away, before you change any code.
+
+| **Code language** | Pick it when |
+| --- | --- |
+| **Vue** | You write the overlay with Vue, a JavaScript framework for web pages. |
+| **Plain HTML, CSS and JavaScript** | You write the overlay as a plain web page, with no framework. |
+
+[Change the code](#change-the-code) shows how to make it your own.
+
+## Find an overlay
+
+The **Overlays** page lists every overlay of the channel.
+Choose an overlay in the list to open it, or type in **Search overlays** to find it by name.
+
+The tabs above the list filter it, and each tab shows its count.
+
+| Tab | What it shows |
+| --- | --- |
+| **All** | Every overlay of your channel. |
+| **On** | Overlays that are switched on. |
+| **Off** | Overlays that are switched off. |
+| **Failed** | Overlays whose last run failed. |
+
+**Sort by** puts the list in order of **Last edited**, **A to Z** or **Last run**, and the arrow beside it turns the order around.
+The list keeps your choice in this browser.
+
+Each row shows a colored dot and a short text.
+
+| Dot | Text | What it means |
+| --- | --- | --- |
+| Gray | **Off** | The overlay is switched off. |
+| Green | **A browser source is open** | OBS has the overlay open. |
+| Orange | **Nothing attached** | The overlay is on, but no browser source has it open. |
+| Red | One of the two texts above, with **Fails** | The last run failed. |
+
+### Connect an overlay to OBS
+
+Each row has a **Connect** button, which reads **Configure** once a browser source has the overlay open.
+It opens the OBS setup dialog, with **Copy address** and the values to set in OBS: the size, **Control audio via OBS** and **Shutdown source when not visible**.
+Use the size the dialog shows.
+
+### Add an overlay to a scene
+
+The bot can also make the browser source for you.
+An **Editor** and the **Broadcaster** can do this while the [OBS link](/reference/integrations/obs) is on.
+A **Moderator** can too, once the broadcaster gives them the right to control OBS.
+
+1. Choose **Connect** on the overlay.
+2. Pick a **Scene**.
+   It starts on the scene that is on air.
+3. Change the **Source name** if you want another name than the overlay's own.
+4. Choose **Add to scene**.
+   The bot adds the source at the overlay's own size.
+
+When viewers cannot see the source yet, the dialog says so, for example "Added, but its scene is not live right now. Switch to that scene to show it on stream."
+**Send to stream** then puts it on air at once.
+
+To add all the supplied overlays together, use **Add overlays to OBS** on the **OBS** page, as [OBS](/reference/integrations/obs#add-the-overlays-in-one-step) explains.
+
+## What an open overlay shows
+
+The top of an open overlay holds its name, its badges and its main buttons.
+One badge can name the kind of overlay, such as **Alerts** or **Chat box**; [What a widget reacts to](/reference/overlays/widgets-and-alerts#what-a-widget-reacts-to) lists them all.
+**Built in** marks an overlay that comes with the bot, and **Edited** marks one whose code your channel changed.
+
+| Part | What it holds |
+| --- | --- |
+| **Settings** | The choices of the overlay, such as colors and texts. |
+| **Health** | Whether the last run worked, and whether a browser source has it open. |
+| **Reacts to** | The events the overlay listens to, each with a **Test** button. |
+
+**Copy browser source address** copies the address OBS needs, and the button then reads **Address copied**.
+It is the same address you get with **Connect** and **Copy address** in the list.
+The address holds a secret, so the page never shows it.
+
+To give the overlay another name, choose **Rename** beside its name, type the new name and choose **Save name**.
+Its address stays the same, so OBS needs no change.
+
+### Read the health
+
+**Health** shows two lines.
+The first line says how the last run went.
+
+| First line | Dot | What it means |
+| --- | --- | --- |
+| **Works** | Green | The last run had no fault. "No run on record." means the overlay never ran yet. |
+| **Failed** | Red | The last run stopped on a fault, and the line shows that fault. |
+
+The second line says whether a browser source has the overlay open.
+
+| Second line | Dot | What it means |
+| --- | --- | --- |
+| **A browser source is open** | Green | Events reach your stream. |
+| **Nothing attached** | Red, or gray while the bot controls OBS | No browser source has it open, so its output is lost. Add the address in OBS. |
+| **Switched off** | Gray | The overlay does not run until you switch it on. |
+
+A gray dot can mean two things here, so go by the words beside it.
+
+### Test an event
+
+Choose **Test** beside an event under **Reacts to**.
+The bot sends a sample of that event to this overlay only.
+A browser source that is live on your stream shows it to your viewers.
+
+| Answer | What it means |
+| --- | --- |
+| "Sent to this overlay" | A browser source has the overlay open and got the sample. |
+| "Sent, but no browser source has it open" | Nothing showed. Add the address in OBS first. |
+| "This overlay does not react to this event" | The overlay did not take the sample. A switched-off overlay always gives this answer. |
+
+To try an event without your viewers seeing it, use the preview in [the code editor](/reference/code/code-editor#preview-an-overlay).
+
+## Keep an overlay up to date
+
+### Change the settings
+
+1. Open the overlay and change a value under **Settings**.
+   The panel shows "Unsaved changes. Open sources reload on save."
+2. Choose **Save settings**.
+   The panel shows "Saved."
+
+Every browser source that has the overlay open gets the new settings at once, also while you are live.
+When the save fails, your changes stay in the panel, so you can try again.
+A value that differs from its default has a reset button beside it.
+
+Each overlay has its own settings.
+Some only show for a certain choice, so a setting can appear or disappear when you change another one.
+In a list, **Add item** adds a line, and the buttons on each line move it up or down or remove it.
+
+Most overlays that come with the bot have a **Layout** group, where you place them on screen.
+
+| Setting | What it does |
+| --- | --- |
+| **Position on screen** | The corner, edge or center of the browser source the overlay sticks to, from **Top left** to **Bottom right**. |
+| **Distance from the edge (px)** | The gap to that edge. It starts at 4, and at 86 for **Alerts**. |
+| **Top margin (px)**, **Right margin (px)**, **Bottom margin (px)**, **Left margin (px)** | The gap on one side only. Leave a box empty to use the distance from the edge. |
+| **Size (%)** | The size of the whole overlay, from 50 to 200. 100 is the normal size. |
+
+When these settings are missing, see [Troubleshooting](#troubleshooting).
+
+An overlay made from code can have more kinds of settings, as [Settings in code](/reference/code/widget-settings) explains.
+
+### Choose a picture or a sound
+
+A setting for a picture or a sound opens a list of the files in your channel.
+**Find a file** searches them by name, and **Use no file** clears the setting.
+A sound has a play button, so you can hear it before you save.
+
+**Upload a file** adds a new one from your computer, up to 8 MB.
+You need the right to change sounds for that.
+An upload never replaces a file you already have, even when the names are the same.
+
+### Switch an overlay on or off
+
+Use the **Enabled** switch at the top of an open overlay.
+It saves at once.
+A switched-off overlay stays in the list, keeps its settings and gets no new events.
+
+Switching it off does not clear what is already on screen.
+A countdown or your social links, for example, stay visible in a browser source that is open.
+Hide the source in OBS to take the overlay off your stream.
+Do not refresh the source while the overlay is off, because it then shows a short message instead.
+
+### Change the code
+
+You can change the code of any overlay, the supplied ones too.
+
+1. Open the overlay and choose **Edit code**.
+2. Change the code and choose **Save & Compile**.
+   The editor shows "Saved and compiled. The overlay now runs this version."
+
+Every browser source that has the overlay open loads the new version by itself.
+When the code has an error, your stream keeps the version that worked.
+
+[The code editor](/reference/code/code-editor) describes the editor, including how to go back to an older version.
+[Widgets, actions and templates](/reference/code/sdk-widgets-actions-templates) covers what the code can do.
+
+### Take a new system version
+
+Supplied and ready-made overlays update with the bot.
+When you changed the code of one, it keeps your code and shows "A newer system version exists. Your edited code keeps the old one."
+
+To take the new version, choose **Update to system version**, then **Update overlay**.
+The system code replaces your edited code, and your settings stay.
+Your edited code stays in the version history, so you can go back to it.
+
+## Copy an overlay
+
+Copy an overlay when you want a second one with other settings, or want to try a change without touching the first.
+
+1. Choose **Duplicate** at the bottom of an open overlay.
+   The copy opens at once, switched on, and its name starts with "Copy of".
+2. Choose **Copy browser source address** and paste the address into a new **Browser** source in OBS.
+3. Set that source up the same way as the one for the first overlay.
+
+The copy has its own address, so a change to one does not touch the other.
+You can copy a blank overlay right after you create it.
+
+## Make a new address
+
+Make a new address when someone else has seen the old one, for example on stream.
+Anyone with the address can open the overlay.
+
+1. Open the overlay and choose **New address** at the bottom.
+2. Choose **Make new address**.
+3. Choose **Copy browser source address** and paste the new address into the browser source in OBS.
+
+You have 15 minutes to replace the old address. After that, it stops working.
+Your other overlays keep their addresses.
+
+### Replace every address at once
+
+A new overlay key replaces the address of every overlay in your channel.
+All the old addresses stop working at once, on every streaming PC.
+Your overlays get nothing new until OBS has the new addresses, so do this while you are offline if you can.
+When only one address was seen, make a new address for that overlay instead.
+
+1. Choose **New overlay key** at the top of the **Overlays** page.
+   On a narrow screen it is in the menu with the three dots.
+2. Choose **Make new key**.
+3. Copy the address of each overlay again and paste it into its browser source in OBS.
+
+## Delete an overlay
+
+1. Choose **Delete** at the bottom of an open overlay.
+   The dialog lists what else uses the overlay, or says "Nothing else uses this overlay."
+2. Choose **Delete overlay**.
+
+The overlay stops working in every browser source that uses it, and you cannot undo this.
+While the [OBS link](/reference/integrations/obs) is on, the bot also removes those browser sources from OBS.
+Without the link, remove them in OBS yourself.
+
+To take an overlay off your stream for a while, hide its source in OBS and [switch it off](#switch-an-overlay-on-or-off) instead.
+
+## Set the audio levels and the theme color
+
+Choose **Audio and theme color** at the top of the page.
+On a narrow screen it is in the menu with the three dots.
+A side panel opens with both parts.
+
+### Audio levels
+
+The levels under **Music vs Bot audio levels** count for the whole channel, on every streaming PC.
+
+| Setting | What it sets | Default |
+| --- | --- | --- |
+| **Master volume** | The loudness of sound clips and the text-to-speech voice together. It does not change the music. | 100 |
+| **Voice volume** | The loudness of the text-to-speech voice only, on top of the master volume. | 100 |
+| **Music duck percent** | How much of the music stays while the voice speaks. 100 leaves the music as it is, and 30 makes it much softer. | 100 |
+
+With **Master volume** at 50 and **Voice volume** at 50, the voice plays at a quarter of its full loudness.
+
+Each level has a slider and a number box, from 0 to 100.
+It saves by itself when you let go of the slider, press Enter in the box or click outside it.
+**Reset to defaults** puts all three levels back.
+
+To change the levels, you need the right to change sounds, which a **Moderator** has.
+
+### Theme color
+
+**Theme color for all overlays** gives every overlay one color.
+It saves by itself when you pick a color.
+A color you set on a single overlay still wins.
+**Reset to the theme's own color** clears it, and each overlay goes back to the color of its own theme.
+[Pick a theme](/reference/overlays/widgets-and-alerts#pick-a-theme) shows the looks you can choose.
+
+To change the color, you need the right to change overlays.
+
+## Let moderators change overlays
+
+Only the **Broadcaster** can do this.
+Open **Permissions** in the settings, choose the **Widgets** area on the **Actions** tab, and set these actions to **Moderator**:
+
+| Action | What it allows |
+| --- | --- |
+| **Create and change widgets** | New overlays, settings, tests, copies, new addresses, a new overlay key and deletion. |
+| **Install a widget** | Adding a ready-made overlay from the catalog. |
+| **Build a widget** | Building the code of an overlay. |
+| **Go back to an earlier widget version** | Running an older version of the code again. |
+
+## Let a VIP see the overlays
+
+The **Broadcaster** can let a **VIP** open the page.
+On the **Permissions** settings page, choose the **Widgets** area on the **Actions** tab, and set **See widgets** to **VIP**.
+
+A VIP can then open every overlay and look at its settings and health, but not change, test or duplicate it.
+A VIP can also copy an overlay's address with **Connect** or **Configure** in the list, and anyone with that address can open the overlay.
+Only allow it for people you trust with that.
+
+## Troubleshooting
+
+::Troubleshooting
+
+**Required overlays also lists OBS control.**
+That one is not an overlay and shows nothing on stream.
+It lets the bot control OBS on another computer, as [Control OBS through the bridge](/reference/integrations/obs#control-obs-through-the-bridge) explains.
+
+::
+
+::Troubleshooting
+
+**New overlay is grayed out and says "You can view this, but your role cannot change it."**
+Your role may look at overlays but not change them.
+Ask the broadcaster for the **Editor** role, or to [let moderators change overlays](#let-moderators-change-overlays).
+
+::
+
+::Troubleshooting
+
+**The dialog says "The ready-made overlays could not load. You can still start a blank one."**
+The catalog did not load.
+Close the dialog and open it again.
+
+::
+
+::Troubleshooting
+
+**Copy browser source address is grayed out.**
+A **Moderator** cannot use that button.
+Choose **Connect** or **Configure** beside the overlay in the list, then **Copy address**.
+
+::
+
+::Troubleshooting
+
+**The OBS setup dialog shows no size.**
+This happens when an overlay you made or copied has no size set in its code, as with a new blank one.
+Make the browser source 1920 x 1080 and leave **Shutdown source when not visible** off.
+Tick **Control audio via OBS** only when the overlay plays sound.
+To give the overlay a size of its own, use [`NomNomz.defineCanvas`](/reference/code/sdk-widgets-actions-templates) in the code.
+
+::
+
+::Troubleshooting
+
+**An overlay has no Position on screen setting.**
+**Drop Game**, **Emote Wall**, **Raid Recap** and **Stage** have no **Layout** group.
+Move or resize their source in OBS instead.
+**Bot Audio** and **Music Player** have none either, because they are there to play sound.
+**Media Pop** has a **Layout** group with other settings: **Width (px)**, **Height (px)** and **Fit**.
+
+::
+
+::Troubleshooting
+
+**Nothing attached has a different color in the list than under Health.**
+The words mean the same in both places: no browser source has the overlay open.
+In the list the dot is orange, or red when the last run also failed.
+Under **Health** the dot is red when you have to add or refresh the source in OBS yourself.
+It is gray while the bot controls OBS through the [OBS link](/reference/integrations/obs), because the bot then reloads a source that lost its connection.
+If OBS has no source for the overlay yet, add one.
+
+::
+
+::Troubleshooting
+
+**An overlay shows nothing on stream.**
+Open it and read **Health**.
+**Switched off** means you have to turn on **Enabled**.
+**Nothing attached** means OBS does not have it open, so add the address or refresh the browser source.
+When both lines are fine, choose **Test** beside an event and look at the scene that is on air.
+
+::
+
+::Troubleshooting
+
+**The source shows "That widget is not live on this channel (unknown, disabled, or not built)."**
+The source was opened or refreshed while the overlay was switched off.
+Turn on **Enabled**, then refresh the source in OBS.
+
+::
+
+::Troubleshooting
+
+**You see an alert but hear nothing.**
+Check that **Bot Audio** is loaded in OBS for sound clips, and **TTS caption** for speech.
+Then check that **Master volume** is above 0 and that the source is not muted in OBS.
+
+::
+
+::Troubleshooting
+
+**Someone else has seen your voice listener link.**
+Only a new overlay key stops that link, and it stops every overlay address too.
+Follow [Replace every address at once](#replace-every-address-at-once), and copy each overlay address into OBS again.
+Then close the voice listener and open it again from the [**Voice triggers**](/reference/audio/voice-triggers) page.
+
+::
+
+## Related pages
+
+- [OBS browser source](/reference/overlays/obs-browser-source)
+- [Widgets and alerts](/reference/overlays/widgets-and-alerts)
+- [Dashboard tour](/reference/getting-started/dashboard-tour)

@@ -1,0 +1,426 @@
+---
+title: Music player
+description: Add the Music Player to your streaming software, control the song that plays now, set the player buttons and read the song history.
+---
+
+On the **Music** page you see the song that plays now and control it, with the waiting [song requests](/reference/music/song-requests) beside it.
+You need the **Moderator** role or higher to control the music.
+
+Where the sound comes from depends on the service.
+YouTube songs play through the **Music Player**, a browser source you add to OBS.
+Spotify songs play on your own Spotify device, such as the Spotify app on your computer.
+If you only use Spotify, go straight to [Get your first song playing](#get-your-first-song-playing).
+
+## Add the Music Player to your streaming software
+
+If a request is already waiting and nothing else plays, that song starts as soon as OBS loads the player.
+
+1. In the dashboard, open the **OBS** page, choose **Overlays in OBS**, and find **Music Player** under **Required overlays**.
+2. Choose **Connect**.
+   A dialog opens with the setup.
+   When the source is already loaded in OBS, the button is called **Configure**.
+3. Choose **Copy address**.
+4. In the OBS app, add a source of the type **Browser** and paste the address into its URL field.
+5. Size the source 1 by 1 pixel, turn **Control audio via OBS** on, and leave **Shutdown source when not visible** off.
+   The player then has its own audio channel in the OBS mixer.
+6. Save the source, then look at the status line at the top of the dialog in the dashboard.
+   **Loaded in OBS** confirms the player connected.
+
+The player has no picture, so seeing nothing in your scene is normal.
+
+## Get your first song playing
+
+Spotify needs a Premium account, because Spotify lets the bot control playback only on Premium.
+[Connect that account](/reference/integrations/spotify) first, then open Spotify on the device where you want the audio to play.
+Your viewers hear it once OBS [captures that device](/reference/integrations/spotify#spotify-audio-in-an-obs-browser-source).
+
+YouTube requests are off until you allow them.
+You do not need to connect a [YouTube](/reference/integrations/youtube) account for this, only the **Music Player** in OBS.
+
+1. On the **Music** page, choose **Request rules** in the page header and open the **Sources** tab.
+2. Turn on **Allow YouTube songs** and choose **Save**.
+   At first only the **Broadcaster** can request YouTube songs in chat, so make the first request from that account.
+
+Now request a song.
+On the **Music** page, check that the **Playback** switch in the **Now playing** header is on, because the bot refuses every request while it is off.
+Then type `!sr` in chat, followed by a song name or a link to one song.
+While another song plays, yours waits in the **Request queue**.
+Once it starts, the song appears in **Now playing**, and its sound moves the meter in the OBS audio mixer.
+A YouTube song moves the meter of the **Music Player**, and a Spotify song moves the meter of the source that captures Spotify.
+
+If you see the song but hear nothing, go to [Silent stream](#silent-stream).
+
+## Who can use this page
+
+| Role | What they may do |
+| --- | --- |
+| **Editor**, **Broadcaster** | Everything a moderator may do, and run the player buttons. |
+| **Moderator**, **Lead moderator** | Open the page, play, pause and skip, pick the Spotify device, add and edit player buttons, switch **Playback**, and open **Request rules** to change the rules. |
+| **VIP** | Open the page when the **Broadcaster** allows it. |
+
+A player button runs an action, which needs the same permission as changing [pipelines](/reference/commands/pipelines).
+A **Moderator** sees the buttons, but a press shows "did not run" until the **Broadcaster** allows it.
+The **Broadcaster** changes this, and lets a VIP in, on the **Permissions** settings page.
+A VIP can view the page but not control the music.
+The roles are explained on [Permissions](/reference/settings/permissions).
+
+## What the Music page shows
+
+| Panel | What it holds |
+| --- | --- |
+| **Now playing** | The song that plays now, its controls and the player buttons. |
+| **Request queue** | The requested songs that still wait for their turn. [Song requests](/reference/music/song-requests) explains the queue. |
+| **History** | The latest song requests. |
+| **Thanks for the music** | The viewers who requested the most songs, all time. |
+
+The badge next to the page title shows the Spotify connection.
+
+| Badge | Meaning |
+| --- | --- |
+| **Spotify connected** | The bot can use your Spotify account. |
+| **Spotify needs a new sign-in** | Spotify no longer accepts the saved login. On the Integrations page, the **Spotify** row shows the status **Sign in again**. That text is a status, not a button. Choose the **Reconnect** button on that row, as shown on [Spotify](/reference/integrations/spotify). |
+| **Spotify not connected** | No Spotify account is connected. |
+
+## Control the song that plays now
+
+The **Now playing** panel shows the cover, the song name, the artist and the viewer who requested it.
+When nothing plays, it shows "Nothing is playing right now."
+
+| Button | What it does |
+| --- | --- |
+| **Play** | Plays the paused song. |
+| **Pause** | Pauses the song. |
+| **Next song** | Skips to the next song. |
+
+For previous song, shuffle, repeat, seeking and volume, pin a player button, as shown in [Keep useful controls close](#keep-useful-controls-close).
+
+A badge under the song name shows a special state.
+
+| Badge | Meaning |
+| --- | --- |
+| **Paused by you** | You paused the song. |
+| **Blocked: the player cannot start** | The player cannot start the song. [Troubleshooting](#troubleshooting) has the fix. |
+| **Starting** | The song is starting. |
+| **Music muted** | The music is muted. |
+
+### Pick the Spotify device
+
+The device button in the **Request queue** header shows where Spotify plays now, or **Choose a device** when no device is active.
+Open it and choose another device to move playback there.
+You see the button only when Spotify has a device to move to and you have the **Moderator** role or higher.
+
+When a request waits because Spotify has no active device, choosing a device also starts the music on it.
+
+#### When no Spotify device is active
+
+The bot tries to find a device itself before it asks you.
+It moves playback to the last Spotify device that played during this stream.
+If it does not remember one, it picks a device that has Spotify open, a computer first.
+That can also be the **Music Player**.
+
+If the bot finds no device, or the move fails, the **Request queue** shows "Spotify has no active device. Open Spotify on a device to play requests."
+Open Spotify on a device first.
+The device button then appears, and you can pick that device with it.
+
+### Turn song requests off
+
+The **Playback** switch sits in the header of the **Now playing** panel.
+It is on by default.
+When it is off, the bot refuses every new song request.
+The current song and the songs already in the queue keep playing, so choose **Pause** to stop the music.
+
+## Read the song history
+
+The **History** panel lists the latest song requests that played, newest first.
+Each row shows the song, the artist, the viewer who requested it and when.
+The sort control orders the list by **Newest**, **A to Z** or **Requested by**.
+
+The **Thanks for the music** panel ranks the viewers with the most requests that played.
+A bar and a count show how many of their requests played.
+**Open people** opens the **People** page.
+
+A request appears in both panels once its song starts to play.
+
+## Troubleshooting
+
+::Troubleshooting
+
+**The setup dialog keeps showing Not loaded in OBS, or a request shows "Waiting for the Music Player in OBS".**
+The bot does not see the browser source.
+Add it to OBS, or refresh it there.
+The waiting row in the **Request queue** has a button that opens the same setup dialog.
+Go by the status line in that dialog, because it always shows whether the player is connected.
+
+The row can also show a **Not connected to the bot** badge.
+That badge stays away while the [OBS link](/reference/integrations/obs#link-obs) is on, even when the player is not connected.
+If the link runs through the [bridge](/reference/integrations/obs#control-obs-through-the-bridge), some people still see the badge while no bridge page is open in OBS.
+
+::
+
+::Troubleshooting
+
+**The song shows "Blocked: the player cannot start".**
+For a YouTube song, add or refresh the **Music Player** in OBS.
+For a Spotify song, open Spotify on a device, or [pick one](#pick-the-spotify-device).
+If the badge stays, choose **Reconnect** on the **Spotify** row of the Integrations page, and check that the Spotify account has Premium.
+
+::
+
+::Troubleshooting
+
+**The bot dropped a request and played the next one.**
+The song kept failing to start.
+The bot says so in chat, and names the viewer who requested it.
+
+::
+
+::Troubleshooting
+
+**Previous song, shuffle, repeat, seeking or volume in Now playing does nothing.**
+Pin the matching [player button](#keep-useful-controls-close) and use that instead.
+
+::
+
+::Troubleshooting
+
+**A player button does nothing.**
+The save, playlist and follow buttons need a song that plays now.
+A playlist button works only when that song comes from the same service as the playlist.
+**Follow Artist** and **Unfollow Artist** do nothing for a YouTube song while Spotify is the channel's active music service.
+Some buttons [need Spotify](#buttons-that-need-spotify).
+
+::
+
+::Troubleshooting
+
+**A YouTube like or playlist addition is missing.**
+YouTube limits how many changes the bot may make in a day.
+Near that limit, the bot keeps the like or the addition and sends it when the stream ends.
+
+::
+
+::Troubleshooting
+
+**You cannot choose Add button.**
+A channel can have 12 player buttons.
+Remove one to make room.
+
+::
+
+::Troubleshooting
+
+**The volume jumps, although easing is on.**
+The bot has no current volume from Spotify, so it goes to the new level at once.
+This happens when Spotify is not connected, when nothing is loaded in Spotify, or when **Search first** on the **Sources** tab of **Request rules** is set to **YouTube**.
+
+::
+
+::Troubleshooting
+
+**Two songs follow each other without a crossfade.**
+There is no crossfade while the music is muted, or when Spotify or the YouTube player does not accept the volume change.
+
+::
+
+::Troubleshooting
+
+**A request is missing from the history.**
+**History** holds the 50 latest requests that played, and **Thanks for the music** holds the top 10 viewers.
+A request you remove before it plays stays out of both, and playing a song again does not count twice.
+A removed request still uses up one of that viewer's **Songs per person per stream**, because that limit counts a request when the bot accepts it.
+
+::
+
+::Troubleshooting
+
+**A song in the history is called "Unknown song".**
+The bot has no title for that request.
+
+::
+
+### Silent stream
+
+First look at the channel of the source that plays in the OBS audio mixer, and check that it is not muted.
+For the **Music Player**, **Control audio via OBS** must be on in the source, or it has no channel there.
+Then open [the player's settings](#change-the-player-s-settings) and check that **Play audio on this page** is on and **Mute the music on this page** is off.
+
+If the **Music Player** is still silent, it may be showing a message that you cannot see at 1 by 1 pixel.
+
+### Read a message from the Music Player
+
+Do this only when the **Music Player** stays silent after the checks above.
+It shows a message when its Spotify device has a problem or its sound needs a click.
+
+1. In OBS, open the properties of the browser source and make it larger for a moment, for example 800 by 600.
+2. Read the message and follow the table.
+3. Set the size back to 1 by 1, so viewers do not see a message on stream.
+
+| Message in the browser source | What to do |
+| --- | --- |
+| "Click to enable audio playback" | Right-click the source in OBS, choose **Interact**, and click the message in the window that opens. |
+| "Reconnect Spotify with streaming permission to enable this device (Integrations page)." | Do not press **Reconnect** for this message, because it cannot add the streaming permission the message asks for. Play Spotify on a regular device and capture that device in OBS, as shown on [Spotify](/reference/integrations/spotify#spotify-audio-in-an-obs-browser-source). The same message shows when the Spotify account does not have Premium. YouTube songs still play through the **Music Player**. |
+| "Couldn't start playback — check Spotify Premium and try reloading this source." | Check that the Spotify account has Premium, then refresh the browser source. |
+
+## Optional: change how the music plays
+
+Songs play without any of these, so leave them alone until you want something different.
+
+### Crossfade between Spotify and YouTube
+
+The bot does this by itself.
+When a Spotify song is followed by a YouTube request, or the other way round, the two songs overlap for 3 seconds while one fades out and the other fades in.
+
+### Ease the volume
+
+With Spotify, turning the music up by more than 10 points raises the volume in small steps instead of jumping.
+Turning it down happens at once, unless you switch that easing on too.
+Choose **Request rules** in the page header to find both switches.
+**Ease volume up** starts on, and **Ease volume down** starts off.
+Each saves as soon as you flip it.
+
+If you change the volume again while it still moves, it goes to the new level.
+
+The steps need the current volume from Spotify.
+On a channel that uses only YouTube, the volume always goes to the new level at once, even with both switches on.
+
+### Play Spotify through the Music Player
+
+The **Music Player** can play Spotify only when your Spotify connection already has the streaming permission and the account has Premium.
+**Connect** and **Reconnect** do not ask for that permission, so you cannot add it from the dashboard.
+Without it, play Spotify on a regular device and [capture that device in OBS](/reference/integrations/spotify#spotify-audio-in-an-obs-browser-source).
+
+If your connection has the permission:
+
+1. Start a Spotify song on another device.
+   The **Music Player** joins the device list only after a Spotify song plays.
+2. Open the device button in the **Request queue** header and choose the device whose name starts with "NomNomzBot".
+
+### Let the bot place the Music Player in OBS
+
+**Add to scene** in the setup dialog adds the browser source for you, at the right size.
+It needs the [OBS link](/reference/integrations/obs#link-obs), which lets the bot control OBS.
+[Add an overlay to a scene](/reference/overlays/set-up-overlays#add-an-overlay-to-a-scene) has the steps.
+
+## Keep useful controls close
+
+Player buttons are optional.
+They put the controls you use most often under the current song, and they stay in the panel when nothing plays.
+A press acts at once on the music or on your music account.
+
+1. In the **Now playing** panel header, choose **Add button**.
+   The **Add a player button** dialog opens.
+2. Pick one of the buttons in the list.
+   The dialog fills in a name and an icon, and shows the fields the button needs.
+3. Fill in those fields.
+   Buttons such as **Play** or **Pause** have none.
+4. Change the **Label** if you want, at most 24 characters.
+   Clear it for a button with only an icon.
+   Its name then shows when you point at it.
+5. Choose the icon button beside **Label** if you want another icon.
+6. Choose **Add button**.
+   The dialog closes and the new button shows under the song.
+
+<details>
+<summary>What to fill in for each button</summary>
+
+| Button | What to fill in |
+| --- | --- |
+| **Set Volume** | **Volume**: the fixed level, from 0 (silent) to 100 (full volume). It starts at 50. |
+| **Volume Up**, **Volume Down** | **Step**: how many points each press changes. It starts at 10. |
+| **Volume Mute/Unmute** | **Unmute volume**: the level to return to when the bot does not remember the level from before the mute. It starts at 50. |
+| **Seek** | **Position seconds**: the point to jump to, in seconds from the start of the track. It starts at 0, which restarts the song. |
+| **Set Shuffle** | **Enabled**: on or off. It starts on. |
+| **Set Repeat Mode** | **Mode**: Off, Track or Context. Context repeats the current playlist or album. It starts at Off. |
+| **Switch Playback Device** | **Device**: the device to move to. A text field shows instead when Spotify reports no device. Left empty, the button picks an open Spotify app, a computer first. |
+| **Add to Playlist**, **Remove from Playlist** | **Playlist id**: the playlist. The button does nothing without one. **Provider**: the music service the playlist is on. Left empty, the button uses the channel's active music service. |
+
+</details>
+
+<details>
+<summary>Every button and what it does</summary>
+
+| Button | What it does |
+| --- | --- |
+| **Play** | Resumes playback. |
+| **Pause** | Pauses playback. |
+| **Play/Pause** | Toggles playback: pauses when a song plays, plays when it is paused. |
+| **Now Playing** | Does the same as **Play/Pause**. |
+| **Next Song** | Skips to the next track. |
+| **Previous Song** | Goes back to the previous track. |
+| **Set Volume** | Sets playback volume to a fixed level. |
+| **Volume Up** | Raises playback volume by a step. |
+| **Volume Down** | Lowers playback volume by a step. |
+| **Volume Mute/Unmute** | Mutes the music, or brings it back to the level from before the mute. |
+| **Seek** | Jumps to a set point in the current track. |
+| **Set Shuffle** | Sets shuffle to a fixed state that you choose: on or off. |
+| **Toggle Shuffle** | Flips shuffle from its current state: on becomes off, and off becomes on. |
+| **Set Repeat Mode** | Sets repeat to Off, Track or Context. Context repeats the current playlist or album. |
+| **Cycle Repeat Mode** | Moves repeat to the next mode: Off, then Track, then Context, then Off again. |
+| **Switch Playback Device** | Moves playback to a chosen device. |
+| **Save Track** | Adds the current track to your Liked Songs. |
+| **Remove Saved Track** | Removes the current track from your Liked Songs. |
+| **Favorite Toggle** | Adds or removes the current track from your Liked Songs. |
+| **Add to Playlist** | Adds the current track to a chosen playlist. |
+| **Remove from Playlist** | Removes the current track from a chosen playlist. |
+| **Follow Artist** | Follows the current track's artist. |
+| **Unfollow Artist** | Unfollows the current track's artist. |
+
+On a YouTube song, **Save Track**, **Remove Saved Track** and **Favorite Toggle** like or unlike the video on your YouTube account.
+
+</details>
+
+### Read the state on a button
+
+Some buttons show the current state of the player, in place of the icon you picked.
+
+| Button | What it shows |
+| --- | --- |
+| **Play/Pause**, **Now Playing** | A pause icon while a song plays, and a play icon while it is paused. |
+| **Favorite Toggle** | Highlighted with a filled heart when the current song is saved. |
+| **Toggle Shuffle** | Highlighted when shuffle is on. |
+| **Cycle Repeat Mode** | Highlighted when repeat is on, with its own icon for repeating one track. |
+| **Volume Mute/Unmute** | Highlighted with a muted icon when the music is muted. |
+
+### Use, move and edit a button
+
+- Choose a button to run it.
+  When the bot refuses the press, a message names the button and says it "did not run".
+- Drag a button to move it.
+  The new order is saved at once.
+- Right-click a button to edit it.
+  The **Edit player button** dialog opens.
+  Choose **Save button** to keep the change, or **Remove button** to delete it.
+  The dialog closes and the player buttons show the change.
+
+### Buttons that need Spotify
+
+These buttons work only with Spotify:
+
+- **Previous Song**
+- **Set Shuffle** and **Toggle Shuffle**
+- **Set Repeat Mode** and **Cycle Repeat Mode**
+- **Volume Up**, **Volume Down** and **Volume Mute/Unmute**
+- **Switch Playback Device**
+
+For YouTube music, use **Set Volume** to change the volume.
+
+## Change the player's settings
+
+You do not need to change these settings to hear music.
+The **Music Player** has its own volume and mute, apart from the controls on the **Music** page.
+Find it in the list on the **Overlays** page, open it, change a value under **Settings**, and choose **Save settings**.
+[Set up overlays](/reference/overlays/set-up-overlays#change-the-settings) explains the settings panel.
+
+| Setting | Starts as | What it does |
+| --- | --- | --- |
+| **Volume (0-100)** | 100 | Sets how loud this browser source plays. For YouTube, the music volume from `!volume` or a player button works on top of it. |
+| **Mute the music on this page** | Off | Silences YouTube and Spotify in this browser source. |
+| **Play audio on this page** | On | When off, this browser source plays no YouTube and is no longer a Spotify device. |
+| **Show a status dot (setup only)** | Off | Shows a small dot in the source, to see that it loaded. Turn it off again before you stream. |
+| **Accent color** | Empty | Sets the color this overlay uses. Empty uses your theme color. |
+
+## Related pages
+
+- [Song requests](/reference/music/song-requests) shows how viewers request songs and how you set the rules.
+- [Spotify](/reference/integrations/spotify) shows how to connect Spotify.
+- [YouTube](/reference/integrations/youtube) shows how to connect YouTube.

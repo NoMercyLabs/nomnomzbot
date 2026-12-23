@@ -1,0 +1,636 @@
+---
+title: Widgets and alerts
+description: What a widget and an alert are, how to add and test them, what each widget and setting does, how to preview a change, and how to replay an alert.
+---
+
+Your channel already has an **Alerts** overlay, and it shows nothing on stream until you load it in OBS.
+Each [overlay](/reference/overlays/set-up-overlays) is a web page that OBS keeps open, and the widget is the part that draws on it.
+An alert is the card the Alerts widget draws when something happens on your channel, such as a follow or a raid.
+Other widgets show things like your chat or the song that plays now.
+
+## Set up the supplied alerts
+
+A **Moderator** or higher can copy the address for OBS.
+To send a test or change an overlay, you need to be an **Editor** or the **Broadcaster**.
+The Broadcaster can let moderators do that too, as [Who can use this page](/reference/overlays/set-up-overlays#who-can-use-this-page) explains.
+
+1. In the dashboard, open the **OBS** page and choose **Overlays in OBS**.
+2. Find **Alerts** under **Required overlays** and choose **Connect**.
+3. **Set up Alerts in OBS** opens. Choose **Copy address**.
+   In OBS, add a **Browser** source, paste the address, and set the width, height and two checkboxes as the dialog shows.
+   [OBS browser source](/reference/overlays/obs-browser-source) gives the full walkthrough.
+   Keep the source loaded while you stream, because an alert only reaches a page that is open.
+4. Open **Alerts** on the **Overlays** page, and check that **Enabled** is on at the top.
+
+Now send a test.
+If you are live, your viewers see it too.
+To keep it off your stream, use [the preview](#preview-a-change) instead.
+On the open overlay, find **Reacts to**, the list of events this overlay can show.
+Choose **Test** beside one of them, such as a follow.
+A sample card shows in OBS, and the dashboard says "Sent to this overlay".
+
+To change how the cards look, use the **Settings** of the same overlay.
+[Alerts](#alerts) explains each one.
+
+## Add another widget
+
+On **Overlays**, choose **New overlay**, then **Choose from the catalog**.
+Pick [the widget you want](#what-each-widget-does) and choose **Add overlay**.
+Then add its address to OBS, as [Add a ready-made overlay](/reference/overlays/set-up-overlays#add-a-ready-made-overlay) explains.
+
+The bot already made **Alerts**, **Bot Audio**, **Media Pop**, **Media Share**, **Music Player**, **Stage** and **TTS Caption** for you.
+You find them under **Required overlays** in the **Overlays in OBS** tab of the **OBS** page.
+
+## Test an alert
+
+A test shows on your live stream when the overlay's browser source is loaded there.
+It goes to this one overlay only, and it never changes your real totals, lists or song queue.
+You need to be an **Editor** or the **Broadcaster** to send one, unless the Broadcaster lets moderators do it.
+
+Before you test, check that the overlay is switched on and that a browser source has it open.
+The event must also be in its **Reacts to** list, because a widget only gets [the events it listens to](#what-a-widget-reacts-to).
+For a widget that shows numbers or names, read [What a test shows on each widget](#what-a-test-shows-on-each-widget) first, because a sample number can stay on screen.
+
+Open the overlay on **Overlays** and choose **Test** beside the event.
+The dashboard answers with one of these messages:
+
+| Answer | What to do |
+| --- | --- |
+| "Sent to this overlay" | Look at your stream for the sample. |
+| "Sent, but no browser source has it open" | Add the address in OBS, or load the source again. |
+| "This overlay does not react to this event" | Switch the overlay on, or pick an event it reacts to. |
+
+## Preview a change
+
+Use the preview to try a widget where your viewers cannot see it.
+It is in the code editor, which you open from the overlay, so it needs the same role as a test.
+A widget that speaks can speak aloud here, because the editor makes a real text-to-speech clip for it.
+The preview runs no other bot actions.
+
+1. Open the overlay on **Overlays** and choose **Edit code**.
+   The code editor opens, and you can leave the code itself alone.
+2. Find **Fire event:** under the **Widget preview**.
+   **Search events** finds an event by name.
+3. Choose the event's name.
+   A sample plays in the preview.
+
+To change the sample first, choose **Edit** beside the event, change the data and choose **Fire with this data**.
+Whatever you change here only reaches the preview, never your stream.
+
+[The code editor](/reference/code/code-editor#preview-an-overlay) explains the rest of the preview.
+
+## Replay an alert
+
+When an alert played while your source was not loaded, you can show it again from the **Home** page.
+You need to be a **Moderator** or higher to see the **Replay** button.
+
+A replay does not create a second real follow, subscription or redemption.
+It can run the [event response](/reference/automation/event-responses) again, which is what you set the bot to do for that event.
+When the response starts a command or a [pipeline](/reference/commands/pipelines), a saved list of steps, those steps can run again for real.
+So before you replay, check whether the response gives out currency or changes something else on your channel.
+
+1. Open **Home** and find the event in the **Happening now** panel.
+   When you are offline, the panel is called **Last stream**.
+2. Choose the **Replay** button at the end of the event's row.
+   A message counts what was sent again.
+
+| Count in the message | What it counts |
+| --- | --- |
+| chat messages | Chat lines of the event response. |
+| voice | Text-to-speech lines of the event response. |
+| overlays | Alerts the event response showed on your overlays. |
+| widgets | Saved alerts sent again to your widgets. |
+
+For an older event, choose **All events** on **Home**.
+The **Events** page opens, with every event of this stream and of the stream before it, and the same **Replay** button on each row.
+
+When someone gave many subs at once, the replay shows the gifter first and then each recipient, in the original order.
+
+## Customize an overlay you already have
+
+Open the overlay on **Overlays** and start with its **Settings**, which you change without writing code.
+When they are not enough, you can change the code of any overlay, the supplied ones too.
+
+1. Open the overlay and choose **Edit code**.
+2. Change the code and choose **Save & Compile**.
+   The editor shows "Saved and compiled. The overlay now runs this version."
+
+The address stays the same, so OBS needs no change.
+[Widgets, actions and templates](/reference/code/sdk-widgets-actions-templates) lists what the code can use.
+When the bot gets a newer version of that overlay, yours keeps your code until you [take the new version](/reference/overlays/set-up-overlays#take-a-new-system-version).
+
+To keep the original as it is, choose **Duplicate** first and change the copy, as [Copy an overlay](/reference/overlays/set-up-overlays#copy-an-overlay) explains.
+The copy starts with the same code and has its own address, which you add in OBS.
+Its **Settings** show what its own code declares with `defineSettings`, as [Settings in code](/reference/code/widget-settings) explains.
+
+## Pick a theme
+
+The theme sets the whole look of a widget.
+Pick the same one on every widget for one matching set.
+Find **Theme** under **Settings** of an overlay, in the **Appearance** group.
+
+| Theme | Look |
+| --- | --- |
+| **Sticker** | White card, bold outline. This is the default. |
+| **Ink** | Black pills, quiet. |
+| **Print** | Lime poster, halftone dots. |
+| **Classic** | Dark see-through panel. |
+
+To recolor every overlay at once, set one **Theme color for all overlays**, as [Theme color](/reference/overlays/set-up-overlays#theme-color) explains.
+To recolor one widget, set its own **Accent color**, which wins over the color for all overlays.
+
+**Bot Audio**, **Music Player**, **Media Pop** and **Emote Wall** have no **Theme** setting.
+A copy made with **Duplicate**, or a new overlay, has one only when its own code declares it.
+
+## Where an alert comes from
+
+The alert card and the bot's chat reply are two separate parts.
+The widget draws the card, and an [event response](/reference/automation/event-responses) adds a chat reply, speech or other actions for the same event.
+Changing one does not change the other, so set up both when you want both.
+
+## What each widget does
+
+Open an overlay on **Overlays** to find its settings, and choose **Save settings** after a change.
+[Change the settings](/reference/overlays/set-up-overlays#change-the-settings) explains the panel and the **Layout** group.
+A time in **ms** is in milliseconds, so 6000 is 6 seconds.
+
+Many widgets share these settings:
+
+| Setting | What it does |
+| --- | --- |
+| **Theme** | The look, as [Pick a theme](#pick-a-theme) shows. |
+| **Accent color** | The main color of this widget. **Goal Bar**, **Shoutout Clip**, **Media Pop** and **Emote Wall** do not have it. |
+| **Max height (px, 0 = unlimited)** | Cuts off everything past this height, up to 4000. It starts at 0. **Raffle**, **Event Ticker**, **Chat Box**, **SR Queue**, **Poll / Prediction**, **Emote Wall** and **Raid Recap** have it. |
+
+### Alerts
+
+Shows a card for each event, one at a time, as [How the alerts behave](#how-the-alerts-behave) explains.
+
+| Setting | What it does | Default |
+| --- | --- | --- |
+| **Alert types** | The events that get a card. For **Voice trigger**, see [Show the sticker of a voice trigger](#show-the-sticker-of-a-voice-trigger). | All except **Voice trigger** |
+| **Text template** | Your own text for the cards. Leave it blank to give each event its own text. | Blank |
+| **On-screen time (ms)** | How long a card without a sticker stays. | 6000 |
+| **Sticker on-screen time (ms)** | How long a card with a sticker stays: a voice trigger with a sticker, or a YouTube Super Sticker. | 6000 |
+| **Minimum bits** | A cheer with fewer bits gets no card. | 0 |
+| **Minimum gift count** | A gift of fewer subs gets no card. | 0 |
+| **Minimum supporter amount** | A tip, membership, merch order or charity donation below this amount gets no card. Above 0, one without an amount gets no card either. | 0 |
+
+A card has a title, and some events add a second line under it, such as the sub tier or the viewer's message.
+With your own **Text template**, one text counts for all these events, and the second line goes away.
+It can use `{user}`, `{amount}`, `{tier}`, `{months}` and `{viewers}`.
+For example, `Thank you, {user}!` fits a follow as well as a cheer.
+The card of a voice trigger never uses it, and always shows the word and its count.
+A Super Sticker card with your own text shows no sticker, so it follows **On-screen time**.
+
+#### How the alerts behave
+
+The supplied alerts show follows, subs, resubs, gift subs, cheers, raids, tips, memberships, merch orders and charity donations.
+
+- When it gets busy, up to 8 cards wait for their turn. If more arrive, the oldest waiting card is dropped.
+- Follows that wait share one card, such as "A and 3 others". Waiting subs do the same.
+- A cheer, a gift, a raid and a tip always get their own card.
+- When a moderator removes a viewer, that viewer's cards leave the screen and the queue.
+
+### Chat Box
+
+Shows your chat on stream, with emotes, badges and name colors.
+
+| Setting | What it does | Default |
+| --- | --- | --- |
+| **Font family** | The font. Leave it blank for the font of the theme. | Blank |
+| **Font size** | The text size, from 24 to 48. | 24 |
+| **Background** | The background color. Leave it blank for the color of the theme. | Blank |
+| **Background opacity** | How solid the background is, from 0.92 to 1. | 0.95 |
+| **Show timestamps** | Shows the time of each message. | Off |
+| **Max messages** | How many messages stay on screen. | 5 |
+| **Fade after (ms, 0 = never)** | Removes a message after this time. | 0 |
+| **Message flow** | Where a new message appears: **Newest at the bottom**, **Newest on top** or **Newest at the bottom (older choice)**. | **Newest at the bottom** |
+| **Chat width** | The width of the chat, from 360 to 1920 pixels. | 630 |
+| **Line width** | **Follow the theme**, **All lines equally wide** or **Fit each line to its text**. | **Follow the theme** |
+| **Show profile picture** | Shows the viewer's picture. | On |
+| **Show badges** | Shows the viewer's chat badges. | On |
+| **Show role badge** | Shows the viewer's role. | Off |
+| **Show emotes** | Shows emotes as pictures. | On |
+| **Show 7TV name colors** | Uses the name color a viewer picked on 7TV. | On |
+| **7TV paint style** | **On the name, with its glow** or **Fill the name tag**. | **On the name, with its glow** |
+| **Hide command messages** | Leaves out commands that viewers type, such as `!sr`. | On |
+| **Hide bot messages** | Leaves out messages from bots. | On |
+
+### Goal Bar
+
+Fills up toward your follower, sub or bits goal.
+For followers and subs, a goal that is active on Twitch sets both the current number and the target.
+Your own **Target** counts when there is no such goal.
+
+| Setting | What it does | Default |
+| --- | --- | --- |
+| **Metric** | **Followers**, **Subscribers** or **Bits**. | **Followers** |
+| **Target** | The number that fills the bar. | 100 |
+| **Starting value** | The number where the bar is empty. | 0 |
+| **Goal start date** | A bits goal counts the cheers from this date, such as `2026-10-01`. A bits goal needs it to keep its total. | Blank |
+| **Reset cadence label** | A short text beside the bar, such as `this month`. | Blank |
+| **Colors** | Your own colors for `bar`, `track` and `text`, such as `{"bar":"#ff4f8b"}`. | Theme colors |
+| **Labels** | Your own title, such as `{"title":"Road to 500"}`. | "Follower Goal", "Sub Goal" or "Bits Goal" |
+
+### Labels
+
+Shows one live number or name.
+Until there is a value, it shows a dash.
+Add the widget again for each extra label you want.
+
+| Setting | What it does | Default |
+| --- | --- | --- |
+| **Stat** | **Latest follower**, **Follower count**, **Latest subscriber**, **Subscriber count**, **YouTube member count**, **YouTube subscriber count** or **Top cheerer**. | **Latest follower** |
+| **Format string** | The text around the value. With `Newest: {value}`, viewers see "Newest: Sam". | Blank |
+
+**Top cheerer** counts the bits of this stream.
+
+### Event Ticker
+
+Moves your latest follows, subs, cheers and other events across the screen in a loop.
+The last events come back after the source reloads.
+
+| Setting | What it does | Default |
+| --- | --- | --- |
+| **Event types** | The events that join the ticker. | Follows, subs, cheers, raids and supporter events |
+| **Scroll speed** | The speed in pixels per second. | 60 |
+| **Items kept** | How many events stay in the loop, from 1 to 50. | 20 |
+| **Full width** | Uses the whole width of the source. | On |
+| **Width (px)** | The width when **Full width** is off, from 100 to 3840. | 800 |
+
+### Recent Followers
+
+Lists your newest followers.
+Before your first one, it says "Nobody yet. Be the first."
+
+| Setting | What it does | Default |
+| --- | --- | --- |
+| **Followers shown** | How many names it lists, from 1 to 50. | 5 |
+| **Title** | The heading above the list. | The widget's own heading |
+
+### Top Cheerers
+
+Lists the viewers who cheered the most bits.
+Before the first cheer, it says "No bits yet. Your move."
+
+| Setting | What it does | Default |
+| --- | --- | --- |
+| **Cheerers shown** | How many names it lists, from 1 to 50. | 5 |
+| **Title** | The heading above the list. | The widget's own heading |
+| **Cheers counted** | **This stream** or **Since the last reset**. | **This stream** |
+| **Last reset** | The date **Since the last reset** counts from. Leave it empty to count all cheers. | Empty |
+
+### Sub Train
+
+Counts the subs of the last few minutes.
+It leaves by itself when all of them are older than that.
+
+| Setting | What it does | Default |
+| --- | --- | --- |
+| **Window (ms)** | How long a sub counts, so 300000 is 5 minutes. | 300000 |
+
+### Redemption Alert
+
+Shows who redeemed which channel point reward.
+When one reward is redeemed more often while its card waits, those redemptions share the card.
+
+| Setting | What it does | Default |
+| --- | --- | --- |
+| **Reward filter** | The rewards that get a card, by title or id, such as `["Hydrate"]`. Leave it empty for all rewards. | Empty |
+| **Text template** | The text of the card. It can use `{user}`, `{reward}`, `{cost}` and `{input}`, which is what the viewer typed. | `{user} redeemed {reward}!` |
+| **On-screen time (ms)** | How long a card stays. | 6000 |
+| **Alert sound** | One of your [sounds](/reference/audio/sounds). Leave it blank for no sound. | Blank |
+
+The sound plays through **Bot Audio**, so load that overlay in OBS too.
+
+### Now Playing
+
+Shows the song that plays now, and who requested it.
+It hides while nothing plays, and a long title scrolls.
+[Music player](/reference/music/music-player) explains how to play music through the bot.
+
+| Setting | What it does | Default |
+| --- | --- | --- |
+| **Layout** | **Pill** or **Card**. | **Pill** |
+| **Show album art** | Shows the cover. | On |
+| **Show progress bar** | Shows how far the song is. | On |
+| **Provider filter** | Shows songs of one music service only, such as `spotify`. Leave it blank for any. | Blank |
+
+### SR Queue
+
+Shows the next [song requests](/reference/music/song-requests) under "Up Next".
+It hides while the queue is empty.
+
+| Setting | What it does | Default |
+| --- | --- | --- |
+| **Items shown** | How many songs it lists, from 1 to 50. | 5 |
+| **Show the place in line (#1)** | Shows the place of each song. | On |
+| **Show the request code** | Shows the code a viewer can use in a command such as `!wrongsong`. | On |
+| **Show requester** | Shows who asked for the song. | On |
+| **Show duration** | Shows how long the song is. | On |
+
+### Poll / Prediction
+
+Shows the votes of a running [poll or prediction](/reference/economy/polls-and-predictions).
+The result stays for 8 seconds, then the widget leaves.
+
+| Setting | What it does | Default |
+| --- | --- | --- |
+| **Colors** | Your own colors for `bar` and `track`, such as `{"bar":"#ff4f8b"}`. | Theme colors |
+
+### Countdown / Timer
+
+Counts down to a moment, or for a length of time.
+Set a target time or a duration, because without one the widget shows nothing.
+When you set both, the target time wins.
+
+| Setting | What it does | Default |
+| --- | --- | --- |
+| **Target time** | The moment it counts down to. | Blank |
+| **Duration (ms)** | How long it counts, so 300000 is 5 minutes. It starts again each time the source loads. | 0 |
+| **Label** | The text with the time. | "Starting soon" |
+| **On-complete text** | The text at the end. Leave it blank to show "00:00". | Blank |
+
+### Drop Game
+
+Shows the game where chatters type `!drop` and try to land on the target.
+[Play the drop game](/reference/economy/leaderboards-and-games#play-the-drop-game) explains the game itself.
+
+| Setting | What it does | Default |
+| --- | --- | --- |
+| **Game type** | **Coding Garden** drops seeds that grow into seedlings. **PixelPlush** drops parachutes. A change during a round counts from the next round. | **PixelPlush** |
+| **Hide after (ms)** | How long the result stays. | 12000 |
+| **Coding Garden theme** | The pictures of the Coding Garden game: **Parachute** or **Coding Garden**. | **Coding Garden** |
+| **Theme pack** | The pictures of the PixelPlush game: **Parachute** or **Coding Garden**. | **Parachute** |
+
+### Raffle
+
+Shows who joined the [raffle](/reference/economy/leaderboards-and-games#run-a-raffle), the pot, the chance to win, and the winner.
+While viewers can join, it tells them to type `!raffle` with an amount.
+
+| Setting | What it does | Default |
+| --- | --- | --- |
+| **Hide after (ms)** | How long the winner stays. | 12000 |
+
+### Media Share
+
+Plays the clips and videos that viewers sent in and you approved, as [Media share](/reference/audio/media-share) explains.
+
+| Setting | What it does | Default |
+| --- | --- | --- |
+| **Show title** | Shows the title of the video. | On |
+
+### Shoutout Clip
+
+Plays a random clip of the channel you shout out with `!soclip`, as [Shoutouts](/reference/moderation/shoutouts) explains.
+
+| Setting | What it does | Default |
+| --- | --- | --- |
+| **Clip volume (%)** | The loudness of the clip. 0 is silent. | 100 |
+| **Show the clip title** | Shows the title of the clip. | On |
+| **Show who made the clip** | Shows the name of the clip's maker. | On |
+| **Text before the clipper name** | The words before that name. | "Clipped by" |
+
+### Media Pop
+
+Shows the pictures, GIFs and clips that the bot puts on stream.
+Its settings are **Width (px)**, **Height (px)**, **Fit** and **Animation**.
+[Media pop](/reference/overlays/media-pop#change-the-widget-s-defaults) explains them.
+
+### Bot Audio
+
+Plays your [sound clips](/reference/audio/sounds).
+It shows nothing on screen.
+
+| Setting | What it does | Default |
+| --- | --- | --- |
+| **Show a speaking dot (setup only)** | Shows a dot, so you can check the source while you set it up. | Off |
+
+### Music Player
+
+Plays your Spotify and YouTube music in OBS.
+It shows nothing on screen.
+
+| Setting | What it does | Default |
+| --- | --- | --- |
+| **Volume (0-100)** | The loudness of the music. | 100 |
+| **Mute the music on this page** | Silences the music in this source. | Off |
+| **Show a status dot (setup only)** | Shows a dot, so you can check the source while you set it up. | Off |
+| **Play audio on this page** | Lets this source play the music. | On |
+
+### TTS Caption
+
+Speaks [text-to-speech](/reference/audio/text-to-speech) messages on stream and shows their text.
+
+| Setting | What it does | Default |
+| --- | --- | --- |
+| **Show caption text** | Shows the spoken words. With this off, the box still shows the speaker's name and a moving wave. | On |
+| **Show voice label** | Shows the name of the voice. | Off |
+
+### Stage
+
+Plays effects over the whole screen: confetti, a shake, a flash, or a text or emoji that runs across.
+A flash stays soft and never comes more than once a second, because fast flashes can harm a viewer.
+A shake moves the effects on this overlay, not your game or camera.
+
+| Setting | What it does | Default |
+| --- | --- | --- |
+| **Default intensity** | The strength of an effect that does not set its own, from 1 to 10. | 5 |
+
+### Emote Wall
+
+Lets the emotes from chat move across the screen.
+
+| Setting | What it does | Default |
+| --- | --- | --- |
+| **Density** | The most emotes on screen at once, from 1 to 100. | 30 |
+| **Emote size (px)** | The size of an emote, from 8 to 128. | 48 |
+| **Animation** | **Float up**, **Rain down**, **Pop up**, **Burst from the middle**, **Bounce** or **Wave across**. | **Float up** |
+| **Emote providers** | **Twitch**, **BetterTTV**, **FrankerFaceZ** and **7TV**. With none chosen, it shows emotes from all four. | None chosen |
+
+### Socials
+
+Shows your social accounts, one after the other.
+
+| Setting | What it does | Default |
+| --- | --- | --- |
+| **Handles** | Your accounts, such as `[{"label":"Twitter","handle":"@you"}]`. An account with a blank handle is left out. | Empty |
+| **Rotate interval (ms)** | How long each account stays, at least 1500. | 8000 |
+
+### Raid Recap
+
+Shows the end credits of your stream.
+They start by themselves when you raid out, as long as the overlay is on and open in OBS.
+
+| Setting | What it does | Default |
+| --- | --- | --- |
+| **Layout** | **Credits** rolls a list up the screen. **Cards** shows a grid of cards. | **Credits** |
+| **Show time (seconds)** | How long the recap stays, from 1 to 600. | 60 |
+| **Roll time (seconds)** | How long the credits take to roll by one time, from 10 to 300. | 40 |
+| **Roll the credits** | Turn it off to hold the top of the list still. | On |
+| **Color by day** | Gives each day of the month its own color. | Off |
+| **Time zone** | A name such as `Europe/Amsterdam`. Leave it empty to use the time zone of the computer that runs OBS. | Empty |
+| **Show subscriptions**, **Show raids**, **Show top chatters**, **Show song requesters**, **Show bits**, **Show new followers**, **Show redemptions**, **Show top commands** | Each one shows or hides that part. | On |
+| **Stream numbers to read** | The numbers the recap asks for. With none chosen, it asks for all of them. | All |
+| **Texts** | Your own words for the recap, such as `{"title":"Thanks for watching"}`. | The widget's own words |
+
+<details>
+<summary>The choices of Stream numbers to read</summary>
+
+**Time live**, **Peak viewers**, **New followers**, **New follower names**, **Subscription counts**, **Gifters**, **Self subscribers**, **Bits**, **Raids in**, **Redemptions**, **Song requesters**, **Chat activity**, **Top chatters** and **Commands run**.
+
+</details>
+
+### Custom Data
+
+Shows a live value you send to the bot, such as your heart rate.
+Until the first value arrives, it shows a dash.
+First make a feed with the **Event name** `heartrate`, as [Bring in outside data](/reference/integrations/webhooks-and-event-feeds#bring-in-outside-data) explains.
+
+| Setting | What it does | Default |
+| --- | --- | --- |
+| **Source** | The **Event name** of the feed. | `heartrate` |
+| **Field** | The value to show. When the feed has no field with this name, the widget shows its first field. | `bpm` |
+| **Render as** | **Number**, **Gauge** or **Text**. | **Number** |
+| **Label** | The text with the value. | Blank |
+| **Gauge minimum**, **Gauge maximum** | The two ends of the gauge. | 0 and 200 |
+
+For a feed with another **Event name**, such as `steps`, choose **Edit code** and add `NomNomz.on('custom.steps', () => {});` to the script part.
+Choose **Save & Compile**, then type `steps` in **Source**.
+
+### Lucky Feather
+
+Shows who holds the Lucky Feather, and announces every steal.
+The widget only shows the game, so you also need a [script](/reference/code/scripts) that tells it who took the feather.
+
+To bring the holder back after the source reloads, the script must also [store the holder](/reference/code/sdk-data-and-storage#store-a-value) under the key `feather.holder`.
+Store it as JSON text with at least an `id` and a `displayName`, such as `{"id":"12345","displayName":"Sam"}`.
+Delete the key when nobody holds the feather anymore.
+
+| Setting | What it does | Default |
+| --- | --- | --- |
+| **Text while nobody holds it** | The text while the feather is free. | "The feather is hidden…" |
+| **Steal banner text** | The text of a steal, with `{thief}` and `{victim}`. | `{thief} stole the Feather from {victim}!` |
+| **Banner time (ms)** | How long the banner stays. | 5000 |
+
+## What a widget reacts to
+
+A widget only gets the events it listens to.
+You see them under **Reacts to** of an open overlay.
+
+In your own code, a line such as `NomNomz.on('follow', showFollow)` makes the widget listen to that event.
+The bot finds the event name when you choose **Save & Compile**, so write the name in full inside the quotes.
+
+The badge under an overlay's name sums up what it reacts to.
+When more than one fits, you see the first one in this table.
+
+| Badge | The widget listens to |
+| --- | --- |
+| **TTS speaker** | Text-to-speech lines. |
+| **Chat box** | Chat messages. |
+| **Now playing** | The song that plays now. |
+| **Alerts** | Any of follows, subs, resubs, gifts or cheers. |
+| **Reward** | Channel point redemptions. |
+| **Game** | Chat games. |
+| **Feather** | Events listed under **Reacts to** as `feather show`, `feather steal` or `feather event`. |
+| **Hype train** | Hype trains. |
+| **Leaderboard** | A leaderboard that is shown. |
+| **Poll** | Polls and predictions. |
+| **Raid** | A raid recap that is shown. |
+| **Song queue** | The song request queue. |
+
+A badge does not name every event.
+The supplied **Alerts** overlay also reacts to raids, tips, memberships, merch orders and charity donations, and its **Reacts to** list shows them.
+
+A widget that fits none of them has no badge.
+The goal bar, the labels and the event ticker listen to follows and subs too, so they also have the **Alerts** badge.
+
+## Show the sticker of a voice trigger
+
+[Voice triggers](/reference/audio/voice-triggers#show-the-sticker-on-your-stream) can show a sticker each time you say a word.
+**Alerts** needs one extra line in its code for that:
+
+1. Open **Alerts** and choose **Edit code**.
+2. Add this line at the end of the script part, before `</script>`:
+
+   ```ts
+   NomNomz.on('voice_trigger', () => {});
+   ```
+
+3. Choose **Save & Compile**.
+   The voice trigger now shows under **Reacts to**.
+4. Under **Settings**, tick **Voice trigger** in **Alert types** and choose **Save settings**.
+
+The next time the word counts, its card shows on your stream with the sticker.
+
+To keep the original **Alerts** as it is, choose **Duplicate** first and do the same steps on the copy.
+Then put the address of the copy in place of the address of **Alerts** in OBS, because with both loaded every follow and sub shows twice.
+
+## What a test shows on each widget
+
+Most of these widgets show a test briefly or not at all, so that it does not mix with your real numbers and names.
+A follower count is the exception: its sample number stays on screen.
+
+| Widget | What a test shows |
+| --- | --- |
+| **Event Ticker** | The test event moves across the screen one time. |
+| **Sub Train** | A test train for 10 seconds. |
+| **Labels** with **Latest follower** or **Latest subscriber** | The test name for 8 seconds. |
+| **Labels** with **Follower count** | 72 for `goal` and 1234 for `count`. The number stays. Other events show nothing. |
+| **Labels** with any other choice | Nothing. |
+| **Goal Bar** with **Followers** | 72 of 100 for `goal`. The numbers stay. Other events show nothing. |
+| **Goal Bar** with **Subscribers** or **Bits** | Nothing. |
+| **Now Playing**, **SR Queue**, **Poll / Prediction** | The sample for 8 seconds. Then the real song, queue or poll returns. |
+| **Recent Followers**, **Top Cheerers** | Nothing. |
+
+To remove a sample number that stays, refresh the browser source in OBS.
+
+## Troubleshooting
+
+::Troubleshooting
+
+**The editor shows "The test events could not be loaded, so nothing can be fired. Close the editor and open it again."**
+The samples for the preview did not load.
+Close the editor and open it again.
+
+::
+
+::Troubleshooting
+
+**Raffle shows an empty pot or no winner in the preview.**
+The preview fires the samples of the **Drop Game** here, because both games use the same event names.
+To see a raffle with tickets and a winner, open **Raffle** on **Overlays** and choose **Test** beside `game lobby`, then beside `game resolved`.
+That test shows in OBS, so your viewers see it when you are live.
+
+::
+
+::Troubleshooting
+
+**A replay shows "Nothing to replay for this event."**
+The bot has no saved copy of this event and no saved alert for it.
+
+::
+
+::Troubleshooting
+
+**A replay shows "Found the event, but there was nothing to show again: no response is set up for it and no alert was saved."**
+The event has no response and no saved alert.
+Set up an [event response](/reference/automation/event-responses) if you want a reply to this kind of event.
+
+::
+
+::Troubleshooting
+
+**A replay shows "Could not replay this event."**
+The replay stopped on an error, and part of it can already be out.
+Check your chat and your stream before you choose **Replay** again.
+
+::
+
+## Related pages
+
+- [Set up overlays](/reference/overlays/set-up-overlays)
+- [OBS browser source](/reference/overlays/obs-browser-source)
+- [Event responses](/reference/automation/event-responses)
+- [Widgets, actions and templates](/reference/code/sdk-widgets-actions-templates)

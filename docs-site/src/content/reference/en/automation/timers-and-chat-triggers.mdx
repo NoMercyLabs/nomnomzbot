@@ -1,0 +1,426 @@
+---
+title: Timers and chat triggers
+description: Make a timer that posts on a schedule and a chat trigger that answers a phrase, and set when each fires.
+---
+
+Timers and chat triggers share one page: **Triggers and timers** in the sidebar.
+Both are switched on the moment you create them.
+A timer posts only while your channel is live, and its first post of a stream comes one full wait after you go live.
+When the stream ends it goes quiet, and it starts again with your next stream.
+A chat trigger answers from the next matching chat line on.
+
+| Tab | What it holds |
+| --- | --- |
+| **Timers** | Lines the bot posts on a schedule. |
+| **Chat triggers** | Replies to words in ordinary chat lines. |
+
+Both can send a line or run a command, an action or a [pipeline](/reference/commands/pipelines).
+Start with a plain line; you can change what it does later.
+
+A chat trigger is not a command.
+A command starts with the prefix, such as `!hello`, and is made on [Create a command](/reference/commands/create-a-command).
+
+## Who can use this page
+
+A **Moderator**, **Lead moderator**, **Editor** or **Broadcaster** may open the page and change timers and chat triggers.
+A moderator meets some [limits with pipelines and scripts](#pipelines-and-scripts-for-moderators).
+A **VIP** can only [view the lists](#what-a-vip-sees), and only when the **Broadcaster** allows it.
+
+## Make a timer
+
+A good first timer is a reminder that rotates through two messages:
+
+```text
+Take a moment to stretch and get some water.
+New here? You are welcome to join the conversation or just watch.
+```
+
+The bot posts one line each time the timer fires, then moves to the next.
+
+The new timer is on straight away.
+If you are live and the stream has already run longer than **Minutes between posts**, the first line goes out within about 30 seconds.
+
+1. Open **Triggers and timers** in the sidebar, then the **Timers** tab.
+2. Choose **New timer**.
+   The **New timer** dialog opens.
+3. Type a **Name**, for example `Break reminder`.
+   Each timer needs its own name.
+4. Under **Reaction**, keep **Text**.
+5. Type your lines in **Messages**, one on each line.
+6. Under **Send the reply to**, keep **Twitch chat**.
+   A line can also go to [your overlay](#set-how-a-line-looks-on-the-overlay).
+7. Set **Minutes between posts**.
+   The default is 30 minutes.
+8. Leave **Only in these categories** empty to post in every category, or [pick categories](#post-only-in-some-categories).
+9. Choose **Create timer**.
+   The dialog closes and the new timer shows in the list, switched on.
+
+When its time comes during your stream, the first line appears in your chat, however quiet chat is.
+To make the timer wait for chat to talk first, set **Chat lines needed** when you [edit the timer](#edit-a-timer).
+
+### Choose what a timer does
+
+**Text** is one of four choices under **Reaction**:
+
+| **Reaction** | What you fill in |
+| --- | --- |
+| **Text** | **Messages**: one message per line, posted in turn. Blank lines are dropped. |
+| **Random reply** | A list of lines, opened with **Edit replies**. The bot picks one each time. |
+| **Code script** | **Script**: a script from the [Scripts](/reference/code/scripts) page. Turn on Custom Code first. |
+| **Actions** | A command, a [pipeline](/reference/commands/pipelines) or an action to run. **Add actions instead** lets you pick a first step, and the bot makes a new pipeline from it. |
+
+Custom Code is off for a new channel, and nobody can pick a script here until you [turn on Custom Code](/reference/code/scripts#turn-on-custom-code) in **Features**.
+Pipelines and scripts run as the streamer, so by default only an **Editor** or the **Broadcaster** can pick a script or make a pipeline.
+
+A message can hold template helpers, such as `{channel}`, which the bot replaces with the real value.
+No viewer sets off a timer, so a helper that needs one, such as `{user}`, is refused when you save.
+The helpers are explained on [Variables and templates](/reference/commands/variables-and-templates).
+
+### Post only in some categories
+
+**Only in these categories** limits a timer to the Twitch categories you pick, for example a rules reminder for one game.
+It is in the **New timer** dialog and in the editor.
+While it is empty, it shows "Every category".
+
+1. Type part of the category's name in the search field.
+2. Choose the category in the results.
+   It joins the list on the timer.
+3. Repeat for each category you want.
+   The button beside a category removes it.
+
+The timer posts while your stream is in one of the picked categories.
+In any other category it waits.
+If its time has passed when you switch to a picked category, it posts at the next check.
+
+## When a timer posts
+
+Timers run only while your channel is live.
+While you are offline, the bot posts nothing.
+
+While you are live, the bot checks its timers about every 30 seconds.
+A timer posts when all of these are true:
+
+- **Minutes between posts** have passed since its last post, and since your stream went live.
+- Chat has at least **Chat lines needed** new lines since its last post.
+- Your stream is in one of the timer's categories, when it has any.
+
+A new timer has **Chat lines needed** at 0, so it posts on time alone.
+
+A timer with several messages posts them in turn, one per post.
+After the last message, it starts again at the first.
+
+A timer set to run a command, a pipeline or an action runs it each time instead of posting a line.
+The run gets the timer's name as `{timer.name}`.
+
+### Chat lines from before the stream
+
+Going live starts the time count again, but not the chat count.
+Lines sent since the last post still count toward **Chat lines needed**, including lines sent while you were offline.
+
+### When a post or a run fails
+
+When a line cannot be delivered, the timer tries the same line again at the next check.
+A run that is skipped or fails still counts as a post, so the timer waits a full **Minutes between posts** before the next one.
+
+## Edit a timer
+
+Choose a timer in the list to open it in the editor.
+The list shows each timer's name and how often it posts, such as "Every 30 minutes" with the message count, or "Once".
+
+- The switch on a timer's row turns it on or off without opening it.
+- **Search timers** narrows the list. When nothing fits, it shows "No timer matches your search."
+- The sort buttons put the list in order: **A to Z**, **Last run** or **Newest**. The arrow button beside them turns the order around.
+
+| Field | What it does |
+| --- | --- |
+| **Enabled** | Switches the timer on or off at once. A timer that is off stays in the list, marked **Off**, and posts nothing. |
+| **Name** | The timer's name in the list. |
+| **Reaction** | The messages, or what the timer runs. |
+| **Send the reply to** | Where a **Text** line appears: **Twitch chat**, **Chat overlay**, **Both** or **Nowhere**. See [Set how a line looks on the overlay](#set-how-a-line-looks-on-the-overlay). |
+| **Minutes between posts** | A whole number from 1 to 1440. |
+| **Chat lines needed** | A whole number from 0 to 10000. |
+| **Post once** | The timer posts one time and then switches itself off. |
+| **Read it aloud** | Also speaks the timer's lines on your stream. See [Read timer lines aloud](#read-timer-lines-aloud). |
+| **Only in these categories** | See [Post only in some categories](#post-only-in-some-categories). |
+
+Before you change a **Text** timer to **Random reply**, **Code script** or **Actions**, copy its messages if you want them back later.
+Saving any of those three choices removes them from the timer.
+
+The footer counts your unsaved changes.
+Choose **Save changes** to keep them, or **Discard** to go back to the saved timer.
+After a save, the count goes away and the list shows the new values.
+
+### Set how a line looks on the overlay
+
+**Chat overlay** and **Both** need a chat overlay open in OBS; [Set up overlays](/reference/overlays/set-up-overlays) shows how to add one.
+When you pick either of them for a timer or a chat trigger, you can also set how the line looks on stream.
+Open **Look** below the choice to find the last three settings:
+
+| Setting | What it does |
+| --- | --- |
+| **HTML** | Shows markup such as `<b>bold</b>` from your line. The bot removes unsafe markup first. |
+| **Highlight**, under **Look** | Colors the left edge and the background of the line. The default adds no color. |
+| **Size**, under **Look** | **Normal** or **Large**. |
+| **Show time**, under **Look** | How long the line stays, up to 2:00. At 0:00, the overlay uses its own time. |
+
+With **Both** and **HTML** on, a random helper can show a different value in chat than on the overlay.
+[Where a reply goes](/reference/commands/variables-and-templates#where-a-reply-goes) explains why.
+
+### Read timer lines aloud
+
+Set up [text to speech](/reference/audio/text-to-speech#hear-your-first-spoken-reply) first, and turn its **Skip bot messages** rule off, because a timer's line is a bot message.
+Then switch on **Read it aloud** in the timer and save.
+
+With **Text**, the bot speaks each line after it reaches Twitch chat.
+A line sent only to **Chat overlay**, or **Nowhere**, is not spoken.
+
+When the timer runs a pipeline, the bot speaks the chat text of each **Send message** and **Send reply** step.
+If the pipeline has its own **Read aloud (TTS)** step, only that step speaks.
+
+The switch does nothing for **Random reply**, for **Code script**, or for a timer that runs a command or a single action.
+A command follows its own **Read it aloud** switch instead.
+
+### Pause a timer from Home
+
+**Open timers** in the quick actions on Home lists your timers with **Pause** and **Resume**.
+**Pause** is the same as switching **Enabled** off, and **Resume** switches it on again.
+
+### Test a timer or trigger that runs a pipeline
+
+When a saved timer or chat trigger runs a pipeline, its editor has a **Test run** button.
+By default only an **Editor** or the **Broadcaster** sees it.
+It runs the saved pipeline with sample values and shows "What the bot would say" and the steps.
+Nothing is sent, played or paid out.
+To test with your own values, use the [dry run](/reference/commands/pipelines#check-it-with-a-dry-run) in the pipeline editor.
+
+### Copy a timer
+
+**Duplicate** makes a copy with "copy" added to the name, such as `Break reminder copy`.
+The copy is switched off and opens in the editor.
+It copies the saved timer, so save your changes first if you want them in the copy.
+Switch **Enabled** on when the copy is ready.
+
+## Delete a timer
+
+1. Open the timer and choose **Delete**.
+   A box asks "Delete *name*?"
+2. Choose **Delete timer**.
+
+The timer is removed for good and stops posting.
+The editor closes and shows "Pick a timer to edit it."
+
+## Make a chat trigger
+
+A good first trigger answers a greeting.
+Set **Words to watch for** to `good morning` and **Reply** to `Good morning! Settle in and enjoy the stream.`
+A message such as `good morning everyone` sets it off too.
+
+The new trigger is on straight away, for everyone in chat.
+
+1. Open **Triggers and timers** in the sidebar, then the **Chat triggers** tab.
+2. Choose **New trigger**.
+   The **New chat trigger** dialog opens.
+3. Type the **Words to watch for**, up to 200 characters.
+4. Under **Reaction**, keep **Text**.
+   **Random reply**, **Code script** and **Actions** work as they do for [a timer](#choose-what-a-timer-does).
+5. Type the **Reply**, the line the bot sends, up to 500 characters.
+   It may hold helpers from [Variables and templates](/reference/commands/variables-and-templates).
+6. Under **Send the reply to**, keep **Twitch chat**.
+   A reply can also go to [your overlay](#set-how-a-line-looks-on-the-overlay).
+7. Choose **Create trigger**.
+   The dialog closes and the new trigger shows in the list, switched on.
+8. Type the words in your chat.
+   The bot answers.
+
+A new trigger starts with these settings, which you change in the editor:
+
+| Setting | Starts at |
+| --- | --- |
+| **How chat must match** | **Contains the words** |
+| **Match capital letters** | Off |
+| **Seconds between replies** | 30 |
+| **Who can set it off** | **Everyone** |
+
+## How chat must match
+
+**How chat must match** decides how the words compare to a chat line.
+
+| Choice | The trigger fires when the chat line |
+| --- | --- |
+| **Contains the words** | Holds the words anywhere, even inside a longer word. |
+| **Is exactly the words** | Is the words and nothing else. |
+| **Starts with the words** | Begins with the words. |
+| **Matches a pattern** | Matches a regular expression, a pattern language for text. |
+
+With **Contains the words**, the words `hi` also match `this`.
+Use **Is exactly the words** or **Matches a pattern** when that is too wide.
+
+**Match capital letters** off means `Hello` and `hello` are the same.
+A pattern that does not work as a regular expression is refused when you save.
+
+## When a chat trigger fires
+
+The bot checks chat triggers only on ordinary chat lines.
+These lines never set one off:
+
+- A line that starts with the command prefix, or that runs a command.
+- A line that is exactly a soundboard word, even when the sound does not play.
+- A line that is only an option number while a chat poll is open. It is a vote.
+- A line from a viewer the bot has muted or shadowbanned.
+- A line your chat filter removes.
+- A line Twitch holds for review, until a moderator approves it.
+
+One chat line sets off one chat trigger at most.
+The bot looks for the first trigger whose words match and whose **Who can set it off** the viewer reaches.
+A trigger the viewer's role does not reach is passed over, and the next matching trigger can answer.
+
+**Who can set it off** is the lowest role that may fire the trigger.
+The choices are **Everyone**, **Twitch subscribers**, **VIPs**, **Artists**, **Moderators**, **Lead moderators**, **Editors** and **Broadcaster**.
+The roles are explained on [Permissions](/reference/settings/permissions).
+
+**Seconds between replies** is one wait for the whole chat, not one per viewer.
+After the trigger answers, it stays quiet for that many seconds.
+A line that matches it during the wait gets no answer from any trigger.
+The broadcaster and moderators do not have to wait.
+
+## Edit a chat trigger
+
+Choose a trigger in the list to open it in the editor.
+The list shows each trigger's words and its match choice.
+
+- The switch on a trigger's row turns it on or off without opening it.
+- **Search chat triggers** narrows the list. When nothing fits, it shows "No trigger matches your search."
+- The sort buttons put the list in order: **A to Z**, **Last edited** or **Newest**.
+
+| Field | What it does |
+| --- | --- |
+| **Enabled** | Switches the trigger on or off at once. A trigger that is off stays in the list, marked **Off**, and answers nothing. |
+| **Words to watch for** | The words the bot looks for. |
+| **How chat must match** | See [How chat must match](#how-chat-must-match). |
+| **Match capital letters** | Makes `Hello` and `hello` different. |
+| **Reaction** | **Text** sends the **Reply**, up to 500 characters. The other choices run something instead. |
+| **Send the reply to** | Where the **Text** reply appears: **Twitch chat**, **Chat overlay**, **Both** or **Nowhere**. See [Set how a line looks on the overlay](#set-how-a-line-looks-on-the-overlay). |
+| **Seconds between replies** | The wait before the trigger answers again, from 0 to 86400 seconds, one day. |
+| **Who can set it off** | The lowest role that may fire it. |
+
+Choose **Save changes** to keep your edits, or **Discard** to go back.
+After a save, the unsaved count goes away and the list shows the new words.
+
+**Duplicate** adds a copy to the list, switched off.
+The copy watches for the same words with "copy" added, such as `good morning copy`.
+Open it, change **Words to watch for**, save, and switch **Enabled** on.
+
+## Delete a chat trigger
+
+1. Open the trigger and choose **Delete**.
+   A box asks "Delete *words*?"
+2. Choose **Delete trigger**.
+
+The trigger is removed for good and stops answering.
+The editor closes and shows "Pick a trigger to edit it."
+
+## Pipelines and scripts for moderators
+
+Until the broadcaster opens them, a **Moderator** or **Lead moderator** meets these limits on both tabs:
+
+- **Actions** runs a command, action or pipeline that exists, but **Create a new pipeline** and the steps under **Add actions instead** do not work.
+- **Code script** shows "The scripts could not load" in place of the script list, even when Custom Code is on.
+- **Test run** is not shown.
+
+The broadcaster can lower changing pipelines and changing scripts to **Moderator**, each on its own, in the steps on [Permissions](/reference/settings/permissions#set-the-lowest-role-for-an-action).
+
+## What a VIP sees
+
+The **Broadcaster** may let a **VIP** open each tab.
+A VIP opens the page only when the timers view is opened to VIPs.
+To show the **Chat triggers** tab to a VIP, open both the timers view and the chat triggers view to VIPs.
+
+1. Go to the **Permissions** settings page and open the **Actions** tab.
+2. Use **Search actions** to find **See timers** or **See chat triggers**.
+3. Choose **VIP** in the action's picker.
+   Both actions start at **Moderator**.
+
+The steps are explained on [Permissions](/reference/settings/permissions#set-the-lowest-role-for-an-action).
+
+A VIP then sees the list only, and the editor does not open.
+For a VIP, the **New timer** and **New trigger** buttons show "You can view this, but your role cannot change it."
+
+## Troubleshooting
+
+::Troubleshooting
+
+**A timer never posts.**
+Check these, in order:
+
+1. **Enabled**. A timer marked **Off** posts nothing, and **Post once** switches it off after one post.
+2. Your stream. A timer posts only while the channel is live, and the first post comes one **Minutes between posts** after you go live.
+3. **Only in these categories**. A timer with categories waits while your stream is in another one.
+4. **Chat lines needed**. A quiet chat holds the timer until enough new lines arrive.
+5. **Minutes between posts**. A post can come up to 30 seconds later than the number you set.
+6. The pipeline. A timer that runs a pipeline does nothing while that pipeline is switched off.
+
+**A chat trigger does not answer.**
+Check these, in order:
+
+1. **Enabled**. A trigger marked **Off** answers nothing.
+2. The words. After **Duplicate**, the copy still has "copy" in its words.
+3. The chat line. [Some lines](#when-a-chat-trigger-fires) never set off a trigger, such as a command or a soundboard word.
+4. **Who can set it off**. The viewer's role must be at least the role chosen.
+5. **Seconds between replies**. The trigger stays quiet after an answer.
+6. Another trigger. One line gets one answer, so a second trigger with matching words may have taken it.
+
+::
+
+### The dialog does not create the timer or trigger
+
+The dialog stays open and shows the reason in red:
+
+| Problem | What the dialog shows |
+| --- | --- |
+| Timer with no name | "Give the timer a name." |
+| Timer on **Text** with no message | "Write at least one message." |
+| Timer minutes outside the limits | "Use a whole number from 1 to 1440 minutes." |
+| Trigger with no words | "Give the trigger some words to watch for." |
+| Trigger on **Text** with no reply | "Write the reply." |
+| **Random reply** with no line | "Add at least one reply line to the random reply." |
+| **Code script** with no script | "Choose the script this runs." |
+| Timer on **Actions** with nothing picked | "Pick the command, action or pipeline the timer runs." |
+| Trigger on **Actions** with nothing picked | "Pick the command, action or pipeline the trigger runs." |
+
+### The scripts could not load
+
+**Code script** shows "The scripts could not load:" and the reason in place of the script list.
+When the reason is "Custom code is not enabled for this channel. Enable it on the Features page.", [turn on Custom Code](/reference/code/scripts#turn-on-custom-code).
+When Custom Code is already on, your role may be too low to use scripts, as [Pipelines and scripts for moderators](#pipelines-and-scripts-for-moderators) explains.
+
+### The list is empty
+
+An empty tab shows "No timers yet." with a **Make the first timer** button, or "No chat triggers yet." with a **Make the first trigger** button.
+Each button opens the same dialog as **New timer** or **New trigger**.
+
+## Run something once, later
+
+A pipeline can run something one time after a delay, through its [**Schedule pipeline** step](/reference/commands/pipelines#change-the-steps).
+For example, a reward can switch an effect on now and schedule the pipeline that switches it off ten minutes later.
+
+In the step, fill in **Delay (seconds)** and exactly one of **Pipeline**, **Command** and **Action type**.
+
+| Field | What it does |
+| --- | --- |
+| **Pipeline** | The pipeline to run. |
+| **Command** | The command to run. |
+| **Action type** | The single action to run. **Action params** holds its settings. |
+| **Delay (seconds)** | How long to wait, from 1 second to 86400 seconds, one day. |
+| **Dedup key** | A name for the waiting run. Scheduling again with the same name replaces the run that is still waiting. |
+
+The later run keeps the values of the run that scheduled it, such as the viewer's name.
+It starts within a few seconds of its time.
+If the bot was down and the run is more than 10 minutes late, it is dropped.
+
+## Related pages
+
+- [Create a command](/reference/commands/create-a-command)
+- [Pipelines](/reference/commands/pipelines)
+- [Variables and templates](/reference/commands/variables-and-templates)
+- [Set up overlays](/reference/overlays/set-up-overlays)
+- [Permissions](/reference/settings/permissions)

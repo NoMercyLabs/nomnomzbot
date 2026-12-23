@@ -1,0 +1,207 @@
+---
+title: Settings in code
+description: Give an overlay or a script a settings form with defineSettings and the field calls, and read the saved values in the same code.
+---
+
+`NomNomz.defineSettings` turns one object in your code into a settings form on the dashboard.
+Each name in the object is a setting, its value is where the setting starts, and the call gives back the values the streamer saved.
+So the line that declares a setting is also the line your code reads it from.
+It works the same way in an overlay and in a script.
+To change the values on the dashboard, you need the permission "Create and change widgets" for an overlay, or "Write scripts" for a script.
+
+## Declare the settings
+
+Declare the form once per project.
+The bot reads the first `defineSettings` call it finds, going through the files in order of their path, so a second call in another file is not part of the form.
+Write the call near the top of your code, and keep the object it returns.
+`NomNomz` and `field` are globals, so they need no import.
+This overlay gets a title, a switch and a number with limits:
+
+```vue
+<script setup lang="ts">
+const settings = NomNomz.defineSettings({
+  title: 'Thanks for the follow!',
+  showAvatar: true,
+  fadeOutSeconds: field.number(8, { min: 1, max: 60, label: 'Fade out after (s)' }),
+});
+</script>
+
+<template>
+  <p v-if="settings.showAvatar">{{ settings.title }}</p>
+</template>
+```
+
+A plain value is enough for the simple kinds.
+A text becomes a text box, a number a number box, `true` or `false` a switch, and a list of texts a list the streamer edits row by row.
+A plain object of values becomes a group of settings under one name.
+
+When you want limits, choices or your own words, write a `field` call instead.
+You can also write a setting the way you write a Vue prop, as `{ default: 5, min: 1, max: 10 }`.
+
+The bot reads the form from the text of your code and never runs it to find out.
+That is why the object must be written right inside the call, with literal values: a variable, a spread or the result of a function cannot be read, and the editor tells you so.
+A setting name starts with a letter and holds only letters, digits and underscores.
+
+The returned values are typed from the form, so `settings.fadeOutSeconds` is a number in the editor and `settings.title` is a text.
+
+## Field calls
+
+| Call | The streamer sees | Your code reads |
+| --- | --- | --- |
+| `field.toggle(true)` | A switch. | `true` or `false`. |
+| `field.number(5, { min: 1, max: 10, step: 1 })` | A number box with limits. | A number. |
+| `field.number(null)` | A number box that starts empty. | A number, or nothing while it is empty. |
+| `field.text('Hello')` | A text box. | A text. |
+| `field.color('#ff2d6f')` | A color picker. | The color as a text. |
+| `field.select('dark', ['dark', 'light'])` | One choice out of a list. | The chosen value. |
+| `field.select('dark', { dark: 'Dark', light: 'Light' })` | One choice, shown with your own words for each value. | The chosen value. |
+| `field.multiselect(['a'], ['a', 'b'])` | Any number of choices; the choices may also be an object of value and words. | A list of the chosen values. |
+| `field.list(['one'])` | A list of texts the streamer adds to, removes from and moves up or down. | A list of texts. |
+| `field.group({ fadeIn: 500 })` | A group of settings under one name, closed until opened when it holds only plain values. | An object with the values inside. |
+| `field.pick('reward')` | A picker for something the channel has, empty until the streamer picks. | The id of the pick as a text, or an empty text. |
+| `field.json({})` | An object edited key by key, or a list of texts edited row by row. | The value. |
+
+With a list of choices, the bot makes the words from the values, so `dark` shows as "Dark".
+With an object of choices, the key is the value your code reads and the text is what the streamer sees.
+
+A pick lets the streamer choose one thing the channel already has, such as a reward or an OBS scene, and your code gets its id.
+You name the kind of thing as the first value, as in `field.pick('obs_scene')`.
+
+<details>
+<summary>Every kind field.pick takes</summary>
+
+`discord_channel`, `discord_role`, `discord_user`, `discord_server`, `twitch_user`, `twitch_reward`, `reward`, `widget`, `voice`, `tts_speaker`, `sound_clip`, `pick_list`, `asset`, `script`, `pipeline`, `pipeline_name`, `command_name`, `action_type`, `music_playlist`, `music_device`, `music_track`, `obs_audio_input`, `obs_scene`, `obs_nested_scene`, `obs_scene_item`, `obs_filter`, `obs_transition`, `obs_input`, `obs_hotkey`, `vts_model`, `vts_hotkey`, `vts_expression`, `vts_request_type`, `vts_art_mesh_tag`, `game_type`, `live_game_type`, `pronoun`, `savings_jar`, `giveaway`, `quote`, `webhook_endpoint`, `webhook_event_type`, `counter_key`, `viewer_data_key`, `permit_token`, `event_name`, `widget_event_type`, `stream_category` and `stream_language`.
+
+</details>
+
+A text setting that holds a link to a file gets a file picker instead of a text box.
+That happens when its name ends in `image`, `imageUrl`, `picture` or `pictureUrl`, or in `soundUrl` or `audioUrl`, or when its value is a link to an image or a sound file.
+The streamer can then pick one of the channel's files or upload a new one.
+
+A text setting whose name ends in `rewardId` gets a reward picker, and one whose name ends in `inputName` gets an OBS audio input picker.
+
+Inside a group, a number whose name ends in `Ms` shows in seconds and is saved in milliseconds.
+A group inside a group that is named `timings`, `durations` or `delays` shows all its numbers that way.
+
+A `field.json` value that is not an object or a list of texts gets no control.
+The form shows "Set in the overlay's code." in its place.
+
+## Options every field takes
+
+Every `field` call takes the options as its last argument, after the value and, for a select, the choices.
+
+| Option | What it does |
+| --- | --- |
+| `label` | The name the streamer sees. Left out, it is made from the setting's name, so `showNextSong` shows as "Show next song". |
+| `help` | A short hint behind the info icon next to the name. |
+| `section` | The heading the setting sits under. Settings with the same section sit together. |
+| `showWhen` | Shows the setting only while one other setting has a given value, as in `{ mode: 'dark' }`. The value may be a switch, a number or a text. |
+
+`field.number` takes three more options:
+
+| Option | What it does |
+| --- | --- |
+| `min`, `max` | The lowest and highest number allowed. A number typed outside them is moved to the nearest limit. |
+| `step` | How far one press on the arrows of the number box moves it. |
+
+The `{ default: ... }` form takes these options too, with `min`, `max` and `step` on a number, plus three of its own.
+
+| Option | What it does |
+| --- | --- |
+| `type` | `type: 'color'` turns a text into a color picker. `{ default: null, type: 'number' }` is a number that starts empty. |
+| `options` | Gives a text its choices, which makes it a select. On a list of texts it makes a multiselect. |
+| `pick` | Makes a picker of that kind, as in `{ default: '', pick: 'reward' }`. |
+
+## Let the editor check the form
+
+The editor checks the call while you type.
+A misspelled option gets a red line, and so does a select whose default is not one of the choices; the message names the choices you can use.
+
+Here is a select of two looks with a number that only shows for one of them:
+
+```ts
+const settings = NomNomz.defineSettings({
+  look: field.select('card', { card: 'Card', banner: 'Banner' }),
+  cardWidth: field.number(400, { min: 200, max: 800, step: 10, showWhen: { look: 'card' } }),
+});
+```
+
+Change the first `'card'` to `'cards'` and the editor underlines `select`, because `cards` is not one of the choices.
+When you save, the bot refuses a default that is not one of the choices too, and names the file and the line.
+
+## Where the form shows
+
+The form of an overlay shows in its **Settings** on the overlay page, and in the **Widget settings** tool window of the [code editor](/reference/code/code-editor) (Ctrl+Shift+X).
+In the code editor the form follows the code as you type it, before you save.
+A change you make in that form shows in the preview straight away, so you can try a value before you keep it.
+
+While your code is half typed, the form keeps the last version it could read, and a notice says "This form does not follow your code yet." with the reason.
+
+A value that differs from where it started gets a reset button next to its name, which puts it back to its start value.
+A setting with a `showWhen` stays hidden until its condition is true.
+Choose **Save settings** to keep the values.
+Someone who cannot edit overlays sees the form, but cannot change it.
+
+The form of a script shows in its **Settings** on the script card, for people who may write scripts.
+It follows the saved version of the script, so save the code first and then fill in the form.
+
+When you edit the code of a supplied overlay, your call decides each setting it names.
+A setting you add shows after the supplied ones, and one you take out of the call leaves the form.
+Open any supplied overlay with **Edit code** to read its own `defineSettings` call; they are written the same way as yours.
+
+## Read the values
+
+What the call returns is the live set of values.
+In an overlay it works like Vue props.
+When the streamer saves a change, the open browser source gets the new values without reloading.
+A template or a computed value that reads `settings.title` then follows by itself.
+The overlay starts with the saved values already in place, so its first frame is drawn with the streamer's settings, not with the start values.
+After a dropped connection the bot sends the saved values again, so a browser source that was offline for a while catches up without a reload.
+
+In an HTML overlay there is no template to follow the values, so put the code that uses them in `NomNomz.onSettings`.
+The handler runs at once with the saved values and again after every saved change:
+
+```js
+const settings = NomNomz.defineSettings({
+  label: 'Live now',
+  accentColor: field.color('#ff2d6f'),
+});
+
+NomNomz.onSettings(() => {
+  document.querySelector('#label').textContent = settings.label;
+  document.documentElement.style.setProperty('--accent', settings.accentColor);
+});
+```
+
+In an overlay, a saved value keeps the kind of its start value.
+A select whose saved value is no longer one of the choices reads its start value, which matters when you rename a choice after the streamer picked it.
+
+A script reads the saved values each time it runs, with the start value for any setting the streamer has not saved.
+The values are frozen: a script reads them and cannot change them, and a change saved on the dashboard reaches the next run.
+
+## A settings.json file
+
+A project can describe its form in a `settings.json` file at its root instead, as a `fields` list with a `key`, a `type` and a `default` for each setting.
+Use `defineSettings` for new code, because the values come back typed and the editor checks them.
+A project that has both a `settings.json` and a `defineSettings` call does not save; the message says "This widget declares its settings twice" and asks you to keep one.
+The bot still reads a `settings.json` file, and `defineSettings({ fields: [...] })` with the same list works too.
+
+## Details for advanced use
+
+`NomNomz.settings` gives the same current values anywhere in your code.
+Use it in a file that does not hold the `defineSettings` call, so you do not have to pass the object around.
+
+`WIDGET_SETTINGS`, also on `window`, is the settings object the bot puts into the page.
+Plain code can read one value from it directly, as in `window.WIDGET_SETTINGS.rewardId`.
+
+The code editor asks the bot to read the form again only when `settings.json` or a file that contains `defineSettings` changes, so typing in other files does not touch the form.
+If your bot is older than this editor and cannot read code that is not saved yet, the form in the code editor follows each save instead.
+
+The dashboard's own previews of a supplied overlay, such as the picture of a stream recap under **Stream recaps** in Analytics, run that overlay's code with the same settings script.
+Its settings read the same way there.
+
+## Related pages
+
+- [The code editor](/reference/code/code-editor)
+- [Widgets, actions and templates](/reference/code/sdk-widgets-actions-templates)
+- [Widgets and alerts](/reference/overlays/widgets-and-alerts)

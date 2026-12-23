@@ -1,0 +1,336 @@
+---
+title: Media share
+description: Let viewers share Twitch clips and YouTube videos to the stream, and approve, order, skip and play what they share.
+---
+
+A viewer types `!media` and the link to a Twitch clip or YouTube video, and it lands in a queue on the **Media share** page.
+You or a moderator approve each item there and decide what plays next.
+Approval is on from the start, so nothing a viewer shares with `!media` reaches your stream before someone has looked at it.
+
+The videos play in the **Media share** browser source in OBS, and that source is what your viewers see and hear.
+
+## Who can use this page
+
+| Permission | What it covers | Default role |
+| --- | --- | --- |
+| **See shared media** | Opens the page. | Moderator |
+| **Approve or skip shared media** | **Approve**, **Reject**, **Skip**, **Remove**, **Move up** and **Move down**. | Moderator |
+| **Change the media share settings** | Changing anything in the settings panel. Without it, the settings are read only. | Moderator |
+| **Create and change pipelines** | The controls in **On stream**, and the **Play now** and **Replay** buttons. | Editor |
+
+So a moderator can approve, reject and reorder items, but cannot pause, stop or skip the one that is playing.
+To let moderators run the player, lower **Create and change pipelines** to Moderator on [Permissions](/reference/settings/permissions#set-the-lowest-role-for-an-action).
+That also lets them change your pipelines, which run as you.
+
+## Turn media share on
+
+Media share is off until you turn it on.
+
+Add the **Media share** browser source to OBS first, because nothing viewers share can play on stream without it.
+You find it under **Required overlays** on the **OBS** page, and [Add an overlay to OBS](/reference/overlays/obs-browser-source#add-an-overlay-to-obs) takes you through it.
+
+Once media share is on, the bot also picks up Twitch clip links from ordinary chat messages.
+They wait for your approval, just like items from `!media`.
+
+1. Open **Media share** in the sidebar and choose **Settings**.
+   The settings panel opens at the side of the page.
+2. Turn on **Accept media from viewers**.
+   Leave the other settings at their defaults for now.
+3. Choose **Save settings**.
+   Viewers can share media from now on.
+
+## Try the whole flow with one video
+
+Leave **Cost per item (points)** at 0 and keep approval on for this first check.
+You need a viewer who is not a moderator, because your own `!media` item is approved at once and skips the review.
+
+1. Go live, or turn on **Keep commands and rewards on while offline** in [Bot basics and personality](/reference/settings/bot-basics-and-personality).
+   While the channel is offline, the bot does not answer a viewer's command.
+2. Start OBS with the **Media share** browser source in the scene.
+3. Ask the viewer to send `!media` and a Twitch clip or YouTube link in Twitch chat.
+   The item appears under **Waiting for approval**.
+4. Choose **Approve**.
+   The item starts on stream when nothing else is playing.
+   If it does not start, choose **Play** in **On stream**.
+5. Check that you see the video and hear its sound in OBS.
+
+While the video plays, try **Pause** and **Stop playback** in **On stream**, so you know where they are before more items come in.
+
+## Choose the media share settings
+
+Choose **Settings** on the **Media share** page to set the length, queue and wait limits that fit your stream.
+**Discard** puts back the saved values before you save.
+
+| Setting | What it does | Default |
+| --- | --- | --- |
+| **Accept media from viewers** | Turns media share on. When it is off, the bot takes no items, and `!media` and `!play` do nothing. | Off |
+| **Approve each item before it plays** | Items wait for review. `!play`, and `!media` from a moderator or higher, skip the review. When it is off, every accepted item goes straight into the play order. | On |
+| **Allow Twitch clips** | Accepts Twitch clip links. | On |
+| **Allow YouTube videos** | Accepts YouTube video links, including Shorts. | On |
+| **Twitch subscribers only** | Only your Twitch subscribers can share media. | Off |
+| **Longest item (seconds)** | The bot refuses a clip or video that is longer than this. It must be at least 1. | 180 seconds |
+| **Cost per item (points)** | The channel currency a viewer pays to share one item. 0 means free. Turn the currency on before you set a cost, as [Charge points for an item](#charge-points-for-an-item) explains. | 0 (free) |
+| **Longest queue** | The most items that can wait, be up next or play at the same time. It must be at least 1. | 20 |
+| **Wait between items per viewer (seconds)** | How long a viewer waits after an accepted item before they can share the next one. 0 means no wait. | 60 seconds |
+
+## Charge points for an item
+
+Viewers pay in the channel currency, which is off until you turn it on.
+[Set up the currency](/reference/economy/currency-and-balances#set-up-the-currency) first, because with a cost set and the currency off, the bot refuses everything viewers share.
+Then set **Cost per item (points)** in the **Media share** settings and choose **Save settings**.
+
+The viewer pays when they share the item, before anyone approves it.
+A plain Twitch clip link in chat costs the same as `!media`.
+
+When a paid item is rejected, removed or skipped before it has finished, the bot refunds the viewer.
+The refund is the cost that is set at that moment, not what the viewer paid, so change the cost only when no paid item is waiting.
+
+## How viewers share media
+
+| Way | How it works |
+| --- | --- |
+| `!media` | The viewer types `!media` and the link, for example `!media https://clips.twitch.tv/...`. |
+| `!play` | A moderator types `!play` and a link, or replies `!play` to a message that has the link in it. |
+| A Twitch clip link in chat | The bot picks up the first Twitch clip link in an ordinary chat message. |
+| A reward or other pipeline | A **Submit media** step shares a link for the viewer who started the pipeline. |
+
+Use `!media` and `!play` in Twitch chat only.
+Viewers in your Kick or YouTube chat can post a Twitch clip link instead, without a command.
+
+Everyone can use `!media`.
+`!play` skips the review, and it needs at least the **Moderator** role.
+You can raise the role of either command on [Built-in commands](/reference/commands/built-in-commands#change-a-built-in-command), but you cannot lower it.
+To change what the bot answers, open `!media` there.
+It holds the replies of both commands, so a reply you change counts for `!play` too.
+
+### Add an item with !play
+
+`!play` puts the item at the end of the play order and does not interrupt what is playing.
+The item is in the name of the person who typed `!play`, also when the link came from someone else's message.
+A cost and the wait between items count for that person too.
+
+### Clip links in ordinary chat messages
+
+A clip link the bot picks up from chat gets no reply, whether the bot takes it or refuses it.
+It waits for approval even when a moderator posted it, and it also works while the channel is offline.
+A YouTube link needs `!media`; the bot does not pick it up from chat.
+
+### Links the bot accepts
+
+| Source | Links |
+| --- | --- |
+| Twitch clips | `clips.twitch.tv/...` and `twitch.tv/<channel>/clip/...` |
+| YouTube | `youtu.be/...` and `youtube.com` links with `watch?v=`, `shorts/`, `embed/` or `live/` |
+
+The bot refuses a YouTube stream that is live or has yet to start.
+It also refuses a video whose owner does not let it play on other sites.
+A finished stream counts as an ordinary video, so **Longest item (seconds)** decides whether it fits.
+
+### Share from a reward or pipeline
+
+1. Open the [pipeline](/reference/commands/pipelines#make-a-pipeline) that the [channel-point reward](/reference/automation/rewards#choose-what-the-reward-does) or command runs.
+2. Add a **Submit media** step.
+3. Put the link in **Url**.
+   The field takes [template variables](/reference/commands/variables-and-templates), so it can hold the text the viewer typed.
+
+The step follows every setting on this page, including approval, the wait and the cost.
+A viewer who redeems a reward therefore pays **Cost per item (points)** on top of the channel points.
+Approval applies here even when a moderator starts the pipeline.
+The step fails when the link is empty or the item is refused.
+
+### What the bot answers
+
+The bot answers `!media` and `!play` in chat while the channel is live.
+While it is offline, only moderators and the broadcaster get an answer, unless you keep commands on offline.
+With **Accept media from viewers** off, nobody gets an answer.
+
+| What happened | What the bot says |
+| --- | --- |
+| There is no link after the command | How to use the command. |
+| The item needs approval | A moderator will review it shortly. |
+| The item needs no approval | The item is added to the queue. |
+| The link is not a clip or video you allow, or the video cannot play on stream | Only Twitch clips and YouTube videos that this channel accepts can be queued. |
+| The clip or video does not exist | It could not find it. |
+| The item is longer than **Longest item (seconds)** | The item is too long. |
+| The viewer is not a subscriber while **Twitch subscribers only** is on | The viewer cannot share media now. |
+| The viewer shares again within the wait | The viewer must wait before the next item. |
+| The queue is at **Longest queue** | The queue is full. |
+| The bot cannot look up a YouTube video | Try again in a moment. |
+| Anything else, such as too few points, a cost while the currency is off, or a Twitch clip lookup that fails | Check your points and try again. |
+
+A refused item costs the viewer nothing.
+
+## Work the queue
+
+The **Queue** card lists the shared items in three sections, and a section without items is not shown.
+The number in its heading counts the items that wait, are up next or play.
+
+| Section | Items in it | Actions |
+| --- | --- | --- |
+| **Waiting for approval** | Items nobody has decided on yet. | **Approve**, **Reject** |
+| **Up next** | Approved items, in play order. | **Play now**, **Skip**, **Remove**, and **Move up** or **Move down** in **More actions** |
+| **History** | Items that played, were rejected or were skipped. | Played or skipped: **Replay**, **Play now**, **Remove**. Rejected: none. |
+
+**Skip** and **Remove** are icon buttons at the end of the row.
+Each row shows the title, "Shared by" and the viewer's name, the length and the source.
+An item in **Up next** also shows its place in the play order.
+The item that is playing is not in this list; you find it in **On stream**.
+
+### Approve or reject an item
+
+Watch an item you do not trust before you approve it.
+When nothing is playing and the browser source is loaded in OBS, an approved item starts on stream at once.
+
+Choose **Approve** on an item in **Waiting for approval**.
+The item moves to the end of **Up next** and plays when its turn comes.
+
+Choose **Reject** to turn the item down.
+It moves to **History**, and the bot refunds the viewer if they paid.
+
+### Change the play order
+
+Open **More actions** on an item in **Up next**, then choose **Move up** or **Move down**.
+The item moves one place.
+
+Choose **Play now** to play an item at once.
+If something is playing, the bot skips it, moves it to **History** and refunds its viewer if they paid.
+
+### Play something from history again
+
+Choose **Replay** on a played or skipped item to put it at the front of **Up next**.
+The current item keeps playing, and if nothing is playing, the replay starts.
+Choose **Play now** instead to interrupt the current item.
+
+Playing an item again does not charge the viewer again.
+
+### Skip or remove an item
+
+These buttons are for items you already approved.
+To turn down an item that still waits for approval, choose **Reject**.
+To skip the item that is playing, use **Skip to the next item** in [On stream](#play-items-on-stream).
+
+Choose **Skip** on an item in **Up next** when you may want it back later.
+It moves to **History** as skipped, where you can replay it.
+
+Choose **Remove** on an item in **Up next** when it should not play at all.
+The dialog **Remove this item?** shows the title; choose **Remove** there too.
+The item moves to **History** as rejected and cannot be played again.
+
+Both refund the viewer if they paid.
+You can also remove a played or skipped item from **History**, so nobody can replay it, but that gives no refund.
+
+## Play items on stream
+
+The **On stream** card at the top of the page shows what plays on stream now.
+It shows the title, the viewer who shared it, **Playing** or **Paused**, and the time in the item.
+
+| Control | What it does |
+| --- | --- |
+| **Play** | Starts the first item in **Up next**, or goes on with a paused item. |
+| **Pause** | Pauses the item on stream. |
+| **Skip to the next item** | Skips the current item, refunds the viewer if they paid, and starts the next one. |
+| **Stop playback** | Ends the current item and moves it to **History** as played. The next item does not start. |
+| **Place in the item** | Moves to another point in the item. |
+| **Overlay volume** | How loud the overlay plays, from 0 to 100. |
+
+When an item ends, it moves to **History** as played and the next one starts.
+When the overlay cannot play an item, the bot skips it, refunds the viewer if they paid, and starts the next one.
+
+### When OBS reloads the browser source
+
+When OBS reloads the browser source, a YouTube video goes on from where it was.
+A Twitch clip that had already started counts as played, and the next item starts.
+Leave **Shutdown source when not visible** off in OBS, so a scene switch does not reload the source.
+
+### Control the player from a pipeline
+
+A **Control media share** step in a [pipeline](/reference/commands/pipelines#make-a-pipeline) does the same as the controls in **On stream**.
+Use it to pause or skip from a chat command.
+Pick what it does in **Command**, and fill in **Value** only when the table asks for it.
+
+| Command | Value |
+| --- | --- |
+| **Play**, **Pause**, **Stop**, **Skip** | Leave empty. |
+| **Seek** | The point to go to, in seconds from the start. |
+| **Volume** | 0 to 100. |
+| **Replay** | Leave empty to start the current item again from the beginning, or give the id of a played or skipped item. |
+| **Play now** | The id of the item to play. It is required. |
+
+The **Media share** page does not show item ids, so use the buttons in the queue when you want to pick an item yourself.
+
+### Change how the overlay looks
+
+The overlay shows only while an item plays.
+Open **Media Share** on the **Overlays** page and change it under **Settings**.
+
+| Setting | What it does | Default |
+| --- | --- | --- |
+| **Theme** | The look of the frame: Sticker, Ink, Print or Classic. | Sticker |
+| **Accent color** | The color of the accents in the frame. | `#ff2d6f` |
+| **Show title** | Shows the title with the video. | On |
+| **Position on screen** | The edge or corner of the browser source the overlay sticks to. | Center |
+| **Distance from the edge (px)** | The gap between the overlay and that edge. | 4 |
+| **Size (%)** | Makes the overlay smaller or bigger, from 50 to 200. | 100 |
+| **Top margin (px)**, **Right margin (px)**, **Bottom margin (px)**, **Left margin (px)** | A gap for one side. Empty uses the distance from the edge. | Empty |
+
+## Troubleshooting
+
+::Troubleshooting
+
+**The On stream card says "The Media share browser source is not loaded in OBS, so nothing plays on stream."**
+Choose **Set up in OBS** and add the overlay as a browser source, as [OBS browser source](/reference/overlays/obs-browser-source#add-an-overlay-to-obs) explains.
+If it is already in OBS, check that OBS is running and that the source is loaded.
+
+**A viewer types `!media` and gets no answer.**
+Check that **Accept media from viewers** is on.
+Then check that the channel is live, because viewers get no answer while it is offline.
+
+**An approved item does not start.**
+While another item plays or is paused, an approved item waits for its turn in **Up next** and then starts by itself.
+It does not start by itself when the browser source was not loaded at the moment you approved it, or when you chose **Stop playback** while it was waiting.
+Choose **Play** in **On stream** to start the first item in **Up next**.
+
+**A new item does not appear under Waiting for approval, although the bot accepted it.**
+Watch the video from the link first, then have a moderator send that link with `!play`.
+It skips the review and appears in **Up next**.
+If the viewer paid for the missing item, give the points back with [Adjust balance](/reference/economy/currency-and-balances#change-a-viewer-s-balance).
+If the bot then says the queue is full, raise **Longest queue**, because the missing item still counts.
+You can run into this once your channel has about 100 shared items, and the newest items in **History** can be missing then too.
+
+**A viewer is told to check their points, but has enough.**
+When **Cost per item (points)** is above 0, check that **Currency on** is on in [Currency and balances](/reference/economy/currency-and-balances#set-up-the-currency).
+The bot gives the same answer when it cannot look up a Twitch clip, so ask the viewer to try again a little later.
+
+**A Twitch clip link in chat did not reach the queue.**
+The bot refuses such a link without a reply.
+Send the link with `!media` in Twitch chat, and the answer says why.
+
+**Every YouTube link gets "try again in a moment", while Twitch clips work.**
+The bot needs a YouTube Data API key to look up videos, and only the person who runs the bot can add one.
+Ask them to open [Providers](/reference/self-hosting/admin-console#providers) in the admin console, choose **Edit** for YouTube, fill in **New API key** and save.
+
+**A viewer says their points did not come back.**
+Open the viewer's wallet on the **Balances** tab.
+A refund cannot go through when the wallet is **Frozen**, when the currency is off, or when it would lift the balance above **Highest balance**.
+Put that right first, then give the points back with [Adjust balance](/reference/economy/currency-and-balances#change-a-viewer-s-balance), because the bot does not try again.
+
+**Someone used `!media` or `!play` in Kick or YouTube chat.**
+The bot takes everyone who uses these commands for a Twitch viewer, so the item and its cost can land on someone else.
+That is also true for a chat command that runs a **Submit media** step.
+Choose **Reject**, or **Remove** if the item is already in **Up next**, and whoever was charged gets the points back.
+Then ask the viewer to post a Twitch clip link without a command.
+For a YouTube video, send the link with `!media` in Twitch chat yourself.
+
+**Play now, Replay or a player control is refused.**
+Moderators see **Play now** and **Replay** too, but the bot refuses anyone whose role does not have **Create and change pipelines**.
+Ask the broadcaster, who can change it on [Permissions](/reference/settings/permissions).
+
+::
+
+## Related pages
+
+- [OBS browser source](/reference/overlays/obs-browser-source)
+- [Channel-point rewards](/reference/automation/rewards)
+- [Built-in commands](/reference/commands/built-in-commands)
+- [Cooldowns and permissions](/reference/commands/cooldowns-and-permissions)
+- [Sounds](/reference/audio/sounds)

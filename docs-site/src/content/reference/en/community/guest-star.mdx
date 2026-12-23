@@ -1,0 +1,152 @@
+---
+title: Guest Star
+description: Start a Twitch Guest Star session from the dashboard, invite guests, place them in slots, and move or remove them.
+---
+
+The **Guest Star** page is in **Settings**, under the **Connections** heading of the settings sidebar.
+It runs Twitch Guest Star for your channel through your channel's own Twitch connection.
+
+## Before you start
+
+To start a session, invite and place guests, you need the **Lead moderator**, **Editor** or **Broadcaster** role.
+[Permissions](/reference/settings/permissions) explains the roles and how to change who may do what.
+
+Your Twitch connection also needs the Guest Star permissions.
+Open **Integrations** under **Connections** in the settings sidebar.
+While permissions are missing, a notice there counts them, for example "1 more Twitch permission to grant".
+Choose **Grant permissions** and approve the request on Twitch.
+If there is no notice and Guest Star still refuses, renew Twitch as [Connect platforms](/reference/getting-started/connect-platforms#renew-a-service) describes.
+
+You invite a guest by their **Twitch user id**, the number Twitch gives each account, not their name.
+For someone the bot already knows, open them on the **People** page or choose their name in chat.
+Their profile shows this same number on the line labeled **Twitch ID**.
+If the bot does not know the guest yet, ask them to type a message in your chat first.
+Then choose their name in chat, and the profile shows the number.
+
+## Bring a guest on
+
+1. In the **Session** card, choose **Start session**.
+   The card changes to "A session is running.", and the **Invites** and **Slots** cards appear under it.
+2. In **Invites**, choose **Invite a guest**, type the number in **Twitch user id** and choose **Send invite**.
+   The invite shows as a row with the number and how long ago you sent it.
+3. The guest accepts the invite on Twitch and then says they are ready in the Twitch waiting room.
+   Ask them to tell you in chat once they have.
+4. Go to **Slots** and choose **Assign a guest**.
+   Type the same number in **Twitch user id**, type a slot number in **Slot**, for example 1, and choose **Assign**.
+   The guest now shows in **Slots** by their display name, with "Slot 1" under it.
+5. Switch on **Live** on the guest's row.
+   A guest is on your stream only while **Live** is on.
+
+Your guest is now on the stream, and the **Session** card counts the guests in slots.
+
+## Control a guest in a slot
+
+Switch **Live** off to take a guest off the stream while they keep their slot.
+
+**Audio** and **Video** switch the guest's sound and camera on or off from your side.
+Use them to mute a guest whose room gets loud, or to hide their camera for a moment.
+
+**Volume** sets how loud the guest is, from 0 to 100.
+Type the number, then press Enter or click outside the field to send it.
+
+Each change goes to Twitch the moment you make it, so there is no save button here.
+
+## Move or remove a guest
+
+To move a guest, choose **Move** on their row, and a dialog with their name in the title opens.
+Type the new slot number in **Destination slot**, which starts empty each time, and choose **Move guest**.
+If you leave **Destination slot** empty, the guest leaves their slot and does not take another one.
+The dialog calls this moving them to "the empty interface".
+If another guest holds that slot, the two swap places.
+
+Removing a guest takes them off the stream and out of the session, not only out of the slot.
+
+To take a guest out, choose **Remove** on their row, and a dialog opens.
+If you want them back later, first switch on **Send the guest back to the waiting room**, which starts off each time the dialog opens.
+Choose **Remove guest**, and their row leaves **Slots**.
+With the switch on, Twitch puts them back in the waiting room as an invited guest, so you can assign them again without a new invite.
+
+## Take back an invite
+
+Choose **Remove** on the invite's row in **Invites**.
+The invite is taken back at once, without asking first, and you can invite the same person again.
+
+## End the session
+
+Choose **End session** in the **Session** card.
+It asks "End this session?" first, because every guest leaves the session.
+Choose **End session** in that dialog to confirm.
+The **Invites** and **Slots** cards disappear, and you can start a new session straight away.
+
+## What a moderator sees
+
+A **Moderator** can open the page and watch the session.
+They see no buttons, and each switch shows as an on or off badge.
+
+::Troubleshooting
+
+**"Twitch could not do this. Try again in a moment." shows.**
+Twitch or the bot refused the change, and the message is the same whatever the cause.
+Check these in order:
+
+1. Check the Twitch user id. To assign a guest, they must also be ready in the waiting room.
+2. Your Twitch connection may lack a Guest Star permission, or may no longer be active. [Before you start](#before-you-start) shows how to fix both.
+3. Twitch may not know the session or the guest, for example because the session ended. Reopen the page.
+4. Twitch may be limiting how often it accepts changes. Wait a minute and try again.
+
+**The message shows in a dialog, or pops up after one closed.**
+In **Invite a guest**, **Assign a guest to a slot** and the **Move** dialog, the message shows inside the dialog.
+The dialog stays open with what you typed, so you can choose the button again once the guest is ready or the id is fixed.
+After **End session** and **Remove guest**, the confirmation closes first and the message pops up at the edge of the screen.
+Every other refused change pops up there too.
+
+**The invite row does not change after the guest accepts.**
+The row shows the invite's status as Twitch reports it, and it does not update by itself.
+Make your next change on the page, or switch to another tab for half a minute and come back, and the row shows the new status.
+
+**"Guest Star could not be loaded." shows in a card.**
+The bot could not read the settings or the session from Twitch.
+Choose the retry button in the card.
+When the session is the part that failed, a **Slots** card under it shows "Twitch could not do this. Try again in a moment."
+If it keeps failing, check the permissions in [Before you start](#before-you-start).
+
+**"The invites could not be loaded." shows in Invites.**
+The session runs, but its invite list could not be read.
+Choose the retry button in the card.
+
+**The Session card says "No session is running." while you are sure one runs.**
+A session started or ended outside the dashboard shows the next time the page reads Twitch.
+Come back to the tab after half a minute, or reopen the page.
+
+::
+
+## Channel settings
+
+The **Channel settings** card at the top of the page holds the layout and the number of guests Twitch keeps for your channel.
+You can bring a guest on without changing it.
+
+<details>
+<summary>What each channel setting does</summary>
+
+**Save settings** stays off until you change something, and then it sends all of them in one go.
+
+| Setting | What it does |
+| --- | --- |
+| **Moderators can send guests live** | A moderator can move a ready guest onto the stream. |
+| **Number of slots** | How many guests fit at once. |
+| **Group layout** | How the guests are arranged: **Tiled**, **Screen share**, **Horizontal** or **Vertical**. |
+
+These two settings only matter for the browser sources you add in OBS:
+
+| Setting | What it does |
+| --- | --- |
+| **Separate audio in the browser source** | Each guest has their own audio channel in OBS. |
+| **Make new browser source links** | When you save with this on, your guests get new browser source links, and the old links in OBS stop working. It is off again each time the settings load. |
+
+</details>
+
+## Related pages
+
+- [Stream page](/reference/community/stream-page)
+- [Connect platforms](/reference/getting-started/connect-platforms)
+- [Permissions](/reference/settings/permissions)

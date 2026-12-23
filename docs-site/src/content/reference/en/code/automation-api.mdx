@@ -1,0 +1,443 @@
+---
+title: Automation API contract
+description: Authenticate an outside tool with an automation key, call the REST routes, read the event stream and pair a device.
+---
+
+An outside tool talks to NomNomzBot with an automation key, not with a dashboard sign-in.
+The key belongs to one channel, so the bot knows which channel a request is for without a channel id in the path.
+All paths below are relative to the address of your own bot.
+
+The broadcaster makes keys and pairs devices under **Settings**, in the **Developers** group, on **API and devices**.
+[Stream Deck and API devices](/reference/integrations/stream-deck-and-api-devices) walks through that page.
+
+## Credentials and scopes
+
+Every REST call sends the key as `Authorization: Bearer <key>`, with exactly that `Bearer ` prefix.
+A key starts with `nnzb_ak_`.
+The bot does not read a key from the query string.
+Keep the key in the tool's own credential store, never in code a browser can download.
+
+A key and a dashboard sign-in do not stand in for each other.
+A dashboard sign-in token sent to `/automation/v1` is refused with 401, and an automation key does not open the dashboard routes under `/api/v1`.
+A missing, unknown, expired or revoked key gets the same 401, and that answer can come without a JSON body.
+
+Each key carries one or more scopes.
+The dashboard shows them by their labels in **Allowed actions**.
+
+| Scope | Dashboard label | Allows |
+| --- | --- | --- |
+| `invoke` | **Start pipelines** | `POST /automation/v1/invoke` and the stream's `invoke`, limited by the key's target list. |
+| `read` | **Read data** | The channel info, pipeline, command, music and OBS reads. |
+| `events` | **Listen to events** | Subscribing on the event stream, and reading past events. |
+| `chat` | **Speak as the bot** | `POST /automation/v1/chat` and the stream's `sendChat`. Chat messages come from the bot, [whispers](#send-a-whisper) from the streamer's own Twitch account. |
+
+A key made in the dashboard works for one year.
+The broadcaster can pick another end date when making it, up to two years ahead.
+A later date is shortened to two years.
+A key from device pairing works for 30 days.
+
+A key can also carry a list of targets it may start.
+An empty list allows every target.
+A non-empty list allows only the targets on it: a pipeline or command by its id, an action by its action type, compared without regard to case.
+The dashboard fills this list from **Pipelines it may start**, so a key limited there can start those pipelines and nothing else.
+
+### A request the key does not cover
+
+A paired Stream Deck key has `invoke`, `events` and `read`, and no `chat`.
+When that tool posts to `/automation/v1/chat`, the bot answers 403 with code `FORBIDDEN` and the message `This token lacks the 'chat' scope.`, and nothing is sent.
+On the event stream the same refusal arrives as `scope_denied`.
+Pairing again does not change the outcome, because the scopes are fixed when the key is made.
+The broadcaster makes a new key with **Speak as the bot** on, and the tool uses that key.
+
+A target outside the key's list is refused the same way, with the message `This token is not allowed to invoke that target.`
+
+## REST requests and responses
+
+| Method and path | Scope | Input and result |
+| --- | --- | --- |
+| `GET /automation/v1/info` | `read` | `channelId`, `channelName`, `provider`, `apiVersion` (`"1"`). |
+| `GET /automation/v1/pipelines` | `read` | Enabled pipelines the key may start, sorted by name, as `id`, `name` and `inputs`. Each input has `name`, `type`, `required`, `defaultValue` (may be missing) and `description`. |
+| `GET /automation/v1/commands` | `read` | Enabled custom commands as `name` and `aliases`. No ids; see [Find a command target](#find-a-command-target). |
+| `POST /automation/v1/invoke` | `invoke` | Starts a pipeline, command or action; see [Invoke a target](#invoke-a-target). |
+| `POST /automation/v1/chat` | `chat` | Required `text`, up to 500 characters. Optional `replyToMessageId`, or `whisperToTwitchUserId` to [send a whisper](#send-a-whisper) instead. |
+| `GET /automation/v1/events/history` | `events` | Past events; see [Read past events](#read-past-events). |
+| `GET /automation/v1/music/now-playing` | `read` | The playback state, with the same fields as the `song.changed` event. |
+| `GET /automation/v1/music/devices` | `read` | `id`, `name`, `type`, `isActive` and `volumePercent` (may be missing). |
+| `GET /automation/v1/music/playlists?limit=20&offset=0` | `read` | `id`, `name`, `uri`, `trackCount` and `imageUrl` (may be missing). `limit` runs from 1 to 50, and any other value uses 20. A negative `offset` uses 0. |
+| `GET /automation/v1/obs/scenes` | `read` | `name`, `isCurrent`. |
+| `GET /automation/v1/obs/inputs` | `read` | `name`, `kind`, and `muted` and `volumeDb` (both may be missing). |
+| `GET /automation/v1/obs/scene-items?sceneName=...` | `read` | `sceneItemId`, `sourceName`, `enabled`. |
+| `GET /automation/v1/obs/scene-transitions` | `read` | `name`, `isCurrent`. |
+| `GET /automation/v1/obs/source-filters?sourceName=...` | `read` | `name`, `kind`, `enabled`, `index`. |
+| `GET /automation/v1/obs/state` | `read` | `streaming`, `recording`, `recordPaused`. |
+| `POST /automation/v1/refresh` | none | A new secret for the key you sent; see [Refresh a key](#refresh-a-key). |
+
+A successful answer has `status: "ok"` and the result in `data`, next to `message` and `args`.
+A refused answer has `status: "error"`, a readable `message` and a machine-readable `code`.
+REST leaves out a field that has no value instead of sending `null`, so test whether the field is there.
+
+Check the HTTP status before you read `code`, because some refusals come without a `code`.
+Two of them can have no body at all: the 401 for a bad key, and the 429 of the [shared address limit](#rate-limits), which sends only the `Retry-After` header.
+A 400 does have a body.
+For malformed JSON, a required field left out or a text that is too long, that body holds `title`, `status` and an `errors` object that names what is wrong, and no `code`.
+A 403 always has a body with a `code`, so your tool can tell a missing permission from a bad key.
+
+| `code` | HTTP status | When |
+| --- | --- | --- |
+| `UNAUTHENTICATED` | 401 | The key or the pairing code is not valid. |
+| `FORBIDDEN` | 403 | A missing scope, a target outside the key's list, or a music step the key's maker may no longer run. |
+| `missing_scope` | 403 | A [whisper](#send-a-whisper) without the streamer's Twitch permission for it. A new key does not help. |
+| `NOT_FOUND` | 404 | The pipeline or custom command does not exist or is switched off, or the device code is not known. |
+| `VALIDATION_FAILED` | 400 | A bad target, input, scope, time range or cursor. |
+| `RATE_LIMITED` | 429 | Too many calls with this key, or too many pairing codes tried; the `Retry-After` header gives the seconds to wait. |
+| `CAPABILITY_UNSUPPORTED` | 409 | `now-playing` with no music service active, or nothing playing. |
+| `SERVICE_UNAVAILABLE` | 503 | A chat message or reply could not be sent. |
+
+The OBS reads pass on the OBS connection's own code, such as `OBS_NOT_CONNECTED` with 503.
+Act on the code rather than treating every error as a bad key.
+
+### Rate limits
+
+Each key has its own limits per minute: 120 reads, 60 invocations, 20 chat messages and 60 pages of event history.
+
+A second limit counts REST requests by network address: 300 `GET` requests and 120 other requests a minute.
+All tools at that address share it, whichever key they use, and device pairing polls count too.
+On any 429, wait the number of seconds in `Retry-After` before you try again.
+
+### Refresh a key
+
+`POST /automation/v1/refresh` gives the key you sent a new secret and sets its end to 30 days from now.
+That is the case even for a dashboard key that had longer to go.
+The old secret stops working at once, so save `data.secret` before the next request.
+Refresh before the key ends: an expired or revoked key gets the same 401 here as on any other route, and a paired device then has to pair again.
+
+### Invoke a target
+
+Name the target with `kind` and `id`:
+
+- `kind: "pipeline"` with the `id` from `GET /automation/v1/pipelines`.
+- `kind: "command"` with a custom command's id, or a built-in command's key. [Look that up first](#find-a-command-target): with a custom command's name, the bot still answers `accepted: true`, but the command does not run.
+- `kind: "action"` with `actionType` and optional `params`.
+
+The lists return each id as a ULID, a text of 26 characters.
+The bot accepts that form or the same id as a GUID.
+
+```json
+{
+  "kind": "pipeline",
+  "id": "<id from GET /automation/v1/pipelines>",
+  "args": ["hello"],
+  "variables": { "source": "desk-button" },
+  "inputs": { "amount": 5 }
+}
+```
+
+`args` is a list of strings, joined with spaces as the run's arguments.
+`variables` is a map of strings the run can read.
+`inputs` holds the pipeline's declared inputs by name.
+Send each one as the JSON value that fits its type: a string for `text`, an array for `list`, and the JSON type of the same name for `number`, `boolean` and `object`.
+An input left out takes its default.
+A missing required input, a wrong type or a name the pipeline does not declare returns `VALIDATION_FAILED`, and nothing runs.
+An input replaces a `variables` entry with the same name.
+
+Success returns `executionId`, `accepted`, `kind` and `targetId` inside `data`, and `pipelineId` when the target is a pipeline.
+`accepted: true` means the bot started the run in the background, not that it finished or succeeded.
+Check a built-in command key or an `actionType` for typing mistakes yourself, because the bot answers `accepted: true` for one it does not know, and nothing runs.
+There is no route that reports when a run ends, and sending an uncertain request again can run it twice.
+A refused request starts nothing.
+
+A pipeline with a `music_*` step, or a `music_*` action, also needs the person who made the key to still hold the music control permission.
+That is checked on every call, so taking the permission away from that person stops the key's music buttons without revoking the key.
+
+### Match a run to its report
+
+A pipeline can report back itself, with the variable `automation.correlation_id`.
+It holds the same id as `executionId`, but written as a GUID, while REST writes `executionId` as a ULID.
+Convert one of them before you compare, or send an id of your own in `variables`.
+`targetId` is a GUID too for a pipeline or custom command, next to a ULID `pipelineId`.
+
+### Send a whisper
+
+Put the viewer's Twitch user id in `whisperToTwitchUserId`, and the `text` goes to that viewer as a whisper instead of to chat.
+The viewer sees it come from the streamer's own Twitch account, not from the bot.
+When you also send `replyToMessageId`, the whisper wins.
+
+The streamer's Twitch connection needs the permission `user:manage:whispers`.
+Without it the bot answers 403 with code `missing_scope`.
+That is about the streamer's Twitch permission and not about your key, so a new key gets the same answer.
+The streamer grants it under [Missing Twitch permissions](/reference/integrations/integrations-page#missing-twitch-permissions).
+Twitch can also refuse the whisper itself; see [Twitch refuses a whisper](#twitch-refuses-a-whisper).
+
+### Read past events
+
+`GET /automation/v1/events/history` returns what the event stream would have sent, so a tool that was offline can catch up.
+It needs the `events` scope.
+
+| Query field | Meaning |
+| --- | --- |
+| `from`, `to` | Required. UTC times such as `2026-11-12T00:00:00Z`, with `to` after `from` and at most 24 hours apart. Events at `from` are included, events at `to` are not. |
+| `cursor` | The `nextCursor` of the previous page. It works only for the same `from` and `to`. |
+| `pageSize` | Events per page. Default 500, most 1000; a larger number is cut to 1000, 0 uses the default and a negative number is refused. |
+
+`data` holds `items` and `nextCursor`.
+Items come oldest first, each in the frame the live stream sends, without the fields that have no value.
+Only the event types in [Automation event payloads](#automation-event-payloads) appear, and a chat message that was deleted is left out.
+When the answer has no `nextCursor`, you have read everything the bot still has for that range.
+A range or cursor that does not fit returns `VALIDATION_FAILED`.
+Song changes are normally kept for 30 days, so [an older range can come back without them](#an-old-range-has-no-song-changes).
+
+### Find a command target
+
+`GET /automation/v1/commands` gives names and aliases, not ids.
+To start a custom command, send its id, because the bot reads a name as a built-in key.
+
+Look up the id once, while setting the tool up, with a dashboard sign-in that has `commands:read`.
+`GET /api/v1/channels/{channelId}/commands/{commandName}` returns the command under `data`, with `id`, `name` and `isEnabled`; URL-encode the name.
+Or page through `GET /api/v1/channels/{channelId}/commands?page=1&pageSize=25`, whose rows have ids, with `hasMore` and `nextPage` for the next page.
+For a built-in command, `GET /api/v1/channels/{channelId}/builtins`, with the same permission, lists each row's `builtinKey`, which is the target `id`.
+Store the id in the tool's settings and keep the dashboard sign-in out of the tool.
+
+```json
+{
+  "kind": "command",
+  "id": "<custom command id from the dashboard response>",
+  "args": ["hello"]
+}
+```
+
+Renaming a command keeps its id.
+Deleting it and making it again gives a new id, which the tool then needs.
+
+### Direct invocation and chat command rules
+
+A command started through the API skips the chat checks: the command's permission level and its cooldowns.
+A custom command still has to be switched on.
+
+For a built-in command, two different states count.
+The bot ignores the command's own on and off switch, so your tool can run a built-in command that is switched off for chat.
+The feature behind the command does have to be on and connected.
+While it is not, the bot still answers `accepted: true`, but the command does not run.
+
+Commands and pipelines run with the key's name as the user and the broadcaster's role.
+Actions run as the channel's bot account.
+The scope, the target list, the rate limit and the music permission still apply, and an action can refuse its own work.
+
+The `chat` scope covers only `/chat` and `sendChat`.
+A command started with `invoke` still posts its own reply in chat.
+To limit what a device's buttons can do, give its key a short target list; a chat cooldown or a viewer role does not hold it back.
+
+For webhooks, custom feed senders and the dashboard's SignalR hubs, see [Webhook and dashboard event contracts](/reference/code/webhooks-and-events).
+
+## WebSocket protocol
+
+Connect to `/automation/v1/stream`, with `ws:` for a local bot or `wss:` over HTTPS.
+It is a plain WebSocket that carries JSON text frames, not a SignalR hub.
+
+A native client can send `Authorization: Bearer <key>` on the handshake.
+A wrong or expired header fails the handshake with 401, so no socket opens.
+A browser cannot set that header, so it connects without one and authenticates inside the socket.
+
+The bot first sends `hello`, with `data.instanceId`, `apiVersion`, `authRequired` and `authTimeoutSeconds` (10).
+With a valid handshake header `authRequired` is `false`, and you can subscribe straight away.
+Otherwise send this within 10 seconds, or the bot closes the socket:
+
+```json
+{ "op": "authenticate", "id": "auth-1", "token": "<key>" }
+```
+
+Wait for `op: "response"` with the same `id`, `status: "ok"` and `data.authenticated: true`.
+A wrong key gets an `unauthenticated` error, and you can try again until the 10 seconds are up.
+Until then, any other operation gets `unauthenticated` too.
+
+Then subscribe:
+
+```json
+{ "op": "subscribe", "id": "sub-1", "events": ["Stream.*", "song.changed"] }
+```
+
+The answer repeats the patterns in `data.subscribed`.
+A pattern is an exact event name, `*`, or a prefix that ends in `.*`, and matching is case-sensitive.
+Subscriptions add up for the life of the connection, and there is no unsubscribe; reconnect to start over.
+The bot accepts a pattern that matches no event.
+
+An event arrives as a frame with `op: "event"`, `type`, `broadcasterId`, `occurredAt` and `data`.
+The stream does not replay what you missed.
+After a reconnect, authenticate and subscribe again, read [past events](#read-past-events) for the gap, and read the current music or OBS state if the tool shows it.
+
+The bot checks the key only when the socket signs in.
+A stream that is already open keeps receiving events and can still start pipelines after its key is revoked, expires or gets a new secret.
+The change takes effect at the next connection, so after a key refresh or a new secret, close the socket and connect again with the new secret.
+
+### Invoke and chat on the stream
+
+The stream also takes `sendChat` and `invoke`, with their fields at the top of the frame.
+`sendChat` reads the same three fields as REST and answers `data.sent: true`.
+A whisper without the streamer's Twitch permission arrives here as `internal_error`, and its `message` names the missing permission.
+
+Use the stream's `invoke` only for a pipeline without required inputs, and name it with `pipelineName`.
+For `kind` targets and `inputs`, use REST.
+The frame can also carry `args` and `variables`.
+It accepts `pipelineId` as well, but only as a GUID, so a ULID id from the REST lists does not work there.
+The answer holds `pipelineId`, `executionId` and `accepted`, with ids written as GUIDs.
+
+### Stream errors and frame limits
+
+An error answer has `status: "error"` and `error` with `code` and `message`.
+
+| Code | Means |
+| --- | --- |
+| `unauthenticated` | Not authenticated yet, or a bad key. |
+| `already_authenticated` | `authenticate` sent on a socket that is already signed in. |
+| `scope_denied` | A missing scope or a target outside the key's list. |
+| `rate_limited` | Too many calls; there is no `Retry-After` on the stream. |
+| `not_found` | The pipeline does not exist or is switched off. |
+| `invalid_request` | A bad or missing field, or invalid JSON once you are signed in. |
+| `unknown_op` | An operation the stream does not know. |
+| `internal_error` | Anything else. |
+
+Send text frames only, each holding one JSON object of at most 256 KiB.
+Some bad frames end the connection without an error answer; see [Troubleshooting](#troubleshooting).
+
+## Automation event payloads
+
+These names belong to the automation stream only; the widget and dashboard streams use other names.
+With a dashboard sign-in that may read automation keys, `GET /api/v1/channels/{channelId}/automation/events/catalog` lists them as `publicName` and `description`.
+On the live stream a field without a value is `null`; the REST answers leave it out.
+
+| Event | Fields in `data` |
+| --- | --- |
+| `Twitch.ChatMessage` | `messageId`, `userLogin`, `userDisplayName`, `message`, `isSubscriber`, `isVip`, `isModerator`, `isBroadcaster`, `bits`. |
+| `Stream.Online` | `broadcasterDisplayName`, `title`, `game`, `startedAt`. |
+| `Stream.Offline` | `broadcasterDisplayName`, `streamDurationSeconds`. |
+| `Twitch.RaidReceived` | `fromDisplayName`, `viewerCount`. |
+| `Supporter.Received` | `kind`, `supporterDisplayName`, `amountMinor`, `currency`, `tier`, `quantity`, `message`, `isRecurring`. |
+| `Voice.TranscriptHeard` | `text`: a sentence the voice listener page heard the streamer finish. |
+| `song.changed` | `title`, `artist`, `isSaved` and `albumArtUrl` (all may have no value); `durationMs`, `positionMs`, `isPlaying`, `shuffleEnabled`, `repeatMode`, `serverTime`, `volumePercent`, `canSetShuffle`, `canSetRepeat`, `canSkipNext`, `canSkipPrevious`, `canSeek`, `canPause`, `canResume`. |
+| `obs.streaming.changed` | `active`. |
+| `obs.recording.changed` | `active`, `paused`. |
+| `obs.mute.changed` | `inputName`, `muted`. |
+
+## Device pairing
+
+Pairing lets a device get its own key without anyone copying one by hand.
+The device starts it and needs no credential:
+
+```json
+{ "device": { "kind": "My tool", "name": "Desk" } }
+```
+
+Post that to `/automation/v1/pair/device/init`.
+`device.kind` is required, up to 50 characters, and `device.name` is optional, up to 80.
+An optional `scopes` list picks the access; leave it out for `invoke`, `events` and `read`.
+A scope the bot does not know returns `VALIDATION_FAILED`.
+
+`data` holds `deviceCode`, `userCode`, `verificationUri`, `expiresAt` and `pollIntervalSeconds` (3).
+The codes last ten minutes.
+Show the `userCode` and open `verificationUri` for the operator.
+That link leads to **API and devices** in the dashboard with the code already in **Code shown on the device**.
+There, someone signed in with the `automation:tokens:write` permission chooses **Approve device**.
+Approval gives the device another ten minutes to collect its key.
+
+Poll `POST /automation/v1/pair/device/poll` with `{ "deviceCode": "<deviceCode>" }`, one request at a time, every three seconds.
+`data.status` is `pending` until approval, then `approved` with `backendUrl`, `token`, `scopes` and `tokenExpiresAt`.
+The approved answer comes once: the bot forgets the device code as it answers, so store the key straight away.
+An unknown, expired or already used device code returns `NOT_FOUND`, and the device starts pairing again.
+
+The key is named after the device, its kind first, like "My tool: Desk".
+It lasts 30 days, and the device keeps it alive with [`POST /automation/v1/refresh`](#refresh-a-key) before it ends.
+
+### Redeem a code created in the dashboard
+
+The other way round, the operator makes the code and the device types it in.
+The operator chooses **Make code** under **Make a code for the device**, which needs the `automation:tokens:write` permission.
+The code has eight characters, lasts five minutes and works once.
+
+```json
+{
+  "code": "<code from the dashboard>",
+  "device": { "kind": "My tool", "name": "Desk" }
+}
+```
+
+Post that to `/automation/v1/pair`, again with no credential.
+`code` is required, up to 16 characters, and the bot ignores spaces around it and letter case.
+Success returns `backendUrl`, `token`, `scopes` and `tokenExpiresAt` inside `data`, with a key that lasts 30 days.
+
+An invalid, expired or used code returns 401 with `UNAUTHENTICATED`.
+The bot uses up the code before it makes the key, so any failure after that needs a new code.
+
+## Manage keys with a dashboard sign-in
+
+The dashboard's **API and devices** page uses these routes, and a tool you build for operators can use them with a dashboard sign-in.
+An automation key does not work here.
+
+| Route | Permission | What it does |
+| --- | --- | --- |
+| `GET /api/v1/channels/{channelId}/automation/tokens` | `automation:tokens:read` | Lists keys, newest first, without secrets. |
+| `POST /api/v1/channels/{channelId}/automation/tokens` | `automation:tokens:write` | Makes a key and returns its secret once. |
+| `POST /api/v1/channels/{channelId}/automation/tokens/{tokenId}/rotate` | `automation:tokens:write` | Gives a key a new secret, returned once, and keeps its end day. |
+| `DELETE /api/v1/channels/{channelId}/automation/tokens/{tokenId}` | `automation:tokens:write` | Revokes a key. The row stays, marked with `revokedAt`. |
+| `GET /api/v1/channels/{channelId}/automation/events/catalog` | `automation:tokens:read` | The event names a key can subscribe to. |
+| `POST /api/v1/automation/pair-codes` | `automation:tokens:write` | Makes a pairing code from `deviceLabel` and optional `scopes`. |
+| `POST /api/v1/automation/pair/device/approve` | `automation:tokens:write` | Approves a device from its `userCode`. |
+
+Revoking a key or giving it a new secret does not close an event stream that is already open.
+To cut a tool off at once, also stop the tool, or its open stream goes on until it disconnects.
+
+To make a key, send `name` (up to 100 characters, not used before in the channel, revoked keys included), `scopes` (at least one), and optionally `allowedPipelineIds`, `allowedTargets` (each with `kind`, `id`, `actionType`, `params`) and `expiresAt`.
+A taken name returns `ALREADY_EXISTS` with 409.
+The answer's `data.secret` is the key, and `data.token` is the row: `id`, `name`, `tokenPrefix`, `scopes`, `allowedPipelineIds`, `allowedTargets`, `lastUsedAt`, `expiresAt`, `revokedAt` and `createdAt`.
+`lastUsedAt` moves at most once a minute.
+
+## Troubleshooting
+
+### Invoke is accepted, but nothing happens
+
+For a command, check that `id` is the custom command's id or an exact `builtinKey`, not the name viewers type.
+For an action, check the spelling of `actionType`.
+For a built-in command with the right key, check that [the feature behind it](#direct-invocation-and-chat-command-rules) is on and connected.
+
+### You fix one invoke refusal and get another
+
+The bot reports one problem at a time and checks the scope first.
+Next it looks for the pipeline or custom command, which must exist and be switched on, and compares it with the key's target list.
+The music permission and the inputs come after that, and the rate limit is last.
+
+### Twitch refuses a whisper
+
+The code `forbidden` with 503 means Twitch does not allow this whisper.
+The code `unauthorized` with 401 means Twitch refused the streamer's sign-in for it, and your key is still good.
+Both are in lowercase, unlike the bot's own `FORBIDDEN` and `UNAUTHENTICATED`.
+
+### An old range has no song changes
+
+Once a day the bot deletes `song.changed` events that are older than 30 days by default.
+It leaves the other event types alone.
+An older range then answers normally without them, so a missing song there does not mean that no music played.
+To keep them longer, ask whoever runs the bot to raise `EventStore:RetentionDays` in its configuration.
+That value is a number of days, and 0 turns the cleanup off.
+
+### Redeeming a dashboard code is rate limited
+
+The answer is 429 with code `RATE_LIMITED`.
+Each network address may try five codes a minute, and all devices together 30, failed tries included.
+Wait the number of seconds in `Retry-After`, then try again.
+
+### The stream closes without an error answer
+
+Before you are signed in, any frame that is not valid JSON ends the connection.
+At any time, so does valid JSON that is not an object, such as an array, and so does a binary frame or one larger than 256 KiB.
+The bot also closes the socket when no valid `authenticate` arrives within 10 seconds.
+Correct the frame, then connect, authenticate and subscribe again.
+
+## The older way to name a pipeline
+
+New tools name a REST target with `kind`.
+Older tools send `pipelineId` or `pipelineName` instead.
+When `kind` is present, it wins.
+
+With `pipelineName`, the bot first looks for an enabled pipeline with exactly that name.
+When none exists and the name is an action type that starts with `music_` or `obs_`, the bot runs that action instead.
+Each of the action's fields takes its value from the `variables` entry with the same name.
+The Stream Deck plugins invoke their buttons this way.
+A key whose target list holds only pipelines refuses these actions.

@@ -1,0 +1,289 @@
+---
+title: Your data and privacy
+description: Download your data, read and withdraw your consents, opt out of extra processing, and erase your data.
+---
+
+Open **Your data** in the dashboard menu, in the **Setup** group next to **Settings**.
+As a viewer, open **Me** on a channel's [viewer pages](/reference/community/viewer-pages) and choose **Open my data** in the **My data** panel.
+
+You download your data and change your consents in the panels at the top.
+**Opt out** and **Erase my data** are both in the last panel, **Erase your data**, each on its own row.
+**Opt out** erases nothing, even though it sits in that panel.
+An erasure cannot be undone.
+Both open a dialog first, so one wrong click does nothing yet.
+
+## Who can use this page
+
+Anyone who can [sign in](/reference/getting-started/sign-in) can open the page, and it needs no role on a channel.
+Everything on it is about you, the signed-in person.
+Other streamers, moderators and viewers cannot use it to see, download or erase your data.
+The person who runs the bot can, but only while they [act as you](/reference/self-hosting/admin-console#act-as-someone) in a support session on a channel you own, help run or watch.
+
+## Pick the right action
+
+| You want to | Choose | What happens to your data | Which channels |
+| --- | --- | --- | --- |
+| See what the bot holds about you | **Download my data** | Nothing changes. You get a copy. | Every channel, but chat messages and song requests come from the selected channel only. |
+| Keep your data, but stay out of the top-viewer rankings | **Opt out** | Your data stays. Your viewer profile is marked as opted out. | The selected channel only. |
+| Remove your data | **Erase my data** | Much of it is deleted, cleared or locked for good. [Some of it stays](#what-erasure-removes-and-retains), including a copy of your chat messages. | Every channel. |
+
+The selected channel is the one whose name shows in the [channel switcher](/reference/getting-started/dashboard-tour#the-channel-switcher), at the top of the sidebar.
+On a narrow window, the switcher is at the left of the top bar.
+To select another channel, click the switcher and choose one under **Your channel** or **Channels you moderate**.
+
+If you are only a viewer and manage no channel on this bot, nothing is selected, and all three cover every channel.
+
+## Download your data
+
+Choose **Download my data** at the top of the **Download your data** panel.
+The bot builds the file straight away, and your browser saves it as `nomnomzbot-my-data-2026-12-22.json`, with the day's date in the name.
+The line under the button then says how much it holds, for example "Saved 120 records, 48000 bytes."
+
+Keep the file somewhere private, because it holds your personal history.
+Passwords, sign-in tokens, secret keys and encrypted values are left out of it.
+
+If you manage more than one channel, choose the next one in the channel switcher and download again to get your chat messages and song requests from there.
+
+### What the file holds
+
+The file is JSON, a plain text format that you can open in any text editor.
+It holds:
+
+- your profile, such as your name, picture and pronouns
+- your 10,000 newest chat messages and your song requests, from every account under [Linked accounts](/reference/community/viewer-pages#linked-accounts)
+- your channel-point redemptions, and the moderation actions taken on you
+- the services you connected, with their names, status and permissions
+- your consents, with when you gave or withdrew them
+- the values the channels' pipelines saved about you
+- your currency balances and transactions, and your places on past leaderboards
+- your viewer statistics per channel, such as watch time, message count and first and last seen
+- your sign-in sessions, with the browser and the last time each was used
+- other records saved under your account, such as your giveaway entries
+
+The bot's event history, its running log of what happened in each channel, is not in the file.
+
+Each download also shows under **Your requests** as **Download my data**.
+
+## Read and withdraw your consents
+
+For most people **Your consents** shows "You have not given any consent yet.", because no dashboard page or chat command asks for these consents.
+
+If you do have consents, each one has a switch that is on while the consent is given.
+Turn it off to withdraw the consent.
+The change saves at once, and the row stays in the list so you can turn it on again.
+
+The list covers every channel, but a row does not name its channel.
+When the same consent shows more than once, turn off every row with that name to be sure you withdrew it everywhere.
+
+A switch changes only this record.
+It does not change what the games, leaderboards or pronoun display do for you.
+
+### The consents you can see
+
+The list can hold these consents:
+
+- **Terms of service and privacy policy**
+- **I am 18 or older (gambling features)**
+- **Show my pronouns**
+- **Appear on leaderboards**
+- **Product news and marketing**
+
+Under the name, "Legal basis:" gives the legal reason recorded for using that data.
+It reads `consent` when the reason is your agreement, `contract` when the data is needed for the service you use, or `legitimate_interest` when the bot has a reason of its own.
+
+## Opt out of extra processing
+
+An opt-out takes you out of the channel's top-viewer rankings and keeps all your data.
+There is no button on this page to undo it.
+
+If you manage a channel on this bot, check the name in the channel switcher first, because the opt-out covers that channel only.
+To opt out on another channel you manage, choose it there before you start.
+If you manage none, it covers every channel on this bot where the bot already knows you.
+
+1. Choose **Opt out** in the **Erase your data** panel.
+   The dialog "Opt out of extra processing?" opens and tells you that nothing is deleted.
+2. Choose **Opt out** in the dialog.
+   The panel shows "Your opt-out is saved.", and the request shows under **Your requests** as **Opt out of processing**.
+
+### What an opt-out changes
+
+A channel you start watching later is not included, so opt out again once you are there.
+
+The bot still stores your chat messages and counts your activity.
+You also stay on the currency leaderboards, because those use their own exclusion; see [Leaderboards and games](/reference/economy/leaderboards-and-games#how-the-bot-ranks-viewers).
+
+The bot stops updating your "last seen" time from the list of people in Twitch chat.
+Because of that, a song you requested stays in the queue when you leave chat, instead of being taken out after the channel's away time.
+
+If you had given the **Product news and marketing** or **Appear on leaderboards** consent, the opt-out withdraws it for the channels it covers.
+
+## Erase your data
+
+Erasing cannot be undone, and it covers every channel on this bot, whichever channel is selected.
+It does not remove everything.
+The bot's event history keeps a copy of your chat messages with your name and Twitch ID, and [other records stay too](#what-erasure-removes-and-retains).
+
+Chatting or signing in afterward puts your name back on your profile, and a second erasure does not clear it again.
+Download your data first if you want a copy.
+
+1. Choose **Erase my data** in the **Erase your data** panel.
+   The bot counts what it would destroy, and the dialog "Erase all your data?" lists the counts, for example "3 sessions".
+2. Read the list, then choose **Erase my data** in the dialog, or **Cancel** to stop.
+   The panel shows "Your erasure is requested. It shows under your requests."
+3. Sign out of every dashboard you still have open, because the erasure does not close them.
+
+### What the counts mean
+
+The dialog lists only the kinds of data that have something to destroy.
+When there is nothing at all, it says "The bot holds nothing to destroy."
+
+| In the list | What it is |
+| --- | --- |
+| **profile** | Your profile details. Shown only until your first erasure. |
+| **chat messages** | The chat messages the bot stored from you, from all your linked accounts. |
+| **records** | Your song request history. |
+| **platform accounts** | Your linked accounts, such as Twitch, Kick or YouTube. |
+| **viewer data rows** | Values the channels' pipelines saved about you. |
+| **service accounts** | Older saved sign-ins to services. |
+| **connections** | Services you connected to the bot. |
+| **sign-in tokens** | The saved tokens that keep you signed in. |
+| **sessions** | Your sign-in sessions. |
+| **consents** | Consents that are still given. |
+| **encryption keys** | The keys that unlock your encrypted data. |
+
+### What erasure removes and retains
+
+Erasure deletes your chat messages from the stored chat, your song request history and the values pipelines saved about you.
+This covers all your linked accounts, and accounts you unlinked earlier.
+It then deletes the list of linked accounts itself, with their names and pictures.
+It disconnects the services you connected and withdraws the consents you still gave.
+It also destroys your encryption keys, so data locked with them can never be read again.
+
+Your profile is emptied, not deleted.
+Your name becomes **Deleted User**, and your picture, description, color, email and pronouns are cleared.
+Your Twitch ID stays on it, so the profile still points to your Twitch account.
+
+These records stay, but without your name and Twitch ID:
+
+- your currency balances and transactions
+- your places on past leaderboards
+- your leaderboard and age choices
+- your viewer statistics
+
+Other records stay as they are, and can still show your name, your account ID or what you wrote.
+These are the main ones:
+
+- the bot's event history, with a readable copy of every chat message it logged and of other things you did, such as song requests
+- the channels' activity records, such as your follows, subscriptions and cheers
+- messages the spam check or a moderation queue recorded
+- text you sent to be read aloud that waited for a moderator's approval
+- your channel-point redemptions, with any text you typed
+- your watch streaks
+- your giveaway entries and wins
+- your media share requests
+- quotes with your name
+- tips and other support, with the name you gave
+- bans, timeouts and other moderation actions taken on you
+- text the bot read aloud for you
+
+The dialog does not count any of the kept records.
+If you want them removed, ask the person who runs the bot.
+
+Your requests stay listed too, with a record of what each one did.
+
+Erasure does not delete your account on Twitch, Kick, YouTube or any other service.
+It also does not stop the bot from collecting new data.
+If you chat again on Twitch afterward, the bot stores your messages and puts your name back on your profile.
+Signing in with Twitch puts back both your name and your picture.
+A Kick or YouTube account is no longer linked, so the bot sees it as a new person when it chats again.
+
+Erasing your Twitch profile again deletes the new messages from the stored chat, but leaves that name and picture on your profile.
+To have them cleared, ask the person who runs the bot.
+
+## Your requests
+
+**Your requests** lists every download, opt-out and erasure for you, newest first.
+That includes the ones you made in chat and any erasure the person who runs the bot made for you.
+The list updates by itself.
+
+Each row has a name, a line with its date and scope, and a status badge on the right.
+
+| Name | What you asked for |
+| --- | --- |
+| **Download my data** | A download of your data. |
+| **Opt out of processing** | An opt-out. |
+| **Erase my data** | An erasure. |
+
+| Scope | Meaning |
+| --- | --- |
+| **Whole deployment** | Every channel on this bot. Downloads and erasures from this page and from chat always show this. |
+| **One channel** | Only the channel you had selected. |
+| **This instance** | Set by the person who runs the bot, for an erasure they made. |
+
+| Status | Meaning |
+| --- | --- |
+| **running** | The bot is working on it. |
+| **Done** | It is finished. |
+| **Failed** | It did not finish. The reason shows in red under it. |
+
+A failed erasure can be run again by the person who runs the bot.
+
+When you have no requests yet, the panel says "You have not made a request yet."
+
+## Use the chat commands
+
+You can also ask for a download or erase your data from chat, on any channel where the bot is.
+The commands act on the account you type them from, and on every account linked to it.
+If your Kick or YouTube account is not under [Linked accounts](/reference/community/viewer-pages#linked-accounts), the bot sees it as a separate person.
+Type the command from that account too.
+
+- `!mydata` records a download under **Your requests**.
+  The file itself is not posted in chat. To get it, choose **Download my data** on this page.
+- `!forgetme` warns you first.
+  Type `!forgetme confirm` within 60 seconds to erase your data, the same way as **Erase my data**.
+- `!gdpr status` tells you the type and status of your newest request.
+  `!gdpr export` and `!gdpr forget` do the same as `!mydata` and `!forgetme`.
+
+These commands answer even when a channel has its own command with the same name.
+[Built-in commands](/reference/commands/built-in-commands) lists them with the other commands.
+
+## Troubleshooting
+
+::Troubleshooting
+
+**The file does not have all your chat messages or song requests.**
+While you manage a channel, the file holds only the ones from the selected channel, so switch channel and download again.
+It cannot reach a channel where you only watch.
+Messages and requests from an account that is not linked, or that you unlinked, are not in the file.
+Only your 10,000 newest messages are.
+For the rest, ask the person who runs the bot.
+
+**You want to opt out on a channel where you only watch, but you manage another one.**
+**Opt out** covers only the channel you have selected, and you can select only channels you manage.
+Ask the person who runs the bot.
+
+**A panel shows "Your consents could not be loaded." or "Your requests could not be loaded."**
+The panel has a **Try again** button.
+Choose it to load the list again.
+
+**Turning a consent switch shows an error in red.**
+The change did not save, and the switch keeps its old position.
+Wait a moment and turn it again.
+
+**The erase dialog does not open, and the panel shows a red message.**
+The bot could not count your data, so it does not offer the erasure.
+Nothing was erased.
+Try again later.
+
+**A dashboard still works after you erased your data.**
+Erasing stops your saved sign-ins from renewing, but an open dashboard can keep working until its sign-in runs out, which is one hour by default.
+Sign out there to end it at once.
+
+::
+
+## Related pages
+
+- [Sign in](/reference/getting-started/sign-in)
+- [Viewer pages](/reference/community/viewer-pages)
+- [Built-in commands](/reference/commands/built-in-commands)
+- [Leaderboards and games](/reference/economy/leaderboards-and-games)

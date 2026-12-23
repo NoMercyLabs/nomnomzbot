@@ -1,0 +1,364 @@
+---
+title: Webhooks and event feeds
+description: Send channel events to an address you control, receive calls from outside services, and bring outside data in as custom event feeds.
+---
+
+Open **Webhooks**, under **Developers** in the settings sidebar, to connect the bot to your own server or an outside service.
+**Outbound** posts your channel's events to a server you run.
+**Inbound** gives you a link that an outside service posts to, and each call can run a command, an action or a pipeline.
+**Approved hosts** is the list of servers the bot is allowed to call.
+
+**Custom event feeds**, also in the settings sidebar, brings data in from outside, such as a heart-rate sensor, and turns it into an event your pipelines can listen for.
+
+| You want | Use |
+| --- | --- |
+| Your own server to hear about a follow, a raid or a chat message | An outbound webhook |
+| A shop, a donation page or your own script to make the bot do something | An inbound webhook |
+| A changing value from outside, such as a heart rate, inside the bot | A custom event feed |
+
+For a tip or membership service the bot already knows, start with [Supporter sources](/reference/integrations/supporter-sources) instead: it sets up the connection details for you.
+When a tool only needs to press a bot action, [Stream Deck and API devices](/reference/integrations/stream-deck-and-api-devices) is the shorter path.
+
+## Who can use these pages
+
+| Who | **Webhooks** | **Custom event feeds** |
+| --- | --- | --- |
+| **Moderator**, **Lead moderator** | Sees the webhooks, their deliveries and the approved hosts. | Sees, makes, changes, tests and deletes feeds. |
+| **Editor**, **Broadcaster** | Also makes, changes and deletes webhooks and approved hosts. | The same. |
+
+These are the defaults; your channel's own [permission settings](/reference/settings/permissions) can change them.
+
+## Approve a host first
+
+Before you make an outbound webhook, or a feed with an address, put the server's host name on your **Approved hosts** list.
+The bot refuses to save either one until the host is on the list and switched on.
+An inbound webhook does not need this.
+
+Open **Webhooks**, go to the **Approved hosts** tab, type the host name, for example `hooks.example.com`, and choose **Add host**.
+The host shows in the list, switched on.
+The match is on the exact host name, so `hooks.example.com` does not cover `api.example.com`.
+
+To take a host off the list later, see [Turn off or remove a host](#turn-off-or-remove-a-host).
+
+## Send events out
+
+An outbound webhook posts each event you pick to one address.
+The bot shows its signing secret only once, right after you create it, so have a place ready to paste it.
+
+1. On **Webhooks**, stay on **Outbound** and choose **New webhook**.
+   The **New outbound webhook** dialog opens.
+2. Type a **Name**.
+3. Type the **Host**, only the host name without `https://`.
+   It must be on **Approved hosts**, and it cannot be changed after you create the webhook.
+4. Type a **Path**, for example `/nomnomzbot`, or leave it empty.
+   The bot posts to `https://`, your host and this path.
+   The path is fixed too, so check both before you go on; to send somewhere else later, you make a new webhook.
+5. Under **Events to send**, tick the events you want.
+   They are grouped by kind, such as **Stream**, **Chat** and **Moderation**.
+6. Leave **Message body**, **Body is JSON** and **Custom headers** as they are for now.
+7. Choose **Create webhook**.
+   The **Your signing secret** dialog opens.
+8. Choose **Copy secret**, store it with your server, then choose **I saved it**.
+
+Now make one of the ticked events really happen, for example change your stream title if you ticked **Channel title or category changed**.
+Choose the webhook in the list.
+The line under its name changes from **Nothing delivered yet** to **Last delivery** with the time, and the **Deliveries** card shows the event as **Delivered**.
+
+### Change what each delivery sends
+
+| Field | What it does | Default |
+| --- | --- | --- |
+| **Message body** | The text each delivery sends. Left empty on a new webhook, the bot sends the event's values as one JSON object. | Empty |
+| **Body is JSON** | On, the body is checked as JSON when you save and sent as JSON. Off, it is sent as plain text, for example a form post. | On |
+| **Custom headers** | Extra headers, one per line, as `Name: value`. | None |
+
+To send the event's values, leave **Message body** empty when you make the webhook.
+A body you write yourself can use the bot's general [placeholders](/reference/commands/variables-and-templates), but not the values of the event.
+The bot refuses to save a placeholder it does not know, and `{event.type}` is one of those.
+
+Saved headers stay hidden.
+When you edit the webhook, leave **Custom headers** empty to keep them, or type new lines to replace them all.
+
+<details>
+<summary>Check on your server that a delivery is real, or replace the signing secret</summary>
+
+Each delivery carries three headers: `webhook-id`, `webhook-timestamp` and `webhook-signature`.
+Your server checks `webhook-signature` with your signing secret.
+
+**New signing secret** asks first, then shows a new secret once.
+From then on, each delivery is signed with the new secret and with the one before it, so `webhook-signature` holds two signatures split by a space.
+Your server can accept either while you switch it over.
+The [developer contract](/reference/code/webhooks-and-events#verify-the-signature-over-the-raw-body) has a full verifier.
+
+</details>
+
+### Read the delivery log
+
+The **Deliveries** card under the fields lists what was sent, newest first.
+Each line shows the event, its status, the answer code from your server, the attempt number, how long it took and the time.
+
+| Status | Meaning |
+| --- | --- |
+| **Waiting** | Not sent yet. |
+| **Delivered** | Your server answered with a success code (200 to 299). |
+| **Failed** | Your server answered with another code, or could not be reached. The error shows under the line, and the bot tries again later. |
+| **Gave up** | The bot stopped trying, because the webhook was switched off. |
+
+**Send again**, the arrow on a line, sends that same body once more right away.
+It adds a new line, and the old line stays as it was.
+A switched-off webhook must be turned back on first.
+
+### When the bot switches a webhook off
+
+After 20 failed attempts in a row, counting retries, the bot switches the webhook off.
+The list shows **Switched off** on the row, and the open webhook says "Too many consecutive delivery failures."
+Fix your server, then choose **Turn back on**.
+
+Removing the webhook's host from **Approved hosts** switches it off too.
+The open webhook then says only "Switched off".
+Add the host again before you choose **Turn back on**, because that button does not check the list and starts sending to the host either way.
+
+Deliveries that already show **Gave up** are not sent again by themselves; use **Send again** on the ones you still need.
+
+To pause a webhook yourself, use **Enabled** in the open webhook or the switch on its row.
+**Delete** asks first and counts what uses the webhook, such as pipeline steps and deliveries still waiting.
+Deliveries to the address stop at once.
+
+A [pipeline](/reference/commands/pipelines) can also post to an outbound webhook with its own step.
+
+## Receive calls from outside
+
+An inbound webhook is a private link.
+The outside service posts to it, the bot checks the call against your **Secret**, and then runs what you chose.
+
+The providers are **Generic**, **Kofi**, **Github**, **Fourthwall**, **Shopify**, **Patreon** and **Buymeacoffee**.
+Each named provider is checked the way that service signs its calls.
+**Generic** is for any other service, and needs a few extra fields.
+
+1. On **Webhooks**, open **Inbound** and choose **New webhook**.
+   The **New inbound webhook** dialog opens.
+2. Type a **Name**.
+3. Choose the **Provider**.
+   It cannot be changed after you create the webhook.
+4. Type the **Secret** the service signs its calls with.
+   For **Kofi**, that is the verification token from your Ko-fi webhook settings.
+5. Open **Advanced** and pick what a call runs under **Run on a call**: a command, an action or a pipeline.
+   Leave **Event to raise** empty, because that event is not raised when **Run on a call** is set.
+6. For **Generic** only, fill in **Event kind path** and **Event id path**.
+   The bot also has to know how to check the secret, or it refuses every call.
+   Under **Advanced**, fill in **Signature header** and **Timestamp header** if the service signs its calls, or **Secret field in the body** if it sends the secret along.
+   [Set up a Generic provider](#set-up-a-generic-provider) shows what to type.
+7. Choose **Create webhook**.
+   While something is missing, the button stays off and the dialog says "Still needed:" with the missing fields.
+8. Choose the new webhook in the list, choose **Copy link**, and paste the link into the service's webhook settings.
+
+Send one call from the service, for example its own test button.
+The line under the webhook's name changes from **Nothing received yet** to the number of calls and the time of the last one, and the command, action or pipeline you picked runs.
+
+### What a call runs
+
+The command, action or pipeline under **Run on a call** can use the values in the call.
+A field `amount` in the call is `{payload.amount}`, and a nested field uses dots, such as `{payload.data.id}`.
+`{webhook.provider}` and `{webhook.event_type}` say where the call came from.
+
+To let [event responses](/reference/automation/event-responses) react instead, leave **Run on a call** empty and type the name of an event type in **Event to raise**.
+With both empty, the webhook records the call and runs nothing itself.
+
+Whatever you choose here, a call from Ko-fi, Fourthwall, Shopify, Patreon or Buy Me a Coffee also counts as a supporter event while that service is switched on under **Supporter sources**.
+So a webhook with both fields empty may still be the one that brings in your tips.
+
+### Set up a Generic provider
+
+A **Generic** webhook needs two paths into the call's JSON, marked with `*` in the dialog:
+
+| Field | What it holds | Example |
+| --- | --- | --- |
+| **Event kind path** | Where the kind of event sits. | `$.type` |
+| **Event id path** | Where the call's unique id sits. The bot uses it to spot a repeat. | `$.id` |
+
+A path starts with `$` and names each step into the data, split by dots.
+Look at one example call in the service's own documentation to find the names.
+
+Under **Advanced**, tell the bot how to check the secret.
+The service's documentation says which of these it does.
+
+If the service sends the secret inside the call, type the name of that field in **Secret field in the body** and leave **Signature header** empty.
+
+If the service signs each call instead, fill in these:
+
+| Field | What it holds |
+| --- | --- |
+| **Signature header** | The name of the header with the signature. |
+| **Timestamp header** | The name of the header with the time of the call. |
+| **Signature prefix** | Text in front of the signature, such as `sha256=`. Leave it empty if there is none. |
+| **Signing string** | What the service signs. Leave it empty unless the service's documentation describes its own format. |
+
+If signed calls are refused, compare the service's documentation with [the signature the bot expects](#look-up-the-rules-for-inbound-calls).
+
+### Manage an inbound webhook
+
+Choose a row and the webhook opens beside the list.
+**Enabled** turns it on or off; a webhook that is off refuses every call.
+
+**New link** asks first.
+The old link stops working at once, so paste the new link into the service right away.
+When you edit, leave **Secret** empty to keep the saved one.
+**Delete** asks first and counts what uses the webhook.
+
+## Bring in outside data
+
+A custom event feed takes data from outside, picks out the values you name, and raises the event `custom.` plus the feed's event name.
+
+What you fill in depends on how the data reaches the bot:
+
+| **How data arrives** | What the bot does | **Address** | **Secret** |
+| --- | --- | --- | --- |
+| **Check an address** | Reads an HTTPS address on a timer. | Needed. Its host must be on **Approved hosts**. | Optional. Sent as a bearer token. |
+| **Listen on a socket** | Keeps a `wss:` connection open and takes in each message. | Needed. Its host must be on **Approved hosts**. | Optional. Added to the end of the address. |
+| **Source posts to us** | Gives you a link the source posts to. | None. | Needed. The source signs its posts with it. |
+
+A new feed starts off, so switch it on as you make it.
+
+1. Open **Custom event feeds** and choose **New feed**.
+   The **New feed** dialog opens.
+2. Choose **How data arrives**.
+3. Type a **Name**, for example `Heart rate`, and an **Event name**, for example `heartrate`.
+   The bot stores the event name in lowercase.
+4. Fill in the **Address** and **Secret** that the table asks for.
+   For **Check an address**, leave **Check every (seconds)** at 30.
+   For **Listen on a socket** with a secret, end the address with the service's token parameter, such as `?token=`, because the bot adds the **Secret** right after it.
+5. Under **Fields**, choose **Add field** and type a **Field name** and its **Path in the data**, for example `bpm` and `$.data.heartRate`.
+6. Switch **On** at the top of the dialog.
+7. Choose **Make feed**.
+8. For **Source posts to us** only, open the new feed, choose **Copy link**, and give the link and the **Secret** to the source.
+
+Choose the feed in the list.
+When data comes in, its line changes from **No data yet** to **Last data** with the time.
+
+### Connect HypeRate or Pulsoid
+
+For **Listen on a socket**, **Start from a service** offers **HypeRate (Heart Rate)** and **Pulsoid (Heart Rate)**.
+Choosing one only records the service, so type the address and the field yourself:
+
+| Service | **Address** | **Field name** and **Path in the data** |
+| --- | --- | --- |
+| HypeRate | `wss://app.hyperate.io/socket/websocket?token=` | `bpm`, `$.hr` |
+| Pulsoid | `wss://dev.pulsoid.net/api/v1/data/real_time?access_token=` | `bpm`, `$.data.heart_rate` |
+
+### Check that data arrives
+
+You do not have to wait for the source.
+**Test** in the open feed opens a dialog where you paste **Sample data** and choose **Send test event**.
+It shows "Sent." when the event fired.
+The test runs the feed's real event responses and pipelines, so use data that is safe to act on.
+A feed that is off refuses the test and the dialog shows an error.
+
+For a **Check an address** feed, **Fetch now** in the same dialog reads the address once.
+It lists the **Paths found in the answer** and fills **Sample data** with the answer, so you can send it as a test right away.
+Copy a path from the list into **Path in the data** and choose **Save changes**.
+
+### Use the feed's data
+
+With the field `bpm` at `$.data.heartRate`, a source that sends `{"data": {"heartRate": 72}}` raises `custom.heartrate`.
+[Event responses](/reference/automation/event-responses) and pipelines listen for that name, and the value is the variable `{custom.heartrate.bpm}`, which prints `72` in a reply.
+
+<details>
+<summary>Post to a feed from your own code</summary>
+
+For a **Source posts to us** feed, your code posts JSON to the feed's link and signs each post with the feed's **Secret**.
+A second post with the same `id` in its body is not taken in again.
+The [developer contract](/reference/code/webhooks-and-events#custom-event-feed-senders) has the full sender format.
+
+</details>
+
+### Manage a feed
+
+The switch on a feed's row turns it on or off.
+When you edit a feed, leave **Secret** empty to keep the saved one.
+**Delete** asks first and counts the event responses and widgets that use the feed.
+
+You can change **Check every (seconds)**, but the bot never reads more often than every 10 seconds and raises a lower number to 10.
+A channel can have up to 50 feeds, each with its own event name.
+
+## Turn off or remove a host
+
+Switch off any **Listen on a socket** feed that uses the host first.
+Such a feed keeps connecting after its host is off or gone, and by then the bot refuses to switch it off.
+
+The switch beside a host turns it off without removing it.
+New webhooks and feeds for that host are then refused, and a **Check an address** feed skips its reads.
+Outbound webhooks you already made keep sending, so switch off the webhook itself to stop it.
+
+**Remove** asks first and lists what uses the host by name, including outbound webhooks, feeds and scripts.
+Choosing **Remove host** also switches off every outbound webhook that posts to it.
+
+## Look up the rules for inbound calls
+
+### The signature on a Generic call
+
+The bot expects an HMAC-SHA256 signature, written in lowercase hex, and a time in Unix seconds.
+An empty **Signing string** means `{id}.{timestamp}.{body}`, and your own can use the same three placeholders:
+
+- `{id}` is the call's `webhook-id` header, not the value at **Event id path**.
+- `{timestamp}` is the value of the **Timestamp header**.
+- `{body}` is the raw body of the call.
+
+### Size, format and repeats
+
+A call can be up to 256 KiB, and a **Generic** call must be JSON.
+
+A repeat of a call the bot already took in is answered as received, but runs nothing a second time.
+For **Github**, and for a **Generic** webhook with a **Signature header**, a repeat is a call with the same event id.
+For every other webhook, the whole body must match too, so the same id with a different body runs again.
+
+## Troubleshooting
+
+::Troubleshooting
+
+**An outbound webhook or a feed cannot be saved.**
+Add its host to **Approved hosts**, and make sure the host is switched on.
+
+**A socket feed cannot be switched off.**
+Its host is off or no longer on **Approved hosts**, and every change to a feed is checked against that list. Add the host again or switch it on, then switch the feed off. Deleting the feed also stops it.
+
+**The host is approved, but the bot still cannot reach it.**
+Outbound webhooks and **Check an address** feeds need a server on public HTTPS. The bot refuses an address inside a private or local network, and it does not follow redirects.
+
+**Send a test shows an error.**
+The button in the open webhook sends nothing; its error says "Test delivery is not available yet." Make a ticked event happen instead, and look at **Deliveries**.
+
+**A failed delivery has not been sent again yet.**
+The first retry comes after 15 to 30 seconds. Each later wait roughly doubles, up to between 30 and 60 minutes. The bot looks for due retries every 30 seconds, so one can go out a little late. **Send again** does not wait.
+
+**Your server refuses every delivery after a new signing secret.**
+Update the server with the new secret, or let it accept either signature in `webhook-signature`.
+
+**An outbound webhook shows Switched off.**
+Open the webhook to see the cause. If it says "Too many consecutive delivery failures.", your server failed 20 times in a row, so fix the server first. If it says only "Switched off", its host was removed from **Approved hosts**. Add the host again if you still trust it, or delete the webhook. Once the cause is fixed, choose **Turn back on** and use **Send again** on the deliveries you still need.
+
+**A service's calls stop after New link.**
+Choose **Copy link** and paste the new link into the service.
+
+**An inbound webhook's count does not go up.**
+Only calls the bot accepted are counted, and a repeat of an earlier call is not. Check that the webhook is **Enabled** and that the **Secret** matches the service. For **Generic**, fill in either **Signature header** with **Timestamp header**, or **Secret field in the body**. A signed **Generic** call is also refused when its time is more than 10 minutes away from the bot's clock.
+
+**The Inbound tab lists a webhook you did not make.**
+Look at the end of its name. With "(supporters)", such as "kofi (supporters)", it brings in the tips, memberships or orders of a service you set up under [Supporter sources](/reference/integrations/supporter-sources). Do not switch it off or delete it here, or those events stop; manage the service on that page. With "(custom data)", it belongs to a **Source posts to us** feed and carries that feed's event name. Leave that one alone too: its secret and its on and off follow the feed.
+
+**A feed shows No data yet.**
+Check that the feed is switched on. A new feed starts off, and the bot switches a **Check an address** feed off after 20 failed reads in a row.
+
+**A socket feed loses its connection.**
+The bot connects again by itself.
+
+**A feed shows Fields failed.**
+A path found nothing in the last data. The open feed says "These fields failed on the last data", with the field names. Correct their **Path in the data**; the other fields still come through.
+
+::
+
+## Related pages
+
+- [Pipelines](/reference/commands/pipelines)
+- [Event responses](/reference/automation/event-responses)
+- [Stream Deck and API devices](/reference/integrations/stream-deck-and-api-devices)
+- [Webhook and dashboard event contracts](/reference/code/webhooks-and-events), for developers building senders and receivers.

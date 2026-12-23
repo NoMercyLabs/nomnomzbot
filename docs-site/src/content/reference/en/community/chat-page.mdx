@@ -1,0 +1,551 @@
+---
+title: Chat page
+description: Read and send chat, reply, moderate a line, look at one chatter, search the history and change how the feed looks.
+---
+
+What you type on the **Chat** page goes to the Twitch chat of the channel you have selected.
+It goes out from your own account, unless you [send as the bot](#send-as-the-bot).
+With a mouse, point at a line to reply to it or moderate it, or click the line to look at the person who wrote it.
+On a phone, tap a line to [reply](#reply-on-a-phone-or-tablet) or [moderate](#moderate-on-a-phone-or-tablet).
+
+## Who can use this page
+
+By default, a **Moderator**, **Lead moderator**, **Editor** or **Broadcaster** may open **Chat**.
+The **Broadcaster** may also let a **VIP** open it.
+The send box shows only to someone who may send chat.
+The roles are explained on [Permissions](/reference/settings/permissions).
+A viewer gets [a simpler version](#the-viewer-version).
+
+## Send a message
+
+1. Check the channel name and picture at the top of the sidebar.
+   In a window too narrow for the sidebar, they are in the bar at the top.
+   To change the channel, click the name and pick another one from the list, or type in **Find a channel**.
+2. Open **Chat** in the **Live** group of the sidebar.
+   The **Chat feed** card shows the lines, with a count such as "120 messages".
+   While the channel is live, the feed opens at a "Stream started" line, and the earlier chat is above it.
+3. Click the box that says "Send a message as you", or press `c`.
+4. Type your message.
+5. Press Enter or choose **Send**.
+
+Your message shows in the feed at once, and the box clears.
+If something is wrong with it, the line says so, for example "Not sent" with the reason.
+
+The feed can also hold lines from other platforms.
+The send box has no platform picker, so what you type still goes to Twitch only.
+
+### Send as the bot
+
+A broadcaster whose channel has its [own bot account](/reference/getting-started/bot-account) also sees **Send as** beside the box, with **You** and **Bot**.
+Everyone else always sends as themselves.
+
+You do not need this for command replies or [event responses](/reference/automation/event-responses).
+The bot sends those itself.
+A command reply shows [inside the line of the command it answers](#see-what-a-command-did), and an event response shows as a chat line.
+
+### Shortcuts and limits of the send box
+
+| Limit | Value |
+| --- | --- |
+| Longest message | 500 characters. Over 500, **Send** turns off and the page shows "A message is at most 500 characters." |
+| Character counter | Shows above 400 characters, for example "420/500". |
+| Emote and emoji suggestions | Type `:` and two letters. |
+| Chatter suggestions | Type `@` and one letter. Names that start with what you typed come first, then shorter names, then A to Z. |
+| Twitch command suggestions | Type `/` at the start of the message. |
+| Channel command suggestions | Type `!` and one letter at the start of the message. The list holds the commands you may use in this channel. After a command that takes a user, type a space and the box suggests chatters, if your role may see the channel's commands. |
+| Suggestions shown | Up to 12, or every matching `/` command. Up and Down move, Tab or Enter picks, Escape hides the list. |
+| Earlier messages | Up at the start of the box brings back an older message you sent. Down at the end brings a newer one, then your draft. Up to 50 are kept while the page is open. |
+
+### Use Twitch commands in the send box
+
+The commands you know from Twitch chat work here too, but not in the viewer version.
+Each one needs the same permission as its button elsewhere in the dashboard.
+
+| Command | What it does |
+| --- | --- |
+| `/ban name reason` | Asks you to confirm, then bans. The person must have a message in the loaded chat. `/unban name` lifts it. |
+| `/timeout name seconds reason` | Times the person out, for 600 seconds when you give no number. `/untimeout name` ends it. |
+| `/delete name` | Deletes that person's latest message in the loaded chat. |
+| `/clear` | Clears the chat for everyone at once. There is no question first. |
+| `/slow seconds`, `/followers minutes`, `/subscribers`, `/emoteonly`, `/uniquechat` | Switches a chat mode on. Add `off` to the name to switch it off, such as `/slowoff`. |
+| `/announce message` | Sends an announcement. |
+| `/shoutout name` | Gives a Twitch shoutout. |
+| `/w name message` | Sends a whisper from your own account. |
+| `/color color` | Changes your own name color. |
+| `/marker description` | Sets a stream marker. |
+| `/raid channel` | Starts a raid. `/unraid` cancels it. By default this is for an editor and up. |
+| `/commercial seconds` | Runs an ad break, of 30 seconds when you give no number. By default this is for an editor and up. |
+| `/mod name`, `/unmod name`, `/vip name`, `/unvip name` | Gives or takes the role. By default this is for the broadcaster. |
+
+Reasons, numbers and the marker description are optional.
+When a command works, a notice says what changed.
+When it does not, the text stays in the box and the notice says why.
+Any other text that starts with `/` goes to Twitch as a normal message.
+
+### Pick emotes and emoji
+
+1. Choose **Emotes and emoji** beside the send box.
+   The picker opens above the box.
+2. Click an emote or emoji.
+   It goes into the box at the cursor, and the picker stays open.
+
+The picker starts with **Favorites** and **Recent**.
+Your own emotes come next, under your display name, and then the emotes of the open channel, under its name.
+Other channels and emote sources follow, and the emoji groups come last.
+**Jump to a section** scrolls to a section.
+Click a section heading to fold it.
+
+| Action | How |
+| --- | --- |
+| Star an emote or emoji | Right-click it. It joins **Favorites**. Right-click again to take the star off. An emoji with skin tones opens the tone menu instead; star it with the star in that menu. |
+| Set one skin tone for every emoji | **Skin tone for all emoji**, beside the search. |
+| Set a skin tone for one emoji | Right-click an emoji that has tones, then pick a tone in the menu. The right-click forgets the tone you chose before. |
+| Find an item | **Search emotes and emoji**, at the bottom of the picker. |
+
+**Favorites** follow your account.
+**Recent** keeps your last 24 picks, in this browser only.
+Folded sections and skin tones are also kept in this browser.
+
+## Reply to a line
+
+A reply goes to the Twitch chat of the selected channel, like any message from the send box.
+Use **Reply** only on a line from Twitch.
+On a line from another platform, Twitch does not know the message you answer, so your reply is not sent.
+To answer that viewer, write in the chat of their own platform.
+
+To see where each message comes from, choose **Display** in the page header and switch on **Platform icons**.
+The logo of the platform then shows before the name.
+The switch is off by default, and without it a message has no platform mark.
+
+1. Point at a line in the feed with your mouse.
+   A row of buttons shows at the top right of the line.
+2. Choose **Reply**.
+   "Replying to" and the name show above the send box.
+   A **Reply thread** popup shows the stored conversation above it.
+3. Type and send your answer.
+   The popup closes when you start typing, and your reply stays addressed to that person.
+
+Your line then shows in the feed with what it answers, for example "Replying to a viewer: hello".
+
+To write an ordinary message instead, choose **Cancel reply** before you send.
+
+### Reply on a phone or tablet
+
+On a phone, tap the line, not a name or a picture in it.
+The row of buttons opens under the line, and **Reply** works as above.
+
+On a tablet the row of buttons does not open with a tap, so you answer by name:
+
+1. Tap the send box and type `@` with the first letter of the name.
+2. Pick the person from the list.
+3. Type your answer and choose **Send**.
+
+Your message shows in the feed with their name in it.
+It is an ordinary message, so it has no "Replying to" line and does not join a reply thread.
+
+### Read the whole reply thread
+
+Choose the "Replying to" preview on a line to open **Reply thread** without starting a new reply.
+The thread runs from oldest to newest, and includes replies that have scrolled out of the live feed.
+It holds only messages the bot has stored, and deleted messages can be among them.
+
+**Close reply thread** closes the popup and keeps the reply you are writing.
+Escape also closes the popup first.
+Pressed again, it cancels the reply when no suggestion list is open.
+
+## Moderate a line
+
+Point at a line with your mouse, and the row of buttons on it also holds the moderation tools.
+Each one shows only to someone who may use it.
+By default, that is a moderator and up.
+
+| Button | What it does |
+| --- | --- |
+| **Timeout** | Opens **Timeout length**: **1 min**, **10 min**, **1 hour** or **1 day**. The choice times the chatter out at once. |
+| **Delete message** | Deletes the message at once. There is no question first. |
+| **Ban** | Asks "Ban name?" with "The ban applies to this channel only." Choose **Ban** to confirm. |
+| **Open profile** | Opens the profile of the chatter. |
+
+After a timeout, the line is struck through and shows "Timed out · 10 min".
+After a ban, it shows **Banned**.
+
+To lift either one, type `/untimeout name` or `/unban name` in the send box.
+
+### Moderate on a phone or tablet
+
+On a phone, tap the line, not a name or a picture in it.
+The same row of buttons opens under the line.
+
+On a tablet, a tap opens the **Viewer** panel instead:
+
+1. Tap the line, not a name or a picture in it.
+   The **Viewer** panel opens.
+2. Choose **Timeout** or **Ban** at the bottom of the panel.
+   [Time out or ban from the Viewer panel](#time-out-or-ban-from-the-viewer-panel) shows what follows.
+
+To delete a message on a tablet, type `/delete name` in the send box.
+It deletes the latest message of that person, so check that it is the one you mean.
+
+### Moderate the whole channel
+
+The moderation tools of the channel as a whole are on [Moderation](/reference/moderation/overview).
+
+## See what a command did
+
+When someone uses a command, the feed shows it as a command line: the name of the person, the command, and under it what happened.
+It says "Running" until the result is in, for 15 seconds at most.
+The bot's answer shows inside the same line, so you do not have to look for it further down.
+
+A song request shows "Song queued" with the track, or "Song request refused" with the reason.
+The bot's chat reply to a song request is not repeated there.
+When a command breaks, the line says so, for example "The command failed".
+
+To see commands and answers as ordinary chat lines instead, change the switches under **Commands and bot replies** in [Display](#change-how-the-feed-looks).
+
+## Read Twitch notices in the feed
+
+Raids, hype trains, subscriptions and gifts, cheers, follows, shoutouts, polls, predictions, new moderators and VIPs, and ad breaks stand out from the messages.
+The bigger the event, the more it stands out: a raid, 5 or more gift subs or a cheer of 1000 Bits gets the strongest color.
+You choose which events show under **Events** in [Display](#change-how-the-feed-looks).
+Shared-chat notices can show the channel they came from.
+Announcements have a colored background and name their author.
+
+Channel point redemptions and Power-ups also appear as their own rows.
+A row shows who redeemed what, the cost ("120 points" or "50 Bits") and the text the viewer added.
+A message sent with a Power-up names its effect, such as "Message Effect" or "Gigantified Emote", above the text.
+
+Moderation notices can show that chat was cleared or that one person's messages were removed.
+People with permission to read moderation information can also see held-message records and their review status, such as **Held for review**, **Held message approved** or **Held message denied**.
+These are records of Twitch activity, separate from the bot's configurable [event responses](/reference/automation/event-responses).
+
+A held message or a flagged chatter that waits for a decision shows in the feed at the time it happened, with the reason, such as "Held by your chat filter" and the category.
+Choose **Allow** or **Deny** right there.
+The line then says who decided, also when another moderator was first.
+While something is open, a button above the feed, such as "3 need your attention", takes you to the oldest one.
+By default a moderator and up see these lines and may decide; the viewer version never shows them.
+
+Above the feed, a strip counts down to the next ad break in its last 5 minutes, and to a poll ending or a prediction locking in the last minute.
+It also shows when an ad break runs and when the page loses its connection to the bot.
+An editor and up can choose **Snooze** there while Twitch has a snooze left for the ad.
+
+When shield mode or a lockdown is on, a red bar above the feed says so, and no setting hides it.
+**Turn off** on the bar ends it, by default for a lead moderator and up.
+When both are on, it ends both.
+
+## Look at one chatter
+
+1. Click a line, not on a name or a button.
+   That chatter's lines light up and the other lines dim.
+   The **Viewer** panel opens.
+2. Read the chatter's roles, their balance in the channel currency, and **Latest messages here**.
+   **Latest messages here** shows their last 6 lines in the loaded chat.
+3. Choose **Profile** to open the full profile.
+
+The balance shows only when the channel currency is on and the chatter has a balance.
+The full profile is explained on [People](/reference/community/people).
+
+To end the focus, choose **Clear focus on** and the name, click one of their lines again, press Escape, or close the panel.
+
+### Time out or ban from the Viewer panel
+
+1. Choose **Timeout** at the bottom of the panel and pick **1 min**, **10 min** or **1 hour**.
+   Only the **Timeout** button on a chat line also has **1 day**.
+   The panel shows "name timed out for 10 min." with **Undo**.
+2. Or choose **Ban**, then **Ban** again to confirm.
+   The panel shows "name is banned." with **Unban**.
+
+Both act in this channel only.
+If the action fails, the panel shows "That did not go through. Nothing changed."
+The line itself has no **Undo** or **Unban** button.
+After a timeout or ban from the line, type `/untimeout name` or `/unban name` in the send box.
+
+### Mark a relay account
+
+If this account is a bot that copies chat from another platform, switch on **Relay account** in the **Viewer** panel.
+Its lines are then marked as relayed, and they never run commands or earn points.
+The feed hides relayed lines unless you switch on **Show relayed lines** in **Display**.
+By default a moderator and up have this switch.
+
+## Search the history
+
+1. Choose **Search chat**, or press `/`, and type at least two characters.
+   The feed becomes **Search results**, for example `4 messages match "hello"`.
+2. Choose **Search further back** for older matches.
+   At the end, the page shows "Searched back to the first message."
+3. Clear the search field.
+   The live feed and the send box come back.
+
+The search covers the whole stored history of the channel, newest first.
+While you search, the send box is gone.
+
+## Change how the feed looks
+
+1. Choose **Display** in the page header.
+   The **Display** panel opens.
+2. Change a switch or a choice.
+   The feed changes at once.
+
+**Reset** puts the choices back to their defaults, except the switches under **Events**, which you switch back yourself.
+The panel says "Kept on this device": the choices stay in this browser only.
+Another computer, another browser and an OBS dock start from the defaults.
+
+| Choice | Section | Default |
+| --- | --- | --- |
+| **Show items that need my attention** | **Show** | On. Off keeps held messages and flagged chatters out of the feed; the review queue still has them. |
+| **Mark the start of the stream** | **Show** | On. While the channel is live, the feed opens with an empty view under a "Stream started" line. Scroll up for the earlier chat. |
+| **Badges** | **Show** | On |
+| **Avatars** | **Show** | Off |
+| **Pronouns** | **Show** | On |
+| **Platform icons** | **Show** | Off. On shows the logo of its platform before the name on each message. |
+| **Commands** | **Show** | On. Off hides the commands people type. The bot's answers then show as chat lines. |
+| **Show relayed lines** | **Show** | Off. On shows the copies a relay account posts from another platform. |
+| **Timestamps** | **Show** | **24-hour**. Also **Off** or **12-hour**. |
+| **Name colors** | **Show** | **Readable**. Also **As sent** or **Off**. **Readable** makes a dark or pale color easier to read. |
+| **Show commands as command lines** | **Commands and bot replies** | On. Off shows a command and its answer as ordinary chat lines, without the result. |
+| **Bundle a command with its answer** | **Commands and bot replies** | On. Off shows the answer as a chat line of its own. |
+| **Show need-to-know bot replies** | **Commands and bot replies** | On. Off hides the replies a viewer needs, such as information or a refusal. |
+| **Show fun bot replies** | **Commands and bot replies** | On. Off hides fun replies to a command, such as jokes and games. |
+| **Alternating rows** | **Layout** | Off |
+| **Narrow lines** | **Layout** | Off |
+| **Rows** | **Layout** | **One line**. Also **Two lines**. |
+| **Message spacing** | **Layout** | **Normal**. Also **Tight** or **Roomy**. |
+| **Emote size** | **Emotes** | **Medium**. Also **Small** or **Large**. |
+| **Highlight mentions of me** | **Mentions and deleted messages** | On |
+| **Deleted messages** | **Mentions and deleted messages** | **Strike**. Also **Hide** or **Show**. **Show** marks the line "(deleted)". |
+| **Make links clickable** | **Links** | On |
+| **Show link previews** | **Links** | On |
+| **Show preview images** | **Links** | On. The picture loads straight from the linked site. |
+| **Show events in chat** | **Events** | On, with a switch for each kind of event, such as **Raids**, **Follows** or **Ad breaks**. |
+| **Show the status strip** | Below **Events** | On. While it is on, click **What the strip shows** under it for a checkbox each for **Ad break running**, **Ad break coming**, **Poll ending** and **Prediction locking**. |
+
+For a command you made, **Chat importance** in the command editor decides whether its reply counts as need-to-know or fun.
+Bot lines that answer nobody, such as a thank-you for a follow, stay in the feed whatever you choose here.
+
+**Font and readability** has a **Change** link to the text size and font of the whole dashboard.
+
+### Notice first messages and new accounts
+
+The **Hints on messages** section can mark a person's first message and show when an account is new to Twitch.
+These hints add context to the feed; switching one on does not create a moderation rule or restrict the viewer.
+An absent account-age hint can also mean the bot has no account creation date to show.
+
+| Choice | Default | What it marks |
+| --- | --- | --- |
+| **First time the bot sees this viewer** | On | The first message the bot has seen from this person in this channel. |
+| **First message of the day** | Off | Their first message of the day, unless a more specific first-message hint is shown. |
+| **First message of the stream** | Off | Their first message this stream, unless the first-time hint is shown. |
+| **Chatters new to Twitch** | On | Accounts younger than the selected age, when the creation date is known. |
+| **New to Twitch means joined less than** | **7 days** | Choose **1 day**, **7 days**, **30 days** or **90 days**. |
+| **Twitch highlighted, sub-only and intro messages** | On | Twitch's message type, such as a highlighted message. |
+
+<details>
+<summary>Show HTML messages as plain text</summary>
+
+A channel can allow chat messages drawn as HTML.
+Then the **Display** panel also has **Show HTML as plain text**: "Shows the code of an HTML message instead of drawing it."
+The switch is off by default.
+The channel turns HTML messages on with a feature on the [Features](/reference/settings/features) settings page.
+
+</details>
+
+## Use the side panels
+
+The page header has three buttons that open a side panel: **Chat settings**, **Chat identity** and **Display**.
+The **Viewer** panel opens when you click a line; on a phone, a tap opens the line's buttons instead.
+
+One side panel fits beside the chat in a window narrower than 1800 pixels.
+From 1800 pixels, two fit.
+Opening one more closes the panel that was open longest.
+
+While you look into a person, keep **Viewer** beside the feed.
+Open **Chat settings** only for a change to the whole channel, because it affects Twitch chat for everyone.
+**Display** changes only what you see.
+
+### Chat settings
+
+**Chat settings** holds the chat modes, the state of your protection, and the tools for spam, raids and clean-up.
+By default a moderator and up may see and change them, except the lockdown.
+
+| Chat mode | What it does | Number |
+| --- | --- | --- |
+| **Emote-only** | "Only emotes can be sent." | none |
+| **Twitch subscriber-only** | "Only Twitch subscribers can chat." | none |
+| **Unique chat** | "Duplicate messages are blocked." | none |
+| **Slow mode** | One message per person every so many seconds. | **Slow mode seconds**: 3 to 120. Turning it on from 0 fills in 30. |
+| **Followers-only** | Only people who followed at least so many minutes ago can chat. | **Followers-only minutes**: 0 to 129600. Turning it on keeps the number in the box; 0 lets every follower chat. |
+| **Non-moderator delay** | Messages from non-moderators wait so many seconds. | **Non-moderator delay seconds**: 2, 4 or 6. Turning it on from 0 fills in 2. |
+
+A switch saves at once.
+A number saves when you leave the box.
+A number out of range shows its range, for example "Enter 3 to 120 seconds.", and is not saved.
+If a save is refused, a pop-up message shows the reason, or "The chat mode did not change. Try again.", and the number goes back to its saved value.
+A note explains that shield mode holds new accounts and turns on followers-only in one press.
+When shield mode is on, the panel says so here.
+
+| Tool | What it does |
+| --- | --- |
+| **Protection** | Checks that the bot is a moderator, that spam defense removes spam, that automatic action reaches the platform and that moderation events arrive. A check that is not in order starts with "Check:", "Not working:" or "Could not check:" and gives the reason. |
+| **Start lockdown** | Under **Lockdown**, it tightens the chat at once, without a question, and the panel shows until when. **End lockdown** stops it early. By default only a lead moderator and up have these buttons. See [Raid lockdown](/reference/moderation/spam-defense#raid-lockdown). |
+| **Remove spam in my name in every channel I moderate** | Under **Spam**. It is for channels that did not add the bot. While the bot reads their chat, it deletes spam with your moderator account, and it can time out or ban the sender in your name. |
+| **Remove spam in my name** | Under **Spam**, only in a channel that did not add the bot. It does the same for that one channel. |
+| **Mass ban...** | Under **Raid accounts**, the panel counts the "hostile raid accounts assessed and not yet banned". The button asks "Mass ban raid accounts?" first, and then bans them in the channel you own only. It is off when the count is 0. |
+| **Clear chat** | Under **Clean up**, it asks "Clear chat?" and then removes every message in the chat for everyone. |
+
+When you press **Mass ban...** as a moderator in a streamer's chat, the accounts are not banned there.
+That channel, like every other one you moderate, only restricts them, and only when it takes part.
+[Moderator mass bans](/reference/moderation/linked-channels#moderator-mass-bans) explains how a channel takes part.
+
+### Chat identity
+
+**Chat identity** shows how you look in Twitch chat: your name color and the badges you wear.
+**Preview** shows your badges and your name in your color.
+
+1. Click a color under **Name color**.
+   Or type a color in **Custom color in hex** and choose **Apply color**.
+2. The preview shows the new color.
+
+"Twitch gives everyone 15 named colors. Any hex color needs Twitch Turbo or Prime."
+When Twitch refuses a color, its reason shows under the box.
+
+**Badges** lists the badges you wear in this channel.
+You choose which ones show on Twitch: **Choose on Twitch** opens Twitch chat in a new tab.
+
+<details>
+<summary>The panel asks for a Twitch permission</summary>
+
+A color change needs a Twitch permission.
+When it is missing, the panel shows **Grant permission again**.
+
+1. Choose **Grant permission again**, then **Continue to Twitch**.
+2. Choose **Open Twitch** and sign in as the channel owner.
+   If Twitch asks for a code, enter the one in the window.
+3. Select **Authorize** on Twitch.
+   The window updates by itself and shows "Permissions granted. Twitch now lets the bot use them."
+   You do not need to reload anything.
+
+</details>
+
+<details>
+<summary>Choose your badge without leaving the dashboard</summary>
+
+Twitch offers this on its own web page only, so the bot needs your Twitch web session token for it.
+That token is your whole Twitch account: anyone who has it can act as you.
+You can leave this alone and keep using **Choose on Twitch**.
+
+The broadcaster sees **Twitch web access** at the bottom of the panel, with the steps to find the token.
+After **Save token**, your badges show as buttons under **Badges**, and a click wears that badge.
+If Twitch blocks it, the panel says why and **Choose on Twitch** comes back.
+**Remove token** deletes the saved token.
+
+</details>
+
+## Watch the stream beside the chat
+
+Choose **Stream** in the page header to play the channel's live Twitch stream in the page.
+On a phone, tap the player icon in the slim header ("Show the stream").
+It starts muted.
+In a wide window the player sits beside the chat.
+In a narrow window or on a phone it sits above the chat.
+When the channel is offline, the player area says "name is offline".
+The toggle is off until you switch it on, and the browser remembers your choice.
+The pop-out window and the OBS dock have no player.
+
+## Open the chat in its own window
+
+| Button | What it does |
+| --- | --- |
+| **Pop out** | Opens the chat in a small window of its own, for a second screen. |
+| **Copy dock link** | Copies the address of that window. Paste it into an OBS Custom Browser Dock. |
+
+Both buttons are on the full page only, not on a phone and not in the viewer version.
+The window, the OBS dock and a phone show one slim header.
+There, **Search chat** opens the search field, and the three panel buttons fold into **More chat tools** when the header is narrow.
+On the full page, **Copy dock link** and **Pop out** move into **More chat tools** when there is little room.
+
+The pop-out window and the OBS dock also have the shield mode button in their header, for a lead moderator and up.
+It works like the one in the [dashboard header](/reference/getting-started/dashboard-tour#shield-mode).
+
+## The viewer version
+
+A signed-in viewer sees **Viewer chat** in the sidebar instead of **Chat**.
+It has the same feed, send box and **Stream** button, and **Display** is its only side panel.
+On the full page it has no search, no moderation tools, no **Chat identity** panel and no **Viewer** panel.
+**Viewer chat** has no "Stream started" line.
+Its stored history leaves out deleted messages and held-message records, and its reply threads leave out deleted messages.
+
+Someone who may open **Chat** but may not read the chat settings also gets this version.
+
+The chat of a Twitch channel that does not use the bot opens from the [viewer pages](/reference/community/viewer-pages).
+
+## Troubleshooting
+
+::Troubleshooting
+
+**Typing in Search chat does not change the feed.**
+The search starts at two characters.
+Type one more.
+
+**The send box or the Reply thread popup is gone.**
+A search is open.
+Clear the search field, then open the thread again if it does not show.
+If no search is open, your role may not send chat, and the popup belongs to the send box.
+
+**My message says "Not sent".**
+The line shows the reason.
+Choose **Retry** to send it again, or the cross to remove it.
+
+**My message says "Held by AutoMod for review".**
+Twitch is holding it until a moderator decides.
+
+**The page shows "The message was not sent."**
+A message you sent as **Bot** failed.
+It stays in the box, so you can try again.
+
+**There is no Timeout or Ban button on a line.**
+If the line has a small bot icon before the name, the bot sent it.
+Such a line has no **Timeout**, **Ban** or **Delete message** for anyone.
+
+Otherwise the line is yours, the broadcaster's or a moderator's.
+Only the broadcaster may time out or ban a moderator.
+**Delete message** still shows on those lines.
+
+**No buttons show on any line.**
+With a mouse, point at the line; on a phone, tap it.
+On a tablet the buttons do not open, so [answer by name](#reply-on-a-phone-or-tablet) and [moderate from the Viewer panel](#moderate-on-a-phone-or-tablet).
+
+**A timeout, delete or ban did not work.**
+After a failed timeout or delete, a pop-up message shows the reason.
+After a failed ban, a notice above the feed says "The ban did not work."
+
+**Something in Chat settings did not work.**
+When **Mass ban** or **Clear chat** fails, the panel shows "The moderation action failed. Try again."
+When a chat mode, the lockdown or a **Spam** switch fails, a pop-up message shows the reason.
+
+**The chat from before the stream is gone.**
+It is above the "Stream started" line.
+Scroll up to read it, or switch off **Mark the start of the stream** in **Display**.
+
+**The bot answered a command, but its reply is not in the feed.**
+Look inside the line of the command.
+After a song request, that line shows the song or the refusal instead of the reply.
+If the reply is not there either, check that **Show need-to-know bot replies** and **Show fun bot replies** are on in **Display**.
+
+**The feed says "Only commands so far. Switch on Commands in Display to see them."**
+**Commands** is off in the **Display** panel.
+Switch it on.
+
+**The stream does not play beside the chat.**
+Switch on **Use the Twitch player** in the player's own settings menu.
+
+**My Display choices are gone.**
+They are kept in one browser only.
+A new browser, another computer or an OBS dock starts from the defaults.
+
+::
+
+## Related pages
+
+- [Dashboard tour](/reference/getting-started/dashboard-tour)
+- [Moderation](/reference/moderation/overview)
+- [People](/reference/community/people)
+- [Permissions](/reference/settings/permissions)

@@ -1,0 +1,299 @@
+---
+title: Built-in commands
+description: See every command the bot ships with, what each one answers, and how to change or reset its reply, role and cooldowns.
+---
+
+The bot's own commands live on **Commands**, under the **System commands** tab.
+There you change what each one says, who can use it and its cooldowns, or switch it off.
+Every channel gets the same set, and you cannot delete one.
+
+Change a built-in command there rather than making a copy.
+A switched-on channel command with the same name or alias answers in chat instead of the built-in one, so a copy hides the original rather than changing it.
+
+The **System commands** tab shows only to someone who may change commands: by default a moderator, a lead moderator, an editor or the broadcaster.
+A viewer without that role does not see the tab, so they cannot open or change a built-in command.
+
+## Change a built-in command
+
+You can change every built-in command except a data-rights command, one that lets a viewer see or remove their own data.
+
+A few commands share their replies in pairs: `!lurk` with `!unlurk`, `!stats` with `!profile`, and `!points` with `!balance`.
+A reply you change on one shows on the other as well.
+Each still keeps its own switch, **Who can use it** and cooldowns.
+
+1. Open **Commands** and go to **System commands**.
+   In the **Built-in commands** list, click the command's row, or find it first with **Search commands**.
+   The editor opens with the command name at the top and **Built-in** under it.
+   A command you never changed opens locked, with **Customize** in the footer and the line "These are the defaults. Customize to make them your own; each change overrides the default."
+2. If the fields are locked, choose **Customize**.
+   The fields unlock, and the footer shows **Discard** and **Save changes**.
+   Once a command has a saved change, it opens unlocked like this every time.
+3. Change the fields you want.
+   **Who can use it** starts at the command's default role. You can raise it, never lower it.
+   Each reply box is named for the moment the bot sends it, such as a success or a refusal.
+   A reply can use variables such as `{user}`, as [Write a reply](#write-a-reply) shows.
+   It shows the default wording, so you can see which line you change.
+   The footer counts your unsaved changes.
+4. Choose **Save changes**.
+   The count leaves the footer, and a **Back to default** button shows under each field you changed.
+   The bot uses your wording the next time the command runs.
+
+**Discard** in the footer puts every field back as it was saved.
+
+| Field | What it sets | Limits |
+| --- | --- | --- |
+| A reply box per reply | The words of one reply the command sends. | Up to 500 characters. |
+| **Who can use it** | The lowest role that may run the command. | The default role or higher. |
+| **Chat cooldown (seconds)** | How long all of chat waits between uses. | 0 to 3600 seconds. |
+| **Per-person cooldown (seconds)** | How long one viewer waits between uses. | 0 to 3600 seconds. |
+| **Read it aloud** | For `!quote`, also speaks the shown quote with [text to speech](/reference/audio/text-to-speech). | Default: Off. The switch shows on every command, but only `!quote` speaks. |
+
+<details>
+<summary>How the footer counts changes</summary>
+
+Each changed reply counts as one change, and so does **Read it aloud**.
+**Who can use it** and the two cooldowns count as one change together, however many of them you change.
+
+</details>
+
+### Write a reply
+
+A reply box holds the line the bot types in chat.
+Until you change it, the box shows the default wording.
+The default wording follows the bot's personality on [Bot basics and personality](/reference/settings/bot-basics-and-personality).
+When the people who run the bot set their own default for a reply, that default shows instead.
+
+A variable is a name in braces, such as `{user}`.
+The bot puts the real value in its place wherever a viewer sees or hears the text: in chat, on an overlay or read aloud.
+Under the box, **Variables:** lists the variables only this command's reply can use, such as `{stats.points}` and `{stats.watchtime}` for `!stats`.
+The variables every reply can use are on [Variables and templates](/reference/commands/variables-and-templates).
+
+## Put one field back
+
+A field with a saved change has a **Back to default** button under it.
+It saves at once, with no **Save changes**, and the field shows its default again.
+
+**Back to default** puts back only its own field.
+Your other unsaved edits stay in their fields and the footer still counts them.
+Choose **Save changes** to keep them, or **Discard** to drop them.
+
+## Reset a command to its default
+
+**Reset to default** puts the whole command back the way the bot ships it.
+It also drops every unsaved edit in the editor.
+For a command that shares its replies, the shared replies go back on the other command too.
+
+1. In the **Built-in commands** list, click the command's row.
+2. Choose **Reset to default** in the footer.
+   The dialog asks "Reset !name to its default?": "These settings go back to the platform default. Your edits to them are lost."
+   Under that it lists only what differs from the default, such as **Chat cooldown**, **Reply wording**, or **Turned back on** for a command that is off.
+3. Choose **Reset to default** in the dialog.
+   Every field shows its default, and the command is switched on.
+
+The footer shows **Reset to default** only when the command differs from its default.
+That is a changed **Who can use it**, cooldown or reply, **Read it aloud** switched on, or the command switched off.
+A data-rights command has no **Reset to default** button.
+
+## Switch a command on or off
+
+Each row has a switch, except a data-rights command.
+The editor has the same switch, **Answers in chat**, and both save as soon as you flip them, with no **Save changes**.
+A command that is off is ignored in chat, as if nobody had typed a command.
+
+## Copies of a built-in command
+
+A channel command named like a built-in command, or with a built-in command's name as one of its aliases, is a copy.
+It carries a **Repeats** badge with the built-in command's name, on the **Channel commands** tab.
+In chat, that copy answers and the built-in command stays silent.
+This holds only while the copy is switched on and the message would start the copy.
+When the copy is off, or the message would not start it, the built-in command answers, and the copy still carries the badge.
+Whether a message starts the copy depends on the copy's own prefix and its **Match** setting, as [Create a command](/reference/commands/create-a-command) explains.
+`!permit`, `!unpermit` and the data-rights commands answer themselves over a copy with the same name.
+A channel command that has one of their names only as an alias still answers in their place.
+
+A channel command named like `!permit` or `!unpermit`, by name or by alias, gets no badge.
+**Move copies to system** does not delete it either.
+
+**Move copies to system** deletes every copy for good, the whole command even when only an alias matched.
+So first put any wording you want to keep into the built-in command.
+To keep a command that only shares an alias, remove that alias from it instead.
+Then choose **Move copies to system** above the list, and **Remove copies** in the dialog, and the built-in commands answer again.
+
+## The list
+
+The **System commands** tab holds one list, **Built-in commands**, with one row per command and a search box, **Search commands**.
+Each row shows the trigger, who can use it and its cooldowns, for example "Everyone · 30s chat · 0s each".
+Click a row to open that command in the editor.
+The switch at the end of the row does not open the editor.
+
+| Row text | What it means |
+| --- | --- |
+| **Using the default** | The channel has not changed the role or a cooldown. |
+| **Overrides the default (...)** | The channel changed the role or a cooldown. The brackets hold the default. |
+| **This is a data-rights command. It always answers and its settings are fixed.** | A command that lets a viewer see or remove their own data (see [Your data and privacy](/reference/settings/your-data-and-privacy)). Nothing on it can change, and it has no switch. |
+
+## Every built-in command
+
+The roles and cooldowns below are the defaults.
+A cooldown of 0 s means the command adds no wait of its own.
+The `!` stands for the channel's command prefix, so type your own prefix if you changed it in [Bot basics and personality](/reference/settings/bot-basics-and-personality).
+
+| Command | What it does | Who can use it | Chat cooldown | Per-person cooldown |
+| --- | --- | --- | --- | --- |
+| `!accountage` | Answers how old the caller's Twitch account is. With a name, such as `!accountage @name`, it answers for that viewer. | Everyone | 0 s | 12 s |
+| `!allow` | `!allow massban` lets a held mass ban run now (see [Linked channels](/reference/moderation/linked-channels)). | Lead moderators | 3 s | 0 s |
+| `!balance` | The same answer as `!points`. | Everyone | 0 s | 12 s |
+| `!banger` | Adds the playing song to the channel's banger playlist. | Everyone | 30 s | 0 s |
+| `!bansong` | Blocks the playing song from later requests. | Everyone types it; it works for music moderators | 30 s | 0 s |
+| `!bot` | Introduces the bot to viewers in the channel's bot personality, with a link to its website. | Everyone | 60 s | 0 s |
+| `!clearsongs` | Removes every queued song of one viewer. | Everyone types it; it works for music moderators | 60 s | 0 s |
+| `!closequeue` | Stops new song requests. The music keeps playing. | Everyone types it; it works for music moderators | 60 s | 0 s |
+| `!coinflip` | Plays a coin flip for a bet in channel currency. | Everyone | 0 s | 0 s |
+| `!commands` | Lists up to eight switched-on commands the caller may run: your channel commands first, most used first, then the built-in ones. | Everyone | 120 s | 0 s |
+| `!dice` | Plays a dice roll for a bet in channel currency. | Everyone | 0 s | 0 s |
+| `!disallow` | `!disallow massban` stops a held mass ban. | Lead moderators | 3 s | 0 s |
+| `!discord` | Answers an invite link to the channel's Discord server (see [Discord](/reference/integrations/discord)). | Everyone | 60 s | 0 s |
+| `!followage` | Answers how long the caller has followed the channel. With a name, such as `!followage @name`, it answers for that viewer. | Everyone | 0 s | 12 s |
+| `!forgetme` | Removes the caller's own data, after a second confirm. Data-rights command. | Everyone | 0 s | 0 s |
+| `!gdpr` | `!gdpr status`, `!gdpr forget` and `!gdpr export`. Data-rights command. | Everyone | 0 s | 0 s |
+| `!help` | Answers how to use a command, for example `!help sr`. | Everyone | 60 s | 0 s |
+| `!leaderboard` | Answers the top of the channel's leaderboard (see [Leaderboards and games](/reference/economy/leaderboards-and-games)). | Everyone | 90 s | 0 s |
+| `!lurk` | Marks the caller as lurking (watching without chatting). | Everyone | 0 s | 12 s |
+| `!media` | Sends a clip or video link to media share (see [Media share](/reference/audio/media-share)). Media share keeps its own wait per viewer. | Everyone | 0 s | 0 s |
+| `!mydata` | Asks for a copy of the caller's own data. Data-rights command. | Everyone | 0 s | 0 s |
+| `!openqueue` | Takes new song requests again. | Everyone types it; it works for music moderators | 60 s | 0 s |
+| `!pause` | Pauses the music. | Everyone types it; it works for music moderators | 30 s | 0 s |
+| `!permit` | Gives a viewer a role or a right for a time; by default only you can. A moderator's bare `!permit` in reply to a held song request queues that song. Always on. | Moderators | 0 s | 0 s |
+| `!play` | Submits a media link approved, or takes the link from a Twitch message you reply to (see [Media share](/reference/audio/media-share)). | Moderators | 0 s | 0 s |
+| `!playlist` | Answers the link to the channel's banger playlist. | Everyone | 60 s | 0 s |
+| `!points` | Answers the caller's balance in the channel currency. | Everyone | 0 s | 12 s |
+| `!profile` | The same answer as `!stats`. | Everyone | 0 s | 12 s |
+| `!queue` | Lists the caller's own queued requests, each with its place and a rough wait. A caller with none queued gets the first five songs and who asked for each. `!queue @name` lists that viewer's requests. | Everyone | 0 s | 12 s |
+| `!quote` | Shows a random quote, or a quote by number. It also adds, edits and deletes quotes (see [Quotes](/reference/commands/quotes)). | Everyone | 45 s | 0 s |
+| `!resume` | Plays the music again. | Everyone types it; it works for music moderators | 30 s | 0 s |
+| `!skip` | Skips the playing song. With a number, it removes the caller's own queued request. | Everyone; music moderators skip any song | 0 s | 12 s |
+| `!slots` | Plays the slots for a bet in channel currency. | Everyone | 0 s | 0 s |
+| `!soclip` | `!soclip @channel` gives the usual shoutout and plays a random clip of that channel on your clip overlay. With the overlay closed, it gives the plain shoutout. | Moderators | 0 s | 0 s |
+| `!song` | Answers which song plays now. | Everyone | 30 s | 0 s |
+| `!songhistory` | Lists the last five requested songs, newest first. | Everyone | 30 s | 0 s |
+| `!sr` | Requests a song for the queue (see [Song requests](/reference/music/song-requests)). | Everyone | 0 s | 12 s |
+| `!stats` | Answers a viewer's channel stats. | Everyone | 0 s | 12 s |
+| `!unlurk` | Clears the caller's lurking mark. | Everyone | 0 s | 12 s |
+| `!unpermit` | Takes a given role or right back; by default only you can. Always on. | Moderators | 0 s | 0 s |
+| `!unwhitelist` | Takes back the standing that `!whitelist` gives. | Only you (the broadcaster) | 0 s | 0 s |
+| `!update` | Reads the caller's Twitch name and avatar again. A moderator may name another viewer. | Everyone | 0 s | 12 s |
+| `!uptime` | Answers how long the stream has been live. | Everyone | 30 s | 0 s |
+| `!voice` | Lets a viewer pick their own text-to-speech voice (see [Text to speech](/reference/audio/text-to-speech)). | Everyone | 0 s | 12 s |
+| `!volume` | Answers the music volume. With a number, it sets the volume. | Everyone answers; music moderators set | 30 s | 0 s |
+| `!voteskip` | Votes to skip the playing song. Three different viewers skip it; each viewer counts once per song. | Everyone | 0 s | 0 s |
+| `!whisper` | Sends a viewer a private message from the bot. | Moderators | 0 s | 12 s |
+| `!whitelist` | Gives a viewer the standing of a subscriber, VIP or moderator for commands. | Only you (the broadcaster) | 0 s | 0 s |
+| `!wrongsong` | Takes back the caller's own song request. | Everyone | 0 s | 12 s |
+
+### Music moderators
+
+A music moderator is a moderator, or someone you allowed **Remove songs from the queue**.
+Its role cannot go below **Moderator**.
+To let someone else remove songs, give that one person a permit (see [Permits](/reference/settings/permits)).
+
+A command marked "it works for music moderators" shows **Everyone** under **Who can use it** in the editor.
+The bot checks for a music moderator when the command runs, so anyone else who types it gets a refusal.
+Raising **Who can use it** adds a requirement on top of that check.
+
+With `!skip`, a viewer can skip only a song they requested.
+A music moderator skips any song with a bare `!skip`.
+After that skip, the next one waits 30 s for the whole channel, so two moderators cannot skip two songs at once.
+
+### Waits outside the table
+
+`!media` shows 0 s in the table, but media share still makes each viewer wait between links.
+That wait is **Wait between items per viewer (seconds)** on [Media share](/reference/audio/media-share), and it is 60 s until you change it.
+
+### Give permits with !permit and !unpermit
+
+`!permit` and `!unpermit` are not in the **Built-in commands** list, so you cannot open or switch them off here.
+A moderator may type both commands, but by default only you can give and take back permits.
+You can lower **Give a viewer an individual permission** to **Editor** under **Settings**, then **Permissions**, or give one moderator that right with a permit, as [Permits](/reference/settings/permits) explains.
+[Permission keys](/reference/settings/permission-keys) lists every key you can type after `!permit`.
+
+A moderator can also let one song request past a limit.
+A request is held when a limit refused it: the song's length, the queue size or the number of requests per viewer.
+A link the bot refused as not music is held too.
+Reply in chat to the viewer's request, or to the bot's refusal, with a bare `!permit`.
+The bot queues the held song when the refusal is less than 15 minutes old.
+The blocklist and the check for a song already in the queue still apply.
+
+### Commands that need a feature
+
+A command in this list stays silent in chat until its feature is ready.
+It gives no reply and no refusal, even with its switch on.
+
+| Commands | They answer once |
+| --- | --- |
+| `!banger`, `!pause`, `!playlist`, `!resume`, `!skip`, `!song`, `!songhistory`, `!volume`, `!voteskip` | A music provider is connected (see [Song requests](/reference/music/song-requests)). |
+| `!bansong`, `!clearsongs`, `!closequeue`, `!openqueue`, `!queue`, `!sr`, `!wrongsong` | Song requests are on and a music provider is connected. A closed queue still counts as on. |
+| `!coinflip`, `!dice`, `!slots` | That game is switched on (see [Leaderboards and games](/reference/economy/leaderboards-and-games)). |
+| `!leaderboard`, `!points`, `!balance` | The channel has at least one leaderboard. `!points` and `!balance` also need the channel currency switched on. |
+| `!discord` | A Discord server is linked (see [Discord](/reference/integrations/discord)). |
+| `!media`, `!play` | Media share is on (see [Media share](/reference/audio/media-share)). |
+| `!voice` | Text to speech is on (see [Text to speech](/reference/audio/text-to-speech)). |
+
+## Troubleshooting
+
+::Troubleshooting
+
+**A built-in command does nothing in chat.**
+Check these, in order:
+
+1. The switch in the **Built-in commands** list. A command that is off answers nobody in chat.
+2. The command's feature, under [Commands that need a feature](#commands-that-need-a-feature). Until it is ready, the command stays silent.
+3. Whether the stream is live. Offline, viewer commands do nothing unless **Keep commands and rewards on while offline** is on (see [Bot basics and personality](/reference/settings/bot-basics-and-personality)). Moderators, you and data-rights commands always get an answer.
+4. **Who can use it**. The viewer's role must be at least the role shown.
+5. The **Chat cooldown (seconds)** and the **Per-person cooldown (seconds)**.
+6. A switched-on channel command with the same name or alias, which answers in its place. `!permit`, `!unpermit` and the data-rights commands `!mydata`, `!gdpr` and `!forgetme` answer themselves over a command with the same name, but not over one with their name as an alias. To let the built-in command answer, delete that command or remove the alias. For other commands, **Move copies to system** does this for every copy (see [Copies of a built-in command](#copies-of-a-built-in-command)).
+
+::
+
+::Troubleshooting
+
+**A command is missing from the `!commands` reply.**
+`!commands` names at most eight commands, and only ones whose **Who can use it** the caller meets.
+A command that works only for music moderators, such as `!pause`, can still show to a viewer, who then gets a refusal.
+`!soclip` shows only while your clip overlay is open.
+It leaves out a command that is off.
+It leaves out a built-in command whose feature is not ready.
+`!points` and `!balance` are the exception: with a leaderboard but the channel currency off, they show in the reply and still stay silent.
+It also leaves out a channel command whose **Match** is **Regex**, because nobody can type that one as a word.
+
+::
+
+## Ask by whisper
+
+`!uptime`, `!song` and `!queue` also answer a whisper (a private message) to the bot.
+Put the channel name after the command, for example `!song yourchannel`, and the answer comes back as a whisper, not in chat.
+You can leave the name out when you chatted this stream in only one channel the bot serves.
+Otherwise the bot whispers back "Which channel?" with the form to use, such as `!song <channel>`.
+
+A whisper skips the channel's settings for the command.
+It gets an answer even when the command is switched off, and **Who can use it** and the cooldowns do not apply.
+
+Twitch limits how many new people the bot may whisper each day.
+Past that limit, the bot sends no whisper.
+Instead it posts in chat that it hit Twitch's daily whisper limit, and asks you to ask in chat.
+It posts in the channel you asked about, or else in one where you chatted this stream.
+
+<details>
+<summary>Prefix and other commands in a whisper</summary>
+
+A whisper always starts with `!`, even when your channel uses a different prefix in chat.
+Every other built-in command answers a whisper with "works in chat only."
+
+</details>
+
+## Related pages
+
+- [Create a command](/reference/commands/create-a-command)
+- [Variables and templates](/reference/commands/variables-and-templates)
+- [Cooldowns and permissions](/reference/commands/cooldowns-and-permissions)
+- [Bot basics and personality](/reference/settings/bot-basics-and-personality)
+- [Quotes](/reference/commands/quotes)

@@ -1,0 +1,144 @@
+---
+title: Schedule helpers
+description: The schedule helpers that show your next stream, the streams after it and a planned break, in your time zone or a viewer's.
+---
+
+Put `{schedule.next.full}` in a reply, and the bot fills in your next stream from the schedule you keep on Twitch, such as `next stream in 4 days, Friday 20:00`.
+If you have not used braces in a reply yet, read [Variables and templates](/reference/commands/variables-and-templates) first.
+
+The `{schedule.*}` helpers work in a command reply, an event response, a timer, a pipeline step, a Discord notification and a webhook body.
+
+## Set your time zone first
+
+The helpers show times in your channel's time zone, on a 24-hour clock.
+Until you save a zone, those times are in UTC, even if the **Timezone** field already shows your own zone.
+An unsaved field shows the zone your browser reports, such as `Detected: Europe/Amsterdam`.
+
+To see which zone the bot uses, put `{channel.timezone}` in a command reply and run the command in your chat.
+If the bot answers with your own zone, you are done.
+
+If it answers `UTC` or another zone that is not yours, save your own:
+
+1. Open **Settings**, then **Bot basics**, and find **Timezone**.
+2. Choose your own zone from the list. If the field already shows it, choose any other zone first and then your own, because picking the zone it already shows does not count as a change.
+3. Choose **Save**.
+
+Run the command again, and the bot answers with your zone.
+
+## The next stream
+
+| Helper | What it gives | Example |
+| --- | --- | --- |
+| `{schedule.next.at}` | The day and start time | `Friday 20:00` |
+| `{schedule.next.date}` | The day and date | `Friday 30 October` |
+| `{schedule.next.in}` | How long until it starts | `4 days` |
+| `{schedule.next.relative}` | How long until it starts, as a phrase | `in 4 days` |
+| `{schedule.next.full}` | How long until it starts and when, in one line | `next stream in 4 days, Friday 20:00` |
+| `{schedule.next.title}` | The title you gave the stream on your schedule | `Bot night` |
+| `{schedule.next.game}` | The category of the stream | `Software and Game Development` |
+| `{schedule.next.duration}` | How long the stream is planned to last, in hours and minutes | `3h` |
+| `{schedule.next.isRecurring}` | `true` when the stream repeats every week, `false` when it is a one-off | `true` |
+| `{schedule.next.viewerTime:America/New_York}` | The short day and start time in the time zone you name | `Fri 15:00` |
+
+The next stream is the first one on your schedule that is not canceled and has not started yet.
+Once a stream's planned start time has passed, these helpers move on to the one after it.
+
+`{schedule.next.in}` and `{schedule.next.relative}` count from now, so your time zone does not change them.
+
+### Times for viewers in another zone
+
+`{schedule.next.viewerTime}` shows the start of the same stream in a time zone you name, whatever your own **Timezone** is.
+Put one time zone name after the colon: a region, a slash and a city, such as `America/New_York` or `Europe/London`.
+A space in the city name becomes an underscore.
+Check a new name once in your own chat, to see that the bot knows it.
+
+## The streams after it
+
+| Helper | What it gives | Example |
+| --- | --- | --- |
+| `{schedule.list:3}` | The next streams, each with its short day, start time and title. The number says how many, from 1 to 10, so `3` gives three streams | `Fri 20:00 Bot night · Sun 14:00 Chill · Tue 20:00 Bot night` |
+| `{schedule.week}` | The days of this week, Monday to Sunday, that still have a stream to come | `Fri, Sun` |
+| `{schedule.today}` | Today's streams that have not ended, each with its start time and title | `20:00 Bot night` |
+
+`{schedule.list}` always needs its number.
+`{schedule.week}` and `{schedule.today}` leave out streams that have already ended, so a stream earlier this week does not show.
+Unlike the next-stream helpers, all three still count a Twitch stream that has started, until its planned end.
+
+## A planned break
+
+| Helper | What it gives | Example |
+| --- | --- | --- |
+| `{schedule.vacation}` | The first and last day of the break, while it is planned or running | `Fri 6 Nov - Sun 15 Nov` |
+| `{schedule.vacation.until}` | The day the break ends | `Sunday 15 November` |
+
+The break is the vacation you set on your Twitch schedule.
+Both helpers give nothing once the break has ended, or when you have not set one.
+
+The next-stream helpers do not look at the break.
+If a stream on your schedule falls on a break day and you have not canceled it, they still show it as your next stream.
+So cancel the streams inside the break on Twitch, and name the break in the reply as well.
+
+Use a break reply only until the break ends, then change it back to `{schedule.next.full}`.
+After the last day the bot has no end day to fill in, and viewers would read `On a break until .`
+
+For the weeks of the break, a `!nextstream` reply can be:
+
+```
+On a break until {schedule.vacation.until}. Next stream: {schedule.next.date}
+```
+
+With the streams inside the break canceled, the bot answers `On a break until Sunday 15 November. Next stream: Tuesday 17 November`.
+
+## Links to your schedule
+
+| Helper | What it gives | Example |
+| --- | --- | --- |
+| `{schedule.link}` | The link to your schedule page on Twitch | `https://twitch.tv/samplechannel/schedule` |
+| `{schedule.ical}` | The link to your schedule as a calendar file (iCalendar) that viewers can add to their calendar app | `https://api.twitch.tv/helix/schedule/icalendar?broadcaster_id=123456` |
+
+These two are built from your channel name and Twitch channel ID, so they work even when your schedule is empty.
+
+## The language of days and words
+
+Day and month names follow the **Language** field in **Settings**, under **Bot basics**.
+With no language set, they are in English.
+
+The words around them, such as `next stream`, `in` and `days`, come in two languages.
+They are Dutch when **Language** is Dutch, as in `volgende stream over 4 dagen, vrijdag 20:00`.
+For every other language they are English, so a channel set to German gets `next stream in 4 days, Freitag 20:00`.
+
+## How a stream's length is written
+
+`{schedule.next.duration}` rounds the planned length to the nearest minute.
+Whole hours show as `3h`, and a length with minutes left over shows as `2h 30m`.
+A stream planned for less than an hour shows only the minutes, such as `45m`.
+
+## Streams you scheduled on YouTube
+
+When your [YouTube channel is connected](/reference/integrations/youtube), the streams you scheduled there join the ones from Twitch, in order of start time.
+A stream you scheduled on both shows twice in `{schedule.list}` and `{schedule.today}`.
+
+When your next stream is one from YouTube, `{schedule.next.game}` prints as typed and `{schedule.next.isRecurring}` is always `false`.
+`{schedule.next.duration}` shows `0s` if that stream has no planned end.
+
+## Reading your schedule
+
+The bot needs no extra Twitch permission to read your schedule.
+It reads the schedule once for each reply, however many schedule helpers the reply holds.
+
+## Empty, or printed as typed
+
+When a schedule helper has nothing to show, it leaves an empty spot or prints exactly as you typed it, braces and all.
+
+| What you see | Cause |
+| --- | --- |
+| `{schedule.week}`, `{schedule.today}`, `{schedule.list:3}`, `{schedule.vacation}` or `{schedule.vacation.until}` gives nothing | There is nothing to list: no stream to come in that period, or no break. A channel that never saved a schedule counts as an empty schedule |
+| The same helpers give nothing, but your Twitch schedule does have streams or a break | Twitch did not answer. With YouTube connected, the bot then goes on with your YouTube streams alone |
+| `{schedule.list}` prints as typed | The number is missing, or it is not from 1 to 10 |
+| `{schedule.next.viewerTime}` prints as typed while the other next-stream helpers work | The time zone name is missing, or the bot does not know it |
+| A `{schedule.next.*}` helper prints as typed | No stream is left on your schedule that is not canceled and has not started. For `{schedule.next.game}` alone, the next stream has no category set or is scheduled on YouTube |
+| Every schedule helper except the two links prints as typed | Twitch did not answer, and there was no answer from a connected YouTube channel either. The next reply asks again |
+
+Schedule helpers do not work in a viewer's own text, even with **Viewer Templates** on.
+
+Back to [Template helpers](/reference/templates/overview).

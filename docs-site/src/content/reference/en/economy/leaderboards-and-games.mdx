@@ -1,0 +1,316 @@
+---
+title: Leaderboards and games
+description: Rank viewers by channel currency, show the top 5 in chat, set up betting games, and run a raffle or the drop game on stream.
+---
+
+You make rankings on the **Leaderboards** tab of **Economy**, and set up games on the **Games** page.
+A balance leaderboard shows who holds the most [channel currency](/reference/economy/currency-and-balances) now, while an earned or spent leaderboard ranks activity during a period.
+Betting games and raffles use the same currency, so a win or a loss changes a viewer's balance right away.
+
+A betting game, such as `!coinflip`, is one viewer against the bot and ends in a single reply.
+A chat game, such as a raffle, is one round that many viewers join, and it needs its overlay on stream.
+
+## Who can use this
+
+By default, a **Moderator**, **Lead moderator**, **Editor** or **Broadcaster** may see, add, change and delete leaderboards.
+The same roles may open the **Games** page, change game settings, and start or cancel a chat game.
+Someone who may not see leaderboards does not see the **Leaderboards** tab.
+The **Broadcaster** can change this on [Permissions](/reference/settings/permissions).
+
+## Before you add one
+
+The channel needs its currency switched on, and viewers need balances to rank.
+[Set up the currency](/reference/economy/currency-and-balances#set-up-the-currency) first.
+To show a ranking in chat, the bot must also be [connected to your channel](/reference/getting-started/connect-platforms).
+
+A new leaderboard is visible to viewers as soon as you save it, so `!leaderboard` can show it in chat straight away.
+To keep every ranking out of chat, switch off `!leaderboard` in the [built-in commands](/reference/commands/built-in-commands) first.
+Switching **Visible to viewers** off is not enough for that, because chat falls back to a hidden board when no other board is visible.
+
+## Add a leaderboard
+
+1. Open **Economy** in the sidebar and choose the **Leaderboards** tab.
+2. Choose **New leaderboard**.
+3. For a first board, keep **Balance**, **All time** and **Whole channel**: it ranks what viewers hold now.
+   To rank currency gained this week instead, choose **Earned**, **Weekly** and **Whole channel**.
+   A week starts on Sunday at midnight UTC, not in your own time zone.
+4. Choose **Save leaderboard**.
+   The dialog closes and the leaderboard shows in the list.
+5. Each row in the list has a switch that shows or hides that leaderboard.
+   If the list already had other leaderboards, switch those off.
+   Chat shows only one leaderboard, and a visible **Balance** board goes before an **Earned** or **Spent** one.
+6. Type `!leaderboard` in your chat.
+   The bot answers with the top 5 of your new board.
+
+The dialog has these choices:
+
+| Label | Choices | Default |
+| --- | --- | --- |
+| **Ranks by** | **Balance**, **Earned**, **Spent** | **Balance** |
+| **Period** | **All time**, **Daily**, **Weekly**, **Monthly** | **All time** |
+| **Over** | **Whole channel**, **One jar** | **Whole channel** |
+| **Jar** | One of your [savings jars](/reference/economy/currency-and-balances#make-a-savings-jar). Shows only for **One jar**. | None, so you must pick one |
+| **Places shown** | 1 to 100 | 10 |
+| **Visible to viewers** | On or off | On |
+
+Each row in the list shows what it ranks, then the **Over** choice, the period and the places, for example "Whole channel · All time · top 10".
+A leaderboard that is not visible to viewers carries the badge **Private**.
+Until you add one, the list says "No leaderboards yet."
+
+## Show a leaderboard in chat
+
+When a viewer types `!leaderboard`, the reply lists the rank, Twitch ID and amount of each viewer in the top 5.
+It stays at 5, whatever you set for **Places shown**.
+
+Chat shows only one leaderboard, even when you have several.
+**Balance** boards come first, then **Earned**, then **Spent**, whatever order you created them in.
+`!leaderboard` picks the first one in that order that is visible to viewers.
+When no leaderboard is visible, the command uses the first one anyway.
+
+Everyone can use the command, and it has a 90-second cooldown by default.
+You can change its role, cooldown and reply with the other [built-in commands](/reference/commands/built-in-commands).
+Use your channel's command prefix if it differs from `!`.
+
+## How the bot ranks viewers
+
+| **Ranks by** | What counts for a **Whole channel** leaderboard |
+| --- | --- |
+| **Balance** | The viewer's balance now. The **Period** does not change it. |
+| **Earned** | All currency added to the viewer during the period. |
+| **Spent** | All currency taken from the viewer during the period. |
+
+A weekly **Earned** board therefore ignores a large old balance and counts only what came in since Sunday.
+Game bets and payouts count too: a bet is spent, and a payout is earned.
+
+With **Over** set to **One jar**, the ranking totals what each viewer put into that jar during the period, whatever **Ranks by** says.
+Taking currency out of the jar does not lower the total.
+Your channel must own the jar or have an accepted membership in it, otherwise the ranking is empty.
+
+Periods start at a fixed moment in UTC, not in your own time zone:
+
+| **Period** | Starts |
+| --- | --- |
+| **Daily** | Today at midnight UTC. |
+| **Weekly** | The most recent Sunday at midnight UTC. On a Sunday, that is today. |
+| **Monthly** | The first day of the month at midnight UTC. |
+| **All time** | Everything counts. |
+
+A viewer who chose to stay off leaderboards is not ranked.
+You can see that choice in the viewer's profile on [People](/reference/community/people): the **Leaderboard** row reads **Shown** or **Hidden by their choice**.
+
+## Change or delete a leaderboard
+
+Choose a leaderboard in the list to open it beside the list.
+
+- To show or hide the leaderboard, use the switch on its row, which works at once.
+  In the opened leaderboard the same switch is called **Public**, and it changes what you chose under **Visible to viewers**.
+- The other fields wait until you choose **Save changes**.
+  **Discard** puts the saved values back.
+- **Delete** asks "Delete this leaderboard?"
+  Choose **Delete leaderboard** to confirm.
+  The ranking stops, and every viewer keeps their balance.
+
+With a long list, use **Search leaderboards**, or sort by name or by **Places**.
+
+## Set up a betting game
+
+`!coinflip`, `!dice` and `!slots` are switched off until you turn them on, and they need the channel currency.
+There is no limit on a bet at first, so a viewer can stake a whole balance.
+Set a **Maximum bet** before you switch a game on if you do not want that.
+
+1. Open **Games** in the sidebar and choose the **Mini-games** tab.
+2. Choose the game.
+   Its settings open beside the list.
+3. Change the fields you need and choose **Save changes**.
+4. Switch the game on with **Enabled**, or with the switch on its row.
+   The switch works at once.
+5. Type the command with a small bet in your chat, such as `!coinflip 10`.
+   The bot answers with the result and your new balance.
+
+| Setting | What it does |
+| --- | --- |
+| **Minimum bet** and **Maximum bet** | The smallest and largest bet. When empty, the smallest is 1 and the largest is the viewer's whole balance. |
+| **Win chance (%)** | How often a viewer wins. When you empty it, the bot puts back the standard chance of that game. |
+| **Payout multiplier** | What a win pays: the bet times this number. Do not leave it empty, because a win then pays nothing. |
+| **House edge (%)** | A number the bot saves with the game. Changing it does not change the odds or the payout, so use **Win chance (%)** and **Payout multiplier** for those. |
+| **Plays per stream** | How often one viewer may play per stream. Empty means no limit. The count runs until your next stream starts, so plays after you go offline count too. |
+| **Cooldown per viewer (seconds)** | How long one viewer waits between plays. The field takes minutes and seconds, such as 5:00. |
+| **Who can play** | **Everyone**, or a role and up: **Twitch subscribers**, **VIPs**, **Artists** or **Moderators**. |
+
+`!coinflip`, `!dice` and `!slots` keep a cooldown of at least 5 minutes for each viewer, whatever you set.
+
+These are the standard odds:
+
+| Command | Win chance | Payout multiplier |
+| --- | --- | --- |
+| `!coinflip` | 50% | 1.9 |
+| `!dice` | 50% | 1.9 |
+| `!slots` | 30% | 2.5 |
+
+The payout includes the bet.
+A viewer who bets 100 on `!coinflip` and wins gets 190 back, so they gain 90.
+A viewer who loses is down the full 100.
+
+With a long list, use **Search mini-games**, or sort by name or by **Maximum bet**.
+
+## Play a betting game in chat
+
+A viewer types the command with a bet, such as `!coinflip 50`.
+The bot takes the bet, decides the result and answers with the new balance.
+
+A refused bet costs nothing, and the bot says why it refused:
+
+- The viewer gave no number.
+- The bet is outside the limits.
+- Their balance is too low.
+- They must wait for the cooldown.
+- Their role is too low.
+- They used all their plays, and get new ones when your next stream starts.
+
+A game that is switched off stays silent in chat.
+
+You can reword each answer in the [built-in commands](/reference/commands/built-in-commands).
+
+## Start a chat game
+
+**Raffle** and **Drop Game** are rounds that viewers join from chat.
+A round starts only when the overlay of that game is open in OBS, because viewers follow the round on stream.
+The preview in the dashboard does not count.
+
+1. Add the **Raffle** or **Drop Game** overlay on **Overlays**, as [Create an overlay](/reference/overlays/set-up-overlays#create-an-overlay) explains.
+2. Put its address in a [browser source in OBS](/reference/overlays/obs-browser-source) and show the scene it is in.
+3. On the **Mini-games** tab of **Games**, check that the game is switched on.
+   **Drop Game** starts switched on, and **Raffle** starts switched off.
+4. On the **Chat games** tab, find the game under **Start a game** and choose **Start**.
+   The round appears under **Running now**, with how many people joined.
+
+For a raffle, the bot tells chat which word to type and how long the round stays open.
+**Drop Game** opens without a chat message, so tell viewers yourself to type `!drop`.
+
+Each game under **Start a game** shows how long people can join, its chat words, and **Entry fee** when joining costs currency.
+Only one round can run at a time, so **Start** is unavailable until the current round ends.
+**Finished games** lists earlier rounds: how many people joined, when the round started, and whether it finished or was canceled.
+It does not name the winner.
+
+### Cancel a round
+
+Choose **Cancel game** under **Running now**, then confirm with **Cancel game**.
+The round stops at once and every entry fee goes back to the viewer who paid it.
+
+The bot cancels and refunds a round by itself when too few people join, or when the bot restarts during the round.
+
+## Run a raffle
+
+A raffle stays open for 90 seconds and needs at least 2 people.
+Viewers pay to enter, and one winner takes everything that was paid in.
+
+A viewer types `!raffle 100` to enter with 100.
+`!raffle` without a number enters with the **Minimum bet** of the raffle, or with 1 when you set none.
+An amount below the minimum or above the **Maximum bet** is moved to that limit.
+Each viewer enters once.
+
+A larger entry gives a larger chance: someone who paid 200 is twice as likely to win as someone who paid 100.
+Set the same **Minimum bet** and **Maximum bet** if everyone should have an equal chance.
+
+When the round ends, the overlay draws the winner and shows their name for about 12 seconds.
+Read the name out while it is there, because the bot's message in chat gives only the number of winners and the amount paid out.
+To keep it on screen longer, raise **Hide after (ms)** in the [settings of the Raffle overlay](/reference/overlays/widgets-and-alerts#raffle).
+
+Of the settings on the **Mini-games** tab, only the switch and the two bet limits change a raffle.
+
+## Start a game from a command or reward
+
+A [pipeline](/reference/commands/pipelines) can run games for you, so a command or a channel-point reward can start one.
+
+| Step | What it does |
+| --- | --- |
+| **Start live game** | Starts a raffle or drop round. It fails when a round already runs, the game is off, or its overlay is not on stream. |
+| **Cancel live game** | Stops the current round and refunds the entry fees. It does nothing when no round runs. |
+| **Play game** | Plays one betting game for the viewer who set off the pipeline, with the game and the bet you choose. Use it for `coinflip`, `dice` or `slots`. |
+
+**Play game** takes the bet from the viewer's own balance, and the limits of that game still apply.
+
+## Play the drop game
+
+In **Drop Game**, each viewer types `!drop` to fall toward a target on the overlay.
+It is free, and a hit wins the round on screen but pays no currency.
+
+You do not have to start it.
+While the overlay is on stream in OBS, the first `!drop` in chat opens a round, and the round stays open for 90 seconds.
+After a round ends, chat waits 30 seconds before `!drop` can open the next one.
+If someone tries sooner, the bot says how long is left, once per wait.
+The bot posts no opening or result message for a drop round, whether chat or you started it.
+It does tell chat when you cancel a round, or when a round closes because nobody joined.
+
+To stop the game, switch **Drop Game** off on the **Mini-games** tab.
+
+### Choose what falls
+
+Viewers can choose the picture that falls:
+
+| In chat | What falls |
+| --- | --- |
+| `!drop` | The standard picture of the look you chose. |
+| `!drop me` | The viewer's own profile picture. |
+| `!drop` and an emote or emoji | That emote or emoji. |
+
+The look is a setting of the overlay, not of the game.
+Open the **Drop Game** overlay on **Overlays** and set **Game type** to **Coding Garden** for seeds that grow into seedlings, or **PixelPlush** for parachutes.
+A change during a round applies after that round.
+
+### How a drop hits the target
+
+The target is in a new random place every round.
+Each viewer drops once per round, and a second `!drop` does nothing.
+A drop hits when it comes to rest within a tenth of the overlay's width from the middle of the target.
+A drop that comes down on one already resting is pushed aside, and where it ends up is what counts.
+
+## When something does not work
+
+::Troubleshooting
+
+**The raffle or drop game does not start.**
+Read the notice in the dashboard.
+"Its overlay is not connected" means the overlay is not open in OBS.
+"Its OBS source is not on stream" means the overlay is in a scene you are not showing, or still waiting in the preview of OBS Studio Mode.
+Also check that the game is switched on, on the **Mini-games** tab.
+
+**`!coinflip`, `!dice` or `!slots` gives no answer.**
+Switch the game on, on the **Mini-games** tab of **Games**.
+If it is on, check the command itself in the [built-in commands](/reference/commands/built-in-commands).
+
+**Viewers cannot play the game called duel.**
+Duel is a name in the **Mini-games** list without a chat command, so switching it on gives viewers nothing to type.
+Leave it off and switch on `!coinflip`, `!dice` or `!slots` instead.
+If a **Play game** step uses duel, choose another game there too, because with duel's starting settings the viewer always loses the bet.
+
+**The raffle closed without a winner.**
+Fewer than 2 people joined, and the bot refunded the entries.
+
+**A drop landed near the target but did not win.**
+A near miss does not count, so look at where the drop came to rest.
+If it came down on another drop, it was pushed aside, and that can move it off the target.
+
+**`!leaderboard` shows no ranking.**
+The command stays silent until the channel has a leaderboard.
+"The leaderboard doesn't have any ranked entries yet." means that nobody ranks on it so far.
+
+**Chat shows the wrong leaderboard.**
+A visible board higher in the order **Balance**, **Earned**, **Spent** wins.
+Hide the boards you do not want in chat.
+
+**A viewer is missing from the ranking.**
+Open their profile on [People](/reference/community/people) and look at the **Leaderboard** row.
+For an **Earned** or **Spent** board, also check that they earned or spent something since the period began.
+
+**A jar ranking is empty.**
+Nobody added to the jar during the period, or your channel's membership in the jar is not accepted yet.
+
+::
+
+## Related pages
+
+- [Currency and balances](/reference/economy/currency-and-balances)
+- [Widgets and alerts](/reference/overlays/widgets-and-alerts)
+- [Cooldowns and permissions](/reference/commands/cooldowns-and-permissions)
+- [Viewer pages](/reference/community/viewer-pages)

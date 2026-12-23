@@ -13,6 +13,7 @@
 
 # Design/docs (not needed in image)
 nomnomzbot-design
+docs-site
 *.md
 
 # Dashboard build artifacts (re-built inside Docker)

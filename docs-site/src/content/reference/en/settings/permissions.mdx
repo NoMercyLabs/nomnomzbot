@@ -1,0 +1,176 @@
+---
+title: Permissions
+description: Set the lowest role for each bot action, keep your team, and see how the bot decides what someone may do.
+---
+
+Each bot action has a lowest role, and anyone with that role or a higher one may use it.
+Only the broadcaster can change this.
+It applies to the channel open in the dashboard, so check that first.
+The channel switcher at the top of the sidebar shows the open channel, and you click it to pick another; see [The channel switcher](/reference/getting-started/dashboard-tour#the-channel-switcher).
+
+## Set the lowest role for an action
+
+1. Open **Settings**, then **Permissions**, and go to the **Actions** tab.
+   It lists the bot's actions in areas such as **Moderation** or **Music**.
+2. Choose an area, or type the action's name in **Search actions** to look through every area at once.
+   The actions open beside the list, split into **Chat and community** and **Channel management**.
+3. Pick a role in the action's picker.
+   Roles below the lowest the action can go are switched off; [How low an action can go](#how-low-an-action-can-go) explains why.
+   If the action shows a **Protected** badge, everyone at that role gets its power, so pick only a role you trust with it.
+
+The change saves at once, and the picker shows the role you chose.
+
+To let one person past that for a while, type `!permit` in chat to give them a [permit](/reference/settings/permits) for that action or for a role.
+For a role that lasts, add the person on the **Team** tab, as [Your team](#your-team) shows.
+
+## How the bot decides what someone may do
+
+The bot compares the person's role with the action's lowest role.
+If the person's role is the same or higher, they pass.
+So an action set to **Moderator** is open to a **Moderator**, and also to a **Lead moderator**, an **Editor** and the **Broadcaster**.
+
+A person's role is the highest of three things: their role in chat, their role on your team, and any permit for a role they hold right now.
+Their role in chat comes from Twitch, or you set it by hand.
+To set it, type `!whitelist @name vip` in chat.
+That gives the viewer **VIP**.
+Use `subscriber` or `moderator` in place of `vip` for those roles.
+The role stays until you take it back with `!unwhitelist @name`.
+
+A permit for one action works on its own.
+It opens that action to that person whatever their role is.
+
+The roles, from lowest to highest:
+
+| Role | Who has it |
+| --- | --- |
+| **Everyone** | Any viewer. |
+| **Twitch subscriber** | A subscriber of the channel. |
+| **VIP** | A VIP of the channel. |
+| **Artist** | A viewer you gave this role with the **Add to allow list** step in a pipeline. Twitch's Artist badge does not give it, and you cannot give it on the **Team** tab. |
+| **Moderator** | A moderator of the channel, or a team member with this role. |
+| **Lead moderator** | A Twitch lead moderator in chat, or a team member you give this role. |
+| **Editor** | A team member with this role. Your Twitch channel editors get it on their own. |
+| **Broadcaster** | You, the owner of the channel. |
+
+Commands and rewards use the same roles in their own field.
+[Cooldowns and permissions](/reference/commands/cooldowns-and-permissions) covers that field, and which platform roles count for each rung.
+
+## Your team
+
+The **Team** tab shows **Your team**: "Who helps run this channel, and the role each person has."
+
+You do not start with an empty team.
+The bot fills it from Twitch: your Twitch moderators come in as **Moderator** and your Twitch channel editors as **Editor**.
+
+To add someone yourself:
+
+1. Type a name in **Person to add** and pick the person from the list that opens.
+2. Choose **Moderator**, **Lead moderator** or **Editor** in **Role for the new person**.
+   It starts at **Moderator**.
+3. Choose **Add to team**.
+
+The person shows in the list with that role.
+To change a role later, pick a new one in the person's row; it saves straight away.
+The trash button removes the person from the team.
+If Twitch still lists them as a moderator or editor, the next check adds them back within 10 minutes, as [How the team follows Twitch](#how-the-team-follows-twitch) explains.
+
+For example, add a helper as **Lead moderator**, then set one moderation action to **Lead moderator**.
+The helper and everyone at **Lead moderator** or higher can use it.
+Your other moderators cannot.
+
+A role you set here stays until you change it.
+For help that should end by itself, give a [permit for a role](/reference/settings/permits#give-a-role-for-a-while) instead.
+
+### How the team follows Twitch
+
+Every 10 minutes the bot checks Twitch again.
+It adds new moderators and editors, and drops the ones it added when Twitch no longer lists them.
+The check leaves a role you set yourself alone.
+That includes a Twitch moderator whose role you changed: from then on, their role no longer follows Twitch.
+
+## Put an action back to its default
+
+An action you changed gets a reset button at the end of its row.
+Choose it, and the action goes back to the role the bot started it at.
+
+## How low an action can go
+
+Every action has a lowest role it can go to, and the roles under it are switched off in its picker.
+Most actions start at that lowest role, so they can only go up.
+A few can go lower than where they start, some as far as **VIP** or even **Everyone**.
+
+Some actions carry a lock badge that reads **Protected**, such as control of your OBS or a mass ban.
+The badge is a warning, not a lock.
+Everyone at the role you pick gets that power, so lower a protected action only to a role you trust with it.
+Most protected actions cannot be handed out with a permit either.
+
+To open an action below its lowest role to one person, give them a [permit](/reference/settings/permits) for it.
+That works only for an action the bot lets you hand out.
+[Permission keys](/reference/settings/permission-keys) lists every key, what it lets someone do, and whether you can hand it out.
+
+## The Per person tab
+
+This tab does not let anyone use an action. For that, use a permit.
+
+::Callout
+
+The bot does not read this list when someone uses an action, so a capability given here opens nothing.
+To open one action to one person, give a permit with `!permit` and the action's key, as [Permits](/reference/settings/permits) shows.
+
+::
+
+<details>
+<summary>What the Per person tab shows</summary>
+
+The tab shows **Personal capabilities**: "A dangerous capability goes to one person, never to a whole role."
+To add one:
+
+1. Pick someone in **Person to give a capability**.
+2. Pick an action in **Capability**.
+   It offers every action that can be handed out, grouped by area.
+3. Choose **Give capability**.
+
+For **OBS control** and **Bot manager**, the dashboard first shows what the person can and cannot do, and you confirm with **Give it**.
+The person then shows in the list with the capability, and the trash button takes it off again.
+"Nobody has a personal capability." means the list is empty.
+
+</details>
+
+## Troubleshooting
+
+::Troubleshooting
+
+**A moderator says they are not allowed to use an action.**
+The action's role is above **Moderator**.
+Lower it on the **Actions** tab, or give that one person a [permit](/reference/settings/permits) for it.
+
+**The role you want is switched off in an action's picker.**
+That role is below the lowest the action can go, as [How low an action can go](#how-low-an-action-can-go) explains.
+Give the one person who needs it a permit instead, if the bot lets you hand that action out.
+
+**I removed someone from the team, and they came back.**
+Twitch still lists them as a moderator or editor, so the next check adds them back within 10 minutes.
+To keep them off, remove them on Twitch.
+To keep them on with less power, set the role you want for them here instead.
+
+**A helper follows a link to Permissions and sees a no-access page.**
+Only the broadcaster can open the page.
+Anyone else lands on a page that says they have no access, with a way back.
+
+**Broadcaster is switched off in a team member's row.**
+Only the channel owner is the broadcaster, so nobody else can get that role.
+
+**You gave someone a capability on the Per person tab, and they still cannot use the action.**
+The bot does not read that list, so give them a permit instead, as [The Per person tab](#the-per-person-tab) explains.
+
+**A team change did not save.**
+The bot refused it, and red text under the card gives the reason.
+
+::
+
+## Related pages
+
+- [Permits](/reference/settings/permits)
+- [Dashboard tour](/reference/getting-started/dashboard-tour)
+- [Cooldowns and permissions](/reference/commands/cooldowns-and-permissions)
+- [Trust and escalation](/reference/moderation/trust-and-escalation)

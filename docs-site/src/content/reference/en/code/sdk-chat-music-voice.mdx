@@ -1,0 +1,460 @@
+---
+title: Chat, music and voice
+description: Use the NomNomz.api calls that post in chat, read and request music, and speak text aloud, with their parameters, results and grants.
+---
+
+Use `NomNomz.api.chat` to type in chat, `NomNomz.api.music` to read or control music, and `NomNomz.api.tts` to speak through the overlay.
+They are separate outputs: sending a chat reply does not also play it aloud, and a spoken line does not also appear in chat.
+Each call stands on its own, so one that fails does not undo or stop the others.
+
+## Before you start
+
+Custom Code must be on for the channel.
+[Script basics](/reference/code/sdk-script-basics#turn-on-custom-code) shows where you switch it on.
+You write the script itself on [Scripts](/reference/code/scripts).
+
+Every call below needs a grant, which lets that one kind of call through.
+The bot reads your code when you save and adds the grants itself, as long as you write each call out in full.
+The **Grant** column in the tables gives the key of each one.
+
+When a call fails, the script goes on, and `NomNomz.lastError` holds a code and a message.
+Every new call clears it first, so read it right after the call you want to check.
+
+Give every required value.
+If one is left out or `null`, the whole run stops with an error that names the call.
+Only the list of `speakSequence` is different: without it that call gives `null` and the script goes on, as [When the bot refuses the list](#when-the-bot-refuses-the-list) explains.
+Empty text does not stop the run, but the call fails with the code `invalid_argument`, which means the bot cannot use the value.
+An optional value can be left out or `null`, and the call then works without it.
+This is the [one rule for a bad value](/reference/code/sdk-script-basics#one-rule-for-a-bad-value), and a call below says so when it works differently.
+[Read why a bot call failed](/reference/code/sdk-script-basics#read-why-a-bot-call-failed) lists the codes.
+
+## Chat
+
+The bot posts every line in chat in the channel's one bot voice.
+
+| Call | Result | Grant |
+| --- | --- | --- |
+| `NomNomz.api.chat.send(text)` | nothing | `chat.send` |
+| `NomNomz.api.chat.reply(text)` | nothing | `chat.reply` |
+
+Neither call gives a result.
+Check `NomNomz.lastError` right after it when the script needs to know that the line went out.
+
+### Send a line
+
+`NomNomz.api.chat.send(text)` posts `text` in the channel's chat.
+A line that does not reach chat is a failed call with the code `upstream_failed` and the message "The message was not sent to chat."
+
+### Reply to a message
+
+`NomNomz.api.chat.reply(text)` answers the chat message that started the script, as a threaded reply.
+When the platform refuses the thread, the bot posts the line with a mention of the viewer instead.
+When no chat message started the script, the bot posts a normal line.
+
+## Music
+
+| Call | Result | Grant |
+| --- | --- | --- |
+| `NomNomz.api.music.nowPlaying()` | the track, or `null` | `music.nowPlaying` |
+| `NomNomz.api.music.queue(uri)` | `true` or `false` | `music.queue` |
+| `NomNomz.api.music.playNow(uri)` | `true` or `false` | `actions.invoke:play_track_once` |
+
+The player itself is on [Music player](/reference/music/music-player).
+
+### Read the track that plays now
+
+`NomNomz.api.music.nowPlaying()` gives the track that plays now, or `null` when nothing plays.
+
+| Field | Type | Meaning |
+| --- | --- | --- |
+| `track` | `string \| null` | The track title, or `null` when the service does not report it. |
+| `artist` | `string \| null` | The artist name, or `null` when the service does not report it. |
+| `album` | `string \| null` | The album name, or `null` when it is not known. |
+| `durationMs` | `number` | The length of the track, in milliseconds. |
+| `progressMs` | `number` | How far the playback is, in milliseconds. |
+| `isPlaying` | `boolean` | `true` while the track plays, `false` when it is paused. |
+| `requestedBy` | `string \| null` | Who requested the track, or `null` when nobody did. |
+| `provider` | `string` | The music service that plays the track. |
+
+### Request a song
+
+`NomNomz.api.music.queue(uri)` requests a song. Pass a title, an artist or a link as `uri`.
+It gives `true` when the song is in the queue, and `false` when it was refused.
+
+Use this for a normal song request that should wait in the queue.
+Use `playNow` only when you want the track to play at once, outside that queue.
+
+The request counts as one from the viewer who started the script, but always with the role **Everyone**, whatever that viewer's real role is.
+So when **Spotify requests** or **YouTube requests** is set to a higher role, a script's request for that service is refused, and the call gives `false`.
+[Song requests](/reference/music/song-requests#sources-tab) shows where these two settings are.
+
+### Play a track now
+
+`NomNomz.api.music.playNow(uri)` plays a track at once and skips the song-request queue.
+Unlike `queue`, it does not search, so a title or an artist does not work as `uri`.
+What to pass depends on the music service the channel plays from:
+
+| Service | Value for `uri` |
+| --- | --- |
+| Spotify | The Spotify URI of the track, such as `spotify:track:4uLU6hMCjMI75M1A2tKUQC`. |
+| YouTube | A link to the video, or its video id. |
+
+The call gives `true` when the track plays, and `false` when it was refused.
+Empty text gives `false` with the code `upstream_failed`.
+When the track ends, the bot plays the track that played before again, from the point where it stopped.
+
+The call runs the same step that plays one track in a pipeline, so its grant is the grant of that step: `actions.invoke:play_track_once`.
+
+## Text to speech
+
+| Call | Result | Grant |
+| --- | --- | --- |
+| `NomNomz.api.tts.speak(text, voiceId, ratePercent, pitchPercent, asUser)` | the result, or `null` | `tts.speak` |
+| `NomNomz.api.tts.speakSequence(segments)` | the result, or `null` | `tts.speakSequence` |
+| `NomNomz.api.tts.getVoice(userIdOrLogin)` | the voice, or `null` | `tts.voice.get` |
+| `NomNomz.api.tts.setVoice(userIdOrLogin, voiceId)` | `true` or `false` | `tts.voice.set` |
+| `NomNomz.api.tts.listVoices(provider, locale)` | a list of voices | `tts.voice.list` |
+
+The channel's speech settings are on [Text to speech](/reference/audio/text-to-speech).
+Switch text to speech on, and check these settings before a script speaks.
+
+Keep **Minimum bits** at 0.
+A line from a script always counts as 0 bits, even when the chat message that started it carried bits, so any higher number refuses every line.
+
+**Who may be heard** looks at the role of the viewer who started the script, even when the line is in the bot's own voice.
+Set it to **Everyone** when any viewer may start a script that speaks.
+
+**Maximum characters** cuts a longer line in the bot's own voice at the last whole word that fits.
+You still get a result and no error, so keep your text within that number.
+
+A line you mark as a viewer's words with `asUser` is refused instead of cut, and it also follows **Cooldown**.
+[Speak the words of a viewer](#speak-the-words-of-a-viewer) explains both.
+
+### Speak a line
+
+`NomNomz.api.tts.speak(text)` speaks `text` on the overlay.
+Only `text` is required.
+
+| Parameter | Meaning |
+| --- | --- |
+| `voiceId` | The voice for this one line. Leave it out for the normal voice. |
+| `ratePercent` | A change of speaking speed for this one line, in percent, from `-50` to `50`. |
+| `pitchPercent` | A change of pitch for this one line, in percent, from `-50` to `50`. |
+| `asUser` | Whose saved voice reads the line. Leave it out for the bot's own voice. |
+
+The speed and pitch changes do not change the channel's settings.
+An ElevenLabs voice follows only the speed, from `-30` to `20`, and ignores the pitch.
+
+When text to speech refuses the line, the call gives `null`, `NomNomz.lastError` holds the reason, and the script goes on.
+A `null` with no error is not a failure: the bot [skipped the line on purpose](#troubleshooting).
+
+When the line is accepted, the call gives this result:
+
+| Field | Type | Meaning |
+| --- | --- | --- |
+| `voiceId` | `string` | The id of the voice that speaks the line. |
+| `characterCount` | `number` | How many characters text to speech accepted. |
+| `durationMs` | `number` | How long the line takes to play, in milliseconds. 0 for a test run, and 0 when the line waits for a moderator. |
+
+A line waits for a moderator when **Moderators approve first** is on.
+[Approval](/reference/audio/text-to-speech#approval) explains that queue.
+
+### Speak the words of a viewer
+
+The line speaks in the channel's one bot voice, unless you set `asUser`.
+Set `asUser` to `'viewer'` when the line holds the words of the viewer who started the script.
+`'user'` and `'trigger'` work the same as `'viewer'`, and `'bot'` is the same as leaving it out.
+
+A login or an id in `asUser` reads the line in that viewer's saved voice, so use it only for that viewer's own words.
+**Who may be heard** then looks at that viewer's role instead.
+A name that matches no viewer is a failed call with the code `not_found`: the call gives `null`, and the script goes on.
+
+Two settings refuse a viewer's line where a bot line still plays, and `speak` then gives `null`:
+
+- **Maximum characters** refuses a line that is longer than the number you set.
+- **Cooldown** refuses a line that comes too soon after the last one spoken for that viewer.
+
+### Speak in several voices
+
+`NomNomz.api.tts.speakSequence(segments)` speaks a list of blocks as one audio clip.
+The list holds 1 to 20 blocks, in any order.
+A block is either a text block, which has words and its own voice, or a pause block.
+
+| Field of a text block | Meaning |
+| --- | --- |
+| `text` | The words to speak. Required. |
+| `voice` | The voice id for this block. Leave it out for the normal voice. |
+| `rate` | A change of speaking speed, in percent, from `-50` to `50`. |
+| `pitch` | A change of pitch, in percent, from `-50` to `50`. |
+| `volume` | A change of loudness, in percent, from `-50` to `50`. |
+| `stress` | `true` to speak this block with stress. Leave it out or use `false` for none. |
+| `breakAfterMs` | Silence after this block, in milliseconds. The last block ignores it. |
+
+A pause block has only `pause`, the silence in milliseconds: `{ pause: 500 }`.
+The silence goes after the block before it, and adds to that block's `breakAfterMs`.
+Keep the silence between two blocks at 5,000 milliseconds or less.
+
+**Maximum characters** cuts each block on its own, and **Cooldown** does not count here.
+
+The call gives the same result as `speak`, and `null` means the same as it does there.
+A mistake in the list also gives `null` with an error, and [When the bot refuses the list](#when-the-bot-refuses-the-list) names those mistakes.
+
+#### What each speech service can do
+
+The service behind a voice decides which block fields you hear.
+
+| Service | What you hear |
+| --- | --- |
+| Azure | All the fields work. A stressed block comes out slower, higher and louder. |
+| Edge | Everything except `stress`. A stressed block sounds plain. |
+| ElevenLabs | Only `rate`, from `-30` to `20`, which is 0.7 to 1.2 times the normal speed. Pitch, volume, stress and pauses are ignored. |
+
+Neighboring blocks in one voice flow on as one sentence when they sound the same and have no pause between them.
+
+### Read a viewer's voice
+
+`NomNomz.api.tts.getVoice(userIdOrLogin)` gives the voice a viewer has, as `voiceId` and `displayName`.
+Leave out `userIdOrLogin` for the viewer who started the script.
+
+When the viewer has no voice of their own, the call gives `null`.
+That is a normal answer: the viewer has the channel's normal voice, and there is nothing to repair.
+
+A name that matches no viewer also gives `null`, and that one is a mistake in the name.
+Both set the code `not_found`, so tell them apart by the message.
+Only an unknown name gives "No viewer matches that user."
+
+### Set a viewer's voice
+
+`NomNomz.api.tts.setVoice(userIdOrLogin, voiceId)` gives a viewer a voice.
+Leave out `voiceId` to put the viewer back on the channel's normal voice.
+`userIdOrLogin` is required: leave it out and the run stops with "tts.setVoice needs a user id or login".
+
+The call gives `true` when the voice is saved or taken away.
+It gives `false` when the voice is not known, or when the name matches no viewer.
+
+### List the voices
+
+`NomNomz.api.tts.listVoices(provider, locale)` gives at most 100 voices.
+Both parameters are optional.
+`provider` keeps the voices of one service, for example `Edge`.
+
+`locale` with a region, such as `en-US`, keeps that locale.
+`locale` with only a language, such as `en`, keeps every locale of that language.
+The list is empty when the voice list cannot be read.
+
+Each voice has `voiceId`, `displayName`, `locale` and `gender`.
+
+## Speak, then post
+
+This script speaks a short line, waits while it plays, then posts the same text in chat.
+[`NomNomz.time.sleep(ms)`](/reference/code/sdk-script-basics#time) does the waiting: it holds the script for that many milliseconds before the next statement, and needs no grant.
+The script gives it the `durationMs` from the speech result, which is how long the line takes to play.
+One call waits five seconds at most, so keep the line shorter than that.
+The whole script has 8 seconds, waits included.
+
+When `speak` gives `null`, the script skips the wait and posts at once.
+It logs a speech failure only when there is an error, so a line the bot skipped on purpose is not reported as one.
+Each call has its own check right after it, because `chat.send` clears any error that `speak` left.
+
+```js
+const line = 'Welcome to the stream!';
+
+const spoken = NomNomz.api.tts.speak(line);
+
+if (spoken) {
+  NomNomz.time.sleep(spoken.durationMs);
+} else if (NomNomz.lastError) {
+  console.error('Speech failed: ' + NomNomz.lastError.message);
+}
+
+NomNomz.api.chat.send(line);
+
+if (NomNomz.lastError) {
+  console.error('Chat failed: ' + NomNomz.lastError.message);
+}
+```
+
+You hear the line on the overlay, and then the same text appears in chat.
+When one of the two fails, the run's log shows "Speech failed:" or "Chat failed:" with the reason.
+A failed speech line does not stop the chat line.
+
+## Chat values a command script can read
+
+A script that a chat command or a chat trigger runs can read these values with `bot.getVar(key)`, for example `bot.getVar('user')`.
+[`bot`](/reference/code/sdk-script-basics#the-bot-name) is not part of `NomNomz.api`.
+Every script has it too, and it holds the values of the current run, so reading one needs no grant.
+
+A chat trigger has no command word, so `target` and the `args` keys start at the first word of the chat line there.
+
+| Key | Value |
+| --- | --- |
+| `user` | The viewer's display name. |
+| `user.id` | The viewer's id on the platform. |
+| `user.name` | The viewer's login. |
+| `user.provider` | The platform the viewer chats on. |
+| `provider` | The platform the chat message came from (the same as `user.provider`). |
+| `user.role` | The viewer's role in the channel. |
+| `user.bits` | The bits on this message. |
+| `message` | The whole chat line, the command word included. |
+| `args` | Command: the text after the command word. Chat trigger: the whole chat line. |
+| `args.count` | Command: how many words follow the command word. Chat trigger: how many words the line has. |
+| `args.1`, `args.2` and so on | Command: one word after the command word, counted from 1. Chat trigger: one word of the line, counted from 1. |
+| `target` | Command: the viewer named by the first word after the command word. Chat trigger: the first word of the line, read as a viewer's name. |
+
+A viewer can type a [template helper](/reference/commands/variables-and-templates) in braces.
+When your channel allows that viewer to use it, `args` holds the filled-in result, while `args.1` and the other words stay as typed.
+
+## When the bot refuses the list
+
+`speakSequence` checks its list of blocks before anything is spoken.
+Each of these mistakes is a failed call with the code `invalid_argument`:
+
+- a left-out, `null` or empty list
+- more than 20 blocks, pause blocks included
+- a block without text and without a `pause` from 0 to 10,000
+- a list that holds only pause blocks
+- a `breakAfterMs` outside 0 to 10,000
+- a field of the wrong type, for example a `rate` that is text or a `stress` that is not `true` or `false`
+
+The call gives `null`, and the script goes on, even when the list is left out.
+
+## Troubleshooting
+
+::Troubleshooting
+
+**Speech fails with "TTS on this channel needs at least" and a number of bits.**
+**Minimum bits** is above 0, and a line from a script always counts as 0 bits.
+Set it back to 0 in the [message rules](/reference/audio/text-to-speech#message-rules).
+
+::
+
+::Troubleshooting
+
+**Speech fails with "TTS on this channel is limited to a higher role."**
+The viewer whose role counts is below the role in **Who may be heard**.
+That is the viewer who started the script, or the viewer you named by login or id in `asUser`.
+When no viewer started the script and `asUser` names nobody, the line always passes this check.
+
+::
+
+::Troubleshooting
+
+**Speech fails with "That message is too long to read out" and two numbers.**
+The first number is the length of the viewer's line, and the second is the most the channel allows.
+Shorten the text before you pass it to `speak`, or raise **Maximum characters** in the [speaking settings](/reference/audio/text-to-speech#speaking-settings).
+
+::
+
+::Troubleshooting
+
+**Speech fails with "Wait" and a number of "seconds between TTS messages."**
+The line with `asUser` came inside that viewer's **Cooldown**.
+The number is the whole cooldown, not the time that is left.
+A bot line starts that cooldown too, when the same viewer started the script that spoke it.
+
+::
+
+::Troubleshooting
+
+**The end of a bot line is not spoken.**
+The line is longer than **Maximum characters**, so the bot cut it at the last whole word that fits.
+
+::
+
+::Troubleshooting
+
+**The chat message appears while the line is still playing.**
+The line takes longer than five seconds, so it is still playing when `NomNomz.time.sleep` ends.
+For a slightly longer line, call it again for the time that is left.
+Keep all the waits in one script together well under 8 seconds.
+
+::
+
+::Troubleshooting
+
+**The run stops during a wait, and the chat message never appears.**
+The script used up its 8 seconds, which is the [limit for its own time](/reference/code/how-a-script-runs#limits), waits included.
+Shorten the line, or wait for a shorter time.
+
+::
+
+::Troubleshooting
+
+**The chat message appears before the line is spoken.**
+`durationMs` is 0 when the line waits for a moderator, so the script does not wait.
+
+::
+
+::Troubleshooting
+
+**`speak` or `speakSequence` gives `null`, but there is no error.**
+The bot account itself started the script, and **Skip bot messages** is on in the [speaking settings](/reference/audio/text-to-speech#speaking-settings).
+The bot skips the line on purpose and the script goes on, so there is nothing to repair.
+
+::
+
+::Troubleshooting
+
+**All the blocks of `speakSequence` play in one voice.**
+**Moderators approve first** is on, so the blocks play as one text in the voice of the first block.
+
+::
+
+::Troubleshooting
+
+**A pause in `speakSequence` is not heard.**
+A pause block needs a text block before it; without one, the pause is dropped.
+A `pause` field on a text block does nothing, so use `breakAfterMs` there or add a separate pause block.
+
+::
+
+::Troubleshooting
+
+**A pause in `speakSequence` is shorter than you asked for.**
+The bot accepts up to 10,000 milliseconds without an error, but a silence longer than 5,000 still plays as 5 seconds.
+
+::
+
+::Troubleshooting
+
+**A change of speed, pitch or loudness is smaller than you asked for.**
+A value past the limit gives no error, and the voice uses the limit instead, so `100` sounds the same as `50` in an Azure or Edge voice.
+
+::
+
+::Troubleshooting
+
+**The speed or pitch in `speak` does nothing.**
+A value that is not a number is ignored, and the line still plays.
+
+::
+
+::Troubleshooting
+
+**`setVoice` gives `false` with the code `not_found` when you take a voice away.**
+The viewer had no voice of their own, so they already have the channel's normal voice and you can ignore it.
+When the message starts with "No viewer matches", the name is wrong instead.
+
+::
+
+::Troubleshooting
+
+**`args` misses a name at the start of the chat line.**
+The chat trigger fired on a reply, and `args` leaves out the name of the person replied to.
+
+::
+
+::Troubleshooting
+
+**`playNow` gives `false` with the code `upstream_failed`.**
+Check that `uri` is not a title or empty text.
+Empty text gives this code here, not `invalid_argument`.
+
+::
+
+## Related pages
+
+- [Script basics](/reference/code/sdk-script-basics)
+- [Text to speech](/reference/audio/text-to-speech)
+- [Music player](/reference/music/music-player)
+- [Song requests](/reference/music/song-requests)

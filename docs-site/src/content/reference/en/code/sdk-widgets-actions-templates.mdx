@@ -1,0 +1,682 @@
+---
+title: Widgets, actions and templates
+description: Use the widget SDK and its events, run a pipeline action from a widget or a script, send a widget an event and render a template.
+---
+
+A widget is a web page that OBS shows on your stream through a browser source.
+Its code reacts to events from the bot.
+A script runs inside the bot, when a command or a pipeline calls it.
+
+Both reach the bot through the name `NomNomz`, but the calls differ.
+A widget runs an action with `NomNomz.actions.invoke`, and a script with `NomNomz.api.actions.invoke`.
+A pipeline step needs neither: you pick the action in the pipeline editor and fill in its fields.
+
+A widget has no `NomNomz.api` and no `bot`.
+`bot.args` and `bot.getVar` exist only in a script, so a widget reads the event from the data its handler receives.
+
+For something on screen, start with [The widget SDK](#the-widget-sdk).
+For a script, go to [Run a pipeline action](#run-a-pipeline-action), [Send a widget an event](#send-a-widget-an-event-from-a-script) or [Render a template](#render-a-template).
+A script call needs a grant, which lets that one kind of call through.
+The bot adds the grants itself when you save, from the calls in your code, and [Script basics](/reference/code/sdk-script-basics) explains them.
+
+## Before you start
+
+A widget does not need Custom Code, so its calls to the bot work on a new channel too.
+You add and set up a widget on [Widgets and alerts](/reference/overlays/widgets-and-alerts).
+
+A script does need Custom Code, which is off for a new channel.
+[Script basics](/reference/code/sdk-script-basics#turn-on-custom-code) shows how to switch it on.
+
+## The widget SDK
+
+`NomNomz` is ready before your widget code runs, so there is nothing to import.
+Register a handler for each event you want, and read what happened from the `data` it receives.
+
+This handler shows a welcome message for each new follower, in an element of your widget with `id="line"`:
+
+```js
+NomNomz.on('follow', async (data, eventType, meta) => {
+  try {
+    const line = await NomNomz.template.render('Welcome {name}!', { name: data.displayName });
+    document.querySelector('#line').textContent = line;
+  } catch (error) {
+    NomNomz.reportError(String(error));
+  }
+});
+```
+
+A test event from the dashboard shows the message too.
+If your widget also keeps a running total, check `meta.test` and leave test events out of it.
+
+In a widget, `NomNomz` has these members.
+Each call that registers a handler gives back `NomNomz`, so you can chain them.
+
+| Member | What it does |
+| --- | --- |
+| `NomNomz.on(eventType, handler)` | Calls `handler(data, eventType, meta)` for each event of that name. |
+| `NomNomz.off(eventType, handler)` | Removes a handler. Pass the same function you gave to `on`. |
+| `NomNomz.onAny(handler)` | Calls `handler(eventType, data, meta)` for every event. |
+| `NomNomz.onSettings(handler)` | Calls `handler(settings)` at once, then again on every change in the dashboard. |
+| `NomNomz.settings` | The widget's settings now. |
+| `NomNomz.defineSettings(form)` | Declares the settings form and gives back the live values. [Settings in code](/reference/code/widget-settings) lists the field types. |
+| `NomNomz.defineCanvas({ width, height })` | Sets the size of the widget in pixels. |
+| `NomNomz.font(family)` | Loads a font from Bunny Fonts and gives back the `font-family` value. |
+| `NomNomz.asset(path)` | The link of an image or sound in the widget's own files. |
+| `NomNomz.image(url, cssPx)` | The address of an image, made smaller to fit the width you draw it at. |
+| `NomNomz.widget.id` | The id of this widget. |
+| `NomNomz.widget.name` | The name of this widget. |
+| `NomNomz.reportError(message)` | Logs the message and reports it to the bot as a widget error. |
+| `NomNomz.actions.invoke(actionType, params, variables)` | Runs one pipeline action. |
+| `NomNomz.actions.claim(key)` | Claims an event for this one copy of the widget. Gives a promise of `true` or `false`. |
+| `NomNomz.data.nowPlaying()` | The track that plays now, or `null`. |
+| `NomNomz.data.queue()` | The music queue, without the track that plays now. |
+| `NomNomz.data.storage(key)` | One value from the channel's script storage, or `null`. |
+| `NomNomz.data.streamStats(options)` | Metrics of one stream. |
+| `NomNomz.data.dropPack(packId)` | A drop-game theme pack: its `pack.json` and the address its art loads from. |
+| `NomNomz.data.dropArt(url)` | The text of one file of a drop-game theme pack, such as a drawing to put inline. |
+| `NomNomz.template.render(template, values)` | The template as text for this channel. |
+| `NomNomz.spotify.playbackToken()` | An object with a short-lived `token` for the Spotify player, or an `error`. |
+| `NomNomz.reportYouTubePlayerState(videoId, state, positionMs)` | Tells the bot what a YouTube player page plays. |
+| `NomNomz.reportMediaSharePlayerState(requestId, state, positionSeconds, durationSeconds, volume)` | Tells the bot what the media-share player does. |
+| `NomNomz.loadClipPlayer()` | Loads the bot's clip player, to play a Twitch clip in the widget. |
+
+The widget gets only the events it registered with `on`.
+`onAny` registers every event.
+
+Calls to the bot return promises: everything under `NomNomz.actions`, `NomNomz.data`, `NomNomz.template` and `NomNomz.spotify`, plus the two player reports and `loadClipPlayer`.
+Use `await` on them inside an asynchronous handler, and catch the errors so the widget can show what went wrong.
+The other members answer at once.
+
+You can call an action, a claim or a player report in the widget's first lines, because it waits for the widget to connect to the bot.
+The data, template and Spotify-token calls do not need that connection and start at once.
+
+### Live events and replays
+
+The `meta` value says where an event comes from.
+
+| Field | Meaning |
+| --- | --- |
+| `replay` | `true` for a remembered event the bot sends again when the widget joins. `false` for a live event. |
+| `occurredAt` | The time the replayed event really happened. Only set when `replay` is `true`. |
+| `test` | `true` for a test fire from the dashboard. Show it, but do not keep it as the widget's value or count. |
+
+A handler that you register late still gets the remembered events it would have seen.
+
+### Claim an event
+
+When a widget is open in two places, both copies get the same event.
+Claim the event before you act on it, so only one copy acts.
+
+`NomNomz.actions.claim(key)` returns a promise, so write `await` in front of it.
+Without `await`, the check always passes and every copy acts.
+The answer is `true` for the first copy that claims the key, and `false` for every other copy.
+Use an id that belongs to the event as the key.
+
+This widget posts one thank-you line in chat for each redemption, however many copies are open:
+
+```js
+NomNomz.on('reward_redeemed', async (data) => {
+  try {
+    const mine = await NomNomz.actions.claim(data.redemptionId);
+    if (!mine) return;
+
+    const result = await NomNomz.actions.invoke('send_message', { message: 'Thanks for the redemption!' });
+    if (!result.success) NomNomz.reportError(String(result.error));
+  } catch (error) {
+    NomNomz.reportError(String(error));
+  }
+});
+```
+
+A claim holds for ten minutes, and after that the same key can be claimed again.
+Different widgets have separate claims.
+The claim can also fail with an error, and [Troubleshooting](#troubleshooting) lists the causes.
+
+### Read the channel's state
+
+The `NomNomz.data` calls fail with an error when the request fails.
+`streamStats` takes `stream` and `metrics`.
+Leave out `stream` for the latest stream, live or ended.
+
+`NomNomz.spotify.playbackToken()` gives an object, not the token text.
+On success it is `{ token }`, and you pass its `token` to the Spotify player.
+Ask again each time the player wants a token.
+
+This call never fails with an error, so check for `error` in the object.
+It is `{ error: 'blocked' }` when the bot may not play here, and `{ error: 'error' }` when the request failed.
+
+### Fonts and canvas size
+
+`NomNomz.font('Open Sans')` loads that font from Bunny Fonts and gives back the `font-family` value for your style.
+Any font Bunny Fonts has works by its name.
+A font file in the widget's own files needs no call: a file named `Bangers.woff2` is the font family `'Bangers'`.
+Add such a file with **Add files from your computer** in the [code editor](/reference/code/code-editor#work-with-files).
+
+`NomNomz.defineCanvas({ width: 800, height: 300 })` sets the size of the widget in pixels.
+The browser source in OBS and the editor's preview get that size when you save.
+Write numbers in the call, not variables, because the editor reads it without running the code.
+
+### Images at the right size
+
+`NomNomz.image(url, cssPx)` gives the address of a smaller copy of the image, so your widget does not load a huge picture.
+The copy is a WebP at twice the width you draw it at, up to 1024 pixels, which keeps it sharp on a high-resolution screen.
+Use it for every `img` source, for example `NomNomz.image(data.avatarUrl, 64)` for an avatar drawn 64 pixels wide.
+
+When a sized image fails to load, the SDK tries the original before your own error handler sees a failure.
+
+### Play a clip
+
+`NomNomz.loadClipPlayer()` adds the bot's clip player to the page once and gives back a promise of the player.
+When the player does not load, the promise fails with an error, and the next call tries again.
+
+Call `createClipController(containerId, handlers)` on it with the id of the element the clip goes in.
+`handlers` holds `onPlaying`, `onEnded` and `onError`, and optionally `onPause`.
+The controller has `play(request)`, `stop()` and `player()`.
+A request has `slug`, `id`, `title` and `volume`.
+`player()` gives the video player once a clip has started, with `play`, `pause`, `time`, `duration` and `volume`.
+
+### Drop-game theme packs
+
+`NomNomz.data.dropPack(packId)` reads a drop-game theme pack by its id.
+It gives back `manifest`, the pack's `pack.json`, and `url`, the address the art paths in the manifest load from.
+An empty id, or one the bot does not know, gives the default pack, `parachute`.
+
+`NomNomz.data.dropArt(url)` gives the text of one file from a pack, such as an SVG drawing you want to put inline.
+It loads only pack files: any other address fails with an error.
+
+## Widget events
+
+These are the names a widget passes to `NomNomz.on`.
+A field name that ends in `?` can be absent.
+The bot sends the `youtube.` events and the two sound events only to its own player pages, not to a widget you made.
+The [SDK type reference](/reference/code/sdk-contracts#widget-event-names) gives the exact types, including nested objects and game-frame unions.
+
+| Event | Payload fields |
+| --- | --- |
+| `follow` | `userId`, `displayName`, `login`, `followedAt?`, `avatarUrl?`, `pronouns?`, `communityStanding?`, `user` |
+| `subscription` | `userId`, `displayName`, `tier`, `user` |
+| `resub` | `userId`, `displayName`, `tier`, `months`, `streak`, `message?`, `user` |
+| `gift` | `gifterId?`, `gifterDisplayName`, `tier`, `count`, `anonymous`, `user`, `amount` |
+| `cheer` | `userId?`, `displayName`, `bits`, `message`, `anonymous`, `imageUrl?`, `user`, `amount` |
+| `raid` | `fromUserId`, `fromDisplayName`, `fromLogin`, `viewerCount`, `user`, `viewers` |
+| `shoutout_clip_play` | `clipId`, `title`, `creatorName`, `broadcasterName`, `embedUrl`, `durationSeconds` |
+| `raid_recap.show` | `stream`, `channel?`, `duration?`, `peakViewers?`, `followers?`, `newFollowers?`, `subs?`, `gifters?`, `selfSubs?`, `bits?`, `raidsIn?`, `hypeTrain?`, `redemptions?`, `songRequesters?`, `chat?`, `topChatters?`, `commandsRun?` |
+| `ban`, `timeout`, `unban` | `action`, `moderatorId`, `targetUserId`, `reason?`, `durationSeconds?`, `targetDisplayName?`, `targetAvatarUrl?`, `targetPronouns?`, `targetCommunityStanding?`, `moderatorDisplayName?`, `timestamp`, `broadcasterId` |
+| `ChatMessage` | `id`, `channelId`, `userId`, `displayName`, `username`, `message`, `fragments`, `userType`, `isSubscriber`, `isVip`, `isModerator`, `isBroadcaster`, `isCheer`, `isCommand`, `badges`, `bitsAmount`, `color?`, `messageType`, `replyToMessageId?`, `replyParentMessageBody?`, `replyParentUserName?`, `timestamp`, `replyThreadParentMessageId?`, `avatarUrl?`, `pronouns?`, `provider`, `paint?`, `isArtist`, `overlayLine?`, `hints?`, `kind`, `noticeType?`, `systemText?`, `announcementColor?`, `sourceChannelId?`, `sourceChannelName?`, `subTier?`, `cumulativeMonths?`, `giftCount?`, `raidViewerCount?`, `recipientUserId?`, `recipientDisplayName?`, `heldStatus?`, `removed?`, `sourceBadges?`, `sourceChannelAvatarUrl?`, `animationId?`, `botReplyKind?`, `answersMessageId?`, `commandOutcome?`. A live line never has `commandOutcome`; only a line from the chat history can. |
+| `ChatCleared` | `clearedByUserId`, `keepsMessages` |
+| `MessageDeleted` | `messageId`, `deletedByUserId`, `targetUserId`, `deletedByDisplayName` |
+| `UserMessagesCleared` | `targetUserId`, `targetUserDisplayName`, `targetUserLogin` |
+| `retract` | `broadcasterId`, `sourceMessageId?`, `authorUserId?`, `reason`. Sent when moderation removes what a line came from: one deleted message, or everything from one viewer after a ban or timeout. |
+| `ChatMessageEnriched` | `messageId`, `linkUrl?`, `title?`, `description?`, `imageUrl?`, `provider?`, `userDisplayName?`, `userLogin?` |
+| `hype_train_begin`, `hype_train_progress` | `hypeTrainId`, `level`, `total`, `progress`, `goal`, `topContributions`, `expiresAt` |
+| `hype_train_end` | `hypeTrainId`, `level`, `total`, `topContributions`, `endedAt` |
+| `poll_begin` | `pollId`, `title`, `choices`, `durationSeconds`, `endsAt` |
+| `poll_progress` | `pollId`, `title`, `choices`, `endsAt` |
+| `poll_end` | `pollId`, `title`, `status`, `choices`, `winningChoiceId?` |
+| `prediction_begin` | `predictionId`, `title`, `outcomes`, `windowSeconds`, `locksAt` |
+| `prediction_progress` | `predictionId`, `title`, `outcomes`, `locksAt` |
+| `prediction_lock` | `predictionId`, `title`, `outcomes` |
+| `prediction_end` | `predictionId`, `title`, `status`, `outcomes`, `winningOutcomeId?` |
+| `reward_redeemed` | `broadcasterId`, `rewardId`, `rewardTitle`, `redemptionId`, `userId`, `userDisplayName`, `cost`, `userInput?`, `timestamp`, `avatarUrl?`, `pronouns?`, `communityStanding?`, `eventId?`, `userColor?` |
+| `moderator_added`, `moderator_removed`, `vip_added`, `vip_removed` | `userId`, `userDisplayName`, `userLogin`, `avatarUrl?`, `pronouns?`, `communityStanding?` |
+| `shoutout_sent` | `toUserId`, `toDisplayName` |
+| `shoutout_received` | `fromBroadcasterId`, `fromBroadcasterDisplayName`, `fromBroadcasterLogin`, `viewerCount`, `avatarUrl?`, `pronouns?`, `communityStanding?` |
+| `sr_queue` | `items` |
+| `media_share_command` | `command`, `requestId?`, `sourceType?`, `mediaRef?`, `sourceUrl?`, `title?`, `durationSeconds?`, `positionSeconds?`, `volume?` |
+| `now_playing` | `isPlaying`, `track?`, `artist?`, `artUrl?`, `provider?`, `trackUri?`, `durationMs`, `progressMs`, `observedAt`, `requestedBy?`, `requestedByColor?` |
+| `music.nowPlaying` | `engine`, `itemId?`, `title`, `artists`, `albumArtUrl?`, `durationMs`, `progressMs`, `isPlaying`, `requestedBy?`, `volume`, `muted`, `state`, `blockedReason?` |
+| `ad_schedule` | `nextAdAt?`, `lastAdAt?`, `durationSeconds`, `prerollFreeTimeSeconds`, `snoozeCount`, `snoozeRefreshAt?`, `timeUntilNextAdSeconds?` |
+| `ad_upcoming` | `secondsUntilAd`, `thresholdSeconds`, `durationSeconds`, `nextAdAt` |
+| `youtube.play` | `videoId`, `trackUri`, `startSeconds?`, `endSeconds?`. Start and end are the music section of the video, in seconds. Without them the video plays whole. Reaches only the open **Music Player** page. |
+| `youtube.pause`, `youtube.resume`, `youtube.stop` | No fields. Reach only the open **Music Player** page. |
+| `youtube.seek` | `positionMs`. Reaches only the open **Music Player** page. |
+| `youtube.volume` | `percent`, `fadeMs`. Reaches only the open **Music Player** page. |
+| `track_saved_changed` | `trackUri`, `track?`, `artist?`, `isSaved` |
+| `tts_speak` | `text`, `voice`, `user`, `durationMs`, `audioUrl?`. Sent only while the channel's **TTS Caption** page is open. That page plays the sound, so `audioUrl` is always empty here. |
+| `stage_effect` | `preset`, `text?`, `durationMs`, `intensity?`, `color?` |
+| `media_pop_show` | `url`, `kind`, `durationMs`, `x?`, `y?`, `width?`, `height?`, `fit?`, `animation?`, `volume`. `kind` is `image` or `video`. A position or size left empty uses the widget's own setting. |
+| `goal` | `metric`, `value`, `target`, `goalId?`, `description?` |
+| `count` | `metric`, `value` |
+| `supporter.tip`, `supporter.membership`, `supporter.merch`, `supporter.charity` | `kind`, `supporterDisplayName`, `amountMinor?`, `currency?`, `tier?`, `quantity?`, `messageText?`, `isRecurring`, `user`, `amount?` |
+| `voice_trigger` | `word`, `count`, `stickerImageUrl?`, `voiceTriggerId?` |
+| `game.lobby`, `game.running` | One of three game frames, told apart by `kind`. `round_open`: `lobbySeconds`, `target?`, `radius?`, `gameType?`. `join`: `player`, `stake`, `pot?`, `entrants?`. `drop`: `dropId`, `player`, `landed`, `landingX`, `distance`, `hit`, `score`, `seed`, `spawnX`, `image?`, `rawLandingX?`, `bumped?`, `flightMs?`, `path?`. The drop frame gives a `score` from 0 to 100: 100 on the target center, 0 at the edge of the win radius or beyond. |
+| `game.resolved` | One of two frames, told apart by `kind`. `results`: `results`, `target?`, `radius?`, `pot?`, `winner?`, `payout?`. `cancelled`: `cancelled`, `reason`. |
+| `play_sound` | `playbackUrl`, `volume`, `handle?`, `synced`. Reaches only the open **Bot Audio** page, or the open **TTS Caption** page for a clip that `tts_synthesize` plays. A handler in your own widget never hears of a sound. |
+| `stop_sound` | `handle?`, `all`. Reaches only the open **Bot Audio** page. |
+| `test` | Any fields |
+| `custom.` and a source name | `fields`: each value of the custom data source, as text |
+
+## Run a pipeline action
+
+A pipeline action is one step of a pipeline.
+A widget or a script can run the same action types on their own, with the parameters in [Action parameters](#action-parameters).
+
+A call that comes back is not always a success.
+Check `success` in the result before you go on.
+
+### From a widget
+
+`NomNomz.actions.invoke(actionType, params, variables)` runs one action as the channel owner, within the owner's own permissions.
+`params` holds the action's parameters, and `variables` holds values the action can read.
+You can leave out `params` when the action has no required parameter.
+
+You get a result even when the bot refuses the action or the action fails.
+The promise rejects only when the call gets no result, for example because the widget lost its connection.
+Catch that separately from a result whose `success` is `false`.
+
+| Field | Meaning |
+| --- | --- |
+| `success` | `true` when the action ran and succeeded. |
+| `output` | The text the action gave back, or `null`. |
+| `error` | Why it failed, or `null`. |
+| `errorCode` | Set when the bot refused to run it. |
+| `variables` | The action's values after the run, for example `tts.audioUrl` and `tts.durationMs`. |
+
+| Refusal code | Meaning |
+| --- | --- |
+| `AUTH_REQUIRED` | The widget connection is not signed in. |
+| `FORBIDDEN` | The widget's link is for a different widget, the widget is turned off, or the channel owner may not change pipelines. |
+| `NOT_FOUND` | No action of that type exists, or the widget is not one of this channel's. |
+| `RATE_LIMITED` | More than 60 action calls in one minute. Each widget has its own limit. All scripts of the channel share one limit. |
+
+Treat a code that is not in this table as a refusal too.
+A missing or wrong parameter is not a refusal.
+It comes back as `success: false` with `errorCode` set to `null`.
+
+### From a script
+
+`NomNomz.api.actions.invoke('type', params, variables)` runs one action from a script.
+Write the action type in the call itself, in quotes, for example `'tts_synthesize'`.
+When you save, the bot reads that type and adds the grant `actions.invoke:tts_synthesize` for you.
+You never write the grant yourself.
+
+The call gives back `success`, `output`, `error` and `variables`.
+
+When the action fails, the script goes on, and `NomNomz.lastError` says why.
+An action that runs out of time gives `null` instead of a result, so check for that first.
+`params` and `variables` must each be an object.
+
+`tts_synthesize` only makes the audio.
+Set `play_on_audio` to `true` to hear it on the **TTS Caption** page, and [open that page in OBS](/reference/audio/text-to-speech#hear-your-first-spoken-reply) first.
+
+```js
+const result = NomNomz.api.actions.invoke('tts_synthesize', {
+  text: 'Thanks for the raid!',
+  play_on_audio: true,
+});
+
+if (!result || !result.success) {
+  NomNomz.api.chat.send('No voice line: ' + NomNomz.lastError.message);
+}
+```
+
+The bot posts that line in chat in the channel's one bot voice.
+
+### Action parameters
+
+A parameter in bold is required, and you can leave out the others.
+An action with "None" takes no parameters.
+The [typed parameter reference](/reference/code/sdk-contracts#action-parameters) gives each field's type and allowed values.
+It also marks every optional field with a `?`, so you can tell them apart there without the bold text.
+
+| Action | Parameters |
+| --- | --- |
+| `adjust_counter` | **`key`**, `delta` |
+| `adjust_viewer_data` | **`key`**, `delta`, `target` |
+| `announce` | **`message`**, `color` |
+| `ban` | `user_id`, `reason` |
+| `break` | None |
+| `cancel_live_game` | None |
+| `check_balance` | `set_var`, `min` |
+| `clear_viewer_data` | **`key`** |
+| `continue` | None |
+| `deduct_currency` | **`amount`**, `reason` |
+| `delete_message` | `message_id` |
+| `draw_giveaway` | `giveaway_id` |
+| `enter_giveaway` | `giveaway_id` |
+| `grant_currency` | **`amount`**, `reason` |
+| `jar_contribute` | **`jar_id`**, **`amount`** |
+| `lookup_user` | **`user`** |
+| `media_playback` | **`command`**, `value` |
+| `music_add_to_playlist` | **`playlistId`**, `provider` |
+| `music_cycle_repeat` | None |
+| `music_follow_artist` | None |
+| `music_next` | None |
+| `music_pause` | None |
+| `music_play` | None |
+| `music_play_pause` | None |
+| `music_previous` | None |
+| `music_remove_from_playlist` | **`playlistId`**, `provider` |
+| `music_save_track` | None |
+| `music_seek` | **`positionSeconds`** |
+| `music_set_repeat` | **`mode`** |
+| `music_set_shuffle` | **`enabled`** |
+| `music_set_volume` | **`volume`** |
+| `music_toggle_saved` | None |
+| `music_toggle_shuffle` | None |
+| `music_transfer_device` | `deviceId` |
+| `music_unfollow_artist` | None |
+| `music_unsave_track` | None |
+| `music_volume_down` | `step` |
+| `music_volume_mute` | `unmuteVolume` |
+| `music_volume_up` | `step` |
+| `obs_add_browser_source` | **`scene`**, **`source_name`**, **`url`**, `width`, `height`, `control_audio`, `shutdown_when_hidden` |
+| `obs_call_vendor` | **`vendor`**, **`request_type`**, `request_data` |
+| `obs_create_scene` | **`scene_name`** |
+| `obs_filter` | **`source`**, **`filter`**, `enabled` |
+| `obs_hotkey` | **`hotkey_name`** |
+| `obs_input_mute` | **`input`**, `muted`, `toggle` |
+| `obs_input_volume` | **`input`**, `volume_db`, `volume_mul` |
+| `obs_media` | **`input`**, `action` |
+| `obs_recording` | `action` |
+| `obs_refresh_browser` | **`input`** |
+| `obs_replay_buffer` | `action` |
+| `obs_request` | **`request_type`**, `request_data` |
+| `obs_request_batch` | **`requests`**, `execution`, `halt_on_failure` |
+| `obs_save_replay` | None |
+| `obs_screenshot` | **`source`**, `format` |
+| `obs_set_preview_scene` | **`scene`** |
+| `obs_set_source` | **`scene`**, **`source`**, `visible` |
+| `obs_show_nested_scene` | **`scene`**, `visible`, `target` |
+| `obs_streaming` | `action` |
+| `obs_switch_scene` | **`scene`** |
+| `obs_transition` | `transition`, `studio`, `duration_ms` |
+| `obs_virtual_cam` | `action` |
+| `open_giveaway` | **`giveaway_id`** |
+| `permit` | `target_variable`, **`role_or_capability`**, `duration_minutes` |
+| `pick_from_list` | **`list`**, `variable` |
+| `play_game` | **`game_type`**, **`bet`** |
+| `play_sound` | **`clip`**, `volume`, `wait_for_finish`, `synced`, `handle` |
+| `play_track_once` | **`track_uri`** |
+| `play_tts` | `text`, `segments`, `voice`, `provider`, `share`, `as`, `rate`, `mode`, `scene_token` |
+| `playlist_add` | **`playlist_id`**, `provider`, `track_uri`, `message`, `already_message` |
+| `post_quote` | `number` |
+| `redemption_fulfill` | None |
+| `redemption_refund` | None |
+| `require_tier` | **`min_tier`**, `denied_message` |
+| `return_value` | `value` |
+| `run_code` | **`code_script_id`** |
+| `run_pipeline` | **`pipeline`**, `mode`, `args`, `named_args`, `wait` |
+| `scene_release` | **`scene_token`** |
+| `scene_reserve` | `max_hold_seconds` |
+| `schedule_pipeline` | `pipeline`, `command`, `action_type`, `action_params`, **`delay_seconds`**, `dedupe_key` |
+| `send_discord_message` | **`server`**, **`channel`**, **`message`**, `embed_title`, `embed_description`, `embed_color` |
+| `send_discord_notification` | **`trigger_type`**, `dedupe_key` |
+| `send_message` | **`message`**, `sender`, `reply_target`, `reply_html` |
+| `send_random_message` | **`messages`**, `sender`, `reply_target`, `reply_html` |
+| `send_reply` | **`message`** |
+| `send_webhook` | **`endpoint`**, `event_type` |
+| `send_whisper` | **`recipient`**, **`message`** |
+| `set_counter` | **`key`**, **`value`** |
+| `set_pronoun` | **`username`**, **`pronoun`** |
+| `set_stream_info` | `title`, `category`, `tags`, `language`, `labels_on`, `labels_off`, `branded_content` |
+| `set_variable` | **`name`**, `value` |
+| `set_viewer_data` | **`key`**, `value`, `target` |
+| `shoutout` | **`user_id`**, `cooldown_minutes`, `global_cooldown_minutes`, `tts`, `priority`, `clip`, `template` |
+| `show_media` | `asset`, `urls`, `x`, `y`, `width`, `height`, `fit`, `animation`, `duration_ms`, `volume` |
+| `show_raid_recap` | None |
+| `song_ban` | `reason` |
+| `song_clear_requester` | **`requester`** |
+| `song_current` | None |
+| `song_pause` | None |
+| `song_previous` | None |
+| `song_queue` | `max` |
+| `song_queue_close` | None |
+| `song_queue_open` | None |
+| `song_request` | **`query`** |
+| `song_request_favorite` | `user_id` |
+| `song_resume` | None |
+| `song_skip` | None |
+| `song_volume` | **`volume`** |
+| `song_wrong` | None |
+| `stage_effect` | **`preset`**, `text`, `duration_ms`, `intensity`, `color` |
+| `start_live_game` | **`game_type`** |
+| `start_raid` | **`target`**, `delay_seconds`, `raid_window_seconds` |
+| `stop` | None |
+| `stop_sound` | `handle`, `all` |
+| `submit_media` | **`url`** |
+| `timeout` | `user_id`, **`duration`**, `reason` |
+| `tts_clear_voice` | `target_variable` |
+| `tts_set_voice` | **`voice_id`**, `target_variable` |
+| `tts_synthesize` | **`text`**, `voice`, `rate`, `pitch`, `play_on_audio` |
+| `unpermit` | `target_variable`, `role_or_capability` |
+| `unwhitelist` | `target_variable` |
+| `vts_color_tint` | **`r`**, **`g`**, **`b`**, `a`, `art_mesh_tag` |
+| `vts_load_model` | **`model`** |
+| `vts_move_model` | `x`, `y`, `rotation`, `size`, `time_seconds`, `relative` |
+| `vts_request` | **`request_type`**, `payload_json` |
+| `vts_set_expression` | **`expression`**, `active` |
+| `vts_trigger_hotkey` | **`hotkey`** |
+| `wait` | `milliseconds`, `seconds` |
+| `wait_for_event` | **`event_name`**, `timeout_seconds` |
+| `wait_until_raid_fires` | None |
+| `warn` | `user_id`, **`reason`** |
+| `whitelist` | `target_variable`, **`standing`** |
+| `widget_event` | **`widget_id`**, **`event_type`**, `data` |
+
+### Speak a line with an action
+
+Pass `text` to `play_tts`, and the bot reads it aloud in the channel's one bot voice.
+
+The sound comes from the **TTS Caption** page, also when you build your own caption widget.
+[Add it to OBS](/reference/audio/text-to-speech#hear-your-first-spoken-reply) first.
+
+A new channel does not speak lines in the bot's voice yet.
+The setting **Skip bot messages** starts on.
+It silences a line when `as` is `bot`, `channel` or `default`, and normally also when `as` is empty.
+A line with a viewer's id in `as` is still spoken.
+So is a pipeline step with an empty `as` whose text is only the viewer's words, such as `{input}`: the bot reads it in the viewer's voice.
+Switch the setting off on [Text to speech](/reference/audio/text-to-speech#which-settings-apply-to-a-line) to hear them.
+
+By default the call returns while the line may still be playing.
+That is `mode` set to `async`.
+Set `mode` to `sync` to wait until the line has finished.
+The wait includes any sounds and lines queued before it, so a short line behind a queue can take long.
+
+Use `sync` in a pipeline.
+A call from a widget or a script has less time to wait, and [Troubleshooting](#troubleshooting) gives the limits.
+
+`provider` picks the text-to-speech provider for this line, and `share` picks the provider budget share it counts against.
+Leave them empty to use the channel's defaults.
+
+#### Choose whose voice speaks
+
+`as` picks the voice.
+
+From a widget or a script, pass the viewer's platform user id to speak in that viewer's voice.
+A widget reads it from the event, for example `data.userId`.
+A script that a viewer's command started reads it with `bot.getVar('user.id')`.
+
+The words `viewer`, `user` and `trigger` work only in a pipeline.
+The action call runs as the channel owner, also when a viewer's command started your script.
+So with those words the viewer's own voice does not speak, and you pass their id instead.
+The id only picks the voice, and the call still has [no viewer's role or bits](#troubleshooting).
+
+| Value of `as` | Who speaks |
+| --- | --- |
+| Empty | The channel's bot voice. In a pipeline, when `text` also carries a viewer's typed words, those words are read in the viewer's own voice in the same clip. |
+| `bot`, `channel` or `default` | The channel's bot voice, for the whole line. |
+| `viewer`, `user` or `trigger` | In a pipeline, the viewer who started the run. Use it only when the whole line is that viewer's own words, such as a TTS reward. |
+| `broadcaster` | The channel owner's saved voice, or the channel voice when the owner has none. |
+| A platform user id | That person. If they have no saved voice yet, the bot assigns one. |
+
+#### Use several voices in one clip
+
+`segments` is a list of blocks that play as one clip.
+When you set it, it replaces `text`.
+
+A text block needs `text`.
+It can also set `voice`, `rate`, `pitch`, `volume`, `stress`, `style`, `sayAs` and `breakAfterMs`.
+These mean the same as in the blocks of [`NomNomz.api.tts.speakSequence`](/reference/code/sdk-chat-music-voice#speak-in-several-voices), and `style` and `sayAs` take the values below.
+
+A pause block has only `pause`, in milliseconds.
+It adds silence after the block before it, so a pause at the start of the list does nothing.
+
+| Field | Values |
+| --- | --- |
+| `style` | `cheerful`, `excited`, `sad`, `whispering`, `shouting`, `friendly`, `unfriendly`, `terrified`, `hopeful` |
+| `sayAs` | `spell-out`, `cardinal`, `ordinal`, `digits`, `date`, `time`, `telephone` |
+
+Any other `style` or `sayAs` makes the action fail.
+
+You can also pass one variable that holds the whole list, for example a list another program made.
+The bot then speaks the words exactly as they are and fills in no templates inside them.
+
+#### Keep a sequence of lines together
+
+`scene_reserve` holds the channel's speech for one sequence, so other new lines wait.
+It gives back a token, as `scene.token` in the `variables` of the result.
+Pass that token as `scene_token` in each `play_tts` call of the sequence, and to `scene_release` when the sequence is done.
+[Coordinate speech with other steps](/reference/audio/text-to-speech#coordinate-speech-with-other-steps) shows the whole sequence in a pipeline.
+
+## Send a widget an event from a script
+
+`NomNomz.api.widget.emit(widgetIdOrName, eventType, data)` sends an event to one widget of the channel.
+The widget gets it in its `NomNomz.on(eventType, ...)` handler.
+`data` is optional and is sent as the event's payload.
+
+It gives `true` when the event is sent, and `false` when it is not.
+Then `NomNomz.lastError` says why.
+
+| Code | When |
+| --- | --- |
+| `invalid_argument` | The widget or the event name is empty, or `data` is not valid JSON. |
+| `not_found` | No widget of this channel matches. |
+| `refused` | The widget is turned off, or it is open in no browser source. |
+| `upstream_failed` | The event could not be sent to the overlay. |
+
+In this example a `!hug` command sends the first word after the command, from [`bot.args`](/reference/code/sdk-script-basics#the-bot-name), to a widget named Alerts.
+
+```js
+const sent = NomNomz.api.widget.emit('Alerts', 'hug', { from: bot.args[0] || 'chat' });
+
+if (!sent) {
+  NomNomz.api.chat.send('The widget did not get it: ' + NomNomz.lastError.message);
+}
+```
+
+## Render a template
+
+A template is text with helpers in braces, such as `{name}` or `{name:argument}`.
+[Variables and templates](/reference/commands/variables-and-templates) lists every helper and what it gives.
+The bot renders the template for this channel.
+
+| Call | Gives |
+| --- | --- |
+| `NomNomz.template.render(template, values)` in a widget | A promise of the text. |
+| `NomNomz.template.render(template, values)` in a script | The text, at once. |
+
+`values` is an object that fills the plain names of the template.
+Each value must be text, a number, or `true` or `false`.
+
+When the bot refuses a template, the promise fails with an error in a widget.
+In a script the call gives empty text, and `NomNomz.lastError` says why.
+
+## Troubleshooting
+
+::Troubleshooting
+
+**`play_tts` succeeds, but you hear nothing.**
+Look at `output` in the result.
+When it is `play_tts:skipped bot message`, switch **Skip bot messages** off on the **Rules** tab of [Text to speech](/reference/audio/text-to-speech#which-settings-apply-to-a-line).
+
+Otherwise, check that the **TTS Caption** page is open in OBS.
+Without it nothing plays the line, and your own widget gets no `tts_speak` event.
+The call can still give `success: true`.
+[Text to speech](/reference/audio/text-to-speech#hear-your-first-spoken-reply) shows how to add the page.
+
+::
+
+::Troubleshooting
+
+**`play_tts` is refused because of a bits or role limit.**
+A call from a widget or a script counts as a plain viewer with no bits.
+That stays true when a viewer's command started the script, and when you pass their id in `as`.
+Passing `user.bits` or `user.role` in `variables` does not help, because the bot drops those two names.
+Lower **Who may be heard** or **Minimum bits** in the text-to-speech settings if these calls must speak.
+
+::
+
+::Troubleshooting
+
+**A script does not save, and the message says that `NomNomz.api.actions.invoke` needs its action type as a string literal.**
+The action type is in a variable, or the code builds it, so the bot cannot tell which grant to add.
+Write the type in quotes in the call.
+To choose between actions, write one full call for each.
+
+::
+
+::Troubleshooting
+
+**An action runs out of time.**
+A call from a widget stops after 45 seconds, and its `error` says that the action "took too long".
+A call from a script stops after 15 seconds.
+It then gives `null`, and `NomNomz.lastError.message` reads, for example, "actions.invoke:play_tts took longer than its 15000 ms limit."
+
+A `play_tts` call with `mode` set to `sync` can reach the limit while it waits for the audio queued before it.
+Run longer work as a [pipeline](/reference/commands/pipelines) instead.
+There, a `sync` step waits up to 60 seconds plus 250 milliseconds.
+
+::
+
+::Troubleshooting
+
+**`wait_for_event` gives `success: false`.**
+It runs only as a step inside a pipeline, not from a widget or a script.
+
+::
+
+::Troubleshooting
+
+**An action failed while you were not looking.**
+When an action from a widget or a script starts and then fails, the failure stays in your dashboard inbox for 24 hours.
+Failures because OBS is not connected show as one notice, which goes away when OBS connects again.
+An action that the bot refused does not appear there, and neither does a script call that ran out of time.
+
+::
+
+::Troubleshooting
+
+**A widget call fails with "The overlay is not connected to the bot."**
+An action, a claim or a player report waits up to 15 seconds for the widget to connect, and then gives up.
+Check that the bot is running and that the browser source has the widget's current address.
+
+::
+
+::Troubleshooting
+
+**`NomNomz.actions.claim` fails with an error.**
+Any of these causes it:
+
+- The widget did not connect within 15 seconds, or the connection dropped during the call.
+- The widget is not signed in, or it is not one of this channel's widgets.
+- The key is empty or over 200 characters.
+
+::
+
+::Troubleshooting
+
+**`NomNomz.image` gives back the address you passed in.**
+It leaves these unchanged:
+
+- an empty address, or one that is not `https`
+- a `data:` or `blob:` address
+- an SVG file
+- an address it already sized
+- any address when `cssPx` is not above 0
+
+::
+
+::Troubleshooting
+
+**A template is refused.**
+A template must have some text, and at most 4096 characters.
+`values` can hold at most 64 names, and a list or an object is not a valid value.
+
+::
+
+## Related pages
+
+- [Script basics](/reference/code/sdk-script-basics)
+- [Widgets and alerts](/reference/overlays/widgets-and-alerts)
+- [Variables and templates](/reference/commands/variables-and-templates)

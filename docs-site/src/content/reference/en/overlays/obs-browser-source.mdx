@@ -1,0 +1,324 @@
+---
+title: OBS browser source
+description: Copy an overlay link, add it to OBS as a browser source, and check that the overlay shows on stream.
+---
+
+Each overlay goes into OBS as its own **Browser** source.
+You copy the overlay's address from the dashboard once, and OBS loads it every time it starts.
+
+## The overlay link
+
+The overlay link is the address OBS loads for one overlay.
+Every overlay has its own link, in this shape:
+
+```text
+https://your-bot-address/overlay?widgetId=YOUR-OVERLAY-ID&token=YOUR-OVERLAY-TOKEN
+```
+
+The token in the link is a secret.
+Anyone who has the link can open the overlay, so do not share it or show it on stream.
+The dashboard does not show the link of an overlay: a copy button puts it on your clipboard.
+Moderators and up can copy it.
+
+The link normally starts with the address you used to open the dashboard, and the computer that runs OBS must be able to reach that address.
+If you open the dashboard as localhost on one computer, the link you copy does not load in OBS on another computer.
+
+## Add an overlay to OBS
+
+The overlay receives live events as soon as OBS loads it.
+If you're live, an alert that arrives while you are still placing the source shows in that scene.
+
+1. In the dashboard, open the **OBS** page and choose **Overlays in OBS**.
+   **Required overlays** holds the supplied overlays, and **Browser sources** holds the rest.
+2. Choose **Connect** on the overlay you want.
+   A dialog opens with the size and settings for this overlay.
+3. Choose **Copy address**.
+   The button briefly reads **Copied**.
+4. In OBS, add a source of the type **Browser** and paste the address into its URL field.
+
+<Platform os="windows linux">
+
+Paste with Ctrl+V.
+
+</Platform>
+
+<Platform os="macos">
+
+Paste with Command+V.
+
+</Platform>
+
+5. Enter the width and height from the dialog.
+6. Set **Control audio via OBS** and **Shutdown source when not visible** as the dialog says.
+7. Save the source in OBS.
+
+The dialog changes from **Not loaded in OBS** to **Loaded in OBS** when the source has the overlay open.
+The button on the row then reads **Configure** and opens the same dialog.
+
+### The setup lines
+
+The dialog gives the values for the overlay you chose.
+
+| Line in the dialog | What to do in OBS |
+| --- | --- |
+| **Width and height** | Enter these two numbers. "full screen" marks 1920 x 1080. "it draws nothing" marks a 1 x 1 source that works without a picture. |
+| **Control audio via OBS** | **Tick it** for an overlay that plays sound, so you get a volume slider in the OBS mixer. **Leave it off** for the others. |
+| **Shutdown source when not visible** | "Leave it off, or the overlay misses events while hidden". |
+
+## Check that it shows
+
+A loaded overlay does not prove that viewers can see or hear it, so send it a test.
+You need the right to edit overlays, which an **Editor** has by default and a **Moderator** does not.
+A test on a live scene shows on your stream.
+
+1. In OBS, switch to a scene that has the source.
+2. In the dashboard, open the overlay on the **Overlays** page and find its **Reacts to** section.
+3. Choose **Test** beside an event.
+4. Read the result on the row, then look at the OBS preview and the audio mixer.
+
+| Result on the row | What it means |
+| --- | --- |
+| "Sent to this overlay" | A page has the overlay open and received the event. |
+| "Sent, but no browser source has it open" | Nothing received the event. Add the source in OBS, or refresh it. |
+| "This overlay does not react to this event" | The overlay did not take the test. A switched-off overlay always gives this answer, so [switch it on](/reference/overlays/set-up-overlays#switch-an-overlay-on-or-off) and test again. |
+
+When the test appears in the OBS preview, or its sound moves the audio mixer, the overlay works.
+
+To test speech, run a command with **Read it aloud** switched on and listen for it in OBS.
+If the **TTS caption** source is missing in OBS, the command shows no error and your stream stays silent.
+
+### See whether OBS has it open
+
+The **Health** part of an open overlay shows **A browser source is open** when a page has the overlay open.
+It shows **Nothing attached** when no page has it open.
+[Read the health](/reference/overlays/set-up-overlays#read-the-health) explains the other lines.
+
+When the connection drops, the overlay reconnects by itself and loads its current settings.
+You do not need to refresh the source after a restart of the bot.
+
+## Change the size later
+
+Each supplied overlay has its own size, such as 1280 x 720 for **Alerts** with its standard settings.
+The size grows and shrinks with settings such as **Size (%)** or the number of rows, so save the settings first and read the size after that.
+Then enter the new size in the source in OBS.
+
+The [OBS link](/reference/integrations/obs#link-obs) is an optional connection that lets the bot control OBS.
+While it is on, the bot changes the size of the source for you when you save such a setting.
+
+## The required overlays
+
+These are the overlays under **Required overlays** on the **OBS** page.
+Add the ones for the features you use, because a feature without its source in OBS has no output on stream.
+
+| Overlay | What it brings to the stream |
+| --- | --- |
+| **OBS control** | Lets the bot control OBS when OBS runs on another computer. It shows and plays nothing, and you [copy its address in another way](#the-obs-control-address). |
+| **Bot Audio** | Sound clips and redemption sounds. |
+| **Alerts** | Follows, Twitch subs, YouTube members, raids and other alerts, one at a time. |
+| **TTS caption** | Spoken messages, with who is speaking and the words. |
+| **Stage** | Full-screen effects from a command or pipeline, such as confetti, a shake or a flash. |
+| **Media Pop** | Pictures, GIFs and clips that a reward or command plays. |
+| **Music Player** | YouTube song requests. |
+| **Media share** | Clips and videos that viewers share. |
+
+Open **Bot Audio**, **TTS caption** and **Music Player** in one place only.
+When two pages have the same one open, only the page that connected last plays the sound.
+A copy in a browser tab can take the sound away from OBS until you close that tab.
+
+**Raid Recap**, which shows your stream recap as the closing scene of a raid, is not in this list.
+[Add it on the **Overlays** page](/reference/overlays/set-up-overlays#add-a-ready-made-overlay) first, then connect it from its row under **Browser sources**.
+Until you add it, a raid shows no recap.
+
+## Replace a link
+
+Make a new link when someone else has seen the old one, for example on stream.
+You need the right to edit overlays.
+
+The old link keeps working for 15 minutes, and your other overlays keep their links.
+Make only one new link during that time, because a second one stops the oldest link at once.
+Within that time, put the new link in every OBS source that uses this overlay, including sources on another computer.
+
+1. Open the overlay on the **Overlays** page and choose **New address**.
+2. Choose **Make new address**.
+3. Choose **Copy browser source address**.
+4. In OBS, open the properties of the existing browser source and replace the address in its URL field.
+   Keep the width, height and both boxes as they are.
+5. Save the source and do the same for any other source that uses this overlay.
+6. [Test the overlay](#check-that-it-shows) before the 15 minutes are over.
+
+### Replace the links of all overlays
+
+**New overlay key** replaces the link of every overlay in the channel, for when more than one link has been seen.
+Every old link stops working at once, on every streaming computer, without the 15 minutes.
+Your overlays get nothing new until OBS has the new links, so do this while you are offline if you can.
+
+1. Choose **New overlay key** at the top of the **Overlays** page.
+   On a narrow screen it is in the menu with the three dots.
+2. Choose **Make new key**.
+3. Copy the new link of each overlay and paste it into its existing source in OBS.
+
+The **OBS control** source keeps its address.
+
+## Let the bot add the source
+
+The bot can add the source for you while the [OBS link](/reference/integrations/obs#link-obs) is on and you may control OBS.
+The setup dialog then also has **Scene** and **Source name**.
+Choose a scene and then **Add to scene**.
+The bot makes the browser source with the right address, size and boxes, and fits the size to your OBS canvas.
+If a source with that name already shows an overlay, the bot updates that source instead.
+
+The dialog closes when the overlay is on stream.
+When viewers cannot see the source yet, it stays open with one of these messages:
+
+| Message | What to do |
+| --- | --- |
+| "Added, but not on stream yet. Run the Studio Mode transition." | Choose **Send to stream** below the message, which runs the transition. Viewers see the change at once. |
+| "Added, but its scene is not live right now. Switch to that scene to show it on stream." | Switch to that scene in OBS when you want viewers to see it. |
+
+To add several overlays together, use [Add overlays to OBS](/reference/integrations/obs#add-the-overlays-in-one-step).
+
+## Copy the link from the overlay
+
+Every row on the **Overlays** page has the same **Connect** button as the row on the **OBS** page, so you can start there too.
+
+If you have the right to edit overlays, you can also copy the link from an open overlay on the **Overlays** page.
+Choose **Copy browser source address** at the top of the overlay.
+The button then reads **Address copied**.
+
+Without that right, this button is grayed out.
+A moderator chooses **Connect** or **Configure** on the overlay's row instead, and then **Copy address**.
+A VIP can do the same on the **Overlays** page when the broadcaster [lets VIPs see the overlays](/reference/overlays/set-up-overlays#let-a-vip-see-the-overlays).
+
+## Set up an overlay you made yourself
+
+The dialog shows the setup lines for your own overlay only when its code [sets a canvas size](/reference/code/sdk-widgets-actions-templates#fonts-and-canvas-size).
+The audio line then always says **Leave it off**, so tick **Control audio via OBS** yourself if the overlay plays sound.
+
+When the dialog has no lines for the size and the two boxes, use these values:
+
+| OBS setting | Value for your own overlay |
+| --- | --- |
+| Width and height | 1920 x 1080, full screen. |
+| **Control audio via OBS** | Tick it when the overlay plays sound. Leave it off when it does not. |
+| **Shutdown source when not visible** | Leave it off. |
+
+## The OBS control address
+
+The **OBS control** source lets the bot control OBS, and its address works differently from an overlay link.
+[Control OBS through the bridge](/reference/integrations/obs#control-obs-through-the-bridge) explains when you need it.
+Only someone who may change the OBS link can copy this address.
+For everyone else the row reads **Needs permission to change the OBS link**.
+
+The dashboard shows the address one time.
+On the **OBS control** row, choose **Connect** and then **Copy address**.
+The address is copied, and **Your OBS control address** opens so you can copy it again before you choose **I copied it**.
+
+If you lose the address later, make a new one:
+
+1. Open the dialog on the **OBS control** row and choose **Copy address** again.
+   Nothing is copied this time.
+2. Close the dialog.
+   A notice above the row now says "The address is hidden. Make a new one to copy it."
+3. Choose **New address** in that notice, then **Make new address**.
+   The old address stops working after 15 minutes.
+4. Copy the new address and paste it into the source in OBS.
+
+## Troubleshooting
+
+::Troubleshooting
+
+**The overlay's Health shows Nothing attached, or the dialog shows Not loaded in OBS.**
+Check that the source is in OBS with the current link.
+The computer with OBS must also be able to open the address at the start of that link, which you can read in the source's URL field.
+Then refresh the browser source in OBS.
+While the [OBS link](/reference/integrations/obs) is on, the bot refreshes a source that lost its connection, but it does not show a source you have hidden.
+
+::
+
+::Troubleshooting
+
+**The overlay is loaded, but viewers do not see it.**
+Check that the source is visible in the scene that is on air, and that no other source covers it.
+In Studio Mode, run the transition.
+Then compare the width and height in OBS with the setup dialog.
+
+::
+
+::Troubleshooting
+
+**The overlay is loaded, but there is no sound.**
+Check that **Control audio via OBS** is ticked and that the source is not muted in the OBS mixer.
+Close any browser tab or second source that has the same overlay open, then refresh the source in OBS.
+
+::
+
+::Troubleshooting
+
+**The copy button says "This page cannot copy here."**
+Your browser allows copying only on a secure page.
+Open the dashboard over https, or as localhost on the computer that runs the bot, and copy again.
+A link copied on localhost works only when OBS runs on that same computer.
+
+::
+
+::Troubleshooting
+
+**The source shows "Widget token invalid or revoked — reconnect from the dashboard".**
+The link was replaced while the source was open, and the old one has stopped working.
+Copy the address again and paste it into the existing source.
+If all your overlays stopped together, someone used **New overlay key**, and [every overlay source needs its new link](#replace-the-links-of-all-overlays).
+
+::
+
+::Troubleshooting
+
+**The source shows "This overlay token is not valid."**
+The link is old or wrong, or its overlay was deleted.
+Copy the address again and paste it into the source.
+When every overlay source shows this, someone used **New overlay key**, so [replace the link in each of them](#replace-the-links-of-all-overlays).
+
+::
+
+::Troubleshooting
+
+**The source shows "This overlay URL is missing its token." or "Add ?widgetId= to load a widget."**
+Part of the link was lost when you pasted it.
+Copy the address again and paste all of it.
+
+::
+
+::Troubleshooting
+
+**The source shows "That widget is not live on this channel (unknown, disabled, or not built)."**
+The overlay is switched off or has no working code.
+Switch it on, or open **Edit code** and choose **Save & Compile**, as [Change the code](/reference/overlays/set-up-overlays#change-the-code) explains.
+
+::
+
+::Troubleshooting
+
+**The source shows "This widget has not been built yet."**
+Open **Edit code** and choose **Save & Compile**, as [Change the code](/reference/overlays/set-up-overlays#change-the-code) explains.
+
+::
+
+::Troubleshooting
+
+**A notice above the OBS control row says "A browser source uses the old address".**
+The notice names the date on which that address stops working.
+Choose **New address** in the notice, then **Make new address**, and paste the new address into the source in OBS.
+
+::
+
+::Troubleshooting
+
+**The copy button is not available, and the overlay shows "This overlay has no address yet."**
+The overlay has no link yet, so there is nothing to copy.
+
+::
+
+## Related pages
+
+- [Set up overlays](/reference/overlays/set-up-overlays)
+- [Widgets and alerts](/reference/overlays/widgets-and-alerts)
+- [OBS](/reference/integrations/obs)

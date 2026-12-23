@@ -1,0 +1,215 @@
+---
+title: Viewer pages
+description: Open your own stats, song requests and account choices in a channel, and see which choices follow you to every channel.
+---
+
+Open a channel in your viewer pages, and **My channel** shows your own stats there.
+**Me** holds your account and your choices.
+Your pronouns belong to your account, so they are the same in every channel, while your text to speech voice is kept for each channel separately.
+You need no role in a channel to open these pages.
+
+## Open your viewer pages
+
+Sign in with **Continue as viewer**, as [Sign in](/reference/getting-started/sign-in) shows.
+A person with no channel of their own lands on **My channels** straight away.
+If you run or moderate a channel, you start in the management dashboard instead; open your profile menu and choose **Viewer pages**.
+
+**My channels** lists the channels where the bot has seen you.
+Chatting in a channel puts it on the list.
+On Twitch, being in the chat of a live channel can be enough even if you never type, but only when the streamer has let the bot read who is in chat.
+The channel where the bot saw you last is at the top.
+Each row shows **Live now**, or **Last seen** and a date.
+Choose **Open** to go to **My channel** for that channel.
+
+If you manage channels, **Channels you manage** sits under the list.
+Each name there opens that channel's management dashboard, and the **Dashboard** button in the header takes you back as well.
+
+### Find a channel that is not on the list
+
+The button at the top right reads **Find a channel**, or the name of the channel you are in.
+Choose it and type part of a channel name.
+
+- **Recent channels** holds the last five chats you opened from here, on this device.
+- **Visit a channel** lists channels this bot serves. Picking one opens its **Chat** page.
+- **More on Twitch** lists Twitch channels that do not use this bot. Picking one opens only its chat.
+
+The chat of a channel under **More on Twitch** is live only: it starts empty and fills as people talk, with no history and no moderation tools.
+You chat as yourself.
+
+## The pages of one channel
+
+Once you open a channel, a row of links under the header holds its pages.
+On a phone the row becomes a bar along the bottom edge.
+
+| Page | On a phone | What it holds |
+| --- | --- | --- |
+| **My channel** | **Home** | Your stats in the channel and your songs in the queue. |
+| **Chat** | **Chat** | The channel's chat with everyone's messages, as a viewer sees it. The [Chat page](/reference/community/chat-page) explains it. |
+| **Me** | **Me** | Your account and your choices for this channel. |
+
+## Your stats on My channel
+
+**My channel** is titled "Your stats in" and the channel name, with **Open chat** beside the title.
+The tiles count what the bot has recorded for you in this channel only.
+
+| Tile | What it shows |
+| --- | --- |
+| **Messages** | Your chat messages here. |
+| **Commands used** | The chat commands you ran here. |
+| **Song requests** | Your song requests here. Shown only while the streamer has music **Playback** on. |
+| **Points** | Your points balance here, 0 until you earn any. Shown only while the channel has points on. |
+| **Following since** | The date you followed on Twitch, or "Not following". |
+| **Twitch subscription** | The tier from your last subscription or resubscription the bot saw here, or "Not subscribed on Twitch". |
+| **Channel** | **Live now** or **Offline**. |
+
+**Your songs in the queue** lists only the songs you requested, with each song's place in the whole queue.
+The next song to play is #1 and reads "#1 · next in line".
+The line under the list gives the length of the whole queue, so you can see how far back you are.
+The panel updates by itself while you watch.
+
+## Your account on Me
+
+**Me** is titled "You in" and the channel name.
+A badge beside the title reads "Your standing here" and your role in this channel: **Viewer**, **Twitch subscriber**, **VIP**, **Artist** or **Moderator**.
+Your standing can differ from channel to channel, because it comes from that channel.
+
+What you change in a panel reaches either your whole account or only this channel:
+
+| Panel | Belongs to | So in a second channel |
+| --- | --- | --- |
+| **Pronouns** | Your account | The same pronouns show. |
+| **Linked accounts** | Your account | The same sign-ins show. |
+| **Your voice** | This channel | You start with no saved voice, and choose again. |
+| **My data** | Your account | The same privacy page opens. An opt-out can cover one channel or all of them; see [My data](#my-data). |
+
+### Pronouns
+
+If you chat on Twitch, set your pronouns on pronouns.alejo.io, the pronoun service that Twitch chat extensions use.
+The bot looks you up there when you chat in a channel it serves, at most once a day, so a change can take a day to arrive.
+Pronouns you set there replace the ones on **Me**, including the second one, so make later changes there as well.
+
+You can also pick them on **Me** if you have a channel of your own on this bot, or if you moderate the channel you opened.
+Pick a value in **Your pronouns**, and a second one in **Also uses** if you go by two.
+Each pick saves the moment you make it, and **Not set** clears that field.
+
+Either way, your pronouns are stored once on your account and show in every channel the bot serves.
+They also steer your first voice: see [Your voice](#your-voice).
+
+### Linked accounts
+
+**Linked accounts** lists the sign-ins that lead to this one account.
+Each row shows the platform (Twitch, Kick, YouTube or X), the account name and the date it was linked.
+The account you signed in with first carries **Main sign-in** and stays at the top.
+The sort control above the list orders the rest by **A to Z** or **Newest**.
+
+The panel shows your sign-ins; it has no button to add one or remove one.
+
+### Your voice
+
+**Your voice** is the text to speech voice used only when the bot reads your own words aloud in this channel.
+It never changes the voice the bot uses for its own announcements and replies.
+
+The first time the bot reads your words aloud in a channel, it picks a random English or multilingual voice for you, preferring one that fits your pronouns.
+It saves that voice and uses it for every later line.
+[Text to speech](/reference/audio/text-to-speech#which-voice-speaks) explains the voice rules from the streamer's side.
+
+You can choose a voice yourself while the channel has text to speech on and the streamer leaves **Viewers pick their own voice** on, which is the default.
+As an ordinary viewer, do it in chat: `!voice get en` lists English voices, and `!voice set` with a name from that list picks one.
+The panel on **Me** shows you no voice list, only the message "The streamer has not turned on voice choice for viewers, or you cannot browse voices here."
+You see that message even when voice choice is on, and `!voice` still works then.
+
+Once you have a saved voice, the panel also has a **Use the channel voice** button, which removes it.
+Your next line read aloud then gets a new random voice.
+
+#### Pick from the list as a moderator or VIP
+
+The voice list on **Me** opens for moderators, and for VIPs if the streamer allows it.
+While you have no saved voice, the panel says "The channel voice is used for you."
+
+1. Type in **Search voices** to narrow the list.
+   Each row shows a voice name and its language.
+2. Choose **Use this voice** beside the one you want.
+   That voice moves to the top of the list and carries the **Your voice** badge.
+
+### My data
+
+**Open my data** opens [Your data and privacy](/reference/settings/your-data-and-privacy).
+There you can download what the bot holds about you, or erase it.
+Erasing covers every channel on this bot and cannot be undone, and [some records stay](/reference/settings/your-data-and-privacy#what-erasure-removes-and-retains).
+
+The same page has **Your consents**, where you withdraw something you agreed to.
+**Opt out** is there too, and it takes you out of the top-viewer rankings.
+The bot keeps your data and still counts your activity.
+
+As an ordinary viewer, your download and your opt-out cover every channel where the bot already knows you.
+
+#### If you run or moderate a channel
+
+Your opt-out covers only the channel selected in your management dashboard, not the one you opened here.
+The chat messages and song requests in your download come only from that selected channel as well.
+[Opt out of extra processing](/reference/settings/your-data-and-privacy#opt-out-of-extra-processing) shows the steps.
+
+## Change the language
+
+The language picker in the header changes the language of the pages, and keeps your choice on this device.
+
+## Pages marked Coming soon
+
+**Now playing**, **Leaderboards**, **Points and store** and **Games** show **Coming soon**, because those pages are not built yet.
+On a phone, **Now playing** is called **Music**, and the other three are under **More**.
+What the streamer sets up for leaderboards and games is on [Leaderboards and games](/reference/economy/leaderboards-and-games).
+
+## Troubleshooting
+
+::Troubleshooting
+
+**The page says "This channel is not set up here."**
+The channel name in the address is not a channel this bot serves.
+Choose **Try again**, or open the channel from **My channels** or **Find a channel**.
+
+**A channel you watched is missing from My channels.**
+The bot checks who is in chat every 5 minutes, and only on Twitch while the channel is live, so give it a few minutes.
+If the streamer has not given the bot permission to read that list, it cannot check at all.
+Where it cannot check, the channel appears once the bot sees you do something there, such as chat or follow.
+Until then you can open it with **Find a channel**.
+If the bot has not seen you in any channel, the page says "You have not watched a channel here yet".
+Your own channel is never on this list.
+
+**You are subscribed, but the tile says "Not subscribed on Twitch".**
+The bot learns your tier only when it sees you subscribe or resubscribe in this channel.
+If you subscribed before the channel used this bot, the tile stays that way until the bot sees your next resubscription message.
+
+**The subscription tile says "Tier 1000".**
+The tile uses Twitch's own numbers.
+"Tier 1000" is Tier 1, "Tier 2000" is Tier 2 and "Tier 3000" is Tier 3.
+
+**The chat of a channel under More on Twitch does not load, or you cannot send.**
+Twitch has not given the bot permission to read or send for you, and the page says which permission is missing.
+Choose **Allow chat reading** or **Grant permission again**.
+
+**"Song requests are closed right now." shows on My channel.**
+The streamer has closed requests.
+If **Your songs in the queue** is missing altogether, the streamer has **Playback** off.
+
+**Your pronouns jump back after you pick them.**
+The save was refused, because you have no channel of your own on this bot and do not moderate the one you opened.
+Set them on pronouns.alejo.io and chat on Twitch instead.
+
+**Your pronouns changed without you.**
+The bot took them from pronouns.alejo.io, so change them there.
+A channel can also have a command that sets a viewer's pronouns.
+Pronouns set that way are on your account too, and the lookup no longer replaces them.
+
+**Your voice shows "The streamer has not turned on voice choice for viewers, or you cannot browse voices here."**
+Ordinary viewers cannot browse voices on this page, whatever the streamer chose.
+Pick a voice in chat with `!voice` instead; [Built-in commands](/reference/commands/built-in-commands) lists it.
+
+::
+
+## Related pages
+
+- [Sign in](/reference/getting-started/sign-in)
+- [Chat page](/reference/community/chat-page)
+- [Text to speech](/reference/audio/text-to-speech)
+- [Your data and privacy](/reference/settings/your-data-and-privacy)
+- [Leaderboards and games](/reference/economy/leaderboards-and-games)

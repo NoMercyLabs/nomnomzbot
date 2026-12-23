@@ -1,0 +1,367 @@
+---
+title: Shoutouts
+description: Send shoutouts from chat or the dashboard, turn on automatic ones, write the message, and see how the bot keeps to the Twitch limits.
+---
+
+A shoutout from NomNomzBot is two things: Twitch's own shoutout and a line from the bot in chat.
+The bot can also read that line aloud.
+
+The settings are under **Settings**, on **Shoutouts** in the **Bot** group: automatic shoutouts and the message.
+Suggested shoutouts are on **Home**.
+You can also send one from a person's profile, from the **Chat** page, or with a chat command.
+
+Each of these asks for a real shoutout at once, without a confirmation.
+
+Twitch accepts a shoutout only while your channel is live.
+While you are offline, Twitch refuses it and the bot does not post its message.
+
+Set up two things before you send your first shoutout:
+
+- **The Twitch permissions.** The streamer's Twitch connection needs `moderator:manage:shoutouts` for the shoutout, and `moderator:manage:announcements` for the bot's message, which goes out as a Twitch announcement. To grant them, open **Settings**, choose **Integrations**, choose **Grant permissions**, and approve on Twitch as the streamer.
+- **Speech.** A shoutout you send from the dashboard is read aloud on stream when [text to speech](/reference/audio/text-to-speech) is set up. Check the voice and volume there first.
+
+## Who can use this page
+
+By default, a **Moderator**, **Lead moderator**, **Editor** or **Broadcaster** may open the **Shoutouts** page, change its settings and send shoutouts.
+Someone who may only see the page sees the switch and the message, but cannot change them.
+The broadcaster changes these roles on [Permissions](/reference/settings/permissions).
+
+## Make a shoutout command
+
+The bot comes with `!soclip`, for moderators and up.
+`!soclip @channel` gives a shoutout, reads it aloud, and plays a random clip of that streamer on the **Shoutout Clip** overlay.
+While that overlay is not open in OBS, you get the shoutout without the clip.
+
+There is no ready-made `!so`.
+To have one, make a pipeline with a **Shoutout** step and a command that runs it.
+You need a role that may change pipelines, by default **Editor** or **Broadcaster**.
+
+1. Open **Pipelines** in the sidebar and choose **New pipeline**.
+   Type a name in **Name** and choose **Make pipeline**.
+   The editor of the new pipeline opens, with "This pipeline has no steps yet."
+2. Choose **Add a step at the end**, then choose **Shoutout** in **Steps to add**.
+   The step joins the pipeline, and its settings open in **Step details**.
+3. Open **User ID**, type `{args.1}` in the search, and choose **Use "\{args.1\}"**.
+   That is the first word after the command: the name of the streamer to shout out.
+4. Leave the other settings as they are, and choose **Save** above the steps.
+   The page shows "Pipeline saved."
+5. Open **Commands** in the sidebar and choose **New command**.
+6. Type `so` in **Name**, choose **Actions** under **Reaction**, and pick this pipeline.
+7. Choose **Create command**.
+   The new command opens in the editor, switched on for everyone.
+8. Set **Who can use it** to **Moderator** and choose **Save changes**, so viewers cannot send shoutouts.
+   [Create a command](/reference/commands/create-a-command) covers the other settings.
+
+To test it, go live, then type `!so` and the name of a streamer in Twitch chat.
+This sends a real shoutout, and the bot posts the shoutout message in chat.
+
+If another shoutout went out just before, yours waits its turn in a queue and then goes out by itself, so there is no need to ask again.
+The bot says so in chat first.
+With the default [personality](/reference/settings/bot-basics-and-personality), that line is `Shoutout for {target.displayname} queued.`, with the streamer's name filled in.
+
+### Try the pipeline in its editor
+
+You can also run the pipeline without typing in chat.
+Nobody types a name there, so you fill in `{args.1}` yourself.
+
+1. Pick the mode in **How to run**, above the steps.
+   **Dry run** only records the step and sends nothing.
+   **Run live** sends a real shoutout, so your channel has to be live on Twitch.
+2. Choose **Input** beside **How to run**.
+   The **Test run inputs** dialog opens.
+3. Choose **Add a name and value**, and type `args.1` as the name and the streamer's name as the value.
+4. Choose **Start test run**.
+   A dry run starts at once, and the step card shows **Done**.
+   A live run first asks "Run this pipeline live?", and starts when you choose **Run now**.
+
+[Pipelines](/reference/commands/pipelines#give-the-run-some-values) explains the **Test run inputs** dialog.
+
+### Settings of the Shoutout step
+
+Only **User ID** must be filled in.
+
+| Setting | What it does | When left alone |
+| --- | --- | --- |
+| **User ID** | The streamer to shout out. | Required |
+| **Cooldown (minutes)** | The wait before the same streamer gets another Twitch shoutout. | 60 minutes |
+| **Global cooldown minutes** | The wait between any two shoutouts in the channel. Filling in 0 also gives 2 minutes. | 2 minutes |
+| **Tts** | Reads the message aloud. | Off |
+| **Priority** | Puts a waiting shoutout ahead of the ordinary ones, together with raids. | Off |
+| **Sound clip** | Plays a random clip of the streamer on the **Shoutout Clip** overlay, with credit to the person who made it. | Off |
+| **Template** | The message for this step. It wins over every other message. | The channel's message |
+
+The clip plays as soon as the shoutout is asked for, even when the shoutout itself has to wait.
+Twitch keeps its own limits, so a shorter wait here can still end in the queue.
+
+## What a shoutout does
+
+1. The bot asks Twitch for the shoutout.
+2. When Twitch accepts it, the bot posts its message in chat.
+3. When speech is on for this shoutout, the bot reads the message aloud, in the bot's own voice.
+
+If Twitch is busy or its limit is reached, the shoutout and its message wait together and go out later.
+If Twitch refuses for any other reason, such as an offline channel or a missing permission, the bot does not post its message.
+
+Where the shoutout comes from decides whether it is read aloud:
+
+| Shoutout from | Read aloud |
+| --- | --- |
+| A profile, **Home** or the **Chat** page | Always |
+| `!soclip` | Always |
+| A **Shoutout** step | When **Tts** is on |
+| An automatic shoutout | Never |
+| The bot's ready-made raid response | No. The bot speaks its welcome line instead. |
+
+A repeat for the same streamer has its own rules, in [Shout out the same streamer again](#shout-out-the-same-streamer-again).
+
+## Turn on automatic shoutouts
+
+The bot can shout out streamers it knows when they show up in your chat.
+A known streamer is a chatter whose own channel uses the same NomNomzBot server.
+
+1. Open **Settings** in the sidebar and choose **Shoutouts** in the **Bot** group.
+2. Under **Automatic shoutouts**, switch on **Shout out a known streamer automatically**.
+   The switch saves at once.
+
+It is off by default.
+
+A streamer joins the list with their first chat line of the stream that is not a command.
+The bot then shouts them out once all of these are true:
+
+| Rule | Value |
+| --- | --- |
+| The stream has run for at least | 10 minutes |
+| Their first chat line is at least this old | 5 minutes |
+| The channel's last shoutout is at least this long ago | 8 minutes |
+| Their own last shoutout here is at least this long ago | 60 minutes |
+
+## Set the shoutout message
+
+1. Open **Settings** in the sidebar and choose **Shoutouts** in the **Bot** group.
+2. Under **Shoutout message**, leave **Reaction** on **Text**.
+3. Type the line in **Message**, up to 450 characters, for example `Go follow {target.displayname}!`.
+4. Choose **Save**.
+   The page shows "Shoutout message saved."
+
+The next shoutout uses the new message.
+
+In a Twitch shoutout, these values fill in from the streamer you shout out:
+
+| Value | Becomes |
+| --- | --- |
+| `{target.displayname}` | Their name as Twitch shows it |
+| `{target.name}` | Their login name |
+| `{target.link}` | The link to their channel |
+| `{target.game}` | Their last category, or "something awesome" when there is none |
+| `{target.title}` | Their stream title |
+| `{status}` | `live` or `offline` |
+
+[Shoutouts in YouTube chat](#shoutouts-in-you-tube-chat) fill in fewer of them.
+
+**Use the default** clears your message and saves at once, without asking.
+Copy your text first if you want to keep it.
+Shoutouts then use the bot's built-in line, which follows its [personality](/reference/settings/bot-basics-and-personality).
+
+### Use something other than one line
+
+**Reaction** has three more choices.
+Each one runs in place of the message.
+Your **Message** is then not posted, and the shoutout reads nothing aloud.
+
+- **Random reply** posts one line from your list in chat each time. Choose **Edit replies** to write the lines.
+- **Code script** runs one of your scripts.
+- **Actions** runs a pipeline or command you pick. **Add actions instead** builds a new pipeline right there, and **Use an existing pipeline or command** takes you back to the picker.
+
+To build one with **Add actions instead**, you need a role that may change pipelines, by default **Editor** or **Broadcaster**.
+With another role you see the steps but cannot add them.
+
+With **Actions** or **Code script**, add a chat message yourself if you want one, because only what you build is sent.
+The values in the table above work there too.
+Choose **Save** when you are done.
+
+**Use the default** clears only the text.
+To go back from one of these choices, set **Reaction** to **Text** and choose **Save**.
+
+### Which message the bot uses
+
+The bot uses the first one of these that is set:
+
+1. The **Template** of the **Shoutout** step.
+2. Your line for that one streamer (see [Write a line for one streamer](#write-a-line-for-one-streamer)).
+3. Your **Random reply**, **Code script** or **Actions**.
+4. The **Message** of the streamer you shout out, when their channel uses the same NomNomzBot server.
+5. Your own **Message**.
+6. The built-in line.
+
+So a streamer on the same server can be announced in their own words, even when you wrote a **Message**.
+To use your own words for that streamer, [write a line for them](#write-a-line-for-one-streamer).
+
+It works the other way round too.
+When a streamer on the same server shouts you out, the bot posts your **Message** in their chat, unless they set one of the first three for their own channel.
+So write your **Message** as the line you want other streamers to introduce you with.
+
+## Write a line for one streamer
+
+A line for one streamer replaces your channel's message for that person only.
+
+1. Open **Chat** in the sidebar and choose the person's name on one of their lines.
+   Their profile opens.
+   You can also open it from [People](/reference/community/people), or by choosing a name under **Suggested shoutouts** on **Home**.
+2. Choose the **Data** tab.
+   Under **Own shoutout line** it says "Uses the channel shoutout line." when there is none yet.
+3. Choose **Write line**, or **Edit** to change the one that is there.
+4. Type the line in **Shoutout line**, up to 500 characters, and choose **Save line**.
+   The line shows under **Own shoutout line**.
+
+To drop it, choose **Remove**, and **Remove** again in the question that follows.
+Shoutouts of that person then use the channel's message again.
+
+## Send a suggested shoutout
+
+While you are live, **Home** shows **Suggested shoutouts** in the **Quick actions** panel.
+It lists up to 10 people who wrote in your Twitch chat during this stream and have streamed in the last 30 days.
+The one with the most streams comes first.
+Each row shows how many streams they had in those days, and their last category.
+
+- **Shoutout** sends it. The row then says "Shoutout sent."
+- **Not now** hides that person for the rest of the stream.
+
+"Shoutout sent." means the bot took the request.
+When another shoutout went out just before, this one waits, so look for the message in chat to be sure it went out.
+
+### Shout out anyone else
+
+- In a person's profile, choose **Shout out**. The page says "Shouted out" with their name.
+- On the [Chat page](/reference/community/chat-page), type `/shoutout` and the name in the message box. The page says "Shoutout sent for" with the name.
+
+Both can still wait in the queue, just like a suggested shoutout.
+
+## Rate limits
+
+Twitch limits how often a channel may give a shoutout.
+The bot keeps two waits for that: 2 minutes between any two shoutouts, and 60 minutes before the same streamer gets another one.
+
+A shoutout that comes too soon waits in a queue and goes out by itself, with its message.
+Shoutouts for raids and from steps with **Priority** move to the front of the queue, but they still keep to both waits.
+The others follow in the order they were asked for.
+Each streamer is in the queue once, so asking twice does not add a second shoutout.
+The queue survives a restart of the bot, and is emptied when the stream ends.
+
+Only a shoutout asked for in chat gets a line that says it is queued.
+For the others, choose **All events** on **Home**.
+The list shows "Shoutout waiting" while it waits, and "Shoutout sent" once it went out.
+
+### Shout out the same streamer again
+
+Say a moderator types `!so` for a streamer who had a shoutout 20 minutes ago.
+The bot posts the message again and reads it aloud, even when **Tts** is off in the step.
+Twitch does not show a new shoutout, because the 60 minutes are not over.
+
+If the moderator types `!so` for that streamer again a minute later, nothing happens: no message, no speech, and no answer from the bot.
+After a repeat, the bot waits 2 minutes before it repeats the message for the same streamer.
+A repeat from the dashboard follows the same rules, and both count toward the same 2 minutes.
+
+## Shoutouts in YouTube chat
+
+When someone uses your shoutout command in YouTube chat, the bot answers there with a line and a link to the YouTube channel.
+YouTube has no shoutout of its own, so that line is all that happens.
+There is no Twitch shoutout and no speech, and the command does not wait in the queue.
+[Connect platforms](/reference/getting-started/connect-platforms) explains how to connect YouTube.
+
+Typing a name works for a streamer whose YouTube channel uses the same NomNomzBot server.
+For anyone else, type the ID of their YouTube channel, which starts with `UC`.
+
+The bot uses the **Message** that streamer wrote for their own YouTube channel.
+If there is none, it posts its default line: `Go check out {target.displayname}! {target.link} Follow the channel to catch the next stream.`
+For a channel that is not on the server, the ID stands in place of the name.
+
+Only `{target.displayname}`, `{target.name}` and `{target.link}` fill in here, and the first two both give the name of the YouTube channel.
+Any other value, such as `{target.game}`, shows in chat exactly as typed, so leave those out of the **Message** of a YouTube channel.
+
+Automatic shoutouts use the same switch and the same times in YouTube chat, and their line goes to YouTube chat.
+They do not wait for the queue, and the broadcaster can get one too when they type in their own YouTube chat.
+
+## Troubleshooting
+
+::Troubleshooting
+
+**The bot answers "Sorry, that command hit a snag and didn't finish."**
+The shoutout command found nobody to shout out, or Twitch refused the shoutout or the message.
+In Twitch chat, check first that your channel is live, because Twitch refuses every shoutout while it is offline.
+Type a name after `!so` and check its spelling.
+In YouTube chat, use the channel ID for a streamer who is not on the same NomNomzBot server.
+If the name is right, look for a missing permission under **Needs attention** on **Home**.
+With another [personality](/reference/settings/bot-basics-and-personality), the words of this answer differ.
+
+**Nothing shows in chat after a shoutout.**
+Check that your channel is live, because Twitch refuses every shoutout while it is offline.
+If you are live, look at **Needs attention** on **Home**.
+"Twitch permission missing: moderator:manage:shoutouts" means Twitch refuses every shoutout until the streamer grants it.
+To grant it, open **Settings**, choose **Integrations**, then **Grant permissions**.
+If that item is not there, the shoutout is probably in the queue. [Rate limits](#rate-limits) shows how to check.
+
+**The message shows, but Twitch shows no shoutout.**
+This streamer had a shoutout less than 60 minutes ago, so the bot only repeats the message.
+
+**You ask for the same streamer again and nothing happens.**
+The bot repeated the message for them less than 2 minutes ago, or their shoutout is already in the queue.
+[Shout out the same streamer again](#shout-out-the-same-streamer-again) has an example.
+
+**A streamer in your chat gets no automatic shoutout.**
+A streamer who already had a shoutout this stream does not get an automatic one as well.
+Bots never get one.
+In Twitch chat the broadcaster does not get one either, and an automatic shoutout also waits until the [queue](#rate-limits) is empty.
+[YouTube chat](#shoutouts-in-you-tube-chat) differs on both.
+When the stream ends or you turn the switch off, the streamers still waiting for one get none.
+
+**A raid shoutout stays in the queue, and the others wait behind it.**
+That raider already had a shoutout less than 60 minutes ago.
+A raid shoutout, or one from a step with **Priority**, is not turned into a repeat.
+It keeps its place at the front until that streamer's 60 minutes are over, and then goes out in full, on Twitch and in chat.
+
+**Shoutouts still wait 2 minutes after you set Global cooldown minutes to 0.**
+The bot treats 0 as 2 minutes in that setting.
+
+**The shoutout goes out, but no clip plays.**
+Check that the **Shoutout Clip** overlay is open in OBS, and that the streamer has clips on Twitch.
+In your own command, **Sound clip** also has to be on in the **Shoutout** step.
+
+**The shoutout works, but chat gets no message.**
+The streamer's Twitch connection may miss `moderator:manage:announcements`.
+Twitch then shows the shoutout, but the bot cannot post its message and does not read it aloud.
+**Needs attention** on **Home** shows "Twitch permission missing: moderator:manage:announcements".
+Grant it in **Settings**, under **Integrations**, with **Grant permissions**.
+
+If that permission is there, look at **Reaction**.
+With **Actions** or **Code script**, chat gets a message only when what you picked posts one.
+Add a chat message to it, or set **Reaction** back to **Text**.
+
+**A streamer is missing from Suggested shoutouts, or their number of streams is too low.**
+The bot can only count past broadcasts that are still saved on their Twitch channel.
+Someone who does not save them, or whose saved ones were deleted or expired, is left out or shows a lower number.
+The list also leaves out the broadcaster, bots, people who already had a shoutout this stream, and anyone who chats from another platform, such as YouTube.
+While the channel is offline, the whole list is hidden.
+You can still [shout them out yourself](#shout-out-anyone-else).
+
+**The bot uses a different message than yours.**
+Another line comes first, such as the streamer's own.
+[Which message the bot uses](#which-message-the-bot-uses) has the order.
+
+**The message is not read aloud.**
+Check that text to speech is on, and that **Tts** is on in the **Shoutout** step.
+Automatic shoutouts are never read aloud, and neither is a shoutout whose **Reaction** is not **Text**.
+
+**"The shoutout did not go out. Try again in a moment." shows on Home.**
+Twitch or the bot refused the request.
+Check that your channel is still live, and look under **Needs attention** for a missing permission.
+Then choose **Shoutout** again.
+When only `moderator:manage:announcements` is missing, Twitch did show the shoutout, and just the bot's message did not go out.
+
+::
+
+## Related pages
+
+- [Moderation overview](/reference/moderation/overview)
+- [Text to speech](/reference/audio/text-to-speech)
+- [Pipelines](/reference/commands/pipelines)
+- [People](/reference/community/people)

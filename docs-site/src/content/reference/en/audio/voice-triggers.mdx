@@ -1,0 +1,256 @@
+---
+title: Voice triggers
+description: Count a word you say on stream, and pop a sticker on your stream each time the bot hears it.
+---
+
+A voice trigger counts a word or phrase each time you say it into your microphone.
+You set the word on **Voice triggers**, in the **Build** group.
+The bot only hears you while its voice listener, a small web page, is open in Chrome.
+
+## Who can use this page
+
+You need the **Moderator** role or higher to add and change voice triggers.
+The roles are explained on [Permissions](/reference/settings/permissions).
+
+## Create a voice trigger
+
+Open the dashboard in Chrome on the computer your microphone is connected to, because the listener runs there too.
+
+1. Open **Voice triggers** and choose **New voice trigger** in the page header.
+2. Type the word in **Word to listen for**, for example `hello`.
+   Pick an English word, because the listener is set to US English.
+3. If you bring a count over from another bot, type it in **Start counting at**.
+   You can set it only now.
+   Leave the other fields as they are.
+4. Choose **Create voice trigger**.
+   The new word shows in the list, already switched on.
+
+The word does not count yet, because nothing is listening to your microphone.
+The **Popout listener** button in the header of the same page starts that.
+
+## How the bot hears you
+
+While the listener is open, the bot records everything it hears you say, not only your word.
+[What the bot keeps of what you say](#what-the-bot-keeps-of-what-you-say) has the details.
+
+1. Choose **Popout listener** in the header of the **Voice triggers** page.
+   A small window opens with the title **Voice Listener**.
+2. Allow the microphone when Chrome asks.
+   The listener shows **Listening**, and the words it hears show in its box.
+3. Back on the **Voice triggers** page, choose your word in the list.
+   The editor opens and shows **Heard so far**.
+4. Say the word.
+   **Heard so far** goes up by one, and the listener shows "Matched" with the word and the new count.
+
+You can test this while you're offline, because counting works whether you're live or not.
+
+Leave the listener window open while you stream.
+To stop listening, close it: nothing counts until you open it again.
+Do not add it to OBS as a browser source, because it uses the speech recognition built into Chrome, which does not run inside OBS.
+
+## How a word is matched
+
+A trigger counts when its word is anywhere in the phrase you said, in upper or lower case.
+So the word `cat` also counts in "category".
+
+After a count, the trigger waits for **Seconds between counts** before it counts again.
+Saying the word twice in quick succession adds one, not two.
+
+One phrase adds to one trigger at most.
+If a phrase holds the words of two triggers, you can't choose which one the bot takes.
+Pick words you don't say together, and avoid pairs such as `hello` and `hello everyone`, where one contains the other.
+
+## The fields of a voice trigger
+
+| Field | What it does |
+| --- | --- |
+| **Word to listen for** | The word or words the bot listens for, up to 200 characters. |
+| **Start counting at** | The count the trigger starts from. Default: 0. You set it only when you create the trigger. To change it later, delete the trigger and make it again. |
+| **Seconds between counts** | How long the trigger waits after a count before it counts again. From 0 to 3600. Default: 5. |
+| **Sticker** | An image from your channel's files, to show on your stream when the word counts. Default: **No sticker**. |
+
+While you have no triggers, the page shows "No voice triggers yet." and a **Make the first voice trigger** button, which opens the same dialog as **New voice trigger**.
+
+## Show the sticker on your stream
+
+The **Alerts** widget shows the sticker, so it must be loaded in OBS.
+[Widgets and alerts](/reference/overlays/widgets-and-alerts) explains how to add it.
+
+A moderator can pick the sticker, but changing **Alerts** takes the **Editor** role or higher, unless the **Broadcaster** lets moderators change overlays.
+
+### Upload the image first
+
+**Sticker** lists the images that are already in your channel's files, and you can't upload one there.
+You add one from a pipeline step instead, which also takes the **Editor** role by default.
+
+1. Open a [pipeline](/reference/commands/pipelines) and add the step **Show media**, under **Widgets**.
+2. In the step's settings, choose **Upload a picture or video** and pick your image.
+   The image is in your channel's files right away, so you can leave the pipeline without saving the step.
+
+### Pick the sticker and switch it on
+
+1. Open your voice trigger, pick the image in **Sticker** and choose **Save changes**.
+2. Set up **Alerts** to react to voice triggers, as [Show the sticker of a voice trigger](/reference/overlays/widgets-and-alerts#show-the-sticker-of-a-voice-trigger) explains.
+   You add one line to its code, then tick **Voice trigger** in **Alert types**, which is off by default.
+3. Say the word.
+   An alert shows the word with its new count, such as "hello (3)", and the sticker.
+
+**Sticker on-screen time (ms)**, in the settings of **Alerts**, sets how long it stays.
+
+## Make the bot react when a word counts
+
+The bot can also post a chat message or run a [pipeline](/reference/commands/pipelines) on every count.
+Open [Event responses](/reference/automation/event-responses), choose **Voice trigger fired**, write your response and save it.
+The entry starts switched off, so check that **Enabled** is on.
+
+In your response, `{voice.word}` becomes the word and `{voice.count}` the new count.
+`{voice.sticker}` becomes the address of the sticker image, and stays empty when the trigger has no sticker.
+
+This one entry answers all your voice triggers.
+
+## Edit a voice trigger
+
+1. Choose a word in the **Voice triggers** list.
+   The editor opens on the right.
+2. Change **Word to listen for**, **Seconds between counts** or **Sticker**.
+   The footer shows how many changes are not saved.
+3. Choose **Save changes**.
+
+The count stays as it is, even when you change the word.
+
+**Discard** puts the fields back to the saved values.
+Save before you open another word or close the editor, because changes you have not saved are lost without a warning.
+
+The top of the editor shows the sticker image and the facts below, which change on their own as the word is heard.
+
+| Fact | What it shows |
+| --- | --- |
+| **Heard so far** | The count now. |
+| **Started at** | The count the trigger started from. |
+| **Last heard** | When the word last counted, or "Not yet". |
+
+### Find a word in the list
+
+The list shows each word with its count, such as "Heard 3 times".
+**Search voice triggers** finds a word in the list.
+**Sort by** orders the list by **A to Z**, **Last run** (when the word last counted) or **Most used** (the highest count), and the button beside it turns the order around.
+
+### Copy a voice trigger
+
+**Duplicate**, at the bottom of the editor, adds a copy to the list, switched off and counting from 0.
+The copy keeps the sticker and the wait, and listens for the same word with "copy" added, such as `hello copy`.
+Open it, change **Word to listen for**, save, and switch **Enabled** on.
+
+## Turn a voice trigger off or on
+
+Use the switch on the word's row in the list, or the **Enabled** switch at the top of the editor.
+Both save at once.
+A trigger that is off stays in the list with an **Off** badge, keeps its count, and counts nothing.
+
+## Delete a voice trigger
+
+1. Open the voice trigger and choose **Delete**.
+   A dialog asks "Delete hello?" with the word you chose.
+2. Choose **Delete voice trigger**.
+   The word leaves the list, and its count is lost.
+
+The sticker image stays in your channel's files.
+
+## Check that the listener works
+
+The listener window lists the last 20 phrases it heard, newest first, with the result beside each one.
+
+| The listener shows | What it means |
+| --- | --- |
+| Matched "word" (count N) | The phrase held a voice trigger word, and the count went up. |
+| (no trigger word) | Nothing counted. The phrase held no trigger word, or the trigger was still waiting out **Seconds between counts**. |
+| (not sent: this listener link is no longer valid) | The link is old. Copy a new one from the **Voice triggers** page. |
+| (not sent: the bot answered 400) or another number | The bot did not accept the phrase. The number is 400 for a phrase longer than 200 characters, which is not counted and not kept. |
+| (not sent: the bot could not be reached) | The listener could not reach the bot. |
+
+The header of the **Voice triggers** page shows when any word last counted, such as "Last match: 5 minutes ago".
+Before the first count it shows "No match heard yet".
+It is about past counts only, and does not tell you whether the listener is open.
+
+::Troubleshooting
+
+**The dialog shows "Give the trigger a word to listen for."**
+**Word to listen for** is empty.
+Type a word and choose **Create voice trigger** again.
+
+::
+
+::Troubleshooting
+
+**The header shows "Last match: just now", but the last count was a while ago.**
+That time does not move on while the page stays open.
+Reload the page to see the current one.
+
+::
+
+::Troubleshooting
+
+**I say the word, but the count does not go up.**
+Check that the listener window is open and shows **Listening**, and that the trigger is switched on.
+Then read what the listener heard, because Chrome may spell the word differently.
+If the word is right but the result is "(no trigger word)", wait for **Seconds between counts** to pass and try again.
+Another trigger whose word is in the same phrase can also take the count, or block it while that trigger waits.
+
+::
+
+::Troubleshooting
+
+**The listener shows Stopped.**
+Chrome has no microphone it may use, or its speech service is switched off for the page.
+Follow the line the listener shows, then reload the listener.
+When Chrome only pauses listening, the listener starts again by itself.
+
+::
+
+::Troubleshooting
+
+**The count goes up, but no sticker shows.**
+Check that the trigger has a **Sticker**.
+Then check that **Alerts** is loaded in OBS and has **Voice trigger** ticked in **Alert types**.
+If both are right, the extra line is missing from its code; [Show the sticker of a voice trigger](/reference/overlays/widgets-and-alerts#show-the-sticker-of-a-voice-trigger) has it.
+
+::
+
+::Troubleshooting
+
+**The image I want is not in Sticker.**
+The list shows images from your channel's files only, not videos.
+[Upload the image first](#upload-the-image-first), then open the voice trigger again.
+
+::
+
+## What the bot keeps of what you say
+
+The listener sends the bot every phrase it hears, not only the ones that match.
+While you're live, the bot keeps them as the spoken transcript of that stream.
+
+Live or offline, each phrase is also recorded in the bot's event history.
+Close the listener when you don't want your words recorded.
+
+## Open the listener from another browser
+
+If you use the dashboard in another browser, choose **Copy listener link** in the page header and paste the link into Chrome.
+The link holds your channel's overlay key, the secret that lets a page act for your channel's overlays, so do not share it.
+
+## Let a VIP or Bot manager use the page
+
+The **Broadcaster** can let a **VIP** open the page to look.
+A VIP sees the list, the counts, **Popout listener** and **Copy listener link**.
+**New voice trigger** is grayed out for them, and the editor does not show.
+A person with the **Bot manager** capability can add and change them.
+
+Both can copy the listener link with your overlay key in it, so allow only people you trust with that key.
+
+## Related pages
+
+- [Chat triggers](/reference/automation/timers-and-chat-triggers), which react to typed messages instead of your voice
+- [Text to speech](/reference/audio/text-to-speech), which reads written messages aloud
+- [Widgets and alerts](/reference/overlays/widgets-and-alerts)
+- [Permissions](/reference/settings/permissions)
+- For developers: [Widgets, actions and templates](/reference/code/sdk-widgets-actions-templates), to show each count in a widget you write yourself
+- For developers: [Automation API](/reference/code/automation-api), to receive the phrases the listener hears in your own app

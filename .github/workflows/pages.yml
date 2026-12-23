@@ -9,16 +9,15 @@
 #  SPDX-License-Identifier: PolyForm-Noncommercial-1.0.0
 # -----------------------------------------------------------------------------
 
-# The public site at nomnomz.bot: the static Vue pages (home, "Coming soon" login, not-found), built from
-# dashboard/ with `npm run build-site` and served by GitHub Pages. It is separate from ci.yml and never
-# touches the dev box deploy. See docs/site-hosting.md.
+# The documentation at docs.nomnomz.bot, built from docs-site/ and served by GitHub Pages. It is separate
+# from ci.yml and never touches the dev box deploy. See docs/site-hosting.md.
 name: Pages
 
 on:
   push:
     branches: [master]
     paths:
-      - 'dashboard/**'
+      - 'docs-site/**'
       - '.github/workflows/pages.yml'
   workflow_dispatch:
 
@@ -34,32 +33,36 @@ concurrency:
 
 jobs:
   build:
-    name: Build the site
+    name: Build the documentation
     runs-on: ubuntu-latest
     defaults:
       run:
-        working-directory: dashboard
+        working-directory: docs-site
     steps:
       - name: Checkout
         uses: actions/checkout@v7
 
+      # Corepack runs before setup-node's yarn cache step, or the runner's Yarn 1 refuses the project.
+      - name: Enable Corepack
+        run: corepack enable
+
       - name: Set up Node
         uses: actions/setup-node@v7
         with:
-          node-version-file: dashboard/package.json
-          cache: npm
-          cache-dependency-path: dashboard/package-lock.json
+          node-version-file: docs-site/.nvmrc
+          cache: yarn
+          cache-dependency-path: docs-site/yarn.lock
 
       - name: Install
-        run: npm ci --no-audit --no-fund
+        run: yarn install --immutable
 
-      - name: Build the site
-        run: npm run build-site
+      - name: Build the documentation
+        run: yarn build
 
-      - name: Upload the site
+      - name: Upload the documentation
         uses: actions/upload-pages-artifact@v5
         with:
-          path: dashboard/dist-site
+          path: docs-site/dist
 
   deploy:
     name: Deploy to GitHub Pages

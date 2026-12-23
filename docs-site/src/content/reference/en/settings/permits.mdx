@@ -1,0 +1,238 @@
+---
+title: Permits
+description: Give one person a role or one bot action for a while with !permit, take it back with !unpermit, and see and revoke permits on their profile.
+---
+
+A permit gives one person a role or one bot action for as many minutes as you choose.
+You give it in chat with `!permit` and take it back early with `!unpermit`.
+
+**Looking for the keys?** [Permission keys](/reference/settings/permission-keys) lists every one and what it lets someone do.
+
+## Who may give permits
+
+Out of the box only you, the broadcaster, may give permits and take them back.
+A moderator needs the action **Give a viewer an individual permission** first, so set that up before they try, or the bot refuses them.
+
+For one moderator, give them that action as a permit.
+Its key is `permit:issue`:
+
+```text
+!permit @moderatorname permit:issue
+```
+
+With no minutes after the key, this permit has no end, so the moderator keeps it until you take it back.
+
+To let every editor give permits instead, open **Settings**, then **Permissions**, and find the action on the **Actions** tab, in the **Individual permissions** area.
+It starts at **Broadcaster**, and you can lower it to **Editor**, but not further.
+
+Whoever may give permits may also take them back.
+In chat, the bot takes `!permit` and `!unpermit` only from a moderator or higher.
+You cannot switch either command off.
+
+## Limits on what someone can give
+
+Nobody can give more than they have.
+A role permit can be at most the giver's own role.
+An action permit works only for an action the giver can use themselves.
+The action must also be one the bot lets you hand out.
+Many protected actions are not, and the bot refuses a permit for them with a reply that says so.
+
+## Give one action for a while, then take it back
+
+Say a viewer who is not a subscriber is walking chat through a guide, and you want their links to get a preview card.
+Link previews start at **Twitch subscriber**, so this viewer needs a permit.
+Previews are also off for the whole channel until you switch on **Link Previews** under **Settings**, then **Features**.
+While that switch is off, a permit shows no previews.
+
+In chat, you name the action by its key, a short code for one bot action.
+The key for link previews is `chat:link:preview`, which the **Permissions** page calls **Show link previews in chat**.
+The number after the key is how many minutes the permit lasts.
+Always type that number, because a permit without one never runs out.
+
+With link previews on, type the viewer's Twitch `@name`, the key and the minutes:
+
+```text
+!permit @viewername chat:link:preview 30
+```
+
+The bot answers in chat with the action and the person's name, and for the next 30 minutes the viewer's links get previews.
+Their profile now lists "May use chat:link:preview" with the date it ends, as [See and revoke permits on a profile](#see-and-revoke-permits-on-a-profile) shows.
+
+When the guide is done early, end it:
+
+```text
+!unpermit @viewername chat:link:preview
+```
+
+The bot answers that the permit was taken back, and the viewer's links show without a preview again.
+
+## Give a role for a while
+
+```text
+!permit @helpername leadmoderator 180
+```
+
+This makes the person a **Lead moderator** for 180 minutes.
+While the permit runs, the person counts as that role everywhere in the bot.
+A VIP who holds a **Lead moderator** permit for the evening counts as a **Lead moderator** until it ends.
+[Permissions](/reference/settings/permissions#how-the-bot-decides-what-someone-may-do) explains how roles rank.
+
+Use the full role names: `moderator`, `leadmoderator`, `editor` and `broadcaster`.
+They work with both `!permit` and `!unpermit`.
+Only you, the broadcaster, can give `broadcaster`, because nobody can give a role above their own.
+Anything after the name that is not a role name is read as an action key.
+
+## Take a permit back
+
+```text
+!unpermit @helpername
+```
+
+With only a name, the bot takes back every permit that person holds in this channel, and its answer says all of them were taken back.
+Add a role or a key to take back just that one.
+`!unpermit` knows only the full role names: `moderator`, `leadmoderator`, `editor` and `broadcaster`.
+
+```text
+!unpermit @helpername leadmoderator
+```
+
+## See and revoke permits on a profile
+
+A person's permits are on their profile.
+Choose their name anywhere in the dashboard, for example in chat, and open the **Data** tab.
+Under **Individual permissions**, each line reads like "Lead moderator role" or "May use chat:link:preview".
+When the permit has an end, "until" and the end date follow.
+A permit given in chat shows `!permit` under the line.
+"No individual permissions." means there are none.
+
+If you may give permits, each line has a **Revoke** button.
+It takes the permit back at once, with no confirm, because you can always give it again.
+The profile has no button to give a permit, so you give one in chat with `!permit`.
+
+## How long a permit lasts
+
+The permit stops working the moment its minutes have passed, and it drops off the lists.
+Before then, it ends only when someone takes it back, in chat or on the person's profile.
+Removing the person from your team does not end it, because a permit is not a team role.
+
+## Permits for other features
+
+### Action keys you may want
+
+A permit for one action opens that action to that person, whatever their role is.
+The rest of their access stays the same.
+
+| Key you type | Name on the Permissions page |
+| --- | --- |
+| `chat:link:preview` | **Show link previews in chat** |
+| `chat:html:render` | **Show rich chat messages** |
+| `chat:html:external-links` | **Keep links to sites that are not on the channel's link allowlist in chat HTML. Without it, such a link shows as plain text.** |
+| `obs:control` | **Switch scenes and sources in OBS** |
+| `bot:manager:author` | **Build bots in the bot manager** |
+| `permit:issue` | **Give a viewer an individual permission** |
+
+These are only a few of them.
+The **Permissions** page in the dashboard shows action names, not keys, so find any other key in the [full list of permission keys](/reference/settings/permission-keys).
+
+A rich message is a chat message with HTML in it, such as a link, that the bot shows as formatting.
+With the external-links action, that person's rich messages also keep links to sites off the channel's link allowlist.
+Without it, such a link shows as plain text.
+Rich messages are off for the whole channel until you switch on **Chat HTML Fragments** under **Settings**, then **Features**.
+While that switch is off, these two permits do nothing.
+
+**Build bots in the bot manager** lets the person build the bot for you.
+It gives no moderation power in chat, and no say over channel settings, OBS or roles.
+This is the full list of what it covers:
+
+- commands
+- pipelines
+- event responses
+- chat triggers and voice triggers
+- chat polls
+- timers
+- widgets, and reading the widget SDK
+- sounds
+- quotes
+- scripts, which the dashboard calls **Write scripts**
+- bundles: see, export and import them
+- text to speech setup and voices
+- music setup and the music library
+
+Scripts are code that the bot runs for your channel, so give this permit only to someone you trust with that.
+
+### Let a refused song through
+
+A moderator can also type a bare `!permit` in reply to a refused song request.
+That is not a permit for a person, so it needs no **Give a viewer an individual permission** action.
+It lets that one song through, as [Song requests](/reference/music/song-requests#let-a-refused-song-through) explains.
+
+### Permits from a pipeline
+
+A [pipeline](/reference/commands/pipelines) is a saved list of steps that the bot runs in order.
+It can give and take back permits with two steps in the **Identity** group.
+**Individual permission for links** gives a permit, and **Take back link permission** takes one back.
+Both take any role or action key, not only links.
+The person who starts the pipeline must be someone who may give permits, the same as in chat.
+
+<details>
+<summary>What an empty field does in these steps</summary>
+
+Fill in the person and the role or key, because an empty field does not work the way the chat commands do.
+With no person named, the step stops when the run has no person to use, and says to mention a user with `@name`.
+With no role or key named, the step reads the first word after the chat command.
+In `!yourcommand @viewername`, that first word is the `@name` itself, not a role or a key.
+**Individual permission for links** then fails, because no action has that key.
+**Take back link permission** then takes nothing back, but still reports that it did.
+It takes back every permit only when no word follows the chat command at all.
+Empty minutes give a permit with no end.
+
+</details>
+
+## Troubleshooting
+
+::Troubleshooting
+
+**A moderator types !permit and the bot says they are not allowed.**
+Giving permits starts at **Broadcaster**.
+Give that one moderator `permit:issue` with `!permit`, or lower **Give a viewer an individual permission** to **Editor**, as [Who may give permits](#who-may-give-permits) shows.
+
+**The bot refuses a !permit for another reason.**
+The reply says what stopped it.
+A part of the command or the `@name` may be missing.
+The role may be above the giver's own.
+The action may not exist, may be one that cannot be handed out, or may be one the giver cannot use.
+
+**A permit never ran out.**
+The bot reads only a whole number above 0 as minutes.
+Anything else, such as `2h` or `0`, or no number at all, gives a permit with no end.
+Take it back with `!unpermit`.
+Then give it again with the minutes as a plain number, such as `120` for two hours.
+
+**The viewer has a link preview permit, but their links show no preview.**
+**Link Previews** is off for the channel.
+Switch it on under **Settings**, then **Features**.
+
+**The bot says Twitch does not know the name.**
+The bot looks every `@name` up on Twitch.
+Check the spelling, and use the Twitch name, not a name from another platform.
+
+**!unpermit answered, but the permit is still on the profile.**
+What you typed did not match the permit.
+The bot gives the same answer even when nothing matched, so the answer alone does not prove the permit is gone.
+One cause is a short role name.
+`!permit` also takes `mod`, `leadmod` and `supermod`, but `!unpermit` does not.
+Type the full role name or the exact key, or only the name to take back everything.
+
+**The permit is gone, but the person still has access.**
+Their chat role or team role already allows the action.
+Check their row on the **Team** tab of **Permissions**, and the action's role on the **Actions** tab.
+
+::
+
+## Related pages
+
+- [Permissions](/reference/settings/permissions)
+- [Built-in commands](/reference/commands/built-in-commands)
+- [Song requests](/reference/music/song-requests)
+- [Pipelines](/reference/commands/pipelines)
+- [People](/reference/community/people)

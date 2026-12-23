@@ -1,0 +1,209 @@
+---
+title: Random Responses (pick lists)
+description: Use the Random Responses page to make a named list of entries, so a command reply or a pipeline answers with one random entry from it.
+---
+
+A pick list is a named set of entries that lives on the **Random Responses** page, in the dashboard's **Build** group, where each list is called a random response.
+A reply draws one random entry from it with a helper: a piece of text in braces, such as `{list.pick.snacks}`, that the bot swaps for an entry when it answers.
+Here `snacks` is the list name.
+The bot reads the list each time it draws, so a change to the entries reaches every command that uses the list, with nothing else to edit.
+
+A command's own random replies are enough when the lines belong to that one command.
+Make a pick list when several commands, timers or pipelines should share the same lines.
+Every reply and pipeline step finds the list by its exact name, so pick the name with care: a rename leaves the old name behind in each of them.
+
+## Who can use this page
+
+By default, a **Moderator**, **Lead moderator**, **Editor** or **Broadcaster** may open the page and make, change and delete lists.
+The **Broadcaster** can change this on the [Permissions](/reference/settings/permissions) settings page, under **Random Responses**: raise any of these to a higher role, or let a **VIP** see, make and change pick lists.
+Deleting a list cannot go lower than **Moderator**.
+
+## Make a pick list
+
+1. Open **Random Responses** in the sidebar and choose **New random response**.
+   The **New random response** dialog opens: "A list a reply can draw one random entry from."
+2. Type a name in **Name**, for example `snacks`.
+   The name goes inside the helper, so keep it to letters, numbers, underscores and hyphens.
+   Capital letters count: `{list.pick.Snacks}` does not find `snacks`.
+3. Optionally, type a short **Description**.
+4. Type the entries in **Entries**, one entry per line.
+   For this example, enter `Pizza`, `Chips` and `Cookies` on separate lines.
+5. Choose **Add random response**.
+
+The dialog closes and the list shows on the page.
+Its row shows the entry count, the helper that draws from it and the description, so a list named `snacks` with three entries reads "3 entries · `{list.pick.snacks}`".
+Next, [put that helper in a reply](#use-a-pick-list-in-a-reply).
+
+## Use a pick list in a reply
+
+Open the command, or [make one](/reference/commands/create-a-command), and put the helper in its reply with the list name after `list.pick.`:
+
+```text
+Today's snack is {list.pick.snacks}.
+```
+
+Save the command and use it in chat.
+The bot answers with one of your entries in place of the helper, for example "Today's snack is Chips."
+
+The helper also works in other bot text that takes helpers, such as timers and event responses.
+[Variables and templates](/reference/commands/variables-and-templates) explains the other helpers you can put beside it.
+
+### How the bot draws an entry
+
+Each `{list.pick.snacks}` in a reply draws again, so two of them can show two different entries.
+From a list of two or more entries, the bot does not pick the same entry twice in a row.
+
+An entry can hold helpers of its own, such as `{user}`, which are filled in after the draw.
+
+## Use a pick list in a pipeline
+
+A [pipeline](/reference/commands/pipelines) has the step **Pick from list**, in the **Random Responses** group of steps: "Pick a random entry from a saved list".
+Use it when the reply and a later step, such as an overlay or a spoken line, must agree on what was picked.
+The step draws once and keeps the entry, with its helpers filled in, so every later step that reads it sees the same entry.
+
+| Field | What it sets | Default |
+| --- | --- | --- |
+| **Random response** | The pick list to draw a random entry from. It must be filled in. | **Not set** |
+| **Variable** | The name later steps use to read the entry. Type the plain name, for example `prize`, and later steps read it as `{prize}`. | Empty, read as `{pick}` |
+
+To fill in **Random response**, choose the field.
+The channel's pick lists show, each with its entry count, and you choose one.
+Type in **Search** to narrow them.
+
+The step fails when the list does not exist or has no entries.
+The pipeline then stops at that step, unless the step has **Keep going if this step fails** on.
+
+### Name a list you have not made yet
+
+In **Random response**, type the new name, for example `prizes`, and choose **Use "prizes"**.
+That choice shows only while no list has that exact name.
+Make the list before the pipeline runs, or the step fails.
+
+## Find a pick list
+
+Type in **Search random responses**, and the page shows the lists whose name or description holds the text.
+When none match, it shows "No random response matches your search."
+
+**Sort by** orders the lists by **A to Z**, **Last edited** or **Newest**, and the button beside it turns the order around.
+
+The page shows 50 lists at a time, and **Show more** under the list adds more.
+
+When the channel has no lists, the page shows "No random responses yet."
+If you may make lists, the button **Make the first one** is there too, and it opens the same dialog as **New random response**.
+
+## Change the entries of a list
+
+1. Open **Random Responses** in the sidebar and find the row of the list.
+   To find it fast, type its name in **Search random responses**.
+2. Choose the row.
+   The list opens beside the others, or in their place on a phone.
+3. Add, change or remove lines in **Entries**.
+   You can change the **Description** here too.
+4. Choose **Save changes**, or **Discard** to put the saved text back.
+   Save before you open another list or leave the page, because unsaved changes are lost without a warning.
+
+The row shows the new entry count.
+The saved entries replace all of the old entries, so the next draw from any command, timer or pipeline that uses the list picks from the new entries.
+
+### Rename a list
+
+::Callout
+
+Renaming a list breaks every reply and every **Pick from list** step that uses the old name.
+A reply helper then shows nothing, and the step fails.
+Change each of them to the new name.
+
+::
+
+Open the list and choose **Rename**, the icon button beside its name.
+Type the new name and choose **Save name**.
+
+If the bot finds something that still uses the old name, a warning shows before you save: "These still use the old name and stop working after the rename:".
+Under it are the pipeline steps and commands it found, with up to five names of each.
+The warning can miss some, so also [check what the bot does not count](#uses-the-bot-does-not-count).
+
+## Delete a pick list
+
+After you delete a list, `{list.pick.snacks}` and other helpers that draw from it show nothing, and every **Pick from list** step on it fails.
+The confirm dialog can miss some of those uses, so first [check what the bot does not count](#uses-the-bot-does-not-count).
+
+1. Open **Random Responses** in the sidebar and choose the row of the list.
+2. Choose **Delete** at the bottom of the open list.
+   A dialog opens, titled "Delete snacks?" for a list named `snacks`, with the line "This removes the list and all of its entries for good."
+3. Read the lines under that sentence.
+   They count the pipeline steps and commands the bot found and name up to five of each, for example "2 pipeline steps: Hype, Raid flow" and "2 commands: lunch, snack".
+4. Choose **Delete random response**.
+
+The dialog closes and the list leaves the page.
+
+### Uses the bot does not count
+
+Before a rename or a delete, the bot looks only at your pipeline steps and the replies of your own commands.
+There it finds the **Pick from list** step and the helper `{list.pick.snacks}`.
+
+Every other text that can hold the helper is yours to check:
+
+- Timers, chat triggers, event responses and channel-point rewards.
+- Replies you changed on a [built-in command](/reference/commands/built-in-commands).
+- The [shoutout message](/reference/moderation/shoutouts) and any line you wrote for one streamer.
+- [Discord notifications](/reference/integrations/discord) and the text an [outbound webhook](/reference/integrations/webhooks-and-event-feeds) sends.
+- The entries of your other pick lists.
+- The code of your scripts and overlay widgets, where [a template call](/reference/code/sdk-widgets-actions-templates) can fill in the helper.
+
+The bot also misses three kinds of use inside pipelines and command replies:
+
+- The **Value** of a rule under **Only run if**, the check that decides whether a step runs. After a rename or a delete, the rule compares with an empty text.
+- A step setting that holds several lines, such as the step that sends one random line to chat, or the links in **Show media**.
+- Another [list helper](/reference/templates/list), such as `{list.pick:snacks}` with a colon, `{list.join:snacks}` or `{list.first:snacks}`.
+
+So the delete dialog can read "No pipeline step or command reply uses this list." while something still reads it.
+"At least" before a number means there can be more uses that the bot cannot see.
+
+## Rules for a pick list
+
+In a name, the dialog turns spaces and other characters into a hyphen, so `Live message` is saved as `Live-message`.
+In **Entries**, it removes spaces at the ends of each line and drops empty lines.
+**Name** takes up to 100 characters and **Description** up to 500, and each field stops taking text at its limit.
+For the other rules, the dialog or the bot shows a message:
+
+| Rule | What happens |
+| --- | --- |
+| The name is empty, or has no letter, number or underscore in it | The dialog shows "Type a name." |
+| Another pick list has the same name | The bot refuses it: "A pick list named 'snacks' already exists." Names that differ only in capital letters are different names, so `Snacks` and `snacks` can both exist. |
+| The list has more than 500 entries | The dialog shows "A list may hold at most 500 entries." |
+| An entry is longer than 500 characters | The dialog shows "An entry may have at most 500 characters." |
+
+When the dialog or the bot refuses, the dialog stays open with the reason, and nothing is saved.
+
+## Troubleshooting
+
+::Troubleshooting
+
+**A button is missing on Random Responses.**
+**New random response** and the buttons that rename and save a list show only to someone who may change lists.
+**Delete** shows only to someone who may delete them.
+
+**The helper shows nothing in the reply.**
+The rest of the reply still goes out, but the bot found no entry to draw.
+Check these, in order:
+
+1. The name in the helper matches the list name exactly, including capital letters. `Snacks` is not `snacks`.
+2. The list still exists on the **Random Responses** page. A renamed or deleted list leaves the old helper empty.
+3. The list has at least one entry. The row shows the entry count.
+
+**The pipeline stops at Pick from list.**
+Open the pipeline's **Runs** and look under **What each step did**.
+The step shows **Failed**, with the reason under it in red.
+"Pick list 'snacks' was not found." means no list has that exact name, so choose the list again in the step.
+"Pick list 'snacks' is empty." means the list needs at least one entry.
+
+**A message says "pick list", but the dashboard says "random response".**
+Both names mean the same thing.
+
+::
+
+## Related pages
+
+- [Create a command](/reference/commands/create-a-command)
+- [Variables and templates](/reference/commands/variables-and-templates)
+- [Pipelines](/reference/commands/pipelines)

@@ -1,0 +1,241 @@
+---
+title: Cooldowns and permissions
+description: Set who may run a command and how long its cooldown lasts, for all of chat and for each viewer.
+---
+
+Open **Commands**, choose a command on the **Channel commands** tab, and the editor shows **Who can use it** at the top.
+The two cooldowns sit lower down, in the **Trigger and cooldowns** group.
+You can edit them as the broadcaster, or as one of the channel's Twitch moderators with permission to edit commands.
+[Let someone else edit commands](#let-someone-else-edit-commands) shows how to bring in a helper.
+
+The bot's own commands are on the **System commands** tab and have a role and cooldowns too; see [Change a system command](#change-a-system-command).
+
+## Set who can use a command
+
+**Who can use it** starts at **Everyone** on a new command.
+Pick the lowest role that may use the command, and every role above it can use it too.
+From lowest to highest, the roles are **Everyone**, **Twitch subscribers**, **VIPs**, **Artists**, **Moderators**, **Lead moderators**, **Editors** and **Only you**, which is the broadcaster alone.
+
+Someone below the role you pick gets a refusal in chat, and the bot also reads it aloud on your stream while **Read messages aloud** is on in [Text to speech](/reference/audio/text-to-speech).
+
+1. Open the command in the editor.
+2. Choose a role in **Who can use it**.
+   The footer counts the changes you have not saved yet, for example "1 unsaved change".
+3. Choose **Save changes**.
+   The count leaves the footer.
+
+From then on, a viewer below that role who tries the command sees a line such as "!schedule needs moderator."
+The exact words follow the tone you picked on [Bot personality](/reference/settings/bot-basics-and-personality).
+
+## Set how often it answers
+
+Open **Trigger and cooldowns**.
+**Chat cooldown (seconds)** is one cooldown for everyone: after any viewer uses the command, nobody can use it again until it ends.
+**Per-person cooldown (seconds)** is a separate cooldown for each viewer: after someone uses it, that same person waits, and everyone else can still use it.
+Both take whole seconds, up to 86400 (24 hours), and 0 means no cooldown.
+A new command starts with both at 0.
+You and your platform moderators skip both cooldowns.
+
+1. Open the command in the editor.
+2. Open **Trigger and cooldowns**.
+3. Type the seconds in **Chat cooldown (seconds)**, **Per-person cooldown (seconds)**, or both.
+   The heading of the group already shows what you typed, such as "30 s chat · 10 s per person", before anything is saved.
+4. Choose **Save changes**.
+   When the unsaved count leaves the footer, the new cooldowns are saved.
+
+When a viewer tries the command during a cooldown, it does not run, and the bot answers in chat with the time left, for example "!schedule is ready in 12s."
+The words around the time follow the bot's tone too.
+
+### Test with an ordinary viewer account
+
+Because moderators skip the cooldowns, test from an account with no moderator badge.
+Your own uses still start the chat cooldown for everyone else.
+
+While you're offline, that test account gets no answer at all unless **Keep commands and rewards on while offline** is on in [Bot basics and personality](/reference/settings/bot-basics-and-personality).
+The broadcaster and moderators get an answer offline either way.
+
+Use the command twice in a row from the test account.
+The first try gets the normal answer, and the second gets the line with the time left.
+
+### Both cooldowns on one command
+
+Each time the command runs, both cooldowns start again: the chat cooldown for everyone in chat, and the per-person cooldown only for the viewer who ran it.
+A viewer can run the command only when both cooldowns have ended for them.
+A try refused for the viewer's role or for a cooldown does not restart either one.
+
+The bot checks **Who can use it** before the cooldowns, so a viewer whose role is too low gets the permission line even while a cooldown is running.
+
+Take a chat cooldown of 10 seconds and a per-person cooldown of 60:
+
+1. Viewer A runs the command. The chat cooldown lasts until second 10, and A's cooldown lasts until second 60.
+2. At second 15, viewer B runs it. B is not waiting on either cooldown, so it runs. The chat cooldown starts again and lasts until second 25, and B's cooldown lasts until second 75.
+3. At second 30, viewer A tries again. A's own cooldown has 30 seconds left, so the bot sends the cooldown line, and neither cooldown restarts.
+4. At second 60, viewer A tries again. A's own cooldown is over and the chat cooldown ended at second 25, so it runs.
+
+If viewer B had run the command at second 55 instead, A's try at second 60 would be refused until the chat cooldown ends at second 65.
+
+## Change a system command
+
+The first time you open a system command, it shows its defaults, and its fields stay locked until you choose **Customize**.
+A command you changed before opens with your values, ready to edit.
+
+1. Open **Commands** and choose the **System commands** tab.
+2. Choose the command in the list.
+3. Choose **Customize** if the fields are locked.
+4. Change **Who can use it**, **Chat cooldown (seconds)** or **Per-person cooldown (seconds)**.
+   Under each of them you see "Using the default", or "Overrides the default" with the default value.
+5. Choose **Save changes**.
+   The unsaved count leaves the footer.
+
+**Who can use it** offers only the command's default role and the roles above it.
+Each cooldown can be up to 3600 seconds (1 hour).
+
+To put one field back, choose **Back to default** under it.
+That is saved at once, without **Save changes**.
+The role or cooldown then shows "Using the default".
+
+To put everything back, see [Reset a system command](#reset-a-system-command).
+
+### Commands that stay with music moderators
+
+`!bansong`, `!clearsongs`, `!pause`, `!resume`, `!closequeue` and `!openqueue` show **Everyone** under **Who can use it**, but they only work for a music moderator.
+That is a moderator or higher, or someone you gave a permit for **Remove songs from the queue**.
+`!volume` tells anyone the volume, and only a music moderator can set it with a number.
+[Built-in commands](/reference/commands/built-in-commands#music-moderators) explains music moderators and how `!skip` treats them.
+
+Anyone else who tries gets a refusal such as "You don't have permission to use that command."
+Unlike a refusal from **Who can use it**, this one does start the command's cooldowns.
+
+## Reset to the preset
+
+A command the bot added for you, such as `!hug`, comes from a preset, and it has **Reset to preset** in the footer.
+The reset opens the command to **Everyone** again and removes both cooldowns, so set those again afterward if you still want them.
+It also puts the description, reply, aliases, prefix and match mode back, and drops any edits you have not saved.
+
+Two more things change that the dialog does not mention.
+**Chat importance** goes back to **Fun**, so a reply you had set to **Need to know** can be hidden in the dashboard chat again.
+If you made the command run a pipeline or a code script, the reset unlinks it, and the command answers with the preset's reply again.
+Note which pipeline or script it was first.
+
+The command keeps its name and stays on or off as it was.
+**Read it aloud** and **Send the reply to** also stay as you set them.
+
+1. Open the command in the editor.
+2. Choose **Reset to preset**.
+3. Read the list in the dialog.
+   Apart from the two things above, it names each setting that differs from the preset.
+4. Choose **Reset to preset** in the dialog.
+   The reset is saved at once, without **Save changes**, and the fields show the preset's values.
+
+### Reset a system command
+
+A system command shows **Reset to default** in the footer once something about it differs from the default.
+The reset is saved at once, without **Save changes**, and it drops any edits you have not saved.
+It also turns the command back on if you had switched off **Answers in chat**.
+
+1. Open the command on the **System commands** tab.
+2. Choose **Reset to default**.
+   The dialog lists what goes back: **Chat cooldown**, **Per-person cooldown**, **Who can use it**, **Reply wording**, **Read aloud** or **Turned back on**, each only when it applies.
+3. Choose **Reset to default** in the dialog.
+   **Reset to default** leaves the footer, because nothing differs from the default anymore.
+
+## Let someone else edit commands
+
+Make your helper a moderator of your channel on Twitch first.
+The dashboard opens your channel for you and your Twitch moderators, and a team role or a permit alone does not open it for anyone else.
+
+Editing commands starts at **Moderator**, so your Twitch moderators can already do it.
+If you raise that level on [Permissions](/reference/settings/permissions), a moderator below it needs a higher [team role](/reference/settings/permissions#your-team) or a permit.
+To give the permit, type this in chat:
+
+```text
+!permit @name bot:manager:author
+```
+
+That permit is **Build bots in the bot manager**, and it also covers pipelines, timers, overlays and more of the bot's building tools.
+It lasts until you take it back; [Permits](/reference/settings/permits) shows how to do that, and how to set a time.
+The **Bot manager** choice on the **Per person** tab of **Permissions** does not give this access, so use the chat line.
+
+## Where a viewer's role comes from
+
+The bot looks at a viewer's badges in chat and at the role they hold in NomNomzBot, and the higher of the two counts.
+Chat badges and platform roles map onto the list like this:
+
+- **Twitch:** the broadcaster badge is **Only you**, the lead moderator badge is **Lead moderators**, the moderator badge is **Moderators**, the VIP badge is **VIPs**, and a subscriber or founder badge is **Twitch subscribers**.
+- **Kick:** your own account is **Only you**, and the moderator, VIP and subscriber badges are **Moderators**, **VIPs** and **Twitch subscribers**.
+- **YouTube:** the channel owner is **Only you**, a moderator is **Moderators**, and a channel member is **Twitch subscribers**.
+
+**Editors** and **Artists** never come from a chat badge.
+Your Twitch channel editors count as **Editors** on their own, and you can give that role to others.
+**Artists** are only the viewers you give that role in NomNomzBot, so Twitch's own Artist badge does not count.
+[Permissions](/reference/settings/permissions) explains how to give someone a role.
+
+## Troubleshooting
+
+::Troubleshooting
+
+**You see the Channel commands list, but no System commands tab and no editor.**
+You do not have permission to edit commands in this channel.
+Ask the broadcaster for a higher team role or a permit, as [Let someone else edit commands](#let-someone-else-edit-commands) shows.
+
+**The unsaved count stays after Save changes.**
+The bot refused the change, and the dashboard shows the reason.
+
+**A viewer is refused on a system command that is set to Everyone.**
+A few system commands check for a music moderator as well, as [Commands that stay with music moderators](#commands-that-stay-with-music-moderators) explains.
+
+**A system command cannot be changed.**
+It shows "This is a data-rights command. It always answers and its settings are fixed."
+Its role and cooldowns stay as they are.
+
+**You changed three settings of a system command, but the footer counts one.**
+The role and the two cooldowns count together as one change there.
+**Save changes** saves all of them.
+
+**A system command's reply does not show "Using the default" after you put it back.**
+A reply shows "Overrides the default" only while it differs, and nothing once it is back.
+
+**The reset dialog says the command already matches its preset, but you changed something.**
+The dialog compares **Description**, **Reply**, **Random replies**, **Who can use it**, **Chat cooldown**, **Per-person cooldown**, **Aliases**, **Prefix** and **Match mode**.
+It does not look at **Chat importance** or a linked pipeline or script, and the reset still puts those back.
+
+**The bot reads a refusal aloud, but Read it aloud is off on the command.**
+That switch is only for the command's own reply.
+The permission refusal follows **Read messages aloud** in [Text to speech](/reference/audio/text-to-speech).
+
+**The bot does not read every refusal aloud.**
+For someone who is not a moderator, a permission refusal is read aloud at most once every 30 seconds, so their repeated tries do not fill your speech queue.
+The line still goes to chat each time.
+The line with the time left on a cooldown is never read aloud.
+
+**The time left is longer than the chat cooldown.**
+When both cooldowns are running for a viewer, the line gives the longer one.
+From one minute up it shows minutes and seconds, such as "2:05".
+
+**Someone you made a moderator in NomNomzBot still has to wait.**
+Only the broadcaster and people with a moderator or lead moderator badge in chat skip the cooldowns.
+A **Moderator**, **Lead moderator** or **Editor** role given only in NomNomzBot does not.
+
+**A viewer gets a line such as "!schedule needs moderator."**
+Their role is below the one in **Who can use it**.
+Choose a lower role, or give the viewer a role on [Permissions](/reference/settings/permissions).
+
+**A moderator can use a command again straight away.**
+The broadcaster and the platform's moderators skip both cooldowns.
+Test from an ordinary viewer account, as described under [Test with an ordinary viewer account](#test-with-an-ordinary-viewer-account).
+
+**A viewer account gets no answer at all while you're offline.**
+Except for the data-rights commands, viewer commands get no answer while your stream is not live.
+Turn on **Keep commands and rewards on while offline** in [Bot basics and personality](/reference/settings/bot-basics-and-personality), or test while you're live.
+
+**A command answers again sooner than its cooldown after the bot restarts.**
+A restart ends every cooldown that was running.
+The lengths you saved stay, and the next use starts a fresh cooldown.
+
+::
+
+## Related pages
+
+- [Create a command](/reference/commands/create-a-command)
+- [Permissions](/reference/settings/permissions)
+- [Bot basics and personality](/reference/settings/bot-basics-and-personality)

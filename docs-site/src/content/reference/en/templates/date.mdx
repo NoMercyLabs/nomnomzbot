@@ -1,0 +1,166 @@
+---
+title: Date and time helpers
+description: Show a date or time in your channel's time zone or another one, count down to a moment, and format the result.
+---
+
+`{time}` and `{date}` show the time and date in your channel's time zone, so set that first.
+In **Settings**, open **Bot basics** and choose a **Timezone**.
+Until you do, you get UTC.
+
+**Language** on the same page decides the words in a result, such as `Monday`, `26th`, `3 days ago` or `2 hours`.
+It is English when nothing is set.
+The examples below are for an English channel in Amsterdam, on Monday, October 26, 2026 at 15:30.
+
+## Write a date expression
+
+For anything beyond the current time and date, use `{date:...}`.
+Start with a source, which is the moment you want to show, and add steps that change it, each after a pipe.
+
+`{date:now|+1d|format:dddd}` starts at the current time, moves one day ahead, and prints the weekday name: `Tuesday`.
+
+The steps run from left to right.
+A step that decides how the answer looks is an output step, and it goes last: `format`, `relative`, `ordinal`, `until`, `since` or `diff`.
+Without one you get the date and time, such as `2026-10-26 15:30`.
+
+## Pick the source
+
+- `now` is the current time in your channel's time zone, and `utc` is the same moment in UTC.
+- A date such as `2026-12-25` is midnight at the start of that day in your channel's time zone.
+- A date with a time, such as `2026-12-25T20:00` or `2026-12-25 20:00`, is also read in your channel's time zone.
+- A timestamp that ends in `Z` or an offset such as `+02:00` is a fixed moment, and the bot shows it in your channel's time zone.
+- A helper that holds a timestamp works too. `{date:{stream.startedAt}|format:HH:mm}` shows when the stream went live, in your time.
+
+## Show another time zone
+
+Use `tz` with a time zone name such as `America/New_York` or `Asia/Tokyo`.
+It shows the same moment in that zone and leaves your channel's setting alone.
+`{date:now|tz:America/New_York|format:HH:mm}` gives the time in New York, `10:30`.
+
+Steps after `tz` work in the new zone, so the place you put it changes the answer.
+`{date:now|next:friday|start:day|tz:America/New_York|format:ddd HH:mm}` takes midnight on Friday in your zone and shows it as New York time: `Thu 19:00`.
+With `tz` first, the same steps find midnight on Friday in New York instead, and you get `Fri 00:00`.
+
+## Move the date
+
+Add or subtract time with a sign, a number and a unit: `y` years, `mo` months, `w` weeks, `d` days, `h` hours, `m` minutes, `s` seconds.
+You can chain parts in one step, such as `+1y-2mo`, or write each in its own step.
+
+Years, months, weeks and days move the calendar and keep the time of day.
+Hours, minutes and seconds count real time.
+
+`start` and `end` jump to the start or end of the `day`, `week`, `month` or `year`.
+A week starts on Monday, and an end is 23:59:59.
+`next` and `prev` jump to the next or previous weekday and keep the time of day.
+Write the weekday in English, in full or as its first three letters or more, such as `next:fri`.
+
+## Count down or count up
+
+`until` counts from now to the date, `since` counts from the date to now, and `diff:<date>` counts between two dates.
+Add a unit after a colon to choose the shape of the answer:
+
+| Unit | What you get | Example |
+| --- | --- | --- |
+| None, or `human` | The two largest parts | `{date:now\|+2h+15m\|until}` gives `2 hours, 15 minutes` |
+| `breakdown` | Every part, from years to seconds | `{date:2026-12-25\|until:breakdown}` gives `1 month, 28 days, 8 hours, 30 minutes` |
+| `years`, `months`, `weeks`, `days` | Whole calendar units, rounded down | `{date:2025-09-10\|diff:2026-10-26:days}` gives `411 days` |
+| `hours`, `minutes`, `seconds` | Whole units of real time, rounded down | `{date:now\|-90m\|since:minutes}` gives `90 minutes` |
+
+The singular works too, such as `day`.
+
+A countdown does not stop at zero.
+Once the date has passed, `until` gives the time since it, with nothing to show that it is over.
+To show which side of now a date is on, use `relative`, which gives text such as `3 days ago` or `2 hours from now`.
+
+### Get only the number
+
+Add `:number` after a unit from `years` to `seconds`: `{date:2025-09-10|diff:2026-10-26:days:number}` gives `411`.
+Use it to put a count inside a [math helper](/reference/templates/math): `{math.mul:{date:now|-90m|since:minutes:number}|2}` gives `180`.
+
+## Format the result
+
+After `format:`, write the layout you want with date letters.
+`{date:now|format:HH:mm}` gives `15:30`, and `{date:now|format:dddd}` gives `Monday`.
+
+| Letters | What you get |
+| --- | --- |
+| `yyyy` | The year |
+| `MM` | The month number |
+| `MMMM` | The month name |
+| `dd` | The day of the month |
+| `dddd` | The weekday name |
+| `HH` | The hour, from 00 to 23 |
+| `mm` | The minutes |
+| `ss` | The seconds |
+| `[o]`, with the brackets | The day as an ordinal, such as `26th` |
+
+Put words in single quotes to print them as they are.
+`{date:now|format:dddd 'the' [o] 'of' MMMM}` gives `Monday the 26th of October`.
+
+A slash becomes the date separator of the language, so `format:dd/MM/yyyy` gives `26/10/2026` in English and `26-10-2026` in Dutch.
+To keep the slash in every language, put it in single quotes: `format:dd'/'MM'/'yyyy`.
+
+A single letter picks a ready-made layout instead.
+`d`, `D`, `t`, `T`, `f`, `F`, `g` and `G` follow the way the language writes dates and times.
+`s` is the same in every language: `2026-10-26T15:30:00`.
+
+## Use another language once
+
+Add `lang` with a language code before the output step.
+On a channel set to Dutch, `{date:now|lang:en|format:MMMM}` gives `October`.
+It changes the words of a count too: `{date:now|-3d|relative}` gives `3 dagen geleden` on that channel, and `3 days ago` with `lang:en` added.
+
+## When the clocks change
+
+Days and hours give different answers across a clock change.
+In Amsterdam the clocks go forward on March 29, 2026, so `{date:2026-03-28T12:00|+1d}` lands on 12:00 the next day, and `+24h` lands on 13:00.
+
+Counts work the same way.
+In `hours`, the day the clocks go forward lasts `23 hours` and the day they go back lasts `25 hours`.
+Count in `days` when you mean calendar days.
+
+## When an expression is wrong
+
+The reply shows the expression in its braces instead of a date.
+Check it for one of these:
+
+- A step or unit the bot does not know, such as `+1x`.
+- A source that is not a date.
+- A time zone, language or weekday the bot does not know.
+- `:number` without a unit, or after `human` or `breakdown`.
+- A step after the output step.
+
+::Troubleshooting
+
+**The time the stream went live is missing.**
+`{stream.startedAt}` is empty while you are offline, so use it in replies that run while you are live.
+
+**A month after January 31 is not in March.**
+When the new month is shorter, the bot uses its last day, so `{date:2026-01-31|+1mo|format:yyyy-MM-dd}` gives `2026-02-28`.
+
+::
+
+## All date and time helpers
+
+All of them work in commands, event responses, timers, pipeline steps, Discord notifications and webhook bodies.
+
+| Helper | What it gives | Example |
+| --- | --- | --- |
+| `{date}` | Today's date in your channel's time zone | `{date}` gives `2026-10-26` |
+| `{date:<source>}` | The date and time of the source: `now`, `utc`, a date, a date and time, a timestamp, or a helper that holds one | `{date:now}` gives `2026-10-26 15:30` |
+| `{date:<source>\|<+/-amount><unit>}` | Moves the date by years, months, weeks, days, hours, minutes or seconds | `{date:now\|+1d}` gives `2026-10-27 15:30` |
+| `{date:<source>\|diff:<date>[:<unit>]}` | The time between the two dates | `{date:2025-09-10\|diff:2026-10-26:breakdown}` gives `1 year, 1 month, 16 days` |
+| `{date:<source>\|end:<unit>}` | The end of the day, week, month or year, at 23:59:59 | `{date:now\|end:day\|format:yyyy-MM-dd HH:mm:ss}` gives `2026-10-26 23:59:59` |
+| `{date:<source>\|format:<pattern>}` | The date in the layout you write with date letters | `{date:now\|format:dd/MM/yyyy}` gives `26/10/2026` |
+| `{date:<source>\|lang:<language>}` | The result in another language | `{date:now\|lang:en\|format:MMMM}` gives `October` |
+| `{date:<source>\|next:<weekday>}` | The next such weekday, at the same time of day | `{date:now\|next:friday}` gives `2026-10-30 15:30` |
+| `{date:<source>\|ordinal}` | The day of the month as an ordinal | `{date:now\|ordinal}` gives `26th` |
+| `{date:<source>\|prev:<weekday>}` | The previous such weekday, at the same time of day | `{date:now\|prev:monday\|format:yyyy-MM-dd}` gives `2026-10-19` |
+| `{date:<source>\|relative}` | How far the date is from now, in words | `{date:now\|-3d\|relative}` gives `3 days ago` |
+| `{date:<source>\|since[:<unit>]}` | The time from the date until now | `{date:now\|-90m\|since:minutes}` gives `90 minutes` |
+| `{date:<source>\|start:<unit>}` | The start of the day, week, month or year, at 00:00 | `{date:now\|start:month\|format:yyyy-MM-dd HH:mm}` gives `2026-10-01 00:00` |
+| `{date:<source>\|tz:<zone>}` | The same moment in another time zone | `{date:now\|tz:America/New_York\|format:HH:mm}` gives `10:30` |
+| `{date:<source>\|until[:<unit>]}` | The time from now until the date | `{date:2026-12-25\|until:days}` gives `59 days` |
+| `{time}` | The current time in your channel's time zone | `{time}` gives `15:30:00` |
+| `{time.utc}` | The current time in UTC | `{time.utc}` gives `14:30:00 UTC` |
+
+Back to [Template helpers](/reference/templates/overview). For the places helpers work, special characters and HTML, read [Variables and templates](/reference/commands/variables-and-templates).

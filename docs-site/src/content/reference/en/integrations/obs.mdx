@@ -1,0 +1,439 @@
+---
+title: OBS
+description: Link OBS to the bot, switch scenes, start and stop the stream and recording, and read the health of the link.
+---
+
+Open **OBS** in the sidebar.
+The broadcaster links OBS there once, and after that you switch scenes, change audio and run the stream from the dashboard.
+
+Overlays do not need this link.
+You can add an [overlay browser source](/reference/overlays/obs-browser-source) by hand without giving the bot control of OBS.
+
+| Tab | What you do there |
+| --- | --- |
+| **Live** | Start and stop outputs, switch scenes, and change audio and sources. |
+| **Studio and tools** | Preview a scene before it goes on air, press OBS hotkeys and take a picture of a source. |
+| **Overlays in OBS** | Add the bot's overlays to OBS, and see which ones OBS has loaded. |
+
+## Who can use this page
+
+[Permissions](/reference/settings/permissions) explains the roles.
+
+| What | Who may do it |
+| --- | --- |
+| Open the page and see the scenes and sources | A **Moderator** and up |
+| Switch scenes, change sources, audio and studio mode, run the replay buffer and virtual camera, and press hotkeys | An **Editor** and up. The broadcaster may lower this to a moderator, or open it to one person. |
+| Use the **Stream** and **Recording** buttons | The **Broadcaster**, who may open them to one person |
+| Link OBS, and read the connection line at the top | The **Broadcaster** |
+
+Without the right to control OBS, the page shows "Controlling OBS needs the Editor role or the OBS control permission."
+The controls stay visible but are grayed out.
+The broadcaster gives that permission in chat, as [Let one person control OBS](#let-one-person-control-obs) shows.
+
+## Link OBS
+
+First decide how the bot reaches OBS, because the dashboard cannot change this after you save.
+If the bot runs on your streaming PC or on the same network, use the steps below.
+They make a direct link.
+If the bot runs somewhere else, such as on a server while OBS runs at home, follow [Control OBS through the bridge](#control-obs-through-the-bridge) instead.
+
+Do this while you are off air, because the last step changes a scene.
+Choosing a scene never starts the stream or a recording.
+
+You need:
+
+- The broadcaster's sign-in to the dashboard.
+- OBS with its WebSocket server, which is OBS's own remote control. [OBS includes it in version 28 and later](https://obsproject.com/kb/remote-control-guide).
+
+1. In OBS, open **Tools**, then **WebSocket Server Settings**, and tick **Enable WebSocket server**.
+2. Click **Show Connect Info**, and note the **Server Port** and the **Server Password**.
+3. In the dashboard, open **OBS** and choose **Link OBS**.
+4. In the **OBS connection** dialog, turn on **Link to OBS**.
+5. Leave **Host** at `127.0.0.1` if the bot runs on the OBS computer itself, outside Docker.
+   Otherwise, type the address of the OBS computer on your network.
+6. Type the server port in **Port**, and paste the server password in **OBS password**.
+7. Choose **Save connection**.
+8. On the **Live** tab, wait until the **Scenes** panel lists the scenes you have in OBS, then choose one.
+   OBS changes to it, which proves that the link works and reaches the right computer.
+
+The line at the top can already read **Connected** before the bot has reached OBS, so go by the scenes.
+If none load, reload the dashboard page.
+When the bot could not reach OBS, the line then shows the error, and the guide **Set up the OBS WebSocket server** opens below it.
+The guide ticks each step that works, names what to fix, and has a **Test again** button.
+
+| Field | What it does | Default |
+| --- | --- | --- |
+| **Link to OBS** | Switches the link on or off. | Off |
+| **Host** | The address of the OBS computer, as seen from the bot. `127.0.0.1` is the computer the bot itself runs on. An empty box is saved as `127.0.0.1`. | `127.0.0.1` |
+| **Port** | The port of the OBS WebSocket server, from 1 to 65535. | `4455`, the OBS default |
+| **OBS password** | The password of the OBS WebSocket server. The box is always empty when it opens. | None |
+| **OBS events to listen to** | The kinds of OBS events the bot receives. | Every group on, except the four marked "(high volume)" |
+
+If the bot runs in Docker, `127.0.0.1` means its container, not your streaming PC.
+
+::Callout
+
+The bot stores the password encrypted and never shows it again.
+When a password is stored, the dialog says "A password is stored. Leave this empty to keep it."
+Choose **Remove password** to clear it on the next save.
+
+::
+
+To change the link later, choose **Edit connection**.
+If OBS is connected while you save, the bot keeps the open connection.
+Close and reopen OBS to make it use the new values.
+
+<details>
+<summary>OBS events to listen to</summary>
+
+The bot receives events from OBS, such as a scene change or the end of a recording.
+The 15 event groups are switches in the **OBS connection** dialog.
+The four groups marked "(high volume)" send many events per second, so they are off by default.
+Turn one on only when a widget needs it.
+
+</details>
+
+## Read the health of the link
+
+The line at the top of every tab shows two things, each with a colored dot: the link to OBS, and the browser source bridge.
+The bridge is a small page of the bot that runs inside OBS.
+
+| Words beside **OBS** | Dot | What it means |
+| --- | --- | --- |
+| **The link to OBS is switched off** | Gray | **Link to OBS** is off. |
+| **The link to OBS failed** | Red | The last try to reach OBS gave an error, which the line shows. |
+| **Linked, but OBS did not answer** | Orange | The link is on, but OBS did not answer when the page asked for its state or scenes. |
+| **Connected** | Green | The link is on, and the page has read no error. It does not prove that OBS is open. Scenes that load are the proof. |
+
+Without a red dot, the line also shows the host and port.
+The **OBS connection** dialog shows **Last error** and **Last connected** when the bot has them.
+
+The surest sign of a lost link is a control that answers "OBS did not answer. Check the connection."
+
+On a direct link, a dashboard page that stays open can keep the green **Connected** after OBS is gone.
+The line changes when the page reads the link again, for example after a reload or when you come back to the browser window after a while.
+It then shows the error, and the setup guide comes back.
+The bot keeps trying to reach OBS by itself, at most 60 seconds apart, so you do not have to link again.
+
+On a bridge link, the line stays on **Connected** when you close OBS.
+Read the words beside the bridge instead: they change to **No bridge page is open in OBS**, with an orange dot.
+
+The dot in the page title covers the link, the bridge and your overlays together, and shows the worst problem.
+When nothing is wrong, it reads **Everything is loaded**.
+Otherwise it says, for example, that OBS is not linked, or how many browser sources are not loaded or failed on their last run.
+
+### Control OBS through the bridge
+
+Use the bridge when the bot cannot reach the OBS computer, for example when the bot runs on a server and OBS runs at home.
+The bridge is a 1 x 1 browser source that draws nothing.
+It runs inside OBS and passes the bot's requests to the OBS WebSocket server on the same computer.
+
+::Callout
+
+Follow these steps in order, before you save the OBS connection for the first time.
+Copying the address first is what makes the link use the bridge.
+If you already saved a connection without it, read [When you already saved a direct link](#when-you-already-saved-a-direct-link).
+
+::
+
+1. In OBS, switch the WebSocket server on, as in [Link OBS](#link-obs).
+2. In the dashboard, open the **Overlays in OBS** tab.
+3. On the **OBS control** row, choose **Connect**, then **Copy address**.
+   The address is shown once, so copy it before you choose **I copied it**.
+4. In OBS, add a browser source with that address, 1 wide and 1 high.
+   Leave **Control audio via OBS** and **Shutdown source when not visible** off.
+5. Reload the dashboard page in your browser.
+   Without the reload, the next step can save a direct link.
+6. Choose **Link OBS** and turn on **Link to OBS**.
+   Fill in **Port** and **OBS password**, then choose **Save connection**.
+   The bridge does not use **Host**.
+7. Wait until the words beside the bridge say that a page is open and one is leading.
+8. On the **Live** tab, choose a scene in the **Scenes** panel while you are off air.
+   OBS changes to it, which proves that the bridge works.
+
+Keep the source in OBS, because control stops when the bridge page closes.
+[The OBS control address](/reference/overlays/obs-browser-source#the-obs-control-address) explains how to replace a lost address.
+The same source can carry requests to [VTube Studio](/reference/integrations/vtube-studio).
+
+| Words beside the bridge | What it means |
+| --- | --- |
+| **Off while OBS is not linked** | **Link to OBS** is off. |
+| **No bridge page is open in OBS. Only browser sources need it.** | The bot reaches OBS directly, so scenes and outputs work without the bridge. |
+| **No bridge page is open in OBS** | The link uses the bridge, and OBS has not opened it. Controls do not work. |
+| "\{count\} open, one is leading" | The bridge is open, and one page passes on the requests. |
+| "\{count\} open, none is leading" | The bridge is open, but no page has taken over the requests yet. |
+
+### When you already saved a direct link
+
+A saved direct link stays direct.
+Copying the OBS control address does not change it, and the dashboard has no way to switch it to the bridge.
+
+You can still make the direct link work if the bot can get to the OBS computer.
+Put both on the same network, or join them with a VPN.
+Then choose **Edit connection**, type the address of the OBS computer in **Host**, and allow the port in that computer's firewall.
+
+If that is not possible, turn **Link to OBS** off.
+The bot cannot control OBS then, but [overlays you add by hand](/reference/overlays/obs-browser-source) keep working.
+
+## Add the overlays in one step
+
+**Add overlays to OBS** places the bot's overlays in your scenes without copying an address for each one.
+The broadcaster uses it, with **Link to OBS** on and the **OBS control** source open in OBS.
+Until the source is open, the button is grayed out and the page says "Open the bot's bridge page in OBS first."
+On a direct link you can add the same source: follow steps 2 to 4 of [Control OBS through the bridge](#control-obs-through-the-bridge).
+An Editor can add one overlay at a time from its own setup dialog, as [Set up overlays](/reference/overlays/set-up-overlays#add-an-overlay-to-a-scene) explains.
+
+1. Choose **Add overlays to OBS**.
+2. Tick the overlays you want.
+   An overlay that OBS has not loaded starts ticked.
+3. Pick a **Scene** for all of them.
+   **Scene for this overlay** changes it for one overlay.
+4. Change a **Source name** if you do not want the default.
+   Use a name that is free in OBS, or one that already shows a bot overlay.
+   The bot leaves every other source alone.
+5. Choose **Add to OBS**.
+   Each overlay reads **Added**, **Updated** or **Failed**.
+6. Choose **Done**.
+
+| Warning after adding | What to do |
+| --- | --- |
+| "Added, but not on stream yet. Run the Studio Mode transition." | Choose **Send to stream**. This runs the transition, so the whole preview goes on air. |
+| "Added, but its scene is not live right now. Switch to that scene to show it on stream." | Switch to that scene when you want the overlay on stream. |
+
+The **Overlays in OBS** tab lists the overlays under **Required overlays** and **Browser sources**.
+Each one reads **Loaded in OBS**, **Not loaded in OBS**, **Failed on its last run** or **Switched off**.
+
+When you delete an overlay in the dashboard, the bot removes its browser sources from OBS while the link is on.
+
+## Go live and record
+
+The **Outputs** panel on the **Live** tab shows the state of each output and how long it has run.
+
+::Callout
+
+**Go live** starts the stream at once, without a question.
+Check your scene and your stream settings in OBS first.
+
+::
+
+| Row | Buttons | States |
+| --- | --- | --- |
+| **Stream** | **Go live**, or **Stop stream** | **Off air**, **Live** |
+| **Recording** | **Start** or **Stop**, and while recording **Pause** or **Resume** and **Split file** | **Not recording**, **Recording**, **Paused** |
+| **Replay buffer** | **Start** or **Stop**, and while it runs **Save clip** | **Running**, **Stopped** |
+| **Virtual camera** | **Start** or **Stop** | **Running**, **Stopped** |
+
+**Stop stream** first asks **Stop the stream?**.
+OBS then ends the broadcast on every platform it streams to, and viewers see the end right away.
+A recording keeps running.
+
+The stream and the recording have separate buttons.
+If OBS itself is set to record automatically while you stream, **Go live** starts a recording too.
+At first, only the broadcaster sees the **Stream** and **Recording** buttons.
+To hand them to a helper, see [Let one person control OBS](#let-one-person-control-obs).
+
+<details>
+<summary>The figures in the status line</summary>
+
+While the link is on, the **Live** tab shows the stream and recording state with their timers.
+The stream reads **Live**, **Reconnecting** or **Off**.
+Then come **Bitrate**, **Dropped frames**, **Skipped (render)**, **CPU**, **FPS**, **Memory** and **Congestion**.
+A dash means that OBS has no figure yet.
+**Bitrate** needs a moment, because the bot works it out from two readings.
+
+</details>
+
+## Switch scenes
+
+The **Scenes** panel lists the scenes in OBS and marks the current one **On air**.
+Choose a scene to put it on air at once.
+To look at a scene first, use [studio mode](#studio-and-tools).
+
+## Change sources and audio
+
+These panels change OBS right away, so viewers see and hear the result while you are live.
+
+| Panel | What you can do |
+| --- | --- |
+| **Sources in the scene** | Show or hide a source of the scene on air with the eye button, and lock or unlock it with the lock button. Open the arrow to switch its filters on or off. |
+| **Audio mixer** | Mute or unmute an audio source, and move its level slider between −100 and +26 dB. The slider is grayed out while the source is muted. |
+
+## Studio and tools
+
+### Preview a scene before it goes on air
+
+1. In **Studio mode**, turn on **Preview before air**.
+2. Pick the **Preview scene**.
+3. Pick a **Transition**, and set **Duration (seconds)** if you want.
+   An empty box uses the transition's own length.
+4. Choose the **Transition** button.
+   The preview goes on air.
+
+The **Transition** picker also works with studio mode off.
+The panel shows only while the link is on.
+
+### Press an OBS hotkey
+
+The **Hotkeys** panel presses a hotkey as if you pressed it in OBS.
+Use **Search hotkeys** to find one.
+The groups are **Streaming**, **Recording**, **Replay buffer and virtual camera**, **Studio and preview**, **Screenshots**, one for each scene, **More** and **Other**.
+
+::Callout
+
+A hotkey runs at once, without a question.
+The list includes the OBS hotkeys that start and stop the stream and the recording.
+Everyone who may control OBS can press them, also an Editor who does not see the **Stream** buttons.
+
+::
+
+### Take a picture of a source
+
+In **Source screenshot**, use **Pick a source**, choose **png** or **jpg** as the **Image format**, then choose **Capture**.
+The page shows the picture and does not store it.
+
+## Control OBS from other places
+
+- A [pipeline](/reference/commands/pipelines) can run OBS steps from a chat command, a channel-point reward, an event response or a timer.
+- An [event response](/reference/automation/event-responses) can react to OBS: a scene change, the stream or recording starting or stopping, a saved replay, or an event from an OBS plugin.
+- A Stream Deck key can run OBS actions with the **NomNomzBot OBS** plugin, as [Stream Deck and API devices](/reference/integrations/stream-deck-and-api-devices) explains.
+
+<details>
+<summary>The 22 OBS steps for a pipeline</summary>
+
+| For | Steps in the **OBS** category |
+| --- | --- |
+| Scenes | Switch the active scene, set the studio mode preview scene, create an empty scene, and trigger a transition. |
+| Sources | Show or hide a source, show or hide a nested scene as a layer, switch a source filter on or off, and control a media source. |
+| Browser sources | Add or update a browser source, and refresh one. |
+| Audio | Mute, unmute or toggle an audio input, and set its volume. |
+| Outputs | Control the stream, the recording, the replay buffer and the virtual camera, and save the replay buffer. |
+| Tools | Trigger a hotkey by name, and take a screenshot of a source. |
+| Advanced | Send one raw OBS WebSocket request, send a batch of them, and call a request of an OBS plugin. |
+
+</details>
+
+<details>
+<summary>What the bot does in OBS by itself</summary>
+
+While the link is on, the bot refreshes an overlay browser source that lost its connection to the bot.
+It does this only for a source that is switched on in a scene and shows an overlay that is switched on.
+
+When you resize an overlay's browser source in OBS, the bot updates the overlay's width setting if it has one.
+
+</details>
+
+## Let one person control OBS
+
+The broadcaster can open the OBS controls to one moderator with a [permit](/reference/settings/permits), typed in chat.
+Give it only to someone you trust with your stream, because the [OBS hotkeys](#press-an-obs-hotkey) it opens can also start and stop the stream.
+The number is how many minutes the permit lasts, and without a number it stays until you take it back.
+
+```text
+!permit @helpername obs:control 180
+```
+
+The helper can now switch scenes and use the other controls on the page, but does not get the **Stream** and **Recording** buttons.
+Those need a second permit:
+
+```text
+!permit @helpername obs:control:broadcast 180
+```
+
+An Editor can already control OBS, so for an Editor the second permit is enough.
+
+To end a permit early, type `!unpermit` with the same name and key.
+Linking OBS stays with the broadcaster and cannot be handed out.
+
+Use `!permit` for this, not the **Per person** tab in **Permissions**.
+A capability given on that tab [does not open the controls](/reference/settings/permissions#the-per-person-tab).
+
+## Troubleshooting
+
+::Troubleshooting
+
+**A helper does not see the Stream and Recording buttons, or sees them grayed out.**
+When the buttons are missing, the helper needs the `obs:control:broadcast` permit.
+When they are grayed out, the helper also needs the `obs:control` permit or the **Editor** role.
+[Let one person control OBS](#let-one-person-control-obs) shows both.
+
+::
+
+::Troubleshooting
+
+**The top line shows "The link to OBS failed".**
+Read the fix in the setup guide, or open **Edit connection** and read **Last error**.
+Check that OBS is open, that **Enable WebSocket server** is ticked, and that **Host** and **Port** match OBS.
+If OBS refused the password, click **Show Connect Info** in OBS, copy the **Server Password** again and paste it in **OBS password**.
+Then choose **Test again**.
+
+::
+
+::Troubleshooting
+
+**The line says "Connected" on a direct link, but no scenes load.**
+The page has not read the error yet, so reload it.
+If the line still reads **Connected** without scenes, open **Edit connection** and check **Host** and **Port**.
+With a wrong address, the bot can wait a while for an answer before it has an error to show.
+
+::
+
+::Troubleshooting
+
+**The panels say "Scenes show once the OBS link is switched on."**
+**Link to OBS** is off.
+Choose **Link OBS**, turn it on and choose **Save connection**.
+
+::
+
+::Troubleshooting
+
+**The bot runs on another computer and never connects.**
+`127.0.0.1` points at the computer the bot runs on, not at your streaming PC.
+Type the address of the OBS computer in **Host**, and let the bot through that computer's firewall on the port.
+If the bot still cannot reach it, read [When you already saved a direct link](#when-you-already-saved-a-direct-link).
+
+::
+
+::Troubleshooting
+
+**The bridge is open, but no scenes load.**
+Check that **Enable WebSocket server** is ticked in OBS.
+Then choose **Edit connection**, correct **Port** and **OBS password**, and save.
+Refresh the **OBS control** source in OBS, because the bridge gets the new values when it opens.
+
+::
+
+::Troubleshooting
+
+**The line says "No bridge page is open in OBS" and the controls do not work.**
+The link uses the bridge.
+Check that OBS is open and still has the **OBS control** browser source, then refresh that source in OBS.
+
+::
+
+::Troubleshooting
+
+**The Scenes panel shows another computer's scenes.**
+**Host** points at the wrong OBS.
+Correct it in **Edit connection**, save, and close the OBS that was connected by mistake.
+
+::
+
+::Troubleshooting
+
+**The dashboard shows the notice "OBS is not connected".**
+A widget, a script or a trigger tried to run an OBS action while OBS was not connected.
+The notice counts the actions that did not run.
+**Open OBS** brings you to the connection, and the notice clears when OBS connects again.
+A failed step inside a pipeline with several steps does not show here.
+
+::
+
+## Related pages
+
+- [OBS browser source](/reference/overlays/obs-browser-source)
+- [Set up overlays](/reference/overlays/set-up-overlays)
+- [Pipelines](/reference/commands/pipelines)
+- [Event responses](/reference/automation/event-responses)
+- [Permissions](/reference/settings/permissions)
+- [Permits](/reference/settings/permits)

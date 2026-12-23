@@ -1,0 +1,454 @@
+---
+title: Pipelines
+description: Build a sequence of steps, check it with a dry run, run it live when ready, and connect it to a command.
+---
+
+Pipelines live on **Pipelines** in the sidebar.
+A pipeline is a saved list of steps that the bot runs in order, such as a chat message and then a currency grant.
+It runs only when something points to it, such as a command, a chat trigger, a timer, an event response or a channel point reward.
+So you can build and test one before anyone in chat can start it.
+
+## Before you start
+
+A pipeline runs as you, the streamer, so by default only the **Editor** and **Broadcaster** roles can make and change pipelines.
+Only those roles can try one from the editor, in a dry run or a live run.
+A **Moderator** or **Lead moderator** can open **Pipelines** and look at the steps, without the run and save buttons.
+The broadcaster can open changing pipelines to moderators, as [Permissions](/reference/settings/permissions) explains.
+
+The editor tries a pipeline in two ways, chosen in **How to run** above the steps.
+**Dry run**, the default, records what each step would do and sends nothing.
+**Run live** does everything the steps do, as you.
+A step that works through OBS, the music player, VTube Studio or Discord needs that connection set up before you run it live.
+A step that plays a sound, speaks or shows something on screen needs its overlay open in OBS as a browser source, as [Set up overlays](/reference/overlays/set-up-overlays#put-the-supplied-overlays-on-stream) explains.
+The example below needs neither.
+
+## Make a pipeline
+
+This example posts a line in chat and then gives the viewer some currency.
+Fill in only the fields named here, and leave the others at their defaults for now.
+
+1. Open **Pipelines** and choose **New pipeline**.
+2. Type a name in **Name**, leave **Start from** at **An empty pipeline**, and choose **Make pipeline**.
+   [Start from a recipe](#start-from-a-recipe) lists the other choices of **Start from**.
+   The editor opens with "This pipeline has no steps yet."
+3. Choose **Add a step at the end**.
+   **Steps to add** opens, grouped by area, with **Find a step** at the top and a short line under each step that says what it does.
+4. Choose **Send message** under **Chat**.
+   The step joins the pipeline, its settings open in **Step details**, and the cursor waits in its first empty field.
+5. Write your line in **Message**.
+   Words in braces fill in from the run, such as `{user}` for the person who started it; [Variables and templates](/reference/commands/variables-and-templates) lists them.
+6. Add **Grant currency** under **Economy** the same way, and set **Amount**.
+   It adds to the balance of the person who started the run: the viewer who typed the command in chat, or you when you run it live from the editor.
+   You see the new balance on the **Balances** tab of **Economy**, as [Currency and balances](/reference/economy/currency-and-balances) explains.
+7. Choose **Save** above the steps.
+   The page shows "Pipeline saved."
+   A new pipeline has **Enabled** on, so it runs as soon as a command points to it.
+   [Check it with a dry run](#check-it-with-a-dry-run) first, and then [connect it to a command](#connect-it-to-a-command).
+
+**Step details** opens by itself only for a step you just added.
+For a step that is already in the pipeline, choose its card to open it, and choose the card again to close it.
+
+Under the steps, a short sentence says what the whole pipeline does, with the steps numbered in the order they run.
+It starts with what starts the pipeline, such as "When someone types !hug, then Send message, then Grant currency."
+
+## Change the steps
+
+Every change is a draft until you choose **Save**.
+**Undo** and **Redo**, beside **How to run**, step back and forward through your last 50 changes.
+**Undo** still works after a save; choose **Save** again to keep the result.
+Opening a pipeline starts a clean history.
+
+- **Add a step in a spot.** The plus between two cards adds the next step right there, and the steps after it move down. **Steps to add** then says where the step goes, for example "Adds before step 3"; the cross beside that line adds at the end instead.
+- **Move a step.** Drag a card by its handle, or focus the handle and press `Alt` with an arrow key.
+- **Duplicate, copy and paste.** **Duplicate** in **Step details** puts a copy right after the step. **Copy** keeps the step with every step inside it, and **Paste** puts that copy after the open step, or at the end when no step is open.
+- **Remove a step.** **Remove** takes it out, with any steps inside it, and the notice "Step removed." offers **Undo**.
+
+Leaving the editor with unsaved changes asks **Leave without saving?** first.
+Your unsaved steps stay in this browser, and when you come back to the pipeline you can choose **Restore** or **Discard**.
+
+To rename the pipeline, choose **Rename** beside its name at the top, type the new name and choose **Save name**.
+
+### Settings of a step
+
+Each step has **Keep going if this step fails**.
+It is off by default, so a failure stops the pipeline at that step.
+A block that holds other steps shows the switch too, but there it changes nothing; [Failures and stops around a block](#failures-and-stops-around-a-block) says what to use instead.
+
+The second tab of **Step details** is called **In plain words**.
+It says what the step does, when it runs and what happens when it fails.
+**Test this step**, at the bottom of **Step details**, runs only that step as a dry run and shows what it would do, or why it failed, under "Test of this step alone".
+
+A step card that says "Not set up yet", for example "Not set up yet: Message is empty.", is missing a field you fill in under **Step details**.
+The line goes away once you fill it.
+A field with a problem shows it on the card and under the field, together with the fix.
+For example, an empty **Message** asks you to "Enter a value for Message."
+
+Some fields help you fill them in:
+
+- **Use earlier text** offers the text an earlier step already holds, so you reuse the same words instead of typing them again.
+- A field that picks from a list can switch to **Type a template**, so a value in braces picks it when the pipeline runs, and back with **Choose from the list**.
+- A picture or video field has **Upload a picture or video**, and a script field has **Edit script**.
+- **Position and size** shows your stream at 1920 by 1080. Drag the box to move it, pull a corner to size it, or use the arrow keys; **Reset** puts it back.
+- Rarely used fields wait under **More options**.
+
+## Check it with a dry run
+
+A dry run uses the steps in the editor now, including changes you have not saved, and it does not save them.
+It really runs only **Set variable**, **Stop**, **Pick from list** and **Check balance**.
+Every other step it reaches is only recorded and still counts as **Done**.
+So **Done** on **Send message** means the line would have gone out, not that chat got it, and **Done** on **Grant currency** changes no balance.
+To see a balance really change, [run it live](#run-it-live).
+
+1. Leave **How to run** at **Dry run**.
+   The run button beside it reads **Test run**.
+2. Choose **Test run**.
+   The example starts at once.
+   Both step cards now say **Done**, and the header of the steps card, beside **Enabled**, says "Test run 1: 2 steps ran."
+   A step can also say **Failed**, with the error on its card, or **Did not run**.
+3. Choose **Run again** in that header to try the same steps once more.
+   The run button now reads **Clear test run**; choose it to take the results off the step cards.
+
+A change to the steps clears the results.
+
+### Give the run some values
+
+A real start fills in values such as the viewer's name.
+To try the pipeline with your own values, choose **Input** beside **How to run** to open **Test run inputs**.
+
+Choose **Add a name and value** for each value the steps read in braces.
+A row with the name `game` and the value `Chess` fills in `{game}` as Chess.
+To test a check on the viewer's role, add the name `user.role` with a role as its value, such as `moderator`.
+To test a check on the first word after the command, add the name `args.1` with that word as its value.
+Both work in a dry run and in a live run.
+
+Choose **Start test run** to start the run.
+**Input** then shows how many values are set, for example **Input (2)**.
+
+### Declare inputs
+
+A pipeline that another pipeline or an outside app starts can ask for its own values, called inputs.
+Leave inputs out of a pipeline for a command, a chat trigger, a timer, an event response or a channel point reward.
+Those have no setting for them and fill in only their own values, such as `user` for a command.
+A **Required** input that stays empty stops the pipeline before its first step.
+
+A **Run pipeline** step in another pipeline fills in the inputs under **Arguments by name**.
+An outside app sends them through the [Automation API](/reference/code/automation-api#invoke-a-target).
+
+The **Inputs** card is at the top of the steps card, above the first step.
+Choose **Add input** and fill in **Name**, **Type** and **Description**.
+**Type** is **Text**, **Number**, **Boolean**, **List** or **Object**.
+A new input is **Required**; switch **Required** off to give it a **Default value** instead.
+Choose **Save** to keep the inputs with the pipeline.
+Steps read an input by its name in braces.
+
+Once a pipeline has inputs, the run button opens **Test run inputs** first, in a dry run and in a live run.
+The dialog has a field for each input, labeled with the input's name.
+Point at the info icon under a field, or select it, to read the input's **Description**.
+An input without one shows "Enter JSON for number, boolean, list, and object values." there.
+A text input takes plain words; a number, true or false, a list or an object is typed in JSON, such as `5`, `true` or `["a", "b"]`.
+**Start test run** stays off until every input marked **Required** has a value and each value fits its type.
+An optional input you leave empty uses its **Default value** from the **Inputs** card.
+
+## Run it live
+
+A live run does everything the steps do.
+It starts as you, so **Grant currency** adds to your own balance, and a ban or timeout step acts on a real viewer.
+It uses the steps in the editor the same way a dry run does, unsaved changes included.
+
+1. Open each step card in **Step details** and check its fields, such as **Message** and **Amount**, because the confirm dialog lists the steps but not these values.
+2. Select **Run live** in **How to run**, and choose the run button beside it, which now reads **Run live** instead of **Test run**.
+   **Run this pipeline live?** opens; when the pipeline declares inputs, **Test run inputs** opens before it, so fill it in and choose **Start test run**.
+3. Read the list.
+   It groups the steps under **Chat**, **Overlay and sound**, **Moderation**, **Economy** and **Other**, with a warning on **Moderation** and **Economy**.
+   A step that acts on a viewer named by a value in braces says so, for example "Hits whoever `{user}` names when the pipeline starts."
+4. Choose **Run now**, or choose **Cancel** to close the dialog without running anything.
+   After **Run now**, a notice at the top of the steps card lists the steps that ran, for example "Ran for real: Send message, Grant currency."
+   Each step card shows its result, as in a dry run.
+   For this example, your line is in chat and your own balance on the **Balances** tab of **Economy** has gone up.
+
+The run button reads **Clear test run** after a live run too, and it takes the results off the step cards the same way.
+The editor goes back to **Dry run** each time you open it.
+
+## Connect it to a command
+
+You connect a pipeline on the **Commands** page, not in the pipeline editor.
+The choice is **Reaction** set to **Actions**, in the command editor and in the new-command dialog alike.
+
+For a command you already have:
+
+1. Open **Commands** in the sidebar and choose the command in the list.
+   Its editor opens.
+2. Under **Reaction**, choose **Actions**, then open the picker that reads "Choose a command or pipeline" and pick your pipeline under **Pipelines**.
+   Its steps show right under the picker, so you can check them there.
+3. Choose **Save changes**.
+4. Type the command in chat.
+   The bot posts your line, and the run shows under **Runs** in the pipeline editor with no **Test run** or **Live run** label.
+
+For a new command, choose **New command**, set **Reaction** to **Actions**, pick your pipeline the same way, and choose **Create command**.
+[Create a command](/reference/commands/create-a-command) covers the rest of the command.
+Chat triggers, timers, event responses and channel point rewards can use a pipeline too, and one pipeline can serve several of them.
+**Create a new pipeline** in the picker makes an empty one, and **Add actions instead** makes one from the first step you pick.
+
+The editors of commands, chat triggers and timers have their own **Test run** button when they run a pipeline.
+It dry-runs the saved pipeline and opens a dialog with **What the bot would say** and the **Steps** that ran; nothing is sent, played or paid out.
+
+To get back to the pipeline, choose **Open in the pipeline editor** beside the picker, or open **Pipelines** in the sidebar and choose it in the list.
+In the editor, the start line, the line with a lightning icon just above the first step, now names the command, for example "Starts when someone types !hug".
+
+## Read what a run did
+
+Choose **Runs** above the steps.
+The panel lists the recent runs, newest first, with the outcome, when each one started and how long it took.
+A run that finished reads **completed**.
+A run that a failing step stopped reads **partially_failed**.
+A run that failed outside its steps reads **Failed**.
+Other outcomes show the bot's own word too, such as **timed_out** when the run took too long.
+A dry run from the editor carries the label **Test run**, and a live run from the editor carries **Live run**, so you can tell both from a real start.
+Open a run to see **What each step did**, with each step's time and **Done** or **Failed**.
+A run that went wrong shows its error.
+**Show older runs** at the bottom loads the next part of the list.
+The bot keeps a run that finished for 3 days and a run that went wrong for 30 days, so look up a problem while it is recent.
+
+## Add a check
+
+A check decides whether a step runs.
+Open the step, find **Only run if** in **Step details**, and choose **Add a check**.
+A new check has no rules yet, and the pipeline cannot be saved until you add one.
+
+1. Set **Passes when** to **every rule holds** or **any rule holds**.
+2. In each rule, pick **What to check**:
+   - **The viewer's role** passes when the role is at least the one you pick. It starts at **Moderator**.
+   - **A random chance** passes that percent of the time. It starts at 50.
+   - **viewers watching**, **the first word after the command**, the pipeline's inputs and anything an earlier step saved compare with **How it compares** and a **Value**.
+3. Choose **Add a rule** for another rule, or **Remove this rule** to drop one.
+
+**How it compares** offers **is**, **is not**, **is more than**, **is less than**, **is at least**, **is at most**, **contains**, **starts with** and **ends with**.
+Such a rule also has **Pass when this does not hold**, which turns its answer around.
+The card then reads the check out, for example "Only if the viewer's role is at least Moderator".
+
+### The Yes and No lanes
+
+A step with a check shows two lanes under its card.
+**Yes** says "Runs this step." and **No** says "Skips this step. The run goes on."
+Each lane has its own add button, such as **Add a step to No**.
+
+Adding a step to either lane turns the step into an **If, otherwise** block.
+The check moves to the block, your step goes into **Yes**, and the new step goes into the lane you chose.
+That is one change, so one **Undo** takes it back.
+
+**Stop here when this step matches** ends the run right after the step when its check passes and the step succeeds.
+You can switch it on once the step has a check with a rule, and the card then says "The run stops here when the check passes."
+It works on a plain step, not on a [block](#failures-and-stops-around-a-block).
+
+## Blocks that hold other steps
+
+The first group in **Steps to add**, **Checks and groups**, holds blocks that contain other steps.
+Each block shows its lanes under its card, and each lane has its own add button.
+A lane with no steps says "Nothing extra. Goes on to the next step."
+**How this works** in **Step details** explains the open block with an example.
+
+| Block | Lanes | What it does |
+| --- | --- | --- |
+| **Catch a failure** | **It works**, **It fails** | Runs its steps. If one fails, the steps under **It fails** run and the pipeline goes on. |
+| **If, otherwise** | **Yes**, **No** | Runs **Yes** when its check passes and **No** when it does not. A new one starts with an empty check. |
+| **Pick one at random** | **Path A**, **Path B** | Picks one path each run. The lane title shows each path's chance, such as **Path A, 50%**. |
+| **Repeat** | **Each time** | Repeats its steps. |
+| **Run on its own** | **On its own** | Starts the first step in its lane and does not wait for it, so the pipeline goes on at once. |
+| **Switch on a value** | one lane per case | Has a lane for each case of **Value to check**, but you cannot set the cases in the editor. |
+
+To run different steps for different values, use **If, otherwise** blocks instead of **Switch on a value**.
+The editor has no field for the value a case waits for, so every case you make there matches only an empty value.
+In an **If, otherwise** block, a rule in the check compares the value, and the next comparison goes into the **No** lane.
+
+**Pick one at random** gives every path you add the same chance.
+**Add a path**, under the lanes, adds one at the end, and the minus beside a lane title removes that lane with the steps in it.
+The lane titles show each path's chance after the change.
+You cannot change the chance of one path in the editor.
+For a rare reply next to a usual one, start from the recipe **A chance of a bonus**, whose usual path is picked three times as often as its bonus path.
+For another chance, use an **If, otherwise** block with a check on **A random chance**.
+
+**Switch on a value** has the same **Add a path** and minus.
+The last lane of either block has no minus, so a block keeps at least one.
+
+**Repeat** has a **Repeat** setting with three choices.
+**A set number of times** uses **Times**, which starts at 1.
+**Once for each item in a list** uses **List**, a variable or text with items split by commas.
+**While a check holds** uses a check, built the way [Add a check](#add-a-check) describes.
+
+**At most this many rounds** and **At most this many seconds** are safety limits.
+When a **Repeat** still has rounds to go at its limit, the whole run ends there, and the steps after the **Repeat** do not run.
+To repeat a fixed number of times and then go on, use **Times** instead.
+
+Put one plain step in **Run on its own**, not another block.
+The lane lets you add more steps, but only the first one runs.
+To start several steps this way, give each its own **Run on its own** block.
+A check on the step inside is ignored, so put the whole block in the **Yes** lane of an **If, otherwise** block when it should run only sometimes.
+
+A long pipeline reads more easily with **Fold all lanes**, above the first step.
+The arrow beside one card folds only that card's lanes.
+
+The exact name and fields of every step are listed on [SDK types and payloads](/reference/code/sdk-contracts#action-parameters).
+
+### Failures and stops around a block
+
+**Step details** shows **Keep going if this step fails** and **Stop here when this step matches** on a block too, but both work only on a plain step.
+A step that fails inside an **If, otherwise** or a **Repeat** stops the whole pipeline.
+To go on after it, switch on **Keep going if this step fails** on that inner step, or put the step in **It works** of a **Catch a failure** block.
+
+To end the run when the check of an **If, otherwise** passes, add a **Stop** step at the end of its **Yes** lane.
+The card of the block can say "The run stops here when the check passes.", but without that **Stop** step the run goes on.
+
+### Results of checks and blocks
+
+Checks and blocks show their results the same way after a dry run and a live run.
+
+A step that its own check skipped still says **Done**.
+Read the line on its card: "Condition not met — step skipped" means the step did nothing.
+**Runs** marks that step **Done** as well, and the notice after a live run lists it under "Ran for real".
+
+An **If, otherwise** block shows the lane it took, such as "This run: Yes", and a **Repeat** shows how many rounds it ran.
+**Catch a failure**, **Pick one at random**, **Switch on a value** and **Run on its own** always say **Did not run**, even when they ran.
+Look at the steps inside the first three to see what happened.
+The step inside **Run on its own** says **Did not run** too, so a run from the editor cannot show you how it went.
+
+In a run from the editor, a check on **viewers watching** reads your channel's real count.
+A check on **The viewer's role** counts the person as a plain viewer, even when you are the broadcaster.
+**The first word after the command** is missing, because nobody typed a command.
+[Fill in the role and the word yourself](#give-the-run-some-values) to see the path a real start would take.
+
+## Find a pipeline
+
+The **Pipelines** list has a search box, **Search pipelines**, that matches a name or a description.
+Sort it by **A to Z**, **Last edited**, **Last run** or **Most used**.
+Under its name, each row shows the pipeline's description.
+A row without a description says how often the pipeline ran and when it last did, for example "Ran 3 times, last 2 hours ago".
+**Ready-made** marks a pipeline that started from one the bot ships, and **Off** marks one that is switched off.
+
+## Switch off or delete
+
+The **Enabled** switch at the top of the steps saves at once.
+It saves only the switch, so your unsaved step changes stay in the editor.
+While it is off, the list and the editor mark the pipeline **Off**, and commands, timers and event responses do not start it.
+A chat trigger, a channel point reward or a **Run pipeline** step in another pipeline can still start it.
+To stop those too, switch off the chat trigger or the reward itself, and remove the **Run pipeline** step.
+
+**Delete pipeline** at the bottom of the steps card asks first and names each command, trigger, timer or event response that would stop running anything.
+
+## Work faster
+
+### Start from a recipe
+
+**Start from** in the **New pipeline** dialog fills the new pipeline with steps that already work together.
+The reply lines arrive in your dashboard language, and you change them like any other step.
+
+| Recipe | What it does |
+| --- | --- |
+| **A chance of a bonus** | Gives a bonus reply on about one run in four, picked by chance. |
+| **A random reply** | Picks one of three replies at random. |
+| **Answer or show a hint** | Shows a hint when the viewer gave no text, and an answer when they did. |
+| **Count and remember** | Counts how often each viewer ran it and says the count. |
+| **Every Nth redeem** | Counts each redeem per viewer and rewards every Nth one. |
+| **Greet a viewer** | Replies to the viewer by name. |
+| **Reply, then follow up** | Replies at once, waits 5 seconds, then adds a second message. |
+| **Thank a raid** | Says thanks in chat. Point a raid event response at it to run it when a raid arrives. |
+
+### Find a step by everyday words
+
+**Find a step** also knows everyday words.
+Typing `say` finds **Send message**, and `play song` finds the step that plays one track.
+
+### Keys
+
+The keys work while the editor is open:
+
+| Keys | What they do |
+| --- | --- |
+| `Ctrl+S` | Save the pipeline |
+| `Ctrl+Z` | Undo the last change |
+| `Ctrl+Y` or `Ctrl+Shift+Z` | Redo the change |
+| `Ctrl+C`, then `Ctrl+V` | Copy the open step, then paste it |
+| `A` or `/` | Add a step |
+
+On a Mac, `Cmd` works in place of `Ctrl`.
+
+## Troubleshooting
+
+::Troubleshooting
+
+**The pipeline does nothing in chat.**
+Check the start line above the first step: "Nothing starts this pipeline yet." means no command, chat trigger, timer or event response uses it.
+If a channel point reward is meant to start it, ignore that line, because it does not count rewards.
+Open the reward instead, and check that it is on and that its **Reaction** is **Actions** with [this pipeline picked](/reference/automation/rewards#choose-what-the-reward-does).
+Then check that **Enabled** is on.
+Then open **Runs**: a failed run shows its error, and **What each step did** shows the step that stopped it.
+
+**The pipeline works in a test, but a real start does nothing and Runs shows no new run.**
+Look at the **Inputs** card for an input marked **Required**.
+A command, a chat trigger, a timer, an event response or a channel point reward cannot fill it in, so the pipeline stops before its first step.
+After a command, the bot may say in chat that the command did not finish.
+Remove the input or switch **Required** off, give it a **Default value** if the steps read it, and save.
+
+**A dry run says Done, but nothing happened.**
+That is how a dry run works: it records the step instead of running it.
+Use **Run live** to make it happen.
+
+**A live run says Done, but nothing happened.**
+The step's own check may have skipped it: [read the line on its card](#results-of-checks-and-blocks).
+If the step plays a sound, speaks or shows something on screen, its overlay may not be open in OBS.
+When no overlay is open at all, the notice above the steps adds a red line for each such step, which ends with "none is attached to this channel, so its output could not be seen."
+When only a different overlay is open, that line does not show, so check the one the step needs.
+[Put that overlay in OBS](/reference/overlays/set-up-overlays#put-the-supplied-overlays-on-stream), then run the pipeline again.
+
+**After a save, a dialog says "One thing is missing" or "Some things are missing".**
+The pipeline is saved, but an overlay it uses is not open in OBS.
+Each line names one, for example "Sound: this pipeline uses it, but it is not open in OBS. Those steps are skipped until you add it."
+Choose **Set it up** to go to the overlays on the **OBS** page, or **Later** to close the dialog.
+If the overlay is already in your OBS scenes, open OBS and save again.
+
+**An older run is missing from Runs.**
+The bot removes a run that finished after 3 days, and one that went wrong after 30 days.
+It also keeps no more than the newest 500 runs of all your pipelines together, so a busy channel loses them sooner.
+A run marked **unknown** goes after 3 days too.
+
+**A check on the viewer's role takes No for a moderator.**
+The bot knows the person's role only when a chat command or a chat trigger starts the pipeline.
+A test run, a channel point reward, a timer or an event response counts everyone as a plain viewer.
+That includes you, in a dry run and in a live run from the editor.
+For a run from the editor, [fill in the role yourself](#give-the-run-some-values).
+Otherwise, start the pipeline from a chat command when a step depends on the role.
+
+**A run ends inside a Repeat, and Runs shows "unknown".**
+The **Repeat** reached **At most this many rounds** or **At most this many seconds** with rounds still to go.
+Raise the limit, or use **Times** for a fixed number of rounds.
+An empty rounds field uses the bot's own limit of 1000, and you can only set it lower.
+
+**Save opens a step instead of saving.**
+A check on that step has no rules yet, and the page says "A check has no rules yet. Add a rule to it before you save."
+Add a rule to the check, then save again.
+
+**The editor says "Someone else saved this pipeline."**
+Someone saved it while you were editing, and your **Save** did not overwrite their steps.
+**Keep mine** keeps your steps in the editor, so your next **Save** replaces theirs.
+**Load theirs** puts their saved steps in place of yours.
+
+**A notice says "You have unsaved changes from" a time.**
+You left the pipeline before you saved.
+**Restore** brings those steps back, and **Discard** drops them.
+If someone saved the pipeline after your draft, the notice warns that restoring replaces those newer steps.
+
+**A step says "Your role cannot change pipelines."**
+You see this when you point at the fields of a step your role can only look at.
+Ask the broadcaster to change your role or open changing pipelines to it.
+
+**A live run says "A live run of this pipeline is already running. Wait for it to finish."**
+Only one live run of a pipeline goes at a time.
+Start yours again when the first one is done.
+
+::
+
+## Related pages
+
+- [Create a command](/reference/commands/create-a-command)
+- [Variables and templates](/reference/commands/variables-and-templates)
+- [How a script runs](/reference/code/how-a-script-runs)
+- [SDK types and payloads](/reference/code/sdk-contracts#action-parameters)

@@ -1,0 +1,272 @@
+---
+title: Moderation overview
+description: Handle the review queue on the Home page, read a viewer's moderation history, and find each other moderation tool.
+---
+
+A message that needs your decision shows up in two places: in the feed on the [Chat page](/reference/community/chat-page) and in **Review queue** on **Home**.
+Deciding in one place also closes it in the other.
+
+During a stream, work from the chat feed, because the sender's name there opens their profile.
+Choose the name, and read the **Moderation** tab to see what moderation did about them before.
+Then go back to the message and choose **Allow** or **Deny**.
+
+When the same problem keeps coming back, change the rule behind it instead.
+Most rules are in the **Moderation** group of the main sidebar, and [the list below](#where-the-other-tools-live) shows where each one is.
+
+| What you want to do | Where to go |
+| --- | --- |
+| Decide on a message while you read chat | The feed on the **Chat** page |
+| See everything that waits for a decision | **Review queue** on **Home** |
+| Check what happened with a person before | The **Moderation** tab of their profile |
+| Change a filter, a ban or an escalation step, or answer a report | The **Moderation** group of the main sidebar |
+
+New to the dashboard? The [Dashboard tour](/reference/getting-started/dashboard-tour) shows where everything is.
+
+## Who can use these tools
+
+By default, a **Moderator**, **Lead moderator**, **Editor** or **Broadcaster** may see the review queue, allow and deny its items, and read the moderation history.
+The channel can change this on the [Permissions](/reference/settings/permissions) page, in the **Access** group of **Settings**.
+
+## Review queue
+
+**Allow** puts a message in chat only when Twitch AutoMod is still holding it.
+A message the bot already deleted stays deleted, and **Allow** then only closes the review.
+The reason on the row tells you which case you have.
+
+| The row says | Why it waits | Where the message is now |
+| --- | --- | --- |
+| "Held by AutoMod", or "AutoMod:" and the category | Twitch AutoMod stopped it. | Not in chat yet. |
+| "A chat filter held it" | One of your [chat filters](/reference/moderation/automod-and-chat-filters) caught it. | Deleted when the filter is set to hold. Still in chat when the filter is set to flag. |
+| "New account or new follower" | The account or the follow is younger than the limit you set under [Spam defense](/reference/moderation/spam-defense#new-accounts-and-new-followers). | Deleted. |
+| "Twitch marked this chatter as suspicious" | Twitch marks the sender as restricted or monitored. | The bot leaves it alone, unless spam defense judges it to be spam and deletes it. |
+| "The chatter crossed the heat limit" | The person's recent trouble added up past the channel's limit. | The row is about the person, not one message. It shows "Heat reached", the score and the limit. |
+
+Heat is a score for recent trouble.
+A ban, a timeout or a denied AutoMod message raises it, and it fades again over time.
+When you see a heat row, open the person's history and decide whether they need a timeout.
+[Heat](/reference/moderation/trust-and-escalation#heat) explains the numbers.
+
+Each row also shows the sender's name and how long ago it came in.
+Twitch drops a held message after a while, so check the queue often during a stream.
+A count such as "3 waiting" tells you how many decisions remain.
+
+### Allow an item
+
+1. Open **Home** in the sidebar.
+2. Find the item in **Review queue**.
+3. Choose **Allow**.
+   The item leaves the queue.
+   A message that AutoMod held now appears in chat.
+
+### Deny an item
+
+1. Open **Home** in the sidebar.
+2. Find the item in **Review queue**.
+3. Choose **Deny**.
+   The row shows **Denied** and an **Undo** button.
+   You have 6 seconds to change your mind.
+   After that the bot sends the denial, and the item leaves the queue.
+
+If you leave the page before the 6 seconds end, the bot sends the denial at once.
+
+For a message that AutoMod holds, the denial tells Twitch to drop the message.
+For every other item, it only records your decision, so a message that is still in chat stays there.
+
+Neither **Allow** nor **Deny** times out or bans the sender.
+To do that, open their profile and use the **Timeout** menu (1 min, 10 min, 1 hour or 1 day) or the **Ban** button.
+When you point at one of their ordinary lines in chat, the same two appear there.
+Both places show them only to a role that may ban, which a moderator may by default.
+
+### Decide from the chat feed
+
+The items appear in the feed at the time they came in, each with its reason.
+For a chat filter, you also see the filter's name.
+**Allow**, **Deny** and **Undo** work as they do on **Home**.
+
+While items are open, a button above the feed counts them, such as "2 need your attention".
+Choose it to jump to the oldest one.
+After a decision, the item shows the result, such as "Allowed by" or "Denied by" and a name.
+It stays in the feed until you reload the page.
+
+To keep these items out of your feed, open **Display** on the **Chat** page and switch off **Show items that need my attention**.
+It is on by default, and the review queue on **Home** keeps the items either way.
+
+### Panel states
+
+| The panel shows | When |
+| --- | --- |
+| "Nothing waits for you right now." | The stream is live and nothing waits. |
+| "Nothing waits for you. Held messages and spam checks show up here during a stream." | The stream is offline and nothing waits. |
+| **Shield mode on** | Twitch shield mode is on for the channel, and your role may see shield mode. The list works as usual. |
+| "The review queue could not load." | The queue failed to load. Choose **Try again**. |
+
+## Moderation history
+
+The history shows whether someone was banned, timed out or warned in this channel before, newest first.
+
+1. In the chat feed, choose the person's name.
+   Their profile opens.
+2. Choose the **Moderation** tab, and look at **Moderation history**.
+
+The names in **Review queue** on **Home** are not links.
+From there, open the [People](/reference/community/people) page, type the name in **Search people** and choose the match.
+
+Each entry says what happened, such as **Banned**, **Unbanned**, **Warned**, or "Timed out for" and the length.
+**Message held by AutoMod, then denied** means a moderator turned down a message that AutoMod had stopped.
+Under that you see the reason, when one was given, and then who did it and the date.
+**Show older** at the bottom loads older entries.
+
+Deleted messages, chat filter hits and confirmed reports leave no entry here.
+So when it says "Moderation has done nothing to this person here yet.", the person may still have had messages removed.
+
+The same tab holds more about the person:
+
+- **Moderator notes** are what your team wrote down about them.
+- **Actions taken** counts their timeouts, bans and warnings.
+- **Twitch suspicious-user flag** is where you ask Twitch to [watch someone](/reference/community/people#ask-twitch-to-watch-someone). By default, only a **Lead moderator** and up see it.
+- Their ban records show the reason, who banned them and when.
+
+The profile also has a **Warn** button, next to **Timeout** and **Ban**.
+
+## Where the other tools live
+
+These pages are in the **Moderation** group of the main sidebar:
+
+| Page | What it holds | Guide page |
+| --- | --- | --- |
+| **Spam defense** | The spam policy, including the limit for new accounts and new followers. | [Spam defense](/reference/moderation/spam-defense) |
+| **AutoMod filters** and **Chat filters** | The bot's filters, the Twitch AutoMod levels and your own filters. | [AutoMod and chat filters](/reference/moderation/automod-and-chat-filters) |
+| **Blocked terms** and **Banned people** | The words Twitch blocks, and the people who are banned. | [Bans and blocked terms](/reference/moderation/bans-and-blocked-terms) |
+| **Unban requests** | Requests from banned viewers on Twitch, to approve or deny. | [Unban requests](/reference/moderation/unban-requests) |
+| **Viewer reports** | Reports about a person that need a moderator's decision. | [Reports](/reference/moderation/reports) |
+| **Escalation** | The warn, timeout and ban steps for someone who keeps breaking the rules. | [Trust and escalation](/reference/moderation/trust-and-escalation) |
+
+These pages are in the sidebar of **Settings**:
+
+| Page | What it holds | Guide page |
+| --- | --- | --- |
+| **Trust policy**, in the **Access** group | The numbers behind the trust score and heat. | [Trust and escalation](/reference/moderation/trust-and-escalation) |
+| **Shoutouts**, in the **Bot** group | Automatic shoutouts and the announcement text. | [Shoutouts](/reference/moderation/shoutouts) |
+| **Federation**, in the **Connections** group | What this channel shares with or accepts from other trusted bots: bans, the ban list and the trust list. You also choose there whether moderator mass bans and network blocks reach your channel. Everything is off until you turn it on. | [Linked channels](/reference/moderation/linked-channels) |
+
+### Tools for the whole chat
+
+When the whole chat is the problem and not one person, open **Chat settings** on the **Chat** page.
+[Chat settings](/reference/community/chat-page#chat-settings) explains each part.
+
+| Part of the panel | What it does |
+| --- | --- |
+| **Chat modes** | Switches slow mode, followers-only, emote-only, Twitch subscriber-only, unique chat and the delay for non-moderators. |
+| **Protection** | Shows whether the bot's protections work, for example whether the bot is a moderator. |
+| **Lockdown** | **Start lockdown** tightens Twitch chat during an attack, and puts your own chat settings back when it ends. **End lockdown** stops it early. See [Raid lockdown](/reference/moderation/spam-defense#raid-lockdown). |
+| **Spam** | Lets the bot [remove spam in your name](/reference/moderation/spam-defense#remove-spam-in-your-name-in-other-channels) in channels you moderate that did not add the bot. |
+| **Raid accounts** | **Mass ban...** acts in one go on the channels that raided you, are under a [network block](/reference/moderation/linked-channels#network-blocks) and are not banned yet. It asks you to confirm first. |
+| **Clean up** | **Clear chat** removes every message in the chat for everyone. |
+
+A network block means that an admin of your NomNomzBot server blocked the account.
+**Mass ban...** bans those accounts only in the channel you own, so pressing it as a moderator in a streamer's chat does not ban them there.
+In other channels you moderate, it restricts them, so Twitch hides their messages, but only if the channel takes part in [moderator mass bans](/reference/moderation/linked-channels#moderator-mass-bans).
+The viewers who came along with the raid are left alone.
+
+[Shield mode](/reference/getting-started/dashboard-tour#shield-mode) is Twitch's own emergency switch for a hate raid or a wave of spam.
+It turns on your strictest chat protection at once, with the shield button in the header of the dashboard.
+
+By default, a moderator sees that a lockdown is on, but only a **Lead moderator** and up can start or end one or see the shield button.
+
+## Troubleshooting
+
+::Troubleshooting
+
+**You see the queue, but no Allow or Deny buttons.**
+Your role may see the queue but not decide on it.
+Ask the broadcaster to change that on the **Permissions** page.
+
+::
+
+::Troubleshooting
+
+**The Review queue panel is missing on Home.**
+Your role may not see the queue, so its items do not show in chat either.
+
+::
+
+::Troubleshooting
+
+**The Moderation tab says "Your role cannot see the moderation history."**
+Your role may not read the history.
+The broadcaster can change that on the **Permissions** page.
+
+::
+
+::Troubleshooting
+
+**The items show on Home, but not in your chat feed.**
+**Show items that need my attention** is off under **Display** on the **Chat** page.
+**Viewer chat** never shows these items.
+
+::
+
+::Troubleshooting
+
+**A row says "Unknown sender".**
+The bot does not know the name of the person who sent the message.
+You can still allow or deny the item.
+
+::
+
+::Troubleshooting
+
+**An item says "Expired: Twitch dropped it".**
+Twitch no longer holds the message, so nobody can allow it.
+
+::
+
+::Troubleshooting
+
+**You allowed a held chat command, but the bot did not run it.**
+The bot does not run a Twitch chat command while its message is held.
+When a moderator allows it, here or on Twitch, the command runs once.
+Decide within 10 minutes; after that the command may not run.
+
+::
+
+::Troubleshooting
+
+**A message was removed, but it is not in the queue.**
+A message from a new account or new follower waits there only while **Keep gated messages for a moderator** is on, which is the default.
+A message that Twitch held, or one from a suspicious chatter, is left out when spam defense already timed out or banned the sender.
+
+::
+
+::Troubleshooting
+
+**A message from Kick or YouTube never reaches the queue.**
+AutoMod, chat filters and Twitch's suspicious-user mark put only Twitch messages there.
+A message from a new account or new follower on Kick or YouTube comes in too, but only when the bot could remove it there.
+A heat row can be about a viewer on any platform.
+
+::
+
+::Troubleshooting
+
+**A heat row names the broadcaster or a moderator.**
+The bot never times them out for heat, so they always come to the queue.
+Other viewers come there while the automatic heat timeout is off, which is the default.
+
+::
+
+::Troubleshooting
+
+**The history names a person for something the bot did, or says Automatic for something a person did.**
+A ban or timeout on Twitch shows the name of the account it was done with, and the bot can act through the streamer's or a moderator's account.
+**Automatic** only means that no name came with the action.
+That is so for a ban or timeout on Kick, and for **Accepted the warning**.
+
+::
+
+## Related pages
+
+- [AutoMod and chat filters](/reference/moderation/automod-and-chat-filters)
+- [Bans and blocked terms](/reference/moderation/bans-and-blocked-terms)
+- [Spam defense](/reference/moderation/spam-defense)
+- [Trust and escalation](/reference/moderation/trust-and-escalation)

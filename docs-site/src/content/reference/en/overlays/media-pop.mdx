@@ -1,0 +1,179 @@
+---
+title: Media Pop
+description: Show a picture, GIF or video clip on stream from a reward, a command or a pipeline, at the place and size you choose.
+---
+
+Media Pop is one overlay that shows a picture, GIF or video clip each time a **Show media** step runs.
+Your channel has one Media Pop widget, and it serves every reward and command that uses the step.
+Each step carries its own file or links, its own place on screen and its own size, so ten rewards can each pop something different in a different corner.
+
+## Put Media Pop in OBS first
+
+A step only shows something when OBS has the Media Pop browser source open.
+Without it, the step fails and nothing plays, so nobody is told a clip went out that no one could see.
+
+1. Open **OBS** and choose **Overlays in OBS**.
+2. Find **Media Pop** under **Required overlays** and choose **Connect**.
+3. Choose **Copy address** and paste it into a new OBS **Browser** source.
+4. Set the source to 1920 x 1080, tick **Control audio via OBS**, and leave **Shutdown source when not visible** off.
+
+**Control audio via OBS** is ticked because a clip can carry sound, and it lets that sound reach your stream mix.
+Once OBS loads the source, the row's button changes to **Configure**.
+
+To see a pop before you build a step, open **Media Pop** on the **Overlays** page and choose **Test** beside **Media pop** under **Reacts to**.
+A short muted sample clip pops in the middle of the source for 5 seconds.
+
+Your channel normally has the Media Pop widget already.
+If it does not, the first **Show media** step that runs adds it, and opening **Required overlays** adds it too.
+
+## Add a Show media step
+
+The step lives in the **Widgets** group.
+Where you add it depends on what should start it.
+
+For a channel-point reward:
+
+1. Open **Channel points** and choose your reward, or **New reward**.
+2. Under **Reaction**, choose **Actions**.
+3. Open the picker, which says "Choose a command or pipeline", and choose **Show media** under **Widgets**.
+   The step's settings open under the picker.
+4. Fill in a source, as the next section explains, and save the reward.
+
+A command works the same way: set its **Reaction** to **Actions** and pick **Show media**.
+In the pipeline editor, choose **Add a step at the end** and pick **Show media** under **Widgets**; its settings open in **Step details**.
+Fill in a source, then choose **Save** above the steps.
+
+Start with one source and leave the place, size and **More options** alone.
+Use the reward on your channel, or type the command, and the pop appears in the middle of the browser source at 480 x 270 for 5 seconds.
+
+## Choose what it shows
+
+A step has two source fields, and you can use one or both.
+
+- **Uploaded file** is a picture or video from your channel's files. **Upload a picture or video** adds a new one from your computer and picks it at once.
+- **Links** takes one link per line.
+
+A step needs at least one source.
+With no file and no link, the step fails and nothing shows.
+With more than one source, the bot picks one at random each time the step runs.
+
+**Links** accepts words in braces that fill in when the step runs.
+On a command, `{args}` becomes the words a viewer typed after the command, so a command can show a link a viewer typed; the [example](#example-a-viewer-link-top-right) below does that.
+On a reward, use `{input}` instead: it becomes the text the viewer typed with the redemption, and stays empty when the reward asks for none.
+
+| Source | What the bot accepts |
+| --- | --- |
+| An uploaded file | A picture or a video. Uploads are capped at 8 MB for a picture and 25 MB for a video, the same for every channel. |
+| A Klipy page link | Klipy is a GIF and clip site. A page like `https://klipy.com/gifs/NAME` (with or without `www.`) works; the bot reads the real file from the page, and that file must pass the same host and file-type rules. |
+| A direct file link | A file on `static.klipy.com`, `static2.klipy.com`, `media.tenor.com`, `c.tenor.com`, `media.giphy.com`, `media0.giphy.com` to `media4.giphy.com`, `i.giphy.com`, `cdn.7tv.app` or `static-cdn.jtvnw.net`. |
+
+A direct file link must end in `.mp4` or `.webm` for a video, or `.gif`, `.webp`, `.png`, `.jpg`, `.jpeg` or `.avif` for a picture.
+Every link must start with `https://`, be at most 2048 characters long, and carry no user name, password or custom port number.
+The list is short on purpose: a viewer's text can reach this field, and only these GIF and emote file hosts get through.
+
+If the clip on a Klipy page changes, the old one can still show for up to 12 hours.
+Tenor and Giphy page links are not read.
+Open the GIF on those sites and copy the link of the file itself.
+
+## Place and size
+
+**Position and size** shows a small picture of your stream at 1920 by 1080 with a box on it.
+The box is where the pop lands.
+
+- Drag the box to move it. It stays inside the picture and snaps to the edges when you come close.
+- Pull a corner or an edge to resize it. The box keeps its shape; hold **Shift** while you pull to change the shape.
+- Click the box and press an arrow key to move it one pixel, or hold **Shift** to move it ten.
+- **Reset** appears once a number is set and empties all four numbers.
+
+The four numbers sit under the picture, so you can type them as well.
+All of them are pixels of the browser source, counted from its top-left corner.
+
+| Field | What it does | Left empty |
+| --- | --- | --- |
+| **X position** | Distance from the left edge, 0 to 7680. | **Centered** across the source. |
+| **Y position** | Distance from the top edge, 0 to 7680. | **Centered** from top to bottom. |
+| **Width** | Width of the box, 16 to 7680. | **Widget default**, 480 unless you changed it. |
+| **Height** | Height of the box, 16 to 7680. | **Widget default**, 270 unless you changed it. |
+
+A number outside its range is moved to the nearest end of it.
+Dragging the box writes **X position** and **Y position**, so a dragged pop is no longer centered.
+
+## More options
+
+**More options** holds four fields that most steps can leave empty.
+
+| Field | Choices | Left empty |
+| --- | --- | --- |
+| **Fit** | **Whole picture** shows all of it inside the box. **Fill and crop** fills the box and cuts off the edges. **Stretch** fills the box and changes the shape. | The widget's own fit. |
+| **Animation** | **Pop**, **Fade**, **Slide up** or **None**. The pop enters with it and fades out when it leaves. | The widget's own animation. |
+| **Duration (ms)** | How long the pop stays, from 500 to 60000 milliseconds. A number above 0 but outside that range is moved to the nearest end. | 5000, which is 5 seconds. A 0 counts as empty. |
+| **Volume** | Sound of a video, from 0 to 100. | 0, which plays the video muted. |
+
+**Volume** only does something for a video; a picture or GIF has no sound.
+A video loops for as long as the pop stays, so **Duration (ms)** decides when it leaves, not the length of the clip.
+With **None** as the animation, the pop disappears at once instead of fading.
+
+## Change the widget's defaults
+
+The widget's own settings fill in whatever a step leaves empty.
+Open **Media Pop** on the **Overlays** page and change them under **Settings**, as [Set up overlays](/reference/overlays/set-up-overlays#change-the-settings) shows.
+
+| Setting | Default | What it decides |
+| --- | --- | --- |
+| **Width (px)** | 480 | The width of a pop whose step sets none, 16 to 7680. |
+| **Height (px)** | 270 | The height of a pop whose step sets none, 16 to 7680. |
+| **Fit** | **Contain (whole picture, no cropping)** | The fit of a step with no **Fit**. The other choices are **Cover (fill the box, crop the edges)** and **Stretch (fill the box, change the shape)**. |
+| **Animation** | **Pop (grows in)** | The animation of a step with no **Animation**. The other choices are **Fade**, **Slide up** and **None**. |
+
+The widget and the step name the same fits in different words: **Contain** is the step's **Whole picture**, and **Cover** is its **Fill and crop**.
+A change here reaches every step that leaves the field empty, and leaves alone every step that sets its own value.
+
+## What viewers see
+
+Several pops can be on screen at once, each in its own box, so two quick redemptions both show.
+A pop whose file cannot load leaves straight away instead of showing a broken picture.
+
+## Example: a viewer link, top right
+
+This makes a `!pop` command that shows the link a viewer types, in the top-right corner, for 8 seconds, with sound at 40.
+
+1. Open **Commands**, make a command named `pop`, and set its **Reaction** to **Actions**.
+2. Pick **Show media** under **Widgets**.
+3. In **Links**, write `{args}`.
+   `{args}` fills in with the words after the command, so `!pop https://klipy.com/gifs/NAME` shows that Klipy page.
+4. Set **X position** to 1400, **Y position** to 40, **Width** to 480 and **Height** to 270.
+   That puts a 480 by 270 box 40 pixels from the top and right edges of a 1920-wide source.
+5. Open **More options**, set **Duration (ms)** to 8000 and **Volume** to 40.
+6. Save the command.
+
+Now type `!pop` with a Klipy page link in your chat.
+The clip pops in at the top right, plays with sound if it is a video, and leaves after 8 seconds.
+A link that is not a Klipy page or a direct file link from the hosts listed above is refused, which is what keeps this command safe to open to viewers.
+A `!pop` with nothing after it leaves **Links** empty, so the step fails and nothing shows.
+
+## When a step refuses
+
+A refused step shows nothing on stream.
+The run fails with a message that says why, and you read it where [Pipelines](/reference/commands/pipelines#read-what-a-run-did) shows what a run did.
+On a reward, a failed run gives the viewer's points back, with or without **Auto accept**, as [Rewards](/reference/automation/rewards) explains.
+
+The bot checks the source first, then the widget.
+
+| Cause | The message says |
+| --- | --- |
+| No file and no link | "pick an uploaded file or add a link." |
+| The uploaded file is not in this channel | "that uploaded file was not found in this channel." |
+| The uploaded file is not a picture or a video, such as a sound | "'NAME' is a KIND file. Pick a picture or a video." |
+| The link breaks a link rule or is on another host | "that link is not allowed. Use an uploaded file, a Klipy page link, or a direct file link from Klipy, Tenor or Giphy." |
+| The Klipy page could not be read, or its file is not allowed | "the Klipy page could not be read. Paste the direct file link or upload the clip." |
+| The Media Pop widget is switched off | "the Media Pop widget is disabled." |
+| No browser source has Media Pop open | "no browser source has the Media Pop widget open, so nobody would see it. Add the Media Pop browser source in OBS." |
+| The channel has no Media Pop widget and it could not be added | "this channel has no Media Pop widget." |
+
+When several links are set, only the one picked for this run is checked, so a bad link fails only on the runs that pick it.
+To switch a turned-off widget back on, turn on its **Enabled** switch, as [Set up overlays](/reference/overlays/set-up-overlays#switch-an-overlay-on-or-off) shows.
+## Related pages
+
+- [Set up overlays](/reference/overlays/set-up-overlays#put-the-supplied-overlays-on-stream)
+- [Pipelines](/reference/commands/pipelines)
+- [Rewards](/reference/automation/rewards#choose-what-the-reward-does)

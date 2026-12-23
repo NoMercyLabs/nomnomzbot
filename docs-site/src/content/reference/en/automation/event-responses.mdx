@@ -1,0 +1,400 @@
+---
+title: Event responses
+description: Choose what the bot says or does for follows, subs, cheers, raids and other events, and reset a response to its default line.
+---
+
+**Event responses** in the sidebar has one entry for every event the bot can answer, such as a follow or a raid.
+Some entries start switched on and already have a response, so the bot can thank a new follower before you change anything.
+An entry can post a line, or run a [pipeline](/reference/commands/pipelines) that does several things in a row.
+You need the **Moderator** role or higher to change one.
+
+Switching an entry off only silences the bot.
+The follow or sub itself still happens, and an on-screen alert still shows, because alerts have their own setup in [Widgets and alerts](/reference/overlays/widgets-and-alerts).
+
+## Write a welcome for a new follower
+
+Your own line replaces all the default lines of that event, and you can go back to them later with **Reset to default**.
+
+1. Open **Event responses** and choose **New follower** in the **Events** list.
+2. Leave **Reaction** on **Text**.
+3. If the editor shows default lines, choose the pencil (**Edit this line**) button beside one of them.
+   Its text moves into the **Your line** box.
+4. Replace the text in **Your line** with `Thanks for following, {user}! Welcome to the stream.`
+5. Leave **Send the reply to** on **Twitch chat**.
+6. Choose **Save changes**.
+7. Look at the **Enabled** switch at the top of the editor.
+   If it is off, turn it on.
+   It saves at once.
+
+The next person who follows gets your line in chat, with their name in place of `{user}`.
+To see it sooner, [send a test](#test-the-saved-response).
+
+Each event fills in its own helpers: a raid has the number of viewers, and a follow does not.
+The info icon beside **Your line** lists the ones for the event you have open.
+
+## Test the saved response
+
+**Test** is at the top of the editor, and each row in the list has a play icon that does the same.
+It uses the saved response, so save your edits first.
+
+Nothing goes to your stream when you choose **Test**.
+A dialog opens with "Preview only. Nothing was sent.", any warning about the response, and the values of a **Sample event**.
+You are the viewer in the sample, and the other values are made up, such as 25 viewers for a raid.
+The preview does not show the finished line.
+
+To see and hear the real thing, choose **Send live**.
+Viewers see and hear it too.
+No real follow, sub or reward is created, but a pipeline runs every step for real.
+A step that gives or takes points changes your own points.
+
+1. Choose **Test**, then **Send live**.
+2. Read what will happen, and choose **Send live** again.
+3. Read the result.
+
+| Part of the result | What it shows |
+| --- | --- |
+| **Chat line** | The line the bot posted in chat. |
+| **Speech** | What was read aloud, or the reason it was refused. |
+| **Overlay alerts** | The alerts the response sent to your overlay. |
+| **Pipeline steps** | Each step with "ran" or "failed", and the reason under a failed step. |
+
+If the event runs a command, a single action, a random reply or a script, look in your chat or on your stream for the result.
+The dialog lists only text lines and pipelines.
+
+The dialog can also warn you:
+
+- The response is switched off. **Send live** then sends nothing.
+- There is no pipeline to run, because none is picked, or the one you picked is gone or switched off. **Send live** then sends nothing.
+- No overlay is open. An alert then has nowhere to show, but the chat line still goes out.
+
+## Change the raid or cheer response
+
+**Incoming raid** and **Cheer** start with a ready-made pipeline, so they open with **Reaction** on **Actions**.
+
+| Event | Pipeline | What it does |
+| --- | --- | --- |
+| **Incoming raid** | **Raid response** | Welcomes the raiders in chat, reads the welcome aloud and gives the raider a [shoutout](/reference/moderation/shoutouts). |
+| **Cheer** | **Cheer response** | Thanks the viewer in chat and reads the thank-you aloud. If the viewer wrote a message, it reads that aloud too. |
+
+With the right to edit pipelines, which a **Moderator** does not have by default, you can change the words and keep the rest.
+Choose **Open in the pipeline editor** and edit the steps.
+The chat line and the spoken line are separate steps, so change both.
+
+To post only a line in chat instead:
+
+1. Set **Reaction** to **Text**.
+2. Write your line in the empty **Your line** box, for example `Welcome in, raiders! Thanks for the raid, {user}!`
+3. Choose **Save changes**.
+
+The next raid gets that line in chat, without the speech and the shoutout.
+The pipeline still exists.
+To go back to it, set **Reaction** to **Actions**, pick **Raid response** or **Cheer response** again, and save.
+Don't use **Reset to default** for that, because [a reset gives these two events a plain line](#reset-a-raid-or-cheer-response).
+
+## Who can use this page
+
+A **Moderator**, **Lead moderator**, **Editor** or **Broadcaster** can open the page and change, test and reset event responses.
+
+The **Broadcaster** can also let a **VIP** open the page, in [Permissions](/reference/settings/permissions#set-the-lowest-role-for-an-action).
+A VIP then sees the list of events only, with no editor.
+
+## The list of events
+
+The **Events** list has one row for each event.
+You cannot add or delete a row.
+
+Each row shows the event name and where its reply comes from.
+
+| Row text | Meaning |
+| --- | --- |
+| **Platform default** | The event follows the default that comes with the bot. |
+| **Your own text** | The event has its own settings, usually because someone saved it or used its switch. |
+
+**Incoming raid** and **Cheer** show **Your own text** from the start, because they run their ready-made pipeline.
+
+A row also has an on/off switch and the play icon for a test.
+An event that is switched off shows an **Off** badge.
+
+**Search events** finds a row by name.
+**Sort by** puts the rows in order by **A to Z** or **Last edited**, and the button beside it turns the order around.
+On a phone, the editor takes the place of the list, and **Back to the list** returns you.
+
+<details>
+<summary>Every event and the initial defaults</summary>
+
+The list has 52 events.
+
+| Group | Events in the list |
+| --- | --- |
+| Follows and subs (7) | **New follower**, **New Twitch subscriber**, **Twitch resub message**, **Gifted Twitch subs**, **Anonymous gifted Twitch subs**, **Twitch gift sub received**, **Anonymous Twitch gift sub received** |
+| Cheers and raids (4) | **Cheer**, **Incoming raid**, **Outgoing raid**, **Raid starts** |
+| The stream (3) | **Stream goes live**, **Stream ends**, **Clip created** |
+| Moderation (4) | **Ban**, **Unban**, **Moderator added**, **Moderator removed** |
+| Polls, predictions and hype trains (7) | **Poll starts**, **Poll ends**, **Prediction starts**, **Prediction locks**, **Prediction ends**, **Hype train starts**, **Hype train ends** |
+| Ad breaks (3) | **Ad break coming**, **Ad break starts**, **Ad break ends** |
+| Channel-point rewards (5) | **Reward redeemed**, **Reward paused**, **Reward resumed**, **Reward enabled**, **Reward disabled** |
+| Viewers in chat (5) | **Engagement first time chatter**, **Engagement returning chatter**, **Engagement watch streak**, **Engagement session first message**, **Engagement modiversary** |
+| Supporters (5) | **Supporter tip**, **Supporter membership**, **Supporter merch**, **Supporter charity**, **Supporter any** |
+| Voice triggers (1) | **Voice trigger fired** |
+| OBS (5) | **OBS current program scene changed**, **OBS stream state changed**, **OBS record state changed**, **OBS replay buffer saved**, **OBS vendor** |
+| VTube Studio (3) | **VTube Studio model loaded**, **VTube Studio hotkey triggered**, **VTube Studio model clicked** |
+
+Some events need a little more explanation:
+
+- **Clip created** answers a new clip made while you are live. The bot looks for new clips once a minute, so the line can come up to a minute after Twitch lists the clip. `{clip.title}`, `{clip.creator}` and `{clip.url}` fill in its details.
+- **Voice trigger fired** answers one of the words you set on the **Voice triggers** page. `{voice.word}` is the word, and `{voice.count}` is how often it was counted.
+- **Engagement first time chatter** and **Engagement returning chatter** need a second switch, explained in [Greetings](/reference/settings/bot-basics-and-personality#greetings).
+- An anonymous gift uses the event with "Anonymous" in its name. One exception: when **Gifted Twitch subs** runs something under **Actions**, an anonymous gift of subs runs that instead.
+
+### Events that start on
+
+For a new channel, 19 of the 52 events are switched on.
+
+| Group | Events that start on |
+| --- | --- |
+| Follows and subs | All 7 |
+| Cheers and raids | **Cheer** and **Incoming raid** |
+| The stream | **Stream goes live** and **Clip created** |
+| Moderation | All 4 |
+| Polls | **Poll ends** |
+| Ad breaks | All 3 |
+
+Three of these events also speak from the start.
+**Twitch gift sub received** has **Read it aloud** on.
+**Incoming raid** and **Cheer** speak through a step in their pipeline, so you change that in the pipeline.
+
+**Raid starts** and **Outgoing raid** start off, and do nothing when you raid someone.
+Read [what their switch does](#the-switch-for-your-own-raids) before you turn one on.
+
+The person who runs the bot can change these defaults, so yours may differ.
+
+</details>
+
+## The default lines
+
+An event on its default lines posts one of a short list, picked at random.
+The same line never comes twice in a row.
+
+The lines follow your channel's tone, which you choose in [Reply voice](/reference/settings/bot-basics-and-personality#reply-voice).
+
+On a new install, the events that start on have default lines.
+**Incoming raid** and **Cheer** have them too, but run [their ready-made pipeline](#change-the-raid-or-cheer-response) instead.
+The events that start off have no default lines, so you write their line yourself.
+
+## Edit an event response
+
+1. Choose an event in the **Events** list.
+2. Under **Reaction**, choose what the bot does.
+
+   | **Reaction** | What the bot does |
+   | --- | --- |
+   | **Text** | Posts a line. |
+   | **Random reply** | Posts one line from a list you write. |
+   | **Code script** | Runs one of your scripts. |
+   | **Actions** | Runs a pipeline, a command or a single action. |
+
+3. Fill in the fields that appear.
+   The footer counts your changes, for example "2 unsaved changes".
+4. Choose **Save changes**.
+   The count leaves the footer, and the row in the list shows **Your own text**.
+
+**Discard** puts every field back as it was saved.
+If the bot refuses the change, the reason shows under the form and your edits stay.
+
+### Post a line in chat
+
+With **Text**, the part named **What the bot posts** shows either the default lines or the **Your line** box.
+The default lines show until you save a line of your own.
+An event without default lines opens with an empty box.
+
+To start from a default line, choose the pencil (**Edit this line**) button beside it.
+The editor warns you that your line replaces the default lines.
+To mix several lines of your own, use **Random reply** instead.
+
+**Your line** holds up to 500 characters.
+Type \{ in the box to pick one of the event's helpers.
+[Variables and templates](/reference/commands/variables-and-templates#choose-a-helper-that-works-where-the-reply-runs) explains what helpers can do.
+
+If a helper does not exist for this event, a note under the box says "Not a known helper here:".
+You can keep typing, but the bot refuses to save a helper that works only in commands.
+
+**Send the reply to** decides where the line goes.
+
+| Choice | Where the line goes |
+| --- | --- |
+| **Twitch chat** | Your chat. This is the default. |
+| **Chat overlay** | Only the chat overlay on your stream. |
+| **Both** | Your chat and the chat overlay. |
+| **Nowhere** | Nowhere. Your text stays saved. |
+
+With **Chat overlay** or **Both**, you can also set how the line looks on stream:
+
+- **HTML** lets the overlay show markup such as `<b>bold</b>`. The bot removes unsafe markup first.
+- **Highlight** colors the left edge and the background of the line.
+- **Size** is **Normal** or **Large**.
+- **Show time** is how long the line stays, up to 2:00. At 0:00, the overlay uses its own time.
+
+[Where a reply goes](/reference/commands/variables-and-templates#where-a-reply-goes) covers the finer points of **Both** and **HTML**.
+
+Some lines repeat what a viewer wrote, such as a resub message.
+While moderation holds that message, the bot leaves the viewer's words out of the chat line, the speech, the overlay and the pipeline.
+
+<details>
+<summary>When your line stays on the default lines</summary>
+
+If you save the first default line of the **Informative** tone without changing it, the bot does not count it as your own.
+It keeps picking from the default lines.
+Change a word to make it your only line.
+
+</details>
+
+### Read the line aloud
+
+With **Text**, turn on **Read it aloud** to have the line spoken on your stream.
+The bot speaks a line only after it was posted in chat, so nothing is spoken with **Chat overlay** or **Nowhere**.
+
+The bot's own words use the channel voice.
+Words a viewer wrote, such as a resub or cheer message, use that viewer's own voice.
+
+Your [text to speech settings](/reference/audio/text-to-speech#speaking-settings) still count.
+If text to speech is off, or a limit there stops the line, the line appears in chat only.
+
+### Run a command, a pipeline or an action
+
+To run something you already have:
+
+1. Under **Reaction**, choose **Actions**.
+2. Open the picker, which reads "Choose or create a pipeline".
+   It lists your commands, your pipelines and every single action, and it has a search box.
+3. Choose one.
+   For a single action, fill in the settings that open below the picker.
+4. Choose **Save changes**.
+
+To build something new without leaving the page, choose **Add actions instead** and pick the first action.
+The bot creates a pipeline named after the event, with that action as its first step.
+You then add the other steps right there and choose **Save changes**.
+**Use an existing pipeline or command** takes you back to the picker.
+You need the right to edit pipelines for this.
+
+The picker also has **Create a new pipeline**, which makes an empty one.
+Once a pipeline is picked, **Open in the pipeline editor** opens it in full.
+
+**Nothing** only empties the picker, so it takes back a choice you have not saved yet.
+A pipeline, command or action that is already saved keeps running, because picking **Nothing** leaves nothing to save.
+To stop it, [switch the event off](#switch-an-event-on-or-off), or set **Reaction** to **Text** and save.
+[Reset to default](#reset-an-event-to-its-default) stops it too.
+
+A pipeline or a command sends its own messages, so **Your line** and **Read it aloud** do not apply.
+[Pipelines](/reference/commands/pipelines#make-a-pipeline) shows how to build one.
+
+For the other two kinds of reaction:
+
+- With **Random reply**, choose **Edit replies** and write your first reply. Choose **Add a reply** for each new one, then **Use these replies**, then **Save changes**. The bot refuses to save an empty list.
+- With **Code script**, pick a script in **Script** and choose **Save changes**. The bot refuses to save without a script.
+
+## Switch an event on or off
+
+**Outgoing raid** can end your stream, so read [the switch for your own raids](#the-switch-for-your-own-raids) before you use that one or **Raid starts**.
+
+For any other event, use the switch on its row, or **Enabled** at the top of the editor.
+Both save at once.
+
+An event that has no line says nothing, even when it is on.
+Write a line for it first.
+
+Using the switch counts as a save, so the row changes from **Platform default** to **Your own text**.
+The default lines keep working.
+From then on, your switch decides whether the event is on, even if the platform default changes later.
+
+### The switch for your own raids
+
+**Raid starts** and **Outgoing raid** answer a raid you send to another channel.
+Save your own line or pick your own pipeline before you use their switch, unless you want the bot to close your stream for you.
+
+If you use the switch without either, the event stays silent at first.
+The next time the bot's server starts, it gives the event a ready-made pipeline and switches it on.
+That happens even if you had turned the switch off again.
+
+| Event | What its ready-made pipeline does |
+| --- | --- |
+| **Raid starts** | Shows the recap of your stream, switches OBS to your **Ending** scene and says in chat where you are heading. |
+| **Outgoing raid** | Stops the stream in OBS, pauses the music and announces the channel you raided, once the raid has gone through. |
+
+[What the bot does during a raid](/reference/community/stream-page#what-the-bot-does-during-a-raid) explains both.
+
+If you don't want that, choose **Reset to default**, and the event is off again.
+Once the event has its pipeline, you can also turn the switch off, and it stays off.
+
+## Reset an event to its default
+
+**Reset to default** is in the footer of every event that shows **Your own text**.
+A reset removes your line for good, so copy it first if you may want it back.
+It also puts **Enabled**, **Read it aloud** and **Send the reply to** back to their defaults, which the dialog does not mention.
+An event that starts off is therefore off again after the reset.
+A pipeline or command still exists afterward, but the event no longer runs it.
+
+1. Choose **Reset to default**.
+2. Read what you lose: your line, or the command, pipeline or action the event runs.
+3. Choose **Reset to default** in the dialog.
+   The row shows **Platform default** again.
+4. If you still want a response and the event is now off, write a line, save it and turn **Enabled** on.
+
+### Reset a raid or cheer response
+
+For **Incoming raid** and **Cheer**, a reset does not bring back the ready-made pipeline straight away.
+The event posts one of its default lines in chat, with no speech and no shoutout.
+
+The next time the bot's server starts, it makes a new ready-made pipeline and the event runs that.
+To have the pipeline back at once, set **Reaction** to **Actions**, pick **Raid response** or **Cheer response**, and save.
+To keep a plain line, write your own in **Your line** and save it.
+
+## Alerts on your stream
+
+An alert widget listens for the same events on its own.
+It can show an alert beside the bot's line, or without one.
+[Set up the supplied alerts](/reference/overlays/widgets-and-alerts#set-up-the-supplied-alerts) shows how to add them.
+
+## Troubleshooting
+
+::Troubleshooting
+
+**The bot says nothing for an event.**
+Choose **Test** first: its warning tells you when the event is off or has no pipeline to run.
+Then check these:
+
+1. The event has a line. An event without default lines needs one in **Your line**.
+2. **Send the reply to** is not on **Nowhere**, or on **Chat overlay** while you look in chat.
+3. With **Actions**, something is picked, and that pipeline or command is switched on.
+
+**The line is in chat, but nothing is spoken.**
+Check that **Read it aloud** is on, and that [text to speech](/reference/audio/text-to-speech#speaking-settings) is on and does not limit the line.
+
+**A raid or cheer is spoken, but I never turned on Read it aloud.**
+The ready-made pipeline of that event does the speaking.
+[Change the raid or cheer response](#change-the-raid-or-cheer-response) to stop it.
+
+**My raid or cheer response changed by itself after a reset.**
+The bot's server restarted and gave the event its ready-made pipeline again.
+[Save your own line or pick a pipeline](#reset-a-raid-or-cheer-response) to keep your choice.
+
+**My stream stopped in OBS after I raided someone.**
+**Outgoing raid** is on and runs its ready-made pipeline.
+Turn its switch off, or [read how it came on](#the-switch-for-your-own-raids).
+
+**The bot posts other lines than the one I saved.**
+Your line is the same as the first default line, so the bot still picks from the default lines.
+Change a word and save it again.
+
+**A greeting never comes.**
+The two greeting events need a switch on another page as well, explained in [Greetings](/reference/settings/bot-basics-and-personality#greetings).
+
+::
+
+## Related pages
+
+- [Create a command](/reference/commands/create-a-command)
+- [Variables and templates](/reference/commands/variables-and-templates)
+- [Pipelines](/reference/commands/pipelines)
+- [Widgets and alerts](/reference/overlays/widgets-and-alerts)
+- [Text to speech](/reference/audio/text-to-speech)
+- [Bot basics and personality](/reference/settings/bot-basics-and-personality)

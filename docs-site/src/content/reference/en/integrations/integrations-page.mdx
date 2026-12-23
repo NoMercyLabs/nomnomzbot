@@ -1,0 +1,277 @@
+---
+title: Integrations page
+description: See the services your channel uses, then connect, reconnect or disconnect one, or take back all access at once.
+---
+
+**Integrations** shows which outside services are connected to your channel, and which account or Discord server each one uses.
+When Spotify no longer accepts the bot's sign-in, for example, its row says **Sign in again**, and **Reconnect** on that row fixes it.
+
+Choose **Settings** in the sidebar, then **Integrations** in the **Connections** group.
+The list there is called **Connected services**:
+
+| Service | What it does for your channel | Setup |
+| --- | --- | --- |
+| **Twitch** | Chat, alerts, channel points and moderation. | [Twitch](#twitch) |
+| **Custom Bot** | The bot chats from your own bot account. | [White-label bot](/reference/settings/white-label-bot) |
+| **Spotify** | Plays song requests and shows what is playing. | [Spotify](/reference/integrations/spotify) |
+| **Discord** | Posts notifications to your Discord server. | [Discord](/reference/integrations/discord) |
+| **YouTube** | Works with your YouTube channel and live chat. | [YouTube](/reference/integrations/youtube) |
+| **OBS** | Switches scenes and controls sources. | [OBS](/reference/integrations/obs) |
+
+Kick and a few others [connect somewhere else](#services-that-are-not-in-the-list).
+
+## Who can use this page
+
+| What | Who may do it |
+| --- | --- |
+| Open the page, see the rows and grant missing Twitch permissions | A **Moderator** and up |
+| Connect or reconnect Twitch, Spotify, Discord or YouTube, enter the Spotify app, and disconnect a service | An **Editor** and up |
+| Link OBS, connect your own bot account, and take back all access | The **Broadcaster** |
+
+The roles are explained on [Permissions](/reference/settings/permissions).
+
+## Read a row
+
+Services you have connected are under **In use**, and the rest are under **You can add**.
+Each row shows the service's name, a badge, and one line of text.
+On a connected service, that line is the account it uses, and for Discord it is the name of the linked server.
+On the others, it says what the service does.
+
+| Badge | What it means | What to do |
+| --- | --- | --- |
+| **Connected** | The service is linked to your channel. | Nothing, while it works. |
+| **Not connected** | The service is not linked. | Choose **Connect**. |
+| **Sign in again** | Spotify no longer accepts the saved sign-in. | Choose **Reconnect**. |
+
+The YouTube row can also say **Reconnect to also allow**, followed by the permissions you have not given yet.
+These are **See your channel members** and **See your YouTube analytics**.
+[YouTube](/reference/integrations/youtube#allow-the-member-list-and-the-analytics) says what each one unlocks.
+
+## Connect a service
+
+These steps are for Spotify, Discord and YouTube.
+
+1. Find the row under **You can add** and choose **Connect**.
+   Spotify [asks for your app first](#services-that-ask-for-details-first).
+2. A window opens on the service's own page.
+   Sign in and accept the permissions.
+   You type your password on the service's page, so the bot never sees it.
+3. The window closes, and the row moves to **In use** with the badge **Connected**.
+
+### Reconnect or add a permission
+
+On a connected service, the button reads **Reconnect**.
+Use it when the badge says **Sign in again**, or when the row says **Reconnect to also allow**.
+The steps are the same as for connecting, so Spotify shows the dialog for your app first.
+The badge reads **Connected** when you are done.
+
+**Reconnect** asks for everything the row offers in one go.
+On Google's page you can untick a permission you do not want to add.
+What you already allowed stays allowed.
+
+### Services that ask for details first
+
+Spotify needs an app of your own before you sign in.
+**Connect** first opens a dialog titled **Connect Spotify**, or **Reconnect Spotify** on a connected row.
+
+1. Follow the numbered steps in the dialog to make the app.
+   **Open this page** takes you to Spotify's developer page, and a copy button copies the address you need there.
+2. Paste the **Client ID** and the **Client secret** of the app.
+3. Choose **Continue to Spotify**.
+   On a first setup, the button works once both fields are filled in.
+
+If you saved an app before, its **Client ID** is already there and the steps are folded.
+**Show the setup steps** opens them, and **Hide the setup steps** folds them again.
+The secret field then says "Saved. Type a new one to replace it."
+To keep using the same app, leave both fields as they are and continue.
+[Spotify](/reference/integrations/spotify) goes through the app in full.
+
+### Twitch
+
+Twitch is already connected, because you signed in with it.
+Its button opens a dialog titled **Reconnect Twitch**, or **Connect Twitch** after you disconnected it.
+
+1. Choose **Continue to Twitch**.
+2. Choose **Open Twitch**, and sign in as the channel owner.
+3. If Twitch asks for a code, enter the one in the dialog.
+   **Copy code** copies it.
+4. Select **Authorize** on Twitch.
+   The dialog changes by itself to **Twitch is connected**.
+5. Choose **Done**.
+
+**Cancel** stops before you approve.
+
+### Missing Twitch permissions
+
+Some features need a Twitch permission you have not given yet.
+A notice at the top of the page then counts them, for example "1 more Twitch permission to grant".
+Granting them does not change what you already allowed.
+
+1. Choose **Grant permissions**.
+   The dialog **Give the bot more Twitch permissions** says what the bot can do with them.
+   **Show the Twitch permission names** shows the exact names.
+2. Continue as in the [Twitch steps](#twitch), signed in as the channel owner.
+   The dialog ends with **Permissions granted**.
+
+### OBS and your own bot
+
+**Connect** on the **OBS** row opens the OBS page, where the broadcaster [links OBS](/reference/integrations/obs#link-obs).
+The line at the top of that page reads **Connected** once OBS answers.
+
+The button on the **Custom Bot** row opens the **White-label bot** page.
+There you [connect your own bot](/reference/settings/white-label-bot#connect-your-own-bot).
+
+## Disconnect a service
+
+You cannot disconnect your only streaming platform, so connect another one first.
+
+Disconnecting **Twitch** makes the bot leave your Twitch chat.
+Alerts, channel points and moderation on Twitch stop until you connect it again, but you can still sign in with Twitch.
+
+Disconnecting **Discord** unlinks every Discord server of your channel.
+
+1. Choose **Disconnect** on the row.
+   A dialog asks if you want to disconnect the service.
+2. Read what stops working.
+   The dialog counts what uses the service now, such as pipeline steps for Spotify or channel-point rewards for Twitch.
+3. Choose **Disconnect**, or **Cancel** to keep the service.
+
+A message says the service is disconnected, and the row moves to **You can add**.
+You can connect it again at any time.
+
+## Take back all access
+
+**Take back all access** removes the bot's saved sign-ins and your Discord server links in one go.
+Use it when you think someone else got into your accounts, or when you stop using the bot.
+
+It also reaches things you may not expect:
+
+- Twitch is disconnected too, even when it is your only streaming platform, so the bot stops working in your Twitch chat.
+- Kick is disconnected.
+- Patreon, Shopify and Treatstream lose their sign-in, and the dashboard has no button to sign in to them again.
+- Every key of a [Stream Deck or other API device](/reference/integrations/stream-deck-and-api-devices) stops working.
+  A revoked key cannot come back, so each device needs a new one.
+
+There is no undo: to get any other service back, you sign in to it again.
+
+It does not reach everything.
+OBS and VTube Studio stay linked.
+New pledges from Patreon and orders from Shopify can still arrive, even without the sign-in.
+Treatstream tips can still arrive until the bot's open connection to Treatstream drops.
+Supporter sources you set up with a key or token, such as StreamElements, keep working, and so do your webhooks and event feeds.
+Spotify still lists the app as allowed, and the **Custom Bot** row can still read **Connected**.
+If you use any of these, [finish by hand](#finish-by-hand) after the steps.
+
+1. Choose **Take back all access** at the bottom of the list.
+2. Choose **Take back all access** in the dialog.
+   The message "All access is taken back." appears.
+
+### Finish by hand
+
+- **OBS**: on the **OBS** page, choose **Edit connection**, turn off **Link to OBS** and choose **Save connection**.
+- **VTube Studio**: on the **Connection** tab of the [VTube Studio page](/reference/integrations/vtube-studio), turn off **Link to VTube Studio** and choose **Save**.
+- **Patreon, Shopify and Treatstream**: on **Supporter sources**, choose **Manage** on the row, turn off **Receive events** and choose **Save**.
+  The bot then ignores what the service sends.
+  Remove the app in the settings of the service too, because the bot cannot remove it there.
+- **Supporter sources with a key or token**: on **Supporter sources**, choose **Remove** on the row, then **Remove connection**.
+  Then reset the key at the service itself, because removing the source does not cancel it.
+  For Buy Me a Coffee, Fourthwall or Ko-fi, [pause the source](/reference/integrations/supporter-sources#pause-change-or-remove-a-source) instead if you want to use it again, because you cannot set it up a second time on this channel.
+- **Webhooks and event feeds**: switch off or delete the ones you no longer trust, as [Webhooks and event feeds](/reference/integrations/webhooks-and-event-feeds) shows.
+- **Spotify**: [remove the app in your Spotify account](/reference/integrations/spotify#disconnect-spotify), because the bot cannot remove it there.
+- **Custom Bot**: its sign-in is gone, so [go back to the shared bot](/reference/settings/white-label-bot#go-back-to-the-shared-bot) to disconnect the row.
+
+## Sort the list
+
+**Sort by** has two choices: **A to Z** and **Kind**, which puts services of the same kind together.
+The arrow button beside it turns the order around.
+Sorting works inside each group, so connected services stay on top.
+Your browser remembers the choice.
+
+## Services that are not in the list
+
+- Kick connects on **Home** or **Stream**, as [Connect platforms](/reference/getting-started/connect-platforms) shows.
+- Tips, memberships and merch come in through [supporter sources](/reference/integrations/supporter-sources).
+- VTube Studio has [its own page](/reference/integrations/vtube-studio).
+
+## Troubleshooting
+
+::Troubleshooting
+
+**"The services could not be loaded."**
+Choose **Try again**.
+
+**"No services are available for this channel."**
+The bot sent back an empty list.
+Reload the page.
+
+**There is no Connect or Reconnect button.**
+Your role may not connect services.
+Ask the broadcaster or an Editor.
+
+**A service says Connected, but something does not work.**
+Choose **Reconnect** first, because the saved sign-in can have stopped working.
+Twitch keeps reading **Connected** when that happens.
+If reconnecting does not help, the service may refuse that one action, as Spotify does without Premium.
+
+**The OBS page has no button to link OBS.**
+Everyone sees **Connect** on the OBS row, but only the broadcaster can link OBS.
+Ask the broadcaster to do it.
+
+**The OBS row says Not connected while OBS works.**
+That row always says **Not connected**.
+The [OBS page](/reference/integrations/obs#read-the-health-of-the-link) shows the real state.
+
+**The Discord row names only one of your servers.**
+With several linked servers, the row shows the one you linked last.
+The others are still linked.
+
+**The badge says "Sign in again (the saved login is unreadable)".**
+The bot cannot read the Spotify sign-in it saved.
+Choose **Reconnect** and sign in again.
+
+**The browser that opens Twitch is signed in to another account.**
+Copy the link with the button beside **Open Twitch**, and open it in another browser.
+
+**No new window opens when you connect.**
+Your browser blocked it, so the dashboard tab itself goes to the service.
+Sign in there.
+
+**The disconnect dialog says "at least" before a number.**
+The bot could not count everything, so more can stop working than the number says.
+
+**Disconnect is grayed out.**
+One streaming platform always stays connected.
+The row says "This is your only streaming platform. Connect another one before you disconnect it."
+
+**A message says "Access is removed here, but it could not be taken back at" and names a service.**
+The bot has thrown away its own sign-in, but the service still lists the app as allowed.
+Open the settings of each named service and remove the app there.
+
+**Patreon, Shopify or Treatstream still lists the app after you took back all access.**
+The bot cannot remove the app there.
+Remove it yourself in the settings of that service.
+
+**A message starts with "The connect did not work:".**
+The service did not finish the sign-in, and the message gives the reason.
+Start again with the button on the row.
+
+**A red line shows under the list.**
+The bot could not start or finish what you chose, and the line gives the reason.
+The service stays as its row shows it.
+
+**YouTube says Not connected, but you connected it before.**
+Google no longer accepts the saved sign-in, or someone disconnected it.
+Choose **Connect** and sign in again.
+
+**"The code ran out before it was used."**
+The Twitch code was not approved in time.
+Choose **Try again** in the dialog for a new code.
+
+::
+
+## Related pages
+
+- [Connect platforms](/reference/getting-started/connect-platforms)
+- [Webhooks and event feeds](/reference/integrations/webhooks-and-event-feeds)
+- [Stream Deck and API devices](/reference/integrations/stream-deck-and-api-devices)
+- [Song requests](/reference/music/song-requests)

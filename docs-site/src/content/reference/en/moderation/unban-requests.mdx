@@ -1,0 +1,94 @@
+---
+title: Unban requests
+description: Read the unban requests banned viewers send through Twitch, and approve or deny each one from the dashboard.
+---
+
+When a banned viewer asks Twitch to be unbanned, the request shows up on **Unban requests** in the **Moderation** group of the sidebar.
+It waits there until you approve it, which lifts the ban, or deny it, which keeps the ban in place.
+
+## What must be connected first
+
+The page reads and answers requests with your own Twitch account.
+On Twitch, you must be a moderator of the channel, or the broadcaster.
+Your sign-in also needs two Twitch permissions for unban requests.
+
+As a moderator, you get both when you sign in with **Continue as moderator**.
+If you signed in another way, sign out, choose **Continue as moderator** on the [sign-in page](/reference/getting-started/sign-in) and approve on Twitch.
+
+As the streamer, your first sign-in does not ask for these permissions, so you grant them once:
+
+1. Open **Settings** and go to **Integrations**.
+2. At the top of that page, a notice counts every Twitch permission the channel still lacks, not only these two.
+   Choose **Grant permissions** in it; the dialog that opens names them.
+3. Approve on Twitch.
+
+[Missing Twitch permissions](/reference/integrations/integrations-page#missing-twitch-permissions) walks through granting them.
+
+## Who can answer
+
+Besides moderating on Twitch, as the section above asks, your role in NomNomzBot decides whether you may only read requests or also answer them.
+
+By default the NomNomzBot role **Moderator** can open the page and read the requests, but not answer them.
+The roles **Lead moderator**, **Editor** and **Broadcaster** can also approve and deny them.
+If your role may only read, you see each request without the **Approve** and **Deny** buttons.
+On [Permissions](/reference/settings/permissions), the streamer can make these stricter, so a higher role is needed.
+The streamer cannot open them to a lower role.
+
+On a channel whose streamer has not set up NomNomzBot, you can still moderate, and every Twitch moderator may approve and deny, as Twitch allows.
+
+## Read a request
+
+Open **Unban requests**.
+Each waiting request is one row in the **Unban requests** panel.
+Under the person's name is the message they wrote to Twitch and how long ago they sent it, for example "I was joking, sorry · 2 hours ago".
+
+## Deny a request
+
+Choose **Deny** on the request's row.
+Once Twitch confirms, the request leaves the list, and the person stays banned.
+
+The dashboard asks nothing more and sends no reason with the answer.
+If you want to tell the person why, do that outside the dashboard.
+
+## Approve a request
+
+Approving lifts the ban on Twitch, and the dashboard cannot take it back, so it asks once more inside the row.
+
+1. Choose **Approve** on the request's row.
+   The button changes to **Yes, unban**.
+2. Choose **Yes, unban**.
+   Twitch lifts the ban, the request leaves the list, and the person can chat again.
+
+Once every request is answered, the panel shows "No unban request is waiting."
+
+## Answer several requests in a row
+
+Only one row asks **Yes, unban** at a time.
+Choosing **Approve** on another row moves that question there, and choosing **Deny** on any row clears it.
+
+## Take an approval back
+
+If you change your mind after approving, ban the person again, as [Ban and unban](/reference/community/people#ban-and-unban) shows.
+Everyone who is still banned is listed on [Banned people](/reference/moderation/bans-and-blocked-terms).
+
+## Troubleshooting
+
+::Troubleshooting
+
+**The panel says "The unban requests could not be loaded."**
+The panel shows this for any failed read.
+One cause is that your Twitch sign-in lacks the two permissions.
+Grant them as described in [What must be connected first](#what-must-be-connected-first), then choose **Try again** in the panel.
+It also shows when your account has no linked Twitch sign-in, or when Twitch refuses the read, for example because you are not a moderator of the channel.
+
+**A message says the request from someone "could not be settled".**
+The panel shows this for any failed answer, and the request and the ban stay as they were.
+NomNomzBot refuses the answer when your role may not answer requests, as [Who can answer](#who-can-answer) shows.
+Twitch refuses it when your sign-in lacks the two permissions or you are not a moderator of the channel.
+It also shows when the dashboard cannot reach NomNomzBot.
+Check your role, your Twitch permissions and your moderator status, then answer the request again.
+
+**The Approve and Deny buttons are grayed out.**
+An answer is still on its way to Twitch, and the buttons come back when Twitch has answered.
+
+::

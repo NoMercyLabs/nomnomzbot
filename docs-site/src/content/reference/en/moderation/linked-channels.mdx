@@ -1,0 +1,208 @@
+---
+title: Linked channels
+description: Choose what this channel accepts from other trusted NomNomzBot servers, and whether mass bans and network blocks reach it.
+---
+
+You choose which moderation decisions from outside your channel also act on it, on the **Federation** settings page.
+You find it in **Settings**, in the **Connections** group.
+
+Everything there is off until you turn it on.
+Each card is its own choice, so turning on one leaves the others off.
+
+| Card | What it decides |
+| --- | --- |
+| **Sharing with other bots** | What this channel accepts from other trusted NomNomzBot servers. |
+| **Network blocks** | Whether an account that an admin of your NomNomzBot server blocks is also banned in this channel. |
+| **Moderator mass bans** | Whether a mass ban from one of your moderators also restricts its accounts in this channel. |
+
+## Who can use this page
+
+| Who | What they may do |
+| --- | --- |
+| A **Lead moderator** | Open the page, and change the **Accept** and **Share** switches. |
+| An **Editor** | All of the above. |
+| The **Broadcaster** | All of the above, and see and change the **Network blocks** and **Moderator mass bans** switches. |
+
+A **Moderator** cannot open the page.
+A lead moderator or an editor does not see the **Network blocks** and **Moderator mass bans** cards.
+
+## Accept a kind of data
+
+The **Shared chat bans** row on the **Sharing with other bots** card lets bans from other NomNomzBot servers reach your channel.
+Only servers that an admin of your NomNomzBot server trusts can send you bans.
+The dashboard does not show you which servers those are.
+Ask that admin which ones they trust, and name any other server whose bans you want.
+
+An incoming ban is applied at once, and nobody is asked to approve it.
+You cannot review these bans one by one: while **Accept** is off, they do not reach your channel and the dashboard does not list them.
+So turn it on only if you trust those servers to ban for you.
+
+Leave **Share** off, because the bot does not send your channel's data to other servers.
+You can leave the other rows off too: bans are the only kind of data your channel can receive.
+
+1. Open the **Federation** settings page.
+2. Find the **Shared chat bans** row.
+3. Turn on **Accept**.
+   The choice is saved at once and holds for every trusted server.
+
+From then on, a ban from a trusted server is placed in your channel, and the account shows up on [**Banned people**](/reference/moderation/bans-and-blocked-terms#see-who-is-banned).
+
+### Stop accepting shared bans
+
+Turn **Accept** off on the same row.
+This stops later bans only.
+A ban already placed stays until a moderator unbans the account by hand.
+
+## Network blocks
+
+An admin of your NomNomzBot server can block a known bad actor for the whole network.
+The block bans that account only in channels that turned this on.
+
+| Label | Default | When on |
+| --- | --- | --- |
+| **Ban blocked actors here** (switch **Ban here**) | Off | A network block also bans its blocked actor in this channel. |
+
+If the bot already knows the account in your channel when the admin applies the block, the ban is placed at once.
+Otherwise the ban comes when the blocked account first chats in your channel.
+The same goes for a block that was already there when you turned the switch on.
+
+Turning **Ban here** off stops later bans only, so an account that a block already banned stays banned.
+When the admin lifts the block, the bot also removes the bans that the block placed, including the one in your channel.
+
+## Moderator mass bans
+
+A moderator can act on a list of accounts in many channels they moderate at once.
+The accounts are banned only in the moderator's own channel.
+In every other channel that takes part, they are restricted: Twitch hides their messages from chat until a moderator acts.
+
+| Label | Default | When on |
+| --- | --- | --- |
+| **Accept moderator mass bans** (switch **Accept**) | Off | A mass ban from one of your Twitch moderators also restricts its accounts in this channel. |
+
+While your channel is live, a mass ban from another channel is held, and the bot asks for a decision in your chat.
+While you are offline, it starts at once, and the bot says in your chat who started it.
+It also starts at once when a [lockdown](/reference/moderation/spam-defense#raid-lockdown) is on in your channel, even while you are live.
+
+Turning **Accept** off does not stop a mass ban that is already held; decline that one in chat.
+Accounts already restricted stay restricted until a moderator lifts it, for example with [**Clear flag**](/reference/community/people#ask-twitch-to-watch-someone) on the person's page.
+
+### Approve or decline a held mass ban
+
+The broadcaster, a lead moderator or an editor answers the notice in chat.
+
+| Command | What it does |
+| --- | --- |
+| `!allow massban` | Restricts the accounts of every held mass ban now. |
+| `!disallow massban` | Stops every held mass ban. |
+
+When no one answers, the accounts are restricted when the stream ends.
+Both commands are listed in [Built-in commands](/reference/commands/built-in-commands).
+
+### When a moderator adds your channel
+
+A mass ban can reach your channel while **Accept** is off.
+That happens when one of your Twitch moderators added your channel to their own mass ban list, with a note of where your permission came from.
+Ask that moderator to take your channel off the list if you did not agree to it.
+
+## Troubleshooting
+
+::Troubleshooting
+
+**The Action required inbox shows "A shared ban was not applied".**
+The message names the account and the reason.
+When Twitch refused the ban, ban the account by hand if needed.
+The bot places a shared ban with the streamer's own Twitch connection, so making the bot a moderator does not fix this, even if the message asks for it.
+If the [Integrations page](/reference/integrations/integrations-page#missing-twitch-permissions) shows missing Twitch permissions, choose **Grant permissions** there.
+
+When the message says you do not trust the other channel, or that it is not in your shared chat, the ban came from a channel on your own NomNomzBot server.
+The switches on the **Federation** page do not change that.
+[Shared bans between channels on the same server](#shared-bans-between-channels-on-the-same-server) says what both channels need.
+
+::
+
+::Troubleshooting
+
+**Shared bans still arrive after you turned Accept off.**
+A choice for one server can still let that server's bans in.
+Look for the **Choices for one bot** card and [turn that choice off](#turn-off-a-choice-for-one-bot).
+
+::
+
+::Troubleshooting
+
+**An account is still banned after an admin lifted its network block.**
+Either the ban did not come from the block, or the bot could not remove it.
+If a moderator banned the account separately, unban it by hand.
+Otherwise, ask the admin to lift the block again, which retries the channels that failed.
+
+::
+
+::Troubleshooting
+
+**A mass ban restricted nobody in your channel.**
+The bot restricts accounts with the moderator's own Twitch connection.
+If that moderator has not given the bot the Twitch permission to restrict accounts, the mass ban stops and the bot tells the moderator.
+Your channel is also skipped when every account on the list is already banned there, or when the moderator left your channel out.
+
+::
+
+::Troubleshooting
+
+**A mass ban waits in a channel whose streamer does not use NomNomzBot.**
+A moderator can add such a channel to their own list, but the bot cannot ask for a decision in that streamer's chat.
+While that streamer is live, the mass ban waits until their stream ends.
+
+::
+
+::Troubleshooting
+
+**The page shows "The sharing choices could not be loaded."**
+The bot did not answer.
+Choose **Try again** on the **Sharing with other bots** card.
+
+::
+
+::Troubleshooting
+
+**The Network blocks and Moderator mass bans cards are missing.**
+Only the broadcaster sees these two cards.
+Ask the broadcaster to make the choice.
+
+::
+
+## Turn off a choice for one bot
+
+The **Choices for one bot** card is hidden unless your channel has such a choice.
+It appears when someone used a separate tool, outside the dashboard, to make a choice for your channel about one other server.
+You can only turn such a choice off here.
+Each row shows the kind of data, whether the choice is to accept, share or both, and the id of that server.
+
+1. Find the row.
+2. Choose **Turn this choice off** (the trash icon).
+   The row goes away.
+
+That server's bans still arrive while **Accept** is on in the **Shared chat bans** row, because that switch covers every trusted server.
+Turn it off too if you want them to stop.
+
+## Shared bans between channels on the same server
+
+Channels on your own NomNomzBot server can copy each other's bans while they are live together in the same Twitch shared chat.
+This is off by default and separate from the **Shared chat bans** row, which is about other servers.
+The dashboard has no screen for it, so a lead moderator, an editor or the broadcaster sets it up with a separate tool that works with the bot.
+
+The channel that places the ban must share its bans.
+The channel that receives it must accept them.
+It also keeps a list of the channels it trusts, and the channel that placed the ban must be on that list.
+
+## Other actions a moderator can start
+
+A channel that takes part in [moderator mass bans](#moderator-mass-bans), with the switch or through a moderator's list, also allows two other actions.
+The dashboard has no screen for them, so a moderator needs a separate tool that works with the bot.
+
+- A lead moderator or above can ban one account in their own channel and restrict it in other channels. Your channel is skipped while you are live, unless a lockdown is on.
+- A moderator can add or remove a blocked term in several channels. This does not wait for your stream to end.
+
+## Related pages
+
+- [Bans and blocked terms](/reference/moderation/bans-and-blocked-terms) shows who is banned in your channel.
+- [Trust and escalation](/reference/moderation/trust-and-escalation) sets the warn, timeout and ban steps for chatters.

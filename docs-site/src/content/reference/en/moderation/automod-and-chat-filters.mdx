@@ -1,0 +1,383 @@
+---
+title: AutoMod and chat filters
+description: Set the four AutoMod filters and the Twitch AutoMod levels, and make, try, switch off and remove your own chat filters.
+---
+
+Filters are in the **Moderation** group of the sidebar.
+
+**AutoMod filters** has ready-made switches for links, capitals, banned phrases and emote spam.
+These always delete the message.
+The same page holds the levels for Twitch's own AutoMod, which stops a message before chat sees it.
+
+**Chat filters** is where you make your own rule and pick what the bot does about a match.
+You can try a chat filter on a sample message before you create it, so start there if you want to test a phrase first.
+
+## Who can use these pages
+
+These are the default channel roles; the broadcaster can adjust action access on [Permissions](/reference/settings/permissions).
+
+| Who | What they may do |
+| --- | --- |
+| A **Moderator** | Open both pages and see the settings. |
+| A **Lead moderator** | Change the four AutoMod filters, and make, change and remove chat filters. |
+| The **Broadcaster** | All of the above, and change the Twitch AutoMod levels. |
+
+## Set the AutoMod filters
+
+All four switches start off.
+A filter you switch on deletes matching messages as soon as you save, and this page has no test.
+The bot never filters the broadcaster or moderators, so your own messages do not show whether a filter works.
+
+1. Open **AutoMod filters** in the sidebar.
+2. Switch on the filter you want, and fill in its field.
+3. Choose **Save** at the top of the page.
+   The page shows "AutoMod saved."
+
+| Panel | Switch | Field | What it does |
+| --- | --- | --- | --- |
+| **Links** | **Delete links** | **Allowed domains** | Deletes a message that holds a link. A link on the allowed list passes. |
+| **Capital letters** | **Delete shouting** | **Capital letters, percent**: from 1 to 100, and 70 to start with | Deletes a message with this share of capitals or more. |
+| **Banned phrases** | **Delete banned phrases** | **Banned phrases** | Deletes a message that holds one of these phrases, in any letter case. |
+| **Emote spam** | **Delete emote spam** | **Most emotes in a message**: from 1 to 50, and 10 to start with | Deletes a message with more emotes than this. Works on Twitch and Kick, not on YouTube. |
+
+**Allowed domains** and **Banned phrases** take one entry per line.
+
+Type an allowed domain as `example.com`, without `https://` and without anything after the name.
+The page saves a full address without a warning, but that address never matches, so the bot keeps deleting the links you meant to allow.
+
+A banned phrase matches anywhere in the message, even inside a longer word.
+Keep very short phrases off the list.
+
+## Set the Twitch AutoMod levels
+
+The **Twitch AutoMod** panel sits under the four filters.
+Twitch's own AutoMod holds messages before they appear in chat, giving moderators a chance to approve or deny them in the [review queue](/reference/moderation/overview).
+The bot's four filters delete messages after they arrive, and those messages cannot be brought back.
+
+1. In the **Twitch AutoMod** panel, pick a level for each category.
+   The choices run from **Off** through **Level 1, lightest**, **Level 2** and **Level 3** to **Level 4, strictest**.
+2. Choose **Save Twitch levels**, because **Save** at the top of the page does not save these levels.
+   The page shows "Twitch AutoMod saved."
+
+The categories are:
+
+- **Aggression**
+- **Bullying**
+- **Disability**
+- **Misogyny**
+- **Race, ethnicity or religion**
+- **Sex-based terms**
+- **Sexuality, sex or gender**
+- **Swearing**
+
+## Make a chat filter
+
+A new filter acts on chat as soon as you create it, live or offline, unless you switch off **Filter is on** first.
+The broadcaster must have finished onboarding, or the bot does not check chat against your filters at all.
+
+Start with a phrase, and keep the filter off until you have tested it.
+
+1. Open **Chat filters** in the sidebar and choose **New filter**.
+2. Switch off **Filter is on** at the top of the dialog.
+   The filter then leaves chat alone until you switch it on.
+3. Type a name in **Name**.
+4. Leave **What it checks** on **Blocked terms**, and type your phrase in **Blocked terms, one per line**.
+5. Leave **When a message matches** on **Delete the message**, or pick another action from [What a filter does](#what-a-filter-does).
+   Leave the other fields alone for now.
+6. In the **Try it** panel, type a message with the phrase in **A sample chat message** and choose **Try message**.
+   The panel shows "This message would match."
+7. Replace it with an ordinary message that should stay in chat, and choose **Try message** again.
+   The panel shows "This message would not match."
+8. Choose **Create filter**.
+   The new filter is in the list, switched off.
+9. Turn on the switch on the filter's row.
+   When a viewer now types the phrase, the bot deletes the message, or takes the action you picked.
+
+To see it work in chat, type the phrase from an ordinary viewer account, because the bot never filters you or your moderators.
+
+### Check a pattern or links instead
+
+**What it checks** has two more choices.
+
+**Pattern (regex)** matches a regular expression, a short code that describes text.
+You type it in **Pattern**.
+
+**Links** catches every link except those to the sites in **Allowed domains, one per line**.
+Type each site as `example.com`, without `https://` and without anything after the name.
+**Also catch links without https** treats text like `example.com/x` as a link.
+
+Say you want to review links from viewers without removing them.
+Choose **Links**, add your own website as an allowed domain, and select **Flag for review**.
+Use **Try it** with a link to your website and a link to another site.
+When a Twitch message matches, it waits in the review queue on **Home**.
+
+## What a filter does
+
+**When a message matches** picks the bot's action.
+
+| Choice | What happens |
+| --- | --- |
+| **Delete the message** | The bot deletes the message. |
+| **Time the person out** | The bot times the sender out for **Timeout length, in seconds**. |
+| **Hold for review** | The bot removes the message. On Twitch, it also puts the message in the review queue. Allowing that review does not restore the message. |
+| **Flag for review** | On Twitch, the message stays in chat and goes to the review queue. Kick and YouTube messages are left alone. |
+| **Step up the escalation ladder** | The bot removes the message. On Twitch, it then applies the next step of your [escalation ladder](/reference/moderation/trust-and-escalation). On Kick and YouTube, it times the sender out. |
+
+### Choose who a filter skips
+
+The broadcaster and moderators are always skipped, whatever you choose under **Never filter**.
+Change it only when you want to skip more people, such as your VIPs.
+
+| Choice | Who the filter skips |
+| --- | --- |
+| **Twitch subscribers and above** | Subscribers, VIPs, moderators and the broadcaster |
+| **VIPs and above** | VIPs, moderators and the broadcaster |
+| **Artists and above**, **Moderators and above**, **Lead moderators and above**, **Editors and above** or **Only the broadcaster** | Moderators and the broadcaster |
+
+The artist and editor roles do not count here.
+An artist or editor who is not also a moderator is still filtered, even with **Artists and above** or **Editors and above**.
+
+### Run something after a match
+
+**Also run** starts one more thing after the filter's own action: a command, a [pipeline](/reference/commands/pipelines) or a single action, such as **Play sound**.
+It gets the person, the message and the filter's name.
+Choose **Nothing** in the picker to clear it.
+
+## Try a filter before you save it
+
+The **Try it** panel sits under the filter's fields, for a new filter and a saved one.
+It checks a sample message against the fields as they are now, even if you have not saved them.
+Nothing is saved or sent.
+
+1. Type a message in **A sample chat message**.
+2. Choose **Try message**.
+   The panel shows "This message would match." or "This message would not match."
+
+For a pattern that is not valid, the panel shows "The pattern is not valid:" with the reason.
+
+The test looks only at the text.
+It does not know who sends the message or whether the platform lets the bot act, so the bot can still leave a matching message from a moderator alone.
+
+## Change a chat filter
+
+If the filter is on, your changes apply to chat as soon as you save them.
+The bot does not save a new **What it checks** choice on a saved filter, so make a new filter for a different type.
+
+1. Choose the filter in the list.
+   It opens beside the list, with its name at the top.
+2. Change the fields.
+   The editor counts what you changed, for example "2 unsaved changes".
+3. Choose **Save changes**.
+   The count disappears.
+
+**Discard** puts the saved values back.
+If you leave the filter with unsaved changes, the dashboard asks "Save your changes?" first.
+
+### Find a filter and see its matches
+
+Use **Search filters** to find a filter by name.
+**Sort by** puts the list in order by **A to Z** or **Matches**, and the button beside it turns the order around.
+
+Each row shows what the filter checks, its action and how many times the filter acted, for example "Blocked terms · Delete the message · 3 matches".
+Before you make your first filter, the list shows "No chat filters yet."
+
+## Switch a chat filter on or off
+
+Use the switch on the filter's row, or **Enabled** at the top of the open filter.
+The change takes effect at once, without **Save changes**.
+A filter that is off does not check chat.
+
+## Remove a chat filter
+
+1. Open the filter and choose **Delete**.
+   A dialog asks "Remove" and the filter's name, with a question mark.
+2. Choose **Remove filter**.
+   The filter leaves the list.
+
+The filter stops checking chat at once.
+Its match count is lost.
+
+## Matching details
+
+**Links.** An allowed domain also allows its subdomains, so `example.com` lets `www.example.com` pass.
+One link that is not allowed makes the whole message match, even next to an allowed one.
+
+**Phrases and terms.** Blocked terms in a chat filter match inside longer words, just like banned phrases.
+Chat filters also catch disguised words in blocked terms and patterns, such as a word written with lookalike letters or with invisible characters in it.
+Switching on **Match upper and lower case apart** turns that off for the filter.
+**Banned phrases** on the AutoMod page does not see through disguises.
+
+**Capitals.** The percentage counts letters only, not punctuation or numbers.
+Short messages pass: the filter skips anything under ten characters or with fewer than five letters.
+
+### When two filters match
+
+Only one filter acts on a message: the oldest one that is on and matches.
+A filter that skips the sender does not count, so the next one can still act.
+The list does not show which filter is oldest, so avoid two filters that catch the same message with different actions.
+
+### When the message holds a command
+
+A filter can also catch a message with a chat command in it.
+The command does not run when the filter uses **Delete the message** or **Hold for review**.
+With **Flag for review** on Twitch, the command waits and runs only after someone chooses **Allow** in the review queue.
+The timeout and the escalation ladder do not stop the command.
+
+## Chat filter defaults and checks
+
+### What a new filter starts with
+
+| Field | Default |
+| --- | --- |
+| **What it checks** | **Blocked terms** |
+| **When a message matches** | **Delete the message** |
+| **Timeout length, in seconds** | 600 seconds |
+| **Also run** | Empty |
+| **Never filter** | **Moderators and above** |
+| **Also catch links without https** | On |
+| **Match upper and lower case apart** | Off |
+| **Filter is on** | On |
+
+### What the editor refuses
+
+The bot checks a new filter when you choose **Create filter**.
+For a saved filter, a wrong field shows its reason while you edit.
+Nothing is saved until you correct it.
+
+| Rule | What the editor shows |
+| --- | --- |
+| **Name** is empty | "Give the filter a name." |
+| **Pattern** is empty for a pattern filter | "Enter a pattern." |
+| No term is in the list for a blocked-terms filter | "Add at least one term." |
+| The timeout length is under 1 second | "Use a length of at least 1 second." |
+
+The bot also refuses a pattern that is not a valid regular expression, and an allowed domain that is not a plain site name.
+For a domain, the reason ends with "is not a valid domain name. Use a host such as example.com, with no scheme, path or port."
+What you typed stays there, so you can correct it.
+
+## What someone sees who may only look
+
+On **AutoMod filters**, they see the four filters but cannot change them.
+The **Twitch AutoMod** panel shows only to someone who may change its levels.
+
+On **Chat filters**, they can open a filter and read its locked fields.
+Each row shows **On** or **Off** in place of a switch, and **New filter** and **Try it** are not there.
+
+## Troubleshooting
+
+::Troubleshooting
+
+**Save does nothing on the AutoMod filters page.**
+**Save** is active only after you change something, and only when every number is in its range.
+Look for "Use a number from 1 to 100." under **Capital letters, percent**, or "Use a number from 1 to 50." under **Most emotes in a message**.
+
+::
+
+::Troubleshooting
+
+**The bot still deletes links to a site I allowed.**
+Check the entry in **Allowed domains**.
+It must be only the site's name, such as `example.com`.
+Remove `https://` and anything after the name, then choose **Save**.
+If the entry is right, look for a second link in the message to a site you did not allow.
+
+::
+
+::Troubleshooting
+
+**A command in a message does not run.**
+A **Flag for review** filter may have caught the message on Twitch.
+Open the review queue on **Home** and choose **Allow**, and the command runs.
+
+::
+
+::Troubleshooting
+
+**The Twitch levels went back after I left the page.**
+**Save** at the top of the page saves only the four filters.
+Choose **Save Twitch levels** in the **Twitch AutoMod** panel.
+
+::
+
+::Troubleshooting
+
+**A filter never catches a moderator.**
+The bot always skips the broadcaster and moderators.
+Changing **Never filter** does not remove that protection.
+Use the manual chat tools when a moderator's message needs attention.
+
+::
+
+::Troubleshooting
+
+**A filter still catches an artist or an editor.**
+Those roles do not make a chat filter skip someone.
+If the person is a VIP in your channel, choose **VIPs and above** under **Never filter**.
+
+::
+
+::Troubleshooting
+
+**A filter matched, but the message stayed in chat.**
+The platform refused to delete the message or to time the person out.
+An item about it appears in your attention inbox.
+For one of the four AutoMod filters, it says "AutoMod could not delete a message".
+For a chat filter, it gives the filter's name and the person it could not act on.
+Read the item, then act on that message by hand.
+
+::
+
+::Troubleshooting
+
+**Emote spam does nothing on YouTube.**
+The filter cannot count emotes in YouTube messages, so it never deletes one.
+Use it for Twitch and Kick chat.
+
+::
+
+::Troubleshooting
+
+**A filter set to the escalation ladder removes the message but gives the same timeout every time.**
+On Twitch, the bot uses the filter's own timeout when the ladder is off or cannot answer.
+On Kick and YouTube, it always uses that timeout.
+The timeout lasts 600 seconds, unless you saved the filter with **Time the person out** before.
+Then it keeps that length, and you can change it only by choosing **Time the person out** again.
+
+::
+
+::Troubleshooting
+
+**A filter matched, but its match count did not go up.**
+An action the platform refused does not count.
+A Kick or YouTube message that matches a **Flag for review** filter does not count either.
+
+::
+
+::Troubleshooting
+
+**Also run started, but the filter did not act.**
+What you picked under **Also run** runs even when the platform refused the filter's own action.
+It also works the other way: if **Also run** fails, the filter's action still stands.
+
+::
+
+::Troubleshooting
+
+**Lines are missing from a list after saving.**
+Blank lines and entries typed twice drop out when you save.
+
+::
+
+::Troubleshooting
+
+**A message disappears from the chat overlay.**
+A chat filter may have removed it.
+A message caught by **Delete the message** or **Hold for review** leaves your chat overlay at once.
+
+::
+
+## Related pages
+
+- [Moderation overview](/reference/moderation/overview)
+- [Trust and escalation](/reference/moderation/trust-and-escalation)
+- [Bans and blocked terms](/reference/moderation/bans-and-blocked-terms)

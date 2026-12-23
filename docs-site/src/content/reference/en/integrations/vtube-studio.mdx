@@ -1,0 +1,256 @@
+---
+title: VTube Studio
+description: Link VTube Studio to the bot, then load models, fire hotkeys and set expressions from the dashboard or a pipeline.
+---
+
+**VTube Studio** sits in the sidebar's **Live** group.
+The bot connects to VTube Studio's plugin API as a plugin called NomNomzBot, so VTube Studio asks you once to allow it.
+Allowing it does not open the connection yet: the bot connects when it first asks VTube Studio for something.
+
+The link and its status are on the **Connection** tab.
+Once the status reads **Connected**, you load models and press their hotkeys on **Hotkeys**, and switch the loaded model's expressions on **Expressions**.
+A [pipeline](/reference/commands/pipelines) can do the same when someone uses a command or a reward, or when an event happens.
+
+## Who can use this page
+
+The roles are explained on [Permissions](/reference/settings/permissions).
+
+| What | Who may do it |
+| --- | --- |
+| Open the page and read the status | A **Moderator** and up |
+| Load a model, press a hotkey, turn an expression on or off | A **Moderator** and up |
+| Change the link and approve the bot in VTube Studio | The **Broadcaster** |
+
+A moderator sees the status rows on **Connection**, but not the form under them.
+
+## Before you start
+
+VTube Studio must run with its plugin API switched on, on a computer the bot can reach.
+VTube Studio's [plugin guide](https://github.com/DenchiSoft/VTubeStudio/wiki/Plugins) shows where to switch it on and which port it uses.
+
+The bot dials VTube Studio itself.
+The default address, `ws://localhost:8001`, works when VTube Studio runs on the same computer as the bot and keeps its standard port.
+Leave **Connection type** at **Direct** for this; it is the only type that the **Authorize** button and the **Hotkeys** and **Expressions** tabs work with.
+
+## Link VTube Studio
+
+1. Open **VTube Studio** in the sidebar.
+   The **Connection** tab opens.
+2. Switch on **Link to VTube Studio**.
+3. Leave **Connection type** at **Direct**.
+   Change **Address** only when VTube Studio runs on another computer or another port.
+4. Choose **Save**.
+   The status turns orange and reads "Waiting for your approval in VTube Studio", and **Approval** reads "Not approved yet".
+5. Choose **Authorize**.
+   VTube Studio shows its plugin dialog, and the button reads **Waiting for approval** with "Click Allow in VTube Studio. This waits up to a minute." under it.
+6. Click **Allow** in VTube Studio within that minute.
+   **Approval** now reads "Approved. The bot keeps the key.", and the status reads "Approved, not connected yet".
+
+You approve once.
+The bot keeps the key and uses it every time it connects again.
+
+The **Hotkeys** and **Expressions** tabs stay empty until the status reads **Connected**, so make the first connection next.
+
+## Make the first connection
+
+Adding a hotkey step in the pipeline editor makes the bot connect, so keep VTube Studio running.
+Making a pipeline needs the **Editor** role or higher by default, so a moderator asks the streamer or an editor to do this part.
+
+1. Open **Pipelines**, choose **New pipeline**, type a name in **Name** and choose **Make pipeline**.
+2. Choose **Add a step at the end**, then choose **VTube Studio: press hotkey** under **VTube Studio**.
+   **Step details** opens with a **Hotkey** field, and the bot connects to VTube Studio to fill its list.
+3. Open the **Hotkey** list.
+   It shows the hotkeys of the model that is loaded in VTube Studio.
+
+The status on the **VTube Studio** page turns green and reads **Connected**, without a reload.
+**Last connected** shows how long ago that was.
+You can leave the pipeline unsaved; the connection stays open.
+
+## Trigger a hotkey
+
+1. Go back to **VTube Studio** in the sidebar and open the **Hotkeys** tab.
+   If you switched models inside VTube Studio while the dashboard was open, reload the page in your browser; you do not need **Load model**.
+2. Pick a hotkey in **Hotkey** and choose **Trigger**.
+
+Your model runs the hotkey in VTube Studio.
+That is the check that the whole link works, so do it once before you put the hotkey in a reward or an event.
+
+### Pick a hotkey after you switch models
+
+The **Hotkey** list holds the hotkeys of the model that is loaded in VTube Studio.
+To switch models from the dashboard, pick the new one in **Model** and choose **Load model**.
+The **Hotkey** list then refreshes, and you pick one of the new model's hotkeys.
+
+A switch you make inside VTube Studio itself does not refresh the list.
+The new model is already loaded, so skip **Load model** and reload the dashboard page in your browser.
+The list then shows the new model's hotkeys.
+
+## Turn an expression on or off
+
+1. Open the **Expressions** tab.
+2. Pick an expression in **Expression**.
+   The list holds the expression files of the loaded model, and refreshes the same way as the **Hotkey** list.
+3. Choose **Activate** to turn it on, or **Deactivate** to turn it off.
+
+## The status of the link
+
+The status shows at the top of the page and on the **VTube Studio** row of **Connection**.
+While the link is on, it follows a **Direct** connection only, not a **Bridge** one.
+
+| Status | Dot | What it means |
+| --- | --- | --- |
+| The link to VTube Studio is switched off | Gray | **Link to VTube Studio** is off, and every VTube Studio action is refused. |
+| Waiting for your approval in VTube Studio | Orange | The link is on, and VTube Studio has not allowed the bot yet. |
+| Approved, not connected yet | Orange | VTube Studio allowed the bot, and the bot has not sent a request since. |
+| Connected | Green | The last connection worked. The **Hotkeys** and **Expressions** tabs work. |
+| The link to VTube Studio failed | Red | The last time the bot tried, it could not reach VTube Studio, or VTube Studio rejected its key. |
+
+When you close VTube Studio, the page can still read **Connected** until the bot sends its next request.
+That request fails, and the dot turns red.
+[Troubleshooting](#troubleshooting) says how to recover from a red dot.
+
+## Settings on the Connection tab
+
+| Label | What it does | Default |
+| --- | --- | --- |
+| **Link to VTube Studio** | Switches the link on or off. | Off |
+| **Connection type** | **Direct**: the bot dials VTube Studio at **Address**. **Bridge**: see below. | **Direct** |
+| **Address** | Where the bot dials VTube Studio. It starts with `ws://` or `wss://` and holds at most 200 characters. An empty box saves the default. | `ws://localhost:8001` |
+| **Events to listen to** | The VTube Studio events the bot subscribes to while it is connected. | The first eight events |
+
+Choose **Save** to keep a change on this tab.
+The three events marked "(high volume)" send many events per second, so they start off.
+
+### Apply a new address or event choice straight away
+
+While the bot is connected, a new **Address** or a change in **Events to listen to** waits until the bot connects again.
+To make it connect again now:
+
+1. Close VTube Studio.
+   That ends the old connection.
+2. Start VTube Studio again, on the computer that **Address** points to.
+3. Choose **Trigger** on the **Hotkeys** tab.
+   The bot has no open connection now, so it connects again with the new settings before it sends the hotkey.
+   If the tab is empty, reconnect with the red dot steps in [Troubleshooting](#troubleshooting).
+
+**Last connected** on the **Connection** tab then starts counting again from this new connection.
+
+### Event names and the bridge
+
+<details>
+<summary>The events in Events to listen to</summary>
+
+**Events to listen to** lists **Model loaded**, **Tracking status changed**, **Background changed**, **Model settings changed**, **Hotkey triggered**, **Model clicked**, **Items**, **Post processing**, **Model moved (high volume)**, **Model outline (high volume)** and **Model animation (high volume)**.
+
+</details>
+
+<details>
+<summary>Reach VTube Studio through OBS instead</summary>
+
+With **Connection type** set to **Bridge**, the bot sends VTube Studio requests through the **OBS control** browser source in OBS.
+Use it when the bot cannot reach the streaming computer, and VTube Studio runs on the computer with OBS.
+[Control OBS through the bridge](/reference/integrations/obs#control-obs-through-the-bridge) shows how to add that browser source.
+
+That browser source always dials VTube Studio at `ws://localhost:8001`, so **Address** is not used.
+The first time a request goes through it, VTube Studio shows its plugin dialog; click **Allow**.
+**Authorize** is for **Direct** only.
+
+With **Bridge**, the pipeline steps below work.
+The **Hotkeys** and **Expressions** tabs and the VTube Studio event responses need **Direct**.
+
+The status and **Approval** do not show whether **Bridge** works, because only a **Direct** link changes them.
+A new **Bridge** link keeps reading "Waiting for your approval in VTube Studio" and "Not approved yet", even after you click **Allow**.
+To check it, run a pipeline with a **VTube Studio: press hotkey** step and watch your model.
+
+The form also shows **Rotate bridge token**, which gives the bridge a new credential after you confirm.
+You do not need it to link VTube Studio.
+
+</details>
+
+## Control the model from a pipeline
+
+The [pipeline](/reference/commands/pipelines) editor lists these steps under **VTube Studio** in **Steps to add**.
+A model, hotkey, expression or art mesh tag is picked from a list that the bot reads from VTube Studio, so keep VTube Studio running while you build the step.
+
+| Step | What it does |
+| --- | --- |
+| **VTube Studio: load model** | Loads the model you pick in **Model**. |
+| **VTube Studio: press hotkey** | Runs the hotkey you pick in **Hotkey**, from the model loaded now. |
+| **VTube Studio: set expression** | Turns the expression in **Expression** on or off with **Active**. In a new step **Active** looks off, but a step left like that turns the expression on. To turn an expression off, switch **Active** on and then off again. |
+| **VTube Studio: move model** | Sets **X position**, **Y position**, **Rotation** and **Size**. Give at least one. **Time (seconds)** is how long the move takes, 0.3 seconds by default. With **Relative** on, the values are added to where the model is now. |
+| **VTube Studio: color tint** | Tints the model with the red, green and blue values in **R**, **G** and **B**, each from 0 to 255. **A** is the opacity, 255 by default. Leave **Art mesh tag** empty to tint the whole model. With a tag picked, the tint goes only to the art meshes (the separate parts of the model) whose name contains the text of that tag. |
+| **VTube Studio: send request** | Sends any VTube Studio API request: pick it in **Request type** and give its data in **Payload (JSON)**. |
+
+To press a hotkey of another model, put a **VTube Studio: load model** step before it.
+
+When VTube Studio refuses a step or does not answer, the step fails and the pipeline stops there.
+To carry on instead, switch on **Keep going if this step fails** in that step's **Step details**.
+A later step can then read the reason from `vts.last_error`.
+When **VTube Studio: send request** works, VTube Studio's answer is kept in `vts.response`.
+[Variables and templates](/reference/commands/variables-and-templates) shows how a step reads a value like these.
+
+## React to VTube Studio events
+
+Three VTube Studio events have an [event response](/reference/automation/event-responses): **VTube Studio model loaded**, **VTube Studio hotkey triggered** and **VTube Studio model clicked**.
+They fire while the bot is connected directly, for the events switched on in **Events to listen to**.
+The fields of the event fill \{vts.event.&lt;field&gt;\} in the line, for example \{vts.event.modelName\} or \{vts.event.hotkeyName\}.
+[Event templates](/reference/templates/event) explains these values.
+
+## When the OBS page asks for a new address
+
+When a browser source in OBS still uses the old bridge address, **Connection** shows the notice "A browser source uses the old address", with the date that address stops working.
+Choose **Open OBS page** and make the new address there.
+You only see the notice when your role may read the OBS connection.
+
+## Troubleshooting
+
+::Troubleshooting
+
+**The dot is red and the status reads "The link to VTube Studio failed".**
+Start VTube Studio and open the pipeline from [Make the first connection](#make-the-first-connection).
+Reload that page in your browser, because the editor holds on to a failed answer for a while.
+If it asks about unsaved changes, choose **Restore**.
+Then choose the **VTube Studio: press hotkey** step, or add one, and the bot connects again.
+Opening the **Hotkey** list a second time without the reload does not make the bot try again.
+If you cannot make pipelines, run a command that already has a VTube Studio step: that makes the bot connect too.
+The bot still has its key, so you do not choose **Authorize** again.
+If an action showed "You do not have the right for this.", VTube Studio rejected that key: choose **Authorize** and click **Allow** first, then reconnect.
+
+**Authorize or an action shows "VTube Studio did not answer. Check the connection."**
+The page shows this one message for several causes:
+
+- **Link to VTube Studio** is off, or not saved.
+- **Connection type** is **Bridge**. **Authorize** works only with **Direct**.
+- VTube Studio is not running at **Address**, or its plugin API is off.
+- Nobody clicked **Allow** within a minute. Choose **Authorize** again.
+- With **Bridge**, the **OBS control** browser source is not open in OBS.
+
+**Authorize or an action shows "You do not have the right for this."**
+VTube Studio has not approved the bot: **Deny** was clicked in its dialog, nobody approved it yet, or VTube Studio rejected the key the bot keeps.
+This is not a role problem.
+Choose **Authorize** again and click **Allow**.
+
+**Save shows "Some of the input is not valid."**
+**Address** must start with `ws://` or `wss://`, hold no spaces and stay within 200 characters.
+
+**Trigger, Activate or Load model shows "The bot refused this."**
+VTube Studio refused the request.
+Check that the model you expect is loaded, then pick the hotkey or expression again from the refreshed list.
+
+**VTube Studio: color tint works without an Art mesh tag, but colors nothing with one.**
+No art mesh in the loaded model has the text of that tag in its name.
+Pick another tag, or leave **Art mesh tag** empty.
+
+**The Hotkeys or Expressions tab reads "This shows once VTube Studio is linked."**
+The status is not **Connected** yet.
+With **Connection type** on **Direct**, follow [Make the first connection](#make-the-first-connection).
+With **Bridge**, that does not open the tabs: use the pipeline steps instead.
+
+::
+
+## Related pages
+
+- [Pipelines](/reference/commands/pipelines)
+- [Event responses](/reference/automation/event-responses)
+- [OBS](/reference/integrations/obs)
+- [Dashboard tour](/reference/getting-started/dashboard-tour)

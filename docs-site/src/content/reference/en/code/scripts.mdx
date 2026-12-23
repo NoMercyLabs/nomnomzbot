@@ -1,0 +1,335 @@
+---
+title: Code scripts
+description: Create, edit, test, version, switch on and delete a code script on the Scripts page, and read why a save or a run failed.
+---
+
+A code script waits for something in your channel to start it, such as a chat command.
+You write and test it on the **Scripts** page in the sidebar.
+A new script starts switched off, so nothing live runs it while you work on it.
+
+## Turn on Custom Code
+
+You need to be an **Editor** or the **Broadcaster** to work with scripts, and your channel needs Custom Code.
+On the hosted bot, the channel's plan must include code scripts too, and the Free plan does not.
+A bot you run yourself has no such limit.
+
+Custom Code is off for a new channel.
+While it is off, the **Scripts** page shows the bot's reason instead of a list: "Custom code is not enabled for this channel. Enable it on the Features page."
+
+1. Open [Features](/reference/settings/features) in the settings.
+2. Find **Custom Code** in the **Automation** group and switch it on.
+   The **Scripts** page shows the list straight away.
+
+## Create a script
+
+1. Open **Scripts** in the sidebar and choose **New script**.
+2. Leave **Kind** on **Script**.
+   **Library** is for [code that several scripts share](/reference/code/shared-libraries).
+3. Type a name in **Name**.
+4. Choose **Create script**.
+   The new script opens beside the list, at **Version** 1.
+
+It starts with a small example that rolls a die and writes the number to the console.
+The first word typed after the command sets how many sides the die has, or 6 when there is none.
+The example sends nothing to chat; its comment points at `NomNomz.api.chat.send(...)` for that.
+
+## Edit the code
+
+**Save & Compile** publishes your code.
+When the build works, live runs use the new version from that moment, so test your edits before you save.
+
+A test is a dry run: it shows what the script would post or change, without doing it.
+A `fetch` is different, because a test really calls the web address.
+
+1. Pick the script and choose **Edit code**.
+   The [code editor](/reference/code/code-editor) opens with the script's files.
+2. Change the code.
+3. Open **Run & test** in the editor and choose **Run test**.
+   It runs the code you have open, with the edits you have not saved.
+   When your edited code works, the panel shows a line such as "Success: 12ms, 3 host call(s)".
+   A host call is one request from your script to the bot, such as sending a chat message.
+   When the run fails, the line starts with "Failed:" and gives the error.
+   Until you save, a live command keeps running the saved version.
+4. When the test works, choose **Save & Compile**.
+   **Version** on the script's card shows the new number, and that is the version every live run uses.
+
+If the save fails, nothing changes for live runs; see [A save fails](#a-save-fails).
+
+A new script is still switched off after you save it.
+Switch it on next, then attach it to a trigger.
+
+## Switch a script on or off
+
+Once your code is saved, turn on **Enabled** at the top of the script's card, or use the switch on its row in the list.
+Saving, testing and publishing never change this switch.
+
+A switched-off script stays in the list and does nothing live.
+A command or a pipeline step that calls it stops with "Script is disabled."
+
+## Attach a script to a trigger
+
+The shortest way is a chat command.
+Open the command, set **Reaction** to **Code script**, pick the script in **Script** and save the command.
+
+Now type the command in chat.
+The script's card then shows "Last run worked", even when the script itself posts nothing.
+
+A timer, chat trigger, channel-point reward, event response or shoutout message can run a script the same way, with **Code script** as its **Reaction**.
+To combine the script with other steps, add a **Run script** step to a [pipeline](/reference/commands/pipelines) and choose the script there.
+Whatever starts that pipeline then runs the script too.
+
+[How a script runs](/reference/code/how-a-script-runs#run-a-script-from-a-pipeline) shows both ways, and what the script gets from each trigger.
+
+## What your code can use
+
+A script can import its own files and your [shared libraries](/reference/code/shared-libraries).
+Any other import fails the save, and so does an import of a name the file does not export.
+A run begins in the entry file, and other files run only when it imports them.
+
+Scripts can use standard timers (`setTimeout`, `setInterval`), `fetch` and the usual web globals such as `URL`, `TextEncoder` and `structuredClone`.
+A `fetch` is the **Call a web address** power, so it shows under **What it can do**.
+
+Once a pipeline has a **Run script** step for this script, the editor's type checking knows which trigger values your code can read.
+It offers the value names of every switched-on command, timer, reward, event response, chat trigger and webhook that starts the pipeline.
+
+A script can declare a settings form in its code, as [Settings in code](/reference/code/widget-settings) explains.
+The form shows as **Settings** on the card, and **Save settings** stores the values without a new version.
+
+## Return to a saved version
+
+Open **History** in the editor to see the saved versions, newest first.
+The one that runs now is marked **(current)**.
+Choose **Publish** on an earlier version that built cleanly, and live runs use that version from then on.
+The files open in the editor stay as they are.
+
+**Delete** on an earlier version removes it for good, once you confirm with **Delete version**.
+The version marked **(current)** has no actions.
+To delete that one, publish another version first.
+[History](/reference/code/code-editor#history) on the editor page covers the rest of the list.
+
+## Test a script
+
+The **Test** card tries the saved version, the one live runs use, even while the script is switched off.
+For unsaved edits, or a command with words after it, use [Run & test in the editor](/reference/code/code-editor#test-a-script) instead.
+
+1. Under **Trigger**, pick an event in **Event to test with (only events this script reads from)**, or leave **No event**.
+   With **No event**, the script runs as the broadcaster.
+   If there is no list, go on to the next step; [The event list is missing](#the-event-list-is-missing-on-the-test-card) says why.
+2. Choose **Run test**.
+   The card shows "Worked" or "Failed" with the time in milliseconds.
+
+After a run, **Timeline** lists each step in order, marked **Started**, **Chat**, **Effect**, **Console** or **Error**.
+An effect step names the power in words, followed by what it would have done.
+
+Chat lines, text to speech, widget updates, storage writes, reward changes and schedules are only shown.
+Reads use your real data, and a `fetch` really calls the web address.
+A test does not change the script's run status in the list.
+
+### Read a failed run
+
+When a run from the **Test** card fails, **The run failed** opens at once.
+It shows the error with the file, line and column in your own code, not in the built code.
+Below that are the **Steps**, **What it did before it stopped** and the **Log** of console lines.
+
+### Look back at your test runs
+
+Each run from the **Test** card is listed under **This session**, newest first, with a count such as "3 test runs so far".
+A **Run & test** run shows its result in the editor and is not in this list.
+On a narrow screen, **Runs** in the page header opens the list.
+A reload of the page clears it.
+
+**Show runs** filters the list, and the bot remembers your choice in this browser.
+
+| Choice | What it shows |
+| --- | --- |
+| **All** | Every run from the **Test** card since you opened the page. |
+| **Failed** | Runs that failed. |
+| **Tests** | Runs started with an event. |
+
+Choose a failed run to open **The run failed** again.
+A run that worked is only listed; it does not open.
+
+## Find a script
+
+Each row in the list shows the script's name and how its last live run went: "Worked" or "Failed" with how long ago, or **Never run**.
+A green dot marks a run that worked, a red dot a run that failed.
+Test runs do not count here.
+
+**Search scripts** filters the list by name and description.
+**Sort by** orders it by **Last edited**, **A to Z** or **Last run**, and the bot remembers your choice in this browser.
+
+| Tab | What it holds |
+| --- | --- |
+| **All** | Every script of your channel. |
+| **On** | Scripts that are switched on. |
+| **Off** | Scripts that are switched off. |
+| **Failed** | Scripts whose last run failed. |
+
+A library has no switch, so it shows under **All** only.
+When the channel has no script, the list shows "This channel has no scripts yet."
+
+## Read a script
+
+Pick a script in the list, and its card opens beside it.
+
+| Part of the card | What it shows |
+| --- | --- |
+| Run status | **Never run**, "Last run worked" with how long ago, or **Last run failed** with the error. |
+| Description | The script's description, or "This script has no description." |
+| **Runs from** | The pipeline steps that run this script, with the names of up to 5 of their pipelines, for example "2 pipeline steps: Raid flow, Hype". |
+| **What it reads when it starts** | The values from the trigger that the code reads, such as "The words typed after the command" or "The viewer's role". Hidden when the code reads none. |
+| **What it can do** | The powers the code asks for, such as **Send chat messages**, **Save values** or **Call a web address**. "This script asks for nothing beyond its own code." when it asks for none. |
+| **Version** | The number of the saved version that runs now. |
+| **Language** | The language of the code: Typescript. |
+
+The bot reads **What it reads when it starts** and **What it can do** from the code of the version that runs now.
+Whether your channel allows each power is set outside the script; [How a script runs](/reference/code/how-a-script-runs) explains it.
+
+When you come to the page from a **Run script** step, **Back to the pipeline** in the page header takes you back.
+
+## Rename a script
+
+Choose **Rename** next to the script's name at the top of the card, type the **New name** and choose **Save name**.
+Pipeline steps and commands keep working after a rename, because they point at the script itself, not at its name.
+A name another script already has is refused, and the field stays open with the reason.
+A library that other code imports cannot be renamed, because the import uses its name.
+
+## Copy a script
+
+A copy lets you work on a big change over several saves while the live command keeps running the original.
+It takes the entry file of the version that runs now, and nothing else: extra files and the values you stored with **Save settings** stay behind.
+When your script has extra files, edit the original instead and try your changes with **Run & test** before you save.
+
+1. Pick the script and choose **Duplicate**.
+   The copy opens beside the list, switched off, with the same description and " copy" after its name.
+2. Change the copy and test it.
+3. Switch the copy on, then move the command or the pipeline step over to it.
+
+## Delete a script
+
+First take the script out of everything that runs it: its pipelines, and any timer, chat trigger, reward, event response or shoutout message.
+Whatever still calls it after the delete fails with "Script not found."
+A delete cannot be undone.
+
+1. Pick the script and choose **Delete**.
+   A dialog asks "Delete *name*?" and counts the pipeline steps that still use the script, with the names of up to 5 of their pipelines.
+   It also counts the script's saved versions, which you can no longer reach after the delete.
+2. If it shows pipeline steps, close the dialog and remove those steps or choose another script in them.
+   The delete does not remove them for you.
+3. Choose **Delete script**.
+   The script is gone, and the card closes.
+
+If a chat command still runs the script, the bot refuses the delete, as [A delete is refused](#a-delete-is-refused) explains.
+
+## Who can use this page
+
+An **Editor** or the **Broadcaster** may open the **Scripts** page and change scripts.
+The broadcaster may lower this to **Moderator** on the [Permissions](/reference/settings/permissions) page, or give one person a [permit](/reference/settings/permits) for it.
+The page is not in the sidebar for anyone else.
+Switching **Custom Code** on or off takes a **Moderator** or anyone above.
+
+You can also run the bot on your own computer or server.
+Running it for yourself, your friends and your community is free. You may not earn money with it: no selling it, and no paid hosting or paid service built on it.
+
+## If a live run does not start
+
+Check, in this order:
+
+1. **Custom Code** is switched on in [Features](/reference/settings/features).
+2. The script is switched on.
+   In the command editor, a switched-off script shows "(off)" after its name in **Script**.
+3. **Runs from** lists the pipeline you expect, or the trigger's **Reaction** points at this script.
+
+The channel's plan can also stop every script; see [Code scripts need the Base plan](#code-scripts-need-the-base-plan).
+The broadcaster can read the channel's current allowance on [Resource limits](/reference/settings/resource-limits).
+
+For a script that starts but fails, read **Last run failed** on the card and test the saved version with the event that started it.
+[How a script runs](/reference/code/how-a-script-runs) explains the checks, the limits and the errors of a live run.
+
+## Troubleshooting
+
+### Code scripts need the Base plan
+
+"Code scripts need the Base plan." means the channel's plan does not include code scripts, so the bot runs no script live.
+Switching on **Custom Code** does not lift this.
+
+The broadcaster sees the sentence at the top of the **Scripts** page, where creating, editing, duplicating and switching on a script are blocked.
+An **Editor** sees no notice there, and the buttons still look usable.
+The bot gives an **Editor** the same sentence when it refuses to create, save, publish, duplicate or switch on a script.
+A script can always be switched off.
+
+### The bot refuses the name of a new script
+
+The dialog stays open with the reason, and nothing is made.
+
+| Rule | What happens |
+| --- | --- |
+| The name is empty | **Create script** does nothing. |
+| The name is longer than 100 characters | The bot refuses it with "Name is required (≤100)." |
+| Another script of the channel has the same name | The bot refuses it with "A script with that name exists." |
+
+### A save fails
+
+The bot saves nothing, and live runs keep the last good version.
+Beside **Save & Compile** the editor shows the first error only, with its place in your code when the build names one.
+Choose **Run test** in **Run & test** to have the build errors marked in the code itself.
+
+### The event list is missing on the Test card
+
+The list shows only when the code reads a named value with `bot.getVar`, such as `bot.getVar('user.role')`.
+It holds only the events that carry a value your code reads.
+
+The words typed after a command, `bot.args`, do not bring up the list.
+The starter example reads only those, so a new script has no list.
+Test such a script with [Run & test in the editor](/reference/code/code-editor#test-a-script), where you can type the words.
+
+### Runs from says nothing runs the script
+
+"Nothing runs this script yet. Add it to a pipeline step." counts pipeline steps only.
+A command, timer or other trigger with **Code script** as its **Reaction** can still be running the script.
+
+### A run stops halfway
+
+"Each run stops after 8 s, 64 calls or 64 MB" at the bottom of the card is the limit for one run.
+Give the script less to do in one run; [How a script runs](/reference/code/how-a-script-runs#limits) explains what counts as a call.
+
+### A delete is refused
+
+"This script is used by the command(s): ... Point them at another script or delete them first." names the chat commands that run the script directly.
+The delete dialog does not list them beforehand.
+The script stays until you move those commands to another script or delete them.
+
+### A copy is refused
+
+"A script with that name exists." means another script, such as an earlier copy, already has the copy's name.
+Rename or delete that one, then choose **Duplicate** again.
+
+When the entry file imports an extra file, the card shows "Script failed validation; the rejected version was saved.", because the copy does not take that file along.
+A switched-off copy without a working version stays behind; reload the page if you do not see it in the list.
+Delete it, or choose **Edit code** on it, add the missing files and save.
+
+### A test does not start
+
+A script that asks for a power your channel does not allow fails the test before it starts, with the same refusal a live run would get.
+
+"Too many tests, wait a moment" means you passed 20 test runs in a minute, counted together with other heavy dashboard actions such as **Publish**.
+**Run test** works again after a short wait, 10 seconds when the bot names no time.
+
+### The editor says the SDK types could not load
+
+Close the editor and choose **Edit code** again before you rely on its checks.
+
+### A save says esbuild could not be started
+
+"The esbuild binary ... could not be started" is about the computer that runs the bot, not about your code.
+The bot cannot find esbuild there, the program that builds scripts.
+Tell the person who runs the bot; scripts can be saved again once esbuild is in place.
+A bot installed with Docker already has it.
+
+## Related pages
+
+- [Pipelines](/reference/commands/pipelines)
+- [How a script runs](/reference/code/how-a-script-runs)
+- [The code editor](/reference/code/code-editor)
+- [Shared libraries](/reference/code/shared-libraries)
+- [A worked example](/reference/code/worked-example)

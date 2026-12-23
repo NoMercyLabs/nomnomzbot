@@ -1,0 +1,3401 @@
+---
+title: SDK types and payloads
+description: Look up exact script and widget signatures, action parameters, event payloads and stream metric result types.
+---
+
+The code editor already loads the exact types for the script or widget you have open, and its **SDK reference** panel lists the same calls, events and actions.
+To use the types outside the editor, get them from your own bot.
+
+Scripts and widgets both use the name `NomNomz`, but each gets its own set of calls.
+A script runs inside the bot, so its calls answer straight away.
+A widget runs in the browser, so its calls to the bot return promises.
+[Script basics](/reference/code/sdk-script-basics) explains grants, errors and everyday use, and [Widgets, actions and templates](/reference/code/sdk-widgets-actions-templates) explains widget setup and events.
+
+## Declarations from your bot
+
+Your bot builds its TypeScript declarations from the actions, events and metrics it has, so they always match its build.
+Actions, events and fields change between builds, so a copied example or this page can differ from a self-hosted bot on another version.
+When they disagree, your bot is right.
+
+You need the **Read the widget SDK** permission from the **SDK** group, with the key `sdk:read`.
+Despite its name, it covers the script types too, so it is enough for every request in the table below.
+Moderators and up have it by default, and the broadcaster can lower it to VIPs.
+
+Put the request path after the address you open the dashboard on, such as `https://bot.example.com/api/v1/sdk/types.d.ts?context=script`.
+Send your dashboard access token in the `Authorization: Bearer <token>` header.
+The dashboard sends that header with its own API requests, so you can copy the token from one of them in your browser's network tools.
+Keep it private, because it gives access as you.
+An automation key does not work here.
+
+The bot answers for your own channel.
+If you moderate another channel, add an `X-Channel-Id` header with that channel's ID in NomNomzBot.
+The dashboard sends this header too while you manage that channel, so you can copy it from the same request as the token.
+
+| Request | Response |
+| --- | --- |
+| `GET /api/v1/sdk/types.d.ts?context=script` | Plain-text TypeScript declarations for scripts. |
+| `GET /api/v1/sdk/types.d.ts?context=widget` | Plain-text TypeScript declarations for widgets. |
+| `GET /api/v1/sdk/event-catalog?context=script` | A JSON response with the script event catalog in `data`. |
+| `GET /api/v1/sdk/event-catalog?context=widget` | A JSON response with the public event catalog in `data`. |
+
+Check the opening comment of the declarations: it names the context you got, such as `// context: script`.
+
+The declarations have no version number of their own, and the `v1` in the address is not one.
+Get them again after you update your bot.
+[Event catalog fields](#event-catalog-fields) explains the catalog, and you can also [narrow the types](#narrow-the-types-to-one-trigger-script-or-widget) to one script or widget.
+
+## How to read the types
+
+A field or argument with `?`, such as `avatarUrl?: string`, can be missing.
+A field with `| null`, such as `album: string | null`, is there but can be `null`.
+A field with both marks, such as `colorHex?: string | null`, can be either, so check for both before you read it.
+
+A field with a fixed set of values is a list of quoted words, such as `'async' | 'sync'`.
+Use the words exactly as written.
+Dates and times in a payload arrive as strings.
+Most IDs are strings too, but some are numbers, such as `dropId` in `NnzGameDropFrame`, so follow the type of each field.
+A value whose name ends in `Ms` is in milliseconds.
+A value with no fixed shape is `NnzJsonValue`: a string, number, boolean, `null`, a list or an object of those.
+
+Some widget events can carry more than one shape.
+Their payload type is a union, such as `NnzGameRoundOpenFrame | NnzGameJoinFrame | NnzGameDropFrame`.
+Each shape has a `kind` field with its own fixed value, so check `kind` first, and then read the fields of that shape.
+In an `onAny` handler, check the event name first; it decides the payload type.
+
+A type says which shapes the bot accepts and returns, not whether a call is allowed or succeeds.
+An action field marked optional can still depend on the run, such as the viewer who triggered it.
+A script needs a [grant](/reference/code/sdk-script-basics#how-a-script-gets-its-grants) for each bot call, and its run has [limits](/reference/code/how-a-script-runs#limits).
+When a script call fails, see [Read why a bot call failed](/reference/code/sdk-script-basics#read-why-a-bot-call-failed).
+For a widget, [Run a pipeline action](/reference/code/sdk-widgets-actions-templates#from-a-widget) covers the permissions, limits and failures of its action calls.
+
+## Script calls and result types
+
+These types describe the calls under `NomNomz.api`, the helpers that need no grant, the settings form and what each call gives back.
+The names show which calls belong together: `NnzApiStorageNamespace`, for example, is `NomNomz.api.storage`.
+Only a script has `NomNomz.api` and `NomNomz.lastError`, and only a widget has `NomNomz.on` and `NomNomz.data`.
+Both have `NomNomz.settings` and `NomNomz.defineSettings`.
+[The bot name](/reference/code/sdk-script-basics#the-bot-name) covers the plain `bot` object, arguments and pipeline variables.
+
+`NomNomz.settings` is typed as an open record here.
+When you ask your bot for the declarations of one script, `NomNomz.settings` is typed from the settings its published version declares.
+To declare your own settings, call `NomNomz.defineSettings`.
+You can describe each setting with the `field` helper, or with an object that follows one of the `Nnz...Setting` types.
+[Settings](/reference/code/sdk-script-basics#settings) shows how to use them, and widgets use the same types.
+
+{/* SDK SCRIPT BEGIN */}
+
+<details>
+<summary>NnzApiUser</summary>
+
+```ts
+interface NnzApiUser {
+  id: string;
+  username: string;
+  displayName: string;
+  avatarUrl?: string;
+  paint?: NnzApiPaint;
+}
+```
+
+</details>
+
+<details>
+<summary>NnzApiPaint</summary>
+
+```ts
+interface NnzApiPaint {
+  backgroundImage?: string;
+  color?: string;
+  textShadow?: string;
+  isImageOnly: boolean;
+}
+```
+
+</details>
+
+<details>
+<summary>NnzApiTrack</summary>
+
+```ts
+interface NnzApiTrack {
+  track: string;
+  artist: string;
+  album: string | null;
+  durationMs: number;
+  progressMs: number;
+  isPlaying: boolean;
+  requestedBy: string | null;
+  provider: string;
+}
+```
+
+</details>
+
+<details>
+<summary>NnzApiTtsResult</summary>
+
+```ts
+interface NnzApiTtsResult {
+  voiceId: string;
+  characterCount: number;
+  durationMs: number;
+}
+```
+
+</details>
+
+<details>
+<summary>NnzApiTtsSegment</summary>
+
+```ts
+interface NnzApiTtsSegment {
+  text: string;
+  voice?: string;
+  rate?: number;
+  pitch?: number;
+  breakAfterMs?: number;
+  volume?: number;
+  stress?: boolean;
+}
+```
+
+</details>
+
+<details>
+<summary>NnzApiTtsPause</summary>
+
+```ts
+interface NnzApiTtsPause {
+  pause: number;
+}
+```
+
+</details>
+
+<details>
+<summary>NnzApiReward</summary>
+
+```ts
+interface NnzApiReward {
+  id: string;
+  title: string;
+  cost: number;
+  prompt: string | null;
+  isEnabled: boolean;
+  isPaused: boolean;
+}
+```
+
+</details>
+
+<details>
+<summary>NnzApiRewardPatch</summary>
+
+```ts
+interface NnzApiRewardPatch {
+  title?: string;
+  cost?: number;
+  prompt?: string;
+  isEnabled?: boolean;
+  isPaused?: boolean;
+}
+```
+
+</details>
+
+<details>
+<summary>NnzApiViewerStats</summary>
+
+```ts
+interface NnzApiViewerStats {
+  messages: number;
+  watchtimeSeconds: number;
+  firstSeen: string | null;
+  redemptions: number;
+  songRequests: number;
+  commands: number;
+}
+```
+
+</details>
+
+<details>
+<summary>NnzApiTtsVoice</summary>
+
+```ts
+interface NnzApiTtsVoice {
+  voiceId: string;
+  displayName: string;
+}
+```
+
+</details>
+
+<details>
+<summary>NnzApiTwitchUser</summary>
+
+```ts
+interface NnzApiTwitchUser {
+  id: string;
+  login: string;
+  displayName: string;
+}
+```
+
+</details>
+
+<details>
+<summary>NnzApiTtsVoiceOption</summary>
+
+```ts
+interface NnzApiTtsVoiceOption {
+  voiceId: string;
+  displayName: string;
+  locale: string;
+  gender: string;
+}
+```
+
+</details>
+
+<details>
+<summary>NnzJsonValue</summary>
+
+```ts
+type NnzJsonValue = string | number | boolean | null | NnzJsonValue[] | { [key: string]: NnzJsonValue };
+```
+
+</details>
+
+<details>
+<summary>NnzOpenSettingValue</summary>
+
+```ts
+type NnzOpenSettingValue = string | number | boolean | null | string[] | { [key: string]: string | number | boolean | null | string[] };
+```
+
+</details>
+
+<details>
+<summary>NnzUnits</summary>
+
+```ts
+interface NnzUnits {
+  convert(value: number, from: string, to: string): number;
+}
+```
+
+</details>
+
+<details>
+<summary>NnzTime</summary>
+
+```ts
+interface NnzTime {
+  now(): string;
+  parse(iso: string): number;
+  format(epochMs: number): string;
+  add(iso: string, ms: number): string;
+  diff(a: string, b: string): number;
+  sleep(ms: number): void;
+}
+```
+
+</details>
+
+<details>
+<summary>NnzMath</summary>
+
+```ts
+interface NnzMath {
+  clamp(value: number, min: number, max: number): number;
+  round(value: number, digits?: number): number;
+  lerp(a: number, b: number, t: number): number;
+  sum(values: number[]): number;
+  avg(values: number[]): number;
+  min(values: number[]): number;
+  max(values: number[]): number;
+  randomInt(min: number, max: number): number;
+}
+```
+
+</details>
+
+<details>
+<summary>NnzStr</summary>
+
+```ts
+interface NnzStr {
+  padStart(value: string, length: number, pad?: string): string;
+  padEnd(value: string, length: number, pad?: string): string;
+  trim(value: string): string;
+  upper(value: string): string;
+  lower(value: string): string;
+  title(value: string): string;
+  truncate(value: string, length: number, ellipsis?: string): string;
+  slugify(value: string): string;
+  format(template: string, values: Record<string, NnzJsonValue>): string;
+}
+```
+
+</details>
+
+<details>
+<summary>NnzJson</summary>
+
+```ts
+interface NnzJson {
+  parse(text: string): unknown;
+  stringify(value: unknown): string;
+}
+```
+
+</details>
+
+<details>
+<summary>NnzTemplate</summary>
+
+```ts
+interface NnzTemplate {
+  render(template: string, values?: Record<string, string | number | boolean>): string;
+}
+```
+
+</details>
+
+<details>
+<summary>NnzRandom</summary>
+
+```ts
+interface NnzRandom {
+  int(min: number, max: number): number;
+  pick<T>(items: readonly T[]): T;
+  shuffle<T>(items: readonly T[]): T[];
+  uuid(): string;
+}
+```
+
+</details>
+
+<details>
+<summary>NnzApiUserNamespace</summary>
+
+```ts
+interface NnzApiUserNamespace {
+  get(id?: string): NnzApiUser | null;
+  lookup(login: string): NnzApiTwitchUser | null;
+}
+```
+
+</details>
+
+<details>
+<summary>NnzApiEconomyNamespace</summary>
+
+```ts
+interface NnzApiEconomyNamespace {
+  balance(userId?: string): number;
+}
+```
+
+</details>
+
+<details>
+<summary>NnzApiChatNamespace</summary>
+
+```ts
+interface NnzApiChatNamespace {
+  send(text: string): void;
+  reply(text: string): void;
+}
+```
+
+</details>
+
+<details>
+<summary>NnzApiMusicNamespace</summary>
+
+```ts
+interface NnzApiMusicNamespace {
+  nowPlaying(): NnzApiTrack | null;
+  queue(uri: string): boolean;
+  playNow(uri: string): boolean;
+}
+```
+
+</details>
+
+<details>
+<summary>NnzApiHttpNamespace</summary>
+
+```ts
+interface NnzApiHttpNamespace {
+  fetch(url: string): string | null;
+}
+```
+
+</details>
+
+<details>
+<summary>NnzApiStorageNamespace</summary>
+
+```ts
+interface NnzApiStorageNamespace {
+  get(key: string): string | null;
+  set(key: string, value: string): boolean;
+  delete(key: string): boolean;
+  list(prefix?: string): string[];
+}
+```
+
+</details>
+
+<details>
+<summary>NnzApiTtsNamespace</summary>
+
+```ts
+interface NnzApiTtsNamespace {
+  speak(text: string, voiceId?: string, ratePercent?: number, pitchPercent?: number, asUser?: string): NnzApiTtsResult | null;
+  speakSequence(segments: (NnzApiTtsSegment | NnzApiTtsPause)[]): NnzApiTtsResult | null;
+  getVoice(userIdOrLogin?: string): NnzApiTtsVoice | null;
+  setVoice(userIdOrLogin: string, voiceId?: string): boolean;
+  listVoices(provider?: string, locale?: string): NnzApiTtsVoiceOption[];
+}
+```
+
+</details>
+
+<details>
+<summary>NnzApiStatsNamespace</summary>
+
+```ts
+interface NnzApiStatsNamespace {
+  viewer(userIdOrLogin?: string): NnzApiViewerStats;
+  stream<K extends NnzStreamMetricKey>(options: NnzStreamStatsOptions<K>): NnzStreamStats<K> | null;
+}
+```
+
+</details>
+
+<details>
+<summary>NnzApiWidgetNamespace</summary>
+
+```ts
+interface NnzApiWidgetNamespace {
+  emit(widgetIdOrName: string, eventType: string, data?: NnzJsonValue): boolean;
+}
+```
+
+</details>
+
+<details>
+<summary>NnzApiRewardNamespace</summary>
+
+```ts
+interface NnzApiRewardNamespace {
+  get(rewardIdOrTitle: string): NnzApiReward | null;
+  update(rewardIdOrTitle: string, patch: NnzApiRewardPatch): boolean;
+}
+```
+
+</details>
+
+<details>
+<summary>NnzApiScheduleNamespace</summary>
+
+```ts
+interface NnzApiScheduleNamespace {
+  pipeline(pipelineName: string, delaySeconds: number, variables?: Record<string, string>, dedupeKey?: string): boolean;
+}
+```
+
+</details>
+
+<details>
+<summary>NnzApiError</summary>
+
+```ts
+interface NnzApiError {
+  code: 'invalid_argument' | 'not_found' | 'refused' | 'rate_limited' | 'limit_exceeded' | 'upstream_failed';
+  message: string;
+}
+```
+
+</details>
+
+<details>
+<summary>NnzApiActionResult</summary>
+
+```ts
+interface NnzApiActionResult {
+  success: boolean;
+  output: string | null;
+  error: string | null;
+  variables: Record<string, string>;
+}
+```
+
+</details>
+
+<details>
+<summary>NnzApiActionsNamespace</summary>
+
+```ts
+interface NnzApiActionsNamespace {
+  invoke<T extends keyof NnzActionParams>(actionType: T, params: NnzActionParams[T], variables?: Record<string, string | number>): NnzApiActionResult;
+  invoke<T extends NnzActionsWithOptionalParams>(actionType: T, params?: NnzActionParams[T], variables?: Record<string, string | number>): NnzApiActionResult;
+}
+```
+
+</details>
+
+<details>
+<summary>NnzApi</summary>
+
+```ts
+interface NnzApi {
+  actions: NnzApiActionsNamespace;
+  user: NnzApiUserNamespace;
+  economy: NnzApiEconomyNamespace;
+  chat: NnzApiChatNamespace;
+  music: NnzApiMusicNamespace;
+  http: NnzApiHttpNamespace;
+  storage: NnzApiStorageNamespace;
+  tts: NnzApiTtsNamespace;
+  stats: NnzApiStatsNamespace;
+  widget: NnzApiWidgetNamespace;
+  reward: NnzApiRewardNamespace;
+  schedule: NnzApiScheduleNamespace;
+}
+```
+
+</details>
+
+<details>
+<summary>NnzSettingPicker</summary>
+
+```ts
+type NnzSettingPicker = 'discord_channel' | 'discord_role' | 'twitch_user' | 'reward' | 'widget' | 'voice' | 'sound_clip' | 'pick_list' | 'asset' | 'script' | 'music_playlist' | 'twitch_reward' | 'obs_audio_input' | 'obs_scene' | 'obs_nested_scene' | 'obs_scene_item' | 'obs_filter' | 'obs_transition' | 'obs_input' | 'obs_hotkey' | 'vts_model' | 'vts_hotkey' | 'vts_expression' | 'game_type' | 'live_game_type' | 'pronoun' | 'music_device' | 'music_track' | 'pipeline' | 'pipeline_name' | 'command_name' | 'action_type' | 'savings_jar' | 'giveaway' | 'quote' | 'webhook_endpoint' | 'counter_key' | 'viewer_data_key' | 'permit_token' | 'event_name' | 'widget_event_type' | 'webhook_event_type' | 'vts_request_type' | 'vts_art_mesh_tag' | 'tts_speaker' | 'discord_user' | 'stream_category' | 'stream_language' | 'discord_server';
+```
+
+</details>
+
+<details>
+<summary>NnzSettingPlain</summary>
+
+```ts
+type NnzSettingPlain = boolean | number | string | readonly NnzSettingPlain[] | NnzSettingGroup;
+```
+
+</details>
+
+<details>
+<summary>NnzSettingGroup</summary>
+
+```ts
+interface NnzSettingGroup {
+  readonly [name: string]: NnzSettingPlain;
+}
+```
+
+</details>
+
+<details>
+<summary>NnzField</summary>
+
+```ts
+interface NnzField<T> {
+  new (): T;
+}
+```
+
+</details>
+
+<details>
+<summary>NnzFieldOptions</summary>
+
+```ts
+interface NnzFieldOptions {
+  label?: string;
+  help?: string;
+  section?: string;
+  showWhen?: { readonly [name: string]: boolean | number | string };
+}
+```
+
+</details>
+
+<details>
+<summary>NnzNumberFieldOptions</summary>
+
+```ts
+interface NnzNumberFieldOptions extends NnzFieldOptions {
+  min?: number;
+  max?: number;
+  step?: number;
+}
+```
+
+</details>
+
+<details>
+<summary>NnzSettingChoices</summary>
+
+```ts
+type NnzSettingChoices = readonly string[] | { readonly [value: string]: string };
+```
+
+</details>
+
+<details>
+<summary>NnzToggleSetting</summary>
+
+```ts
+interface NnzToggleSetting extends NnzFieldOptions {
+  default: boolean;
+}
+```
+
+</details>
+
+<details>
+<summary>NnzNumberSetting</summary>
+
+```ts
+interface NnzNumberSetting extends NnzNumberFieldOptions {
+  default: number;
+}
+```
+
+</details>
+
+<details>
+<summary>NnzEmptyNumberSetting</summary>
+
+```ts
+interface NnzEmptyNumberSetting extends NnzNumberFieldOptions {
+  default: null;
+  type: 'number';
+}
+```
+
+</details>
+
+<details>
+<summary>NnzTextSetting</summary>
+
+```ts
+interface NnzTextSetting extends NnzFieldOptions {
+  default: string;
+  type?: 'text' | 'color';
+}
+```
+
+</details>
+
+<details>
+<summary>NnzPickSetting</summary>
+
+```ts
+interface NnzPickSetting extends NnzFieldOptions {
+  default: '';
+  pick: NnzSettingPicker;
+}
+```
+
+</details>
+
+<details>
+<summary>NnzSelectSetting</summary>
+
+```ts
+interface NnzSelectSetting extends NnzFieldOptions {
+  default: string;
+  options: NnzSettingChoices;
+}
+```
+
+</details>
+
+<details>
+<summary>NnzListSetting</summary>
+
+```ts
+interface NnzListSetting extends NnzFieldOptions {
+  default: readonly string[];
+  options?: NnzSettingChoices;
+}
+```
+
+</details>
+
+<details>
+<summary>NnzGroupSetting</summary>
+
+```ts
+interface NnzGroupSetting extends NnzFieldOptions {
+  default: NnzSettingGroup;
+}
+```
+
+</details>
+
+<details>
+<summary>NnzSetting</summary>
+
+```ts
+type NnzSetting =
+  | NnzToggleSetting
+  | NnzNumberSetting
+  | NnzEmptyNumberSetting
+  | NnzTextSetting
+  | NnzPickSetting
+  | NnzSelectSetting
+  | NnzListSetting
+  | NnzGroupSetting;
+```
+
+</details>
+
+<details>
+<summary>field</summary>
+
+```ts
+declare const field: {
+  toggle(value: boolean, options?: NnzFieldOptions): NnzField<boolean>;
+  number(value: number, options?: NnzNumberFieldOptions): NnzField<number>;
+  number(value: null, options?: NnzNumberFieldOptions): NnzField<number | null>;
+  text(value: string, options?: NnzFieldOptions): NnzField<string>;
+  color(value: string, options?: NnzFieldOptions): NnzField<string>;
+  list(value: readonly string[], options?: NnzFieldOptions): NnzField<string[]>;
+  group<T extends NnzSettingGroup>(value: T, options?: NnzFieldOptions): NnzField<NnzSettingValue<T>>;
+  json<T extends NnzJsonValue | object>(value: T, options?: NnzFieldOptions): NnzField<T>;
+  select<const C extends string>(
+    value: NoInfer<C>,
+    choices: readonly C[],
+    options?: NnzFieldOptions,
+  ): NnzField<C>;
+  multiselect<const C extends string>(
+    value: readonly NoInfer<C>[],
+    choices: readonly C[],
+    options?: NnzFieldOptions,
+  ): NnzField<C[]>;
+  select<C extends Record<string, string>>(
+    value: NoInfer<keyof C & string>,
+    choices: C,
+    options?: NnzFieldOptions,
+  ): NnzField<keyof C & string>;
+  multiselect<C extends Record<string, string>>(
+    value: readonly NoInfer<keyof C & string>[],
+    choices: C,
+    options?: NnzFieldOptions,
+  ): NnzField<(keyof C & string)[]>;
+  pick(kind: NnzSettingPicker, options?: NnzFieldOptions): NnzField<string>;
+};
+```
+
+</details>
+
+<details>
+<summary>NnzSettingsForm</summary>
+
+```ts
+interface NnzSettingsForm {
+  readonly [name: string]:
+    | boolean
+    | number
+    | string
+    | readonly string[]
+    | NnzSetting
+    | (NnzSettingGroup & { readonly default?: never })
+    | NnzField<NnzJsonValue | object>;
+}
+```
+
+</details>
+
+<details>
+<summary>NnzSettingValue</summary>
+
+```ts
+type NnzSettingValue<V> =
+  V extends NnzField<infer T> ? T
+  : V extends boolean ? boolean
+  : V extends number ? number
+  : V extends string ? string
+  : V extends readonly [] ? string[]
+  : V extends readonly (infer I)[] ? NnzSettingValue<I>[]
+  : { -readonly [K in keyof V]: NnzSettingValue<V[K]> };
+```
+
+</details>
+
+<details>
+<summary>NnzSettingChoice</summary>
+
+```ts
+type NnzSettingChoice<O> = O extends readonly (infer C)[] ? C : keyof O & string;
+```
+
+</details>
+
+<details>
+<summary>NnzFormValue</summary>
+
+```ts
+type NnzFormValue<V> =
+  V extends { readonly default: infer D; readonly options: infer O }
+    ? D extends readonly string[] ? NnzSettingChoice<O>[] : NnzSettingChoice<O>
+  : V extends { readonly default: null } ? number | null
+  : V extends { readonly default: infer D } ? NnzSettingValue<D>
+  : NnzSettingValue<V>;
+```
+
+</details>
+
+<details>
+<summary>NnzDeclaredSettings</summary>
+
+```ts
+type NnzDeclaredSettings<F> = { readonly [K in keyof F]: NnzFormValue<F[K]> };
+```
+
+</details>
+
+<details>
+<summary>NnzNoSuchOption</summary>
+
+```ts
+interface NnzNoSuchOption {
+  new (option: never): never;
+}
+```
+
+</details>
+
+<details>
+<summary>NnzNotOneOf</summary>
+
+```ts
+interface NnzNotOneOf<C> {
+  new (choice: C): never;
+}
+```
+
+</details>
+
+<details>
+<summary>NnzOptionName</summary>
+
+```ts
+type NnzOptionName<V> =
+  V extends { readonly default: null } ? keyof NnzEmptyNumberSetting
+  : V extends { readonly default: number } ? keyof NnzNumberSetting
+  : V extends { readonly default: boolean } ? keyof NnzToggleSetting
+  : V extends { readonly default: string; readonly options: NnzSettingChoices } ? keyof NnzSelectSetting
+  : V extends { readonly default: string; readonly pick: string } ? keyof NnzPickSetting
+  : V extends { readonly default: string } ? keyof NnzTextSetting
+  : V extends { readonly default: readonly string[] } ? keyof NnzListSetting
+  : keyof NnzGroupSetting;
+```
+
+</details>
+
+<details>
+<summary>NnzCheckedDefault</summary>
+
+```ts
+type NnzCheckedDefault<V> =
+  V extends { readonly default: infer D; readonly options: infer O }
+    ? D extends NnzSettingChoice<O> | readonly NnzSettingChoice<O>[] ? D : NnzNotOneOf<NnzSettingChoice<O>>
+  : V extends { readonly default: infer D } ? D
+  : never;
+```
+
+</details>
+
+<details>
+<summary>NnzCheckedForm</summary>
+
+```ts
+type NnzCheckedForm<F> = {
+  readonly [K in keyof F]: F[K] extends { readonly default: NnzSettingPlain | null }
+    ? {
+        readonly [P in keyof F[K]]:
+          P extends 'default' ? NnzCheckedDefault<F[K]>
+          : P extends NnzOptionName<F[K]> ? F[K][P]
+          : NnzNoSuchOption;
+      }
+    : F[K];
+};
+```
+
+</details>
+
+<details>
+<summary>NomNomz</summary>
+
+```ts
+declare const NomNomz: {
+  readonly settings: Readonly<Record<string, NnzOpenSettingValue>>;
+  defineSettings<const F extends NnzSettingsForm>(form: F & NnzCheckedForm<F>): NnzDeclaredSettings<F>;
+  readonly lastError: NnzApiError | null;
+  units: NnzUnits;
+  time: NnzTime;
+  math: NnzMath;
+  str: NnzStr;
+  json: NnzJson;
+  random: NnzRandom;
+  template: NnzTemplate;
+  api: NnzApi;
+};
+```
+
+</details>
+
+
+{/* SDK SCRIPT END */}
+
+## Widget calls and result types
+
+In a widget, `NomNomz` is an `NnzOverlaySdk`.
+Its settings types are the same ones a script uses, so look those up under [Script calls and result types](#script-calls-and-result-types).
+The event names you pass to `on` are in [Widget event names](#widget-event-names).
+A call to the bot can reject its promise when the connection fails, so catch it.
+An action the bot refuses or that fails does not reject: it resolves with `success: false`.
+The typed `onAny` handler gets the event name and the payload.
+Use `on` for one event when you need `meta`, which says whether the event is a replay or a dashboard test.
+
+{/* SDK WIDGET BEGIN */}
+
+<details>
+<summary>NnzOverlaySdk</summary>
+
+```ts
+interface NnzOverlaySdk {
+  on<K extends keyof NnzWidgetEventMap>(eventType: K, handler: (data: NnzWidgetEventMap[K], eventType: K, meta?: NnzEventMeta) => void): NnzOverlaySdk;
+  on(eventType: `custom.${string}`, handler: (data: NnzCustomDataWidgetPayload, eventType: string, meta?: NnzEventMeta) => void): NnzOverlaySdk;
+  on(eventType: string, handler: (data: NnzJsonValue, eventType: string, meta?: NnzEventMeta) => void): NnzOverlaySdk;
+  off<K extends keyof NnzWidgetEventMap>(eventType: K, handler: (data: NnzWidgetEventMap[K], eventType: K, meta?: NnzEventMeta) => void): NnzOverlaySdk;
+  off(eventType: `custom.${string}`, handler: (data: NnzCustomDataWidgetPayload, eventType: string, meta?: NnzEventMeta) => void): NnzOverlaySdk;
+  off(eventType: string, handler: (data: NnzJsonValue, eventType: string, meta?: NnzEventMeta) => void): NnzOverlaySdk;
+  onAny(handler: (...event: NnzWidgetAnyEvent) => void): NnzOverlaySdk;
+  onSettings(handler: (settings: Record<string, NnzOpenSettingValue>) => void): NnzOverlaySdk;
+  defineSettings<const F extends NnzSettingsForm>(form: F & NnzCheckedForm<F>): NnzDeclaredSettings<F>;
+  defineCanvas(size: { width: number; height: number }): void;
+  reportError(message: string): void;
+  asset(path: string): string;
+  font(family: string): string;
+  image(url: string | null | undefined, cssPx: number): string;
+  reportYouTubePlayerState(videoId: string, state: string, positionMs: number): Promise<boolean>;
+  reportMediaSharePlayerState(requestId: string | null, state: string, positionSeconds: number, durationSeconds: number, volume: number): Promise<boolean>;
+  loadClipPlayer(): Promise<NnzClipPlayerModule>;
+  readonly settings: Record<string, NnzOpenSettingValue>;
+  readonly actions: NnzOverlayActions;
+  readonly data: NnzOverlayData;
+  readonly spotify: NnzOverlaySpotify;
+  readonly template: NnzOverlayTemplate;
+  readonly widget: NnzOverlayWidget;
+}
+```
+
+</details>
+
+<details>
+<summary>NnzEventMeta</summary>
+
+```ts
+interface NnzEventMeta {
+  replay: boolean;
+  occurredAt?: string;
+  test?: boolean;
+}
+```
+
+</details>
+
+<details>
+<summary>NnzOverlayActions</summary>
+
+```ts
+interface NnzOverlayActions {
+  invoke<T extends keyof NnzActionParams>(actionType: T, params: NnzActionParams[T], variables?: Record<string, string | number>): Promise<NnzActionResult>;
+  invoke<T extends NnzActionsWithOptionalParams>(actionType: T, params?: NnzActionParams[T], variables?: Record<string, string | number>): Promise<NnzActionResult>;
+  claim(key: string): Promise<boolean>;
+}
+```
+
+</details>
+
+<details>
+<summary>NnzActionResult</summary>
+
+```ts
+interface NnzActionResult {
+  success: boolean;
+  output: string | null;
+  error: string | null;
+  errorCode: string | null;
+  variables: Record<string, string>;
+}
+```
+
+</details>
+
+<details>
+<summary>NnzOverlayData</summary>
+
+```ts
+interface NnzOverlayData {
+  nowPlaying(): Promise<NnzWidgetEventMap['music.nowPlaying'] | null>;
+  queue(): Promise<NnzMusicQueueItem[]>;
+  storage(key: string): Promise<string | null>;
+  streamStats<K extends NnzStreamMetricKey>(options: NnzStreamStatsOptions<K>): Promise<NnzStreamStats<K>>;
+  dropPack(packId: string): Promise<NnzDropPack>;
+  dropArt(url: string): Promise<string>;
+}
+```
+
+</details>
+
+<details>
+<summary>NnzMusicQueueItem</summary>
+
+```ts
+interface NnzMusicQueueItem {
+  trackName: string;
+  artist: string;
+  imageUrl: string | null;
+  durationMs: number;
+  requestedBy: string | null;
+  cost: number;
+  code: string;
+  inFlight: boolean;
+  trackUri: string;
+  album: string | null;
+  provider: string;
+  number: number;
+}
+```
+
+</details>
+
+<details>
+<summary>NnzOverlaySpotify</summary>
+
+```ts
+interface NnzOverlaySpotify {
+  playbackToken(): Promise<{ token: string } | { error: 'blocked' | 'error' }>;
+}
+```
+
+</details>
+
+<details>
+<summary>NnzOverlayTemplate</summary>
+
+```ts
+interface NnzOverlayTemplate {
+  render(template: string, values?: Record<string, string | number | boolean>): Promise<string>;
+}
+```
+
+</details>
+
+<details>
+<summary>NnzOverlayWidget</summary>
+
+```ts
+interface NnzOverlayWidget {
+  readonly id: string;
+  readonly name: string;
+}
+```
+
+</details>
+
+
+{/* SDK WIDGET END */}
+
+## Action parameters
+
+A script calls `NomNomz.api.actions.invoke`, and a widget calls `NomNomz.actions.invoke`.
+Both take the action type first and its parameter object second, as listed in this table.
+A field without a `?` is required, and when an action has no required field, you can leave the parameter object out.
+In a script, write the action type as a literal string, because the script's grant is given per action type.
+A widget runs actions as the channel owner, within the owner's own permissions.
+[Run a pipeline action](/reference/code/sdk-widgets-actions-templates#run-a-pipeline-action) explains that difference and how to read the result.
+
+The table lists only what you pass in.
+Three actions store a value in a variable that you name in a field:
+
+- `set_variable` uses `name`.
+- `check_balance` uses `set_var`, or `balance` when you leave it out.
+- `pick_from_list` uses `variable`, or `pick` when you leave it out.
+
+{/* SDK ACTIONS BEGIN */}
+
+| Action type | Parameters |
+| --- | --- |
+| `adjust_counter` | `key: string;`<br />`delta?: number;` |
+| `adjust_viewer_data` | `key: string;`<br />`delta?: number;`<br />`target?: string;` |
+| `announce` | `message: string;`<br />`color?: 'primary' \| 'purple' \| 'blue' \| 'green' \| 'orange';` |
+| `ban` | `user_id?: string;`<br />`reason?: string;` |
+| `break` | No fields. |
+| `cancel_live_game` | No fields. |
+| `check_balance` | `set_var?: string;`<br />`min?: number;` |
+| `clear_viewer_data` | `key: string;` |
+| `continue` | No fields. |
+| `deduct_currency` | `amount: number;`<br />`reason?: string;` |
+| `delete_message` | `message_id?: string;` |
+| `draw_giveaway` | `giveaway_id?: string;` |
+| `enter_giveaway` | `giveaway_id?: string;` |
+| `grant_currency` | `amount: number;`<br />`reason?: string;` |
+| `jar_contribute` | `jar_id: string;`<br />`amount: number;` |
+| `lookup_user` | `user: string;` |
+| `media_playback` | `command: 'play' \| 'pause' \| 'stop' \| 'skip' \| 'seek' \| 'volume' \| 'replay' \| 'play_now';`<br />`value?: string;` |
+| `music_add_to_playlist` | `playlistId: string;`<br />`provider?: 'spotify' \| 'youtube';` |
+| `music_cycle_repeat` | No fields. |
+| `music_follow_artist` | No fields. |
+| `music_next` | No fields. |
+| `music_pause` | No fields. |
+| `music_play` | No fields. |
+| `music_play_pause` | No fields. |
+| `music_previous` | No fields. |
+| `music_remove_from_playlist` | `playlistId: string;`<br />`provider?: 'spotify' \| 'youtube';` |
+| `music_save_track` | No fields. |
+| `music_seek` | `positionSeconds: number;` |
+| `music_set_repeat` | `mode: 'off' \| 'track' \| 'context';` |
+| `music_set_shuffle` | `enabled: boolean;` |
+| `music_set_volume` | `volume: number;` |
+| `music_toggle_saved` | No fields. |
+| `music_toggle_shuffle` | No fields. |
+| `music_transfer_device` | `deviceId?: string;` |
+| `music_unfollow_artist` | No fields. |
+| `music_unsave_track` | No fields. |
+| `music_volume_down` | `step?: number;` |
+| `music_volume_mute` | `unmuteVolume?: number;` |
+| `music_volume_up` | `step?: number;` |
+| `obs_add_browser_source` | `scene: string;`<br />`source_name: string;`<br />`url: string;`<br />`width?: number;`<br />`height?: number;`<br />`control_audio?: boolean;`<br />`shutdown_when_hidden?: boolean;` |
+| `obs_call_vendor` | `vendor: string;`<br />`request_type: string;`<br />`request_data?: string;` |
+| `obs_create_scene` | `scene_name: string;` |
+| `obs_filter` | `source: string;`<br />`filter: string;`<br />`enabled?: boolean;` |
+| `obs_hotkey` | `hotkey_name: string;` |
+| `obs_input_mute` | `input: string;`<br />`muted?: boolean;`<br />`toggle?: boolean;` |
+| `obs_input_volume` | `input: string;`<br />`volume_db?: number;`<br />`volume_mul?: number;` |
+| `obs_media` | `input: string;`<br />`action?: 'play' \| 'pause' \| 'stop' \| 'restart' \| 'next' \| 'previous';` |
+| `obs_recording` | `action?: 'start' \| 'stop' \| 'toggle' \| 'pause' \| 'resume' \| 'split';` |
+| `obs_refresh_browser` | `input: string;` |
+| `obs_replay_buffer` | `action?: 'start' \| 'stop' \| 'toggle';` |
+| `obs_request` | `request_type: string;`<br />`request_data?: string;` |
+| `obs_request_batch` | `requests: string[];`<br />`execution?: 'realtime' \| 'frame' \| 'parallel';`<br />`halt_on_failure?: boolean;` |
+| `obs_save_replay` | No fields. |
+| `obs_screenshot` | `source: string;`<br />`format?: 'png' \| 'jpg' \| 'jpeg';` |
+| `obs_set_preview_scene` | `scene: string;` |
+| `obs_set_source` | `scene: string;`<br />`source: string;`<br />`visible?: boolean;` |
+| `obs_show_nested_scene` | `scene: string;`<br />`visible?: boolean;`<br />`target?: 'program' \| 'preview';` |
+| `obs_streaming` | `action?: 'start' \| 'stop' \| 'toggle';` |
+| `obs_switch_scene` | `scene: string;` |
+| `obs_transition` | `transition?: string;`<br />`studio?: boolean;`<br />`duration_ms?: number;` |
+| `obs_virtual_cam` | `action?: 'start' \| 'stop' \| 'toggle';` |
+| `open_giveaway` | `giveaway_id: string;` |
+| `permit` | `target_variable?: string;`<br />`role_or_capability: string;`<br />`duration_minutes?: number;` |
+| `pick_from_list` | `list: string;`<br />`variable?: string;` |
+| `play_game` | `game_type: string;`<br />`bet: number;` |
+| `play_sound` | `clip: string;`<br />`volume?: number;`<br />`wait_for_finish?: boolean;`<br />`synced?: boolean;`<br />`handle?: string;` |
+| `play_track_once` | `track_uri: string;` |
+| `play_tts` | `text?: string;`<br />`segments?: string;`<br />`voice?: string;`<br />`provider?: string;`<br />`share?: string;`<br />`as?: string;`<br />`rate?: string;`<br />`mode?: 'async' \| 'sync';`<br />`scene_token?: string;` |
+| `playlist_add` | `playlist_id: string;`<br />`provider?: 'spotify' \| 'youtube';`<br />`track_uri?: string;`<br />`message?: string;`<br />`already_message?: string;` |
+| `post_quote` | `number?: string;` |
+| `redemption_fulfill` | No fields. |
+| `redemption_refund` | No fields. |
+| `require_tier` | `min_tier: 'free' \| 'base' \| 'pro' \| 'premium';`<br />`denied_message?: string;` |
+| `return_value` | `value?: string;` |
+| `run_code` | `code_script_id: string;` |
+| `run_pipeline` | `pipeline: string;`<br />`mode?: 'inline' \| 'detached';`<br />`args?: string[];`<br />`named_args?: Record<string, string>;`<br />`wait?: boolean;` |
+| `scene_release` | `scene_token: string;` |
+| `scene_reserve` | `max_hold_seconds?: number;` |
+| `schedule_pipeline` | `pipeline?: string;`<br />`command?: string;`<br />`action_type?: string;`<br />`action_params?: Record<string, string>;`<br />`delay_seconds: number;`<br />`dedupe_key?: string;` |
+| `send_discord_message` | `server: string;`<br />`channel: string;`<br />`message: string;`<br />`embed_title?: string;`<br />`embed_description?: string;`<br />`embed_color?: string;` |
+| `send_discord_notification` | `trigger_type: 'go_live' \| 'follow' \| 'subscription' \| 'gift_subscription' \| 'cheer' \| 'raid' \| 'stream_end' \| 'resubscription' \| 'poll_end' \| 'prediction_resolved';`<br />`dedupe_key?: string;` |
+| `send_message` | `message: string;`<br />`sender?: 'bot' \| 'broadcaster';`<br />`reply_target?: 'chat' \| 'overlay' \| 'both' \| 'none';`<br />`reply_html?: boolean;` |
+| `send_random_message` | `messages: string[];`<br />`sender?: 'bot' \| 'broadcaster';`<br />`reply_target?: 'chat' \| 'overlay' \| 'both' \| 'none';`<br />`reply_html?: boolean;` |
+| `send_reply` | `message: string;` |
+| `send_webhook` | `endpoint: string;`<br />`event_type?: string;` |
+| `send_whisper` | `recipient: string;`<br />`message: string;` |
+| `set_counter` | `key: string;`<br />`value: number;` |
+| `set_pronoun` | `username: string;`<br />`pronoun: string;` |
+| `set_stream_info` | `title?: string;`<br />`category?: string;`<br />`tags?: string[];`<br />`language?: string;`<br />`labels_on?: ('DebatedSocialIssuesAndPolitics' \| 'DrugsIntoxication' \| 'SexualThemes' \| 'ViolentGraphic' \| 'Gambling' \| 'ProfanityVulgarity')[];`<br />`labels_off?: ('DebatedSocialIssuesAndPolitics' \| 'DrugsIntoxication' \| 'SexualThemes' \| 'ViolentGraphic' \| 'Gambling' \| 'ProfanityVulgarity')[];`<br />`branded_content?: 'on' \| 'off';` |
+| `set_variable` | `name: string;`<br />`value?: string;` |
+| `set_viewer_data` | `key: string;`<br />`value?: string;`<br />`target?: string;` |
+| `shoutout` | `user_id: string;`<br />`cooldown_minutes?: number;`<br />`global_cooldown_minutes?: number;`<br />`tts?: boolean;`<br />`priority?: boolean;`<br />`clip?: boolean;`<br />`template?: string;` |
+| `show_media` | `asset?: string;`<br />`urls?: string[];`<br />`x?: number;`<br />`y?: number;`<br />`width?: number;`<br />`height?: number;`<br />`fit?: 'contain' \| 'cover' \| 'fill';`<br />`animation?: 'pop' \| 'fade' \| 'slide_up' \| 'none';`<br />`duration_ms?: number;`<br />`volume?: number;` |
+| `show_raid_recap` | No fields. |
+| `song_ban` | `reason?: string;` |
+| `song_clear_requester` | `requester: string;` |
+| `song_current` | No fields. |
+| `song_pause` | No fields. |
+| `song_previous` | No fields. |
+| `song_queue` | `max?: number;` |
+| `song_queue_close` | No fields. |
+| `song_queue_open` | No fields. |
+| `song_request` | `query: string;` |
+| `song_request_favorite` | `user_id?: string;` |
+| `song_resume` | No fields. |
+| `song_skip` | No fields. |
+| `song_volume` | `volume: number;` |
+| `song_wrong` | No fields. |
+| `stage_effect` | `preset: 'confetti' \| 'flash' \| 'run_across' \| 'shake';`<br />`text?: string;`<br />`duration_ms?: number;`<br />`intensity?: number;`<br />`color?: string;` |
+| `start_live_game` | `game_type: string;` |
+| `start_raid` | `target: string;`<br />`delay_seconds?: number;`<br />`raid_window_seconds?: number;` |
+| `stop` | No fields. |
+| `stop_sound` | `handle?: string;`<br />`all?: boolean;` |
+| `submit_media` | `url: string;` |
+| `timeout` | `user_id?: string;`<br />`duration: number;`<br />`reason?: string;` |
+| `tts_clear_voice` | `target_variable?: string;` |
+| `tts_set_voice` | `voice_id: string;`<br />`target_variable?: string;` |
+| `tts_synthesize` | `text: string;`<br />`voice?: string;`<br />`rate?: number;`<br />`pitch?: number;`<br />`play_on_audio?: boolean;` |
+| `unpermit` | `target_variable?: string;`<br />`role_or_capability?: string;` |
+| `unwhitelist` | `target_variable?: string;` |
+| `vts_color_tint` | `r: number;`<br />`g: number;`<br />`b: number;`<br />`a?: number;`<br />`art_mesh_tag?: string;` |
+| `vts_load_model` | `model: string;` |
+| `vts_move_model` | `x?: number;`<br />`y?: number;`<br />`rotation?: number;`<br />`size?: number;`<br />`time_seconds?: number;`<br />`relative?: boolean;` |
+| `vts_request` | `request_type: string;`<br />`payload_json?: string;` |
+| `vts_set_expression` | `expression: string;`<br />`active?: boolean;` |
+| `vts_trigger_hotkey` | `hotkey: string;` |
+| `wait` | `milliseconds?: number;`<br />`seconds?: number;` |
+| `wait_for_event` | `event_name: string;`<br />`timeout_seconds?: number;` |
+| `wait_until_raid_fires` | No fields. |
+| `warn` | `user_id?: string;`<br />`reason: string;` |
+| `whitelist` | `target_variable?: string;`<br />`standing: 'subscriber' \| 'vip' \| 'artist' \| 'moderator';` |
+| `widget_event` | `widget_id: string;`<br />`event_type: string;`<br />`data?: string;` |
+
+<details>
+<summary>NnzActionsWithOptionalParams</summary>
+
+```ts
+type NnzActionsWithOptionalParams = {
+  [K in keyof NnzActionParams]: {} extends NnzActionParams[K] ? K : never;
+}[keyof NnzActionParams];
+```
+
+</details>
+
+
+{/* SDK ACTIONS END */}
+
+## Widget event names
+
+Pass these names to `NomNomz.on` exactly as written.
+Your handler gets the payload first, then the event name, then `meta`.
+The fields of each payload type are in [Payload fields and nested objects](#payload-fields-and-nested-objects).
+For `follow`, for example, open `NnzFollowAlertDto` there.
+`custom.` followed by the name of one of your custom data sources gives `NnzCustomDataWidgetPayload`.
+The game events carry a union of shapes: check `kind` before you read the fields of one shape.
+
+{/* SDK EVENTS BEGIN */}
+
+| Event name | Payload type |
+| --- | --- |
+| `follow` | `NnzFollowAlertDto` |
+| `subscription` | `NnzSubscriptionAlertDto` |
+| `resub` | `NnzResubAlertDto` |
+| `gift` | `NnzGiftSubAlertDto` |
+| `cheer` | `NnzCheerAlertDto` |
+| `raid` | `NnzRaidAlertDto` |
+| `raid_recap.show` | `NnzStreamStatsDto` |
+| `shoutout_clip_play` | `NnzShoutoutClipPayload` |
+| `ban` | `NnzModActionDto` |
+| `timeout` | `NnzModActionDto` |
+| `unban` | `NnzModActionDto` |
+| `ChatMessage` | `NnzDashboardChatMessageDto` |
+| `ChatCleared` | `NnzChatClearedDto` |
+| `MessageDeleted` | `NnzMessageDeletedDto` |
+| `UserMessagesCleared` | `NnzUserMessagesClearedDto` |
+| `retract` | `NnzRetractPayload` |
+| `ChatMessageEnriched` | `NnzChatMessageEnrichedWidgetPayload` |
+| `hype_train_begin` | `NnzHypeTrainBeganAlertDto` |
+| `hype_train_progress` | `NnzHypeTrainProgressAlertDto` |
+| `hype_train_end` | `NnzHypeTrainEndedAlertDto` |
+| `poll_begin` | `NnzPollBeganAlertDto` |
+| `poll_progress` | `NnzPollProgressAlertDto` |
+| `poll_end` | `NnzPollEndedAlertDto` |
+| `prediction_begin` | `NnzPredictionBeganAlertDto` |
+| `prediction_progress` | `NnzPredictionProgressAlertDto` |
+| `prediction_lock` | `NnzPredictionLockedAlertDto` |
+| `prediction_end` | `NnzPredictionEndedAlertDto` |
+| `reward_redeemed` | `NnzRewardRedeemedDto` |
+| `moderator_added` | `NnzRoleChangedAlertDto` |
+| `moderator_removed` | `NnzRoleChangedAlertDto` |
+| `vip_added` | `NnzRoleChangedAlertDto` |
+| `vip_removed` | `NnzRoleChangedAlertDto` |
+| `shoutout_sent` | `NnzShoutoutSentAlertDto` |
+| `shoutout_received` | `NnzShoutoutReceivedAlertDto` |
+| `sr_queue` | `NnzSrQueueWidgetPayload` |
+| `media_share_command` | `NnzMediaShareCommandWidgetPayload` |
+| `now_playing` | `NnzNowPlayingWidgetPayload` |
+| `music.nowPlaying` | `NnzNowPlayingShapeDto` |
+| `ad_schedule` | `NnzAdScheduleWidgetPayload` |
+| `ad_upcoming` | `NnzAdUpcomingWidgetPayload` |
+| `youtube.play` | `NnzYouTubePlayWidgetPayload` |
+| `youtube.pause` | `NnzYouTubeTransportWidgetPayload` |
+| `youtube.resume` | `NnzYouTubeTransportWidgetPayload` |
+| `youtube.stop` | `NnzYouTubeTransportWidgetPayload` |
+| `youtube.seek` | `NnzYouTubeSeekWidgetPayload` |
+| `youtube.volume` | `NnzYouTubeVolumeWidgetPayload` |
+| `track_saved_changed` | `NnzTrackSavedWidgetPayload` |
+| `tts_speak` | `NnzTtsSpeakWidgetPayload` |
+| `stage_effect` | `NnzStageEffectPayload` |
+| `media_pop_show` | `NnzMediaPopPayload` |
+| `goal` | `NnzGoalWidgetEventPayload` |
+| `count` | `NnzCountWidgetEventPayload` |
+| `supporter.tip` | `NnzSupporterAlertPayload` |
+| `supporter.membership` | `NnzSupporterAlertPayload` |
+| `supporter.merch` | `NnzSupporterAlertPayload` |
+| `supporter.charity` | `NnzSupporterAlertPayload` |
+| `voice_trigger` | `NnzVoiceTriggerWidgetEventPayload` |
+| `game.lobby` | `NnzGameRoundOpenFrame \| NnzGameJoinFrame \| NnzGameDropFrame` |
+| `game.running` | `NnzGameRoundOpenFrame \| NnzGameJoinFrame \| NnzGameDropFrame` |
+| `game.resolved` | `NnzGameResultsFrame \| NnzGameCancelledFrame` |
+| `play_sound` | `NnzPlaySoundPayload` |
+| `stop_sound` | `NnzStopSoundPayload` |
+| `test` | `Record<string, NnzJsonValue>` |
+
+<details>
+<summary>NnzWidgetAnyEvent</summary>
+
+```ts
+type NnzWidgetAnyEvent =
+  | [eventType: 'follow', data: NnzFollowAlertDto]
+  | [eventType: 'subscription', data: NnzSubscriptionAlertDto]
+  | [eventType: 'resub', data: NnzResubAlertDto]
+  | [eventType: 'gift', data: NnzGiftSubAlertDto]
+  | [eventType: 'cheer', data: NnzCheerAlertDto]
+  | [eventType: 'raid', data: NnzRaidAlertDto]
+  | [eventType: 'raid_recap.show', data: NnzStreamStatsDto]
+  | [eventType: 'shoutout_clip_play', data: NnzShoutoutClipPayload]
+  | [eventType: 'ban', data: NnzModActionDto]
+  | [eventType: 'timeout', data: NnzModActionDto]
+  | [eventType: 'unban', data: NnzModActionDto]
+  | [eventType: 'ChatMessage', data: NnzDashboardChatMessageDto]
+  | [eventType: 'ChatCleared', data: NnzChatClearedDto]
+  | [eventType: 'MessageDeleted', data: NnzMessageDeletedDto]
+  | [eventType: 'UserMessagesCleared', data: NnzUserMessagesClearedDto]
+  | [eventType: 'retract', data: NnzRetractPayload]
+  | [eventType: 'ChatMessageEnriched', data: NnzChatMessageEnrichedWidgetPayload]
+  | [eventType: 'hype_train_begin', data: NnzHypeTrainBeganAlertDto]
+  | [eventType: 'hype_train_progress', data: NnzHypeTrainProgressAlertDto]
+  | [eventType: 'hype_train_end', data: NnzHypeTrainEndedAlertDto]
+  | [eventType: 'poll_begin', data: NnzPollBeganAlertDto]
+  | [eventType: 'poll_progress', data: NnzPollProgressAlertDto]
+  | [eventType: 'poll_end', data: NnzPollEndedAlertDto]
+  | [eventType: 'prediction_begin', data: NnzPredictionBeganAlertDto]
+  | [eventType: 'prediction_progress', data: NnzPredictionProgressAlertDto]
+  | [eventType: 'prediction_lock', data: NnzPredictionLockedAlertDto]
+  | [eventType: 'prediction_end', data: NnzPredictionEndedAlertDto]
+  | [eventType: 'reward_redeemed', data: NnzRewardRedeemedDto]
+  | [eventType: 'moderator_added', data: NnzRoleChangedAlertDto]
+  | [eventType: 'moderator_removed', data: NnzRoleChangedAlertDto]
+  | [eventType: 'vip_added', data: NnzRoleChangedAlertDto]
+  | [eventType: 'vip_removed', data: NnzRoleChangedAlertDto]
+  | [eventType: 'shoutout_sent', data: NnzShoutoutSentAlertDto]
+  | [eventType: 'shoutout_received', data: NnzShoutoutReceivedAlertDto]
+  | [eventType: 'sr_queue', data: NnzSrQueueWidgetPayload]
+  | [eventType: 'media_share_command', data: NnzMediaShareCommandWidgetPayload]
+  | [eventType: 'now_playing', data: NnzNowPlayingWidgetPayload]
+  | [eventType: 'music.nowPlaying', data: NnzNowPlayingShapeDto]
+  | [eventType: 'ad_schedule', data: NnzAdScheduleWidgetPayload]
+  | [eventType: 'ad_upcoming', data: NnzAdUpcomingWidgetPayload]
+  | [eventType: 'youtube.play', data: NnzYouTubePlayWidgetPayload]
+  | [eventType: 'youtube.pause', data: NnzYouTubeTransportWidgetPayload]
+  | [eventType: 'youtube.resume', data: NnzYouTubeTransportWidgetPayload]
+  | [eventType: 'youtube.stop', data: NnzYouTubeTransportWidgetPayload]
+  | [eventType: 'youtube.seek', data: NnzYouTubeSeekWidgetPayload]
+  | [eventType: 'youtube.volume', data: NnzYouTubeVolumeWidgetPayload]
+  | [eventType: 'track_saved_changed', data: NnzTrackSavedWidgetPayload]
+  | [eventType: 'tts_speak', data: NnzTtsSpeakWidgetPayload]
+  | [eventType: 'stage_effect', data: NnzStageEffectPayload]
+  | [eventType: 'media_pop_show', data: NnzMediaPopPayload]
+  | [eventType: 'goal', data: NnzGoalWidgetEventPayload]
+  | [eventType: 'count', data: NnzCountWidgetEventPayload]
+  | [eventType: 'supporter.tip', data: NnzSupporterAlertPayload]
+  | [eventType: 'supporter.membership', data: NnzSupporterAlertPayload]
+  | [eventType: 'supporter.merch', data: NnzSupporterAlertPayload]
+  | [eventType: 'supporter.charity', data: NnzSupporterAlertPayload]
+  | [eventType: 'voice_trigger', data: NnzVoiceTriggerWidgetEventPayload]
+  | [eventType: 'game.lobby', data: NnzGameRoundOpenFrame | NnzGameJoinFrame | NnzGameDropFrame]
+  | [eventType: 'game.running', data: NnzGameRoundOpenFrame | NnzGameJoinFrame | NnzGameDropFrame]
+  | [eventType: 'game.resolved', data: NnzGameResultsFrame | NnzGameCancelledFrame]
+  | [eventType: 'play_sound', data: NnzPlaySoundPayload]
+  | [eventType: 'stop_sound', data: NnzStopSoundPayload]
+  | [eventType: 'test', data: Record<string, NnzJsonValue>]
+  | [eventType: `custom.${string}`, data: NnzCustomDataWidgetPayload];
+```
+
+</details>
+
+
+{/* SDK EVENTS END */}
+
+## Payload fields and nested objects
+
+Open the payload type that the [event table](#widget-event-names) names to see its fields.
+When a field holds another `Nnz` type, open that type in the same list.
+The clip player and drop pack types that `loadClipPlayer` and `dropPack` give back are at the end.
+
+The payload types of the `Public` events in the [event catalog](#event-catalog-fields) are in this list too.
+For the other catalog events, read `payloadSchema` in the script catalog.
+
+{/* SDK PAYLOADS BEGIN */}
+
+<details>
+<summary>NnzChatMessageReceived</summary>
+
+```ts
+interface NnzChatMessageReceived {
+  messageId: string;
+  provider: string;
+  twitchBroadcasterId: string;
+  userId: string;
+  userDisplayName: string;
+  userLogin: string;
+  message: string;
+  fragments: NnzChatMessageFragment[];
+  colorHex?: string | null;
+  messageType: string;
+  animationId?: string | null;
+  badges: NnzChatBadge[];
+  isSubscriber: boolean;
+  isVip: boolean;
+  isArtist: boolean;
+  isModerator: boolean;
+  isBroadcaster: boolean;
+  isYouTubeChannelVerified: boolean;
+  bits: number;
+  replyParentMessageId?: string | null;
+  replyThreadParentMessageId?: string | null;
+  replyParentMessageBody?: string | null;
+  replyParentUserName?: string | null;
+  replyParentUserLogin?: string | null;
+  replyThreadUserName?: string | null;
+  sourceChannelId?: string | null;
+  sourceChannelName?: string | null;
+  sourceBadges?: NnzChatBadge[] | null;
+  wasFiltered: boolean;
+}
+```
+
+</details>
+
+<details>
+<summary>NnzChannelOffline</summary>
+
+```ts
+interface NnzChannelOffline {
+  provider: string;
+  broadcasterDisplayName: string;
+  streamDuration: string;
+  streamStartedAt?: string | null;
+}
+```
+
+</details>
+
+<details>
+<summary>NnzChannelOnline</summary>
+
+```ts
+interface NnzChannelOnline {
+  provider: string;
+  broadcasterDisplayName: string;
+  streamTitle: string;
+  gameName: string;
+  startedAt: string;
+}
+```
+
+</details>
+
+<details>
+<summary>NnzFollowAlertDto</summary>
+
+```ts
+interface NnzFollowAlertDto {
+  userId: string;
+  displayName: string;
+  login: string;
+  followedAt?: string | null;
+  avatarUrl?: string | null;
+  pronouns?: string | null;
+  communityStanding?: string | null;
+  user: string;
+}
+```
+
+</details>
+
+<details>
+<summary>NnzSubscriptionAlertDto</summary>
+
+```ts
+interface NnzSubscriptionAlertDto {
+  userId: string;
+  displayName: string;
+  tier: string;
+  user: string;
+}
+```
+
+</details>
+
+<details>
+<summary>NnzResubAlertDto</summary>
+
+```ts
+interface NnzResubAlertDto {
+  userId: string;
+  displayName: string;
+  tier: string;
+  months: number;
+  streak: number;
+  message?: string | null;
+  user: string;
+}
+```
+
+</details>
+
+<details>
+<summary>NnzGiftSubAlertDto</summary>
+
+```ts
+interface NnzGiftSubAlertDto {
+  gifterId?: string | null;
+  gifterDisplayName: string;
+  tier: string;
+  count: number;
+  anonymous: boolean;
+  user: string;
+  amount: number;
+}
+```
+
+</details>
+
+<details>
+<summary>NnzCheerAlertDto</summary>
+
+```ts
+interface NnzCheerAlertDto {
+  userId?: string | null;
+  displayName: string;
+  bits: number;
+  message: string;
+  anonymous: boolean;
+  imageUrl?: string | null;
+  user: string;
+  amount: number;
+}
+```
+
+</details>
+
+<details>
+<summary>NnzRaidAlertDto</summary>
+
+```ts
+interface NnzRaidAlertDto {
+  fromUserId: string;
+  fromDisplayName: string;
+  fromLogin: string;
+  viewerCount: number;
+  user: string;
+  viewers: number;
+}
+```
+
+</details>
+
+<details>
+<summary>NnzShoutoutClipPayload</summary>
+
+```ts
+interface NnzShoutoutClipPayload {
+  clipId: string;
+  title: string;
+  creatorName: string;
+  broadcasterName: string;
+  embedUrl: string;
+  durationSeconds: number;
+}
+```
+
+</details>
+
+<details>
+<summary>NnzModActionDto</summary>
+
+```ts
+interface NnzModActionDto {
+  action: string;
+  moderatorId: string;
+  targetUserId: string;
+  reason?: string | null;
+  durationSeconds?: number | null;
+  targetDisplayName?: string | null;
+  targetAvatarUrl?: string | null;
+  targetPronouns?: string | null;
+  targetCommunityStanding?: string | null;
+  moderatorDisplayName?: string | null;
+  timestamp: string;
+  broadcasterId: string;
+}
+```
+
+</details>
+
+<details>
+<summary>NnzDashboardChatMessageDto</summary>
+
+```ts
+interface NnzDashboardChatMessageDto {
+  id: string;
+  channelId: string;
+  userId: string;
+  displayName: string;
+  username: string;
+  message: string;
+  fragments: NnzChatFragmentDto[];
+  userType: string;
+  isSubscriber: boolean;
+  isVip: boolean;
+  isModerator: boolean;
+  isBroadcaster: boolean;
+  isCheer: boolean;
+  isCommand: boolean;
+  badges: NnzChatBadgeDto[];
+  bitsAmount: number;
+  color?: string | null;
+  messageType: string;
+  replyToMessageId?: string | null;
+  replyParentMessageBody?: string | null;
+  replyParentUserName?: string | null;
+  timestamp: string;
+  replyThreadParentMessageId?: string | null;
+  avatarUrl?: string | null;
+  pronouns?: string | null;
+  provider: string;
+  paint?: NnzChatPaintDto | null;
+  isArtist: boolean;
+  overlayLine?: NnzOverlayLineDto | null;
+  hints?: NnzChatHintsDto | null;
+  kind: string;
+  noticeType?: string | null;
+  systemText?: string | null;
+  announcementColor?: string | null;
+  sourceChannelId?: string | null;
+  sourceChannelName?: string | null;
+  subTier?: string | null;
+  cumulativeMonths?: number | null;
+  giftCount?: number | null;
+  raidViewerCount?: number | null;
+  recipientUserId?: string | null;
+  recipientDisplayName?: string | null;
+  heldStatus?: string | null;
+  removed?: string | null;
+  sourceBadges?: NnzChatBadgeDto[] | null;
+  sourceChannelAvatarUrl?: string | null;
+  animationId?: string | null;
+  botReplyKind?: string | null;
+  answersMessageId?: string | null;
+  commandOutcome?: NnzCommandOutcomeDto | null;
+}
+```
+
+</details>
+
+<details>
+<summary>NnzChatClearedDto</summary>
+
+```ts
+interface NnzChatClearedDto {
+  clearedByUserId: string;
+  keepsMessages: boolean;
+}
+```
+
+</details>
+
+<details>
+<summary>NnzMessageDeletedDto</summary>
+
+```ts
+interface NnzMessageDeletedDto {
+  messageId: string;
+  deletedByUserId: string;
+  targetUserId: string;
+  deletedByDisplayName: string;
+}
+```
+
+</details>
+
+<details>
+<summary>NnzUserMessagesClearedDto</summary>
+
+```ts
+interface NnzUserMessagesClearedDto {
+  targetUserId: string;
+  targetUserDisplayName: string;
+  targetUserLogin: string;
+}
+```
+
+</details>
+
+<details>
+<summary>NnzRetractPayload</summary>
+
+```ts
+interface NnzRetractPayload {
+  broadcasterId: string;
+  sourceMessageId?: string | null;
+  authorUserId?: string | null;
+  reason: string;
+}
+```
+
+</details>
+
+<details>
+<summary>NnzChatMessageEnrichedWidgetPayload</summary>
+
+```ts
+interface NnzChatMessageEnrichedWidgetPayload {
+  messageId: string;
+  linkUrl?: string | null;
+  title?: string | null;
+  description?: string | null;
+  imageUrl?: string | null;
+  provider?: string | null;
+  userDisplayName?: string | null;
+  userLogin?: string | null;
+}
+```
+
+</details>
+
+<details>
+<summary>NnzHypeTrainBeganAlertDto</summary>
+
+```ts
+interface NnzHypeTrainBeganAlertDto {
+  hypeTrainId: string;
+  level: number;
+  total: number;
+  progress: number;
+  goal: number;
+  topContributions: NnzHypeTrainContributionDto[];
+  expiresAt: string;
+}
+```
+
+</details>
+
+<details>
+<summary>NnzHypeTrainProgressAlertDto</summary>
+
+```ts
+interface NnzHypeTrainProgressAlertDto {
+  hypeTrainId: string;
+  level: number;
+  total: number;
+  progress: number;
+  goal: number;
+  topContributions: NnzHypeTrainContributionDto[];
+  expiresAt: string;
+}
+```
+
+</details>
+
+<details>
+<summary>NnzHypeTrainEndedAlertDto</summary>
+
+```ts
+interface NnzHypeTrainEndedAlertDto {
+  hypeTrainId: string;
+  level: number;
+  total: number;
+  topContributions: NnzHypeTrainContributionDto[];
+  endedAt: string;
+}
+```
+
+</details>
+
+<details>
+<summary>NnzPollBeganAlertDto</summary>
+
+```ts
+interface NnzPollBeganAlertDto {
+  pollId: string;
+  title: string;
+  choices: NnzPollChoiceDto[];
+  durationSeconds: number;
+  endsAt: string;
+}
+```
+
+</details>
+
+<details>
+<summary>NnzPollProgressAlertDto</summary>
+
+```ts
+interface NnzPollProgressAlertDto {
+  pollId: string;
+  title: string;
+  choices: NnzPollChoiceDto[];
+  endsAt: string;
+}
+```
+
+</details>
+
+<details>
+<summary>NnzPollEndedAlertDto</summary>
+
+```ts
+interface NnzPollEndedAlertDto {
+  pollId: string;
+  title: string;
+  status: string;
+  choices: NnzPollChoiceDto[];
+  winningChoiceId?: string | null;
+}
+```
+
+</details>
+
+<details>
+<summary>NnzPredictionBeganAlertDto</summary>
+
+```ts
+interface NnzPredictionBeganAlertDto {
+  predictionId: string;
+  title: string;
+  outcomes: NnzPredictionOutcomeDto[];
+  windowSeconds: number;
+  locksAt: string;
+}
+```
+
+</details>
+
+<details>
+<summary>NnzPredictionProgressAlertDto</summary>
+
+```ts
+interface NnzPredictionProgressAlertDto {
+  predictionId: string;
+  title: string;
+  outcomes: NnzPredictionOutcomeDto[];
+  locksAt: string;
+}
+```
+
+</details>
+
+<details>
+<summary>NnzPredictionLockedAlertDto</summary>
+
+```ts
+interface NnzPredictionLockedAlertDto {
+  predictionId: string;
+  title: string;
+  outcomes: NnzPredictionOutcomeDto[];
+}
+```
+
+</details>
+
+<details>
+<summary>NnzPredictionEndedAlertDto</summary>
+
+```ts
+interface NnzPredictionEndedAlertDto {
+  predictionId: string;
+  title: string;
+  status: string;
+  outcomes: NnzPredictionOutcomeDto[];
+  winningOutcomeId?: string | null;
+}
+```
+
+</details>
+
+<details>
+<summary>NnzRewardRedeemedDto</summary>
+
+```ts
+interface NnzRewardRedeemedDto {
+  broadcasterId: string;
+  rewardId: string;
+  rewardTitle: string;
+  redemptionId: string;
+  userId: string;
+  userDisplayName: string;
+  cost: number;
+  userInput?: string | null;
+  timestamp: string;
+  avatarUrl?: string | null;
+  pronouns?: string | null;
+  communityStanding?: string | null;
+  eventId?: string | null;
+  userColor?: string | null;
+}
+```
+
+</details>
+
+<details>
+<summary>NnzRoleChangedAlertDto</summary>
+
+```ts
+interface NnzRoleChangedAlertDto {
+  userId: string;
+  userDisplayName: string;
+  userLogin: string;
+  avatarUrl?: string | null;
+  pronouns?: string | null;
+  communityStanding?: string | null;
+}
+```
+
+</details>
+
+<details>
+<summary>NnzShoutoutSentAlertDto</summary>
+
+```ts
+interface NnzShoutoutSentAlertDto {
+  toUserId: string;
+  toDisplayName: string;
+}
+```
+
+</details>
+
+<details>
+<summary>NnzShoutoutReceivedAlertDto</summary>
+
+```ts
+interface NnzShoutoutReceivedAlertDto {
+  fromBroadcasterId: string;
+  fromBroadcasterDisplayName: string;
+  fromBroadcasterLogin: string;
+  viewerCount: number;
+  avatarUrl?: string | null;
+  pronouns?: string | null;
+  communityStanding?: string | null;
+}
+```
+
+</details>
+
+<details>
+<summary>NnzSrQueueWidgetPayload</summary>
+
+```ts
+interface NnzSrQueueWidgetPayload {
+  items: NnzSongRequestQueueSnapshotItem[];
+}
+```
+
+</details>
+
+<details>
+<summary>NnzMediaShareCommandWidgetPayload</summary>
+
+```ts
+interface NnzMediaShareCommandWidgetPayload {
+  command: string;
+  requestId?: string | null;
+  sourceType?: string | null;
+  mediaRef?: string | null;
+  sourceUrl?: string | null;
+  title?: string | null;
+  durationSeconds?: number | null;
+  positionSeconds?: number | null;
+  volume?: number | null;
+}
+```
+
+</details>
+
+<details>
+<summary>NnzNowPlayingWidgetPayload</summary>
+
+```ts
+interface NnzNowPlayingWidgetPayload {
+  isPlaying: boolean;
+  track?: string | null;
+  artist?: string | null;
+  artUrl?: string | null;
+  provider?: string | null;
+  trackUri?: string | null;
+  durationMs: number;
+  progressMs: number;
+  observedAt: string;
+  requestedBy?: string | null;
+  requestedByColor?: string | null;
+}
+```
+
+</details>
+
+<details>
+<summary>NnzNowPlayingShapeDto</summary>
+
+```ts
+interface NnzNowPlayingShapeDto {
+  engine: string;
+  itemId?: string | null;
+  title: string;
+  artists: string[];
+  albumArtUrl?: string | null;
+  durationMs: number;
+  progressMs: number;
+  isPlaying: boolean;
+  requestedBy?: string | null;
+  volume: number;
+  muted: boolean;
+  state: string;
+  blockedReason?: string | null;
+}
+```
+
+</details>
+
+<details>
+<summary>NnzAdScheduleWidgetPayload</summary>
+
+```ts
+interface NnzAdScheduleWidgetPayload {
+  nextAdAt?: string | null;
+  lastAdAt?: string | null;
+  durationSeconds: number;
+  prerollFreeTimeSeconds: number;
+  snoozeCount: number;
+  snoozeRefreshAt?: string | null;
+  timeUntilNextAdSeconds?: number | null;
+}
+```
+
+</details>
+
+<details>
+<summary>NnzAdUpcomingWidgetPayload</summary>
+
+```ts
+interface NnzAdUpcomingWidgetPayload {
+  secondsUntilAd: number;
+  thresholdSeconds: number;
+  durationSeconds: number;
+  nextAdAt: string;
+}
+```
+
+</details>
+
+<details>
+<summary>NnzYouTubePlayWidgetPayload</summary>
+
+```ts
+interface NnzYouTubePlayWidgetPayload {
+  videoId: string;
+  trackUri: string;
+  startSeconds?: number | null;
+  endSeconds?: number | null;
+}
+```
+
+</details>
+
+<details>
+<summary>NnzYouTubeTransportWidgetPayload</summary>
+
+```ts
+interface NnzYouTubeTransportWidgetPayload {
+}
+```
+
+</details>
+
+<details>
+<summary>NnzYouTubeSeekWidgetPayload</summary>
+
+```ts
+interface NnzYouTubeSeekWidgetPayload {
+  positionMs: number;
+}
+```
+
+</details>
+
+<details>
+<summary>NnzYouTubeVolumeWidgetPayload</summary>
+
+```ts
+interface NnzYouTubeVolumeWidgetPayload {
+  percent: number;
+  fadeMs: number;
+}
+```
+
+</details>
+
+<details>
+<summary>NnzTrackSavedWidgetPayload</summary>
+
+```ts
+interface NnzTrackSavedWidgetPayload {
+  trackUri: string;
+  track?: string | null;
+  artist?: string | null;
+  isSaved: boolean;
+}
+```
+
+</details>
+
+<details>
+<summary>NnzTtsSpeakWidgetPayload</summary>
+
+```ts
+interface NnzTtsSpeakWidgetPayload {
+  text: string;
+  voice: string;
+  user: string;
+  durationMs: number;
+  audioUrl?: string | null;
+}
+```
+
+</details>
+
+<details>
+<summary>NnzStageEffectPayload</summary>
+
+```ts
+interface NnzStageEffectPayload {
+  preset: string;
+  text?: string | null;
+  durationMs: number;
+  intensity?: number | null;
+  color?: string | null;
+}
+```
+
+</details>
+
+<details>
+<summary>NnzMediaPopPayload</summary>
+
+```ts
+interface NnzMediaPopPayload {
+  url: string;
+  kind: string;
+  durationMs: number;
+  x?: number | null;
+  y?: number | null;
+  width?: number | null;
+  height?: number | null;
+  fit?: string | null;
+  animation?: string | null;
+  volume: number;
+}
+```
+
+</details>
+
+<details>
+<summary>NnzGoalWidgetEventPayload</summary>
+
+```ts
+interface NnzGoalWidgetEventPayload {
+  metric: string;
+  value: number;
+  target: number;
+  goalId?: string | null;
+  description?: string | null;
+}
+```
+
+</details>
+
+<details>
+<summary>NnzCountWidgetEventPayload</summary>
+
+```ts
+interface NnzCountWidgetEventPayload {
+  metric: string;
+  value: number;
+}
+```
+
+</details>
+
+<details>
+<summary>NnzSupporterAlertPayload</summary>
+
+```ts
+interface NnzSupporterAlertPayload {
+  kind: string;
+  supporterDisplayName: string;
+  amountMinor?: number | null;
+  currency?: string | null;
+  tier?: string | null;
+  quantity?: number | null;
+  messageText?: string | null;
+  isRecurring: boolean;
+  user: string;
+  amount?: number | null;
+}
+```
+
+</details>
+
+<details>
+<summary>NnzVoiceTriggerWidgetEventPayload</summary>
+
+```ts
+interface NnzVoiceTriggerWidgetEventPayload {
+  word: string;
+  count: number;
+  stickerImageUrl?: string | null;
+  voiceTriggerId?: string | null;
+}
+```
+
+</details>
+
+<details>
+<summary>NnzGameRoundOpenFrame</summary>
+
+```ts
+interface NnzGameRoundOpenFrame {
+  kind: 'round_open';
+  lobbySeconds: number;
+  target?: number | null;
+  radius?: number | null;
+  gameType?: string | null;
+}
+```
+
+</details>
+
+<details>
+<summary>NnzGameJoinFrame</summary>
+
+```ts
+interface NnzGameJoinFrame {
+  kind: 'join';
+  player: string;
+  stake: number;
+  pot?: number | null;
+  entrants?: NnzGameRosterEntry[] | null;
+}
+```
+
+</details>
+
+<details>
+<summary>NnzGameDropFrame</summary>
+
+```ts
+interface NnzGameDropFrame {
+  kind: 'drop';
+  dropId: number;
+  player: string;
+  landed: number;
+  landingX: number;
+  distance: number;
+  hit: boolean;
+  score: number;
+  seed: string;
+  spawnX: number;
+  image?: NnzGameDropImage | null;
+  rawLandingX?: number | null;
+  bumped?: boolean | null;
+  flightMs?: number | null;
+  path?: NnzGameDropWaypoint[] | null;
+}
+```
+
+</details>
+
+<details>
+<summary>NnzGameResultsFrame</summary>
+
+```ts
+interface NnzGameResultsFrame {
+  kind: 'results';
+  results: NnzGameResultRow[];
+  target?: number | null;
+  radius?: number | null;
+  pot?: number | null;
+  winner?: string | null;
+  payout?: number | null;
+}
+```
+
+</details>
+
+<details>
+<summary>NnzGameCancelledFrame</summary>
+
+```ts
+interface NnzGameCancelledFrame {
+  kind: 'cancelled';
+  cancelled: boolean;
+  reason: string;
+}
+```
+
+</details>
+
+<details>
+<summary>NnzPlaySoundPayload</summary>
+
+```ts
+interface NnzPlaySoundPayload {
+  playbackUrl: string;
+  volume: number;
+  handle?: string | null;
+  synced: boolean;
+}
+```
+
+</details>
+
+<details>
+<summary>NnzStopSoundPayload</summary>
+
+```ts
+interface NnzStopSoundPayload {
+  handle?: string | null;
+  all: boolean;
+}
+```
+
+</details>
+
+<details>
+<summary>NnzCustomDataWidgetPayload</summary>
+
+```ts
+interface NnzCustomDataWidgetPayload {
+  fields: Record<string, string>;
+}
+```
+
+</details>
+
+<details>
+<summary>NnzChatMessageFragment</summary>
+
+```ts
+interface NnzChatMessageFragment {
+  type: string;
+  text: string;
+  emoteId?: string | null;
+  emoteSetId?: string | null;
+  emoteOwnerId?: string | null;
+  emoteFormats: string[];
+  emote?: NnzChatEmote | null;
+  cheermotePrefix?: string | null;
+  cheermoteBits?: number | null;
+  cheermoteTier?: number | null;
+  cheermoteImage?: NnzCheermoteImage | null;
+  mentionUserId?: string | null;
+  mentionUserLogin?: string | null;
+  mentionUserName?: string | null;
+  mentionColorHex?: string | null;
+  linkUrl?: string | null;
+  linkPreview?: NnzLinkPreview | null;
+  gifId?: string | null;
+  gifUrl?: string | null;
+}
+```
+
+</details>
+
+<details>
+<summary>NnzChatBadge</summary>
+
+```ts
+interface NnzChatBadge {
+  setId: string;
+  id: string;
+  info?: string | null;
+  isArtist: boolean;
+}
+```
+
+</details>
+
+<details>
+<summary>NnzChatFragmentDto</summary>
+
+```ts
+interface NnzChatFragmentDto {
+  type: string;
+  text: string;
+  emote?: NnzChatEmoteDto | null;
+  cheermote?: NnzChatCheermoteDto | null;
+  mention?: NnzChatMentionDto | null;
+  linkUrl?: string | null;
+  linkPreview?: NnzChatLinkPreviewDto | null;
+  gif?: NnzChatGifDto | null;
+}
+```
+
+</details>
+
+<details>
+<summary>NnzChatBadgeDto</summary>
+
+```ts
+interface NnzChatBadgeDto {
+  setId: string;
+  id: string;
+  info?: string | null;
+  urls: Record<string, string>;
+}
+```
+
+</details>
+
+<details>
+<summary>NnzChatPaintDto</summary>
+
+```ts
+interface NnzChatPaintDto {
+  id: string;
+  name: string;
+  backgroundImage?: string | null;
+  color?: string | null;
+  textShadow?: string | null;
+  isImageOnly: boolean;
+}
+```
+
+</details>
+
+<details>
+<summary>NnzOverlayLineDto</summary>
+
+```ts
+interface NnzOverlayLineDto {
+  requestedBy?: string | null;
+  highlight?: string | null;
+  size: string;
+  durationSeconds?: number | null;
+}
+```
+
+</details>
+
+<details>
+<summary>NnzChatHintsDto</summary>
+
+```ts
+interface NnzChatHintsDto {
+  firstEver: boolean;
+  firstOfDay: boolean;
+  firstOfStream: boolean;
+  accountCreatedAt?: string | null;
+}
+```
+
+</details>
+
+<details>
+<summary>NnzCommandOutcomeDto</summary>
+
+```ts
+interface NnzCommandOutcomeDto {
+  commandName: string;
+  arguments: string;
+  succeeded: boolean;
+  effects: string[];
+  failure?: string | null;
+  pipelineName?: string | null;
+  songRequest?: NnzSongRequestOutcomeDto | null;
+}
+```
+
+</details>
+
+<details>
+<summary>NnzHypeTrainContributionDto</summary>
+
+```ts
+interface NnzHypeTrainContributionDto {
+  userId: string;
+  userLogin: string;
+  userDisplayName: string;
+  type: string;
+  total: number;
+}
+```
+
+</details>
+
+<details>
+<summary>NnzPollChoiceDto</summary>
+
+```ts
+interface NnzPollChoiceDto {
+  id: string;
+  title: string;
+  votes: number;
+  channelPointsVotes: number;
+}
+```
+
+</details>
+
+<details>
+<summary>NnzPredictionOutcomeDto</summary>
+
+```ts
+interface NnzPredictionOutcomeDto {
+  id: string;
+  title: string;
+  channelPoints: number;
+  users: number;
+  color: string;
+}
+```
+
+</details>
+
+<details>
+<summary>NnzSongRequestQueueSnapshotItem</summary>
+
+```ts
+interface NnzSongRequestQueueSnapshotItem {
+  title: string;
+  requestedBy: string;
+  durationSec: number;
+  number: number;
+  code: string;
+  artist: string;
+  album?: string | null;
+  imageUrl?: string | null;
+  trackUri: string;
+  provider: string;
+  durationMs: number;
+  cost: number;
+}
+```
+
+</details>
+
+<details>
+<summary>NnzGameRosterEntry</summary>
+
+```ts
+interface NnzGameRosterEntry {
+  player: string;
+  stake: number;
+}
+```
+
+</details>
+
+<details>
+<summary>NnzGameDropImage</summary>
+
+```ts
+interface NnzGameDropImage {
+  src: string;
+  round: boolean;
+}
+```
+
+</details>
+
+<details>
+<summary>NnzGameDropWaypoint</summary>
+
+```ts
+interface NnzGameDropWaypoint {
+  t: number;
+  x: number;
+}
+```
+
+</details>
+
+<details>
+<summary>NnzGameResultRow</summary>
+
+```ts
+interface NnzGameResultRow {
+  player: string;
+  stake?: number | null;
+  landed?: number | null;
+  distance?: number | null;
+  score?: number | null;
+  won?: boolean | null;
+  payout: number;
+}
+```
+
+</details>
+
+<details>
+<summary>NnzChatEmote</summary>
+
+```ts
+interface NnzChatEmote {
+  provider: 'Twitch' | 'Bttv' | 'Ffz' | 'SevenTv';
+  id: string;
+  code: string;
+  urls: Record<string, string>;
+  animated: boolean;
+  zeroWidth: boolean;
+  setId?: string | null;
+  ownerId?: string | null;
+  formats?: string[] | null;
+  type?: string | null;
+  tier?: number | null;
+  owner?: NnzChatEmoteOwner | null;
+  artist?: NnzChatEmoteOwner | null;
+  origin?: ('Own' | 'Channel' | 'Other' | 'Global') | null;
+  ownerChannel?: NnzChatEmoteOwner | null;
+  staticUrls?: Record<string, string> | null;
+}
+```
+
+</details>
+
+<details>
+<summary>NnzCheermoteImage</summary>
+
+```ts
+interface NnzCheermoteImage {
+  urls: Record<string, string>;
+  animated: boolean;
+  colorHex: string;
+}
+```
+
+</details>
+
+<details>
+<summary>NnzLinkPreview</summary>
+
+```ts
+interface NnzLinkPreview {
+  host: string;
+  title?: string | null;
+  description?: string | null;
+  imageUrl?: string | null;
+}
+```
+
+</details>
+
+<details>
+<summary>NnzChatEmoteDto</summary>
+
+```ts
+interface NnzChatEmoteDto {
+  id: string;
+  setId?: string | null;
+  format: string;
+  provider: string;
+  urls: Record<string, string>;
+  animated: boolean;
+  zeroWidth: boolean;
+  code: string;
+  type?: string | null;
+  tier?: number | null;
+  owner?: NnzChatEmoteOwnerDto | null;
+  artist?: NnzChatEmoteOwnerDto | null;
+  staticUrls?: Record<string, string> | null;
+}
+```
+
+</details>
+
+<details>
+<summary>NnzChatCheermoteDto</summary>
+
+```ts
+interface NnzChatCheermoteDto {
+  prefix: string;
+  bits: number;
+  tier: number;
+  urls?: Record<string, string> | null;
+  animated: boolean;
+  colorHex?: string | null;
+}
+```
+
+</details>
+
+<details>
+<summary>NnzChatMentionDto</summary>
+
+```ts
+interface NnzChatMentionDto {
+  userId: string;
+  username: string;
+  displayName: string;
+  color?: string | null;
+}
+```
+
+</details>
+
+<details>
+<summary>NnzChatLinkPreviewDto</summary>
+
+```ts
+interface NnzChatLinkPreviewDto {
+  host: string;
+  title?: string | null;
+  description?: string | null;
+  imageUrl?: string | null;
+}
+```
+
+</details>
+
+<details>
+<summary>NnzChatGifDto</summary>
+
+```ts
+interface NnzChatGifDto {
+  gifId: string;
+  url: string;
+}
+```
+
+</details>
+
+<details>
+<summary>NnzSongRequestOutcomeDto</summary>
+
+```ts
+interface NnzSongRequestOutcomeDto {
+  queued: boolean;
+  refusalCode?: string | null;
+  title?: string | null;
+  artist?: string | null;
+  provider?: string | null;
+  position?: number | null;
+}
+```
+
+</details>
+
+<details>
+<summary>NnzChatEmoteOwner</summary>
+
+```ts
+interface NnzChatEmoteOwner {
+  id?: string | null;
+  login?: string | null;
+  displayName?: string | null;
+  profileUrl?: string | null;
+  avatarUrl?: string | null;
+}
+```
+
+</details>
+
+<details>
+<summary>NnzChatEmoteOwnerDto</summary>
+
+```ts
+interface NnzChatEmoteOwnerDto {
+  id?: string | null;
+  login?: string | null;
+  displayName?: string | null;
+  profileUrl?: string | null;
+}
+```
+
+</details>
+
+<details>
+<summary>NnzClipRequest</summary>
+
+```ts
+interface NnzClipRequest { slug: string; id: string; title: string; volume: number }
+```
+
+</details>
+
+<details>
+<summary>NnzClipHandlers</summary>
+
+```ts
+interface NnzClipHandlers {
+  onPlaying(): void;
+  onPause?(): void;
+  onEnded(): void;
+  onError(): void;
+}
+```
+
+</details>
+
+<details>
+<summary>NnzClipPlayer</summary>
+
+```ts
+interface NnzClipPlayer {
+  play(): Promise<void>;
+  pause(): Promise<void>;
+  time(): number;
+  time(seconds: number): Promise<void>;
+  duration(): number;
+  volume(): number;
+  volume(level: number): Promise<void>;
+}
+```
+
+</details>
+
+<details>
+<summary>NnzClipController</summary>
+
+```ts
+interface NnzClipController {
+  player(): NnzClipPlayer | undefined;
+  play(request: NnzClipRequest): Promise<void>;
+  stop(): void;
+}
+```
+
+</details>
+
+<details>
+<summary>NnzClipPlayerModule</summary>
+
+```ts
+interface NnzClipPlayerModule {
+  createClipController(containerId: string, handlers: NnzClipHandlers): NnzClipController;
+}
+```
+
+</details>
+
+<details>
+<summary>NnzDropPackSize</summary>
+
+```ts
+interface NnzDropPackSize { w: number; h: number; }
+```
+
+</details>
+
+<details>
+<summary>NnzDropPackSlot</summary>
+
+```ts
+interface NnzDropPackSlot {
+  src: string;
+  anchor?: string;
+  size: NnzDropPackSize;
+  z?: number;
+  tuck?: number;
+}
+```
+
+</details>
+
+<details>
+<summary>NnzDropPackTarget</summary>
+
+```ts
+interface NnzDropPackTarget extends Omit<NnzDropPackSlot, 'src'> {
+  src: string | null;
+  repeat?: 'x' | 'none';
+  hitbox: { y: number; w: number };
+  marker?: NnzDropPackSlot;
+}
+```
+
+</details>
+
+<details>
+<summary>NnzDropPackLanded</summary>
+
+```ts
+interface NnzDropPackLanded {
+  anchor?: string;
+  size: NnzDropPackSize;
+  z?: number;
+  growWithScore?: { minScale: number; maxScale: number };
+  growMs?: number;
+  stages: { minScore: number; src: string }[];
+  miss?: { src: string } | null;
+}
+```
+
+</details>
+
+<details>
+<summary>NnzDropPackManifest</summary>
+
+```ts
+interface NnzDropPackManifest {
+  id: string;
+  name: string;
+  version: string;
+  kind: string;
+  author: string;
+  license: string;
+  credits: string[];
+  stage: NnzDropPackSize;
+  motion: { carrier: string; releaseAt?: number; sway?: number; windSensitivity?: number };
+  slots: {
+    background: NnzDropPackSlot | null;
+    foreground: NnzDropPackSlot | null;
+    carrier: NnzDropPackSlot | null;
+    payload: NnzDropPackSlot;
+    target: NnzDropPackTarget;
+    landed: NnzDropPackLanded;
+  };
+  effects?: { name: string; on: 'hit' | 'land' | 'miss'; src: string; size: NnzDropPackSize }[];
+  sounds?: { spawn?: string; land?: string; hit?: string; miss?: string };
+  labels?: { tag?: string; font?: string; colors?: { text?: string; background?: string } };
+}
+```
+
+</details>
+
+<details>
+<summary>NnzDropPack</summary>
+
+```ts
+interface NnzDropPack {
+  url: string;
+  manifest: NnzDropPackManifest;
+}
+```
+
+</details>
+
+<details>
+<summary>Window</summary>
+
+```ts
+interface Window {
+  NomNomz: NnzOverlaySdk;
+  WIDGET_SETTINGS: Record<string, NnzOpenSettingValue>;
+  WIDGET_EVENT_SUBSCRIPTIONS: string[];
+}
+```
+
+</details>
+
+
+{/* SDK PAYLOADS END */}
+
+## Stream metric types
+
+A script reads these with `NomNomz.api.stats.stream`, and a widget with `NomNomz.data.streamStats`.
+The result holds `stream` and the metrics you name in `metrics`.
+An empty `metrics` list gives every metric, and an unknown metric name is refused.
+Leave out `stream` to get the latest stream, live or ended.
+[Stream stats](/reference/code/sdk-data-and-storage#stream-stats) explains the stream window, the limits and where each number comes from.
+
+{/* SDK METRICS BEGIN */}
+
+<details>
+<summary>NnzStreamStatsDto</summary>
+
+```ts
+interface NnzStreamStatsDto {
+  stream: NnzStreamStatsWindowDto;
+  channel?: NnzStreamStatsChannelDto | null;
+  duration?: number | null;
+  peakViewers?: number | null;
+  followers?: number | null;
+  newFollowers?: string[] | null;
+  subs?: NnzStreamStatsSubsDto | null;
+  gifters?: NnzStreamStatsNamedCountDto[] | null;
+  selfSubs?: string[] | null;
+  bits?: NnzStreamStatsRankedDto | null;
+  raidsIn?: NnzStreamStatsRaidDto[] | null;
+  hypeTrain?: NnzStreamStatsHypeTrainDto | null;
+  redemptions?: NnzStreamStatsRankedDto | null;
+  songRequesters?: NnzStreamStatsRankedDto | null;
+  chat?: NnzStreamStatsChatDto | null;
+  topChatters?: NnzStreamStatsNamedCountDto[] | null;
+  commandsRun?: NnzStreamStatsRankedDto | null;
+}
+```
+
+</details>
+
+<details>
+<summary>NnzStreamStatsWindowDto</summary>
+
+```ts
+interface NnzStreamStatsWindowDto {
+  id: string;
+  startedAt: string;
+  endedAt?: string | null;
+  title?: string | null;
+  game?: string | null;
+}
+```
+
+</details>
+
+<details>
+<summary>NnzStreamStatsChannelDto</summary>
+
+```ts
+interface NnzStreamStatsChannelDto {
+  name: string;
+  avatarUrl?: string | null;
+}
+```
+
+</details>
+
+<details>
+<summary>NnzStreamStatsSubsDto</summary>
+
+```ts
+interface NnzStreamStatsSubsDto {
+  new: number;
+  resub: number;
+  gift: number;
+  total: number;
+}
+```
+
+</details>
+
+<details>
+<summary>NnzStreamStatsNamedCountDto</summary>
+
+```ts
+interface NnzStreamStatsNamedCountDto {
+  name: string;
+  count: number;
+}
+```
+
+</details>
+
+<details>
+<summary>NnzStreamStatsRankedDto</summary>
+
+```ts
+interface NnzStreamStatsRankedDto {
+  total: number;
+  top: NnzStreamStatsNamedCountDto[];
+}
+```
+
+</details>
+
+<details>
+<summary>NnzStreamStatsRaidDto</summary>
+
+```ts
+interface NnzStreamStatsRaidDto {
+  name: string;
+  viewers: number;
+}
+```
+
+</details>
+
+<details>
+<summary>NnzStreamStatsHypeTrainDto</summary>
+
+```ts
+interface NnzStreamStatsHypeTrainDto {
+  level: number;
+  trains: number;
+}
+```
+
+</details>
+
+<details>
+<summary>NnzStreamStatsChatDto</summary>
+
+```ts
+interface NnzStreamStatsChatDto {
+  messages: number;
+  uniqueChatters: number;
+}
+```
+
+</details>
+
+<details>
+<summary>NnzStreamWindow</summary>
+
+```ts
+interface NnzStreamWindow {
+  id: string;
+  startedAt: string;
+  endedAt: string | null;
+  title: string | null;
+  game: string | null;
+}
+```
+
+</details>
+
+<details>
+<summary>NnzStreamRanked</summary>
+
+```ts
+interface NnzStreamRanked {
+  total: number;
+  top: NnzStreamNamedCount[];
+}
+```
+
+</details>
+
+<details>
+<summary>NnzStreamNamedCount</summary>
+
+```ts
+interface NnzStreamNamedCount {
+  name: string;
+  count: number;
+}
+```
+
+</details>
+
+<details>
+<summary>NnzStreamChannel</summary>
+
+```ts
+interface NnzStreamChannel {
+  name: string;
+  avatarUrl: string | null;
+}
+```
+
+</details>
+
+<details>
+<summary>NnzStreamChat</summary>
+
+```ts
+interface NnzStreamChat {
+  messages: number;
+  uniqueChatters: number;
+}
+```
+
+</details>
+
+<details>
+<summary>NnzStreamHypeTrain</summary>
+
+```ts
+interface NnzStreamHypeTrain {
+  level: number;
+  trains: number;
+}
+```
+
+</details>
+
+<details>
+<summary>NnzStreamRaid</summary>
+
+```ts
+interface NnzStreamRaid {
+  name: string;
+  viewers: number;
+}
+```
+
+</details>
+
+<details>
+<summary>NnzStreamSubs</summary>
+
+```ts
+interface NnzStreamSubs {
+  new: number;
+  resub: number;
+  gift: number;
+  total: number;
+}
+```
+
+</details>
+
+<details>
+<summary>NnzStreamMetricMap</summary>
+
+```ts
+interface NnzStreamMetricMap {
+  bits: NnzStreamRanked;
+  channel: NnzStreamChannel;
+  chat: NnzStreamChat;
+  commandsRun: NnzStreamRanked;
+  duration: number;
+  followers: number;
+  gifters: NnzStreamNamedCount[];
+  hypeTrain: NnzStreamHypeTrain;
+  newFollowers: string[];
+  peakViewers?: number;
+  raidsIn: NnzStreamRaid[];
+  redemptions: NnzStreamRanked;
+  selfSubs: string[];
+  songRequesters: NnzStreamRanked;
+  subs: NnzStreamSubs;
+  topChatters: NnzStreamNamedCount[];
+}
+```
+
+</details>
+
+<details>
+<summary>NnzStreamMetricKey</summary>
+
+```ts
+type NnzStreamMetricKey = keyof NnzStreamMetricMap;
+```
+
+</details>
+
+<details>
+<summary>NnzStreamStats</summary>
+
+```ts
+type NnzStreamStats<K extends NnzStreamMetricKey> = Pick<NnzStreamMetricMap, K> & { stream: NnzStreamWindow };
+```
+
+</details>
+
+<details>
+<summary>NnzStreamStatsOptions</summary>
+
+```ts
+interface NnzStreamStatsOptions<K extends NnzStreamMetricKey> {
+  stream?: string;
+  metrics: readonly K[];
+}
+```
+
+</details>
+
+
+{/* SDK METRICS END */}
+
+## Event catalog fields
+
+`GET /api/v1/sdk/event-catalog` answers with one item in `data` for each event in the context you ask for.
+
+| Field | What it holds |
+| --- | --- |
+| `wireName` | The bot's own name for the event, such as `chat.message`. |
+| `tier` | `Public`, `Moderator` or `Broadcaster`. |
+| `payloadSchema` | A JSON Schema of the payload. |
+| `samplePayloadJson` | An example payload as a JSON string. Its values are not real stream data. |
+
+The widget catalog lists only `Public` events.
+The script catalog can hold all three tiers, but no event uses `Moderator` now.
+An event without its own tier counts as `Broadcaster`, so only the script catalog lists it.
+When the bot has no prepared example, it builds one from the payload's shape.
+
+A `wireName` is not a [widget event name](#widget-event-names), so do not pass it to `NomNomz.on`.
+For chat, the catalog name is `chat.message`, but a widget subscribes with `ChatMessage` and gets `NnzDashboardChatMessageDto`.
+
+You can also meet the catalog names in the widget declarations, in an interface named `NnzEventMap`.
+It pairs each catalog name with its payload type, such as `chat.message` with `NnzChatMessageReceived`.
+You do not need it to subscribe to an event.
+
+A payload type is named after the bot's own type: `Nnz`, then the name, without a trailing `Event`.
+When two types would get the same name, the second one ends in a number, such as `2`.
+
+## Narrow the types to one trigger, script or widget
+
+Add one more query field to the types request, and the bot types the variables or settings for that one case.
+
+| Query | What changes |
+| --- | --- |
+| `context=script&trigger=command` | `bot.getVar` is typed to the variables a chat command sets. An event-response key can take the place of `command`. |
+| `context=script&script=<script-guid>` | `bot.getVar` is typed to the variables of every enabled trigger that runs this script of your channel. `NomNomz.settings` is typed to the settings its published version declares. |
+| `context=widget&widget=<widget-id>` | `NomNomz.settings` is typed from the settings of this widget of your channel. |
+
+Narrowing changes what your editor suggests and checks.
+It does not give the running script or widget anything new.
+
+Before you ask for the types of one script, switch on the triggers that run it, such as a chat command.
+The bot takes the variable names from those triggers.
+With no such trigger, or with one that has no fixed list of variables, `bot.getVar` takes any name.
+To check the names against one chat command or event response instead, use `trigger` in place of `script`.
+
+## When the declarations are not what you expect
+
+::Troubleshooting
+
+**The bot answers HTTP 401.**
+The request has no valid dashboard access token.
+A token lasts 60 minutes unless the bot's host set another time, so copy a new one from the dashboard.
+Opening the address in a browser tab does this too, even while you are signed in, because the tab does not send the `Authorization` header.
+An automation key is refused here as well.
+
+::
+
+::Troubleshooting
+
+**The bot answers HTTP 400.**
+`context` has a value other than `script` or `widget`, or `trigger` names a trigger the bot does not know.
+You also get it when you narrow the types by more than one thing at once, so send only one of `trigger`, `script` or `widget`.
+The context has to fit as well.
+Use `context=script` with `trigger` or `script`, and `context=widget` with `widget`.
+
+::
+
+::Troubleshooting
+
+**The bot answers HTTP 404.**
+It cannot find that script or widget in the channel you asked for.
+Check the ID and the `X-Channel-Id` header.
+
+::
+
+::Troubleshooting
+
+**You get the script types when you wanted the widget types.**
+The bot answers for `script` when `context` is missing or blank, so add `context=widget`.
+Upper and lower case make no difference.
+
+::
+
+::Troubleshooting
+
+**The settings of your script or widget are still an open record.**
+The script's published version declares no settings, or the widget has no settings form.
+For a script, settings in a saved version that you have not published do not count yet.
+
+::

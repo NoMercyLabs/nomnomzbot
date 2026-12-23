@@ -1,0 +1,285 @@
+---
+title: Variables and templates
+description: Type a helper in braces to put the channel, a viewer, the time and random values into a reply, and pick a helper that works where the reply runs.
+---
+
+Every reply box in the dashboard takes a template, from a command's **Reply** to a timer's **Messages**.
+A template is your own words, with helpers in braces where a value changes.
+When the reply runs, the bot swaps each helper for its value, and everything outside the braces goes out exactly as you typed it.
+
+For example, put this in a command's **Reply** field:
+
+```text
+Welcome {user}! Today we play {stream.game}.
+```
+
+When `Example_Viewer` uses the command while the category is Just Chatting, the bot types "Welcome Example_Viewer! Today we play Just Chatting."
+The next viewer gets their own name, and a new category shows the next time the reply runs.
+
+## Before you start
+
+You need a command with a text reply.
+If you have none yet, make one first on [Create a command](/reference/commands/create-a-command).
+
+## Try a helper
+
+Start with `{user}` alone, and leave the other helpers until it works.
+
+1. Open **Commands** in the sidebar.
+   The **Channel commands** tab opens first.
+2. Choose your command in the list.
+   **Search commands** above the list finds it by name.
+   The command's editor opens, with the **Reply** field.
+3. In **Reply**, add `{user}` where your name should go.
+4. Right below the reply box, **Send the reply to** decides where the answer appears.
+   Leave it on **Twitch chat**, which a new command already has, so the answer comes back in chat.
+5. Choose **Save changes** at the right of the footer.
+6. In your Twitch chat, type the command's trigger, such as `!hello`.
+   The bot's reply shows your name where you typed `{user}`.
+
+## Literal text and helpers
+
+Only the part inside braces is a helper.
+`Now playing: {stream.game}` keeps your label and fills in the category.
+`{Now playing}` asks for a helper named `Now playing`, which does not exist, so the command does not save.
+To show a brace in the reply, see [Spaces and special characters](#spaces-and-special-characters).
+
+## Give a helper its input
+
+Some helpers only read a value, such as `{user}`.
+Others take input from you, such as `{text.upper:hello}`, which gives `HELLO`.
+A helper name can hold dots, and the first colon ends it.
+The text after that colon is the input, and a pipe separates one input from the next.
+
+While you type a helper with input, the box can say "Not a known helper here:", even when the helper is right.
+Check the name before the colon and save: the warning does not stop you.
+
+Most helpers work on their input, like `text.upper` above.
+A numbered command word such as `{args.1}` uses it as a fallback for a word that was not typed, as shown under [When a value is missing](#when-a-value-is-missing).
+
+| You write | What it does |
+| --- | --- |
+| `{if:value\|then\|else}` | Shows the `then` text when the value is set, and the `else` text when it is not. A value is not set when it is empty, `false`, `no` or `0`. |
+| `{default:value\|fallback}` | Shows the value, or the fallback when the value is blank. |
+| `{set:name=value}` | Keeps a value for the rest of the reply and prints nothing. Read it back with `{var.name}`. |
+
+A helper can hold another helper, and the inner one is filled in first.
+For example, `{if:{stream.isLive}|We are live|We are offline}` shows `We are live` while the stream is live and `We are offline` when it is not.
+
+`{set:mood=happy}I feel {var.mood}.` shows `I feel happy.`
+A name for `set` has letters, digits and underscores, and starts with a letter or an underscore.
+The value lasts for that one reply only.
+
+## Choose a helper that works where the reply runs
+
+A timer runs on a schedule, so it has no person and no chat message, and `{user}` does not work in one.
+A chat command has a person who typed it and the words after the command.
+An event response has the values of its event, such as the tier of a sub, but no command words.
+
+Each reply box knows its place: type `{` and it suggests only the helpers that work there.
+One of those places is a [chat trigger](/reference/automation/timers-and-chat-triggers): a reply the bot gives when certain words appear in an ordinary chat line, without a command.
+
+- The command, timer, chat trigger, pipeline step, reward and webhook boxes have **Show all helpers** in the label row. It opens the full list for that place, with an example for each helper.
+- The [event response](/reference/automation/event-responses) box has no **Show all helpers**. Instead, the info icon beside **Your line** reads "You can use:" and names the values the chosen event carries.
+- In a Discord notification, the **Message** box and the embed's **Description** box have **Show all helpers**. The other embed boxes, such as **Title** and **Footer text**, have none. Type `{` there for suggestions.
+
+Most places have the shared helpers: the channel, stream, time, random, counter and list helpers.
+
+| Place | What it has |
+| --- | --- |
+| Commands | The person who used the command, the words after the command, and the shared helpers. |
+| [Event responses](/reference/automation/event-responses) | The values of the event that fired it (for example a follow, a sub, a cheer, a raid, a poll, a prediction, a hype train, an ad break, a ban or the stream going online), the person behind it, and the shared helpers. No command words. |
+| Timers | The shared helpers. No person, no chat message and no command words. |
+| Pipeline steps | The helpers of the trigger the pipeline runs from: a command, an event or a timer. |
+| Discord notifications | The shared helpers, the values of the event that sent the post, and [some helpers that only Discord has](#channel-helpers-that-differ-by-place). Of the person helpers, only `{user}`, `{user.name}` and `{user.id}` work. No other `user.` helpers, no `target.` helpers, no `{name}` and no command words. |
+| Webhook bodies | The person helpers, the @target helpers and the shared helpers. No command words. |
+| Viewer text | Text helpers and read-only channel and viewer helpers. Nothing that changes data. See [Helpers in viewer text](#helpers-in-viewer-text). |
+
+### Copy a helper from one place to another
+
+Check a helper before you move it, because a helper from an event response often needs that event.
+Say you copy `{gifter}` from an event response into a command reply.
+A chat command has no gifter to name, so the bot refuses to save it.
+The error ends with "It works in: event responses, pipelines."
+Pick a helper that the command's own box suggests instead.
+
+The error opens with "Some of the input is not valid. Unknown template helper(s):".
+After those words it names the helper and the place, and gives the reason.
+For `{args.1}` in an event response, that part reads: "'`{args.1}`' is not available in event responses because it needs a chat command, and only commands and pipelines carry one. It works in: commands, pipelines."
+
+### Warnings while you type and errors on save
+
+The event response and timer editors save with **Save changes** in their footer, like the command editor.
+The box warns you while you type.
+For most boxes, the bot also checks the helpers when you save, and refuses a wrong one.
+
+A chat trigger and a reward have no check on save.
+A wrong helper saves there without an error, and the reply shows it in braces as you typed it.
+In those two, check each name yourself and try the reply once in chat.
+
+| Message | When it shows | What it means |
+| --- | --- | --- |
+| "Not a known helper here:" and the names | Under the box, while you type. | The text between the braces is not a plain name this place offers. It may be misspelled, it may only work somewhere else, or it may be a correct helper with input after a colon. |
+| "is not a recognized template helper" | When you save. | No helper has that name anywhere. |
+| "is not available in" and a place | When you save. | The helper exists, but not in this place. The message gives the reason, then the places where it works. |
+
+The warning under the box does not stop you from saving.
+When the helper in it has no colon, pick one from the box's own suggestions instead.
+When it has a colon and input, check the name before the colon and save.
+`{text.upper:hello}` shows the warning, for example, yet it saves and works.
+
+## When a value is missing
+
+A helper can work in its place and still have no value.
+A command can be used without the words it expects, and a stream can be offline.
+
+A command word that was not typed stays in the reply as written.
+`Hello {args.1}!` gives `Hello {args.1}!` for a bare `!hello`.
+Add a fallback after a colon: `Hello {args.1:friend}!` gives `Hello chat!` for `!hello chat` and `Hello friend!` for `!hello`.
+`{args.1:}` with nothing after the colon prints nothing.
+
+Other helpers can stay as written too, even when the name is right.
+`{user.pronouns}` does that for a viewer with no pronouns on record.
+For a helper like that, write its name after `if.`, without braces, and give a text for each case:
+
+`{if.user.pronouns:{user.pronouns}|no pronouns set}` shows the pronouns when the bot has them, and `no pronouns set` when it does not.
+
+Some helpers give blank text instead.
+`{args}` is blank when the viewer types nothing after the command, so `{default:{args}|everyone}` gives `everyone`.
+
+`{default:...|...}` only replaces blank text.
+A helper that stays as written is not blank, so `{default:{user.pronouns}|no pronouns set}` still shows `{user.pronouns}`.
+`{if:{user.pronouns}|...|...}` takes its first text for the same reason.
+The `if.` form can also compare a value, as shown on [Condition helpers](/reference/templates/if#compare-a-value).
+
+## Find a helper
+
+[Template helpers](/reference/templates/overview) has a page per type of helper, and the type is the first word of the name, such as `user`, `stream`, `args` or `text`.
+Each helper has its own row, with what it gives and an example.
+For a reply that picks a random line from a list you keep, see [Pick lists](/reference/commands/pick-lists).
+
+Scripts and widgets use the same helpers; see [SDK for widgets, actions and templates](/reference/code/sdk-widgets-actions-templates).
+
+The sections below are details for when you need them.
+
+## Where a reply goes
+
+**Send the reply to** sits right below the reply box of a command, event response, timer, chat trigger or reward.
+It decides where the filled-in reply goes.
+
+| **Send the reply to** | What the bot does with the template |
+| --- | --- |
+| **Twitch chat** | Fills it in once, as plain text, and types it in chat. |
+| **Chat overlay** | Fills it in for the overlay only. |
+| **Both** | A plain reply: fills it in once and shows the same text in both places. A reply with **HTML** on: fills it in twice, plain text for chat and HTML for the overlay. |
+| **Nowhere** | Sends no reply at all. The command or response still runs, and the text you typed stays saved. Choose it to silence a reply for a while without switching the command off or losing its text. |
+
+When **Both** fills a reply in twice, each fill works on its own:
+
+- A random helper, such as `{random.number:6}`, draws again for the overlay. Chat and the overlay can show different values.
+- A counter helper, such as `{count.deaths}`, only reads the counter. The reply does not change it, so both places show the same value.
+- A `{set:...}` value is kept in each fill on its own. Both places get the same value, unless that value comes from a random helper.
+
+To show the same random value in both places, turn **HTML** off: a plain reply is filled in once.
+
+The **HTML** switch is right below **Send the reply to**.
+You can turn it on only when the reply goes to **Chat overlay** or **Both**.
+With **HTML** on, the overlay renders markup such as `<b>bold</b>`.
+The name and the words after the command are encoded first, so a `<` that a viewer types shows as the character `<` and never opens a tag.
+The bot also removes unsafe markup before the overlay shows the line.
+
+### Names in chat and on the overlay
+
+Twitch pings a person in chat only by their login name.
+When a display name differs from the login by more than letter case, such as a name in another alphabet, the chat line uses the login.
+This applies to `{user}`, `{target.name}` and `{target.displayname}` in chat.
+`{user.name}` always gives the login.
+
+`{name}` keeps the display name, in chat too.
+With no @target, it shows the display name of the person who used the command.
+With an @target, it shows the target's display name, or the name as typed when the bot has no display name for that person.
+
+To show display names on the overlay, send the reply to **Chat overlay**, or to **Both** with **HTML** on.
+There `{user}` shows the display name, and `{target.displayname}` shows the target's display name.
+A plain **Both** reply shows the chat text on the overlay too, so it shows the login.
+
+### Names in a reply that is read aloud
+
+With **Read it aloud** on, a command's text or random reply and an event response speak the same line that went to chat.
+So when `{user}` shows the login in chat, the voice says the login too.
+To hear the display name in a command that takes no @target, write `{name}` instead of `{user}`.
+Chat then shows the display name as well, so Twitch does not ping that person when the two names differ.
+
+A pipeline says the display name of the person who started it, also when its chat line shows the login.
+A [shoutout](/reference/moderation/shoutouts) that is read aloud says the display name of the streamer it is for.
+
+## Helpers in viewer text
+
+Viewer text is a viewer's own words, such as a reward input or the words after a command.
+The bot fills in helpers in viewer text only while **Viewer Templates** is on and the viewer holds the template permission.
+
+- **Viewer Templates** is in [Features](/reference/settings/features), in the **Chat** group. It is on by default.
+- Subscribers and higher hold the template permission by default. To change who holds it, open **Settings**, then [Permissions](/reference/settings/permissions), then the **Actions** tab, and type `template` in **Search actions**. The action is in the **Rewards** area. To give it to one person, use the **Per person** tab.
+
+## Channel helpers that differ by place
+
+`{channel}` and `{channel.display}` work everywhere, viewer text included.
+`{channel.id}` works in every place except viewer text.
+
+Some helpers with a similar name work only in Discord notifications: `{channel.name}`, `{channel.login}`, `{channel.title}`, `{channel.game}`, `{channel.url}`, `{channel.avatar}`, `{stream.url}` and `{stream.thumbnail}`.
+In a command reply, the save refuses them.
+
+## Spaces and special characters
+
+To type a brace as itself, put a backslash before it, such as `\{`.
+The same works for the pipe, the colon and the backslash.
+Braces that never close, empty braces `{}` and a stray `}` with no `{` before it stay in the line as plain text.
+
+Spaces in a helper's input count.
+Text that a helper prints keeps every space as you typed it, so `{text.repeat:3|ha }` gives `ha ha ha `.
+An input that a helper reads as a number, a count or a name ignores the spaces around it, so `{text.repeat: 3 |ha}` gives `hahaha`.
+
+Inside a helper's input, `\s` gives a space and `\n` starts a new line.
+A plain space works too.
+Use `\s` when a space at the start or end of an input would be hard to see in the box, such as `{text.repeat:3|rofl\s}`.
+
+## Troubleshooting
+
+::Troubleshooting
+
+**The box says "Not a known helper here:" about a helper with a colon.**
+The helper can still be right, because this warning does not understand input.
+Check the name before the colon and save.
+If the save goes through, the bot knows the helper.
+A chat trigger or a reward saves either way, so try its reply in chat.
+
+**Saving fails with "is not a recognized template helper".**
+The name in braces is not a helper.
+When a close match exists, the message adds "(did you mean ...)"; use that name, or check the spelling on [Template helpers](/reference/templates/overview).
+
+**Saving fails with "is not available in" and a place.**
+The helper exists but does not work here.
+The message gives the reason after "because", and the places where it does work after "It works in:".
+Pick a helper from this box's own suggestions instead.
+
+**Chat shows a helper in braces, such as `{args.1}`.**
+For a command word, the viewer did not type it.
+Add a fallback after a colon, such as `{args.1:friend}`.
+Any other helper can be right and still have no value for this person or stream, such as `{user.pronouns}` for a viewer with no pronouns on record.
+Give it a second text with the `if.` form under [When a value is missing](#when-a-value-is-missing).
+
+**Chat shows a helper in braces every time, for everyone.**
+The bot may not know the name, or the helper may not work in that place.
+Check the spelling, and pick the helper from the box's own suggestions.
+The helper can also be right and have no value for your channel, such as `{channel.team}` when the channel has no team.
+A chat trigger and a reward save without a check, and no box can check a name that is built from another helper.
+
+::
+
+## Related pages
+
+- [Template helpers](/reference/templates/overview)
+- [Create a command](/reference/commands/create-a-command)
+- [Event responses](/reference/automation/event-responses)
+- [Pick lists](/reference/commands/pick-lists)
+- [SDK for widgets, actions and templates](/reference/code/sdk-widgets-actions-templates)

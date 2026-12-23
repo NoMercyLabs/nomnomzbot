@@ -1,0 +1,166 @@
+---
+title: Bot account
+description: Which Twitch account the bot types from in your chat, how to see which one it uses, and how to mark its lines when it types as you.
+---
+
+You do not need to make a bot account first.
+After you [connect Twitch](/reference/getting-started/connect-platforms), the bot can already reply in your chat.
+Until a separate bot account is connected, it types those replies from your own Twitch account, so you can test a command straight away.
+
+## Which account the bot types from
+
+Three accounts can type the bot's lines in your chat, and the bot uses the first one in this list that is connected.
+
+| Order | The bot types from | When |
+| --- | --- | --- |
+| 1 | Your own bot account | Your own bot account is connected on **White-label bot** and is active. |
+| 2 | The shared bot | Your own bot account is not connected, and the shared bot is connected on your NomNomzBot installation. |
+| 3 | Your own Twitch account | Neither your own bot account nor the shared bot is connected. |
+
+Your own bot account is a Twitch account you made for the bot and connected for your channel only.
+You connect it on the [White-label bot](/reference/settings/white-label-bot) settings page, in the card **Your channel's own bot**.
+Once it is connected, the bot types from it instead of from the shared bot or your own account.
+
+The shared bot is one bot account for every channel on a NomNomzBot installation, and the person who runs the installation adds it.
+When you run NomNomzBot yourself, that person is you: add it during [first-run setup](/reference/self-hosting/first-run-setup) or later on the **Platform bot** page of the admin console.
+
+## See which account the bot uses now
+
+In the sidebar, choose **Settings** in the **Setup** group at the bottom.
+The sidebar then lists the settings pages in groups.
+Choose **White-label bot** in the **Bot** group.
+In the card **Your channel's own bot**, read the name on the first row.
+
+| The first row's name | Who types the bot's lines |
+| --- | --- |
+| Your bot's name, with a **Connected** badge and its `@` handle under it | Your own bot account. |
+| "Your channel uses the shared bot", followed by a login name | The shared bot. |
+| "Shared bot", with no login name after it | Your own Twitch account, because no bot account is connected. |
+
+If you may change the bot, more rows with buttons follow, to connect, replace or disconnect your own bot account.
+
+## Mark the lines the bot posts as you
+
+When the bot types from your own Twitch account, its lines look like yours.
+A **Bot line marker** in front of them lets viewers tell the two apart.
+When your own bot account or the shared bot is connected, the bot leaves the marker off, even if you saved one.
+
+Only the broadcaster can change the marker.
+
+1. In the sidebar, choose **Settings**, then choose **Bot basics** in the **Bot** group.
+2. In **Bot line marker**, type one to four characters with no spaces, such as `*` or an emoji.
+3. Choose **Save**.
+   The page shows "Basics saved."
+4. In your Twitch chat, type `!commands` and press Enter.
+   The bot answers with the list of your commands, with your marker in front of its line.
+
+To remove the marker, clear the field and choose **Save**.
+
+## Post a line as yourself on purpose
+
+A command or event response can also post a line from your own Twitch account, even when a bot account is connected.
+Its steps are built in the editor described on [Pipelines](/reference/commands/pipelines#make-a-pipeline), where a **Send message** step has a **Sender** field.
+Choose **Broadcaster** there for a line that must always come from your own Twitch account.
+It never gets the marker, because it is meant to read as your own words.
+The **Send random message** step has the same field.
+
+You don't need **Broadcaster** just to make your channel's emotes show.
+A new step has **Sender** at **Not set**, and then the bot types the line itself, unless the line holds one of your channel's own subscriber, follower or Bits emotes.
+A line with such an emote goes out from your own account, so the emote shows.
+Choose **Bot** when the line must stay with the bot even then.
+
+## Keep the bot a moderator
+
+Make the bot account a moderator in your channel, whether it is your own or the shared bot, because Twitch limits what it can do without that role.
+When the bot types from your own Twitch account, you can skip this: the broadcaster already outranks a moderator.
+
+When the connected bot account is not a moderator, a notice titled "BotName is not a moderator in your channel" appears, with the account's Twitch login name in place of BotName.
+It shows in the **Needs attention** panel on the dashboard home and in the **Action required** list.
+To open that list, choose the inbox icon button at the top of the dashboard, next to the Shield mode button.
+The notice says: "Type /mod BotName in your Twitch chat. Twitch limits what a bot without the moderator role can do."
+
+1. In your Twitch chat, as the broadcaster, type `/mod` followed by a space and the login name the notice shows.
+2. Press Enter.
+   The notice clears once Twitch reports that the bot is a moderator again.
+
+## Troubleshooting
+
+::Troubleshooting
+
+**The bot's line has no marker.**
+Look at the card on **White-label bot**.
+When its first row shows your own bot account or a shared bot's login name, the marker stays off.
+A line sent with **Sender** set to **Broadcaster** never gets the marker either.
+To test again, type `!commands` as often as you like: its wait between uses does not apply to you as the broadcaster.
+
+::
+
+::Troubleshooting
+
+**Only a line with one of your channel's emotes has no marker.**
+When a line holds one of your channel's own subscriber, follower or Bits emotes, the bot can send it as you, so the emote shows.
+Such a line has no marker when it comes from one of these places:
+
+- a timer or an event response
+- a command that a timer, an event or a channel-point reward runs
+- a **Send message** or **Send random message** step with **Sender** at **Not set**
+
+In a step, set **Sender** to **Bot** to keep the marker.
+
+::
+
+::Troubleshooting
+
+**The text under "Shared bot" says your channel uses the shared account.**
+Go by the name above it.
+With no login name after "Shared bot", your own Twitch account types the lines, even though the text says "Your channel uses the shared NomNomzBot account."
+
+::
+
+::Troubleshooting
+
+**The card says "Not connected", but a bot account types the lines.**
+The **Not connected** badge is only about your own bot account, so you see it with the shared bot too.
+
+::
+
+::Troubleshooting
+
+**The moderator notice names your own bot account, not the shared bot.**
+When both are connected, the notice is about your own, because that is the account that types the lines.
+
+::
+
+::Troubleshooting
+
+**An error shows when you save the marker.**
+The marker is not saved.
+If it has a space in it, take the space out, then choose **Save** again.
+
+::
+
+::Troubleshooting
+
+**Your emoji does not fit in the marker field.**
+Most emoji count as two of the four characters, and an emoji with a skin tone counts as all four.
+Use one emoji, or a plain character such as `*`.
+
+::
+
+::Troubleshooting
+
+**The row says "Shared bot" right after you disconnect your own bot account.**
+The login name can be missing at that moment, even when a shared bot types the lines.
+Reload the page, then read the row again.
+
+::
+
+## Free use and hosting
+
+Running it for yourself, your friends and your community is free. You may not earn money with it: no selling it, and no paid hosting or paid service built on it.
+
+## Related pages
+
+- [Connect platforms](/reference/getting-started/connect-platforms)
+- [White-label bot](/reference/settings/white-label-bot)
+- [First-run setup](/reference/self-hosting/first-run-setup)

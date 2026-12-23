@@ -29,7 +29,8 @@ nomnomzbot/
 │                            #   components/, composables/, lib/, router/, stores/, realtime/
 │                            # Public surfaces (OBS overlays, song-request) = compiled widgets served by the
 │                            # bot + CDN-cached for SaaS (widgets-overlays); there is no static web/ folder.
-├── docs/                    # Published documentation
+├── docs-site/               # Published documentation — Astro site at docs.nomnomz.bot (Yarn 4, own lock file)
+├── docs/                    # Notes for people who work on or host the bot
 ├── scripts/                 # Repo scripts — index below
 ├── tools/                   # Developer tooling
 │   └── streamdeck/          #   Stream Deck plugin

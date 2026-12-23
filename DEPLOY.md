@@ -228,5 +228,5 @@ stream ends. Discord's own rules put these steps on the server owner. The bot ca
 
 The dashboard is the same Vue build in every scenario. Any device on your network can open it.
 
-The public site at `https://nomnomz.bot` is a separate static build served by GitHub Pages, not by
-the bot. See [docs/site-hosting.md](docs/site-hosting.md).
+NoMercy Labs' own bot serves the public site at `https://nomnomz.bot`. GitHub Pages serves the
+documentation at `https://docs.nomnomz.bot`. See [docs/site-hosting.md](docs/site-hosting.md).
