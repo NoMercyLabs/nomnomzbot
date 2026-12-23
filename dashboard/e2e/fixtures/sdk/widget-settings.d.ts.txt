@@ -1098,6 +1098,8 @@ interface NnzSongRequestOutcomeDto {
   artist?: string | null;
   provider?: string | null;
   position?: number | null;
+  url?: string | null;
+  imageUrl?: string | null;
 }
 
 /** Who owns an emote. For a Twitch emote this is the owning channel (platform user id, login, display name). For a 7TV, BTTV or FFZ emote it is the uploader as that provider returns it. A field the provider or cache does not have is null. */
