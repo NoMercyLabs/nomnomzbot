@@ -57,7 +57,8 @@ public sealed class NewSubscriptionBroadcastHandler : IEventHandler<NewSubscript
             dto,
             ct,
             userId: @event.UserId,
-            userDisplayName: @event.UserDisplayName
+            userDisplayName: @event.UserDisplayName,
+            source: @event
         );
 
         await OverlayAlertBroadcast.ToOverlaysAsync(
@@ -133,7 +134,8 @@ public sealed class ResubscriptionBroadcastHandler : IEventHandler<Resubscriptio
             dto,
             ct,
             userId: @event.UserId,
-            userDisplayName: @event.UserDisplayName
+            userDisplayName: @event.UserDisplayName,
+            source: @event
         );
 
         await OverlayAlertBroadcast.ToOverlaysAsync(
@@ -194,7 +196,8 @@ public sealed class GiftSubscriptionBroadcastHandler : IEventHandler<GiftSubscri
             dto,
             ct,
             userId: @event.IsAnonymous ? null : @event.GifterUserId,
-            userDisplayName: @event.IsAnonymous ? "Anonymous" : @event.GifterDisplayName
+            userDisplayName: @event.IsAnonymous ? "Anonymous" : @event.GifterDisplayName,
+            source: @event
         );
 
         await OverlayAlertBroadcast.ToOverlaysAsync(

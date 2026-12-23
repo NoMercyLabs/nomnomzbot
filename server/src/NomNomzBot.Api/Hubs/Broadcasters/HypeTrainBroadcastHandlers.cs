@@ -9,6 +9,7 @@
 //  SPDX-License-Identifier: PolyForm-Noncommercial-1.0.0
 // -----------------------------------------------------------------------------
 
+using Microsoft.EntityFrameworkCore;
 using NomNomzBot.Api.Hubs.Dtos;
 using NomNomzBot.Application.Abstractions.Persistence;
 using NomNomzBot.Application.Alerts.Services;
@@ -83,7 +84,8 @@ public sealed class HypeTrainBeganBroadcastHandler : IEventHandler<HypeTrainBega
             @event.BroadcasterId.ToString(),
             "hype_train_begin",
             dto,
-            ct
+            ct,
+            source: @event
         );
 
         await OverlayAlertBroadcast.ToOverlaysAsync(
@@ -140,11 +142,14 @@ public sealed class HypeTrainProgressBroadcastHandler : IEventHandler<HypeTrainP
             @event.ExpiresAt
         );
 
+        await StoreLevelUpAsync(@event, ct);
+
         await _notifier.NotifyChannelAsync(
             @event.BroadcasterId.ToString(),
             "hype_train_progress",
             dto,
-            ct
+            ct,
+            source: @event
         );
 
         await OverlayAlertBroadcast.ToOverlaysAsync(
@@ -157,6 +162,40 @@ public sealed class HypeTrainProgressBroadcastHandler : IEventHandler<HypeTrainP
             "hype_train_progress",
             dto,
             @event.EventId.ToString(),
+            ct
+        );
+    }
+
+    // A train ticks many times per level. Only a new level is a chat line, so only a new level is stored.
+    private async Task StoreLevelUpAsync(HypeTrainProgressEvent @event, CancellationToken ct)
+    {
+        string? lastRow = await _db
+            .ChannelEvents.Where(row =>
+                row.ChannelId == @event.BroadcasterId
+                && (
+                    row.Type == StoredChatEvents.HypeTrainBegin
+                    || row.Type == StoredChatEvents.HypeTrainProgress
+                )
+            )
+            .OrderByDescending(row => row.CreatedAt)
+            .Select(row => row.Data)
+            .FirstOrDefaultAsync(ct);
+        ChannelEventData last = ChannelEventData.Parse(lastRow);
+        if (
+            last.Text(StoredChatEvents.HypeTrainIdKey) == @event.HypeTrainId
+            && last.Number(StoredChatEvents.HypeTrainLevelKey) >= @event.Level
+        )
+            return;
+
+        await ChannelEventLog.StoreAsync(
+            _db,
+            @event,
+            StoredChatEvents.HypeTrainProgress,
+            new Dictionary<string, object>
+            {
+                [StoredChatEvents.HypeTrainIdKey] = @event.HypeTrainId,
+                [StoredChatEvents.HypeTrainLevelKey] = @event.Level,
+            },
             ct
         );
     }
@@ -203,7 +242,8 @@ public sealed class HypeTrainEndedBroadcastHandler : IEventHandler<HypeTrainEnde
             @event.BroadcasterId.ToString(),
             "hype_train_end",
             dto,
-            ct
+            ct,
+            source: @event
         );
 
         await OverlayAlertBroadcast.ToOverlaysAsync(

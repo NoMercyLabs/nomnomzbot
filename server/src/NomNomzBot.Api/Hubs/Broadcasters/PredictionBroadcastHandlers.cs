@@ -96,7 +96,8 @@ public sealed class PredictionBeganBroadcastHandler : IEventHandler<PredictionBe
             @event.BroadcasterId.ToString(),
             "prediction_begin",
             dto,
-            ct
+            ct,
+            source: @event
         );
 
         await OverlayAlertBroadcast.ToOverlaysAsync(
@@ -204,7 +205,8 @@ public sealed class PredictionLockedBroadcastHandler : IEventHandler<PredictionL
             @event.BroadcasterId.ToString(),
             "prediction_lock",
             dto,
-            ct
+            ct,
+            source: @event
         );
 
         await OverlayAlertBroadcast.ToOverlaysAsync(
@@ -258,7 +260,8 @@ public sealed class PredictionEndedBroadcastHandler : IEventHandler<PredictionEn
             @event.BroadcasterId.ToString(),
             "prediction_end",
             dto,
-            ct
+            ct,
+            source: @event
         );
 
         await OverlayAlertBroadcast.ToOverlaysAsync(

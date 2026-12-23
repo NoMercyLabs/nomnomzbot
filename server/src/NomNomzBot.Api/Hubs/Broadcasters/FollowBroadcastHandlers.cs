@@ -31,7 +31,7 @@ public sealed class FollowBroadcastHandler : IEventHandler<FollowEvent>
     private readonly IWidgetService _widgetService;
     private readonly IHeldTextService? _heldText;
 
-    private const string HeldNamePlaceholder = "A new follower";
+    internal const string HeldNamePlaceholder = "A new follower";
 
     public FollowBroadcastHandler(
         IDashboardNotifier notifier,
@@ -82,7 +82,8 @@ public sealed class FollowBroadcastHandler : IEventHandler<FollowEvent>
             dto,
             ct,
             userId: @event.UserId,
-            userDisplayName: displayName
+            userDisplayName: displayName,
+            source: @event
         );
 
         if (nameHeld)

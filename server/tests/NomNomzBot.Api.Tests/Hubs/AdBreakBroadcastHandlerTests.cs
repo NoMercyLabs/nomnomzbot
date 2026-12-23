@@ -12,6 +12,7 @@
 using NomNomzBot.Api.Hubs;
 using NomNomzBot.Api.Hubs.Broadcasters;
 using NomNomzBot.Api.Hubs.Dtos;
+using NomNomzBot.Domain.Platform;
 using NSubstitute;
 
 namespace NomNomzBot.Api.Tests.Hubs;
@@ -55,7 +56,8 @@ public sealed class AdBreakBroadcastHandlerTests
                     && ((AdBreakBeganAlertDto)data).RequesterUserId == "mod-1"
                     && ((AdBreakBeganAlertDto)data).RequesterDisplayName == "ModName"
                 ),
-                Arg.Any<CancellationToken>()
+                Arg.Any<CancellationToken>(),
+                source: Arg.Any<IDomainEvent?>()
             );
     }
 
@@ -89,7 +91,8 @@ public sealed class AdBreakBroadcastHandlerTests
                     && ((AdBreakBeganAlertDto)data).RequesterUserId == null
                     && ((AdBreakBeganAlertDto)data).RequesterDisplayName == null
                 ),
-                Arg.Any<CancellationToken>()
+                Arg.Any<CancellationToken>(),
+                source: Arg.Any<IDomainEvent?>()
             );
     }
 
@@ -115,7 +118,8 @@ public sealed class AdBreakBroadcastHandlerTests
                 Arg.Any<string>(),
                 Arg.Any<string>(),
                 Arg.Any<object>(),
-                Arg.Any<CancellationToken>()
+                Arg.Any<CancellationToken>(),
+                source: Arg.Any<IDomainEvent?>()
             );
     }
 }

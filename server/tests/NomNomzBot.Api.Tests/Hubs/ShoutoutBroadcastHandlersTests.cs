@@ -17,6 +17,7 @@ using NomNomzBot.Api.Hubs.Dtos;
 using NomNomzBot.Application.Alerts.Services;
 using NomNomzBot.Application.Widgets.Services;
 using NomNomzBot.Domain.Identity.Entities;
+using NomNomzBot.Domain.Platform;
 using NomNomzBot.Domain.Stream.Events;
 using NomNomzBot.Domain.Widgets.Entities;
 using NSubstitute;
@@ -67,7 +68,8 @@ public sealed class ShoutoutBroadcastHandlersTests
                 ),
                 Arg.Any<CancellationToken>(),
                 userId: "target-1",
-                userDisplayName: "TargetStreamer"
+                userDisplayName: "TargetStreamer",
+                source: Arg.Any<IDomainEvent?>()
             );
     }
 
@@ -171,7 +173,8 @@ public sealed class ShoutoutBroadcastHandlersTests
                 ),
                 Arg.Any<CancellationToken>(),
                 userId: "source-1",
-                userDisplayName: "SourceStreamer"
+                userDisplayName: "SourceStreamer",
+                source: Arg.Any<IDomainEvent?>()
             );
     }
 
@@ -219,7 +222,8 @@ public sealed class ShoutoutBroadcastHandlersTests
                 ),
                 Arg.Any<CancellationToken>(),
                 userId: "source-1",
-                userDisplayName: "SourceStreamer"
+                userDisplayName: "SourceStreamer",
+                source: Arg.Any<IDomainEvent?>()
             );
     }
 
@@ -317,7 +321,10 @@ public sealed class ShoutoutBroadcastHandlersTests
                 Arg.Any<string>(),
                 Arg.Any<string>(),
                 Arg.Any<object>(),
-                Arg.Any<CancellationToken>()
+                Arg.Any<CancellationToken>(),
+                userId: Arg.Any<string?>(),
+                userDisplayName: Arg.Any<string?>(),
+                source: Arg.Any<IDomainEvent?>()
             );
     }
 

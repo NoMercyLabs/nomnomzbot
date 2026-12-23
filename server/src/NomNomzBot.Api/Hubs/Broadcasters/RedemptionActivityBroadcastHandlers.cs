@@ -10,6 +10,7 @@
 // -----------------------------------------------------------------------------
 
 using NomNomzBot.Api.Hubs.Dtos;
+using NomNomzBot.Application.Abstractions.Persistence;
 using NomNomzBot.Application.Moderation.Services;
 using NomNomzBot.Domain.Platform.Interfaces;
 using NomNomzBot.Domain.Rewards.Events;
@@ -23,16 +24,19 @@ namespace NomNomzBot.Api.Hubs.Broadcasters;
 public sealed class AutomaticRewardBroadcastHandler : IEventHandler<AutomaticRewardRedeemedEvent>
 {
     private readonly IDashboardNotifier _notifier;
+    private readonly IApplicationDbContext _db;
     private readonly IHeldTextService? _heldText;
     private readonly IHubUserEnricher? _enricher;
 
     public AutomaticRewardBroadcastHandler(
         IDashboardNotifier notifier,
+        IApplicationDbContext db,
         IHeldTextService? heldText = null,
         IHubUserEnricher? enricher = null
     )
     {
         _notifier = notifier;
+        _db = db;
         _heldText = heldText;
         _enricher = enricher;
     }
@@ -74,7 +78,14 @@ public sealed class AutomaticRewardBroadcastHandler : IEventHandler<AutomaticRew
             )
         );
 
-        await _notifier.SendRedemptionActivityAsync(@event.BroadcasterId.ToString(), dto, ct);
+        await ChatEventPublisher.PublishRedemptionAsync(
+            _db,
+            _notifier,
+            @event,
+            StoredChatEvents.AutomaticReward,
+            dto,
+            ct
+        );
     }
 }
 
@@ -93,16 +104,19 @@ public sealed class PowerUpBroadcastHandler : IEventHandler<BitsUsedEvent>
     };
 
     private readonly IDashboardNotifier _notifier;
+    private readonly IApplicationDbContext _db;
     private readonly IHeldTextService? _heldText;
     private readonly IHubUserEnricher? _enricher;
 
     public PowerUpBroadcastHandler(
         IDashboardNotifier notifier,
+        IApplicationDbContext db,
         IHeldTextService? heldText = null,
         IHubUserEnricher? enricher = null
     )
     {
         _notifier = notifier;
+        _db = db;
         _heldText = heldText;
         _enricher = enricher;
     }
@@ -145,7 +159,14 @@ public sealed class PowerUpBroadcastHandler : IEventHandler<BitsUsedEvent>
             )
         );
 
-        await _notifier.SendRedemptionActivityAsync(@event.BroadcasterId.ToString(), dto, ct);
+        await ChatEventPublisher.PublishRedemptionAsync(
+            _db,
+            _notifier,
+            @event,
+            StoredChatEvents.PowerUp,
+            dto,
+            ct
+        );
     }
 }
 
@@ -156,16 +177,19 @@ public sealed class PowerUpBroadcastHandler : IEventHandler<BitsUsedEvent>
 public sealed class CustomPowerUpBroadcastHandler : IEventHandler<CustomPowerUpRedeemedEvent>
 {
     private readonly IDashboardNotifier _notifier;
+    private readonly IApplicationDbContext _db;
     private readonly IHeldTextService? _heldText;
     private readonly IHubUserEnricher? _enricher;
 
     public CustomPowerUpBroadcastHandler(
         IDashboardNotifier notifier,
+        IApplicationDbContext db,
         IHeldTextService? heldText = null,
         IHubUserEnricher? enricher = null
     )
     {
         _notifier = notifier;
+        _db = db;
         _heldText = heldText;
         _enricher = enricher;
     }
@@ -204,7 +228,14 @@ public sealed class CustomPowerUpBroadcastHandler : IEventHandler<CustomPowerUpR
             )
         );
 
-        await _notifier.SendRedemptionActivityAsync(@event.BroadcasterId.ToString(), dto, ct);
+        await ChatEventPublisher.PublishRedemptionAsync(
+            _db,
+            _notifier,
+            @event,
+            StoredChatEvents.CustomPowerUp,
+            dto,
+            ct
+        );
     }
 }
 
