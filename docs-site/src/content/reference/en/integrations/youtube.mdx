@@ -1,17 +1,15 @@
 ---
 title: YouTube
-description: Connect your YouTube account for clips and your YouTube numbers, and set up YouTube song requests, which need no connection.
+description: Connect your YouTube channel to get the bot in your live chat, upload clips and see your numbers. YouTube song requests need no connection.
 ---
 
 Your YouTube connection and YouTube song requests are set up separately.
 Song requests and playback work without the connection.
-The connection is for your own YouTube account, such as uploading a clip to it or liking a video.
-
-The bot does not join your YouTube live chat today, even when the connection shows **Connected**.
-It answers no commands there, and a Super Chat or a new member sets off nothing.
+The connection is for your own YouTube channel: the bot in your live chat, clips, and your YouTube numbers.
 
 | You want | What you set up | Where its state shows |
 | --- | --- | --- |
+| The bot in your YouTube live chat | The YouTube connection of your channel | The **YouTube** row on **Home** |
 | Clip uploads, your YouTube numbers, likes and playlists | The YouTube connection of your channel | The **YouTube** row on **Home**, **Stream** and **Integrations** |
 | YouTube song requests | The **Music Player** browser source in OBS, and the switch [**Allow YouTube songs**](#what-the-music-player-does-with-you-tube), which starts off | The [Music page](/reference/music/music-player) |
 
@@ -31,10 +29,61 @@ The roles are explained on [Permissions](/reference/settings/permissions).
 
 Sign in with the Google account that owns your YouTube channel.
 **Connect** opens Google's own sign-in page in a new window and asks for **Manage your channel**.
-The bot uses it to upload clips, and to like videos or change playlists for you.
+The bot uses it to read, write and moderate your live chat, change the title of your live stream, upload clips, and like videos or change playlists for you.
 When you accept, the window closes and the row shows **Connected**.
+The next time you go live on YouTube, the bot joins your chat there.
+
+The bot has no YouTube account of its own.
+Everything it writes in YouTube chat appears under your channel's name, even when it has its own bot account on Twitch.
 
 The member list and the analytics need [extra permissions](#allow-the-member-list-and-the-analytics), which you can give later.
+
+## What the bot does in your live chat
+
+The bot works in your YouTube chat only while you are live.
+It joins by itself, within about 2 minutes after your stream starts.
+
+### Messages and commands
+
+YouTube messages join the same chat feed as your Twitch chat.
+Your chat commands work there too, and the answer is a normal chat message, because YouTube has no threaded replies.
+A YouTube moderator counts as a moderator, and a channel member counts as a subscriber.
+
+### Super Chats and memberships
+
+The [event responses](/reference/automation/event-responses) of your Twitch channel also run for support on YouTube.
+
+| On YouTube | What the bot treats it as |
+| --- | --- |
+| Super Chat or Super Sticker | A cheer, with the amount in the viewer's currency |
+| New member | A new subscription, with the name of the level |
+| Member milestone | A renewed subscription, with the number of months |
+| Gifted memberships | Gifted subscriptions |
+
+The Alerts overlay of your Twitch channel does not show them.
+To see them on stream, [open your YouTube channel in the dashboard](#open-your-you-tube-channel-in-the-dashboard) and add its own Alerts overlay to OBS.
+
+### Going live and the title
+
+Going live on YouTube runs your go-live event response and your Discord notification.
+A title command typed in YouTube chat changes the YouTube title only, and one typed in Twitch chat changes the Twitch title only.
+Saving the stream details on the Stream page does not change the YouTube title.
+
+### Moderation
+
+While you are live, the bot can delete a message, time someone out and ban them.
+It can lift a ban while you are offline too, but only a ban the bot gave.
+
+Spam defense checks YouTube messages with its standard settings.
+The spam settings, chat filters and AutoMod rules of your Twitch channel do not count there.
+
+Shoutouts work a little differently: see [Shoutouts in YouTube chat](/reference/moderation/shoutouts#shoutouts-in-you-tube-chat).
+
+### Open your YouTube channel in the dashboard
+
+Your YouTube channel appears in the dashboard after the bot has seen you live there once.
+Choose it in the channel switcher under **Your channel**, make your changes, then switch back.
+Both channels can show the same name and picture there.
 
 ## What the music player does with YouTube
 
@@ -117,7 +166,7 @@ When the upload is done, the tab says "The clip is on your YouTube channel."
 
 ## Disconnect YouTube
 
-When you disconnect, clip uploads, your YouTube numbers, the member list, likes and playlists stop until you connect again.
+When you disconnect, the bot in your YouTube chat, clip uploads, your YouTube numbers, the member list, likes and playlists stop until you connect again.
 Song requests from YouTube keep playing; to stop those, turn off **Allow YouTube songs** instead.
 
 1. On the **YouTube** row of **Connected services**, choose **Disconnect**.
@@ -131,6 +180,12 @@ Song requests from YouTube keep playing; to stop those, turn off **Allow YouTube
 **Daily quota.** Google gives the bot a daily allowance for what it does on YouTube, shared by every channel on the bot.
 The YouTube row under **Connections** on **Home** shows what is left, such as "8,500 quota left".
 The allowance starts again at midnight Pacific time.
+
+**Moderation.** The bot can do at most 35 bans, timeouts and unbans a day on YouTube, for every channel on the bot together.
+Ten deleted messages count as one ban.
+After that it keeps reading chat, and you moderate in YouTube itself until midnight Pacific time.
+
+**Several streams at once.** The bot reads the chat of each stream, but writes in only one of them.
 
 **Clip uploads.** Google allows 100 uploads a day, shared by every channel on the bot, and the **Clips** tab shows how many are left.
 
@@ -148,9 +203,13 @@ Until midnight Pacific time, YouTube can refuse what the bot asks of it.
 The bot tries again every few minutes, and the notice goes away by itself when YouTube answers.
 
 **You are live on YouTube, but the bot does nothing in chat.**
-The bot does not join YouTube live chat today, so there is nothing for you to fix.
-Your go-live event response does not run for the YouTube stream either.
-Moderate that chat in YouTube itself.
+Wait about 2 minutes after your stream starts.
+The bot does not answer messages from before it joined, so type the command again.
+If it stays silent, check that the YouTube row shows **Connected**, and choose **Reconnect** if it does.
+
+**"The bot cannot talk on YouTube while you are offline" shows as a notice.**
+The bot had something to say in YouTube chat while you were not live, and that message was not sent.
+The notice goes away when you go live on YouTube.
 
 **The YouTube members or the YouTube analytics stay hidden.**
 Choose **Reconnect** on the YouTube row, and leave the extra permissions ticked on Google's page.
@@ -162,6 +221,7 @@ The other numbers show without it.
 
 **A message shows `{channel.members}` or `{channel.subs.youtube}` instead of a number.**
 The bot could not read that count.
+In YouTube chat these two never give a number, so use them in Twitch chat.
 For the members, check the permission above.
 For the subscribers, check that YouTube is connected and that you do not hide the count on YouTube.
 
