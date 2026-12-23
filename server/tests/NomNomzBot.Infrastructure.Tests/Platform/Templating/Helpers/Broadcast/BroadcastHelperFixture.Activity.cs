@@ -30,6 +30,9 @@ internal sealed partial class BroadcastHelperFixture
 {
     public const string ViewerOneId = "1001";
     public const string ViewerTwoId = "1002";
+    public static readonly Guid TopViewerTodayUserId = Guid.Parse(
+        "00000000-0000-0000-0000-000000001001"
+    );
 
     private readonly FakeTimeProvider _ringClock = new(Now.AddSeconds(-3590));
 
@@ -61,11 +64,14 @@ internal sealed partial class BroadcastHelperFixture
                 TopViewerMetric.Messages,
                 Today,
                 Today,
-                1,
+                Arg.Any<int>(),
                 Arg.Any<CancellationToken>()
             )
             .Returns(
-                Result.Success<IReadOnlyList<TopViewerDto>>([new(Guid.NewGuid(), "ViewerOne", 140)])
+                Result.Success<IReadOnlyList<TopViewerDto>>([
+                    new(TopViewerTodayUserId, "ViewerOne", 140),
+                    new(Guid.NewGuid(), "ViewerTwo", 90),
+                ])
             );
         Analytics
             .GetChatHoursAsync(ChannelA, Today.AddDays(-90), Today, Arg.Any<CancellationToken>())
@@ -137,7 +143,7 @@ internal sealed partial class BroadcastHelperFixture
             Say("ViewerTwo", ViewerTwoId);
     }
 
-    private void Say(string name, string userId) => Ring.Record(ChannelA, userId, name);
+    public void Say(string name, string userId) => Ring.Record(ChannelA, userId, name);
 
     private static StreamStatsDto StreamStats() =>
         new()

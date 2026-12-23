@@ -21,6 +21,7 @@ using NomNomzBot.Domain.Music.Events;
 using NomNomzBot.Domain.Music.Interfaces;
 using NomNomzBot.Domain.Music.ValueObjects;
 using NomNomzBot.Domain.Platform.Interfaces;
+using NomNomzBot.Infrastructure.Music;
 using NomNomzBot.Infrastructure.Platform.Templating;
 using NomNomzBot.Infrastructure.Platform.Templating.Helpers.People;
 using NSubstitute;
@@ -43,7 +44,10 @@ internal sealed class MusicHelperFixture : IAsyncDisposable
     private readonly ServiceProvider _services;
     private readonly TemplateResolver _resolver;
 
-    public MusicHelperFixture(bool idle = false)
+    public OptOutDatabase Privacy { get; } = new();
+
+    /// <param name="storedHistory">Reads the song history from <see cref="Privacy"/> through the real reader.</param>
+    public MusicHelperFixture(bool idle = false, bool storedHistory = false)
     {
         IChannelRegistry channels = Substitute.For<IChannelRegistry>();
         channels.Get(ChannelA).Returns(Context());
@@ -97,9 +101,14 @@ internal sealed class MusicHelperFixture : IAsyncDisposable
             .GetProfileAsync(ChannelA, ViewerOneId, Arg.Any<CancellationToken>())
             .Returns(Result.Success(Profile()));
 
-        _services = new ServiceCollection()
+        ServiceCollection services = new();
+        Privacy.AddTo(services);
+        if (storedHistory)
+            services.AddScoped<IMusicHistoryReader, MusicHistoryReader>();
+        else
+            services.AddSingleton(History);
+        _services = services
             .AddSingleton(Music)
-            .AddSingleton(History)
             .AddSingleton(playback)
             .AddSingleton(config)
             .AddSingleton(analytics)
@@ -136,7 +145,11 @@ internal sealed class MusicHelperFixture : IAsyncDisposable
     public Task<string> RenderAsync(string template, Dictionary<string, string>? seeds = null) =>
         _resolver.ResolveAsync(template, seeds ?? Seeds(), ChannelA);
 
-    public ValueTask DisposeAsync() => _services.DisposeAsync();
+    public async ValueTask DisposeAsync()
+    {
+        await _services.DisposeAsync();
+        Privacy.Dispose();
+    }
 
     private static ChannelContext Context() =>
         new()

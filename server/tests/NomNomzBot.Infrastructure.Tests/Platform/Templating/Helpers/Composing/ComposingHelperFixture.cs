@@ -69,7 +69,9 @@ internal sealed class ComposingHelperFixture : IAsyncDisposable
         channels.Get(ChannelA).Returns(ContextA());
         channels.Get(ChannelB).Returns(ContextB());
 
-        _services = new ServiceCollection()
+        ServiceCollection services = new();
+        Privacy.AddTo(services);
+        _services = services
             .AddSingleton(QuoteServiceFake())
             .AddSingleton(PickListFake())
             .AddSingleton(BuiltinCatalogFake(CurrentResolver))
@@ -96,6 +98,8 @@ internal sealed class ComposingHelperFixture : IAsyncDisposable
 
     public ITemplateHelperRegistry Registry { get; }
 
+    public OptOutDatabase Privacy { get; } = new();
+
     /// <summary>The resolver a built-in re-enters while it runs (it exists once the constructor is done).</summary>
     private TemplateResolver CurrentResolver() => _resolver;
 
@@ -114,7 +118,11 @@ internal sealed class ComposingHelperFixture : IAsyncDisposable
         Dictionary<string, string> seeds
     ) => _resolver.ResolveAsync(template, seeds, broadcasterId);
 
-    public ValueTask DisposeAsync() => _services.DisposeAsync();
+    public async ValueTask DisposeAsync()
+    {
+        await _services.DisposeAsync();
+        Privacy.Dispose();
+    }
 
     private static DateTime Utc(int year, int month, int day, int hour, int minute = 0) =>
         new(year, month, day, hour, minute, 0, DateTimeKind.Utc);

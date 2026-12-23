@@ -45,7 +45,9 @@ internal sealed class PollPredictionHelperFixture : IAsyncDisposable
         channels.Get(ChannelB).Returns(ContextOf(ChannelB, "otherchannel", "en"));
         channels.Get(ChannelC).Returns(ContextOf(ChannelC, "thirdchannel", "nl"));
 
-        _services = new ServiceCollection()
+        ServiceCollection services = new();
+        Privacy.AddTo(services);
+        _services = services
             .AddSingleton(PollsApi())
             .AddSingleton(PredictionsApi())
             .AddSingleton(History())
@@ -73,7 +75,13 @@ internal sealed class PollPredictionHelperFixture : IAsyncDisposable
     public Task<string> RenderAsync(string template, Guid? broadcasterId) =>
         _resolver.ResolveAsync(template, new Dictionary<string, string>(), broadcasterId);
 
-    public ValueTask DisposeAsync() => _services.DisposeAsync();
+    public OptOutDatabase Privacy { get; } = new();
+
+    public async ValueTask DisposeAsync()
+    {
+        await _services.DisposeAsync();
+        Privacy.Dispose();
+    }
 
     private static ChannelContext ContextOf(Guid id, string login, string language) =>
         new()

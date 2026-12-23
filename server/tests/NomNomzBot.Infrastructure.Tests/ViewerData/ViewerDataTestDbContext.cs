@@ -195,6 +195,7 @@ internal sealed class ViewerDataTestDbContext : DbContext, IApplicationDbContext
         typeof(UserIdentity),
         typeof(CurrencyAccount),
         typeof(Pronoun),
+        typeof(LeaderboardOptOut),
     ];
 
     private static readonly IReadOnlyList<Type> UnmappedEntities =
@@ -425,7 +426,7 @@ internal sealed class ViewerDataTestDbContext : DbContext, IApplicationDbContext
     public DbSet<SavingsJarMembership> SavingsJarMemberships => throw new NotSupportedException();
     public DbSet<JarContribution> JarContributions => throw new NotSupportedException();
     public DbSet<LeaderboardConfig> LeaderboardConfigs => throw new NotSupportedException();
-    public DbSet<LeaderboardOptOut> LeaderboardOptOuts => throw new NotSupportedException();
+    public DbSet<LeaderboardOptOut> LeaderboardOptOuts => Set<LeaderboardOptOut>();
     public DbSet<LeaderboardSnapshot> LeaderboardSnapshots => throw new NotSupportedException();
     public DbSet<BillingTier> BillingTiers => throw new NotSupportedException();
     public DbSet<TierLimit> TierLimits => throw new NotSupportedException();
