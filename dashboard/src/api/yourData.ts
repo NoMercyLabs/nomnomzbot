@@ -23,7 +23,7 @@ import type { KeyParts } from '@/lib/array';
 
 import { activeChannelId } from './activeChannel';
 import { failed, refusal } from './channelQuery';
-import { client, type OptOutState } from './client';
+import { client } from './client';
 import type { components } from './schema';
 
 // The streamer's own data rights (GDPR): the caller's export, erasure, opt-out and consents. Every call acts on the
@@ -32,6 +32,7 @@ export type DataExport = components['schemas']['DataExport'];
 export type ErasurePreview = components['schemas']['ErasurePreview'];
 export type DataRequest = components['schemas']['ErasureRequest'];
 export type ConsentRecord = components['schemas']['ConsentRecord'];
+export type OptOutState = components['schemas']['PrivacyOptOutState'];
 
 const version = '1';
 const pageSize = 100;
@@ -51,7 +52,7 @@ async function readOptOutState(): Promise<OptOutState> {
 
   const state = data?.data;
 
-  if (error !== undefined || state === undefined)
+  if (error !== undefined || state === undefined || state === null)
     throw failed('opt-out state', response.status, error);
 
   return state;
@@ -180,7 +181,7 @@ async function refreshOptOut(queries: ReturnType<typeof useQueryClient>): Promis
   ]);
 }
 
-// Stops marketing, leaderboards and analytics use of the data. The data stays.
+// Stops leaderboards and analytics use of the data. The data stays.
 export function useRequestOptOut(): UseMutationReturnType<
   DataRequest,
   Error,

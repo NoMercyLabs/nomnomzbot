@@ -14,6 +14,7 @@
 import { computed, ref } from 'vue';
 import { useI18n } from 'vue-i18n';
 
+import { activeChannelId } from '@/api/activeChannel';
 import {
   useOptOutState,
   useRequestOptBackIn,
@@ -84,9 +85,14 @@ function everyRow(every: boolean): Row {
 const rows = computed<Row[]>(() => {
   const answer = optOutState.data.value;
 
-  return answer === undefined
-    ? []
-    : [channelRow(answer.thisChannel, answer.everyChannel), everyRow(answer.everyChannel)];
+  if (answer === undefined)
+    return [];
+
+  // A person who manages no channel has none selected. The bot reads a call without a channel as every channel.
+  if (activeChannelId.value === null)
+    return [everyRow(answer.everyChannel)];
+
+  return [channelRow(answer.thisChannel, answer.everyChannel), everyRow(answer.everyChannel)];
 });
 
 const open = ref(false);

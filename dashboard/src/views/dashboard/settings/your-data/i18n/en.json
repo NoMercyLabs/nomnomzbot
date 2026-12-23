@@ -69,7 +69,7 @@
           "every": {
             "title": "Every channel",
             "allowed": "Stops use in every channel, also ones you visit later.",
-            "stopped": "Use is stopped in every channel, also in ones you join later.",
+            "stopped": "Use is stopped in every channel, also ones you visit later.",
             "stopLabel": "Stop use in every channel",
             "allowLabel": "Allow use again in every channel",
             "stopTitle": "Stop use in every channel?",

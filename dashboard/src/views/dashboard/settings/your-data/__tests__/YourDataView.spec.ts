@@ -14,6 +14,7 @@ import { flushPromises, mount, type VueWrapper } from '@vue/test-utils';
 import { afterEach, beforeEach, describe, expect, it, vi } from 'vitest';
 import { createMemoryHistory, createRouter } from 'vue-router';
 
+import { activeChannelId } from '@/api/activeChannel';
 import { i18n } from '@/i18n';
 import { dashboardNav } from '@/layouts/dashboard/navigation';
 
@@ -172,6 +173,7 @@ beforeEach(() => {
 
   consents = [consent('age_18_gambling', 'granted')];
   optOutState = { thisChannel: false, everyChannel: false };
+  activeChannelId.value = 'channel-1';
 
   requests = [request('r-done'), request('r-bad', {
     requestType: 'erasure',
@@ -186,6 +188,7 @@ afterEach(() => {
   mounted?.unmount();
   mounted = null;
   document.body.innerHTML = '';
+  activeChannelId.value = null;
 });
 
 async function settle(): Promise<void> {
@@ -350,6 +353,14 @@ describe('Your data use', () => {
 
     expect(callTo('POST', '/gdpr/opt-out')?.params).toMatchObject({ query: { everyChannel: false } });
     expect(change('channel')).toBe('allow');
+  });
+
+  it('offers only the every-channel row to a person with no channel selected', async () => {
+    activeChannelId.value = null;
+    await open();
+
+    expect(q('[data-reach-row="channel"]')).toBeNull();
+    expect(change('every')).toBe('stop');
   });
 
   it('stops use in every channel from the every-channel row', async () => {

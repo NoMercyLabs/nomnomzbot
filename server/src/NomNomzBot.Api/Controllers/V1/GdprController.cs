@@ -114,7 +114,7 @@ public class GdprController : BaseController
         return ResultResponse(result);
     }
 
-    /// <summary>Opt out of legitimate-interest processing (marketing / leaderboards / analytics).</summary>
+    /// <summary>Opt out of legitimate-interest processing (leaderboards / analytics).</summary>
     [HttpPost("opt-out")]
     [ProducesResponseType<StatusResponseDto<ErasureRequestDto>>(StatusCodes.Status200OK)]
     public async Task<IActionResult> RequestOptOut(
