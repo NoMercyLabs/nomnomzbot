@@ -24,6 +24,7 @@ using NomNomzBot.Application.Contracts.Twitch;
 using NomNomzBot.Domain.Chat.Entities;
 using NomNomzBot.Domain.Chat.ValueObjects;
 using NomNomzBot.Domain.Identity.Entities;
+using NomNomzBot.Domain.Identity.Enums;
 
 namespace NomNomzBot.Api.Controllers.V1;
 
@@ -98,6 +99,7 @@ public class ViewerProfileController : BaseController
             .WrittenByPeople()
             .Where(m =>
                 m.BroadcasterId == broadcasterId
+                && m.Provider == AuthEnums.Platform.Twitch
                 && m.UserId == twitchId
                 && m.DeletedAt == null
                 && !m.IsCommand
@@ -111,9 +113,7 @@ public class ViewerProfileController : BaseController
         string? subTier = await _db
             .ViewerProfiles.AsNoTracking()
             .Where(p =>
-                p.BroadcasterId == broadcasterId
-                && p.ViewerTwitchUserId == twitchId
-                && p.IsSubscriber
+                p.BroadcasterId == broadcasterId && p.ViewerUserId == user.Id && p.IsSubscriber
             )
             .Select(p => p.SubTier)
             .FirstOrDefaultAsync(ct);

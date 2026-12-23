@@ -12,6 +12,7 @@
 using FluentAssertions;
 using NomNomzBot.Application.Rewards.Services;
 using NomNomzBot.Domain.Chat.Events;
+using NomNomzBot.Domain.Identity.Enums;
 using NomNomzBot.Infrastructure.Chat.EventHandlers;
 using NSubstitute;
 
@@ -51,7 +52,10 @@ public sealed class ViewerArgsInterpreterTests
             .ResolveRewardInputAsync(
                 Channel,
                 Arg.Is<ViewerInputIdentity>(v =>
-                    v.TwitchUserId == "viewer-9" && v.Login == "viewer" && v.DisplayName == "Viewer"
+                    v.Platform == AuthEnums.Platform.Twitch
+                    && v.UserId == "viewer-9"
+                    && v.Login == "viewer"
+                    && v.DisplayName == "Viewer"
                 ),
                 "{text.repeat:3|ha}",
                 false,

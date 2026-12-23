@@ -9,7 +9,6 @@
 //  SPDX-License-Identifier: PolyForm-Noncommercial-1.0.0
 // -----------------------------------------------------------------------------
 
-using System.Linq.Expressions;
 using System.Reflection;
 using Microsoft.EntityFrameworkCore;
 using Microsoft.EntityFrameworkCore.Metadata;
@@ -34,15 +33,10 @@ internal static class ModelPersonDataExporter
         BindingFlags.NonPublic | BindingFlags.Static
     )!;
 
-    private static readonly MethodInfo PropertyMethod = typeof(EF).GetMethod(
-        nameof(EF.Property),
-        BindingFlags.Public | BindingFlags.Static
-    )!;
-
     public static async Task<IReadOnlyList<ExportedTable>> ExportAsync(
         DbContext db,
         Guid userId,
-        string? platformId,
+        IReadOnlyList<PersonAccount> accounts,
         CancellationToken cancellationToken
     )
     {
@@ -56,7 +50,7 @@ internal static class ModelPersonDataExporter
                 (Task<List<Dictionary<string, object?>>>)
                     ReadRowsMethod
                         .MakeGenericMethod(entityType.ClrType)
-                        .Invoke(null, [db, entityType, userId, platformId, cancellationToken])!;
+                        .Invoke(null, [db, entityType, userId, accounts, cancellationToken])!;
             tables.Add(new(PersonDataTables.SectionOf(table), await rows));
         }
         return tables;
@@ -66,29 +60,14 @@ internal static class ModelPersonDataExporter
         DbContext db,
         IEntityType entityType,
         Guid userId,
-        string? platformId,
+        IReadOnlyList<PersonAccount> accounts,
         CancellationToken cancellationToken
     )
         where TEntity : class
     {
-        ParameterExpression row = Expression.Parameter(typeof(TEntity), "row");
-        List<Expression> matches = entityType
-            .GetProperties()
-            .Where(PersonDataTables.IsSubjectKey)
-            .Select(property => MatchesSubject(row, property, userId, platformId))
-            .OfType<Expression>()
-            .ToList();
-        if (matches.Count == 0)
-            return [];
-
-        Expression<Func<TEntity, bool>> predicate = Expression.Lambda<Func<TEntity, bool>>(
-            matches.Aggregate((left, right) => Expression.OrElse(left, right)),
-            row
-        );
-        List<TEntity> entities = await db.Set<TEntity>()
-            .IgnoreQueryFilters()
+        List<TEntity> entities = await PersonRows
+            .Of(db.Set<TEntity>(), userId, accounts)
             .AsNoTracking()
-            .Where(predicate)
             .ToListAsync(cancellationToken);
 
         List<IProperty> columns = entityType
@@ -106,31 +85,6 @@ internal static class ModelPersonDataExporter
                 )
             )
             .ToList();
-    }
-
-    // The key is a Guid (the internal user) or a string (the platform user id).
-    private static Expression? MatchesSubject(
-        ParameterExpression row,
-        IProperty property,
-        Guid userId,
-        string? platformId
-    )
-    {
-        object? subject = (Nullable.GetUnderlyingType(property.ClrType) ?? property.ClrType) switch
-        {
-            Type type when type == typeof(Guid) => userId,
-            Type type when type == typeof(string) => platformId,
-            _ => null,
-        };
-        if (subject is null)
-            return null;
-
-        Expression column = Expression.Call(
-            PropertyMethod.MakeGenericMethod(property.ClrType),
-            row,
-            Expression.Constant(property.Name)
-        );
-        return Expression.Equal(column, Expression.Constant(subject, property.ClrType));
     }
 
     // Newtonsoft writes DateOnly and TimeOnly as objects; the export wants one ISO string.

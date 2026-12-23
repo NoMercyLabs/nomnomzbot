@@ -65,6 +65,34 @@ public sealed class SongRequestHistoryBackfillTests
     }
 
     [Fact]
+    public async Task Requests_of_two_people_with_one_number_become_rows_on_their_own_platform()
+    {
+        (SongRequestHistoryBackfill sut, MusicTestDbContext db) = Build(
+            ChatMessage("4242", "!sr " + Link("5pQm6DRBsKUvwqw3fLuifB")),
+            Event(
+                "ChatMessageReceivedEvent",
+                JsonSerializer.Serialize(
+                    new
+                    {
+                        UserId = "4242",
+                        Message = "!sr " + Link("5pQm6DRBsKUvwqw3fLuifB"),
+                        Provider = "kick",
+                    }
+                )
+            )
+        );
+
+        await sut.RunAsync(Channel, Options);
+
+        db.Records.Select(row => new { row.Provider, row.UserId })
+            .Should()
+            .BeEquivalentTo([
+                new { Provider = "twitch", UserId = "4242" },
+                new { Provider = "kick", UserId = "4242" },
+            ]);
+    }
+
+    [Fact]
     public async Task A_redemption_of_a_different_reward_is_not_a_song_request()
     {
         // "Steal the Lucky Feather" and "Text-to-Speech Message" are redeemed in the same stream and land in

@@ -8001,6 +8001,13 @@ namespace NomNomzBot.Migrations.Sqlite.Migrations
                         .HasMaxLength(255)
                         .HasColumnType("TEXT");
 
+                    b.Property<string>("Provider")
+                        .IsRequired()
+                        .ValueGeneratedOnAdd()
+                        .HasMaxLength(20)
+                        .HasColumnType("TEXT")
+                        .HasDefaultValue("twitch");
+
                     b.Property<int?>("QueuePosition")
                         .HasColumnType("INTEGER");
 
@@ -8685,6 +8692,13 @@ namespace NomNomzBot.Migrations.Sqlite.Migrations
                     b.Property<string>("MessageContentSnapshot")
                         .HasMaxLength(500)
                         .HasColumnType("TEXT");
+
+                    b.Property<string>("Provider")
+                        .IsRequired()
+                        .ValueGeneratedOnAdd()
+                        .HasMaxLength(20)
+                        .HasColumnType("TEXT")
+                        .HasDefaultValue("twitch");
 
                     b.Property<string>("ResolutionAction")
                         .HasMaxLength(20)
@@ -10833,6 +10847,13 @@ namespace NomNomzBot.Migrations.Sqlite.Migrations
                         .HasColumnType("TEXT")
                         .UseCollation("NOCASE");
 
+                    b.Property<string>("Provider")
+                        .IsRequired()
+                        .ValueGeneratedOnAdd()
+                        .HasMaxLength(20)
+                        .HasColumnType("TEXT")
+                        .HasDefaultValue("twitch");
+
                     b.Property<string>("RecordType")
                         .IsRequired()
                         .HasMaxLength(50)
@@ -12317,6 +12338,13 @@ namespace NomNomzBot.Migrations.Sqlite.Migrations
                         .HasColumnType("TEXT")
                         .UseCollation("NOCASE");
 
+                    b.Property<string>("RequesterPlatform")
+                        .IsRequired()
+                        .ValueGeneratedOnAdd()
+                        .HasMaxLength(20)
+                        .HasColumnType("TEXT")
+                        .HasDefaultValue("twitch");
+
                     b.Property<DateTime?>("ReviewedAt")
                         .HasColumnType("TEXT");
 
@@ -12608,6 +12636,13 @@ namespace NomNomzBot.Migrations.Sqlite.Migrations
                         .HasMaxLength(50)
                         .HasColumnType("TEXT");
 
+                    b.Property<string>("RequesterPlatform")
+                        .IsRequired()
+                        .ValueGeneratedOnAdd()
+                        .HasMaxLength(20)
+                        .HasColumnType("TEXT")
+                        .HasDefaultValue("twitch");
+
                     b.Property<string>("Share")
                         .IsRequired()
                         .ValueGeneratedOnAdd()
@@ -12741,6 +12776,13 @@ namespace NomNomzBot.Migrations.Sqlite.Migrations
                     b.Property<DateTime>("CreatedAt")
                         .HasColumnType("TEXT");
 
+                    b.Property<string>("Provider")
+                        .IsRequired()
+                        .ValueGeneratedOnAdd()
+                        .HasMaxLength(20)
+                        .HasColumnType("TEXT")
+                        .HasDefaultValue("twitch");
+
                     b.Property<DateTime>("UpdatedAt")
                         .HasColumnType("TEXT");
 
@@ -12756,9 +12798,9 @@ namespace NomNomzBot.Migrations.Sqlite.Migrations
 
                     b.HasKey("Id");
 
-                    b.HasIndex("BroadcasterId", "UserId")
+                    b.HasIndex("BroadcasterId", "Provider", "UserId")
                         .IsUnique()
-                        .HasDatabaseName("IX_UserTtsVoice_BroadcasterId_UserId");
+                        .HasDatabaseName("IX_UserTtsVoice_BroadcasterId_Provider_UserId");
 
                     b.ToTable("UserTtsVoices");
                 });

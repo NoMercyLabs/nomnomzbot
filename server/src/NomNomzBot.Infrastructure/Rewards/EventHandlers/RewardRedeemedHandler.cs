@@ -545,7 +545,12 @@ public sealed class RewardRedeemedHandler
 
         string resolved = await templates.ResolveRewardInputAsync(
             @event.BroadcasterId,
-            new ViewerInputIdentity(@event.UserId, @event.UserLogin, @event.UserDisplayName),
+            new ViewerInputIdentity(
+                AuthEnums.Platform.Twitch,
+                @event.UserId,
+                @event.UserLogin,
+                @event.UserDisplayName
+            ),
             @event.UserInput,
             reward is { SpeaksViaTts: true },
             audit: !replay,

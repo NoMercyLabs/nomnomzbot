@@ -33,7 +33,12 @@ internal static class ViewerArgsInterpreter
 
         variables["args"] = await templates.ResolveRewardInputAsync(
             @event.BroadcasterId,
-            new ViewerInputIdentity(@event.UserId, @event.UserLogin, @event.UserDisplayName),
+            new ViewerInputIdentity(
+                @event.Provider,
+                @event.UserId,
+                @event.UserLogin,
+                @event.UserDisplayName
+            ),
             typed,
             isTts: false,
             audit: true,

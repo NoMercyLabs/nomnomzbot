@@ -34,5 +34,10 @@ public interface IViewerInputTemplateService
     );
 }
 
-/// <summary>The viewer who typed the reward input, as the redemption event names them.</summary>
-public sealed record ViewerInputIdentity(string TwitchUserId, string? Login, string DisplayName);
+/// <summary>The viewer who typed the text, as the event names them: their id on <paramref name="Platform"/>.</summary>
+public sealed record ViewerInputIdentity(
+    string Platform,
+    string UserId,
+    string? Login,
+    string DisplayName
+);

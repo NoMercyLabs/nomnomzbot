@@ -22,6 +22,7 @@ using NomNomzBot.Application.Tts.Dtos;
 using NomNomzBot.Application.Tts.Services;
 using NomNomzBot.Domain.Platform.Interfaces;
 using NomNomzBot.Domain.Rewards.Events;
+using NomNomzBot.Infrastructure.Identity;
 using NomNomzBot.Infrastructure.Tts;
 
 namespace NomNomzBot.Infrastructure.Rewards;
@@ -64,8 +65,7 @@ public sealed class ViewerInputTemplateService(
         if (!enabled)
             return input;
 
-        Guid viewerUserId = await db
-            .Users.Where(u => u.TwitchUserId == viewer.TwitchUserId)
+        Guid viewerUserId = await db.UsersOnPlatform(viewer.Platform, viewer.UserId)
             .Select(u => u.Id)
             .FirstOrDefaultAsync(cancellationToken);
         if (!await HoldsActionAsync(viewerUserId, broadcasterId, cancellationToken))
@@ -82,7 +82,7 @@ public sealed class ViewerInputTemplateService(
         }
 
         Dictionary<string, string> variables = new(StringComparer.OrdinalIgnoreCase);
-        TemplateSubject.SeedUser(variables, viewer.TwitchUserId, viewer.Login, viewer.DisplayName);
+        TemplateSubject.SeedUser(variables, viewer.UserId, viewer.Login, viewer.DisplayName);
         ViewerTemplateLimits limits = ViewerTemplateLimits.WithOutputCap(
             await OutputCapAsync(broadcasterId, isTts, cancellationToken)
         );

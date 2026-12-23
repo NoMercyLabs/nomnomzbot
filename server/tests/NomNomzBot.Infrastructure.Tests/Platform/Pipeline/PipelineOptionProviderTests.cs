@@ -819,9 +819,20 @@ public sealed class PipelineOptionProviderTests
     public async Task TwitchUser_value_lookup_returns_exactly_the_matching_viewer_by_user_id()
     {
         using PipelineOptionsTestDbContext db = PipelineOptionsTestDbContext.New();
-        db.ViewerProfiles.AddRange(
-            NewProfile("111", "recent_viewer", "RecentViewer", DateTime.UtcNow),
-            NewProfile("222", "old_viewer", "OldViewer", DateTime.UtcNow.AddDays(-30))
+        ViewerProfile recent = NewProfile("111", "recent_viewer", "RecentViewer", DateTime.UtcNow);
+        ViewerProfile old = NewProfile(
+            "222",
+            "old_viewer",
+            "OldViewer",
+            DateTime.UtcNow.AddDays(-30)
+        );
+        // A Kick person whose Kick id is the number of the old Twitch viewer.
+        ViewerProfile kick = NewProfile("222", "kick_viewer", "KickViewer", DateTime.UtcNow);
+        db.ViewerProfiles.AddRange(recent, old, kick);
+        db.Users.AddRange(
+            NewViewer(recent, "111"),
+            NewViewer(old, "222"),
+            NewViewer(kick, twitchUserId: null)
         );
         await db.SaveChangesAsync();
         TwitchUserOptionProvider provider = new(db);
@@ -841,6 +852,16 @@ public sealed class PipelineOptionProviderTests
         Assert.Equal("@old_viewer", option.SecondaryText);
         Assert.Empty(unknown.Value.Items);
     }
+
+    private static User NewViewer(ViewerProfile profile, string? twitchUserId) =>
+        new()
+        {
+            Id = profile.ViewerUserId,
+            TwitchUserId = twitchUserId,
+            Username = profile.UsernameSnapshot!,
+            UsernameNormalized = profile.UsernameSnapshot!,
+            DisplayName = profile.DisplayNameSnapshot!,
+        };
 
     private static ViewerProfile NewProfile(
         string twitchUserId,

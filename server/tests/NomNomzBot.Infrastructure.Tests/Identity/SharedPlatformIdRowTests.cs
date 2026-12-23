@@ -55,7 +55,7 @@ public sealed class SharedPlatformIdRowTests
             UserId = SharedPlatformIdFixture.SharedId,
             RecordType = recordType,
             Data = JsonSerializer.Serialize(
-                new SongRequestHistory(Track, "Twitch Pick", "Artist", null, "spotify", null),
+                new SongRequestHistory(Track, "Twitch Pick", "Artist", null, "spotify"),
                 new JsonSerializerOptions { PropertyNamingPolicy = JsonNamingPolicy.CamelCase }
             ),
         };

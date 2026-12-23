@@ -21,7 +21,6 @@ using NomNomzBot.Application.Common.Models;
 using NomNomzBot.Application.Contracts.Gdpr;
 using NomNomzBot.Application.Identity.Services;
 using NomNomzBot.Application.Services;
-using NomNomzBot.Domain.Chat.Entities;
 using NomNomzBot.Domain.Identity.Entities;
 using NomNomzBot.Domain.Identity.Enums;
 using NomNomzBot.Infrastructure.Identity;
@@ -92,9 +91,14 @@ public sealed class ErasureExportEveryTableTests : IDisposable
             else if (type == typeof(long) && !property.IsPrimaryKey())
                 info.SetValue(row, person == SubjectUser ? 1L : 2L);
         }
-        // A chat line belongs to a person by id plus platform, so its platform must be a real one.
-        if (row is ChatMessage message)
-            message.Provider = AuthEnums.Platform.Twitch;
+        // A platform id belongs to a person together with its platform, so that must be a real one.
+        bool hasPlatformId = entityType
+            .GetProperties()
+            .Any(key => PersonDataTables.IsSubjectKey(key) && key.ClrType == typeof(string));
+        if (hasPlatformId)
+            PersonDataTables
+                .PlatformColumnOf(entityType)
+                ?.PropertyInfo?.SetValue(row, AuthEnums.Platform.Twitch);
         return row;
     }
 

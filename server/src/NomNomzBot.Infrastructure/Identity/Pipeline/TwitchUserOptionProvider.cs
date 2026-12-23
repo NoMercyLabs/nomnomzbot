@@ -43,8 +43,10 @@ internal sealed class TwitchUserOptionProvider : IPipelineOptionProvider
         CancellationToken ct = default
     )
     {
+        // The profile's id column also holds Kick and YouTube ids; this picker hands out Twitch ids only.
         IQueryable<ViewerProfile> query = _db.ViewerProfiles.Where(p =>
             p.BroadcasterId == broadcasterId
+            && _db.Users.Any(u => u.Id == p.ViewerUserId && u.TwitchUserId == p.ViewerTwitchUserId)
         );
         if (request.IsValueLookup)
             query = query.Where(p => p.ViewerTwitchUserId == request.Value);

@@ -11,6 +11,7 @@
 
 using System.Text.Json;
 using FluentAssertions;
+using Microsoft.Data.Sqlite;
 using Microsoft.EntityFrameworkCore;
 using Microsoft.Extensions.Logging;
 using Microsoft.Extensions.Logging.Abstractions;
@@ -19,8 +20,10 @@ using NomNomzBot.Api.Hubs.Broadcasters;
 using NomNomzBot.Api.Hubs.Dtos;
 using NomNomzBot.Application.Sound.Services;
 using NomNomzBot.Application.Widgets.Services;
+using NomNomzBot.Domain.Identity.Enums;
 using NomNomzBot.Domain.Music.Interfaces;
 using NomNomzBot.Domain.Widgets.Entities;
+using NomNomzBot.Infrastructure.Platform.Persistence;
 using NomNomzBot.Infrastructure.Sound;
 using NSubstitute;
 
@@ -145,6 +148,91 @@ public sealed class TtsSpeakBroadcastHandlerTests
                 channel.ToString(),
                 caption.Id.ToString(),
                 Arg.Is<WidgetEventDto>(evt => UserOf(evt.Data) == "Meeper"),
+                Arg.Any<CancellationToken>()
+            );
+    }
+
+    [Fact]
+    public async Task The_caption_of_a_kick_line_names_the_kick_person_and_not_the_twitch_person_with_that_id()
+    {
+        IWidgetNotifier widgets = Substitute.For<IWidgetNotifier>();
+        await using SqliteConnection connection = new("DataSource=:memory:");
+        await connection.OpenAsync();
+        await using AppDbContext db = new(
+            new DbContextOptionsBuilder<AppDbContext>().UseSqlite(connection).Options
+        );
+        await db.Database.EnsureCreatedAsync();
+        await db.Database.ExecuteSqlRawAsync("PRAGMA foreign_keys = OFF;");
+        Guid channel = Guid.CreateVersion7();
+        Guid kickPerson = Guid.CreateVersion7();
+        db.Widgets.Add(
+            new Widget
+            {
+                Id = Guid.NewGuid(),
+                BroadcasterId = channel,
+                Name = "TTS caption",
+                IsEnabled = true,
+                EventSubscriptions = ["tts_speak"],
+            }
+        );
+        db.Users.AddRange(
+            new()
+            {
+                TwitchUserId = "4242",
+                Username = "twitch_person",
+                UsernameNormalized = "twitch_person",
+                DisplayName = "Twitch Person",
+            },
+            new()
+            {
+                Id = kickPerson,
+                Username = "kick_person",
+                UsernameNormalized = "kick_person",
+                DisplayName = "Kick Person",
+                Platform = AuthEnums.Platform.Kick,
+            }
+        );
+        db.UserIdentities.Add(
+            new()
+            {
+                UserId = kickPerson,
+                Provider = AuthEnums.Platform.Kick,
+                ProviderUserId = "4242",
+                ProviderUsername = "kick_person",
+            }
+        );
+        await db.SaveChangesAsync();
+        TtsSpeakBroadcastHandler handler = new(
+            db,
+            widgets,
+            AudioPageOpen(),
+            new ChannelAudioMixService(db),
+            Substitute.For<IMusicDuckScheduler>(),
+            Substitute.For<IOverlayAudioLane>(),
+            NullLogger<TtsSpeakBroadcastHandler>.Instance
+        );
+
+        await handler.HandleAsync(
+            new()
+            {
+                BroadcasterId = channel,
+                Text = "hello chat",
+                VoiceId = "en-US-AvaNeural",
+                Provider = "azure",
+                CharacterCount = 10,
+                DurationMs = 2500,
+                RequestedByTwitchUserId = "4242",
+                RequesterPlatform = AuthEnums.Platform.Kick,
+                DispatchMode = "self_host",
+            }
+        );
+
+        await widgets
+            .Received(1)
+            .SendWidgetEventAsync(
+                channel.ToString(),
+                Arg.Any<string>(),
+                Arg.Is<WidgetEventDto>(evt => UserOf(evt.Data) == "Kick Person"),
                 Arg.Any<CancellationToken>()
             );
     }

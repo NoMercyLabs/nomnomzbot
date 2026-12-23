@@ -21,6 +21,7 @@ using NomNomzBot.Application.Contracts.Security;
 using NomNomzBot.Application.Contracts.Tts;
 using NomNomzBot.Application.Contracts.Twitch;
 using NomNomzBot.Domain.Chat.Interfaces;
+using NomNomzBot.Domain.Identity.Enums;
 using NomNomzBot.Domain.Platform.Interfaces;
 using NomNomzBot.Infrastructure.Platform.Security;
 using NomNomzBot.Infrastructure.Stream;
@@ -994,6 +995,30 @@ public sealed class ShoutoutQueueTests
         sanction!.Basis.Should().Be(OutboundSanctionBasis.UserAction);
         sanction.Detail.Should().Be("moderation:shoutout");
         sanction.ActorUserId.Should().Be(Moderator);
+    }
+
+    [Fact]
+    public async Task A_queued_shoutout_of_a_kick_moderator_never_names_the_twitch_person_with_that_id()
+    {
+        Rig rig = await BuildAsync();
+        StampGlobalCooldown(rig);
+        PipelineExecutionContext run = new()
+        {
+            BroadcasterId = Channel,
+            TriggeredByUserId = "viewer-1",
+            TriggeredByPlatform = AuthEnums.Platform.Kick,
+            TriggeredByDisplayName = "viewer",
+            MessageId = "m-kick",
+            RawMessage = string.Empty,
+        };
+        await rig.Action.ExecuteAsync(run, Step(ManualId));
+
+        rig.Clock.Advance(GlobalCooldown);
+        await rig.Worker.ProcessDueAsync(CancellationToken.None);
+
+        OutboundSanction? sanction = rig.SeenSanctions.Should().ContainSingle().Subject;
+        sanction!.Basis.Should().Be(OutboundSanctionBasis.UserAction);
+        sanction.ActorUserId.Should().BeNull("nobody is known on Kick with this id");
     }
 
     [Fact]
