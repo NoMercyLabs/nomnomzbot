@@ -331,6 +331,7 @@ async function submit(): Promise<void> {
           v-for="row in visible"
           :key="row.id"
           data-principal-row
+          stack
           :title="row.name"
         >
           <template #title>

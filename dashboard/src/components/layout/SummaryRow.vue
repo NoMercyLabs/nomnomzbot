@@ -93,7 +93,7 @@ const detailClass = computed<string>(() =>
 // Under 640px a stacked row puts its controls close under the text.
 const stackBodyClass = computed<string>(() =>
   props.stack
-    ? 'max-sm:basis-full max-sm:pb-0'
+    ? 'max-sm:min-h-0 max-sm:basis-full max-sm:pb-0'
     : '');
 const stackTrailingClass = computed<string>(() =>
   props.stack

@@ -97,6 +97,7 @@ async function add(): Promise<void> {
     <RowGroup>
       <SummaryRow
         v-for="member in rows"
+        stack
         truncate
         :key="member.id"
         :data-member="member.username ?? member.userId"

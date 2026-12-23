@@ -165,7 +165,8 @@ const changeLevel = (actionKey: string, rung: RungName): Promise<void> =>
               >
                 <Reset class="size-5" />
               </Button>
-              <span v-else class="hidden size-9 shrink-0 sm:block" aria-hidden="true" />
+              <!-- The same place as the reset button, so every picker stands in one column. -->
+              <span v-else class="-mr-2 size-9 shrink-0" aria-hidden="true" />
             </template>
           </SummaryRow>
         </div>
