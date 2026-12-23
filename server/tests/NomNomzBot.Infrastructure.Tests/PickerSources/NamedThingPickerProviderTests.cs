@@ -569,12 +569,23 @@ public sealed class NamedThingPickerProviderTests
         string name
     )
     {
+        Guid person = Guid.NewGuid();
+        db.Users.Add(
+            new()
+            {
+                Id = person,
+                TwitchUserId = twitchId,
+                Username = name,
+                UsernameNormalized = name,
+                DisplayName = name,
+            }
+        );
         db.ViewerProfiles.Add(
             new ViewerProfile
             {
                 Id = Guid.NewGuid(),
                 BroadcasterId = owner,
-                ViewerUserId = Guid.NewGuid(),
+                ViewerUserId = person,
                 ViewerTwitchUserId = twitchId,
                 UsernameSnapshot = name,
                 DisplayNameSnapshot = name,

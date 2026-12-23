@@ -223,7 +223,7 @@ public sealed class UserUnbannedBroadcastHandler : IEventHandler<UserUnbannedEve
             _alertQueue,
             _widgetService,
             @event.BroadcasterId,
-            NomNomzBot.Domain.Identity.Enums.AuthEnums.Platform.Twitch,
+            AuthEnums.Platform.Twitch,
             "unban",
             dto,
             @event.EventId.ToString(),

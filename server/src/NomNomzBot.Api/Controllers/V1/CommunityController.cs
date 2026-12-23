@@ -1586,13 +1586,12 @@ public partial class CommunityController : BaseController
         if (!Guid.TryParse(_currentUser.UserId, out Guid callerId))
             return UnauthorizedResponse("Invalid user id.");
 
-        Domain.Identity.Enums.CommunityStanding standing = Domain
-            .Identity
-            .Enums
-            .CommunityStanding
-            .Everyone;
-        Result<Domain.Identity.Enums.CommunityStanding> standingResult =
-            await _communityStanding.GetStandingAsync(broadcasterId, callerId, ct);
+        CommunityStanding standing = CommunityStanding.Everyone;
+        Result<CommunityStanding> standingResult = await _communityStanding.GetStandingAsync(
+            broadcasterId,
+            callerId,
+            ct
+        );
         if (standingResult.IsSuccess)
             standing = standingResult.Value;
 
