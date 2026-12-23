@@ -38,7 +38,7 @@ const props = defineProps<{
   viewer?: boolean;
 }>();
 
-const { t, te, locale } = useI18n();
+const { te } = useI18n();
 
 const rewards = useRewards(() =>
   props.event.kind === 'redemption' && !props.viewer
@@ -61,15 +61,12 @@ const systemWords = computed<string | null>(() =>
 
 const amountWords = useEventAmountWords();
 
-const title = computed<string | null>(() =>
-  props.event.title ?? props.line.redemption?.title ?? null);
-
 const named = computed<boolean>(() =>
   hasPerson(props.event) || props.line.displayName !== '');
 
 // The first word of the line is a capital, also when an amount leads it.
 const amounts = computed<string[]>(() => {
-  const amountLeads = !named.value && !title.value && !te(verbKey.value);
+  const amountLeads = !named.value && !props.event.title && !te(verbKey.value);
 
   return props.event.amounts.map((amount, index) => {
     const words = amountWords(amount);
@@ -78,17 +75,6 @@ const amounts = computed<string[]>(() => {
       ? capitalized(words)
       : words;
   });
-});
-
-const cost = computed<string | null>(() => {
-  const redemption = props.line.redemption;
-
-  if (!redemption)
-    return null;
-
-  const amount = redemption.cost.toLocaleString(locale.value);
-
-  return t(`dashboard.chat.redemption.cost.${redemption.costUnit}`, { amount });
 });
 
 const messageStyle = computed(() =>
@@ -122,22 +108,23 @@ const messageStyle = computed(() =>
       {{ $t(`dashboard.chat.event.kind.${event.kind}`) }}
     </template>
     <p class="wrap-anywhere">
-      <RedemptionWords v-if="line.redemption" :line="line" :title="title ?? ''" />
-      <template v-else>
-        <EventPerson v-if="named" :line="line" />
-        <!-- The spaces are real text: a line may only break where it has one. -->
-        {{ ' ' }}<span v-if="te(verbKey)" data-event-verb :class="lineMutedText">{{ $t(verbKey) }}</span>
-        {{ ' ' }}<strong v-if="event.recipient" data-event-recipient class="font-medium">{{ event.recipient }}</strong>
-        {{ ' ' }}<strong v-if="title" data-event-title class="font-medium">{{ title }}</strong>
-      </template>
-      <template v-for="(words, index) in amounts" :key="index">
-        {{ ' ' }}<span
-          data-event-amount
-          class="font-semibold tabular-nums whitespace-nowrap text-foreground"
-        >{{ words }}</span>
-      </template>
-      {{ ' ' }}<span v-if="cost" data-event-amount class="tabular-nums whitespace-nowrap" :class="lineMutedText">{{ cost }}</span>
-      {{ ' ' }}<span v-if="systemWords" data-event-system :class="lineMutedText">{{ systemWords }}</span>
+      <span data-event-words class="block text-balance">
+        <RedemptionWords v-if="line.redemption" :line="line" :redemption="line.redemption" />
+        <template v-else>
+          <EventPerson v-if="named" :line="line" />
+          <!-- The spaces are real text: a line may only break where it has one. -->
+          {{ ' ' }}<span v-if="te(verbKey)" data-event-verb :class="lineMutedText">{{ $t(verbKey) }}</span>
+          {{ ' ' }}<strong v-if="event.recipient" data-event-recipient class="font-medium">{{ event.recipient }}</strong>
+          {{ ' ' }}<strong v-if="event.title" data-event-title class="font-medium">{{ event.title }}</strong>
+        </template>
+        <template v-for="(words, index) in amounts" :key="index">
+          {{ ' ' }}<span
+            data-event-amount
+            class="font-semibold tabular-nums whitespace-nowrap text-foreground"
+          >{{ words }}</span>
+        </template>
+        {{ ' ' }}<span v-if="systemWords" data-event-system :class="lineMutedText">{{ systemWords }}</span>
+      </span>
       <span
         v-if="line.message"
         data-event-message

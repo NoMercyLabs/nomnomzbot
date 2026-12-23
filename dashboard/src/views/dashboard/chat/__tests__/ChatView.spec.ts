@@ -636,6 +636,26 @@ describe('ChatView', () => {
     expect(document.body.textContent).toContain('3 messages');
   });
 
+  it('counts what people wrote, a cheer too, and no events', async () => {
+    history = [
+      line('m1', 'u1', 'Alice', 'Cheer100 go', { isCheer: true, bitsAmount: 100 }),
+      line('event:e1', 'u2', 'Bob', '', { kind: 'event', event: { type: 'follow' } }),
+      line('r1', 'u2', 'Bob', '', {
+        redemption: {
+          kind: 'reward',
+          title: 'Hydrate',
+          cost: 500,
+          costUnit: 'channel_points',
+        },
+      }),
+    ];
+
+    await open();
+
+    expect(document.body.querySelectorAll('[data-event-line]')).toHaveLength(2);
+    expect(document.body.textContent).toMatch(/(?<!\d)1 message(?!s)/);
+  });
+
   it('renders the history lines in order with their names and messages', async () => {
     await open();
     expect(rowIds()).toEqual(['m1', 'm2', 'm3']);

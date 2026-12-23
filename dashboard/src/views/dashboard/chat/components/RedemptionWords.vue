@@ -9,13 +9,37 @@
   SPDX-License-Identifier: PolyForm-Noncommercial-1.0.0
 -->
 <script setup lang="ts">
-// Who redeemed what, as one translated sentence: Dutch puts the reward inside the verb.
+// Who redeemed what for how much, as one translated sentence: Dutch puts the reward inside the verb.
+import { computed } from 'vue';
+import { useI18n } from 'vue-i18n';
+
 import type { ChatLine } from '@/api/chat';
 
 import { lineMutedText } from '../lineTone';
 import EventPerson from './EventPerson.vue';
 
-defineProps<{ line: ChatLine; title: string }>();
+type Redemption = NonNullable<ChatLine['redemption']>;
+
+const props = defineProps<{ line: ChatLine; redemption: Redemption }>();
+
+const { t, te, locale } = useI18n();
+
+// Twitch's fixed reward and Power-up types have a name here; a streamer's own title shows as written.
+const fixedKinds = new Set<Redemption['kind']>(['automatic_reward', 'power_up']);
+
+const title = computed<string>(() => {
+  const key = `dashboard.chat.redemption.types.${props.redemption.title}`;
+
+  return fixedKinds.has(props.redemption.kind) && te(key)
+    ? t(key)
+    : props.redemption.title;
+});
+
+const cost = computed<string>(() => {
+  const amount = props.redemption.cost.toLocaleString(locale.value);
+
+  return t(`dashboard.chat.redemption.cost.${props.redemption.costUnit}`, { amount });
+});
 </script>
 
 <template>
@@ -31,6 +55,9 @@ defineProps<{ line: ChatLine; title: string }>();
     </template>
     <template #reward>
       <strong data-event-title data-redemption-title class="font-medium text-foreground">{{ title }}</strong>
+    </template>
+    <template #cost>
+      <span data-event-amount data-redemption-cost class="tabular-nums whitespace-nowrap">{{ cost }}</span>
     </template>
   </i18n-t>
 </template>
