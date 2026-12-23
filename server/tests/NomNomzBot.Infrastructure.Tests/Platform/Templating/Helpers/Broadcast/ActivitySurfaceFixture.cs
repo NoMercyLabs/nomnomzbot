@@ -59,7 +59,7 @@ internal static class ActivitySurfaceFixture
                 TopViewerMetric.Messages,
                 today,
                 today,
-                1,
+                Arg.Any<int>(),
                 Arg.Any<CancellationToken>()
             )
             .Returns(

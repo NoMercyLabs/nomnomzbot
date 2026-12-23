@@ -42,7 +42,7 @@ public sealed class WhisperCommandHandlerFeatureGateTests
 
         await handler.HandleAsync(Whisper("!queue"));
 
-        await queue.DidNotReceiveWithAnyArgs().ExecuteAsync(default!, default);
+        await queue.DidNotReceiveWithAnyArgs().ExecuteAsync(default!);
         await whispers
             .DidNotReceiveWithAnyArgs()
             .SendAsBotAsync(default, default!, default!, default!);

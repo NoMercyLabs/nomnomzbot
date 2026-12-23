@@ -179,11 +179,9 @@ public sealed class ActivityHelpersBehaviorTests
 
         await fixture
             .Analytics.DidNotReceiveWithAnyArgs()
-            .GetDailySeriesAsync(default, default, default, default);
-        await fixture
-            .ChatAssets.DidNotReceiveWithAnyArgs()
-            .GetChattersAsync(default, default!, default);
-        await fixture.Stats.DidNotReceiveWithAnyArgs().GetAsync(default, default, default, default);
+            .GetDailySeriesAsync(default, default, default);
+        await fixture.ChatAssets.DidNotReceiveWithAnyArgs().GetChattersAsync(default, default!);
+        await fixture.Stats.DidNotReceiveWithAnyArgs().GetAsync(default, default, default);
     }
 
     [Fact]

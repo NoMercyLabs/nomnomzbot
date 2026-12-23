@@ -250,23 +250,7 @@ internal sealed class MusicHelperFixture : IAsyncDisposable
         );
 
     private static ViewerProfileDto Profile() =>
-        new(
-            ViewerOneId,
-            "1001",
-            "ViewerOne",
-            null,
-            null,
-            0,
-            0,
-            0,
-            0,
-            9,
-            true,
-            true,
-            "1000",
-            false,
-            0
-        );
+        new(ViewerOneId, "1001", "ViewerOne", null, null, 0, 0, 0, 0, 9, true, true, "1000", false);
 
     private sealed class FakeDirectory : IViewerDirectory
     {
@@ -276,7 +260,7 @@ internal sealed class MusicHelperFixture : IAsyncDisposable
             IReadOnlyDictionary<string, string> seeds,
             CancellationToken cancellationToken
         ) =>
-            Task.FromResult<ViewerRef?>(
+            Task.FromResult(
                 (side == ViewerSide.User) switch
                 {
                     true => new ViewerRef(ViewerOneId, "1001", "viewerone", "ViewerOne", "twitch"),
