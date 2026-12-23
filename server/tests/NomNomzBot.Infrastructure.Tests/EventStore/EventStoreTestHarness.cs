@@ -34,7 +34,7 @@ internal sealed class EventStoreTestDbContext : DbContext, IApplicationDbContext
     public DbSet<NomNomzBot.Domain.Identity.Entities.User> Users =>
         Set<NomNomzBot.Domain.Identity.Entities.User>();
     public DbSet<NomNomzBot.Domain.Identity.Entities.UserIdentity> UserIdentities =>
-        throw new NotSupportedException();
+        Set<NomNomzBot.Domain.Identity.Entities.UserIdentity>();
     public DbSet<NomNomzBot.Domain.Rewards.Entities.Redemption> Redemptions =>
         Set<NomNomzBot.Domain.Rewards.Entities.Redemption>();
     public DbSet<NomNomzBot.Domain.Rewards.Entities.RedemptionTimer> RedemptionTimers =>
@@ -332,7 +332,6 @@ internal sealed class EventStoreTestDbContext : DbContext, IApplicationDbContext
         modelBuilder.Ignore<NomNomzBot.Domain.Identity.Entities.Permission>();
         modelBuilder.Ignore<NomNomzBot.Domain.Platform.Entities.ChannelFeature>();
         modelBuilder.Ignore<NomNomzBot.Domain.Identity.Entities.ChannelBotAuthorization>();
-        modelBuilder.Ignore<NomNomzBot.Domain.Identity.Entities.BotAccount>();
         modelBuilder.Ignore<NomNomzBot.Domain.Identity.Entities.AuthSession>();
         modelBuilder.Ignore<NomNomzBot.Domain.Identity.Entities.RefreshToken>();
         modelBuilder.Ignore<NomNomzBot.Domain.Identity.Entities.IpcDevModeKey>();
@@ -470,7 +469,7 @@ internal sealed class EventStoreTestDbContext : DbContext, IApplicationDbContext
     public DbSet<NomNomzBot.Domain.Identity.Entities.ChannelBotAuthorization> ChannelBotAuthorizations =>
         throw new NotSupportedException();
     public DbSet<NomNomzBot.Domain.Identity.Entities.BotAccount> BotAccounts =>
-        throw new NotSupportedException();
+        Set<NomNomzBot.Domain.Identity.Entities.BotAccount>();
     public DbSet<NomNomzBot.Domain.Identity.Entities.AuthSession> AuthSessions =>
         throw new NotSupportedException();
     public DbSet<NomNomzBot.Domain.Identity.Entities.RefreshToken> RefreshTokens =>
