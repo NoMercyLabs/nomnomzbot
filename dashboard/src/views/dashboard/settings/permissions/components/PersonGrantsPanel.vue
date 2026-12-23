@@ -237,7 +237,7 @@ async function add(): Promise<void> {
         {{ $t("dashboard.settings.permissions.grants.add") }}
       </Button>
     </div>
-    <p v-if="hint && canManage" data-grant-hint class="pt-3 text-sm text-pretty text-muted-foreground">
+    <p v-if="hint && canManage" data-grant-hint class="pt-3 text-sm text-balance text-muted-foreground">
       {{ hint }}
     </p>
     <InlineNotice v-if="error" tone="error" compact class="pt-3">{{ error }}</InlineNotice>

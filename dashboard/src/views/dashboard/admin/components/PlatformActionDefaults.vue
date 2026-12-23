@@ -170,6 +170,7 @@ function apply(): void {
            :data-action="row.actionKey"
       >
         <SummaryRow
+          stack
           :title="nameOf(row)"
           :detail="aboutOf(row) === nameOf(row) ? undefined : aboutOf(row)"
         >

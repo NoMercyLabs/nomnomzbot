@@ -140,7 +140,7 @@ const changeLevel = (actionKey: string, rung: RungName): Promise<void> =>
           :key="row.actionKey"
           :data-action="row.actionKey"
         >
-          <SummaryRow :title="name" :detail="detail">
+          <SummaryRow stack :title="name" :detail="detail">
             <!-- The trailing part drops under the text on a phone, so the sentence keeps its width. -->
             <template #trailing>
               <Badge v-if="isProtected(row)" variant="outline" data-protected>

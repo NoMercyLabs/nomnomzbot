@@ -62,6 +62,8 @@
   --kit-pill-pressed: #e3e0ff;
   --kit-ink: #1b1b1b;
   --kit-lilac: #edebff;
+  /* Text and edge that sit on the page itself (the outline badge). Lilac is for dark surfaces only. */
+  --kit-outline-ink: var(--kit-lilac);
   --kit-surface: #222222;
   --kit-surface-hover: #2e2e2e;
   --kit-surface-pressed: #000000;
@@ -84,6 +86,9 @@
   --kit-outline: #484848;
   --kit-thumb-off-from: #edebfe;
   --kit-thumb-off-to: rgb(255 255 255 / 0.8);
+  /* The switch edge per state. The lilac track needs no edge on a dark page. */
+  --kit-switch-off-edge: var(--kit-pill-from);
+  --kit-switch-on-edge: transparent;
   --kit-ink-soft: rgb(27 27 27 / 0.8);
   --background: oklch(0.177638 0 0);
   --foreground: oklch(0.949119 0 0);
@@ -242,6 +247,11 @@ html[data-density='touch'] {
   --success: oklch(0.627 0.194 142.5);
   /* Warning text and icons: 5.7:1 on white and 5.2:1 on the sidebar (the earlier 0.7 was 2.8:1). */
   --warning: oklch(0.52 0.15 65);
+  --kit-outline-ink: var(--kit-quiet-text);
+  --kit-switch-off-edge: var(--input);
+  --kit-switch-on-edge: var(--input);
+  --kit-thumb-off-from: var(--input);
+  --kit-thumb-off-to: var(--input);
   --kit-quiet-bg: #f4f4f5;
   --kit-quiet-bg-hover: #e8e8ea;
   --kit-quiet-bg-pressed: #dcdce0;
