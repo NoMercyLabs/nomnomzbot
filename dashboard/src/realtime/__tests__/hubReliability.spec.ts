@@ -23,7 +23,6 @@ beforeEach(() => {
   FakeHubConnection.instances = [];
   FakeHubConnection.startFailures = 0;
   FakeHubConnection.startCalls = 0;
-  FakeHubConnectionBuilder.policy = null;
   FakeHubConnectionBuilder.logLevel = null;
 });
 
@@ -113,25 +112,22 @@ describe('hub logging', () => {
 });
 
 describe('hub reconnect', () => {
-  it('the retry policy never gives up and its delay stays capped', async () => {
+  it('a long outage never ends the tries, and they stay 5 to 10 seconds apart', async () => {
     const hub = await import('../dashboardHub');
 
     await hub.startDashboardHub(new QueryClient());
+    FakeHubConnection.startFailures = 100_000;
+    FakeHubConnection.at(0).lifecycle.close();
+    await vi.advanceTimersByTimeAsync(3_600_000);
 
-    const policy = FakeHubConnectionBuilder.policy;
+    const calls = FakeHubConnection.startCalls;
 
-    if (typeof policy !== 'object' || policy === null)
-      throw new Error('no retry policy was set');
+    await vi.advanceTimersByTimeAsync(600_000);
 
-    const delays = Array.from({ length: 1001 }, (_, previousRetryCount) =>
-      policy.nextRetryDelayInMilliseconds({
-        previousRetryCount,
-        elapsedMilliseconds: previousRetryCount * 30_000,
-        retryReason: new Error('down'),
-      }));
+    const lastTries = FakeHubConnection.startCalls - calls;
 
-    expect(delays.every((delay) => delay !== null && delay >= 0 && delay <= 30_000)).toBe(true);
-    expect(delays[1000]).toBe(30_000);
+    expect(lastTries).toBeGreaterThanOrEqual(59);
+    expect(lastTries).toBeLessThanOrEqual(121);
   });
 
   it('after a reconnect the active queries are marked stale and the channel is joined again', async () => {
@@ -146,7 +142,8 @@ describe('hub reconnect', () => {
     const connection = FakeHubConnection.at(0);
 
     connection.invocations.length = 0;
-    connection.lifecycle.reconnected();
+    connection.lifecycle.close();
+    await vi.advanceTimersByTimeAsync(0);
 
     expect(queries.getQueryState(['channels', 'c1', 'timers'])?.isInvalidated).toBe(true);
     expect(queries.getQueryState(['dashboard', 'c1', 'stats'])?.isInvalidated).toBe(true);
@@ -161,12 +158,13 @@ describe('hub reconnect', () => {
 
     const connection = FakeHubConnection.at(0);
 
-    connection.lifecycle.reconnecting();
+    FakeHubConnection.startFailures = 1;
+    connection.lifecycle.close();
     connection.invocations.length = 0;
     await expect(hub.watchChannel('c2')).resolves.toBeUndefined();
     expect(connection.invocations).toEqual([]);
 
-    connection.lifecycle.reconnected();
+    await vi.advanceTimersByTimeAsync(1_000);
 
     expect(connection.invocations).toEqual([['JoinChannel', 'c2']]);
   });

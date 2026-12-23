@@ -123,7 +123,10 @@ function adBreakAt(startedAt: number, durationSeconds: number) {
 }
 
 beforeEach(() => {
-  vi.useFakeTimers({ toFake: ['Date', 'setInterval', 'clearInterval'] });
+  vi.useFakeTimers({
+    toFake: ['Date', 'setInterval', 'clearInterval', 'setTimeout', 'clearTimeout'],
+  });
+
   vi.setSystemTime(start);
 
   schedule = {
@@ -236,6 +239,7 @@ describe('ChatStatusStrip', () => {
     await flushPromises();
     dashboardHubStatus.value = 'reconnecting';
     await nextTick();
+    await tick(5_000);
 
     expect(stripOf(wrapper).attributes('data-kind')).toBe('connectionLost');
     expect(wrapper.find('[data-status-more]').text()).toBe('+1');
@@ -274,12 +278,52 @@ describe('ChatStatusStrip', () => {
     expect(switchableKinds).toEqual(['adRunning', 'adComing', 'pollEnding', 'predictionLocking']);
   });
 
+  it('says nothing about a drop that repairs itself quickly', async () => {
+    const wrapper = setup();
+
+    await flushPromises();
+    dashboardHubStatus.value = 'reconnecting';
+    await nextTick();
+    await tick(4_900);
+
+    expect(stripOf(wrapper).exists()).toBe(false);
+
+    dashboardHubStatus.value = 'connected';
+    await nextTick();
+    await tick(10_000);
+
+    expect(stripOf(wrapper).exists()).toBe(false);
+  });
+
+  it('does not count the time the page was out of sight', async () => {
+    const visible = vi.spyOn(document, 'visibilityState', 'get').mockReturnValue('hidden');
+
+    document.dispatchEvent(new Event('visibilitychange'));
+    const wrapper = setup();
+
+    await flushPromises();
+    dashboardHubStatus.value = 'reconnecting';
+    await nextTick();
+    await tick(60_000);
+    visible.mockRestore();
+    document.dispatchEvent(new Event('visibilitychange'));
+    await nextTick();
+    await tick(4_900);
+
+    expect(stripOf(wrapper).exists()).toBe(false);
+
+    await tick(100);
+
+    expect(stripOf(wrapper).attributes('data-kind')).toBe('connectionLost');
+  });
+
   it('never offers to close a lost connection', async () => {
     const wrapper = setup();
 
     await flushPromises();
     dashboardHubStatus.value = 'reconnecting';
     await nextTick();
+    await tick(5_000);
 
     expect(stripOf(wrapper).attributes('data-kind')).toBe('connectionLost');
     expect(wrapper.find('[data-status-close]').exists()).toBe(false);
@@ -301,6 +345,7 @@ describe('ChatStatusStrip', () => {
     await flushPromises();
     dashboardHubStatus.value = 'reconnecting';
     await nextTick();
+    await tick(5_000);
 
     expect(stripOf(wrapper).attributes('data-kind')).toBe('connectionLost');
     expect(wrapper.find('[data-status-more]').exists()).toBe(false);

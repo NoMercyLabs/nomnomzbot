@@ -52,6 +52,9 @@ public class AdminHub(IAuthorizationService authorization, AdminConnections conn
         await base.OnDisconnectedAsync(exception);
     }
 
+    /// <summary>Answers at once, so a page that comes back to the front can tell a live link from a dead one.</summary>
+    public Task Ping() => Task.CompletedTask;
+
     public static string GroupFor(bool readsAnalytics) =>
         readsAnalytics ? AnalyticsGroup : NoAnalyticsGroup;
 }

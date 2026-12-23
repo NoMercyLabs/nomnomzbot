@@ -9,10 +9,7 @@
 //  SPDX-License-Identifier: PolyForm-Noncommercial-1.0.0
 // -----------------------------------------------------------------------------
 
-import type { HubConnection } from '@microsoft/signalr';
 import type { QueryClient } from '@tanstack/vue-query';
-
-import { promiseTimeout } from '@vueuse/core';
 
 import { merge } from '@/lib/array';
 
@@ -21,7 +18,7 @@ import { chatHandlers } from './chat';
 import { chatAttentionHandlers } from './chatAttention';
 import { externalChatHandlers } from './externalChat';
 import { communityHandlers } from './community';
-import { attachHandlers, buildHub, retryDelay } from './hubConnection';
+import { attachHandlers, buildHub, type HubLink } from './hubConnection';
 import { dashboardHubStatus, dashboardJoinErrors } from './hubStatus';
 import { liveHandlers } from './liveSync';
 import { mediaShareHandlers } from './mediaShare';
@@ -32,7 +29,7 @@ import { viewerHandlers } from './viewer';
 // server/src/NomNomzBot.Api/Program.cs: app.MapHub<DashboardHub>("/hubs/dashboard")
 const hubPath = '/hubs/dashboard';
 
-let connection: HubConnection | null = null;
+let link: HubLink | null = null;
 let joinedChannel: string | null = null;
 // The channel a viewer page follows for its queue pushes.
 let viewerMusicChannel: string | null = null;
@@ -68,10 +65,10 @@ let linked = false;
 
 // eslint-disable-next-line no-restricted-syntax -- a hub invoke takes any serializable argument
 async function send<T>(method: string, ...args: unknown[]): Promise<T | undefined> {
-  if (!connection || !linked) return;
+  if (!link || !linked) return;
 
   try {
-    return await connection.invoke<T>(method, ...args);
+    return await link.connection.invoke<T>(method, ...args);
   } catch {
     // The link dropped during the call; the reconnect joins again.
     return undefined;
@@ -94,23 +91,6 @@ async function joinWatched(): Promise<void> {
   await Promise.all(
     [...watched].map(([channelId, classes]) => joinWithClasses(channelId, classes)),
   );
-}
-
-// Tries to start until it works. Stopping the hub (which clears `connection`) ends the loop; the answer is false then.
-// The first wait is the second delay step because the first attempt just failed.
-async function startWithRetry(hub: HubConnection): Promise<boolean> {
-  for (let attempt = 1; connection === hub; attempt++) {
-    try {
-      await hub.start();
-
-      return connection === hub;
-    } catch {
-      dashboardHubStatus.value = 'reconnecting';
-      await promiseTimeout(retryDelay(attempt));
-    }
-  }
-
-  return false;
 }
 
 // Groups belong to a connection id, so a new connection after a drop joins the channel again.
@@ -144,12 +124,15 @@ async function joinViewerMusic(): Promise<void> {
 }
 
 export async function startDashboardHub(queries: QueryClient): Promise<void> {
-  if (connection) return;
+  if (link) return;
 
-  const hub = buildHub(hubPath, dashboardHubStatus);
+  const opening = buildHub(hubPath, dashboardHubStatus, () => {
+    linked = true;
+    afterReconnect(queries);
+  });
 
   attachHandlers(
-    hub,
+    opening.connection,
     merge(
       channelHandlers,
       communityHandlers,
@@ -167,25 +150,15 @@ export async function startDashboardHub(queries: QueryClient): Promise<void> {
     }),
   );
 
-  hub.onreconnecting(() => {
+  opening.connection.onclose(() => {
     linked = false;
   });
 
-  hub.onclose(() => {
-    linked = false;
-  });
+  link = opening;
 
-  hub.onreconnected(() => {
-    linked = true;
-    afterReconnect(queries);
-  });
-
-  connection = hub;
-
-  if (!(await startWithRetry(hub))) return;
+  if (!(await opening.open('until connected'))) return;
 
   linked = true;
-  dashboardHubStatus.value = 'connected';
 
   if (joinedChannel) {
     await join(joinedChannel);
@@ -284,17 +257,16 @@ export async function watchViewerChat(channelId: string | null): Promise<void> {
 }
 
 export async function stopDashboardHub(): Promise<void> {
-  const closing = connection;
+  const closing = link;
 
-  connection = null;
+  link = null;
   linked = false;
   joinedChannel = null;
   viewerMusicChannel = null;
   viewerChatChannel = null;
   watched.clear();
   dashboardJoinErrors.value = [];
-  await closing?.stop();
-  dashboardHubStatus.value = 'offline';
+  await closing?.close();
 }
 
 // The answer to a join or a send: errorCode is the machine-readable failure, missingScope names the absent

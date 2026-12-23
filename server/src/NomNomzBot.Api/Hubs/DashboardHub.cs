@@ -92,6 +92,9 @@ public class DashboardHub : Hub<IDashboardClient>
         await base.OnDisconnectedAsync(exception);
     }
 
+    /// <summary>Answers at once, so a page that comes back to the front can tell a live link from a dead one.</summary>
+    public Task Ping() => Task.CompletedTask;
+
     /// <summary>Joins a channel with EVERY push class — the universal dashboard shell wants everything.</summary>
     public Task<JoinChannelResponse> JoinChannel(string broadcasterId) =>
         JoinChannelCoreAsync(broadcasterId, DashboardEventClasses.All);

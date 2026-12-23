@@ -10,6 +10,7 @@
 // -----------------------------------------------------------------------------
 
 import { QueryClient } from '@tanstack/vue-query';
+import { flushPromises } from '@vue/test-utils';
 import { beforeEach, describe, expect, it, vi } from 'vitest';
 
 import { actionRequiredKey } from '@/api/actionRequired';
@@ -141,9 +142,9 @@ describe('dashboard hub channel groups', () => {
     const [hub, , connection] = await started();
 
     await hub.watchChannel('c1');
-    connection.lifecycle.reconnecting();
+    connection.lifecycle.close();
     expect(dashboardHubStatus.value).toBe('reconnecting');
-    connection.lifecycle.reconnected();
+    await flushPromises();
 
     expect(dashboardHubStatus.value).toBe('connected');
     expect(connection.invocations.filter(([method]) => method === 'JoinChannel')).toHaveLength(2);
@@ -158,7 +159,8 @@ describe('dashboard hub channel groups', () => {
     ]);
 
     connection.invocations.length = 0;
-    connection.lifecycle.reconnected();
+    connection.lifecycle.close();
+    await flushPromises();
 
     expect(connection.invocations).toEqual([
       ['Subscribe', 'c1', ['chat', 'moderation']],
@@ -243,7 +245,8 @@ describe('the viewer music group', () => {
 
     await hub.watchViewerMusic('c1');
     connection.invocations.length = 0;
-    connection.lifecycle.reconnected();
+    connection.lifecycle.close();
+    await flushPromises();
 
     expect(connection.invocations).toEqual([['JoinViewerMusic', 'c1']]);
   });

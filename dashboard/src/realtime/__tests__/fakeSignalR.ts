@@ -27,17 +27,11 @@ export class FakeHubConnection {
 
   readonly invocations: [string, ...unknown[]][] = [];
   readonly handlers: Map<string, ((payload: unknown) => void)[]> = new Map();
-  private readonly callbacks: Record<'reconnecting' | 'reconnected' | 'close', (() => void)[]> = {
-    reconnecting: [],
-    reconnected: [],
-    close: [],
-  };
+  private readonly closeCallbacks: (() => void)[] = [];
 
-  // The same calls a real connection makes when the transport drops, recovers or closes.
-  readonly lifecycle: Record<'reconnecting' | 'reconnected' | 'close', () => void> = {
-    reconnecting: () => this.callbacks.reconnecting.forEach((callback) => callback()),
-    reconnected: () => this.callbacks.reconnected.forEach((callback) => callback()),
-    close: () => this.callbacks.close.forEach((callback) => callback()),
+  // The same call a real connection makes when the transport drops or closes.
+  readonly lifecycle = {
+    close: () => this.closeCallbacks.forEach((callback) => callback()),
   };
 
   stopped = false;
@@ -51,16 +45,8 @@ export class FakeHubConnection {
     this.handlers.set(event, [...(this.handlers.get(event) ?? []), handler]);
   }
 
-  onreconnecting(callback: () => void): void {
-    this.callbacks.reconnecting.push(callback);
-  }
-
-  onreconnected(callback: () => void): void {
-    this.callbacks.reconnected.push(callback);
-  }
-
   onclose(callback: () => void): void {
-    this.callbacks.close.push(callback);
+    this.closeCallbacks.push(callback);
   }
 
   start(): Promise<void> {
@@ -87,8 +73,14 @@ export class FakeHubConnection {
     success: true,
   });
 
+  // A dead socket: calls go out and nothing ever comes back.
+  silent = false;
+
   invoke(method: string, ...args: unknown[]): Promise<{ success: boolean; error?: string }> {
     this.invocations.push([method, ...args]);
+
+    if (this.silent)
+      return new Promise(() => {});
 
     return Promise.resolve(this.answer(method, args));
   }
@@ -100,16 +92,7 @@ export class FakeHubConnection {
   }
 }
 
-export type FakeRetryPolicy = {
-  nextRetryDelayInMilliseconds: (context: {
-    previousRetryCount: number;
-    elapsedMilliseconds: number;
-    retryReason: Error;
-  }) => number | null;
-};
-
 export class FakeHubConnectionBuilder {
-  static policy: FakeRetryPolicy | boolean | null = null;
   static logLevel: number | null = null;
 
   private url = '';
@@ -121,12 +104,6 @@ export class FakeHubConnectionBuilder {
 
   withUrl(url: string): this {
     this.url = url;
-
-    return this;
-  }
-
-  withAutomaticReconnect(policy?: FakeRetryPolicy): this {
-    FakeHubConnectionBuilder.policy = policy ?? true;
 
     return this;
   }

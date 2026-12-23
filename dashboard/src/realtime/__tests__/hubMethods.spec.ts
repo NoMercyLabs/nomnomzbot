@@ -40,6 +40,13 @@ describe('dashboard listeners match what the server sends', () => {
     expect(serverMethods('IAdminClient.cs')).toContain('ReceiveSystemStatus');
   });
 
+  // A page that comes back to the front calls this to tell a live link from a dead one.
+  it.each(['DashboardHub.cs', 'AdminHub.cs'])('%s answers a ping', (file) => {
+    const hub = readFileSync(join(clientsFolder, '..', file), 'utf8');
+
+    expect(hub).toContain('public Task Ping()');
+  });
+
   // The dashboard hub carries one generic ChannelEvent with a type; a listener named after a type never fires.
   it('every dashboard hub listener is a method of IDashboardClient', async () => {
     const { startDashboardHub } = await import('../dashboardHub');

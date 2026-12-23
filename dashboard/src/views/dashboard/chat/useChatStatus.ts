@@ -9,7 +9,7 @@
 //  SPDX-License-Identifier: PolyForm-Noncommercial-1.0.0
 // -----------------------------------------------------------------------------
 
-import { useIntervalFn, useNow } from '@vueuse/core';
+import { useDocumentVisibility, useIntervalFn, useNow, useTimeoutFn } from '@vueuse/core';
 import { computed, ref, watch, type MaybeRefOrGetter, type Ref } from 'vue';
 
 import { useChannelAccess } from '@/api/access';
@@ -29,10 +29,19 @@ import {
   type StatusItem,
 } from './statusStrip';
 
-// The hub is "offline" before its first start too, so only a drop after a connection counts as lost.
+// A shorter drop repairs itself before a person needs to know.
+const quietDrop = 5_000;
+
+// The hub is "offline" before its first start too, so only a drop after a connection counts as lost. A phone cuts
+// the link whenever the page leaves the screen, so only time in front of the person counts.
 function useHubDown(): Ref<boolean> {
   const status = useHubStatus();
+  const visibility = useDocumentVisibility();
   const wasConnected = ref(status.value === 'connected');
+  const lost = ref(false);
+  const { start, stop } = useTimeoutFn(() => {
+    lost.value = true;
+  }, quietDrop, { immediate: false });
 
   watch(status, (now) => {
     if (now === 'connected') {
@@ -40,8 +49,19 @@ function useHubDown(): Ref<boolean> {
     }
   });
 
-  return computed(() =>
+  const down = computed(() =>
     status.value === 'reconnecting' || (wasConnected.value && status.value === 'offline'));
+
+  watch(() => down.value && visibility.value !== 'hidden', (seenDown) => {
+    lost.value = false;
+    stop();
+
+    if (seenDown) {
+      start();
+    }
+  }, { immediate: true });
+
+  return lost;
 }
 
 // The states of the open channel for the strip, each read only by a person who may read it.
