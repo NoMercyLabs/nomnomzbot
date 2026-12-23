@@ -24,7 +24,6 @@ using NomNomzBot.Application.MediaShare.Services;
 using NomNomzBot.Application.Moderation.Dtos;
 using NomNomzBot.Application.Moderation.Services;
 using NomNomzBot.Application.Platform.Services;
-using NomNomzBot.Application.Rewards.Services;
 using NomNomzBot.Application.Tts.Services;
 using NomNomzBot.Domain.Identity.Enums;
 using NomNomzBot.Domain.MediaShare.Entities;

@@ -122,6 +122,7 @@ public sealed class ScriptHostBridgeActionInvokeTests : IDisposable
         new(
             Channel,
             Guid.CreateVersion7().ToString(),
+            "twitch",
             null,
             Substitute.For<IChatProvider>(),
             Substitute.For<ICurrencyAccountService>(),

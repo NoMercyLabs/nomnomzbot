@@ -77,6 +77,7 @@ public sealed class ScriptHostBridgeWidgetEmitFailureTests
         return new(
             Channel,
             Guid.NewGuid().ToString(),
+            "twitch",
             null,
             Substitute.For<IChatProvider>(),
             Substitute.For<ICurrencyAccountService>(),

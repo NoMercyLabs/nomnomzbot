@@ -102,6 +102,7 @@ public sealed class CaptureScriptHostBridgeValidationTests
         return new(
             Channel,
             Guid.NewGuid().ToString(),
+            "twitch",
             null,
             Substitute.For<IChatProvider>(),
             Substitute.For<ICurrencyAccountService>(),
