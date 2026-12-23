@@ -441,7 +441,6 @@ async function submit(): Promise<void> {
           <CollapsibleTrigger as-child>
             <SummaryRow
               pick
-              truncate
               data-role-toggle
               class="group outline-none focus-visible:ring-3 focus-visible:ring-ring/50"
               :title="role.name"
@@ -454,18 +453,21 @@ async function submit(): Promise<void> {
                 />
               </template>
               <template #end>
-                <span data-role-badge class="flex w-24 shrink-0 justify-end">
-                  <Badge v-if="role.isSystem" variant="outline">{{
-                    $t("dashboard.admin.access.roles.system")
-                  }}</Badge>
-                </span>
-                <span
-                  data-role-count
-                  class="w-28 shrink-0 text-right text-xs text-muted-foreground"
-                >
-                  {{
-                    $t("dashboard.admin.access.roles.permissions", { count: role.permissionKeys.length })
-                  }}
+                <!-- A phone stacks the badge over the count, so the role name keeps its room. -->
+                <span class="flex shrink-0 flex-col items-end gap-1 sm:flex-row sm:items-center sm:gap-3">
+                  <span data-role-badge class="flex justify-end sm:w-24">
+                    <Badge v-if="role.isSystem" variant="outline">{{
+                      $t("dashboard.admin.access.roles.system")
+                    }}</Badge>
+                  </span>
+                  <span
+                    data-role-count
+                    class="text-right text-xs whitespace-nowrap text-muted-foreground sm:w-28"
+                  >
+                    {{
+                      $t("dashboard.admin.access.roles.permissions", { count: role.permissionKeys.length })
+                    }}
+                  </span>
                 </span>
               </template>
             </SummaryRow>
@@ -473,7 +475,7 @@ async function submit(): Promise<void> {
           <CollapsibleContent>
             <ul class="grid gap-3 pt-1 pr-3 pb-3 pl-10">
               <li v-for="key in inOrder(role.permissionKeys)" :key="key" :data-permission="key">
-                <p v-if="aboutPermission(key)" data-permission-about class="text-sm text-pretty">
+                <p v-if="aboutPermission(key)" data-permission-about class="text-sm text-balance">
                   {{ aboutPermission(key) }}
                 </p>
                 <p class="font-mono text-xs wrap-anywhere text-muted-foreground">{{ key }}</p>

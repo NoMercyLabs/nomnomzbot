@@ -195,7 +195,7 @@ watch(
           <Cross class="size-5" aria-hidden="true" />
         </Button>
       </div>
-      <p v-if="description" class="basis-full text-sm text-muted-foreground">{{ description }}</p>
+      <p v-if="description" class="basis-full text-sm text-balance text-muted-foreground">{{ description }}</p>
     </header>
     <div v-if="bodyShown()" class="min-h-0 flex-1" :class="bodyClass">
       <slot v-if="state === 'ready'" />

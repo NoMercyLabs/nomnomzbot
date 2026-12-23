@@ -233,7 +233,7 @@ public sealed class ActionDefinitionSeeder : ISeeder
             Vip
         );
         M("voicetriggers:write", "Add, change and delete spoken phrases the bot listens for.", Mod);
-        MFloor("chatpolls:read", "See the polls that run in chat.", Mod, Vip);
+        MFloor("chatpolls:read", "See the chat polls with their choices and results.", Mod, Vip);
         MFloor("chatpolls:write", "Open and close a poll in chat.", Mod, Vip);
         MFloor("timers:read", "See the messages the bot posts on a timer.", Mod, Vip);
         M("timers:write", "Add, change, delete, pause and bring back timed messages.", Mod);
@@ -346,7 +346,7 @@ public sealed class ActionDefinitionSeeder : ISeeder
         // or severing a bot identity is owner-level and not permit-delegable; reading status is.
         M(
             "channelbot:connect",
-            "Connect a separate bot account for this channel.",
+            "Let the bot chat under the channel's own bot name.",
             Broadcaster,
             grant: false
         );
@@ -357,7 +357,7 @@ public sealed class ActionDefinitionSeeder : ISeeder
         );
         M(
             "channelbot:disconnect",
-            "Disconnect the separate bot account of this channel.",
+            "Stop the bot from chatting under the channel's own bot name.",
             Broadcaster,
             grant: false
         );
@@ -367,13 +367,13 @@ public sealed class ActionDefinitionSeeder : ISeeder
         M("moderation:queue:read", "See the messages held for review and the raid checks.", Mod);
         M("moderation:queue:resolve", "Approve or deny a message that is held for review.", Mod);
         M("moderation:action:read", "See the log of what moderators and the bot did.", Mod);
-        M("moderation:timeout", "Time a viewer out of chat for a while.", Mod);
+        M("moderation:timeout", "Stop a viewer from chatting for a set time.", Mod);
         M("moderation:ban", "Ban viewers from chat and clean up spam copies of their names.", Mod);
         // Mass ban reaches many accounts and channels: its own Critical row (audit and second check), but a
         // moderator of the channel may still start a batch there (S-MOD-MASSBAN-FLOOR).
         M(
             "moderation:massban",
-            "Ban many accounts at once, in every channel the person moderates.",
+            "Ban a list of accounts, such as a follow-bot wave, in every channel the person moderates.",
             Mod,
             DangerTier.Critical,
             grant: false
@@ -388,7 +388,7 @@ public sealed class ActionDefinitionSeeder : ISeeder
         M("moderation:note:write", "Add, change and delete private notes about a viewer.", Mod);
         M(
             "moderation:history:read",
-            "See the past moderation of the channel or of one viewer.",
+            "See earlier actions such as bans, for the channel or one viewer.",
             Mod
         );
         M("moderation:history:write", "Add a note to the moderation history of a viewer.", Mod);
@@ -456,13 +456,17 @@ public sealed class ActionDefinitionSeeder : ISeeder
             "Change chat rules such as slow mode and followers only.",
             Mod
         );
-        M("moderation:shieldmode:read", "See whether Shield Mode is on.", Mod);
+        M(
+            "moderation:shieldmode:read",
+            "See whether Shield Mode, Twitch's emergency chat lock, is on.",
+            Mod
+        );
         M(
             "moderation:shieldmode:write",
             "Switch Shield Mode on or off to lock chat down.",
             LeadModerator
         );
-        M("chat:announce", "Post a highlighted announcement in chat.", Mod);
+        M("chat:announce", "Post a chat message that stands out in a colored box.", Mod);
         // Dashboard chat page (frontend-ia.md §Chat): chat-history read + read chat and send as the operator (or bot) (REST and
         // DashboardHub). chat:read DEFAULTS to Moderator but is broadcaster-lowerable to Vip (reading chat is
         // non-destructive); chat:send stays Moderator — sending as the bot is not something a VIP should do.
@@ -473,7 +477,7 @@ public sealed class ActionDefinitionSeeder : ISeeder
         M("moderation:vip", "Give and take away VIP status.", Broadcaster);
         M(
             "moderation:moderator:write",
-            "Add and remove moderators of the channel.",
+            "Give a viewer moderator rights on Twitch, or take them away.",
             Broadcaster,
             DangerTier.Critical,
             grant: false
@@ -539,7 +543,11 @@ public sealed class ActionDefinitionSeeder : ISeeder
             Vip
         );
         M("tts:voice:test", "Play a test with a voice, also on the overlay.", Mod);
-        M("tts:uservoice:write", "Set or clear the voice of one viewer.", Mod);
+        M(
+            "tts:uservoice:write",
+            "Pick or clear the voice that reads a viewer's messages aloud.",
+            Mod
+        );
         M(
             "tts:queue:review",
             "See messages waiting to be read aloud, and approve or reject them.",
@@ -654,12 +662,16 @@ public sealed class ActionDefinitionSeeder : ISeeder
             Vip
         );
         M("stream:preset:write", "Save a title and category set to reuse later.", Mod);
-        M("stream:schedule:write", "Change the times on the stream schedule.", Mod);
+        M(
+            "stream:schedule:write",
+            "Change the planned stream times that viewers see on Twitch.",
+            Mod
+        );
         M("channel:title:write", "Change the stream title and the other stream details.", Mod);
         M("channel:game:write", "Change the category or game of the stream.", Mod);
         M("channel:tags:write", "Change the tags that help viewers find the stream.", Mod);
         M("channel:ccl:write", "Set the content warnings shown on the stream.", Editor);
-        M("channel:language:write", "Change the language set for the stream.", Mod);
+        M("channel:language:write", "Change which language Twitch lists the stream under.", Mod);
         M("channel:brandedcontent:write", "Mark the stream as paid or sponsored content.", Editor);
         M(
             "channel:extensions:write",
@@ -670,9 +682,17 @@ public sealed class ActionDefinitionSeeder : ISeeder
         M("live-ops:polls:read", "See Twitch polls and the history of polls and predictions.", Mod);
         // Owner policy: moderators may run polls (a broadcaster-delegated action on the broadcaster's token) by
         // default, matching the platform's expectation — a broadcaster can still raise it via a channel override.
-        M("live-ops:polls:write", "Start and end Twitch polls.", Mod);
-        M("live-ops:predictions:read", "See the Twitch predictions.", Mod);
-        M("live-ops:predictions:write", "Start and settle Twitch predictions.", Mod);
+        M("live-ops:polls:write", "Start a poll that viewers vote in on Twitch, and end it.", Mod);
+        M(
+            "live-ops:predictions:read",
+            "See the predictions that viewers bet channel points on.",
+            Mod
+        );
+        M(
+            "live-ops:predictions:write",
+            "Start a prediction, then pick the winning outcome or end it.",
+            Mod
+        );
         M("live-ops:raids:read", "See the rules that rank who to raid.", Mod);
         M("live-ops:raids:write", "Start and cancel a raid, and change who is suggested.", Editor);
         M("live-ops:ads:read", "See when the next ads are due.", Mod);
@@ -777,7 +797,7 @@ public sealed class ActionDefinitionSeeder : ISeeder
             Editor,
             Mod
         );
-        MFloor("widget:version:read", "See the older versions of a widget.", Mod, Vip);
+        MFloor("widget:version:read", "See the code of earlier versions of a widget.", Mod, Vip);
         MFloor("widget:rollback", "Put an older version of a widget back.", Editor, Mod);
         MFloor("widget:install", "Add a widget from the gallery to the channel.", Editor, Mod);
         M("integration:read", "See which outside services are connected.", Mod);
@@ -791,7 +811,11 @@ public sealed class ActionDefinitionSeeder : ISeeder
         );
         M("community:read", "See the viewers, their profiles and community numbers.", Mod);
         // Managing a viewer's trust level is a per-viewer moderation-tier community write.
-        M("community:trust:write", "Change how much the bot trusts one viewer.", Mod);
+        M(
+            "community:trust:write",
+            "Move one viewer up or down a trust level in this channel.",
+            Mod
+        );
         MFloor("dashboard:read", "Open this channel's dashboard and see its overview.", Mod, Vip);
         // Dismissing an action-required inbox item is a mod-surface act on moderation signals (held
         // messages, dead tokens) — reversible bot-internal tooling, Moderator default (S-OWN22 T2).
@@ -856,7 +880,7 @@ public sealed class ActionDefinitionSeeder : ISeeder
         );
         // Per-channel feature enablement (FeaturesController): read + toggle both default to Moderator —
         // reversible bot-internal tooling (S-MOD-PERMS).
-        M("feature:read", "See which features are switched on.", Mod);
+        M("feature:read", "See which parts of the bot are on or off for this channel.", Mod);
         M("feature:write", "Switch features of the bot on or off.", Mod);
         M("analytics:read", "See the numbers about the channel and its streams.", Mod);
         M("analytics:viewer:read", "See the list of viewers and how active each one is.", Mod);
@@ -866,8 +890,12 @@ public sealed class ActionDefinitionSeeder : ISeeder
         M("economy:config:write", "Change how the channel's points are set up.", Mod);
         M("economy:earning-rules:read", "See how viewers can earn points.", Mod);
         M("economy:earning-rules:write", "Add and change the ways viewers earn points.", Mod);
-        M("economy:earning-rules:delete", "Delete a way to earn points.", Mod);
-        M("economy:accounts:read", "See the point balances of all viewers.", Mod);
+        M(
+            "economy:earning-rules:delete",
+            "Delete a rule, so that activity no longer gives viewers points.",
+            Mod
+        );
+        M("economy:accounts:read", "See how many points each viewer has saved up.", Mod);
         M("economy:games:write", "Change and reset the odds and bets of the points games.", Mod);
 
         // Live games (live-games.md §5): starting/cancelling an overlay round is Moderator live-ops;
@@ -875,8 +903,12 @@ public sealed class ActionDefinitionSeeder : ISeeder
         M("games:session:read", "See the game that runs on stream and past rounds.", Mod);
         M("games:session:start", "Start a game round on stream.", Mod);
         M("games:session:cancel", "Cancel a game round that is running.", Mod);
-        M("economy:catalog:create", "Add items to the points shop.", Mod);
-        M("economy:catalog:update", "Change the items in the points shop.", Mod);
+        M(
+            "economy:catalog:create",
+            "Put new things in the shop that viewers buy with points.",
+            Mod
+        );
+        M("economy:catalog:update", "Edit a shop item, such as its name or its price.", Mod);
         M("economy:catalog:delete", "Delete items from the points shop.", Mod);
         M(
             "economy:catalog:refund",
@@ -888,8 +920,16 @@ public sealed class ActionDefinitionSeeder : ISeeder
         M("economy:account:adjust", "Add or take away a viewer's points by hand.", Mod);
         M("economy:ledger:read", "See every change to a viewer's points.", Mod);
         M("economy:leaderboards:config:read", "See how the leaderboards are set up.", Mod);
-        M("economy:leaderboards:config:write", "Add and change leaderboards.", Mod);
-        M("economy:leaderboards:config:delete", "Delete a leaderboard.", Mod);
+        M(
+            "economy:leaderboards:config:write",
+            "Add leaderboards and choose what each one ranks.",
+            Mod
+        );
+        M(
+            "economy:leaderboards:config:delete",
+            "Delete a leaderboard, so viewers no longer see that ranking.",
+            Mod
+        );
         // Jar update/delete affects every member channel's shared pool, not just the caller's own — the
         // service also enforces owner-only regardless of floor, matching the catalog/leaderboard-config
         // CRUD floor above rather than the jar's own create/invite/contribute actions (community plane).
@@ -939,7 +979,7 @@ public sealed class ActionDefinitionSeeder : ISeeder
         // of the box. Deleting is low-but-real data loss, so quotes:delete stays Moderator with a Moderator
         // FLOOR — it can never be lowered to VIP. The DELETE route carries quotes:delete; POST/PUT carry
         // quotes:write.
-        M("quotes:read", "See the saved quotes.", Vip);
+        M("quotes:read", "Read the saved quotes, or draw a random one.", Vip);
         M("quotes:write", "Add new quotes and fix existing ones.", Vip);
         M("quotes:delete", "Delete a saved quote for good.", Mod);
 
@@ -1012,7 +1052,7 @@ public sealed class ActionDefinitionSeeder : ISeeder
         // music:request:submit is the umbrella "may request a song at all" gate of the dashboard endpoint. The
         // per-service keys below decide the rest: Spotify is safe by default (Everyone), YouTube is opt-in
         // (Broadcaster by default, floor Everyone, so the channel raises its reach to Mods, Subs or Everyone).
-        C("music:request:submit", "Request songs from the song request page.");
+        C("music:request:submit", "Add a song to the queue from the song request page.");
         C("music:request:spotify", "Request songs that play through Spotify.");
         s.Add(
             new(
@@ -1040,9 +1080,9 @@ public sealed class ActionDefinitionSeeder : ISeeder
         C("economy:jars:membership:revoke", "Leave a savings jar or remove a member from it.");
         C("economy:jars:invite", "Invite others to a savings jar.");
         C("economy:jars:contribute", "Put their own points into a savings jar.");
-        C("economy:jars:withdraw", "Take points out of a savings jar.");
+        C("economy:jars:withdraw", "Take saved points back out of a shared savings jar.");
         C("economy:jars:history:read", "See who put in and took out points of a jar.");
-        C("economy:leaderboards:read", "See the leaderboards.");
+        C("economy:leaderboards:read", "See who has the most, ranked from first place down.");
         C("economy:leaderboards:opt-in", "Show their own name on the leaderboards.");
         C("economy:leaderboards:opt-out", "Hide their own name from the leaderboards.");
         // Reading ANOTHER member's wallet is a Moderator action (community plane, "self-or-Gate-2" per economy.md
@@ -1124,7 +1164,7 @@ public sealed class ActionDefinitionSeeder : ISeeder
 
         // Pronouns (pronouns.md §5) — a viewer setting their OWN pronoun/override. The special-category
         // consent gate is enforced in the service layer, not the role floor.
-        C("pronouns:self:write", "Set their own pronouns.");
+        C("pronouns:self:write", "Choose how the bot refers to them, such as she, he or they.");
 
         // Viewer chat (chat-client.md §9a): any signed-in viewer reads live chat and sends in their OWN voice. The
         // owner switches it off by raising the key with a ChannelActionOverride.

@@ -36,6 +36,8 @@ const props = withDefaults(
     clamp?: boolean;
     // A row that ends in something small (a time, one icon): the end stays beside the text, which wraps instead.
     smallEnd?: boolean;
+    // A row whose trailing controls always sit under the text on a phone.
+    stack?: boolean;
   }>(),
   {
     detail: undefined,
@@ -46,6 +48,7 @@ const props = withDefaults(
     truncate: false,
     clamp: false,
     smallEnd: false,
+    stack: false,
   },
 );
 
@@ -81,12 +84,21 @@ const clampClass = computed<string>(() =>
 const titleClass = computed<string>(() =>
   props.truncate
     ? 'truncate'
-    : `wrap-break-word ${clampClass.value}`);
-// A wrapped sentence never ends with one word alone on a line.
+    : `wrap-break-word text-balance ${clampClass.value}`);
+// Balanced lines: a wrapped sentence never ends with one or two words alone on a line.
 const detailClass = computed<string>(() =>
   props.truncate
     ? 'truncate'
-    : `text-pretty ${clampClass.value}`);
+    : `text-balance ${clampClass.value}`);
+// Under 640px a stacked row puts its controls close under the text.
+const stackBodyClass = computed<string>(() =>
+  props.stack
+    ? 'max-sm:basis-full max-sm:pb-0'
+    : '');
+const stackTrailingClass = computed<string>(() =>
+  props.stack
+    ? 'max-sm:mt-0 max-sm:mb-2'
+    : '');
 
 // A picked row keeps its on/off switch beside the text at every width, so the switches of a list form one column
 // (owner 2026-12-07, the Scripts list: some switches had dropped to a second line).
@@ -114,7 +126,7 @@ const bodyClass = computed<string>(() => {
       :type="pick ? 'button' : undefined"
       data-slot="summary-row-body"
       class="flex min-h-11 min-w-0 flex-auto items-center gap-3 rounded-lg px-3 py-2 text-left [&>[data-variant=ghost][data-size^=icon]:first-child]:-ml-2 [&>[data-variant=ghost][data-size^=icon]:last-child]:-mr-2"
-      :class="bodyClass"
+      :class="[bodyClass, stackBodyClass]"
       v-bind="$attrs"
     >
       <slot name="leading" />
@@ -133,7 +145,7 @@ const bodyClass = computed<string>(() => {
         <span
           v-if="meta || $slots.meta"
           data-slot="summary-row-meta"
-          class="block w-0 min-w-full text-xs text-pretty text-muted-foreground"
+          class="block w-0 min-w-full text-xs text-balance text-muted-foreground"
         ><slot name="meta">{{ meta }}</slot></span>
         <!-- Invisible and without height: it only measures the text, so the row knows the room to keep. -->
         <i
@@ -159,6 +171,7 @@ const bodyClass = computed<string>(() => {
       v-if="$slots.trailing"
       data-slot="summary-row-trailing"
       class="my-1.5 ml-auto flex max-w-full shrink-0 flex-wrap items-center justify-end gap-2 pr-3 [&>[data-variant=ghost][data-size^=icon]:last-child]:-mr-2"
+      :class="stackTrailingClass"
     >
       <slot name="trailing" />
     </div>
