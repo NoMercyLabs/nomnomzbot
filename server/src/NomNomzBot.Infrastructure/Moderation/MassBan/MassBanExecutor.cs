@@ -320,7 +320,9 @@ public sealed class MassBanExecutor
     {
         try
         {
-            return await _moderation.BanAsOperatorAsync(
+            return await _moderation.BanAsOperatorUnlessProtectedAsync(
+                _db,
+                batch.ChannelId ?? Guid.Empty, // only an own-channel batch bans, and that names the channel
                 batch.OperatorUserId,
                 batch.ChannelTwitchId,
                 target.TwitchUserId,

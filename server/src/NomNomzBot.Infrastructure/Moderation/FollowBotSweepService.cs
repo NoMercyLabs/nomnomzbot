@@ -15,6 +15,7 @@ using NomNomzBot.Application.Abstractions.Persistence;
 using NomNomzBot.Application.Chat;
 using NomNomzBot.Application.Common.Models;
 using NomNomzBot.Application.Contracts.Twitch;
+using NomNomzBot.Domain.Identity.Enums;
 using NomNomzBot.Domain.Moderation.Entities;
 using NomNomzBot.Domain.Moderation.SpamDefense;
 
@@ -107,6 +108,21 @@ public sealed class FollowBotSweepService
         foreach (FollowBotFinding finding in batch.Findings)
         {
             FollowObservation follow = window.Unexamined.First(f => f.UserId == finding.AccountId);
+            // Checked before the block, so a protected account is neither acted on nor recorded.
+            Result allowed = await ProtectedAccounts.EnsureNotProtectedAsync(
+                _db,
+                broadcasterId,
+                AuthEnums.Platform.Twitch,
+                finding.AccountId,
+                "banned",
+                ct
+            );
+            if (allowed.IsFailure)
+            {
+                LogRefused("ban", finding.AccountId, broadcasterId, allowed.ErrorMessage);
+                continue;
+            }
+
             if (!observing)
             {
                 if (!await ActAsync(broadcasterId, finding.AccountId, ct))
@@ -157,7 +173,8 @@ public sealed class FollowBotSweepService
             return false;
         }
 
-        Result<TwitchBanResult> ban = await _moderation.BanUserAsync(
+        Result<TwitchBanResult> ban = await _moderation.BanUnlessProtectedAsync(
+            _db,
             broadcasterId,
             accountId,
             TwitchBanReason,

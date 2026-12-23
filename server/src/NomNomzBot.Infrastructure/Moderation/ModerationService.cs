@@ -632,26 +632,14 @@ public class ModerationService : IModerationService
     )
     {
         string provider = await ResolveProviderAsync(tenantId, cancellationToken);
-        ProtectedAccount protectedAccount = await ProtectedAccounts.ClassifyAsync(
+        return await ProtectedAccounts.EnsureNotProtectedAsync(
             _db,
             tenantId,
             provider,
             targetUserId,
+            action == "ban" ? "banned" : "timed out",
             cancellationToken
         );
-        string done = action == "ban" ? "banned" : "timed out";
-        return protectedAccount switch
-        {
-            ProtectedAccount.Streamer => Result.Failure(
-                $"The broadcaster can't be {done}. The channel owner's own accounts are protected from moderation.",
-                "CANNOT_MODERATE_BROADCASTER"
-            ),
-            ProtectedAccount.Bot => Result.Failure(
-                $"The bot can't be {done}. It is protected from moderation.",
-                "CANNOT_MODERATE_BOT"
-            ),
-            _ => Result.Success(),
-        };
     }
 
     // The dashboard moderation surface acts AS THE OPERATOR, so every Helix call needs the RAW Twitch id of the

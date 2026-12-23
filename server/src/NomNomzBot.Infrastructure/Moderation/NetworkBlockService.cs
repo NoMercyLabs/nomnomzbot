@@ -109,6 +109,21 @@ public sealed class NetworkBlockService(
                 "PREVIEW_STALE"
             );
 
+        // The bot is protected in every channel, so a block on it is refused before anything is written. A
+        // streamer is protected in their own channel only; that one leg is refused below.
+        ProtectedAccount protectedAccount = await ProtectedAccounts.ClassifyAsync(
+            db,
+            Guid.Empty,
+            AuthEnums.Platform.Twitch,
+            request.TargetTwitchUserId,
+            ct
+        );
+        if (protectedAccount == ProtectedAccount.Bot)
+            return Result.Failure<NetworkBlockDto>(
+                "The bot can't be banned. It is protected from moderation.",
+                ProtectedAccounts.BotRefusalCode
+            );
+
         // One enforced block per actor: a repeat apply (a double-click, a retried request) would ban every
         // tenant a second time and leave two rows to lift.
         bool alreadyBlocked = await db.NetworkBlocks.AnyAsync(
@@ -141,7 +156,8 @@ public sealed class NetworkBlockService(
         bool anyFailed = false;
         foreach (NetworkBlockAffectedTenantDto tenant in tenants)
         {
-            Result<TwitchBanResult> banned = await twitchModeration.BanUserAsync(
+            Result<TwitchBanResult> banned = await twitchModeration.BanUnlessProtectedAsync(
+                db,
                 tenant.BroadcasterId,
                 block.TargetTwitchUserId,
                 NetworkBlockLeg.BanReason(block),

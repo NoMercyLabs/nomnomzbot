@@ -115,6 +115,18 @@ public sealed class NetworkNukeService(
         if (confirmed.IsFailure)
             return confirmed.WithValue<NetworkNukeBatchDto>(null!);
 
+        // Refused before the batch exists, so the restrict legs never run against a protected account either.
+        Result allowed = await ProtectedAccounts.EnsureNotProtectedAsync(
+            db,
+            originBroadcasterId,
+            AuthEnums.Platform.Twitch,
+            request.TargetTwitchUserId,
+            "banned",
+            ct
+        );
+        if (allowed.IsFailure)
+            return allowed.WithValue<NetworkNukeBatchDto>(null!);
+
         // Resolve the target's display name up front (best-effort — a viewer the bot has never seen locally
         // stays null) so the batch's audit trail and history show WHO was affected, not a bare Twitch id.
         string? targetDisplayName = await db
@@ -137,7 +149,8 @@ public sealed class NetworkNukeService(
 
         // Own channel only: every other channel is out of scope by design, so the reason never leaves
         // the origin and a skipped channel never makes the batch partial.
-        Result<TwitchBanResult> banned = await twitchModeration.BanUserAsync(
+        Result<TwitchBanResult> banned = await twitchModeration.BanUnlessProtectedAsync(
+            db,
             originBroadcasterId,
             request.TargetTwitchUserId,
             request.Reason ?? "Network nuke.",

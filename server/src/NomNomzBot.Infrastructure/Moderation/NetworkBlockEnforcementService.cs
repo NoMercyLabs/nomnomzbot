@@ -109,7 +109,8 @@ public sealed class NetworkBlockEnforcementService(
             if (await HasLegAsync(broadcasterId, block, ct))
                 continue;
 
-            Result<TwitchBanResult> banned = await twitchModeration.BanUserAsync(
+            Result<TwitchBanResult> banned = await twitchModeration.BanUnlessProtectedAsync(
+                db,
                 broadcasterId,
                 block.TargetTwitchUserId,
                 NetworkBlockLeg.BanReason(block),
