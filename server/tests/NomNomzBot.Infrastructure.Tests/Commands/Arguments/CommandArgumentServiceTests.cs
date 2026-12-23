@@ -15,14 +15,22 @@ using FluentAssertions;
 using Microsoft.Extensions.Caching.Memory;
 using NomNomzBot.Application.Abstractions.Pipeline;
 using NomNomzBot.Application.Commands.Builtin;
+using NomNomzBot.Application.Commands.Dtos;
+using NomNomzBot.Application.Common.Models;
+using NomNomzBot.Application.Widgets.Services;
 using NomNomzBot.Domain.Commands.Entities;
 using NomNomzBot.Domain.Commands.Enums;
 using NomNomzBot.Domain.CustomCode.Entities;
 using NomNomzBot.Domain.Platform;
+using NomNomzBot.Domain.Platform.Interfaces;
+using NomNomzBot.Infrastructure.Commands;
 using NomNomzBot.Infrastructure.Commands.Arguments;
 using NomNomzBot.Infrastructure.Identity.PipelineActions;
+using NomNomzBot.Infrastructure.Platform.Pipeline;
+using NomNomzBot.Infrastructure.Platform.Templating;
 using NomNomzBot.Infrastructure.Stream.PipelineActions;
 using NomNomzBot.Infrastructure.Tests.Identity;
+using NomNomzBot.Infrastructure.Tests.Persistence;
 using NSubstitute;
 
 namespace NomNomzBot.Infrastructure.Tests.Commands.Arguments;
@@ -251,6 +259,69 @@ public sealed class CommandArgumentServiceTests : IDisposable
         Publish(script, "bot.say(bot.args.join(' '));");
 
         (before, await ReadAsync(command)).Should().Be(("", "text"));
+    }
+
+    // Nothing but the condition changes, and it is saved the way the dashboard saves a pipeline.
+    [Theory]
+    [InlineData("left", "{args}")]
+    [InlineData("right", "{args}")]
+    [InlineData("note", "{args}")]
+    public async Task A_saved_edit_of_only_a_condition_shows_on_the_next_read(
+        string field,
+        string value
+    )
+    {
+        PipelineService pipelines = new(
+            _db,
+            new PassThroughUnitOfWork(),
+            Substitute.For<IEventBus>(),
+            new CommandConfigValidator([Bare<ShoutoutAction>()], new TemplateHelperValidator()),
+            Substitute.For<IChannelRegistry>(),
+            Substitute.For<IOverlayPresenceRegistry>()
+        );
+        Pipeline pipeline = AddPipeline("guarded");
+        Command command = AddCommand("guarded", pipeline);
+        await _db.SaveChangesAsync();
+        Dictionary<string, string> condition = new()
+        {
+            ["type"] = "comparison",
+            ["operator"] = "eq",
+            ["left"] = "1",
+            ["right"] = "1",
+            ["note"] = "none",
+        };
+
+        await SaveAsync();
+        string before = await ReadAsync(command);
+        condition[field] = value;
+        await SaveAsync();
+
+        (before, await ReadAsync(command)).Should().Be(("", "text"));
+
+        async Task SaveAsync()
+        {
+            Result<PipelineDto> saved = await pipelines.UpdateAsync(
+                Channel.ToString(),
+                pipeline.Id,
+                new()
+                {
+                    GraphJsonCache = JsonSerializer.SerializeToElement(
+                        new
+                        {
+                            steps = new object[]
+                            {
+                                new
+                                {
+                                    action = new { type = "shoutout", user_id = "1" },
+                                    condition,
+                                },
+                            },
+                        }
+                    ),
+                }
+            );
+            saved.IsSuccess.Should().BeTrue(saved.ErrorMessage);
+        }
     }
 
     // The field list of an action uses no injected service, so none is built.
