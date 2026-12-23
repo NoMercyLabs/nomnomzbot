@@ -103,11 +103,18 @@ function slowRefusal() {
   };
 }
 
-async function wait(ms: number): Promise<void> {
+async function pause(ms: number): Promise<void> {
   await new Promise<void>((resolve) => {
     setTimeout(resolve, ms);
   });
+}
 
+// The toast has its own timer, which starts only after the mutation failed. Timers of one length fire in
+// the order they were set, so the later pauses always end after that toast.
+async function wait(ms: number): Promise<void> {
+  await pause(ms);
+  await pause(0);
+  await pause(0);
   await flushPromises();
 }
 
@@ -161,7 +168,7 @@ describe('a confirm whose mutation the server refuses', () => {
     const action = await mountCaller(({ open, ownError }) => {
       const { mutateAsync } = useMutation({
         mutationFn: refuse,
-        onSettled: async () => wait(20),
+        onSettled: async () => pause(20),
       });
 
       return async () => {
