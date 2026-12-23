@@ -550,8 +550,14 @@ public sealed class MediaShareServiceTests
         aRow.QueuePosition.Should().Be(2);
     }
 
-    [Fact]
-    public async Task Eligibility_SubOnly_RejectsNonSub_AllowsSub()
+    [Theory]
+    [InlineData(CommunityStanding.Subscriber, "1000")]
+    [InlineData(CommunityStanding.Subscriber, null)]
+    [InlineData(CommunityStanding.Vip, "1000")]
+    public async Task Eligibility_SubOnly_RejectsNonSub_AllowsSub(
+        CommunityStanding standing,
+        string? subTier
+    )
     {
         Harness h = Build();
         SeedConfig(h.Db, requireApproval: false, eligibilityJson: "{\"subOnly\":true}");
@@ -567,8 +573,8 @@ public sealed class MediaShareServiceTests
             {
                 BroadcasterId = Channel,
                 UserId = Viewer,
-                Standing = CommunityStanding.Subscriber,
-                SubTier = "1000",
+                Standing = standing,
+                SubTier = subTier,
             }
         );
         await h.Db.SaveChangesAsync();

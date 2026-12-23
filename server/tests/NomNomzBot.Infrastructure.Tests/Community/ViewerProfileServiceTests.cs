@@ -349,6 +349,50 @@ public sealed class ViewerProfileServiceTests
         result.Value.Identity.TrustTier.Should().Be(expected);
     }
 
+    // The spam check counts these same people as subscribers, so the profile must show the level it uses.
+    [Theory]
+    [InlineData(CommunityStanding.Subscriber, null, "Regular")]
+    [InlineData(CommunityStanding.Subscriber, "1000", "Regular")]
+    [InlineData(CommunityStanding.Vip, "1000", "Regular")]
+    [InlineData(CommunityStanding.Vip, null, "Untrusted")]
+    [InlineData(CommunityStanding.Everyone, null, "Untrusted")]
+    public async Task GetProfileAsync_TrustTier_CountsASubscriber_AlsoWithoutAStoredTier(
+        CommunityStanding stored,
+        string? subTier,
+        string expected
+    )
+    {
+        ISpamDefenseService spam = Substitute.For<ISpamDefenseService>();
+        spam.ResolveTrustTierAsync(
+                Broadcaster,
+                Arg.Any<string>(),
+                "subject-twitch",
+                Arg.Any<string>(),
+                Arg.Any<bool>(),
+                Arg.Any<bool>(),
+                Arg.Any<CancellationToken>()
+            )
+            .Returns(call => call.ArgAt<bool>(5) ? SpamTrustTier.Regular : SpamTrustTier.Untrusted);
+        (ViewerProfileService sut, ViewerProfileServiceTestDbContext db, _, _, _, _) = Build(
+            spam: spam
+        );
+        await SeedSubjectAsync(db);
+        db.ChannelCommunityStandings.Add(
+            new()
+            {
+                BroadcasterId = Broadcaster,
+                UserId = Subject,
+                Standing = stored,
+                SubTier = subTier,
+            }
+        );
+        await db.SaveChangesAsync();
+
+        Result<ViewerProfileSummaryDto> result = await sut.GetProfileAsync(Broadcaster, Subject);
+
+        result.Value.Identity.TrustTier.Should().Be(expected);
+    }
+
     [Fact]
     public async Task GetProfileAsync_CarriesEveryStoredIdentityFact_WithTheStoredValues()
     {
