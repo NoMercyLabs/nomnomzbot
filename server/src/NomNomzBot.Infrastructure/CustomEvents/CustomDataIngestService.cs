@@ -140,7 +140,7 @@ internal sealed class CustomDataIngestService : ICustomDataIngestService
         if (fieldMap is null || fieldMap.Count == 0)
             return (result, errors);
 
-        JObject? jObj = null;
+        JObject jObj;
         try
         {
             jObj = JObject.Parse(rawPayload);
