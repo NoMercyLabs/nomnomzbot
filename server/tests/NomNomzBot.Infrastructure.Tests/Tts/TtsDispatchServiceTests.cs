@@ -24,6 +24,7 @@ using NomNomzBot.Application.Sound.Services;
 using NomNomzBot.Application.Tts.Dtos;
 using NomNomzBot.Application.Tts.Services;
 using NomNomzBot.Domain.Identity.Entities;
+using NomNomzBot.Domain.Identity.Enums;
 using NomNomzBot.Domain.Platform.Interfaces;
 using NomNomzBot.Domain.Tts.Entities;
 using NomNomzBot.Domain.Tts.Events;
@@ -1180,6 +1181,48 @@ public sealed class TtsDispatchServiceTests
 
         again.IsSuccess.Should().BeTrue();
         (await h.Db.TtsUsageRecords.CountAsync()).Should().Be(2);
+    }
+
+    [Fact]
+    public async Task A_kick_viewer_with_the_same_id_is_not_held_by_the_twitch_viewers_cooldown()
+    {
+        Harness h = Build(cooldownSeconds: 30);
+        await h.Service.RequestSpeakAsync(Speak("from twitch"));
+
+        Result<TtsDispatchOutcome> kick = await h.Service.RequestSpeakAsync(
+            Speak("from kick") with
+            {
+                RequesterPlatform = AuthEnums.Platform.Kick,
+            }
+        );
+
+        kick.IsSuccess.Should().BeTrue(kick.ErrorMessage);
+    }
+
+    [Fact]
+    public async Task A_kick_viewer_with_the_same_id_does_not_speak_in_the_twitch_viewers_voice()
+    {
+        Harness h = Build(defaultVoice: "channel-voice");
+        h.Db.UserTtsVoices.Add(
+            new()
+            {
+                BroadcasterId = Tenant,
+                UserId = Viewer,
+                VoiceId = "twitch-viewer-voice",
+            }
+        );
+        await h.Db.SaveChangesAsync();
+
+        Result<TtsDispatchOutcome> twitch = await h.Service.RequestSpeakAsync(Speak("from twitch"));
+        Result<TtsDispatchOutcome> kick = await h.Service.RequestSpeakAsync(
+            Speak("from kick") with
+            {
+                RequesterPlatform = AuthEnums.Platform.Kick,
+            }
+        );
+
+        twitch.Value.VoiceId.Should().Be("twitch-viewer-voice");
+        kick.Value.VoiceId.Should().Be("channel-voice");
     }
 
     [Fact]
