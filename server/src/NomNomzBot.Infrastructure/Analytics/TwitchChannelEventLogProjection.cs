@@ -17,6 +17,7 @@ using NomNomzBot.Application.Abstractions.Persistence;
 using NomNomzBot.Application.Common.Models;
 using NomNomzBot.Application.Contracts.EventStore;
 using NomNomzBot.Domain.Identity.Entities;
+using NomNomzBot.Infrastructure.Identity;
 
 namespace NomNomzBot.Infrastructure.Analytics;
 
@@ -89,6 +90,10 @@ public sealed class TwitchChannelEventLogProjection(IApplicationDbContext db) : 
             cancellationToken
         );
 
+        // The journal still holds the name an erasure took out of this row.
+        if (ChannelEventPersonData.IsErased(row?.Data))
+            return Result.Success();
+
         DateTime occurredAt = DateTime.SpecifyKind(@event.OccurredAt, DateTimeKind.Utc);
 
         if (row is null)
@@ -131,6 +136,9 @@ public sealed class TwitchChannelEventLogProjection(IApplicationDbContext db) : 
                 e => e.Id == id,
                 cancellationToken
             );
+            if (ChannelEventPersonData.IsErased(existing.Data))
+                return Result.Success();
+
             existing.Data = row.Data;
             existing.UpdatedAt = row.UpdatedAt;
             await db.SaveChangesAsync(cancellationToken);
@@ -151,7 +159,8 @@ public sealed class TwitchChannelEventLogProjection(IApplicationDbContext db) : 
                 _ => db.ChannelEvents,
             }
         ).ToListAsync(cancellationToken);
-        db.ChannelEvents.RemoveRange(rows);
+        // An erased row stays: replaying its event would write the person back.
+        db.ChannelEvents.RemoveRange(rows.Where(row => !ChannelEventPersonData.IsErased(row.Data)));
         await db.SaveChangesAsync(cancellationToken);
         return Result.Success();
     }
