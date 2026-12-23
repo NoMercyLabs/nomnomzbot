@@ -318,6 +318,13 @@ export type PermissionChangedPayload = {
   value: number;
 };
 
+// ChannelAccessChangedDto.cs: what this connection still receives of a channel after an access change.
+export type ChannelAccessChangedPayload = {
+  broadcasterId: string;
+  eventClasses: string[];
+  hasAccess: boolean;
+};
+
 // HubResponseDtos.cs: ObsBridgeStateDto
 export type ObsBridgeStatePayload = {
   broadcasterId: string;
@@ -425,6 +432,7 @@ export type DashboardHubEvents = {
   ChatMessage: ChatMessagePayload;
   ChannelEvent: ChannelEventPayload;
   PermissionChanged: PermissionChangedPayload;
+  ChannelAccessChanged: ChannelAccessChangedPayload;
   MusicStateChanged: MusicStatePayload;
   ModAction: ModActionPayload;
   CommandExecuted: CommandExecutedPayload;

@@ -11,6 +11,7 @@
 
 using Microsoft.AspNetCore.Authorization;
 using Microsoft.AspNetCore.SignalR;
+using NomNomzBot.Api.Hubs.Access;
 using NomNomzBot.Api.Hubs.Clients;
 using NomNomzBot.Domain.Identity;
 
@@ -24,7 +25,8 @@ namespace NomNomzBot.Api.Hubs;
 /// first, then the audited IAM check on SaaS.
 /// </summary>
 [Authorize(Policy = IamPermissionKeys.IamManage)]
-public class AdminHub(IAuthorizationService authorization) : Hub<IAdminClient>
+public class AdminHub(IAuthorizationService authorization, AdminConnections connections)
+    : Hub<IAdminClient>
 {
     /// <summary>Connections holding <c>platform:analytics:read</c>: they receive the platform stats.</summary>
     public const string AnalyticsGroup = "admin-analytics";
@@ -39,10 +41,17 @@ public class AdminHub(IAuthorizationService authorization) : Hub<IAdminClient>
             null,
             IamPermissionKeys.PlatformAnalyticsRead
         );
-        await Groups.AddToGroupAsync(
-            Context.ConnectionId,
-            analytics.Succeeded ? AnalyticsGroup : NoAnalyticsGroup
-        );
+        await Groups.AddToGroupAsync(Context.ConnectionId, GroupFor(analytics.Succeeded));
+        connections.Track(Context);
         await base.OnConnectedAsync();
     }
+
+    public override async Task OnDisconnectedAsync(Exception? exception)
+    {
+        connections.Remove(Context.ConnectionId);
+        await base.OnDisconnectedAsync(exception);
+    }
+
+    public static string GroupFor(bool readsAnalytics) =>
+        readsAnalytics ? AnalyticsGroup : NoAnalyticsGroup;
 }

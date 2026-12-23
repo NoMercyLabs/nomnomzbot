@@ -18,6 +18,7 @@ using NomNomzBot.Api.Configuration;
 using NomNomzBot.Api.Extensions;
 using NomNomzBot.Api.HealthChecks;
 using NomNomzBot.Api.Hubs;
+using NomNomzBot.Api.Hubs.Access;
 using NomNomzBot.Api.Hubs.Overlay;
 using NomNomzBot.Api.Identifiers;
 using NomNomzBot.Api.Middleware;
@@ -450,7 +451,11 @@ try
     builder.Services.AddHostedService<NomNomzBot.Api.Hubs.Broadcasters.AdminHubStatusPublisher>();
     builder.Services.AddHostedService<NomNomzBot.Api.Hubs.Broadcasters.ChatSafetyStatusBroadcaster>();
     builder.Services.AddSingleton<OverlayTokenSweeper>();
-    builder.Services.AddHostedService<OverlayTokenSweepService>();
+    builder.Services.AddSingleton<IConnectionSweeper>(provider =>
+        provider.GetRequiredService<OverlayTokenSweeper>()
+    );
+    // Ends open connections whose access ended (overlay token, bridge token, channel role, admin, session).
+    builder.Services.AddLiveAccessSweeps();
     builder.Services.AddHostedService<ObsBridgeRegistryHealService>();
 
     WebApplication app = builder.Build();

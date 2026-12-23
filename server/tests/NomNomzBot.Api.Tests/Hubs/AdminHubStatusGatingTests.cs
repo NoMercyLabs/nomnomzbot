@@ -51,7 +51,7 @@ public sealed class AdminHubStatusGatingTests
         context.ConnectionId.Returns("conn-1");
         context.User.Returns(new ClaimsPrincipal(new ClaimsIdentity("test")));
         IGroupManager groups = Substitute.For<IGroupManager>();
-        AdminHub hub = new(authorization) { Context = context, Groups = groups };
+        AdminHub hub = new(authorization, new()) { Context = context, Groups = groups };
 
         await hub.OnConnectedAsync();
 

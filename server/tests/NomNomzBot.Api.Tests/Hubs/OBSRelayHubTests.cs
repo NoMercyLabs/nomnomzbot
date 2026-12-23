@@ -88,7 +88,8 @@ public sealed class OBSRelayHubTests
             new(),
             new(bus, NullLogger<ObsBridgeEvents>.Instance),
             clock,
-            NullLogger<OBSRelayHub>.Instance
+            NullLogger<OBSRelayHub>.Instance,
+            new()
         )
         {
             Context = context,

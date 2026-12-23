@@ -22,6 +22,7 @@ using Microsoft.Extensions.Hosting;
 using Microsoft.Extensions.Logging.Abstractions;
 using NomNomzBot.Api.Controllers.V1;
 using NomNomzBot.Api.Extensions;
+using NomNomzBot.Api.Hubs.Access;
 using NomNomzBot.Api.Tests.Controllers;
 using NomNomzBot.Application.Abstractions.Auth;
 using NomNomzBot.Application.Abstractions.Caching;
@@ -48,6 +49,7 @@ using NomNomzBot.Infrastructure.Platform.Auth;
 using NomNomzBot.Infrastructure.Platform.Caching;
 using NomNomzBot.Infrastructure.Platform.Deployment;
 using NomNomzBot.Infrastructure.Platform.Persistence;
+using NomNomzBot.Infrastructure.Platform.Persistence.Interceptors;
 using NomNomzBot.Infrastructure.Platform.Security;
 using NSubstitute;
 
@@ -237,7 +239,14 @@ internal sealed class ActAsTestHost : IAsyncDisposable
         services.AddSingleton<IMemoryCache>(new MemoryCache(new MemoryCacheOptions()));
 
         // Persistence: the real context, tenant filters included.
-        services.AddDbContext<AppDbContext>(o => o.UseSqlite(connection));
+        services.AddLiveAccessSweeps();
+        services.AddScoped<AccessChangeInterceptor>();
+        services.AddDbContext<AppDbContext>(
+            (provider, options) =>
+                options
+                    .UseSqlite(connection)
+                    .AddInterceptors(provider.GetRequiredService<AccessChangeInterceptor>())
+        );
         services.AddScoped<IApplicationDbContext>(sp => sp.GetRequiredService<AppDbContext>());
 
         // Everything that answers "what does THIS caller see": the production service bindings (the same

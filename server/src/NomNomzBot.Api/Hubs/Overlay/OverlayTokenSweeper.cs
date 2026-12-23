@@ -10,6 +10,7 @@
 // -----------------------------------------------------------------------------
 
 using Microsoft.EntityFrameworkCore;
+using NomNomzBot.Api.Hubs.Access;
 using NomNomzBot.Application.Abstractions.Persistence;
 
 namespace NomNomzBot.Api.Hubs.Overlay;
@@ -24,7 +25,7 @@ public sealed class OverlayTokenSweeper(
     OverlayPresenceRegistry presence,
     IServiceScopeFactory scopeFactory,
     TimeProvider timeProvider
-)
+) : IConnectionSweeper
 {
     private sealed record AcceptedTokens(
         Guid Id,
@@ -33,6 +34,9 @@ public sealed class OverlayTokenSweeper(
         DateTime? PreviousOverlayTokenExpiresAt,
         DateTime? DeletedAt
     );
+
+    Task<int> IConnectionSweeper.SweepAsync(CancellationToken cancellationToken) =>
+        SweepAsync(broadcasterId: null, cancellationToken);
 
     /// <summary>Aborts every bound connection of one channel (or of all channels when null) whose token is no longer valid; returns how many.</summary>
     public async Task<int> SweepAsync(Guid? broadcasterId, CancellationToken cancellationToken)

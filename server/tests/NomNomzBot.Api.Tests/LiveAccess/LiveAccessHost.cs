@@ -38,7 +38,7 @@ public sealed class LiveAccessHost : IAsyncDisposable
         Time = time;
     }
 
-    public ActAsTestHost Host { get; }
+    internal ActAsTestHost Host { get; }
     public FakeTimeProvider Time { get; }
 
     public static async Task<LiveAccessHost> StartAsync()

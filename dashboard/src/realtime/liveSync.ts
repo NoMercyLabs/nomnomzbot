@@ -51,6 +51,7 @@ import type {
   ConfigChangedPayload,
   DashboardHubEvents,
   PermissionChangedPayload,
+  ChannelAccessChangedPayload,
 } from './payloads';
 
 function invalidateKeys(
@@ -157,6 +158,14 @@ const permissionChanged = {
   },
 } as const satisfies HubEventHandler<PermissionChangedPayload>;
 
+// Every query of the channel reads again, so a page the person lost shows its no-access state.
+const channelAccessChanged = {
+  event: 'ChannelAccessChanged',
+  handle: ({ queries }) => {
+    void queries.invalidateQueries();
+  },
+} as const satisfies HubEventHandler<ChannelAccessChangedPayload>;
+
 const configChanged = {
   event: 'ConfigChanged',
   handle: ({ queries, channelId }, change) => {
@@ -172,6 +181,7 @@ export const liveHandlers = merge(eventHandlers, [
   redemptionStatusChanged,
   channelEventsChanged,
   permissionChanged,
+  channelAccessChanged,
   configChanged,
   adBreakBegan,
   shieldStarted,

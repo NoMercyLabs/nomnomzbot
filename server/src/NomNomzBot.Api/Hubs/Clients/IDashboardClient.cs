@@ -22,6 +22,7 @@ public interface IDashboardClient
     Task ExternalChatEvent(ExternalChatEvent chatEvent);
     Task ChannelEvent(ChannelEventDto evt);
     Task PermissionChanged(PermissionChangedDto evt);
+    Task ChannelAccessChanged(ChannelAccessChangedDto evt);
     Task MusicStateChanged(MusicStateDto state);
     Task ModAction(ModActionDto action);
     Task CommandExecuted(CommandExecutedDto evt);

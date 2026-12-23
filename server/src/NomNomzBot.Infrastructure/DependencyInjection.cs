@@ -95,6 +95,8 @@ public static class DependencyInjection
         services.AddScoped<SoftDeleteInterceptor>();
         services.AddScoped<TenantStampInterceptor>();
         services.AddScoped<TemplateSyntaxInterceptor>();
+        services.TryAddSingleton<AccessChangeSignal>();
+        services.AddScoped<AccessChangeInterceptor>();
 
         // ── Deployment profile (platform-conventions §3.3, deployment-distribution §2) ────────
         // Resolve the deployment mode ONCE, here at registration time (before the host is built), so every
@@ -198,7 +200,9 @@ public static class DependencyInjection
                     serviceProvider.GetRequiredService<AuditableEntityInterceptor>(),
                     serviceProvider.GetRequiredService<SoftDeleteInterceptor>(),
                     serviceProvider.GetRequiredService<TenantStampInterceptor>(),
-                    serviceProvider.GetRequiredService<TemplateSyntaxInterceptor>()
+                    serviceProvider.GetRequiredService<TemplateSyntaxInterceptor>(),
+                    // After the soft-delete stamp, so a delete is seen in its stored form.
+                    serviceProvider.GetRequiredService<AccessChangeInterceptor>()
                 );
 
                 // All soft-deletable dependents (Command, Reward, Widget, etc.) and their

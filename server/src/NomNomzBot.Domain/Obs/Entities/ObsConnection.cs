@@ -11,6 +11,7 @@
 
 using System.ComponentModel.DataAnnotations;
 using System.ComponentModel.DataAnnotations.Schema;
+using System.Linq.Expressions;
 using NomNomzBot.Domain.Identity.Entities;
 using NomNomzBot.Domain.Platform;
 
@@ -81,4 +82,17 @@ public class ObsConnection : SoftDeletableEntity, ITenantScoped, IBridgeTokenHol
 
     [ForeignKey(nameof(BroadcasterId))]
     public virtual Channel Channel { get; set; } = null!;
+
+    /// <summary>The rows a bridge token connects to now: the current token, or the previous one inside its grace.</summary>
+    public static Expression<Func<ObsConnection, bool>> Accepting(string tokenHash, DateTime now) =>
+        connection =>
+            connection.DeletedAt == null
+            && connection.IsEnabled
+            && (
+                connection.BridgeTokenHash == tokenHash
+                || (
+                    connection.PreviousBridgeTokenHash == tokenHash
+                    && connection.PreviousBridgeTokenExpiresAt > now
+                )
+            );
 }
