@@ -43,6 +43,8 @@ const props = withDefaults(
     // A title a person typed (a trigger's words, a name) can be very long: it stays on one line and is cut, so the
     // actions keep their place at the right.
     cutTitle?: boolean;
+    // On a phone the actions come after the description, as a row's action comes after its text.
+    actionsLastOnPhone?: boolean;
     state?: PanelState;
     emptyText?: string;
     // Why nothing shows: a search found nothing (noMatch), a filter hides every row (filtered), the person may not see it (gated).
@@ -59,6 +61,7 @@ const props = withDefaults(
     headless: false,
     still: false,
     cutTitle: false,
+    actionsLastOnPhone: false,
     state: 'ready',
     emptyText: undefined,
     emptyKind: 'none',
@@ -182,6 +185,7 @@ watch(
         v-if="$slots.actions || drawerClose.shown.value"
         data-slot="panel-actions"
         class="flex max-w-full min-w-0 grow-[0.001] flex-wrap items-center gap-2"
+        :class="actionsLastOnPhone ? 'max-sm:order-last max-sm:basis-full max-sm:pt-1' : ''"
       >
         <slot name="actions" />
         <Button

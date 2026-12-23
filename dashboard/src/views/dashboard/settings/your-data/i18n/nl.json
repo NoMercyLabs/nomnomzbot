@@ -36,8 +36,8 @@
             "consent_change": "Toestemming gewijzigd"
           },
           "scope": {
-            "deployment": "Hele installatie",
-            "instance": "Deze instantie",
+            "deployment": "Elk kanaal",
+            "instance": "Elk kanaal",
             "channel": "Eén kanaal"
           },
           "status": {
@@ -54,7 +54,7 @@
           "stop": "Stop gebruik",
           "allow": "Weer toestaan",
           "stopDescription": "De bot stopt met het gebruik van je gegevens voor ranglijsten en statistieken. Er wordt niets gewist.",
-          "allowDescription": "De bot mag je gegevens weer gebruiken voor ranglijsten en statistieken. Een ranglijst die je zelf verliet, blijf je uit.",
+          "allowDescription": "De bot mag je gegevens weer gebruiken voor ranglijsten en statistieken. Ranglijsten die je zelf verliet, blijven uit.",
           "channel": {
             "title": "Dit kanaal",
             "allowed": "Gebruik is toegestaan in het kanaal dat je bekijkt.",
@@ -68,7 +68,7 @@
           },
           "every": {
             "title": "Elk kanaal",
-            "allowed": "Er is geen stop voor elk kanaal ingesteld.",
+            "allowed": "Stopt gebruik in elk kanaal, ook in kanalen die je later bezoekt.",
             "stopped": "Gebruik is gestopt in elk kanaal, ook in kanalen die je later bezoekt.",
             "stopLabel": "Stop gebruik in elk kanaal",
             "allowLabel": "Gebruik in elk kanaal weer toestaan",
