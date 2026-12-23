@@ -26,6 +26,7 @@ import { computed, nextTick, ref, useId, watch, watchEffect } from 'vue';
 import { useI18n } from 'vue-i18n';
 import Cross from '~icons/nnz/cross';
 import EmailReply from '~icons/nnz/email-reply';
+import PaperPlaneSend from '~icons/nnz/paper-plane-send';
 
 import { useChannelAccess } from '@/api/access';
 import {
@@ -55,11 +56,13 @@ import { Button } from '@/components/ui/button';
 import { Kbd } from '@/components/ui/kbd';
 import { Spinner } from '@/components/ui/spinner';
 import { useBackLayer } from '@/composables/useBackCloses';
+import { useTouchScreen } from '@/composables/useLayout';
 import { keyCaps, useShortcut } from '@/composables/useShortcut';
 import { lookup as tableEntry, merge } from '@/lib/array';
 import { claimError, errorText } from '@/lib/errors';
 
 import { ChatInput, EmoteNode, type EmoteImage } from '../chatEditor';
+import { composerBox } from '../composerBox';
 import { emoteSuggestion, type ArgumentHints, type Suggestion } from '../composerSuggest';
 import {
   askedBan,
@@ -71,6 +74,7 @@ import {
 } from '../slashCommands';
 import { useChannelCommands } from '../useChannelCommands';
 import { useComposerSuggestions } from '../useComposerSuggestions';
+import { useKeyboardSend } from '../useKeyboardSend';
 import { useOptimisticSend } from '../useOptimisticSend';
 import { useSentHistory } from '../useSentHistory';
 import ComposerSuggestions from './ComposerSuggestions.vue';
@@ -168,6 +172,13 @@ const text = ref('');
 const running = ref(false);
 const caret = ref(0);
 const failed = ref(false);
+const touch = useTouchScreen();
+const look = computed(() =>
+  composerBox(touch.value));
+const { keyHasSend, sendByKey } = useKeyboardSend(submit);
+// On a touch screen Send shows only with text, and not while the keyboard's own key sends.
+const showTouchSend = computed(() =>
+  touch.value && text.value.trim() !== '' && !keyHasSend.value);
 
 const emotes = props.viewer
   ? useViewerChatEmotes(emoteChannel)
@@ -377,7 +388,7 @@ function onKey(event: KeyboardEvent): boolean {
   }
 
   if (event.key === 'Enter') {
-    void submit();
+    void sendByKey();
 
     return true;
   }
@@ -432,25 +443,19 @@ const placeholder = computed<string>(() =>
     ? 'dashboard.chat.composer.placeholderBot'
     : 'dashboard.chat.composer.placeholder'));
 
-// The editable box carries the combobox role and looks exactly like the shadcn Input; it grows with the text.
-const boxClass = [
-  'dark:bg-input/30 border-input focus-visible:border-ring focus-visible:ring-ring/50',
-  'aria-invalid:ring-destructive/20 dark:aria-invalid:ring-destructive/40 aria-invalid:border-destructive',
-  'dark:aria-invalid:border-destructive/50 aria-invalid:ring-3 focus-visible:ring-3',
-  'max-h-32 min-h-9 w-full min-w-0 overflow-y-auto rounded-md border bg-transparent py-0.75 ps-2.5 pe-2.5 text-base',
-  'leading-7 break-words whitespace-pre-wrap shadow-xs transition-[color,box-shadow] outline-none md:text-sm',
-].join(' ');
-
+// The editable box carries the combobox role; it grows with the text.
 const boxAttributes = computed(() => {
   const always = {
     'data-composer': '',
+    // Asks a phone keyboard for its Send key.
+    enterkeyhint: 'send',
     role: 'combobox',
     'aria-autocomplete': 'list',
     'aria-expanded': String(listOpen.value),
     'aria-label': t('dashboard.chat.composer.label'),
     'aria-placeholder': placeholder.value,
     'aria-invalid': String(tooLong.value),
-    class: boxClass,
+    class: look.value.box,
   };
 
   return listOpen.value
@@ -502,8 +507,10 @@ function clearSent(): void {
   threadTarget.value = null;
 }
 
-async function submit(): Promise<void> {
-  if (!canSend.value) return;
+// True when a chat message went out; a slash command is not one.
+async function submit(): Promise<boolean> {
+  if (!canSend.value)
+    return false;
 
   failed.value = false;
   notice.value = null;
@@ -517,15 +524,17 @@ async function submit(): Promise<void> {
       running.value = false;
     }
 
-    return;
+    return false;
   }
 
   if (senderIdentity.value === 'you') {
-    if (optimistic.send(text.value, replyTo.value)) {
+    const sent = optimistic.send(text.value, replyTo.value);
+
+    if (sent) {
       clearSent();
     }
 
-    return;
+    return sent;
   }
 
   try {
@@ -536,9 +545,13 @@ async function submit(): Promise<void> {
     });
 
     clearSent();
+
+    return true;
   } catch (error: unknown) {
     claimError(error);
     failed.value = true;
+
+    return false;
   }
 }
 </script>
@@ -573,7 +586,8 @@ async function submit(): Promise<void> {
         <Cross class="size-4" aria-hidden="true" />
       </Button>
     </div>
-    <div class="relative flex items-center gap-2">
+    <!-- On touch the field takes a whole line, so the You/Bot choice and the count sit on the line above. -->
+    <div class="relative flex items-center gap-2" :class="{ 'flex-wrap': touch }">
       <ComposerSuggestions
         v-if="listOpen"
         :list-id="listId"
@@ -586,20 +600,21 @@ async function submit(): Promise<void> {
         v-if="canChooseBot"
         v-model="chosenIdentity"
         data-sender-choice
+        :class="{ 'order-first': touch }"
         :label="$t('dashboard.chat.composer.sender.label')"
         :options="senderOptions"
       />
-      <!-- The emote button sits beside the box at the 36 px height of Send, so the row has one control height. -->
-      <div data-composer-box class="group/box flex min-w-0 flex-1 items-end gap-2">
+      <!-- With a mouse the emote button sits beside the box at Send's height; on touch both sit inside the field. -->
+      <div data-composer-box class="group/box" :class="look.field">
         <div class="relative min-w-0 flex-1">
           <EditorContent :editor="editor" />
           <span
             v-if="text === ''"
             aria-hidden="true"
-            class="pointer-events-none absolute inset-y-0 inset-s-[calc(--spacing(2.5)+1px)] flex items-center text-base
-              text-muted-foreground md:text-sm"
+            class="pointer-events-none absolute inset-y-0 flex items-center text-muted-foreground"
+            :class="look.placeholder"
           >
-            {{ placeholder }}
+            <span class="truncate">{{ placeholder }}</span>
           </span>
           <!-- The same quiet key cap as the search field, until you are in the box. -->
           <Kbd
@@ -610,22 +625,43 @@ async function submit(): Promise<void> {
             {{ keyCaps(composeShortcut).join(' ') }}
           </Kbd>
         </div>
-        <EmotePicker
-          :emotes="emotes.data.value ?? []"
-          @pick="pickFromPicker"
-          @opened="readEmotesAgain"
-          @closed="focusBox"
-        />
+        <!-- A press here takes no focus, so the phone keyboard stays up. -->
+        <div
+          class="flex flex-none items-end gap-1"
+          :class="{
+            '**:data-emote-picker:rounded-full! **:data-emote-picker:[--button-height:--spacing(11)]!':
+              touch,
+          }"
+          @mousedown.prevent
+        >
+          <EmotePicker
+            :emotes="emotes.data.value ?? []"
+            @pick="pickFromPicker"
+            @opened="readEmotesAgain"
+            @closed="focusBox"
+          />
+          <Button
+            v-if="showTouchSend"
+            type="submit"
+            size="icon"
+            class="button-icon-only rounded-full! [--button-height:--spacing(11)]!"
+            :disabled="!canSend"
+            :aria-label="$t('dashboard.chat.composer.send')"
+          >
+            <Spinner v-if="botSender.isPending.value" data-icon />
+            <PaperPlaneSend v-else data-icon class="size-5" aria-hidden="true" />
+          </Button>
+        </div>
       </div>
       <span
         v-if="showCount"
         data-composer-count
         class="flex-none text-sm text-muted-foreground tabular-nums"
-        :class="{ 'text-destructive': tooLong }"
+        :class="{ 'text-destructive': tooLong, '-order-1 ms-auto': touch }"
       >
         {{ $t('dashboard.chat.composer.count', { count: text.length, max: chatMessageMaxLength }) }}
       </span>
-      <Button type="submit" :disabled="!canSend">
+      <Button v-if="!touch" type="submit" :disabled="!canSend">
         <Spinner v-if="botSender.isPending.value" />
         {{ $t('dashboard.chat.composer.send') }}
       </Button>

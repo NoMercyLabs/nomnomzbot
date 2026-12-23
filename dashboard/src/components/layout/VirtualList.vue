@@ -174,8 +174,9 @@ watch(
   { flush: 'post' },
 );
 
-// The room appeared, grew or shrank: a reader at the bottom stays at the bottom of it.
-watch(tailRoom, () => {
+// The room under the last row or the view changed height (an on-screen keyboard, a reply banner):
+// a reader at the bottom stays at the bottom.
+watch([tailRoom, () => virtualizer.value.scrollRect?.height], () => {
   if (!props.stick || !atBottom.value || held.value) return;
 
   scrollToBottom();

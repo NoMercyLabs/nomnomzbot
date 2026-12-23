@@ -107,6 +107,27 @@ function emoteOnSpace(
   return true;
 }
 
+// Long enough for the editor to have read the word the keyboard committed.
+const WORD_READ_MS = 40;
+
+// Android's keyboard can commit the last word and break the line in one go; the editor then acts on the break
+// alone and loses the word. So the break is refused, and Enter runs once the word is in.
+function breakAsEnter(event: InputEvent, onKey: ChatInputOptions['onKey']): boolean {
+  const breaks = event.inputType === 'insertParagraph' || event.inputType === 'insertLineBreak';
+
+  if (!breaks || !/Android/u.test(navigator.userAgent))
+    return false;
+
+  const enter = new KeyboardEvent('keydown', { key: 'Enter' });
+
+  event.preventDefault();
+
+  setTimeout(() =>
+    onKey(enter), WORD_READ_MS);
+
+  return true;
+}
+
 export const ChatInput = Extension.create<ChatInputOptions>({
   name: 'chatInput',
 
@@ -132,6 +153,10 @@ export const ChatInput = Extension.create<ChatInputOptions>({
           }, options.lookup),
         handleKeyDown: (_view, event) =>
           options.onKey(event),
+        handleDOMEvents: {
+          beforeinput: (_view, event) =>
+            breakAsEnter(event, options.onKey),
+        },
         handlePaste: (_view, event) => {
           const text = event.clipboardData?.getData('text/plain') ?? '';
 
