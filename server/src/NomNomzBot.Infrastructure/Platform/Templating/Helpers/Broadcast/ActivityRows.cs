@@ -24,16 +24,16 @@ internal static class ActivityRows
         Func<BroadcastCall<ActivityData>, string?> print,
         int minArgs = 0,
         int maxArgs = 0
-    ) =>
-        new(
-            key,
-            sample,
-            "chatRing",
-            TemplateHelperFreshness.Memory,
-            minArgs,
-            maxArgs,
-            call => Task.FromResult(print(call))
-        );
+    ) => OverRingAsync(key, sample, call => Task.FromResult(print(call)), minArgs, maxArgs);
+
+    /// <summary>A ring row that reads something else before it can print (who may be named).</summary>
+    public static BroadcastRow<ActivityData> OverRingAsync(
+        string key,
+        string sample,
+        Func<BroadcastCall<ActivityData>, Task<string?>> render,
+        int minArgs = 0,
+        int maxArgs = 0
+    ) => new(key, sample, "chatRing", TemplateHelperFreshness.Memory, minArgs, maxArgs, render);
 
     /// <summary>A row over the channel's live state (the session chatters, the last message, the command count).</summary>
     public static BroadcastRow<ActivityData> OverChannel(

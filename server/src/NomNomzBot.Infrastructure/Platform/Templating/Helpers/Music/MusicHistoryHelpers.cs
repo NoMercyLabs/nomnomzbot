@@ -11,6 +11,7 @@
 
 using NomNomzBot.Application.Abstractions.Templating;
 using NomNomzBot.Application.Music.Dtos;
+using NomNomzBot.Infrastructure.Identity;
 using NomNomzBot.Infrastructure.Platform.Templating.Helpers.Stream;
 
 namespace NomNomzBot.Infrastructure.Platform.Templating.Helpers.Music;
@@ -43,15 +44,21 @@ internal sealed class MusicHistoryHelpers()
             (history, call) =>
                 SinceLive(history, call) is { } stream ? StreamText.Plain(stream.Count) : null
         ),
-        MusicRow.History(
+        MusicRow.Custom(
             "music.history.topRequester.stream",
             "ViewerTwo (4)",
-            (history, call) => TopOf(history, call, item => item.RequesterName, withCount: true)
+            MusicSources.History,
+            TopShownRequesterAsync
         ),
         MusicRow.History(
             "music.history.topArtist.stream",
             "Artist A",
-            (history, call) => TopOf(history, call, item => item.Artist, withCount: false)
+            (history, call) =>
+                SinceLive(history, call) switch
+                {
+                    { } stream => TopOf(stream, item => item.Artist, withCount: false),
+                    null => null,
+                }
         ),
         MusicRow
             .Custom(
@@ -105,25 +112,40 @@ internal sealed class MusicHistoryHelpers()
             ]
             : null;
 
+    /// <summary>This stream's most frequent requester among the people who may be named, with their count.</summary>
+    private static async Task<string?> TopShownRequesterAsync(MusicCall call)
+    {
+        if (SinceLive(await call.Data.HistoryAsync(), call) is not { Count: > 0 } stream)
+            return null;
+
+        HiddenPeople hidden = await call.Data.HiddenAsync();
+        return TopOf(
+            stream.Where(item => !hidden.HasAccount(item.RequesterPlatform, item.RequesterId)),
+            item => item.RequesterName,
+            withCount: true
+        );
+    }
+
     /// <summary>
-    /// The value that appears most among this stream's requests (a tie goes to the more recent one), with its
+    /// The value that appears most among the requests (a tie goes to the more recent one), with its
     /// count when asked.
     /// </summary>
     private static string? TopOf(
-        IReadOnlyList<SongHistoryItemDto> history,
-        MusicCall call,
+        IEnumerable<SongHistoryItemDto> requests,
         Func<SongHistoryItemDto, string> by,
         bool withCount
     )
     {
-        if (SinceLive(history, call) is not { Count: > 0 } stream)
-            return null;
-
-        IGrouping<string, SongHistoryItemDto> top = stream
+        IGrouping<string, SongHistoryItemDto>? top = requests
             .Where(item => !string.IsNullOrWhiteSpace(by(item)))
             .GroupBy(by, StringComparer.OrdinalIgnoreCase)
             .OrderByDescending(group => group.Count())
-            .First();
-        return withCount ? $"{top.First().RequesterName} ({top.Count()})" : top.Key;
+            .FirstOrDefault();
+        return (top, withCount) switch
+        {
+            (null, _) => null,
+            (_, true) => $"{top.First().RequesterName} ({top.Count()})",
+            _ => top.Key,
+        };
     }
 }

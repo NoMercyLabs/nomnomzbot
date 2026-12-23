@@ -75,7 +75,9 @@ internal sealed class ComposingHelperFixture : IAsyncDisposable
             .AddSingleton(QuoteServiceFake())
             .AddSingleton(PickListFake())
             .AddSingleton(BuiltinCatalogFake(CurrentResolver))
-            .AddSingleton<ITemplateHelperProvider, ChatterTemplateHelpers>(_ => new(new Random(1)))
+            .AddSingleton<ITemplateHelperProvider, ChatterTemplateHelpers>(sp =>
+                new(sp.GetRequiredService<IServiceScopeFactory>(), new Random(1))
+            )
             .AddSingleton<ITemplateHelperProvider, QuoteTemplateHelpers>(sp =>
                 new(sp.GetRequiredService<IServiceScopeFactory>())
             )
@@ -297,8 +299,8 @@ internal sealed class ComposingHelperFixture : IAsyncDisposable
             Timezone = "Europe/Amsterdam",
             Language = "en",
         };
-        context.SessionChatters["1001"] = "ViewerOne";
-        context.SessionChatters["1002"] = "ViewerTwo";
+        context.SessionChatters["1001"] = new("twitch", "ViewerOne");
+        context.SessionChatters["1002"] = new("twitch", "ViewerTwo");
         foreach (
             CachedCommand command in new[]
             {
@@ -329,7 +331,7 @@ internal sealed class ComposingHelperFixture : IAsyncDisposable
             ChannelName = "otherchannel",
             DisplayName = "OtherChannel",
         };
-        context.SessionChatters["2001"] = "OtherViewer";
+        context.SessionChatters["2001"] = new("twitch", "OtherViewer");
         context.Commands["hug"] = Command("hug", "other hug");
         return context;
     }

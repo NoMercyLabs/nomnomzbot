@@ -317,8 +317,8 @@ public class ChannelContext
     > LastManualShoutoutAnnouncementPerUser { get; } = new();
     public DateTimeOffset? LastGlobalShoutout { get; set; }
 
-    // Session chatters seen since bot joined: key = userId, value = displayName
-    public ConcurrentDictionary<string, string> SessionChatters { get; } =
+    // Session chatters seen since bot joined, keyed by their platform user id
+    public ConcurrentDictionary<string, SessionChatter> SessionChatters { get; } =
         new(StringComparer.OrdinalIgnoreCase);
 
     /// <summary>

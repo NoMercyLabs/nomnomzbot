@@ -13,6 +13,7 @@ using Microsoft.Extensions.DependencyInjection;
 using NomNomzBot.Application.Abstractions.Templating;
 using NomNomzBot.Application.Common.Models;
 using NomNomzBot.Application.Contracts.Twitch;
+using NomNomzBot.Infrastructure.Identity;
 
 namespace NomNomzBot.Infrastructure.Platform.Templating.Helpers.LiveEvents;
 
@@ -21,12 +22,18 @@ internal sealed class LiveHypeTrainData : ILiveEventData
 {
     private const string ItemKey = "hypetrain.data";
 
+    private readonly TemplateRenderScope _render;
     private readonly IServiceScopeFactory _scopes;
     private readonly Guid _broadcasterId;
     private readonly Lazy<Task<TwitchHypeTrainStatus?>> _status;
 
-    private LiveHypeTrainData(IServiceScopeFactory scopes, Guid broadcasterId)
+    private LiveHypeTrainData(
+        TemplateRenderScope render,
+        IServiceScopeFactory scopes,
+        Guid broadcasterId
+    )
     {
+        _render = render;
         _scopes = scopes;
         _broadcasterId = broadcasterId;
         _status = new Lazy<Task<TwitchHypeTrainStatus?>>(LoadAsync);
@@ -41,7 +48,7 @@ internal sealed class LiveHypeTrainData : ILiveEventData
         if (scope.Items.TryGetValue(ItemKey, out object? kept) && kept is LiveHypeTrainData data)
             return data;
 
-        LiveHypeTrainData created = new(scopes, broadcasterId);
+        LiveHypeTrainData created = new(scope, scopes, broadcasterId);
         scope.Items[ItemKey] = created;
         return created;
     }
@@ -51,6 +58,10 @@ internal sealed class LiveHypeTrainData : ILiveEventData
 
     /// <summary>The train that runs now; null when none runs.</summary>
     public async Task<TwitchHypeTrain?> CurrentAsync() => (await StatusAsync())?.Current;
+
+    /// <summary>The people a ranking passes over.</summary>
+    public Task<HiddenPeople> HiddenAsync() =>
+        HiddenViewers.ForAsync(_render, _scopes, _broadcasterId, CancellationToken.None);
 
     private async Task<TwitchHypeTrainStatus?> LoadAsync()
     {

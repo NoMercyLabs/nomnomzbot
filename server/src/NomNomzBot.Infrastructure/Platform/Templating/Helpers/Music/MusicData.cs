@@ -18,6 +18,7 @@ using NomNomzBot.Application.Music.Services;
 using NomNomzBot.Domain.Music.Events;
 using NomNomzBot.Domain.Music.Interfaces;
 using NomNomzBot.Domain.Music.ValueObjects;
+using NomNomzBot.Infrastructure.Identity;
 using NomNomzBot.Infrastructure.Platform.Templating.Helpers.People;
 
 namespace NomNomzBot.Infrastructure.Platform.Templating.Helpers.Music;
@@ -48,6 +49,7 @@ internal sealed class MusicData
     /// <summary>How many recent requests the history reads cover (one call per render).</summary>
     public const int HistoryWindow = 500;
 
+    private readonly TemplateRenderScope _render;
     private readonly IServiceScopeFactory _scopes;
     private readonly IViewerDirectory _directory;
     private readonly Guid _broadcasterId;
@@ -61,16 +63,17 @@ internal sealed class MusicData
     private readonly Lazy<Task<long?>> _totalRequests;
 
     private MusicData(
+        TemplateRenderScope render,
         IServiceScopeFactory scopes,
         IViewerDirectory directory,
-        Guid broadcasterId,
-        IReadOnlyDictionary<string, string> seeds
+        Guid broadcasterId
     )
     {
+        _render = render;
         _scopes = scopes;
         _directory = directory;
         _broadcasterId = broadcasterId;
-        _seeds = seeds;
+        _seeds = render.Variables;
         _now = new Lazy<Task<NowPlaying?>>(LoadNowPlayingAsync);
         _queue = new Lazy<Task<MusicQueue>>(LoadQueueAsync);
         _snapshot = new Lazy<IReadOnlyList<SongRequestQueueSnapshotItem>>(LoadSnapshot);
@@ -93,7 +96,7 @@ internal sealed class MusicData
         if (scope.Items.TryGetValue(ItemKey, out object? kept) && kept is MusicData data)
             return data;
 
-        MusicData created = new(scopes, directory, broadcasterId, scope.Variables);
+        MusicData created = new(scope, scopes, directory, broadcasterId);
         scope.Items[ItemKey] = created;
         return created;
     }
@@ -114,6 +117,10 @@ internal sealed class MusicData
     public Task<IReadOnlyList<SongHistoryItemDto>> HistoryAsync() => _history.Value;
 
     public Task<MusicConfigDto?> ConfigAsync() => _config.Value;
+
+    /// <summary>The people a ranking passes over.</summary>
+    public Task<HiddenPeople> HiddenAsync() =>
+        HiddenViewers.ForAsync(_render, _scopes, _broadcasterId, CancellationToken.None);
 
     public Task<string?> ProviderAsync() => _provider.Value;
 

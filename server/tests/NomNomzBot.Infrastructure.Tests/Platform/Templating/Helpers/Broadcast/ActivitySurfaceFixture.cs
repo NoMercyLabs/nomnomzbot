@@ -91,9 +91,9 @@ internal static class ActivitySurfaceFixture
             .Returns(Result.Success(new TwitchPage<TwitchChatter>([], null, 51)));
 
         ChatActivityRing ring = new(new FakeTimeProvider(now));
-        ring.Record(channel, "100000042", "SampleViewer");
-        ring.Record(channel, "100000043", "SampleFriend");
-        ring.Record(channel, "100000043", "SampleFriend");
+        ring.Record(channel, "twitch", "100000042", "SampleViewer");
+        ring.Record(channel, "twitch", "100000043", "SampleFriend");
+        ring.Record(channel, "twitch", "100000043", "SampleFriend");
         foreach (
             ServiceDescriptor descriptor in services
                 .Where(d => d.ImplementationType == typeof(ChatActivityTemplateHelpers))

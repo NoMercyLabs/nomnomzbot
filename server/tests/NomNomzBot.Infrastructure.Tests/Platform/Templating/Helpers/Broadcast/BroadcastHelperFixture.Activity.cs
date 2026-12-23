@@ -143,7 +143,8 @@ internal sealed partial class BroadcastHelperFixture
             Say("ViewerTwo", ViewerTwoId);
     }
 
-    public void Say(string name, string userId) => Ring.Record(ChannelA, userId, name);
+    public void Say(string name, string userId, string provider = "twitch") =>
+        Ring.Record(ChannelA, provider, userId, name);
 
     private static StreamStatsDto StreamStats() =>
         new()

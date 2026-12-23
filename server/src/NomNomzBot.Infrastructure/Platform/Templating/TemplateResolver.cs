@@ -141,6 +141,7 @@ public sealed partial class TemplateResolver : ITemplateResolver
         }
 
         Dictionary<string, string> vars = await _legacy.BuildVariablesAsync(
+            scope,
             seedVariables,
             needed,
             broadcasterId,
@@ -175,6 +176,7 @@ public sealed partial class TemplateResolver : ITemplateResolver
                 return;
 
             Dictionary<string, string> late = await _legacy.BuildVariablesAsync(
+                scope,
                 seedVariables,
                 [key],
                 broadcasterId,

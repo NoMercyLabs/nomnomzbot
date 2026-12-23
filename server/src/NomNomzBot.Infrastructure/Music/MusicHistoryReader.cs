@@ -81,6 +81,9 @@ public sealed class MusicHistoryReader(IApplicationDbContext db) : IMusicHistory
                     row.CreatedAt,
                     requester?.Color
                 )
+                {
+                    RequesterPlatform = row.Provider,
+                }
             );
         }
 

@@ -81,7 +81,7 @@ public sealed class WhisperCommandHandlerFeatureGateTests
             TwitchChannelId = StoneyId.ToString(),
             ChannelName = "stoney_eagle",
         };
-        channel.SessionChatters["42"] = "42";
+        channel.SessionChatters["42"] = new("twitch", "42");
         IChannelRegistry registry = Substitute.For<IChannelRegistry>();
         registry.GetAll().Returns([channel]);
 

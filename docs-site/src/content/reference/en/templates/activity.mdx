@@ -38,6 +38,9 @@ When nobody chatted in those minutes, the reply shows `{activity.random.recent:5
 | `{activity.top.hour}` | The person who sent the most messages in the last 60 minutes | `ViewerTwo` |
 | `{activity.last.chatter}` | The last person who chatted in the last 60 minutes, other than the person who set off the reply | `ViewerTwo` |
 
+The helpers that pick or rank a person leave out viewers who [stopped the use of their data](/reference/settings/your-data-and-privacy#stop-the-use-of-your-data) and name the next one.
+`{activity.last.chatter}` can still name them.
+
 Only `{activity.last.chatter}` skips the person who set off the reply.
 The other helpers can name them, so someone who uses your command can be picked at random too.
 In an event response, the person who set it off is the viewer the event is about, such as a new follower.

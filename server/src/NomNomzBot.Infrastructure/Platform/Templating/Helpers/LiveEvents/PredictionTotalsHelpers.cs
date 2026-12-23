@@ -51,9 +51,10 @@ internal sealed class PredictionTotalsHelpers()
             (prediction, call) =>
                 PredictionText.Points(PredictionText.TotalUsers(prediction), call.Culture)
         ),
-        PredictionRow.Current(
+        PredictionRow.CurrentShown(
             "prediction.topPredictor",
             "ViewerOne (1,000)",
-            (prediction, call) => PredictionText.TopPredictor(prediction, call.Culture)
+            (prediction, hidden, call) =>
+                PredictionText.TopPredictor(prediction, hidden, call.Culture)
         )
     );

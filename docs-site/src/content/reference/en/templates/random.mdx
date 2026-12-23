@@ -73,6 +73,7 @@ A read with no draw for that name prints as typed. When you draw the same name t
 The chatter helpers pick from everyone who has sent a chat message since your stream last went live, not from who is watching now.
 The list empties when your stream goes live and when the bot restarts. It does not empty when you go offline, so after a stream it still holds that stream's chatters, plus anyone who chats while you are offline.
 When nobody is on the list, `{random.chatter}` and its two other forms give nothing, while `{random.user}` gives the name of the person who started the reply, or `someone` when there is none.
+A viewer who [stopped the use of their data](/reference/settings/your-data-and-privacy#stop-the-use-of-your-data) is never picked.
 `{random.quote}` picks one of your channel's saved quotes, and prints as typed when you have none. To show a quote by its number, use the [quote helpers](/reference/templates/quote).
 These are for a playful pick. For entries, a recorded winner and a claim, use [Giveaways](/reference/economy/giveaways).
 

@@ -62,7 +62,7 @@ public sealed class ShoutoutSuggestionServiceTests : IDisposable
         };
         string[] ids = ["101", "102", "103", "104", "105", "106", "107"];
         foreach (string id in ids)
-            context.SessionChatters[id] = "Chat" + id;
+            context.SessionChatters[id] = new("twitch", "Chat" + id);
 
         IChannelRegistry registry = Substitute.For<IChannelRegistry>();
         registry.Get(Channel).Returns(context);

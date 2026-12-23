@@ -119,6 +119,7 @@ public sealed partial class LegacyTemplateHelpers
     /// would not link (non-Latin names).
     /// </summary>
     public async Task<Dictionary<string, string>> BuildVariablesAsync(
+        TemplateRenderScope render,
         IDictionary<string, string> seedVariables,
         HashSet<string> needed,
         Guid? broadcasterId,
@@ -126,7 +127,7 @@ public sealed partial class LegacyTemplateHelpers
     )
     {
         Dictionary<string, string> vars = new(seedVariables, StringComparer.OrdinalIgnoreCase);
-        await ResolveBuiltInsAsync(vars, needed, broadcasterId, cancellationToken);
+        await ResolveBuiltInsAsync(render, vars, needed, broadcasterId, cancellationToken);
 
         if (ChatMentionName.IsChatRender(vars))
             ChatMentionName.ApplyToVariables(vars);
@@ -393,9 +394,35 @@ public sealed partial class LegacyTemplateHelpers
         return content;
     }
 
+    /// <summary>The names of the session chatters who may be drawn: nobody who opted out.</summary>
+    private async Task<List<string>> ShownChatterNamesAsync(
+        TemplateRenderScope render,
+        ChannelContext channel,
+        CancellationToken ct
+    )
+    {
+        KeyValuePair<string, SessionChatter>[] chatters = channel.SessionChatters.ToArray();
+        if (chatters.Length == 0)
+            return [];
+
+        HiddenPeople hidden = await HiddenViewers.ForAsync(
+            render,
+            _scopeFactory,
+            channel.BroadcasterId,
+            ct
+        );
+        return
+        [
+            .. chatters
+                .Where(pair => !hidden.HasAccount(pair.Value.Provider, pair.Key))
+                .Select(pair => pair.Value.DisplayName),
+        ];
+    }
+
     // ─── Built-in resolution ──────────────────────────────────────────────────
 
     private async Task ResolveBuiltInsAsync(
+        TemplateRenderScope render,
         Dictionary<string, string> vars,
         HashSet<string> needed,
         Guid? broadcasterId,
@@ -504,7 +531,7 @@ public sealed partial class LegacyTemplateHelpers
 
                 if (key.Equals("random.user", StringComparison.OrdinalIgnoreCase))
                 {
-                    List<string> chatters = [.. channelCtx.SessionChatters.Values];
+                    List<string> chatters = await ShownChatterNamesAsync(render, channelCtx, ct);
                     vars[key] =
                         chatters.Count > 0
                             ? NoImmediateRepeatPicker.Pick(
