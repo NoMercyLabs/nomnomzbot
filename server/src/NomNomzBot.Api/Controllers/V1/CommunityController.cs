@@ -53,7 +53,6 @@ public partial class CommunityController : BaseController
     private readonly ITwitchChannelsApi _channels;
     private readonly ITwitchModeratorsApi _moderators;
     private readonly ITwitchSubscriptionsApi _subscriptions;
-    private readonly ITwitchModerationApi _moderation;
     private const string SortByLastSeen = "last_seen";
     private const string SortByName = "name";
     private const int RegularMinMessages = 50;
@@ -73,7 +72,6 @@ public partial class CommunityController : BaseController
         ITwitchChannelsApi channels,
         ITwitchModeratorsApi moderators,
         ITwitchSubscriptionsApi subscriptions,
-        ITwitchModerationApi moderation,
         TimeProvider timeProvider,
         ICommunityStandingService communityStanding,
         ICurrentUserService currentUser,
@@ -91,7 +89,6 @@ public partial class CommunityController : BaseController
         _channels = channels;
         _moderators = moderators;
         _subscriptions = subscriptions;
-        _moderation = moderation;
         _timeProvider = timeProvider;
         _communityStanding = communityStanding;
         _currentUser = currentUser;
@@ -1503,7 +1500,17 @@ public partial class CommunityController : BaseController
         if (!Guid.TryParse(channelId, out Guid broadcasterId))
             return BadRequestResponse("Invalid channel id.");
 
-        Result unbanResult = await _moderation.UnbanUserAsync(broadcasterId, userId, ct);
+        if (!Guid.TryParse(_currentUser.UserId, out Guid operatorUserId))
+            return UnauthenticatedResponse();
+
+        // The same service path as the ban: signed by the same account, and written to the mod log.
+        Result<ModerationActionResult> unbanResult = await _moderationService.UnbanAsync(
+            channelId,
+            operatorUserId,
+            userId,
+            AuditActorId(_currentUser),
+            ct
+        );
 
         if (unbanResult.IsFailure)
             return ResultResponse(unbanResult);
