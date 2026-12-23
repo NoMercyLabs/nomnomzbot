@@ -1,6 +1,6 @@
 # Design docs: index and old-name map
 
-Internal design and planning notes. The published docs are a separate repo (`nomnomzbot-docs`). The binding product statement is `PRODUCT-ALIGNMENT.md`. The live route list is `server/openapi/v1.json`. Open work lives in `SHORTCOMINGS-EXECUTION-PLAN.md`; every old gap-audit band is resolved, so there is no separate gap audit.
+Internal design and planning notes. The published docs are in `docs-site/`. The binding product statement is `PRODUCT-ALIGNMENT.md`. The live route list is `server/openapi/v1.json`. Open work lives in `SHORTCOMINGS-EXECUTION-PLAN.md`; every old gap-audit band is resolved, so there is no separate gap audit.
 
 Glossary (binding, from `PRODUCT-ALIGNMENT.md`): channel = the tenant (`BroadcasterId`), one channel spanning many platform connections (Twitch, Kick, YouTube, X). Broadcaster = the human owner role. Event response = a "when X do Y" config; an alert is only the on-air notification it produces. Widget = the artifact, overlay = the OBS page rendering widgets, system surface = a channel-owned non-gallery page. Spell Gate-1, Gate-2 and Plane-C exactly so. The bot types in chat and speaks via TTS.
 

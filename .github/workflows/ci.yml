@@ -52,8 +52,8 @@ jobs:
           dashboard="$(echo "$files" | grep -cE '^(dashboard|server)/' || true)"
           echo "server=$([ "$server$both" != 00 ] && echo true || echo false)" >> "$GITHUB_OUTPUT"
           echo "dashboard=$([ "$dashboard$both" != 00 ] && echo true || echo false)" >> "$GITHUB_OUTPUT"
-          # A push of only documents (**/*.md, .claude/docs/**, docs/**) builds no image. No file list at all counts as code.
-          code="$(echo "$files" | grep -vE '(^|/)[^/]*\.md$|^\.claude/docs/|^docs/' | grep -c . || true)"
+          # A push of only documents (**/*.md, .claude/docs/**, docs/**, docs-site/**) builds no image. No file list at all counts as code.
+          code="$(echo "$files" | grep -vE '(^|/)[^/]*\.md$|^\.claude/docs/|^docs/|^docs-site/' | grep -c . || true)"
           echo "code=$([ -z "$files" ] || [ "$code" != 0 ] && echo true || echo false)" >> "$GITHUB_OUTPUT"
           echo "$files"
 

@@ -48,5 +48,5 @@ export function checkSdkReflection(sourceRoot) {
 
 if (process.argv[1] && resolve(process.argv[1]) === fileURLToPath(import.meta.url)) {
   const docsRoot = resolve(fileURLToPath(new URL('..', import.meta.url)));
-  checkSdkReflection(resolve(process.env.NOMNOMZBOT_SOURCE ?? resolve(docsRoot, '../nomnomzbot')));
+  checkSdkReflection(resolve(process.env.NOMNOMZBOT_SOURCE ?? resolve(docsRoot, '..')));
 }

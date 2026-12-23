@@ -109,11 +109,7 @@ static Dictionary<string, string> ReadOptions(string[] args)
 }
 
 static string Require(Dictionary<string, string> options, string name) =>
-    options.TryGetValue(name, out string? value) switch
-    {
-        true => value,
-        false => throw new ArgumentException($"Missing --{name}."),
-    };
+    options.GetValueOrDefault(name) ?? throw new ArgumentException($"Missing --{name}.");
 
 // Every strings*.xml under values/ (the English files), in ordinal file order: strings.xml first, then the
 // strings_*.xml files. A name defined twice with different text keeps the later file's text (the strings_template_*

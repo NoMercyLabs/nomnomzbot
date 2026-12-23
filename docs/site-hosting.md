@@ -13,10 +13,14 @@ Both use the pictures in `dashboard/public/showcase/`. Change the text of both i
 Take the pictures again with `dashboard/scripts/capture-showcase.mjs`
 ([how](../dashboard/public/showcase/README.md)).
 
-## The GitHub Pages copy
+## The documentation at docs.nomnomz.bot
 
-`.github/workflows/pages.yml` also builds a static copy of the site on each push to `master` that changes
-`dashboard/**`. No bot runs behind that copy: every sign-in button is disabled (`dashboard/.env.site`)
-and its pages make no API call.
+GitHub Pages serves `docs-site/`. `.github/workflows/pages.yml` builds and publishes it on each push to
+`master` that changes `docs-site/**`. A documentation change needs no bot deploy.
+How to write and build it: [docs-site/README.md](../docs-site/README.md).
 
-Build it locally with `cd dashboard && npm run build-site`, then open `dist-site/` with any static server.
+## A static copy of the site
+
+`cd dashboard && npm run build-site` builds the site without a bot behind it, for a local look. Open
+`dist-site/` with any static server. Every sign-in button is disabled and its pages make no API call.
+Nothing publishes this copy.

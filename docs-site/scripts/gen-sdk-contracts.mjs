@@ -8,7 +8,7 @@ import { globSync } from 'glob';
 import ts from 'typescript';
 
 const docsRoot = resolve(fileURLToPath(new URL('..', import.meta.url)));
-const sourceRoot = resolve(process.env.NOMNOMZBOT_SOURCE ?? resolve(docsRoot, '../nomnomzbot'));
+const sourceRoot = resolve(process.env.NOMNOMZBOT_SOURCE ?? resolve(docsRoot, '..'));
 const infraRoot = resolve(sourceRoot, 'server/src/NomNomzBot.Infrastructure');
 const outputIndex = process.argv.indexOf('--output');
 const pagePath = outputIndex === -1 ? resolve(docsRoot, 'src/content/reference/en/code/sdk-contracts.mdx') : resolve(process.argv[outputIndex + 1]);
