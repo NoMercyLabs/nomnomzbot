@@ -42,6 +42,7 @@ internal sealed class GdprTestDbContext : DbContext, IApplicationDbContext
         typeof(UserIdentity),
         typeof(Pronoun),
         typeof(ChatMessage),
+        typeof(ChannelEvent),
         typeof(Record),
         typeof(Service),
         typeof(NomNomzBot.Domain.ViewerData.Entities.ViewerDatum),
@@ -71,6 +72,7 @@ internal sealed class GdprTestDbContext : DbContext, IApplicationDbContext
     public DbSet<UserIdentity> UserIdentities => Set<UserIdentity>();
     public DbSet<Pronoun> Pronouns => Set<Pronoun>();
     public DbSet<ChatMessage> ChatMessages => Set<ChatMessage>();
+    public DbSet<ChannelEvent> ChannelEvents => Set<ChannelEvent>();
     public DbSet<Record> Records => Set<Record>();
     public DbSet<Service> Services => Set<Service>();
     public DbSet<NomNomzBot.Domain.ViewerData.Entities.ViewerDatum> ViewerData =>
@@ -114,6 +116,9 @@ internal sealed class GdprTestDbContext : DbContext, IApplicationDbContext
 
         b.Entity<ChatMessage>().HasKey(e => e.Id);
         b.Entity<ChatMessage>().Ignore(e => e.Fragments).Ignore(e => e.Badges);
+
+        b.Entity<ChannelEvent>().HasKey(e => e.Id);
+        b.Entity<ChannelEvent>().Ignore(e => e.Channel).Ignore(e => e.User);
 
         b.Entity<Record>().HasKey(e => e.Id);
         b.Entity<Service>().HasKey(e => e.Id);
@@ -256,7 +261,6 @@ internal sealed class GdprTestDbContext : DbContext, IApplicationDbContext
     public DbSet<FavoriteEmote> FavoriteEmotes => throw new NotSupportedException();
     public DbSet<ChatterAssignedColor> ChatterAssignedColors => throw new NotSupportedException();
     public DbSet<YouTubeLiveChatBan> YouTubeLiveChatBans => throw new NotSupportedException();
-    public DbSet<ChannelEvent> ChannelEvents => throw new NotSupportedException();
     public DbSet<NomNomzBot.Domain.Stream.Entities.Stream> Streams =>
         throw new NotSupportedException();
     public DbSet<NomNomzBot.Domain.Stream.Entities.StreamRecap> StreamRecaps =>
