@@ -74,7 +74,7 @@ import ChatIdentityPanel from './components/ChatIdentityPanel.vue';
 import ChatLine from './components/ChatLine.vue';
 import ChatShieldAlarm from './components/ChatShieldAlarm.vue';
 import ChatStatusStrip from './components/ChatStatusStrip.vue';
-import { useTrayInRow } from './trayPlace';
+import { useMenuOnPress } from './menuOnPress';
 import { useChatAlarm } from './useChatAlarm';
 import RedemptionLine from './components/RedemptionLine.vue';
 import ModToolsPanel from './components/ModToolsPanel.vue';
@@ -218,7 +218,8 @@ watch(dockSearchOpen, (open) => {
 
 const display = useChatDisplay();
 const feedRoom = useTemplateRef<HTMLElement>('feedRoom');
-const trayInRow = useTrayInRow(feedRoom, display);
+const menuOnPress = useMenuOnPress(feedRoom, display);
+const lineMenuOpen = ref(false);
 const eventDisplay = useChatEventDisplay();
 const displayOpen = ref(false);
 const modToolsOpen = ref(false);
@@ -679,6 +680,7 @@ async function confirmBan(): Promise<void> {
               :key="searching ? 'search' : 'feed'"
               :stick="!searching"
               :pause-on-hover="poppedOut"
+              :hold="lineMenuOpen"
               :items="feedLines"
               :top-row="startRow"
               :item-key="(line: ChatLineData) => line.localKey ?? line.id"
@@ -738,9 +740,10 @@ async function confirmBan(): Promise<void> {
                   :parent="parentOf(item)"
                   :viewer="viewerMode"
                   :shared="sharedSession"
-                  :tray-in-row="trayInRow"
+                  :menu-on-press="menuOnPress"
                   @ban="askBan"
                   @focus="pickChatter"
+                  @menu="lineMenuOpen = $event"
                   @reply="startReply"
                   @thread="threadTarget = $event"
                 />

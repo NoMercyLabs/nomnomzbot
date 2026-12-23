@@ -33,6 +33,8 @@ const props = withDefaults(
     label: string;
     stick?: boolean;
     pauseOnHover?: boolean;
+    // The owner holds the feed still, for example while the menu of one row is open.
+    hold?: boolean;
     // A stick list only: the row that sits at the top of the view while the rows from it to the end are
     // fewer than a view holds. Empty room under the last row makes that possible, and shrinks as rows arrive.
     topRow?: number;
@@ -40,6 +42,7 @@ const props = withDefaults(
   {
     stick: false,
     pauseOnHover: false,
+    hold: false,
     topRow: undefined,
   },
 );
@@ -58,7 +61,7 @@ const newBelow = ref(0);
 // pauseOnHover: the pointer is over the feed, so new rows do not move it.
 const hovering = ref(false);
 const held = computed(() =>
-  props.pauseOnHover && hovering.value);
+  props.hold || (props.pauseOnHover && hovering.value));
 
 type Options = PartialKeys<
   VirtualizerOptions<HTMLElement, Element>,
@@ -245,15 +248,17 @@ function onPointerEnter(): void {
   hovering.value = true;
 }
 
-// Leaving resumes the feed: a reader who was at the bottom goes on to the newest row.
-async function onPointerLeave(): Promise<void> {
+function onPointerLeave(): void {
   hovering.value = false;
+}
 
-  if (!props.stick || !atBottom.value) return;
+// Letting go resumes the feed: a reader who was at the bottom goes on to the newest row.
+watch(held, async (holding) => {
+  if (holding || !props.stick || !atBottom.value) return;
 
   await nextTick();
   jumpToBottom();
-}
+});
 
 function jumpToBottom(): void {
   newBelow.value = 0;

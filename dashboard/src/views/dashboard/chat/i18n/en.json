@@ -353,7 +353,8 @@
         "timedOut": "Timed out · {length}",
         "banned": "Banned",
         "profile": "Open profile of {name}",
-        "profileTip": "Open profile"
+        "profileTip": "Open profile",
+        "copy": "Copy message"
       },
       "event": {
         "settings": {

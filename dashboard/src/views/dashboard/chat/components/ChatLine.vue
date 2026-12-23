@@ -9,10 +9,11 @@
   SPDX-License-Identifier: PolyForm-Noncommercial-1.0.0
 -->
 <script setup lang="ts">
-// One chat line. The action tray sits in free room beside the text, or inside the row of a narrow feed.
+// One chat line. The action tray sits in free room beside the text. Under a finger and in a narrow feed there is no
+// tray: a press or a hold opens the line's menu above it.
 // Reply hands the line to the composer, Timeout picks its length in a menu, Delete runs at once,
 // Ban asks the page for its confirm dialog, and Profile opens the one profile dialog of the frame.
-import { computed, ref } from 'vue';
+import { computed, onBeforeUnmount, ref, useTemplateRef, watch } from 'vue';
 import { useI18n } from 'vue-i18n';
 import { toast } from 'vue-sonner';
 import ChatBot from '~icons/nnz/chat-bot';
@@ -38,6 +39,8 @@ import {
 } from '@/components/ui/dropdown-menu';
 import { canSanction, type RoleKey } from '@/components/layout/profile/profileRoles';
 import { Tooltip, TooltipContent, TooltipTrigger } from '@/components/ui/tooltip';
+import { useCopy } from '@/composables/useCopy';
+import { useHold } from '@/composables/useHold';
 import { useTime } from '@/composables/useTime';
 import { formatLength, TIMEOUT_LENGTHS } from '@/lib/time';
 import { useProfileDialogStore } from '@/stores/profileDialog';
@@ -53,6 +56,7 @@ import { lineMutedText, lineOutline, lineRadius, lineToneLoud, lineToneWash } fr
 import { useEventAmountWords } from '../useEventAmountWords';
 import ChatFragments from './ChatFragments.vue';
 import ChatLineHeader from './ChatLineHeader.vue';
+import ChatLineMenu from './ChatLineMenu.vue';
 import ChatLinkPreviews from './ChatLinkPreviews.vue';
 import ChatNativeLine from './ChatNativeLine.vue';
 import ChatSendStatus from './ChatSendStatus.vue';
@@ -72,17 +76,20 @@ const props = defineProps<{
   compact?: boolean;
   // The viewer chat: a participant's line carries no moderation and no profile (the profile dialog reads operator data), only reply.
   viewer?: boolean;
+  // A channel the bot does not serve: the person answers on their own Twitch sign-in, so no bot permission applies.
+  external?: boolean;
   // The list on screen holds lines from another channel (a shared session), so this channel's own lines are tinted.
   shared?: boolean;
   // The event this message tells (a cheer): it gets the event's header and tint and keeps every line action.
   event?: ChatEvent | null;
-  // The feed has no room beside the text (useTrayInRow): a press opens the tray inside the row.
-  trayInRow?: boolean;
+  // No tray here (useMenuOnPress): a press or a hold opens the menu above the line.
+  menuOnPress?: boolean;
 }>();
 
 const emit = defineEmits<{
   ban: [line: ChatLine];
   focus: [line: ChatLine];
+  menu: [open: boolean];
   reply: [line: ChatLine];
   thread: [line: ChatLine];
 }>();
@@ -141,7 +148,9 @@ const rowClass = computed<string[]>(() => {
 
   // A dimmed line drops its mention tint, so only the picked chatter's lines draw the eye (owner
   // 2026-10-14: "i selected bamo and my name tag still draws my eyes").
-  if (props.focus === 'on') {
+  if (menuOpen.value) {
+    classes.push('bg-muted ring-1 ring-foreground/20');
+  } else if (props.focus === 'on') {
     classes.push('bg-primary/8');
   } else if (highlighted.value) {
     classes.push(lineOutline);
@@ -155,6 +164,11 @@ const rowClass = computed<string[]>(() => {
     classes.push('bg-muted/70');
   } else if (props.display.alternating && props.index % 2 === 1) {
     classes.push('bg-muted/40');
+  }
+
+  // A held finger opens the menu, so it marks no text; the menu copies the message.
+  if (opensMenu.value) {
+    classes.push('pointer-coarse:select-none pointer-coarse:[-webkit-touch-callout:none]');
   }
 
   return classes;
@@ -187,7 +201,7 @@ const isBotLine = computed<boolean>(() => Boolean(props.line.botReplyKind));
 // endpoint), Timeout and Ban act through moderation:ban, Delete through moderation:delete_message, and
 // Profile reads the community member.
 const canReply = computed<boolean>(() =>
-  access.can(props.viewer
+  props.external || access.can(props.viewer
     ? 'chat:viewer:send'
     : 'chat:send'));
 const canTimeout = computed<boolean>(() =>
@@ -342,19 +356,56 @@ function pick(event: MouseEvent): void {
   // 2026-12-22: "when i highlight a part of a chat message i don't want it to open any menus or dialogs").
   if ((window.getSelection()?.toString() ?? '') !== '') return;
 
-  // Where the tray opens in the row, the press opens it, and its Profile button opens the chatter.
-  if (tapOpensTray.value) return;
+  if (opensMenu.value) {
+    menuOpen.value = true;
+
+    return;
+  }
 
   emit('focus', props.line);
 }
 
-const tapOpensTray = computed<boolean>(() =>
-  props.trayInRow === true && hasActions.value && !props.line.removed && !props.line.sending);
+const offersActions = computed<boolean>(() =>
+  hasActions.value && !props.line.removed && !props.line.sending);
+const opensMenu = computed<boolean>(() =>
+  props.menuOnPress === true && offersActions.value);
+const menuOpen = ref(false);
+
+useHold(useTemplateRef<HTMLElement>('row'), () => opensMenu.value, () => {
+  menuOpen.value = true;
+});
+
+// The message went away under its open menu: the menu goes with it.
+watch(opensMenu, (opens) => {
+  if (!opens) {
+    menuOpen.value = false;
+  }
+});
+
+// The feed holds still while the menu is open, so the menu never moves under the finger.
+watch(menuOpen, (open) => {
+  emit('menu', open);
+});
+
+onBeforeUnmount(() => {
+  if (menuOpen.value) {
+    emit('menu', false);
+  }
+});
+
+const { copy, message: copyResult } = useCopy();
+
+async function copyMessage(): Promise<void> {
+  const copied = await copy(props.line.message);
+
+  if (copied) {
+    toast.success(copyResult.value);
+  } else {
+    toast.error(copyResult.value);
+  }
+}
 
 const trayClass = computed<string>(() => {
-  if (props.trayInRow)
-    return 'mt-1 hidden w-full max-w-96 *:flex-1 group-focus-within/line:flex has-aria-expanded:flex';
-
   const place = props.compact
     ? 'right-1'
     : 'right-3';
@@ -370,30 +421,17 @@ const textRoom = computed(() => {
   const shown = [canReply.value, moderates, moderates, deletes, canOpenProfile.value];
   const buttons = shown.filter(Boolean).length;
 
-  return props.trayInRow || buttons === 0
+  return props.menuOnPress || buttons === 0
     ? undefined
     : { paddingInlineEnd: `${buttons * 2.25 + 0.75}rem` };
 });
-
-// The tray that opened under a tap on the lowest line grows the row past the feed's edge. The list measures
-// the new height first, so the scroll waits two frames.
-function showTray(event: FocusEvent): void {
-  const row = event.currentTarget;
-
-  if (!tapOpensTray.value || !(row instanceof HTMLElement)) return;
-
-  requestAnimationFrame(() => {
-    requestAnimationFrame(() => {
-      row.querySelector('[data-tray]')?.scrollIntoView({ block: 'nearest' });
-    });
-  });
-}
 </script>
 
 <template>
   <ChatNativeLine v-if="line.kind && line.kind !== 'message'" :line="line" :display="display" />
   <div
     v-else
+    ref="row"
     :data-line-id="line.id"
     :data-removed="line.removed"
     :data-rows="display.rows"
@@ -408,9 +446,7 @@ function showTray(event: FocusEvent): void {
     class="group/line relative flex cursor-pointer gap-2 text-sm leading-(--line-h) hover:bg-muted focus-within:bg-muted"
     :class="[lineRadius, rowClass]"
     :style="lineStyle"
-    :tabindex="tapOpensTray ? -1 : undefined"
     @click="pick"
-    @focusin="showTray"
   >
     <time
       v-if="display.timestamps !== 'off' && display.rows === 'one'"
@@ -551,10 +587,9 @@ function showTray(event: FocusEvent): void {
       <ChatSendStatus v-if="line.sending && line.sending.state !== 'pending'" :line="line" :sending="line.sending" />
       <!-- In the free strip the text leaves at the end of the row, so it covers no word of any line and moves none
            (Stoney 2026-12-23: it covered text at 1280). Its own layer and `invisible` when hidden: a fast sweep
-           left half-painted trays behind (owner 2026-10-14). A narrow feed has no room for the strip: there a
-           press opens the tray as the last part of the row, over its whole width. -->
+           left half-painted trays behind (owner 2026-10-14). -->
       <div
-        v-if="!line.removed && !line.sending && hasActions"
+        v-if="offersActions && !menuOnPress"
         :class="trayClass"
         class="z-10 items-center border"
         data-tray
@@ -571,7 +606,6 @@ function showTray(event: FocusEvent): void {
               @click="emit('reply', line)"
             >
               <EmailReply class="size-5" aria-hidden="true" />
-              <span v-if="trayInRow && viewer">{{ $t('dashboard.chat.reply.tip') }}</span>
             </Button>
           </TooltipTrigger>
           <TooltipContent>{{ $t('dashboard.chat.reply.tip') }}</TooltipContent>
@@ -648,6 +682,21 @@ function showTray(event: FocusEvent): void {
         </Tooltip>
       </div>
     </div>
+    <ChatLineMenu
+      v-if="opensMenu"
+      v-model:open="menuOpen"
+      :name="line.displayName"
+      :can-reply="canReply"
+      :can-timeout="canTimeout"
+      :can-delete="canDelete"
+      :can-open-profile="canOpenProfile"
+      @reply="emit('reply', line)"
+      @copy="copyMessage"
+      @timeout="timeout"
+      @remove="remove"
+      @ban="emit('ban', line)"
+      @profile="profile.open(line.userId, null)"
+    />
     <span v-if="removal" data-removal class="flex-none text-muted-foreground">{{ removal }}</span>
     <Dialog v-model:open="lightboxOpen">
       <DialogContent class="w-auto max-w-[90vw] gap-3 p-3 sm:max-w-[90vw]" :show-close-button="false">

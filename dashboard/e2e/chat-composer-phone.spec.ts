@@ -506,8 +506,8 @@ for (const width of WIDTHS) {
 
     test('the reply and the count leave the field its full width', async ({ page }) => {
       await openChat(page, width);
-      // A touch screen has no hover, so the line's reply button is clicked where it hides.
-      await page.locator('[data-line-action="reply"]').last().dispatchEvent('click');
+      await page.locator('[data-line-id]').last().tap();
+      await page.locator('[role="menu"] [data-line-action="reply"]').tap();
       await composer(page).fill('a long chat message '.repeat(23));
 
       await expect(page.locator('[data-reply-banner]')).toBeVisible();

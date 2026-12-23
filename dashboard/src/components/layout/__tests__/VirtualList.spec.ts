@@ -360,6 +360,29 @@ describe('the stick-to-bottom mode', () => {
     wrapper.unmount();
   });
 
+  // The menu of a chat line hangs on its row, and the open menu takes the pointer away from the list.
+  it('holds the view while its owner says so, also when the pointer leaves', async () => {
+    const wrapper: VueWrapper = list(rows(50), { stick: true, hold: true });
+
+    await nextTick();
+    await nextTick();
+    await wrapper.setProps({ items: rows(52) });
+    await scroller(wrapper).dispatchEvent(new Event('pointerleave'));
+    await nextTick();
+    await nextTick();
+
+    expect(scroller(wrapper).scrollTop).toBe(BOTTOM_OF(50));
+    expect(wrapper.find('[data-new-below]').text()).toBe('2 new messages below');
+
+    await wrapper.setProps({ hold: false });
+    await nextTick();
+    await nextTick();
+
+    expect(scroller(wrapper).scrollTop).toBe(BOTTOM_OF(52));
+    expect(wrapper.find('[data-new-below]').exists()).toBe(false);
+    wrapper.unmount();
+  });
+
   it('keeps following new rows under the pointer when pauseOnHover is off', async () => {
     const wrapper: VueWrapper = list(rows(50), { stick: true });
 

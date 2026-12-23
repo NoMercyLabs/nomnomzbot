@@ -237,26 +237,37 @@ function linePlaces(): string[] {
   });
 }
 
-// The newest line's tray and the feed's scroll, after a tap on that line. atBottom: the feed was there.
-function newestTrayFaults(atBottom: boolean): string[] {
-  const feed = document.querySelector<HTMLElement>('[data-virtual-scroll]')!;
-  const tray = [...feed.querySelectorAll<HTMLElement>('[data-line-id]')].at(-1)!
-    .querySelector<HTMLElement>('[data-tray]')!;
-  const box = tray.getBoundingClientRect();
-  const room = feed.getBoundingClientRect();
-  const short = feed.scrollHeight - feed.clientHeight - feed.scrollTop;
+const LINE_MENU = '[data-slot="dropdown-menu-content"]';
+
+// Stoney 2026-12-23, on his phone: "never direct under my finger". What is wrong with the open menu of one line: it
+// lies over the pressed row, it leaves the window, or a choice has no words.
+function menuFaults(words: string): string[] {
+  const menu = document.querySelector<HTMLElement>('[data-slot="dropdown-menu-content"]');
+
+  if (!menu)
+    return ['the menu is closed'];
+
+  const row = [...document.querySelectorAll<HTMLElement>('[data-line-id]')]
+    .find((line) => line.textContent?.includes(words))!
+    .getBoundingClientRect();
+  const box = menu.getBoundingClientRect();
+  const choices = [...menu.querySelectorAll<HTMLElement>('[data-line-action]')];
   const faults: string[] = [];
 
-  if (box.height === 0) {
-    faults.push('the tray is closed');
+  if (box.bottom > row.top && box.top < row.bottom) {
+    faults.push(`menu at ${box.top}-${box.bottom}, row at ${row.top}-${row.bottom}`);
   }
 
-  if (box.bottom > room.bottom + 1 || box.top < room.top - 1) {
-    faults.push(`tray at ${box.top}-${box.bottom}, feed at ${room.top}-${room.bottom}`);
+  if (box.top < 0 || box.left < 0 || box.right > innerWidth || box.bottom > innerHeight) {
+    faults.push(`menu at ${box.left},${box.top} to ${box.right},${box.bottom}`);
   }
 
-  if (atBottom && short > 1) {
-    faults.push(`the feed left the bottom by ${short}px`);
+  if (choices.length !== 6) {
+    faults.push(`${choices.length} choices`);
+  }
+
+  if (choices.some((choice) => !choice.textContent?.trim())) {
+    faults.push('a choice has no words');
   }
 
   return faults;
@@ -271,12 +282,12 @@ test('chat 1280px with a mouse: the moderator tray is one row inside the feed, o
   await expect.poll(() => page.evaluate(trayFaults, TRAY_LINE)).toEqual([]);
 });
 
-// The narrow feed has no free strip beside the text, so a click opens the tray in the row.
-test('chat 390px with a mouse: a click opens the moderator tray in the row, over no text', async ({ page }) => {
+// The narrow feed has no free strip beside the text, so a click opens the menu of the line.
+test('chat 390px with a mouse: a click on a line opens its menu clear of the pointer', async ({ page }) => {
   await openChat(page, 'nl', 390);
   await page.getByText(TRAY_LINE).click();
 
-  await expect.poll(() => page.evaluate(trayFaults, TRAY_LINE)).toEqual([]);
+  await expect.poll(() => page.evaluate(menuFaults, TRAY_LINE)).toEqual([]);
 });
 
 // The OBS dock and the pop-out are this narrow: a line that grows under the pointer makes chat jump.
@@ -291,7 +302,7 @@ test('chat 390px with a mouse: hovering a line moves no line', async ({ page }) 
 
   await line.hover();
 
-  await expect(line.locator('[data-tray]')).toBeHidden();
+  await expect(line.locator('[data-tray]')).toHaveCount(0);
   expect(await page.evaluate(linePlaces)).toEqual(before);
 });
 
@@ -301,14 +312,32 @@ test.describe('on a touch phone', () => {
     isMobile: true,
   });
 
-  test('a tap on a line opens its tray in the row, over no text', async ({ page }) => {
+  test('a tap on a line opens its menu clear of the finger', async ({ page }) => {
     await openChat(page, 'nl', 390);
     await page.getByText(TRAY_LINE).tap();
 
-    await expect.poll(() => page.evaluate(trayFaults, TRAY_LINE)).toEqual([]);
+    await expect.poll(() => page.evaluate(menuFaults, TRAY_LINE)).toEqual([]);
   });
 
-  test('a tap on the newest line keeps its tray in view and the feed at the bottom', async ({ page }) => {
+  test('a finger held on a line opens the same menu, and letting go presses nothing', async ({ page }) => {
+    await openChat(page, 'nl', 390);
+
+    const words = (await page.getByText(TRAY_LINE).boundingBox())!;
+    const finger = await page.context().newCDPSession(page);
+
+    await finger.send('Input.dispatchTouchEvent', {
+      type: 'touchStart',
+      touchPoints: [{ x: words.x + words.width / 2, y: words.y + words.height / 2 }],
+    });
+
+    await page.locator(LINE_MENU).waitFor();
+    await finger.send('Input.dispatchTouchEvent', { type: 'touchEnd', touchPoints: [] });
+
+    await expect.poll(() => page.evaluate(menuFaults, TRAY_LINE)).toEqual([]);
+    await expect(page.getByRole('alertdialog')).toHaveCount(0);
+  });
+
+  test('a tap on the newest line opens its menu and keeps the feed at the bottom', async ({ page }) => {
     // Low enough that the sample chat overflows its feed.
     await openChat(page, 'nl', 390, 640);
 
@@ -324,10 +353,13 @@ test.describe('on a touch phone', () => {
     // The message itself: a tap near the name is snapped to the name, which is a button of its own.
     await newest.getByText('I found this stream').tap();
 
-    await expect.poll(() => page.evaluate(newestTrayFaults, true)).toEqual([]);
+    await expect.poll(() => page.evaluate(menuFaults, 'I found this stream')).toEqual([]);
+
+    expect(await page.locator('[data-virtual-scroll]').evaluate((feed) =>
+      feed.scrollHeight - feed.clientHeight - feed.scrollTop)).toBeLessThanOrEqual(1);
   });
 
-  test('a tap on a line the feed edge cuts brings its tray into view', async ({ page }) => {
+  test('a tap on a line the feed edge cuts opens its menu in the window', async ({ page }) => {
     await openChat(page, 'nl', 390, 640);
 
     // Past the list's 8px slack, so the list no longer holds the bottom by itself.
@@ -340,7 +372,7 @@ test.describe('on a touch phone', () => {
 
     await page.touchscreen.tap(words.x + words.width / 2, words.y + words.height / 2);
 
-    await expect.poll(() => page.evaluate(newestTrayFaults, false)).toEqual([]);
+    await expect.poll(() => page.evaluate(menuFaults, 'I found this stream')).toEqual([]);
   });
 });
 

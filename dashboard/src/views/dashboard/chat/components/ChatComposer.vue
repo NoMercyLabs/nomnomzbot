@@ -24,8 +24,6 @@ import type { Node as ProseMirrorNode } from '@tiptap/pm/model';
 import { EditorContent, useEditor } from '@tiptap/vue-3';
 import { computed, nextTick, ref, useId, watch, watchEffect } from 'vue';
 import { useI18n } from 'vue-i18n';
-import Cross from '~icons/nnz/cross';
-import EmailReply from '~icons/nnz/email-reply';
 import PaperPlaneSend from '~icons/nnz/paper-plane-send';
 
 import { useChannelAccess } from '@/api/access';
@@ -60,6 +58,7 @@ import { useTouchScreen } from '@/composables/useLayout';
 import { keyCaps, useShortcut } from '@/composables/useShortcut';
 import { lookup as tableEntry, merge } from '@/lib/array';
 import { errorText } from '@/lib/errors';
+import { withoutTrackers } from '@/lib/trackers';
 
 import { ChatInput, EmoteNode, type EmoteImage } from '../chatEditor';
 import { composerBox } from '../composerBox';
@@ -81,6 +80,7 @@ import ComposerArgumentHint from './ComposerArgumentHint.vue';
 import ComposerSuggestions from './ComposerSuggestions.vue';
 import ChatThreadPopup from './ChatThreadPopup.vue';
 import EmotePicker from './EmotePicker.vue';
+import ReplyBanner from './ReplyBanner.vue';
 
 const COUNT_FROM: number = 400;
 
@@ -454,8 +454,10 @@ function onKey(event: KeyboardEvent): boolean {
   return false;
 }
 
-const tooLong = computed(() => text.value.length > chatMessageMaxLength);
-const showCount = computed(() => text.value.length > COUNT_FROM);
+// What leaves the box: the typed text with the trackers taken out of its links.
+const outgoing = computed(() => withoutTrackers(text.value));
+const tooLong = computed(() => outgoing.value.length > chatMessageMaxLength);
+const showCount = computed(() => outgoing.value.length > COUNT_FROM);
 const canSend = computed(
   () => text.value.trim() !== '' && !tooLong.value && !running.value,
 );
@@ -506,7 +508,7 @@ async function runCommand(): Promise<void> {
     return;
   }
 
-  const result = await runSlash(text.value, props.targets ?? [], slashActions);
+  const result = await runSlash(outgoing.value, props.targets ?? [], slashActions);
 
   if (!result.done) {
     const reason = t(`dashboard.chat.composer.slash.reason.${result.reason.key}`, result.reason.params);
@@ -549,7 +551,7 @@ async function submit(): Promise<boolean> {
     return false;
   }
 
-  const sent = optimistic.send(text.value, replyTo.value);
+  const sent = optimistic.send(outgoing.value, replyTo.value);
 
   if (sent) {
     clearSent();
@@ -568,27 +570,7 @@ async function submit(): Promise<boolean> {
       :failed="threadFailed ?? false"
       @close="threadTarget = null"
     />
-    <div
-      v-if="replyTo"
-      data-reply-banner
-      class="flex items-center gap-2 rounded-[calc(var(--radius-sm)+4px)] bg-muted py-1 ps-3 pe-1 text-sm"
-    >
-      <EmailReply class="size-4 flex-none text-muted-foreground" aria-hidden="true" />
-      <p class="flex min-w-0 flex-1 gap-2">
-        <span class="flex-none font-medium">{{ $t('dashboard.chat.reply.to', { name: replyTo.displayName }) }}</span>
-        <span class="truncate text-muted-foreground">{{ replyTo.message }}</span>
-      </p>
-      <Button
-        data-reply-cancel
-        type="button"
-        variant="ghost"
-        size="icon-sm"
-        :aria-label="$t('dashboard.chat.reply.cancel')"
-        @click="replyTo = null"
-      >
-        <Cross class="size-4" aria-hidden="true" />
-      </Button>
-    </div>
+    <ReplyBanner v-if="replyTo" :line="replyTo" @cancel="replyTo = null" />
     <ComposerArgumentHint
       v-if="argumentHint"
       :id="hintId"
@@ -667,7 +649,7 @@ async function submit(): Promise<boolean> {
         class="flex h-9 flex-none items-center text-sm tabular-nums"
         :class="[tooLong ? 'text-destructive' : 'text-muted-foreground', { '-order-1 ms-auto self-center': touch }]"
       >
-        {{ $t('dashboard.chat.composer.count', { count: text.length, max: chatMessageMaxLength }) }}
+        {{ $t('dashboard.chat.composer.count', { count: outgoing.length, max: chatMessageMaxLength }) }}
       </span>
       <Button v-if="!touch" type="submit" :disabled="!canSend">
         <Spinner v-if="running" />

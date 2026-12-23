@@ -268,7 +268,10 @@ vi.mock('@/api/client', () => ({
       }
 
       if (path.endsWith('/auth/me')) {
-        return { data: { data: { username: signedInAs } }, response: { status: 200, ok: true } };
+        return {
+          data: { data: { username: signedInAs, displayName: signedInAs } },
+          response: { status: 200, ok: true },
+        };
       }
 
       return { data: { data: history }, response: { status: 200, ok: true } };
@@ -1022,6 +1025,19 @@ describe('ChatView', () => {
     });
 
     expect(typed()).toBe('');
+  });
+
+  it('sends a link without its trackers, in a message and in a slash command', async () => {
+    await open();
+    await type('!sr https://open.spotify.com/track/a?si=b&utm_source=copy-link');
+    await send();
+    await type('/announce https://youtu.be/a?si=b&t=4');
+    await send();
+
+    expect(writes().map((call) => (call.body as { message: string }).message)).toEqual([
+      '!sr https://open.spotify.com/track/a',
+      'https://youtu.be/a?t=4',
+    ]);
   });
 
   it('brings back sent messages with Up at the start of the box and the draft with Down at its end', async () => {
@@ -3134,6 +3150,106 @@ describe('ChatView emote picker', () => {
 
     afterEach(() => {
       window.matchMedia = realMatchMedia;
+    });
+
+    // Stoney 2026-12-23: "I held the message and I should not be almost ban someone by accident. This should be a
+    // context menu on mobile or on top, never direct under my finger."
+    describe('the menu of a message', () => {
+      const menuItem = (name: string): HTMLElement =>
+        document.body.querySelector<HTMLElement>(`[role="menu"] [data-line-action="${name}"]`)!;
+      const menuItems = (): string[] =>
+        [...document.body.querySelectorAll<HTMLElement>('[role="menu"] [data-line-action]')].map((item) =>
+          `${item.dataset.lineAction}: ${item.textContent.trim()}`);
+
+      async function press(id: string): Promise<void> {
+        rowOf(id).click();
+        await settle();
+      }
+
+      it('opens on a press, with words, Reply first and Ban after a separator; nothing opens in the row', async () => {
+        await open();
+        await press('m2');
+
+        expect(rowOf('m2').querySelector('[data-tray]')).toBeNull();
+
+        expect(menuItems()).toEqual([
+          `reply: ${en.dashboard.chat.reply.tip}`,
+          `copy: ${en.dashboard.chat.line.copy}`,
+          `timeout: ${en.dashboard.chat.timeout.tip}`,
+          `delete: ${en.dashboard.chat.delete.label}`,
+          `ban: ${en.dashboard.chat.ban.tip}`,
+          `profile: ${en.dashboard.chat.line.profileTip}`,
+        ]);
+
+        expect(writes()).toEqual([]);
+      });
+
+      it('opens when a finger holds the message, and the end of the hold presses nothing', async () => {
+        await open();
+
+        const target = rowOf('m2');
+
+        target.dispatchEvent(new PointerEvent('pointerdown', { bubbles: true, pointerType: 'touch' }));
+        target.dispatchEvent(new MouseEvent('contextmenu', { bubbles: true, cancelable: true }));
+        await settle();
+        expect(menuItems()).toHaveLength(6);
+
+        target.click();
+        await settle();
+        expect(menuItems()).toHaveLength(6);
+        expect(writes()).toEqual([]);
+      });
+
+      it('starts the reply from the menu and puts the cursor in the box', async () => {
+        await open();
+        await press('m2');
+        menuItem('reply').click();
+        await settle();
+
+        expect(document.body.querySelector('[data-reply-banner]')).not.toBeNull();
+        expect(menuItems()).toEqual([]);
+        expect(input().contains(document.activeElement)).toBe(true);
+      });
+
+      // Stoney 2026-12-22: "when i highlight a part of a chat message i don't want it to open any menus or dialogs".
+      it('stays closed when the press ends a text selection', async () => {
+        await open();
+
+        const marked = vi.spyOn(window, 'getSelection').mockReturnValue({ toString: () => 'word' } as Selection);
+
+        await press('m2');
+        expect(menuItems()).toEqual([]);
+
+        marked.mockRestore();
+        await press('m2');
+        expect(menuItems()).toHaveLength(6);
+      });
+
+      it('copies the words of the message', async () => {
+        const writeText = vi.fn<(text: string) => Promise<void>>(async () => undefined);
+
+        Object.defineProperty(navigator, 'clipboard', { value: { writeText }, configurable: true });
+        await open();
+        await press('m2');
+        menuItem('copy').click();
+        await settle();
+
+        const said = history.find((line) => line.id === 'm2')!.message;
+
+        expect(said).not.toBe('');
+        expect(writeText).toHaveBeenCalledExactlyOnceWith(said);
+        expect(menuItems()).toEqual([]);
+      });
+
+      it('asks before it bans', async () => {
+        await open();
+        await press('m2');
+        menuItem('ban').click();
+        await settle();
+
+        expect(document.body.querySelector('[role="dialog"], [role="alertdialog"]')).not.toBeNull();
+        expect(writes()).toEqual([]);
+      });
     });
 
     // Stoney 2026-10-21, mobile: the frame no longer clips the page below md, so the feed grew to its whole height

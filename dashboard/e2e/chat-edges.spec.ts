@@ -11,11 +11,12 @@
 
 // Nothing in the chat page is cut, covered or misaligned: each test measures the rectangles of one edge, on the
 // crowded sample chat, in Dutch (the longer words).
-import { expect, type Locator, type Page, test } from '@playwright/test';
+import { expect, type Page, test } from '@playwright/test';
 
 const PAGE_URL = '/e2e/fixtures/chat-composer.html';
 const WIDTHS = [360, 390, 768, 1280] as const;
 const NARROW = [360, 390] as const;
+const WIDE = [768, 1280] as const;
 const VIEWER = '?crowd&chat=viewer&path=/me/crumb_tv/chat';
 
 async function open(page: Page, width: number, query = '?crowd'): Promise<void> {
@@ -29,18 +30,6 @@ async function open(page: Page, width: number, query = '?crowd'): Promise<void> 
   await page.locator('[data-line-id]').first().waitFor();
   await page.locator('[data-composer]').waitFor();
   await page.evaluate(() => document.fonts.ready);
-}
-
-// A feed with no free strip for the tray opens it in the row, on a click; elsewhere pointing at the line shows it.
-async function openTray(page: Page, width: number, line: Locator): Promise<void> {
-  await line.scrollIntoViewIfNeeded();
-  await line.hover();
-
-  if (width < 768) {
-    await line.locator('p').last().click({ position: { x: width / 2, y: 12 } });
-  }
-
-  await expect(line.locator('[data-tray]')).toBeVisible();
 }
 
 // The words another part covers: every text rectangle of the feed that `selector` lies over.
@@ -96,7 +85,7 @@ function iconSizes(selector: string): number[] {
   return [...new Set(sizes)];
 }
 
-for (const width of WIDTHS) {
+for (const width of WIDE) {
   test(`chat ${width}px with a mouse: no message tray covers a word`, async ({ page }) => {
     await open(page, width);
 
@@ -108,13 +97,21 @@ for (const width of WIDTHS) {
     expect(ids).toHaveLength(5);
 
     for (const id of ids.reverse()) {
-      await openTray(page, width, page.locator(`[data-line-id="${id}"]`));
+      const line = page.locator(`[data-line-id="${id}"]`);
 
-      // The rows below move once the list has measured the opened row.
+      await line.scrollIntoViewIfNeeded();
+      await line.hover();
+      await expect(line.locator('[data-tray]')).toBeVisible();
       await expect.poll(() => page.evaluate(coveredWords, '[data-tray]')).toEqual([]);
     }
-  });
 
+    expect(await page.locator('[data-tray]').last().evaluate((tray) =>
+      [...new Set([...tray.querySelectorAll('svg')].map((icon) =>
+        icon.getBoundingClientRect().width))])).toEqual([20]);
+  });
+}
+
+for (const width of WIDTHS) {
   test(`chat ${width}px: the suggestion list covers no chat line`, async ({ page }) => {
     await open(page, width);
     await page.locator('[data-composer]').pressSequentially('/ti');
@@ -189,18 +186,10 @@ for (const width of WIDTHS) {
     expect(cut).toBe(0);
   });
 
-  test(`chat ${width}px: tray, emote and inbox icons have the toolbar size`, async ({ page }) => {
+  test(`chat ${width}px: emote and inbox icons have the toolbar size`, async ({ page }) => {
     await open(page, width);
 
     expect(await page.evaluate(iconSizes, '[data-emote-picker] svg, [data-error-inbox] svg')).toEqual([20]);
-
-    const line = page.locator('[data-line-id]:has([data-tray])').last();
-
-    await openTray(page, width, line);
-
-    expect(await line.locator('[data-tray]').evaluate((tray) =>
-      [...new Set([...tray.querySelectorAll('svg')].map((icon) =>
-        icon.getBoundingClientRect().width))])).toEqual([20]);
   });
 
   test(`chat ${width}px: a command keeps a space after its name`, async ({ page }) => {
@@ -341,23 +330,23 @@ test.describe('on a touch phone', () => {
         feed.scrollHeight - feed.clientHeight - feed.scrollTop)).toBeLessThan(8);
     });
 
-    test(`chat ${width}px: the open tray fills its row`, async ({ page }) => {
+    // The lengths open from the menu, so they may not come up under the finger that pressed "time out" either.
+    test(`chat ${width}px: the time-out lengths open inside the window and time nobody out`, async ({ page }) => {
       await open(page, width);
+      await page.locator('[data-line-id]:has([data-line-menu]) p').last().tap({ position: { x: width / 2, y: 12 } });
+      await page.locator('[data-line-action="timeout"]').tap();
 
-      const line = page.locator('[data-line-id]:has([data-tray])').last();
+      const lengths = page.locator('[data-slot="dropdown-menu-sub-content"]');
 
-      await line.locator('p').last().tap({ position: { x: width / 2, y: 12 } });
-      await expect(line.locator('[data-tray]')).toBeVisible();
+      await expect(lengths).toBeVisible();
 
-      const strip = await line.locator('[data-tray]').evaluate((tray) => {
-        const room = tray.parentElement!.getBoundingClientRect();
+      await expect.poll(() => lengths.evaluate((menu) => {
+        const box = menu.getBoundingClientRect();
+        const wide = box.left >= 0 && box.right <= innerWidth;
+        const high = box.top >= 0 && box.bottom <= innerHeight;
 
-        return tray.getBoundingClientRect().left - room.left;
-      });
-
-      expect(strip).toBeLessThan(1);
-
-      expect(await page.evaluate(coveredWords, '[data-tray]')).toEqual([]);
+        return wide && high;
+      })).toBe(true);
     });
 
     test(`chat ${width}px: the bottom bar cuts no label`, async ({ page }) => {

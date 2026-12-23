@@ -13,7 +13,7 @@
 // The channel is named by its login in the address and found by its Twitch id in `?id=`. It reads the live
 // lines the hub pushes on the viewer's own token and sends on that token. There is no history and no
 // moderation here. Send is the one primary action; a missing Twitch permission shows the grant prompt.
-import { computed, ref, useTemplateRef } from 'vue';
+import { computed, nextTick, ref, useTemplateRef } from 'vue';
 import { useRoute } from 'vue-router';
 
 import { useCurrentUser } from '@/api/auth';
@@ -26,11 +26,13 @@ import TwitchRegrantDialog from '@/components/layout/TwitchRegrantDialog.vue';
 import VirtualList from '@/components/layout/VirtualList.vue';
 import { Button } from '@/components/ui/button';
 import { Input } from '@/components/ui/input';
+import { useBackLayer } from '@/composables/useBackCloses';
 import { readScope, useExternalChat } from '@/realtime/useExternalChat';
 
 import { useChatDisplay } from './chatDisplay';
 import ChatLine from './components/ChatLine.vue';
-import { useTrayInRow } from './trayPlace';
+import ReplyBanner from './components/ReplyBanner.vue';
+import { useMenuOnPress } from './menuOnPress';
 
 const route = useRoute();
 const login = computed(() =>
@@ -40,7 +42,8 @@ const twitchId = String(route.query.id ?? '');
 const chat = useExternalChat(twitchId);
 const display = useChatDisplay();
 const feedRoom = useTemplateRef<HTMLElement>('feedRoom');
-const trayInRow = useTrayInRow(feedRoom, display);
+const menuOnPress = useMenuOnPress(feedRoom, display);
+const lineMenuOpen = ref(false);
 const currentUser = useCurrentUser();
 const me = computed<string | null>(() => currentUser.data.value?.username ?? null);
 
@@ -54,14 +57,29 @@ async function submit(): Promise<void> {
 
   sending.value = true;
 
-  const sent = await chat.send(text.value.trim());
+  const sent = await chat.send(text.value.trim(), replyTo.value?.id ?? null);
 
   sending.value = false;
 
   if (sent) {
     text.value = '';
+    replyTo.value = null;
   }
 }
+
+const replyTo = ref<ChatLineData | null>(null);
+const box = useTemplateRef<HTMLFormElement>('box');
+
+async function startReply(line: ChatLineData): Promise<void> {
+  replyTo.value = line;
+  await nextTick();
+  box.value?.querySelector('input')?.focus();
+}
+
+// On a phone the back button ends the reply first, like the composer of the main chat.
+useBackLayer(computed(() => replyTo.value !== null), () => {
+  replyTo.value = null;
+});
 
 // Reading needs user:read:chat, which a sign-in grants: one click re-consents as a moderator and returns here.
 // Nothing is signed out. Sending (user:write:chat) uses the device re-grant below.
@@ -102,6 +120,7 @@ const sendScopes = computed(() =>
       <div ref="feedRoom" class="flex h-full min-h-80 flex-col">
         <VirtualList
           stick
+          :hold="lineMenuOpen"
           :items="chat.lines.value"
           :item-key="(line: ChatLineData) => line.id"
           :estimate-size="40"
@@ -110,13 +129,16 @@ const sendScopes = computed(() =>
           <template #default="{ item, index }">
             <ChatLine
               :line="item"
-              :channel-id="twitchId"
+              :channel-id="null"
               :display="display"
               :index="index"
               :me="me"
               :channel-login="login"
-              :tray-in-row="trayInRow"
+              :menu-on-press="menuOnPress"
               viewer
+              external
+              @menu="lineMenuOpen = $event"
+              @reply="startReply"
             />
           </template>
         </VirtualList>
@@ -139,7 +161,8 @@ const sendScopes = computed(() =>
           :scopes="sendScopes"
           @approved="chat.missingScope.value = null"
         />
-        <form class="flex items-center gap-2" @submit.prevent="submit">
+        <ReplyBanner v-if="replyTo" class="mb-2" :line="replyTo" @cancel="replyTo = null" />
+        <form ref="box" class="flex items-center gap-2" @submit.prevent="submit">
           <Input
             v-model="text"
             data-external-chat-input

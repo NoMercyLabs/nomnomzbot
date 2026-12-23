@@ -353,7 +353,8 @@
         "timedOut": "Time-out · {length}",
         "banned": "Verbannen",
         "profile": "Open profiel van {name}",
-        "profileTip": "Open profiel"
+        "profileTip": "Open profiel",
+        "copy": "Bericht kopiëren"
       },
       "event": {
         "settings": {

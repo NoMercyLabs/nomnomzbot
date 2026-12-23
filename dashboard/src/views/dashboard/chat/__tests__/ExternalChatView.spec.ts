@@ -198,6 +198,27 @@ describe('ExternalChatView', () => {
     expect(wrapper.text()).not.toContain('wrong room');
   });
 
+  it('answers the message whose Reply is pressed, once', async () => {
+    const wrapper = await open();
+
+    push(payload('m1', 'who plays tonight?'));
+    await flushPromises();
+    await wrapper.find('[data-line-action="reply"]').trigger('click');
+    await flushPromises();
+
+    const box = wrapper.find('input[data-external-chat-input]');
+
+    expect(wrapper.find('[data-reply-banner]').text()).toContain('who plays tonight?');
+    expect(document.activeElement).toBe(box.element);
+
+    await box.setValue('we do');
+    await wrapper.find('form').trigger('submit');
+    await flushPromises();
+
+    expect(hub.sendTwitchChat).toHaveBeenCalledExactlyOnceWith(broadcasterId, 'we do', 'm1');
+    expect(wrapper.find('[data-reply-banner]').exists()).toBe(false);
+  });
+
   it('sends through the hub with the channel id and clears the box', async () => {
     const wrapper = await open();
     const box = wrapper.find('input[data-external-chat-input]');

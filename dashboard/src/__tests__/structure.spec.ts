@@ -1164,7 +1164,6 @@ describe('back links', () => {
 // shared layout components. The page files below still carry the small form; their owners sweep them off.
 const smallIconButton = /['"]icon-(sm|xs)['"]/;
 const smallIconButtonAllowlist = [
-  'views/dashboard/chat/components/ChatComposer.vue',
   'views/dashboard/chat/components/ChatLine.vue',
   'views/dashboard/commands/components/RandomReplyList.vue',
   'views/dashboard/discord/DiscordView.vue',
@@ -1413,8 +1412,9 @@ const handDeleteButtonAllowlist = [
   'views/dashboard/settings/federation/components/FederationPeerRow.vue',
   // Takes a person off the team beside their role select; the owner row cannot be removed.
   'views/dashboard/settings/permissions/components/TeamRolesPanel.vue',
-  // A chat line moderation action: delete the message in chat.
+  // A chat line moderation action: delete the message in chat, beside the line and in its menu.
   'views/dashboard/chat/components/ChatLine.vue',
+  'views/dashboard/chat/components/ChatLineMenu.vue',
   // Removes one string inside the overlay editor: an editor-internal list item.
   'views/dashboard/overlays/components/StringListEditor.vue',
   // Removes a step from the pipeline being edited.

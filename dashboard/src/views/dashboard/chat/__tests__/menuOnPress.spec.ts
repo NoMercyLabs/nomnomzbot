@@ -13,47 +13,47 @@ import { beforeEach, describe, expect, it, vi } from 'vitest';
 import { computed, ref } from 'vue';
 
 import { type ChatDisplay, chatDisplayDefaults } from '../chatDisplay';
-import { useTrayInRow } from '../trayPlace';
+import { useMenuOnPress } from '../menuOnPress';
 
-const phone = ref(false);
+const touch = ref(false);
 const roomy = ref(true);
 
 vi.mock('@/composables/useLayout', () => ({
-  usePhone: () => phone,
+  useTouchScreen: () => touch,
   useFits: () => ({ fits: roomy }),
 }));
 
-function trayInRow(spacing: ChatDisplay['spacing']) {
+function menuOnPress(spacing: ChatDisplay['spacing']) {
   const display = computed(() => ({ ...chatDisplayDefaults, spacing }));
 
-  return useTrayInRow(ref(null), display);
+  return useMenuOnPress(ref(null), display);
 }
 
-describe('where the buttons of a chat line open', () => {
+describe('when a press on a chat line opens its menu', () => {
   beforeEach(() => {
-    phone.value = false;
+    touch.value = false;
     roomy.value = true;
   });
 
-  it('is the free strip beside the text in a wide feed', () => {
-    expect(trayInRow('normal').value).toBe(false);
+  it('does not in a wide feed, where the buttons sit beside the text', () => {
+    expect(menuOnPress('normal').value).toBe(false);
   });
 
-  it('moves into the row when the feed gets too narrow for the strip', () => {
-    const inRow = trayInRow('normal');
+  it('does when the feed gets too narrow for the buttons', () => {
+    const opensMenu = menuOnPress('normal');
 
     roomy.value = false;
 
-    expect(inRow.value).toBe(true);
+    expect(opensMenu.value).toBe(true);
   });
 
-  it('is the row on a phone, however wide the feed', () => {
-    phone.value = true;
+  it('does on a touch screen, however wide the feed', () => {
+    touch.value = true;
 
-    expect(trayInRow('normal').value).toBe(true);
+    expect(menuOnPress('normal').value).toBe(true);
   });
 
-  it('is the row with tight spacing, whose rows are lower than the buttons', () => {
-    expect(trayInRow('tight').value).toBe(true);
+  it('does with tight spacing, whose rows are lower than the buttons', () => {
+    expect(menuOnPress('tight').value).toBe(true);
   });
 });
