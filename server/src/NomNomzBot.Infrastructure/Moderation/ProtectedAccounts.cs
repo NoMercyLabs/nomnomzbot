@@ -11,6 +11,7 @@
 
 using Microsoft.EntityFrameworkCore;
 using NomNomzBot.Application.Abstractions.Persistence;
+using NomNomzBot.Application.Common.Models;
 
 namespace NomNomzBot.Infrastructure.Moderation;
 
@@ -29,6 +30,35 @@ public enum ProtectedAccount
 /// </summary>
 public static class ProtectedAccounts
 {
+    public const string BroadcasterRefusalCode = "CANNOT_MODERATE_BROADCASTER";
+    public const string BotRefusalCode = "CANNOT_MODERATE_BOT";
+
+    public static bool IsRefusal(string? errorCode) =>
+        errorCode is BroadcasterRefusalCode or BotRefusalCode;
+
+    /// <summary>Success for a normal account; a failure that says why for the streamer or the bot.</summary>
+    /// <param name="done">What would have happened to the account: "banned" or "timed out".</param>
+    public static async Task<Result> EnsureNotProtectedAsync(
+        IApplicationDbContext db,
+        Guid tenantId,
+        string provider,
+        string userId,
+        string done,
+        CancellationToken cancellationToken
+    ) =>
+        await ClassifyAsync(db, tenantId, provider, userId, cancellationToken) switch
+        {
+            ProtectedAccount.Streamer => Result.Failure(
+                $"The broadcaster can't be {done}. The channel owner's own accounts are protected from moderation.",
+                BroadcasterRefusalCode
+            ),
+            ProtectedAccount.Bot => Result.Failure(
+                $"The bot can't be {done}. It is protected from moderation.",
+                BotRefusalCode
+            ),
+            _ => Result.Success(),
+        };
+
     public static async Task<ProtectedAccount> ClassifyAsync(
         IApplicationDbContext db,
         Guid tenantId,

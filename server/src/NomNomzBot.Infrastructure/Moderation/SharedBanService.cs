@@ -221,12 +221,15 @@ public sealed class SharedBanService(
 
         // Ban on the partner's OWN tenant token (broadcaster = moderator = the channel) — system-
         // initiated, no operator involved.
-        Result<TwitchBanResult> banned = await twitchModeration.BanUserAsync(
+        Result<TwitchBanResult> banned = await twitchModeration.BanUnlessProtectedAsync(
+            db,
             partnerBroadcasterId,
             inbound.TargetTwitchUserId,
             inbound.Reason ?? $"Shared-chat ban from a trusted partner channel.",
             ct
         );
+        if (ProtectedAccounts.IsRefusal(banned.ErrorCode))
+            return banned.WithValue<SharedBanApplicationResult>(null!);
         if (banned.IsFailure)
             return await TwitchRefusedAsync(
                 partnerBroadcasterId,
@@ -270,12 +273,15 @@ public sealed class SharedBanService(
         // No Twitch-session and no local trust-list gate: the federation trust plane (verified peer + signed
         // envelope + the channel's federation opt-in) already authorized this upstream (federation-oidc.md §6).
         // Ban on the channel's OWN tenant token — system-initiated, no operator involved.
-        Result<TwitchBanResult> banned = await twitchModeration.BanUserAsync(
+        Result<TwitchBanResult> banned = await twitchModeration.BanUnlessProtectedAsync(
+            db,
             targetBroadcasterId,
             inbound.TargetTwitchUserId,
             inbound.Reason ?? "Federated ban from a trusted NomNomzBot instance.",
             ct
         );
+        if (ProtectedAccounts.IsRefusal(banned.ErrorCode))
+            return banned.WithValue<SharedBanApplicationResult>(null!);
         if (banned.IsFailure)
             return await TwitchRefusedAsync(
                 targetBroadcasterId,
