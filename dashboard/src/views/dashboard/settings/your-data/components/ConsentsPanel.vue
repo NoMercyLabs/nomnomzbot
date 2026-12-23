@@ -39,6 +39,15 @@ function label(record: ConsentRecord): string {
     : record.consentType.replaceAll('_', ' ');
 }
 
+function basis(record: ConsentRecord): string {
+  const path = `dashboard.settings.yourData.consents.basisName.${record.lawfulBasis}`;
+  const name = te(path)
+    ? t(path)
+    : record.lawfulBasis.replaceAll('_', ' ');
+
+  return t('dashboard.settings.yourData.consents.basis', { basis: name });
+}
+
 async function flip(record: ConsentRecord): Promise<void> {
   failure.value = undefined;
 
@@ -66,7 +75,7 @@ async function flip(record: ConsentRecord): Promise<void> {
         :key="record.id"
         :data-consent="record.consentType"
         :title="label(record)"
-        :description="$t('dashboard.settings.yourData.consents.basis', { basis: record.lawfulBasis })"
+        :description="basis(record)"
         :model-value="record.status === 'granted'"
         :disabled="change.isPending.value"
         @update:model-value="flip(record)"

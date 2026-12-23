@@ -37,6 +37,18 @@ type Answer = {
 const calls: Call[] = [];
 let consents: Body[] = [];
 let requests: Body[] = [];
+let optOutState = { thisChannel: false, everyChannel: false };
+
+// The fake bot keeps the choice, so a page that reads it again shows what was stored.
+function setOptOut(path: string, params: Body | undefined, stopped: boolean): void {
+  if (!path.endsWith('/gdpr/opt-out')) return;
+
+  const { everyChannel } = (params as { query: { everyChannel: boolean } }).query;
+
+  optOutState = everyChannel
+    ? { ...optOutState, everyChannel: stopped }
+    : { ...optOutState, thisChannel: stopped };
+}
 
 const ok = (data: unknown): Answer => ({ data: { data }, response: { status: 200, ok: true } });
 
@@ -105,6 +117,9 @@ vi.mock('@/api/client', () => ({
       if (path.endsWith('/gdpr/consents'))
         return ok(consents);
 
+      if (path.endsWith('/gdpr/opt-out'))
+        return ok({ ...optOutState });
+
       return { data: { data: requests, hasMore: false }, response: { status: 200, ok: true } };
     },
     POST: async (path: string, options: { body?: Body; params?: Body }): Promise<Answer> => {
@@ -115,6 +130,8 @@ vi.mock('@/api/client', () => ({
         params: options.params,
       });
 
+      setOptOut(path, options.params, true);
+
       return ok(request('new', { status: 'pending' }));
     },
     DELETE: async (path: string, options: { params?: Body }): Promise<Answer> => {
@@ -123,6 +140,8 @@ vi.mock('@/api/client', () => ({
         path,
         params: options.params,
       });
+
+      setOptOut(path, options.params, false);
 
       return ok({});
     },
@@ -152,6 +171,7 @@ beforeEach(() => {
   downloads.length = 0;
 
   consents = [consent('age_18_gambling', 'granted')];
+  optOutState = { thisChannel: false, everyChannel: false };
 
   requests = [request('r-done'), request('r-bad', {
     requestType: 'erasure',
@@ -230,6 +250,13 @@ describe('Your data consents', () => {
     expect(callTo('POST', '/gdpr/consents')).toBeUndefined();
   });
 
+  it('names the legal basis in words, not as its code', async () => {
+    consents = [consent('age_18_gambling', 'granted', { lawfulBasis: 'legitimate_interest' })];
+    await open();
+
+    expect(consentRow('age_18_gambling').textContent).toContain('Legal basis: legitimate interest');
+  });
+
   it('grants a withdrawn consent again with its own legal basis and version', async () => {
     consents = [consent('age_18_gambling', 'withdrawn')];
     await open();
@@ -282,35 +309,67 @@ describe('Your data erasure', () => {
     expect(order.indexOf('GET/preview')).toBeLessThan(order.indexOf('POST/erasure'));
     expect(q('[data-notice]').textContent).toContain(en.dashboard.settings.yourData.erase.requested);
   });
+});
 
-  it('opts out of this channel unless the person picks every channel, and only after the confirm', async () => {
+describe('Your data use', () => {
+  const change = (reach: string): string | undefined =>
+    q<HTMLElement>(`[data-reach-row="${reach}"]`).querySelector<HTMLElement>('[data-change]')?.dataset.change;
+  const press = (reach: string): Promise<void> =>
+    click(q(`[data-reach-row="${reach}"] [data-change]`));
+  const words = en.dashboard.settings.yourData.optOut;
+
+  it.each([
+    [false, false, 'stop', 'stop', words.channel.allowed, words.every.allowed],
+    [true, false, 'allow', 'stop', words.channel.stopped, words.every.allowed],
+    [false, true, undefined, 'allow', words.channel.stoppedByEvery, words.every.stopped],
+    [true, true, undefined, 'allow', words.channel.stoppedBoth, words.every.stopped],
+  ])('with channel %s and every %s offers only the action that applies', async (
+    thisChannel,
+    everyChannel,
+    channelAction,
+    everyAction,
+    channelText,
+    everyText,
+  ) => {
+    optOutState = { thisChannel, everyChannel };
     await open();
-    await click(q('[data-opt-out]'));
+
+    expect(change('channel')).toBe(channelAction);
+    expect(change('every')).toBe(everyAction);
+    expect(q('[data-reach-row="channel"]').textContent).toContain(channelText);
+    expect(q('[data-reach-row="every"]').textContent).toContain(everyText);
+  });
+
+  it('stops use in this channel only after the confirm, then shows the new state', async () => {
+    await open();
+    await press('channel');
 
     expect(callTo('POST', '/gdpr/opt-out')).toBeUndefined();
-    expect(q('[data-reach="channel"]').getAttribute('aria-checked')).toBe('true');
 
-    await click(q('[data-confirm-action]'));
+    await click(q('[data-form-action]'));
 
     expect(callTo('POST', '/gdpr/opt-out')?.params).toMatchObject({ query: { everyChannel: false } });
+    expect(change('channel')).toBe('allow');
   });
 
-  it('sends the every-channel choice for an opt-out', async () => {
+  it('stops use in every channel from the every-channel row', async () => {
     await open();
-    await click(q('[data-opt-out]'));
-    await click(q('[data-reach="every"]'));
-    await click(q('[data-confirm-action]'));
+    await press('every');
+    await click(q('[data-form-action]'));
 
     expect(callTo('POST', '/gdpr/opt-out')?.params).toMatchObject({ query: { everyChannel: true } });
+    expect(change('every')).toBe('allow');
   });
 
-  it('opts back in with the chosen reach', async () => {
+  it('allows use again in the reach of the row, then shows the new state', async () => {
+    optOutState = { thisChannel: false, everyChannel: true };
     await open();
-    await click(q('[data-opt-back-in]'));
-    await click(q('[data-reach="every"]'));
+    await press('every');
     await click(q('[data-form-action]'));
 
     expect(callTo('DELETE', '/gdpr/opt-out')?.params).toMatchObject({ query: { everyChannel: true } });
+    expect(change('every')).toBe('stop');
+    expect(change('channel')).toBe('stop');
   });
 });
 

@@ -57,7 +57,6 @@ function requestMeta(request: DataRequest): string {
 <template>
   <PanelCard
     data-panel="requests"
-    tier="quiet"
     :title="$t('dashboard.settings.yourData.requests.title')"
     :description="$t('dashboard.settings.yourData.requests.description')"
     :state="state"

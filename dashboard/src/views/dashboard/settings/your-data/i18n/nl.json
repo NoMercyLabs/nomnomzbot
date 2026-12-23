@@ -14,20 +14,25 @@
           "empty": "Je hebt nog geen toestemming gegeven.",
           "loadFailed": "Je toestemmingen konden niet worden geladen.",
           "basis": "Rechtsgrond: {basis}",
+          "basisName": {
+            "consent": "je toestemming",
+            "contract": "een overeenkomst",
+            "legitimate_interest": "gerechtvaardigd belang"
+          },
           "type": {
             "age_18_gambling": "Ik ben 18 of ouder (gokfuncties)"
           }
         },
         "requests": {
           "title": "Je verzoeken",
-          "description": "Elke export, verwijdering en afmelding die je vroeg, nieuwste eerst.",
+          "description": "Elke export, verwijdering en gebruiksstop die je vroeg, nieuwste eerst.",
           "empty": "Je hebt nog geen verzoek gedaan.",
           "loadFailed": "Je verzoeken konden niet worden geladen.",
           "meta": "{date} · {scope}",
           "type": {
             "erasure": "Mijn gegevens wissen",
             "export": "Mijn gegevens downloaden",
-            "opt_out": "Afmelden voor verwerking",
+            "opt_out": "Gegevensgebruik stoppen",
             "consent_change": "Toestemming gewijzigd"
           },
           "scope": {
@@ -43,28 +48,33 @@
           }
         },
         "optOut": {
-          "title": "Afmelden voor extra verwerking",
-          "description": "Stopt het gebruik van je gegevens voor marketing, ranglijsten en statistieken. Je gegevens blijven bewaard.",
-          "action": "Afmelden",
-          "confirmTitle": "Afmelden voor extra verwerking?",
-          "confirmDescription": "De bot stopt met het gebruik van je gegevens voor marketing, ranglijsten en statistieken. Er wordt niets gewist.",
-          "confirmAction": "Afmelden",
-          "requested": "Je afmelding is opgeslagen.",
-          "reach": {
-            "label": "Waar dit geldt",
-            "channel": "Dit kanaal",
-            "channelHelp": "Alleen het kanaal dat je nu bekijkt.",
-            "every": "Elk kanaal",
-            "everyHelp": "Alle kanalen, ook die je later bezoekt."
+          "title": "Gebruik van je gegevens",
+          "description": "De bot mag je gegevens gebruiken voor ranglijsten en statistieken. Je kunt dat stoppen en weer toestaan. Je gegevens blijven bewaard.",
+          "loadFailed": "Je keuze kon niet worden geladen.",
+          "stop": "Stop gebruik",
+          "allow": "Weer toestaan",
+          "stopDescription": "De bot stopt met het gebruik van je gegevens voor ranglijsten en statistieken. Er wordt niets gewist.",
+          "allowDescription": "De bot mag je gegevens weer gebruiken voor ranglijsten en statistieken. Een ranglijst die je zelf verliet, blijf je uit.",
+          "channel": {
+            "title": "Dit kanaal",
+            "allowed": "Gebruik is toegestaan in het kanaal dat je bekijkt.",
+            "stopped": "Gebruik is gestopt in het kanaal dat je bekijkt.",
+            "stoppedByEvery": "Gebruik is hier gestopt, omdat je het in elk kanaal hebt gestopt.",
+            "stoppedBoth": "Gebruik is hier gestopt. Dat blijft zo als je daarna elk kanaal weer toestaat.",
+            "stopLabel": "Stop gebruik in dit kanaal",
+            "allowLabel": "Gebruik in dit kanaal weer toestaan",
+            "stopTitle": "Stoppen in dit kanaal?",
+            "allowTitle": "Hier weer toestaan?"
+          },
+          "every": {
+            "title": "Elk kanaal",
+            "allowed": "Er is geen stop voor elk kanaal ingesteld.",
+            "stopped": "Gebruik is gestopt in elk kanaal, ook in kanalen die je later bezoekt.",
+            "stopLabel": "Stop gebruik in elk kanaal",
+            "allowLabel": "Gebruik in elk kanaal weer toestaan",
+            "stopTitle": "Stoppen in elk kanaal?",
+            "allowTitle": "Overal weer toestaan?"
           }
-        },
-        "optBackIn": {
-          "title": "Weer aanmelden",
-          "description": "Maakt een afmelding ongedaan. Een ranglijst die je zelf verliet, blijf je uit.",
-          "action": "Weer aanmelden",
-          "confirmTitle": "Weer aanmelden?",
-          "confirmDescription": "De bot mag je gegevens weer gebruiken voor ranglijsten en statistieken.",
-          "done": "Je bent weer aangemeld."
         },
         "erase": {
           "title": "Wis je gegevens",

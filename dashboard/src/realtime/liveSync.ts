@@ -36,7 +36,7 @@ import { ttsHistoryKey } from '@/api/tts';
 import { vtsConnectionKey, vtsInventoryKey } from '@/api/vts';
 import { outboundWebhooksKey } from '@/api/webhooks';
 import { widgetsKey } from '@/api/widgets';
-import { consentsKey, dataRequestsKey } from '@/api/yourData';
+import { consentsKey, dataRequestsKey, optOutStateKey } from '@/api/yourData';
 import { merge } from '@/lib/array';
 
 import { adBreakBegan } from './adBreak';
@@ -122,7 +122,7 @@ const channelEventKeys = [
   { prefix: 'music.nowPlaying', keys: musicKeys },
   { prefix: 'CustomDataSourceChanged', keys: [eventFeedsKey] },
   { prefix: 'webhook_', keys: [outboundWebhooksKey] },
-  { prefix: 'DataRightsChanged', keys: [dataRequestsKey, consentsKey] },
+  { prefix: 'DataRightsChanged', keys: [dataRequestsKey, consentsKey, optOutStateKey] },
   { prefix: 'FederationOptInChanged', keys: [federationOptInsKey] },
   // TtsSpokenBroadcastHandler.cs: a line was spoken and recorded. The history reads it again for the requester's
   // name and color, which the push does not carry.

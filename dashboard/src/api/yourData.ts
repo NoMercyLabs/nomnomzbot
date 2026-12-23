@@ -17,10 +17,13 @@ import {
   type UseQueryReturnType,
 } from '@tanstack/vue-query';
 
+import { computed } from 'vue';
+
 import type { KeyParts } from '@/lib/array';
 
+import { activeChannelId } from './activeChannel';
 import { failed, refusal } from './channelQuery';
-import { client } from './client';
+import { client, type OptOutState } from './client';
 import type { components } from './schema';
 
 // The streamer's own data rights (GDPR): the caller's export, erasure, opt-out and consents. Every call acts on the
@@ -37,6 +40,29 @@ const maxPages = 10;
 // Person-wide, not per channel: the builders take no channel (they still fit the live-sync key builder).
 export const dataRequestsKey = (): KeyParts => ['gdpr', 'requests'];
 export const consentsKey = (): KeyParts => ['gdpr', 'consents'];
+
+// The opt-out state answers for the channel on screen, so it is cached per channel.
+export const optOutStateKey = (channelId: string | null): KeyParts => ['gdpr', 'opt-out', channelId];
+
+async function readOptOutState(): Promise<OptOutState> {
+  const { data, error, response } = await client.GET('/api/v{version}/gdpr/opt-out', {
+    params: { path: { version } },
+  });
+
+  const state = data?.data;
+
+  if (error !== undefined || state === undefined)
+    throw failed('opt-out state', response.status, error);
+
+  return state;
+}
+
+export function useOptOutState(): UseQueryReturnType<OptOutState, Error> {
+  return useQuery(computed(() => ({
+    queryKey: optOutStateKey(activeChannelId.value),
+    queryFn: readOptOutState,
+  })));
+}
 
 async function readRequests(): Promise<DataRequest[]> {
   const rows: DataRequest[] = [];
@@ -146,6 +172,14 @@ const reachParams = (reach: OptOutReach) => ({
   query: { everyChannel: reach === 'every' },
 });
 
+// An every-channel change shows in every channel's state, so all of them are read again.
+async function refreshOptOut(queries: ReturnType<typeof useQueryClient>): Promise<void> {
+  await Promise.all([
+    queries.invalidateQueries({ queryKey: ['gdpr', 'opt-out'] }),
+    queries.invalidateQueries({ queryKey: dataRequestsKey() }),
+  ]);
+}
+
 // Stops marketing, leaderboards and analytics use of the data. The data stays.
 export function useRequestOptOut(): UseMutationReturnType<
   DataRequest,
@@ -169,7 +203,7 @@ export function useRequestOptOut(): UseMutationReturnType<
       return request;
     },
     onSuccess: async (): Promise<void> => {
-      await queries.invalidateQueries({ queryKey: dataRequestsKey() });
+      await refreshOptOut(queries);
     },
   });
 }
@@ -188,7 +222,7 @@ export function useRequestOptBackIn(): UseMutationReturnType<void, Error, OptOut
         throw refusal('opt back in', error, response.status);
     },
     onSuccess: async (): Promise<void> => {
-      await queries.invalidateQueries({ queryKey: dataRequestsKey() });
+      await refreshOptOut(queries);
     },
   });
 }

@@ -332,6 +332,7 @@ export const apiOperations = {
   'request erasure': 'settings',
   'opt out of processing': 'settings',
   'opt back in': 'settings',
+  'opt-out state': 'settings',
   'change consent': 'settings',
   'federation opt-ins': 'settings',
   'save federation opt-in': 'settings',

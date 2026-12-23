@@ -134,10 +134,13 @@ function focusFirstField(event: Event): void {
   event.preventDefault();
 
   void nextTick(() => {
-    body.value
-      ?.querySelector<HTMLElement>('input, select, textarea, [tabindex]:not([tabindex="-1"])')
-      // What stands above the first field (setup steps) stays in view.
-      ?.focus({ preventScroll: true });
+    // A dialog without fields puts the focus on its close button, so it never stays behind the overlay.
+    const target = body.value?.querySelector<HTMLElement>(
+      'input, select, textarea, [tabindex]:not([tabindex="-1"])',
+    ) ?? body.value?.closest('form')?.querySelector<HTMLElement>('[data-form-close]');
+
+    // What stands above the first field (setup steps) stays in view.
+    target?.focus({ preventScroll: true });
   });
 }
 </script>
@@ -164,8 +167,8 @@ function focusFirstField(event: Event): void {
           class="flex flex-none items-start justify-between gap-4 px-6 pt-6 pb-4"
         >
           <div class="grid gap-1.5">
-            <DialogTitle class="text-lg font-semibold">{{ title }}</DialogTitle>
-            <DialogDescription v-if="description" class="text-sm text-muted-foreground">
+            <DialogTitle class="text-lg font-semibold text-balance">{{ title }}</DialogTitle>
+            <DialogDescription v-if="description" class="text-sm text-balance text-muted-foreground">
               {{ description }}
             </DialogDescription>
           </div>

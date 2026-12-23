@@ -38,16 +38,17 @@ const consents = consentRows.map((row, index) => ({
   expiresAt: null,
 }));
 
+// Newest first, as the bot lists them.
 const requestRows = [
-  {
-    type: 'export',
-    scope: 'channel',
-    ageDays: 11,
-  },
   {
     type: 'opt_out',
     scope: 'instance',
     ageDays: 6,
+  },
+  {
+    type: 'export',
+    scope: 'channel',
+    ageDays: 11,
   },
 ] as const;
 
@@ -107,6 +108,7 @@ const dataExport = {
 
 export const yourDataReplies: FakeReply[] = [
   get('/api/v1/gdpr/export', one(dataExport)),
+  get('/api/v1/gdpr/opt-out', one({ thisChannel: false, everyChannel: false })),
   get('/api/v1/gdpr/requests', list(requests)),
   get('/api/v1/gdpr/consents', one(consents)),
   get('/api/v1/gdpr/erasure/preview', one(erasurePreview)),

@@ -9,40 +9,24 @@
   SPDX-License-Identifier: PolyForm-Noncommercial-1.0.0
 -->
 <script setup lang="ts">
-// The two ways to end the use of your data. Opt out stops marketing, leaderboards and analytics use and keeps the
-// data. Erase destroys it and cannot be undone: the bot counts what it would destroy first, and the dialog shows
-// those counts before it asks.
+// Erase your data. It destroys it and cannot be undone: the bot counts what it would destroy first, and the dialog
+// shows those counts before it asks.
 import { ref } from 'vue';
 import { useI18n } from 'vue-i18n';
 
-import {
-  fetchErasurePreview,
-  useRequestErasure,
-  useRequestOptBackIn,
-  useRequestOptOut,
-  type ErasurePreview,
-  type OptOutReach,
-} from '@/api/yourData';
+import { fetchErasurePreview, useRequestErasure, type ErasurePreview } from '@/api/yourData';
 import ActionRow from '@/components/layout/ActionRow.vue';
 import ConfirmDialog from '@/components/layout/ConfirmDialog.vue';
-import FormDialog from '@/components/layout/FormDialog.vue';
 import InlineNotice from '@/components/layout/InlineNotice.vue';
 import PanelCard from '@/components/layout/PanelCard.vue';
 import RowGroup from '@/components/layout/RowGroup.vue';
 import { Button } from '@/components/ui/button';
 import { errorText } from '@/lib/errors';
 
-import ReachChoice from './ReachChoice.vue';
-
 const { t, te } = useI18n();
 const erase = useRequestErasure();
-const optOut = useRequestOptOut();
-const optBackIn = useRequestOptBackIn();
 
 const eraseOpen = ref(false);
-const optOutOpen = ref(false);
-const optBackInOpen = ref(false);
-const reach = ref<OptOutReach>('channel');
 const consequences = ref<string[]>([]);
 const failure = ref<string | undefined>(undefined);
 const notice = ref<string | undefined>(undefined);
@@ -92,71 +76,15 @@ async function confirmErase(): Promise<void> {
 
   eraseOpen.value = false;
 }
-
-// The reach starts at this channel each time a dialog opens, so an earlier choice never carries over.
-function askOptOut(): void {
-  reach.value = 'channel';
-  optOutOpen.value = true;
-}
-
-function askOptBackIn(): void {
-  reach.value = 'channel';
-  optBackInOpen.value = true;
-}
-
-async function confirmOptOut(): Promise<void> {
-  failure.value = undefined;
-  notice.value = undefined;
-
-  try {
-    await optOut.mutateAsync(reach.value);
-    notice.value = t('dashboard.settings.yourData.optOut.requested');
-  } catch (error) {
-    failure.value = errorText(error, t);
-  }
-
-  optOutOpen.value = false;
-}
-
-async function confirmOptBackIn(): Promise<void> {
-  failure.value = undefined;
-  notice.value = undefined;
-
-  try {
-    await optBackIn.mutateAsync(reach.value);
-    notice.value = t('dashboard.settings.yourData.optBackIn.done');
-  } catch (error) {
-    failure.value = errorText(error, t);
-  }
-
-  optBackInOpen.value = false;
-}
 </script>
 
 <template>
   <PanelCard
     data-panel="erase"
-    tier="quiet"
     :title="$t('dashboard.settings.yourData.erase.title')"
     :description="$t('dashboard.settings.yourData.erase.description')"
   >
     <RowGroup>
-      <ActionRow
-        :title="$t('dashboard.settings.yourData.optOut.title')"
-        :description="$t('dashboard.settings.yourData.optOut.description')"
-      >
-        <Button variant="outline" data-opt-out @click="askOptOut">
-          {{ $t('dashboard.settings.yourData.optOut.action') }}
-        </Button>
-      </ActionRow>
-      <ActionRow
-        :title="$t('dashboard.settings.yourData.optBackIn.title')"
-        :description="$t('dashboard.settings.yourData.optBackIn.description')"
-      >
-        <Button variant="outline" data-opt-back-in @click="askOptBackIn">
-          {{ $t('dashboard.settings.yourData.optBackIn.action') }}
-        </Button>
-      </ActionRow>
       <ActionRow
         :title="$t('dashboard.settings.yourData.erase.rowTitle')"
         :description="$t('dashboard.settings.yourData.erase.rowDescription')"
@@ -179,25 +107,4 @@ async function confirmOptBackIn(): Promise<void> {
     :pending="erase.isPending.value"
     @confirm="confirmErase"
   />
-  <ConfirmDialog
-    v-model:open="optOutOpen"
-    :title="$t('dashboard.settings.yourData.optOut.confirmTitle')"
-    :description="$t('dashboard.settings.yourData.optOut.confirmDescription')"
-    :action="$t('dashboard.settings.yourData.optOut.confirmAction')"
-    :pending="optOut.isPending.value"
-    @confirm="confirmOptOut"
-  >
-    <ReachChoice v-model="reach" />
-  </ConfirmDialog>
-  <FormDialog
-    v-model:open="optBackInOpen"
-    :title="$t('dashboard.settings.yourData.optBackIn.confirmTitle')"
-    :description="$t('dashboard.settings.yourData.optBackIn.confirmDescription')"
-    :action="$t('dashboard.settings.yourData.optBackIn.action')"
-    :pending="optBackIn.isPending.value"
-    class="sm:max-w-115"
-    @submit="confirmOptBackIn"
-  >
-    <ReachChoice v-model="reach" />
-  </FormDialog>
 </template>
