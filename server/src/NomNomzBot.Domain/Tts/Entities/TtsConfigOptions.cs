@@ -25,6 +25,23 @@ public static class TtsConfigOptions
     /// <summary>Longest per-viewer cooldown a channel may set (one hour).</summary>
     public const int CooldownSecondsMax = 3600;
 
+    public const int AzureRegionMaxLength = 50;
+
+    public const string AzureRegionRule =
+        "An Azure region is letters and digits only, for example \"westeurope\".";
+
+    /// <summary>
+    /// The trimmed region name, or null when the text is not one. The region becomes part of Microsoft's
+    /// speech address, so only ASCII letters and digits may pass.
+    /// </summary>
+    public static string? AzureRegionName(string? value)
+    {
+        string name = value?.Trim() ?? string.Empty;
+        bool isName =
+            name.Length is > 0 and <= AzureRegionMaxLength && name.All(char.IsAsciiLetterOrDigit);
+        return isName ? name : null;
+    }
+
     public const string ProviderPattern = "^(edge|azure|elevenlabs)$";
     public const string ModePattern = "^(client_edge|byok|self_host)$";
     public const string MinPermissionPattern =

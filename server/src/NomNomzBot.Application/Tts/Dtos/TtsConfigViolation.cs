@@ -19,6 +19,7 @@ namespace NomNomzBot.Application.Tts.Dtos;
 /// </summary>
 public sealed record TtsConfigViolation(string Key, string Field) : IResponseErrorData
 {
+    public const string AzureRegionInvalid = "tts.config.error.azureRegionInvalid";
     public const string CooldownOutOfRange = "tts.config.error.cooldownOutOfRange";
     public const string MaxCharactersOutOfRange = "tts.config.error.maxCharactersOutOfRange";
     public const string MinBitsOutOfRange = "tts.config.error.minBitsOutOfRange";

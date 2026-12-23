@@ -251,6 +251,7 @@
       },
       "config": {
         "error": {
+          "azureRegionInvalid": "Een Azure-regio bestaat alleen uit letters en cijfers, bijvoorbeeld \"westeurope\".",
           "cooldownOutOfRange": "De wachttijd ligt tussen 0 en 3600 seconden.",
           "maxCharactersOutOfRange": "Het tekenlimiet ligt tussen 1 en 500.",
           "minBitsOutOfRange": "Het minimum aantal bits ligt tussen 0 en 1.000.000."

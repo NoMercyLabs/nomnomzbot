@@ -95,6 +95,9 @@ public class TtsConfigService : ITtsConfigService
             errorData: new TtsConfigViolation(key, field)
         );
 
+    private static Result<TtsConfigDto> RefuseRegion(string field) =>
+        Refuse(TtsConfigOptions.AzureRegionRule, TtsConfigViolation.AzureRegionInvalid, field);
+
     public async Task<Result<TtsConfigDto>> UpdateConfigAsync(
         Guid broadcasterId,
         UpdateTtsConfigDto request,
@@ -119,6 +122,10 @@ public class TtsConfigService : ITtsConfigService
                 TtsConfigViolation.MinBitsOutOfRange,
                 "minBitsToTts"
             );
+        // Blank clears the region; anything else has to be a region name.
+        string? region = request.AzureRegion?.Trim();
+        if (region is { Length: > 0 } && TtsConfigOptions.AzureRegionName(region) is null)
+            return RefuseRegion("azureRegion");
 
         Result budgetCheck = TtsBudgetPlan.Validate(
             request.ProviderBudgets,
@@ -174,8 +181,8 @@ public class TtsConfigService : ITtsConfigService
             config.MinBitsToTts = request.MinBitsToTts.Value == 0 ? null : request.MinBitsToTts;
         if (request.ViewerVoiceSelfServiceEnabled.HasValue)
             config.ViewerVoiceSelfServiceEnabled = request.ViewerVoiceSelfServiceEnabled.Value;
-        if (request.AzureRegion is not null)
-            config.AzureRegion = request.AzureRegion.Length == 0 ? null : request.AzureRegion;
+        if (region is not null)
+            config.AzureRegion = TtsConfigOptions.AzureRegionName(region);
 
         await _db.SaveChangesAsync(cancellationToken);
         await PublishConfigChangedAsync(broadcasterId, cancellationToken);
@@ -238,6 +245,10 @@ public class TtsConfigService : ITtsConfigService
                 .ToTyped<TtsConfigDto>();
         if (string.IsNullOrWhiteSpace(request.ApiKey))
             return Errors.ValidationFailed("An API key is required.").ToTyped<TtsConfigDto>();
+        // Only Azure has a region; no region keeps the stored one.
+        string? region = TtsConfigOptions.AzureRegionName(request.Region);
+        if (provider == "azure" && request.Region is not null && region is null)
+            return RefuseRegion("region");
 
         TtsConfig? config = await _db.TtsConfigs.FirstOrDefaultAsync(
             c => c.BroadcasterId == broadcasterId,
@@ -279,8 +290,8 @@ public class TtsConfigService : ITtsConfigService
             config.AzureApiKeyCipher = sealedKey.Value.CipherText;
             config.AzureApiKeyNonce = sealedKey.Value.Nonce;
             config.AzureKeyVersion = ByokKeyVersion;
-            if (request.Region is not null)
-                config.AzureRegion = request.Region;
+            if (region is not null)
+                config.AzureRegion = region;
         }
         else
         {

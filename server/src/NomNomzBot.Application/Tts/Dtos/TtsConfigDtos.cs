@@ -106,7 +106,10 @@ public sealed record SetTtsByokKeyDto
     public string ApiKey { get; init; } = null!;
 
     /// <summary>Azure only — the Cognitive Services region the key belongs to.</summary>
-    [MaxLength(50)]
+    [MaxLength(
+        TtsConfigOptions.AzureRegionMaxLength,
+        ErrorMessage = TtsConfigOptions.AzureRegionRule
+    )]
     public string? Region { get; init; }
 }
 
@@ -156,7 +159,10 @@ public sealed record UpdateTtsConfigDto
     public bool? ViewerVoiceSelfServiceEnabled { get; init; }
 
     /// <summary>Azure Cognitive Services region for the channel's BYOK key; an empty string clears it.</summary>
-    [MaxLength(50)]
+    [MaxLength(
+        TtsConfigOptions.AzureRegionMaxLength,
+        ErrorMessage = TtsConfigOptions.AzureRegionRule
+    )]
     public string? AzureRegion { get; init; }
 
     public IReadOnlyList<TtsProviderBudgetDto>? ProviderBudgets { get; init; }

@@ -251,6 +251,7 @@
       },
       "config": {
         "error": {
+          "azureRegionInvalid": "An Azure region is letters and digits only, for example \"westeurope\".",
           "cooldownOutOfRange": "The cooldown is between 0 and 3600 seconds.",
           "maxCharactersOutOfRange": "The character limit is between 1 and 500.",
           "minBitsOutOfRange": "The minimum bits is between 0 and 1,000,000."
