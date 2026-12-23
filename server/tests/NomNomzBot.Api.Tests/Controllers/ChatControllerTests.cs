@@ -709,7 +709,16 @@ public sealed class ChatControllerTests
             new()
             {
                 Effects = [CommandEffects.SongRequest],
-                SongRequest = new(true, null, "Daylight", "Kodaline", "spotify", 2),
+                SongRequest = new(
+                    true,
+                    null,
+                    "Daylight",
+                    "Kodaline",
+                    "spotify",
+                    2,
+                    "https://open.spotify.com/track/1",
+                    "https://i.scdn.co/image/1"
+                ),
             }
         );
         db.ChatMessages.Add(
@@ -767,7 +776,16 @@ public sealed class ChatControllerTests
                     [CommandEffects.SongRequest],
                     null,
                     null,
-                    new(true, null, "Daylight", "Kodaline", "spotify", 2)
+                    new(
+                        true,
+                        null,
+                        "Daylight",
+                        "Kodaline",
+                        "spotify",
+                        2,
+                        "https://open.spotify.com/track/1",
+                        "https://i.scdn.co/image/1"
+                    )
                 )
             );
         DashboardChatMessageDto answer = history.Single(m => m.Id == "msg-answer");

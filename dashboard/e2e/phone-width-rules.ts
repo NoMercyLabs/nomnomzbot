@@ -242,8 +242,13 @@ export function measurePhoneRules(limit: number): PhoneFinding[] {
     return new DOMRect(box.left, top, box.width, Math.max(0, bottom - top));
   };
 
-  controls.forEach((control, i) => {
-    for (const other of controls.slice(i + 1)) {
+  // A keyboard-only button (the menu of a chat line) lies unseen over its row and lets every touch through. A
+  // disabled button lets touches through too, but it is drawn, so it still counts.
+  const touchable = controls.filter((control) =>
+    getComputedStyle(control).pointerEvents !== 'none' || control.matches(':disabled'));
+
+  touchable.forEach((control, i) => {
+    for (const other of touchable.slice(i + 1)) {
       if (floats(control) !== floats(other)) continue;
 
       const nested = control.contains(other) || other.contains(control);
