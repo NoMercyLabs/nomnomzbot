@@ -331,6 +331,7 @@ public sealed class MediaShareServiceTests
 
         Result<MediaShareRequestDto> submit = await h.Sut.SubmitAsync(Channel, Viewer, Req());
         submit.IsSuccess.Should().BeTrue();
+        await SeedChargeAsync(h, paid: 100);
 
         // Debited: a SpendMedia entry of -100.
         await h
@@ -371,6 +372,7 @@ public sealed class MediaShareServiceTests
         Harness h = Build();
         SeedConfig(h.Db, requireApproval: false, entryCost: 50);
         Result<MediaShareRequestDto> submit = await h.Sut.SubmitAsync(Channel, Viewer, Req());
+        await SeedChargeAsync(h, paid: 50);
 
         Result<MediaShareRequestDto> skipped = await h.Sut.SkipAsync(Channel, submit.Value.Id);
         skipped.IsSuccess.Should().BeTrue();
@@ -696,6 +698,7 @@ public sealed class MediaShareServiceTests
                 Result.Success(Ledger())
             );
 
+        (await h.Sut.ApproveAsync(Channel, request, Mod)).IsSuccess.Should().BeTrue();
         (await h.Sut.SkipAsync(Channel, request)).IsSuccess.Should().BeTrue();
 
         MediaShareRequest skipped = await h.Db.MediaShareRequests.SingleAsync();
@@ -736,6 +739,13 @@ public sealed class MediaShareServiceTests
         SeedConfig(h.Db, requireApproval: true, entryCost: paid);
         SeedCurrency(h.Db, enabled: true);
         Result<MediaShareRequestDto> submitted = await h.Sut.SubmitAsync(Channel, Viewer, Req());
+        await SeedChargeAsync(h, paid);
+        return submitted.Value.Id;
+    }
+
+    /// <summary>The entry cost as it sits in the ledger: entry 42, the one the mocked ledger answers.</summary>
+    private static async Task SeedChargeAsync(Harness h, long paid)
+    {
         h.Db.CurrencyLedgerEntries.Add(
             new()
             {
@@ -750,7 +760,6 @@ public sealed class MediaShareServiceTests
             }
         );
         await h.Db.SaveChangesAsync();
-        return submitted.Value.Id;
     }
 
     private static void SeedCurrency(MediaShareTestDbContext db, bool enabled)
