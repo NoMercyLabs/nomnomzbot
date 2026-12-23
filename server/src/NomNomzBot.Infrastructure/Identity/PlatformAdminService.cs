@@ -113,9 +113,11 @@ public sealed class PlatformAdminService(
             people = people.Where(u =>
                 db.Channels.Any(c => c.OwnerUserId == u.Id && c.Status == query.Status)
             );
+        // Live on one platform is live; offline means a streamer who is live on none.
         if (query.IsLive is not null)
             people = people.Where(u =>
-                db.Channels.Any(c => c.OwnerUserId == u.Id && c.IsLive == query.IsLive)
+                db.Channels.Any(c => c.OwnerUserId == u.Id)
+                && db.Channels.Any(c => c.OwnerUserId == u.Id && c.IsLive) == query.IsLive
             );
 
         int total = await people.CountAsync(ct);
@@ -153,34 +155,34 @@ public sealed class PlatformAdminService(
             .Channels.Where(c => ids.Contains(c.OwnerUserId))
             .MainFirst()
             .ToListAsync(ct);
-        Dictionary<Guid, AdminTenantChannelDto> channelByOwner = ownedChannels
-            .DistinctBy(c => c.OwnerUserId)
-            .ToDictionary(
-                c => c.OwnerUserId,
-                c => new AdminTenantChannelDto(
-                    c.Id,
-                    c.Name,
-                    c.Status,
-                    c.BillingTierKey,
-                    c.IsLive,
-                    c.IsOnboarded,
-                    c.SuspendedAt
-                )
-            );
+        ILookup<Guid, AdminTenantChannelDto> channelsByOwner = ownedChannels.ToLookup(
+            c => c.OwnerUserId,
+            c => new AdminTenantChannelDto(
+                c.Id,
+                c.Name,
+                c.Status,
+                c.BillingTierKey,
+                c.IsLive,
+                c.IsOnboarded,
+                c.SuspendedAt,
+                c.Provider
+            )
+        );
 
         List<AdminTenantDto> items = page.Select(p =>
             {
-                channelByOwner.TryGetValue(p.UserId, out AdminTenantChannelDto? channel);
+                List<AdminTenantChannelDto> channels = [.. channelsByOwner[p.UserId]];
                 platformsByUser.TryGetValue(p.UserId, out List<string>? platforms);
                 return new AdminTenantDto(
                     p.UserId,
                     p.DisplayName,
                     p.Login,
-                    channel is null ? TenantKindViewer : TenantKindStreamer,
+                    channels.Count == 0 ? TenantKindViewer : TenantKindStreamer,
                     platforms ?? [],
                     p.LastActive,
                     p.CreatedAt,
-                    channel
+                    channels.FirstOrDefault(),
+                    channels
                 );
             })
             .ToList();

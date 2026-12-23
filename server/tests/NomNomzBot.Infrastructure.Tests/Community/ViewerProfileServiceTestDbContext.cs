@@ -152,7 +152,6 @@ internal sealed class ViewerProfileServiceTestDbContext : DbContext, IApplicatio
             // the model. Two FKs to the same Pronoun target need explicit disambiguation.
             e.HasOne(u => u.Pronoun).WithMany().HasForeignKey(u => u.PronounId);
             e.HasOne(u => u.AltPronoun).WithMany().HasForeignKey(u => u.AltPronounId);
-            e.Ignore(u => u.Channel);
         });
 
         b.Entity<Pronoun>(e => e.HasKey(p => p.Id));

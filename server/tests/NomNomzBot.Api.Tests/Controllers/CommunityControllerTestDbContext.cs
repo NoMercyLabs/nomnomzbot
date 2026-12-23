@@ -114,7 +114,6 @@ internal sealed class CommunityControllerTestDbContext : DbContext, IApplication
             e.HasKey(u => u.Id);
             e.Ignore(u => u.Pronoun);
             e.Ignore(u => u.AltPronoun);
-            e.Ignore(u => u.Channel);
         });
 
         b.Entity<ViewerProfile>().HasKey(p => p.Id);

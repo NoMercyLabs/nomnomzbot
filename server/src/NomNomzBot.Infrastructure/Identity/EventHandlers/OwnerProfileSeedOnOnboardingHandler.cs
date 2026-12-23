@@ -35,7 +35,7 @@ public sealed class OwnerProfileSeedOnOnboardingHandler(
 {
     public async Task HandleAsync(ChannelOnboardedEvent @event, CancellationToken ct = default)
     {
-        if (@event.BroadcasterId == Guid.Empty)
+        if (!@event.HasTwitchChannel())
             return;
 
         logger.LogInformation(

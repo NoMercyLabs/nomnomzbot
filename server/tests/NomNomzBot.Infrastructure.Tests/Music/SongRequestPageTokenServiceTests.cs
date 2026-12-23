@@ -13,6 +13,7 @@ using FluentAssertions;
 using NomNomzBot.Application.Common.Models;
 using NomNomzBot.Application.Music.Dtos;
 using NomNomzBot.Application.Music.Services;
+using NomNomzBot.Domain.Identity.Enums;
 using NomNomzBot.Domain.Music.Interfaces;
 using NomNomzBot.Infrastructure.Music;
 using NomNomzBot.Infrastructure.Tests.Identity;
@@ -189,6 +190,36 @@ public sealed class SongRequestPageTokenServiceTests
         page.BroadcasterId.Should().Be(Channel);
         page.ChannelName.Should().Be("CoolStreamer");
         page.IsAcceptingRequests.Should().BeTrue();
+    }
+
+    [Fact]
+    public async Task ResolveByChannelName_opens_the_twitch_channel_when_a_youtube_one_has_the_same_name()
+    {
+        (SongRequestPageTokenService sut, AuthDbContext db, IMusicConfigService config) =
+            await BuildAsync();
+        db.Channels.Add(
+            new()
+            {
+                OwnerUserId = db.Channels.Single().OwnerUserId,
+                Provider = AuthEnums.Platform.YouTube,
+                ExternalChannelId = "UCcool",
+                Name = "CoolStreamer",
+                NameNormalized = "coolstreamer",
+                SongRequestPageToken = "youtube-token",
+                CreatedAt = new(2020, 1, 1, 0, 0, 0, DateTimeKind.Utc),
+            }
+        );
+        await db.SaveChangesAsync();
+        config
+            .GetConfigAsync(Arg.Any<string>(), Arg.Any<CancellationToken>())
+            .Returns(
+                Result.Success(new MusicConfigDto(true, "spotify", 50, 5, false, true, "everyone"))
+            );
+        await sut.GetOrCreateAsync(Channel);
+
+        SongRequestPageDto page = (await sut.ResolveByChannelNameAsync("coolstreamer")).Value;
+
+        page.BroadcasterId.Should().Be(Channel);
     }
 
     [Fact]

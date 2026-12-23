@@ -38,7 +38,7 @@ public sealed class PostgresFactAttribute : FactAttribute
         }
     }
 
-    private static bool IsReachable(string connectionString)
+    internal static bool IsReachable(string connectionString)
     {
         try
         {

@@ -65,11 +65,15 @@ public sealed class ChannelOnboardedEvent : DomainEventBase
     /// <summary>The id of the user who owns the channel.</summary>
     public required Guid OwnerUserId { get; init; }
 
-    /// <summary>The Twitch user id (a number as text) of the channel.</summary>
+    /// <summary>The Twitch user id (a number as text) of the channel. Empty for a YouTube or Kick channel.</summary>
     public required string TwitchChannelId { get; init; }
 
     /// <summary>The name of the channel.</summary>
     public required string Name { get; init; }
+
+    /// <summary>True when Twitch can be asked about this channel; false for a YouTube or Kick channel.</summary>
+    public bool HasTwitchChannel() =>
+        BroadcasterId != Guid.Empty && !string.IsNullOrEmpty(TwitchChannelId);
 }
 
 /// <summary>When a channel is suspended on the platform.</summary>

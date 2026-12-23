@@ -94,7 +94,6 @@ internal sealed class HubUserEnrichmentTestDbContext : DbContext, IApplicationDb
         b.Entity<User>(e =>
         {
             e.HasKey(u => u.Id);
-            e.Ignore(u => u.Channel);
             e.HasOne(u => u.Pronoun).WithMany().HasForeignKey(u => u.PronounId);
             e.HasOne(u => u.AltPronoun).WithMany().HasForeignKey(u => u.AltPronounId);
         });

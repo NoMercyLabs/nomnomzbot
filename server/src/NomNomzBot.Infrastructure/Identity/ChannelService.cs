@@ -304,6 +304,7 @@ public class ChannelService : IChannelService
                 c.OwnerUserId == userGuid && c.Provider == AuthEnums.Platform.Twitch
             )
             .ThenBy(c => c.Name)
+            .ThenBy(c => c.Id)
             .Skip((pagination.Page - 1) * pagination.PageSize)
             .Take(pagination.PageSize)
             .Select(c => new

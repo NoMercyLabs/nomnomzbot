@@ -14,6 +14,7 @@ using NomNomzBot.Application.Abstractions.Persistence;
 using NomNomzBot.Domain.Chat.Events;
 using NomNomzBot.Domain.Identity.Enums;
 using NomNomzBot.Domain.Platform.Interfaces;
+using NomNomzBot.Infrastructure.Platform;
 
 namespace NomNomzBot.Infrastructure.Chat.YouTube;
 
@@ -54,15 +55,17 @@ public sealed class YouTubeOfflineSendNotifier(
             return;
 
         Guid? primaryId = await db
-            .IntegrationConnections.IgnoreQueryFilters()
-            .Where(c =>
-                c.Provider == AuthEnums.IntegrationProvider.YouTube
-                && c.Status == AuthEnums.IntegrationStatus.Connected
-                && c.BroadcasterId != null
-                && db.Channels.IgnoreQueryFilters()
-                    .Any(owned => owned.Id == c.BroadcasterId && owned.OwnerUserId == ownerUserId)
+            .Channels.IgnoreQueryFilters()
+            .Where(owned =>
+                db.IntegrationConnections.IgnoreQueryFilters()
+                    .Any(c =>
+                        c.BroadcasterId == owned.Id
+                        && c.Provider == AuthEnums.IntegrationProvider.YouTube
+                        && c.Status == AuthEnums.IntegrationStatus.Connected
+                    )
             )
-            .Select(c => c.BroadcasterId)
+            .OwnedBy(ownerUserId.Value)
+            .Select(owned => (Guid?)owned.Id)
             .FirstOrDefaultAsync(cancellationToken);
         if (primaryId is null)
             return;

@@ -535,10 +535,11 @@ public sealed class AuthService : IAuthService
         IQueryable<Channel> twitchChannels = _db
             .Channels.IgnoreQueryFilters()
             .Where(c => c.Provider == AuthEnums.Platform.Twitch);
-        Channel? channel = await twitchChannels.FirstOrDefaultAsync(
-            c => c.OwnerUserId == user.Id,
-            cancellationToken
-        );
+        Channel? channel = await twitchChannels
+            .Where(c => c.OwnerUserId == user.Id)
+            .OrderByDescending(c => c.TwitchChannelId == twitchUser.Id)
+            .ThenBy(c => c.CreatedAt)
+            .FirstOrDefaultAsync(cancellationToken);
         if (channel is null && _deploymentMode == DeploymentMode.SelfHostLite)
             channel = await twitchChannels
                 .OrderBy(c => c.CreatedAt)
