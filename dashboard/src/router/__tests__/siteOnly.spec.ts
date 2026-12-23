@@ -9,7 +9,7 @@
 //  SPDX-License-Identifier: PolyForm-Noncommercial-1.0.0
 // -----------------------------------------------------------------------------
 
-import { flushPromises, mount, type VueWrapper } from '@vue/test-utils';
+import { enableAutoUnmount, flushPromises, mount, type VueWrapper } from '@vue/test-utils';
 import { afterEach, beforeEach, describe, expect, it, vi } from 'vitest';
 import { defineComponent } from 'vue';
 import { createMemoryHistory, createRouter, RouterView, type Router } from 'vue-router';
@@ -44,6 +44,9 @@ async function visit(path: string): Promise<{ wrapper: VueWrapper; router: Route
   return { wrapper, router };
 }
 
+// A page left mounted draws its late parts after the test window is gone: "window is not defined" in LiveWidget.
+enableAutoUnmount(afterEach);
+
 beforeEach(() => {
   fetched.mockClear();
   vi.stubGlobal('fetch', fetched);
@@ -53,7 +56,6 @@ beforeEach(() => {
 afterEach(() => {
   vi.unstubAllEnvs();
   vi.unstubAllGlobals();
-  document.body.innerHTML = '';
 });
 
 describe('the public site router', () => {
