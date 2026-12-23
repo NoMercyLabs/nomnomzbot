@@ -44,7 +44,7 @@ const imageUrl = computed(() => {
       <button
         data-link-preview
         type="button"
-        class="flex max-w-full items-center gap-2 rounded-md border border-border bg-card p-1 pr-3 text-left text-card-foreground hover:bg-mutedfocus-visible:ring-2 focus-visible:ring-ring focus-visible:outline-none sm:max-w-sm"
+        class="flex max-w-full items-center gap-2 rounded-md border border-border bg-card p-1 pr-3 text-left text-card-foreground hover:bg-muted focus-visible:ring-2 focus-visible:ring-ring focus-visible:outline-none sm:max-w-sm"
         :class="!imageUrl && 'pl-3'"
       >
         <img
