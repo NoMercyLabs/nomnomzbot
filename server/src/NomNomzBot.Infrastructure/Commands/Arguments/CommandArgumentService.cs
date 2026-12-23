@@ -19,6 +19,7 @@ using NomNomzBot.Application.Commands.Builtin;
 using NomNomzBot.Application.Commands.Services;
 using NomNomzBot.Domain.Commands.Entities;
 using NomNomzBot.Domain.PickLists.Entities;
+using NomNomzBot.Infrastructure.Platform.Pipeline;
 
 namespace NomNomzBot.Infrastructure.Commands.Arguments;
 
@@ -109,6 +110,15 @@ public sealed class CommandArgumentService(
             .OrderBy(pipeline => pipeline.Id)
             .Select(pipeline => new { pipeline.Id, pipeline.Name })
             .ToListAsync(ct);
+        List<string?> graphs = await db
+            .Pipelines.Where(pipeline =>
+                pipeline.BroadcasterId == channelId
+                && pipeline.IsEnabled
+                && !db.PipelineSteps.Any(step => step.PipelineId == pipeline.Id && step.IsEnabled)
+            )
+            .OrderBy(pipeline => pipeline.Id)
+            .Select(pipeline => pipeline.GraphJsonCache)
+            .ToListAsync(ct);
         var steps = await db
             .PipelineSteps.Where(step => step.BroadcasterId == channelId && step.IsEnabled)
             .OrderBy(step => step.Id)
@@ -139,6 +149,7 @@ public sealed class CommandArgumentService(
             {
                 bodies,
                 pipelines,
+                graphs,
                 steps,
                 lists,
                 scripts,
@@ -164,6 +175,10 @@ public sealed class CommandArgumentService(
             .Where(step => step.BroadcasterId == channelId && step.IsEnabled)
             .OrderBy(step => step.Order)
             .ToListAsync(ct);
+        HashSet<Guid> withRows = [.. steps.Select(step => step.PipelineId)];
+        foreach (Pipeline pipeline in pipelines.Where(pipeline => !withRows.Contains(pipeline.Id)))
+            steps.AddRange(ReadGraph(pipeline));
+
         List<PickList> lists = await db
             .PickLists.AsNoTracking()
             .Where(list => list.BroadcasterId == channelId)
@@ -179,6 +194,35 @@ public sealed class CommandArgumentService(
             pickLists,
             await ReadScriptsAsync(scripts, ct)
         );
+    }
+
+    // The engine runs the stored graph of a pipeline without enabled rows, so its steps are read the same way.
+    private static List<PipelineStep> ReadGraph(Pipeline pipeline)
+    {
+        if (string.IsNullOrWhiteSpace(pipeline.GraphJsonCache))
+            return [];
+
+        PipelineDefinition? definition;
+        try
+        {
+            definition = JsonSerializer.Deserialize<PipelineDefinition>(
+                pipeline.GraphJsonCache,
+                JsonSerializerOptions.Web
+            );
+        }
+        catch (JsonException)
+        {
+            return [];
+        }
+
+        if (definition is not { Steps.Count: > 0 })
+            return [];
+
+        List<PipelineStep> steps = PipelineDraftRows.Build(definition, pipeline.BroadcasterId);
+        foreach (PipelineStep step in steps)
+            step.PipelineId = pipeline.Id;
+
+        return [.. steps.OrderBy(step => step.Order)];
     }
 
     // A published version never changes, so its reads are kept on their own: one edit reads one script again.
