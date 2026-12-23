@@ -15,11 +15,7 @@
           "loadFailed": "Your consents could not be loaded.",
           "basis": "Legal basis: {basis}",
           "type": {
-            "tos_privacy": "Terms of service and privacy policy",
-            "age_18_gambling": "I am 18 or older (gambling features)",
-            "pronoun_special_category": "Show my pronouns",
-            "leaderboard_opt_in": "Appear on leaderboards",
-            "marketing": "Product news and marketing"
+            "age_18_gambling": "I am 18 or older (gambling features)"
           }
         },
         "requests": {
@@ -53,7 +49,22 @@
           "confirmTitle": "Opt out of extra processing?",
           "confirmDescription": "The bot stops using your data for marketing, leaderboards and analytics. Nothing is deleted.",
           "confirmAction": "Opt out",
-          "requested": "Your opt-out is saved."
+          "requested": "Your opt-out is saved.",
+          "reach": {
+            "label": "Where this applies",
+            "channel": "This channel",
+            "channelHelp": "Only the channel you are looking at now.",
+            "every": "Every channel",
+            "everyHelp": "All channels, also ones you join later."
+          }
+        },
+        "optBackIn": {
+          "title": "Opt back in",
+          "description": "Undoes an opt-out. A leaderboard you left on your own stays left.",
+          "action": "Opt back in",
+          "confirmTitle": "Opt back in?",
+          "confirmDescription": "The bot may use your data for leaderboards and analytics again.",
+          "done": "You are opted back in."
         },
         "erase": {
           "title": "Erase your data",

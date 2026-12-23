@@ -18,7 +18,18 @@ import { viewAs, viewAsHeader } from './viewAs';
 
 import { servedOrigin } from '@/lib/botAddress';
 
-export const client = createClient<paths>({ baseUrl: servedOrigin });
+// The opt-out reach parameter and the opt-back-in call are newer than the committed contract. Drop this override
+// once `npm run gen:api` has them.
+type OptOutPath = '/api/v{version}/gdpr/opt-out';
+type OptOutOperation = {
+  parameters: { path: { version: string }; query: { everyChannel: boolean } };
+  responses: paths[OptOutPath]['post']['responses'];
+};
+type BotPaths = Omit<paths, OptOutPath> & {
+  [Path in OptOutPath]: { post: OptOutOperation; delete: OptOutOperation };
+};
+
+export const client = createClient<BotPaths>({ baseUrl: servedOrigin });
 
 // A path param left empty stays as "{name}" in the URL. Refuse it here, so the bot never gets a request for a
 // channel called "{channelId}"; the query that sent it shows an error instead.

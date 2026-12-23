@@ -15,11 +15,7 @@
           "loadFailed": "Je toestemmingen konden niet worden geladen.",
           "basis": "Rechtsgrond: {basis}",
           "type": {
-            "tos_privacy": "Gebruiksvoorwaarden en privacybeleid",
-            "age_18_gambling": "Ik ben 18 of ouder (gokfuncties)",
-            "pronoun_special_category": "Mijn voornaamwoorden tonen",
-            "leaderboard_opt_in": "In ranglijsten verschijnen",
-            "marketing": "Productnieuws en marketing"
+            "age_18_gambling": "Ik ben 18 of ouder (gokfuncties)"
           }
         },
         "requests": {
@@ -53,7 +49,22 @@
           "confirmTitle": "Afmelden voor extra verwerking?",
           "confirmDescription": "De bot stopt met het gebruik van je gegevens voor marketing, ranglijsten en statistieken. Er wordt niets gewist.",
           "confirmAction": "Afmelden",
-          "requested": "Je afmelding is opgeslagen."
+          "requested": "Je afmelding is opgeslagen.",
+          "reach": {
+            "label": "Waar dit geldt",
+            "channel": "Dit kanaal",
+            "channelHelp": "Alleen het kanaal dat je nu bekijkt.",
+            "every": "Elk kanaal",
+            "everyHelp": "Alle kanalen, ook die je later bezoekt."
+          }
+        },
+        "optBackIn": {
+          "title": "Weer aanmelden",
+          "description": "Maakt een afmelding ongedaan. Een ranglijst die je zelf verliet, blijf je uit.",
+          "action": "Weer aanmelden",
+          "confirmTitle": "Weer aanmelden?",
+          "confirmDescription": "De bot mag je gegevens weer gebruiken voor ranglijsten en statistieken.",
+          "done": "Je bent weer aangemeld."
         },
         "erase": {
           "title": "Wis je gegevens",
