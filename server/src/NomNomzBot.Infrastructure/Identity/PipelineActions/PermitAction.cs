@@ -104,7 +104,7 @@ public sealed class PermitAction : ICommandAction
             );
         token = token.Trim();
 
-        int durationMinutes = action.GetInt("duration_minutes", 0);
+        int durationMinutes = action.GetInt("duration_minutes");
         DateTime? expiresAt =
             durationMinutes > 0 ? _clock.GetUtcNow().UtcDateTime.AddMinutes(durationMinutes) : null;
 

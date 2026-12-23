@@ -226,7 +226,7 @@ public sealed class PermitPathsTests
 
         public AuthDbContext Db { get; } = AuthTestBuilder.NewContext();
 
-        public Domain.Identity.Entities.ChannelMembership EditorMembership { get; } =
+        public ChannelMembership EditorMembership { get; } =
             new()
             {
                 BroadcasterId = Channel,
