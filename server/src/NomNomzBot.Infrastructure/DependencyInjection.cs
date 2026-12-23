@@ -407,7 +407,7 @@ public static class DependencyInjection
         );
         // One short in-process hold for the sets every chat line reads; shared by all the decoration readers.
         services.AddMemoryCache();
-        services.AddSingleton<Chat.ChatSharedSetCache>();
+        services.AddSingleton<ChatSharedSetCache>();
         // Badge + cheermote resolvers (cache-only; not name-convention "*Service", so registered explicitly). Singleton.
         services.AddSingleton<Application.Chat.Services.IChatBadgeResolver, ChatBadgeResolver>();
         services.AddScoped<Application.Chat.Services.IChatIdentityService, ChatIdentityService>();
