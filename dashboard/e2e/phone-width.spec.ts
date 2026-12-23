@@ -130,6 +130,23 @@ for (const pointer of pointers) {
   });
 }
 
+// The sample channel changed one command action, so that row alone carries a reset button.
+for (const width of [PHONE.width, 1280]) {
+  test(`at ${width} wide every level picker on the permission actions has the same left edge`, async ({ page }) => {
+    await page.setViewportSize({ width, height: 844 });
+    await openApp(page);
+    await visit(page, '/app/settings/permissions?view=actions&area=commands');
+    const pickers = page.locator('[data-action-level]');
+
+    await expect(page.locator('[data-action-reset]')).toHaveCount(1);
+    expect(await pickers.count()).toBeGreaterThan(1);
+    const leftEdges = await pickers.evaluateAll((elements) =>
+      elements.map((element) => Math.round(element.getBoundingClientRect().left)));
+
+    expect([...new Set(leftEdges)], `left edges: ${leftEdges.join(' ')}`).toHaveLength(1);
+  });
+}
+
 test.describe('the pages Stoney reported', () => {
   test.use({ viewport: PHONE, hasTouch: true });
 
