@@ -332,6 +332,7 @@ public partial class SpamDefenseServiceTests
         Channel channel = await db.Channels.SingleAsync(row => row.Id == Channel);
         channel.OwnerUserId = StandingOwner;
         channel.IsOnboarded = true;
+        channel.TwitchChannelId = OwnerTwitchId;
         User sender = new()
         {
             Id = Guid.CreateVersion7(),
