@@ -34,19 +34,19 @@ internal static class AutomationInvokeFrame
         if (body.Remove("targetId", out object? targetId))
             body["id"] = targetId;
 
-        if (body.Remove("args", out object? args) && args is JsonElement list)
-        {
-            if (list.ValueKind == JsonValueKind.Array)
-                body["args"] = list.EnumerateArray().Select(a => a.ToString()).ToList();
-        }
+        if (
+            body.Remove("args", out object? args)
+            && args is JsonElement { ValueKind: JsonValueKind.Array } list
+        )
+            body["args"] = list.EnumerateArray().Select(a => a.ToString()).ToList();
 
-        if (body.Remove("variables", out object? variables) && variables is JsonElement map)
-        {
-            if (map.ValueKind == JsonValueKind.Object)
-                body["variables"] = map.EnumerateObject()
-                    .GroupBy(v => v.Name)
-                    .ToDictionary(g => g.Key, g => g.Last().Value.ToString());
-        }
+        if (
+            body.Remove("variables", out object? variables)
+            && variables is JsonElement { ValueKind: JsonValueKind.Object } map
+        )
+            body["variables"] = map.EnumerateObject()
+                .GroupBy(v => v.Name)
+                .ToDictionary(g => g.Key, g => g.Last().Value.ToString());
 
         if (body.TryGetValue("pipelineId", out object? pipelineId) && IsEmpty(pipelineId))
             body.Remove("pipelineId");
