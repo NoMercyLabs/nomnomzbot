@@ -12,6 +12,7 @@
 using Microsoft.EntityFrameworkCore;
 using NomNomzBot.Application.Abstractions.Persistence;
 using NomNomzBot.Application.Rewards.Services;
+using NomNomzBot.Domain.Identity.Enums;
 using NomNomzBot.Domain.Rewards.Entities;
 
 namespace NomNomzBot.Infrastructure.Moderation.ViewerContentPurge;
@@ -32,6 +33,10 @@ public sealed class RedemptionPurge(IApplicationDbContext db, IRewardService rew
 
     public async Task<int> PurgeAsync(PurgedViewer viewer, CancellationToken ct = default)
     {
+        // Only Twitch has channel points, so every redeemer id is a Twitch id.
+        if (viewer.Provider != AuthEnums.Platform.Twitch)
+            return 0;
+
         List<Redemption> waiting = await db
             .Redemptions.Where(r =>
                 r.BroadcasterId == viewer.BroadcasterId

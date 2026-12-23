@@ -36,6 +36,10 @@ public class TtsApprovalQueueEntry : SoftDeletableEntity, ITenantScoped
     [MaxLength(50)]
     public string RequestedByTwitchUserId { get; set; } = null!;
 
+    /// <summary>The platform of the requester's id; <see cref="Provider"/> is the speech service.</summary>
+    [MaxLength(20)]
+    public string RequesterPlatform { get; set; } = "twitch";
+
     /// <summary>Display-name snapshot for the moderator queue UI.</summary>
     [MaxLength(255)]
     public string? RequestedByDisplayName { get; set; }

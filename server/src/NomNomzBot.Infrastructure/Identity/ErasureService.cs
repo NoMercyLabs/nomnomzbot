@@ -243,36 +243,23 @@ public sealed class ErasureService : IErasureService
     }
 
     /// <summary>
-    /// The history rows of <paramref name="user"/>, with the same limit for an unlinked account.
-    /// <c>Record.UserId</c> has no platform beside it, so an id from another platform than Twitch counts only when
-    /// nobody holds the same number on a different platform.
+    /// The history rows of <paramref name="user"/>, matched on platform and id like <see cref="MessagesOf"/>.
     /// </summary>
     private IQueryable<Record> RecordsOf(IQueryable<Record> records, User user)
     {
         IQueryable<UserIdentity> nextTwitchHolders = NextTwitchHoldersOf(user);
         return records.Where(record =>
             (
-                user.TwitchUserId != null
+                record.Provider == AuthEnums.Platform.Twitch
+                && user.TwitchUserId != null
                 && record.UserId == user.TwitchUserId
                 && !nextTwitchHolders.Any()
             )
             || _db.UserIdentities.Any(identity =>
                 identity.UserId == user.Id
+                && identity.Provider == record.Provider
                 && identity.ProviderUserId == record.UserId
                 && (identity.DeletedAt == null || record.CreatedAt <= identity.DeletedAt)
-                && (
-                    identity.Provider == AuthEnums.Platform.Twitch
-                    || (
-                        !_db.Users.Any(other =>
-                            other.Id != user.Id && other.TwitchUserId == record.UserId
-                        )
-                        && !_db.UserIdentities.Any(other =>
-                            other.UserId != user.Id
-                            && other.Provider != identity.Provider
-                            && other.ProviderUserId == record.UserId
-                        )
-                    )
-                )
             )
         );
     }

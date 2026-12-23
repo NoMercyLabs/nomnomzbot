@@ -49,6 +49,7 @@ public class MediaShareRequestConfiguration : IEntityTypeConfiguration<MediaShar
         builder.Property(e => e.BroadcasterId).IsRequired();
         builder.Property(e => e.RequesterUserId).IsRequired();
         builder.Property(e => e.RequesterTwitchUserId).IsRequired().HasMaxLength(64);
+        builder.Property(e => e.Provider).IsRequired().HasMaxLength(20).HasDefaultValue("twitch");
         builder.Property(e => e.SourceType).IsRequired().HasMaxLength(20);
         builder.Property(e => e.SourceUrl).IsRequired().HasMaxLength(2048);
         builder.Property(e => e.MediaRef).IsRequired().HasMaxLength(255);

@@ -36,6 +36,7 @@ public sealed class TtsApprovalPurge(IApplicationDbContext db, IEventBus bus, Ti
         List<TtsApprovalQueueEntry> entries = await db
             .TtsApprovalQueueEntries.Where(e =>
                 e.BroadcasterId == viewer.BroadcasterId
+                && e.RequesterPlatform == viewer.Provider
                 && e.RequestedByTwitchUserId == viewer.UserId
                 && e.Status == Pending
             )

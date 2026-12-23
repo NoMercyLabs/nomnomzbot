@@ -47,11 +47,23 @@ internal static class TriggeringUserLookup
             run.TriggeredByUserId,
             run.Variables.GetValueOrDefault("user.name") ?? run.TriggeredByDisplayName,
             run.TriggeredByDisplayName,
-            run.TriggeredByPlatform
-                ?? run.Variables.GetValueOrDefault("user.provider")
-                ?? AuthEnums.Platform.Twitch,
+            run.PlatformOfTriggeringUser(),
             run.CancellationToken
         );
+
+    /// <summary>The platform the id of the person who started the run belongs to.</summary>
+    public static string PlatformOfTriggeringUser(this PipelineExecutionContext run) =>
+        run.TriggeredByPlatform
+        ?? run.Variables.GetValueOrDefault("user.provider")
+        ?? AuthEnums.Platform.Twitch;
+
+    /// <summary>The platform of an id an action is aimed at; a mention is looked up on Twitch.</summary>
+    public static string PlatformOfTarget(this PipelineExecutionContext run, string targetId) =>
+        IsTriggeringUser(run, targetId) switch
+        {
+            true => run.PlatformOfTriggeringUser(),
+            false => AuthEnums.Platform.Twitch,
+        };
 
     /// <summary>
     /// The user an action is aimed at. A mention is looked up on Twitch, so its id is a Twitch id; the person

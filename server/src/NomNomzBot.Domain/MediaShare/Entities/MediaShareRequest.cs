@@ -50,6 +50,10 @@ public class MediaShareRequest : SoftDeletableEntity, ITenantScoped
     [MaxLength(64)]
     public string RequesterTwitchUserId { get; set; } = null!;
 
+    /// <summary>The platform the requester sent it from.</summary>
+    [MaxLength(20)]
+    public string Provider { get; set; } = "twitch";
+
     /// <summary><see cref="MediaShareSourceType"/>.</summary>
     [MaxLength(20)]
     public string SourceType { get; set; } = null!;

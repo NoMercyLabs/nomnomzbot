@@ -59,6 +59,7 @@ public sealed class FollowBroadcastHandler : IEventHandler<FollowEvent>
 
         HubUserEnrichment? enrichment = await _enricher.EnrichAsync(
             @event.BroadcasterId,
+            @event.Provider,
             @event.UserId,
             ct
         );

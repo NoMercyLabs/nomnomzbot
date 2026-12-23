@@ -13,11 +13,12 @@ using Microsoft.EntityFrameworkCore;
 using NomNomzBot.Application.Abstractions.Persistence;
 using NomNomzBot.Domain.Identity.Entities;
 using NomNomzBot.Domain.Identity.Enums;
+using NomNomzBot.Infrastructure.Identity;
 
 namespace NomNomzBot.Api.Hubs;
 
 /// <summary>
-/// The uncached read behind <see cref="IHubUserEnricher"/>: one <c>Users</c> lookup by <c>TwitchUserId</c>
+/// The uncached read behind <see cref="IHubUserEnricher"/>: one <c>Users</c> lookup by platform and id
 /// (with the pronoun pair included so the display string can be formatted) plus one optional
 /// <c>ChannelCommunityStandings</c> lookup for this broadcaster/viewer pair. Returns <c>null</c> only when the
 /// viewer has no internal <c>User</c> row at all (never seen by this bot instance yet) — every other field is
@@ -27,31 +28,35 @@ public sealed class HubUserEnrichmentStore(IApplicationDbContext db) : IHubUserE
 {
     public async Task<HubUserEnrichment?> LoadAsync(
         Guid broadcasterId,
-        string twitchUserId,
+        string platform,
+        string platformUserId,
         CancellationToken ct = default
     )
     {
         IReadOnlyDictionary<string, HubUserEnrichment> loaded = await LoadManyAsync(
             broadcasterId,
-            [twitchUserId],
+            platform,
+            [platformUserId],
             ct
         );
-        return loaded.GetValueOrDefault(twitchUserId);
+        return loaded.GetValueOrDefault(platformUserId);
     }
 
     public async Task<IReadOnlyDictionary<string, HubUserEnrichment>> LoadManyAsync(
         Guid broadcasterId,
-        IReadOnlyList<string> twitchUserIds,
+        string platform,
+        IReadOnlyList<string> platformUserIds,
         CancellationToken ct = default
     )
     {
-        List<User> users = await db
-            .Users.Include(user => user.Pronoun)
-            .Include(user => user.AltPronoun)
-            .Where(user => twitchUserIds.Contains(user.TwitchUserId))
-            .ToListAsync(ct);
+        Dictionary<string, User> users = await db.HoldersOnPlatformAsync(
+            db.Users.Include(user => user.Pronoun).Include(user => user.AltPronoun),
+            platform,
+            platformUserIds,
+            ct
+        );
 
-        List<Guid> userIds = [.. users.Select(user => user.Id)];
+        List<Guid> userIds = [.. users.Values.Select(user => user.Id)];
         // A viewer with no standing row in this channel stays absent here, which is not the same as the explicit
         // CommunityStanding.Everyone value (a real, recorded row at the floor of the ladder).
         Dictionary<Guid, CommunityStanding> standings = await db
@@ -61,11 +66,8 @@ public sealed class HubUserEnrichmentStore(IApplicationDbContext db) : IHubUserE
             .ToDictionaryAsync(row => row.UserId, row => row.Standing, ct);
 
         Dictionary<string, HubUserEnrichment> loaded = new(StringComparer.Ordinal);
-        foreach (User user in users)
+        foreach ((string platformUserId, User user) in users)
         {
-            if (user.TwitchUserId is not { } twitchUserId)
-                continue;
-
             string? standingName = standings.TryGetValue(
                 user.Id,
                 out CommunityStanding standing
@@ -74,7 +76,7 @@ public sealed class HubUserEnrichmentStore(IApplicationDbContext db) : IHubUserE
                 true => standing.ToString(),
                 false => null,
             };
-            loaded[twitchUserId] = new(
+            loaded[platformUserId] = new(
                 user.DisplayName,
                 user.ProfileImageUrl,
                 UserPronounDisplay.Format(user.Pronoun, user.AltPronoun),

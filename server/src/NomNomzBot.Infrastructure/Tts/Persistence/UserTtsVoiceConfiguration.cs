@@ -27,9 +27,16 @@ public class UserTtsVoiceConfiguration : IEntityTypeConfiguration<UserTtsVoice>
 
         builder.Property(e => e.VoiceId).IsRequired().HasMaxLength(255);
 
+        builder.Property(e => e.Provider).IsRequired().HasMaxLength(20).HasDefaultValue("twitch");
+
         builder
-            .HasIndex(e => new { e.BroadcasterId, e.UserId })
+            .HasIndex(e => new
+            {
+                e.BroadcasterId,
+                e.Provider,
+                e.UserId,
+            })
             .IsUnique()
-            .HasDatabaseName("IX_UserTtsVoice_BroadcasterId_UserId");
+            .HasDatabaseName("IX_UserTtsVoice_BroadcasterId_Provider_UserId");
     }
 }

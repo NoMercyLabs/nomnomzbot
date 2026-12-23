@@ -30,7 +30,7 @@ public sealed record HubUserEnrichment(
 );
 
 /// <summary>
-/// Resolves the <see cref="HubUserEnrichment"/> for a Twitch user id, cached briefly so a burst of hub events for
+/// Resolves the <see cref="HubUserEnrichment"/> for a user id on its platform, cached briefly so a burst of hub events for
 /// the same viewer (a raid, a hype train, a chat flurry) does not turn into N+1 DB reads. A cache miss or lookup
 /// failure resolves to <c>null</c> — callers already treat "no enrichment" as an un-enriched payload, never as an
 /// error.
@@ -39,17 +39,18 @@ public interface IHubUserEnricher
 {
     Task<HubUserEnrichment?> EnrichAsync(
         Guid broadcasterId,
-        string twitchUserId,
+        string platform,
+        string platformUserId,
         CancellationToken ct = default
     );
 
     /// <summary>
-    /// Loads every viewer of a list in one batch, so the <see cref="EnrichAsync"/> calls that follow are served from
-    /// the cache. A failed batch caches nothing and each viewer is then looked up on its own.
+    /// Loads every viewer of a list in one batch per platform, so the <see cref="EnrichAsync"/> calls that follow are
+    /// served from the cache. A failed batch caches nothing and each viewer is then looked up on its own.
     /// </summary>
     Task PrimeAsync(
         Guid broadcasterId,
-        IEnumerable<string> twitchUserIds,
+        IEnumerable<(string Platform, string PlatformUserId)> viewers,
         CancellationToken ct = default
     );
 }
@@ -63,14 +64,16 @@ public interface IHubUserEnrichmentStore
 {
     Task<HubUserEnrichment?> LoadAsync(
         Guid broadcasterId,
-        string twitchUserId,
+        string platform,
+        string platformUserId,
         CancellationToken ct = default
     );
 
-    /// <summary>Loads many viewers at once, keyed by Twitch user id. A viewer never seen is absent.</summary>
+    /// <summary>Loads many viewers of one platform at once, keyed by their id there. A viewer never seen is absent.</summary>
     Task<IReadOnlyDictionary<string, HubUserEnrichment>> LoadManyAsync(
         Guid broadcasterId,
-        IReadOnlyList<string> twitchUserIds,
+        string platform,
+        IReadOnlyList<string> platformUserIds,
         CancellationToken ct = default
     );
 }
@@ -93,21 +96,22 @@ public sealed class HubUserEnricher(
 
     public async Task<HubUserEnrichment?> EnrichAsync(
         Guid broadcasterId,
-        string twitchUserId,
+        string platform,
+        string platformUserId,
         CancellationToken ct = default
     )
     {
-        if (string.IsNullOrEmpty(twitchUserId))
+        if (string.IsNullOrEmpty(platformUserId))
             return null;
 
-        string cacheKey = CacheKey(broadcasterId, twitchUserId);
+        string cacheKey = CacheKey(broadcasterId, platform, platformUserId);
         if (cache.TryGetValue(cacheKey, out HubUserEnrichment? cached))
             return cached;
 
         HubUserEnrichment? enrichment;
         try
         {
-            enrichment = await store.LoadAsync(broadcasterId, twitchUserId, ct);
+            enrichment = await store.LoadAsync(broadcasterId, platform, platformUserId, ct);
         }
         catch (Exception ex)
         {
@@ -115,9 +119,10 @@ public sealed class HubUserEnricher(
             // don't cache the failure so the next event for this viewer gets a fresh attempt.
             logger.LogDebug(
                 ex,
-                "Hub user enrichment failed for {BroadcasterId}/{TwitchUserId} — payload sent un-enriched",
+                "Hub user enrichment failed for {BroadcasterId}/{Platform}/{PlatformUserId} — payload sent un-enriched",
                 broadcasterId,
-                twitchUserId
+                platform,
+                platformUserId
             );
             return null;
         }
@@ -128,26 +133,35 @@ public sealed class HubUserEnricher(
 
     public async Task PrimeAsync(
         Guid broadcasterId,
-        IEnumerable<string> twitchUserIds,
+        IEnumerable<(string Platform, string PlatformUserId)> viewers,
         CancellationToken ct = default
     )
     {
-        List<string> missing =
-        [
-            .. twitchUserIds
-                .Where(twitchUserId => !string.IsNullOrEmpty(twitchUserId))
-                .Distinct(StringComparer.Ordinal)
-                .Where(twitchUserId =>
-                    !cache.TryGetValue(CacheKey(broadcasterId, twitchUserId), out _)
-                ),
-        ];
-        if (missing.Count == 0)
-            return;
+        IEnumerable<IGrouping<string, string>> missingPerPlatform = viewers
+            .Where(viewer => !string.IsNullOrEmpty(viewer.PlatformUserId))
+            .Distinct()
+            .Where(viewer =>
+                !cache.TryGetValue(
+                    CacheKey(broadcasterId, viewer.Platform, viewer.PlatformUserId),
+                    out _
+                )
+            )
+            .GroupBy(viewer => viewer.Platform, viewer => viewer.PlatformUserId);
+        foreach (IGrouping<string, string> missing in missingPerPlatform)
+            await PrimePlatformAsync(broadcasterId, missing.Key, [.. missing], ct);
+    }
 
+    private async Task PrimePlatformAsync(
+        Guid broadcasterId,
+        string platform,
+        List<string> missing,
+        CancellationToken ct
+    )
+    {
         IReadOnlyDictionary<string, HubUserEnrichment> loaded;
         try
         {
-            loaded = await store.LoadManyAsync(broadcasterId, missing, ct);
+            loaded = await store.LoadManyAsync(broadcasterId, platform, missing, ct);
         }
         catch (Exception ex)
         {
@@ -160,14 +174,14 @@ public sealed class HubUserEnricher(
             return;
         }
 
-        foreach (string twitchUserId in missing)
+        foreach (string platformUserId in missing)
             cache.Set(
-                CacheKey(broadcasterId, twitchUserId),
-                loaded.GetValueOrDefault(twitchUserId),
+                CacheKey(broadcasterId, platform, platformUserId),
+                loaded.GetValueOrDefault(platformUserId),
                 CacheTtl
             );
     }
 
-    private static string CacheKey(Guid broadcasterId, string twitchUserId) =>
-        $"{CacheKeyPrefix}{broadcasterId}:{twitchUserId}";
+    private static string CacheKey(Guid broadcasterId, string platform, string platformUserId) =>
+        $"{CacheKeyPrefix}{broadcasterId}:{platform}:{platformUserId}";
 }

@@ -62,11 +62,13 @@ public sealed class ScriptHostBridgeFactory(
     public IScriptHostBridge Create(
         Guid broadcasterId,
         string triggeringUserId,
+        string triggeringPlatform,
         ScriptReplyTarget? replyTo
     ) =>
         new ScriptHostBridge(
             broadcasterId,
             triggeringUserId,
+            triggeringPlatform,
             replyTo,
             chatProvider,
             currencyService,

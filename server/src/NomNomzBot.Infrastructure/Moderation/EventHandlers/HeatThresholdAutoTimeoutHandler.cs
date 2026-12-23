@@ -243,7 +243,8 @@ public sealed class HeatThresholdAutoTimeoutHandler : IEventHandler<UserHeatThre
             @event.SubjectTwitchUserId,
             username,
             $"Heat reached {@event.HeatScore:0} (threshold {@event.Threshold}). No automatic action was taken.",
-            ct
+            ct,
+            @event.SubjectProvider
         );
         if (flagged.IsFailure)
             _logger.LogWarning(

@@ -280,6 +280,7 @@ public sealed class CommandInvoker(
         ScriptInvocation invocation = ScriptInvocationFactory.Create(
             Guid.NewGuid().ToString("N"),
             invoker.UserId,
+            context.Variables?.GetValueOrDefault("user.provider") ?? AuthEnums.Platform.Twitch,
             invoker.DisplayName,
             ScriptInvocationFactory.ArgsOf(context.Args),
             BuildVariables(context, invoker),

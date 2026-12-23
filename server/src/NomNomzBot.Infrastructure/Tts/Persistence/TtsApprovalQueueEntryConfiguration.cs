@@ -24,6 +24,11 @@ public class TtsApprovalQueueEntryConfiguration : IEntityTypeConfiguration<TtsAp
 
         builder.Property(e => e.BroadcasterId).IsRequired();
         builder.Property(e => e.RequestedByTwitchUserId).IsRequired().HasMaxLength(50);
+        builder
+            .Property(e => e.RequesterPlatform)
+            .IsRequired()
+            .HasMaxLength(20)
+            .HasDefaultValue("twitch");
         builder.Property(e => e.RequestedByDisplayName).HasMaxLength(255);
         builder.Property(e => e.OriginalText).IsRequired();
         builder.Property(e => e.VoiceId).IsRequired().HasMaxLength(255);

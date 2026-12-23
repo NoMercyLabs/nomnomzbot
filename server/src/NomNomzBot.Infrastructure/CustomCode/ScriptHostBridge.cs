@@ -41,8 +41,10 @@ using NomNomzBot.Domain.Chat.Interfaces;
 using NomNomzBot.Domain.Chat.ValueObjects;
 using NomNomzBot.Domain.Identity.Entities;
 using NomNomzBot.Domain.Identity.Enums;
+using NomNomzBot.Infrastructure.Identity;
 using NomNomzBot.Infrastructure.Platform.Eventing;
 using NomNomzBot.Infrastructure.Sandbox;
+using NomNomzBot.Infrastructure.Tts;
 using NomNomzBot.Infrastructure.Tts.PipelineActions;
 
 namespace NomNomzBot.Infrastructure.CustomCode;
@@ -69,6 +71,7 @@ namespace NomNomzBot.Infrastructure.CustomCode;
 public sealed partial class ScriptHostBridge(
     Guid broadcasterId,
     string triggeringUserId,
+    string triggeringPlatform,
     ScriptReplyTarget? replyTo,
     IChatProvider chatProvider,
     ICurrencyAccountService currencyService,
@@ -688,20 +691,20 @@ public sealed partial class ScriptHostBridge(
         // Optional fifth arg: whose saved voice reads the line. Absent/blank/"bot" is the bot's own line in the
         // channel's voice; "viewer"/"user"/"trigger" is the triggering viewer's words; any other value is a
         // login or id whose saved voice speaks. An unknown name is a typed failure.
-        string? speakerTwitchId = triggeringUserId;
+        TtsRequester? requester = new TtsRequester(triggeringUserId, triggeringPlatform);
         TtsSpeaker speaker = TtsSpeaker.Bot;
         string asUser = args.Count > 4 ? args[4].Trim() : string.Empty;
         if (asUser.ToLowerInvariant() is "viewer" or "user" or "trigger")
             speaker = TtsSpeaker.Viewer;
         else if (asUser.Length > 0 && !asUser.Equals("bot", StringComparison.OrdinalIgnoreCase))
         {
-            speakerTwitchId = ResolveViewerPlatformId(asUser, ct);
-            if (speakerTwitchId is null)
-            {
-                Fail(ScriptHostErrorCodes.NotFound, $"No viewer matches '{asUser}'.");
-                return _failureReturn;
-            }
+            requester = ResolveVoiceOwner(asUser, ct);
             speaker = TtsSpeaker.Viewer;
+        }
+        if (requester is not { } voiceOwner)
+        {
+            Fail(ScriptHostErrorCodes.NotFound, $"No viewer matches '{asUser}'.");
+            return _failureReturn;
         }
 
         // The same shape PlayTtsAction hands the dispatcher: the gate (enabled + caps + censor + voice
@@ -709,17 +712,18 @@ public sealed partial class ScriptHostBridge(
         TtsSpeakRequest request = new(
             BroadcasterId: broadcasterId,
             RequestedByUserId: Guid.Empty,
-            RequestedByTwitchUserId: speakerTwitchId,
+            RequestedByTwitchUserId: voiceOwner.UserId,
             RequestedByDisplayName: string.Empty,
             Text: args[0],
             VoiceIdOverride: voiceOverride,
             BitsAmount: 0,
-            CommunityStanding: StandingOf(speakerTwitchId, ct),
+            CommunityStanding: StandingOf(voiceOwner, ct),
             SourceMessageId: null,
             StreamId: null,
             RatePercent: ratePercent,
             PitchPercent: pitchPercent,
-            Speaker: speaker
+            Speaker: speaker,
+            RequesterPlatform: voiceOwner.Platform
         );
         return DispatchSpeak(request, ct);
     }
@@ -757,26 +761,29 @@ public sealed partial class ScriptHostBridge(
             Text: string.Empty,
             VoiceIdOverride: null,
             BitsAmount: 0,
-            CommunityStanding: StandingOf(triggeringUserId, ct),
+            CommunityStanding: StandingOf(new(triggeringUserId, triggeringPlatform), ct),
             SourceMessageId: null,
             StreamId: null,
-            Segments: segments
+            Segments: segments,
+            RequesterPlatform: triggeringPlatform
         );
         return DispatchSpeak(request, ct);
     }
 
     // A script run by the bot account itself is a bot line: with "skip bot messages" on it is not spoken.
     // Skipping is not an error, so the guest sees null and no failure is recorded.
+    // The bot account is a Twitch account, so a viewer elsewhere with its number is not the bot.
     private bool RunByBotAndBotLinesSkipped(CancellationToken ct) =>
-        TtsReadingRules
+        triggeringPlatform == AuthEnums.Platform.Twitch
+        && TtsReadingRules
             .SkipsBotAccountAsync(ttsConfig, botIdentity, broadcasterId, triggeringUserId, ct)
             .GetAwaiter()
             .GetResult();
 
     // The speaker's real standing in this channel, so a script's TTS passes the same role floor a chat line would.
-    private string StandingOf(string? platformUserId, CancellationToken ct) =>
+    private string StandingOf(TtsRequester speaker, CancellationToken ct) =>
         ViewerTtsStanding
-            .OfAsync(db, broadcasterId, AuthEnums.Platform.Twitch, platformUserId, ct)
+            .OfAsync(db, broadcasterId, speaker.Platform, speaker.UserId, ct)
             .GetAwaiter()
             .GetResult();
 
@@ -1056,16 +1063,16 @@ public sealed partial class ScriptHostBridge(
         CancellationToken ct
     )
     {
-        string? platformUserId = ResolveViewerPlatformId(
+        TtsRequester? resolved = ResolveVoiceOwner(
             args.Count > 0 && !string.IsNullOrWhiteSpace(args[0]) ? args[0] : triggeringUserId,
             ct
         );
-        if (platformUserId is null)
+        if (resolved is not { } voiceOwner)
             return Fail(ScriptHostErrorCodes.NotFound, "No viewer matches that user.");
 
         // NOT_FOUND = the viewer uses the channel default — the guest sees null, the honest "no assignment".
         Result<UserTtsVoiceDto> assigned = ttsConfig
-            .GetUserVoiceAsync(broadcasterId, platformUserId, ct)
+            .GetUserVoiceAsync(broadcasterId, voiceOwner.Platform, voiceOwner.UserId, ct)
             .GetAwaiter()
             .GetResult();
         if (assigned.IsFailure)
@@ -1135,17 +1142,17 @@ public sealed partial class ScriptHostBridge(
         );
     }
 
-    private string? PlanVoiceSet(IReadOnlyList<string> args, CancellationToken ct)
+    private TtsRequester? PlanVoiceSet(IReadOnlyList<string> args, CancellationToken ct)
     {
         if (args.Count == 0 || string.IsNullOrWhiteSpace(args[0]))
         {
             Fail(ScriptHostErrorCodes.InvalidArgument, "tts.voice.set needs a viewer.");
             return null;
         }
-        string? platformUserId = ResolveViewerPlatformId(args[0], ct);
-        if (platformUserId is null)
+        TtsRequester? voiceOwner = ResolveVoiceOwner(args[0], ct);
+        if (voiceOwner is null)
             Fail(ScriptHostErrorCodes.NotFound, $"No viewer matches '{args[0]}'.");
-        return platformUserId;
+        return voiceOwner;
     }
 
     private string? SetTtsVoice(
@@ -1154,8 +1161,7 @@ public sealed partial class ScriptHostBridge(
         CancellationToken ct
     )
     {
-        string? platformUserId = PlanVoiceSet(args, ct);
-        if (platformUserId is null)
+        if (PlanVoiceSet(args, ct) is not { } voiceOwner)
             return _failureReturn;
 
         // An empty voice id clears the assignment back to the channel default (the !voice clear semantics).
@@ -1163,7 +1169,7 @@ public sealed partial class ScriptHostBridge(
         if (string.IsNullOrWhiteSpace(voiceId))
         {
             Result cleared = ttsConfig
-                .ClearUserVoiceAsync(broadcasterId, platformUserId, ct)
+                .ClearUserVoiceAsync(broadcasterId, voiceOwner.Platform, voiceOwner.UserId, ct)
                 .GetAwaiter()
                 .GetResult();
             return cleared.IsSuccess ? "ok" : Fail(cleared);
@@ -1172,7 +1178,13 @@ public sealed partial class ScriptHostBridge(
         // The service is the ONE assignment path (same as the dashboard/mod override) — it validates the
         // voice against the synthesizable catalogue, so an unknown voice is a typed failure → null.
         Result<UserTtsVoiceDto> set = ttsConfig
-            .SetUserVoiceAsync(broadcasterId, platformUserId, new() { VoiceId = voiceId }, ct)
+            .SetUserVoiceAsync(
+                broadcasterId,
+                voiceOwner.Platform,
+                voiceOwner.UserId,
+                new() { VoiceId = voiceId },
+                ct
+            )
             .GetAwaiter()
             .GetResult();
         return set.IsSuccess ? "ok" : Fail(set);
@@ -1259,6 +1271,14 @@ public sealed partial class ScriptHostBridge(
                 .GetAwaiter()
                 .GetResult();
 
+        // The run's own viewer is looked up on the platform they typed on; a login or another id is Twitch.
+        if (subject == triggeringUserId && triggeringPlatform != AuthEnums.Platform.Twitch)
+            return db.UsersOnPlatform(triggeringPlatform, subject)
+                .AsNoTracking()
+                .FirstOrDefaultAsync(ct)
+                .GetAwaiter()
+                .GetResult();
+
         string login = mentionTargets.ResolveLoginAsync(subject, ct).GetAwaiter().GetResult();
         return db.Users.AsNoTracking()
                 .FirstOrDefaultAsync(u => u.TwitchUserId == subject, ct)
@@ -1317,14 +1337,22 @@ public sealed partial class ScriptHostBridge(
             .GetResult();
     }
 
-    // The platform (Twitch) user id the TTS voice table keys on. A numeric id the bot has not persisted yet
-    // still resolves to itself — matching how the dispatch voice-resolver reads assignments by platform id.
-    private string? ResolveViewerPlatformId(string subject, CancellationToken ct)
+    // The platform and id the TTS voice table keys on. A numeric id the bot has not persisted yet still
+    // resolves to itself, as the dispatch voice-resolver reads assignments by platform id.
+    private TtsRequester? ResolveVoiceOwner(string subject, CancellationToken ct)
     {
+        if (subject == triggeringUserId && triggeringPlatform != AuthEnums.Platform.Twitch)
+            return new(triggeringUserId, triggeringPlatform);
+
         User? viewer = ResolveViewerUser(subject, ct);
         if (viewer?.TwitchUserId is { } twitchId && !string.IsNullOrEmpty(twitchId))
-            return twitchId;
-        return !Guid.TryParse(subject, out _) && subject.All(char.IsAsciiDigit) ? subject : null;
+            return new(twitchId, AuthEnums.Platform.Twitch);
+        bool isPlatformId = !Guid.TryParse(subject, out _) && subject.All(char.IsAsciiDigit);
+        return isPlatformId switch
+        {
+            true => new(subject, AuthEnums.Platform.Twitch),
+            false => null,
+        };
     }
 
     // Best-effort display name off the voice catalogue (exact id match); the id itself when un-catalogued.

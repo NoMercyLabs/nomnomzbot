@@ -61,6 +61,7 @@ public sealed class ModeratorAddedBroadcastHandler : IEventHandler<ModeratorAdde
 
         HubUserEnrichment? enrichment = await _enricher.EnrichAsync(
             @event.BroadcasterId,
+            AuthEnums.Platform.Twitch,
             @event.UserId,
             ct
         );
@@ -141,6 +142,7 @@ public sealed class ModeratorRemovedBroadcastHandler : IEventHandler<ModeratorRe
 
         HubUserEnrichment? enrichment = await _enricher.EnrichAsync(
             @event.BroadcasterId,
+            AuthEnums.Platform.Twitch,
             @event.UserId,
             ct
         );
@@ -221,6 +223,7 @@ public sealed class VipAddedBroadcastHandler : IEventHandler<VipAddedEvent>
 
         HubUserEnrichment? enrichment = await _enricher.EnrichAsync(
             @event.BroadcasterId,
+            AuthEnums.Platform.Twitch,
             @event.UserId,
             ct
         );
@@ -301,6 +304,7 @@ public sealed class VipRemovedBroadcastHandler : IEventHandler<VipRemovedEvent>
 
         HubUserEnrichment? enrichment = await _enricher.EnrichAsync(
             @event.BroadcasterId,
+            AuthEnums.Platform.Twitch,
             @event.UserId,
             ct
         );

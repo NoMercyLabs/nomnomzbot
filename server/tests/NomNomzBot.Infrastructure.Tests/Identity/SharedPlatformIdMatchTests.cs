@@ -174,7 +174,7 @@ public sealed class SharedPlatformIdMatchTests
     }
 
     [Fact]
-    public async Task Tts_history_names_nobody_when_two_people_share_the_id()
+    public async Task Tts_history_names_the_twitch_person_when_a_kick_person_has_the_same_id()
     {
         using SharedPlatformIdFixture people = await SharedPlatformIdFixture.CreateAsync();
         people.Db.TtsUsageRecords.Add(
@@ -195,7 +195,7 @@ public sealed class SharedPlatformIdMatchTests
         string? after = await HistoryNameAsync(people);
 
         before.Should().Be("Twitch Person");
-        after.Should().BeNull("the row does not say which of the two people asked");
+        after.Should().Be("Twitch Person");
     }
 
     [Fact]

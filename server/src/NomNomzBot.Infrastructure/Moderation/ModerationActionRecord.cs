@@ -27,6 +27,7 @@ internal sealed class ModerationActionData
 {
     public string Action { get; set; } = string.Empty;
     public string? TargetUserId { get; set; }
+    public string? Provider { get; set; }
     public string? TargetUsername { get; set; }
     public string? Reason { get; set; }
     public int? DurationSeconds { get; set; }
@@ -65,6 +66,7 @@ internal static class ModerationActionRecord
         {
             Action = action,
             TargetUserId = targetUserId,
+            Provider = platform,
             TargetUsername = targetUser?.Username,
             Reason = reason,
             DurationSeconds = durationSeconds,

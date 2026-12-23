@@ -81,6 +81,7 @@ public interface ITtsConfigService
     /// <summary>Get a viewer's assigned voice for the channel, or NOT_FOUND when they use the channel default.</summary>
     Task<Result<UserTtsVoiceDto>> GetUserVoiceAsync(
         Guid broadcasterId,
+        string platform,
         string userId,
         CancellationToken cancellationToken = default
     );
@@ -88,6 +89,7 @@ public interface ITtsConfigService
     /// <summary>Assign (or reassign) a viewer's voice; validated against the channel's synthesizable voices.</summary>
     Task<Result<UserTtsVoiceDto>> SetUserVoiceAsync(
         Guid broadcasterId,
+        string platform,
         string userId,
         SetUserVoiceDto request,
         CancellationToken cancellationToken = default
@@ -111,6 +113,7 @@ public interface ITtsConfigService
     /// <summary>Remove a viewer's voice assignment so they fall back to the channel default.</summary>
     Task<Result> ClearUserVoiceAsync(
         Guid broadcasterId,
+        string platform,
         string userId,
         CancellationToken cancellationToken = default
     );
@@ -123,6 +126,7 @@ public interface ITtsConfigService
     /// <summary>The caller picks their own voice (validated against the catalogue). Toggle-gated.</summary>
     Task<Result<UserTtsVoiceDto>> SetOwnVoiceAsync(
         Guid broadcasterId,
+        string platform,
         string viewerUserId,
         SetUserVoiceDto request,
         CancellationToken cancellationToken = default
@@ -131,6 +135,7 @@ public interface ITtsConfigService
     /// <summary>The caller's own assigned voice, or null when they use the channel default.</summary>
     Task<Result<UserTtsVoiceDto?>> GetOwnVoiceAsync(
         Guid broadcasterId,
+        string platform,
         string viewerUserId,
         CancellationToken cancellationToken = default
     );
@@ -138,6 +143,7 @@ public interface ITtsConfigService
     /// <summary>The caller resets their own voice back to the channel default. Toggle-gated.</summary>
     Task<Result> ClearOwnVoiceAsync(
         Guid broadcasterId,
+        string platform,
         string viewerUserId,
         CancellationToken cancellationToken = default
     );

@@ -138,7 +138,12 @@ public sealed class ChatMessageBroadcastHandler
         if (isTwitch)
         {
             DecoratedChatMessage decorated = await _decorator.DecorateAsync(evt, ct);
-            enrichment = await _enricher.EnrichAsync(evt.BroadcasterId, evt.UserId, ct);
+            enrichment = await _enricher.EnrichAsync(
+                evt.BroadcasterId,
+                evt.Provider,
+                evt.UserId,
+                ct
+            );
             // 7TV paints are a Twitch-side cosmetic (there is no Kick/YouTube equivalent yet), so this only
             // runs on the same branch that already keys everything else off the chatter's Twitch id.
             paint = MapPaint(await _paintResolver.ResolveAsync(evt.UserId, ct));
@@ -268,6 +273,7 @@ public sealed class ChatMessageBroadcastHandler
 
         HubUserEnrichment? source = await _enricher.EnrichAsync(
             evt.BroadcasterId,
+            AuthEnums.Platform.Twitch,
             evt.SourceChannelId,
             ct
         );

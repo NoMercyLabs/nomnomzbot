@@ -22,6 +22,10 @@ public class TtsUsageRecord : BaseEntity, ITenantScoped
     [MaxLength(50)]
     public string UserId { get; set; } = null!;
 
+    /// <summary>The platform <see cref="UserId"/> belongs to; <see cref="Provider"/> is the speech service.</summary>
+    [MaxLength(20)]
+    public string RequesterPlatform { get; set; } = "twitch";
+
     public int CharacterCount { get; set; }
 
     [MaxLength(50)]

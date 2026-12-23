@@ -1226,6 +1226,7 @@ public sealed class ChatMessageHandler
         ScriptInvocation invocation = ScriptInvocationFactory.Create(
             Guid.NewGuid().ToString("N"),
             @event.UserId,
+            @event.Provider,
             @event.UserDisplayName,
             ScriptInvocationFactory.ArgsOf(args),
             variables,
@@ -1811,7 +1812,13 @@ public sealed class ChatMessageHandler
 
             IMediaShareService media =
                 scope.ServiceProvider.GetRequiredService<IMediaShareService>();
-            await media.SubmitAsync(@event.BroadcasterId, viewerUserId, new(clipUrl), ct);
+            await media.SubmitAsync(
+                @event.BroadcasterId,
+                viewerUserId,
+                new(clipUrl),
+                ct,
+                @event.Provider
+            );
         }
         catch (Exception ex)
         {
