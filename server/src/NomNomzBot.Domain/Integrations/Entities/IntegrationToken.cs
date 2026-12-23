@@ -23,7 +23,7 @@ namespace NomNomzBot.Domain.Integrations.Entities;
 /// the token. <c>BroadcasterId</c> is denormalized from the connection for RLS and is null for
 /// platform/global tokens.
 /// </summary>
-public class IntegrationToken : SoftDeletableEntity
+public class IntegrationToken : SoftDeletableEntity, ISealedSecretHolder
 {
     public Guid Id { get; set; } = Guid.CreateVersion7();
 
@@ -53,4 +53,6 @@ public class IntegrationToken : SoftDeletableEntity
 
     [ForeignKey(nameof(BroadcasterId))]
     public virtual Channel? Channel { get; set; }
+
+    public void ShredSecrets() => CipherText = string.Empty;
 }

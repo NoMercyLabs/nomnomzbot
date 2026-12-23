@@ -23,8 +23,14 @@ namespace NomNomzBot.Domain.Webhooks.Entities;
 /// one target (a pipeline, an action or a command; see <see cref="BindingTargetExtensions.GetBindingTarget"/>)
 /// or fans out via the event-response service.
 /// </summary>
-public class InboundWebhookEndpoint : SoftDeletableEntity, ITenantScoped, IBindingTargetHolder
+public class InboundWebhookEndpoint
+    : SoftDeletableEntity,
+        ITenantScoped,
+        IBindingTargetHolder,
+        ISealedSecretHolder
 {
+    public void ShredSecrets() => VerificationSecretEnvelope = string.Empty;
+
     public Guid Id { get; set; } = Guid.CreateVersion7();
     public Guid BroadcasterId { get; set; }
     public string Name { get; set; } = null!;

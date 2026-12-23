@@ -126,6 +126,8 @@ public sealed class SupporterConnectionService : ISupporterConnectionService
         if (string.IsNullOrEmpty(connection.Status))
             connection.Status = "idle";
 
+        await DropDeadEndpointLinkAsync(connection, ct);
+
         if (mode == "webhook")
         {
             // One-step connect: the secret passes straight through to the provider's inbound endpoint —
@@ -193,6 +195,24 @@ public sealed class SupporterConnectionService : ISupporterConnectionService
         await _db.SaveChangesAsync(ct);
 
         return Result.Success(await ToDtoAsync(connection, ct));
+    }
+
+    /// <summary>A link to a deleted endpoint is cleared, so setup provisions a new one.</summary>
+    private async Task DropDeadEndpointLinkAsync(
+        SupporterConnection connection,
+        CancellationToken ct
+    )
+    {
+        if (connection.InboundWebhookEndpointId is not { } endpointId)
+            return;
+
+        Result<InboundWebhookEndpointDto> endpoint = await _endpoints.GetAsync(
+            connection.BroadcasterId,
+            endpointId,
+            ct
+        );
+        if (endpoint.ErrorCode == "NOT_FOUND")
+            connection.InboundWebhookEndpointId = null;
     }
 
     /// <summary>
@@ -370,6 +390,7 @@ public sealed class SupporterConnectionService : ISupporterConnectionService
         if (connection.InboundWebhookEndpointId is { } endpointId)
             await _endpoints.DeleteAsync(broadcasterId, endpointId, ct);
 
+        connection.InboundWebhookEndpointId = null;
         _db.SupporterConnections.Remove(connection); // Soft delete via the interceptor.
         await _db.SaveChangesAsync(ct);
         return Result.Success();

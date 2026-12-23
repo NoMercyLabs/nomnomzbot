@@ -23,8 +23,10 @@ namespace NomNomzBot.Domain.Supporters.Entities;
 /// from the integration vault; socket/poll providers hold an AEAD API key in <see cref="AuthSecretCipher"/>.
 /// Default-deny: a connection ingests nothing until <see cref="IsEnabled"/> is set.
 /// </summary>
-public class SupporterConnection : SoftDeletableEntity, ITenantScoped
+public class SupporterConnection : SoftDeletableEntity, ITenantScoped, ISealedSecretHolder
 {
+    public void ShredSecrets() => AuthSecretCipher = null;
+
     public Guid Id { get; set; }
 
     public Guid BroadcasterId { get; set; }
