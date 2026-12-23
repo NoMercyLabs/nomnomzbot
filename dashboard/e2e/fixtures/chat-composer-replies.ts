@@ -48,6 +48,12 @@ extraReplies.push({
         options: [],
       }],
     },
+    // A channel has many commands: far more than the list shows at once.
+    ...Array.from({ length: 30 }, (_, at) => ({
+      name: `extra${at + 10}`,
+      aliases: [],
+      arguments: [],
+    })),
   ]),
 });
 

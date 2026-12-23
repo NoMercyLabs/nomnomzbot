@@ -328,6 +328,23 @@ for (const width of WIDTHS) {
       await expect(composer(page)).toHaveText('');
     });
 
+    test('an exclamation mark alone lists every command, and the arrows keep the chosen one in sight', async ({ page }) => {
+      await openChat(page, width);
+      await openKeyboard(page, width);
+      await composer(page).pressSequentially('!');
+
+      const rows = page.locator('[data-suggestion]');
+
+      await expect(rows).toHaveCount(32);
+      await expect(rows.first()).toBeInViewport({ ratio: 1 });
+      await expect(rows.last()).not.toBeInViewport();
+
+      await composer(page).press('ArrowUp');
+      await expect(rows.last()).toHaveAttribute('aria-selected', 'true');
+      await expect(rows.last()).toBeInViewport({ ratio: 1 });
+      await expect(page.locator('[data-composer-box]')).toBeInViewport({ ratio: 1 });
+    });
+
     test('the argument hint and the count both stand above the field', async ({ page }) => {
       await openChat(page, width);
       await composer(page).fill(`!sr ${'a long chat message '.repeat(22)}`);

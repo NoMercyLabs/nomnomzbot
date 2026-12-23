@@ -49,7 +49,7 @@ export type Suggestion = {
 };
 
 // The word being typed at the caret: ":" + 2 letters asks for emotes and emoji, "@" + 1 letter for a chatter,
-// "!" + 1 letter for a channel command, and a word after a typed command for a user or a choice it takes.
+// "/" and "!" alone for every command, and a word after a typed command for a user or a choice it takes.
 export type SuggestToken = {
   trigger: ':' | '@' | '/' | '!' | 'argument';
   query: string;
@@ -65,7 +65,7 @@ const minimumQuery = {
   ':': 2,
   '@': 1,
   '/': 0,
-  '!': 1,
+  '!': 0,
 } as const satisfies Record<Exclude<SuggestToken['trigger'], 'argument'>, number>;
 
 export function tokenAt(text: string, caret: number) {
@@ -241,7 +241,6 @@ export function channelCommandSuggestions(
       command.name.toLowerCase().startsWith(query.toLowerCase()))
     .sort((a, b) =>
       compareText(a.name, b.name))
-    .slice(0, suggestionLimit)
     .map((command) => ({
       kind: 'command',
       label: `!${command.name}`,

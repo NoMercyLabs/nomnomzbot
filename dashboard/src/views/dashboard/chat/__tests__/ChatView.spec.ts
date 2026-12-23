@@ -2372,6 +2372,33 @@ describe('ChatView composer suggestions', () => {
     expect(offered()).toEqual(['!hug']);
   });
 
+  // Stoney 2026-12-23: "I should not have to go by the whole alphabet to find the command that I want to use."
+  it('offers every command on the exclamation mark alone, and scrolls to the one the arrows choose', async () => {
+    const shown = vi.spyOn(Element.prototype, 'scrollIntoView');
+
+    await open();
+    await type('!');
+
+    expect(offered()).toEqual([
+      '!cuddle',
+      '!hug',
+      '!ping',
+      '!quote',
+      '!ratio',
+      '!say',
+      '!setpronoun',
+      '!sr',
+    ]);
+
+    await key('ArrowUp');
+    expect(options().at(-1)!.getAttribute('aria-selected')).toBe('true');
+    expect(shown.mock.contexts.at(-1)).toBe(options().at(-1));
+
+    await key('Enter');
+    expect(typed()).toBe('!sr ');
+    expect(writes()).toEqual([]);
+  });
+
   it('takes the command on Tab, then lists the chatters at once and takes one with a second Tab', async () => {
     await open();
     await type('!hu');

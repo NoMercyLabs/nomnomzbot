@@ -11,7 +11,13 @@
 
 import { describe, expect, it } from 'vitest';
 
-import { argumentStepAt, choiceSuggestions, tokenAt, type ChannelCommand } from '../composerSuggest';
+import {
+  argumentStepAt,
+  channelCommandSuggestions,
+  choiceSuggestions,
+  tokenAt,
+  type ChannelCommand,
+} from '../composerSuggest';
 
 import { channelCommands } from './channelCommands';
 
@@ -22,15 +28,41 @@ function stepOf(typed: string) {
 }
 
 describe('tokenAt for channel commands', () => {
-  it('asks for a command name after an exclamation mark and one letter, first word only', () => {
+  // Stoney 2026-12-23: "I want the command autocomplete to open when I just type an exclamation mark. Just like
+  // when you type slash."
+  it('asks for a command from the exclamation mark on, first word only', () => {
+    expect(tokenAt('!', 1)).toEqual({
+      trigger: '!',
+      query: '',
+      start: 0,
+    });
+
     expect(tokenAt('!h', 2)).toEqual({
       trigger: '!',
       query: 'h',
       start: 0,
     });
 
-    expect(tokenAt('!', 1)).toBeNull();
+    expect(tokenAt('so !', 4)).toBeNull();
     expect(tokenAt('so !h', 5)).toBeNull();
+    expect(tokenAt('wow!', 4)).toBeNull();
+  });
+});
+
+describe('channelCommandSuggestions', () => {
+  it('lists every command A to Z when no letter is typed, with no cut-off', () => {
+    const names = Array.from({ length: 40 }, (_, at) =>
+      `command${String(at).padStart(2, '0')}`);
+
+    const commands = names
+      .map((name) => ({ name, arguments: [] }))
+      .reverse();
+
+    const listed = channelCommandSuggestions(commands, '', () => '').map(({ insert }) =>
+      insert);
+
+    expect(listed).toEqual(names.map((name) =>
+      `!${name}`));
   });
 });
 

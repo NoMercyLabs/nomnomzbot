@@ -11,15 +11,22 @@
 <script setup lang="ts">
 // The list above the send box while a word is being completed. It has its own place under the feed, so it covers no
 // chat line. A press keeps the cursor in the box.
+import { watch } from 'vue';
+
 import type { Suggestion } from '../composerSuggest';
 
-defineProps<{
+const props = defineProps<{
   listId: string;
   suggestions: readonly Suggestion[];
   active: number;
 }>();
 
 const emit = defineEmits<{ pick: [suggestion: Suggestion] }>();
+
+// The chosen row stays in sight, also when the arrows go past the end of a long list.
+watch(() => props.suggestions[props.active]?.insert, () => {
+  document.getElementById(`${props.listId}-${props.active}`)?.scrollIntoView({ block: 'nearest' });
+}, { flush: 'post' });
 </script>
 
 <template>
