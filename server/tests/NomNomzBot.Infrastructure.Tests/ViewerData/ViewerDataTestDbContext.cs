@@ -145,7 +145,6 @@ internal sealed class ViewerDataTestDbContext : DbContext, IApplicationDbContext
         b.Entity<User>(e =>
         {
             e.HasKey(x => x.Id);
-            e.Ignore(x => x.Channel);
             e.HasOne(x => x.AltPronoun).WithMany().HasForeignKey(x => x.AltPronounId);
         });
 
