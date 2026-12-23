@@ -77,6 +77,16 @@ const amounts = computed<string[]>(() => {
   });
 });
 
+const titleEnd = computed<string>(() =>
+  props.event.title && amounts.value.length > 0
+    ? ':'
+    : '');
+
+const amountEnd = (index: number): string =>
+  index < amounts.value.length - 1
+    ? ','
+    : '';
+
 const messageStyle = computed(() =>
   emoteVars(props.line, props.display));
 </script>
@@ -115,13 +125,13 @@ const messageStyle = computed(() =>
           <!-- The spaces are real text: a line may only break where it has one. -->
           {{ ' ' }}<span v-if="te(verbKey)" data-event-verb :class="lineMutedText">{{ $t(verbKey) }}</span>
           {{ ' ' }}<strong v-if="event.recipient" data-event-recipient class="font-medium">{{ event.recipient }}</strong>
-          {{ ' ' }}<strong v-if="event.title" data-event-title class="font-medium">{{ event.title }}</strong>
+          {{ ' ' }}<strong v-if="event.title" data-event-title class="font-medium">{{ event.title }}</strong>{{ titleEnd }}
         </template>
         <template v-for="(words, index) in amounts" :key="index">
           {{ ' ' }}<span
             data-event-amount
             class="font-semibold tabular-nums whitespace-nowrap text-foreground"
-          >{{ words }}</span>
+          >{{ words }}</span>{{ amountEnd(index) }}
         </template>
         {{ ' ' }}<span v-if="systemWords" data-event-system :class="lineMutedText">{{ systemWords }}</span>
       </span>
