@@ -172,7 +172,7 @@ public sealed class OverlayHubJoinSeedTests
             Substitute.For<IEventBus>(),
             providers,
             NullLogger<OverlayHub>.Instance,
-            lockdown
+            lockdown: lockdown
         )
         {
             Context = context,
