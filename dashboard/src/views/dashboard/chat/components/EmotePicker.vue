@@ -13,7 +13,7 @@
 // emotes per source, the emoji per group, a jump rail at the side, and a search over all of them at the bottom.
 // A pick goes into the box at the cursor and the picker stays open for the next one; the name of the item under
 // the pointer shows below the list.
-import { useElementSize, useLocalStorage } from '@vueuse/core';
+import { useLocalStorage } from '@vueuse/core';
 import { computed, nextTick, ref, shallowRef, useTemplateRef, watch } from 'vue';
 import { useI18n } from 'vue-i18n';
 import ChevronDown from '~icons/nnz/chevron-down';
@@ -31,7 +31,7 @@ import { InputGroup, InputGroupAddon, InputGroupInput } from '@/components/ui/in
 import { Popover, PopoverAnchor, PopoverContent, PopoverTrigger } from '@/components/ui/popover';
 import { Separator } from '@/components/ui/separator';
 import { useCurrentChannel } from '@/composables/useCurrentChannel';
-import { usePhone } from '@/composables/useLayout';
+import { useBoxSize, usePhone } from '@/composables/useLayout';
 import { useWheelSideways } from '@/composables/useWheelSideways';
 import { lookup } from '@/lib/array';
 
@@ -282,7 +282,7 @@ async function jump(id: string): Promise<void> {
 const phone = usePhone();
 
 const tray = useTemplateRef<HTMLElement>('tray');
-const { height: trayContent } = useElementSize(tray);
+const { height: trayContent } = useBoxSize(tray);
 const covered = computed(() =>
   open.value && phone.value && trayContent.value > 0
     ? tray.value?.closest<HTMLElement>('[data-picker]')?.offsetHeight ?? 0
