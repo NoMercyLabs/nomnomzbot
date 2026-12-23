@@ -118,12 +118,12 @@ function toggle(key: ChatTool): void {
     ref="row"
     data-chat-controls
     :data-fit="level"
-    class="flex w-full min-w-0 items-center justify-end gap-1 @3xl:gap-2"
+    class="flex w-full min-w-0 items-center justify-end gap-1 @3xl:gap-2 [&_button]:[--button-icon:20px]!"
   >
     <SearchField
       v-if="!viewer"
       v-model="search"
-      class="min-w-0 flex-1 @3xl:max-w-64"
+      class="min-w-0 flex-1"
       :placeholder="$t('dashboard.chat.search.placeholder')"
     />
     <Button
