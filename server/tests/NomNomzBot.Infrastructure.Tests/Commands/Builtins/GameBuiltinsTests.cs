@@ -371,9 +371,13 @@ public sealed class GameBuiltinsTests
             playResult: Result.Failure<GamePlayResultDto>("internal detail", code)
         );
 
-        Result<string> reply = await sut.ExecuteAsync(Context("50"));
+        BuiltinCommandContext context = Context("50");
+
+        Result<string> reply = await sut.ExecuteAsync(context);
 
         reply.Value.Should().Be(expectedLine);
+        // Only the role refusal gives the wait back; the game's own limits keep it.
+        context.WasRefused.Should().Be(code == "FORBIDDEN");
     }
 
     [Fact]

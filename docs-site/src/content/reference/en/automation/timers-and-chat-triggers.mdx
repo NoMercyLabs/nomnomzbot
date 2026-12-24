@@ -271,7 +271,14 @@ These lines never set one off:
 - A line Twitch holds for review, until a moderator approves it.
 
 One chat line sets off one chat trigger at most.
-The bot looks for the first trigger whose words match and whose **Who can set it off** the viewer reaches.
+If a line matches more than one trigger, the bot picks one in this order:
+
+1. A trigger that is ready wins over one that is still waiting out **Seconds between replies**.
+2. Between ready triggers, the longer word or phrase wins.
+3. If both are equally long, the trigger you made first wins.
+
+So with `hello` and `hello everyone`, the line "hello everyone" sets off `hello everyone`.
+While that one waits, the same line sets off `hello`.
 A trigger the viewer's role does not reach is passed over, and the next matching trigger can answer.
 
 **Who can set it off** is the lowest role that may fire the trigger.
@@ -280,7 +287,7 @@ The roles are explained on [Permissions](/reference/settings/permissions).
 
 **Seconds between replies** is one wait for the whole chat, not one per viewer.
 After the trigger answers, it stays quiet for that many seconds.
-A line that matches it during the wait gets no answer from any trigger.
+During the wait, a line that matches it can still set off another matching trigger.
 The broadcaster and moderators do not have to wait.
 
 ## Edit a chat trigger

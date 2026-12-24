@@ -147,6 +147,24 @@ public sealed class MediaBuiltinTests
     }
 
     [Theory]
+    [InlineData("NOT_ELIGIBLE", true)]
+    [InlineData("QUEUE_FULL", false)]
+    public async Task Only_a_refusal_for_the_viewers_role_counts_as_refused(
+        string code,
+        bool refused
+    )
+    {
+        MediaBuiltin sut = Build(
+            Result.Failure<MediaShareRequestDto>("service english text", code)
+        );
+        BuiltinCommandContext context = Context("https://clips.twitch.tv/x");
+
+        await sut.ExecuteAsync(context);
+
+        context.WasRefused.Should().Be(refused);
+    }
+
+    [Theory]
     [InlineData(0, false)]
     [InlineData(4, false)]
     [InlineData(10, true)]

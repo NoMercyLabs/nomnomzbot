@@ -133,6 +133,7 @@ public sealed class HelpBuiltinTests
                 )
                 .Select(t =>
                     t.Replace("{user}", "Stoney_Eagle")
+                        .Replace("{prefix}", "!")
                         .Replace("{command}", "sr")
                         .Replace("{description}", "Request a song by title or link.")
                 ),

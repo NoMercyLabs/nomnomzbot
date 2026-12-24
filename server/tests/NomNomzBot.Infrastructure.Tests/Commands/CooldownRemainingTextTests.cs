@@ -38,9 +38,11 @@ public sealed class CooldownRemainingTextTests
         TimeSpan remaining = cooldowns.GetRemainingCooldown(Channel, Command)!.Value;
 
         IReadOnlyDictionary<string, string> variables = CooldownRemainingText.Variables(
+            "?",
             Command,
             remaining
         );
+        variables["prefix"].Should().Be("?");
         variables["remaining"].Should().Be(expected);
         variables["command"].Should().Be(Command);
     }

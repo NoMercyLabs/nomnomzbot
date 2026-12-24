@@ -148,7 +148,10 @@ public sealed class CommandsBuiltin : IBuiltinCommand
                 )
                 .OrderByDescending(c => c.UseCount)
                 .ThenBy(c => c.Name, StringComparer.OrdinalIgnoreCase)
-                .Select(c => PrefixOf(c, context.CommandPrefix) + c.Name),
+                .Select(c =>
+                    EffectiveCommandPrefix.Of(c.PrefixMode, c.CustomPrefix, context.CommandPrefix)
+                    + c.Name
+                ),
             false => [],
         };
 
@@ -197,13 +200,4 @@ public sealed class CommandsBuiltin : IBuiltinCommand
 
     private static bool CallerMeets(BuiltinCommandContext context, string floorName) =>
         (PermissionLevelNames.ToLevelValue(floorName) ?? 0) <= context.RoleLevel;
-
-    // Mirrors the dispatcher's trigger model (ChatMessageHandler.ResolveAuthoredCommand).
-    private static string PrefixOf(CommandListItem command, string channelPrefix) =>
-        command.PrefixMode switch
-        {
-            "Custom" => command.CustomPrefix ?? string.Empty,
-            "None" => string.Empty,
-            _ => channelPrefix,
-        };
 }

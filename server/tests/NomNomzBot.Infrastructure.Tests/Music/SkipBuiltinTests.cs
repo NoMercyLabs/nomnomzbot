@@ -466,7 +466,7 @@ public sealed class SkipBuiltinTests
             MusicGateTestKit.Gate(holdsGrant: false)
         );
         Result<string> no = await refused.ExecuteAsync(Ctx("40", ViewerLevel));
-        no.Value.Should().Be("You don't have permission to use that command.");
+        no.Value.Should().Be("!volume needs moderator.");
         await denied.DidNotReceiveWithAnyArgs().SetVolumeAsync(default!, default);
     }
 

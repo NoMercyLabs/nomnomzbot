@@ -143,6 +143,24 @@ public sealed class SongRequestBuiltinTests
         result.Value.Should().NotContain("Couldn't reach");
     }
 
+    [Theory]
+    [InlineData("SOURCE_ROLE_REQUIRED", true)]
+    [InlineData("TRACK_UNAVAILABLE", false)]
+    public async Task Only_a_refusal_for_the_viewers_role_counts_as_refused(
+        string code,
+        bool refused
+    )
+    {
+        SongRequestBuiltin sut = Build(
+            requestResult: Result.Failure<MusicTrack>("service text", code)
+        );
+        BuiltinCommandContext context = Context("song q", roleLevel: 0);
+
+        await sut.ExecuteAsync(context);
+
+        context.WasRefused.Should().Be(refused);
+    }
+
     [Fact]
     public async Task A_duplicate_request_carries_the_reason_naming_who_already_has_it()
     {

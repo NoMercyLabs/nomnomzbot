@@ -155,7 +155,7 @@ public sealed class HelpBuiltin : IBuiltinCommand
         {
             BuiltinResponseSlots.Help.Usage =>
                 $"Use {prefix}help <command> to get help for a specific command, or {prefix}commands to see what's available.",
-            BuiltinResponseSlots.Help.Described => $"!{command} — {description}",
+            BuiltinResponseSlots.Help.Described => $"{prefix}{command} — {description}",
             BuiltinResponseSlots.Help.NoDescription =>
                 $"{prefix}{command} — no help text yet. Use {prefix}commands to see what's available.",
             _ when ToneTemplateCatalog.ShippedTemplate(BuiltinResponseSlots.Help.Key, slot)

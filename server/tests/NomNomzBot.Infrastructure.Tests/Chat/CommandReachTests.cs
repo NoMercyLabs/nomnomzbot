@@ -49,6 +49,7 @@ public sealed class CommandReachTests
     private static readonly Guid ViewerId = Guid.Parse("0198a000-0000-7000-8000-00000000d015");
     private static readonly Guid LowId = Guid.Parse("00000000-0000-7000-8000-000000000001");
     private static readonly Guid HighId = Guid.Parse("ffffffff-ffff-7fff-bfff-fffffffffffe");
+    private static readonly DateTime Made = new(2026, 7, 1, 12, 0, 0, DateTimeKind.Utc);
 
     // ─── Always-on commands ──────────────────────────────────────────────────
 
@@ -307,6 +308,35 @@ public sealed class CommandReachTests
         harness.Sent.Should().Equal("long", "short");
     }
 
+    [Theory]
+    [InlineData(false)]
+    [InlineData(true)]
+    public async Task Of_two_equally_long_phrases_the_one_made_first_answers(bool swapIds)
+    {
+        ChannelContext ctx = NewContext();
+        AddTrigger(
+            ctx,
+            swapIds ? HighId : LowId,
+            "hello",
+            "newer",
+            cooldownSeconds: 60,
+            createdAt: Made.AddDays(1)
+        );
+        AddTrigger(
+            ctx,
+            swapIds ? LowId : HighId,
+            "there",
+            "older",
+            cooldownSeconds: 60,
+            createdAt: Made
+        );
+        Harness harness = Build(ctx, builtin: null);
+
+        await harness.Sut.HandleAsync(Line("viewer-1", "hello there"), CancellationToken.None);
+
+        harness.Sent.Should().Equal("older");
+    }
+
     // ─── Harness ─────────────────────────────────────────────────────────────
 
     private sealed record Harness(ChatMessageHandler Sut, List<string> Sent);
@@ -339,11 +369,13 @@ public sealed class CommandReachTests
         Guid id,
         string pattern,
         string response,
-        int cooldownSeconds
+        int cooldownSeconds,
+        DateTime createdAt = default
     ) =>
         ctx.ChatTriggers[id] = new()
         {
             Id = id,
+            CreatedAt = createdAt,
             Pattern = pattern,
             MatchType = "contains",
             CaseSensitive = false,

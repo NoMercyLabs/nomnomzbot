@@ -496,9 +496,12 @@ public sealed class QuoteBuiltinTests
         IQuoteService quotes = NewQuoteService(db);
         QuoteBuiltin builtin = NewBuiltin(quotes, mayWrite: false);
 
-        Result<string> reply = await builtin.ExecuteAsync(Context(channel, "add not allowed"));
+        BuiltinCommandContext context = Context(channel, "add not allowed");
+
+        Result<string> reply = await builtin.ExecuteAsync(context);
 
         reply.Value.Should().Contain("permission");
+        context.WasRefused.Should().BeTrue();
         // Nothing was written — the library is still empty.
         Result<QuoteDto> any = await quotes.GetRandomAsync(channel);
         any.IsFailure.Should().BeTrue();
@@ -579,9 +582,12 @@ public sealed class QuoteBuiltinTests
         await quotes.AddAsync(channel, new("keep me", null, null, null, null));
         QuoteBuiltin builtin = NewBuiltin(quotes, mayDelete: false);
 
-        Result<string> reply = await builtin.ExecuteAsync(Context(channel, "del 1"));
+        BuiltinCommandContext context = Context(channel, "del 1");
+
+        Result<string> reply = await builtin.ExecuteAsync(context);
 
         reply.Value.Should().Contain("permission");
+        context.WasRefused.Should().BeTrue();
         // Still there.
         Result<QuoteDto> stored = await quotes.GetAsync(channel, 1);
         stored.IsSuccess.Should().BeTrue();

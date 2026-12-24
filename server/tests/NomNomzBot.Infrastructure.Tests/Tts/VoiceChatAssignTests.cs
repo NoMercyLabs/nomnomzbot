@@ -180,12 +180,15 @@ public sealed class VoiceChatAssignTests
     {
         (VoiceBuiltin sut, TtsTestDbContext db) = await BuildAsync();
 
-        Result<string> reply = await sut.ExecuteAsync(Ctx(args, 0));
+        BuiltinCommandContext context = Ctx(args, 0);
+
+        Result<string> reply = await sut.ExecuteAsync(context);
 
         reply.IsSuccess.Should().BeTrue(reply.ErrorMessage);
         reply
             .Value.Should()
             .Be("You can only set your own voice. Naming another viewer is for moderators.");
+        context.WasRefused.Should().BeTrue();
         (await db.UserTtsVoices.AnyAsync()).Should().BeFalse();
     }
 

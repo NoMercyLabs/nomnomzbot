@@ -157,7 +157,7 @@ internal static class PermitBuiltinSupport
             ),
             ForbiddenCode => await ReplyAsync(
                 composer,
-                context,
+                context.AsRefused(),
                 verb,
                 BuiltinResponseSlots.Permit.NotAllowed,
                 $"{verb}: you are not allowed to manage permits (needs {PermitIssueActionKey})",
@@ -335,7 +335,7 @@ public sealed class PermitBuiltin : IBuiltinCommand
                 return granted.ErrorCode switch
                 {
                     "FORBIDDEN" => await ReplyAsync(
-                        context,
+                        context.AsRefused(),
                         BuiltinResponseSlots.Permit.RoleTooHigh,
                         "Cannot permit a role above your own level.",
                         null,
@@ -384,7 +384,7 @@ public sealed class PermitBuiltin : IBuiltinCommand
             return PermitBuiltinSupport.IsRefusal(grantedCapability) switch
             {
                 true => await ReplyAsync(
-                    context,
+                    context.AsRefused(),
                     BuiltinResponseSlots.Permit.CapabilityDenied,
                     "You can't permit '{permit.capability}' — it must exist, be delegable, and be one you hold yourself.",
                     capabilityVars,
@@ -454,7 +454,10 @@ public sealed class PermitBuiltin : IBuiltinCommand
     )
     {
         if (context.RoleLevel < DefaultMinPermissionLevel)
+        {
+            context.AsRefused();
             return Result.Failure<string>("Only a moderator can permit a request.", "FORBIDDEN");
+        }
 
         string broadcasterId = context.BroadcasterId.ToString();
         string[] candidates = new[] { context.ReplyParentUserName, context.ReplyThreadUserName }

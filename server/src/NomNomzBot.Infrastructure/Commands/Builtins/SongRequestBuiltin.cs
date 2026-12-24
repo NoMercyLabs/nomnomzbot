@@ -86,6 +86,8 @@ public sealed class SongRequestBuiltin : IBuiltinCommand
 
         if (requested.IsFailure)
         {
+            if (requested.ErrorCode == SongRequestSourceAccess.RefusalCode)
+                context.AsRefused();
             context.SongRequest = new(
                 Queued: false,
                 requested.ErrorCode,

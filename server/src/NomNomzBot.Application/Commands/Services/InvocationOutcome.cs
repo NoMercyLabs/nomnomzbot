@@ -11,5 +11,13 @@
 
 namespace NomNomzBot.Application.Commands.Services;
 
-/// <summary>What a started run did. A run that starts always returns an outcome, also when it failed.</summary>
-public sealed record InvocationOutcome(bool Succeeded, string? Output, string? Error);
+/// <summary>
+/// What a started run did. A run that starts always returns an outcome, also when it failed.
+/// <paramref name="Refused"/> is true when the command told the caller their role may not use it.
+/// </summary>
+public sealed record InvocationOutcome(
+    bool Succeeded,
+    string? Output,
+    string? Error,
+    bool Refused = false
+);

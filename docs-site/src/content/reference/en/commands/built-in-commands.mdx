@@ -109,8 +109,7 @@ In chat, that copy answers and the built-in command stays silent.
 This holds only while the copy is switched on and the message would start the copy.
 When the copy is off, or the message would not start it, the built-in command answers, and the copy still carries the badge.
 Whether a message starts the copy depends on the copy's own prefix and its **Match** setting, as [Create a command](/reference/commands/create-a-command) explains.
-`!permit`, `!unpermit` and the data-rights commands answer themselves over a copy with the same name.
-A channel command that has one of their names only as an alias still answers in their place.
+`!permit`, `!unpermit` and the data-rights commands always answer themselves, also when a channel command has their name or uses it as an alias.
 
 A channel command named like `!permit` or `!unpermit`, by name or by alias, gets no badge.
 **Move copies to system** does not delete it either.
@@ -251,7 +250,7 @@ Check these, in order:
 3. Whether the stream is live. Offline, viewer commands do nothing unless **Keep commands and rewards on while offline** is on (see [Bot basics and personality](/reference/settings/bot-basics-and-personality)). Moderators, you and data-rights commands always get an answer.
 4. **Who can use it**. The viewer's role must be at least the role shown.
 5. The **Chat cooldown (seconds)** and the **Per-person cooldown (seconds)**.
-6. A switched-on channel command with the same name or alias, which answers in its place. `!permit`, `!unpermit` and the data-rights commands `!mydata`, `!gdpr` and `!forgetme` answer themselves over a command with the same name, but not over one with their name as an alias. To let the built-in command answer, delete that command or remove the alias. For other commands, **Move copies to system** does this for every copy (see [Copies of a built-in command](#copies-of-a-built-in-command)).
+6. A switched-on channel command with the same name or alias, which answers in its place. `!permit`, `!unpermit` and the data-rights commands `!mydata`, `!gdpr` and `!forgetme` always answer themselves. To let the built-in command answer, delete that command or remove the alias. For other commands, **Move copies to system** does this for every copy (see [Copies of a built-in command](#copies-of-a-built-in-command)).
 
 ::
 
@@ -275,8 +274,10 @@ Put the channel name after the command, for example `!song yourchannel`, and the
 You can leave the name out when you chatted this stream in only one channel the bot serves.
 Otherwise the bot whispers back "Which channel?" with the form to use, such as `!song <channel>`.
 
-A whisper skips the channel's settings for the command.
-It gets an answer even when the command is switched off, and **Who can use it** and the cooldowns do not apply.
+A whisper follows the channel's settings for the command.
+A command that is switched off gives no answer.
+When **Who can use it** is set above **Everyone**, the bot whispers back that the command works in chat only.
+The cooldowns do not apply to a whisper.
 
 Twitch limits how many new people the bot may whisper each day.
 Past that limit, the bot sends no whisper.

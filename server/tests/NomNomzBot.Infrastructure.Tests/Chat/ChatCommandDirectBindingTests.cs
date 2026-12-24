@@ -13,8 +13,8 @@ using System.Text.Json;
 using FluentAssertions;
 using Microsoft.Extensions.DependencyInjection;
 using Microsoft.Extensions.Logging.Abstractions;
+using Microsoft.Extensions.Time.Testing;
 using NomNomzBot.Application.Abstractions.Pipeline;
-using NomNomzBot.Application.Abstractions.RateLimiting;
 using NomNomzBot.Application.Abstractions.Templating;
 using NomNomzBot.Application.Chat.Services;
 using NomNomzBot.Application.Commands.Builtin;
@@ -26,6 +26,7 @@ using NomNomzBot.Domain.Commands.Events;
 using NomNomzBot.Domain.Commands.ValueObjects;
 using NomNomzBot.Domain.Platform.Interfaces;
 using NomNomzBot.Infrastructure.Chat.EventHandlers;
+using NomNomzBot.Infrastructure.Platform.RateLimiting;
 using NomNomzBot.Infrastructure.Platform.Security;
 using NomNomzBot.Infrastructure.Tests.Commands.Builtins;
 using NSubstitute;
@@ -51,7 +52,11 @@ public sealed class ChatCommandDirectBindingTests
         IEventBus Bus
     );
 
-    private static Rig Build(CachedCommand command, bool invokerSucceeds = true)
+    private static Rig Build(
+        CachedCommand command,
+        bool invokerSucceeds = true,
+        bool invokerRefuses = false
+    )
     {
         ChannelContext ctx = new()
         {
@@ -73,7 +78,12 @@ public sealed class ChatCommandDirectBindingTests
             )
             .Returns(
                 Result.Success(
-                    new InvocationOutcome(invokerSucceeds, null, invokerSucceeds ? null : "boom")
+                    new InvocationOutcome(
+                        invokerSucceeds,
+                        Output: null,
+                        invokerSucceeds ? null : "boom",
+                        Refused: invokerRefuses
+                    )
                 )
             );
         IServiceScopeFactory scopes = new ServiceCollection()
@@ -103,7 +113,7 @@ public sealed class ChatCommandDirectBindingTests
         ChatMessageHandler sut = new(
             registry,
             scopes,
-            Substitute.For<ICooldownManager>(),
+            new CooldownManager(new FakeTimeProvider()),
             TestReplyDispatcher.Over(chat),
             engine,
             Substitute.For<IBuiltinCommandCatalog>(),
@@ -118,12 +128,16 @@ public sealed class ChatCommandDirectBindingTests
         return new Rig(sut, invoker, engine, chat, bus);
     }
 
-    private static CachedCommand Command(string name, BindingTarget? target) =>
+    private static CachedCommand Command(
+        string name,
+        BindingTarget? target,
+        int globalCooldown = 0
+    ) =>
         new()
         {
             Name = name,
             TemplateResponses = [],
-            GlobalCooldown = 0,
+            GlobalCooldown = globalCooldown,
             UserCooldown = 0,
             MinPermissionLevel = 0,
             Tier = "pipeline",
@@ -168,6 +182,7 @@ public sealed class ChatCommandDirectBindingTests
                     && c.DisplayName == "Viewer"
                     && c.Args == "@kitte hello"
                     && c.TriggerSource == "chat-command"
+                    && c.EffectiveRole == "viewer"
                     && c.Variables != null
                     && c.Variables["user.role"] == "viewer"
                     && c.Variables["args"] == "@kitte hello"
@@ -180,6 +195,34 @@ public sealed class ChatCommandDirectBindingTests
             .Bus.Received(1)
             .PublishAsync(
                 Arg.Is<CommandExecutedEvent>(e => e.CommandName == "cuddle" && e.Succeeded),
+                Arg.Any<CancellationToken>()
+            );
+    }
+
+    [Theory]
+    [InlineData(true, 2)]
+    [InlineData(false, 1)]
+    public async Task A_bound_command_starts_its_wait_only_when_it_was_not_refused(
+        bool refused,
+        int expectedRuns
+    )
+    {
+        CachedCommand command = Command(
+            "stop",
+            new(BindingTargetKind.Command, HugCommand.ToString()),
+            globalCooldown: 30
+        );
+        Rig rig = Build(command, invokerRefuses: refused);
+
+        await rig.Sut.HandleAsync(Message("!stop"), CancellationToken.None);
+        await rig.Sut.HandleAsync(Message("!stop"), CancellationToken.None);
+
+        await rig
+            .Invoker.Received(expectedRuns)
+            .InvokeAsync(
+                Channel,
+                Arg.Any<BindingTarget>(),
+                Arg.Any<InvocationContext>(),
                 Arg.Any<CancellationToken>()
             );
     }

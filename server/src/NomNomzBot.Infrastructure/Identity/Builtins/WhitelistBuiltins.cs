@@ -68,7 +68,7 @@ public sealed class WhitelistBuiltin(
         if (context.RoleLevel < WhitelistSupport.BroadcasterLevel)
             return await WhitelistSupport.ReplyAsync(
                 composer,
-                context,
+                context.AsRefused(),
                 verb,
                 BuiltinResponseSlots.Whitelist.NotAllowed,
                 "Only the broadcaster can use !whitelist.",
@@ -176,7 +176,7 @@ public sealed class UnwhitelistBuiltin(
         if (context.RoleLevel < WhitelistSupport.BroadcasterLevel)
             return await WhitelistSupport.ReplyAsync(
                 composer,
-                context,
+                context.AsRefused(),
                 verb,
                 BuiltinResponseSlots.Unwhitelist.NotAllowed,
                 "Only the broadcaster can use !unwhitelist.",

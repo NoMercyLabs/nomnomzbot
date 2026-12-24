@@ -1529,8 +1529,8 @@ public sealed class ChatMessageHandlerTests
     }
 
     [Theory]
-    [InlineData(2, "subscriber")]
-    [InlineData(4, "vip")]
+    [InlineData(2, "Twitch subscriber")]
+    [InlineData(4, "VIP")]
     [InlineData(10, "moderator")]
     [InlineData(40, "broadcaster")]
     public async Task The_permission_notice_names_the_lowest_role_that_can_run_the_command(
@@ -1603,7 +1603,7 @@ public sealed class ChatMessageHandlerTests
             BuiltinResponseSlots.SystemReplies.Key,
             BuiltinResponseSlots.SystemReplies.PermissionDeniedRole
         );
-        sassy.Should().NotContain("!{command} needs {role}.");
+        sassy.Should().NotContain("{prefix}{command} needs {role}.");
         await chat.Received(1)
             .SendReplyAsync(
                 Broadcaster,

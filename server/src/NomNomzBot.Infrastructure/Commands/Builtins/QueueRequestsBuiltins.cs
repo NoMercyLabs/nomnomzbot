@@ -54,7 +54,9 @@ public abstract class QueueRequestsBuiltin(
     )
     {
         if (!await gate.IsAllowedAsync(context, ct))
-            return Result.Success(await composer.ComposePermissionDeniedAsync(context, ct));
+            return Result.Success(
+                await composer.ComposePermissionDeniedAsync(context, BuiltinKey, ct)
+            );
 
         Result<bool> changed = await intake.SetRequestsOpenAsync(
             context.BroadcasterId.ToString(),

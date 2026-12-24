@@ -266,10 +266,19 @@ public sealed class ChatMessageHandler
         // so no second lazy-load is needed here for a command's own PrefixMode/MatchMode resolution.
         ChannelContext? ctx = channelCtx;
 
-        (CachedCommand? resolvedCommand, string resolvedArgs) = (ctx is not null) switch
+        (string typedName, string typedArgs) = defaultPrefixed switch
         {
-            true => ResolveAuthoredCommand(ctx, text, commandPrefix),
-            false => (null, string.Empty),
+            true => ParseTypedCommand(text[commandPrefix.Length..]),
+            false => (string.Empty, string.Empty),
+        };
+        // A line that types an always-on built-in is that built-in: no name, alias or pattern of a channel
+        // command answers it.
+        bool typesAlwaysOn = _builtins.Get(typedName) is { IsAlwaysOn: true };
+
+        (CachedCommand? resolvedCommand, string resolvedArgs) = ctx switch
+        {
+            not null when !typesAlwaysOn => ResolveAuthoredCommand(ctx, text, commandPrefix),
+            _ => (null, string.Empty),
         };
 
         if (resolvedCommand is null && !defaultPrefixed)
@@ -343,10 +352,8 @@ public sealed class ChatMessageHandler
         {
             // No per-command trigger matched (Custom prefix / non-default MatchMode) — fall back to the
             // classic default-prefix parse so built-ins (which are always Default/StartsWith) still resolve.
-            string afterPrefix = text[commandPrefix.Length..];
-            int spaceIdx = afterPrefix.IndexOf(' ');
-            commandName = (spaceIdx > 0 ? afterPrefix[..spaceIdx] : afterPrefix).ToLowerInvariant();
-            args = spaceIdx > 0 ? afterPrefix[(spaceIdx + 1)..].Trim() : string.Empty;
+            commandName = typedName;
+            args = typedArgs;
         }
 
         if (string.IsNullOrEmpty(commandName))
@@ -354,6 +361,17 @@ public sealed class ChatMessageHandler
 
         if (ctx is null)
             return;
+
+        // The prefix this command is typed with, so a notice names it the way the viewer types it.
+        string usedPrefix = resolvedCommand switch
+        {
+            null => commandPrefix,
+            _ => EffectiveCommandPrefix.Of(
+                resolvedCommand.PrefixMode,
+                resolvedCommand.CustomPrefix,
+                commandPrefix
+            ),
+        };
 
         EffectiveLevelLookup level = NewLevelLookup(@event, cancellationToken);
 
@@ -363,11 +381,10 @@ public sealed class ChatMessageHandler
         // authored command: a channel command can never shadow them and a channel toggle never
         // disables them — the rights floor is always-on.
         IBuiltinCommand? builtin = _builtins.Get(commandName);
-        bool isReserved = builtin is { IsReserved: true };
 
         // Offline switch: with the channel not live and no opt-in to stay active, a viewer's command (built-in
         // or authored) does nothing. The rights floor stays on, like it does against every channel toggle.
-        if (!isReserved && OfflineCommandGate.Blocks(ctx, @event))
+        if (builtin is not { IsReserved: true } && OfflineCommandGate.Blocks(ctx, @event))
             return;
 
         // A system command (!permit, !unpermit) is always on and also wins over a same-named channel command,
@@ -386,43 +403,22 @@ public sealed class ChatMessageHandler
             if (builtin is null)
                 return;
 
-            if (!isAlwaysOn && IsBuiltinDisabled(ctx, commandName))
+            // A switched-off built-in is silently ignored, exactly like an unrecognized command.
+            BuiltinChannelRules rules = BuiltinChannelRules.For(ctx, commandName, builtin);
+            if (rules.IsDisabled)
                 return;
 
             if (await IsFeatureInactiveAsync(builtin, @event.BroadcasterId, cancellationToken))
                 return;
 
-            // The channel's own floor and cooldown for this built-in (dashboard → Commands → built-in),
-            // falling back to the catalogue's. The rights floor ignores channel settings entirely.
-            int minPermissionLevel = isReserved switch
-            {
-                true => builtin.DefaultMinPermissionLevel,
-                false => ctx.BuiltinMinPermissionLevel(
-                    commandName,
-                    builtin.DefaultMinPermissionLevel
-                ),
-            };
-            int cooldownSeconds = isReserved switch
-            {
-                true => builtin.DefaultCooldownSeconds,
-                false => ctx.BuiltinCooldownSeconds(commandName, builtin.DefaultCooldownSeconds),
-            };
-            int userCooldownSeconds = isReserved switch
-            {
-                true => builtin.DefaultUserCooldownSeconds,
-                false => ctx.BuiltinUserCooldownSeconds(
-                    commandName,
-                    builtin.DefaultUserCooldownSeconds
-                ),
-            };
-
-            if (!await level.MeetsAsync(minPermissionLevel))
+            if (!await level.MeetsAsync(rules.MinPermissionLevel))
             {
                 await SendPermissionDeniedNoticeAsync(
                     @event,
                     ctx,
+                    usedPrefix,
                     commandName,
-                    minPermissionLevel,
+                    rules.MinPermissionLevel,
                     cancellationToken
                 );
                 return;
@@ -431,7 +427,7 @@ public sealed class ChatMessageHandler
             bool cooldownExemptForBuiltin = IsCooldownExempt(@event);
             if (
                 (
-                    cooldownSeconds > 0
+                    rules.CooldownSeconds > 0
                     && _cooldowns.IsOnCooldown(
                         cooldownChannelKey,
                         commandName,
@@ -439,7 +435,7 @@ public sealed class ChatMessageHandler
                     )
                 )
                 || (
-                    userCooldownSeconds > 0
+                    rules.UserCooldownSeconds > 0
                     && _cooldowns.IsOnCooldown(
                         cooldownChannelKey,
                         commandName,
@@ -449,47 +445,33 @@ public sealed class ChatMessageHandler
                 )
             )
             {
-                await SendCooldownNoticeAsync(@event, ctx, commandName, cancellationToken);
+                await SendCooldownNoticeAsync(
+                    @event,
+                    ctx,
+                    usedPrefix,
+                    commandName,
+                    cancellationToken
+                );
                 return;
             }
 
-            if (cooldownSeconds > 0)
-                _cooldowns.SetCooldown(
-                    cooldownChannelKey,
-                    commandName,
-                    TimeSpan.FromSeconds(cooldownSeconds)
-                );
-            if (userCooldownSeconds > 0)
-                _cooldowns.SetCooldown(
-                    cooldownChannelKey,
-                    commandName,
-                    TimeSpan.FromSeconds(userCooldownSeconds),
-                    @event.UserId
-                );
+            CommandCooldownStart builtinWaits = new(
+                _cooldowns,
+                cooldownChannelKey,
+                commandName,
+                @event.UserId,
+                channelSeconds: rules.CooldownSeconds,
+                userSeconds: rules.UserCooldownSeconds
+            );
 
-            BuiltinCommandContext builtinCtx = new()
-            {
-                BroadcasterId = @event.BroadcasterId,
-                TriggeringUserId = @event.UserId,
-                TriggeringPlatform = @event.Provider,
-                TriggeringUserDisplayName = @event.UserDisplayName,
-                TriggeringUserLogin = @event.UserLogin,
-                MessageId = @event.MessageId,
-                RoleLevel = await level.GetAsync(),
-                CommandPrefix = ctx.CommandPrefix,
-                Args = args,
-                // A reply carries the parent message + author so a built-in can capture it (e.g. !quote add).
-                ReplyParentMessageBody = @event.ReplyParentMessageBody,
-                ReplyParentUserName = @event.ReplyParentUserName,
-                ReplyParentMessageId = @event.ReplyParentMessageId,
-                ReplyParentUserLogin = @event.ReplyParentUserLogin,
-                ReplyThreadUserName = @event.ReplyThreadUserName,
-                // The personality tone drives the built-in's phrasing; the channel's own per-slot reply
-                // overrides are applied by the response composer itself (commands-pipelines.md §11).
-                Personality = ctx.Personality,
-                SpeakWithTts = ctx.BuiltinTtsEnabled.ContainsKey(commandName),
-                CancellationToken = cancellationToken,
-            };
+            BuiltinCommandContext builtinCtx = BuiltinContextOf(
+                @event,
+                ctx,
+                commandName,
+                args,
+                await level.GetAsync(),
+                cancellationToken
+            );
 
             BuiltinOutcome builtinOutcome = await ExecuteBuiltinAndSendAsync(
                 builtin,
@@ -497,6 +479,8 @@ public sealed class ChatMessageHandler
                 @event,
                 cancellationToken
             );
+            if (builtinCtx.WasRefused)
+                builtinWaits.Undo();
 
             if (builtinOutcome == BuiltinOutcome.SendFailed)
                 await SendBuiltinFailureNoticeAsync(@event, ctx, cancellationToken);
@@ -524,6 +508,7 @@ public sealed class ChatMessageHandler
             await SendPermissionDeniedNoticeAsync(
                 @event,
                 ctx,
+                usedPrefix,
                 commandName,
                 command.MinPermissionLevel,
                 cancellationToken
@@ -543,7 +528,7 @@ public sealed class ChatMessageHandler
                 commandName,
                 @event.BroadcasterId
             );
-            await SendCooldownNoticeAsync(@event, ctx, commandName, cancellationToken);
+            await SendCooldownNoticeAsync(@event, ctx, usedPrefix, commandName, cancellationToken);
             return;
         }
 
@@ -564,24 +549,18 @@ public sealed class ChatMessageHandler
                 @event.UserDisplayName,
                 @event.BroadcasterId
             );
-            await SendCooldownNoticeAsync(@event, ctx, commandName, cancellationToken);
+            await SendCooldownNoticeAsync(@event, ctx, usedPrefix, commandName, cancellationToken);
             return;
         }
 
-        // Set cooldowns
-        if (command.GlobalCooldown > 0)
-            _cooldowns.SetCooldown(
-                cooldownChannelKey,
-                commandName,
-                TimeSpan.FromSeconds(command.GlobalCooldown)
-            );
-        if (command.UserCooldown > 0)
-            _cooldowns.SetCooldown(
-                cooldownChannelKey,
-                commandName,
-                TimeSpan.FromSeconds(command.UserCooldown),
-                @event.UserId
-            );
+        CommandCooldownStart waits = new(
+            _cooldowns,
+            cooldownChannelKey,
+            commandName,
+            @event.UserId,
+            channelSeconds: command.GlobalCooldown,
+            userSeconds: command.UserCooldown
+        );
 
         _logger.LogInformation(
             "Executing command {Command} for {User} in {Channel}",
@@ -613,7 +592,7 @@ public sealed class ChatMessageHandler
             // the sender. A command with a pipeline has no direct target and keeps the path below.
             if (command.Target is { } target)
             {
-                await RunCommandTargetAsync(
+                bool targetRefused = await RunCommandTargetAsync(
                     @event,
                     ctx,
                     command,
@@ -622,6 +601,8 @@ public sealed class ChatMessageHandler
                     level,
                     cancellationToken
                 );
+                if (targetRefused)
+                    waits.Undo();
                 return;
             }
 
@@ -732,7 +713,7 @@ public sealed class ChatMessageHandler
                         return;
                     }
 
-                    if (IsBuiltinDisabled(ctx, commandName))
+                    if (BuiltinChannelRules.For(ctx, commandName, builtin).IsDisabled)
                         return;
 
                     if (
@@ -744,26 +725,14 @@ public sealed class ChatMessageHandler
                     )
                         return;
 
-                    BuiltinCommandContext builtinFallbackCtx = new()
-                    {
-                        BroadcasterId = @event.BroadcasterId,
-                        TriggeringUserId = @event.UserId,
-                        TriggeringPlatform = @event.Provider,
-                        TriggeringUserDisplayName = @event.UserDisplayName,
-                        TriggeringUserLogin = @event.UserLogin,
-                        MessageId = @event.MessageId,
-                        RoleLevel = await level.GetAsync(),
-                        CommandPrefix = ctx.CommandPrefix,
-                        Args = args,
-                        ReplyParentMessageBody = @event.ReplyParentMessageBody,
-                        ReplyParentUserName = @event.ReplyParentUserName,
-                        ReplyParentMessageId = @event.ReplyParentMessageId,
-                        ReplyParentUserLogin = @event.ReplyParentUserLogin,
-                        ReplyThreadUserName = @event.ReplyThreadUserName,
-                        Personality = ctx.Personality,
-                        SpeakWithTts = ctx.BuiltinTtsEnabled.ContainsKey(commandName),
-                        CancellationToken = cancellationToken,
-                    };
+                    BuiltinCommandContext builtinFallbackCtx = BuiltinContextOf(
+                        @event,
+                        ctx,
+                        commandName,
+                        args,
+                        await level.GetAsync(),
+                        cancellationToken
+                    );
 
                     BuiltinOutcome builtinFallbackOutcome = await ExecuteBuiltinAndSendAsync(
                         builtin,
@@ -771,6 +740,8 @@ public sealed class ChatMessageHandler
                         @event,
                         cancellationToken
                     );
+                    if (builtinFallbackCtx.WasRefused)
+                        waits.Undo();
 
                     if (builtinFallbackOutcome == BuiltinOutcome.SendFailed)
                         await SendBuiltinFailureNoticeAsync(@event, ctx, cancellationToken);
@@ -896,12 +867,11 @@ public sealed class ChatMessageHandler
             if (!visited.Add(candidate))
                 continue;
 
-            string effectivePrefix = candidate.PrefixMode switch
-            {
-                "Custom" => candidate.CustomPrefix ?? string.Empty,
-                "None" => string.Empty,
-                _ => channelPrefix,
-            };
+            string effectivePrefix = EffectiveCommandPrefix.Of(
+                candidate.PrefixMode,
+                candidate.CustomPrefix,
+                channelPrefix
+            );
 
             foreach (string name in NamesOf(candidate))
             {
@@ -1073,6 +1043,7 @@ public sealed class ChatMessageHandler
     private Task SendCooldownNoticeAsync(
         ChatMessageReceivedEvent @event,
         ChannelContext ctx,
+        string prefix,
         string commandName,
         CancellationToken ct
     ) =>
@@ -1083,6 +1054,7 @@ public sealed class ChatMessageHandler
             "That command is still on cooldown.",
             ct,
             CooldownRemainingText.Variables(
+                prefix,
                 commandName,
                 LongestRemainingCooldown(@event, commandName)
             )
@@ -1111,19 +1083,25 @@ public sealed class ChatMessageHandler
     private async Task SendPermissionDeniedNoticeAsync(
         ChatMessageReceivedEvent @event,
         ChannelContext ctx,
+        string prefix,
         string commandName,
         int minPermissionLevel,
         CancellationToken ct
     )
     {
-        string role = PermissionLevelNames.ToName(minPermissionLevel).ToLowerInvariant();
+        IReadOnlyDictionary<string, string> variables = PermissionRoleText.Variables(
+            prefix,
+            commandName,
+            minPermissionLevel,
+            ctx.Language
+        );
         string text = await ComposeSystemTextAsync(
             @event,
             ctx,
             BuiltinResponseSlots.SystemReplies.PermissionDeniedRole,
-            $"!{commandName} needs {role}.",
+            "{prefix}{command} needs {role}.",
             ct,
-            new Dictionary<string, string> { ["command"] = commandName, ["role"] = role }
+            variables
         );
         await SendResponseAsync(@event, text, ct);
         await SpeakDenialAsync(@event, ctx, text, ct);
@@ -1258,9 +1236,9 @@ public sealed class ChatMessageHandler
 
     /// <summary>
     /// Runs the action or command a chat command is bound to directly. The invoker sends the reply itself; a run
-    /// that does not succeed gets the one failure notice.
+    /// that does not succeed gets the one failure notice. True when the target refused the sender for their role.
     /// </summary>
-    private async Task RunCommandTargetAsync(
+    private async Task<bool> RunCommandTargetAsync(
         ChatMessageReceivedEvent @event,
         ChannelContext ctx,
         CachedCommand command,
@@ -1278,6 +1256,7 @@ public sealed class ChatMessageHandler
         variables["user.role"] = await ResolveEffectiveRoleTokenAsync(level);
 
         bool succeeded;
+        bool refused;
         using (IServiceScope scope = _scopeFactory.CreateScope())
         {
             ICommandInvoker invoker = scope.ServiceProvider.GetRequiredService<ICommandInvoker>();
@@ -1289,11 +1268,13 @@ public sealed class ChatMessageHandler
                     @event.UserDisplayName,
                     args,
                     "chat-command",
+                    EffectiveRole: variables["user.role"],
                     Variables: variables
                 ),
                 ct
             );
             succeeded = run is { IsSuccess: true, Value.Succeeded: true };
+            refused = run is { IsSuccess: true, Value.Refused: true };
             if (!succeeded)
                 _logger.LogWarning(
                     "Command !{Command} in {Channel} could not run its {Kind} target: {Error}",
@@ -1315,6 +1296,7 @@ public sealed class ChatMessageHandler
             succeeded,
             ct
         );
+        return refused;
     }
 
     /// <summary>
@@ -1554,13 +1536,53 @@ public sealed class ChatMessageHandler
         }
     }
 
-    /// <summary>
-    /// True when the channel has explicitly disabled this builtin (<c>ChannelBuiltinCommand.IsEnabled ==
-    /// false</c>, mirrored into <see cref="ChannelContext.DisabledBuiltins"/> by <c>ChannelRegistry</c>). A
-    /// disabled builtin is silently ignored — exactly like an unrecognized command — rather than executed.
-    /// </summary>
-    private static bool IsBuiltinDisabled(ChannelContext ctx, string commandName) =>
-        ctx.DisabledBuiltins.ContainsKey(commandName);
+    /// <summary>The word typed after the channel prefix, lower case, and the text behind it.</summary>
+    private static (string Name, string Args) ParseTypedCommand(string afterPrefix)
+    {
+        int spaceIdx = afterPrefix.IndexOf(' ');
+        return (spaceIdx > 0) switch
+        {
+            true => (
+                afterPrefix[..spaceIdx].ToLowerInvariant(),
+                afterPrefix[(spaceIdx + 1)..].Trim()
+            ),
+            false => (afterPrefix.ToLowerInvariant(), string.Empty),
+        };
+    }
+
+    /// <summary>What a built-in gets to know about the chat line that runs it.</summary>
+    private static BuiltinCommandContext BuiltinContextOf(
+        ChatMessageReceivedEvent @event,
+        ChannelContext ctx,
+        string commandName,
+        string args,
+        int roleLevel,
+        CancellationToken ct
+    ) =>
+        new()
+        {
+            BroadcasterId = @event.BroadcasterId,
+            TriggeringUserId = @event.UserId,
+            TriggeringPlatform = @event.Provider,
+            TriggeringUserDisplayName = @event.UserDisplayName,
+            TriggeringUserLogin = @event.UserLogin,
+            MessageId = @event.MessageId,
+            RoleLevel = roleLevel,
+            CommandPrefix = ctx.CommandPrefix,
+            Args = args,
+            // A reply carries the parent message + author so a built-in can capture it (e.g. !quote add).
+            ReplyParentMessageBody = @event.ReplyParentMessageBody,
+            ReplyParentUserName = @event.ReplyParentUserName,
+            ReplyParentMessageId = @event.ReplyParentMessageId,
+            ReplyParentUserLogin = @event.ReplyParentUserLogin,
+            ReplyThreadUserName = @event.ReplyThreadUserName,
+            // The personality tone drives the built-in's phrasing; the channel's own per-slot reply
+            // overrides are applied by the response composer itself (commands-pipelines.md §11).
+            Personality = ctx.Personality,
+            Language = ctx.Language,
+            SpeakWithTts = ctx.BuiltinTtsEnabled.ContainsKey(commandName),
+            CancellationToken = ct,
+        };
 
     /// <summary>
     /// The chat command gate on the unified ladder (roles-permissions §0): effective level =
@@ -1654,8 +1676,8 @@ public sealed class ChatMessageHandler
 
     /// <summary>
     /// Matches the channel's cached keyword triggers against an ordinary chat line: the pattern first,
-    /// then the role floor, then the per-trigger channel cooldown (the spam guard) — FIRST match wins, so
-    /// one line never fires a barrage. The floor checks the EFFECTIVE role, exactly like the command gate:
+    /// then the role floor, then the per-trigger channel cooldown (the spam guard). One trigger answers, so
+    /// one line never fires a barrage; <see cref="TriggerOrder"/> says which. The floor checks the EFFECTIVE role, exactly like the command gate:
     /// the badge first, and only when the badge is below the floor the resolver (bot-granted roles,
     /// permits), at most once per message. A matched trigger runs its bound pipeline (the full reaction
     /// chain) or sends its resolved template line. Failures never reach the chat hot path.
@@ -1670,41 +1692,59 @@ public sealed class ChatMessageHandler
         EffectiveLevelLookup level = NewLevelLookup(@event, ct);
         string cooldownChannelKey = @event.BroadcasterId.ToString();
 
-        foreach (CachedChatTrigger trigger in ctx.ChatTriggers.Values)
+        List<CachedChatTrigger> matches = [];
+        foreach (CachedChatTrigger candidate in ctx.ChatTriggers.Values)
         {
-            if (!TriggerMatches(trigger, text))
-                continue;
-            if (!await level.MeetsAsync(trigger.MinPermissionLevel))
-                continue;
+            if (
+                TriggerMatches(candidate, text)
+                && await level.MeetsAsync(candidate.MinPermissionLevel)
+            )
+                matches.Add(candidate);
+        }
 
-            string cooldownKey = $"trigger:{trigger.Id:N}";
-            if (_cooldowns.IsOnCooldown(cooldownChannelKey, cooldownKey, IsCooldownExempt(@event)))
-                return; // matched but cooling down — first match still wins, silently.
-
-            if (trigger.CooldownSeconds > 0)
-                _cooldowns.SetCooldown(
+        IReadOnlyList<CachedChatTrigger> sorted = TriggerOrder.Sort(
+            matches,
+            phrase: match => match.Pattern,
+            createdAt: match => match.CreatedAt,
+            id: match => match.Id
+        );
+        CachedChatTrigger? trigger = TriggerOrder.FirstReady(
+            sorted,
+            match =>
+                _cooldowns.IsOnCooldown(
                     cooldownChannelKey,
-                    cooldownKey,
-                    TimeSpan.FromSeconds(trigger.CooldownSeconds)
-                );
-
-            try
-            {
-                string roleToken = await ResolveEffectiveRoleTokenAsync(level);
-                await ExecuteChatTriggerAsync(trigger, @event, text, roleToken, ct);
-            }
-            catch (Exception ex)
-            {
-                _logger.LogError(
-                    ex,
-                    "Chat trigger {TriggerId} failed in {Channel}",
-                    trigger.Id,
-                    @event.BroadcasterId
-                );
-            }
+                    TriggerCooldownKey(match),
+                    IsCooldownExempt(@event)
+                )
+        );
+        if (trigger is null)
             return;
+
+        if (trigger.CooldownSeconds > 0)
+            _cooldowns.SetCooldown(
+                cooldownChannelKey,
+                TriggerCooldownKey(trigger),
+                TimeSpan.FromSeconds(trigger.CooldownSeconds)
+            );
+
+        try
+        {
+            string roleToken = await ResolveEffectiveRoleTokenAsync(level);
+            await ExecuteChatTriggerAsync(trigger, @event, text, roleToken, ct);
+        }
+        catch (Exception ex)
+        {
+            _logger.LogError(
+                ex,
+                "Chat trigger {TriggerId} failed in {Channel}",
+                trigger.Id,
+                @event.BroadcasterId
+            );
         }
     }
+
+    private static string TriggerCooldownKey(CachedChatTrigger trigger) =>
+        $"trigger:{trigger.Id:N}";
 
     /// <summary>
     /// Plays a soundboard clip whose <see cref="CachedSoundTrigger.TriggerWord"/> the chatter typed: the

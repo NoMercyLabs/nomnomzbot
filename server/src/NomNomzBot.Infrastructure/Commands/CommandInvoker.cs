@@ -15,6 +15,7 @@ using NomNomzBot.Application.Abstractions.Pipeline;
 using NomNomzBot.Application.Abstractions.Templating;
 using NomNomzBot.Application.Chat.Services;
 using NomNomzBot.Application.Commands.Builtin;
+using NomNomzBot.Application.Commands.Builtin.Personality;
 using NomNomzBot.Application.Commands.Services;
 using NomNomzBot.Application.Common.Models;
 using NomNomzBot.Application.Common.Picking;
@@ -31,6 +32,7 @@ using NomNomzBot.Domain.Commands.ValueObjects;
 using NomNomzBot.Domain.CustomCode.Enums;
 using NomNomzBot.Domain.Identity;
 using NomNomzBot.Domain.Identity.Enums;
+using NomNomzBot.Domain.Platform.Interfaces;
 using NomNomzBot.Infrastructure.Chat.EventHandlers;
 using NomNomzBot.Infrastructure.CustomCode;
 using NomNomzBot.Infrastructure.Tts.PipelineActions;
@@ -50,7 +52,8 @@ public sealed class CommandInvoker(
     IBuiltinCommandCatalog builtins,
     IOutboundSanctionAccessor sanctions,
     IScriptRunner scripts,
-    IBuiltinFeatureGate? featureGate = null
+    IBuiltinFeatureGate? featureGate = null,
+    IChannelRegistry? channels = null
 ) : ICommandInvoker
 {
     // With no dedicated bot account the streamer's own account speaks (IChannelTwitchBotResolver), so the
@@ -229,6 +232,7 @@ public sealed class CommandInvoker(
         }
 
         Invoker invoker = await ResolveInvokerAsync(broadcasterId, context, cancellationToken);
+        ChannelContext? channel = channels?.Get(broadcasterId);
         BuiltinCommandContext builtinContext = new()
         {
             BroadcasterId = broadcasterId,
@@ -237,6 +241,9 @@ public sealed class CommandInvoker(
             // The login the caller supplied; a built-in that has none keeps the lowercased display name it always got.
             TriggeringUserLogin = invoker.Login ?? invoker.DisplayName.ToLowerInvariant(),
             RoleLevel = ChatRole.Parse(invoker.Role).ToLevelValue(),
+            CommandPrefix = channel?.CommandPrefix ?? "!",
+            Personality = channel?.Personality ?? PersonalityTone.Informative,
+            Language = channel?.Language,
             Args = context.Args,
             CancellationToken = cancellationToken,
         };
@@ -255,14 +262,26 @@ public sealed class CommandInvoker(
 
         string reply = run.Value;
         if (reply.Length == 0)
-            return Result.Success(new InvocationOutcome(true, null, null));
+            return Result.Success(
+                new InvocationOutcome(true, null, null, Refused: builtinContext.WasRefused)
+            );
 
         bool sent = await chat.SendMessageAsync(broadcasterId, reply, cancellationToken);
         return Result.Success(
             sent switch
             {
-                true => new InvocationOutcome(true, reply, null),
-                false => new InvocationOutcome(false, null, "The reply could not be sent to chat."),
+                true => new InvocationOutcome(
+                    true,
+                    reply,
+                    null,
+                    Refused: builtinContext.WasRefused
+                ),
+                false => new InvocationOutcome(
+                    false,
+                    null,
+                    "The reply could not be sent to chat.",
+                    Refused: builtinContext.WasRefused
+                ),
             }
         );
     }

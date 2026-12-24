@@ -363,6 +363,9 @@ public class CachedChatTrigger
     public required Guid Id { get; init; }
     public required string Pattern { get; init; }
 
+    /// <summary>When the trigger was made: of two matches with equally long patterns the older one answers.</summary>
+    public DateTime CreatedAt { get; init; }
+
     /// <summary>contains | exact | starts_with | regex.</summary>
     public required string MatchType { get; init; }
 

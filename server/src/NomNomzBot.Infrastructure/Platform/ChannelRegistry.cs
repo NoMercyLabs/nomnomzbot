@@ -401,6 +401,7 @@ public sealed class ChannelRegistry : IChannelRegistry, IHostedService
             {
                 Id = trigger.Id,
                 Pattern = trigger.Pattern,
+                CreatedAt = trigger.CreatedAt,
                 MatchType = trigger.MatchType,
                 CaseSensitive = trigger.CaseSensitive,
                 Response = trigger.Response,
