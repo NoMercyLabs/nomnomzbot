@@ -27,6 +27,11 @@ $outDir = Join-Path $repo 'server/src/NomNomzBot.Api/obj/openapi-out'
 $generated = Join-Path $outDir 'NomNomzBot.Api.json'
 $snapshot = Join-Path $repo 'server/openapi/v1.json'
 
+# The document tool runs Program.cs up to the host start, and that includes the startup migration.
+# An empty scratch folder keeps it away from the real local database of this PC.
+$previousDataDir = $env:NOMNOMZ_DATA_DIR
+$scratchDataDir = Join-Path ([System.IO.Path]::GetTempPath()) "nomnomz-openapi-$([guid]::NewGuid().ToString('N'))"
+
 $original = [System.IO.File]::ReadAllText($csproj)
 # A killed or overlapping run leaves the csproj patched; patching it again gives NU1504 (duplicate PackageReference).
 if ($original.Contains('Microsoft.Extensions.ApiDescription.Server')) {
@@ -49,6 +54,8 @@ try {
     $patched = $original.Substring(0, $at) + $generatorProps.TrimEnd() + $original.Substring($at + $marker.Length)
     [System.IO.File]::WriteAllText($csproj, $patched)
     if (Test-Path $generated) { Remove-Item $generated }
+    New-Item -ItemType Directory -Path $scratchDataDir | Out-Null
+    $env:NOMNOMZ_DATA_DIR = $scratchDataDir
 
     Write-Host '== building the API with document generation (the host never runs) =='
     dotnet build $csproj -nologo -v q | Out-Host
@@ -58,6 +65,8 @@ try {
 finally {
     [System.IO.File]::WriteAllText($csproj, $original)
     Write-Host '   csproj restored'
+    $env:NOMNOMZ_DATA_DIR = $previousDataDir
+    if (Test-Path $scratchDataDir) { Remove-Item $scratchDataDir -Recurse -Force -ErrorAction SilentlyContinue }
 }
 
 # The generated document has no servers entry; the snapshot keeps the one the served API reports.
