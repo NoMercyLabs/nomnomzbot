@@ -396,11 +396,9 @@ async function resizeWindow(page: Page, height: number): Promise<void> {
 }
 
 // The height of a line differs per font, so the lines on screen decide the height of the window.
-async function touchHiddenPlace(page: Page): Promise<string> {
+async function putEdgeInLine(page: Page): Promise<void> {
   await resizeWindow(page, 844);
   await resizeWindow(page, 844 - await page.evaluate(pixelsToMiddleOfLine));
-
-  return page.evaluate(lineUnderHiddenPlace);
 }
 
 test.describe('on a touch phone', () => {
@@ -413,7 +411,11 @@ test.describe('on a touch phone', () => {
   test('chat 390px: a finger on the place of a hidden line touches no line', async ({ page }) => {
     await open(page, 390);
 
-    await expect.poll(() => touchHiddenPlace(page)).toBe('');
+    // The list hides the line a few frames after the resize, so each try resizes once and then waits.
+    await expect(async () => {
+      await putEdgeInLine(page);
+      await expect.poll(() => page.evaluate(lineUnderHiddenPlace), { timeout: 2000 }).toBe('');
+    }).toPass({ timeout: 20_000 });
   });
 
   for (const width of NARROW) {
