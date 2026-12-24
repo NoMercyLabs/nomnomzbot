@@ -211,17 +211,24 @@ function trayFaults([words, expected]: readonly [string, number]): string[] {
     faults.push('a button is outside the feed');
   }
 
-  for (const paragraph of feed.querySelectorAll('[data-line-id] p')) {
+  // The words themselves: the box of the name row runs under the tray, its letters do not.
+  const walker = document.createTreeWalker(feed, NodeFilter.SHOW_TEXT);
+
+  while (walker.nextNode()) {
+    const words = walker.currentNode;
+
+    if (tray.contains(words) || !words.parentElement?.closest('[data-line-id] p')) continue;
+
     const range = document.createRange();
 
-    range.selectNodeContents(paragraph);
+    range.selectNodeContents(words);
 
     const covered = [...range.getClientRects()].some((text) =>
       text.left < edge.right - 1 && text.right > edge.left + 1 &&
-      text.top < edge.bottom - 4 && text.bottom > edge.top + 4);
+      text.top < edge.bottom - 1 && text.bottom > edge.top + 1);
 
     if (covered) {
-      faults.push(`covers "${paragraph.textContent?.trim().slice(-30)}"`);
+      faults.push(`covers "${words.textContent?.trim().slice(-30)}"`);
     }
   }
 
@@ -520,8 +527,9 @@ for (const [shape, [pictureWidth, pictureHeight]] of Object.entries(PICTURES)) {
 // follows it. A line with room for the next word wrapped too early.
 function earlyWraps(): string[] {
   const words = document.querySelector<HTMLElement>('[data-line-id="only-line"] p')!;
-  const right = words.closest('[data-line-id]')!.getBoundingClientRect().right -
-    Number.parseFloat(getComputedStyle(words.closest('[data-line-id]')!).paddingRight);
+  const row = words.closest('[data-line-id]')!;
+  const inset = getComputedStyle(row).paddingRight;
+  const right = row.getBoundingClientRect().right - Number.parseFloat(inset);
   const walker = document.createTreeWalker(words, NodeFilter.SHOW_TEXT);
   const boxes: { word: string; box: DOMRect }[] = [];
 
@@ -530,7 +538,9 @@ function earlyWraps(): string[] {
 
     if (text.parentElement?.closest('[data-line-head]')) continue;
 
-    for (const match of text.textContent!.matchAll(/\S+/g)) {
+    const found = text.textContent!.matchAll(/\S+/g);
+
+    for (const match of found) {
       const range = document.createRange();
 
       range.setStart(text, match.index);

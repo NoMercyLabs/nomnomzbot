@@ -27,7 +27,6 @@ import { botReplyKinds } from '../commandLines';
 import { lineMutedText, type LineTone } from '../lineTone';
 import ChatLineFrame from './ChatLineFrame.vue';
 import LinkPreviewCard from './LinkPreviewCard.vue';
-import MessageWords from './MessageWords.vue';
 
 const props = defineProps<{
   line: ChatLine;
@@ -162,7 +161,7 @@ const isFun = (reply: ChatLine): boolean =>
         <code data-command-name class="rounded-sm bg-muted px-1 font-mono text-xs">{{
           commandText
         }}</code>{{ ' ' }}
-        <span v-if="argumentsText" data-command-arguments><MessageWords :text="argumentsText" /></span>{{ ' ' }}
+        <span v-if="argumentsText" data-command-arguments>{{ argumentsText }}</span>{{ ' ' }}
         <span v-if="running" data-command-running class="text-muted-foreground">{{
           $t('dashboard.chat.command.running')
         }}</span>

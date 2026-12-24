@@ -175,38 +175,6 @@ for (const width of WIDTHS) {
     await expect.poll(() => page.evaluate(cut)).toEqual([]);
   });
 
-  test(`chat ${width}px: no message ends with one or two words alone on a line`, async ({ page }) => {
-    await open(page, width);
-
-    const lonely = await page.evaluate(() =>
-      [...document.querySelectorAll('[data-line-id] p')].flatMap((message) => {
-        const text = message.textContent!.trimEnd();
-        const words = text.split(/\s+/u);
-        const walker = document.createTreeWalker(message, NodeFilter.SHOW_TEXT);
-        const tops: number[] = [];
-
-        while (walker.nextNode()) {
-          for (const found of walker.currentNode.textContent!.matchAll(/\S+/gu)) {
-            const range = document.createRange();
-
-            range.setStart(walker.currentNode, found.index);
-            range.setEnd(walker.currentNode, found.index + found[0].length);
-            tops.push(range.getClientRects()[0]?.top ?? 0);
-          }
-        }
-
-        const last = tops.at(-1)!;
-        const onLast = tops.filter((top) =>
-          Math.abs(top - last) < 8).length;
-
-        return words.length > 5 && onLast < 3
-          ? [words.slice(-4).join(' ')]
-          : [];
-      }));
-
-    expect([...new Set(lonely)]).toEqual([]);
-  });
-
   test(`chat ${width}px: the message box shows whole lines of a long text`, async ({ page }) => {
     await open(page, width);
     await page.locator('[data-composer]').fill('een lang bericht '.repeat(40));

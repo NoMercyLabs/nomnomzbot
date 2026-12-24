@@ -44,10 +44,13 @@ const wash = computed<string>(() =>
     ? lineToneLoud[props.tone]
     : lineToneWash[props.tone]);
 
-const tintStyle = computed(() =>
-  props.tint
-    ? { backgroundColor: `color-mix(in oklab, ${props.tint} 15%, transparent)` }
-    : undefined);
+// The line height of a plain message, so a special line is as tall as the messages around it.
+const frameStyle = computed(() => ({
+  '--line-h': '1.5rem',
+  backgroundColor: props.tint
+    ? `color-mix(in oklab, ${props.tint} 15%, transparent)`
+    : undefined,
+}));
 
 const labelWeight = computed<string>(() =>
   props.level === 'clear' || props.level === 'loud'
@@ -78,7 +81,7 @@ const showTime = computed<boolean>(() =>
         wash,
         { 'max-w-[65ch]': display.narrow },
       ]"
-      :style="tintStyle"
+      :style="frameStyle"
     >
       <time
         v-if="showTime && display.rows === 'one'"
