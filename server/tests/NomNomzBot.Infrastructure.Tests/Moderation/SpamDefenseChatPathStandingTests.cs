@@ -346,6 +346,7 @@ public class SpamDefenseChatPathStandingTests : IDisposable
     [Fact]
     public async Task ASettingChangedOnTwitch_CountsAtTheNextMessageInTheStreamersYouTubeChat()
     {
+        await SaveTwitchSettingsAsync(new SpamDefenseSettings { DryRun = true });
         await YouTubeChatAsync(LinkedYouTube, "yt-before");
         (await StoredDetectionAsync()).WasDryRun.Should().BeTrue();
         _origin.ReceivedCalls().Should().BeEmpty();
@@ -388,12 +389,22 @@ public class SpamDefenseChatPathStandingTests : IDisposable
     [Fact]
     public async Task AYouTubeChannelWithoutALinkedOwner_KeepsItsOwnSettings()
     {
-        await TurnEnforcementOnAsync();
+        await SaveTwitchSettingsAsync(new SpamDefenseSettings { DryRun = true });
 
         await YouTubeChatAsync(UnlinkedYouTube, "yt-other");
 
-        (await StoredDetectionAsync()).WasDryRun.Should().BeTrue();
-        _origin.ReceivedCalls().Should().BeEmpty();
+        // Another streamer's watch-only choice does not hold here: certain spam is still removed.
+        (await StoredDetectionAsync())
+            .WasDryRun.Should()
+            .BeFalse();
+        await _origin
+            .Received(1)
+            .DeleteMessageAsync(
+                UnlinkedYouTube,
+                AuthEnums.Platform.YouTube,
+                "msg-yt-other",
+                Arg.Any<CancellationToken>()
+            );
     }
 
     public void Dispose()

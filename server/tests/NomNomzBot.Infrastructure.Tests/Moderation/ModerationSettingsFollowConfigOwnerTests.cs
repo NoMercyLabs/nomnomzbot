@@ -65,9 +65,11 @@ public sealed class ModerationSettingsFollowConfigOwnerTests : IDisposable
     {
         await SaveBanAtFirstOffenseAsync(LinkedChannelsDatabase.Twitch);
 
-        (await FirstOffenseAsync(LinkedChannelsDatabase.UnlinkedYouTube))
-            .Action.Should()
-            .NotBe("ban");
+        Result<EscalationDecision> decision = await RecordOffenseAsync(
+            LinkedChannelsDatabase.UnlinkedYouTube
+        );
+        decision.IsFailure.Should().BeTrue();
+        decision.ErrorMessage.Should().Be("The escalation ladder is not enabled for this channel.");
     }
 
     [Fact]
@@ -211,14 +213,17 @@ public sealed class ModerationSettingsFollowConfigOwnerTests : IDisposable
         saved.IsSuccess.Should().BeTrue();
     }
 
-    private async Task<EscalationDecision> FirstOffenseAsync(Guid channelId)
+    private async Task<EscalationDecision> FirstOffenseAsync(Guid channelId) =>
+        (await RecordOffenseAsync(channelId)).Value;
+
+    private async Task<Result<EscalationDecision>> RecordOffenseAsync(Guid channelId)
     {
         await using AppDbContext db = _database.NewContext();
-        Result<EscalationDecision> decision = await new ModerationEscalationService(
-            db,
-            TimeProvider.System
-        ).ResolveAndRecordAsync(channelId, Viewer, "viewer-1");
-        return decision.Value;
+        return await new ModerationEscalationService(db, TimeProvider.System).ResolveAndRecordAsync(
+            channelId,
+            Viewer,
+            "viewer-1"
+        );
     }
 
     private async Task<int> CapsThresholdAsync(Guid channelId)
