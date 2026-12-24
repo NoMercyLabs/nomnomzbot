@@ -57,7 +57,14 @@ public sealed class MusicServiceYouTubeMusicCategoryTests
             .Contain("Music category")
             .And.Contain("official artist (- Topic) channel");
         (await QueuedNames(sut)).Should().BeEmpty();
-        ShouldNameTheFanUpload(result);
+
+        // The refused video travels along, so the dashboard can show which song was asked for.
+        MusicTrack? found = result.ErrorData.Should().BeOfType<MusicRequestRefusal>().Subject.Found;
+        found.Should().NotBeNull();
+        found!.Name.Should().Be("Fan upload");
+        found.Artist.Should().Be("tavrion");
+        found.Provider.Should().Be("youtube");
+        found.Uri.Should().Be($"https://www.youtube.com/watch?v={FanUploadId}");
     }
 
     /// <summary>
@@ -143,21 +150,8 @@ public sealed class MusicServiceYouTubeMusicCategoryTests
             .Contain("Music category")
             .And.Contain("official artist (- Topic) channel");
         (await QueuedNames(sut)).Should().BeEmpty();
-        ShouldNameTheFanUpload(result);
-    }
-
-    /// <summary>The refused video travels along, so the dashboard can show which song was asked for.</summary>
-    private static void ShouldNameTheFanUpload(Result<MusicTrack> refused)
-    {
-        MusicTrack? found = refused
-            .ErrorData.Should()
-            .BeOfType<MusicRequestRefusal>()
-            .Subject.Found;
-        found.Should().NotBeNull();
-        found!.Name.Should().Be("Fan upload");
-        found.Artist.Should().Be("tavrion");
-        found.Provider.Should().Be("youtube");
-        found.Uri.Should().Be($"https://www.youtube.com/watch?v={FanUploadId}");
+        // Words name no single video, so there is no song to show with the refusal.
+        result.ErrorData.Should().BeNull();
     }
 
     [Fact]
