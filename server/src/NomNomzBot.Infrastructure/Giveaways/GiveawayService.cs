@@ -29,6 +29,7 @@ using NomNomzBot.Domain.Giveaways.Entities;
 using NomNomzBot.Domain.Giveaways.Events;
 using NomNomzBot.Domain.Identity.Entities;
 using NomNomzBot.Domain.Identity.Enums;
+using NomNomzBot.Domain.Moderation.Entities;
 using NomNomzBot.Domain.Platform.Interfaces;
 using NomNomzBot.Infrastructure.Analytics;
 using NomNomzBot.Infrastructure.Commands;
@@ -354,7 +355,9 @@ public sealed class GiveawayService : IGiveawayService
                 ct
             );
 
-        Result allowed = await CheckRulesAsync(giveaway, viewerUserId, account, standing, ct);
+        bool ignored = await IgnoredAccounts(broadcasterId)
+            .AnyAsync(s => s.Provider == account.Provider && s.UserId == account.UserId, ct);
+        Result allowed = await CheckRulesAsync(giveaway, viewerUserId, ignored, standing, ct);
         if (allowed.IsFailure)
             return Result.Failure<GiveawayEntryDto>(allowed.ErrorMessage, allowed.ErrorCode);
 
@@ -728,6 +731,13 @@ public sealed class GiveawayService : IGiveawayService
             false => await ActiveCandidatesAsync(giveaway, standings, ct),
         };
 
+        HashSet<EntrantAccount> ignoredAccounts =
+        [
+            .. await IgnoredAccounts(giveaway.BroadcasterId)
+                .Select(s => new EntrantAccount(s.Provider, s.UserId))
+                .ToListAsync(ct),
+        ];
+
         List<WeightedCandidate> pool = [];
         HashSet<Guid> pooled = [];
         foreach (
@@ -740,10 +750,14 @@ public sealed class GiveawayService : IGiveawayService
             if (pooled.Contains(candidate.UserId))
                 continue;
 
+            EntrantAccount account = new(
+                candidate.Provider,
+                candidate.ProviderUserId ?? candidate.TwitchUserId
+            );
             Result allowed = await CheckRulesAsync(
                 giveaway,
                 candidate.UserId,
-                new(candidate.Provider, candidate.ProviderUserId ?? candidate.TwitchUserId),
+                ignoredAccounts.Contains(account),
                 standings.GetValueOrDefault(candidate.UserId),
                 ct
             );
@@ -826,6 +840,10 @@ public sealed class GiveawayService : IGiveawayService
         ];
     }
 
+    /// <summary>Any moderation standing shuts an account out; it counts per platform account, not per person.</summary>
+    private IQueryable<ChannelModerationStanding> IgnoredAccounts(Guid broadcasterId) =>
+        _db.ChannelModerationStandings.AsNoTracking().Where(s => s.BroadcasterId == broadcasterId);
+
     /// <summary>
     /// The one gate for an entry and for a draw: the streamer's eligibility rules, the accounts the bot
     /// ignores, and the 18+ consent. A consent that cannot be read counts as no consent.
@@ -833,7 +851,7 @@ public sealed class GiveawayService : IGiveawayService
     private async Task<Result> CheckRulesAsync(
         Giveaway giveaway,
         Guid viewerUserId,
-        EntrantAccount account,
+        bool ignored,
         ChannelCommunityStanding? standing,
         CancellationToken ct
     )
@@ -848,14 +866,6 @@ public sealed class GiveawayService : IGiveawayService
         if (eligible.IsFailure)
             return eligible;
 
-        // Any moderation standing shuts the account out; it counts per platform account, not per person.
-        bool ignored = await _db.ChannelModerationStandings.AnyAsync(
-            s =>
-                s.BroadcasterId == giveaway.BroadcasterId
-                && s.Provider == account.Provider
-                && s.UserId == account.UserId,
-            ct
-        );
         if (ignored)
             return Result.Failure("The bot ignores this viewer in this channel.", "NOT_ELIGIBLE");
 
