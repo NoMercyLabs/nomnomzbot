@@ -44,4 +44,28 @@ internal static class ConfigOwner
             .FirstOrDefaultAsync(ct);
         return main == Guid.Empty ? broadcasterId : main;
     }
+
+    /// <summary>The channel itself, plus every other channel of the streamer that runs its config.</summary>
+    public static async Task<List<Guid>> ChannelsRunningAsync(
+        IApplicationDbContext db,
+        Guid configChannelId,
+        CancellationToken ct
+    )
+    {
+        List<Guid> others = await db
+            .Channels.Where(channel =>
+                channel.Id != configChannelId
+                && channel.Provider != AuthEnums.Platform.Twitch
+                && db.Channels.Any(config =>
+                    config.Id == configChannelId && config.OwnerUserId == channel.OwnerUserId
+                )
+            )
+            .Select(channel => channel.Id)
+            .ToListAsync(ct);
+
+        // All other channels of one streamer run the same config, so the first answers for the rest.
+        if (others.Count == 0 || await ResolveAsync(db, others[0], ct) != configChannelId)
+            return [configChannelId];
+        return [configChannelId, .. others];
+    }
 }

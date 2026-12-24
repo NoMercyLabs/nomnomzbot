@@ -11,13 +11,14 @@
 
 using System.Text.Json;
 using FluentAssertions;
-using NomNomzBot.Application.Abstractions.Persistence;
 using NomNomzBot.Application.Abstractions.Pipeline;
 using NomNomzBot.Application.Common.Models;
 using NomNomzBot.Application.Giveaways.Dtos;
 using NomNomzBot.Application.Giveaways.Services;
+using NomNomzBot.Application.Identity.Services;
 using NomNomzBot.Domain.Platform;
 using NomNomzBot.Infrastructure.Giveaways.PipelineActions;
+using NomNomzBot.Infrastructure.Tests.Identity;
 using NSubstitute;
 
 namespace NomNomzBot.Infrastructure.Tests.Giveaways;
@@ -26,9 +27,8 @@ namespace NomNomzBot.Infrastructure.Tests.Giveaways;
 /// Proves <c>open_giveaway</c>/<c>draw_giveaway</c>/<c>enter_giveaway</c> resolve their <c>giveaway_id</c>
 /// parameter — a <see cref="PipelineActionFieldKind.ResourceId"/> field, the same class of bug as run_code's
 /// code_script_id — whether the dashboard picker handed it a raw Guid or the API's 26-char ULID wire form.
-/// The active-giveaway db fallback (<c>GiveawayActionSupport.ResolveActiveAsync</c>, used only when
-/// <c>giveaway_id</c> is omitted) is pre-existing behavior, not touched by this fix, and is exercised
-/// elsewhere — these tests cover only the id-resolution path this fix changed.
+/// A step without a <c>giveaway_id</c> takes the active giveaway; <see cref="GiveawayEntryRulesTests"/>
+/// covers that path.
 /// </summary>
 public sealed class GiveawayActionsResourceIdTests
 {
@@ -59,7 +59,7 @@ public sealed class GiveawayActionsResourceIdTests
             },
         };
 
-    // ── open_giveaway (no db dependency — giveaway_id is Required, no active-giveaway fallback) ──
+    // ── open_giveaway (giveaway_id is Required, no active-giveaway fallback) ──
 
     [Fact]
     public async Task OpenGiveaway_resolves_a_ulid_form_giveaway_id()
@@ -68,7 +68,7 @@ public sealed class GiveawayActionsResourceIdTests
         giveaways
             .OpenAsync(Broadcaster, GiveawayId, Arg.Any<CancellationToken>())
             .Returns(Result.Success(BuildDto()));
-        OpenGiveawayAction sut = new(giveaways);
+        OpenGiveawayAction sut = new(giveaways, AuthTestBuilder.NewContext());
         string ulid = OwnedIdCodec.Encode(GiveawayId);
 
         ActionResult result = await sut.ExecuteAsync(Context(), Action("open_giveaway", ulid));
@@ -83,7 +83,7 @@ public sealed class GiveawayActionsResourceIdTests
     public async Task OpenGiveaway_rejects_a_garbage_giveaway_id_without_calling_the_service()
     {
         IGiveawayService giveaways = Substitute.For<IGiveawayService>();
-        OpenGiveawayAction sut = new(giveaways);
+        OpenGiveawayAction sut = new(giveaways, AuthTestBuilder.NewContext());
 
         ActionResult result = await sut.ExecuteAsync(Context(), Action("open_giveaway", "garbage"));
 
@@ -94,11 +94,10 @@ public sealed class GiveawayActionsResourceIdTests
             .OpenAsync(Arg.Any<Guid>(), Arg.Any<Guid>(), Arg.Any<CancellationToken>());
     }
 
-    // ── draw_giveaway (explicit-id path only; the null-id -> active-giveaway db fallback is untouched
-    //    by this fix and is not exercised here) ──
+    // ── draw_giveaway ──
 
     [Fact]
-    public async Task DrawGiveaway_resolves_a_ulid_form_giveaway_id_without_touching_the_db_fallback()
+    public async Task DrawGiveaway_resolves_a_ulid_form_giveaway_id()
     {
         IGiveawayService giveaways = Substitute.For<IGiveawayService>();
         giveaways
@@ -118,8 +117,7 @@ public sealed class GiveawayActionsResourceIdTests
                     ),
                 ])
             );
-        IApplicationDbContext db = Substitute.For<IApplicationDbContext>();
-        DrawGiveawayAction sut = new(giveaways, db);
+        DrawGiveawayAction sut = new(giveaways, AuthTestBuilder.NewContext());
         string ulid = OwnedIdCodec.Encode(GiveawayId);
 
         ActionResult result = await sut.ExecuteAsync(Context(), Action("draw_giveaway", ulid));
@@ -129,13 +127,12 @@ public sealed class GiveawayActionsResourceIdTests
         await giveaways
             .Received(1)
             .DrawAsync(Broadcaster, GiveawayId, Arg.Any<CancellationToken>());
-        _ = db.DidNotReceive().Giveaways;
     }
 
-    // ── enter_giveaway (explicit-id path only, same reasoning as draw_giveaway above) ──
+    // ── enter_giveaway ──
 
     [Fact]
-    public async Task EnterGiveaway_resolves_a_ulid_form_giveaway_id_without_touching_the_db_fallback()
+    public async Task EnterGiveaway_resolves_a_ulid_form_giveaway_id()
     {
         IGiveawayService giveaways = Substitute.For<IGiveawayService>();
         Guid viewer = Guid.Parse("0192a000-0000-7000-8000-00000000f002");
@@ -153,8 +150,11 @@ public sealed class GiveawayActionsResourceIdTests
                     )
                 )
             );
-        IApplicationDbContext db = Substitute.For<IApplicationDbContext>();
-        EnterGiveawayAction sut = new(giveaways, db);
+        EnterGiveawayAction sut = new(
+            giveaways,
+            AuthTestBuilder.NewContext(),
+            Substitute.For<IUserService>()
+        );
         string ulid = OwnedIdCodec.Encode(GiveawayId);
 
         ActionResult result = await sut.ExecuteAsync(Context(), Action("enter_giveaway", ulid));
@@ -164,7 +164,6 @@ public sealed class GiveawayActionsResourceIdTests
         await giveaways
             .Received(1)
             .EnterAsync(Broadcaster, GiveawayId, viewer, Arg.Any<CancellationToken>());
-        _ = db.DidNotReceive().Giveaways;
     }
 
     private static GiveawayDto BuildDto() =>

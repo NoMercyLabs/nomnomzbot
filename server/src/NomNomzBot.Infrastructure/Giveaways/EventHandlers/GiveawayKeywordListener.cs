@@ -21,16 +21,18 @@ using NomNomzBot.Application.Identity.Services;
 using NomNomzBot.Domain.Chat.Events;
 using NomNomzBot.Domain.Giveaways.Entities;
 using NomNomzBot.Domain.Platform.Interfaces;
+using NomNomzBot.Infrastructure.Platform;
 
 namespace NomNomzBot.Infrastructure.Giveaways.EventHandlers;
 
 /// <summary>
-/// The giveaway chat reactions (giveaways.md §5/D7) — one generic listener over the canonical chat
-/// fact, cross-platform by construction: (1) while a <c>keyword</c>-mode giveaway is OPEN, a message
-/// that IS the keyword (trimmed, case-insensitive) enters the chatter through the full
-/// <c>EnterAsync</c> path (eligibility, dedupe, cost, tickets — a rejected entry is simply silent in
-/// chat); (2) while a claim window is armed, any message from a <c>drawn</c> winner marks their win
-/// <c>claimed</c> — "responding" is exactly what the claim window asks for.
+/// The giveaway chat reactions (giveaways.md §5/D7) in every chat of the streamer: (1) while a
+/// <c>keyword</c>-mode giveaway is OPEN, a message that IS the keyword (trimmed, case-insensitive) enters the
+/// chatter through the full <c>EnterAsync</c> path (eligibility, dedupe, cost, tickets — a rejected entry is
+/// simply silent in chat); (2) while a claim window is armed, any message from a <c>drawn</c> winner marks
+/// their win <c>claimed</c>. The two are looked up apart: a drawn giveaway can wait for its winner while the
+/// next one is open. Giveaways live on the channel that owns the config (D1), so a Kick or YouTube message
+/// looks there.
 /// </summary>
 public sealed class GiveawayKeywordListener(
     IServiceScopeFactory scopeFactory,
@@ -48,42 +50,28 @@ public sealed class GiveawayKeywordListener(
             return;
 
         // Bot-side standing (J.12): a muted/shadowbanned chatter cannot enter or claim giveaways.
-        if (
-            registry
-                .Get(@event.BroadcasterId)
-                ?.ModerationStandingFor(@event.Provider, @event.UserId)
-            is not null
-        )
+        ChannelContext? channel = registry.Get(@event.BroadcasterId);
+        if (channel?.ModerationStandingFor(@event.Provider, @event.UserId) is not null)
             return;
 
         await using AsyncServiceScope scope = scopeFactory.CreateAsyncScope();
         IApplicationDbContext db =
             scope.ServiceProvider.GetRequiredService<IApplicationDbContext>();
 
-        // Cheap pre-read: the single active giveaway row (indexed (BroadcasterId, Status)) decides in
-        // one query whether this message matters at all — the hot chat path stays hot.
-        Giveaway? active = await db
-            .Giveaways.AsNoTracking()
-            .FirstOrDefaultAsync(
-                g =>
-                    g.BroadcasterId == @event.BroadcasterId
-                    && (g.Status == GiveawayStatus.Open || g.Status == GiveawayStatus.Drawn),
-                cancellationToken
-            );
-        if (active is null)
-            return;
+        Guid ownerChannelId =
+            channel?.ConfigBroadcasterId
+            ?? await ConfigOwner.ResolveAsync(db, @event.BroadcasterId, cancellationToken);
 
-        bool isKeywordEntry =
-            active
-                is {
-                    Status: GiveawayStatus.Open,
-                    EntryMode: GiveawayEntryMode.Keyword,
-                    Keyword: { Length: > 0 } keyword
-                }
-            && string.Equals(@event.Message.Trim(), keyword, StringComparison.OrdinalIgnoreCase);
-        bool claimWindowArmed =
-            active is { Status: GiveawayStatus.Drawn, ClaimWindowMinutes: not null };
-        if (!isKeywordEntry && !claimWindowArmed)
+        // Two cheap reads on (BroadcasterId, Status) decide whether this message matters at all.
+        Giveaway? entered = await OpenForKeywordAsync(
+            db,
+            ownerChannelId,
+            @event.Message.Trim(),
+            cancellationToken
+        );
+        IQueryable<GiveawayWinner> waitingWinners = WaitingWinners(db, ownerChannelId);
+        bool claimWindowArmed = await waitingWinners.AnyAsync(cancellationToken);
+        if (entered is null && !claimWindowArmed)
             return;
 
         Result<UserDto> user = await userService.GetOrCreateAsync(
@@ -96,46 +84,99 @@ public sealed class GiveawayKeywordListener(
         if (user.IsFailure || !Guid.TryParse(user.Value.Id, out Guid viewerUserId))
             return;
 
-        if (isKeywordEntry)
-        {
-            IGiveawayService giveaways =
-                scope.ServiceProvider.GetRequiredService<IGiveawayService>();
-            Result<GiveawayEntryDto> entered = await giveaways.EnterAsync(
-                @event.BroadcasterId,
-                active.Id,
+        // The claim goes first, so a failing entry never costs a winner their prize.
+        if (claimWindowArmed)
+            await ClaimAsync(db, waitingWinners, viewerUserId, cancellationToken);
+        if (entered is not null)
+            await EnterAsync(
+                scope.ServiceProvider.GetRequiredService<IGiveawayService>(),
+                entered,
                 viewerUserId,
+                new(@event.Provider, @event.UserId),
                 cancellationToken
             );
-            // A rejected entry (ineligible / duplicate / broke) is deliberately silent in chat —
-            // spamming per-viewer rejections would drown the room while a giveaway runs.
-            if (
-                entered is { IsFailure: true, ErrorCode: not ("ALREADY_ENTERED" or "NOT_ELIGIBLE") }
+    }
+
+    private static async Task<Giveaway?> OpenForKeywordAsync(
+        IApplicationDbContext db,
+        Guid ownerChannelId,
+        string message,
+        CancellationToken cancellationToken
+    )
+    {
+        List<Giveaway> open = await db
+            .Giveaways.AsNoTracking()
+            .Where(giveaway =>
+                giveaway.BroadcasterId == ownerChannelId
+                && giveaway.Status == GiveawayStatus.Open
+                && giveaway.EntryMode == GiveawayEntryMode.Keyword
             )
-                logger.LogDebug(
-                    "Giveaway keyword entry failed for {UserId}: {Error} ({Code})",
-                    viewerUserId,
-                    entered.ErrorMessage,
-                    entered.ErrorCode
-                );
-            return;
-        }
-
-        // Claim marking: any chat message from a drawn winner inside the window IS the response.
-        GiveawayWinner? winner = await db.GiveawayWinners.FirstOrDefaultAsync(
-            w =>
-                w.GiveawayId == active.Id
-                && w.ViewerUserId == viewerUserId
-                && w.Status == GiveawayWinnerStatus.Drawn,
-            cancellationToken
+            .ToListAsync(cancellationToken);
+        return open.Find(giveaway =>
+            string.Equals(message, giveaway.Keyword, StringComparison.OrdinalIgnoreCase)
         );
-        if (winner is null)
+    }
+
+    private static IQueryable<GiveawayWinner> WaitingWinners(
+        IApplicationDbContext db,
+        Guid ownerChannelId
+    ) =>
+        db.GiveawayWinners.Where(winner =>
+            winner.Status == GiveawayWinnerStatus.Drawn
+            && db.Giveaways.Any(giveaway =>
+                giveaway.Id == winner.GiveawayId
+                && giveaway.BroadcasterId == ownerChannelId
+                && giveaway.Status == GiveawayStatus.Drawn
+                && giveaway.ClaimWindowMinutes != null
+            )
+        );
+
+    // Any chat message from a drawn winner inside the window IS the response the claim window asks for.
+    private async Task ClaimAsync(
+        IApplicationDbContext db,
+        IQueryable<GiveawayWinner> waitingWinners,
+        Guid viewerUserId,
+        CancellationToken cancellationToken
+    )
+    {
+        List<GiveawayWinner> wins = await waitingWinners
+            .Where(winner => winner.ViewerUserId == viewerUserId)
+            .ToListAsync(cancellationToken);
+        if (wins.Count == 0)
             return;
 
-        winner.Status = GiveawayWinnerStatus.Claimed;
+        foreach (GiveawayWinner win in wins)
+            win.Status = GiveawayWinnerStatus.Claimed;
         await db.SaveChangesAsync(cancellationToken);
         logger.LogInformation(
-            "Giveaway winner {WinnerId} claimed by chatting within the window",
-            winner.Id
+            "Giveaway winners {WinnerIds} claimed by chatting within the window",
+            wins.Select(win => win.Id)
         );
+    }
+
+    private async Task EnterAsync(
+        IGiveawayService giveaways,
+        Giveaway giveaway,
+        Guid viewerUserId,
+        EntrantAccount account,
+        CancellationToken cancellationToken
+    )
+    {
+        Result<GiveawayEntryDto> entry = await giveaways.EnterAsync(
+            giveaway.BroadcasterId,
+            giveaway.Id,
+            viewerUserId,
+            account,
+            cancellationToken
+        );
+        // A rejected entry (ineligible / duplicate / broke) is deliberately silent in chat —
+        // spamming per-viewer rejections would drown the room while a giveaway runs.
+        if (entry is { IsFailure: true, ErrorCode: not ("ALREADY_ENTERED" or "NOT_ELIGIBLE") })
+            logger.LogDebug(
+                "Giveaway keyword entry failed for {UserId}: {Error} ({Code})",
+                viewerUserId,
+                entry.ErrorMessage,
+                entry.ErrorCode
+            );
     }
 }

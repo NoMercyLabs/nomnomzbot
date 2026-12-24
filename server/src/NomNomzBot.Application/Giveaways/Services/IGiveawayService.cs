@@ -68,11 +68,21 @@ public interface IGiveawayService
 
     /// <summary>A viewer joins (keyword listener or the <c>enter_giveaway</c> action): eligibility (D3),
     /// unique-entry dedupe + <c>MaxEntriesPerUser</c>, the <c>spend_giveaway</c> entry-cost debit
-    /// (<c>INSUFFICIENT_FUNDS</c> when broke), and the weighted <c>TicketCount</c> (D4).</summary>
+    /// (<c>INSUFFICIENT_FUNDS</c> when broke), and the weighted <c>TicketCount</c> (D4). The entry is stored
+    /// with the viewer's Twitch account, or their primary account when they have none.</summary>
     Task<Result<GiveawayEntryDto>> EnterAsync(
         Guid broadcasterId,
         Guid giveawayId,
         Guid viewerUserId,
+        CancellationToken ct = default
+    );
+
+    /// <summary>The same entry, stored with the <paramref name="account"/> the viewer entered from.</summary>
+    Task<Result<GiveawayEntryDto>> EnterAsync(
+        Guid broadcasterId,
+        Guid giveawayId,
+        Guid viewerUserId,
+        EntrantAccount account,
         CancellationToken ct = default
     );
 
