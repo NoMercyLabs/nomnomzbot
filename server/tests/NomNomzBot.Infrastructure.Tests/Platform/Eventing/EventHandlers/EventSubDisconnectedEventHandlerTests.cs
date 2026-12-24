@@ -85,6 +85,23 @@ public sealed class EventSubDisconnectedEventHandlerTests
     }
 
     [Fact]
+    public async Task A_drop_after_the_sign_out_keeps_the_moment_of_the_sign_out()
+    {
+        // The inbox entry is keyed on this moment: a new stamp would bring a dismissed entry back every round.
+        (EventSubDisconnectedEventHandler handler, EventSubTestDbContext db) = Build();
+        SeedConnection(db, Broadcaster);
+        DateTime signedOutAt = new(2026, 12, 24, 0, 50, 0, DateTimeKind.Utc);
+        IntegrationConnection connection = db.IntegrationConnections.Single();
+        connection.Status = AuthEnums.IntegrationStatus.NeedsReauth;
+        connection.LastErrorAt = signedOutAt;
+        await db.SaveChangesAsync();
+
+        await handler.HandleAsync(DisconnectedEvent(Broadcaster));
+
+        db.IntegrationConnections.Single().LastErrorAt.Should().Be(signedOutAt);
+    }
+
+    [Fact]
     public async Task The_shared_bot_sessions_platform_sentinel_touches_no_connection_row()
     {
         (EventSubDisconnectedEventHandler handler, EventSubTestDbContext db) = Build();

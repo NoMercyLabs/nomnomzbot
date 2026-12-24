@@ -638,6 +638,66 @@ public class TwitchHelixTransportTests
         bus.EventsOf<TwitchHelixReauthRequiredEvent>().Should().ContainSingle();
     }
 
+    /// <summary>A dead sign-in is reported when it dies, not once per call that still tries it.</summary>
+    [Fact]
+    public async Task SendAsync_ADeadSignInOverManyCalls_PublishesOneReauthEvent()
+    {
+        (
+            TwitchHelixTransport transport,
+            _,
+            FakeTwitchTokenResolver resolver,
+            CapturingEventBus bus
+        ) = Build([.. Enumerable.Repeat(Unauthorized, 50)]);
+        resolver.RefreshSucceeds = false;
+
+        for (int call = 0; call < 50; call++)
+        {
+            Result result = await transport.SendAsync(
+                new(HttpMethod.Post, $"eventsub/subscriptions/{call}", TwitchHelixAuth.User, Tenant)
+            );
+            result.ErrorCode.Should().Be(TwitchErrorCodes.Unauthorized);
+        }
+
+        TwitchHelixReauthRequiredEvent reauth = bus.EventsOf<TwitchHelixReauthRequiredEvent>()
+            .Should()
+            .ContainSingle()
+            .Subject;
+        reauth.BroadcasterId.Should().Be(Tenant);
+        reauth.ServiceName.Should().Be("twitch");
+    }
+
+    /// <summary>A sign-in that worked again and died again is a new change, and another channel is its own.</summary>
+    [Fact]
+    public async Task SendAsync_ASignInThatWorkedAgainAndADifferentChannel_AreEachReported()
+    {
+        Guid otherTenant = Guid.Parse("0195e0d2-1111-7111-8111-000000000002");
+        (
+            TwitchHelixTransport transport,
+            _,
+            FakeTwitchTokenResolver resolver,
+            CapturingEventBus bus
+        ) = Build([
+            Unauthorized,
+            Unauthorized,
+            () => RecordingHelixHandler.Json(HttpStatusCode.OK, """{ "data": [] }"""),
+            Unauthorized,
+        ]);
+        resolver.RefreshSucceeds = false;
+        TwitchHelixRequest call = new(HttpMethod.Get, "channels", TwitchHelixAuth.User, Tenant);
+
+        await transport.SendAsync(call);
+        await transport.SendAsync(call with { BroadcasterId = otherTenant });
+        await transport.SendAsync(call);
+        await transport.SendAsync(call);
+
+        bus.EventsOf<TwitchHelixReauthRequiredEvent>()
+            .Select(reauth => reauth.BroadcasterId)
+            .Should()
+            .Equal(Tenant, otherTenant, Tenant);
+    }
+
+    private static HttpResponseMessage Unauthorized() => new(HttpStatusCode.Unauthorized);
+
     private sealed class SingleClientFactory(HttpClient client) : IHttpClientFactory
     {
         public HttpClient CreateClient(string name) => client;

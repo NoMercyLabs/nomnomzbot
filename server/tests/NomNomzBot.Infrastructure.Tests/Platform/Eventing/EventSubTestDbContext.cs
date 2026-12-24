@@ -33,6 +33,7 @@ using NomNomzBot.Domain.Sound.Entities;
 using NomNomzBot.Domain.Tts.Entities;
 using NomNomzBot.Domain.Webhooks.Entities;
 using NomNomzBot.Domain.Widgets.Entities;
+using NomNomzBot.Infrastructure.Platform.Persistence.Converters;
 using NomNomzBot.Infrastructure.Platform.Persistence.Extensions;
 using DomainTimer = NomNomzBot.Domain.Commands.Entities.Timer;
 using RecordEntity = NomNomzBot.Domain.Platform.Entities.Record;
@@ -115,9 +116,12 @@ internal sealed class EventSubTestDbContext : DbContext, IApplicationDbContext
         b.Entity<EventSubSubscription>(e =>
         {
             e.HasKey(x => x.Id);
-            // Dictionary<string,string> has no default relational mapping (production uses a jsonb value converter); the
-            // tests never assert on it, so drop it from the model.
-            e.Ignore(x => x.Condition);
+            // The production conversion: the ban rules read the bot's user id from the condition.
+            e.Property(x => x.Condition)
+                .HasConversion(
+                    JsonValueConverter.Converter<Dictionary<string, string>>(),
+                    JsonValueConverter.Comparer<Dictionary<string, string>>()
+                );
             // Production behavior the revive path depends on: the soft-delete filter hides a retired row, while
             // the unique index (which ignores DeletedAt) still holds its key.
             e.HasQueryFilter(x => x.DeletedAt == null);

@@ -24,6 +24,7 @@ using NomNomzBot.Domain.Identity.Enums;
 using NomNomzBot.Domain.Identity.Events;
 using NomNomzBot.Infrastructure.Identity;
 using NomNomzBot.Infrastructure.Identity.EventHandlers;
+using NomNomzBot.Infrastructure.Tests.Platform.Eventing;
 using NomNomzBot.Infrastructure.Tests.Platform.Security;
 using NSubstitute;
 
@@ -77,6 +78,20 @@ public sealed class BotModeratorSelfHealTests
         Channel stored = await _db.Channels.AsNoTracking().SingleAsync(c => c.Id == Broadcaster);
         stored.BotIsModerator.Should().BeTrue();
         stored.BotModeratorStatusBotUserId.Should().Be(BotUserId);
+    }
+
+    [Fact]
+    public async Task Reconcile_never_grants_a_bot_that_the_channel_banned()
+    {
+        await SeedAsync();
+        await RevokedBotSeed.BanAsync(_db, Broadcaster, BotUserId, _clock.GetUtcNow().UtcDateTime);
+        BotReadsAsModerator(false);
+
+        await Service("1335549269").ReconcileAsync(Broadcaster);
+
+        await _moderators
+            .DidNotReceive()
+            .AddModeratorAsync(Arg.Any<Guid>(), Arg.Any<string>(), Arg.Any<CancellationToken>());
     }
 
     [Fact]
