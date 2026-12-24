@@ -207,6 +207,12 @@ public class OBSRelayHub : Hub<IOBSRelayClient>
     }
 
     /// <summary>
+    /// The bridge page reached OBS. The page may have joined long before OBS opened, so the dashboard hears
+    /// it again now and asks OBS once more.
+    /// </summary>
+    public Task ObsReady() => Task.CompletedTask;
+
+    /// <summary>
     /// Every bridge forwards the OBS events it sees; only the leader's are published, so a channel with
     /// several bridges never fires one event twice.
     /// </summary>
