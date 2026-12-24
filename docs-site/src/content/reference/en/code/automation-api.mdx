@@ -340,7 +340,7 @@ A scope the bot does not know returns `VALIDATION_FAILED`.
 The codes last ten minutes.
 Show the `userCode` and open `verificationUri` for the operator.
 That link leads to **API and devices** in the dashboard with the code already in **Code shown on the device**.
-There, someone signed in with the `automation:tokens:write` permission chooses **Approve device**.
+There, someone signed in with the `automation:tokens:write` permission sees the device's kind and name and the scopes it asks for, and chooses **Approve device** or **Cancel**.
 Approval gives the device another ten minutes to collect its key.
 
 Poll `POST /automation/v1/pair/device/poll` with `{ "deviceCode": "<deviceCode>" }`, one request at a time, every three seconds.
@@ -367,6 +367,7 @@ The code has eight characters, lasts five minutes and works once.
 Post that to `/automation/v1/pair`, again with no credential.
 `code` is required, up to 16 characters, and the bot ignores spaces around it and letter case.
 Success returns `backendUrl`, `token`, `scopes` and `tokenExpiresAt` inside `data`, with a key that lasts 30 days.
+The key has the name the operator typed for the code, not the device's own name.
 
 An invalid, expired or used code returns 401 with `UNAUTHENTICATED`.
 The bot uses up the code before it makes the key, so any failure after that needs a new code.
@@ -384,7 +385,8 @@ An automation key does not work here.
 | `DELETE /api/v1/channels/{channelId}/automation/tokens/{tokenId}` | `automation:tokens:write` | Revokes a key. The row stays, marked with `revokedAt`. |
 | `GET /api/v1/channels/{channelId}/automation/events/catalog` | `automation:tokens:read` | The event names a key can subscribe to. |
 | `POST /api/v1/automation/pair-codes` | `automation:tokens:write` | Makes a pairing code from `deviceLabel` and optional `scopes`. |
-| `POST /api/v1/automation/pair/device/approve` | `automation:tokens:write` | Approves a device from its `userCode`. |
+| `POST /api/v1/automation/pair/device/pending` | `automation:tokens:write` | Shows the device waiting behind a `userCode`: `deviceKind`, `deviceName`, `scopes` and `expiresAt`. It approves nothing. |
+| `POST /api/v1/automation/pair/device/approve` | `automation:tokens:write` | Approves a device from its `userCode`. Send the scopes you showed as `shownScopes`: if the device asks for a different set, the answer is `PREVIEW_STALE` with 409 and the code keeps waiting. |
 
 Revoking a key or giving it a new secret also [closes its open event streams](#web-socket-protocol).
 

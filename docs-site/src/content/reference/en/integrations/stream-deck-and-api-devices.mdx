@@ -98,8 +98,10 @@ If you want both plugins, pair the first one before you install the second, beca
    The field starts at `http://localhost:5080`, which only fits a bot running on that same computer; for any other bot, type the address you open the dashboard on.
 3. Choose **Authorize**.
    The plugin page shows a code, and a second tab opens **API and devices** in the dashboard with that code already in **Code shown on the device**.
-4. Choose **Approve device**.
+   The dashboard shows straight away what the device calls itself and what it asks to do.
+4. Check the actions, then choose **Approve device**.
    The dashboard says "Device approved. It appears in the key list."
+   Choose **Cancel** instead if you did not start this pairing yourself.
 
 A few seconds later the plugin's buttons on your Stream Deck start working.
 Within about half a minute, the plugin's key also shows up as a new row in the key list.
@@ -131,7 +133,12 @@ The list shows each allowed action as the word the bot uses for it.
 A key that may listen to events has an info button next to its words.
 It opens **Events this key can listen to**, with each event's name and what it means, which is what a tool needs to subscribe to.
 
-A paired device's key is named after what the device reports about itself, its kind first, for example "streamdeck: streamdeck" for the Stream Deck plugin.
+The name of a paired device's key depends on how you paired it:
+
+- When you approved a code the device showed, the key is named after what the device reports about itself, its kind first, for example "streamdeck: streamdeck" for the Stream Deck plugin.
+- When you made the code yourself, the key has the name you typed in **Device name**.
+
+If another key already has that name, the new key gets a short code in brackets after it.
 
 ## Pair a device with a code
 
@@ -142,12 +149,17 @@ Either way, the device gets its own key, which ends 30 days later.
 ### When the device shows a code
 
 Approve only a device you trust.
-A device that shows its own code can ask for any of the allowed actions, including **Speak as the bot**, and the panel does not tell you which ones it asked for.
+A device that shows its own code can ask for any of the allowed actions, including **Speak as the bot**, so the panel shows you what it asks for before you say yes.
 
-1. Type the code into **Code shown on the device** and choose **Approve device**.
+1. Type the code into **Code shown on the device** and choose **Continue**.
    The code is good for ten minutes and works once.
-2. Find the device's new row in the key list and check **Allowed**.
-   If it may do more than you want, [revoke its key](#revoke-a-key).
+2. Read what the panel shows: what the device calls itself, the actions it asks for, and the time the code stops working.
+   The device chooses that name itself and the bot cannot check it, so make sure it is the device in front of you.
+   If the device wants to post in your chat, the panel says "This device can write messages in your chat as the bot."
+3. Choose **Approve device** to give it exactly those actions, or **Cancel** to give it nothing.
+   You cannot leave out single actions.
+
+If you change the code, the panel goes back to the first step.
 
 The Stream Deck plugins ask for nothing special, so they get the [fixed set](#connect-the-stream-deck-plugin).
 
@@ -161,7 +173,7 @@ A device paired this way always gets the same actions as a [Stream Deck plugin](
 2. Type the code into the device before that time, which is five minutes away.
    The code works once.
 
-The device then shows up in the key list with its own key.
+The device then shows up in the key list with its own key, under the name you typed.
 
 ## Replace a tool or take its access away
 
@@ -221,7 +233,7 @@ The field only shows when **Start pipelines** is on and the channel has at least
 
 **The dashboard asks you to sign in while you pair a Stream Deck.**
 Sign in as the broadcaster and go back to **API and devices**.
-Type the code the plugin page shows into **Code shown on the device**, then choose **Approve device**.
+Type the code the plugin page shows into **Code shown on the device**, choose **Continue**, check the actions, and choose **Approve device**.
 
 ::
 
@@ -235,8 +247,8 @@ Type the address you open the dashboard on, and choose **Authorize** again.
 
 ::Troubleshooting
 
-**The dashboard says "Invalid or expired pairing code."**
-The code was used already, or its time ran out.
+**The dashboard says the code is wrong or expired, or a device says "Invalid or expired pairing code."**
+The code has a typing mistake, was used already, or its time ran out.
 A code the plugin shows is good for ten minutes, and a code from **Make code** for five.
 Get a fresh code: choose **Authorize** again in the plugin, or choose **Make code** again in the dashboard.
 
