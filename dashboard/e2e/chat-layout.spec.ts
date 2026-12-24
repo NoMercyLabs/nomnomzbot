@@ -516,6 +516,38 @@ for (const [shape, [pictureWidth, pictureHeight]] of Object.entries(PICTURES)) {
   }
 }
 
+// The facts of the open emote card that take more than one line, as "words: height".
+function brokenFacts(): string[] {
+  const facts = document.querySelectorAll<HTMLElement>('[data-asset-card] dt, [data-asset-card] dd');
+
+  return [...facts].flatMap((fact) => {
+    const words = document.createRange();
+
+    words.selectNodeContents(fact);
+
+    const tops = [...words.getClientRects()].map((line) =>
+      Math.round(line.top));
+
+    return Math.max(...tops) - Math.min(...tops) > 8
+      ? [`${fact.innerText}: lines at ${tops.join(', ')}`]
+      : [];
+  });
+}
+
+// Stoney 2026-12-24, on the card of iamame1Cozy: "this should not be squeezed, this should be wide enough to fit".
+// The name is as long as a Twitch name can be.
+for (const locale of LOCALES) {
+  for (const width of [390, 1280]) {
+    test(`chat ${locale} ${width}px: the emote card is wide enough for a long channel name`, async ({ page }) => {
+      await openChat(page, locale, width, HEIGHT, '?emoteOf=TheLongestTwitchName_1234');
+      await page.locator('[data-virtual-scroll] [data-asset-trigger]').first().click();
+      await expect(page.locator('[data-asset-card]')).toBeInViewport({ ratio: 1 });
+
+      expect(await page.evaluate(brokenFacts)).toEqual([]);
+    });
+  }
+}
+
 for (const locale of LOCALES) {
   for (const width of WIDTHS) {
     test(`chat ${locale} ${width}px: square icons, one toolbar row, a free message box`, async ({ page }) => {

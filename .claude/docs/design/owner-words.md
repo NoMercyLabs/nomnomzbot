@@ -439,3 +439,4 @@ i want to be able to navigate to any channel and the ui reacting to my role and 
 2026-12-24 | there is an empty person in here, i have also seen it on twitch's official chat, i don't know what this is | name list in the chat box; our own "chat was cleared" notice has no name; WP-DOC-182
 2026-12-24 | i enabled customization and enabled read out loud but its not changed | built-in !stats; only !quote used the read-aloud setting, and Customize does not say that the default is a random pick; WP-DOC-182 and WP-DOC-183
 2026-12-24 | moeh does not have a flag, so it should not show a clear button | MoehDev's profile, Moderation tab; the profile now reads the flag the bot stores from Twitch
+2026-12-24 | this should not be squeezed, this should be wide enough to fit | the card an emote or badge opens in chat and in a profile; it broke "Still image" and "IAmAMerlin" over two lines

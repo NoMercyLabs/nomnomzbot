@@ -47,12 +47,8 @@ extraReplies.push({
   }),
 });
 
-// ?picture= puts one message with a link preview in the chat, with that address as its picture.
-const picture = new URLSearchParams(location.search).get('picture');
-
-if (picture !== null) {
-  const address = 'https://www.dicebear.com/';
-
+// Puts one message with this one fragment in the chat.
+function showOnly<T extends { text: string }>(fragment: T): void {
   extraReplies.push({
     method: 'GET',
     path: '/api/v1/channels/*/chat/messages',
@@ -60,25 +56,13 @@ if (picture !== null) {
       status: 'success',
       data: [
         {
-          id: 'link-line',
+          id: 'only-line',
           channelId: 'sample',
           userId: '1',
           displayName: 'crumb_tv',
           username: 'crumb_tv',
-          message: address,
-          fragments: [
-            {
-              type: 'link',
-              text: address,
-              linkUrl: address,
-              linkPreview: {
-                host: 'www.dicebear.com',
-                title: 'DiceBear | Open Source Avatar Generator, Library & API for every kind of project',
-                description: 'Free, open source avatar generator with 69 styles. Create SVG profile pictures. '.repeat(12),
-                imageUrl: picture,
-              },
-            },
-          ],
+          message: fragment.text,
+          fragments: [fragment],
           userType: '',
           badges: [],
           bitsAmount: 0,
@@ -93,13 +77,61 @@ if (picture !== null) {
   });
 }
 
+const query = new URLSearchParams(location.search);
+
+// ?picture= shows a link preview, with that address as its picture.
+const picture = query.get('picture');
+
+if (picture !== null) {
+  const address = 'https://www.dicebear.com/';
+
+  showOnly({
+    type: 'link',
+    text: address,
+    linkUrl: address,
+    linkPreview: {
+      host: 'www.dicebear.com',
+      title: 'DiceBear | Open Source Avatar Generator, Library & API for every kind of project',
+      description: 'Free, open source avatar generator with 69 styles. Create SVG profile pictures. '.repeat(12),
+      imageUrl: picture,
+    },
+  });
+}
+
+// ?emoteOf= shows a subscriber emote of the channel with that name.
+const emoteOf = query.get('emoteOf');
+
+if (emoteOf !== null) {
+  const art = 'data:image/svg+xml,<svg xmlns="http://www.w3.org/2000/svg" width="112" height="112"/>';
+
+  showOnly({
+    type: 'emote',
+    text: 'iamame1Cozy',
+    emote: {
+      id: 'emotesv2_1',
+      code: 'iamame1Cozy',
+      format: 'static',
+      provider: 'Twitch',
+      urls: { 1: art },
+      animated: false,
+      zeroWidth: false,
+      tier: 1,
+      owner: {
+        id: '2',
+        login: emoteOf.toLowerCase(),
+        displayName: emoteOf,
+      },
+    },
+  });
+}
+
 startFakeApi();
 await startLocale();
 
 const history = createMemoryHistory();
 
 // ?path= opens another chat on the same frame: the popout window or the viewer chat.
-history.replace(new URLSearchParams(location.search).get('path') ?? '/app/chat');
+history.replace(query.get('path') ?? '/app/chat');
 
 const router = createRouter({
   history,

@@ -48,7 +48,13 @@ function personOf(item: KeyValueItem): AssetPerson | undefined {
     >
       <slot />
     </PopoverTrigger>
-    <PopoverContent data-asset-card class="w-64" side="top">
+    <!-- As wide as its longest fact, so a name never breaks; only the screen itself can narrow it. -->
+    <PopoverContent
+      data-asset-card
+      class="w-max min-w-64"
+      side="top"
+      :collision-padding="4"
+    >
       <img :src="image" :alt="title" class="mx-auto size-28 object-contain" />
       <p class="text-center font-medium break-all">{{ title }}</p>
       <KeyValueList :items="rows">
@@ -58,6 +64,7 @@ function personOf(item: KeyValueItem): AssetPerson | undefined {
             :data-asset-person="personOf(item)!.role"
             :user-id="personOf(item)!.userId!"
             :name="String(item.value)"
+            class="text-left"
           />
           <a
             v-else-if="personOf(item)?.href"
