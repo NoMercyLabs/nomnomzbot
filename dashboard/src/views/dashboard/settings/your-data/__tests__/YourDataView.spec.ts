@@ -38,6 +38,7 @@ type Answer = {
 const calls: Call[] = [];
 let consents: Body[] = [];
 let requests: Body[] = [];
+let chatMessagesTotal = 0;
 let optOutState = { thisChannel: false, everyChannel: false };
 
 // The fake bot keeps the choice, so a page that reads it again shows what was stored.
@@ -112,6 +113,8 @@ vi.mock('@/api/client', () => ({
           rowsAffected: 7,
           generatedAt: '2026-10-18T09:30:00Z',
           document: '{"profile":{"name":"stoney"}}',
+          chatMessagesIncluded: Math.min(chatMessagesTotal, 10_000),
+          chatMessagesTotal,
         });
       }
 
@@ -133,7 +136,7 @@ vi.mock('@/api/client', () => ({
 
       setOptOut(path, options.params, true);
 
-      return ok(request('new', { status: 'pending' }));
+      return ok(request('new', { status: 'completed' }));
     },
     DELETE: async (path: string, options: { params?: Body }): Promise<Answer> => {
       calls.push({
@@ -170,6 +173,7 @@ let mounted: VueWrapper | null = null;
 beforeEach(() => {
   calls.length = 0;
   downloads.length = 0;
+  chatMessagesTotal = 3;
 
   consents = [consent('age_18_gambling', 'granted')];
   optOutState = { thisChannel: false, everyChannel: false };
@@ -233,6 +237,16 @@ describe('Your data export', () => {
     ]);
 
     expect(q('[data-export-result]').textContent).toContain('7 records');
+    expect(q('[data-export-result]').textContent).not.toContain('newest');
+  });
+
+  it('says how many chat messages there are when the file holds only the newest', async () => {
+    chatMessagesTotal = 10_002;
+    await open();
+    await click(q('[data-export]'));
+
+    expect(q('[data-export-result]').textContent)
+      .toContain('The file holds the newest 10,000 of your 10,002 chat messages.');
   });
 });
 
@@ -284,6 +298,14 @@ describe('Your data requests', () => {
     expect(q('[data-request="r-bad"]').textContent).toContain(en.dashboard.settings.yourData.requests.status.failed);
     expect(q('[data-request="r-bad"] [data-failure]').textContent).toContain('Key store offline');
     expect(q('[data-request="r-done"] [data-failure]')).toBeNull();
+  });
+
+  it('shows a request the bot works on in words, not as its code', async () => {
+    requests = [request('r-now', { status: 'running' })];
+    await open();
+
+    expect(q('[data-request="r-now"]').textContent).toContain('Running');
+    expect(q('[data-request="r-now"]').textContent).not.toContain('running');
   });
 });
 

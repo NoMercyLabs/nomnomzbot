@@ -64,8 +64,8 @@ const done = {
 
 const summary = {
   total: 5,
-  pending: 1,
-  running: 0,
+  pending: 0,
+  running: 1,
   completed: 3,
   failed: 1,
   // cspell:ignore cancelled (the API wire value)
@@ -246,12 +246,20 @@ describe('AdminDataRequestsView', () => {
 
     expect(options).toEqual([
       'All statuses (5)',
-      'Pending (1)',
-      'Running (0)',
+      'Running (1)',
       'Completed (3)',
       'Failed (1)',
-      'Canceled (0)',
     ]);
+  });
+
+  it('shows every request when the remembered status is one the bot does not write', async () => {
+    localStorage.setItem('nnz.adminDataRequests.status', 'pending');
+    await open();
+
+    const list = calls.find((call) => call.path.endsWith('/compliance/erasure'))!;
+
+    expect(list.options?.params?.query?.status).toBeUndefined();
+    expect(document.body.querySelector('[data-status-filter]')?.textContent).toContain('All statuses');
   });
 
   it('shows no subject identity, only the hash', async () => {
