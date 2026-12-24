@@ -201,6 +201,22 @@ describe('API and devices', () => {
     expect(rows[1]?.querySelector('[data-revoke]')).toBeNull();
   });
 
+  it('says what each key may do in the words of the New key dialog, never as raw scope names', async () => {
+    tokens = [
+      token('t1', 'Deck', { scopes: ['invoke', 'read', 'events'] }),
+      token('t2', 'Chat script', { scopes: ['read', 'chat'] }),
+    ];
+
+    await open();
+
+    const allowed = [...document.body.querySelectorAll('[data-token-scopes]')].map((cell) => cell.textContent?.trim());
+
+    expect(allowed).toEqual([
+      'Start pipelines, Read data, Listen to events',
+      'Read data, Speak as the bot',
+    ]);
+  });
+
   it('says why an expired key cannot be rotated, and still lets it be revoked', async () => {
     tokens = [token('t3', 'Old deck', { expiresAt: '2026-01-01T00:00:00Z' })];
     await open();

@@ -14,6 +14,7 @@
 // A key is not a connection: its state is a lifecycle (active, expired, revoked), so this table keeps its own
 // StatusBadge words and does not use ConnectionRow. The connected, not connected and needs attention words
 // belong to the rows of an account the bot links to (Integrations, White-label bot).
+import { useI18n } from 'vue-i18n';
 import Rotate from '~icons/nnz/rotate';
 
 import type { AutomationToken } from '@/api/automationTokens';
@@ -33,6 +34,7 @@ import { useTime } from '@/composables/useTime';
 
 import KeyEventsInfo from './KeyEventsInfo.vue';
 
+const { t } = useI18n();
 const { can } = useCan();
 
 defineProps<{ tokens: readonly AutomationToken[] }>();
@@ -41,6 +43,9 @@ defineEmits<{ rotate: [token: AutomationToken]; revoke: [token: AutomationToken]
 const time = useTime();
 const day = (value: string | null | undefined): string =>
   time.date(value);
+
+const actionsOf = (token: AutomationToken): string =>
+  token.scopes.map((scope) => t(`dashboard.settings.apiDevices.scopes.${scope}`)).join(', ');
 
 function toneOf(token: AutomationToken): StatusTone {
   if (token.revokedAt !== null && token.revokedAt !== undefined)
@@ -87,10 +92,10 @@ function stateOf(token: AutomationToken): string {
         <TableCell class="text-sm whitespace-normal" :label="$t('dashboard.settings.apiDevices.columns.scopes')">
           <div class="min-w-0">
             <div class="flex items-center gap-1 max-md:justify-end">
-              {{ token.scopes.join(', ') }}
+              <span data-token-scopes class="text-balance">{{ actionsOf(token) }}</span>
               <KeyEventsInfo v-if="token.scopes.includes('events')" :name="token.name" />
             </div>
-            <span v-if="token.allowedPipelineIds.length > 0" class="block text-muted-foreground">
+            <span v-if="token.allowedPipelineIds.length > 0" class="block text-balance text-muted-foreground">
               {{ $t('dashboard.settings.apiDevices.pinned', { count: token.allowedPipelineIds.length }) }}
             </span>
           </div>
@@ -107,7 +112,7 @@ function stateOf(token: AutomationToken): string {
               :tone="toneOf(token)"
               :label="$t(`dashboard.settings.apiDevices.state.${stateOf(token)}`)"
             />
-            <span v-if="stateOf(token) === 'expired'" class="block text-sm text-muted-foreground">
+            <span v-if="stateOf(token) === 'expired'" class="block text-sm text-balance text-muted-foreground">
               {{ $t('dashboard.settings.apiDevices.expiredHint') }}
             </span>
           </div>

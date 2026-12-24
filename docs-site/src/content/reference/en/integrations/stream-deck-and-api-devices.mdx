@@ -117,20 +117,12 @@ Each key is one row in **API keys**, newest first.
 | Column | What it shows |
 | --- | --- |
 | **Key** | The name, and the first characters of the key. |
-| **Allowed** | The allowed actions, each as one short word. A key limited to some pipelines also shows "Starts N chosen pipelines only". |
+| **Allowed** | The [allowed actions](#make-a-key-for-a-tool), for example "Start pipelines, Read data". A key limited to some pipelines also shows "Starts N chosen pipelines only". |
 | **Last used** | The day a tool last used the key, or **Never**. |
 | **Ends** | The day the key stops working. |
 | **State** | **Active**, **Expired** or **Revoked**. |
 
-<details>
-<summary>The short words in the Allowed column</summary>
-
-The list shows each allowed action as the word the bot uses for it.
-"invoke" is **Start pipelines**, "read" is **Read data**, "events" is **Listen to events**, and "chat" is **Speak as the bot**.
-
-</details>
-
-A key that may listen to events has an info button next to its words.
+A key that may listen to events has an info button next to its actions.
 It opens **Events this key can listen to**, with each event's name and what it means, which is what a tool needs to subscribe to.
 
 The name of a paired device's key depends on how you paired it:
