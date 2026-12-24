@@ -161,7 +161,7 @@ jobs:
 
       - name: Test
         working-directory: server
-        run: dotnet test ${{ matrix.target }} -c Debug --no-build --filter "${{ matrix.filter }}"
+        run: dotnet test ${{ matrix.target }} -c Debug --no-build --filter "${{ matrix.filter }}" --blame-hang-timeout 4m --blame-hang-dump-type none
 
       # A red here means the run can never deploy: cancel the sibling job instead of letting it burn minutes.
       # A ci/<lane> branch is a remote check that never deploys: it runs to the end, so one round shows every red.
