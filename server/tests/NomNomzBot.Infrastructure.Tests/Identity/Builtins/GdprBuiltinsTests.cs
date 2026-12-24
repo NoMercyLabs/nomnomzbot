@@ -307,6 +307,33 @@ public sealed class GdprBuiltinsTests
         reply.Value.Should().NotContain("Collect it").And.NotContain("privacy page");
     }
 
+    [Theory]
+    [InlineData("erasure", "completed", "Your latest request to erase your data: completed.")]
+    [InlineData("export", "running", "Your latest request to download your data: running.")]
+    [InlineData("opt_out", "failed", "Your latest request to stop the use of your data: failed.")]
+    public async Task Gdpr_status_names_the_request_in_plain_words(
+        string requestType,
+        string status,
+        string expected
+    )
+    {
+        Harness h = Build();
+        h.Erasure.ListRequestsAsync(
+                Arg.Any<PaginationParams>(),
+                Arg.Any<ErasureRequestQuery>(),
+                Arg.Any<CancellationToken>()
+            )
+            .Returns(
+                Result.Success(
+                    new PagedList<ErasureRequestDto>([RequestDto(requestType, status)], 1, 1, 1)
+                )
+            );
+
+        Result<string> reply = await h.Gdpr.ExecuteAsync(Context("status"));
+
+        reply.Value.Should().Be(expected);
+    }
+
     [Fact]
     public async Task Gdpr_status_reports_the_callers_latest_request_self_scoped()
     {
@@ -336,7 +363,7 @@ public sealed class GdprBuiltinsTests
                 ),
                 Arg.Any<CancellationToken>()
             );
-        reply.Value.Should().Contain("erasure").And.Contain("completed");
+        reply.Value.Should().Contain("erase your data").And.Contain("completed");
     }
 
     [Fact]

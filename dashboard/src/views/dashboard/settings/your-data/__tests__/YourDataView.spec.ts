@@ -39,6 +39,7 @@ const calls: Call[] = [];
 let consents: Body[] = [];
 let requests: Body[] = [];
 let chatMessagesTotal = 0;
+let spokenPhrasesTotal = 0;
 let optOutState = { thisChannel: false, everyChannel: false };
 
 // The fake bot keeps the choice, so a page that reads it again shows what was stored.
@@ -115,6 +116,8 @@ vi.mock('@/api/client', () => ({
           document: '{"profile":{"name":"stoney"}}',
           chatMessagesIncluded: Math.min(chatMessagesTotal, 10_000),
           chatMessagesTotal,
+          spokenPhrasesIncluded: Math.min(spokenPhrasesTotal, 10_000),
+          spokenPhrasesTotal,
         });
       }
 
@@ -174,6 +177,7 @@ beforeEach(() => {
   calls.length = 0;
   downloads.length = 0;
   chatMessagesTotal = 3;
+  spokenPhrasesTotal = 2;
 
   consents = [consent('age_18_gambling', 'granted')];
   optOutState = { thisChannel: false, everyChannel: false };
@@ -247,6 +251,27 @@ describe('Your data export', () => {
 
     expect(q('[data-export-result]').textContent)
       .toContain('The file holds the newest 10,000 of your 10,002 chat messages.');
+    expect(q('[data-export-result]').textContent).not.toContain('spoken phrases');
+  });
+
+  it('says how many spoken phrases there are when the file holds only the newest', async () => {
+    spokenPhrasesTotal = 10_003;
+    await open();
+    await click(q('[data-export]'));
+
+    expect(q('[data-export-result]').textContent)
+      .toContain('The file holds the newest 10,000 of your 10,003 spoken phrases.');
+    expect(q('[data-export-result]').textContent).not.toContain('chat messages');
+  });
+
+  it('names both lists when the file leaves out some of each', async () => {
+    chatMessagesTotal = 10_002;
+    spokenPhrasesTotal = 10_003;
+    await open();
+    await click(q('[data-export]'));
+
+    expect(q('[data-export-result]').textContent).toContain('10,002 chat messages.');
+    expect(q('[data-export-result]').textContent).toContain('10,003 spoken phrases.');
   });
 });
 
