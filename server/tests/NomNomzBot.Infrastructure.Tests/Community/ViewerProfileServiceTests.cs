@@ -17,7 +17,6 @@ using NomNomzBot.Application.Contracts.Analytics;
 using NomNomzBot.Application.Contracts.Authorization;
 using NomNomzBot.Application.Contracts.Twitch;
 using NomNomzBot.Application.Moderation.Services;
-using NomNomzBot.Application.Quotes.Dtos;
 using NomNomzBot.Application.Quotes.Services;
 using NomNomzBot.Application.Tts.Services;
 using NomNomzBot.Domain.Chat.Entities;
@@ -28,7 +27,6 @@ using NomNomzBot.Domain.Identity.Enums;
 using NomNomzBot.Domain.Moderation.SpamDefense;
 using NomNomzBot.Domain.ViewerData.Entities;
 using NomNomzBot.Infrastructure.Community;
-using NomNomzBot.Infrastructure.Stream.RaidSuggestions;
 using NSubstitute;
 
 namespace NomNomzBot.Infrastructure.Tests.Community;
@@ -59,65 +57,14 @@ public sealed class ViewerProfileServiceTests
         ITwitchUsersApi? users = null
     )
     {
-        spam ??= Substitute.For<ISpamDefenseService>();
-        users ??= Substitute.For<ITwitchUsersApi>();
-        if (follows is null)
-        {
-            follows = Substitute.For<IFollowStateService>();
-            follows
-                .ResolveAsync(
-                    Arg.Any<Guid>(),
-                    Arg.Any<string>(),
-                    Arg.Any<string>(),
-                    Arg.Any<CancellationToken>()
-                )
-                .Returns(FollowLookup.Unknown);
-        }
-
         ViewerProfileServiceTestDbContext db = ViewerProfileServiceTestDbContext.New();
-        IViewerAnalyticsService analytics = Substitute.For<IViewerAnalyticsService>();
-        IPermitService permits = Substitute.For<IPermitService>();
-        IQuoteService quotes = Substitute.For<IQuoteService>();
-        ITtsConfigService tts = Substitute.For<ITtsConfigService>();
-
-        analytics
-            .GetProfileAsync(Arg.Any<Guid>(), Arg.Any<Guid>(), Arg.Any<CancellationToken>())
-            .Returns(Errors.NotFound<ViewerProfileDto>("Viewer profile", ""));
-        analytics
-            .GetStreakAsync(Arg.Any<Guid>(), Arg.Any<Guid>(), Arg.Any<CancellationToken>())
-            .Returns(Errors.NotFound<WatchStreakDto>("Watch streak", ""));
-        permits
-            .ListActiveGrantsAsync(Arg.Any<Guid>(), Arg.Any<CancellationToken>())
-            .Returns(Result.Success<IReadOnlyList<PermitGrantDto>>([]));
-        quotes
-            .ListByUserAsync(
-                Arg.Any<Guid>(),
-                Arg.Any<Guid>(),
-                Arg.Any<PaginationParams>(),
-                Arg.Any<CancellationToken>()
-            )
-            .Returns(Result.Success(new PagedList<QuoteDto>([], 1, 10, 0)));
-        tts.GetUserVoiceAsync(
-                Arg.Any<Guid>(),
-                Arg.Any<string>(),
-                Arg.Any<string>(),
-                Arg.Any<CancellationToken>()
-            )
-            .Returns(
-                Errors.NotFound<Application.Tts.Dtos.UserTtsVoiceDto>("TTS voice assignment", "")
-            );
-
-        ViewerProfileService sut = new(
-            db,
-            analytics,
-            permits,
-            quotes,
-            tts,
-            follows,
-            spam,
-            new RaidHistoryReader(db),
-            users
-        );
+        (
+            ViewerProfileService sut,
+            IViewerAnalyticsService analytics,
+            IPermitService permits,
+            IQuoteService quotes,
+            ITtsConfigService tts
+        ) = ViewerProfileServiceTestKit.Create(db, follows, spam, users);
         return (sut, db, analytics, permits, quotes, tts);
     }
 
