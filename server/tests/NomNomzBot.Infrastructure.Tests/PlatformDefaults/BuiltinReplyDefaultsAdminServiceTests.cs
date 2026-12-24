@@ -292,12 +292,12 @@ public sealed class BuiltinReplyDefaultsAdminServiceTests
         IReadOnlyList<BuiltinReplyDefaultDto> rows = (await h.Sut.ListAsync()).Value;
 
         rows.Select(r => (r.BuiltinKey, r.Slot)).Should().Equal(ToneTemplateCatalog.AllSlots());
-        BuiltinReplyDefaultDto live = rows.Single(r => r.BuiltinKey == Key && r.Slot == Live);
+        BuiltinReplyDefaultDto live = rows.Single(r => r is { BuiltinKey: Key, Slot: Live });
         live.ShippedTemplate.Should().NotBeNullOrWhiteSpace();
         live.PlatformTemplate.Should().BeNull();
         live.ChannelsWithOwnReply.Should()
             .Be(1, "bravo's legacy single override still counts for the live slot it fed");
-        rows.Single(r => r.BuiltinKey == Key && r.Slot == Offline)
+        rows.Single(r => r is { BuiltinKey: Key, Slot: Offline })
             .ChannelsWithOwnReply.Should()
             .Be(0);
     }

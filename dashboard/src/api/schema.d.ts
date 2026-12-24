@@ -81792,7 +81792,7 @@ export interface paths {
         /**
          * Search Twitch channels/broadcasters by name (for autocomplete — raid / shared-jar invite /
          *         trusted-channel targets). App token; returns channels that have streamed within the past 6 months.
-         *         With live only channels that are live now, each with its category and viewers.
+         *         With `live` only channels that are live now, each with its category and viewers.
          */
         get: {
             parameters: {
