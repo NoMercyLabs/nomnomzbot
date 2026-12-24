@@ -122,8 +122,8 @@ public sealed class GdprSelfServiceExecutor
 
     /// <summary>
     /// Records a data-export request for the chatter. The export document itself is NEVER posted to
-    /// chat (public surface) — the reply is a neutral pointer to where the file is furnished: the
-    /// dashboard privacy page, or the operator on a no-HTTP self-host (§9).
+    /// chat (public surface), and no file is kept — the reply names the dashboard button that makes one,
+    /// or the operator on a no-HTTP self-host (§9).
     /// </summary>
     public async Task<Result<string>> ExportAsync(
         BuiltinCommandContext context,
@@ -144,9 +144,9 @@ public sealed class GdprSelfServiceExecutor
             );
 
         return Result.Success(
-            "Your data export has been recorded — for privacy it is never posted in chat. "
-                + "Collect it from the dashboard's privacy page, or ask the channel operator "
-                + "on a self-hosted bot. Check progress anytime with !gdpr status."
+            "Your request is on record. For privacy, your data is never posted in chat. "
+                + "To get it, sign in to the dashboard and choose \"Download my data\" on the "
+                + "\"Your data\" page. On a self-hosted bot without a dashboard, ask the person who runs it."
         );
     }
 
