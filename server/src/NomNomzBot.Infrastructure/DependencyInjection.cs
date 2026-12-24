@@ -1715,10 +1715,16 @@ public static class DependencyInjection
         services.AddSingleton<Application.Obs.Services.IObsTransport>(
             provider => new Obs.Transport.BroadcastGuardedObsTransport(
                 provider.GetRequiredService<Obs.Transport.ObsTransportRouter>(),
-                provider.GetRequiredService<Application.Contracts.Security.IOutboundSanctionAccessor>(),
-                provider.GetRequiredService<IServiceScopeFactory>()
+                provider.GetRequiredService<Obs.ObsBroadcastRight>()
             )
         );
+        services.AddSingleton<Obs.ObsBroadcastRight>();
+        // Every pipeline save passes this guard: a saved step later runs with no person behind it.
+        services.AddScoped<PipelineService>();
+        services.AddScoped<IPipelineService>(provider => new BroadcastGuardedPipelineService(
+            provider.GetRequiredService<PipelineService>(),
+            provider.GetRequiredService<Obs.ObsBroadcastRight>()
+        ));
         services.AddSingleton<
             Application.Obs.Services.IObsBridgeRegistry,
             Obs.Bridge.ObsBridgeRegistry
@@ -2444,6 +2450,7 @@ public static class DependencyInjection
             typeof(ICacheService), // deployment-variant: Redis vs in-memory (ambiguity)
             typeof(ITtsService), // singleton — stateful TTS queues
             typeof(IHeldTextService), // required by every reward handler host
+            typeof(IPipelineService), // the broadcast guard wraps the service (wired explicitly above)
             typeof(ITwitchEventSubService), // singleton + hosted (shared TwitchEventSubHostedService instance)
             typeof(ISubjectKeyService), // crypto envelope — wired explicitly below
             typeof(IDeploymentProfileService), // singleton — boot detector + Current accessor (wired explicitly above)

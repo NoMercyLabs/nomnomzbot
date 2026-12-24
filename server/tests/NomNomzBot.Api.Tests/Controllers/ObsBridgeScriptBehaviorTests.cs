@@ -131,6 +131,31 @@ public sealed class ObsBridgeScriptBehaviorTests
     }
 
     [Fact]
+    public void The_bridge_tells_the_relay_when_obs_opens_after_the_page()
+    {
+        const string readyCalls =
+            "__sockets[0].sent.filter(function (f) { return f.indexOf('\"ObsReady\"') >= 0; }).length";
+        Engine engine = StartBridgeWithSettings(4455, 0xFFF);
+        engine.Execute("__obsSockets()[0].close(); __runTimers();");
+        engine
+            .Evaluate(readyCalls)
+            .AsNumber()
+            .Should()
+            .Be(0, "OBS is still closed after the first dial");
+
+        engine.Execute(
+            "var o = __obsSockets()[1]; __open(o); __obsFrame(o, { op: 0, d: { rpcVersion: 1 } });"
+                + "__obsFrame(o, { op: 2, d: { negotiatedRpcVersion: 1 } });"
+        );
+
+        engine
+            .Evaluate(readyCalls)
+            .AsNumber()
+            .Should()
+            .Be(1, "the dashboard can only open its OBS buttons when it hears that OBS answers");
+    }
+
+    [Fact]
     public void The_new_address_keeps_the_token_out_of_every_url_and_sends_it_as_the_first_message()
     {
         Engine engine = LoadBridge(search: "", hash: "#token=secret-1");

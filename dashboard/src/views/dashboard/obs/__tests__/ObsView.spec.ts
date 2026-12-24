@@ -17,6 +17,8 @@ import { ref } from 'vue';
 import { createMemoryHistory, createRouter } from 'vue-router';
 
 import { i18n } from '@/i18n';
+import { FakeHubConnection, fakeSignalR } from '@/realtime/__tests__/fakeSignalR';
+import { startDashboardHub, stopDashboardHub, watchChannel } from '@/realtime/dashboardHub';
 import { obsStateChanged } from '@/realtime/obs';
 
 import en from '../i18n/en.json';
@@ -50,6 +52,9 @@ const widget = (id: string, name: string, over: Record<string, unknown> = {}) =>
 type Post = { path: string; body: unknown };
 
 const posts: Post[] = [];
+
+vi.mock('@microsoft/signalr', (importOriginal) =>
+  fakeSignalR(importOriginal));
 
 vi.mock('@/api/client', () => ({
   client: {
@@ -730,6 +735,42 @@ describe('ObsView', () => {
         .toBe('OBS does not answer yet. Open OBS first.');
 
       expect(document.querySelector('[data-obs-connection]')).not.toBeNull();
+    });
+
+    it.each([
+      {
+        link: 'the bridge',
+        bridges: 1,
+        event: 'ObsBridgeStateChanged',
+        payload: { instanceCount: 1, hasLeader: true },
+      },
+      {
+        link: 'the direct link',
+        bridges: 0,
+        event: 'ObsLiveStateChanged',
+        payload: { streaming: false, recording: false },
+      },
+    ])('opens by itself when OBS starts later, over $link', async ({ bridges, event, payload }) => {
+      bridgeCount = bridges;
+      obsAnswers = false;
+      await open();
+      await startDashboardHub(queryClient);
+      await watchChannel('c1');
+      expect(document.querySelector<HTMLButtonElement>('[data-obs-install]')?.disabled).toBe(true);
+
+      obsAnswers = true;
+
+      FakeHubConnection.at(FakeHubConnection.instances.length - 1).receive(event, {
+        broadcasterId: 'c1',
+        timestamp: '2026-12-24T12:00:00Z',
+        ...payload,
+      });
+
+      await vi.waitFor(() =>
+        expect(document.querySelector<HTMLButtonElement>('[data-obs-install]')?.disabled).toBe(false));
+
+      expect(document.querySelector('[data-obs-install-needs]')).toBeNull();
+      await stopDashboardHub();
     });
 
     it('waits, and does not ask OBS, while the OBS link is switched off', async () => {

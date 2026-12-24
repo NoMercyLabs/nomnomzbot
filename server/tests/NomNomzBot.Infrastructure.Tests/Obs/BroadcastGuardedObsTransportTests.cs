@@ -13,11 +13,13 @@ using FluentAssertions;
 using Microsoft.Extensions.Configuration;
 using Microsoft.Extensions.DependencyInjection;
 using NomNomzBot.Application;
+using NomNomzBot.Application.Commands.Services;
 using NomNomzBot.Application.Common.Models;
 using NomNomzBot.Application.Contracts.Authorization;
 using NomNomzBot.Application.Contracts.Security;
 using NomNomzBot.Application.Obs.Dtos;
 using NomNomzBot.Application.Obs.Services;
+using NomNomzBot.Infrastructure.Commands;
 using NomNomzBot.Infrastructure.Obs;
 using NomNomzBot.Infrastructure.Obs.Transport;
 using NomNomzBot.Infrastructure.Platform.Security;
@@ -80,8 +82,7 @@ public sealed class BroadcastGuardedObsTransportTests
         return new(
             new BroadcastGuardedObsTransport(
                 obs,
-                Sanctions,
-                provider.GetRequiredService<IServiceScopeFactory>()
+                new(Sanctions, provider.GetRequiredService<IServiceScopeFactory>())
             )
         );
     }
@@ -275,5 +276,14 @@ public sealed class BroadcastGuardedObsTransportTests
             .GetRequiredService<IObsTransport>()
             .Should()
             .BeOfType<BroadcastGuardedObsTransport>();
+        services
+            .Where(service => service.ServiceType == typeof(IPipelineService))
+            .Should()
+            .ContainSingle("a second registration would let a save go around the guard");
+        using IServiceScope scope = provider.CreateScope();
+        scope
+            .ServiceProvider.GetRequiredService<IPipelineService>()
+            .Should()
+            .BeOfType<BroadcastGuardedPipelineService>();
     }
 }

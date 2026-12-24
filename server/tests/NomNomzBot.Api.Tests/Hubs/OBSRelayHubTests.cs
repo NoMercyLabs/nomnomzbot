@@ -308,6 +308,44 @@ public sealed class OBSRelayHubTests
             );
     }
 
+    [Fact]
+    public async Task Only_the_leader_bridge_tells_the_channel_that_obs_opened()
+    {
+        using ObsRelayHubTestDbContext db = ObsRelayHubTestDbContext.New();
+        db.ObsConnections.Add(
+            new()
+            {
+                BroadcasterId = Broadcaster,
+                Mode = "bridge",
+                BridgeTokenHash = BridgeTokenSeal.Hash(Token),
+                IsEnabled = true,
+            }
+        );
+        await db.SaveChangesAsync();
+        Fixture f = Build(db, Substitute.For<IObsConnectionService>());
+        await f.Hub.ObsReady();
+        await f.ConnectAsync();
+        f.Registry.GetStatusAsync(Broadcaster, Arg.Any<CancellationToken>())
+            .Returns(new ObsBridgeStatusDto(2, true, null));
+
+        f.Registry.GetLeaderAsync(Broadcaster, Arg.Any<CancellationToken>())
+            .Returns("another-bridge");
+        await f.Hub.ObsReady();
+        f.Bus.ReceivedCalls().Should().BeEmpty("only the leader's OBS runs the channel's commands");
+
+        f.Registry.GetLeaderAsync(Broadcaster, Arg.Any<CancellationToken>()).Returns("bridge-conn");
+        await f.Hub.ObsReady();
+
+        await f
+            .Bus.Received(1)
+            .PublishAsync(
+                Arg.Is<ObsBridgeStateChangedEvent>(e =>
+                    e.BroadcasterId == Broadcaster && e.InstanceCount == 2 && e.HasLeader
+                ),
+                Arg.Any<CancellationToken>()
+            );
+    }
+
     // A bridge's calls run one at a time: a call that waits for its handlers keeps the answers they need outside.
     [Fact]
     public async Task A_forwarded_event_does_not_wait_for_its_handlers_and_the_next_one_keeps_its_turn()
