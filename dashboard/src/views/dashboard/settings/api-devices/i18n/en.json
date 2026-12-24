@@ -77,7 +77,15 @@
           "approve": {
             "title": "Approve a device code",
             "placeholder": "Code shown on the device",
+            "look": "Continue",
+            "device": "The device calls itself \"{name}\". The bot cannot check that name.",
+            "asks": "It asks to:",
+            "chat": "This device can write messages in your chat as the bot.",
+            "expires": "The code stops working at {time}.",
             "action": "Approve device",
+            "cancel": "Cancel",
+            "wrongCode": "This code is wrong or expired. Check the code on the device, or start pairing again there.",
+            "changed": "This device now asks for other actions than the ones you saw. Read them again before you approve.",
             "done": "Device approved. It appears in the key list."
           }
         },

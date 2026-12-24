@@ -266,6 +266,7 @@ export const apiOperations = {
   'revoke automation token': 'settings',
   'automation event catalog': 'settings',
   'mint pairing code': 'settings',
+  'pending device': 'settings',
   'approve device': 'settings',
   'engagement config': 'engagement',
   'engagement defaults': 'engagement',

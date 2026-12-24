@@ -30,6 +30,14 @@ export type IssuedToken = components['schemas']['IssuedAutomationToken'];
 export type NewAutomationToken = components['schemas']['CreateAutomationTokenRequest'];
 export type PairingCode = components['schemas']['PairingCode'];
 export type PairingRequest = components['schemas']['MintPairingCodeRequest'];
+export type PendingDevice = components['schemas']['PendingDevice'];
+
+export type DeviceApproval = {
+  userCode: string;
+  // The actions the person saw; the bot refuses the approve when the device asks for others.
+  shownScopes: string[];
+};
+
 export type AutomationEvent = components['schemas']['AutomationEventCatalogItem'];
 
 // The data-plane scopes the bot accepts on a token. `chat` lets the tool speak as the bot.
@@ -206,17 +214,36 @@ export function useMintPairingCode(): UseMutationReturnType<
   });
 }
 
-// A device that started pairing shows a code on its own screen; typing it here approves that device.
+// A device that started pairing shows a code on its own screen. This reads what that device asks for and
+// approves nothing. A mutation, not a query: each look counts toward the bot's limit on guessing codes.
+export function usePendingDevice(): UseMutationReturnType<PendingDevice, Error, string, undefined> {
+  return useMutation<PendingDevice, Error, string, undefined>({
+    mutationFn: async (userCode: string): Promise<PendingDevice> => {
+      const { data, error, response } = await client.POST(
+        '/api/v{version}/automation/pair/device/pending',
+        { params: { path: { version } }, body: { userCode } },
+      );
+
+      const device = data?.data;
+
+      if (error !== undefined || device === undefined || device === null)
+        throw refusal('pending device', error, response.status);
+
+      return device;
+    },
+  });
+}
+
 export function useApproveDevice(
   channelId: MaybeRefOrGetter<string | null>,
-): UseMutationReturnType<void, Error, string, undefined> {
+): UseMutationReturnType<void, Error, DeviceApproval, undefined> {
   const queries = useQueryClient();
 
-  return useMutation<void, Error, string, undefined>({
-    mutationFn: async (userCode: string): Promise<void> => {
+  return useMutation<void, Error, DeviceApproval, undefined>({
+    mutationFn: async (body: DeviceApproval): Promise<void> => {
       const { error, response } = await client.POST(
         '/api/v{version}/automation/pair/device/approve',
-        { params: { path: { version } }, body: { userCode } },
+        { params: { path: { version } }, body },
       );
 
       if (error !== undefined)
