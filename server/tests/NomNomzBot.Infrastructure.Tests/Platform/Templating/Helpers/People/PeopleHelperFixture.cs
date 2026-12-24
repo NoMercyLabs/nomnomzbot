@@ -404,7 +404,7 @@ internal sealed class PeopleHelperFixture : IAsyncDisposable
             )
             .Returns(call =>
                 Task.FromResult(
-                    Result.Success<string?>(
+                    Result.Success(
                         (
                             call.ArgAt<Guid>(0) == ChannelA
                             && call.ArgAt<Guid>(1) == ViewerOne
