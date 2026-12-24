@@ -15,10 +15,10 @@ using NomNomzBot.Domain.Platform;
 namespace NomNomzBot.Domain.Economy.Entities;
 
 /// <summary>
-/// An immutable record of one catalog redemption (economy.md K.11). Snapshots the item name + cost paid and
-/// links the debiting <c>LedgerEntryId</c>. APPEND-ONLY: no <c>UpdatedAt</c>/<c>DeletedAt</c>; tenant-scoped,
-/// keyed by a <c>long</c> identity. A refund is recorded by flipping <c>Status</c> via a new reversing ledger
-/// entry (the purchase row itself is the audit anchor).
+/// A record of one catalog redemption (economy.md K.11). Snapshots the item name + cost paid and links the
+/// debiting <c>LedgerEntryId</c>. No <c>UpdatedAt</c>/<c>DeletedAt</c>; tenant-scoped, keyed by a <c>long</c>
+/// identity. A refund flips <c>Status</c> to Refunded, the one change a row ever gets, and adds a Refunded row
+/// that links the crediting ledger entry.
 /// </summary>
 public class CatalogPurchase : ITenantScoped
 {

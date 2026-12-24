@@ -32,6 +32,7 @@ using NomNomzBot.Infrastructure.Tests.Platform.Templating.Helpers.Broadcast;
 using NomNomzBot.Infrastructure.Tests.Platform.Templating.Helpers.Chat;
 using NomNomzBot.Infrastructure.Tests.Platform.Templating.Helpers.Composing;
 using NomNomzBot.Infrastructure.Tests.Platform.Templating.Helpers.Counters;
+using NomNomzBot.Infrastructure.Tests.Platform.Templating.Helpers.Economy;
 using NomNomzBot.Infrastructure.Tests.Platform.Templating.Helpers.Emotes;
 using NomNomzBot.Infrastructure.Tests.Platform.Templating.Helpers.Fun;
 using NomNomzBot.Infrastructure.Tests.Platform.Templating.Helpers.Include;
@@ -341,6 +342,7 @@ public sealed class TemplateSurfaceMatrixTests
     {
         Dictionary<string, string> seeds = SeedsFor(surface);
         MusicSurfaceFixture.Seed(surface, seeds);
+        CatalogSurfaceFixture.Seed(surface, seeds);
         RawSurfaceFixture.Seed(surface, key, seeds);
         SeedTriggerVariant(surface, key, seeds);
         ArgsSurfaceFixture.Seed(surface, key, seeds);

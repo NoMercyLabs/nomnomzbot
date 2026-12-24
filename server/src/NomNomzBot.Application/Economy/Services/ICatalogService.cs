@@ -41,7 +41,7 @@ public interface ICatalogService
         CancellationToken ct = default
     );
 
-    /// <summary>Partial (PATCH) update — null fields are unchanged; re-normalizes the name on change.</summary>
+    /// <summary>Partial (PATCH) update — null fields are unchanged; a <c>Clear…</c> flag removes that limit.</summary>
     Task<Result<CatalogItemDto>> UpdateItemAsync(
         Guid broadcasterId,
         Guid itemId,
@@ -63,7 +63,10 @@ public interface ICatalogService
         CancellationToken ct = default
     );
 
-    /// <summary>Reverses a completed purchase: a refunding credit + restored stock + an append-only refunded row.</summary>
+    /// <summary>
+    /// Reverses a completed purchase once: a refunding credit, restored stock, the purchase marked Refunded and a
+    /// refund row. A purchase that is already refunded fails with <c>ALREADY_REFUNDED</c> and moves nothing.
+    /// </summary>
     Task<Result<CatalogPurchaseDto>> RefundPurchaseAsync(
         Guid broadcasterId,
         long purchaseId,

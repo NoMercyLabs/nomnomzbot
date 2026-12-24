@@ -5531,6 +5531,10 @@
     <string name="template_helper_music_favorite_artist">De artiest van het meest aangevraagde nummer van de kijker</string>
     <string name="template_helper_music_favorite_count">Hoe vaak de kijker dat nummer heeft aangevraagd</string>
     <string name="template_helper_music_favorite_outcome">Wat er gebeurde: queued, none of unavailable</string>
+    <string name="template_helper_catalog_item_id">De id van het gekochte winkelitem</string>
+    <string name="template_helper_catalog_item_name">De naam van het gekochte winkelitem</string>
+    <string name="template_helper_catalog_item_cost">De prijs die de kijker voor het winkelitem betaalde</string>
+    <string name="template_helper_catalog_purchase_id">De id van de aankoop</string>
     <string name="template_helper_ad_duration">De lengte van de reclamepauze (bijv. "3 minuten")</string>
     <string name="template_helper_ad_seconds">De lengte van de komende reclamepauze in seconden (bijv. "90")</string>
     <string name="template_helper_ad_when">Wanneer de volgende advertentie begint (bijv. "in ~3 minutes")</string>

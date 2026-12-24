@@ -95,7 +95,7 @@ public sealed class ChatTriggerService : IChatTriggerService
         int? minLevel = PermissionLevelNames.ToLevelValue(request.MinPermissionLevel);
         if (minLevel is null)
             return Errors
-                .ValidationFailed(UnknownRungMessage(request.MinPermissionLevel))
+                .ValidationFailed(PermissionLevelNames.UnknownMessage(request.MinPermissionLevel))
                 .ToTyped<ChatTriggerDto>();
 
         ChatTrigger trigger = new()
@@ -186,7 +186,9 @@ public sealed class ChatTriggerService : IChatTriggerService
             int? updatedLevel = PermissionLevelNames.ToLevelValue(request.MinPermissionLevel);
             if (updatedLevel is null)
                 return Errors
-                    .ValidationFailed(UnknownRungMessage(request.MinPermissionLevel))
+                    .ValidationFailed(
+                        PermissionLevelNames.UnknownMessage(request.MinPermissionLevel)
+                    )
                     .ToTyped<ChatTriggerDto>();
             trigger.MinPermissionLevel = updatedLevel.Value;
         }
@@ -291,8 +293,4 @@ public sealed class ChatTriggerService : IChatTriggerService
         {
             ReplyDelivery = t.ReplyDelivery,
         };
-
-    /// <summary>One wording for an unusable rung, naming what IS accepted so the caller can fix it.</summary>
-    private static string UnknownRungMessage(string? given) =>
-        $"'{given}' is not a permission rung. Use one of: {string.Join(", ", PermissionLevelNames.All)}.";
 }

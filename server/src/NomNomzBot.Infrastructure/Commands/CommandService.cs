@@ -182,7 +182,7 @@ public class CommandService : ICommandService
         int? minLevel = PermissionLevelNames.ToLevelValue(request.MinPermissionLevel);
         if (minLevel is null)
             return Errors
-                .ValidationFailed(UnknownRungMessage(request.MinPermissionLevel))
+                .ValidationFailed(PermissionLevelNames.UnknownMessage(request.MinPermissionLevel))
                 .ToTyped<CommandDto>();
 
         Result deliveryOk = request.ReplyDelivery.Check();
@@ -363,7 +363,9 @@ public class CommandService : ICommandService
             int? updatedLevel = PermissionLevelNames.ToLevelValue(request.MinPermissionLevel);
             if (updatedLevel is null)
                 return Errors
-                    .ValidationFailed(UnknownRungMessage(request.MinPermissionLevel))
+                    .ValidationFailed(
+                        PermissionLevelNames.UnknownMessage(request.MinPermissionLevel)
+                    )
                     .ToTyped<CommandDto>();
             command.MinPermissionLevel = updatedLevel.Value;
         }
@@ -895,8 +897,4 @@ public class CommandService : ICommandService
         public string Action { get; set; } = string.Empty;
         public string? Subject { get; set; }
     }
-
-    /// <summary>One wording for an unusable rung, naming what IS accepted so the caller can fix it.</summary>
-    private static string UnknownRungMessage(string? given) =>
-        $"'{given}' is not a permission rung. Use one of: {string.Join(", ", PermissionLevelNames.All)}.";
 }

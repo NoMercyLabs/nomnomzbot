@@ -39,4 +39,8 @@ public static class PermissionLevelNames
     /// <summary>Every rung name, ladder order — the closed set a picker offers and validation checks against.</summary>
     public static IReadOnlyList<string> All { get; } =
     [.. Enum.GetValues<PermissionLevel>().OrderBy(l => l.ToLevelValue()).Select(l => l.ToString())];
+
+    /// <summary>One wording for an unusable rung, naming what IS accepted so the caller can fix it.</summary>
+    public static string UnknownMessage(string? given) =>
+        $"'{given}' is not a permission rung. Use one of: {string.Join(", ", All)}.";
 }

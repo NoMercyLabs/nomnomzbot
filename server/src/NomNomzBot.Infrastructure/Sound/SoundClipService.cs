@@ -189,7 +189,7 @@ internal sealed class SoundClipService : ISoundClipService
         int? createLevel = PermissionLevelNames.ToLevelValue(request.MinPermissionLevel);
         if (createLevel is null)
             return Errors
-                .ValidationFailed(UnknownRungMessage(request.MinPermissionLevel))
+                .ValidationFailed(PermissionLevelNames.UnknownMessage(request.MinPermissionLevel))
                 .ToTyped<SoundClipDto>();
 
         SoundClip clip = new()
@@ -252,7 +252,7 @@ internal sealed class SoundClipService : ISoundClipService
         int? updateLevel = PermissionLevelNames.ToLevelValue(request.MinPermissionLevel);
         if (updateLevel is null)
             return Errors
-                .ValidationFailed(UnknownRungMessage(request.MinPermissionLevel))
+                .ValidationFailed(PermissionLevelNames.UnknownMessage(request.MinPermissionLevel))
                 .ToTyped<SoundClipDto>();
         clip.MinPermissionLevel = updateLevel.Value;
         clip.TriggerWord = triggerResult.Value;
@@ -476,8 +476,4 @@ internal sealed class SoundClipService : ISoundClipService
             // un-escaped. Anonymous + range-enabled, so an <audio> element on the dashboard can play it directly.
             $"/api/v1/sound-clips/stream/{c.StorageKey}"
         );
-
-    /// <summary>One wording for an unusable rung, naming what IS accepted so the caller can fix it.</summary>
-    private static string UnknownRungMessage(string? given) =>
-        $"'{given}' is not a permission rung. Use one of: {string.Join(", ", PermissionLevelNames.All)}.";
 }
