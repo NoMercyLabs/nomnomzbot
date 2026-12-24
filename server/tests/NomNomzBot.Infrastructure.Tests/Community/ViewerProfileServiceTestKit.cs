@@ -18,7 +18,6 @@ using NomNomzBot.Application.Moderation.Services;
 using NomNomzBot.Application.Quotes.Dtos;
 using NomNomzBot.Application.Quotes.Services;
 using NomNomzBot.Application.Tts.Services;
-using NomNomzBot.Domain.Moderation.SpamDefense;
 using NomNomzBot.Infrastructure.Community;
 using NomNomzBot.Infrastructure.Stream.RaidSuggestions;
 using NSubstitute;
