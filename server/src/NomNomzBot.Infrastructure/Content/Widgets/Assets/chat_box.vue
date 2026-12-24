@@ -1321,6 +1321,7 @@ onUnmounted(() => {
 /* Classic is the plain dark panel of the first chat box, with no border. */
 .nnz-chatbox[data-look='classic'] .line {
   --nnz-border-width: 0rem;
+  border: none;
 }
 .nnz-chatbox[data-look='classic'] .link-card {
   border-width: 0.063rem;
