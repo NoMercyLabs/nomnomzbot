@@ -41,11 +41,25 @@ internal sealed class ScriptedSocketSource : ICustomDataSocketFrameSource
 
     public void Close() => End(fault: null);
 
-    public Task<bool> ConnectedAsync() => _connected.WaitAsync(Patience);
+    /// <summary>What the runner logged, told when a wait runs out: it swallows its faults and tries again later.</summary>
+    public Func<string> RunnerLog { get; init; } = () => "";
+
+    public Task<bool> ConnectedAsync() => WithinPatienceAsync(_connected, "a connection");
 
     public Task<bool> ConnectedAsync(TimeSpan within) => _connected.WaitAsync(within);
 
-    public Task<bool> HandledAsync() => _handled.WaitAsync(Patience);
+    public Task<bool> HandledAsync() => WithinPatienceAsync(_handled, "a handled message");
+
+    private async Task<bool> WithinPatienceAsync(SemaphoreSlim signal, string awaited)
+    {
+        if (await signal.WaitAsync(Patience))
+            return true;
+        throw new TimeoutException(
+            $"Waited for {awaited}, not seen within {Patience.TotalSeconds:0} s. Connections: {ConnectedEndpoints.Count}. "
+                + $"Work waiting for a thread: {ThreadPool.PendingWorkItemCount} on {ThreadPool.ThreadCount} threads. "
+                + $"Runner log: {RunnerLog()}"
+        );
+    }
 
     public Task<ICustomDataSocketConnection> OpenAsync(Uri endpoint, CancellationToken ct)
     {

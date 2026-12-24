@@ -33,18 +33,18 @@ internal sealed class ListLogger<T> : ILogger<T>
         TState state,
         Exception? exception,
         Func<TState, Exception?, string> formatter
-    ) =>
-        Entries.Add(
-            (
-                logLevel,
-                (exception is null) switch
-                {
-                    true => formatter(state, exception),
-                    false =>
-                        $"{formatter(state, exception)} | {exception.GetType().Name}: {exception.Message}",
-                }
-            )
-        );
+    )
+    {
+        string message = (exception is null) switch
+        {
+            true => formatter(state, exception),
+            false =>
+                $"{formatter(state, exception)} | {exception.GetType().Name}: {exception.Message}",
+        };
+        // A background service logs from its own thread while the test's thread logs too.
+        lock (Entries)
+            Entries.Add((logLevel, message));
+    }
 
     private sealed class NullScope : IDisposable
     {

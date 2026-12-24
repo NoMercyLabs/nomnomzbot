@@ -10,7 +10,6 @@
 // -----------------------------------------------------------------------------
 
 using Microsoft.Extensions.DependencyInjection;
-using Microsoft.Extensions.Logging.Abstractions;
 using NomNomzBot.Application.Abstractions.Caching;
 using NomNomzBot.Application.Abstractions.Persistence;
 using NomNomzBot.Application.Common.Interfaces;
@@ -22,6 +21,7 @@ using NomNomzBot.Infrastructure.CustomEvents;
 using NomNomzBot.Infrastructure.Platform.Deployment;
 using NomNomzBot.Infrastructure.Tests.Egress;
 using NomNomzBot.Infrastructure.Tests.Identity;
+using NomNomzBot.Infrastructure.Tests.Seeding;
 using NSubstitute;
 
 namespace NomNomzBot.Infrastructure.Tests.CustomEvents;
@@ -57,13 +57,17 @@ internal sealed class SocketFeedRig : IAsyncDisposable
         services.AddSingleton<IEventBus>(bus);
         ServiceProvider provider = services.BuildServiceProvider();
 
-        ScriptedSocketSource sockets = new();
+        ListLogger<CustomDataSocketHostedService> log = new();
+        ScriptedSocketSource sockets = new()
+        {
+            RunnerLog = () => string.Join(" / ", log.Entries.Select(entry => entry.Message)),
+        };
         ManualClock clock = new();
         CustomDataSocketHostedService service = new(
             provider.GetRequiredService<IServiceScopeFactory>(),
             sockets,
             clock,
-            NullLogger<CustomDataSocketHostedService>.Instance
+            log
         );
         return new()
         {
