@@ -32,7 +32,7 @@ import { readScope, useExternalChat } from '@/realtime/useExternalChat';
 import { useChatDisplay } from './chatDisplay';
 import ChatLine from './components/ChatLine.vue';
 import ReplyBanner from './components/ReplyBanner.vue';
-import { useMenuOnPress } from './menuOnPress';
+import { useLineActions } from './lineActions';
 
 const route = useRoute();
 const login = computed(() =>
@@ -42,7 +42,7 @@ const twitchId = String(route.query.id ?? '');
 const chat = useExternalChat(twitchId);
 const display = useChatDisplay();
 const feedRoom = useTemplateRef<HTMLElement>('feedRoom');
-const menuOnPress = useMenuOnPress(feedRoom, display);
+const lineActions = useLineActions(feedRoom);
 const lineMenuOpen = ref(false);
 const currentUser = useCurrentUser();
 const me = computed<string | null>(() => currentUser.data.value?.username ?? null);
@@ -134,7 +134,7 @@ const sendScopes = computed(() =>
               :index="index"
               :me="me"
               :channel-login="login"
-              :menu-on-press="menuOnPress"
+              :actions="lineActions"
               viewer
               external
               @menu="lineMenuOpen = $event"

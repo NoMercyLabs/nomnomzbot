@@ -17,7 +17,7 @@ import type { Ref } from 'vue';
 export function useHold(
   target: Readonly<Ref<HTMLElement | null>>,
   enabled: () => boolean,
-  onHold: () => void,
+  onHold: (press: MouseEvent) => void,
 ): void {
   let held = false;
   let byFinger = false;
@@ -28,11 +28,11 @@ export function useHold(
     return enabled() && byFinger && !onLink;
   }
 
-  function hold(event: Event): void {
+  function hold(event: MouseEvent): void {
     if (held || !applies(event)) return;
 
     held = true;
-    onHold();
+    onHold(event);
   }
 
   useEventListener(target, 'pointerdown', (event: PointerEvent) => {
@@ -43,7 +43,7 @@ export function useHold(
   onLongPress(target, hold);
 
   // A phone can ask for its own menu before the hold time is over: that is the same hold.
-  useEventListener(target, 'contextmenu', (event: Event) => {
+  useEventListener(target, 'contextmenu', (event: MouseEvent) => {
     if (!applies(event)) return;
 
     event.preventDefault();

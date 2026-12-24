@@ -74,7 +74,7 @@ import ChatIdentityPanel from './components/ChatIdentityPanel.vue';
 import ChatLine from './components/ChatLine.vue';
 import ChatShieldAlarm from './components/ChatShieldAlarm.vue';
 import ChatStatusStrip from './components/ChatStatusStrip.vue';
-import { useMenuOnPress } from './menuOnPress';
+import { useLineActions } from './lineActions';
 import { useChatAlarm } from './useChatAlarm';
 import RedemptionLine from './components/RedemptionLine.vue';
 import ModToolsPanel from './components/ModToolsPanel.vue';
@@ -218,7 +218,7 @@ watch(dockSearchOpen, (open) => {
 
 const display = useChatDisplay();
 const feedRoom = useTemplateRef<HTMLElement>('feedRoom');
-const menuOnPress = useMenuOnPress(feedRoom, display);
+const lineActions = useLineActions(feedRoom);
 const lineMenuOpen = ref(false);
 const eventDisplay = useChatEventDisplay();
 const displayOpen = ref(false);
@@ -741,7 +741,7 @@ async function confirmBan(): Promise<void> {
                   :parent="parentOf(item)"
                   :viewer="viewerMode"
                   :shared="sharedSession"
-                  :menu-on-press="menuOnPress"
+                  :actions="lineActions"
                   @ban="askBan"
                   @focus="pickChatter"
                   @menu="lineMenuOpen = $event"

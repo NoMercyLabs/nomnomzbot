@@ -56,7 +56,7 @@ export const permissionAllowlist = [
       'chat/components/ChatHeaderMoreMenu.vue': 3,
       'chat/ChatView.vue': 2,
       'chat/components/ChatToolbar.vue': 3,
-      'chat/components/ChatLine.vue': 2,
+      'chat/components/ChatLine.vue': 3,
       'chat/components/ChatLineMenu.vue': 2,
       'chat/components/ChatLink.vue': 1,
       'chat/components/LinkPreviewCard.vue': 1,

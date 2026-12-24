@@ -348,6 +348,7 @@
       },
       "line": {
         "actions": "Acties voor {name}",
+        "more": "Meer acties",
         "bot": "Bot",
         "removed": "Verwijderd bericht",
         "timedOut": "Time-out · {length}",

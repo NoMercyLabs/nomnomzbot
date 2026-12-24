@@ -9,9 +9,9 @@
   SPDX-License-Identifier: PolyForm-Noncommercial-1.0.0
 -->
 <script setup lang="ts">
-// The menu of one chat line where the finger is the pointer or the feed is narrow. It floats above the line, never
-// under the finger (Stoney 2026-12-23: "I should not be almost ban someone by accident"), and its last item, the
-// one closest to the finger, only opens the profile. The line places it: the unseen button covers the whole row.
+// The menu of one chat line. A finger opens it beside the pressed spot, never under itself (Stoney 2026-12-23: "I
+// should not be almost ban someone by accident"), and the item closest to the finger, the first or the last, does no
+// harm. Without a `trigger` slot an unseen button covers the whole row, for the keyboard and a screen reader.
 import Clock from '~icons/nnz/clock';
 import EmailReply from '~icons/nnz/email-reply';
 import FileCopy from '~icons/nnz/file-copy';
@@ -31,7 +31,11 @@ import {
 } from '@/components/ui/dropdown-menu';
 import { TIMEOUT_LENGTHS } from '@/lib/time';
 
+import type { PressAnchor } from '../pressAnchor';
+
 defineProps<{
+  // Where the finger pressed; without it the menu opens at its trigger.
+  anchor?: PressAnchor;
   name: string;
   canReply: boolean;
   canTimeout: boolean;
@@ -56,15 +60,24 @@ const FINGER_ROWS = 'pointer-coarse:**:[[role=menuitem]]:min-h-11';
 
 <template>
   <DropdownMenu v-model:open="open">
-    <DropdownMenuTrigger as-child>
-      <button
-        type="button"
-        data-line-menu
-        class="pointer-events-none absolute inset-0 rounded-[inherit] focus-visible:ring-2 focus-visible:ring-ring focus-visible:ring-inset"
-        :aria-label="$t('dashboard.chat.line.actions', { name })"
-      />
-    </DropdownMenuTrigger>
-    <DropdownMenuContent side="top" :side-offset="8" :collision-padding="8" :class="FINGER_ROWS">
+    <slot name="trigger">
+      <DropdownMenuTrigger as-child>
+        <button
+          type="button"
+          data-line-menu
+          class="pointer-events-none absolute inset-0 rounded-[inherit] focus-visible:ring-2 focus-visible:ring-ring focus-visible:ring-inset"
+          :aria-label="$t('dashboard.chat.line.actions', { name })"
+        />
+      </DropdownMenuTrigger>
+    </slot>
+    <DropdownMenuContent
+      :side="anchor?.side"
+      :align="anchor ? 'center' : 'end'"
+      :reference="anchor?.reference"
+      :side-offset="anchor ? 8 : 4"
+      :collision-padding="8"
+      :class="FINGER_ROWS"
+    >
       <DropdownMenuItem v-if="canReply" data-line-action="reply" @select="emit('reply')">
         <EmailReply aria-hidden="true" />
         {{ $t('dashboard.chat.reply.tip') }}

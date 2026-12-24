@@ -158,14 +158,16 @@ for (const width of WIDTHS) {
 
     const cut = () => {
       const feed = document.querySelector('[data-virtual-scroll]')!;
-      const { top, bottom } = feed.getBoundingClientRect();
+      const { top, height } = feed.getBoundingClientRect();
 
+      // A long message that fills a third of the view stays: without it the view would be mostly empty.
       return [...feed.querySelectorAll<HTMLElement>('[role="listitem"]')]
         .filter((row) => {
           const box = row.getBoundingClientRect();
+          const visible = box.bottom - top;
           const shown = Number(getComputedStyle(row).opacity) > 0;
 
-          return shown && box.top < top - 1 && box.bottom > top + 1 && box.bottom < bottom;
+          return shown && box.top < top - 1 && visible > 1 && visible < height / 3;
         })
         .map((row) => row.textContent!.trim().slice(0, 40));
     };
@@ -348,10 +350,32 @@ test('chat 1280px nl: the help of a slash command is Dutch', async ({ page }) =>
   await expect(page.locator('[data-suggestion="/timeout"]')).toContainText('<gebruiker> [seconden] [reden]');
 });
 
+// Runs in the page: the text of the line a finger touches where the top edge hides one.
+function lineUnderHiddenPlace(): string {
+  const feed = document.querySelector('[data-virtual-scroll]')!;
+  const { top } = feed.getBoundingClientRect();
+  const hidden = [...feed.querySelectorAll('[role="listitem"]')].find((row) =>
+    getComputedStyle(row).opacity === '0' && row.getBoundingClientRect().bottom > top + 8);
+
+  if (!hidden)
+    return 'no line is hidden';
+
+  const finger = (top + hidden.getBoundingClientRect().bottom) / 2;
+
+  return document.elementFromPoint(260, finger)?.closest('[data-line-id]')?.textContent ?? '';
+}
+
 test.describe('on a touch phone', () => {
   test.use({
     hasTouch: true,
     isMobile: true,
+  });
+
+  // The list hides the line its top edge cuts: a tap there opened the menu, with Ban, of a message nobody sees.
+  test('chat 390px: a finger on the place of a hidden line touches no line', async ({ page }) => {
+    await open(page, 390);
+
+    await expect.poll(() => page.evaluate(lineUnderHiddenPlace)).toBe('');
   });
 
   for (const width of NARROW) {

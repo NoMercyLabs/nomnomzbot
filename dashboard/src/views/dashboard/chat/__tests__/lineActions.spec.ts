@@ -10,10 +10,9 @@
 // -----------------------------------------------------------------------------
 
 import { beforeEach, describe, expect, it, vi } from 'vitest';
-import { computed, ref } from 'vue';
+import { ref } from 'vue';
 
-import { type ChatDisplay, chatDisplayDefaults } from '../chatDisplay';
-import { useMenuOnPress } from '../menuOnPress';
+import { useLineActions } from '../lineActions';
 
 const touch = ref(false);
 const roomy = ref(true);
@@ -23,37 +22,29 @@ vi.mock('@/composables/useLayout', () => ({
   useFits: () => ({ fits: roomy }),
 }));
 
-function menuOnPress(spacing: ChatDisplay['spacing']) {
-  const display = computed(() => ({ ...chatDisplayDefaults, spacing }));
-
-  return useMenuOnPress(ref(null), display);
-}
-
-describe('when a press on a chat line opens its menu', () => {
+describe('how a chat line offers its actions', () => {
   beforeEach(() => {
     touch.value = false;
     roomy.value = true;
   });
 
-  it('does not in a wide feed, where the buttons sit beside the text', () => {
-    expect(menuOnPress('normal').value).toBe(false);
+  it('gives a mouse all buttons in a wide feed', () => {
+    expect(useLineActions(ref(null)).value).toBe('full');
   });
 
-  it('does when the feed gets too narrow for the buttons', () => {
-    const opensMenu = menuOnPress('normal');
+  // Stoney 2026-12-24: "why did you change desktop? it has room and hover abilities?"
+  it('keeps buttons for a mouse when the feed gets narrow, only fewer', () => {
+    const actions = useLineActions(ref(null));
 
     roomy.value = false;
 
-    expect(opensMenu.value).toBe(true);
+    expect(actions.value).toBe('short');
   });
 
-  it('does on a touch screen, however wide the feed', () => {
+  it.each([true, false])('gives a finger the menu, room for the buttons: %s', (room) => {
     touch.value = true;
+    roomy.value = room;
 
-    expect(menuOnPress('normal').value).toBe(true);
-  });
-
-  it('does with tight spacing, whose rows are lower than the buttons', () => {
-    expect(menuOnPress('tight').value).toBe(true);
+    expect(useLineActions(ref(null)).value).toBe('menu');
   });
 });

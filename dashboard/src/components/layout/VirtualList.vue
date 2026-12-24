@@ -182,14 +182,16 @@ function onScroll(): void {
   }
 }
 
-// While the list follows its newest row, the row the top edge cuts through is not drawn, unless that would
-// empty a third of the view. Scrolling up shows it.
+// While the list follows its newest row, the row the top edge cuts through is not drawn and takes no tap,
+// unless that would empty a third of the view. Scrolling up shows it.
 function isCutAtTop(row: { start: number; end: number }): boolean {
   const element = scrollArea.value;
-  const top = virtualizer.value.scrollOffset ?? 0;
 
   if (!props.stick || !atBottom.value || !element)
     return false;
+
+  // The virtualizer counts a measured row's growth ahead, also past the end, where the browser never scrolls to.
+  const top = Math.min(virtualizer.value.scrollOffset ?? 0, maxOffset(element));
 
   return row.start < top - 1 && row.end > top + 1 && row.end - top < viewportHeight(element) / 3;
 }
@@ -363,7 +365,7 @@ onMounted(async () => {
           :aria-posinset="row.index + 1"
           :aria-setsize="items.length"
           class="absolute top-0 left-0 w-full"
-          :class="{ 'opacity-0': isCutAtTop(row) }"
+          :class="{ 'pointer-events-none opacity-0': isCutAtTop(row) }"
           :style="{ transform: `translateY(${row.start}px)` }"
         >
           <slot :item="items[row.index]!" :index="row.index" />

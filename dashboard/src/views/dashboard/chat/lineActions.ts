@@ -10,18 +10,25 @@
 // -----------------------------------------------------------------------------
 
 import type { MaybeComputedElementRef } from '@vueuse/core';
-import { computed, type Ref } from 'vue';
+import { computed } from 'vue';
 
 import { useFits, useTouchScreen } from '@/composables/useLayout';
 
-import type { ChatDisplay } from './chatDisplay';
+// How a chat line offers its actions. A mouse can hover, so it always gets buttons (Stoney 2026-12-24: "why did you
+// change desktop? it has room and hover abilities?"): all of them, or Reply and More in a narrow feed. A finger
+// cannot hover, so a press opens the menu.
+export type LineActions = 'full' | 'short' | 'menu';
 
-// Whether a press on a line opens its menu instead of a tray beside the text: under a finger, in a feed too
-// narrow to keep a free strip, and with tight rows, which are lower than the buttons.
-export function useMenuOnPress(feed: MaybeComputedElementRef, display: Ref<ChatDisplay>) {
+export function useLineActions(feed: MaybeComputedElementRef) {
   const touch = useTouchScreen();
   const { fits } = useFits(feed, 'lineTray');
 
-  return computed(() =>
-    touch.value || !fits.value || display.value.spacing === 'tight');
+  return computed<LineActions>(() => {
+    if (touch.value)
+      return 'menu';
+
+    return fits.value
+      ? 'full'
+      : 'short';
+  });
 }

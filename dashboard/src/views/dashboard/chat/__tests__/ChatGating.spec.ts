@@ -208,6 +208,74 @@ describe('Chat line actions', () => {
     expect(actionsOf()).toEqual(['timeout', 'ban']);
   });
 
+  describe('for a mouse in a narrow feed', () => {
+    const openMore = async (): Promise<void> => {
+      document.body.querySelector<HTMLElement>('[data-line-more]')!
+        .dispatchEvent(new KeyboardEvent('keydown', { key: 'Enter', bubbles: true }));
+
+      await flushPromises();
+    };
+
+    // Stoney 2026-12-24: "why did you change desktop? it has room and hover abilities?"
+    it('shows Reply and More, and More holds every action the person may take', async () => {
+      access.held = ['chat:send', 'moderation:ban', 'moderation:delete_message', 'community:read'];
+
+      await show(ChatLine, { ...lineProps, actions: 'short' });
+
+      expect(document.body.querySelectorAll('[data-tray] button')).toHaveLength(2);
+      expect(actionsOf()).toEqual(['reply']);
+
+      await openMore();
+
+      expect(actionsOf().slice(1)).toEqual([
+        'reply',
+        'copy',
+        'timeout',
+        'delete',
+        'ban',
+        'profile',
+      ]);
+    });
+
+    it('offers no moderation in More without its keys', async () => {
+      access.held = ['chat:send'];
+
+      await show(ChatLine, { ...lineProps, actions: 'short' });
+      await openMore();
+
+      expect(actionsOf().slice(1)).toEqual(['reply', 'copy']);
+    });
+
+    it('a click on the line picks its chatter and opens no menu', async () => {
+      access.held = ['chat:send'];
+
+      const picked = vi.fn<() => void>();
+
+      await show(ChatLine, {
+        ...lineProps,
+        actions: 'short',
+        onFocus: picked,
+      });
+
+      document.body.querySelector<HTMLElement>('[data-line-id]')!.click();
+      await flushPromises();
+
+      expect(picked).toHaveBeenCalledTimes(1);
+      expect(document.body.querySelector('[role="menu"]')).toBeNull();
+    });
+  });
+
+  it('keeps every button on tight rows, small enough for the row', async () => {
+    access.held = ['chat:send', 'moderation:ban', 'moderation:delete_message', 'community:read'];
+
+    await show(ChatLine, { ...lineProps, display: { ...chatDisplayDefaults, spacing: 'tight' } });
+
+    const sizes = [...document.body.querySelectorAll<HTMLElement>('[data-tray] button')].map((button) =>
+      button.dataset.size);
+
+    expect(sizes).toEqual(Array.from({ length: 5 }, () => 'icon-xs'));
+  });
+
   it('offers a participant Reply for chat:viewer:send, and nothing else', async () => {
     access.held = ['chat:viewer:send', 'moderation:ban', 'moderation:delete_message', 'community:read'];
 

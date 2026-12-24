@@ -348,6 +348,7 @@
       },
       "line": {
         "actions": "Actions for {name}",
+        "more": "More actions",
         "bot": "Bot",
         "removed": "Removed message",
         "timedOut": "Timed out · {length}",

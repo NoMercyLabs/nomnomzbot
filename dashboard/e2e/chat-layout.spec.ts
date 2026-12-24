@@ -11,7 +11,7 @@
 
 // Stoney, 2026-12-23, on the live chat page: "You do not see the off-centered icons? You don't see the button
 // wrapping?" The page is measured in the real dashboard frame, in both languages.
-import { expect, type Page, test } from '@playwright/test';
+import { expect, type Locator, type Page, test } from '@playwright/test';
 
 const PAGE_URL = '/e2e/fixtures/chat-frame.html';
 const HEIGHT = 900;
@@ -174,7 +174,7 @@ function coveredComposer(): string[] {
 
 // What is wrong with the open message tray of one line: a missing button, a second row, a part outside the
 // feed, or message text underneath it.
-function trayFaults(words: string): string[] {
+function trayFaults([words, expected]: readonly [string, number]): string[] {
   const feed = document.querySelector<HTMLElement>('[data-virtual-scroll]')!;
   const lines = [...document.querySelectorAll<HTMLElement>('[data-line-id]')];
   const line = lines.find((row) =>
@@ -188,7 +188,7 @@ function trayFaults(words: string): string[] {
     Math.round(box.top + box.height / 2));
   const faults: string[] = [];
 
-  if (buttons.length !== 5) {
+  if (buttons.length !== expected) {
     faults.push(`${buttons.length} buttons`);
   }
 
@@ -273,22 +273,88 @@ function menuFaults(words: string): string[] {
   return faults;
 }
 
+// A menu under the mouse opens at its button: 4px below or above it, ending at its right edge, whole in the window.
+async function expectMenuAt(page: Page, trigger: Locator) {
+  const menu = page.locator(LINE_MENU);
+  const button = (await trigger.boundingBox())!;
+
+  await expect.poll(async () => {
+    const box = (await menu.boundingBox())!;
+    const below = box.y - button.y - button.height;
+    const above = button.y - box.y - box.height;
+    const right = box.x + box.width - button.x - button.width;
+
+    return [Math.round(Math.max(below, above)), Math.round(Math.abs(right))];
+  }).toEqual([4, 0]);
+}
+
 const TRAY_LINE = 'that last build';
 
 test('chat 1280px with a mouse: the moderator tray is one row inside the feed, over no text', async ({ page }) => {
   await openChat(page, 'nl', 1280);
   await page.locator('[data-line-id]', { hasText: TRAY_LINE }).hover();
 
-  await expect.poll(() => page.evaluate(trayFaults, TRAY_LINE)).toEqual([]);
+  await expect.poll(() => page.evaluate(trayFaults, [TRAY_LINE, 5] as const)).toEqual([]);
 });
 
-// The narrow feed has no free strip beside the text, so a click opens the menu of the line.
-test('chat 390px with a mouse: a click on a line opens its menu clear of the pointer', async ({ page }) => {
+// Stoney 2026-12-24: "why did you change desktop? it has room and hover abilities?"
+test('chat 1280px with a mouse and tight rows: the tray keeps all its buttons, over no text', async ({ page }) => {
+  await page.addInitScript(() => {
+    localStorage.setItem('nnz.chat.display', JSON.stringify({ spacing: 'tight' }));
+  });
+
+  await openChat(page, 'nl', 1280);
+  await page.locator('[data-line-id]', { hasText: TRAY_LINE }).hover();
+
+  await expect.poll(() => page.evaluate(trayFaults, [TRAY_LINE, 5] as const)).toEqual([]);
+});
+
+// The clock opened its lengths off the screen: the tooltip around the button took the menu's place.
+test('chat 1280px with a mouse: the time-out lengths open right at the clock button', async ({ page }) => {
+  await openChat(page, 'nl', 1280);
+
+  const line = page.locator('[data-line-id]', { hasText: TRAY_LINE });
+  const clock = line.locator('[data-line-action="timeout"]');
+
+  await line.hover();
+  await clock.click();
+  await expectMenuAt(page, clock);
+  await expect(page.locator(LINE_MENU)).toBeInViewport({ ratio: 1 });
+});
+
+// The narrow feed has room for two: Reply, and More for the rest.
+test('chat 390px with a mouse: hover shows Reply and More, and More opens the menu', async ({ page }) => {
   await openChat(page, 'nl', 390);
-  await page.getByText(TRAY_LINE).click();
 
-  await expect.poll(() => page.evaluate(menuFaults, TRAY_LINE)).toEqual([]);
+  const line = page.locator('[data-line-id]', { hasText: TRAY_LINE });
+
+  await line.hover();
+  await expect.poll(() => page.evaluate(trayFaults, [TRAY_LINE, 2] as const)).toEqual([]);
+
+  const more = line.locator('[data-line-more]');
+
+  await more.click();
+  await expectMenuAt(page, more);
+  await expect(page.locator(LINE_MENU)).toBeInViewport({ ratio: 1 });
+  await expect(page.locator(LINE_MENU).locator('[data-line-action]')).toHaveCount(6);
 });
+
+// The feed hides the line its top edge cuts. A feed with room to spare cuts none, so every message must show.
+for (const width of WIDTHS) {
+  test(`chat ${width}px: a feed that is not full hides no message`, async ({ page }) => {
+    await openChat(page, 'nl', width, HEIGHT, '?picture=none');
+    await expect(page.locator('[data-line-id]').first()).toBeVisible();
+
+    await expect.poll(() => page.locator('[data-virtual-scroll]').evaluate((feed) => ({
+      full: feed.scrollHeight > feed.clientHeight,
+      hidden: [...feed.querySelectorAll('[role="listitem"]')].filter((row) =>
+        getComputedStyle(row).opacity === '0').length,
+    }))).toEqual({
+      full: false,
+      hidden: 0,
+    });
+  });
+}
 
 // The OBS dock and the pop-out are this narrow: a line that grows under the pointer makes chat jump.
 test('chat 390px with a mouse: hovering a line moves no line', async ({ page }) => {
@@ -302,7 +368,7 @@ test('chat 390px with a mouse: hovering a line moves no line', async ({ page }) 
 
   await line.hover();
 
-  await expect(line.locator('[data-tray]')).toHaveCount(0);
+  await expect(line.locator('[data-tray]')).toBeVisible();
   expect(await page.evaluate(linePlaces)).toEqual(before);
 });
 
@@ -317,6 +383,41 @@ test.describe('on a touch phone', () => {
     await page.getByText(TRAY_LINE).tap();
 
     await expect.poll(() => page.evaluate(menuFaults, TRAY_LINE)).toEqual([]);
+  });
+
+  // Stoney 2026-12-24: "forced above is also very bad, it should be aware of its own position".
+  test('the menu opens below a press near the top and above a press near the bottom', async ({ page }) => {
+    await openChat(page, 'nl', 390);
+
+    const feed = (await page.locator('[data-virtual-scroll]').boundingBox())!;
+    const lines = page.locator('[data-line-id]:has([data-line-menu]) p');
+    const places = await lines.evaluateAll((words) =>
+      words.map((word) => {
+        const box = word.getBoundingClientRect();
+
+        return box.top + box.height / 2;
+      }));
+    const seen = places.filter((y) =>
+      y > feed.y + 8 && y < feed.y + feed.height - 8);
+    const menu = page.locator(LINE_MENU);
+
+    for (const y of [Math.min(...seen), Math.max(...seen)]) {
+      await page.touchscreen.tap(feed.x + feed.width / 2, y);
+      await expect(menu).toBeVisible();
+
+      const box = (await menu.boundingBox())!;
+      const above = y > page.viewportSize()!.height / 2;
+
+      expect(above
+        ? y - box.y - box.height
+        : box.y - y).toBeGreaterThanOrEqual(28);
+
+      expect(box.y).toBeGreaterThanOrEqual(0);
+      expect(box.y + box.height).toBeLessThanOrEqual(page.viewportSize()!.height);
+
+      await page.keyboard.press('Escape');
+      await expect(menu).toHaveCount(0);
+    }
   });
 
   test('a finger held on a line opens the same menu, and letting go presses nothing', async ({ page }) => {

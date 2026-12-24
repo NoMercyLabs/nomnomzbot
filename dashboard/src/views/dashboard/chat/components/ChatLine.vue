@@ -9,8 +9,8 @@
   SPDX-License-Identifier: PolyForm-Noncommercial-1.0.0
 -->
 <script setup lang="ts">
-// One chat line. The action tray sits in free room beside the text. Under a finger and in a narrow feed there is no
-// tray: a press or a hold opens the line's menu above it.
+// One chat line. For a mouse the action tray sits in free room beside the text; in a narrow feed it holds Reply and
+// More. For a finger there is no tray: a press or a hold opens the line's menu beside the finger.
 // Reply hands the line to the composer, Timeout picks its length in a menu, Delete runs at once,
 // Ban asks the page for its confirm dialog, and Profile opens the one profile dialog of the frame.
 import { computed, onBeforeUnmount, ref, useTemplateRef, watch } from 'vue';
@@ -20,6 +20,7 @@ import ChatBot from '~icons/nnz/chat-bot';
 import Clock from '~icons/nnz/clock';
 import Cross from '~icons/nnz/cross';
 import EmailReply from '~icons/nnz/email-reply';
+import MenuDots from '~icons/nnz/menu-dots-horizontal';
 import StopSign from '~icons/nnz/stop-sign';
 import Trash from '~icons/nnz/trash';
 import UserCircle from '~icons/nnz/user-circle';
@@ -52,7 +53,9 @@ import {
 } from '@/lib/assetCards';
 import { emoteVars, lineHeadClass, lineHints, messageEffect, shownNameColor, spacingPadding, splitMentions, type ChatDisplay } from '../chatDisplay';
 import type { ChatEvent } from '../chatEvents';
+import type { LineActions } from '../lineActions';
 import { lineMutedText, lineOutline, lineRadius, lineToneLoud, lineToneWash } from '../lineTone';
+import { pressAnchor, type PressAnchor } from '../pressAnchor';
 import { useEventAmountWords } from '../useEventAmountWords';
 import ChatFragments from './ChatFragments.vue';
 import ChatLineHeader from './ChatLineHeader.vue';
@@ -82,8 +85,8 @@ const props = defineProps<{
   shared?: boolean;
   // The event this message tells (a cheer): it gets the event's header and tint and keeps every line action.
   event?: ChatEvent | null;
-  // No tray here (useMenuOnPress): a press or a hold opens the menu above the line.
-  menuOnPress?: boolean;
+  // How the line offers its actions (useLineActions); all buttons when not given.
+  actions?: LineActions;
 }>();
 
 const emit = defineEmits<{
@@ -357,7 +360,7 @@ function pick(event: MouseEvent): void {
   if ((window.getSelection()?.toString() ?? '') !== '') return;
 
   if (opensMenu.value) {
-    menuOpen.value = true;
+    openMenuAt(event);
 
     return;
   }
@@ -368,21 +371,35 @@ function pick(event: MouseEvent): void {
 const offersActions = computed<boolean>(() =>
   hasActions.value && !props.line.removed && !props.line.sending);
 const opensMenu = computed<boolean>(() =>
-  props.menuOnPress === true && offersActions.value);
+  props.actions === 'menu' && offersActions.value);
+const row = useTemplateRef<HTMLElement>('row');
 const menuOpen = ref(false);
+const anchor = ref<PressAnchor>();
 
-useHold(useTemplateRef<HTMLElement>('row'), () => opensMenu.value, () => {
+function openMenuAt(press: MouseEvent): void {
+  if (!row.value) return;
+
+  anchor.value = pressAnchor(row.value.getBoundingClientRect(), press);
   menuOpen.value = true;
-});
+}
 
-// The message went away under its open menu: the menu goes with it.
-watch(opensMenu, (opens) => {
-  if (!opens) {
-    menuOpen.value = false;
+useHold(row, () => opensMenu.value, openMenuAt);
+
+// The menu's own button (More, or the keyboard on a touch screen) opens it at that button.
+function setMenu(open: boolean): void {
+  if (open) {
+    anchor.value = undefined;
   }
+
+  menuOpen.value = open;
+}
+
+// The message went away under its open menu, or the feed changed its width: the menu goes too.
+watch(() => [offersActions.value, props.actions], () => {
+  menuOpen.value = false;
 });
 
-// The feed holds still while the menu is open, so the menu never moves under the finger.
+// The feed holds still while the menu is open, so the menu never moves under the pointer.
 watch(menuOpen, (open) => {
   emit('menu', open);
 });
@@ -405,6 +422,37 @@ async function copyMessage(): Promise<void> {
   }
 }
 
+// One menu, behind the More button of a narrow feed or behind a press.
+const menuProps = computed(() => ({
+  open: menuOpen.value,
+  anchor: anchor.value,
+  name: props.line.displayName,
+  canReply: canReply.value,
+  canTimeout: canTimeout.value,
+  canDelete: canDelete.value,
+  canOpenProfile: canOpenProfile.value,
+}));
+
+const menuListeners = {
+  'update:open': setMenu,
+  reply: () => emit('reply', props.line),
+  copy: copyMessage,
+  timeout,
+  remove,
+  ban: () => emit('ban', props.line),
+  profile: () => profile.open(props.line.userId, null),
+};
+
+const short = computed<boolean>(() => props.actions === 'short');
+
+// Tight rows are lower than the full-size buttons, and a narrow feed has little room to give.
+const smallButtons = computed<boolean>(() =>
+  short.value || props.display.spacing === 'tight');
+const buttonSize = computed(() =>
+  smallButtons.value
+    ? 'icon-xs'
+    : 'icon');
+
 const trayClass = computed<string>(() => {
   const place = props.compact
     ? 'right-1'
@@ -418,12 +466,21 @@ const trayClass = computed<string>(() => {
 const textRoom = computed(() => {
   const moderates = !props.viewer && access.can('moderation:ban');
   const deletes = !props.viewer && access.can('moderation:delete_message');
-  const shown = [canReply.value, moderates, moderates, deletes, canOpenProfile.value];
-  const buttons = shown.filter(Boolean).length;
+  const others = [moderates, moderates, deletes, canOpenProfile.value];
+  const any = canReply.value || others.some(Boolean);
 
-  return props.menuOnPress || buttons === 0
-    ? undefined
-    : { paddingInlineEnd: `${buttons * 2.25 + 0.75}rem` };
+  if (props.actions === 'menu' || !any)
+    return undefined;
+
+  const beside = short.value
+    ? [true]
+    : others;
+  const buttons = [canReply.value, ...beside].filter(Boolean).length;
+  const width = smallButtons.value
+    ? 1.5
+    : 2.25;
+
+  return { paddingInlineEnd: `${buttons * width + 0.75}rem` };
 });
 </script>
 
@@ -589,7 +646,7 @@ const textRoom = computed(() => {
            (Stoney 2026-12-23: it covered text at 1280). Its own layer and `invisible` when hidden: a fast sweep
            left half-painted trays behind (owner 2026-10-14). -->
       <div
-        v-if="offersActions && !menuOnPress"
+        v-if="offersActions && actions !== 'menu'"
         :class="trayClass"
         class="z-10 items-center border"
         data-tray
@@ -601,7 +658,7 @@ const textRoom = computed(() => {
             <Button
               data-line-action="reply"
               variant="ghost"
-              size="icon"
+              :size="buttonSize"
               :aria-label="$t('dashboard.chat.reply.label', { name: line.displayName })"
               @click="emit('reply', line)"
             >
@@ -610,14 +667,33 @@ const textRoom = computed(() => {
           </TooltipTrigger>
           <TooltipContent>{{ $t('dashboard.chat.reply.tip') }}</TooltipContent>
         </Tooltip>
-        <DropdownMenu v-if="canTimeout">
+        <ChatLineMenu v-if="short" v-bind="menuProps" v-on="menuListeners">
+          <template #trigger>
+            <Tooltip>
+              <TooltipTrigger as-child>
+                <DropdownMenuTrigger as-child>
+                  <Button
+                    data-line-more
+                    variant="ghost"
+                    :size="buttonSize"
+                    :aria-label="$t('dashboard.chat.line.actions', { name: line.displayName })"
+                  >
+                    <MenuDots class="size-5" aria-hidden="true" />
+                  </Button>
+                </DropdownMenuTrigger>
+              </TooltipTrigger>
+              <TooltipContent>{{ $t('dashboard.chat.line.more') }}</TooltipContent>
+            </Tooltip>
+          </template>
+        </ChatLineMenu>
+        <DropdownMenu v-if="canTimeout && !short">
           <Tooltip>
             <TooltipTrigger as-child>
               <DropdownMenuTrigger as-child>
                 <Button
                   data-line-action="timeout"
                   variant="ghost"
-                  size="icon"
+                  :size="buttonSize"
                   :aria-label="$t('dashboard.chat.timeout.label', { name: line.displayName })"
                 >
                   <Clock class="size-5" aria-hidden="true" />
@@ -638,12 +714,12 @@ const textRoom = computed(() => {
             </DropdownMenuItem>
           </DropdownMenuContent>
         </DropdownMenu>
-        <Tooltip v-if="canDelete">
+        <Tooltip v-if="canDelete && !short">
           <TooltipTrigger as-child>
             <Button
               data-line-action="delete"
               variant="ghost"
-              size="icon"
+              :size="buttonSize"
               :aria-label="$t('dashboard.chat.delete.label')"
               @click="remove"
             >
@@ -652,12 +728,12 @@ const textRoom = computed(() => {
           </TooltipTrigger>
           <TooltipContent>{{ $t('dashboard.chat.delete.label') }}</TooltipContent>
         </Tooltip>
-        <Tooltip v-if="canTimeout">
+        <Tooltip v-if="canTimeout && !short">
           <TooltipTrigger as-child>
             <Button
               data-line-action="ban"
               variant="ghost"
-              size="icon"
+              :size="buttonSize"
               :aria-label="$t('dashboard.chat.ban.label', { name: line.displayName })"
               @click="emit('ban', line)"
             >
@@ -666,12 +742,12 @@ const textRoom = computed(() => {
           </TooltipTrigger>
           <TooltipContent>{{ $t('dashboard.chat.ban.tip') }}</TooltipContent>
         </Tooltip>
-        <Tooltip v-if="canOpenProfile">
+        <Tooltip v-if="canOpenProfile && !short">
           <TooltipTrigger as-child>
             <Button
               data-line-action="profile"
               variant="ghost"
-              size="icon"
+              :size="buttonSize"
               :aria-label="$t('dashboard.chat.line.profile', { name: line.displayName })"
               @click="openProfile"
             >
@@ -682,21 +758,7 @@ const textRoom = computed(() => {
         </Tooltip>
       </div>
     </div>
-    <ChatLineMenu
-      v-if="opensMenu"
-      v-model:open="menuOpen"
-      :name="line.displayName"
-      :can-reply="canReply"
-      :can-timeout="canTimeout"
-      :can-delete="canDelete"
-      :can-open-profile="canOpenProfile"
-      @reply="emit('reply', line)"
-      @copy="copyMessage"
-      @timeout="timeout"
-      @remove="remove"
-      @ban="emit('ban', line)"
-      @profile="profile.open(line.userId, null)"
-    />
+    <ChatLineMenu v-if="opensMenu" v-bind="menuProps" v-on="menuListeners" />
     <span v-if="removal" data-removal class="flex-none text-muted-foreground">{{ removal }}</span>
     <Dialog v-model:open="lightboxOpen">
       <DialogContent class="w-auto max-w-[90vw] gap-3 p-3 sm:max-w-[90vw]" :show-close-button="false">
