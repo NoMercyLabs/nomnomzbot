@@ -83,7 +83,7 @@ internal sealed class CustomDataSourceService : ICustomDataSourceService
             dtos.Add(await ToDtoAsync(row, ct));
 
         return Result<PagedList<CustomDataSourceDto>>.Success(
-            new(dtos, total, pagination.Page, pagination.PageSize)
+            new(dtos, pagination.Page, pagination.PageSize, total)
         );
     }
 
