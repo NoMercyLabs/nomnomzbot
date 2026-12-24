@@ -2380,6 +2380,18 @@ describe('ChatView composer suggestions', () => {
     expect(offered()).toEqual(['@KickHelper']);
   });
 
+  // Stoney 2026-12-24: "there is an empty person in here". The "chat was cleared" notice has no name.
+  it('offers no blank name for a notice that belongs to no one', async () => {
+    history = [
+      line('m1', 'u1', 'Alice', 'hi'),
+      line('c1', '', '', '', { kind: 'moderation', noticeType: 'chat_clear' }),
+    ];
+
+    await open();
+    await type('!hug ');
+    expect(offered()).toEqual(['@Alice', '@Stoney_Eagle', '@NomzBot']);
+  });
+
   // Stoney 2026-12-22 (translated from Dutch): "autocomplete for channel commands and help for arguments where
   // possible, like !hug @username will show hug, then tab will show the user suggestions".
   it('offers the commands the caller may run after an exclamation mark, and not the ones held back', async () => {
