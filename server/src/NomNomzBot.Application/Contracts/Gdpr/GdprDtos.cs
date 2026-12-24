@@ -90,7 +90,8 @@ public sealed record ErasureRequestDto(
 /// document inline (as-built extension of the spec shape — the self-service endpoint hands the document
 /// straight to the caller; there is no file store behind <c>ExportLocation</c>, which is the API path that
 /// identifies the request). The document leaves chat messages out when <c>ChatMessagesTotal</c> is higher than
-/// <c>ChatMessagesIncluded</c>.
+/// <c>ChatMessagesIncluded</c>, and spoken phrases when <c>SpokenPhrasesTotal</c> is higher than
+/// <c>SpokenPhrasesIncluded</c>.
 /// </summary>
 public sealed record DataExportDto(
     Guid ErasureRequestId,
@@ -101,7 +102,9 @@ public sealed record DataExportDto(
     DateTime GeneratedAt,
     string Document,
     int ChatMessagesIncluded,
-    int ChatMessagesTotal
+    int ChatMessagesTotal,
+    int SpokenPhrasesIncluded,
+    int SpokenPhrasesTotal
 );
 
 /// <summary>Internal per-erasure report shape (persisted as <c>ErasureRequest.ReportJson</c>).</summary>

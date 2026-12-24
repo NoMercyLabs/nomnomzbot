@@ -7,7 +7,8 @@
           "description": "Get one file with everything the bot holds about you, in a format a computer can read.",
           "action": "Download my data",
           "result": "Saved {rows} records, {size} bytes.",
-          "cut": "The file holds the newest {included} of your {total} chat messages."
+          "cutMessages": "The file holds the newest {included} of your {total} chat messages.",
+          "cutPhrases": "The file holds the newest {included} of your {total} spoken phrases."
         },
         "consents": {
           "title": "Your consents",

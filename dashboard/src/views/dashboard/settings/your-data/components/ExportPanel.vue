@@ -27,10 +27,12 @@ const exporter = useExportData();
 const last = ref<DataExport | null>(null);
 const failure = ref<string | undefined>(undefined);
 
-// The counts to name when the file leaves older chat messages out.
-const cut = computed(() => {
-  const included = Number(last.value?.chatMessagesIncluded ?? 0);
-  const total = Number(last.value?.chatMessagesTotal ?? 0);
+type Count = DataExport['chatMessagesTotal'] | undefined;
+
+// The counts to name when the file leaves older rows of a list out.
+function cutCounts(includedCount: Count, totalCount: Count) {
+  const included = Number(includedCount ?? 0);
+  const total = Number(totalCount ?? 0);
 
   if (total <= included)
     return null;
@@ -39,7 +41,12 @@ const cut = computed(() => {
     included: included.toLocaleString(locale.value),
     total: total.toLocaleString(locale.value),
   };
-});
+}
+
+const cutMessages = computed(() =>
+  cutCounts(last.value?.chatMessagesIncluded, last.value?.chatMessagesTotal));
+const cutPhrases = computed(() =>
+  cutCounts(last.value?.spokenPhrasesIncluded, last.value?.spokenPhrasesTotal));
 
 async function run(): Promise<void> {
   failure.value = undefined;
@@ -77,7 +84,12 @@ async function run(): Promise<void> {
           size: Number(last.sizeBytes),
         })
       }}
-      <template v-if="cut">{{ $t('dashboard.settings.yourData.export.cut', cut) }}</template>
+      <span v-if="cutMessages">
+        {{ $t('dashboard.settings.yourData.export.cutMessages', cutMessages) }}
+      </span>
+      <span v-if="cutPhrases">
+        {{ $t('dashboard.settings.yourData.export.cutPhrases', cutPhrases) }}
+      </span>
     </p>
     <InlineNotice v-if="failure" tone="error" compact class="p-3">{{ failure }}</InlineNotice>
   </PanelCard>
