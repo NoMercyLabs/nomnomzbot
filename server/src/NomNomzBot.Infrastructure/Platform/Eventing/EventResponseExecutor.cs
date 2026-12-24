@@ -477,8 +477,8 @@ public sealed class EventResponseExecutor : IEventResponseExecutor
                     Text = rendered.ChatText,
                     OverlayText = rendered.OverlayText,
                     Delivery = delivery,
-                    // A thank-you for a follow, sub or raid is flavor; no viewer needs it to act.
-                    Kind = BotReplyKinds.Fun,
+                    // The streamer needs to see these lines, a raid's above all, so the fun switch never hides one.
+                    Kind = BotReplyKinds.NeedToKnow,
                 },
                 ct
             );
