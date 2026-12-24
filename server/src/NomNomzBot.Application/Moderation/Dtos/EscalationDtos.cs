@@ -70,7 +70,7 @@ public sealed record EscalationPolicyLimitsDto(
         EscalationPolicyDefaults.MaxOffenseWindowHours,
         1,
         EscalationPolicyDefaults.MaxTimeoutSeconds,
-        1,
+        EscalationPolicyDefaults.MinLadderSteps,
         EscalationPolicyDefaults.MaxLadderSteps
     );
 }

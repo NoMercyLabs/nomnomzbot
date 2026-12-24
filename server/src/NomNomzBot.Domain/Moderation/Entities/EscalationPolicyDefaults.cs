@@ -35,6 +35,9 @@ public static class EscalationPolicyDefaults
     /// <summary>Twitch's longest timeout: 14 days.</summary>
     public const int MaxTimeoutSeconds = 1_209_600;
 
+    /// <summary>Fewest rungs one ladder may hold.</summary>
+    public const int MinLadderSteps = 1;
+
     /// <summary>Most rungs one ladder may hold.</summary>
     public const int MaxLadderSteps = 50;
 

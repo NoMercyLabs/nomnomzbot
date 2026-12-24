@@ -23,7 +23,7 @@ public interface IWidgetNotifier
         Guid broadcasterId,
         string eventType,
         CancellationToken ct = default
-    ) => Task.FromResult(false);
+    );
 
     Task SendWidgetEventAsync(
         string broadcasterId,
@@ -142,6 +142,13 @@ public class WidgetNotifier : IWidgetNotifier
         };
         return connectionId is null ? null : _hub.Clients.Client(connectionId);
     }
+
+    // This notifier only sends; LockdownGatedWidgetNotifier knows the lockdowns.
+    public Task<bool> IsSilencedAsync(
+        Guid broadcasterId,
+        string eventType,
+        CancellationToken ct = default
+    ) => Task.FromResult(false);
 
     public Task SendWidgetEventAsync(
         string broadcasterId,

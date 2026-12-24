@@ -277,7 +277,7 @@ public sealed class ModerationEscalationService(IApplicationDbContext db, TimePr
                 EscalationPolicyViolation.TimeoutOutOfRange,
                 "defaultTimeoutSeconds"
             );
-        if (request.Ladder is null || request.Ladder.Count < limits.MinLadderSteps)
+        if (request is not { Ladder.Count: >= EscalationPolicyDefaults.MinLadderSteps })
             return Refuse(
                 "The ladder needs at least one step.",
                 EscalationPolicyViolation.LadderEmpty,
