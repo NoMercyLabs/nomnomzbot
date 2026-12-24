@@ -251,6 +251,7 @@ describe('Your data export', () => {
 
     expect(q('[data-export-result]').textContent)
       .toContain('The file holds the newest 10,000 of your 10,002 chat messages.');
+
     expect(q('[data-export-result]').textContent).not.toContain('spoken phrases');
   });
 
@@ -261,6 +262,7 @@ describe('Your data export', () => {
 
     expect(q('[data-export-result]').textContent)
       .toContain('The file holds the newest 10,000 of your 10,003 spoken phrases.');
+
     expect(q('[data-export-result]').textContent).not.toContain('chat messages');
   });
 

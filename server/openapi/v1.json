@@ -125573,7 +125573,9 @@
           "generatedAt",
           "document",
           "chatMessagesIncluded",
-          "chatMessagesTotal"
+          "chatMessagesTotal",
+          "spokenPhrasesIncluded",
+          "spokenPhrasesTotal"
         ],
         "type": "object",
         "properties": {
@@ -125626,9 +125628,25 @@
               "string"
             ],
             "format": "int32"
+          },
+          "spokenPhrasesIncluded": {
+            "pattern": "^-?(?:0|[1-9]\\d*)$",
+            "type": [
+              "integer",
+              "string"
+            ],
+            "format": "int32"
+          },
+          "spokenPhrasesTotal": {
+            "pattern": "^-?(?:0|[1-9]\\d*)$",
+            "type": [
+              "integer",
+              "string"
+            ],
+            "format": "int32"
           }
         },
-        "description": "The machine-readable export result. `Document` carries the full Newtonsoft-serialized JSON export\ndocument inline (as-built extension of the spec shape — the self-service endpoint hands the document\nstraight to the caller; there is no file store behind `ExportLocation`, which is the API path that\nidentifies the request). The document leaves chat messages out when `ChatMessagesTotal` is higher than\n`ChatMessagesIncluded`."
+        "description": "The machine-readable export result. `Document` carries the full Newtonsoft-serialized JSON export\ndocument inline (as-built extension of the spec shape — the self-service endpoint hands the document\nstraight to the caller; there is no file store behind `ExportLocation`, which is the API path that\nidentifies the request). The document leaves chat messages out when `ChatMessagesTotal` is higher than\n`ChatMessagesIncluded`, and spoken phrases when `SpokenPhrasesTotal` is higher than\n`SpokenPhrasesIncluded`."
       },
       "DekRotationFailure": {
         "required": [

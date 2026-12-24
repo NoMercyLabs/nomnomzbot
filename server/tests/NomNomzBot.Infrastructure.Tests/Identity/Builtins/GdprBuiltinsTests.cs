@@ -66,7 +66,9 @@ public sealed class GdprBuiltinsTests
             GeneratedAt: DateTime.UnixEpoch,
             Document: "{\"email\":\"viewer@example.com\",\"marker\":\"PII-MARKER\"}",
             ChatMessagesIncluded: 0,
-            ChatMessagesTotal: 0
+            ChatMessagesTotal: 0,
+            SpokenPhrasesIncluded: 0,
+            SpokenPhrasesTotal: 0
         );
 
     private static ErasureRequestDto RequestDto(string requestType, string status) =>

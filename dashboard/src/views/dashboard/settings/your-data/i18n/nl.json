@@ -7,7 +7,8 @@
           "description": "Krijg een bestand met alles wat de bot over je bewaart, in een formaat dat een computer kan lezen.",
           "action": "Download mijn gegevens",
           "result": "{rows} records opgeslagen, {size} bytes.",
-          "cut": "Het bestand bevat de nieuwste {included} van je {total} chatberichten."
+          "cutMessages": "Het bestand bevat de nieuwste {included} van je {total} chatberichten.",
+          "cutPhrases": "Het bestand bevat de nieuwste {included} van je {total} gesproken zinnen."
         },
         "consents": {
           "title": "Je toestemmingen",
