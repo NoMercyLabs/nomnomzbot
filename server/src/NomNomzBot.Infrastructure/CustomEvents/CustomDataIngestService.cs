@@ -143,25 +143,13 @@ internal sealed class CustomDataIngestService : ICustomDataIngestService
         Dictionary<string, string> result = new(StringComparer.OrdinalIgnoreCase);
         Dictionary<string, string> errors = new(StringComparer.OrdinalIgnoreCase);
 
-        Dictionary<string, string>? fieldMap = null;
-        try
-        {
-            fieldMap = JsonConvert.DeserializeObject<Dictionary<string, string>>(fieldMapJson);
-        }
-        catch
-        {
-            // Malformed field-map — return empty (caller gets raw only)
-        }
-
+        // A malformed field map gives no fields (the caller gets raw only).
+        Dictionary<string, string>? fieldMap = CustomDataPayload.ReadFieldMap(fieldMapJson);
         if (fieldMap is null || fieldMap.Count == 0)
             return (result, errors);
 
-        JObject jObj;
-        try
-        {
-            jObj = JObject.Parse(rawPayload);
-        }
-        catch
+        JObject? jObj = CustomDataPayload.ReadObject(rawPayload);
+        if (jObj is null)
         {
             // Non-JSON payload — every mapping fails to resolve against it.
             foreach (string field in fieldMap.Keys)

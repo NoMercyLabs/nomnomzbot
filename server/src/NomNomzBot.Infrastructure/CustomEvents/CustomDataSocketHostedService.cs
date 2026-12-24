@@ -9,6 +9,7 @@
 //  SPDX-License-Identifier: PolyForm-Noncommercial-1.0.0
 // -----------------------------------------------------------------------------
 
+using System.Runtime.CompilerServices;
 using Microsoft.EntityFrameworkCore;
 using Microsoft.Extensions.DependencyInjection;
 using Microsoft.Extensions.Hosting;
@@ -19,6 +20,8 @@ using NomNomzBot.Application.Common.Interfaces.Crypto;
 using NomNomzBot.Application.Common.Models;
 using NomNomzBot.Application.CustomEvents.Services;
 using NomNomzBot.Domain.CustomEvents.Entities;
+using NomNomzBot.Domain.CustomEvents.Events;
+using NomNomzBot.Domain.Platform.Interfaces;
 using NomNomzBot.Infrastructure.CustomEvents.Sockets;
 using NomNomzBot.Infrastructure.Sandbox;
 
@@ -35,7 +38,8 @@ namespace NomNomzBot.Infrastructure.CustomEvents;
 /// (JSONPath extraction, event publish, cache, <c>LastReceivedAt</c> stamp). A dropped stream reconnects with
 /// exponential backoff (5 s → 60 s); a per-connection fault never tears down the service or the other
 /// connections. Runs on one instance per cluster: the <see cref="IRunOnceGuard"/> lease is held across ticks and
-/// re-tried while another instance owns it.
+/// re-tried while another instance owns it. Why a connection does not work is stored on the source
+/// (<see cref="CustomDataSocketHealth"/>), and only when that reason changes.
 /// <para>
 /// SECURITY — the host must be switched on in the channel's approved hosts, asked at every reconcile and before
 /// every connect. A non-<c>wss</c> endpoint is rejected without a connect, the transport refuses a non-public
@@ -48,6 +52,9 @@ internal sealed class CustomDataSocketHostedService : BackgroundService, IAsyncD
     private static readonly TimeSpan LeaseTtl = TimeSpan.FromMinutes(5);
     private static readonly TimeSpan BackoffFloor = TimeSpan.FromSeconds(5);
     private static readonly TimeSpan BackoffCeiling = TimeSpan.FromSeconds(60);
+
+    /// <summary>How long a connection without messages must stay open before it counts as working.</summary>
+    private static readonly TimeSpan SettleTime = TimeSpan.FromSeconds(3);
 
     private const string SecretProvider = "customdata";
 
@@ -135,7 +142,8 @@ internal sealed class CustomDataSocketHostedService : BackgroundService, IAsyncD
             )
             .ToListAsync(ct);
 
-        List<CustomDataSource> approved = await KeepApprovedAsync(db, enabled, ct);
+        List<CustomDataSource> reasonChanged = [];
+        List<CustomDataSource> approved = await KeepApprovedAsync(db, enabled, reasonChanged, ct);
 
         // Stop runners whose source disappeared, was disabled, lost its host, or changed its endpoint/credential.
         Dictionary<Guid, CustomDataSource> byId = approved.ToDictionary(s => s.Id);
@@ -149,12 +157,18 @@ internal sealed class CustomDataSocketHostedService : BackgroundService, IAsyncD
                     StringComparison.Ordinal
                 );
             if (keep)
+            {
+                runner.Health.Seen(current!.LastError);
                 continue;
+            }
             await StopRunnerAsync(id, runner);
         }
 
         // Saved after the stops, so a failed save never keeps a refused connection open.
         await db.SaveChangesAsync(ct);
+        IEventBus eventBus = scope.ServiceProvider.GetRequiredService<IEventBus>();
+        foreach (CustomDataSource source in reasonChanged)
+            await PublishUpdatedAsync(eventBus, source, ct);
 
         // Start a runner for each approved source with a usable wss endpoint + resolvable auth.
         foreach (CustomDataSource source in approved)
@@ -196,9 +210,11 @@ internal sealed class CustomDataSocketHostedService : BackgroundService, IAsyncD
             Guid broadcasterId = source.BroadcasterId;
             Guid sourceId = source.Id;
             string sourceName = source.Name;
+            CustomDataSocketHealth health = new(source.LastError);
             CancellationTokenSource cts = CancellationTokenSource.CreateLinkedTokenSource(ct);
             Runner runner = new(
                 ConnectFingerprint(source),
+                health,
                 cts,
                 Task.Run(
                     () =>
@@ -207,6 +223,7 @@ internal sealed class CustomDataSocketHostedService : BackgroundService, IAsyncD
                             sourceId,
                             sourceName,
                             endpoint,
+                            health,
                             cts.Token
                         ),
                     CancellationToken.None
@@ -221,10 +238,14 @@ internal sealed class CustomDataSocketHostedService : BackgroundService, IAsyncD
         }
     }
 
-    /// <summary>The sources whose host may get traffic now; each one stores the refusal, or clears an old one.</summary>
+    /// <summary>
+    /// The sources whose host may get traffic now. A refused one stores the refusal; an approved one loses an old
+    /// refusal, and keeps the reason its connection stored.
+    /// </summary>
     private static async Task<List<CustomDataSource>> KeepApprovedAsync(
         IApplicationDbContext db,
         List<CustomDataSource> enabled,
+        List<CustomDataSource> reasonChanged,
         CancellationToken ct
     )
     {
@@ -240,7 +261,19 @@ internal sealed class CustomDataSocketHostedService : BackgroundService, IAsyncD
                     endpoint.Host,
                     ct
                 );
-                source.LastError = approvedHost.ErrorMessage;
+                bool wasRefused =
+                    CustomDataFeedFailure.Describe(source.LastError)?.Kind == "not_allowed";
+                string? reason = approvedHost.IsFailure switch
+                {
+                    true => approvedHost.ErrorMessage,
+                    false when wasRefused => null,
+                    false => source.LastError,
+                };
+                if (reason != source.LastError)
+                {
+                    source.LastError = reason;
+                    reasonChanged.Add(source);
+                }
                 if (approvedHost.IsFailure)
                     continue;
             }
@@ -313,6 +346,7 @@ internal sealed class CustomDataSocketHostedService : BackgroundService, IAsyncD
         Guid sourceId,
         string sourceName,
         Uri endpoint,
+        CustomDataSocketHealth health,
         CancellationToken ct
     )
     {
@@ -323,20 +357,48 @@ internal sealed class CustomDataSocketHostedService : BackgroundService, IAsyncD
             {
                 if (await MayConnectAsync(broadcasterId, sourceName, endpoint, ct))
                 {
-                    await using ICustomDataSocketConnection connection = await _frames.OpenAsync(
+                    await using ICustomDataSocketConnection connection = await OpenAsync(
+                        broadcasterId,
+                        sourceId,
+                        sourceName,
                         endpoint,
+                        health,
                         ct
                     );
-                    await foreach (string? frame in connection.ReceiveAsync(ct))
+                    try
                     {
-                        backoff = BackoffFloor; // a live frame proves the stream healthy — reset the backoff.
-                        if (frame is not null)
-                            await IngestAsync(broadcasterId, sourceId, sourceName, frame, ct);
+                        await foreach (
+                            string? frame in ReadAsync(
+                                connection,
+                                health,
+                                broadcasterId,
+                                sourceId,
+                                ct
+                            )
+                        )
+                        {
+                            // A live frame proves the stream healthy — reset the backoff.
+                            backoff = BackoffFloor;
+                            if (frame is not null)
+                                await IngestAsync(broadcasterId, sourceId, sourceName, frame, ct);
+                            health.Received(
+                                await IsReadableAsync(broadcasterId, sourceId, frame, ct)
+                            );
+                            await StoreReasonAsync(broadcasterId, sourceId, health, ct);
+                        }
+                        // Peer closed cleanly — treat like a drop and reconnect after the floor delay.
                     }
-                    // Peer closed cleanly — treat like a drop and reconnect after the floor delay.
+                    finally
+                    {
+                        if (!ct.IsCancellationRequested)
+                        {
+                            health.Closed();
+                            await StoreReasonAsync(broadcasterId, sourceId, health, ct);
+                        }
+                    }
                 }
             }
-            catch (OperationCanceledException)
+            catch (OperationCanceledException) when (ct.IsCancellationRequested)
             {
                 return;
             }
@@ -362,6 +424,155 @@ internal sealed class CustomDataSocketHostedService : BackgroundService, IAsyncD
             backoff = TimeSpan.FromTicks(Math.Min(backoff.Ticks * 2, BackoffCeiling.Ticks));
         }
     }
+
+    private async Task<ICustomDataSocketConnection> OpenAsync(
+        Guid broadcasterId,
+        Guid sourceId,
+        string sourceName,
+        Uri endpoint,
+        CustomDataSocketHealth health,
+        CancellationToken ct
+    )
+    {
+        try
+        {
+            ICustomDataSocketConnection connection = await _frames.OpenAsync(endpoint, ct);
+            health.Opened();
+            return connection;
+        }
+        catch (Exception) when (!ct.IsCancellationRequested)
+        {
+            _logger.LogWarning(
+                "Custom data socket '{Source}' on channel {Channel} could not connect.",
+                sourceName,
+                broadcasterId
+            );
+            health.NotOpened();
+            await StoreReasonAsync(broadcasterId, sourceId, health, ct);
+            throw;
+        }
+    }
+
+    /// <summary>The connection's messages; one that stays quiet past the settle time counts as working.</summary>
+    private async IAsyncEnumerable<string?> ReadAsync(
+        ICustomDataSocketConnection connection,
+        CustomDataSocketHealth health,
+        Guid broadcasterId,
+        Guid sourceId,
+        [EnumeratorCancellation] CancellationToken ct
+    )
+    {
+        await using IAsyncEnumerator<string?> frames = connection
+            .ReceiveAsync(ct)
+            .GetAsyncEnumerator(ct);
+        Task<bool> next = frames.MoveNextAsync().AsTask();
+
+        using (
+            CancellationTokenSource settling = CancellationTokenSource.CreateLinkedTokenSource(ct)
+        )
+        {
+            Task settle = Task.Delay(SettleTime, _clock, settling.Token);
+            if (await Task.WhenAny(next, settle) == settle && settle.IsCompletedSuccessfully)
+            {
+                health.StayedOpen();
+                await StoreReasonAsync(broadcasterId, sourceId, health, ct);
+            }
+            await settling.CancelAsync();
+        }
+
+        while (await next)
+        {
+            yield return frames.Current;
+            next = frames.MoveNextAsync().AsTask();
+        }
+    }
+
+    /// <summary>A message is unreadable when it is no JSON object while the feed maps fields out of it.</summary>
+    private async Task<bool> IsReadableAsync(
+        Guid broadcasterId,
+        Guid sourceId,
+        string? frame,
+        CancellationToken ct
+    )
+    {
+        if (frame is null)
+            return false;
+        if (CustomDataPayload.ReadObject(frame) is not null)
+            return true;
+
+        await using AsyncServiceScope scope = _scopeFactory.CreateAsyncScope();
+        IApplicationDbContext db =
+            scope.ServiceProvider.GetRequiredService<IApplicationDbContext>();
+        string? fieldMapJson = await db
+            .CustomDataSources.Where(s => s.BroadcasterId == broadcasterId && s.Id == sourceId)
+            .Select(s => s.FieldMapJson)
+            .FirstOrDefaultAsync(ct);
+        return fieldMapJson is null
+            || CustomDataPayload.ReadFieldMap(fieldMapJson) is not { Count: > 0 };
+    }
+
+    /// <summary>Writes the reason when it changed. A failed write is tried again at the next change of state.</summary>
+    private async Task StoreReasonAsync(
+        Guid broadcasterId,
+        Guid sourceId,
+        CustomDataSocketHealth health,
+        CancellationToken ct
+    )
+    {
+        if (!health.NeedsWrite)
+            return;
+
+        try
+        {
+            await using AsyncServiceScope scope = _scopeFactory.CreateAsyncScope();
+            IApplicationDbContext db =
+                scope.ServiceProvider.GetRequiredService<IApplicationDbContext>();
+            CustomDataSource? source = await db.CustomDataSources.FirstOrDefaultAsync(
+                s => s.BroadcasterId == broadcasterId && s.Id == sourceId && s.DeletedAt == null,
+                ct
+            );
+            if (source is not null && source.LastError != health.Reason)
+            {
+                source.LastError = health.Reason;
+                await db.SaveChangesAsync(ct);
+                await PublishUpdatedAsync(
+                    scope.ServiceProvider.GetRequiredService<IEventBus>(),
+                    source,
+                    ct
+                );
+            }
+            health.Written();
+        }
+        catch (OperationCanceledException) when (ct.IsCancellationRequested)
+        {
+            // The runner is stopping.
+        }
+        catch (Exception ex)
+        {
+            _logger.LogError(
+                ex,
+                "Custom data socket state of source {Source} on channel {Channel} was not stored.",
+                sourceId,
+                broadcasterId
+            );
+        }
+    }
+
+    /// <summary>Tells an open feed page to read the source again.</summary>
+    private static Task PublishUpdatedAsync(
+        IEventBus eventBus,
+        CustomDataSource source,
+        CancellationToken ct
+    ) =>
+        eventBus.PublishAsync(
+            new CustomDataSourceChangedEvent
+            {
+                BroadcasterId = source.BroadcasterId,
+                SourceName = source.Name,
+                Change = "updated",
+            },
+            ct
+        );
 
     private async Task IngestAsync(
         Guid broadcasterId,
@@ -426,5 +637,10 @@ internal sealed class CustomDataSocketHostedService : BackgroundService, IAsyncD
     }
 
     /// <summary>A live per-source receive loop + the endpoint/credential identity it started with (restart signal).</summary>
-    private sealed record Runner(string Fingerprint, CancellationTokenSource Cts, Task Loop);
+    private sealed record Runner(
+        string Fingerprint,
+        CustomDataSocketHealth Health,
+        CancellationTokenSource Cts,
+        Task Loop
+    );
 }
