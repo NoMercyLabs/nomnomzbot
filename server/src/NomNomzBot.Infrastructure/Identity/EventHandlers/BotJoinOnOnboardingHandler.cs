@@ -134,6 +134,10 @@ public sealed class BotJoinOnOnboardingHandler(
         {
             await ClearRemovalMarkerAsync(@event.BroadcasterId, ct);
 
+            // A channel with its own bot never hears the shared one, so the shared one gets no role there.
+            if (await ChannelOwnBots.Of(db, @event.BroadcasterId).AnyAsync(ct))
+                return;
+
             BotAccount? sharedBot = await db
                 .BotAccounts.AsNoTracking()
                 .FirstOrDefaultAsync(

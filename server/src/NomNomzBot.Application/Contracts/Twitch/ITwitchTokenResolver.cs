@@ -108,4 +108,10 @@ public interface ITwitchTokenResolver
     /// the channel the bot call serves.
     /// </summary>
     Task<bool> HasBotScopeAsync(Guid channelId, string scope, CancellationToken ct = default);
+
+    /// <summary>
+    /// True if the channel connected its own bot, also when the sign-in of that bot stopped working. The shared
+    /// bot then signs nothing that chat can see in this channel.
+    /// </summary>
+    Task<bool> HasOwnBotAsync(Guid channelId, CancellationToken ct = default);
 }

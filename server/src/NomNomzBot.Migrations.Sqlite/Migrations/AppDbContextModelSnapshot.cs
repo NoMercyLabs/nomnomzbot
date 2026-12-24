@@ -5785,6 +5785,10 @@ namespace NomNomzBot.Migrations.Sqlite.Migrations
                         .HasMaxLength(20)
                         .HasColumnType("TEXT");
 
+                    b.Property<string>("BotChoice")
+                        .HasMaxLength(20)
+                        .HasColumnType("TEXT");
+
                     b.Property<bool?>("BotIsModerator")
                         .HasColumnType("INTEGER");
 

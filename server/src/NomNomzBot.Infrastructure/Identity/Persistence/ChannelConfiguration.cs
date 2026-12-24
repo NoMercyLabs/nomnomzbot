@@ -64,6 +64,8 @@ public class ChannelConfiguration : IEntityTypeConfiguration<Channel>
 
         builder.Property(e => e.BillingTierKey).IsRequired().HasMaxLength(20);
 
+        builder.Property(e => e.BotChoice).HasMaxLength(20);
+
         builder.Property(e => e.Enabled).HasDefaultValue(true);
 
         builder.Property(e => e.ShoutoutTemplate).HasMaxLength(450);

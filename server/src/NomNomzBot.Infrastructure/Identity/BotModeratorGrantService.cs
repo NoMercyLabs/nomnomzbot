@@ -60,6 +60,10 @@ public sealed class BotModeratorGrantService(
         )
             return Result.Success(false);
 
+        // A channel with its own bot never hears the shared one, so the shared one gets no role there.
+        if (await ChannelOwnBots.Of(db, broadcasterId).AnyAsync(cancellationToken))
+            return Result.Success(false);
+
         if (
             !await scopeGate.HasScopeOrRecordAsync(
                 broadcasterId,

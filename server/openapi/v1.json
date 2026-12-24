@@ -12916,7 +12916,7 @@
         "tags": [
           "Auth"
         ],
-        "summary": "Begin a bot device login for ONE channel's own bot. The shared start above is admin-only once setup is\ncomplete, so a streamer could never begin connecting their own bot; this one is gated like the channel\npoll (Gate-2 `integration:write` on this channel) and refuses a plan without its own bot.",
+        "summary": "Begin a bot device login for ONE channel's own bot. The shared start above is admin-only once setup is\ncomplete, so a streamer could never begin connecting their own bot; this one is gated like the channel\npoll (Gate-2 `channelbot:connect` on this channel) and refuses a plan without its own bot.",
         "parameters": [
           {
             "name": "channelId",
@@ -21370,6 +21370,198 @@
                   "$ref": "#/components/schemas/StatusResponseOfObject"
                 }
               }
+            }
+          }
+        }
+      }
+    },
+    "/api/v{version}/channels/{channelId}/bot/setup": {
+      "get": {
+        "tags": [
+          "Channel Bot"
+        ],
+        "summary": "Who speaks in this channel, what the streamer may choose, and whether the bot is a moderator.",
+        "parameters": [
+          {
+            "name": "channelId",
+            "in": "path",
+            "required": true,
+            "schema": {
+              "type": "string"
+            }
+          },
+          {
+            "name": "version",
+            "in": "path",
+            "required": true,
+            "schema": {
+              "type": "string"
+            }
+          }
+        ],
+        "responses": {
+          "400": {
+            "description": "Bad Request",
+            "content": {
+              "application/json": {
+                "schema": {
+                  "$ref": "#/components/schemas/StatusResponseOfObject"
+                }
+              }
+            }
+          },
+          "401": {
+            "description": "Unauthorized",
+            "content": {
+              "application/json": {
+                "schema": {
+                  "$ref": "#/components/schemas/StatusResponseOfObject"
+                }
+              }
+            }
+          },
+          "403": {
+            "description": "Forbidden",
+            "content": {
+              "application/json": {
+                "schema": {
+                  "$ref": "#/components/schemas/StatusResponseOfObject"
+                }
+              }
+            }
+          },
+          "404": {
+            "description": "Not Found",
+            "content": {
+              "application/json": {
+                "schema": {
+                  "$ref": "#/components/schemas/StatusResponseOfObject"
+                }
+              }
+            }
+          },
+          "429": {
+            "description": "Too Many Requests",
+            "content": {
+              "application/json": {
+                "schema": {
+                  "$ref": "#/components/schemas/StatusResponseOfObject"
+                }
+              }
+            }
+          },
+          "500": {
+            "description": "Internal Server Error",
+            "content": {
+              "application/json": {
+                "schema": {
+                  "$ref": "#/components/schemas/StatusResponseOfObject"
+                }
+              }
+            }
+          },
+          "200": {
+            "description": "OK",
+            "content": {
+              "application/json": {
+                "schema": {
+                  "$ref": "#/components/schemas/StatusResponseOfChannelBotSetup"
+                }
+              }
+            }
+          }
+        }
+      }
+    },
+    "/api/v{version}/channels/{channelId}/bot/hello": {
+      "post": {
+        "tags": [
+          "Channel Bot"
+        ],
+        "summary": "Sends one friendly line in chat as the channel's own bot, so the streamer sees that it works.",
+        "parameters": [
+          {
+            "name": "channelId",
+            "in": "path",
+            "required": true,
+            "schema": {
+              "type": "string"
+            }
+          },
+          {
+            "name": "version",
+            "in": "path",
+            "required": true,
+            "schema": {
+              "type": "string"
+            }
+          }
+        ],
+        "responses": {
+          "400": {
+            "description": "Bad Request",
+            "content": {
+              "application/json": {
+                "schema": {
+                  "$ref": "#/components/schemas/StatusResponseOfObject"
+                }
+              }
+            }
+          },
+          "401": {
+            "description": "Unauthorized",
+            "content": {
+              "application/json": {
+                "schema": {
+                  "$ref": "#/components/schemas/StatusResponseOfObject"
+                }
+              }
+            }
+          },
+          "403": {
+            "description": "Forbidden",
+            "content": {
+              "application/json": {
+                "schema": {
+                  "$ref": "#/components/schemas/StatusResponseOfObject"
+                }
+              }
+            }
+          },
+          "404": {
+            "description": "Not Found",
+            "content": {
+              "application/json": {
+                "schema": {
+                  "$ref": "#/components/schemas/StatusResponseOfObject"
+                }
+              }
+            }
+          },
+          "429": {
+            "description": "Too Many Requests",
+            "content": {
+              "application/json": {
+                "schema": {
+                  "$ref": "#/components/schemas/StatusResponseOfObject"
+                }
+              }
+            }
+          },
+          "500": {
+            "description": "Internal Server Error",
+            "content": {
+              "application/json": {
+                "schema": {
+                  "$ref": "#/components/schemas/StatusResponseOfObject"
+                }
+              }
+            }
+          },
+          "204": {
+            "description": "No Content",
+            "content": {
+              "application/json": { }
             }
           }
         }
@@ -118229,6 +118421,31 @@
         },
         "description": "Request body for blocking a track from song requests."
       },
+      "BotAccountName": {
+        "required": [
+          "twitchUserId",
+          "login"
+        ],
+        "type": "object",
+        "properties": {
+          "twitchUserId": {
+            "type": "string",
+            "description": "The Twitch id of the account."
+          },
+          "login": {
+            "type": "string",
+            "description": "The Twitch login of the account."
+          },
+          "pictureUrl": {
+            "type": [
+              "null",
+              "string"
+            ],
+            "description": "The profile picture, or null when it is not known."
+          }
+        },
+        "description": "A bot account the way viewers see it in chat."
+      },
       "BotOAuthUrl": {
         "required": [
           "oauthUrl"
@@ -119557,6 +119774,57 @@
           }
         },
         "description": "The channel's onboarding \"basics\" — the settable-anywhere command string ChannelBasicsDto.Prefix, the default\nstring? ChannelBasicsDto.Locale, the bool ChannelBasicsDto.AutoJoin toggle, and the streamer's string? ChannelBasicsDto.Timezone.\nBacks both the Settings \"Bot basics\" card and the onboarding basics step."
+      },
+      "ChannelBotSetup": {
+        "required": [
+          "ownBotAllowed",
+          "sharedBot",
+          "speakingBot"
+        ],
+        "type": "object",
+        "properties": {
+          "choice": {
+            "type": [
+              "null",
+              "string"
+            ],
+            "description": "\"own\", \"shared\", or null while the streamer has not chosen."
+          },
+          "ownBotAllowed": {
+            "type": "boolean",
+            "description": "Whether the plan of this channel includes its own bot."
+          },
+          "sharedBot": {
+            "oneOf": [
+              {
+                "type": "null"
+              },
+              {
+                "description": "The shared bot account, or null when none is connected.",
+                "$ref": "#/components/schemas/BotAccountName"
+              }
+            ]
+          },
+          "speakingBot": {
+            "oneOf": [
+              {
+                "type": "null"
+              },
+              {
+                "description": "The bot that speaks here now, or null when the streamer's own account does.",
+                "$ref": "#/components/schemas/BotAccountName"
+              }
+            ]
+          },
+          "isModerator": {
+            "type": [
+              "null",
+              "boolean"
+            ],
+            "description": "Whether the speaking bot is a moderator here; null while that is not known."
+          }
+        },
+        "description": "Everything the \"who speaks in chat\" guide shows for one channel."
       },
       "ChannelChatHours": {
         "required": [
@@ -125859,9 +126127,15 @@
                 "$ref": "#/components/schemas/BotStatus"
               }
             ]
+          },
+          "errorCode": {
+            "type": [
+              "null",
+              "string"
+            ]
           }
         },
-        "description": "One bot device-login poll: the loop string DeviceBotPollDto.Status, plus the bot connection on \"authorized\"."
+        "description": "One bot device-login poll: the loop string DeviceBotPollDto.Status, plus the bot connection on \"authorized\". On\n\"error\" string? DeviceBotPollDto.ErrorCode names the refusal, so the page can say what to do next."
       },
       "DeviceCodeStart": {
         "required": [
@@ -147126,6 +147400,43 @@
               },
               {
                 "$ref": "#/components/schemas/ChannelBasics"
+              }
+            ]
+          },
+          "message": {
+            "type": [
+              "null",
+              "string"
+            ]
+          },
+          "code": {
+            "type": [
+              "null",
+              "string"
+            ],
+            "description": "The failure's machine-readable `Result.ErrorCode` (e.g. `PROVIDER_NOT_CONFIGURED`) — absent on\nsuccess. Without this the client can only key off the HTTP status, which collapses every 4xx/5xx cause\ninto one bucket; a caller that needs to branch on WHY (e.g. open a BYOC onboarding dialog instead of a\ngeneric error toast) reads this field."
+          },
+          "args": {
+            "type": [
+              "null",
+              "array"
+            ]
+          }
+        }
+      },
+      "StatusResponseOfChannelBotSetup": {
+        "type": "object",
+        "properties": {
+          "status": {
+            "type": "string"
+          },
+          "data": {
+            "oneOf": [
+              {
+                "type": "null"
+              },
+              {
+                "$ref": "#/components/schemas/ChannelBotSetup"
               }
             ]
           },

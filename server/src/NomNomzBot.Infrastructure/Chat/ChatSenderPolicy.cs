@@ -13,7 +13,7 @@ using Microsoft.EntityFrameworkCore;
 using NomNomzBot.Application.Abstractions.Persistence;
 using NomNomzBot.Application.Chat.Services;
 using NomNomzBot.Application.Common.Models;
-using NomNomzBot.Domain.Identity.Enums;
+using NomNomzBot.Infrastructure.Identity;
 
 namespace NomNomzBot.Infrastructure.Chat;
 
@@ -36,16 +36,8 @@ public sealed class ChatSenderPolicy(IApplicationDbContext db) : IChatSenderPoli
         if (callerId != broadcasterId)
             return Result.Failure(Refusal, "bot_sender_not_allowed");
 
-        bool hasOwnBot = await db
-            .ChannelBotAuthorizations.IgnoreQueryFilters()
-            .Where(a => a.BroadcasterId == broadcasterId && a.IsActive && a.DeletedAt == null)
-            .Join(db.BotAccounts.IgnoreQueryFilters(), a => a.BotAccountId, b => b.Id, (_, b) => b)
-            .Where(b =>
-                b.IsActive
-                && b.DeletedAt == null
-                && b.Platform == AuthEnums.Platform.Twitch
-                && b.IdentityType == AuthEnums.BotIdentityType.Custom
-            )
+        bool hasOwnBot = await ChannelOwnBots
+            .Of(db, broadcasterId)
             .Join(
                 db.IntegrationConnections.IgnoreQueryFilters(),
                 b => b.ConnectionId,

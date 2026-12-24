@@ -177,6 +177,13 @@ public class Channel : SoftDeletableEntity, IBindingTargetHolder
     public DateTime? BotModeratorRemovedAt { get; set; }
 
     /// <summary>
+    /// Who the streamer chose to speak in chat (<c>AuthEnums.BotChoice</c>). Null = not asked yet, so the
+    /// dashboard still offers the guide.
+    /// </summary>
+    [MaxLength(20)]
+    public string? BotChoice { get; set; }
+
+    /// <summary>
     /// When <see cref="Rewards.Services.IRewardService.ListAsync"/> last ran its throttled background
     /// <see cref="Rewards.Services.IRewardService.ImportFromTwitchAsync"/> for this channel (rewards.md) — null
     /// until the first Rewards page load. Lets a streamer's pre-existing Twitch-dashboard-created rewards

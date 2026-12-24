@@ -22,6 +22,7 @@ using NomNomzBot.Application.Notifications.Services;
 using NomNomzBot.Domain.Identity.Entities;
 using NomNomzBot.Domain.Identity.Enums;
 using NomNomzBot.Domain.Identity.Events;
+using NomNomzBot.Domain.Platform.Events;
 using NomNomzBot.Infrastructure.Identity;
 using NomNomzBot.Infrastructure.Identity.EventHandlers;
 using NomNomzBot.Infrastructure.Tests.Platform.Security;
@@ -278,6 +279,36 @@ public sealed class BotModeratorSelfHealTests
         await _moderators
             .DidNotReceive()
             .AddModeratorAsync(Arg.Any<Guid>(), Arg.Any<string>(), Arg.Any<CancellationToken>());
+    }
+
+    [Theory]
+    [InlineData("moderators", "added", true)]
+    [InlineData("moderators", "removed", false)]
+    [InlineData("commands", "added", null)]
+    public async Task A_role_given_or_taken_on_the_dashboard_counts_at_once(
+        string domain,
+        string action,
+        bool? expected
+    )
+    {
+        await SeedAsync();
+        BotModeratorRoleChangeHandler handler = new(
+            Service(BotUserId),
+            NullLogger<BotModeratorRoleChangeHandler>.Instance
+        );
+
+        await handler.HandleAsync(
+            new ChannelConfigChangedEvent
+            {
+                BroadcasterId = Broadcaster,
+                Domain = domain,
+                Action = action,
+                EntityId = BotUserId,
+            }
+        );
+
+        Channel stored = await _db.Channels.AsNoTracking().SingleAsync(c => c.Id == Broadcaster);
+        stored.BotIsModerator.Should().Be(expected);
     }
 
     private async Task SeedOwnBotAsync()

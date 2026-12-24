@@ -1743,10 +1743,10 @@ public class AuthController : BaseController
     /// <summary>
     /// Begin a bot device login for ONE channel's own bot. The shared start above is admin-only once setup is
     /// complete, so a streamer could never begin connecting their own bot; this one is gated like the channel
-    /// poll (Gate-2 <c>integration:write</c> on this channel) and refuses a plan without its own bot.
+    /// poll (Gate-2 <c>channelbot:connect</c> on this channel) and refuses a plan without its own bot.
     /// </summary>
     [HttpPost("twitch/channels/{channelId:guid}/bot/device")]
-    [RequireAction("integration:write")]
+    [RequireAction("channelbot:connect")]
     [EnableRateLimiting("auth")]
     [ProducesResponseType<StatusResponseDto<DeviceCodeStartDto>>(StatusCodes.Status200OK)]
     public async Task<IActionResult> StartChannelBotDeviceLogin(
@@ -1765,10 +1765,8 @@ public class AuthController : BaseController
     /// </para>
     /// </summary>
     [HttpPost("twitch/channels/{channelId:guid}/bot/device/poll")]
-    // Gate-2, not a bare [Authorize]: connecting a bot to a channel is an integration WRITE on that channel,
-    // and bare [Authorize] would let any authenticated user attach a bot to any channel. Matches the key
-    // IntegrationsController already uses for its own writes.
-    [RequireAction("integration:write")]
+    // Who speaks in a channel is the broadcaster's decision, so this has the same key as the browser sign-in.
+    [RequireAction("channelbot:connect")]
     [EnableRateLimiting("device-poll")]
     [ProducesResponseType<StatusResponseDto<DeviceBotPollDto>>(StatusCodes.Status200OK)]
     public async Task<IActionResult> PollChannelBotDeviceLogin(

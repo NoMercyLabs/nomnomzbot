@@ -43,6 +43,38 @@ public sealed class ChannelTokenRevocationServiceTests
     private static readonly Guid OtherTenant = Guid.Parse("0192a000-0000-7000-8000-0000000000fb");
 
     [Fact]
+    public async Task RevokeAll_forgets_who_speaks_so_a_streamer_who_returns_is_asked_again()
+    {
+        AuthDbContext db = AuthTestBuilder.NewContext();
+        IIntegrationTokenVault vault = NewVault(db);
+        db.Channels.Add(
+            new()
+            {
+                Id = Tenant,
+                OwnerUserId = Guid.NewGuid(),
+                Name = "streamer",
+                NameNormalized = "streamer",
+                TwitchChannelId = "181",
+                ExternalChannelId = "181",
+                BotChoice = AuthEnums.BotChoice.Own,
+            }
+        );
+        await db.SaveChangesAsync();
+        ChannelTokenRevocationService service = NewService(
+            db,
+            vault,
+            new RecordingProviderRevocation(db, vault),
+            Substitute.For<IDiscordGuildService>()
+        );
+
+        await service.RevokeAllAsync(Tenant);
+
+        (await db.Channels.AsNoTracking().SingleAsync(c => c.Id == Tenant))
+            .BotChoice.Should()
+            .BeNull();
+    }
+
+    [Fact]
     public async Task RevokeAll_takes_back_every_token_of_the_channel_and_reports_the_provider_that_refused()
     {
         AuthDbContext db = AuthTestBuilder.NewContext();

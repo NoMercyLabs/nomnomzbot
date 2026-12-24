@@ -203,6 +203,10 @@ public interface IAuthService
         CancellationToken cancellationToken = default
     );
 
+    /// <summary>
+    /// The shared bot speaks in this channel: ends every bot of its own and records the choice, also for a
+    /// channel that never had one.
+    /// </summary>
     Task<Result> DisconnectChannelBotAsync(
         Guid broadcasterId,
         CancellationToken cancellationToken = default

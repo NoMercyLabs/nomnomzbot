@@ -869,7 +869,9 @@ public sealed class AuthService : IAuthService
                 entitled.ErrorMessage,
                 entitled.ErrorCode
             );
-            return Result.Success(new DeviceBotPollDto(DeviceLoginStatus.Error));
+            return Result.Success(
+                new DeviceBotPollDto(DeviceLoginStatus.Error, ErrorCode: entitled.ErrorCode)
+            );
         }
 
         return await PollBotDeviceCoreAsync(
@@ -951,7 +953,9 @@ public sealed class AuthService : IAuthService
                 bot.ErrorMessage,
                 bot.ErrorCode
             );
-            return Result.Success(new DeviceBotPollDto(DeviceLoginStatus.Error));
+            return Result.Success(
+                new DeviceBotPollDto(DeviceLoginStatus.Error, ErrorCode: bot.ErrorCode)
+            );
         }
 
         return Result.Success(new DeviceBotPollDto(DeviceLoginStatus.Authorized, bot.Value));
@@ -1337,10 +1341,11 @@ public sealed class AuthService : IAuthService
             cancellationToken
         );
 
-        SystemAppCredentials? app = await _credentials.GetAsync(TwitchProvider, cancellationToken);
-        if (app is null)
+        // Only the id is read: the device sign-in works without a secret.
+        string? clientId = await _credentials.GetClientIdAsync(TwitchProvider, cancellationToken);
+        if (string.IsNullOrWhiteSpace(clientId))
             return Result.Failure<BotStatusDto>(
-                "Twitch app credentials are not configured.",
+                "Twitch client id is not configured.",
                 "TWITCH_NOT_CONFIGURED"
             );
 
@@ -1351,7 +1356,7 @@ public sealed class AuthService : IAuthService
                 botUser.Id,
                 botUser.Login,
                 tokens.Scopes,
-                app.ClientId,
+                clientId,
                 IsByok: false,
                 ConnectedByUserId: null,
                 SettingsJson: null
@@ -1386,6 +1391,8 @@ public sealed class AuthService : IAuthService
             authorization.DeletedAt = null;
         }
 
+        await EndReplacedBotsAsync(broadcasterId, bot, cancellationToken);
+        await StoreBotChoiceAsync(broadcasterId, AuthEnums.BotChoice.Own, cancellationToken);
         await _db.SaveChangesAsync(cancellationToken);
 
         await _vault.StoreTokensAsync(
@@ -1414,6 +1421,79 @@ public sealed class AuthService : IAuthService
         return Result.Success(
             new BotStatusDto(true, botUser.Login, botUser.DisplayName, botUser.ProfileImageUrl)
         );
+    }
+
+    /// <summary>
+    /// One channel has one bot of its own. The stored sign-in is one row per channel and now holds the new
+    /// bot, so an earlier bot must not point at it: another channel would speak as the wrong account.
+    /// </summary>
+    private async Task EndReplacedBotsAsync(
+        Guid broadcasterId,
+        BotAccount connected,
+        CancellationToken cancellationToken
+    )
+    {
+        List<ChannelBotAuthorization> replaced = await _db
+            .ChannelBotAuthorizations.IgnoreQueryFilters()
+            .Where(a =>
+                a.BroadcasterId == broadcasterId
+                && a.BotAccountId != connected.Id
+                && a.DeletedAt == null
+            )
+            .ToListAsync(cancellationToken);
+        foreach (ChannelBotAuthorization authorization in replaced)
+            End(authorization);
+
+        List<BotAccount> earlier = await _db
+            .BotAccounts.IgnoreQueryFilters()
+            .Where(b => b.Id != connected.Id && b.ConnectionId == connected.ConnectionId)
+            .ToListAsync(cancellationToken);
+        foreach (BotAccount bot in earlier)
+            bot.ConnectionId = await FindSignInElsewhereAsync(
+                broadcasterId,
+                bot.BotUserId,
+                cancellationToken
+            );
+    }
+
+    /// <summary>A sign-in of this bot that another channel holds; null when there is none.</summary>
+    private Task<Guid?> FindSignInElsewhereAsync(
+        Guid broadcasterId,
+        string botUserId,
+        CancellationToken cancellationToken
+    ) =>
+        _db
+            .IntegrationConnections.IgnoreQueryFilters()
+            .Where(connection =>
+                connection.Provider == PlatformBotProvider
+                && connection.ProviderAccountId == botUserId
+                && connection.BroadcasterId != null
+                && connection.BroadcasterId != broadcasterId
+                && connection.Status != AuthEnums.IntegrationStatus.Revoked
+                && connection.DeletedAt == null
+            )
+            .OrderBy(connection => connection.CreatedAt)
+            .Select(connection => (Guid?)connection.Id)
+            .FirstOrDefaultAsync(cancellationToken);
+
+    private void End(ChannelBotAuthorization authorization)
+    {
+        authorization.IsActive = false;
+        authorization.DeletedAt = _timeProvider.GetUtcNow().UtcDateTime;
+    }
+
+    /// <summary>Records who speaks in this channel; the caller saves.</summary>
+    private async Task StoreBotChoiceAsync(
+        Guid broadcasterId,
+        string choice,
+        CancellationToken cancellationToken
+    )
+    {
+        Channel? channel = await _db
+            .Channels.IgnoreQueryFilters()
+            .FirstOrDefaultAsync(c => c.Id == broadcasterId, cancellationToken);
+        if (channel is not null)
+            channel.BotChoice = choice;
     }
 
     public async Task<Result<BotStatusDto>> GetChannelBotStatusAsync(
@@ -1502,46 +1582,53 @@ public sealed class AuthService : IAuthService
         CancellationToken cancellationToken = default
     )
     {
-        ChannelBotAuthorization? authorization = await _db
+        List<ChannelBotAuthorization> authorizations = await _db
             .ChannelBotAuthorizations.IgnoreQueryFilters()
-            .FirstOrDefaultAsync(
-                a => a.BroadcasterId == broadcasterId && a.DeletedAt == null,
-                cancellationToken
-            );
-        if (authorization is null)
+            .Where(a => a.BroadcasterId == broadcasterId && a.DeletedAt == null)
+            .ToListAsync(cancellationToken);
+        foreach (ChannelBotAuthorization authorization in authorizations)
+            End(authorization);
+
+        await StoreBotChoiceAsync(broadcasterId, AuthEnums.BotChoice.Shared, cancellationToken);
+        if (authorizations.Count == 0)
+        {
+            await _db.SaveChangesAsync(cancellationToken);
             return Result.Success();
+        }
 
-        authorization.IsActive = false;
-        authorization.DeletedAt = _timeProvider.GetUtcNow().UtcDateTime;
-
-        BotAccount? bot = await _db
+        List<Guid> botIds = [.. authorizations.Select(a => a.BotAccountId)];
+        List<BotAccount> bots = await _db
             .BotAccounts.IgnoreQueryFilters()
-            .FirstOrDefaultAsync(b => b.Id == authorization.BotAccountId, cancellationToken);
+            .Where(b => botIds.Contains(b.Id))
+            .ToListAsync(cancellationToken);
         // The shared system bot and any bot another channel still uses keep their token: a channel action
         // must never revoke a connection other channels depend on.
-        if (bot?.ConnectionId is not null && bot.IdentityType == AuthEnums.BotIdentityType.Custom)
-        {
-            bool usedElsewhere = await _db
-                .ChannelBotAuthorizations.IgnoreQueryFilters()
-                .AnyAsync(
-                    a =>
-                        a.BotAccountId == bot.Id
-                        && a.Id != authorization.Id
-                        && a.IsActive
-                        && a.DeletedAt == null,
-                    cancellationToken
-                );
-            if (!usedElsewhere)
-                await _vault.RevokeConnectionAsync(
-                    bot.ConnectionId.Value,
-                    "channel_bot_disconnect",
-                    cancellationToken
-                );
-        }
+        List<Guid> usedElsewhere = await _db
+            .ChannelBotAuthorizations.IgnoreQueryFilters()
+            .Where(a =>
+                botIds.Contains(a.BotAccountId)
+                && a.BroadcasterId != broadcasterId
+                && a.IsActive
+                && a.DeletedAt == null
+            )
+            .Select(a => a.BotAccountId)
+            .ToListAsync(cancellationToken);
+        IEnumerable<Guid> kept = bots.Where(b =>
+                b.IdentityType == AuthEnums.BotIdentityType.Shared || usedElsewhere.Contains(b.Id)
+            )
+            .Select(b => b.ConnectionId)
+            .OfType<Guid>();
+        IEnumerable<Guid> ended = bots.Select(b => b.ConnectionId).OfType<Guid>().Except(kept);
+        foreach (Guid connectionId in ended)
+            await _vault.RevokeConnectionAsync(
+                connectionId,
+                "channel_bot_disconnect",
+                cancellationToken
+            );
 
         await _db.SaveChangesAsync(cancellationToken);
 
-        if (bot is not null)
+        foreach (BotAccount bot in bots)
             await _eventBus.PublishAsync(
                 new BotAccountDisconnectedEvent
                 {

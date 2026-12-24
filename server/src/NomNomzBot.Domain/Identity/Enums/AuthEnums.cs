@@ -139,4 +139,11 @@ public static class AuthEnums
         public const string Shared = "shared";
         public const string Custom = "custom";
     }
+
+    /// <summary><c>Channel.BotChoice</c>: who the streamer chose to speak in chat.</summary>
+    public static class BotChoice
+    {
+        public const string Own = "own";
+        public const string Shared = "shared";
+    }
 }

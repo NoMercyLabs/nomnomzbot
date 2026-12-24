@@ -45,20 +45,31 @@ public sealed class ChannelBotSignInGateTests : IAsyncLifetime
     [InlineData("device/poll")]
     public async Task An_editor_may_not_sign_a_bot_in_for_the_channel(string step)
     {
-        (await SendAsync(Editor, step)).Should().Be(HttpStatusCode.Forbidden);
-        (await SendAsync(Owner, step)).Should().NotBe(HttpStatusCode.Forbidden);
+        string path = $"/api/v1/auth/twitch/channels/{OwnChannel}/bot/{step}";
+
+        (await SendAsync(Editor, HttpMethod.Post, path)).Should().Be(HttpStatusCode.Forbidden);
+        (await SendAsync(Owner, HttpMethod.Post, path)).Should().NotBe(HttpStatusCode.Forbidden);
     }
 
-    private async Task<HttpStatusCode> SendAsync(Guid user, string step)
+    [Fact]
+    public async Task The_owner_reads_who_speaks_and_an_editor_may_not_speak_as_the_bot()
+    {
+        string path = $"/api/v1/channels/{OwnChannel}/bot";
+
+        (await SendAsync(Owner, HttpMethod.Get, $"{path}/setup")).Should().Be(HttpStatusCode.OK);
+        (await SendAsync(Editor, HttpMethod.Post, $"{path}/hello"))
+            .Should()
+            .Be(HttpStatusCode.Forbidden);
+    }
+
+    private async Task<HttpStatusCode> SendAsync(Guid user, HttpMethod method, string path)
     {
         string token = (await _host.LoginAsync(user, OwnChannel)).AccessToken;
-        using HttpRequestMessage request = new(
-            HttpMethod.Post,
-            $"/api/v1/auth/twitch/channels/{OwnChannel}/bot/{step}"
-        );
+        using HttpRequestMessage request = new(method, path);
         request.Headers.Authorization = new AuthenticationHeaderValue("Bearer", token);
         request.Headers.Add("Origin", "http://localhost");
-        request.Content = JsonContent.Create(new { deviceCode = "DEV-1" });
+        if (method == HttpMethod.Post)
+            request.Content = JsonContent.Create(new { deviceCode = "DEV-1" });
         using HttpResponseMessage response = await _host.Client.SendAsync(request);
         return response.StatusCode;
     }
@@ -95,6 +106,7 @@ public sealed class ChannelBotSignInGateTests : IAsyncLifetime
         );
         db.ActionDefinitions.AddRange(
             Action("integration:write", 30),
+            Action("channelbot:read", 10),
             Action("channelbot:connect", 40)
         );
         return Task.CompletedTask;

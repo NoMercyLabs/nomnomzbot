@@ -25,6 +25,7 @@ using NomNomzBot.Domain.Identity.Enums;
 using NomNomzBot.Domain.Integrations.Entities;
 using NomNomzBot.Domain.Platform.Interfaces;
 using NomNomzBot.Domain.Twitch.Events;
+using NomNomzBot.Infrastructure.Identity;
 
 namespace NomNomzBot.Infrastructure.Platform.Transport.Helix;
 
@@ -140,16 +141,8 @@ public sealed class TwitchTokenResolver(
         CancellationToken ct = default
     )
     {
-        IntegrationConnection? connection = await db
-            .ChannelBotAuthorizations.IgnoreQueryFilters()
-            .Where(a => a.BroadcasterId == broadcasterId && a.IsActive && a.DeletedAt == null)
-            .Join(db.BotAccounts.IgnoreQueryFilters(), a => a.BotAccountId, b => b.Id, (_, b) => b)
-            .Where(b =>
-                b.IsActive
-                && b.DeletedAt == null
-                && b.Platform == AuthEnums.Platform.Twitch
-                && b.IdentityType == AuthEnums.BotIdentityType.Custom
-            )
+        IntegrationConnection? connection = await ChannelOwnBots
+            .Of(db, broadcasterId)
             .Join(
                 db.IntegrationConnections.IgnoreQueryFilters(),
                 b => b.ConnectionId,
@@ -338,6 +331,9 @@ public sealed class TwitchTokenResolver(
 
         return await CheckAndReportAsync(connection, channelId, scope, ct);
     }
+
+    public Task<bool> HasOwnBotAsync(Guid channelId, CancellationToken ct = default) =>
+        ChannelOwnBots.Of(db, channelId).AnyAsync(ct);
 
     // The single chokepoint every sub-client's per-method scope pre-check calls — so emitting here makes the
     // proactive precheck path feed the same reactive missing-scope surface as a runtime 403, for ALL clients,

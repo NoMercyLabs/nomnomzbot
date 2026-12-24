@@ -20,6 +20,7 @@ using NomNomzBot.Application.Contracts.Security;
 using NomNomzBot.Application.Contracts.Twitch;
 using NomNomzBot.Domain.Chat.Interfaces;
 using NomNomzBot.Domain.Identity.Enums;
+using NomNomzBot.Infrastructure.Identity;
 using NomNomzBot.Infrastructure.Platform;
 
 namespace NomNomzBot.Infrastructure.Chat;
@@ -433,10 +434,14 @@ public sealed class HelixChatProvider : IChatPlatform
         if (_senderByBroadcaster.TryGetValue(broadcasterId, out BotSenderIdentity? cached))
             return cached;
 
-        BotSenderIdentity? sender =
-            await CustomBotSenderAsync(broadcasterId, ct)
-            ?? await SharedBotSenderAsync(broadcasterId, ct)
-            ?? await OwnerSenderAsync(broadcasterId, ct);
+        // A channel with its own bot hears that bot or nobody: a dead sign-in must not bring another voice in.
+        bool hasOwnBot = await ChannelOwnBots.Of(_db, broadcasterId).AnyAsync(ct);
+        BotSenderIdentity? sender = hasOwnBot switch
+        {
+            true => await CustomBotSenderAsync(broadcasterId, ct),
+            false => await SharedBotSenderAsync(broadcasterId, ct)
+                ?? await OwnerSenderAsync(broadcasterId, ct),
+        };
 
         if (sender is not null)
             _senderByBroadcaster[broadcasterId] = sender;
@@ -454,16 +459,8 @@ public sealed class HelixChatProvider : IChatPlatform
         CancellationToken ct
     )
     {
-        var row = await _db
-            .ChannelBotAuthorizations.IgnoreQueryFilters()
-            .Where(a => a.BroadcasterId == broadcasterId && a.IsActive && a.DeletedAt == null)
-            .Join(_db.BotAccounts.IgnoreQueryFilters(), a => a.BotAccountId, b => b.Id, (_, b) => b)
-            .Where(b =>
-                b.IsActive
-                && b.DeletedAt == null
-                && b.Platform == AuthEnums.Platform.Twitch
-                && b.IdentityType == AuthEnums.BotIdentityType.Custom
-            )
+        var row = await ChannelOwnBots
+            .Of(_db, broadcasterId)
             .Join(
                 _db.IntegrationConnections.IgnoreQueryFilters(),
                 b => b.ConnectionId,

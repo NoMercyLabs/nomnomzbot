@@ -9,7 +9,6 @@
 //  SPDX-License-Identifier: PolyForm-Noncommercial-1.0.0
 // -----------------------------------------------------------------------------
 
-using System.Text.Json;
 using FluentAssertions;
 using Microsoft.Extensions.Configuration;
 using Microsoft.Extensions.Logging.Abstractions;
@@ -246,13 +245,9 @@ public sealed class AuthServiceBotDeviceTests
         // A terminal status the poll loop stops on, never a failure it would tolerate until the code expires.
         result.IsSuccess.Should().BeTrue();
         result.Value.Status.Should().Be(DeviceLoginStatus.Error);
-        ErrorCodeOf(result.Value).Should().Be("NOT_ENTITLED");
+        result.Value.ErrorCode.Should().Be("NOT_ENTITLED");
         deviceCode.ReceivedCalls().Should().BeEmpty();
     }
-
-    /// <summary>The refusal as the dashboard reads it, so the page can name the cause.</summary>
-    private static string? ErrorCodeOf(DeviceBotPollDto poll) =>
-        JsonSerializer.SerializeToNode(poll)!["ErrorCode"]?.GetValue<string>();
 
     // ─── scaffolding ───────────────────────────────────────────────────────────
 

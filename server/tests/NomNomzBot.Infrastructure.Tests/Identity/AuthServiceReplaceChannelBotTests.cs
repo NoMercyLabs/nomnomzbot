@@ -152,6 +152,56 @@ public sealed class AuthServiceReplaceChannelBotTests
             .BeEquivalentTo([first.Id, second.Id]);
     }
 
+    [Fact]
+    public async Task The_choice_is_stored_with_the_bot_and_again_with_the_shared_one()
+    {
+        await SeedChannelAsync();
+        AuthService service = Service();
+
+        await ConnectAsync(service, "501", "first_bot");
+        string? afterConnect = await ChoiceAsync();
+        await service.DisconnectChannelBotAsync(Channel);
+        string? afterDisconnect = await ChoiceAsync();
+
+        afterConnect.Should().Be("own");
+        afterDisconnect.Should().Be("shared");
+    }
+
+    [Fact]
+    public async Task A_channel_without_an_own_bot_can_choose_the_shared_one()
+    {
+        await SeedChannelAsync();
+
+        Result result = await Service().DisconnectChannelBotAsync(Channel);
+
+        result.IsSuccess.Should().BeTrue(result.ErrorMessage);
+        (await ChoiceAsync()).Should().Be("shared");
+        _bus.Published.OfType<BotAccountDisconnectedEvent>().Should().BeEmpty();
+    }
+
+    private async Task SeedChannelAsync()
+    {
+        _db.Channels.Add(
+            new()
+            {
+                Id = Channel,
+                OwnerUserId = Guid.NewGuid(),
+                Name = "streamer",
+                NameNormalized = "streamer",
+                TwitchChannelId = "181",
+                ExternalChannelId = "181",
+            }
+        );
+        await _db.SaveChangesAsync();
+    }
+
+    private Task<string?> ChoiceAsync() =>
+        _db
+            .Channels.AsNoTracking()
+            .Where(c => c.Id == Channel)
+            .Select(c => c.BotChoice)
+            .SingleAsync();
+
     private static async Task ConnectAsync(AuthService service, string userId, string login)
     {
         Result<BotStatusDto> connected = await service.EstablishChannelBotAsync(
