@@ -54,6 +54,7 @@ public sealed class DirectObsTransport : IObsTransport, IAsyncDisposable, IDispo
 
     private readonly ConcurrentDictionary<Guid, ObsSession> _sessions = new();
     private readonly ConcurrentDictionary<Guid, SemaphoreSlim> _connectGates = new();
+    private volatile bool _disposing;
 
     public DirectObsTransport(
         IObsSocketFactory socketFactory,
@@ -597,10 +598,23 @@ public sealed class DirectObsTransport : IObsTransport, IAsyncDisposable, IDispo
             broadcasterId,
             reason
         );
+        if (!_disposing)
+            AnnounceLost(broadcasterId);
+    }
+
+    private void AnnounceLost(Guid broadcasterId)
+    {
+        ObsConnectionLostEvent lost = new()
+        {
+            BroadcasterId = broadcasterId,
+            OccurredAt = _clock.GetUtcNow(),
+        };
+        _events.Enqueue(broadcasterId.ToString(), () => _eventBus.PublishAsync(lost));
     }
 
     public async ValueTask DisposeAsync()
     {
+        _disposing = true; // the bot stops, OBS did not close
         foreach (KeyValuePair<Guid, ObsSession> entry in _sessions.ToList())
             await DropSessionAsync(entry.Key, entry.Value, "shutdown");
     }

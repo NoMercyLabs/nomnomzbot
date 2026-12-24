@@ -201,6 +201,7 @@
           "NetworkNukeExecutedEvent": "Mass removal across channels",
           "ObsBridgeStateChangedEvent": "OBS link changed",
           "ObsConnectionEstablishedEvent": "OBS connected",
+          "ObsConnectionLostEvent": "OBS disconnected",
           "ObsDashboardStateChangedEvent": "OBS panel changed",
           "ObsEventReceivedEvent": "OBS event",
           "ObsInputMuteStateChangedEvent": "OBS audio muted or unmuted",

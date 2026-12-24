@@ -14,6 +14,7 @@ import { createPinia, setActivePinia } from 'pinia';
 import { createApp, type App } from 'vue';
 import { describe, expect, it } from 'vitest';
 
+import { ApiError } from '@/api/errors';
 import { useSaveErrorsStore } from '@/stores/saveErrors';
 
 import { useOptimisticSave } from '../useOptimisticSave';
@@ -124,6 +125,18 @@ describe('useOptimisticSave', () => {
     await result;
 
     expect(inbox.items[0]).toMatchObject({ where: '/app/chat', what: null });
+  });
+
+  it.each([
+    [403, 'You may not change this.'],
+    [500, undefined],
+  ])('gives the inbox the sentence of the server only for a refusal (%s)', async (status, reason) => {
+    const refusal = new ApiError('pipelines', status, { detail: 'You may not change this.' });
+    const { save, inbox } = setup(() => Promise.reject(refusal));
+
+    await save.mutateAsync('after').catch<unknown>((error: Error) => error);
+
+    expect(inbox.items[0]?.reason).toBe(reason);
   });
 
   it('keeps the value the server returned on success', async () => {
