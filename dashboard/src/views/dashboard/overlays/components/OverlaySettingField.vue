@@ -34,8 +34,11 @@ import {
   SelectValue,
 } from '@/components/ui/select';
 import { useLocalizedText } from '@/composables/useLocalizedText';
+import { ensureWords } from '@/i18n';
 import { humanize } from '@/lib/text';
 import StepPicker from '@/views/dashboard/pipelines/components/StepPicker.vue';
+
+import { overlayWords } from '../words';
 
 import { assetKindOf, type AssetKind } from './assetLink';
 import AssetPicker from './AssetPicker.vue';
@@ -52,6 +55,8 @@ import {
   withoutCodeEditorNote,
 } from './settingField';
 import StringListEditor from './StringListEditor.vue';
+
+void ensureWords(overlayWords);
 
 const props = defineProps<{
   field: WidgetSettingsField;

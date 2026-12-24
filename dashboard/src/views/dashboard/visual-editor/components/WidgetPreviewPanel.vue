@@ -24,7 +24,11 @@ import { liveStockSamples, useLiveMusic } from '@/components/code-editor/preview
 import WidgetPreviewPane from '@/components/code-editor/preview/WidgetPreviewPane.vue';
 import { Skeleton } from '@/components/ui/skeleton';
 import { useCurrentChannel } from '@/composables/useCurrentChannel';
+import { ensureWords } from '@/i18n';
 import type { JsonObject, JsonValue } from '@/lib/json';
+import { overlayWords } from '@/views/dashboard/overlays/words';
+
+void ensureWords(overlayWords);
 
 const props = defineProps<{ widget: Widget }>();
 

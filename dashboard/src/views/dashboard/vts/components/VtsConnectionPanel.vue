@@ -35,10 +35,15 @@ import { Switch } from '@/components/ui/switch';
 import { useCan } from '@/composables/useCan';
 import { useCurrentChannel } from '@/composables/useCurrentChannel';
 import { useObsLegacyAddressDeadline } from '@/composables/useObsLegacyAddress';
+import { ensureWords } from '@/i18n';
 import ObsLegacyAddressNotice from '@/views/dashboard/obs/components/ObsLegacyAddressNotice.vue';
+import { obsWords } from '@/views/dashboard/obs/obsWords';
 
 import { toastVtsError } from '../vtsToast';
 import { vtsHealth, type VtsHealth } from '../vtsHealth';
+
+// The notice about the old OBS address, and its button, use the words of the OBS page.
+void ensureWords(obsWords);
 
 const props = defineProps<{
   connection: VtsConnection | null | undefined;

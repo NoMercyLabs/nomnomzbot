@@ -21,13 +21,13 @@ import type { CompileFeedback, EditorFiles } from '@/composables/useEditorBridge
 import { ensureWords, i18n } from '@/i18n';
 import { adminHandlers } from '@/realtime/admin';
 import { dashboardRoutes } from '@/router/dashboard';
+import { overlayWords } from '@/views/dashboard/overlays/words';
 
 import AdminContentView from '../AdminContentView.vue';
 import { commandWords } from '../components/commandPayload';
 import { eventResponseWords } from '../components/eventResponsePayload';
 import { rewardWords } from '../components/rewardPayload';
 import { timerWords } from '../components/timerPayload';
-import { overlayWords } from '../components/widgetPayload';
 import en from '../i18n/en.json';
 import { adminOnly, dashboardAdminContentRoute } from '../route';
 

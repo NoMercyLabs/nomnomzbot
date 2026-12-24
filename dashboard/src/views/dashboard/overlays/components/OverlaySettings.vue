@@ -30,11 +30,16 @@ import type { KeyValueItem } from '@/components/layout/keyValueItem';
 import type { PanelState } from '@/composables/usePanelState';
 import { useCan } from '@/composables/useCan';
 import { useCurrentChannel } from '@/composables/useCurrentChannel';
+import { ensureWords } from '@/i18n';
 import { humanize } from '@/lib/text';
+
+import { overlayWords } from '../words';
 
 import SettingsForm from './SettingsForm.vue';
 import type { SettingsFormLabels } from './settingsFormLabels';
 import { useDraftSchema } from './useDraftSchema';
+
+void ensureWords(overlayWords);
 
 type Values = JsonObject;
 

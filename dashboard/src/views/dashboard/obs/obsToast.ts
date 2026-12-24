@@ -20,7 +20,7 @@ function keyOf(error: Error): string {
     return 'errors.failed';
 
   return error.status === 503
-    ? 'dashboard.obs.unavailable'
+    ? 'errors.obsUnavailable'
     : error.messageKey;
 }
 

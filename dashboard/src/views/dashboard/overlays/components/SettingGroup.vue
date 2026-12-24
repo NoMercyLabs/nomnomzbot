@@ -23,14 +23,19 @@ import { Collapsible, CollapsibleContent, CollapsibleTrigger } from '@/component
 import { Input } from '@/components/ui/input';
 import { InputGroup, InputGroupAddon, InputGroupInput } from '@/components/ui/input-group';
 import { Switch } from '@/components/ui/switch';
+import { ensureWords } from '@/i18n';
 import type { JsonObject, JsonValue } from '@/lib/json';
 import { numberOrNull } from '@/lib/number';
+
+import { overlayWords } from '../words';
 
 import { assetKindOf, type AssetKind } from './assetLink';
 import AssetPicker from './AssetPicker.vue';
 import SettingGroup from './SettingGroup.vue';
 import { plainKey } from './settingField';
 import StringListEditor from './StringListEditor.vue';
+
+void ensureWords(overlayWords);
 
 const props = withDefaults(
   defineProps<{

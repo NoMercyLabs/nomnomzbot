@@ -20,9 +20,6 @@ import { objectOf, textListOf } from '@/views/dashboard/overlays/components/sett
 export const WIDGET_ENTRY = 'index.vue';
 export const WIDGET_SETTINGS = 'settings.json';
 
-// The words of the list editor belong to the overlays page; this form loads them itself (ensureWords).
-export const overlayWords = (locale: string) => import(`../../overlays/i18n/${locale}.json`);
-
 const KEYS: readonly string[] = [
   'sourceCode',
   'defaultSettings',

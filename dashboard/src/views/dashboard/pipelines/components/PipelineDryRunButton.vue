@@ -29,7 +29,12 @@ import {
 import { Spinner } from '@/components/ui/spinner';
 import { useCan } from '@/composables/useCan';
 import { useCurrentChannel } from '@/composables/useCurrentChannel';
+import { ensureWords } from '@/i18n';
 import { errorText } from '@/lib/errors';
+
+import { pipelineWords } from './stepWords';
+
+void ensureWords(pipelineWords);
 
 const props = defineProps<{ pipelineId: string; name: string }>();
 

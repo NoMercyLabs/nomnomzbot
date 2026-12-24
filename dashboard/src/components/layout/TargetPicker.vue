@@ -49,7 +49,7 @@ import ActionParamsForm from '@/views/dashboard/pipelines/components/ActionParam
 import PipelineStepsInline from '@/views/dashboard/pipelines/components/PipelineStepsInline.vue';
 import { actionGroups } from '@/views/dashboard/pipelines/components/stepGroups';
 import { actionIcon } from '@/views/dashboard/pipelines/components/stepIcons';
-import { actionTitle } from '@/views/dashboard/pipelines/components/stepWords';
+import { actionTitle, pipelineWords } from '@/views/dashboard/pipelines/components/stepWords';
 
 const target = defineModel<PickedTarget | null>('target', { required: true });
 
@@ -94,12 +94,11 @@ const showPipelines = computed<boolean>(() => props.kinds.includes('pipeline'));
 const showActions = computed<boolean>(() => props.kinds.includes('action'));
 
 // The bot names an action's category with a schema label key; a page that never loaded those words would show
-// the raw key, so the picker brings them itself.
-// The translation lookup does not notify a computed, so the words arriving flips this flag instead.
+// the raw key, so the picker brings them itself, with the words a search finds an action by.
 const wordsReady = ref(!props.kinds.includes('action'));
 
 if (!wordsReady.value) {
-  void ensureWords(schemaWords).then(() => {
+  void Promise.all([ensureWords(schemaWords), ensureWords(pipelineWords)]).then(() => {
     wordsReady.value = true;
   });
 }

@@ -14,6 +14,11 @@
 // The action slot holds the one fix, a new address; a page that cannot make one leaves it empty.
 import DateTime from '@/components/layout/DateTime.vue';
 import InlineNotice from '@/components/layout/InlineNotice.vue';
+import { ensureWords } from '@/i18n';
+
+import { obsWords } from '../obsWords';
+
+void ensureWords(obsWords);
 
 defineProps<{ allowedUntil: string }>();
 </script>

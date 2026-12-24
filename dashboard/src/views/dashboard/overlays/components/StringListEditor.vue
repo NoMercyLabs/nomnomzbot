@@ -17,7 +17,12 @@ import Trash from '~icons/nnz/trash';
 
 import { Button } from '@/components/ui/button';
 import { Input } from '@/components/ui/input';
+import { ensureWords } from '@/i18n';
 import { moveItem } from '@/lib/array';
+
+import { overlayWords } from '../words';
+
+void ensureWords(overlayWords);
 
 const props = defineProps<{ items: string[] }>();
 const emit = defineEmits<{ update: [items: string[]] }>();
