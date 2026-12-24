@@ -66,6 +66,14 @@ public sealed class EarningHistoryPayer(
 
     private sealed record Earned(EarningClaim Claim, string EventType, string Source, DateTime At);
 
+    private readonly record struct EventsPaid(int Unreadable, int Refused);
+
+    /// <summary>
+    /// The balances without any point of this job, and per wallet the points its balance misses compared with
+    /// its ledger.
+    /// </summary>
+    private sealed record BalancesBefore(long Total, Dictionary<Guid, long> Missing);
+
     /// <summary>Runs the channel and logs one line. A failure means: not done, try again later.</summary>
     public async Task<Result> RunAsync(Guid broadcasterId, CancellationToken ct)
     {
@@ -80,24 +88,35 @@ public sealed class EarningHistoryPayer(
         if (rebuilt.IsFailure)
             return Result.Failure(rebuilt.ErrorMessage, rebuilt.ErrorCode);
 
-        long before = await TotalBalanceAsync(broadcasterId, ct);
-        int unreadable = 0;
+        BalancesBefore before = await ReadBalancesAsync(broadcasterId, ct);
+        EventsPaid events = default;
+        int windowsRefused = 0;
         bool currencyOn = await db
             .CurrencyConfigs.IgnoreQueryFilters()
             .AnyAsync(config => config.BroadcasterId == broadcasterId && config.IsEnabled, ct);
         if (currencyOn)
         {
-            unreadable = await PayEventsAsync(broadcasterId, ct);
-            await PayWatchTimeAsync(broadcasterId, ct);
+            events = await PayEventsAsync(broadcasterId, ct);
+            windowsRefused = await PayWatchTimeAsync(broadcasterId, ct);
             await SetWalletsFromLedgerAsync(broadcasterId, ct);
         }
 
-        await LogSummaryAsync(broadcasterId, sessions, before, unreadable, ct);
+        await LogSummaryAsync(
+            broadcasterId,
+            sessions,
+            before,
+            events with
+            {
+                Refused = events.Refused + windowsRefused,
+            },
+            ct
+        );
         return Result.Success();
     }
 
-    private async Task<int> PayEventsAsync(Guid broadcasterId, CancellationToken ct)
+    private async Task<EventsPaid> PayEventsAsync(Guid broadcasterId, CancellationToken ct)
     {
+        int refused = 0;
         List<EarningSource> on = await db
             .EarningRules.IgnoreQueryFilters()
             .Where(rule =>
@@ -117,10 +136,10 @@ public sealed class EarningHistoryPayer(
         foreach (Earned[] batch in open.Chunk(ClaimsPerBatch))
         {
             foreach (Earned earned in batch)
-                await PayAsync(earned, ct);
+                refused += await TryPayAsync(earned, ct) ? 0 : 1;
             ForgetTracked();
         }
-        return unreadable;
+        return new(unreadable, refused);
     }
 
     /// <summary>Every claim in the journal of the channel, and how many rows could not be read.</summary>
@@ -220,12 +239,13 @@ public sealed class EarningHistoryPayer(
         return [.. ids.OfType<Guid>()];
     }
 
-    private async Task PayAsync(Earned earned, CancellationToken ct)
+    /// <summary>False when the wallet refused the payment, or when there is no user to pay.</summary>
+    private async Task<bool> TryPayAsync(Earned earned, CancellationToken ct)
     {
         EarningClaim claim = earned.Claim;
         if (await ResolveViewerAsync(claim, ct) is not { } viewerUserId)
-            return;
-        await earning.ApplyEarningAsync(
+            return false;
+        Result<long> paid = await earning.ApplyEarningAsync(
             claim.BroadcasterId,
             new(
                 viewerUserId,
@@ -239,6 +259,7 @@ public sealed class EarningHistoryPayer(
             ),
             ct
         );
+        return paid.IsSuccess;
     }
 
     /// <summary>The user of a claim. A known user keeps the name they have now; the event holds an old one.</summary>
@@ -271,7 +292,8 @@ public sealed class EarningHistoryPayer(
         return created.IsSuccess && Guid.TryParse(created.Value.Id, out Guid id) ? id : null;
     }
 
-    private async Task PayWatchTimeAsync(Guid broadcasterId, CancellationToken ct)
+    /// <summary>Pays the watch windows of every stream and returns how many the wallets refused.</summary>
+    private async Task<int> PayWatchTimeAsync(Guid broadcasterId, CancellationToken ct)
     {
         EarningRule? rule = await db
             .EarningRules.IgnoreQueryFilters()
@@ -285,8 +307,9 @@ public sealed class EarningHistoryPayer(
                 ct
             );
         if (rule is null)
-            return;
+            return 0;
 
+        int refused = 0;
         DateTime now = clock.GetUtcNow().UtcDateTime;
         List<StreamSpan> streams = await StreamSpan.LoadAsync(db, broadcasterId, ct);
         foreach (StreamSpan stream in streams.Where(stream => stream.Start <= now))
@@ -304,10 +327,16 @@ public sealed class EarningHistoryPayer(
             foreach (WatchTimeViewer[] viewers in batch.Viewers.Chunk(ViewersPerBatch))
             {
                 WatchTimeBatchRequest part = batch with { Viewers = viewers };
-                await earning.ApplyWatchTimeBatchAsync(broadcasterId, part, ct);
+                Result<IReadOnlyList<EarnResultDto>> paid = await earning.ApplyWatchTimeBatchAsync(
+                    broadcasterId,
+                    part,
+                    ct
+                );
+                refused += paid.IsSuccess ? paid.Value.Sum(viewer => viewer.Refused) : 0;
                 ForgetTracked();
             }
         }
+        return refused;
     }
 
     // A wallet update of the live path that ran at the same moment may have missed a silent entry.
@@ -330,21 +359,64 @@ public sealed class EarningHistoryPayer(
             .Where(account => account.BroadcasterId == broadcasterId)
             .SumAsync(account => account.Balance, ct);
 
-    /// <summary>Counts from the ledger, so a run that was stopped and started again still reports it all.</summary>
+    private IQueryable<CurrencyLedgerEntry> EntriesWith(Guid broadcasterId, string reason) =>
+        db
+            .CurrencyLedgerEntries.IgnoreQueryFilters()
+            .Where(entry => entry.BroadcasterId == broadcasterId && entry.Reason == reason);
+
+    /// <summary>Takes off what an earlier part of this run paid, so a resumed run reports the whole change.</summary>
+    private async Task<BalancesBefore> ReadBalancesAsync(Guid broadcasterId, CancellationToken ct)
+    {
+        long paid = await EntriesWith(broadcasterId, CurrencyEarningService.HistoryReason)
+            .SumAsync(entry => entry.Amount, ct);
+        long opened = await EntriesWith(broadcasterId, CurrencyAccountService.HistoryOpeningReason)
+            .SumAsync(entry => entry.Amount, ct);
+        var wallets = await db
+            .CurrencyAccounts.IgnoreQueryFilters()
+            .Where(account => account.BroadcasterId == broadcasterId)
+            .Select(account => new
+            {
+                account.Id,
+                Missing = db.CurrencyLedgerEntries.IgnoreQueryFilters()
+                    .Where(entry => entry.AccountId == account.Id)
+                    .Sum(entry => entry.Amount) - account.Balance,
+            })
+            .Where(wallet => wallet.Missing != 0)
+            .ToListAsync(ct);
+        long total = await TotalBalanceAsync(broadcasterId, ct);
+        return new(
+            total - paid - opened,
+            wallets.ToDictionary(wallet => wallet.Id, wallet => wallet.Missing)
+        );
+    }
+
+    /// <summary>
+    /// Counts from the ledger, so a run that was stopped and started again still reports it all. Before + paid
+    /// + starting points + corrections + other activity = after.
+    /// </summary>
     private async Task LogSummaryAsync(
         Guid broadcasterId,
         WatchSessionRebuildPlan sessions,
-        long before,
-        int unreadable,
+        BalancesBefore before,
+        EventsPaid events,
         CancellationToken ct
     )
     {
-        IQueryable<CurrencyLedgerEntry> paid = db
-            .CurrencyLedgerEntries.IgnoreQueryFilters()
-            .Where(entry =>
-                entry.BroadcasterId == broadcasterId
-                && entry.Reason == CurrencyEarningService.HistoryReason
-            );
+        IQueryable<CurrencyLedgerEntry> paid = EntriesWith(
+            broadcasterId,
+            CurrencyEarningService.HistoryReason
+        );
+        List<long> opened = await EntriesWith(
+                broadcasterId,
+                CurrencyAccountService.HistoryOpeningReason
+            )
+            .Select(entry => entry.Amount)
+            .ToListAsync(ct);
+        List<Guid> paidWallets = await paid.Select(entry => entry.AccountId)
+            .Distinct()
+            .ToListAsync(ct);
+        long corrected = paidWallets.Sum(wallet => before.Missing.GetValueOrDefault(wallet));
+        long after = await TotalBalanceAsync(broadcasterId, ct);
         var perSource = await paid.GroupBy(entry => entry.EntryType)
             .Select(group => new
             {
@@ -360,22 +432,31 @@ public sealed class EarningHistoryPayer(
                 .OrderBy(source => source.Type)
                 .Select(source => $"{source.Type} {source.Entries} entries {source.Points} points")
         );
+        long explained =
+            before.Total + perSource.Sum(source => source.Points) + opened.Sum() + corrected;
 
         logger.LogInformation(
             "Earning history of channel {ChannelId}: paid [{Sources}] to {Viewers} viewers; all balances {Before} -> {After}; "
+                + "{Refused} payments refused; {NewWallets} new wallets with {StartingPoints} starting points; "
+                + "{Corrected} points corrected to the ledger; {Other} points from other activity; "
                 + "watch sessions: {Rebuilt} rebuilt, {Kept} kept, {Clipped} clipped, {Matched} matched by time, "
                 + "{WithoutStream} without a stream; {Unreadable} events not readable.",
             broadcasterId,
             sources,
             viewers,
-            before,
-            await TotalBalanceAsync(broadcasterId, ct),
+            before.Total,
+            after,
+            events.Refused,
+            opened.Count,
+            opened.Sum(),
+            corrected,
+            after - explained,
             sessions.Count(WatchSessionFate.Rebuilt),
             sessions.Count(WatchSessionFate.Kept),
             sessions.Count(WatchSessionFate.Clipped),
             sessions.Count(WatchSessionFate.Matched),
             sessions.Count(WatchSessionFate.WithoutStream),
-            unreadable
+            events.Unreadable
         );
     }
 

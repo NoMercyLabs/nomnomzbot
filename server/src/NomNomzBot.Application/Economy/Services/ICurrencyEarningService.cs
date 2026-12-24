@@ -21,7 +21,10 @@ namespace NomNomzBot.Application.Economy.Services;
 /// </summary>
 public interface ICurrencyEarningService
 {
-    /// <summary>Applies the earning rule for one engagement event. Idempotent per <c>(source, EventId)</c>.</summary>
+    /// <summary>
+    /// Applies the earning rule for one engagement event. Idempotent per <c>(source, EventId)</c>. A payment the
+    /// ledger refuses (currency off, wallet frozen or full) is a failure with the code of the ledger.
+    /// </summary>
     Task<Result<long>> ApplyEarningAsync(
         Guid broadcasterId,
         EarnRequest request,
