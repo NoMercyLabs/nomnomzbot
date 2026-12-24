@@ -160,7 +160,11 @@ public sealed class MusicPipelineActionsTests
             );
         IChatProvider chat = Substitute.For<IChatProvider>();
         chat.SendMessageAsync(default, default!).ReturnsForAnyArgs(true);
-        SongQueueAction action = new(music, chat, NullLogger<SongQueueAction>.Instance);
+        SongQueueAction action = new(
+            music,
+            TestMusicChat.Over(chat),
+            NullLogger<SongQueueAction>.Instance
+        );
 
         PipelineExecutionContext ctx = Ctx();
         ActionResult result = await action.ExecuteAsync(ctx, Def("song_queue"));
@@ -185,7 +189,11 @@ public sealed class MusicPipelineActionsTests
             .PauseAsync(ChannelId.ToString(), Arg.Any<CancellationToken>())
             .Returns(Result.Success());
         IChatProvider chat = Substitute.For<IChatProvider>();
-        SongPauseAction action = new(music, chat, NullLogger<SongPauseAction>.Instance);
+        SongPauseAction action = new(
+            music,
+            TestMusicChat.Over(chat),
+            NullLogger<SongPauseAction>.Instance
+        );
 
         PipelineExecutionContext ctx = Ctx();
         ActionResult result = await action.ExecuteAsync(ctx, Def("song_pause"));
@@ -205,7 +213,11 @@ public sealed class MusicPipelineActionsTests
             .Returns(Result.Failure("No active music provider.", "SERVICE_UNAVAILABLE"));
         IChatProvider chat = Substitute.For<IChatProvider>();
         chat.SendMessageAsync(default, default!).ReturnsForAnyArgs(true);
-        SongPauseAction action = new(music, chat, NullLogger<SongPauseAction>.Instance);
+        SongPauseAction action = new(
+            music,
+            TestMusicChat.Over(chat),
+            NullLogger<SongPauseAction>.Instance
+        );
 
         PipelineExecutionContext ctx = Ctx();
         ActionResult result = await action.ExecuteAsync(ctx, Def("song_pause"));
@@ -268,7 +280,7 @@ public sealed class MusicPipelineActionsTests
             );
         SongPauseAction dutchAction = new(
             music,
-            chat,
+            TestMusicChat.Over(chat),
             NullLogger<SongPauseAction>.Instance,
             registry
         );
@@ -283,7 +295,11 @@ public sealed class MusicPipelineActionsTests
             );
 
         chat.ClearReceivedCalls();
-        SongPauseAction plainAction = new(music, chat, NullLogger<SongPauseAction>.Instance);
+        SongPauseAction plainAction = new(
+            music,
+            TestMusicChat.Over(chat),
+            NullLogger<SongPauseAction>.Instance
+        );
 
         await plainAction.ExecuteAsync(Ctx(), Def("song_pause"));
 
@@ -309,7 +325,11 @@ public sealed class MusicPipelineActionsTests
                 )
             );
         IChatProvider chat = Substitute.For<IChatProvider>();
-        SongPauseAction action = new(music, chat, NullLogger<SongPauseAction>.Instance);
+        SongPauseAction action = new(
+            music,
+            TestMusicChat.Over(chat),
+            NullLogger<SongPauseAction>.Instance
+        );
 
         ActionResult result = await action.ExecuteAsync(Ctx(), Def("song_pause"));
 
@@ -336,7 +356,11 @@ public sealed class MusicPipelineActionsTests
             .PlayAsync(ChannelId.ToString(), Arg.Any<CancellationToken>())
             .Returns(Result.Failure("Spotify Premium required.", "PREMIUM_REQUIRED"));
         IChatProvider chat = Substitute.For<IChatProvider>();
-        SongResumeAction action = new(music, chat, NullLogger<SongResumeAction>.Instance);
+        SongResumeAction action = new(
+            music,
+            TestMusicChat.Over(chat),
+            NullLogger<SongResumeAction>.Instance
+        );
 
         ActionResult result = await action.ExecuteAsync(Ctx(), Def("song_resume"));
 
@@ -365,7 +389,11 @@ public sealed class MusicPipelineActionsTests
                 )
             );
         IChatProvider chat = Substitute.For<IChatProvider>();
-        SongResumeAction action = new(music, chat, NullLogger<SongResumeAction>.Instance);
+        SongResumeAction action = new(
+            music,
+            TestMusicChat.Over(chat),
+            NullLogger<SongResumeAction>.Instance
+        );
 
         ActionResult result = await action.ExecuteAsync(Ctx(), Def("song_resume"));
 
@@ -421,7 +449,7 @@ public sealed class MusicPipelineActionsTests
             music,
             manage,
             MusicWriteQueueTestKit.Over(manage),
-            chat,
+            TestMusicChat.Over(chat),
             DiscordTemplateTestSupport.CreateResolver(),
             TestBuiltinComposer.Create(),
             Substitute.For<IChannelRegistry>(),
@@ -470,7 +498,7 @@ public sealed class MusicPipelineActionsTests
             music,
             manage,
             MusicWriteQueueTestKit.Over(manage),
-            chat,
+            TestMusicChat.Over(chat),
             DiscordTemplateTestSupport.CreateResolver(),
             TestBuiltinComposer.Create(),
             Substitute.For<IChannelRegistry>(),
@@ -515,7 +543,7 @@ public sealed class MusicPipelineActionsTests
             music,
             manage,
             MusicWriteQueueTestKit.Over(manage),
-            chat,
+            TestMusicChat.Over(chat),
             DiscordTemplateTestSupport.CreateResolver(),
             TestBuiltinComposer.Create(),
             Substitute.For<IChannelRegistry>(),
@@ -556,7 +584,7 @@ public sealed class MusicPipelineActionsTests
             music,
             manage,
             MusicWriteQueueTestKit.Over(manage),
-            chat,
+            TestMusicChat.Over(chat),
             DiscordTemplateTestSupport.CreateResolver(),
             TestBuiltinComposer.Create(),
             Substitute.For<IChannelRegistry>(),
@@ -592,7 +620,7 @@ public sealed class MusicPipelineActionsTests
             music,
             manage,
             MusicWriteQueueTestKit.Over(manage),
-            chat,
+            TestMusicChat.Over(chat),
             DiscordTemplateTestSupport.CreateResolver(),
             TestBuiltinComposer.Create(),
             Substitute.For<IChannelRegistry>(),
@@ -634,7 +662,7 @@ public sealed class MusicPipelineActionsTests
             music,
             manage,
             MusicWriteQueueTestKit.Over(manage),
-            chat,
+            TestMusicChat.Over(chat),
             DiscordTemplateTestSupport.CreateResolver(),
             TestBuiltinComposer.Create(),
             Substitute.For<IChannelRegistry>(),
@@ -701,7 +729,7 @@ public sealed class MusicPipelineActionsTests
             music,
             manage,
             MusicWriteQueueTestKit.Over(manage),
-            chat,
+            TestMusicChat.Over(chat),
             DiscordTemplateTestSupport.CreateResolver(),
             TestBuiltinComposer.Create(),
             Substitute.For<IChannelRegistry>(),
@@ -771,7 +799,7 @@ public sealed class MusicPipelineActionsTests
             music,
             manage,
             MusicWriteQueueTestKit.Over(manage),
-            chat,
+            TestMusicChat.Over(chat),
             DiscordTemplateTestSupport.CreateResolver(),
             TestBuiltinComposer.Create(),
             Substitute.For<IChannelRegistry>(),
@@ -956,7 +984,7 @@ public sealed class MusicPipelineActionsTests
             music,
             manage,
             MusicWriteQueueTestKit.Over(manage),
-            chat,
+            TestMusicChat.Over(chat),
             DiscordTemplateTestSupport.CreateResolver(),
             TestBuiltinComposer.Create(),
             Substitute.For<IChannelRegistry>(),
@@ -995,7 +1023,7 @@ public sealed class MusicPipelineActionsTests
         SongWrongAction action = new(
             music,
             MusicTestDbContext.New(),
-            chat,
+            TestMusicChat.Over(chat),
             TestBuiltinComposer.Create(),
             NullLogger<SongWrongAction>.Instance
         );
@@ -1026,7 +1054,7 @@ public sealed class MusicPipelineActionsTests
         SongWrongAction action = new(
             music,
             MusicTestDbContext.New(),
-            chat,
+            TestMusicChat.Over(chat),
             TestBuiltinComposer.Create(),
             NullLogger<SongWrongAction>.Instance
         );
@@ -1053,7 +1081,7 @@ public sealed class MusicPipelineActionsTests
         SongWrongAction action = new(
             music,
             MusicTestDbContext.New(),
-            chat,
+            TestMusicChat.Over(chat),
             TestBuiltinComposer.Create(),
             NullLogger<SongWrongAction>.Instance
         );
@@ -1089,7 +1117,7 @@ public sealed class MusicPipelineActionsTests
         SongWrongAction action = new(
             music,
             MusicTestDbContext.New(),
-            chat,
+            TestMusicChat.Over(chat),
             TestBuiltinComposer.Create(),
             NullLogger<SongWrongAction>.Instance
         );
@@ -1134,7 +1162,7 @@ public sealed class MusicPipelineActionsTests
         SongWrongAction action = new(
             music,
             MusicTestDbContext.New(),
-            chat,
+            TestMusicChat.Over(chat),
             TestBuiltinComposer.Create(),
             NullLogger<SongWrongAction>.Instance
         );
@@ -1170,7 +1198,7 @@ public sealed class MusicPipelineActionsTests
         SongWrongAction action = new(
             music,
             MusicTestDbContext.New(),
-            chat,
+            TestMusicChat.Over(chat),
             TestBuiltinComposer.Create(),
             NullLogger<SongWrongAction>.Instance
         );
@@ -1197,7 +1225,7 @@ public sealed class MusicPipelineActionsTests
         SongWrongAction action = new(
             music,
             MusicTestDbContext.New(),
-            chat,
+            TestMusicChat.Over(chat),
             TestBuiltinComposer.Create(),
             NullLogger<SongWrongAction>.Instance
         );
@@ -1232,7 +1260,7 @@ public sealed class MusicPipelineActionsTests
         SongWrongAction action = new(
             music,
             MusicTestDbContext.New(),
-            chat,
+            TestMusicChat.Over(chat),
             TestBuiltinComposer.Create(),
             NullLogger<SongWrongAction>.Instance
         );
@@ -1275,7 +1303,7 @@ public sealed class MusicPipelineActionsTests
         SongWrongAction action = new(
             music,
             MusicTestDbContext.New(),
-            chat,
+            TestMusicChat.Over(chat),
             TestBuiltinComposer.Create(),
             NullLogger<SongWrongAction>.Instance
         );
@@ -1313,7 +1341,7 @@ public sealed class MusicPipelineActionsTests
         SongWrongAction action = new(
             music,
             MusicTestDbContext.New(),
-            chat,
+            TestMusicChat.Over(chat),
             TestBuiltinComposer.Create(),
             NullLogger<SongWrongAction>.Instance
         );
@@ -1356,7 +1384,7 @@ public sealed class MusicPipelineActionsTests
         SongWrongAction action = new(
             music,
             MusicTestDbContext.New(),
-            chat,
+            TestMusicChat.Over(chat),
             TestBuiltinComposer.Create(),
             NullLogger<SongWrongAction>.Instance
         );
@@ -1390,7 +1418,7 @@ public sealed class MusicPipelineActionsTests
         SongWrongAction action = new(
             music,
             MusicTestDbContext.New(),
-            chat,
+            TestMusicChat.Over(chat),
             TestBuiltinComposer.Create(),
             NullLogger<SongWrongAction>.Instance
         );
@@ -1421,7 +1449,7 @@ public sealed class MusicPipelineActionsTests
         SongWrongAction action = new(
             music,
             MusicTestDbContext.New(),
-            chat,
+            TestMusicChat.Over(chat),
             TestBuiltinComposer.Create(),
             NullLogger<SongWrongAction>.Instance
         );
@@ -1464,7 +1492,7 @@ public sealed class MusicPipelineActionsTests
         SongWrongAction action = new(
             music,
             MusicTestDbContext.New(),
-            chat,
+            TestMusicChat.Over(chat),
             TestBuiltinComposer.Create(),
             NullLogger<SongWrongAction>.Instance
         );
@@ -1490,7 +1518,7 @@ public sealed class MusicPipelineActionsTests
         SongWrongAction action = new(
             music,
             MusicTestDbContext.New(),
-            chat,
+            TestMusicChat.Over(chat),
             TestBuiltinComposer.Create(),
             NullLogger<SongWrongAction>.Instance
         );
@@ -1524,7 +1552,7 @@ public sealed class MusicPipelineActionsTests
         SongWrongAction action = new(
             music,
             MusicTestDbContext.New(),
-            chat,
+            TestMusicChat.Over(chat),
             TestBuiltinComposer.Create(),
             NullLogger<SongWrongAction>.Instance
         );
@@ -1581,7 +1609,7 @@ public sealed class MusicPipelineActionsTests
         SongWrongAction action = new(
             music,
             db,
-            chat,
+            TestMusicChat.Over(chat),
             TestBuiltinComposer.Create(),
             NullLogger<SongWrongAction>.Instance
         );
@@ -1621,7 +1649,7 @@ public sealed class MusicPipelineActionsTests
         SongWrongAction action = new(
             music,
             db,
-            chat,
+            TestMusicChat.Over(chat),
             TestBuiltinComposer.Create(),
             NullLogger<SongWrongAction>.Instance
         );
@@ -1656,7 +1684,7 @@ public sealed class MusicPipelineActionsTests
         SongWrongAction action = new(
             music,
             db,
-            chat,
+            TestMusicChat.Over(chat),
             TestBuiltinComposer.Create(),
             NullLogger<SongWrongAction>.Instance
         );
@@ -1692,7 +1720,7 @@ public sealed class MusicPipelineActionsTests
         SongWrongAction action = new(
             music,
             db,
-            chat,
+            TestMusicChat.Over(chat),
             TestBuiltinComposer.Create(),
             NullLogger<SongWrongAction>.Instance
         );
@@ -1729,7 +1757,12 @@ public sealed class MusicPipelineActionsTests
             )
             .Returns(Result.Success());
         IChatProvider chat = Substitute.For<IChatProvider>();
-        SongBanAction action = new(music, blocks, chat, NullLogger<SongBanAction>.Instance);
+        SongBanAction action = new(
+            music,
+            blocks,
+            TestMusicChat.Over(chat),
+            NullLogger<SongBanAction>.Instance
+        );
 
         ActionResult result = await action.ExecuteAsync(
             Ctx(userId: "twitch-42"),
@@ -1769,7 +1802,12 @@ public sealed class MusicPipelineActionsTests
             .GetNowPlayingAsync(ChannelId.ToString(), Arg.Any<CancellationToken>())
             .Returns((NowPlaying?)null);
         IChatProvider chat = Substitute.For<IChatProvider>();
-        SongBanAction action = new(music, blocks, chat, NullLogger<SongBanAction>.Instance);
+        SongBanAction action = new(
+            music,
+            blocks,
+            TestMusicChat.Over(chat),
+            NullLogger<SongBanAction>.Instance
+        );
 
         ActionResult result = await action.ExecuteAsync(Ctx(), Def("song_ban"));
 

@@ -34,7 +34,7 @@ public sealed class SongRequestLostAtProviderTests
         chat.SendMessageAsync(ChannelId, Arg.Do<string>(sent.Add), Arg.Any<CancellationToken>())
             .Returns(true);
 
-        await new SongRequestLostAtProviderChatNotice(chat).HandleAsync(
+        await new SongRequestLostAtProviderChatNotice(TestMusicChat.Over(chat)).HandleAsync(
             new()
             {
                 BroadcasterId = ChannelId,

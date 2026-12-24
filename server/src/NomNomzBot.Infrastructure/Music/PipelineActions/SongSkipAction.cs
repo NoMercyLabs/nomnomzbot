@@ -14,7 +14,6 @@ using NomNomzBot.Application.Abstractions.Localization;
 using NomNomzBot.Application.Abstractions.Pipeline;
 using NomNomzBot.Application.Common.Models;
 using NomNomzBot.Application.Music.Services;
-using NomNomzBot.Domain.Chat.Interfaces;
 
 namespace NomNomzBot.Infrastructure.Music.PipelineActions;
 
@@ -27,7 +26,7 @@ namespace NomNomzBot.Infrastructure.Music.PipelineActions;
 public sealed class SongSkipAction : ICommandAction
 {
     private readonly IMusicService _music;
-    private readonly IChatProvider _chat;
+    private readonly MusicChat _chat;
     private readonly ILogger<SongSkipAction> _logger;
 
     public string ActionType => "song_skip";
@@ -36,7 +35,7 @@ public sealed class SongSkipAction : ICommandAction
 
     public LocalizedText Description => new("pipeline.song_skip.description");
 
-    public SongSkipAction(IMusicService music, IChatProvider chat, ILogger<SongSkipAction> logger)
+    public SongSkipAction(IMusicService music, MusicChat chat, ILogger<SongSkipAction> logger)
     {
         _music = music;
         _chat = chat;
@@ -57,11 +56,7 @@ public sealed class SongSkipAction : ICommandAction
         if (skipped.IsFailure)
             return ActionResult.Failure(skipped.ErrorMessage ?? "skip failed");
 
-        ctx.RepliedToChat |= await _chat.SendMessageAsync(
-            ctx.BroadcasterId,
-            "Skipped to the next track.",
-            ctx.CancellationToken
-        );
+        ctx.RepliedToChat |= await _chat.SendAsync(ctx, "Skipped to the next track.");
         return ActionResult.Success("skipped");
     }
 }

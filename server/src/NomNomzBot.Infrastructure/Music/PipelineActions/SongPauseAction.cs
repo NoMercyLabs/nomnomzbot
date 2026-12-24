@@ -15,7 +15,6 @@ using NomNomzBot.Application.Abstractions.Pipeline;
 using NomNomzBot.Application.Commands.Builtin.Personality;
 using NomNomzBot.Application.Common.Models;
 using NomNomzBot.Application.Music.Services;
-using NomNomzBot.Domain.Chat.Interfaces;
 using NomNomzBot.Domain.Platform.Interfaces;
 
 namespace NomNomzBot.Infrastructure.Music.PipelineActions;
@@ -29,7 +28,7 @@ namespace NomNomzBot.Infrastructure.Music.PipelineActions;
 public sealed class SongPauseAction : ICommandAction
 {
     private readonly IMusicService _music;
-    private readonly IChatProvider _chat;
+    private readonly MusicChat _chat;
     private readonly ILogger<SongPauseAction> _logger;
     private readonly IChannelRegistry? _channels;
 
@@ -41,7 +40,7 @@ public sealed class SongPauseAction : ICommandAction
 
     public SongPauseAction(
         IMusicService music,
-        IChatProvider chat,
+        MusicChat chat,
         ILogger<SongPauseAction> logger,
         IChannelRegistry? channels = null
     )

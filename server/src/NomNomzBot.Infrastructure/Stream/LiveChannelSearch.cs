@@ -49,8 +49,20 @@ internal sealed partial class LiveChannelSearch(ITwitchSearchApi search, ITwitch
             .DistinctBy(channel => channel.Id)
             .ToDictionary(channel => channel.Id);
 
+        // A live-only search still gives channels that just ended: those have no start time.
+        HashSet<string> ended =
+        [
+            .. hits.Value.Items.Where(hit => hit.StartedAt is null).Select(hit => hit.Id),
+        ];
+
         foreach (TwitchStream stream in await StreamsAsync(name, found.Values, cancellationToken))
+        {
             found[stream.UserId] = WithStream(found.GetValueOrDefault(stream.UserId), stream);
+            ended.Remove(stream.UserId);
+        }
+
+        foreach (string id in ended)
+            found.Remove(id);
 
         return Result.Success<IReadOnlyList<LiveChannel>>([
             .. found

@@ -20,6 +20,7 @@ using NomNomzBot.Application.Identity.Services;
 using NomNomzBot.Application.Obs.Services;
 using NomNomzBot.Domain.Chat.Interfaces;
 using NomNomzBot.Domain.Platform.Interfaces;
+using NomNomzBot.Infrastructure.Chat;
 using NomNomzBot.Infrastructure.Commands;
 using NomNomzBot.Infrastructure.Platform.Security;
 using NomNomzBot.Infrastructure.Tests.Chat;
@@ -39,7 +40,8 @@ internal sealed record CommandInvokerRig(
     ITemplateResolver Templates,
     IBuiltinCommandCatalog Catalog,
     RecordingChatOverlayLineSender Overlay,
-    IObsBrowserSourceRecoveryScheduler Recovery
+    IObsBrowserSourceRecoveryScheduler Recovery,
+    BotMessageTagLedger Tags
 )
 {
     public static CommandInvokerRig Build(
@@ -73,6 +75,7 @@ internal sealed record CommandInvokerRig(
         RecordingChatOverlayLineSender overlay = new();
         IObsBrowserSourceRecoveryScheduler recovery =
             Substitute.For<IObsBrowserSourceRecoveryScheduler>();
+        BotMessageTagLedger tags = new(TimeProvider.System);
 
         CommandInvoker invoker = new(
             db,
@@ -80,13 +83,13 @@ internal sealed record CommandInvokerRig(
             actions,
             bots,
             templates,
-            chat,
             TestReplyDispatcher.Over(
                 Substitute.For<IInboundOriginChatSender>(),
                 overlay,
                 chat,
                 recovery,
-                bots
+                bots,
+                tags: tags
             ),
             catalog,
             new OutboundSanctionAccessor(),
@@ -101,7 +104,8 @@ internal sealed record CommandInvokerRig(
             templates,
             catalog,
             overlay,
-            recovery
+            recovery,
+            tags
         );
     }
 }

@@ -19,7 +19,6 @@ using NomNomzBot.Application.Commands.Builtin.Personality;
 using NomNomzBot.Application.Common.Models;
 using NomNomzBot.Application.Contracts.Music;
 using NomNomzBot.Application.Music.Services;
-using NomNomzBot.Domain.Chat.Interfaces;
 using NomNomzBot.Domain.Identity.Enums;
 using NomNomzBot.Domain.Platform.Interfaces;
 
@@ -61,7 +60,7 @@ public sealed class PlaylistAddAction : ICommandAction
     private readonly IMusicService _music;
     private readonly IMusicProviderManageApi _manage;
     private readonly IMusicWriteQueue _writes;
-    private readonly IChatProvider _chat;
+    private readonly MusicChat _chat;
     private readonly ITemplateResolver _resolver;
     private readonly IBuiltinResponseComposer _composer;
     private readonly IChannelRegistry _registry;
@@ -108,7 +107,7 @@ public sealed class PlaylistAddAction : ICommandAction
         IMusicService music,
         IMusicProviderManageApi manage,
         IMusicWriteQueue writes,
-        IChatProvider chat,
+        MusicChat chat,
         ITemplateResolver resolver,
         IBuiltinResponseComposer composer,
         IChannelRegistry registry,
@@ -285,11 +284,7 @@ public sealed class PlaylistAddAction : ICommandAction
             },
             ctx.CancellationToken
         );
-        ctx.RepliedToChat |= await _chat.SendMessageAsync(
-            ctx.BroadcasterId,
-            text,
-            ctx.CancellationToken
-        );
+        ctx.RepliedToChat |= await _chat.SendAsync(ctx, text);
         return ActionResult.Success(text);
     }
 
@@ -305,11 +300,7 @@ public sealed class PlaylistAddAction : ICommandAction
             ctx.BroadcasterId,
             ctx.CancellationToken
         );
-        ctx.RepliedToChat |= await _chat.SendMessageAsync(
-            ctx.BroadcasterId,
-            resolved,
-            ctx.CancellationToken
-        );
+        ctx.RepliedToChat |= await _chat.SendAsync(ctx, resolved);
         return ActionResult.Success(resolved);
     }
 

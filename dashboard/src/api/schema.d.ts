@@ -98228,14 +98228,14 @@ export interface components {
             textShadow?: null | string;
             isImageOnly: boolean;
         };
-        /** @description One person who is in chat now; `Id` is their Twitch user id. */
+        /** @description One person who is in chat now; Id is their Twitch user id. */
         ChatParticipant: {
             id: string;
             login: string;
             name: string;
-            pictureUrl: null | string;
-            color: null | string;
-            pronouns: null | string;
+            pictureUrl?: null | string;
+            color?: null | string;
+            pronouns?: null | string;
             role: components["schemas"]["ChatParticipantRole"];
         };
         /**
@@ -98244,8 +98244,8 @@ export interface components {
          */
         ChatParticipantRole: "Streamer" | "Bot" | "Moderator" | "Vip" | "Artist" | "Subscriber" | "Viewer";
         /**
-         * @description Who is in chat now. `Total` is the count Twitch gives;
-         *     `PlatformsWithoutList` names the channel's connected platforms that offer no such list.
+         * @description Who is in chat now. Total is the count Twitch gives;
+         *     PlatformsWithoutList names the channel's connected platforms that offer no such list.
          */
         ChatParticipants: {
             people: components["schemas"]["ChatParticipant"][];
@@ -98254,11 +98254,8 @@ export interface components {
             problem: null | components["schemas"]["ChatParticipantsProblem"];
             platformsWithoutList: string[];
         };
-        /**
-         * @description Why the platform's list could not be read, when the streamer can fix it.
-         * @enum {unknown}
-         */
-        ChatParticipantsProblem: "MissingScope" | "SignIn";
+        /** @enum {unknown} */
+        ChatParticipantsProblem: "MissingScope" | "SignIn" | null;
         /**
          * @description A bot-run chat poll with LIVE per-option tallies (vote by typing the option number in chat — works
          *     on every platform, no affiliate gate). Status: open | closed.

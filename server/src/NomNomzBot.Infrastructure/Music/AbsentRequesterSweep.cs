@@ -18,7 +18,6 @@ using NomNomzBot.Application.Common.Models;
 using NomNomzBot.Application.Contracts.Twitch;
 using NomNomzBot.Application.Music.Dtos;
 using NomNomzBot.Application.Music.Services;
-using NomNomzBot.Domain.Chat.Interfaces;
 
 namespace NomNomzBot.Infrastructure.Music;
 
@@ -216,7 +215,7 @@ public sealed class AbsentRequesterSweep(
     )
     {
         IMusicService music = services.GetRequiredService<IMusicService>();
-        IChatProvider chat = services.GetRequiredService<IChatProvider>();
+        MusicChat chat = services.GetRequiredService<MusicChat>();
         int total = 0;
         foreach (
             IGrouping<string, SongRequestEntry> songs in expired.GroupBy(
@@ -243,7 +242,7 @@ public sealed class AbsentRequesterSweep(
                 broadcasterId
             );
             string what = removed == 1 ? "their song is" : $"their {removed} songs are";
-            await chat.SendMessageAsync(
+            await chat.SendAsync(
                 broadcasterId,
                 $"{songs.Key} left the chat, so {what} out of the queue.",
                 ct

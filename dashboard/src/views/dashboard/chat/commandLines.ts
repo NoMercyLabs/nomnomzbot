@@ -26,14 +26,15 @@ function hidesCommand(line: ChatLine, display: ChatDisplay): boolean {
   return !display.commands && (line.isCommand || Boolean(line.answersMessageId));
 }
 
-// Hiding fun replies never hides a need-to-know one: each kind has its own switch. The switches are about
-// replies, so a bot line that answers no command always stays.
+// Hiding fun replies never hides a need-to-know one: each kind has its own switch. A fun line goes whether it
+// answers a message or not, as a song paid with channel points does. A need-to-know line that answers no
+// command, such as a raid call-out, always stays.
 export function hidesBotReply(line: ChatLine, display: ChatDisplay): boolean {
-  if (!line.answersMessageId)
-    return false;
-
   if (line.botReplyKind === botReplyKinds.fun)
     return !display.funReplies;
+
+  if (!line.answersMessageId)
+    return false;
 
   if (line.botReplyKind === botReplyKinds.needToKnow)
     return !display.needToKnowReplies;

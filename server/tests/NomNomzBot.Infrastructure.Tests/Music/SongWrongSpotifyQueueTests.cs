@@ -223,7 +223,7 @@ public sealed class SongWrongSpotifyQueueTests
         SongWrongAction action = new(
             h.Sut,
             MusicTestDbContext.New(),
-            chat,
+            TestMusicChat.Over(chat),
             TestBuiltinComposer.Create(),
             NullLogger<SongWrongAction>.Instance
         );

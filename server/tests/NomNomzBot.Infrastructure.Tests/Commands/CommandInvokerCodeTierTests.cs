@@ -91,7 +91,6 @@ public sealed class CommandInvokerCodeTierTests
             Substitute.For<IOwnerActionService>(),
             Substitute.For<IChannelTwitchBotResolver>(),
             Substitute.For<ITemplateResolver>(),
-            chat,
             TestReplyDispatcher.Over(Substitute.For<IInboundOriginChatSender>(), provider: chat),
             catalog,
             new OutboundSanctionAccessor(),

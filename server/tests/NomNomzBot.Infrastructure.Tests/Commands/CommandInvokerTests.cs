@@ -22,12 +22,14 @@ using NomNomzBot.Application.Identity.Services;
 using NomNomzBot.Application.Obs.Services;
 using NomNomzBot.Application.Widgets.Dtos;
 using NomNomzBot.Domain.Chat.Interfaces;
+using NomNomzBot.Domain.Chat.ValueObjects;
 using NomNomzBot.Domain.Commands.Entities;
 using NomNomzBot.Domain.Commands.Enums;
 using NomNomzBot.Domain.Commands.ValueObjects;
 using NomNomzBot.Domain.Identity.Entities;
 using NomNomzBot.Domain.Identity.Enums;
 using NomNomzBot.Domain.Platform.Interfaces;
+using NomNomzBot.Infrastructure.Chat;
 using NomNomzBot.Infrastructure.Commands;
 using NomNomzBot.Infrastructure.Platform.Security;
 using NomNomzBot.Infrastructure.Tests.AutomationApi;
@@ -61,6 +63,7 @@ public sealed class CommandInvokerTests
         public required IBuiltinCommandCatalog Catalog { get; init; }
         public required RecordingChatOverlayLineSender Overlay { get; init; }
         public required IObsBrowserSourceRecoveryScheduler Recovery { get; init; }
+        public required BotMessageTagLedger Tags { get; init; }
     }
 
     private static Guid AddCommand(
@@ -136,6 +139,7 @@ public sealed class CommandInvokerTests
         {
             Overlay = rig.Overlay,
             Recovery = rig.Recovery,
+            Tags = rig.Tags,
             Invoker = rig.Invoker,
             Catalog = rig.Catalog,
             Db = db,
@@ -488,6 +492,27 @@ public sealed class CommandInvokerTests
         await h
             .Chat.Received(1)
             .SendMessageAsync(Channel, "kitte follows 3y", Arg.Any<CancellationToken>());
+    }
+
+    [Fact]
+    public async Task Built_in_music_reply_fired_outside_chat_is_a_fun_line()
+    {
+        Harness h = Build();
+        IBuiltinCommand builtin = AddBuiltin(h, "songlist", Result.Success("Nothing is queued."));
+        builtin.FeatureArea.Returns(BuiltinFeatureAreas.SongRequests);
+
+        await h.Invoker.InvokeAsync(
+            Channel,
+            new BindingTarget(BindingTargetKind.Command, "songlist"),
+            new InvocationContext(null, null, "", "reward")
+        );
+
+        await h
+            .Chat.Received(1)
+            .SendMessageAsync(Channel, "Nothing is queued.", Arg.Any<CancellationToken>());
+        h.Tags.Find(Channel, "Nothing is queued.")
+            .Should()
+            .Be(new BotMessageTag(BotReplyKinds.Fun, AnswersMessageId: null));
     }
 
     [Fact]

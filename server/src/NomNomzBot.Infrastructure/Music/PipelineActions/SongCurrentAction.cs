@@ -13,7 +13,6 @@ using Microsoft.Extensions.Logging;
 using NomNomzBot.Application.Abstractions.Localization;
 using NomNomzBot.Application.Abstractions.Pipeline;
 using NomNomzBot.Application.Music.Services;
-using NomNomzBot.Domain.Chat.Interfaces;
 
 namespace NomNomzBot.Infrastructure.Music.PipelineActions;
 
@@ -26,7 +25,7 @@ namespace NomNomzBot.Infrastructure.Music.PipelineActions;
 public sealed class SongCurrentAction : ICommandAction
 {
     private readonly IMusicService _music;
-    private readonly IChatProvider _chat;
+    private readonly MusicChat _chat;
     private readonly ILogger<SongCurrentAction> _logger;
 
     public string ActionType => "song_current";
@@ -35,11 +34,7 @@ public sealed class SongCurrentAction : ICommandAction
 
     public LocalizedText Description => new("pipeline.song_current.description");
 
-    public SongCurrentAction(
-        IMusicService music,
-        IChatProvider chat,
-        ILogger<SongCurrentAction> logger
-    )
+    public SongCurrentAction(IMusicService music, MusicChat chat, ILogger<SongCurrentAction> logger)
     {
         _music = music;
         _chat = chat;
@@ -57,11 +52,7 @@ public sealed class SongCurrentAction : ICommandAction
         );
         if (now is null || string.IsNullOrWhiteSpace(now.TrackName))
         {
-            ctx.RepliedToChat |= await _chat.SendMessageAsync(
-                ctx.BroadcasterId,
-                "Nothing is playing right now.",
-                ctx.CancellationToken
-            );
+            ctx.RepliedToChat |= await _chat.SendAsync(ctx, "Nothing is playing right now.");
             return ActionResult.Success("nothing playing");
         }
 
@@ -69,11 +60,7 @@ public sealed class SongCurrentAction : ICommandAction
         if (now.RequestedBy is not null)
             msg += $" (requested by {now.RequestedBy})";
 
-        ctx.RepliedToChat |= await _chat.SendMessageAsync(
-            ctx.BroadcasterId,
-            msg,
-            ctx.CancellationToken
-        );
+        ctx.RepliedToChat |= await _chat.SendAsync(ctx, msg);
         return ActionResult.Success(msg);
     }
 }

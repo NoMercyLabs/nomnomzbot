@@ -134,15 +134,16 @@ export function peopleInChat(
       userId: entry.id,
       provider: 'twitch',
       name: entry.name,
-      pictureUrl: entry.pictureUrl,
-      color: entry.color,
-      pronouns: entry.pronouns,
+      pictureUrl: entry.pictureUrl ?? null,
+      color: entry.color ?? null,
+      pronouns: entry.pronouns ?? null,
       role: entry.role,
     }) as const satisfies Person);
 
   const known = new Set(onList.map((person) =>
     person.key));
-  const complete = listed !== null && listed.problem === null;
+  // The server leaves an empty field out, so no problem is a missing field.
+  const complete = listed !== null && !listed.problem;
   const since = readAt - ANSWER_AGE_MS;
 
   const current = complete

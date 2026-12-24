@@ -22,7 +22,6 @@ using NomNomzBot.Application.Common.Models;
 using NomNomzBot.Application.Contracts.CustomCode;
 using NomNomzBot.Application.DTOs.Economy;
 using NomNomzBot.Application.Identity.Services;
-using NomNomzBot.Domain.Chat.Interfaces;
 using NomNomzBot.Domain.Economy.Entities;
 using NomNomzBot.Domain.Economy.Enums;
 using NomNomzBot.Domain.Platform.Interfaces;
@@ -127,7 +126,6 @@ public sealed class CatalogPipelinePurchaseTests
             Substitute.For<IOwnerActionService>(),
             Substitute.For<IChannelTwitchBotResolver>(),
             Substitute.For<ITemplateResolver>(),
-            Substitute.For<IChatProvider>(),
             Substitute.For<IReplyDispatcher>(),
             Substitute.For<IBuiltinCommandCatalog>(),
             new OutboundSanctionAccessor(),

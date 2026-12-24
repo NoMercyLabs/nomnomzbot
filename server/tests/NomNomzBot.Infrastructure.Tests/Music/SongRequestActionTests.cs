@@ -457,7 +457,7 @@ public sealed class SongRequestActionTests
         IChatProvider chat = Substitute.For<IChatProvider>();
         SongRequestAction sut = new(
             music,
-            chat,
+            TestMusicChat.Over(chat),
             composer,
             registry,
             NullLogger<SongRequestAction>.Instance

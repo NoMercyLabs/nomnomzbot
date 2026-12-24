@@ -13,7 +13,6 @@ using Microsoft.Extensions.Logging;
 using NomNomzBot.Application.Abstractions.Localization;
 using NomNomzBot.Application.Abstractions.Pipeline;
 using NomNomzBot.Application.Music.Services;
-using NomNomzBot.Domain.Chat.Interfaces;
 
 namespace NomNomzBot.Infrastructure.Music.PipelineActions;
 
@@ -29,7 +28,7 @@ namespace NomNomzBot.Infrastructure.Music.PipelineActions;
 public sealed class SongQueueAction : ICommandAction
 {
     private readonly IMusicService _music;
-    private readonly IChatProvider _chat;
+    private readonly MusicChat _chat;
     private readonly ILogger<SongQueueAction> _logger;
 
     public string ActionType => "song_queue";
@@ -46,7 +45,7 @@ public sealed class SongQueueAction : ICommandAction
             ),
         ];
 
-    public SongQueueAction(IMusicService music, IChatProvider chat, ILogger<SongQueueAction> logger)
+    public SongQueueAction(IMusicService music, MusicChat chat, ILogger<SongQueueAction> logger)
     {
         _music = music;
         _chat = chat;
@@ -66,11 +65,7 @@ public sealed class SongQueueAction : ICommandAction
 
         if (queue.Queue.Count == 0)
         {
-            ctx.RepliedToChat |= await _chat.SendMessageAsync(
-                ctx.BroadcasterId,
-                "The queue is empty.",
-                ctx.CancellationToken
-            );
+            ctx.RepliedToChat |= await _chat.SendAsync(ctx, "The queue is empty.");
             return ActionResult.Success("queue empty");
         }
 
@@ -86,11 +81,7 @@ public sealed class SongQueueAction : ICommandAction
                     }
             );
 
-        ctx.RepliedToChat |= await _chat.SendMessageAsync(
-            ctx.BroadcasterId,
-            "Queue: " + string.Join(" | ", entries),
-            ctx.CancellationToken
-        );
+        ctx.RepliedToChat |= await _chat.SendAsync(ctx, "Queue: " + string.Join(" | ", entries));
         return ActionResult.Success($"showed {queue.Queue.Count} tracks");
     }
 }

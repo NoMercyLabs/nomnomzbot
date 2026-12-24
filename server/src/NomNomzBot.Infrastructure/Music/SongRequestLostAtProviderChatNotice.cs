@@ -9,7 +9,6 @@
 //  SPDX-License-Identifier: PolyForm-Noncommercial-1.0.0
 // -----------------------------------------------------------------------------
 
-using NomNomzBot.Domain.Chat.Interfaces;
 using NomNomzBot.Domain.Music.Events;
 using NomNomzBot.Domain.Platform.Interfaces;
 
@@ -23,9 +22,9 @@ namespace NomNomzBot.Infrastructure.Music;
 public sealed class SongRequestLostAtProviderChatNotice
     : IEventHandler<SongRequestLostAtProviderEvent>
 {
-    private readonly IChatProvider _chat;
+    private readonly MusicChat _chat;
 
-    public SongRequestLostAtProviderChatNotice(IChatProvider chat)
+    public SongRequestLostAtProviderChatNotice(MusicChat chat)
     {
         _chat = chat;
     }
@@ -34,7 +33,7 @@ public sealed class SongRequestLostAtProviderChatNotice
         SongRequestLostAtProviderEvent @event,
         CancellationToken cancellationToken = default
     ) =>
-        await _chat.SendMessageAsync(
+        await _chat.SendAsync(
             @event.BroadcasterId,
             $"@{@event.RequestedBy} \"{@event.TrackName}\" is no longer in the player's queue (removed or skipped there), so song requests moved on to the next one.",
             cancellationToken

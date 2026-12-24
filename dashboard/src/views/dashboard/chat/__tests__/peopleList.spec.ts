@@ -45,6 +45,7 @@ const line = (userId: string, name: string, over: object = {}): ChatLine =>
     ...over,
   }) as unknown as ChatLine;
 
+// The server leaves an empty field out, so a list without a problem has no `problem` at all.
 const listed = (over: object = {}): ListedPeople =>
   ({
     people: [
@@ -52,17 +53,13 @@ const listed = (over: object = {}): ListedPeople =>
         id: '10',
         login: 'mira',
         name: 'Mira',
-        pictureUrl: null,
-        color: null,
-        pronouns: null,
         role: 'Moderator',
       },
     ],
     total: 1,
-    problem: null,
     platformsWithoutList: [],
     ...over,
-  }) as ListedPeople;
+  }) as Omit<ListedPeople, 'problem'> as ListedPeople;
 
 const named = (people: readonly Person[]): string[] =>
   people.map((person) =>

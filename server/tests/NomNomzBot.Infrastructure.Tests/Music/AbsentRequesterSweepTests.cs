@@ -13,11 +13,14 @@ using FluentAssertions;
 using Microsoft.Extensions.DependencyInjection;
 using Microsoft.Extensions.Logging.Abstractions;
 using NomNomzBot.Application.Abstractions.Persistence;
+using NomNomzBot.Application.Chat.Services;
 using NomNomzBot.Application.Contracts.Twitch;
 using NomNomzBot.Application.Music.Services;
 using NomNomzBot.Domain.Analytics.Entities;
 using NomNomzBot.Domain.Chat.Interfaces;
+using NomNomzBot.Domain.Chat.ValueObjects;
 using NomNomzBot.Domain.Platform.Interfaces;
+using NomNomzBot.Infrastructure.Chat;
 using NomNomzBot.Infrastructure.Music;
 using NomNomzBot.Infrastructure.Tests.Identity;
 using NSubstitute;
@@ -36,6 +39,7 @@ public sealed class AbsentRequesterSweepTests
 
     private readonly AuthDbContext _db = AuthTestBuilder.NewContext();
     private readonly IChatProvider _chat = Substitute.For<IChatProvider>();
+    private readonly BotMessageTagLedger _tags = new(TimeProvider.System);
     private readonly ISongRequestQueueStore _store;
     private readonly MusicConfigService _config;
     private readonly AbsentRequesterSweep _sut;
@@ -51,6 +55,8 @@ public sealed class AbsentRequesterSweepTests
         services.AddSingleton<IMusicConfigService>(_config);
         services.AddSingleton<IMusicService>(music);
         services.AddSingleton(_chat);
+        services.AddSingleton<IBotMessageTagLedger>(_tags);
+        services.AddScoped<MusicChat>();
         _sut = new(
             services.BuildServiceProvider().GetRequiredService<IServiceScopeFactory>(),
             store,
@@ -81,6 +87,10 @@ public sealed class AbsentRequesterSweepTests
                 "Kana left the chat, so their 2 songs are out of the queue.",
                 Arg.Any<CancellationToken>()
             );
+        _tags
+            .Find(ChannelId, "Kana left the chat, so their 2 songs are out of the queue.")
+            .Should()
+            .Be(new BotMessageTag(BotReplyKinds.Fun, AnswersMessageId: null));
     }
 
     [Fact]

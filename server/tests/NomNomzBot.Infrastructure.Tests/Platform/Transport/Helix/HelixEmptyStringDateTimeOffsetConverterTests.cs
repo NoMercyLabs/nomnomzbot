@@ -57,7 +57,7 @@ public sealed class HelixEmptyStringDateTimeOffsetConverterTests
         );
 
         banned.Should().NotBeNull();
-        banned!.ExpiresAt.Should().BeNull("an empty expires_at means the ban never expires");
+        banned.ExpiresAt.Should().BeNull("an empty expires_at means the ban never expires");
         banned.UserLogin.Should().Be("troll", "the rest of the payload must still be read");
         banned
             .CreatedAt.Should()
@@ -65,6 +65,35 @@ public sealed class HelixEmptyStringDateTimeOffsetConverterTests
                 DateTimeOffset.Parse("2026-08-01T12:00:00Z"),
                 "a populated timestamp must still parse normally"
             );
+    }
+
+    // 2026-12-24: one such channel in a page made the whole raid suggestion list fail.
+    [Fact]
+    public void A_found_channel_without_a_stream_has_no_start_time()
+    {
+        TwitchSearchChannel? found = JsonSerializer.Deserialize<TwitchSearchChannel>(
+            """
+            {
+              "broadcaster_language": "en",
+              "broadcaster_login": "sample",
+              "display_name": "Sample",
+              "game_id": "",
+              "game_name": "",
+              "id": "42",
+              "is_live": false,
+              "tag_ids": [],
+              "tags": [],
+              "thumbnail_url": "",
+              "title": "",
+              "started_at": ""
+            }
+            """,
+            WireJson
+        );
+
+        found.Should().NotBeNull();
+        found.StartedAt.Should().BeNull();
+        found.BroadcasterLogin.Should().Be("sample");
     }
 
     [Fact]

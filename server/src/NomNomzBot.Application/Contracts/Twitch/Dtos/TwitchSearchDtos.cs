@@ -22,7 +22,7 @@ public sealed record TwitchSearchCategory(string Id, string Name, string BoxArtU
 /// <summary>
 /// One channel that matched a Search Channels query (channels that have streamed within the past 6 months).
 /// <c>IsLive</c> reflects the channel's live state at query time; <c>StartedAt</c> is the current stream's
-/// start (default value when the channel is offline).
+/// start, or null when Twitch gives none: it sends "" for an offline channel, also in a live-only search.
 /// </summary>
 public sealed record TwitchSearchChannel(
     string Id,
@@ -36,5 +36,5 @@ public sealed record TwitchSearchChannel(
     IReadOnlyList<string> TagIds,
     string ThumbnailUrl,
     string Title,
-    DateTimeOffset StartedAt
+    DateTimeOffset? StartedAt
 );

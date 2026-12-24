@@ -12,7 +12,6 @@
 using NomNomzBot.Application.Abstractions.Pipeline;
 using NomNomzBot.Application.Commands.Builtin.Personality;
 using NomNomzBot.Application.Common.Models;
-using NomNomzBot.Domain.Chat.Interfaces;
 using NomNomzBot.Domain.Identity.Enums;
 using NomNomzBot.Domain.Platform.Interfaces;
 
@@ -25,7 +24,7 @@ namespace NomNomzBot.Infrastructure.Music.PipelineActions;
 internal static class PlaybackControlFailureReply
 {
     public static async Task SendAsync(
-        IChatProvider chat,
+        MusicChat chat,
         PipelineExecutionContext ctx,
         string builtinKey,
         Result failure,
@@ -42,10 +41,6 @@ internal static class PlaybackControlFailureReply
             slot,
             channels?.Get(ctx.BroadcasterId)?.Language
         )[0];
-        ctx.RepliedToChat |= await chat.SendMessageAsync(
-            ctx.BroadcasterId,
-            reply,
-            ctx.CancellationToken
-        );
+        ctx.RepliedToChat |= await chat.SendAsync(ctx, reply);
     }
 }
