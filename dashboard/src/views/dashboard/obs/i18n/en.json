@@ -2,7 +2,6 @@
   "dashboard": {
     "obs": {
       "title": "OBS",
-      "unavailable": "OBS did not answer. Check the connection.",
       "overall": {
         "ok": "Everything is loaded",
         "warn": "Something is not loaded",

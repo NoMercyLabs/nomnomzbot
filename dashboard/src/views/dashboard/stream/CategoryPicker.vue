@@ -17,6 +17,11 @@ import { useI18n } from 'vue-i18n';
 import { useCategorySearch, type Category } from '@/api/stream';
 import { Button } from '@/components/ui/button';
 import { Input } from '@/components/ui/input';
+import { ensureWords } from '@/i18n';
+
+import { streamWords } from './words';
+
+void ensureWords(streamWords);
 
 // allowFree lets the typed text stand as the category when Twitch finds no match.
 // inputId puts an id on the search input, so a label can point at it.

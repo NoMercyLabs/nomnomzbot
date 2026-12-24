@@ -44,11 +44,19 @@ const chosenLocale = useLocalStorage<string>('nnz.locale', browserLocale());
 // Messages are open: other languages and every page's words arrive later (loadWords).
 const startMessages: Record<string, Words> = { en };
 
+// How many words files a shared component is loading right now (ensureWords).
+let loading = 0;
+
 export const i18n = createI18n({
   legacy: false,
   locale: 'en',
-  fallbackLocale: 'en',
+  fallbackLocale: ['en'],
   messages: startMessages,
+  // A key without words shows as itself, so a gap is seen; while its words load it shows nothing.
+  missing: (_locale, key) =>
+    loading > 0
+      ? ''
+      : key,
 });
 
 const sharedWords: WordsLoader = (locale) => import(`./locales/${locale}.json`);
@@ -109,9 +117,36 @@ export const schemaWords: WordsLoader = (locale) => import(`./schema/${locale}.j
 
 // A shared component that needs a words file the page may not have loaded (the picker lists the bot's actions
 // by their schema labels): it loads them here, and a language switch reloads them with the pages' words.
-export async function ensureWords(loader: WordsLoader): Promise<void> {
+// One load per file and language, however many of the component are on the page.
+const ensured = new Map<WordsLoader, { locale: string; done: Promise<void> }>();
+
+export function ensureWords(loader: WordsLoader): Promise<void> {
+  const known = ensured.get(loader);
+
+  if (known?.locale === targetLocale)
+    return known.done;
+
+  const done = loadAndShow(loader);
+
   openedPages.add(loader);
-  await loadWords(loader, targetLocale);
+  ensured.set(loader, { locale: targetLocale, done });
+
+  return done;
+}
+
+async function loadAndShow(loader: WordsLoader): Promise<void> {
+  loading += 1;
+
+  try {
+    await loadWords(loader, targetLocale);
+  } catch (failure) {
+    ensured.delete(loader);
+    throw failure;
+  } finally {
+    loading -= 1;
+    // Merged words do not notify the screen. Every translation follows this list, so a new one draws them again.
+    i18n.global.fallbackLocale.value = ['en'];
+  }
 }
 
 // A route's lazy component: the page code and the page's words for the current language, in parallel.

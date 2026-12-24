@@ -2,7 +2,6 @@
   "dashboard": {
     "obs": {
       "title": "OBS",
-      "unavailable": "OBS gaf geen antwoord. Controleer de verbinding.",
       "overall": {
         "ok": "Alles is geladen",
         "warn": "Er is iets niet geladen",

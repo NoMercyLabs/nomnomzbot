@@ -36,9 +36,14 @@ import { Popover, PopoverContent, PopoverTrigger } from '@/components/ui/popover
 import { selectTriggerClass } from '@/components/ui/select';
 import { useCan } from '@/composables/useCan';
 import { useCurrentChannel } from '@/composables/useCurrentChannel';
+import { ensureWords } from '@/i18n';
 import { errorText } from '@/lib/errors';
 
+import { overlayWords } from '../words';
+
 import { assetTitle, freeAssetName, withoutVersion, type AssetKind } from './assetLink';
+
+void ensureWords(overlayWords);
 
 const props = defineProps<{
   value: string;

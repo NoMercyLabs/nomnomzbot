@@ -21,7 +21,12 @@ import { Tooltip, TooltipContent, TooltipTrigger } from '@/components/ui/tooltip
 import { useCan } from '@/composables/useCan';
 import { toastError } from '@/composables/useActionToast';
 import { useCurrentChannel } from '@/composables/useCurrentChannel';
+import { ensureWords } from '@/i18n';
 import { errorText } from '@/lib/errors';
+
+import { ttsWords } from './words';
+
+void ensureWords(ttsWords);
 
 type SampleState = 'idle' | 'loading' | 'playing';
 

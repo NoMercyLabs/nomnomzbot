@@ -18,8 +18,13 @@ import { useUploadAsset } from '@/api/assets';
 import InlineNotice from '@/components/layout/InlineNotice.vue';
 import { Button } from '@/components/ui/button';
 import { useCurrentChannel } from '@/composables/useCurrentChannel';
+import { ensureWords } from '@/i18n';
 import { errorText } from '@/lib/errors';
 import { assetTitle, uniqueAssetName } from '@/views/dashboard/overlays/components/assetLink';
+
+import { pipelineWords } from './stepWords';
+
+void ensureWords(pipelineWords);
 
 const emit = defineEmits<{ uploaded: [id: string] }>();
 

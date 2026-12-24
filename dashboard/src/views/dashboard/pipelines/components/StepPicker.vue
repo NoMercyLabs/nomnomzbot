@@ -38,8 +38,12 @@ import {
 import { Popover, PopoverContent, PopoverTrigger } from '@/components/ui/popover';
 import { useCan } from '@/composables/useCan';
 import { useCurrentChannel } from '@/composables/useCurrentChannel';
+import { ensureWords } from '@/i18n';
 
 import AssetUpload from './AssetUpload.vue';
+import { pipelineWords } from './stepWords';
+
+void ensureWords(pipelineWords);
 
 const props = defineProps<{
   id: string;

@@ -44,9 +44,12 @@ import type {
   VersionSummary,
 } from '@/composables/useEditorBridge';
 import { useCurrentChannel } from '@/composables/useCurrentChannel';
+import { ensureWords } from '@/i18n';
 import { merge } from '@/lib/array';
 import { errorText } from '@/lib/errors';
 import type { JsonObject } from '@/lib/json';
+
+import { overlayWords } from '../words';
 
 import { assetTitle, uniqueAssetName } from './assetLink';
 
@@ -75,6 +78,8 @@ export type OverlayEditor = {
 // Everything the code editor asks of one overlay: its files, save and compile, the typed `NomNomz` declarations,
 // the sample events and preview actions of its fire bar, and its saved versions (read, load more, roll back).
 export function useOverlayEditor(widget: () => Widget) {
+  void ensureWords(overlayWords);
+
   const { t } = useI18n();
   const { channelId } = useCurrentChannel();
   const queries = useQueryClient();

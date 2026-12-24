@@ -31,9 +31,9 @@ import type { CompileFeedback, EditorFiles } from '@/composables/useEditorBridge
 import { ensureWords } from '@/i18n';
 import type { JsonObject } from '@/lib/json';
 import StringListEditor from '@/views/dashboard/overlays/components/StringListEditor.vue';
+import { overlayWords } from '@/views/dashboard/overlays/words';
 
 import {
-  overlayWords,
   readSettingsText,
   settingsText,
   WIDGET_ENTRY,

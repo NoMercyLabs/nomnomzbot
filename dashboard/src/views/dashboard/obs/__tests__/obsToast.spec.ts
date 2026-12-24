@@ -13,9 +13,8 @@ import { beforeEach, describe, expect, it, vi } from 'vitest';
 
 import { ApiError } from '@/api/errors';
 import { i18n } from '@/i18n';
+import nl from '@/i18n/locales/nl.json';
 
-import en from '../i18n/en.json';
-import nl from '../i18n/nl.json';
 import { toastObsError } from '../obsToast';
 
 const shown: string[] = [];
@@ -26,7 +25,6 @@ vi.mock('vue-sonner', () => ({
 
 beforeEach(() => {
   shown.length = 0;
-  i18n.global.mergeLocaleMessage('en', en);
   i18n.global.mergeLocaleMessage('nl', nl);
 });
 
@@ -39,7 +37,7 @@ describe('toastObsError', () => {
     i18n.global.locale.value = 'nl';
     toastObsError(bridgeOffline);
 
-    expect(shown).toEqual([nl.dashboard.obs.unavailable]);
+    expect(shown).toEqual([nl.errors.obsUnavailable]);
     expect(shown[0]).not.toContain('bridge is connected');
   });
 
