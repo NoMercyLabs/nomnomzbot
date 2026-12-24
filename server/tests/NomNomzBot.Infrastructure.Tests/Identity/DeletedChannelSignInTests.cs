@@ -40,6 +40,9 @@ public sealed class DeletedChannelSignInTests
     private const string OwnerTwitchId = "tw-100";
     private static readonly DateTime DeletedAt = new(2026, 12, 20, 12, 0, 0, DateTimeKind.Utc);
 
+    // 30 days after the delete: from this moment on a restore is refused.
+    private static readonly DateTime WindowEnd = new(2027, 1, 19, 12, 0, 0, DateTimeKind.Utc);
+
     [Fact]
     public async Task Signing_in_leaves_the_deleted_channel_deleted_and_announces_no_new_channel()
     {
@@ -72,6 +75,34 @@ public sealed class DeletedChannelSignInTests
 
         onboarded.IsFailure.Should().BeTrue();
         (await db.Channels.IgnoreQueryFilters().CountAsync()).Should().Be(1);
+    }
+
+    [Fact]
+    public async Task Onboarding_again_points_to_the_restore_until_the_last_moment_of_the_window()
+    {
+        AuthDbContext db = AuthTestBuilder.NewContext(Guid.NewGuid().ToString());
+        Channel deleted = await SeedDeletedChannelAsync(db);
+
+        Result<ChannelDto> onboarded = await BuildChannelService(db, WindowEnd.AddTicks(-1))
+            .OnboardAsync(deleted.OwnerUserId.ToString(), new() { BroadcasterId = OwnerTwitchId });
+
+        onboarded.ErrorCode.Should().Be("CHANNEL_DELETED");
+        (await db.Channels.IgnoreQueryFilters().CountAsync()).Should().Be(1);
+    }
+
+    [Fact]
+    public async Task Onboarding_again_after_the_window_says_when_the_delete_became_permanent()
+    {
+        AuthDbContext db = AuthTestBuilder.NewContext(Guid.NewGuid().ToString());
+        Channel deleted = await SeedDeletedChannelAsync(db);
+
+        Result<ChannelDto> onboarded = await BuildChannelService(db, WindowEnd)
+            .OnboardAsync(deleted.OwnerUserId.ToString(), new() { BroadcasterId = OwnerTwitchId });
+
+        onboarded.ErrorCode.Should().Be("CHANNEL_RESTORE_WINDOW_EXPIRED");
+        onboarded.ErrorDetail.Should().Contain("2027-01-19T12:00:00");
+        Channel channel = await db.Channels.IgnoreQueryFilters().AsNoTracking().SingleAsync();
+        channel.DeletedAt.Should().Be(DeletedAt);
     }
 
     [Fact]
@@ -144,9 +175,12 @@ public sealed class DeletedChannelSignInTests
     }
 
     private static ChannelService BuildChannelService(AuthDbContext db) =>
+        BuildChannelService(db, DeletedAt.AddDays(1));
+
+    private static ChannelService BuildChannelService(AuthDbContext db, DateTime now) =>
         new(
             db,
-            new FakeTimeProvider(new(DeletedAt.AddDays(1))),
+            new FakeTimeProvider(new(now)),
             new RecordingEventBus(),
             Substitute.For<IChannelRegistry>(),
             Substitute.For<ITwitchEventSubService>(),
