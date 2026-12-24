@@ -18,6 +18,7 @@ import type {
 } from 'vue-router';
 
 import { takeOAuthLanding } from '@/api/auth';
+import { hasDeletedChannel } from '@/api/channelManagement';
 import { currentChannelLogin } from '@/composables/useCurrentChannel';
 
 // Every dashboard page is reachable twice: /app/<page> for the channel being managed, and
@@ -163,6 +164,7 @@ export function platformPathGuard(to: RouteLocationNormalized) {
 // Opening /app/<page> from outside a channel route lands on /app/u/<current channel>/<page>.
 // It runs after the sign-in guard, so a signed-out visitor never gets here and the login flow stays as it is.
 // A person with no channel (a viewer) keeps the short address of a page, and lands on My channels from the bare /app.
+// Whoever can bring a deleted channel back stays: the dashboard shows the offer, or Try again when the list fails.
 export async function ownChannelGuard(
   to: RouteLocationNormalized,
 ): Promise<true | RouteLocationRaw> {
@@ -171,10 +173,11 @@ export async function ownChannelGuard(
 
   const login = await currentChannelLogin().catch(() => null);
 
-  if (login === null)
-    return to.path === '/app'
-      ? viewerHome
-      : true;
+  if (login !== null)
+    return prefixed(to, login);
 
-  return prefixed(to, login);
+  if (to.path !== '/app' || await hasDeletedChannel().catch(() => true))
+    return true;
+
+  return viewerHome;
 }

@@ -1177,6 +1177,7 @@
       "hosted": "Facturatie bestaat alleen op de gehoste bot. Deze bot draait op je eigen server, dus er is geen facturatiepagina.",
       "viewerChat": "De kijkerschat is voor mensen zonder de volledige chat. Jij hebt de volledige chat, dus die opende in plaats daarvan.",
       "reconnect": "Je kanaal is terug. Koppel deze accounts opnieuw: {names}.",
+      "ownBot": "je eigen botaccount",
       "dismiss": "Begrepen"
     },
     "channel": {
@@ -1204,10 +1205,17 @@
         "title": "Het kanaal is verwijderd",
         "help": "Je kunt het terugzetten tot {when}. Daarna is het voorgoed weg.",
         "restore": "Zet het kanaal terug",
-        "loadFailed": "De verwijderde kanalen konden niet worden geladen.",
-        "offerTitle": "Je hebt je kanaal verwijderd",
+        "loadFailed": "Je verwijderde kanalen laden is niet gelukt.",
+        "loadFailedHelp": "Probeer het opnieuw om te zien of je een kanaal kunt terugzetten.",
+        "windowOver": "De tijd om dit kanaal terug te zetten is voorbij. Het is voorgoed weg.",
+        "offerTitle": "Je kanaal is verwijderd",
         "offerDescription": "De instellingen en overlays zijn er nog. Je koppelt je accounts opnieuw nadat je het hebt teruggezet.",
         "signOut": "Uitloggen"
+      },
+      "nothingLeft": {
+        "title": "Je hebt hier geen kanaal",
+        "description": "Als je je kanaal hebt verwijderd, is de tijd om het terug te zetten voorbij. De kanalen die je kijkt staan bij Mijn kanalen.",
+        "open": "Naar Mijn kanalen"
       },
       "yours": "Jouw kanaal",
       "recent": "Recente kanalen",

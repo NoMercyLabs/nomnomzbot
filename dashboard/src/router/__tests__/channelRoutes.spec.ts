@@ -28,6 +28,15 @@ import {
 const held = vi.hoisted(() => ({
   signedIn: true,
   login: 'mychannel' as string | null,
+  // Whether the person can still bring a deleted channel back; null when the bot gives no answer.
+  deleted: false as boolean | null,
+}));
+
+vi.mock('@/api/channelManagement', () => ({
+  hasDeletedChannel: () =>
+    held.deleted === null
+      ? Promise.reject(new Error('no answer'))
+      : Promise.resolve(held.deleted),
 }));
 
 vi.mock('@/api/auth', () => ({
@@ -247,6 +256,7 @@ describe('opening the dashboard without a channel prefix', () => {
   beforeEach(() => {
     held.signedIn = true;
     held.login = 'mychannel';
+    held.deleted = false;
   });
 
   it('sends /app to /app/u/<current channel>', async () => {
@@ -299,6 +309,26 @@ describe('opening the dashboard without a channel prefix', () => {
 
     expect(router.currentRoute.value.fullPath).toBe('/me');
     expect(router.currentRoute.value.name).toBe('viewer-me');
+  });
+
+  it('keeps a person whose only channel is deleted on the dashboard, where the offer is', async () => {
+    held.login = null;
+    held.deleted = true;
+    const router = makeGuardedRouter();
+
+    await router.push('/app');
+
+    expect(router.currentRoute.value.fullPath).toBe('/app');
+  });
+
+  it('stays on the dashboard, which offers Try again, when the deleted list fails', async () => {
+    held.login = null;
+    held.deleted = null;
+    const router = makeGuardedRouter();
+
+    await router.push('/app');
+
+    expect(router.currentRoute.value.fullPath).toBe('/app');
   });
 
   it('lands a person with an own channel on that channel', async () => {

@@ -17,6 +17,11 @@ type Translate = (key: string) => string;
 // used-up quota). The generic "you may not do this" line in front of it would be wrong, so the text stands alone.
 const selfExplainingCodes = new Set<string>(['PLAN_REQUIRED', 'QUOTA_EXCEEDED']);
 
+// Codes the dashboard has its own words for, in every language: they replace the server text.
+const translatedCodes = new Map<string, string>([
+  ['CHANNEL_RESTORE_WINDOW_EXPIRED', 'frame.channel.deleted.windowOver'],
+]);
+
 // Errors a screen has put into words. The default failure toast skips them, so one failure says one thing.
 const shownErrors = new WeakSet<object>();
 
@@ -66,6 +71,11 @@ export function errorText(error: unknown, t: Translate): string {
 // eslint-disable-next-line no-restricted-syntax -- takes whatever a query or a catch clause threw
 export function describeError(error: unknown, t: Translate): string {
   if (error instanceof ApiError) {
+    const ownWords = translatedCodes.get(error.serverCode ?? '');
+
+    if (ownWords !== undefined)
+      return t(ownWords);
+
     if (error.detail !== undefined && selfExplainingCodes.has(error.serverCode ?? ''))
       return error.detail;
 

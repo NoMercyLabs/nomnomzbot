@@ -1176,6 +1176,7 @@
       "hosted": "Billing exists only on the hosted bot. This bot runs on your own server, so there is no billing page.",
       "viewerChat": "Viewer chat is for people without the full chat. You have the full chat, so it opened instead.",
       "reconnect": "Your channel is back. Connect these accounts again: {names}.",
+      "ownBot": "your own bot account",
       "dismiss": "Got it"
     },
     "channel": {
@@ -1204,9 +1205,16 @@
         "help": "You can bring it back until {when}. After that it is gone for good.",
         "restore": "Bring the channel back",
         "loadFailed": "The deleted channels could not be loaded.",
+        "loadFailedHelp": "Try again to see if there is a channel you can bring back.",
+        "windowOver": "The time to bring this channel back is over. It is gone for good.",
         "offerTitle": "You deleted your channel",
         "offerDescription": "Its settings and overlays are still here. You connect your accounts again after you bring it back.",
         "signOut": "Sign out"
+      },
+      "nothingLeft": {
+        "title": "You have no channel here",
+        "description": "If you deleted your channel, the time to bring it back is over. The channels you watch are under My channels.",
+        "open": "Go to My channels"
       },
       "yours": "Your channel",
       "recent": "Recent channels",

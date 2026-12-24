@@ -38,6 +38,9 @@ export function useRestoreOffer() {
     rows,
     isFailed,
     isOpen: computed(() => rows.value.length > 0 || isFailed.value),
+    // The bot answered, and there is no channel of this person: none in use and none to bring back.
+    isNothingLeft: computed(() =>
+      isWanted.value && deleted.isSuccess.value && rows.value.length === 0),
     isBusy: computed(() => restoring.isPending.value),
     error: computed(() =>
       restoring.error.value === null
