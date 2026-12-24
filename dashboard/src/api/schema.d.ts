@@ -13134,7 +13134,10 @@ export interface paths {
             };
         };
         put?: never;
-        /** Device-initiated pairing, step 2b: the approval page's form POSTs here. */
+        /**
+         * Device-initiated pairing, step 2b: approve the waiting device. Refused with a conflict when the
+         *     scopes the person saw are not the ones the device asks for.
+         */
         post: {
             parameters: {
                 query?: never;
@@ -13159,6 +13162,107 @@ export interface paths {
                     };
                     content: {
                         "application/json": components["schemas"]["StatusResponseOfObject"];
+                    };
+                };
+                /** @description Bad Request */
+                400: {
+                    headers: {
+                        [name: string]: unknown;
+                    };
+                    content: {
+                        "application/json": components["schemas"]["StatusResponseOfObject"];
+                    };
+                };
+                /** @description Unauthorized */
+                401: {
+                    headers: {
+                        [name: string]: unknown;
+                    };
+                    content: {
+                        "application/json": components["schemas"]["StatusResponseOfObject"];
+                    };
+                };
+                /** @description Forbidden */
+                403: {
+                    headers: {
+                        [name: string]: unknown;
+                    };
+                    content: {
+                        "application/json": components["schemas"]["StatusResponseOfObject"];
+                    };
+                };
+                /** @description Not Found */
+                404: {
+                    headers: {
+                        [name: string]: unknown;
+                    };
+                    content: {
+                        "application/json": components["schemas"]["StatusResponseOfObject"];
+                    };
+                };
+                /** @description Too Many Requests */
+                429: {
+                    headers: {
+                        [name: string]: unknown;
+                    };
+                    content: {
+                        "application/json": components["schemas"]["StatusResponseOfObject"];
+                    };
+                };
+                /** @description Internal Server Error */
+                500: {
+                    headers: {
+                        [name: string]: unknown;
+                    };
+                    content: {
+                        "application/json": components["schemas"]["StatusResponseOfObject"];
+                    };
+                };
+            };
+        };
+        delete?: never;
+        options?: never;
+        head?: never;
+        patch?: never;
+        trace?: never;
+    };
+    "/api/v{version}/automation/pair/device/pending": {
+        parameters: {
+            query?: never;
+            header?: never;
+            path?: never;
+            cookie?: never;
+        };
+        get?: never;
+        put?: never;
+        /**
+         * Device-initiated pairing, step 2a: what the waiting device calls itself, the scopes it asks for and
+         *     when its code runs out. Reading approves nothing and leaves the code as it is.
+         */
+        post: {
+            parameters: {
+                query?: never;
+                header?: never;
+                path: {
+                    version: string;
+                };
+                cookie?: never;
+            };
+            requestBody: {
+                content: {
+                    "application/json": components["schemas"]["PendingDeviceRequest"];
+                    "text/json": components["schemas"]["PendingDeviceRequest"];
+                    "application/*+json": components["schemas"]["PendingDeviceRequest"];
+                };
+            };
+            responses: {
+                /** @description OK */
+                200: {
+                    headers: {
+                        [name: string]: unknown;
+                    };
+                    content: {
+                        "application/json": components["schemas"]["StatusResponseOfPendingDevice"];
                     };
                 };
                 /** @description Bad Request */
@@ -96356,6 +96460,11 @@ export interface components {
         /** @description Body of the dashboard-authenticated approve action. */
         ApproveDeviceRequest: {
             userCode: string;
+            /**
+             * @description The scopes the person saw before approving. When sent, they must be the pending ones or the approve is
+             *     refused; leave it out to approve by code alone.
+             */
+            shownScopes?: null | string[];
         };
         /** @description Request to assign a platform-IAM role to a principal (roles-permissions §5.4). */
         AssignIamRoleRequest: {
@@ -99312,7 +99421,10 @@ export interface components {
             /** Format: int32 */
             expiresIn: number | string;
         };
-        /** @description What the redeeming device says about itself (shown in the token list, e.g. "Stream Deck: Office"). */
+        /**
+         * @description What a device says about itself; nothing proves it. A key approved from a device's own request is named
+         *     after it, e.g. "Stream Deck: Office".
+         */
         DeviceInfo: {
             /** @description Device family, e.g. `Stream Deck`, `Touch Portal`. */
             kind: string;
@@ -99331,7 +99443,7 @@ export interface components {
             /** Format: int32 */
             pollIntervalSeconds: number | string;
         };
-        /** @description Body of `POST /automation/v1/pair/device/init` — the device names itself, nothing else. */
+        /** @description Body of `POST /automation/v1/pair/device/init` — the device names itself and the scopes it asks for. */
         DeviceInitRequest: {
             device: components["schemas"]["DeviceInfo"];
             /** @description Empty = the safe default (`invoke`, `events`, `read`). */
@@ -101618,7 +101730,7 @@ export interface components {
         MembershipSource: number;
         /** @description Request to mint a device pairing code (stream-deck.md §3) — the dashboard side of pairing. */
         MintPairingCodeRequest: {
-            /** @description What the paired device will be called — becomes part of the minted token's name. */
+            /** @description The name of the device's key in the token list, exactly as typed here. */
             deviceLabel: string;
             /**
              * @description Scopes the paired device receives. Empty = the safe default (`invoke`, `events`,
@@ -103671,6 +103783,21 @@ export interface components {
             /** Format: date-time */
             tokenExpiresAt: string;
         };
+        /**
+         * @description What a waiting device asks for, shown before anyone approves it. The kind and name are what the device
+         *     reported about itself, not a proven identity.
+         */
+        PendingDevice: {
+            deviceKind: string;
+            deviceName?: null | string;
+            scopes: string[];
+            /** Format: date-time */
+            expiresAt: string;
+        };
+        /** @description Body of the look at a pending device: the code travels here so it never lands in an address or a log. */
+        PendingDeviceRequest: {
+            userCode: string;
+        };
         PerformModerationActionRequest: {
             action: string;
             targetUserId: string;
@@ -104877,6 +105004,7 @@ export interface components {
         /** @description Body of `POST /automation/v1/pair` — the code IS the credential. */
         RedeemPairingCodeRequest: {
             code: string;
+            /** @description What the device says about itself. The key keeps the name its code was made with. */
             device: components["schemas"]["DeviceInfo"];
         };
         /**
@@ -110132,6 +110260,19 @@ export interface components {
         StatusResponseOfPairingRedemption: {
             status?: string;
             data?: null | components["schemas"]["PairingRedemption"];
+            message?: null | string;
+            /**
+             * @description The failure's machine-readable `Result.ErrorCode` (e.g. `PROVIDER_NOT_CONFIGURED`) — absent on
+             *     success. Without this the client can only key off the HTTP status, which collapses every 4xx/5xx cause
+             *     into one bucket; a caller that needs to branch on WHY (e.g. open a BYOC onboarding dialog instead of a
+             *     generic error toast) reads this field.
+             */
+            code?: null | string;
+            args?: null | unknown[];
+        };
+        StatusResponseOfPendingDevice: {
+            status?: string;
+            data?: null | components["schemas"]["PendingDevice"];
             message?: null | string;
             /**
              * @description The failure's machine-readable `Result.ErrorCode` (e.g. `PROVIDER_NOT_CONFIGURED`) — absent on
