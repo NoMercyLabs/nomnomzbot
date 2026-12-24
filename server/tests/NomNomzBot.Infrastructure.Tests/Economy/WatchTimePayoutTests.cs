@@ -114,4 +114,51 @@ public sealed class WatchTimePayoutTests
 
         money.WalletOf(viewer)!.Balance.Should().Be(60, "30 minutes hold 6 windows");
     }
+
+    [Fact]
+    public async Task A_second_row_of_the_stream_that_appears_later_pays_no_window_again()
+    {
+        using MoneyHistoryFixture money = new();
+        DateTime start = MoneyHistoryFixture.Now.AddHours(-1);
+        Guid viewer = await SeedWatcherAsync(money, start, streamEnd: null, 0, 20);
+        await money.RunWatchWorkerAsync();
+        money.EarningsOf(viewer).Should().HaveCount(4);
+
+        // An import stores the same stream again, with an id that sorts first.
+        money.AddStream("a0", start, start.AddMinutes(10));
+        money.JournalChat(ViewerPlatformId, start.AddMinutes(30));
+        await money.FoldWatchSessionsAsync();
+        await money.RunWatchWorkerAsync();
+        await money.RunWatchWorkerAsync();
+
+        money
+            .EarningsOf(viewer)
+            .Select(entry => entry.CreatedAt)
+            .Should()
+            .Equal(Enumerable.Range(1, 6).Select(window => start.AddMinutes(5 * window)));
+        money.WalletOf(viewer)!.Balance.Should().Be(60, "30 minutes hold 6 windows");
+    }
+
+    [Fact]
+    public async Task A_bot_in_the_chat_earns_no_watch_time()
+    {
+        using MoneyHistoryFixture money = new();
+        DateTime start = MoneyHistoryFixture.Now.AddHours(-1);
+        Guid person = await SeedWatcherAsync(money, start, streamEnd: null, 0, 20);
+        Guid serviceBot = money.AddViewer("9002", "StreamElements");
+        Guid ownBot = money.AddViewer("9003", "ourhelper");
+        await money.AddBotAccountAsync("9003");
+        foreach (string bot in new[] { "9002", "9003" })
+        {
+            money.JournalChat(bot, start);
+            money.JournalChat(bot, start.AddMinutes(20));
+        }
+        await money.FoldWatchSessionsAsync();
+
+        await money.RunWatchWorkerAsync();
+
+        money.EarningsOf(person).Should().HaveCount(4);
+        money.WalletOf(serviceBot).Should().BeNull();
+        money.WalletOf(ownBot).Should().BeNull();
+    }
 }

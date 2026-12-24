@@ -27,6 +27,7 @@ using NomNomzBot.Domain.Economy.Entities;
 using NomNomzBot.Domain.Economy.Enums;
 using NomNomzBot.Domain.EventStore.Entities;
 using NomNomzBot.Domain.Identity.Entities;
+using NomNomzBot.Domain.Identity.Enums;
 using NomNomzBot.Domain.Platform;
 using NomNomzBot.Domain.Platform.Interfaces;
 using NomNomzBot.Infrastructure.Analytics;
@@ -226,6 +227,21 @@ internal sealed class MoneyHistoryFixture : IDisposable
         Db.Users.Add(user);
         Db.SaveChanges();
         return user.Id;
+    }
+
+    /// <summary>Makes a Twitch account the one the bot itself speaks with.</summary>
+    public async Task AddBotAccountAsync(string platformUserId)
+    {
+        Db.BotAccounts.Add(
+            new()
+            {
+                IdentityType = AuthEnums.BotIdentityType.Shared,
+                Platform = AuthEnums.Platform.Twitch,
+                BotUserId = platformUserId,
+                BotUsername = $"bot{platformUserId}",
+            }
+        );
+        await Db.SaveChangesAsync();
     }
 
     /// <summary>Writes a typed event to the journal, the way the live path or the import stored it.</summary>
