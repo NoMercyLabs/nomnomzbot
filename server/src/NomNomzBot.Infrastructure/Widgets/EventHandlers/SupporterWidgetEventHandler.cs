@@ -123,6 +123,13 @@ public sealed class SupporterWidgetEventHandler : IEventHandler<SupporterEventRe
             cancellationToken
         );
 
+        // A lockdown of the overlays' own channel is held back by the notifier; one of the linked chat is not.
+        if (
+            overlayChannelId != @event.BroadcasterId
+            && await _alertQueue.IsSilencedAsync(@event.BroadcasterId, cancellationToken)
+        )
+            return;
+
         // The alert surface's own delivery already ran inside EnqueueAsync above (presence-checked, honest
         // Delivered/Queued status) — resolving it again here (idempotent get-or-create) only to EXCLUDE its
         // widget id from the fan-out below, so the auto-provisioned alerts widget never receives the same

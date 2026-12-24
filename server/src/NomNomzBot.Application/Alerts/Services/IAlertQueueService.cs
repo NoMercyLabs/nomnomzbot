@@ -42,4 +42,7 @@ public interface IAlertQueueService
         int limit = 50,
         CancellationToken cancellationToken = default
     );
+
+    /// <summary>Whether a lockdown of this channel's own chat keeps its alerts off the overlays right now.</summary>
+    Task<bool> IsSilencedAsync(Guid broadcasterId, CancellationToken cancellationToken = default);
 }

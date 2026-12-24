@@ -58,9 +58,7 @@ internal static class WidgetAlertDispatch
         if (broadcasterId == Guid.Empty)
             return;
 
-        List<Widget> widgets = await db
-            .Widgets.Where(w => w.BroadcasterId == broadcasterId)
-            .ToListAsync(cancellationToken);
+        List<Widget> widgets = await ChannelWidgetsAsync(db, broadcasterId, cancellationToken);
 
         List<Widget> subscribers = WidgetAlertRouting.Subscribers(widgets, eventType).ToList();
 
@@ -130,9 +128,7 @@ internal static class WidgetAlertDispatch
         if (broadcasterId == Guid.Empty)
             return;
 
-        List<Widget> widgets = await db
-            .Widgets.Where(w => w.BroadcasterId == broadcasterId)
-            .ToListAsync(cancellationToken);
+        List<Widget> widgets = await ChannelWidgetsAsync(db, broadcasterId, cancellationToken);
 
         await PushAsync(
             notifier,
@@ -143,6 +139,17 @@ internal static class WidgetAlertDispatch
             cancellationToken
         );
     }
+
+    // A linked channel's request pushes to the config owner's widgets, which its own tenant filter would hide.
+    private static Task<List<Widget>> ChannelWidgetsAsync(
+        IApplicationDbContext db,
+        Guid channelId,
+        CancellationToken cancellationToken
+    ) =>
+        db
+            .Widgets.IgnoreQueryFilters()
+            .Where(widget => widget.BroadcasterId == channelId && widget.DeletedAt == null)
+            .ToListAsync(cancellationToken);
 
     /// <summary>
     /// The one widget push both a live alert and a replayed capture go through: <paramref name="data"/> to each

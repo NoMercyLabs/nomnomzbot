@@ -141,19 +141,16 @@ public sealed class AlertQueueService : IAlertQueueService
         Guid eventChannelId,
         CancellationToken cancellationToken
     ) =>
-        await _lockdown.IsOutputSilencedAsync(
-            overlayChannelId,
-            LockdownOutput.Alerts,
-            cancellationToken
-        )
+        await IsSilencedAsync(overlayChannelId, cancellationToken)
         || (
             eventChannelId != overlayChannelId
-            && await _lockdown.IsOutputSilencedAsync(
-                eventChannelId,
-                LockdownOutput.Alerts,
-                cancellationToken
-            )
+            && await IsSilencedAsync(eventChannelId, cancellationToken)
         );
+
+    public Task<bool> IsSilencedAsync(
+        Guid broadcasterId,
+        CancellationToken cancellationToken = default
+    ) => _lockdown.IsOutputSilencedAsync(broadcasterId, LockdownOutput.Alerts, cancellationToken);
 
     public async Task<Result<AlertQueueDto>> GetQueueAsync(
         Guid broadcasterId,
@@ -164,22 +161,50 @@ public sealed class AlertQueueService : IAlertQueueService
         if (broadcasterId == Guid.Empty)
             return Errors.ChannelNotFound<AlertQueueDto>(broadcasterId.ToString());
 
+        // A linked channel's alerts wait in the config owner's queue (D1), which its own tenant filter hides.
+        Guid overlayChannelId = await ConfigOwner.ResolveAsync(
+            _db,
+            broadcasterId,
+            cancellationToken
+        );
         List<AlertQueueEntry> entries = await _db
-            .AlertQueueEntries.Where(e => e.BroadcasterId == broadcasterId)
-            .OrderByDescending(e => e.CreatedAt)
-            .ThenByDescending(e => e.Id)
+            .AlertQueueEntries.IgnoreQueryFilters()
+            .Where(entry => entry.BroadcasterId == overlayChannelId)
+            .OrderByDescending(entry => entry.CreatedAt)
+            .ThenByDescending(entry => entry.Id)
             .Take(limit)
             .ToListAsync(cancellationToken);
 
-        Result<WidgetDetail> surface = await _widgets.EnsureSystemWidgetAsync(
-            broadcasterId.ToString(),
-            AlertsSurfaceNaturalKey,
+        Result<WidgetDetail> surface = await FindSurfaceAsync(
+            broadcasterId,
+            overlayChannelId,
             cancellationToken
         );
         bool connected =
-            surface.IsSuccess && _presence.IsWidgetAttached(broadcasterId, surface.Value.Id);
+            surface.IsSuccess && _presence.IsWidgetAttached(overlayChannelId, surface.Value.Id);
 
         return Result.Success(new AlertQueueDto(connected, [.. entries.Select(ToDto)]));
+    }
+
+    // Only the owner's own request may install the surface: an install under another tenant would duplicate it.
+    private Task<Result<WidgetDetail>> FindSurfaceAsync(
+        Guid broadcasterId,
+        Guid overlayChannelId,
+        CancellationToken cancellationToken
+    )
+    {
+        if (overlayChannelId == broadcasterId)
+            return _widgets.EnsureSystemWidgetAsync(
+                broadcasterId.ToString(),
+                AlertsSurfaceNaturalKey,
+                cancellationToken
+            );
+
+        return _widgets.FindInstalledAsync(
+            overlayChannelId.ToString(),
+            AlertsSurfaceNaturalKey,
+            cancellationToken
+        );
     }
 
     private async Task PruneAsync(Guid broadcasterId, CancellationToken cancellationToken)

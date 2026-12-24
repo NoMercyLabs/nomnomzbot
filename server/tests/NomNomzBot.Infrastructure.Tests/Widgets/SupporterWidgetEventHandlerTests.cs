@@ -125,7 +125,7 @@ public sealed class SupporterWidgetEventHandlerTests
         }
 
         using WidgetTestDbContext readCtx = db.NewContext();
-        SupporterWidgetEventHandler handler = new(readCtx, _overlay, _alertQueue, _widgetService);
+        SupporterWidgetEventHandler handler = NewHandler(readCtx);
 
         await handler.HandleAsync(TipEvent(Broadcaster));
 
@@ -180,28 +180,56 @@ public sealed class SupporterWidgetEventHandlerTests
     public async Task Tip_event_of_the_youtube_channel_shows_on_the_twitch_channels_widgets_only()
     {
         using WidgetSqliteTestDatabase db = WidgetSqliteTestDatabase.Open();
-        Guid streamer = Guid.CreateVersion7();
-        await SeedChannelAsync(db, Broadcaster, streamer);
-        await SeedChannelAsync(db, OtherBroadcaster, streamer, AuthEnums.Platform.YouTube);
-        Widget twitchWidget = NewWidget(Broadcaster, true, "supporter.tip");
+        Widget twitchWidget = await SeedLinkedChannelsAsync(db);
+        List<(Guid Channel, Guid Widget)> pushes = RecordPushes();
         await using WidgetTestDbContext context = db.NewContext();
+
+        await NewHandler(context).HandleAsync(TipEvent(OtherBroadcaster));
+
+        pushes.Should().Equal((Broadcaster, twitchWidget.Id));
+        context.RenderedAlertCaptures.Count().Should().Be(1);
+    }
+
+    [Fact]
+    public async Task Tip_event_of_a_locked_down_youtube_chat_shows_on_no_widget_and_leaves_no_replay()
+    {
+        using WidgetSqliteTestDatabase db = WidgetSqliteTestDatabase.Open();
+        await SeedLinkedChannelsAsync(db);
+        List<(Guid Channel, Guid Widget)> pushes = RecordPushes();
+        _alertQueue.IsSilencedAsync(OtherBroadcaster, Arg.Any<CancellationToken>()).Returns(true);
+        await using WidgetTestDbContext context = db.NewContext();
+
+        await NewHandler(context).HandleAsync(TipEvent(OtherBroadcaster));
+
+        pushes.Should().BeEmpty();
+        context.RenderedAlertCaptures.Count().Should().Be(0);
+    }
+
+    /// <summary>A Twitch channel and a YouTube channel of one streamer, each with a widget that wants tips.</summary>
+    private static async Task<Widget> SeedLinkedChannelsAsync(WidgetSqliteTestDatabase database)
+    {
+        Guid streamer = Guid.CreateVersion7();
+        await SeedChannelAsync(database, Broadcaster, streamer);
+        await SeedChannelAsync(database, OtherBroadcaster, streamer, AuthEnums.Platform.YouTube);
+        Widget twitchWidget = NewWidget(Broadcaster, true, "supporter.tip");
+        await using WidgetTestDbContext context = database.NewContext();
         context.Widgets.AddRange(twitchWidget, NewWidget(OtherBroadcaster, true, "supporter.tip"));
         await context.SaveChangesAsync();
+        return twitchWidget;
+    }
+
+    private List<(Guid Channel, Guid Widget)> RecordPushes()
+    {
         List<(Guid Channel, Guid Widget)> pushes = [];
         _overlay
             .SendWidgetEventAsync(default, default, default!, default)
             .ReturnsForAnyArgs(Task.CompletedTask)
             .AndDoes(call => pushes.Add((call.ArgAt<Guid>(0), call.ArgAt<Guid>(1))));
-
-        await new SupporterWidgetEventHandler(
-            context,
-            _overlay,
-            _alertQueue,
-            _widgetService
-        ).HandleAsync(TipEvent(OtherBroadcaster));
-
-        pushes.Should().Equal((Broadcaster, twitchWidget.Id));
+        return pushes;
     }
+
+    private SupporterWidgetEventHandler NewHandler(WidgetTestDbContext context) =>
+        new(context, _overlay, _alertQueue, _widgetService);
 
     [Theory]
     [InlineData("membership")]
@@ -221,7 +249,7 @@ public sealed class SupporterWidgetEventHandlerTests
         }
 
         using WidgetTestDbContext readCtx = db.NewContext();
-        SupporterWidgetEventHandler handler = new(readCtx, _overlay, _alertQueue, _widgetService);
+        SupporterWidgetEventHandler handler = NewHandler(readCtx);
 
         await handler.HandleAsync(
             new SupporterEventReceived
@@ -259,7 +287,7 @@ public sealed class SupporterWidgetEventHandlerTests
         }
 
         using WidgetTestDbContext readCtx = db.NewContext();
-        SupporterWidgetEventHandler handler = new(readCtx, _overlay, _alertQueue, _widgetService);
+        SupporterWidgetEventHandler handler = NewHandler(readCtx);
 
         await handler.HandleAsync(TipEvent(Broadcaster));
 
@@ -281,7 +309,7 @@ public sealed class SupporterWidgetEventHandlerTests
         await SeedChannelAsync(db, Broadcaster);
 
         using WidgetTestDbContext readCtx = db.NewContext();
-        SupporterWidgetEventHandler handler = new(readCtx, _overlay, _alertQueue, _widgetService);
+        SupporterWidgetEventHandler handler = NewHandler(readCtx);
 
         await handler.HandleAsync(TipEvent(Broadcaster));
 
