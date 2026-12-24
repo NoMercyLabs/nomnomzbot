@@ -259,6 +259,91 @@ describe('BuiltinEditor', () => {
     expect(writes()).toEqual([]);
   });
 
+  // Owner 2026-12-24, on !stats: "i enabled customization and enabled read out loud but its not changed".
+  // The bot kept picking other texts of the set, and the page showed only the first one.
+  describe('a reply with a set of texts', () => {
+    const lines = ['Live for {uptime}', 'Up for {uptime}', '{uptime} and counting'] as const;
+    const shownSet = (): string[] =>
+      [...editor().querySelectorAll('[data-reply-set] li')].map((item) => item.textContent ?? '');
+
+    beforeEach(() => {
+      replies = [group([slot({ source: 'tone', toneVariations: [...lines] })])];
+    });
+
+    it('names the other texts the bot can pick, before and after Customize', async () => {
+      await open();
+
+      expect(replyBox().value).toBe(lines[0]);
+      expect(shownSet()).toEqual([lines[1], lines[2]]);
+      expect(button('Always use the reply above')).toBeUndefined();
+
+      await click(button('Customize'));
+
+      expect(shownSet()).toEqual([lines[1], lines[2]]);
+      expect(button('Always use the reply above')).toBeDefined();
+    });
+
+    it('keeps the shown text as the only one with one press', async () => {
+      await open();
+      await click(button('Customize'));
+      await click(button('Always use the reply above'));
+
+      expect(writes().map(({ method, slot: name, body }) => [method, name, body])).toEqual([
+        ['PUT', 'online', { template: lines[0] }],
+      ]);
+    });
+
+    it('shows a kept text as fixed, and a new text as fixed while it waits', async () => {
+      await open();
+      await click(button('Customize'));
+      await type(replyBox(), 'My own words');
+
+      expect(shownSet()).toEqual([]);
+      expect(editor().textContent).toContain('The bot always says this.');
+
+      mounted!.unmount();
+      builtins = [builtin({ replyOverrideCount: 1 })];
+
+      replies = [
+        group([
+          slot({
+            source: 'channel',
+            toneVariations: [...lines],
+            isOverridden: true,
+          }),
+        ]),
+      ];
+
+      await open();
+
+      expect(shownSet()).toEqual([]);
+      expect(editor().textContent).toContain('The bot always says this.');
+      expect(button('Back to default: Online reply').className).not.toContain('invisible');
+    });
+
+    it('saves the first text of the set as a choice, not as the way back to random', async () => {
+      replies = [
+        group([
+          slot({
+            effectiveTemplate: 'My own words',
+            source: 'channel',
+            toneVariations: [...lines],
+            isOverridden: true,
+          }),
+        ]),
+      ];
+
+      builtins = [builtin({ replyOverrideCount: 1 })];
+      await open();
+      await type(replyBox(), lines[0]);
+      await click(button('Save changes'));
+
+      expect(writes().map(({ method, body }) => [method, body])).toEqual([
+        ['PUT', { template: lines[0] }],
+      ]);
+    });
+  });
+
   // Owner 2026-11-19: Save sticks to the bottom of the scroll area and is primary only while a change waits.
   it('keeps Save in a sticky footer and turns it primary only while a change waits', async () => {
     await open();

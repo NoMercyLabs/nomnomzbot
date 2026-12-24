@@ -162,9 +162,32 @@ function hint(current: Setting, standard: Setting, shown: string = String(standa
     : t('dashboard.commands.builtin.overrides', { value: shown });
 }
 
+// Many replies are a set: the bot picks one of these texts at random each time, until the channel has its own.
+const isSet = (slot: BuiltinReply): boolean => slot.toneVariations.length > 1;
+
+const isEdited = (slot: BuiltinReply): boolean =>
+  dirtySlots.value.some((dirty) => dirty.slot === slot.slot);
+
+// The box shows the first text of the set, so the list under it names the other ones.
+const otherReplies = (slot: BuiltinReply): string[] =>
+  isSet(slot) && !slot.isOverridden && !isEdited(slot)
+    ? slot.toneVariations.filter((text) => text !== slot.effectiveTemplate)
+    : [];
+
+function keepReply(slot: BuiltinReply): void {
+  setReply.mutate({
+    builtinKey: props.builtin.builtinKey,
+    slot: slot.slot,
+    template: slot.effectiveTemplate,
+  });
+}
+
 // The reply box already shows the default text, so it is only named again once it is overridden.
 function replyHint(slot: BuiltinReply): string {
   const current = draft.value.texts[slot.slot] ?? '';
+
+  if (isSet(slot) && (slot.isOverridden || isEdited(slot)))
+    return t('dashboard.commands.builtin.alwaysThis');
 
   if (!customized.value || current === slot.defaultTemplate)
     return '';
@@ -274,7 +297,8 @@ function save(): void {
     setReply.mutate({
       builtinKey: props.builtin.builtinKey,
       slot: slot.slot,
-      template: text === slot.defaultTemplate
+      // In a set, the first text is a choice of its own: only the way back returns to the random pick.
+      template: text === slot.defaultTemplate && !isSet(slot)
         ? null
         : text,
     });
@@ -348,6 +372,24 @@ const unsaved = computed<string>(() =>
             :title="variable.description.text ?? ''"
           >{{ braced(variable.name) }}</span>
         </p>
+        <div v-if="otherReplies(slot).length > 0" data-reply-set class="grid gap-2 text-sm">
+          <p class="text-muted-foreground">{{ $t("dashboard.commands.builtin.randomReplies") }}</p>
+          <ul class="grid list-disc gap-1 pl-5">
+            <li v-for="text in otherReplies(slot)" :key="text" class="wrap-anywhere">{{ text }}</li>
+          </ul>
+          <Button
+            v-if="editable && !slot.isLocked"
+            type="button"
+            variant="outline"
+            size="sm"
+            class="justify-self-start"
+            :disabled="setReply.isPending.value"
+            :aria-label="$t('dashboard.commands.builtin.keepReplyOf', { field: slotLabel(slot) })"
+            @click="keepReply(slot)"
+          >
+            {{ $t("dashboard.commands.builtin.keepReply") }}
+          </Button>
+        </div>
         <div
           v-if="slot.isLocked || replyHint(slot) !== '' || (slot.isOverridden && editable)"
           class="flex min-h-9 items-center justify-between gap-2"
