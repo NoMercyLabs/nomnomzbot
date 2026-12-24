@@ -14,10 +14,11 @@ import { describe, expect, it } from 'vitest';
 
 import en from '@/i18n/locales/en.json';
 import nl from '@/i18n/locales/nl.json';
+import { merge } from '@/lib/array';
 import { dashboardRoutes } from '@/router/dashboard';
 
 import type { ActionRequiredItem } from '../actionRequired';
-import { attentionPages, attentionWords } from '../actionRequiredText';
+import { attentionPages, attentionWords, movedAttentionPages } from '../actionRequiredText';
 
 function translator(locale: 'en' | 'nl') {
   const i18n = createI18n({
@@ -188,6 +189,24 @@ describe('attentionWords', () => {
     expect(attentionWords(spotify(nextDay), translator('nl'), now).title).toContain('14 okt');
   });
 
+  it('tells the streamer to lift the ban first and make the bot a moderator after that', () => {
+    const banned = item({
+      kind: 'bot_banned',
+      titleKey: 'attention_bot_banned_title',
+      messageKey: 'attention_bot_banned_message',
+      parameters: { botName: 'some_bot' },
+      deepLinkRoute: 'people/overview',
+    });
+
+    const english = attentionWords(banned, translator('en'));
+    const dutch = attentionWords(banned, translator('nl'));
+
+    expect(english.title).toBe('some_bot is banned in your channel');
+    expect(english.message).toMatch(/\/unban some_bot.*\/mod some_bot/);
+    expect(dutch.title).toBe('some_bot is verbannen in je kanaal');
+    expect(dutch.message).toMatch(/\/unban some_bot.*\/mod some_bot/);
+  });
+
   it('shows the plain fallback title and no message for a key it has no words for', () => {
     const words = attentionWords(item({ titleKey: 'attention_brand_new_title' }), translator('en'));
 
@@ -208,11 +227,12 @@ describe('attention route', () => {
     ['people/overview', '/app/people'],
     ['/tts', '/app/tts'],
     ['music/song-requests', '/app/music'],
+    ['integrations', '/app/settings/integrations'],
   ])('sends the server route %j to the Vue page %j', (deepLinkRoute, route) => {
     expect(attentionWords(item({ deepLinkRoute }), translator('en')).route).toBe(route);
   });
 
-  it.each(['integrations', 'webhooks', 'channel-points', ''])(
+  it.each(['webhooks', 'channel-points', ''])(
     'shows no button for %j, which has no Vue page',
     (deepLinkRoute) => {
       expect(attentionWords(item({ deepLinkRoute }), translator('en')).route).toBeNull();
@@ -222,7 +242,7 @@ describe('attention route', () => {
   it('lists only pages the dashboard router really has', () => {
     const paths = (dashboardRoutes.children ?? []).map((child) => child.path);
 
-    for (const page of attentionPages) {
+    for (const page of merge(attentionPages, Object.values(movedAttentionPages))) {
       expect(paths).toContain(page);
     }
   });

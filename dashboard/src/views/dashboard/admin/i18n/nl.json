@@ -484,7 +484,10 @@
         "working": "Werkt",
         "needAttention": "{broken} van {total} hebben aandacht nodig",
         "subscriptions": "{count} abonnement | {count} abonnementen",
-        "signInAgain": "Autoriseer het kanaal opnieuw.",
+        "banned": "Bot is verbannen",
+        "bannedStep": "De streamer typt /unban {botName} en daarna /mod {botName} in de eigen Twitch-chat.",
+        "disconnected": "Verbinding verbroken",
+        "disconnectedStep": "De streamer logt opnieuw met Twitch in op het dashboard.",
         "details": "Details",
         "list": {
           "title": "Bereikt Twitch elk kanaal?",

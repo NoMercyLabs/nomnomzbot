@@ -56,6 +56,11 @@ export const attentionPages = [
   'tts',
 ] as const;
 
+// Server routes whose page has another path in the dashboard.
+export const movedAttentionPages = {
+  integrations: 'settings/integrations',
+} as const satisfies Record<string, string>;
+
 const PROVIDER_NAMES = {
   spotify: 'Spotify',
   youtube: 'YouTube',
@@ -131,11 +136,11 @@ function messageNamed(
 // dashboard has no such page (the Open button then stays hidden).
 function routeOf(deepLinkRoute: string): string | null {
   const path = deepLinkRoute.trim().replace(/^\/+/, '').toLowerCase();
-  const [page] = path.split('/');
-  const known = attentionPages.some((name) => name === page);
+  const [page = ''] = path.split('/');
+  const target = attentionPages.find((name) => name === page) ?? lookup(movedAttentionPages, page);
 
-  return known
-    ? `/app/${page}`
+  return target
+    ? `/app/${target}`
     : null;
 }
 

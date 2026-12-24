@@ -115925,6 +115925,7 @@
         "required": [
           "broadcasterId",
           "channelDisplayName",
+          "isDisconnected",
           "topics"
         ],
         "type": "object",
@@ -115937,6 +115938,15 @@
           "channelDisplayName": {
             "type": "string"
           },
+          "isDisconnected": {
+            "type": "boolean"
+          },
+          "bannedBotUsername": {
+            "type": [
+              "null",
+              "string"
+            ]
+          },
           "topics": {
             "type": "array",
             "items": {
@@ -115944,7 +115954,7 @@
             }
           }
         },
-        "description": "One tenant's EventSub registry rows, grouped for the 2am operator console (S-ADMIN-6a)."
+        "description": "One tenant's EventSub registry rows, grouped for the 2am operator console (S-ADMIN-6a).\nDisconnected means the streamer must sign in again; the banned bot is the account the channel banned, if any.\nBoth can hold at once."
       },
       "AdminEventSubTopicHealth": {
         "required": [

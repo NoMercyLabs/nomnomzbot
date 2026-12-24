@@ -154,7 +154,7 @@ describe('AdminEventSubHealthView', () => {
     expect(channelRows()).toHaveLength(2);
     expect(channelRows()[0]!.textContent).toContain('Stoney_Eagle');
     expect(channelRows()[0]!.textContent).toContain('1 of 2 need attention');
-    expect(channelRows()[0]!.textContent).toContain('Re-authorize the channel');
+    expect(channelRows()[0]!.textContent).toContain('Authorization revoked');
     expect(channelRows()[0]!.textContent).not.toContain('token gone');
     expect(channelRows()[0]!.querySelector('[data-tone="bad"]')).not.toBeNull();
     expect(channelRows()[1]!.textContent).toContain('Quiet_One');
@@ -187,6 +187,49 @@ describe('AdminEventSubHealthView', () => {
     expect(channelRows()[0]!.textContent).toContain('Working');
     expect(channelRows()[0]!.textContent).toContain('1 Twitch subscription');
     expect(channelRows()[0]!.querySelector('[data-tone="ok"]')).not.toBeNull();
+  });
+
+  it('names the ban and the disconnect of a channel apart, each with its own step', async () => {
+    const both = {
+      broadcasterId: 'b4',
+      channelDisplayName: 'Both_One',
+      isDisconnected: true,
+      bannedBotUsername: 'some_bot',
+      topics: [],
+    };
+
+    tenants = [
+      both,
+      {
+        ...both,
+        channelDisplayName: 'Banned_One',
+        isDisconnected: false,
+      },
+      {
+        ...both,
+        channelDisplayName: 'Signed_Out_One',
+        bannedBotUsername: null,
+      },
+    ];
+
+    await open();
+
+    const lockoutsOf = (row: HTMLElement) =>
+      [...row.querySelectorAll<HTMLElement>('[data-lockout]')].map((line) => line.dataset.lockout);
+
+    const bothWords = channelRows()[0]!.textContent;
+
+    expect(channelRows().map(lockoutsOf)).toEqual([
+      ['banned', 'disconnected'],
+      ['banned'],
+      ['disconnected'],
+    ]);
+
+    expect(bothWords).toContain('Bot is banned');
+    expect(bothWords).toContain('types /unban some_bot, then /mod some_bot');
+    expect(bothWords).toContain('signs in to the dashboard again');
+    expect(bothWords).not.toContain('No Twitch subscriptions');
+    expect(channelRows()[2]!.textContent).not.toContain('/unban');
   });
 
   it('on a phone gives each details toggle a 36px hit area and moves the pager into the sticky footer', async () => {

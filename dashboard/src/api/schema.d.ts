@@ -96122,7 +96122,11 @@ export interface components {
             /** Format: int64 */
             appliedCount: number | string;
         };
-        /** @description One tenant's EventSub registry rows, grouped for the 2am operator console (S-ADMIN-6a). */
+        /**
+         * @description One tenant's EventSub registry rows, grouped for the 2am operator console (S-ADMIN-6a).
+         *     Disconnected means the streamer must sign in again; the banned bot is the account the channel banned, if any.
+         *     Both can hold at once.
+         */
         AdminEventSubTenantHealth: {
             /**
              * Format: ulid
@@ -96130,6 +96134,8 @@ export interface components {
              */
             broadcasterId: string;
             channelDisplayName: string;
+            isDisconnected: boolean;
+            bannedBotUsername?: null | string;
             topics: components["schemas"]["AdminEventSubTopicHealth"][];
         };
         /**

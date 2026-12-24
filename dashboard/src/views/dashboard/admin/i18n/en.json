@@ -484,7 +484,10 @@
         "working": "Working",
         "needAttention": "{broken} of {total} need attention",
         "subscriptions": "{count} Twitch subscription | {count} Twitch subscriptions",
-        "signInAgain": "Re-authorize the channel.",
+        "banned": "Bot is banned",
+        "bannedStep": "The streamer types /unban {botName}, then /mod {botName} in their Twitch chat.",
+        "disconnected": "Disconnected",
+        "disconnectedStep": "The streamer signs in to the dashboard again with Twitch.",
         "details": "Details",
         "list": {
           "title": "Is Twitch reaching each channel?",
