@@ -126,8 +126,7 @@ public sealed class ObsControllerHotkeysScreenshotAndPassthroughTests
         ObsControlService control = new(
             new BroadcastGuardedObsTransport(
                 obs,
-                sanctions,
-                provider.GetRequiredService<IServiceScopeFactory>()
+                new(sanctions, provider.GetRequiredService<IServiceScopeFactory>())
             )
         );
 
