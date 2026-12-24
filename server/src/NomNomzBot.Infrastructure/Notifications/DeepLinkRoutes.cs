@@ -29,6 +29,7 @@ public static class DeepLinkRoutes
     public const string TtsKeys = "tts?view=keys";
     public const string Economy = "economy";
     public const string ChannelPoints = "channel-points";
+    public const string Settings = "settings";
     public const string Integrations = "integrations";
     public const string Discord = "discord";
     public const string Webhooks = "webhooks";

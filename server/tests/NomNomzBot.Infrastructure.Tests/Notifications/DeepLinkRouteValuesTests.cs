@@ -20,32 +20,23 @@ namespace NomNomzBot.Infrastructure.Tests.Notifications;
 /// </summary>
 public sealed class DeepLinkRouteValuesTests
 {
-    // The bot sign-in notices are rebuilt on their own branch; their addresses are in DeepLinkRoutes.
-    private static readonly string[] OwnedElsewhere =
-    [
-        "BotNotModeratorSource.cs",
-        "BotSendRefusedSource.cs",
-        "DeadIntegrationTokenSource.cs",
-    ];
-
     [Fact]
     public void NoProducerWritesItsOwnDeepLink()
     {
+        // Every folder: a notice can live beside its feature, like the encryption key warning.
         string[] files = Directory.GetFiles(
-            NotificationsDirectory(),
+            InfrastructureDirectory(),
             "*.cs",
             SearchOption.AllDirectories
         );
 
         List<string> assignments =
         [
-            .. files
-                .Where(file => !OwnedElsewhere.Contains(Path.GetFileName(file)))
-                .SelectMany(file =>
-                    Regex
-                        .Matches(File.ReadAllText(file), @"DeepLinkRoute:\s*([^,]*),")
-                        .Select(match => match.Groups[1].Value)
-                ),
+            .. files.SelectMany(file =>
+                Regex
+                    .Matches(File.ReadAllText(file), @"DeepLinkRoute:\s*([^,]*),")
+                    .Select(match => match.Groups[1].Value)
+            ),
         ];
 
         assignments
@@ -59,7 +50,7 @@ public sealed class DeepLinkRouteValuesTests
     public void EveryProducerNamesItsDeepLink()
     {
         string[] sources = Directory.GetFiles(
-            Path.Combine(NotificationsDirectory(), "Sources"),
+            Path.Combine(InfrastructureDirectory(), "Notifications", "Sources"),
             "*Source.cs"
         );
 
@@ -74,14 +65,14 @@ public sealed class DeepLinkRouteValuesTests
         unnamed.Should().BeEmpty();
     }
 
-    private static string NotificationsDirectory()
+    private static string InfrastructureDirectory()
     {
         DirectoryInfo? directory = new(AppContext.BaseDirectory);
         while (directory is not null)
         {
             string source = Path.Combine(directory.FullName, "server", "src");
             if (Directory.Exists(source))
-                return Path.Combine(source, "NomNomzBot.Infrastructure", "Notifications");
+                return Path.Combine(source, "NomNomzBot.Infrastructure");
             directory = directory.Parent;
         }
 

@@ -57,7 +57,7 @@ public sealed class BotBannedSource(IBotChannelAccessReader accessReader) : IAct
             MessageKey: "attention_bot_banned_message",
             Parameters: new() { ["botName"] = ban.BotUsername },
             DetectedAt: ban.Since,
-            DeepLinkRoute: "people/overview",
+            DeepLinkRoute: DeepLinkRoutes.PeopleOverview,
             SourceUserId: ban.BotTwitchUserId,
             SourceUserName: ban.BotUsername,
             Count: 1,

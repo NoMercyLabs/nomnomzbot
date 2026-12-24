@@ -15,6 +15,7 @@ using NomNomzBot.Application.Abstractions.Persistence;
 using NomNomzBot.Application.Common.Models;
 using NomNomzBot.Application.Notifications.Dtos;
 using NomNomzBot.Application.Notifications.Services;
+using NomNomzBot.Infrastructure.Notifications;
 using NomNomzBot.Infrastructure.Platform.Auth;
 
 namespace NomNomzBot.Infrastructure.Platform.Security;
@@ -98,7 +99,7 @@ public sealed class KeyCustodyWarningSource : IActionRequiredSource
             MessageKey: "attention_root_key_on_data_volume_message",
             Parameters: [],
             DetectedAt: since,
-            DeepLinkRoute: "settings",
+            DeepLinkRoute: DeepLinkRoutes.Settings,
             SourceUserId: null,
             SourceUserName: null,
             Count: 1,

@@ -85,7 +85,7 @@ public sealed class DeadIntegrationTokenSource(IApplicationDbContext db) : IActi
                         ["failureCount"] = connection.ConsecutiveFailureCount.ToString(),
                     },
                     DetectedAt: invalidatedAt,
-                    DeepLinkRoute: "integrations",
+                    DeepLinkRoute: DeepLinkRoutes.Integrations,
                     SourceUserId: null,
                     SourceUserName: null,
                     Count: 1,

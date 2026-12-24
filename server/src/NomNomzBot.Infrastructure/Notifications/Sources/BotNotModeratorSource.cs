@@ -73,7 +73,7 @@ public sealed class BotNotModeratorSource(
             MessageKey: "attention_bot_not_moderator_message",
             Parameters: new() { ["botName"] = bot.Username },
             DetectedAt: changedAt,
-            DeepLinkRoute: "people/overview",
+            DeepLinkRoute: DeepLinkRoutes.PeopleOverview,
             SourceUserId: bot.TwitchUserId,
             SourceUserName: bot.Username,
             Count: 1,

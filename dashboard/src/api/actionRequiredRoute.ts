@@ -31,6 +31,7 @@ const PAGES = {
   pipelines: '/app/pipelines',
   reports: '/app/settings/reports',
   scripts: '/app/scripts',
+  settings: '/app/settings',
   'triggers-timers/timers': '/app/triggers-timers?view=timers',
   tts: '/app/tts',
   'unban-requests': '/app/settings/unban-requests',

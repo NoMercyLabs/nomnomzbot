@@ -123,7 +123,7 @@ public sealed class BotSendRefusedSource(IApplicationDbContext db, TimeProvider 
             MessageKey: "attention_bot_send_refused_message",
             Parameters: new() { ["botName"] = botName, ["channelName"] = channelName },
             DetectedAt: latest.OccurredAt,
-            DeepLinkRoute: "people/overview",
+            DeepLinkRoute: DeepLinkRoutes.PeopleOverview,
             SourceUserId: null,
             SourceUserName: null,
             Count: 1,
