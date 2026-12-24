@@ -33,6 +33,19 @@ public sealed class PeopleTemplateHelpersTests
     }
 
     [Fact]
+    public async Task A_private_balance_board_gives_no_rank_and_no_name_but_the_own_balance_stays()
+    {
+        await using PeopleHelperFixture fixture = new(boardsArePublic: false);
+
+        string rendered = await fixture.RenderAsync(
+            "{user.points}|{user.points.rank}|{user.points.rank.ordinal}|{user.points.nextRank.gap}|{user.points.nextRank.name}",
+            PeopleHelperFixture.ChannelA
+        );
+
+        rendered.Should().Be("2,500||||");
+    }
+
+    [Fact]
     public async Task A_person_with_a_record_in_one_channel_only_reads_as_unknown_in_the_other()
     {
         await using PeopleHelperFixture fixture = new();
