@@ -23,6 +23,7 @@ using NomNomzBot.Domain.Economy.Entities;
 using NomNomzBot.Domain.Platform.Interfaces;
 using NomNomzBot.Infrastructure.Commands;
 using NomNomzBot.Infrastructure.Economy;
+using NomNomzBot.Infrastructure.Platform.Security;
 using NomNomzBot.Infrastructure.Platform.Templating;
 using NomNomzBot.Infrastructure.Tests.Identity;
 using NSubstitute;
@@ -118,6 +119,7 @@ public sealed class CatalogDirectBindingTests
             bus,
             TimeProvider.System,
             invoker,
+            new OutboundSanctionAccessor(),
             NullLogger<CatalogService>.Instance
         );
         return new(sut, db, invoker, bus);

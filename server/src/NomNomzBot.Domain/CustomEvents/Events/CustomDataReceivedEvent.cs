@@ -31,4 +31,7 @@ public sealed class CustomDataReceivedEvent : DomainEventBase
 
     /// <summary>The raw JSON payload as received (capped at 64 KB). Used for pipeline variable access.</summary>
     public required string RawPayload { get; init; }
+
+    /// <summary>True for a sample that a person sent with the Test button, not data from the source itself.</summary>
+    public bool IsTest { get; init; }
 }

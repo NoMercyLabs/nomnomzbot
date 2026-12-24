@@ -457,6 +457,7 @@ public sealed class BroadcastStepInEventResponseTests
             new RecordingEventBus(),
             Clock,
             invoker,
+            Sanctions,
             NullLogger<CatalogService>.Instance
         );
         Result<CatalogItemDto> item = await store.CreateItemAsync(

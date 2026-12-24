@@ -17,6 +17,7 @@ using NomNomzBot.Application.Abstractions.Persistence;
 using NomNomzBot.Application.Commands.Services;
 using NomNomzBot.Application.Common.Consequences;
 using NomNomzBot.Application.Common.Models;
+using NomNomzBot.Application.Contracts.Security;
 using NomNomzBot.Application.DTOs.Economy;
 using NomNomzBot.Application.Economy.Services;
 using NomNomzBot.Domain.Commands.ValueObjects;
@@ -45,6 +46,7 @@ public sealed class CatalogService(
     IEventBus eventBus,
     TimeProvider clock,
     ICommandInvoker invoker,
+    IOutboundSanctionAccessor sanctions,
     ILogger<CatalogService> logger
 ) : ICatalogService
 {
@@ -474,7 +476,8 @@ public sealed class CatalogService(
 
     // A paid item runs its pipeline, command or action through the one invoker, with the buyer as the
     // invoker and the item data as variables. The buyer is already charged, so a fault is logged and never
-    // unwinds the purchase.
+    // unwinds the purchase. The streamer put the item in the store, so its flow runs on the channel's setup and
+    // not on the buyer's rights.
     private async Task RunDirectTargetAsync(
         Guid broadcasterId,
         CatalogItem item,
@@ -492,6 +495,9 @@ public sealed class CatalogService(
             User? buyer = await db
                 .Users.AsNoTracking()
                 .FirstOrDefaultAsync(u => u.Id == request.BuyerUserId, ct);
+            using IDisposable sanction = sanctions.Begin(
+                OutboundSanction.ChannelConfiguration($"catalog_item:{item.Id}")
+            );
             Result<InvocationOutcome> run = await invoker.InvokeAsync(
                 broadcasterId,
                 target,
