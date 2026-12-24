@@ -2468,6 +2468,10 @@ interface NnzObsConnectionEstablished {
   recording: boolean;
 }
 
+/** The channel's direct OBS WebSocket connection closed: OBS was closed, or the line dropped. What OBS does now is unknown, so the dashboard reads the state again. */
+interface NnzObsConnectionLost {
+}
+
 /** One piece of the channel's live OBS state changed (scene, preview, an output, studio mode, an input's mute or volume, the scene list, a scene item's visibility). Projected from ObsEventReceivedEvent so the dashboard can patch its OBS page in place. Only the fields that belong to Kind are set. */
 interface NnzObsDashboardStateChanged {
   /** Which part changed, one of ObsStateKinds. */
