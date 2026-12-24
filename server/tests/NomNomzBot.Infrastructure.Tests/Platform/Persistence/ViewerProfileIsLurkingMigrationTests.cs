@@ -85,11 +85,11 @@ public sealed class ViewerProfileIsLurkingMigrationTests : IDisposable
             $"""
             INSERT INTO "Users"
                 ("Id", "DisplayName", "Username", "UsernameNormalized", "Platform", "Type",
-                 "IsAnonymized", "IsBot", "IsLurking", "IsPlatformPrincipal", "PronounManualOverride",
-                 "CreatedAt", "UpdatedAt")
+                 "IsAnonymized", "IsBot", "IsLurking", "IsPlatformPrincipal", "PrivacyOptOutEverywhere",
+                 "PronounManualOverride", "CreatedAt", "UpdatedAt")
             VALUES
                 ({userId}, {login}, {login}, {login}, 'twitch', 'user',
-                 0, 0, 1, 0, 0, {Now}, {Now})
+                 0, 0, 1, 0, 0, 0, {Now}, {Now})
             """
         );
         await db.Database.ExecuteSqlInterpolatedAsync(
@@ -113,11 +113,11 @@ public sealed class ViewerProfileIsLurkingMigrationTests : IDisposable
             $"""
             INSERT INTO "Users"
                 ("Id", "DisplayName", "Username", "UsernameNormalized", "Platform", "Type",
-                 "IsAnonymized", "IsBot", "IsLurking", "IsPlatformPrincipal", "PronounManualOverride",
-                 "CreatedAt", "UpdatedAt")
+                 "IsAnonymized", "IsBot", "IsLurking", "IsPlatformPrincipal", "PrivacyOptOutEverywhere",
+                 "PronounManualOverride", "CreatedAt", "UpdatedAt")
             VALUES
                 ({OwnerId}, 'Streamer', 'streamer', 'streamer', 'twitch', 'user',
-                 0, 0, 0, 0, 0, {Now}, {Now})
+                 0, 0, 0, 0, 0, 0, {Now}, {Now})
             """
         );
         await db.Database.ExecuteSqlInterpolatedAsync(
