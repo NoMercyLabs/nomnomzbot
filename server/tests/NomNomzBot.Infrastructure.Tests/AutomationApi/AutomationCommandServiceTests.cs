@@ -1108,7 +1108,8 @@ public sealed class AutomationCommandServiceTests
     public async Task A_non_music_action_invoke_runs_under_the_token_channel_configuration_sanction()
     {
         Harness h = Build(actions: [FakeAction("obs_streaming")]);
-        Guid tokenId = SeedTokenCreatedBy(h.Db, Guid.NewGuid());
+        Guid creator = Guid.NewGuid();
+        Guid tokenId = SeedTokenCreatedBy(h.Db, creator);
 
         Result<AutomationInvokeResult> result = await h.Service.InvokePipelineAsync(
             new(Channel, tokenId, "deck-token", ["invoke"], null),
@@ -1122,15 +1123,134 @@ public sealed class AutomationCommandServiceTests
         sanction.Should().NotBeNull();
         sanction.Basis.Should().Be(OutboundSanctionBasis.ChannelConfiguration);
         sanction.Detail.Should().Be("automation:action:obs_streaming");
+        sanction.ActorUserId.Should().Be(creator, "OBS checks the broadcast right of this person");
+    }
+
+    private static void RefuseBroadcast(Harness h) =>
+        h
+            .ActionAuthz.AuthorizeActionAsync(
+                Arg.Any<Guid>(),
+                Channel,
+                "obs:control:broadcast",
+                Arg.Any<CancellationToken>()
+            )
+            .Returns(Result.Success(false));
+
+    private static ICommandAction HotkeyAction() =>
+        FakeAction(
+            "obs_hotkey",
+            [new("hotkey_name", PipelineActionFieldKind.ObsHotkey, Required: true)]
+        );
+
+    [Theory]
+    [InlineData("obs_streaming", null, null)]
+    [InlineData("obs_recording", null, null)]
+    [InlineData("obs_call_vendor", null, null)]
+    [InlineData("obs_hotkey", "hotkey_name", "OBSBasic.StopStreaming")]
+    [InlineData("obs_request", "request_type", "StopStream")]
+    public async Task A_key_that_can_end_the_stream_is_refused_when_its_creator_lacks_the_broadcast_right(
+        string actionType,
+        string? field,
+        string? value
+    )
+    {
+        List<PipelineActionFieldDescriptor> fields = [];
+        Dictionary<string, string> variables = [];
+        if (field is not null && value is not null)
+        {
+            fields.Add(new(field, PipelineActionFieldKind.Text, Required: true));
+            variables[field] = value;
+        }
+        Harness h = Build(actions: [FakeAction(actionType, fields)]);
+        Guid tokenId = SeedCreatorToken(h.Db);
+        RefuseBroadcast(h);
+
+        Result<AutomationInvokeResult> result = await h.Service.InvokePipelineAsync(
+            new(Channel, tokenId, "deck-token", ["invoke"], null),
+            new() { PipelineName = actionType, Variables = variables }
+        );
+
+        result.ErrorCode.Should().Be("FORBIDDEN");
+        result.ErrorMessage.Should().Contain("obs:control:broadcast");
+        AssertInvokerNeverCalled(h);
+    }
+
+    [Fact]
+    public async Task A_hotkey_named_in_the_target_itself_is_checked_too()
+    {
+        Harness h = Build(actions: [HotkeyAction()]);
+        Guid tokenId = SeedCreatorToken(h.Db);
+        RefuseBroadcast(h);
+
+        Result<AutomationInvokeResult> result = await h.Service.InvokePipelineAsync(
+            new(Channel, tokenId, "deck-token", ["invoke"], null),
+            new()
+            {
+                Kind = "action",
+                ActionType = "obs_hotkey",
+                Params = new Dictionary<string, JsonElement>
+                {
+                    ["hotkey_name"] = JsonSerializer.SerializeToElement("OBSBasic.StopRecording"),
+                },
+            }
+        );
+
+        result.ErrorCode.Should().Be("FORBIDDEN");
+        AssertInvokerNeverCalled(h);
+    }
+
+    [Fact]
+    public async Task A_harmless_hotkey_key_runs_without_the_broadcast_right()
+    {
+        Harness h = Build(actions: [HotkeyAction()]);
+        Guid tokenId = SeedCreatorToken(h.Db);
+        RefuseBroadcast(h);
+
+        Result<AutomationInvokeResult> result = await h.Service.InvokePipelineAsync(
+            new(Channel, tokenId, "deck-token", ["invoke"], null),
+            new()
+            {
+                PipelineName = "obs_hotkey",
+                Variables = new Dictionary<string, string>
+                {
+                    ["hotkey_name"] = "OBSBasic.SaveReplayBuffer",
+                },
+            }
+        );
+
+        result.IsSuccess.Should().BeTrue(result.ErrorMessage);
+        (BindingTarget target, _) = await h.InvokerCalled.Task.WaitAsync(TimeSpan.FromSeconds(5));
+        target.ActionType.Should().Be("obs_hotkey");
+    }
+
+    [Fact]
+    public async Task A_pipeline_with_a_recording_step_is_refused_when_the_tokens_creator_lacks_the_right()
+    {
+        Harness h = Build();
+        SeedPipeline(h.Db);
+        h.Db.Pipelines.Single().GraphJsonCache =
+            """{"steps":[{"action":{"type":"obs_recording","verb":"stop"}}]}""";
+        h.Db.SaveChanges();
+        Guid tokenId = SeedCreatorToken(h.Db);
+        RefuseBroadcast(h);
+
+        Result<AutomationInvokeResult> result = await h.Service.InvokePipelineAsync(
+            new(Channel, tokenId, "deck-token", ["invoke"], null),
+            new() { PipelineId = PipelineId }
+        );
+
+        result.ErrorCode.Should().Be("FORBIDDEN");
+        AssertInvokerNeverCalled(h);
     }
 
     [Fact]
     public async Task A_rate_limited_action_invoke_runs_nothing()
     {
         Harness h = Build(rateLimited: true, actions: [FakeAction("obs_streaming")]);
+        Guid tokenId = SeedCreatorToken(h.Db);
 
         Result<AutomationInvokeResult> result = await h.Service.InvokePipelineAsync(
-            Principal(),
+            new(Channel, tokenId, "deck-token", ["invoke"], null),
             new() { PipelineName = "obs_streaming" }
         );
 
