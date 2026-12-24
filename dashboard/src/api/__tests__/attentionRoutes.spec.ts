@@ -28,6 +28,18 @@ const serverAddresses = Array.from(
   (match) => match[1] ?? '',
 );
 
+describe('attention route with a query', () => {
+  it('keeps the view of the page when the server adds a query', () => {
+    expect(attentionRoute('triggers-timers/timers?id=7')).toBe(
+      '/app/triggers-timers?view=timers&id=7',
+    );
+  });
+
+  it('starts a query on a page that has none', () => {
+    expect(attentionRoute('overlays?id=7')).toBe('/app/overlays?id=7');
+  });
+});
+
 describe('attention routes of the server', () => {
   it('finds the addresses in the server file', () => {
     expect(serverAddresses.length).toBeGreaterThan(15);

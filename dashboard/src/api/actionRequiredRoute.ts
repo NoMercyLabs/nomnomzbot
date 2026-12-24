@@ -47,7 +47,14 @@ export function attentionRoute(serverAddress: string): string | null {
     return null;
   }
 
-  return query === undefined
-    ? page
-    : `${page}?${query}`;
+  if (query === undefined) {
+    return page;
+  }
+
+  // Some pages already carry a query of their own, which picks the view.
+  const joiner = page.includes('?')
+    ? '&'
+    : '?';
+
+  return `${page}${joiner}${query}`;
 }
