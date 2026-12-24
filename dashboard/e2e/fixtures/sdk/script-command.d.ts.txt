@@ -794,6 +794,8 @@ interface NnzCustomDataReceived {
   fields: Record<string, string>;
   /** The raw JSON payload as received (capped at 64 KB). Used for pipeline variable access. */
   rawPayload: string;
+  /** True for a sample that a person sent with the Test button, not data from the source itself. */
+  isTest: boolean;
 }
 
 /** A custom data source changed: it was created, edited, deleted or received data. One event per change, so every open custom events page reloads its list (including the last-received time) without polling. */
