@@ -68,7 +68,8 @@ public sealed class ChannelPersonalityServiceTests
                 Substitute.For<IChatProvider>(),
                 Substitute.For<IBuiltinResponseComposer>(),
                 Substitute.For<Application.Identity.Services.IBotModeratorStatusService>(),
-                Substitute.For<Application.Platform.Services.ISupportContactService>()
+                Substitute.For<Application.Platform.Services.ISupportContactService>(),
+                Substitute.For<Application.Integrations.Services.IDeletedChannelAccessService>()
             ),
             registry,
             bus

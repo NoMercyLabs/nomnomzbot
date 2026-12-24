@@ -23542,7 +23542,7 @@
         "tags": [
           "Channels"
         ],
-        "summary": "Bring a soft-deleted channel back, within its restore window.",
+        "summary": "Bring a soft-deleted channel back, within its restore window. Only its owner may; the answer names the\naccounts to connect again.",
         "parameters": [
           {
             "name": "channelId",
@@ -23627,7 +23627,7 @@
             "content": {
               "application/json": {
                 "schema": {
-                  "$ref": "#/components/schemas/StatusResponseOfObject"
+                  "$ref": "#/components/schemas/StatusResponseOfChannelRestored"
                 }
               }
             }
@@ -120489,6 +120489,21 @@
         },
         "description": "What resetting a channel to defaults clears, counted BEFORE the operator confirms it. A reset is not\nreversible and has no restore window, so unlike ChannelDeletePreviewDto it carries no date."
       },
+      "ChannelRestored": {
+        "required": [
+          "accountsToReconnect"
+        ],
+        "type": "object",
+        "properties": {
+          "accountsToReconnect": {
+            "type": "array",
+            "items": {
+              "type": "string"
+            }
+          }
+        },
+        "description": "A channel that is back: its settings and overlays work, these accounts must be connected again."
+      },
       "ChannelSearch": {
         "required": [
           "id",
@@ -120692,6 +120707,13 @@
               "type": "string"
             },
             "description": "Parts that could not be ended and may still be on (see ChannelAccessParts)."
+          },
+          "disconnected": {
+            "type": "array",
+            "items": {
+              "type": "string"
+            },
+            "description": "Everything that was on and is off now: what the streamer connects again to get it back."
           }
         },
         "description": "What the channel kill switch did: how many connections it removed locally, and which providers did not\nconfirm the revoke on their side. Those connections are ended here only."
@@ -147327,6 +147349,43 @@
               },
               {
                 "$ref": "#/components/schemas/ChannelResetPreview"
+              }
+            ]
+          },
+          "message": {
+            "type": [
+              "null",
+              "string"
+            ]
+          },
+          "code": {
+            "type": [
+              "null",
+              "string"
+            ],
+            "description": "The failure's machine-readable `Result.ErrorCode` (e.g. `PROVIDER_NOT_CONFIGURED`) — absent on\nsuccess. Without this the client can only key off the HTTP status, which collapses every 4xx/5xx cause\ninto one bucket; a caller that needs to branch on WHY (e.g. open a BYOC onboarding dialog instead of a\ngeneric error toast) reads this field."
+          },
+          "args": {
+            "type": [
+              "null",
+              "array"
+            ]
+          }
+        }
+      },
+      "StatusResponseOfChannelRestored": {
+        "type": "object",
+        "properties": {
+          "status": {
+            "type": "string"
+          },
+          "data": {
+            "oneOf": [
+              {
+                "type": "null"
+              },
+              {
+                "$ref": "#/components/schemas/ChannelRestored"
               }
             ]
           },

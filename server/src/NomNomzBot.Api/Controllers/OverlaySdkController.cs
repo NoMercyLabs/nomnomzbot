@@ -195,13 +195,26 @@ public sealed class OverlaySdkController : ControllerBase
                 "position:fixed;left:8px;top:8px;z-index:2147483647;padding:6px 12px;" +
                 "background:rgba(153,27,27,.9);color:#fff;border-radius:6px;" +
                 "font:13px system-ui,sans-serif;max-width:80vw";
-              (document.body || document.documentElement).appendChild(el);
+              // Outside the body: a refused page hides its body, and the message must stay visible.
+              (document.documentElement || document.body).appendChild(el);
             }
             el.textContent = message;
           }
           function hideBanner() {
             var el = document.getElementById(BANNER_ID);
             if (el) el.parentNode.removeChild(el);
+          }
+
+          // A refused address shows and plays nothing more; the page loads fresh once the address works again.
+          var isBlank = false;
+          function blankPage() {
+            if (isBlank) return;
+            isBlank = true;
+            stopSound({ all: true });
+            ttsClear();
+            if (!document.body) return;
+            document.body.innerHTML = "";
+            if (document.body.style) document.body.style.display = "none";
           }
 
           function fetchTicket() {
@@ -224,10 +237,16 @@ public sealed class OverlaySdkController : ControllerBase
               showBanner("Widget token invalid or revoked — reconnect from the dashboard");
               return;
             }
-            fetchTicket().then(function (ticket) { hideBanner(); openSocket(ticket); }).catch(function (e) {
+            fetchTicket().then(function (ticket) {
+              if (isBlank) { location.reload(); return; }
+              hideBanner();
+              openSocket(ticket);
+            }).catch(function (e) {
               console.error("[widget] could not obtain an overlay ticket:", e);
-              if (e && e.rejected)
+              if (e && e.rejected) {
+                blankPage();
                 showBanner("Widget token invalid or revoked — reconnect from the dashboard");
+              }
               setTimeout(connect, backoffMs);
               backoffMs = Math.min(backoffMs * 2, 30000);
             });

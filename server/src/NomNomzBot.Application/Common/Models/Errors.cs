@@ -103,14 +103,22 @@ public static class Errors
     /// the channel exists, and telling the operator the exact instant the window closed is the difference
     /// between a fixable mistake and a mystery.
     /// </summary>
-    public static Result ChannelRestoreWindowExpired(
+    public static Result<T> ChannelRestoreWindowExpired<T>(
         string channelId,
         DateTime permanentAfterUtc
     ) =>
-        Result.Failure(
+        Result.Failure<T>(
             "This channel can no longer be restored.",
             "CHANNEL_RESTORE_WINDOW_EXPIRED",
             errorDetail: $"Channel {channelId} became permanent at {permanentAfterUtc:O}"
+        );
+
+    /// <summary>The account already has a channel, and it is deleted: restore it, do not make a second one.</summary>
+    public static Result<T> ChannelDeleted<T>(string ownerId) =>
+        Result.Failure<T>(
+            "Your channel is deleted. Restore it to use it again.",
+            "CHANNEL_DELETED",
+            errorDetail: $"The channel of user {ownerId} is deleted"
         );
 
     public static Result ChannelNotOnboarded(string channelId) =>

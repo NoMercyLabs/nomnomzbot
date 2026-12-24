@@ -64,7 +64,8 @@ public sealed class ChannelServiceOnboardingEventTests
             Substitute.For<IChatProvider>(),
             Substitute.For<IBuiltinResponseComposer>(),
             Substitute.For<Application.Identity.Services.IBotModeratorStatusService>(),
-            Substitute.For<Application.Platform.Services.ISupportContactService>()
+            Substitute.For<Application.Platform.Services.ISupportContactService>(),
+            Substitute.For<Application.Integrations.Services.IDeletedChannelAccessService>()
         );
 
         Result<ChannelDto> result = await sut.OnboardAsync(
@@ -123,7 +124,8 @@ public sealed class ChannelServiceOnboardingEventTests
             Substitute.For<IChatProvider>(),
             Substitute.For<IBuiltinResponseComposer>(),
             Substitute.For<Application.Identity.Services.IBotModeratorStatusService>(),
-            Substitute.For<Application.Platform.Services.ISupportContactService>()
+            Substitute.For<Application.Platform.Services.ISupportContactService>(),
+            Substitute.For<Application.Integrations.Services.IDeletedChannelAccessService>()
         );
 
         Result<ChannelDto> result = await sut.OnboardAsync(
@@ -171,7 +173,8 @@ public sealed class ChannelServiceOnboardingEventTests
             Substitute.For<IChatProvider>(),
             Substitute.For<IBuiltinResponseComposer>(),
             Substitute.For<Application.Identity.Services.IBotModeratorStatusService>(),
-            Substitute.For<Application.Platform.Services.ISupportContactService>()
+            Substitute.For<Application.Platform.Services.ISupportContactService>(),
+            Substitute.For<Application.Integrations.Services.IDeletedChannelAccessService>()
         );
         CreateChannelRequest request = new() { BroadcasterId = ownerId.ToString() };
 

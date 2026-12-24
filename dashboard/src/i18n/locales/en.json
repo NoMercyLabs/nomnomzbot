@@ -1175,6 +1175,7 @@
       "lostPin": "The channel you had open is no longer available.",
       "hosted": "Billing exists only on the hosted bot. This bot runs on your own server, so there is no billing page.",
       "viewerChat": "Viewer chat is for people without the full chat. You have the full chat, so it opened instead.",
+      "reconnect": "Your channel is back. Connect these accounts again: {names}.",
       "dismiss": "Got it"
     },
     "channel": {
@@ -1196,6 +1197,15 @@
         "since": "Since",
         "contact": "Contact us",
         "noContact": "Ask the people who run this bot to reinstate the channel.",
+        "signOut": "Sign out"
+      },
+      "deleted": {
+        "title": "The channel is deleted",
+        "help": "You can bring it back until {when}. After that it is gone for good.",
+        "restore": "Bring the channel back",
+        "loadFailed": "The deleted channels could not be loaded.",
+        "offerTitle": "You deleted your channel",
+        "offerDescription": "Its settings and overlays are still here. You connect your accounts again after you bring it back.",
         "signOut": "Sign out"
       },
       "yours": "Your channel",

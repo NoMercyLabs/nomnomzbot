@@ -21,6 +21,7 @@ using NomNomzBot.Application.Commands.Builtin;
 using NomNomzBot.Application.Common.Models;
 using NomNomzBot.Application.Contracts.Twitch;
 using NomNomzBot.Application.Identity.Services;
+using NomNomzBot.Application.Integrations.Services;
 using NomNomzBot.Application.Notifications.Services;
 using NomNomzBot.Application.Platform.Services;
 using NomNomzBot.Application.Widgets.Dtos;
@@ -105,7 +106,8 @@ public sealed class OverlayTokenSweeperTests
                 Substitute.For<IChatProvider>(),
                 Substitute.For<IBuiltinResponseComposer>(),
                 Substitute.For<IBotModeratorStatusService>(),
-                Substitute.For<ISupportContactService>()
+                Substitute.For<ISupportContactService>(),
+                Substitute.For<IDeletedChannelAccessService>()
             );
         }
 

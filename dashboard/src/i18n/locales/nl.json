@@ -1176,6 +1176,7 @@
       "lostPin": "Het kanaal dat je open had is niet meer beschikbaar.",
       "hosted": "Facturatie bestaat alleen op de gehoste bot. Deze bot draait op je eigen server, dus er is geen facturatiepagina.",
       "viewerChat": "De kijkerschat is voor mensen zonder de volledige chat. Jij hebt de volledige chat, dus die opende in plaats daarvan.",
+      "reconnect": "Je kanaal is terug. Koppel deze accounts opnieuw: {names}.",
       "dismiss": "Begrepen"
     },
     "channel": {
@@ -1197,6 +1198,15 @@
         "since": "Sinds",
         "contact": "Neem contact op",
         "noContact": "Vraag de mensen die deze bot beheren om het kanaal vrij te geven.",
+        "signOut": "Uitloggen"
+      },
+      "deleted": {
+        "title": "Het kanaal is verwijderd",
+        "help": "Je kunt het terugzetten tot {when}. Daarna is het voorgoed weg.",
+        "restore": "Zet het kanaal terug",
+        "loadFailed": "De verwijderde kanalen konden niet worden geladen.",
+        "offerTitle": "Je hebt je kanaal verwijderd",
+        "offerDescription": "De instellingen en overlays zijn er nog. Je koppelt je accounts opnieuw nadat je het hebt teruggezet.",
         "signOut": "Uitloggen"
       },
       "yours": "Jouw kanaal",

@@ -32,7 +32,8 @@ public sealed class OverlayTokenSweeper(
         string OverlayToken,
         string? PreviousOverlayToken,
         DateTime? PreviousOverlayTokenExpiresAt,
-        DateTime? DeletedAt
+        DateTime? DeletedAt,
+        bool IsChannelDeleted
     );
 
     Task<int> IConnectionSweeper.SweepAsync(CancellationToken cancellationToken) =>
@@ -105,7 +106,9 @@ public sealed class OverlayTokenSweeper(
                 w.OverlayToken,
                 w.PreviousOverlayToken,
                 w.PreviousOverlayTokenExpiresAt,
-                w.DeletedAt
+                w.DeletedAt,
+                db.Channels.IgnoreQueryFilters()
+                    .Any(channel => channel.Id == w.BroadcasterId && channel.DeletedAt != null)
             ))
             .ToDictionaryAsync(w => w.Id, cancellationToken);
 
@@ -126,7 +129,7 @@ public sealed class OverlayTokenSweeper(
 
     private static bool IsAccepted(AcceptedTokens? widget, string token, DateTime now)
     {
-        if (widget is null || widget.DeletedAt is not null)
+        if (widget is null or { DeletedAt: not null } or { IsChannelDeleted: true })
             return false;
 
         if (string.Equals(widget.OverlayToken, token, StringComparison.Ordinal))

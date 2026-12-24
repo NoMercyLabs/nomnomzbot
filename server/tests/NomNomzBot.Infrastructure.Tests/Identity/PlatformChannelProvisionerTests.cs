@@ -53,18 +53,18 @@ public sealed class PlatformChannelProvisionerTests
         await db.SaveChangesAsync();
         PlatformChannelProvisioner sut = new(db);
 
-        Guid id = await sut.GetOrCreateAsync(
+        Guid? id = await sut.GetOrCreateAsync(
             Owner,
             AuthEnums.Platform.YouTube,
             "UCyt",
             "My YT Channel"
         );
 
-        id.Should().NotBeEmpty();
         Channel created = await db
             .Channels.IgnoreQueryFilters()
             .SingleAsync(c => c.Provider == AuthEnums.Platform.YouTube);
-        created.Id.Should().Be(id);
+        created.Id.Should().NotBeEmpty();
+        id.Should().Be(created.Id);
         created.OwnerUserId.Should().Be(Owner);
         created.ExternalChannelId.Should().Be("UCyt");
         created.Name.Should().Be("My YT Channel");
@@ -80,8 +80,13 @@ public sealed class PlatformChannelProvisionerTests
         AuthDbContext db = AuthTestBuilder.NewContext();
         PlatformChannelProvisioner sut = new(db);
 
-        Guid first = await sut.GetOrCreateAsync(Owner, AuthEnums.Platform.YouTube, "UCyt", "My YT");
-        Guid second = await sut.GetOrCreateAsync(
+        Guid? first = await sut.GetOrCreateAsync(
+            Owner,
+            AuthEnums.Platform.YouTube,
+            "UCyt",
+            "My YT"
+        );
+        Guid? second = await sut.GetOrCreateAsync(
             Owner,
             AuthEnums.Platform.YouTube,
             "UCyt",

@@ -121,7 +121,7 @@ public interface IChannelService
     /// or publishing <c>ChannelOnboardedEvent</c> — there is no bot presence to seed. It exists purely so
     /// tenant resolution (Gate 1) can admit a moderator to a channel the bot is not installed on. Returns the
     /// internal tenant <see cref="Guid"/>. Idempotent: an already-existing channel (onboarded or not) is
-    /// returned unchanged.
+    /// returned unchanged; a deleted one is refused like an unknown channel.
     /// </summary>
     Task<Result<Guid>> EnsureModeratedTenantAsync(
         string twitchBroadcasterId,
@@ -135,14 +135,21 @@ public interface IChannelService
     /// SOFT-delete a channel: the tenant disappears behind the global query filter and the bot stops serving
     /// it immediately, but every row survives for <c>ChannelDeletionPolicy.RestoreWindowDays</c> so
     /// <see cref="RestoreAsync"/> can bring it back. Only after the window does the data become permanent.
+    /// Its accounts are disconnected and its events unsubscribed; a service that refuses does not stop it.
     /// </summary>
     Task<Result> DeleteAsync(string broadcasterId, CancellationToken cancellationToken = default);
 
     /// <summary>
-    /// Bring a soft-deleted channel and everything under it back. Succeeds idempotently for a channel that
-    /// was never deleted; fails with <c>CHANNEL_RESTORE_WINDOW_EXPIRED</c> once the window has closed.
+    /// Bring a soft-deleted channel and everything under it back, for its owner only; anyone else gets the
+    /// answer of an unknown channel. Its accounts stay disconnected and are named in the answer. Succeeds
+    /// idempotently for a channel that was never deleted; fails with <c>CHANNEL_RESTORE_WINDOW_EXPIRED</c>
+    /// once the window has closed.
     /// </summary>
-    Task<Result> RestoreAsync(string broadcasterId, CancellationToken cancellationToken = default);
+    Task<Result<ChannelRestoredDto>> RestoreAsync(
+        string broadcasterId,
+        Guid actingUserId,
+        CancellationToken cancellationToken = default
+    );
 
     /// <summary>Resolve a channel by its overlay token (for widget auth).</summary>
     Task<ChannelOverlayInfo?> GetByOverlayTokenAsync(

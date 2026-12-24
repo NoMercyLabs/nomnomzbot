@@ -78,6 +78,20 @@ vi.mock('../useReadableRedirect', () => ({ useReadableRedirect: () => undefined 
 // The invite message after a sign-in has its own spec; these tests cover the frame.
 vi.mock('@/composables/useInviteOutcome', () => ({ useInviteOutcome: () => undefined }));
 
+const offerOpen = ref(false);
+
+vi.mock('@/composables/useRestoreOffer', () => ({
+  useRestoreOffer: () => ({
+    rows: ref([]),
+    isFailed: ref(false),
+    isOpen: offerOpen,
+    isBusy: ref(false),
+    error: ref(undefined),
+    retry: () => undefined,
+    restore: () => undefined,
+  }),
+}));
+
 const stub = (slot: string) => defineComponent({ render: () => h('div', { 'data-stub': slot }) });
 
 function mountLayout(width: number): VueWrapper {
@@ -102,6 +116,7 @@ function mountLayout(width: number): VueWrapper {
         ShieldToggle: stub('shield'),
         ErrorInbox: stub('inbox'),
         ProfileMenu: stub('profile'),
+        ProfileDialog: stub('profile-dialog'),
         RouterView: stub('view'),
       },
     },
@@ -123,6 +138,7 @@ afterEach(() => {
 
   current.value = null;
   channelSource.channelId = ref(null);
+  offerOpen.value = false;
   document.documentElement.removeAttribute('style');
 });
 
@@ -250,6 +266,25 @@ describe('the dashboard frame by window width', () => {
     expect(shown).toContain('switch');
     expect(shown).not.toContain('sidebar');
     expect(shown).not.toContain('rail');
+  });
+});
+
+describe('the offer to bring a deleted channel back', () => {
+  it('is the page while the person has no channel at all', () => {
+    offerOpen.value = true;
+    const wrapper = mountLayout(1100);
+
+    expect(wrapper.find('[data-slot="deleted-channel-offer"]').exists()).toBe(true);
+    expect(frames(wrapper)).not.toContain('view');
+  });
+
+  it('leaves the page of a moderated channel open', () => {
+    offerOpen.value = true;
+    channelSource.channelId = ref('channel-a');
+    const wrapper = mountLayout(1100);
+
+    expect(wrapper.find('[data-slot="deleted-channel-offer"]').exists()).toBe(false);
+    expect(frames(wrapper)).toContain('view');
   });
 });
 

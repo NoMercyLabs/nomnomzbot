@@ -99,13 +99,7 @@ public class TenantResolutionMiddleware
 
                 tenantService.SetTenant(requestedChannelGuid);
             }
-            else if (
-                await channelAccess.CanResolveTenantAsync(
-                    userId,
-                    canonicalChannelId,
-                    context.RequestAborted
-                )
-            )
+            else if (await MayEnterAsync(context, channelAccess, userId, canonicalChannelId))
             {
                 tenantService.SetTenant(requestedChannelGuid);
             }
@@ -151,6 +145,27 @@ public class TenantResolutionMiddleware
         }
 
         await _next(context);
+    }
+
+    private static Task<bool> MayEnterAsync(
+        HttpContext context,
+        IChannelAccessService channelAccess,
+        string userId,
+        string channelId
+    )
+    {
+        bool isRestore =
+            context.GetEndpoint()?.Metadata.GetMetadata<OwnerOfDeletedTenantAttribute>()
+            is not null;
+        return isRestore switch
+        {
+            true => channelAccess.OwnsChannelEvenDeletedAsync(
+                userId,
+                channelId,
+                context.RequestAborted
+            ),
+            false => channelAccess.CanResolveTenantAsync(userId, channelId, context.RequestAborted),
+        };
     }
 
     /// <summary>

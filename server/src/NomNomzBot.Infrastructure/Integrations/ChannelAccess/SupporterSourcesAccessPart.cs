@@ -45,8 +45,10 @@ public sealed class SupporterSourcesAccessPart(ISupporterConnectionService suppo
                 source,
                 () => supporters.DeleteAsync(broadcasterId, Guid.Empty, source, ct)
             );
-            if (ended)
-                ending.RemoveByHand(source);
+            if (!ended)
+                continue;
+            ending.RemoveByHand(source);
+            ending.Disconnected(source);
         }
     }
 }

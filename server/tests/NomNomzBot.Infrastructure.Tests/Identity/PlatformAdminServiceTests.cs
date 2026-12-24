@@ -54,8 +54,7 @@ public sealed class PlatformAdminServiceTests
         RecordingEventBus bus = new();
         FakeTimeProvider clock = new(Now);
         ISessionRevocationService revocation = Substitute.For<ISessionRevocationService>();
-        // ChannelService.DeleteAsync only touches db/timeProvider/registry — the other four collaborators
-        // are never reached on that path, so a bare substitute is enough for them here.
+        // These tests are about the admin gate; what a delete ends is proved by DeletedChannelAccessTests.
         ChannelService channelService = new(
             db,
             clock,
@@ -65,7 +64,8 @@ public sealed class PlatformAdminServiceTests
             Substitute.For<Domain.Chat.Interfaces.IChatProvider>(),
             Substitute.For<Application.Commands.Builtin.IBuiltinResponseComposer>(),
             Substitute.For<Application.Identity.Services.IBotModeratorStatusService>(),
-            Substitute.For<Application.Platform.Services.ISupportContactService>()
+            Substitute.For<Application.Platform.Services.ISupportContactService>(),
+            Substitute.For<Application.Integrations.Services.IDeletedChannelAccessService>()
         );
         // AuthDbContext maps a focused subset of the full model (S004d), so this harness never exercises
         // ChannelDeletePreviewService's real counting pass (proved exhaustively elsewhere, against its own
