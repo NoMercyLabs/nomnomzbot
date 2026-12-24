@@ -128,6 +128,20 @@ public sealed class LockdownGatedWidgetNotifier(IWidgetNotifier inner, ILockdown
         CancellationToken ct = default
     ) => inner.RetractAsync(broadcasterId, payload, ct);
 
+    public Task<bool> IsSilencedAsync(
+        Guid broadcasterId,
+        string eventType,
+        CancellationToken ct = default
+    ) => IsSilencedAsync(broadcasterId, LockdownOutputKinds.Of(eventType), ct);
+
+    private async Task<bool> IsSilencedAsync(
+        Guid broadcasterId,
+        LockdownOutput? output,
+        CancellationToken ct
+    ) =>
+        output is LockdownOutput kind
+        && await lockdown.IsOutputSilencedAsync(broadcasterId, kind, ct);
+
     private async Task UnlessSilencedAsync(
         string broadcasterId,
         LockdownOutput? output,
@@ -136,9 +150,8 @@ public sealed class LockdownGatedWidgetNotifier(IWidgetNotifier inner, ILockdown
     )
     {
         if (
-            output is LockdownOutput kind
-            && Guid.TryParse(broadcasterId, out Guid channel)
-            && await lockdown.IsOutputSilencedAsync(channel, kind, ct)
+            Guid.TryParse(broadcasterId, out Guid channel)
+            && await IsSilencedAsync(channel, output, ct)
         )
             return;
 

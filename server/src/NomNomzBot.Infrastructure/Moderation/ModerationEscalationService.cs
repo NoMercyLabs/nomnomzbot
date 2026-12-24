@@ -16,6 +16,7 @@ using NomNomzBot.Application.Common.Models;
 using NomNomzBot.Application.Moderation.Dtos;
 using NomNomzBot.Application.Moderation.Services;
 using NomNomzBot.Domain.Moderation.Entities;
+using NomNomzBot.Infrastructure.Platform;
 
 namespace NomNomzBot.Infrastructure.Moderation;
 
@@ -34,11 +35,7 @@ public sealed class ModerationEscalationService(IApplicationDbContext db, TimePr
         CancellationToken ct = default
     )
     {
-        ModerationEscalationPolicy? policy =
-            await db.ModerationEscalationPolicies.FirstOrDefaultAsync(
-                p => p.BroadcasterId == broadcasterId,
-                ct
-            );
+        ModerationEscalationPolicy? policy = await EffectivePolicyAsync(broadcasterId, ct);
         if (policy is not { IsEnabled: true })
             return Result.Failure<EscalationDecision>(
                 "The escalation ladder is not enabled for this channel.",
@@ -176,16 +173,30 @@ public sealed class ModerationEscalationService(IApplicationDbContext db, TimePr
             .FirstAsync(ct);
     }
 
+    /// <summary>
+    /// The ladder is the streamer's, set once for every linked chat; the offense tally stays per channel.
+    /// A request runs under its own channel, so the owner's row is read past the tenant filter.
+    /// </summary>
+    private async Task<ModerationEscalationPolicy?> EffectivePolicyAsync(
+        Guid broadcasterId,
+        CancellationToken ct
+    )
+    {
+        Guid ownerChannelId = await ConfigOwner.ResolveAsync(db, broadcasterId, ct);
+        return await db
+            .ModerationEscalationPolicies.IgnoreQueryFilters()
+            .FirstOrDefaultAsync(
+                policy => policy.BroadcasterId == ownerChannelId && policy.DeletedAt == null,
+                ct
+            );
+    }
+
     public async Task<Result<ModerationEscalationPolicyDto>> GetPolicyAsync(
         Guid broadcasterId,
         CancellationToken ct = default
     )
     {
-        ModerationEscalationPolicy? policy =
-            await db.ModerationEscalationPolicies.FirstOrDefaultAsync(
-                p => p.BroadcasterId == broadcasterId,
-                ct
-            );
+        ModerationEscalationPolicy? policy = await EffectivePolicyAsync(broadcasterId, ct);
         return Result.Success(
             (policy is null) switch
             {

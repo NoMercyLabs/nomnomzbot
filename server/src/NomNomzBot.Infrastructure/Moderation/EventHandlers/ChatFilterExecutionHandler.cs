@@ -32,12 +32,13 @@ using NomNomzBot.Domain.Moderation.Entities;
 using NomNomzBot.Domain.Moderation.Enums;
 using NomNomzBot.Domain.Moderation.Events;
 using NomNomzBot.Domain.Platform.Interfaces;
+using NomNomzBot.Infrastructure.Platform;
 
 namespace NomNomzBot.Infrastructure.Moderation.EventHandlers;
 
 /// <summary>
-/// Runs the channel's custom chat filters (moderation.md J.6) against every incoming Twitch chat message and
-/// enforces the first one that matches on a non-exempt sender:
+/// Runs the streamer's custom chat filters (moderation.md J.6) against every incoming chat message, on every
+/// platform the streamer has, and enforces the first one that matches on a non-exempt sender:
 /// <list type="bullet">
 ///   <item><c>delete</c> — removes the message via Helix.</item>
 ///   <item><c>timeout</c> — times the sender out for the filter's configured duration.</item>
@@ -63,7 +64,8 @@ public sealed class ChatFilterExecutionHandler(
     IOutboundSanctionAccessor sanctions,
     IEventBus bus,
     ICommandInvoker invoker,
-    ILogger<ChatFilterExecutionHandler> logger
+    ILogger<ChatFilterExecutionHandler> logger,
+    IChannelRegistry? channels = null
 ) : IEventHandler<ChatMessageReceivedEvent>, IOrderedEventHandler
 {
     /// <summary>Runs before every handler that acts on the line, so they can read <c>WasFiltered</c>.</summary>
@@ -100,9 +102,16 @@ public sealed class ChatFilterExecutionHandler(
         if (broadcasterId == Guid.Empty || string.IsNullOrEmpty(@event.Message))
             return;
 
+        // The filters are the streamer's, set once; every action below stays in the chat of the message.
+        Guid ownerChannelId = await ConfigOwner.ResolveAsync(
+            channels,
+            db,
+            broadcasterId,
+            cancellationToken
+        );
         List<ChatFilter> filters = await db
-            .ChatFilters.Where(f => f.BroadcasterId == broadcasterId && f.IsEnabled)
-            .OrderBy(f => f.CreatedAt)
+            .ChatFilters.Where(filter => filter.BroadcasterId == ownerChannelId && filter.IsEnabled)
+            .OrderBy(filter => filter.CreatedAt)
             .ToListAsync(cancellationToken);
         if (filters.Count == 0)
             return;

@@ -18,6 +18,7 @@ using NomNomzBot.Application.Widgets.Services;
 using NomNomzBot.Domain.Platform.Interfaces;
 using NomNomzBot.Domain.Supporters.Events;
 using NomNomzBot.Domain.Widgets.Entities;
+using NomNomzBot.Infrastructure.Platform;
 
 namespace NomNomzBot.Infrastructure.Widgets.EventHandlers;
 
@@ -115,12 +116,19 @@ public sealed class SupporterWidgetEventHandler : IEventHandler<SupporterEventRe
             cancellationToken
         );
 
+        // The streamer has one set of overlays, on the config owner (D1); the queue above went there too.
+        Guid overlayChannelId = await ConfigOwner.ResolveAsync(
+            _db,
+            @event.BroadcasterId,
+            cancellationToken
+        );
+
         // The alert surface's own delivery already ran inside EnqueueAsync above (presence-checked, honest
         // Delivered/Queued status) — resolving it again here (idempotent get-or-create) only to EXCLUDE its
         // widget id from the fan-out below, so the auto-provisioned alerts widget never receives the same
         // push twice over the same OverlayHub group.
         Result<WidgetDetail> alertsSurface = await _widgets.EnsureSystemWidgetAsync(
-            @event.BroadcasterId.ToString(),
+            overlayChannelId.ToString(),
             AlertsSurfaceNaturalKey,
             cancellationToken
         );
@@ -131,7 +139,7 @@ public sealed class SupporterWidgetEventHandler : IEventHandler<SupporterEventRe
         // GoalWidgetEventHandler's read for the identical reason).
         List<Widget> candidates = await _db
             .Widgets.AsNoTracking()
-            .Where(w => w.BroadcasterId == @event.BroadcasterId && w.IsEnabled)
+            .Where(w => w.BroadcasterId == overlayChannelId && w.IsEnabled)
             .ToListAsync(cancellationToken);
 
         List<Widget> subscribers = candidates.Where(w => w.Wants(eventType)).ToList();
@@ -139,7 +147,7 @@ public sealed class SupporterWidgetEventHandler : IEventHandler<SupporterEventRe
         foreach (Widget widget in subscribers.Where(w => w.Id != alertsSurfaceId))
         {
             await _overlay.SendWidgetEventAsync(
-                @event.BroadcasterId,
+                overlayChannelId,
                 widget.Id,
                 eventType,
                 payload,
@@ -152,7 +160,7 @@ public sealed class SupporterWidgetEventHandler : IEventHandler<SupporterEventRe
         if (subscribers.Count > 0)
             await RenderedAlertCaptureLog.AppendAsync(
                 _db,
-                @event.BroadcasterId,
+                overlayChannelId,
                 eventType,
                 payload,
                 null,

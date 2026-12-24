@@ -25,7 +25,9 @@ using NomNomzBot.Domain.Moderation.ChatFilters;
 using NomNomzBot.Domain.Moderation.Entities;
 using NomNomzBot.Domain.Moderation.Enums;
 using NomNomzBot.Domain.Moderation.SpamDefense;
+using NomNomzBot.Domain.Platform.Interfaces;
 using NomNomzBot.Infrastructure.Identity;
+using NomNomzBot.Infrastructure.Platform;
 
 namespace NomNomzBot.Infrastructure.Moderation;
 
@@ -53,6 +55,7 @@ public sealed class SpamDefenseService : ISpamDefenseService
     private readonly OperatorModeratedSenders _moderatedSenders;
     private readonly ChatterJoinBurstTracker _joinBursts;
     private readonly IActingModeratorResolverService _actingModerator;
+    private readonly IChannelRegistry? _channels;
 
     public SpamDefenseService(
         IApplicationDbContext db,
@@ -64,9 +67,11 @@ public sealed class SpamDefenseService : ISpamDefenseService
         StaffMessageEchoes staffEchoes,
         OperatorModeratedSenders moderatedSenders,
         IActingModeratorResolverService actingModerator,
-        ChatterJoinBurstTracker? joinBursts = null
+        ChatterJoinBurstTracker? joinBursts = null,
+        IChannelRegistry? channels = null
     )
     {
+        _channels = channels;
         _actingModerator = actingModerator;
         _joinBursts = joinBursts ?? new ChatterJoinBurstTracker();
         _staffEchoes = staffEchoes;
@@ -91,16 +96,29 @@ public sealed class SpamDefenseService : ISpamDefenseService
     public async Task<SpamDefenseSettings> GetSettingsAsync(
         Guid broadcasterId,
         CancellationToken ct = default
+    ) => await SettingsOfOwnerAsync(await OwnerChannelAsync(broadcasterId, ct), ct);
+
+    /// <summary>The channel whose saved values count: the streamer sets them once for every linked chat.</summary>
+    private async Task<Guid> OwnerChannelAsync(Guid broadcasterId, CancellationToken ct) =>
+        (broadcasterId == PlatformDefaultsScope) switch
+        {
+            true => broadcasterId,
+            false => await ConfigOwner.ResolveAsync(_channels, _db, broadcasterId, ct),
+        };
+
+    private async Task<SpamDefenseSettings> SettingsOfOwnerAsync(
+        Guid ownerChannelId,
+        CancellationToken ct
     )
     {
-        SpamDefensePolicy? stored = await LoadPolicyAsync(broadcasterId, track: false, ct);
+        SpamDefensePolicy? stored = await LoadPolicyAsync(ownerChannelId, track: false, ct);
         if (stored is not null)
             return stored.ToSettings();
 
         // A channel that has never been configured TRACKS the platform defaults, so an admin changing
         // them moves every untouched channel with it (§6). Falling straight through to the shipped
         // constants would make the admin page a lie.
-        if (broadcasterId != PlatformDefaultsScope)
+        if (ownerChannelId != PlatformDefaultsScope)
         {
             SpamDefensePolicy? defaults = await LoadPolicyAsync(
                 PlatformDefaultsScope,
@@ -182,11 +200,12 @@ public sealed class SpamDefenseService : ISpamDefenseService
         CancellationToken ct = default
     )
     {
-        SpamDefensePolicy? stored = await LoadPolicyAsync(broadcasterId, track: false, ct);
-        // The page shows what actually runs for this channel — its own pinned row, else the platform
+        Guid ownerChannelId = await OwnerChannelAsync(broadcasterId, ct);
+        SpamDefensePolicy? stored = await LoadPolicyAsync(ownerChannelId, track: false, ct);
+        // The page shows what actually runs for this channel — its owner's pinned row, else the platform
         // defaults it tracks — not the shipped constants a tracking channel may never have seen.
         SpamDefenseSettings effective =
-            stored?.ToSettings() ?? await GetSettingsAsync(broadcasterId, ct);
+            stored?.ToSettings() ?? await SettingsOfOwnerAsync(ownerChannelId, ct);
 
         return new SpamDefensePolicyDto(
             effective,
@@ -210,7 +229,7 @@ public sealed class SpamDefenseService : ISpamDefenseService
                     SpamSettingCatalogue.GuaranteeKey(decision)
                 ))
                 .ToList(),
-            await EnforcementEligibleAtAsync(broadcasterId, ct),
+            await EnforcementEligibleAtAsync(ownerChannelId, ct),
             // Whether this channel has chosen its own values or is still tracking the shipped
             // defaults. The dashboard shows the difference so nobody mistakes a default for a decision.
             stored is not null
@@ -426,7 +445,9 @@ public sealed class SpamDefenseService : ISpamDefenseService
         CancellationToken ct = default
     )
     {
-        SpamDefenseSettings settings = await GetSettingsAsync(request.BroadcasterId, ct);
+        // Settings come from the owner; what a viewer did, and every row written, stays with this chat.
+        Guid ownerChannelId = await OwnerChannelAsync(request.BroadcasterId, ct);
+        SpamDefenseSettings settings = await SettingsOfOwnerAsync(ownerChannelId, ct);
         if (!settings.IsEnabled || string.IsNullOrWhiteSpace(request.Message))
             return null;
 
@@ -440,7 +461,7 @@ public sealed class SpamDefenseService : ISpamDefenseService
             return null;
 
         IReadOnlyCollection<string> allowedDomains = await LoadAllowedDomainsAsync(
-            request.BroadcasterId,
+            ownerChannelId,
             ct
         );
         ContentEvaluation content = ContentSignals.Evaluate(
@@ -507,7 +528,7 @@ public sealed class SpamDefenseService : ISpamDefenseService
         bool sureMayAct =
             content.Confidence == SpamConfidence.High
             && authority != AutomaticRemovalAuthority.Nobody
-            && !await ChannelChoseDryRunAsync(request.BroadcasterId, ct);
+            && !await ChannelChoseDryRunAsync(ownerChannelId, ct);
         bool certain =
             sureMayAct
             && (newcomerPitch || content.Signals.Contains(ContentSignal.SellingAudience));
@@ -515,7 +536,7 @@ public sealed class SpamDefenseService : ISpamDefenseService
         bool observing = authority switch
         {
             AutomaticRemovalAuthority.Channel => !certain
-                && (settings.DryRun || await IsInObservationWindowAsync(request.BroadcasterId, ct)),
+                && (settings.DryRun || await IsInObservationWindowAsync(ownerChannelId, ct)),
             _ => !sureMayAct,
         };
 

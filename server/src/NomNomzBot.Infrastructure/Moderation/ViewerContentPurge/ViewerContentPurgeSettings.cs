@@ -12,11 +12,12 @@
 using Microsoft.EntityFrameworkCore;
 using NomNomzBot.Application.Abstractions.Persistence;
 using NomNomzBot.Domain.Platform.Entities;
+using NomNomzBot.Infrastructure.Platform;
 
 namespace NomNomzBot.Infrastructure.Moderation.ViewerContentPurge;
 
 /// <summary>
-/// The channel's choice for timeouts. A ban always removes a viewer's content. A timeout does it only when the
+/// The streamer's choice for timeouts, the same in every linked chat. A ban always removes a viewer's content. A timeout does it only when the
 /// channel set <see cref="PurgeOnTimeoutKey"/> to <c>true</c>; the default is off.
 /// </summary>
 public sealed class ViewerContentPurgeSettings(IApplicationDbContext db)
@@ -25,11 +26,12 @@ public sealed class ViewerContentPurgeSettings(IApplicationDbContext db)
 
     public async Task<bool> PurgeOnTimeoutAsync(Guid broadcasterId, CancellationToken ct = default)
     {
+        Guid ownerChannelId = await ConfigOwner.ResolveAsync(db, broadcasterId, ct);
         string? value = await db
-            .Configurations.Where(c =>
-                c.BroadcasterId == broadcasterId && c.Key == PurgeOnTimeoutKey
+            .Configurations.Where(row =>
+                row.BroadcasterId == ownerChannelId && row.Key == PurgeOnTimeoutKey
             )
-            .Select(c => c.Value)
+            .Select(row => row.Value)
             .FirstOrDefaultAsync(ct);
         return string.Equals(value, "true", StringComparison.OrdinalIgnoreCase);
     }

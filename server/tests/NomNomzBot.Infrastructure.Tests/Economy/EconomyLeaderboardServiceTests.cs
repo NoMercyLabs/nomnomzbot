@@ -9,11 +9,9 @@
 //  SPDX-License-Identifier: PolyForm-Noncommercial-1.0.0
 // -----------------------------------------------------------------------------
 
-using System.Data.Common;
 using FluentAssertions;
 using Microsoft.Data.Sqlite;
 using Microsoft.EntityFrameworkCore;
-using Microsoft.EntityFrameworkCore.Diagnostics;
 using Microsoft.Extensions.Time.Testing;
 using NomNomzBot.Application.Common.Models;
 using NomNomzBot.Application.DTOs.Economy;
@@ -21,6 +19,7 @@ using NomNomzBot.Domain.Economy.Entities;
 using NomNomzBot.Domain.Economy.Enums;
 using NomNomzBot.Infrastructure.Economy;
 using NomNomzBot.Infrastructure.Tests.Identity;
+using NomNomzBot.Infrastructure.Tests.Platform;
 
 namespace NomNomzBot.Infrastructure.Tests.Economy;
 
@@ -257,7 +256,7 @@ public sealed class EconomyLeaderboardServiceTests
     {
         await using SqliteConnection connection = new("DataSource=:memory:");
         connection.Open();
-        QueryCounter counter = new();
+        DatabaseReadCounter counter = new();
         await using AuthDbContext db = new(
             new DbContextOptionsBuilder<AuthDbContext>()
                 .UseSqlite(connection)
@@ -289,22 +288,6 @@ public sealed class EconomyLeaderboardServiceTests
             ).Value;
             ranking.Select(entry => entry.DisplayName).Should().Equal(expected);
             return counter.Reads;
-        }
-    }
-
-    private sealed class QueryCounter : DbCommandInterceptor
-    {
-        public int Reads { get; set; }
-
-        public override ValueTask<InterceptionResult<DbDataReader>> ReaderExecutingAsync(
-            DbCommand command,
-            CommandEventData eventData,
-            InterceptionResult<DbDataReader> result,
-            CancellationToken cancellationToken = default
-        )
-        {
-            Reads++;
-            return base.ReaderExecutingAsync(command, eventData, result, cancellationToken);
         }
     }
 

@@ -25,6 +25,7 @@ using NomNomzBot.Domain.Moderation.Entities;
 using NomNomzBot.Domain.Platform.Entities;
 using NomNomzBot.Domain.Platform.Events;
 using NomNomzBot.Domain.Platform.Interfaces;
+using NomNomzBot.Infrastructure.Platform;
 
 namespace NomNomzBot.Infrastructure.Moderation;
 
@@ -738,9 +739,18 @@ public class ModerationService : IModerationService
         if (!Guid.TryParse(broadcasterId, out Guid tenantId))
             return Errors.ChannelNotFound<AutomodConfigDto>(broadcasterId);
 
+        // The streamer sets this once for every linked chat, so the owner's rows are read past the tenant filter.
+        Guid ownerChannelId = await ConfigOwner.ResolveAsync(
+            _registry,
+            _db,
+            tenantId,
+            cancellationToken
+        );
         List<Record> rules = await _db
-            .Records.Where(r =>
-                r.BroadcasterId == tenantId
+            .Records.IgnoreQueryFilters()
+            .Where(r =>
+                r.BroadcasterId == ownerChannelId
+                && r.DeletedAt == null
                 && r.RecordType == RuleRecordType
                 && (
                     r.Data.Contains("\"link_filter\"")

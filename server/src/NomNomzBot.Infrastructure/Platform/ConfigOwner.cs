@@ -12,6 +12,7 @@
 using Microsoft.EntityFrameworkCore;
 using NomNomzBot.Application.Abstractions.Persistence;
 using NomNomzBot.Domain.Identity.Enums;
+using NomNomzBot.Domain.Platform.Interfaces;
 
 namespace NomNomzBot.Infrastructure.Platform;
 
@@ -20,8 +21,21 @@ namespace NomNomzBot.Infrastructure.Platform;
 /// config of the same streamer's Twitch channel, where the dashboard edits it. Any other channel, or a
 /// streamer with no Twitch channel, runs its own.
 /// </summary>
-internal static class ConfigOwner
+public static class ConfigOwner
 {
+    /// <summary>
+    /// The same answer from the registry's memory when the channel is loaded there, so a chat message costs
+    /// no extra read. Only a channel that is not loaded is looked up in the database.
+    /// </summary>
+    public static async Task<Guid> ResolveAsync(
+        IChannelRegistry? registry,
+        IApplicationDbContext db,
+        Guid broadcasterId,
+        CancellationToken ct
+    ) =>
+        registry?.Get(broadcasterId)?.ConfigBroadcasterId
+        ?? await ResolveAsync(db, broadcasterId, ct);
+
     public static async Task<Guid> ResolveAsync(
         IApplicationDbContext db,
         Guid broadcasterId,

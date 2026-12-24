@@ -19,6 +19,7 @@ using NomNomzBot.Application.Moderation.Dtos;
 using NomNomzBot.Application.Moderation.Services;
 using NomNomzBot.Domain.Identity.Enums;
 using NomNomzBot.Domain.Moderation.SpamDefense;
+using NomNomzBot.Infrastructure.Platform;
 
 namespace NomNomzBot.Infrastructure.Moderation;
 
@@ -168,7 +169,8 @@ public sealed class ProtectionStatusService(
                 "Spam defence is in dry run. Actions are only recorded, not taken."
             );
 
-        DateTime? eligibleAt = await SpamObservationWindow.EligibleAtAsync(db, channelId, ct);
+        Guid ownerChannelId = await ConfigOwner.ResolveAsync(db, channelId, ct);
+        DateTime? eligibleAt = await SpamObservationWindow.EligibleAtAsync(db, ownerChannelId, ct);
         if (eligibleAt is not null && time.GetUtcNow().UtcDateTime < eligibleAt.Value)
             return Mode(
                 ProtectionCheckStates.Warning,

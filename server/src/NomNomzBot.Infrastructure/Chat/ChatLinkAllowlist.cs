@@ -15,6 +15,8 @@ using NomNomzBot.Application.Chat.Services;
 using NomNomzBot.Application.Common.Models;
 using NomNomzBot.Domain.Moderation.ChatFilters;
 using NomNomzBot.Domain.Moderation.Enums;
+using NomNomzBot.Domain.Platform.Interfaces;
+using NomNomzBot.Infrastructure.Platform;
 
 namespace NomNomzBot.Infrastructure.Chat;
 
@@ -23,18 +25,20 @@ namespace NomNomzBot.Infrastructure.Chat;
 /// enabled <c>LinkPolicy</c> chat filter, merged. The streamer edits it in the link filter, so chat HTML and the
 /// link filter never disagree about which hosts are trusted.
 /// </summary>
-public sealed class ChatLinkAllowlist(IApplicationDbContext db) : IChatLinkAllowlist
+public sealed class ChatLinkAllowlist(IApplicationDbContext db, IChannelRegistry? channels = null)
+    : IChatLinkAllowlist
 {
     public async Task<Result<LinkPolicy>> GetAsync(
         Guid broadcasterId,
         CancellationToken ct = default
     )
     {
+        Guid ownerChannelId = await ConfigOwner.ResolveAsync(channels, db, broadcasterId, ct);
         List<string?> policies = await db
             .ChatFilters.IgnoreQueryFilters()
             .AsNoTracking()
             .Where(f =>
-                f.BroadcasterId == broadcasterId
+                f.BroadcasterId == ownerChannelId
                 && f.DeletedAt == null
                 && f.IsEnabled
                 && f.FilterType == ChatFilterType.LinkPolicy

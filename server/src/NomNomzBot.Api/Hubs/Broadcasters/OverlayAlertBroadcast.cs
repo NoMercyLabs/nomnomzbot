@@ -15,6 +15,7 @@ using NomNomzBot.Application.Alerts.Services;
 using NomNomzBot.Application.Common.Models;
 using NomNomzBot.Application.Widgets.Dtos;
 using NomNomzBot.Application.Widgets.Services;
+using NomNomzBot.Infrastructure.Platform;
 
 namespace NomNomzBot.Api.Hubs.Broadcasters;
 
@@ -55,12 +56,24 @@ internal static class OverlayAlertBroadcast
         if (broadcasterId == Guid.Empty)
             return;
 
-        // (a) Generic overlay feed — one decorated event, replacing the raw journaled form the filter now drops.
-        await notifier.BroadcastOverlayEventAsync(
-            broadcasterId.ToString(),
-            new(eventType, JsonSerializer.Serialize(decoratedData, OverlayWireJson.Options)),
+        // The streamer has one set of overlays, on the config owner (D1): a linked chat's alert shows there, once.
+        Guid overlayChannelId = await ConfigOwner.ResolveAsync(
+            db,
+            broadcasterId,
             cancellationToken
         );
+        // A lockdown of the overlays' own channel is held back by the notifier; one of the linked chat is not.
+        bool silenced =
+            overlayChannelId != broadcasterId
+            && await notifier.IsSilencedAsync(broadcasterId, eventType, cancellationToken);
+
+        // (a) Generic overlay feed — one decorated event, replacing the raw journaled form the filter now drops.
+        if (!silenced)
+            await notifier.BroadcastOverlayEventAsync(
+                overlayChannelId.ToString(),
+                new(eventType, JsonSerializer.Serialize(decoratedData, OverlayWireJson.Options)),
+                cancellationToken
+            );
 
         // (b) The one alert queue across every platform connection — written FIRST, regardless of whether any
         //     widget is installed or attached, with `provider` as the cross-provider attribution (twitch/kick/
@@ -72,6 +85,8 @@ internal static class OverlayAlertBroadcast
             decoratedData,
             cancellationToken
         );
+        if (silenced)
+            return;
 
         // Resolve the auto-provisioned alerts surface purely to EXCLUDE its widget id from the fan-out below —
         // its delivery (presence-checked, honest Delivered/Queued status) already happened inside EnqueueAsync
@@ -79,7 +94,7 @@ internal static class OverlayAlertBroadcast
         // or failed result (never returned by the real WidgetService, but possible from an unconfigured test
         // double) simply means nothing is excluded — the fan-out then behaves exactly as it did before S059b.
         Result<WidgetDetail>? alertsSurface = await widgetService.EnsureSystemWidgetAsync(
-            broadcasterId.ToString(),
+            overlayChannelId.ToString(),
             AlertsSurfaceNaturalKey,
             cancellationToken
         );
@@ -94,7 +109,7 @@ internal static class OverlayAlertBroadcast
         await WidgetAlertDispatch.RouteAsync(
             db,
             notifier,
-            broadcasterId,
+            overlayChannelId,
             eventType,
             decoratedData,
             alertsSurfaceId,
