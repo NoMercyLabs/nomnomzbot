@@ -480,7 +480,7 @@ public sealed class ChatPlatformRouterBotLinePrefixTests
 {
     private static readonly Guid Owner = Guid.Parse("0192b000-0000-7000-8000-0000000000d9");
 
-    private static async Task<(
+    internal static async Task<(
         ChatPlatformRouter Router,
         IChatPlatform Twitch,
         AuthDbContext Db

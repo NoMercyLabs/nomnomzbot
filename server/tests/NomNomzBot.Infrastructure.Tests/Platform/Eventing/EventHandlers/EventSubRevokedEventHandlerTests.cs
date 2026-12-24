@@ -15,6 +15,7 @@ using Microsoft.Extensions.Time.Testing;
 using NomNomzBot.Domain.Chat.Interfaces;
 using NomNomzBot.Domain.Identity.Enums;
 using NomNomzBot.Domain.Integrations.Entities;
+using NomNomzBot.Domain.Platform.Entities;
 using NomNomzBot.Domain.Twitch.Events;
 using NomNomzBot.Infrastructure.Platform.Eventing.EventHandlers;
 using NSubstitute;
@@ -75,7 +76,7 @@ public sealed class EventSubRevokedEventHandlerTests
         };
 
     [Fact]
-    public async Task Authorization_revoked_flips_the_connection_to_needs_reauth_and_notifies_the_streamer()
+    public async Task Authorization_revoked_flips_the_connection_to_needs_reauth_without_a_chat_line()
     {
         (EventSubRevokedEventHandler handler, EventSubTestDbContext db, IChatProvider chat) =
             Build();
@@ -87,11 +88,63 @@ public sealed class EventSubRevokedEventHandlerTests
             c.BroadcasterId == Broadcaster
         );
         connection.Status.Should().Be(AuthEnums.IntegrationStatus.NeedsReauth);
-        connection.ConsecutiveFailureCount.Should().BeGreaterThanOrEqualTo(1);
+        connection
+            .ConsecutiveFailureCount.Should()
+            .Be(0, "no refresh failed: the streamer took the access away");
         connection.LastErrorAt.Should().NotBeNull();
 
-        await chat.Received(1)
-            .SendMessageAsync(Broadcaster, Arg.Any<string>(), Arg.Any<CancellationToken>());
+        await chat.DidNotReceive()
+            .SendMessageAsync(Arg.Any<Guid>(), Arg.Any<string>(), Arg.Any<CancellationToken>());
+    }
+
+    [Fact]
+    public async Task Authorization_revoked_retires_the_channels_own_topics_and_leaves_the_bots_topics()
+    {
+        (EventSubRevokedEventHandler handler, EventSubTestDbContext db, _) = Build();
+        SeedConnection(db, Broadcaster, AuthEnums.IntegrationStatus.Connected);
+        foreach (string eventType in new[] { "channel.follow", "channel.chat.message" })
+            db.EventSubSubscriptions.Add(
+                new()
+                {
+                    BroadcasterId = Broadcaster,
+                    Provider = "twitch",
+                    EventType = eventType,
+                    Version = "1",
+                    Transport = "websocket",
+                    Status = "enabled",
+                    Enabled = true,
+                }
+            );
+        await db.SaveChangesAsync();
+
+        await handler.HandleAsync(RevokedEvent(Broadcaster, "authorization_revoked"));
+
+        EventSubSubscription follow = db.EventSubSubscriptions.Single(s =>
+            s.EventType == "channel.follow"
+        );
+        (follow.Status, follow.Enabled, follow.LastError)
+            .Should()
+            .Be(("revoked", false, "authorization_revoked"));
+        EventSubSubscription chatMessage = db.EventSubSubscriptions.Single(s =>
+            s.EventType == "channel.chat.message"
+        );
+        (chatMessage.Status, chatMessage.Enabled).Should().Be(("enabled", true));
+    }
+
+    [Fact]
+    public async Task A_ban_never_marks_the_streamers_own_sign_in_as_broken()
+    {
+        (EventSubRevokedEventHandler handler, EventSubTestDbContext db, IChatProvider chat) =
+            Build();
+        SeedConnection(db, Broadcaster, AuthEnums.IntegrationStatus.Connected);
+
+        await handler.HandleAsync(RevokedEvent(Broadcaster, "chat_user_banned"));
+
+        IntegrationConnection connection = db.IntegrationConnections.Single();
+        connection.Status.Should().Be(AuthEnums.IntegrationStatus.Connected);
+        connection.LastErrorAt.Should().BeNull();
+        await chat.DidNotReceive()
+            .SendMessageAsync(Arg.Any<Guid>(), Arg.Any<string>(), Arg.Any<CancellationToken>());
     }
 
     [Fact]

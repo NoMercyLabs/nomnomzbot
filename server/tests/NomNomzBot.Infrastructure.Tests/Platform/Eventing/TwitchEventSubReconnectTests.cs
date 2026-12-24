@@ -58,7 +58,7 @@ public sealed class TwitchEventSubReconnectTests
 {
     private const string TwitchChannelId = "twitch-channel-123";
 
-    private static (TwitchEventSubHostedService Service, EventSubTestDbContext Db) Build(
+    internal static (TwitchEventSubHostedService Service, EventSubTestDbContext Db) Build(
         IEventSubTransport transport,
         IEventBus? eventBus = null,
         INotificationDispatcher? dispatcher = null,
@@ -1167,7 +1167,7 @@ public sealed class TwitchEventSubReconnectTests
 
     // ── helpers ─────────────────────────────────────────────────────────────
 
-    private static void SeedPlatformBot(EventSubTestDbContext db, string botTwitchUserId)
+    internal static void SeedPlatformBot(EventSubTestDbContext db, string botTwitchUserId)
     {
         db.IntegrationConnections.Add(
             new()
@@ -1182,7 +1182,7 @@ public sealed class TwitchEventSubReconnectTests
         db.SaveChanges();
     }
 
-    private static void SeedConnection(
+    internal static void SeedConnection(
         EventSubTestDbContext db,
         Guid tenant,
         IReadOnlyList<string> scopes
@@ -1252,7 +1252,7 @@ public sealed class TwitchEventSubReconnectTests
     /// and replays a configured create outcome + subscription list — so a test asserts on the actual wire calls
     /// (created / adopted / deleted), fully deterministic and with no network.
     /// </summary>
-    private sealed class RecordingEventSubTransport(
+    internal sealed class RecordingEventSubTransport(
         Func<
             EventSubSubscriptionRequest,
             EventSubTransportHandle,

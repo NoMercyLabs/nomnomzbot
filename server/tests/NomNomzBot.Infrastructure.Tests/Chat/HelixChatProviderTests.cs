@@ -184,6 +184,47 @@ public sealed class HelixChatProviderTests
         bus.Published.Should().BeEmpty();
     }
 
+    /// <summary>Twitch answers a banned or signed-out bot with a 401 that names the missing channel permission.</summary>
+    [Fact]
+    public async Task SendMessage_WhenTwitchSaysTheBotMayNotTalkThere_PublishesOneRefusal()
+    {
+        (HelixChatProvider provider, CapturingHelixTransport transport, RecordingBus bus, _) =
+            await BuildRefusalProviderAsync();
+        transport.SendResult = Result.Failure(
+            "Twitch request failed (401).",
+            TwitchErrorCodes.Unauthorized,
+            "The broadcaster must have authorized the app with the channel:bot scope or the sender must have the required permission in the broadcaster's channel."
+        );
+
+        await provider.SendMessageAsync(Owner, "hello chat");
+
+        bus.Published.Should()
+            .ContainSingle()
+            .Which.Should()
+            .BeOfType<BotChatSendRefusedEvent>()
+            .Which.BroadcasterId.Should()
+            .Be(Owner);
+    }
+
+    /// <summary>An expired token is the bot's own problem, not a refusal by the channel.</summary>
+    [Theory]
+    [InlineData(null)]
+    [InlineData("Invalid OAuth token")]
+    public async Task SendMessage_WhenTheTokenExpired_PublishesNoRefusal(string? detail)
+    {
+        (HelixChatProvider provider, CapturingHelixTransport transport, RecordingBus bus, _) =
+            await BuildRefusalProviderAsync();
+        transport.SendResult = Result.Failure(
+            "Twitch rejected the token.",
+            TwitchErrorCodes.Unauthorized,
+            detail
+        );
+
+        await provider.SendMessageAsync(Owner, "hello chat");
+
+        bus.Published.Should().BeEmpty();
+    }
+
     /// <summary>The first send that goes through after a refusal publishes the recovery, which clears the item.</summary>
     [Fact]
     public async Task SendMessage_WhenASendSucceedsAfterARefusal_PublishesTheRecovery()
