@@ -116,7 +116,7 @@ public sealed class ScriptHostWaitBudgetTests
                     budget
                 ),
                 Grant("tts.speak"),
-                new SlowBridge(5000)
+                new SlowBridge(60_000)
             )
         ).Value;
 
@@ -124,8 +124,8 @@ public sealed class ScriptHostWaitBudgetTests
         r.VariablesOut["r"].Should().Be("null");
         r.VariablesOut["code"].Should().Be(ScriptHostErrorCodes.UpstreamFailed);
         r.ChatOutput.Should().Be("went on");
-        // A missed 300 ms deadline would wait the full 5 s; 4 s leaves a loaded runner room.
-        r.HostWaitMs.Should().BeLessThan(4000);
+        // A missed 300 ms deadline would wait the full minute; a loaded runner fired it after 5.4 s.
+        r.HostWaitMs.Should().BeLessThan(30_000);
     }
 
     [Fact]
