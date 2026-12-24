@@ -12,6 +12,7 @@
 using FluentAssertions;
 using Microsoft.AspNetCore.Routing;
 using NomNomzBot.Api.Authorization;
+using NomNomzBot.Api.Middleware;
 using NomNomzBot.Api.Tests.Hosting;
 
 namespace NomNomzBot.Api.Tests.StreamerSettings;
@@ -22,8 +23,6 @@ namespace NomNomzBot.Api.Tests.StreamerSettings;
 /// </summary>
 public sealed class StreamerSettingsCoverageTests
 {
-    private const string Marker = "StreamerSettingsAttribute";
-
     private static readonly string[] SettingsKeys =
     [
         "spam:policy:read",
@@ -65,7 +64,7 @@ public sealed class StreamerSettingsCoverageTests
                 .Select(Describe),
         ];
 
-        skipped.Should().BeEmpty($"each of these needs [{Marker}]");
+        skipped.Should().BeEmpty("each of these needs [StreamerSettings]");
     }
 
     [Fact]
@@ -96,7 +95,7 @@ public sealed class StreamerSettingsCoverageTests
     private static bool IsSetting(RouteEndpoint endpoint)
     {
         string route = endpoint.RoutePattern.RawText ?? string.Empty;
-        if (!route.Contains("{channelId}") || SelectedChannelActions.Keys.Any(route.EndsWith))
+        if (!route.Contains("{channelId") || SelectedChannelActions.Keys.Any(route.EndsWith))
             return false;
 
         string? key = endpoint.Metadata.GetMetadata<RequireActionAttribute>()?.ActionKey;
@@ -104,7 +103,7 @@ public sealed class StreamerSettingsCoverageTests
     }
 
     private static bool IsMarked(RouteEndpoint endpoint) =>
-        endpoint.Metadata.Any(item => item.GetType().Name == Marker);
+        endpoint.Metadata.GetMetadata<StreamerSettingsAttribute>() is not null;
 
     private static string Describe(RouteEndpoint endpoint) =>
         endpoint.DisplayName ?? endpoint.RoutePattern.RawText ?? string.Empty;
