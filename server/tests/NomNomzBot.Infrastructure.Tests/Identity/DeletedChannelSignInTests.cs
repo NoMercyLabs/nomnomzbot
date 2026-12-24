@@ -23,7 +23,6 @@ using NomNomzBot.Domain.Chat.Interfaces;
 using NomNomzBot.Domain.Identity.Entities;
 using NomNomzBot.Domain.Identity.Enums;
 using NomNomzBot.Domain.Identity.Events;
-using NomNomzBot.Domain.Integrations.Entities;
 using NomNomzBot.Domain.Platform.Interfaces;
 using NomNomzBot.Infrastructure.Identity;
 using NomNomzBot.Infrastructure.Platform.Configuration;
@@ -50,9 +49,10 @@ public sealed class DeletedChannelSignInTests
         AuthDbContext db = AuthTestBuilder.NewContext(Guid.NewGuid().ToString());
         await SeedDeletedChannelAsync(db);
         RecordingEventBus bus = new();
+        IIntegrationTokenVault vault = AuthServiceReAuthOnboardingRepublishTests.NewVault();
 
         Result<AuthResultDto> signIn = await AuthServiceReAuthOnboardingRepublishTests
-            .Build(db, bus)
+            .Build(db, bus, vault)
             .HandleTwitchCallbackAsync(
                 new() { Code = "auth-code" },
                 new("web", "127.0.0.1", "test-agent")
@@ -63,10 +63,13 @@ public sealed class DeletedChannelSignInTests
         channel.DeletedAt.Should().Be(DeletedAt);
         channel.Enabled.Should().BeFalse();
         bus.Published.OfType<ChannelOnboardedEvent>().Should().BeEmpty();
-        IntegrationConnection kept = await db
-            .IntegrationConnections.IgnoreQueryFilters()
-            .AsNoTracking()
-            .SingleAsync();
+        UpsertConnectionDto kept = vault
+            .ReceivedCalls()
+            .SelectMany(call => call.GetArguments())
+            .OfType<UpsertConnectionDto>()
+            .Should()
+            .ContainSingle()
+            .Subject;
         kept.BroadcasterId.Should().BeNull("a deleted channel holds no access");
         kept.ProviderAccountId.Should().Be(OwnerTwitchId);
     }

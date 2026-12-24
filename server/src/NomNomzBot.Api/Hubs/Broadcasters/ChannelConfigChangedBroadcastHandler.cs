@@ -9,32 +9,35 @@
 //  SPDX-License-Identifier: PolyForm-Noncommercial-1.0.0
 // -----------------------------------------------------------------------------
 
+using NomNomzBot.Application.Abstractions.Persistence;
 using NomNomzBot.Domain.Platform.Events;
 using NomNomzBot.Domain.Platform.Interfaces;
+using NomNomzBot.Infrastructure.Platform;
 
 namespace NomNomzBot.Api.Hubs.Broadcasters;
 
 /// <summary>
 /// The single broadcast handler for EVERY config-CRUD domain (E5): forwards <see cref="ChannelConfigChangedEvent"/>
 /// to the dashboard as one generic hub push instead of a bespoke event/handler per domain. The receiving client
-/// just refetches <c>Domain</c>'s query.
+/// just refetches <c>Domain</c>'s query. Every channel that runs the changed config gets the push under its
+/// own id, so a dashboard with a linked channel selected refetches too.
 /// </summary>
-public sealed class ChannelConfigChangedBroadcastHandler : IEventHandler<ChannelConfigChangedEvent>
+public sealed class ChannelConfigChangedBroadcastHandler(
+    IDashboardNotifier notifier,
+    IApplicationDbContext db
+) : IEventHandler<ChannelConfigChangedEvent>
 {
-    private readonly IDashboardNotifier _notifier;
-
-    public ChannelConfigChangedBroadcastHandler(IDashboardNotifier notifier) =>
-        _notifier = notifier;
-
-    public Task HandleAsync(ChannelConfigChangedEvent @event, CancellationToken ct = default)
+    public async Task HandleAsync(ChannelConfigChangedEvent @event, CancellationToken ct = default)
     {
         if (@event.BroadcasterId == Guid.Empty)
-            return Task.CompletedTask;
+            return;
 
-        return _notifier.SendConfigChangedAsync(
-            @event.BroadcasterId.ToString(),
-            new(@event.BroadcasterId.ToString(), @event.Domain, @event.EntityId, @event.Action),
-            ct
-        );
+        List<Guid> channels = await ConfigOwner.ChannelsRunningAsync(db, @event.BroadcasterId, ct);
+        foreach (string channel in channels.Select(id => id.ToString()))
+            await notifier.SendConfigChangedAsync(
+                channel,
+                new(channel, @event.Domain, @event.EntityId, @event.Action),
+                ct
+            );
     }
 }

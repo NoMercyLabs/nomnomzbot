@@ -282,6 +282,7 @@ public sealed class CommandInvoker(
             Personality = channel?.Personality ?? PersonalityTone.Informative,
             Language = channel?.Language,
             Args = context.Args,
+            SpeakWithTts = channel?.BuiltinTtsEnabled.ContainsKey(builtin.BuiltinKey) == true,
             CancellationToken = cancellationToken,
         };
 
@@ -304,6 +305,9 @@ public sealed class CommandInvoker(
             );
 
         bool sent = await chat.SendMessageAsync(broadcasterId, reply, cancellationToken);
+        if (sent && builtinContext is { SpeakWithTts: true, HasSpoken: false })
+            await ReadAloudAsync(broadcasterId, reply, cancellationToken);
+
         return Result.Success(
             sent switch
             {
@@ -450,22 +454,29 @@ public sealed class CommandInvoker(
             return Result.Success(new InvocationOutcome(false, null, "No chat overlay is open."));
 
         if (outcome.SentToChat && command.SpeakWithTts && !string.IsNullOrWhiteSpace(resolved))
-        {
-            // Bot-authored speech: the bot identity is the speaker, never the human who triggered the run.
-            Invoker bot = await ResolveBotAsync(broadcasterId, cancellationToken);
-            await ReplyTtsPipeline.QueueAsync(
-                pipelineEngine,
-                broadcasterId,
-                bot.UserId,
-                bot.DisplayName,
-                null,
-                resolved,
-                cancellationToken
-            );
-        }
+            await ReadAloudAsync(broadcasterId, resolved, cancellationToken);
 
         return Result.Success(
             new InvocationOutcome(true, resolved.Length > 0 ? resolved : rendered.OverlayText, null)
+        );
+    }
+
+    // Bot-authored speech: the bot identity is the speaker, never the human who triggered the run.
+    private async Task ReadAloudAsync(
+        Guid broadcasterId,
+        string reply,
+        CancellationToken cancellationToken
+    )
+    {
+        Invoker bot = await ResolveBotAsync(broadcasterId, cancellationToken);
+        await ReplyTtsPipeline.QueueAsync(
+            pipelineEngine,
+            broadcasterId,
+            bot.UserId,
+            bot.DisplayName,
+            null,
+            reply,
+            cancellationToken
         );
     }
 

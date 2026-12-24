@@ -250,12 +250,14 @@ const botStatus = useBotStatus(() =>
     : null);
 
 // The names "@" offers in the composer: everyone in the loaded chat, the latest speaker first, then the
-// streamer and the bot, who are always here.
+// streamer and the bot, who are always here. A notice such as "chat was cleared" belongs to no one.
 const chatters = computed<string[]>(() => {
-  const spoke = [...new Set([...lines.value].reverse().map((line) =>
-    line.displayName))];
+  const names = [...lines.value].reverse()
+    .map((line) => line.displayName)
+    .filter((name) => Boolean(name?.trim()));
+  const spoke = [...new Set(names)];
   const known = new Set(spoke.map((name) =>
-    name?.toLowerCase()));
+    name.toLowerCase()));
   const alwaysHere = [current.value?.displayName, botStatus.data.value?.displayName]
     .filter((name): name is string =>
       name !== undefined && name !== null && name !== '' && !known.has(name.toLowerCase()));

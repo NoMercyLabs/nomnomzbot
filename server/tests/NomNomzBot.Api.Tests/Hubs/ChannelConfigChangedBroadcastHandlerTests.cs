@@ -12,6 +12,7 @@
 using NomNomzBot.Api.Hubs;
 using NomNomzBot.Api.Hubs.Broadcasters;
 using NomNomzBot.Api.Hubs.Dtos;
+using NomNomzBot.Api.Tests.Controllers;
 using NSubstitute;
 
 namespace NomNomzBot.Api.Tests.Hubs;
@@ -28,7 +29,8 @@ public sealed class ChannelConfigChangedBroadcastHandlerTests
     {
         IDashboardNotifier notifier = Substitute.For<IDashboardNotifier>();
         Guid channel = Guid.CreateVersion7();
-        ChannelConfigChangedBroadcastHandler handler = new(notifier);
+        await using ApiTestDbContext db = ApiTestDbContext.New();
+        ChannelConfigChangedBroadcastHandler handler = new(notifier, db);
 
         await handler.HandleAsync(
             new()
@@ -59,7 +61,8 @@ public sealed class ChannelConfigChangedBroadcastHandlerTests
     {
         IDashboardNotifier notifier = Substitute.For<IDashboardNotifier>();
         Guid channel = Guid.CreateVersion7();
-        ChannelConfigChangedBroadcastHandler handler = new(notifier);
+        await using ApiTestDbContext db = ApiTestDbContext.New();
+        ChannelConfigChangedBroadcastHandler handler = new(notifier, db);
 
         await handler.HandleAsync(
             new()
@@ -84,7 +87,8 @@ public sealed class ChannelConfigChangedBroadcastHandlerTests
     public async Task A_platform_level_event_never_reaches_the_hub()
     {
         IDashboardNotifier notifier = Substitute.For<IDashboardNotifier>();
-        ChannelConfigChangedBroadcastHandler handler = new(notifier);
+        await using ApiTestDbContext db = ApiTestDbContext.New();
+        ChannelConfigChangedBroadcastHandler handler = new(notifier, db);
 
         await handler.HandleAsync(
             new()

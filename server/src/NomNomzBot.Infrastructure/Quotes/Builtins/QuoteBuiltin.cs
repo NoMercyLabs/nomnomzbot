@@ -157,7 +157,10 @@ public sealed class QuoteBuiltin : IBuiltinCommand
             // Best-effort: a disabled channel / no overlay-voice / over-cap TTS gate must never affect the
             // chat reply, which always posts regardless of whether the TTS dispatch succeeded.
             if (context.SpeakWithTts)
+            {
+                context.HasSpoken = true;
                 await SpeakAsync(context, result.Value, ct);
+            }
 
             return await ReplyAsync(
                 context,

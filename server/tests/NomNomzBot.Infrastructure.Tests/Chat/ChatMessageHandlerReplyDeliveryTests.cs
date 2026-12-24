@@ -30,6 +30,7 @@ using NomNomzBot.Infrastructure.Chat.EventHandlers;
 using NomNomzBot.Infrastructure.Platform.Security;
 using NomNomzBot.Infrastructure.Tests.Commands.Builtins;
 using NSubstitute;
+using NSubstitute.ExceptionExtensions;
 
 namespace NomNomzBot.Infrastructure.Tests.Chat;
 
@@ -256,6 +257,84 @@ public sealed class ChatMessageHandlerReplyDeliveryTests
             );
     }
 
+    // Live 2026-12-24: "Read it aloud" on !stats was saved, and the reply was never spoken.
+    [Theory]
+    [InlineData(true, false, 1)]
+    [InlineData(false, false, 0)]
+    [InlineData(true, true, 0)]
+    public async Task A_built_in_reply_is_read_aloud_once_when_the_channel_turned_that_on(
+        bool readAloud,
+        bool spokeItself,
+        int spoken
+    )
+    {
+        Rig rig = new(delivery: null);
+        rig.AddBuiltin("stats", "3239 messages", readAloud, spokeItself);
+
+        await rig.Sut.HandleAsync(Message("!stats"), CancellationToken.None);
+
+        await rig
+            .Chat.Received(1)
+            .SendReplyAsync(
+                Broadcaster,
+                "twitch",
+                "msg-1",
+                "3239 messages",
+                Arg.Any<CancellationToken>()
+            );
+        rig.Pipeline.ReceivedCalls().Should().HaveCount(spoken);
+        await rig
+            .Pipeline.Received(spoken)
+            .ExecuteAsync(
+                Arg.Is<PipelineRequest>(r => r.InitialVariables["tts.reply"] == "3239 messages"),
+                Arg.Any<CancellationToken>()
+            );
+    }
+
+    [Fact]
+    public async Task A_built_in_reply_that_never_reached_chat_is_not_read_aloud()
+    {
+        Rig rig = new(delivery: null);
+        rig.AddBuiltin("stats", "3239 messages", readAloud: true, spokeItself: false);
+        rig.Chat.SendReplyAsync(
+                Arg.Any<Guid>(),
+                Arg.Any<string>(),
+                Arg.Any<string>(),
+                Arg.Any<string>(),
+                Arg.Any<CancellationToken>()
+            )
+            .Returns(Result.Failure("rejected", "SEND_FAILED"));
+        rig.Chat.SendMessageAsync(
+                Arg.Any<Guid>(),
+                Arg.Any<string>(),
+                Arg.Any<string>(),
+                Arg.Any<CancellationToken>()
+            )
+            .Returns(Result.Failure("rejected", "SEND_FAILED"));
+
+        await rig.Sut.HandleAsync(Message("!stats"), CancellationToken.None);
+
+        rig.Pipeline.ReceivedCalls().Should().BeEmpty();
+    }
+
+    [Fact]
+    public async Task Speech_that_fails_leaves_the_built_in_a_success()
+    {
+        Rig rig = new(delivery: null);
+        rig.AddBuiltin("stats", "3239 messages", readAloud: true, spokeItself: false);
+        rig.Pipeline.ExecuteAsync(Arg.Any<PipelineRequest>(), Arg.Any<CancellationToken>())
+            .ThrowsAsync(new InvalidOperationException("no voice"));
+
+        await rig.Sut.HandleAsync(Message("!stats"), CancellationToken.None);
+
+        await rig
+            .Bus.Received(1)
+            .PublishAsync(
+                Arg.Is<CommandExecutedEvent>(e => e.CommandName == "stats" && e.Succeeded),
+                Arg.Any<CancellationToken>()
+            );
+    }
+
     private static ChatMessageReceivedEvent Message(string text, string displayName = "Viewer") =>
         new()
         {
@@ -287,6 +366,26 @@ public sealed class ChatMessageHandlerReplyDeliveryTests
         public BotMessageTagLedger Tags { get; } = new(TimeProvider.System);
         public ChatMessageHandler Sut { get; }
 
+        private readonly ChannelContext _channel;
+        private readonly IBuiltinCommandCatalog _builtins =
+            Substitute.For<IBuiltinCommandCatalog>();
+
+        public void AddBuiltin(string key, string reply, bool readAloud, bool spokeItself)
+        {
+            IBuiltinCommand builtin = Substitute.For<IBuiltinCommand>();
+            builtin.BuiltinKey.Returns(key);
+            builtin
+                .ExecuteAsync(Arg.Any<BuiltinCommandContext>(), Arg.Any<CancellationToken>())
+                .Returns(call =>
+                {
+                    call.Arg<BuiltinCommandContext>().HasSpoken = spokeItself;
+                    return Result.Success(reply);
+                });
+            _builtins.Get(key).Returns(builtin);
+            if (readAloud)
+                _channel.BuiltinTtsEnabled[key] = 0;
+        }
+
         public Rig(
             ReplyDelivery? delivery,
             bool speakWithTts = false,
@@ -313,9 +412,9 @@ public sealed class ChatMessageHandlerReplyDeliveryTests
             };
             IChannelRegistry registry = Substitute.For<IChannelRegistry>();
             registry.Get(Broadcaster).Returns(ctx);
+            _channel = ctx;
 
-            IBuiltinCommandCatalog builtins = Substitute.For<IBuiltinCommandCatalog>();
-            builtins.Get(Arg.Any<string>()).Returns((IBuiltinCommand?)null);
+            _builtins.Get(Arg.Any<string>()).Returns((IBuiltinCommand?)null);
 
             Chat.SendReplyAsync(
                     Arg.Any<Guid>(),
@@ -342,7 +441,7 @@ public sealed class ChatMessageHandlerReplyDeliveryTests
                 Substitute.For<ICooldownManager>(),
                 TestReplyDispatcher.Over(Chat, Overlay, Provider, Recovery, tags: Tags),
                 Pipeline,
-                builtins,
+                _builtins,
                 TestTemplateResolver.Create(),
                 Bus,
                 new(),

@@ -12,11 +12,13 @@
 using System.Collections.Concurrent;
 using FluentAssertions;
 using Microsoft.Extensions.Logging.Abstractions;
+using Microsoft.Extensions.Time.Testing;
 using NomNomzBot.Application.Commands.Builtin;
 using NomNomzBot.Application.Commands.Builtin.Personality;
 using NomNomzBot.Domain.Chat.Interfaces;
 using NomNomzBot.Domain.Identity.Entities;
 using NomNomzBot.Domain.Identity.Enums;
+using NomNomzBot.Domain.Integrations.Entities;
 using NomNomzBot.Domain.Platform.Enums;
 using NomNomzBot.Domain.Twitch.Events;
 using NomNomzBot.Infrastructure.Platform.Eventing;
@@ -39,8 +41,52 @@ public sealed class EventSubOutageAnnouncementHandlerTests
         "✅ Reconnected! Channel point redeems and commands are working again.";
 
     private readonly ConcurrentQueue<(Guid Channel, string Message)> _sent = [];
-    private readonly EventSubOutageLedger _ledger = new();
+    private readonly FakeTimeProvider _clock = new();
+    private readonly EventSubOutageLedger _ledger;
     private readonly List<ChannelMembership> _memberships = [];
+    private readonly List<IntegrationConnection> _connections = [];
+
+    public EventSubOutageAnnouncementHandlerTests() => _ledger = new(_clock);
+
+    [Fact]
+    public async Task A_session_that_keeps_opening_and_closing_posts_one_drop_and_one_recovery()
+    {
+        Guid live = Guid.NewGuid();
+        _connections.Add(Twitch(live, AuthEnums.IntegrationStatus.Connected));
+        EventSubOutageAnnouncementHandler handler = Build(Channel(live, live: true));
+
+        for (int round = 0; round < 10; round++)
+        {
+            await handler.HandleAsync(Dropped(live), CancellationToken.None);
+            await handler.HandleAsync(Connected(live), CancellationToken.None);
+            _clock.Advance(TimeSpan.FromMinutes(1));
+        }
+
+        _sent.Should().Equal([(live, LostText), (live, RestoredText)]);
+
+        _clock.Advance(EventSubOutageLedger.QuietTime);
+        await handler.HandleAsync(Dropped(live), CancellationToken.None);
+
+        _sent.Should().HaveCount(3);
+        _sent.Last().Should().Be((live, LostText));
+    }
+
+    [Theory]
+    [InlineData(AuthEnums.IntegrationStatus.NeedsReauth)]
+    [InlineData(AuthEnums.IntegrationStatus.Revoked)]
+    public async Task A_channel_whose_own_twitch_sign_in_is_dead_hears_nothing_about_its_session(
+        string status
+    )
+    {
+        Guid live = Guid.NewGuid();
+        _connections.Add(Twitch(live, status));
+        EventSubOutageAnnouncementHandler handler = Build(Channel(live, live: true));
+
+        await handler.HandleAsync(Dropped(live), CancellationToken.None);
+        await handler.HandleAsync(Connected(live), CancellationToken.None);
+
+        _sent.Should().BeEmpty();
+    }
 
     [Fact]
     public async Task Two_quick_failures_post_one_drop_line_and_the_recovery_posts_one_line()
@@ -134,6 +180,7 @@ public sealed class EventSubOutageAnnouncementHandlerTests
     {
         Guid dropped = Guid.NewGuid();
         Guid other = Guid.NewGuid();
+        _connections.Add(Twitch(dropped, AuthEnums.IntegrationStatus.Connected));
         EventSubOutageAnnouncementHandler handler = Build(
             Channel(dropped, live: true),
             Channel(other, live: true)
@@ -204,6 +251,7 @@ public sealed class EventSubOutageAnnouncementHandlerTests
         AuthDbContext db = AuthTestBuilder.NewContext();
         db.Channels.AddRange(channels);
         db.ChannelMemberships.AddRange(_memberships);
+        db.IntegrationConnections.AddRange(_connections);
         db.SaveChanges();
 
         IBuiltinResponseComposer composer = Substitute.For<IBuiltinResponseComposer>();
@@ -234,6 +282,14 @@ public sealed class EventSubOutageAnnouncementHandlerTests
             NullLogger<EventSubOutageAnnouncementHandler>.Instance
         );
     }
+
+    private static IntegrationConnection Twitch(Guid channel, string status) =>
+        new()
+        {
+            BroadcasterId = channel,
+            Provider = AuthEnums.IntegrationProvider.Twitch,
+            Status = status,
+        };
 
     private static ChannelMembership Moderator(Guid broadcaster, Guid user) =>
         new()

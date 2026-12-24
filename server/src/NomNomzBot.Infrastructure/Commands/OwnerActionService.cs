@@ -17,6 +17,7 @@ using NomNomzBot.Application.Abstractions.Pipeline;
 using NomNomzBot.Application.Common.Interfaces;
 using NomNomzBot.Application.Common.Models;
 using NomNomzBot.Application.Contracts.Authorization;
+using NomNomzBot.Application.Contracts.Security;
 using NomNomzBot.Application.Widgets.Dtos;
 using NomNomzBot.Domain.Platform.Interfaces;
 using NomNomzBot.Domain.Widgets.Events;
@@ -30,6 +31,7 @@ public sealed class OwnerActionService(
     IActionAuthorizationService authorization,
     IRateLimiterPartitionStore rateLimiter,
     IEventBus eventBus,
+    IOutboundSanctionAccessor sanctions,
     ILogger<OwnerActionService> logger
 ) : IOwnerActionService
 {
@@ -96,6 +98,17 @@ public sealed class OwnerActionService(
                 "RATE_LIMITED"
             );
 
+        // A widget or script calls from outside any endpoint, so no sanction is open and the platform guard would
+        // refuse the write. The streamer put that widget or script on the channel; an outer sanction wins.
+        using IDisposable? claimed = (sanctions.Current is null) switch
+        {
+            true => sanctions.Begin(
+                OutboundSanction.ChannelConfiguration(
+                    $"{request.RateLimitPartition}:{action.ActionType}"
+                )
+            ),
+            false => null,
+        };
         ExecutedAction executed = await ExecuteAsync(
             action,
             request,

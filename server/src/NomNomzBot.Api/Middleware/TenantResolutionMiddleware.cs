@@ -18,6 +18,7 @@ using NomNomzBot.Application.Abstractions.Auth;
 using NomNomzBot.Application.Abstractions.Persistence;
 using NomNomzBot.Application.Identity.Services;
 using NomNomzBot.Domain.Identity.Enums;
+using NomNomzBot.Infrastructure.Platform;
 
 namespace NomNomzBot.Api.Middleware;
 
@@ -32,6 +33,12 @@ namespace NomNomzBot.Api.Middleware;
 /// </summary>
 public class TenantResolutionMiddleware
 {
+    /// <summary>
+    /// The <see cref="HttpContext.Items"/> key that holds the main channel's id when a request on a linked
+    /// channel is served there, so a refusal can say which channel the right is needed on.
+    /// </summary>
+    public const string MainChannelItem = "NomNomzBot.MainChannel";
+
     private readonly RequestDelegate _next;
 
     public TenantResolutionMiddleware(RequestDelegate next)
@@ -77,9 +84,8 @@ public class TenantResolutionMiddleware
             // action parameter — and the many channel-scoped services that Guid.Parse it — see the id they already
             // expect, never a ULID. Only the route carries channelId into a string action parameter; the
             // header/query selectors feed tenant resolution alone.
-            string canonicalChannelId = requestedChannelGuid.ToString();
             if (context.Request.RouteValues.ContainsKey("channelId"))
-                context.Request.RouteValues["channelId"] = canonicalChannelId;
+                context.Request.RouteValues["channelId"] = requestedChannelGuid.ToString();
 
             if (string.IsNullOrEmpty(userId))
             {
@@ -99,27 +105,32 @@ public class TenantResolutionMiddleware
 
                 tenantService.SetTenant(requestedChannelGuid);
             }
-            else if (await MayEnterAsync(context, channelAccess, userId, canonicalChannelId))
-            {
-                tenantService.SetTenant(requestedChannelGuid);
-            }
             else
             {
-                // Authenticated caller asked to act as a channel they do not control, OR that channel is
-                // suspended (CanResolveTenantAsync requires Active) — surface the typed reason where we can
-                // cheaply tell them apart, otherwise fail closed with the existing generic 403.
                 if (
-                    await RefuseIfSuspendedAsync(
+                    !await EnterOrRefuseAsync(
                         context,
+                        channelAccess,
                         db,
-                        requestedChannelGuid,
-                        context.RequestAborted
+                        userId,
+                        requestedChannelGuid
                     )
                 )
                     return;
 
-                context.Response.StatusCode = StatusCodes.Status403Forbidden;
-                return;
+                Guid servedChannel = await ServedChannelAsync(context, db, requestedChannelGuid);
+                if (servedChannel != requestedChannelGuid)
+                {
+                    if (
+                        !await EnterOrRefuseAsync(context, channelAccess, db, userId, servedChannel)
+                    )
+                        return;
+
+                    context.Request.RouteValues["channelId"] = servedChannel.ToString();
+                    context.Items[MainChannelItem] = servedChannel;
+                }
+
+                tenantService.SetTenant(servedChannel);
             }
         }
         else if (!string.IsNullOrEmpty(userId))
@@ -166,6 +177,44 @@ public class TenantResolutionMiddleware
             ),
             false => channelAccess.CanResolveTenantAsync(userId, channelId, context.RequestAborted),
         };
+    }
+
+    /// <summary>
+    /// The channel the request works on: the requested one, or the streamer's main channel for the settings a
+    /// streamer has once (see <see cref="StreamerSettingsAttribute"/>). Authorization runs after this, so the
+    /// right is checked on the channel returned here.
+    /// </summary>
+    private static async Task<Guid> ServedChannelAsync(
+        HttpContext context,
+        IApplicationDbContext db,
+        Guid requestedChannel
+    )
+    {
+        if (context.GetEndpoint()?.Metadata.GetMetadata<StreamerSettingsAttribute>() is null)
+            return requestedChannel;
+
+        return await ConfigOwner.ResolveAsync(db, requestedChannel, context.RequestAborted);
+    }
+
+    /// <summary>
+    /// Whether an authenticated caller may work on the channel. When not, the refusal is already written: the
+    /// typed reason for a suspended channel (<c>CanResolveTenantAsync</c> requires Active), else a plain 403.
+    /// </summary>
+    private static async Task<bool> EnterOrRefuseAsync(
+        HttpContext context,
+        IChannelAccessService channelAccess,
+        IApplicationDbContext db,
+        string userId,
+        Guid channel
+    )
+    {
+        CancellationToken ct = context.RequestAborted;
+        if (await MayEnterAsync(context, channelAccess, userId, channel.ToString()))
+            return true;
+
+        if (!await RefuseIfSuspendedAsync(context, db, channel, ct))
+            context.Response.StatusCode = StatusCodes.Status403Forbidden;
+        return false;
     }
 
     /// <summary>

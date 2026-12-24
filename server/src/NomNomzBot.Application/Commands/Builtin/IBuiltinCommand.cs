@@ -150,14 +150,14 @@ public sealed class BuiltinCommandContext
     public string? Language { get; init; }
 
     /// <summary>
-    /// The channel's per-command "speak with TTS" override, parsed from
-    /// <c>ChannelBuiltinCommand.OverridesJson</c> by the chat handler (default off). A built-in that supports
-    /// TTS (e.g. <c>!quote</c>, S-OBS-12) reads this to decide whether to also queue its reply through
-    /// <c>ITtsDispatchService</c> — never claim it "spoke" when this is false, and never let a TTS failure
-    /// (disabled channel, no overlay/voice) affect the chat reply. Populated by the handler — a built-in only
-    /// reads it.
+    /// The channel's per-command "Read it aloud" setting (<c>ChannelBuiltinCommand.OverridesJson</c>, default
+    /// off). Whoever sends the reply to chat reads it aloud for every built-in; a built-in does nothing for it,
+    /// unless it speaks other words than it writes (<c>!quote</c>) and then sets <see cref="HasSpoken"/>.
     /// </summary>
     public bool SpeakWithTts { get; init; }
+
+    /// <summary>Set by a built-in that already spoke its own version of the reply, so it is not read twice.</summary>
+    public bool HasSpoken { get; set; }
 
     public CancellationToken CancellationToken { get; init; }
 

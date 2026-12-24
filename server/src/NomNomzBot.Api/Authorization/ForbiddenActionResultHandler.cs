@@ -13,7 +13,10 @@ using System.Text.Json;
 using Microsoft.AspNetCore.Authorization;
 using Microsoft.AspNetCore.Authorization.Policy;
 using Microsoft.AspNetCore.Mvc;
+using Microsoft.EntityFrameworkCore;
+using NomNomzBot.Api.Middleware;
 using NomNomzBot.Application.Abstractions.Auth;
+using NomNomzBot.Application.Abstractions.Persistence;
 using NomNomzBot.Application.Common.Models;
 using NomNomzBot.Application.Contracts.Authorization;
 using NomNomzBot.Domain.Identity.Enums;
@@ -64,8 +67,7 @@ public sealed class ForbiddenActionResultHandler : IAuthorizationMiddlewareResul
             Type = "https://nomnomz.bot/problems/forbidden-action",
             Title = "Forbidden",
             Status = StatusCodes.Status403Forbidden,
-            Detail =
-                $"'{detail.Action}' needs the {detail.RequiredRole} role in this channel; you hold {detail.HeldRole}.",
+            Detail = await DescribeAsync(context, detail),
             Extensions =
             {
                 ["code"] = Code,
@@ -80,6 +82,23 @@ public sealed class ForbiddenActionResultHandler : IAuthorizationMiddlewareResul
             JsonSerializer.Serialize(problem),
             context.RequestAborted
         );
+    }
+
+    private static async Task<string> DescribeAsync(
+        HttpContext context,
+        ForbiddenActionDetail detail
+    )
+    {
+        if (context.Items[TenantResolutionMiddleware.MainChannelItem] is not Guid mainChannel)
+            return $"'{detail.Action}' needs the {detail.RequiredRole} role in this channel; you hold {detail.HeldRole}.";
+
+        string? mainName = await context
+            .RequestServices.GetRequiredService<IApplicationDbContext>()
+            .Channels.Where(channel => channel.Id == mainChannel)
+            .Select(channel => channel.Name)
+            .FirstOrDefaultAsync(context.RequestAborted);
+        return $"These settings belong to the streamer's main channel, {mainName}. "
+            + $"'{detail.Action}' needs the {detail.RequiredRole} role there; you hold {detail.HeldRole}.";
     }
 
     private static async Task<ForbiddenActionDetail?> ResolveAsync(
