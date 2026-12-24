@@ -112,7 +112,7 @@ public sealed class OverlayTokenSweeper(
             ))
             .ToDictionaryAsync(w => w.Id, cancellationToken);
 
-    // Keeps the soft-delete filter, as the token lookup does: a deleted channel accepts no page.
+    // As in the token lookup: a deleted channel accepts no page.
     private static Task<Dictionary<Guid, string>> LoadChannelTokensAsync(
         IApplicationDbContext db,
         List<Guid> broadcasterIds,
@@ -120,7 +120,7 @@ public sealed class OverlayTokenSweeper(
     ) =>
         db
             .Channels.AsNoTracking()
-            .Where(channel => broadcasterIds.Contains(channel.Id))
+            .Where(channel => broadcasterIds.Contains(channel.Id) && channel.DeletedAt == null)
             .ToDictionaryAsync(
                 channel => channel.Id,
                 channel => channel.OverlayToken,
