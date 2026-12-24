@@ -89,7 +89,8 @@ public sealed class CatalogEndpointTests
 
     private static async Task<Guid> SeedItemAsync(
         ApiTestDbContext db,
-        string permission = "Everyone"
+        string permission = "Everyone",
+        bool limited = true
     )
     {
         CatalogItem item = new()
@@ -101,9 +102,9 @@ public sealed class CatalogEndpointTests
             Cost = 10,
             IsEnabled = true,
             Permission = permission,
-            StockLimit = 5,
-            StockRemaining = 3,
-            MaxPerViewerPerStream = 2,
+            StockLimit = limited ? 5 : null,
+            StockRemaining = limited ? 3 : null,
+            MaxPerViewerPerStream = limited ? 2 : null,
         };
         db.CatalogItems.Add(item);
         await db.SaveChangesAsync();
@@ -203,7 +204,7 @@ public sealed class CatalogEndpointTests
     )
     {
         await using ApiTestDbContext db = ApiTestDbContext.New();
-        Guid itemId = await SeedItemAsync(db, permission);
+        Guid itemId = await SeedItemAsync(db, permission, limited: false);
         PurchaseRequest body = new(itemId, Caller, null, 999, null);
 
         IActionResult below = await Build(db, levelBelow)

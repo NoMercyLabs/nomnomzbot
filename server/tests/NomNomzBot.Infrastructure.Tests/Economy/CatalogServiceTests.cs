@@ -266,10 +266,7 @@ public sealed class CatalogServiceTests
         (CatalogService sut, _, _) = New(database);
         Guid item = await CreateAsync(sut, cost: 0, permission: "Subscriber"); // level 2
 
-        Result<CatalogPurchaseDto> result = await sut.PurchaseAsync(
-            Channel,
-            Buy(item, roleLevel: 0)
-        );
+        Result<CatalogPurchaseDto> result = await sut.PurchaseAsync(Channel, Buy(item));
 
         result.ErrorCode.Should().Be("FORBIDDEN");
     }
@@ -373,6 +370,54 @@ public sealed class CatalogServiceTests
 
         (await sut.PurchaseAsync(Channel, Buy(item))).IsSuccess.Should().BeTrue();
         (await sut.PurchaseAsync(Channel, Buy(item))).ErrorCode.Should().Be("PER_STREAM_LIMIT");
+    }
+
+    [Fact]
+    public async Task A_refunded_purchase_still_counts_toward_the_cooldown_and_the_stream_limit()
+    {
+        using SqliteTestDatabase database = SqliteTestDatabase.Open();
+        (CatalogService sut, EventStoreTestDbContext db, _) = New(database);
+        db.Streams.Add(
+            new()
+            {
+                Id = "s1",
+                ChannelId = Channel,
+                StartedAt = new DateTimeOffset(2026, 6, 21, 11, 0, 0, TimeSpan.Zero),
+            }
+        );
+        await db.SaveChangesAsync();
+        Guid cooling = await CreateAsync(sut, cost: 10, cooldown: 60);
+        Result<CatalogItemDto> twicePerStream = await sut.CreateItemAsync(
+            Channel,
+            new(
+                "Hydrate",
+                null,
+                "pipeline",
+                10,
+                null,
+                true,
+                "Everyone",
+                null,
+                0,
+                false,
+                null,
+                MaxPerViewerPerStream: 2,
+                0
+            )
+        );
+        Guid limited = twicePerStream.Value.Id;
+
+        long coolingPurchase = (await sut.PurchaseAsync(Channel, Buy(cooling))).Value.Id;
+        long limitedPurchase = (await sut.PurchaseAsync(Channel, Buy(limited))).Value.Id;
+        await sut.RefundPurchaseAsync(Channel, coolingPurchase, new("sorry", Buyer));
+        await sut.RefundPurchaseAsync(Channel, limitedPurchase, new("sorry", Buyer));
+
+        (await sut.PurchaseAsync(Channel, Buy(cooling))).ErrorCode.Should().Be("ON_COOLDOWN");
+        // The refund row itself is no sale, so the second of two is still for sale and the third is not.
+        (await sut.PurchaseAsync(Channel, Buy(limited)))
+            .IsSuccess.Should()
+            .BeTrue();
+        (await sut.PurchaseAsync(Channel, Buy(limited))).ErrorCode.Should().Be("PER_STREAM_LIMIT");
     }
 
     [Fact]
