@@ -177,7 +177,7 @@
     { "picture": "greetings", "crop": [30, 106, 1988, 385], "phone": [360, 595], "under": "Greetings", "alt": "The moments the bot can greet a viewer, each with a switch.", "caption": "The moments the bot can greet a viewer." }
   ],
   "settings/channel-management": [
-    { "picture": "channelManagement", "crop": [30, 110, 1988, 600], "phone": [540, 425], "alt": "The Channel management page, with the button that resets the channel settings.", "caption": "The Channel management page." }
+    { "picture": "channelManagement", "crop": [30, 110, 1988, 600], "phone": [577, 447], "alt": "The Channel management page, with the button that resets the channel settings.", "caption": "The Channel management page." }
   ],
   "settings/event-journal": [
     { "picture": "eventJournal", "crop": [30, 165, 1988, 495], "phone": [845, 385], "alt": "The Event journal with a list of what happened.", "caption": "The Event journal of a sample channel." }
