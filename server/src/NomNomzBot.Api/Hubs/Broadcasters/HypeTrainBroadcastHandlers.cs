@@ -17,6 +17,7 @@ using NomNomzBot.Application.Widgets.Services;
 using NomNomzBot.Domain.Community.Events;
 using NomNomzBot.Domain.Identity.Enums;
 using NomNomzBot.Domain.Platform.Interfaces;
+using NomNomzBot.Infrastructure.Identity;
 
 namespace NomNomzBot.Api.Hubs.Broadcasters;
 
@@ -27,18 +28,33 @@ namespace NomNomzBot.Api.Hubs.Broadcasters;
 /// </summary>
 internal static class HypeTrainAlertMapper
 {
-    public static IReadOnlyList<HypeTrainContributionDto> MapContributions(
-        IReadOnlyList<HypeTrainContribution> contributions
-    ) =>
+    /// <summary>The contributors in Twitch's order, without anyone who opted out of the channel's leaderboards.</summary>
+    public static async Task<IReadOnlyList<HypeTrainContributionDto>> MapContributionsAsync(
+        IApplicationDbContext db,
+        Guid broadcasterId,
+        IReadOnlyList<HypeTrainContribution> contributions,
+        CancellationToken ct
+    )
+    {
+        if (contributions.Count == 0)
+            return [];
+
+        HiddenPeople hidden = await db.HiddenFromBoardsAsync(broadcasterId, ct);
+        return
         [
-            .. contributions.Select(c => new HypeTrainContributionDto(
-                c.UserId,
-                c.UserLogin,
-                c.UserDisplayName,
-                c.Type,
-                c.Total
-            )),
+            .. contributions
+                .Where(contribution =>
+                    !hidden.HasAccount(AuthEnums.Platform.Twitch, contribution.UserId)
+                )
+                .Select(contribution => new HypeTrainContributionDto(
+                    contribution.UserId,
+                    contribution.UserLogin,
+                    contribution.UserDisplayName,
+                    contribution.Type,
+                    contribution.Total
+                )),
         ];
+    }
 }
 
 /// <summary>Broadcasts a hype train starting (<c>channel.hype_train.begin</c>) to the dashboard AND the overlay meter.</summary>
@@ -76,7 +92,12 @@ public sealed class HypeTrainBeganBroadcastHandler : IEventHandler<HypeTrainBega
             @event.Total,
             @event.Progress,
             @event.Goal,
-            HypeTrainAlertMapper.MapContributions(@event.TopContributions),
+            await HypeTrainAlertMapper.MapContributionsAsync(
+                _db,
+                @event.BroadcasterId,
+                @event.TopContributions,
+                ct
+            ),
             @event.ExpiresAt
         );
 
@@ -138,7 +159,12 @@ public sealed class HypeTrainProgressBroadcastHandler : IEventHandler<HypeTrainP
             @event.Total,
             @event.Progress,
             @event.Goal,
-            HypeTrainAlertMapper.MapContributions(@event.TopContributions),
+            await HypeTrainAlertMapper.MapContributionsAsync(
+                _db,
+                @event.BroadcasterId,
+                @event.TopContributions,
+                ct
+            ),
             @event.ExpiresAt
         );
 
@@ -234,7 +260,12 @@ public sealed class HypeTrainEndedBroadcastHandler : IEventHandler<HypeTrainEnde
             @event.HypeTrainId,
             @event.Level,
             @event.Total,
-            HypeTrainAlertMapper.MapContributions(@event.TopContributions),
+            await HypeTrainAlertMapper.MapContributionsAsync(
+                _db,
+                @event.BroadcasterId,
+                @event.TopContributions,
+                ct
+            ),
             @event.EndedAt
         );
 
