@@ -130,7 +130,7 @@ public sealed class ChannelListSuspensionTests
     )
     {
         Result<PagedList<ChannelSummaryDto>> list = await Build(db, contact)
-            .GetChannelsAsync(ownerId.ToString(), new(1, 50, null, null));
+            .GetChannelsAsync(ownerId.ToString(), new(1, 50));
         list.IsSuccess.Should().BeTrue();
         return list.Value.Items.Should().ContainSingle().Subject;
     }

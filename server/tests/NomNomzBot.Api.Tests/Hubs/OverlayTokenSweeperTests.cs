@@ -66,6 +66,7 @@ public sealed class OverlayTokenSweeperTests
             services.AddSingleton(Presence);
             services.AddSingleton<TimeProvider>(Clock);
             services.AddSingleton<OverlayTokenSweeper>();
+            services.AddSingleton(Substitute.For<IDashboardNotifier>());
             services.AddEventHandlersFromAssembly(typeof(OverlayTokenSweeper).Assembly);
             _provider = services.BuildServiceProvider();
             Sweeper = _provider.GetRequiredService<OverlayTokenSweeper>();

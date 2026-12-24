@@ -48,7 +48,7 @@ public sealed class DeletedChannelListTests
 
         Result<PagedList<ChannelSummaryDto>> deleted = await service.GetDeletedChannelsAsync(
             ownerId.ToString(),
-            new(1, 50, null, null)
+            new(1, 50)
         );
 
         deleted.IsSuccess.Should().BeTrue();
@@ -67,7 +67,7 @@ public sealed class DeletedChannelListTests
         (Guid ownerId, Guid channelId) = await SeedChannelAsync(db, bus);
         ChannelService service = Build(db, bus);
 
-        (await service.GetDeletedChannelsAsync(ownerId.ToString(), new(1, 50, null, null)))
+        (await service.GetDeletedChannelsAsync(ownerId.ToString(), new(1, 50)))
             .Value.Items.Should()
             .BeEmpty();
 
@@ -75,7 +75,7 @@ public sealed class DeletedChannelListTests
         channel.DeletedAt = Now.AddDays(-ChannelDeletionPolicy.RestoreWindowDays - 1);
         await db.SaveChangesAsync();
 
-        (await service.GetDeletedChannelsAsync(ownerId.ToString(), new(1, 50, null, null)))
+        (await service.GetDeletedChannelsAsync(ownerId.ToString(), new(1, 50)))
             .Value.Items.Should()
             .BeEmpty();
     }
@@ -91,7 +91,7 @@ public sealed class DeletedChannelListTests
 
         Result<PagedList<ChannelSummaryDto>> other = await service.GetDeletedChannelsAsync(
             Guid.NewGuid().ToString(),
-            new(1, 50, null, null)
+            new(1, 50)
         );
 
         other.Value.Items.Should().BeEmpty();
