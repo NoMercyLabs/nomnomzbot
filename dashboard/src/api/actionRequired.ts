@@ -34,12 +34,15 @@ export const actionRequiredKey = (channelId: string | null): KeyParts => [
 const version = '1';
 
 async function readActionRequired(channelId: string): Promise<ActionRequiredItem[]> {
-  const { data } = await client.GET(
+  const { data, error, response } = await client.GET(
     '/api/v{version}/channels/{channelId}/notifications/action-required',
     {
       params: { path: { version, channelId } },
     },
   );
+
+  if (error !== undefined)
+    throw failed('action required', response.status, error);
 
   return data?.data ?? [];
 }
