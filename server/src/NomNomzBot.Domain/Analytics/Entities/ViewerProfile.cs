@@ -42,4 +42,7 @@ public class ViewerProfile : SoftDeletableEntity, ITenantScoped
 
     // True when a privacy opt-out set the flag above, so opting back in may clear it.
     public bool AnalyticsOptOutFromPrivacy { get; set; }
+
+    // The viewer typed !lurk in this channel. Not an aggregate, so a projection rebuild leaves it alone.
+    public bool IsLurking { get; set; }
 }

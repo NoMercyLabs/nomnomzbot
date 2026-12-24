@@ -295,6 +295,11 @@ namespace NomNomzBot.Migrations.Sqlite.Migrations
                     b.Property<bool>("IsFollower")
                         .HasColumnType("INTEGER");
 
+                    b.Property<bool>("IsLurking")
+                        .ValueGeneratedOnAdd()
+                        .HasColumnType("INTEGER")
+                        .HasDefaultValue(false);
+
                     b.Property<bool>("IsSubscriber")
                         .HasColumnType("INTEGER");
 
@@ -7507,7 +7512,9 @@ namespace NomNomzBot.Migrations.Sqlite.Migrations
                         .HasColumnType("INTEGER");
 
                     b.Property<bool>("IsLurking")
-                        .HasColumnType("INTEGER");
+                        .ValueGeneratedOnAdd()
+                        .HasColumnType("INTEGER")
+                        .HasDefaultValue(false);
 
                     b.Property<bool>("IsPlatformPrincipal")
                         .HasColumnType("INTEGER");

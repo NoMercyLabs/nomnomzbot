@@ -9,49 +9,28 @@
 //  SPDX-License-Identifier: PolyForm-Noncommercial-1.0.0
 // -----------------------------------------------------------------------------
 
-using Microsoft.EntityFrameworkCore;
 using NomNomzBot.Application.Abstractions.Persistence;
 using NomNomzBot.Application.Commands.Builtin;
 using NomNomzBot.Application.Commands.Builtin.Personality;
 using NomNomzBot.Application.Common.Models;
-using NomNomzBot.Application.Identity.Dtos;
-using NomNomzBot.Application.Identity.Services;
-using NomNomzBot.Domain.Identity.Entities;
+using NomNomzBot.Domain.Analytics.Entities;
 using NomNomzBot.Domain.Identity.Enums;
-using NomNomzBot.Infrastructure.Identity;
+using NomNomzBot.Infrastructure.Analytics;
 
 namespace NomNomzBot.Infrastructure.Commands.Builtins;
 
 /// <summary>
-/// Shared plumbing for <c>!lurk</c>/<c>!unlurk</c> (legacy parity, S068a): get-or-create the caller's
-/// viewer row, flip <see cref="User.IsLurking"/>, persist it, and confirm in the channel's personality tone
-/// via <see cref="IBuiltinResponseComposer"/>. There is no separate "session" table — the flag lives directly
-/// on the existing per-viewer <see cref="User"/> row, the same place <see cref="UpdateUserInfoBuiltin"/>
-/// writes its refreshed profile fields.
+/// Shared plumbing for <c>!lurk</c>/<c>!unlurk</c> (legacy parity, S068a): get-or-create the caller's profile in
+/// this channel, set <see cref="ViewerProfile.IsLurking"/>, persist it, and confirm in the channel's personality
+/// tone via <see cref="IBuiltinResponseComposer"/>. The caller's state in every other channel stays as it is.
 /// </summary>
-public abstract class LurkBuiltinBase : IBuiltinCommand
+public abstract class LurkBuiltinBase(
+    ViewerResolver viewers,
+    IApplicationDbContext db,
+    IBuiltinResponseComposer composer,
+    bool lurking
+) : IBuiltinCommand
 {
-    private readonly IUserService _users;
-    private readonly IApplicationDbContext _db;
-    private readonly IUserIdentityService _identities;
-    private readonly IBuiltinResponseComposer _composer;
-    private readonly bool _lurking;
-
-    protected LurkBuiltinBase(
-        IUserService users,
-        IApplicationDbContext db,
-        IUserIdentityService identities,
-        IBuiltinResponseComposer composer,
-        bool lurking
-    )
-    {
-        _users = users;
-        _db = db;
-        _identities = identities;
-        _composer = composer;
-        _lurking = lurking;
-    }
-
     public abstract string BuiltinKey { get; }
     public int DefaultCooldownSeconds => 0;
     public int DefaultUserCooldownSeconds => 12;
@@ -63,10 +42,17 @@ public abstract class LurkBuiltinBase : IBuiltinCommand
         CancellationToken ct = default
     )
     {
-        Result<UserDto> caller = await _users.GetOrCreateTriggeringUserAsync(context, ct);
-        if (caller.IsFailure)
+        ViewerProfile? profile = await viewers.ResolveAsync(
+            context.BroadcasterId,
+            context.TriggeringPlatform ?? AuthEnums.Platform.Twitch,
+            context.TriggeringUserId,
+            context.TriggeringUserLogin,
+            context.TriggeringUserDisplayName,
+            ct
+        );
+        if (profile is null)
             return Result.Success(
-                await _composer.ComposeAsync(
+                await composer.ComposeAsync(
                     new()
                     {
                         BroadcasterId = context.BroadcasterId,
@@ -84,35 +70,21 @@ public abstract class LurkBuiltinBase : IBuiltinCommand
                 )
             );
 
-        Result<Guid> callerId = await _identities.ResolveUserAsync(
-            context.TriggeringPlatform ?? AuthEnums.Platform.Twitch,
-            context.TriggeringUserId,
-            getOrCreate: false,
-            ct
-        );
-        User? row = callerId.IsSuccess switch
-        {
-            true => await _db.Users.FirstOrDefaultAsync(u => u.Id == callerId.Value, ct),
-            false => null,
-        };
-        if (row is not null)
-        {
-            row.IsLurking = _lurking;
-            await _db.SaveChangesAsync(ct);
-        }
+        profile.IsLurking = lurking;
+        await db.SaveChangesAsync(ct);
 
-        string reply = await _composer.ComposeAsync(
+        string reply = await composer.ComposeAsync(
             new()
             {
                 BroadcasterId = context.BroadcasterId,
                 Personality = context.Personality,
                 BuiltinKey = BuiltinResponseSlots.Lurk.Key,
-                Slot = _lurking switch
+                Slot = lurking switch
                 {
                     true => BuiltinResponseSlots.Lurk.Lurking,
                     false => BuiltinResponseSlots.Lurk.NotLurking,
                 },
-                NeutralFallback = _lurking switch
+                NeutralFallback = lurking switch
                 {
                     true => $"@{context.TriggeringUserChatName} is now lurking. Enjoy the stream!",
                     false =>
@@ -129,30 +101,22 @@ public abstract class LurkBuiltinBase : IBuiltinCommand
     }
 }
 
-/// <summary>Chat builtin <c>!lurk</c> — marks the caller as lurking.</summary>
-public sealed class LurkBuiltin : LurkBuiltinBase
+/// <summary>Chat builtin <c>!lurk</c> — marks the caller as lurking in this channel.</summary>
+public sealed class LurkBuiltin(
+    ViewerResolver viewers,
+    IApplicationDbContext db,
+    IBuiltinResponseComposer composer
+) : LurkBuiltinBase(viewers, db, composer, lurking: true)
 {
-    public LurkBuiltin(
-        IUserService users,
-        IApplicationDbContext db,
-        IUserIdentityService identities,
-        IBuiltinResponseComposer composer
-    )
-        : base(users, db, identities, composer, lurking: true) { }
-
     public override string BuiltinKey => "lurk";
 }
 
-/// <summary>Chat builtin <c>!unlurk</c> — clears the caller's lurking flag.</summary>
-public sealed class UnlurkBuiltin : LurkBuiltinBase
+/// <summary>Chat builtin <c>!unlurk</c> — clears the caller's lurking state in this channel.</summary>
+public sealed class UnlurkBuiltin(
+    ViewerResolver viewers,
+    IApplicationDbContext db,
+    IBuiltinResponseComposer composer
+) : LurkBuiltinBase(viewers, db, composer, lurking: false)
 {
-    public UnlurkBuiltin(
-        IUserService users,
-        IApplicationDbContext db,
-        IUserIdentityService identities,
-        IBuiltinResponseComposer composer
-    )
-        : base(users, db, identities, composer, lurking: false) { }
-
     public override string BuiltinKey => "unlurk";
 }
