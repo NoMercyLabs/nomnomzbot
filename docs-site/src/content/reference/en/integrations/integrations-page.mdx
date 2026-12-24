@@ -141,44 +141,44 @@ You can connect it again at any time.
 
 ## Take back all access
 
-**Take back all access** removes the bot's saved sign-ins and your Discord server links in one go.
+**Take back all access** ends every link and key of your channel in one go.
 Use it when you think someone else got into your accounts, or when you stop using the bot.
 
-It also reaches things you may not expect:
+This is what ends:
 
-- Twitch is disconnected too, even when it is your only streaming platform, so the bot stops working in your Twitch chat.
-- Kick is disconnected.
-- Patreon, Shopify and Treatstream lose their sign-in, and the dashboard has no button to sign in to them again.
+- Every connected service is signed out.
+  That includes Kick, and Twitch even when it is your only streaming platform, so the bot stops working in your chat.
+- Every Discord server is unlinked.
+- Your own bot account is disconnected.
+- OBS and VTube Studio are unlinked, and the saved OBS password is deleted.
+- Every supporter source stops, so new tips, pledges and orders are not recorded.
+  The dashboard has no button to sign in to Patreon, Shopify or Treatstream again.
+- Webhooks and event feeds are switched off.
+  Their settings stay, so you can switch on the ones you still trust, as [Webhooks and event feeds](/reference/integrations/webhooks-and-event-feeds) shows.
+- Your saved text-to-speech keys and your own Spotify app details are deleted.
 - Every key of a [Stream Deck or other API device](/reference/integrations/stream-deck-and-api-devices) stops working.
   A revoked key cannot come back, so each device needs a new one.
 
-There is no undo: to get any other service back, you sign in to it again.
-
-It does not reach everything.
-OBS and VTube Studio stay linked.
-New pledges from Patreon and orders from Shopify can still arrive, even without the sign-in.
-Treatstream tips can still arrive until the bot's open connection to Treatstream drops.
-Supporter sources you set up with a key or token, such as StreamElements, keep working, and so do your webhooks and event feeds.
-Spotify still lists the app as allowed, and the **Custom Bot** row can still read **Connected**.
-If you use any of these, [finish by hand](#finish-by-hand) after the steps.
+There is no undo: to get a service back, you set it up again.
 
 1. Choose **Take back all access** at the bottom of the list.
-2. Choose **Take back all access** in the dialog.
-   The message "All access is taken back." appears.
+2. Read what ends, then choose **Take back all access** in the dialog.
+   When nothing is left to do, the message "All access is taken back." appears.
+   Otherwise the page lists what is left under **There is still something for you to do**.
 
 ### Finish by hand
 
-- **OBS**: on the **OBS** page, choose **Edit connection**, turn off **Link to OBS** and choose **Save connection**.
-- **VTube Studio**: on the **Connection** tab of the [VTube Studio page](/reference/integrations/vtube-studio), turn off **Link to VTube Studio** and choose **Save**.
-- **Patreon, Shopify and Treatstream**: on **Supporter sources**, choose **Manage** on the row, turn off **Receive events** and choose **Save**.
-  The bot then ignores what the service sends.
-  Remove the app in the settings of the service too, because the bot cannot remove it there.
-- **Supporter sources with a key or token**: on **Supporter sources**, choose **Remove** on the row, then **Remove connection**.
-  Then reset the key at the service itself, because removing the source does not cancel it.
-  For Buy Me a Coffee, Fourthwall or Ko-fi, [pause the source](/reference/integrations/supporter-sources#pause-change-or-remove-a-source) instead if you want to use it again, because you cannot set it up a second time on this channel.
-- **Webhooks and event feeds**: switch off or delete the ones you no longer trust, as [Webhooks and event feeds](/reference/integrations/webhooks-and-event-feeds) shows.
-- **Spotify**: [remove the app in your Spotify account](/reference/integrations/spotify#disconnect-spotify), because the bot cannot remove it there.
-- **Custom Bot**: its sign-in is gone, so [go back to the shared bot](/reference/settings/white-label-bot#go-back-to-the-shared-bot) to disconnect the row.
+The bot cannot remove itself at every service.
+The list on the page names only what applies to your channel:
+
+- **These could not be ended and may still work**: take back all access again.
+- **The service did not confirm it**: open the settings of that service and remove the bot there.
+- **Spotify**: [remove the app in your Spotify account](/reference/integrations/spotify#disconnect-spotify).
+- **Patreon, Shopify and Treatstream**: remove the app in the settings of the service.
+- **Other supporter sources**: remove the webhook at the service, or make a new key there so the old one stops working.
+- **VTube Studio**: remove the bot from the plugin list in VTube Studio.
+- **Azure and ElevenLabs**: delete the key in your account there.
+- **Discord**: remove the bot from your server in Discord.
 
 ## Sort the list
 
