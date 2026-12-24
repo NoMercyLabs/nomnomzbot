@@ -94,7 +94,7 @@ public sealed class PlaybackEngineCallGuardTests
 
     private static List<string> FindOffenders()
     {
-        string sourceRoot = ServerSourceRoot();
+        string sourceRoot = ServerSourceTree.Root();
 
         return
         [
@@ -113,18 +113,4 @@ public sealed class PlaybackEngineCallGuardTests
     private static bool IsBuildOutput(string path) =>
         path.Contains($"{Path.DirectorySeparatorChar}bin{Path.DirectorySeparatorChar}")
         || path.Contains($"{Path.DirectorySeparatorChar}obj{Path.DirectorySeparatorChar}");
-
-    /// <summary>Walks up from the test binary to the <c>server/src</c> folder.</summary>
-    private static string ServerSourceRoot()
-    {
-        DirectoryInfo? directory = new(AppContext.BaseDirectory);
-        while (directory is not null && !Directory.Exists(Path.Combine(directory.FullName, "src")))
-            directory = directory.Parent;
-
-        directory
-            .Should()
-            .NotBeNull("the test must be able to find the server source tree to scan it");
-
-        return Path.Combine(directory!.FullName, "src");
-    }
 }
