@@ -53,6 +53,15 @@ const base = activityLine({
   timestamp: '2026-12-22T20:00:00Z',
 } as Parameters<typeof activityLine>[0]);
 
+const typedText = (text: string): ChatLine['fragments'][number] => ({
+  type: 'text',
+  text,
+  emote: null,
+  cheermote: null,
+  mention: null,
+  linkPreview: null,
+});
+
 function line(overrides: Partial<ChatLine>) {
   return {
     ...base,
@@ -175,7 +184,7 @@ describe('a command is a normal message with its outcome added', () => {
     const typed = {
       ...ask,
       message,
-      fragments: [{ type: 'text', text: message }],
+      fragments: [typedText(message)],
       command: { outcome, replies: [need] },
       ...shown.line,
     } as const satisfies ChatLine;
