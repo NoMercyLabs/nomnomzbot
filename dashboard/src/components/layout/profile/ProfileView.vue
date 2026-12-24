@@ -498,8 +498,9 @@ async function banNow(): Promise<void> {
       <ProfileWarn v-model:open="warnOpen" :user-id="userId" :name="title" />
 
       <!-- The mod actions stay together, one look each, with Ban the one strong button (owner 2026-10-15:
-             "ban timeout and warn are mod actions so why is one of them a link button?"). -->
-      <div class="flex items-center gap-2 sm:ml-auto">
+             "ban timeout and warn are mod actions so why is one of them a link button?"). On a phone they wrap
+             one by one with the rest: as one block they pushed Ban off the screen in Dutch. -->
+      <div class="contents sm:ml-auto sm:flex sm:flex-wrap sm:items-center sm:gap-2">
         <Button
           v-if="sanctionable && !person.isBanned && canWarn"
           data-profile-warn

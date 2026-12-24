@@ -43,13 +43,13 @@ type PageReport = {
   findings: PhoneFinding[];
 };
 
-async function openApp(page: Page): Promise<readonly string[]> {
+async function openApp(page: Page, locale = 'en'): Promise<readonly string[]> {
   // The script also runs in the sandboxed overlay frames of a page, which have no storage.
-  await page.addInitScript(() => {
+  await page.addInitScript((language) => {
     if (window === window.top) {
-      localStorage.setItem('nnz.locale', 'en');
+      localStorage.setItem('nnz.locale', language);
     }
-  });
+  }, locale);
 
   await page.goto(PAGE_URL, { timeout: 300_000 });
   await page.locator('body[data-ready="true"]').waitFor({ timeout: 120_000 });
@@ -218,6 +218,24 @@ for (const width of [PHONE.width, 1280]) {
 
     expect([...new Set(leftEdges)], `left edges: ${leftEdges.join(' ')}`).toHaveLength(1);
   });
+}
+
+// The walk is English only; the longer Dutch words pushed Ban past the right edge.
+for (const locale of ['en', 'nl']) {
+  for (const width of [360, PHONE.width, 1280]) {
+    test(`at ${width} wide every button of a profile stays on the screen in ${locale}`, async ({ page }) => {
+      await page.setViewportSize({ width, height: PHONE.height });
+      await openApp(page, locale);
+      await visit(page, '/app/people?u=daisy_plays');
+      await expect(page.locator('[data-profile-ban]')).toBeVisible();
+      const row = page.locator('div:has(> [data-profile-shoutout])');
+      const rightEdges = await row.locator('button').evaluateAll((buttons) =>
+        buttons.map((button) => Math.round(button.getBoundingClientRect().right)));
+
+      expect(rightEdges.length).toBeGreaterThan(3);
+      expect(Math.max(...rightEdges)).toBeLessThanOrEqual(width);
+    });
+  }
 }
 
 test.describe('the pages Stoney reported', () => {
