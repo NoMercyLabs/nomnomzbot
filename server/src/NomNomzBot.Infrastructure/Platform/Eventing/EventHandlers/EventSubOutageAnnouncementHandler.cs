@@ -29,8 +29,9 @@ namespace NomNomzBot.Infrastructure.Platform.Eventing.EventHandlers;
 /// <c>session_reconnect</c> handoff never does, so the ~5-minute planned reconnect posts nothing. A retry
 /// storm publishes the event again for every failed attempt; <see cref="EventSubOutageLedger"/> collapses
 /// those into one line. The shared bot session (<c>Guid.Empty</c>) carries every channel, so it speaks in
-/// every live channel; a broadcaster's own session speaks only in that channel. The recovery line goes only
-/// to the channels that heard the drop. Lines come from the channel's tone like every other bot status line.
+/// every live channel; a broadcaster's own session speaks only in that channel, and only while their Twitch
+/// sign-in works, because a dead sign-in drops its session every minute. A channel hears one drop line per
+/// <see cref="EventSubOutageLedger.QuietTime"/>. The recovery line goes only to the channels that heard the drop. Lines come from the channel's tone like every other bot status line.
 /// </para>
 /// </summary>
 public sealed class EventSubOutageAnnouncementHandler(
@@ -56,6 +57,9 @@ public sealed class EventSubOutageAnnouncementHandler(
         List<Guid> told = [];
         foreach ((Guid id, string personality) in channels)
         {
+            if (!ledger.TryClaimDropLine(id))
+                continue;
+
             if (
                 await SendAsync(
                     id,
@@ -105,7 +109,17 @@ public sealed class EventSubOutageAnnouncementHandler(
             .OpenChannels(db)
             .AsNoTracking()
             .Where(c =>
-                (ownerId == Guid.Empty || c.Id == ownerId)
+                (
+                    ownerId == Guid.Empty
+                    || (
+                        c.Id == ownerId
+                        && db.IntegrationConnections.Any(i =>
+                            i.BroadcasterId == c.Id
+                            && i.Provider == AuthEnums.IntegrationProvider.Twitch
+                            && i.Status == AuthEnums.IntegrationStatus.Connected
+                        )
+                    )
+                )
                 && c.Enabled
                 && c.IsLive
                 && c.Status == AuthEnums.ChannelStatus.Active
