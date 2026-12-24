@@ -36,6 +36,8 @@ type GroupRow = {
   role: PersonRole;
   count: number;
   folded: boolean;
+  // Someone of another platform is in it, so its title may not name Twitch alone.
+  mixed: boolean;
 };
 
 type PersonLine = {
@@ -188,6 +190,8 @@ export function peopleRows(
       role,
       count: members.length,
       folded,
+      mixed: members.some((person) =>
+        person.provider !== 'twitch'),
     } as const satisfies PeopleRow;
     const rows = folded
       ? []

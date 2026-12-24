@@ -338,7 +338,8 @@
           "Moderator": "Moderators",
           "Vip": "VIP's",
           "Artist": "Artiesten",
-          "Subscriber": "Abonnees",
+          "Subscriber": "Twitch-abonnees",
+          "SubscriberMixed": "Twitch-abonnees en andere leden",
           "Viewer": "Kijkers"
         },
         "search": "Personen zoeken",

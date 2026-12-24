@@ -183,6 +183,18 @@ describe('peopleRows', () => {
     ]);
   });
 
+  it('marks a group that also holds someone from another platform', () => {
+    const member = { ...person('Juno', 'Subscriber'), provider: 'youtube' };
+
+    const rows = peopleRows([...people, person('Ann', 'Subscriber'), member], '', false);
+    const mixed = rows.flatMap((row) =>
+      row.kind === 'group' && row.mixed
+        ? [row.role]
+        : []);
+
+    expect(mixed).toEqual(['Subscriber']);
+  });
+
   it('keeps the title and count of folded viewers', () => {
     expect(shape(peopleRows(people, '', true)).slice(-2)).toEqual(['Kit', '# Viewer 2']);
   });

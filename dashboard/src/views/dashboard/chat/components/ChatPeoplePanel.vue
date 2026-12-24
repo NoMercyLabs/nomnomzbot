@@ -74,6 +74,15 @@ const count = computed<string | undefined>(() => {
 const rowKey = (row: PeopleRow): string =>
   row.key;
 
+// A YouTube member or Kick subscriber is not a Twitch subscriber, so the title says who is in the group.
+const groupKey = (role: Person['role'], mixed: boolean): string => {
+  const name = role === 'Subscriber' && mixed
+    ? 'SubscriberMixed'
+    : role;
+
+  return `dashboard.chat.people.groups.${name}`;
+};
+
 const platforms = computed<string>(() =>
   new Intl.ListFormat(locale.value).format(
     (props.listed?.platformsWithoutList ?? []).map(providerName),
@@ -167,7 +176,7 @@ const missingScopes = [
               :data-people-group="item.role"
               class="flex items-center gap-2 px-3 pt-3 pb-1 text-sm font-medium text-muted-foreground"
             >
-              {{ $t(`dashboard.chat.people.groups.${item.role}`) }}
+              {{ $t(groupKey(item.role, item.mixed)) }}
               <span class="tabular-nums">{{ item.count }}</span>
             </h3>
           </template>

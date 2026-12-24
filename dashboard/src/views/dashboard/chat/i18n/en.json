@@ -338,7 +338,8 @@
           "Moderator": "Moderators",
           "Vip": "VIPs",
           "Artist": "Artists",
-          "Subscriber": "Subscribers",
+          "Subscriber": "Twitch subscribers",
+          "SubscriberMixed": "Twitch subscribers and other members",
           "Viewer": "Viewers"
         },
         "search": "Search people",
