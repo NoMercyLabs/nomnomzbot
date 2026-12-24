@@ -1261,6 +1261,10 @@ type TemplateHelperName =
   | 'bits'
   | 'botname'
   | 'broadcaster'
+  | 'catalog.item.cost'
+  | 'catalog.item.id'
+  | 'catalog.item.name'
+  | 'catalog.purchase.id'
   | 'channel'
   | 'channel.avatar'
   | 'channel.display'
@@ -1456,6 +1460,10 @@ interface NnzTemplateHelperMap {
   'bits': 'How many bits were cheered';
   'botname': 'The bot display name';
   'broadcaster': 'The broadcaster display name (stream.online/.offline and the Discord go-live seed alias)';
+  'catalog.item.cost': 'The price the viewer paid for the store item';
+  'catalog.item.id': 'The id of the store item that was bought';
+  'catalog.item.name': 'The name of the store item that was bought';
+  'catalog.purchase.id': 'The id of the purchase';
   'channel': 'The channel login name';
   'channel.avatar': 'The link to the streamer profile picture (Discord seed alias)';
   'channel.display': 'The channel display name';

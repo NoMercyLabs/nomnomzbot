@@ -309,6 +309,7 @@ public abstract class BaseController : ControllerBase
             or "OUT_OF_STOCK"
             or "ON_COOLDOWN"
             or "PER_STREAM_LIMIT"
+            or "ALREADY_REFUNDED"
             or "JAR_NOT_OPEN"
             or "JAR_CAP_EXCEEDED"
             or "CAPABILITY_UNSUPPORTED"

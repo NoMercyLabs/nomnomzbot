@@ -131,7 +131,11 @@ public sealed record CreateCatalogItemRequest(
     BindingTarget? Target = null
 );
 
-/// <summary>Partial update of a catalog item (PATCH semantics — null = unchanged) (economy.md §4).</summary>
+/// <summary>
+/// Partial update of a catalog item (PATCH semantics — null = unchanged) (economy.md §4). A null limit cannot
+/// mean "no limit", so <c>ClearStockLimit</c> and <c>ClearMaxPerViewerPerStream</c> remove one; a clear wins
+/// over a value sent with it.
+/// </summary>
 public sealed record UpdateCatalogItemRequest(
     string? Name,
     string? Description,
@@ -145,7 +149,9 @@ public sealed record UpdateCatalogItemRequest(
     int? StockLimit,
     int? MaxPerViewerPerStream,
     int? SortOrder,
-    BindingTarget? Target = null
+    BindingTarget? Target = null,
+    bool ClearStockLimit = false,
+    bool ClearMaxPerViewerPerStream = false
 );
 
 /// <summary>Redeem a catalog item (economy.md §4).</summary>

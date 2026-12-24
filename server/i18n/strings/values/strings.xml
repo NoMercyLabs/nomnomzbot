@@ -5547,6 +5547,10 @@
     <string name="template_helper_music_favorite_artist">The artist of the viewer’s most-requested track</string>
     <string name="template_helper_music_favorite_count">How many times the viewer has requested that track</string>
     <string name="template_helper_music_favorite_outcome">What happened: queued, none, or unavailable</string>
+    <string name="template_helper_catalog_item_id">The id of the store item that was bought</string>
+    <string name="template_helper_catalog_item_name">The name of the store item that was bought</string>
+    <string name="template_helper_catalog_item_cost">The price the viewer paid for the store item</string>
+    <string name="template_helper_catalog_purchase_id">The id of the purchase</string>
     <string name="template_helper_ad_duration">The ad break length (e.g. "3 minutes")</string>
     <string name="template_helper_ad_seconds">The length of the coming ad break in seconds (e.g. "90")</string>
     <string name="template_helper_ad_when">When the next ad starts (e.g. "in ~3 minutes")</string>

@@ -531,6 +531,12 @@ Added Never Gonna Give You Up to the bangers playlist.
 Chris's favorite is Never Gonna Give You Up by Rick Astley, requested 9 times.
 ```
 
+`{catalog.item.name}`, `{catalog.item.cost}`, `{catalog.item.id}`, `{catalog.purchase.id}` — in a pipeline that a store purchase starts.
+```
+{user} bought {catalog.item.name} for {catalog.item.cost} points.
+Chris bought Sound Alert for 500 points.
+```
+
 ---
 
 ## Discord only

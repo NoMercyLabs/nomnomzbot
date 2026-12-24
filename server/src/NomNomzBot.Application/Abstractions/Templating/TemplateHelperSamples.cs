@@ -212,6 +212,10 @@ public static class TemplateHelperSamples
         ["music.favorite.artist"] = "The Weeknd",
         ["music.favorite.count"] = "12",
         ["music.favorite.outcome"] = "added",
+        ["catalog.item.id"] = "0192b400-0000-7000-8000-00000000ca01",
+        ["catalog.item.name"] = "Sound Alert",
+        ["catalog.item.cost"] = "500",
+        ["catalog.purchase.id"] = "42",
     };
 
     /// <summary>
