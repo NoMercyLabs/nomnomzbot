@@ -381,7 +381,7 @@ public sealed class AuthService : IAuthService
 
         (User user, _) = await UpsertTwitchUserAsync(twitchUser, cancellationToken);
         await _db.SaveChangesAsync(cancellationToken);
-        await VaultOwnTwitchTokenAsync(user, twitchUser, tokens, cancellationToken);
+        await VaultTwitchTokenAsync(null, user, twitchUser, tokens, cancellationToken);
 
         // A channel is kept only for the same person: a cookie of someone else never lends its channel.
         Result<SessionTokensDto> session = await _sessions.CreateSessionAsync(
@@ -397,10 +397,11 @@ public sealed class AuthService : IAuthService
     }
 
     /// <summary>
-    /// Keeps the viewer's or moderator's own Twitch grant, bound to their account and to no channel, so the
-    /// composer sends as them (<c>TwitchTokenResolver.GetUserTokenAsync</c> finds it by account id).
+    /// Saves a login's Twitch grant on a channel's connection. With no channel it is the person's own grant,
+    /// bound to their account, so the composer sends as them (<c>TwitchTokenResolver.GetUserTokenAsync</c>).
     /// </summary>
-    private async Task VaultOwnTwitchTokenAsync(
+    private async Task VaultTwitchTokenAsync(
+        Guid? broadcasterId,
         User user,
         TwitchUserInfo twitchUser,
         TokenResult tokens,
@@ -410,7 +411,7 @@ public sealed class AuthService : IAuthService
         string? clientId = await _credentials.GetClientIdAsync(TwitchProvider, cancellationToken);
         Result<IntegrationConnectionDto> connection = await _vault.UpsertConnectionAsync(
             new(
-                BroadcasterId: null,
+                broadcasterId,
                 TwitchProvider,
                 twitchUser.Id,
                 twitchUser.Login,
@@ -573,8 +574,8 @@ public sealed class AuthService : IAuthService
 
         Guid broadcasterId = channel.Id;
 
-        // Stamp the connection with the client id that owns it — read the id alone (the no-secret device login
-        // has no secret; this is the shipped public id or a BYOC override).
+        // The connection is stamped with the client id that owns it, so there must be one. Only the id is read:
+        // the no-secret device login has no secret (this is the shipped public id or a BYOC override).
         string? clientId = await _credentials.GetClientIdAsync(TwitchProvider, cancellationToken);
         if (string.IsNullOrWhiteSpace(clientId))
             return Result.Failure<AuthResultDto>(
@@ -582,58 +583,16 @@ public sealed class AuthService : IAuthService
                 "TWITCH_NOT_CONFIGURED"
             );
 
-        // A plain re-login (desktop, a fresh browser, an expired session) asks Twitch for the login minimum
-        // only, so its token holds only those scopes. Saving it over a healthy stored grant that holds more
-        // put every Helix call on the narrow token; the next refresh then read the real scopes off it and
-        // every job re-raised the missing-scope rows the operator had already granted (seven reports). Such
-        // a login only proves who is signing in: the stored token stays. Any other login stores its token
-        // with the scopes it really carries.
-        IntegrationConnection? stored = await _db
-            .IntegrationConnections.IgnoreQueryFilters()
-            .AsNoTracking()
-            .FirstOrDefaultAsync(
-                c =>
-                    c.BroadcasterId == broadcasterId
-                    && c.Provider == AuthEnums.IntegrationProvider.Twitch
-                    && c.DeletedAt == null,
-                cancellationToken
-            );
-        if (
-            await LoginLeavesTwitchOffAsync(stored, broadcasterId, tokens.Scopes, cancellationToken)
-        )
-            _logger.LogInformation(
-                "Twitch login for {BroadcasterId}: the channel disconnected Twitch, so it stays off",
-                broadcasterId
-            );
-        else if (LoginTokenNarrowsStoredGrant(stored, tokens.Scopes))
-            _logger.LogInformation(
-                "Twitch login for {BroadcasterId} carries fewer scopes than the stored grant; the stored token is kept",
-                broadcasterId
-            );
-        else
-        {
-            Result<IntegrationConnectionDto> connection = await _vault.UpsertConnectionAsync(
-                new(
-                    broadcasterId,
-                    AuthEnums.IntegrationProvider.Twitch,
-                    twitchUser.Id,
-                    twitchUser.Login,
-                    tokens.Scopes,
-                    clientId,
-                    IsByok: false,
-                    user.Id,
-                    SettingsJson: null
-                ),
-                cancellationToken
-            );
-            if (connection.IsSuccess)
-                await _vault.StoreTokensAsync(
-                    connection.Value.Id,
-                    new(tokens.AccessToken, tokens.RefreshToken, AppToken: null, tokens.ExpiresAt),
-                    tokens.Scopes,
-                    cancellationToken
-                );
-        }
+        // The channel's connection belongs to the channel's own Twitch account. Anyone else keeps their
+        // token as their personal connection.
+        bool isOwnChannel = channel.TwitchChannelId == twitchUser.Id;
+        await KeepLoginTokenAsync(
+            isOwnChannel ? broadcasterId : null,
+            user,
+            twitchUser,
+            tokens,
+            cancellationToken
+        );
 
         if (isNewUser)
             await _eventBus.PublishAsync(
@@ -662,15 +621,17 @@ public sealed class AuthService : IAuthService
         // once and the repair completes behind it. Handler failures are logged, never propagated, and the
         // whole set is idempotent (it re-fires on every sign-in and at startup), so nothing is lost if a
         // handler dies mid-sweep.
-        _eventBus.PublishFireAndForget(
-            new ChannelOnboardedEvent
-            {
-                BroadcasterId = broadcasterId,
-                OwnerUserId = user.Id,
-                TwitchChannelId = twitchUser.Id,
-                Name = twitchUser.Login,
-            }
-        );
+        // Only the channel's own account sets off the sweep: the event names that person as the owner.
+        if (isOwnChannel)
+            _eventBus.PublishFireAndForget(
+                new ChannelOnboardedEvent
+                {
+                    BroadcasterId = broadcasterId,
+                    OwnerUserId = user.Id,
+                    TwitchChannelId = twitchUser.Id,
+                    Name = twitchUser.Login,
+                }
+            );
 
         // Open a session + issue the rotating refresh token + access JWT.
         Result<SessionTokensDto> session = await _sessions.CreateSessionAsync(
@@ -684,6 +645,54 @@ public sealed class AuthService : IAuthService
 
         _logger.LogInformation("User {UserId} authenticated via Twitch OAuth", user.Id);
         return Result.Success(BuildAuthResult(session.Value, user));
+    }
+
+    /// <summary>
+    /// Saves the login's token on the channel's connection, or on the person's own when
+    /// <paramref name="broadcasterId"/> is null. A plain re-login carries the login minimum only, so it never
+    /// replaces a healthy grant of the same account that holds more.
+    /// </summary>
+    private async Task KeepLoginTokenAsync(
+        Guid? broadcasterId,
+        User user,
+        TwitchUserInfo twitchUser,
+        TokenResult tokens,
+        CancellationToken cancellationToken
+    )
+    {
+        IntegrationConnection? stored = await _db
+            .IntegrationConnections.IgnoreQueryFilters()
+            .AsNoTracking()
+            .FirstOrDefaultAsync(
+                c =>
+                    c.BroadcasterId == broadcasterId
+                    && (broadcasterId != null || c.ProviderAccountId == twitchUser.Id)
+                    && c.Provider == AuthEnums.IntegrationProvider.Twitch
+                    && c.DeletedAt == null,
+                cancellationToken
+            );
+        if (
+            broadcasterId is { } channelId
+            && await LoginLeavesTwitchOffAsync(stored, channelId, tokens.Scopes, cancellationToken)
+        )
+        {
+            _logger.LogInformation(
+                "Twitch login for {BroadcasterId}: the channel disconnected Twitch, so it stays off",
+                broadcasterId
+            );
+            return;
+        }
+
+        if (LoginTokenNarrowsStoredGrant(stored, twitchUser.Id, tokens.Scopes))
+        {
+            _logger.LogInformation(
+                "Twitch login of {UserId} carries fewer scopes than the stored grant; the stored token is kept",
+                user.Id
+            );
+            return;
+        }
+
+        await VaultTwitchTokenAsync(broadcasterId, user, twitchUser, tokens, cancellationToken);
     }
 
     /// <summary>
@@ -708,9 +717,11 @@ public sealed class AuthService : IAuthService
 
     private static bool LoginTokenNarrowsStoredGrant(
         IntegrationConnection? stored,
+        string twitchAccountId,
         string[] tokenScopes
     ) =>
         stored is { Status: AuthEnums.IntegrationStatus.Connected }
+        && (stored.ProviderAccountId is null || stored.ProviderAccountId == twitchAccountId)
         && stored.Scopes.Except(tokenScopes, StringComparer.OrdinalIgnoreCase).Any();
 
     /// <summary>

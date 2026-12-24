@@ -298,6 +298,7 @@ public class TwitchChatAssetsApiTests
         // Rides the OPERATOR's own token (keyed by OperatorUserId) — NOT the broadcaster's user token.
         transport.LastRequest.Auth.Should().Be(TwitchHelixAuth.Operator);
         transport.LastRequest.OperatorUserId.Should().Be(Tenant);
+        transport.LastRequest.OperatorScope.Should().Be("user:read:emotes");
         // user_id is the operator's OWN Twitch id — so Twitch returns the operator's personal cross-channel emotes.
         transport
             .LastRequest.Query.Should()

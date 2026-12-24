@@ -194,6 +194,7 @@ public sealed class StubScopeTokenResolver(params string[] grantedScopes) : ITwi
 
     public Task<Result<TwitchAccessContext>> GetUserTokenAsync(
         Guid userId,
+        string scope,
         CancellationToken ct = default
     ) => throw new NotSupportedException();
 

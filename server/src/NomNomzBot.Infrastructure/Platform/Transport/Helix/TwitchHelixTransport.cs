@@ -243,8 +243,14 @@ public sealed class TwitchHelixTransport(
 
         Result<TwitchAccessContext> tokenResult = request.Auth switch
         {
-            TwitchHelixAuth.Operator when request.OperatorUserId is { } op =>
-                await tokenResolver.GetUserTokenAsync(op, ct),
+            TwitchHelixAuth.Operator
+                when request is { OperatorUserId: { } op, OperatorScope: { } operatorScope } =>
+                await tokenResolver.GetUserTokenAsync(op, operatorScope, ct),
+            // An operator call without its user or permission never goes out as the bot.
+            TwitchHelixAuth.Operator => Result.Failure<TwitchAccessContext>(
+                "The call names no operator or no Twitch permission.",
+                TwitchErrorCodes.NoToken
+            ),
             // The bot-token fallback is a READ convenience: the bot's grant carries read scopes, so a
             // partially-onboarded tenant can still populate dashboards. It is never right for a mutation —
             // Twitch checks the token's own user against broadcaster_id on write endpoints, so borrowing the

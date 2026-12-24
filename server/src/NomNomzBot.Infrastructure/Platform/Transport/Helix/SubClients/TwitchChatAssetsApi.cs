@@ -171,12 +171,9 @@ public sealed class TwitchChatAssetsApi(
         CancellationToken ct = default
     )
     {
-        // The operator's OWN Twitch id is the user_id, and the operator's OWN token signs the call
-        // (Auth.Operator resolves it from OperatorUserId) — so these are the operator's PERSONAL cross-channel
-        // emotes, not the tenant broadcaster's. No local scope pre-check is possible here: HasScopeAsync inspects
-        // the tenant broadcaster's token, but this call rides the operator's token — so Twitch is the authority
-        // that the operator's grant carries user:read:emotes (a missing scope surfaces as a typed failure the
-        // caller degrades to empty), which means there is no privilege escalation.
+        // The operator's OWN Twitch id is the user_id and their OWN connection signs the call, so these are their
+        // personal cross-channel emotes, not the tenant broadcaster's. Without user:read:emotes the call fails
+        // with a typed answer the caller degrades to empty.
         string? operatorTwitchId = await identity.GetTwitchUserIdAsync(operatorUserId, ct);
         if (string.IsNullOrEmpty(operatorTwitchId))
             return Result.Failure<TwitchPage<TwitchUserEmote>>(
@@ -198,7 +195,8 @@ public sealed class TwitchChatAssetsApi(
             "chat/emotes/user",
             TwitchHelixAuth.Operator,
             Query: query,
-            OperatorUserId: operatorUserId
+            OperatorUserId: operatorUserId,
+            OperatorScope: TwitchScopes.UserReadEmotes
         );
 
         return await transport.GetPageAsync<TwitchUserEmote>(request, ct);

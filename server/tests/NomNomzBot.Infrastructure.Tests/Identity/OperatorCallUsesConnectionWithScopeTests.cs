@@ -167,6 +167,27 @@ public sealed class OperatorCallUsesConnectionWithScopeTests
             .BeFalse();
     }
 
+    [Fact]
+    public async Task A_read_call_accepts_the_connection_that_may_manage_the_same_thing()
+    {
+        Harness harness = new();
+        User moderator = await harness.AddUserAsync(ModeratorTwitchId);
+        await harness.ConnectAsync(
+            moderator,
+            null,
+            "personal-token",
+            ["moderator:manage:shield_mode"],
+            Older
+        );
+
+        Result<TwitchAccessContext> token = await harness.Resolver.GetUserTokenAsync(
+            moderator.Id,
+            "moderator:read:shield_mode"
+        );
+
+        token.Value.AccessToken.Should().Be("personal-token");
+    }
+
     private static string[] ScopesWith(bool banScope) =>
         banScope switch
         {
