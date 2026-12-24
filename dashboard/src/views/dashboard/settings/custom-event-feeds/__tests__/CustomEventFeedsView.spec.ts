@@ -22,6 +22,7 @@ import { settingsNav } from '@/layouts/dashboard/settingsNavigation';
 import { dashboardSettingsRoutes } from '../../route';
 import CustomEventFeedsView from '../CustomEventFeedsView.vue';
 import en from '../i18n/en.json';
+import nl from '../i18n/nl.json';
 
 type Body = Record<string, unknown>;
 type Call = {
@@ -226,6 +227,74 @@ describe('Custom event feeds', () => {
     await click(row('heartrate'));
 
     expect(q('[data-field-errors]')).toBeNull();
+  });
+
+  it('says why a feed stopped by itself, in the list and in its editor', async () => {
+    feeds = [feed('f1', 'heartrate', {
+      lastError: { kind: 'http_status', httpStatus: 500 },
+      stoppedAt: '2026-10-18T10:00:00Z',
+    })];
+
+    await open();
+
+    expect(row('heartrate').parentElement!.textContent).toContain('Stopped');
+
+    await click(row('heartrate'));
+
+    expect(q('[data-feed-error]').textContent).toContain('This feed stopped by itself');
+    expect(q('[data-feed-error]').textContent).toContain('The address answered with error 500.');
+    expect(q('[data-feed-error]').getAttribute('data-tone')).toBe('error');
+  });
+
+  it.each([
+    ['not_allowed', 'The address is not on your allowed list.'],
+    ['no_address', 'The feed has no usable address.'],
+    ['unreachable', 'The address could not be reached.'],
+    ['timeout', 'The address did not answer in time.'],
+    ['too_large', 'The answer was too large.'],
+    ['other', 'The bot could not read the answer.'],
+  ])('says in plain words why the last check failed: %s', async (kind, words) => {
+    feeds = [feed('f1', 'heartrate', { isEnabled: true, lastError: { kind, httpStatus: null } })];
+
+    await open();
+
+    expect(row('heartrate').parentElement!.textContent).toContain('Last check failed');
+
+    await click(row('heartrate'));
+
+    expect(q('[data-feed-error]').textContent).toContain(words);
+    expect(q('[data-feed-error]').textContent).not.toContain('stopped by itself');
+  });
+
+  it('says it in Dutch to a Dutch reader', async () => {
+    feeds = [feed('f1', 'heartrate', {
+      lastError: { kind: 'timeout', httpStatus: null },
+      stoppedAt: '2026-10-18T10:00:00Z',
+    })];
+
+    i18n.global.mergeLocaleMessage('nl', nl);
+    i18n.global.locale.value = 'nl';
+
+    try {
+      await open();
+      await click(row('heartrate'));
+
+      const said = q('[data-feed-error]').textContent.trim();
+
+      expect(said).not.toBe('');
+      expect(said).not.toContain('dashboard.');
+      expect(said).not.toContain('stopped by itself');
+      expect(said).not.toContain('did not answer in time');
+    } finally {
+      i18n.global.locale.value = 'en';
+    }
+  });
+
+  it('shows no error on a feed that works', async () => {
+    await open();
+    await click(row('heartrate'));
+
+    expect(q('[data-feed-error]')).toBeNull();
   });
 
   it('saves a new secret and is clean after it, also when the bot raised the interval', async () => {

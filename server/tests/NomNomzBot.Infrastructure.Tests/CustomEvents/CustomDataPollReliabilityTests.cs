@@ -40,12 +40,17 @@ public sealed class CustomDataPollReliabilityTests
     {
         public int CallCount { get; private set; }
 
+        /// <summary>Thrown instead of an answer when set.</summary>
+        public Exception? Fault { get; set; }
+
         protected override Task<HttpResponseMessage> SendAsync(
             HttpRequestMessage request,
             CancellationToken cancellationToken
         )
         {
             CallCount++;
+            if (Fault is not null)
+                return Task.FromException<HttpResponseMessage>(Fault);
             return Task.FromResult(
                 new HttpResponseMessage(status)
                 {
@@ -157,6 +162,43 @@ public sealed class CustomDataPollReliabilityTests
             .Should()
             .BeLessThanOrEqualTo(TimeSpan.FromHours(1));
         source.IsEnabled.Should().BeTrue(); // below the auto-disable threshold
+    }
+
+    public static TheoryData<Exception, string> Faults =>
+        new()
+        {
+            {
+                new HttpRequestException("https://api.example.com/heart?token=s3cret refused"),
+                "The address could not be reached."
+            },
+            {
+                new TaskCanceledException("https://api.example.com/heart?token=s3cret timed out"),
+                "The address did not answer in time."
+            },
+            {
+                new InvalidOperationException("https://api.example.com/heart?token=s3cret broke"),
+                "The check failed."
+            },
+        };
+
+    [Theory]
+    [MemberData(nameof(Faults))]
+    public async Task A_fault_is_kept_as_a_plain_reason_without_the_address_or_its_token(
+        Exception fault,
+        string kept
+    )
+    {
+        (CustomDataPollService sut, AuthDbContext db, RecordingHandler handler, _) = Build(
+            HttpStatusCode.OK
+        );
+        handler.Fault = fault;
+        Guid sourceId = await SeedSourceAsync(db);
+
+        await sut.PollDueSourcesAsync();
+
+        CustomDataSource source = await db.CustomDataSources.SingleAsync(s => s.Id == sourceId);
+        source.LastError.Should().Be(kept);
+        source.ConsecutiveFailureCount.Should().Be(1);
     }
 
     [Fact]

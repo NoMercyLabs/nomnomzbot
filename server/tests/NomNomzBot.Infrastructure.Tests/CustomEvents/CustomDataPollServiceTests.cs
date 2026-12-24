@@ -12,11 +12,13 @@
 using System.Net;
 using System.Text;
 using FluentAssertions;
+using Microsoft.EntityFrameworkCore;
 using Microsoft.Extensions.Logging.Abstractions;
 using Microsoft.Extensions.Time.Testing;
 using NomNomzBot.Application.Common.Interfaces.Crypto;
 using NomNomzBot.Application.Common.Models;
 using NomNomzBot.Application.CustomEvents.Services;
+using NomNomzBot.Domain.CustomEvents.Entities;
 using NomNomzBot.Infrastructure.CustomEvents;
 using NomNomzBot.Infrastructure.Tests.Identity;
 using NSubstitute;
@@ -193,6 +195,12 @@ public sealed class CustomDataPollServiceTests
                 Arg.Any<string>(),
                 Arg.Any<CancellationToken>()
             );
+        CustomDataSource source = await db.CustomDataSources.SingleAsync();
+        source
+            .LastError.Should()
+            .Be("The host 'api.example.com' is not switched on in the approved hosts list.");
+        source.ConsecutiveFailureCount.Should().Be(0); // nothing was tried, so no failure is counted
+        source.IsEnabled.Should().BeTrue();
     }
 
     [Fact]
