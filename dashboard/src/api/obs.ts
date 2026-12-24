@@ -28,6 +28,7 @@ export type ObsConnection = components['schemas']['ObsConnection'];
 export type ObsConnectionStatus = components['schemas']['ObsConnectionStatus'];
 export type ObsBridgeStatus = components['schemas']['ObsBridgeStatus'];
 export type ObsBridgeSetup = components['schemas']['ObsBridgeSetup'];
+export type ObsProbe = components['schemas']['ObsProbe'];
 export type ObsState = components['schemas']['ObsState'];
 export type ObsScene = components['schemas']['ObsScene'];
 export type ObsSceneLayout = components['schemas']['ObsSceneLayout'];
@@ -49,6 +50,15 @@ export const obsConnectionStatusKey = (channelId: string | null): KeyParts => [
   'obs',
   'connection',
   'status',
+];
+
+// Under the connection key, so a change of the connection asks OBS again.
+export const obsProbeKey = (channelId: string | null): KeyParts => [
+  'channels',
+  channelId,
+  'obs',
+  'connection',
+  'probe',
 ];
 
 export const obsBridgeKey = (channelId: string | null): KeyParts => [
@@ -167,6 +177,29 @@ export function useObsRotateBridgeAddress(channelId: MaybeRefOrGetter<string | n
       return data.data;
     },
     onSettled: () => queries.invalidateQueries({ queryKey: obsConnectionKey(toValue(channelId)) }),
+  });
+}
+
+// Whether OBS answers right now, by the bridge or by the direct link. The other live reads answer empty while OBS is away.
+export function useObsProbe(
+  channelId: MaybeRefOrGetter<string | null>,
+  wanted: MaybeRefOrGetter<boolean>,
+): UseQueryReturnType<ObsProbe | null, Error> {
+  return useQuery({
+    queryKey: computed(() => obsProbeKey(toValue(channelId))),
+    queryFn: async (): Promise<ObsProbe | null> => {
+      const { data, error, response } = await client.GET(
+        '/api/v{version}/channels/{channelId}/obs/probe',
+        { params: { path: { version, channelId: toValue(channelId) as string } } },
+      );
+
+      if (error !== undefined)
+        throw failed('obs probe', response.status, error);
+
+      return data?.data ?? null;
+    },
+    enabled: computed(() => toValue(channelId) !== null && toValue(wanted)),
+    retry: false,
   });
 }
 

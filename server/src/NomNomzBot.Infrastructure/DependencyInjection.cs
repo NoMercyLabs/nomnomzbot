@@ -1710,10 +1710,15 @@ public static class DependencyInjection
         services.AddSingleton<Obs.Transport.DirectObsTransport>();
         services.AddSingleton<Obs.Bridge.ObsBridgeRoundTrip>();
         services.AddSingleton<Obs.Bridge.BridgeObsTransport>();
-        services.AddSingleton<
-            Application.Obs.Services.IObsTransport,
-            Obs.Transport.ObsTransportRouter
-        >();
+        // Every OBS request passes the guard: it holds the broadcast right for all roads at once.
+        services.AddSingleton<Obs.Transport.ObsTransportRouter>();
+        services.AddSingleton<Application.Obs.Services.IObsTransport>(
+            provider => new Obs.Transport.BroadcastGuardedObsTransport(
+                provider.GetRequiredService<Obs.Transport.ObsTransportRouter>(),
+                provider.GetRequiredService<Application.Contracts.Security.IOutboundSanctionAccessor>(),
+                provider.GetRequiredService<IServiceScopeFactory>()
+            )
+        );
         services.AddSingleton<
             Application.Obs.Services.IObsBridgeRegistry,
             Obs.Bridge.ObsBridgeRegistry

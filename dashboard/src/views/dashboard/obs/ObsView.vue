@@ -23,6 +23,7 @@ import {
   useObsBridge,
   useObsConnection,
   useObsConnectionStatus,
+  useObsProbe,
   useObsScenes,
   useObsState,
 } from '@/api/obs';
@@ -124,13 +125,13 @@ const widgets = useWidgets(channelId);
 const required = useRequiredOverlays(channelId, canSeeSources);
 const requiredPanel = usePanelState(required);
 
-// Adding the overlays to OBS needs a bridge page open in OBS, the control key and the overlay list.
+// Adding the overlays to OBS needs an OBS that answers, the control key and the overlay list.
 const installing = ref<boolean>(false);
-// The button always shows to someone who may use it; without the bridge it waits and says why.
+// The button always shows to someone who may use it; while OBS does not answer it waits and says why.
 const canOfferInstall = computed<boolean>(() => canControl.value && canSeeSources.value);
-const canInstall = computed<boolean>(() =>
-  canOfferInstall.value &&
-  Number(bridge.data.value?.instanceCount ?? 0) > 0);
+const asksObs = computed<boolean>(() => enabled.value && canOfferInstall.value);
+const probe = useObsProbe(channelId, asksObs);
+const canInstall = computed<boolean>(() => asksObs.value && probe.data.value?.connected === true);
 
 // The required overlays have their own panel; the browser sources are the user's own.
 const ownSources = computed<Widget[] | undefined>(() =>
@@ -201,6 +202,10 @@ function retry(): void {
   void bridge.refetch();
   void state.refetch();
   void scenes.refetch();
+
+  if (asksObs.value) {
+    void probe.refetch();
+  }
 }
 </script>
 
@@ -216,7 +221,7 @@ function retry(): void {
     <template v-if="canOfferInstall" #actions>
       <PageActionFooter>
         <span v-if="!canInstall" data-obs-install-needs class="text-sm text-muted-foreground">
-          {{ $t('dashboard.obs.install.needsBridge') }}
+          {{ $t('dashboard.obs.install.needsObs') }}
         </span>
         <Button
           data-obs-install
