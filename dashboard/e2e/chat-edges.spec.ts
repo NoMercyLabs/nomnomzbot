@@ -357,28 +357,50 @@ function lineUnderHiddenPlace(): string {
   const hidden = [...feed.querySelectorAll('[role="listitem"]')].find((row) =>
     getComputedStyle(row).opacity === '0' && row.getBoundingClientRect().bottom > top + 8);
 
-  if (!hidden)
-    return 'no line is hidden';
+  if (!hidden) {
+    const left = feed.scrollHeight - feed.clientHeight - feed.scrollTop;
+    const lines = [...feed.querySelectorAll('[role="listitem"]')].map((row) => {
+      const box = row.getBoundingClientRect();
+
+      return `${Math.round(box.top - top)}+${Math.round(box.height)}`;
+    });
+
+    return `no line is hidden: view ${feed.clientHeight}, ${left} from the end, lines ${lines.join(' ')}`;
+  }
 
   const finger = (top + hidden.getBoundingClientRect().bottom) / 2;
 
   return document.elementFromPoint(260, finger)?.closest('[data-line-id]')?.textContent ?? '';
 }
 
-// The height of a line differs per font, so the window gets lower until its top edge cuts a line.
-async function touchHiddenPlace(page: Page, height = 844): Promise<string> {
+// Runs in the page: how much lower the window gets to put the top edge in the middle of a short line.
+function pixelsToMiddleOfLine(): number {
+  const feed = document.querySelector('[data-virtual-scroll]')!;
+  const { top } = feed.getBoundingClientRect();
+  const middles = [...feed.querySelectorAll('[role="listitem"]')]
+    .map((row) => row.getBoundingClientRect())
+    .filter((box) => box.height < feed.clientHeight / 5)
+    .map((box) => Math.round(box.top + box.height / 2 - top))
+    .filter((middle) => middle > 0);
+
+  return Math.min(...middles);
+}
+
+// The list measures its rows in one frame and draws them in the next.
+async function resizeWindow(page: Page, height: number): Promise<void> {
   await page.setViewportSize({ width: 390, height });
 
-  // Two frames: the list measures its rows, then draws.
   await page.evaluate(() => new Promise((done) => {
     requestAnimationFrame(() => requestAnimationFrame(done));
   }));
+}
 
-  const text = await page.evaluate(lineUnderHiddenPlace);
+// The height of a line differs per font, so the lines on screen decide the height of the window.
+async function touchHiddenPlace(page: Page): Promise<string> {
+  await resizeWindow(page, 844);
+  await resizeWindow(page, 844 - await page.evaluate(pixelsToMiddleOfLine));
 
-  return text === 'no line is hidden' && height > 760
-    ? touchHiddenPlace(page, height - 12)
-    : text;
+  return page.evaluate(lineUnderHiddenPlace);
 }
 
 test.describe('on a touch phone', () => {
