@@ -12,6 +12,7 @@
 using FluentAssertions;
 using Microsoft.AspNetCore.Mvc;
 using NomNomzBot.Api.Controllers.V1;
+using NomNomzBot.Api.Models;
 using NomNomzBot.Application.Abstractions.Auth;
 using NomNomzBot.Application.Common.Models;
 using NomNomzBot.Application.Contracts.Authorization;
@@ -36,7 +37,11 @@ public sealed class EconomyLeaderboardsControllerTests
     private static (
         EconomyLeaderboardsController Controller,
         IEconomyLeaderboardService Service
-    ) Build(Guid? caller = null, bool callerMayManageOthers = false)
+    ) Build(
+        Guid? caller = null,
+        bool callerMayManageOthers = false,
+        bool callerMayReadConfigs = false
+    )
     {
         IEconomyLeaderboardService service = Substitute.For<IEconomyLeaderboardService>();
         ICurrentUserService user = Substitute.For<ICurrentUserService>();
@@ -51,13 +56,92 @@ public sealed class EconomyLeaderboardsControllerTests
                 Arg.Any<CancellationToken>()
             )
             .Returns(Result.Success(callerMayManageOthers));
+        authorization
+            .AuthorizeActionAsync(
+                actingUser,
+                Channel,
+                "economy:leaderboards:config:read",
+                Arg.Any<CancellationToken>()
+            )
+            .Returns(Result.Success(callerMayReadConfigs));
         return (new(service, authorization, user), service);
+    }
+
+    private static void SeedBoard(IEconomyLeaderboardService service, bool isPublic)
+    {
+        service
+            .ListConfigsAsync(Channel, Arg.Any<CancellationToken>())
+            .Returns(
+                Result.Success<IReadOnlyList<LeaderboardConfigDto>>([
+                    new(
+                        Config,
+                        Channel,
+                        null,
+                        "balance",
+                        "channel",
+                        "alltime",
+                        isPublic,
+                        10,
+                        DateTime.UnixEpoch,
+                        DateTime.UnixEpoch
+                    ),
+                ])
+            );
+        service
+            .GetRankingAsync(Channel, Config, Arg.Any<int?>(), Arg.Any<CancellationToken>())
+            .Returns(
+                Result.Success<IReadOnlyList<LeaderboardEntryDto>>([
+                    new(1, Viewer, Guid.NewGuid(), "SecretSaver", 100),
+                ])
+            );
+    }
+
+    [Fact]
+    public async Task A_private_ranking_reads_as_a_missing_one_for_a_viewer()
+    {
+        (EconomyLeaderboardsController controller, IEconomyLeaderboardService service) = Build();
+        SeedBoard(service, isPublic: false);
+
+        IActionResult result = await controller.GetRanking(
+            Channel.ToString(),
+            Config,
+            null,
+            default
+        );
+
+        result.Should().BeOfType<NotFoundObjectResult>();
+    }
+
+    [Fact]
+    public async Task A_private_ranking_is_shown_to_a_moderator_who_may_read_the_boards()
+    {
+        (EconomyLeaderboardsController controller, IEconomyLeaderboardService service) = Build(
+            callerMayReadConfigs: true
+        );
+        SeedBoard(service, isPublic: false);
+
+        IActionResult result = await controller.GetRanking(
+            Channel.ToString(),
+            Config,
+            null,
+            default
+        );
+
+        result
+            .Should()
+            .BeOfType<OkObjectResult>()
+            .Which.Value.Should()
+            .BeOfType<StatusResponseDto<IReadOnlyList<LeaderboardEntryDto>>>()
+            .Which.Data!.Select(entry => entry.DisplayName)
+            .Should()
+            .Equal("SecretSaver");
     }
 
     [Fact]
     public async Task GetRanking_passes_the_top_override_and_returns_ok()
     {
         (EconomyLeaderboardsController controller, IEconomyLeaderboardService service) = Build();
+        SeedBoard(service, isPublic: true);
         service
             .GetRankingAsync(Channel, Config, 3, Arg.Any<CancellationToken>())
             .Returns(

@@ -23,6 +23,7 @@ import { chooseTarget, openTargetPicker } from '@/components/layout/__tests__/ta
 
 import EconomyView from '../EconomyView.vue';
 import en from '../i18n/en.json';
+import nl from '../i18n/nl.json';
 
 type Options = {
   params?: { path?: Record<string, unknown> };
@@ -793,6 +794,41 @@ describe('Economy page', () => {
     await click(rowOf('leaderboard', 'b1').parentElement!.querySelector('button[role="switch"]') as HTMLElement);
 
     expect(writes('PUT')[0]!.body).toEqual({ ...board, isPublic: false });
+  });
+
+  it.each([
+    ['en', 'Visible to viewers'],
+    ['nl', 'Zichtbaar voor kijkers'],
+  ] as const)('names the viewer switch the same in the editor and the dialog (%s)', async (locale, label) => {
+    const before = i18n.global.locale.value;
+
+    i18n.global.mergeLocaleMessage('nl', nl);
+    i18n.global.locale.value = locale;
+
+    boards = [
+      {
+        id: 'b1',
+        metric: 'earned',
+        scope: 'channel',
+        period: 'weekly',
+        topN: 7,
+        isPublic: true,
+        jarId: null,
+      },
+    ];
+
+    try {
+      await open('leaderboards');
+      await click(rowOf('leaderboard', 'b1'));
+
+      expect(document.body.querySelector('[data-leaderboard-editor]')!.textContent).toContain(label);
+
+      await click(document.body.querySelector('[data-slot="page-create"] button') as HTMLElement);
+
+      expect(document.body.querySelector('[role="dialog"]')!.textContent).toContain(label);
+    } finally {
+      i18n.global.locale.value = before;
+    }
   });
 
   it('deletes a jar only after the confirm', async () => {

@@ -9,8 +9,11 @@
 //  SPDX-License-Identifier: PolyForm-Noncommercial-1.0.0
 // -----------------------------------------------------------------------------
 
+using System.Data.Common;
 using FluentAssertions;
+using Microsoft.Data.Sqlite;
 using Microsoft.EntityFrameworkCore;
+using Microsoft.EntityFrameworkCore.Diagnostics;
 using Microsoft.Extensions.Time.Testing;
 using NomNomzBot.Application.Common.Models;
 using NomNomzBot.Application.DTOs.Economy;
@@ -187,6 +190,122 @@ public sealed class EconomyLeaderboardServiceTests
         frozen.Should().HaveCount(2);
         frozen[0].SubjectUserId.Should().Be(V3);
         frozen[0].Value.Should().Be(200);
+    }
+
+    private static void SeedUser(AuthDbContext db, Guid id, string displayName) =>
+        db.Users.Add(
+            new()
+            {
+                Id = id,
+                TwitchUserId = $"t-{displayName}",
+                Username = displayName.ToLowerInvariant(),
+                UsernameNormalized = displayName.ToLowerInvariant(),
+                DisplayName = displayName,
+            }
+        );
+
+    [Fact]
+    public async Task A_ranking_shows_display_names_and_the_platform_id_only_without_a_user_row()
+    {
+        (EconomyLeaderboardService sut, AuthDbContext db) = Build();
+        SeedAccount(db, V1, 100);
+        SeedAccount(db, V2, 50);
+        SeedAccount(db, V3, 200);
+        SeedUser(db, V1, "Bramble");
+        SeedUser(db, V3, "Clover");
+        await db.SaveChangesAsync();
+        Guid configId = (await sut.UpsertConfigAsync(Channel, BalanceTop())).Value.Id;
+
+        IReadOnlyList<LeaderboardEntryDto> ranking = (
+            await sut.GetRankingAsync(Channel, configId, top: null)
+        ).Value;
+
+        ranking
+            .Select(entry => entry.DisplayName)
+            .Should()
+            .Equal("Clover", "Bramble", V2.ToString()[..8]);
+    }
+
+    [Fact]
+    public async Task A_snapshot_stores_and_returns_display_names()
+    {
+        (EconomyLeaderboardService sut, AuthDbContext db) = Build();
+        SeedAccount(db, V1, 100);
+        SeedAccount(db, V2, 50);
+        SeedUser(db, V1, "Bramble");
+        await db.SaveChangesAsync();
+        Guid configId = (await sut.UpsertConfigAsync(Channel, BalanceTop())).Value.Id;
+
+        IReadOnlyList<LeaderboardEntryDto> captured = (
+            await sut.CaptureSnapshotAsync(Channel, configId, "2026-06")
+        ).Value;
+
+        string[] expected = ["Bramble", V2.ToString()[..8]];
+        captured.Select(entry => entry.DisplayName).Should().Equal(expected);
+        (
+            await db
+                .LeaderboardSnapshots.OrderBy(row => row.Rank)
+                .Select(row => row.DisplayNameSnapshot)
+                .ToListAsync()
+        )
+            .Should()
+            .Equal(expected);
+    }
+
+    [Fact]
+    public async Task A_longer_ranking_reads_its_names_with_the_same_number_of_queries()
+    {
+        await using SqliteConnection connection = new("DataSource=:memory:");
+        connection.Open();
+        QueryCounter counter = new();
+        await using AuthDbContext db = new(
+            new DbContextOptionsBuilder<AuthDbContext>()
+                .UseSqlite(connection)
+                .AddInterceptors(counter)
+                .Options
+        );
+        await db.Database.EnsureCreatedAsync();
+        await db.Database.ExecuteSqlRawAsync("PRAGMA foreign_keys = OFF;");
+        EconomyLeaderboardService sut = new(db, new FakeTimeProvider(Now));
+        SeedAccount(db, V1, 100);
+        SeedAccount(db, V2, 50);
+        SeedAccount(db, V3, 200);
+        SeedUser(db, V1, "Bramble");
+        SeedUser(db, V2, "Acorn");
+        SeedUser(db, V3, "Clover");
+        await db.SaveChangesAsync();
+        Guid configId = (await sut.UpsertConfigAsync(Channel, BalanceTop())).Value.Id;
+
+        int forOne = await CountAsync(top: 1, expected: ["Clover"]);
+        int forThree = await CountAsync(top: 3, expected: ["Clover", "Bramble", "Acorn"]);
+
+        forThree.Should().Be(forOne);
+
+        async Task<int> CountAsync(int top, string[] expected)
+        {
+            counter.Reads = 0;
+            IReadOnlyList<LeaderboardEntryDto> ranking = (
+                await sut.GetRankingAsync(Channel, configId, top)
+            ).Value;
+            ranking.Select(entry => entry.DisplayName).Should().Equal(expected);
+            return counter.Reads;
+        }
+    }
+
+    private sealed class QueryCounter : DbCommandInterceptor
+    {
+        public int Reads { get; set; }
+
+        public override ValueTask<InterceptionResult<DbDataReader>> ReaderExecutingAsync(
+            DbCommand command,
+            CommandEventData eventData,
+            InterceptionResult<DbDataReader> result,
+            CancellationToken cancellationToken = default
+        )
+        {
+            Reads++;
+            return base.ReaderExecutingAsync(command, eventData, result, cancellationToken);
+        }
     }
 
     private static readonly Guid Partner = Guid.Parse("0192a000-0000-7000-8000-0000000000f9");

@@ -50,7 +50,7 @@ internal sealed class PeopleHelperFixture : IAsyncDisposable
     private readonly TemplateResolver _resolver;
     private readonly IChannelRegistry _channelState = Substitute.For<IChannelRegistry>();
 
-    public PeopleHelperFixture()
+    public PeopleHelperFixture(bool boardsArePublic = true)
     {
         _services = new ServiceCollection()
             .AddSingleton<IViewerDirectory, FakeViewerDirectory>()
@@ -58,7 +58,7 @@ internal sealed class PeopleHelperFixture : IAsyncDisposable
             .AddSingleton(Follows())
             .AddSingleton(Accounts())
             .AddSingleton(Currency())
-            .AddSingleton(Boards())
+            .AddSingleton(Boards(boardsArePublic))
             .AddSingleton(Quotes())
             .AddSingleton(StoredData())
             .AddSingleton(Users())
@@ -307,7 +307,7 @@ internal sealed class PeopleHelperFixture : IAsyncDisposable
         return config;
     }
 
-    private static IEconomyLeaderboardService Boards()
+    private static IEconomyLeaderboardService Boards(bool arePublic)
     {
         Dictionary<Guid, LeaderboardEntryDto[]> rankings = new()
         {
@@ -337,7 +337,7 @@ internal sealed class PeopleHelperFixture : IAsyncDisposable
                             "balance",
                             "channel",
                             "all_time",
-                            true,
+                            arePublic,
                             100,
                             Epoch,
                             Epoch

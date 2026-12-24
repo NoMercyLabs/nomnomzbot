@@ -128,6 +128,44 @@ public sealed class ChannelAnalyticsServiceTests
     }
 
     [Fact]
+    public async Task GetTopViewers_names_a_viewer_without_a_stored_name_from_the_user_row()
+    {
+        (ChannelAnalyticsService sut, AuthDbContext db) = Build();
+        db.ViewerEngagementDailies.Add(
+            new()
+            {
+                BroadcasterId = Channel,
+                ViewerUserId = ViewerA,
+                ActivityDate = new(2026, 6, 21),
+                MessageCount = 50,
+            }
+        );
+        db.Users.Add(
+            new()
+            {
+                Id = ViewerA,
+                TwitchUserId = "a",
+                Username = "viewer_a",
+                UsernameNormalized = "viewer_a",
+                DisplayName = "Viewer_A",
+            }
+        );
+        await db.SaveChangesAsync();
+
+        IReadOnlyList<TopViewerDto> top = (
+            await sut.GetTopViewersAsync(
+                Channel,
+                TopViewerMetric.Messages,
+                new(2026, 6, 20),
+                new(2026, 6, 22),
+                10
+            )
+        ).Value;
+
+        top.Select(viewer => viewer.DisplayName).Should().Equal("Viewer_A");
+    }
+
+    [Fact]
     public async Task An_inverted_range_is_rejected()
     {
         (ChannelAnalyticsService sut, _) = Build();

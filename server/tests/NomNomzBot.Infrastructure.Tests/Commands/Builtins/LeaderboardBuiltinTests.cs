@@ -124,6 +124,24 @@ public sealed class LeaderboardBuiltinTests
     }
 
     [Fact]
+    public async Task A_channel_with_only_private_boards_gets_the_no_leaderboard_reply()
+    {
+        IEconomyLeaderboardService leaderboards = LeaderboardWith(
+            [new(1, Guid.NewGuid(), Guid.NewGuid(), "SecretSaver", 900)],
+            isPublic: false
+        );
+
+        Result<string> result = await new LeaderboardBuiltin(
+            leaderboards,
+            Substitute.For<ICurrencyConfigService>(),
+            TestBuiltinComposer.Create()
+        ).ExecuteAsync(Context());
+
+        result.Value.Should().Contain("No leaderboard is configured");
+        result.Value.Should().NotContain("SecretSaver").And.NotContain("900");
+    }
+
+    [Fact]
     public async Task A_channel_override_of_the_top_slot_rewords_the_ranking_reply_only()
     {
         FakeChannelBuiltinReplies replies = new FakeChannelBuiltinReplies().Set(
@@ -260,16 +278,15 @@ public sealed class LeaderboardBuiltinTests
 
     private static IEconomyLeaderboardService LeaderboardWith(
         List<LeaderboardEntryDto> entries,
-        string metric = "points"
+        string metric = "points",
+        bool isPublic = true
     )
     {
         IEconomyLeaderboardService leaderboards = Substitute.For<IEconomyLeaderboardService>();
         leaderboards
             .ListConfigsAsync(Broadcaster, Arg.Any<CancellationToken>())
             .Returns(
-                Result.Success<IReadOnlyList<LeaderboardConfigDto>>([
-                    Config(isPublic: true, metric),
-                ])
+                Result.Success<IReadOnlyList<LeaderboardConfigDto>>([Config(isPublic, metric)])
             );
         leaderboards
             .GetRankingAsync(Broadcaster, ConfigId, 5, Arg.Any<CancellationToken>())
