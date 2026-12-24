@@ -94,6 +94,11 @@ export const obsReplies: FakeReply[] = [
     leaderSince: minutesAgo(140),
   })),
   get(`${obs}/bridge/setup`, one({ bridgeUrl: '' })),
+  get(`${obs}/probe`, one({
+    connected: true,
+    errorCode: null,
+    error: null,
+  })),
   get(`${obs}/state`, one({
     currentScene: onAir,
     streaming: true,
