@@ -30,4 +30,5 @@ public static class ChannelAccessParts
     public const string AzureVoiceKey = "azure_tts";
     public const string ElevenLabsVoiceKey = "elevenlabs";
     public const string OwnSpotifyApp = "spotify_app";
+    public const string DiscordServerMember = "discord_server";
 }

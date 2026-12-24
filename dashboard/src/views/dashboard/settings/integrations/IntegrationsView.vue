@@ -50,6 +50,7 @@ import { useCurrentChannel } from '@/composables/useCurrentChannel';
 import { errorText } from '@/lib/errors';
 
 import SettingsPageFrame from '../components/SettingsPageFrame.vue';
+import AccessLeftNotice from './components/AccessLeftNotice.vue';
 import ConnectDetailsDialog from './components/ConnectDetailsDialog.vue';
 import MissingTwitchScopesNotice from './components/MissingTwitchScopesNotice.vue';
 
@@ -342,29 +343,38 @@ function setLeavingOpen(open: boolean): void {
   }
 }
 
-// The list was read before the take-back, so each failed provider still has its display name.
-function namesOf(providerIds: string[]): string {
-  return providerIds
-    .map((id) => rows.value.find((row) => row.id === id)?.name ?? id)
-    .join(', ');
-}
+const everythingThatEnds = computed(() => ([
+  'services',
+  'ownBot',
+  'streamApps',
+  'supporters',
+  'webhooks',
+  'apiKeys',
+  'storedKeys',
+] as const).map((part) => t(`dashboard.settings.integrations.revokeAll.ends.${part}`)));
 
+// What is still left to do by hand after the last take-back; null while there is nothing to do.
+const accessLeft = computed(() => {
+  const left = revokeAll.data.value;
+
+  return left && Object.values(left).some((ids) => ids.length > 0)
+    ? left
+    : null;
+});
+
+// A refusal keeps the dialog open: it shows the reason, and the red button tries again.
 async function confirmRevokeAll(): Promise<void> {
-  error.value = undefined;
-
   try {
-    const failures = await revokeAll.mutateAsync();
-
-    if (failures.length === 0) {
-      toast.success(t('dashboard.settings.integrations.revokeAll.done'));
-    } else {
-      toast.warning(t('dashboard.settings.integrations.revokeAll.partial', { list: namesOf(failures) }));
-    }
-  } catch (failure) {
-    error.value = errorText(failure, t);
+    await revokeAll.mutateAsync();
+  } catch {
+    return;
   }
 
   revokingAll.value = false;
+
+  if (accessLeft.value === null) {
+    toast.success(t('dashboard.settings.integrations.revokeAll.done'));
+  }
 }
 </script>
 
@@ -473,6 +483,7 @@ async function confirmRevokeAll(): Promise<void> {
       </div>
       <InlineNotice v-if="error" tone="error" compact class="px-3 pt-3">{{ error }}</InlineNotice>
     </PanelCard>
+    <AccessLeftNotice v-if="accessLeft" :left="accessLeft" />
 
     <TwitchRegrantDialog
       v-model:open="twitchOpen"
@@ -503,6 +514,7 @@ async function confirmRevokeAll(): Promise<void> {
       v-model:open="revokingAll"
       :title="$t('dashboard.settings.integrations.revokeAll.title')"
       :description="$t('dashboard.settings.integrations.revokeAll.description')"
+      :consequences="everythingThatEnds"
       :action="$t('dashboard.settings.integrations.revokeAll.action')"
       :pending="revokeAll.isPending.value"
       @confirm="confirmRevokeAll"

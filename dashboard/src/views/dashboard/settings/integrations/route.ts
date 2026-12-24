@@ -25,5 +25,7 @@ export const settingsIntegrationsRoute = {
     loadPage(
       () => import('./IntegrationsView.vue'),
       (locale) => import(`./i18n/${locale}.json`),
+      // The names of the supporter services, for what is left after all access is taken back.
+      (locale) => import(`../../supporters/i18n/${locale}.json`),
     ),
 } as const satisfies RouteRecordRaw;

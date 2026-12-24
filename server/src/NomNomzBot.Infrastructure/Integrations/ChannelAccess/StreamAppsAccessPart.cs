@@ -31,7 +31,7 @@ public sealed class StreamAppsAccessPart(IObsConnectionService obs, IVtsConnecti
             async () =>
             {
                 Result<VtsConnectionDto> stored = await vts.GetAsync(broadcasterId, ct);
-                hadPermission = stored.IsSuccess && stored.Value.HasPluginToken;
+                hadPermission = stored is { IsSuccess: true, Value.HasPluginToken: true };
                 return await vts.DisconnectAsync(broadcasterId, ct);
             }
         );
