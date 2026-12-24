@@ -15,6 +15,7 @@ using NomNomzBot.Application.Commands.Builtin.Personality;
 using NomNomzBot.Application.Common.Models;
 using NomNomzBot.Application.Music.Services;
 using NomNomzBot.Domain.Chat.Events;
+using NomNomzBot.Domain.Commands.ValueObjects;
 using NomNomzBot.Domain.Identity.Enums;
 using NomNomzBot.Domain.Platform.Interfaces;
 using NomNomzBot.Infrastructure.Commands.Builtins;
@@ -99,6 +100,64 @@ public sealed class SongRequestBuiltinTests
         Result<string> result = await sut.ExecuteAsync(Context("song q", roleLevel: 0));
 
         result.Value.Should().Be("\"Song Q\" is blocked in this channel.");
+    }
+
+    [Fact]
+    public async Task A_refused_song_keeps_its_title_cover_and_link_for_the_chat()
+    {
+        MusicTrack found = new(
+            "https://www.youtube.com/watch?v=u0aAMvvw_co",
+            "Song Q",
+            "Artist Q",
+            Album: null,
+            "https://i.ytimg.com/vi/u0aAMvvw_co/hqdefault.jpg",
+            DurationMs: 200_000,
+            "youtube"
+        );
+        SongRequestBuiltin sut = Build(
+            requestResult: Result.Failure<MusicTrack>(
+                "\"Song Q\" is not listed as music.",
+                "TRACK_NOT_MUSIC",
+                errorData: new MusicRequestRefusal("Song Q", Found: found)
+            )
+        );
+        BuiltinCommandContext context = Context("song q", roleLevel: 0);
+
+        await sut.ExecuteAsync(context);
+
+        context
+            .SongRequest.Should()
+            .Be(
+                new SongRequestOutcome(
+                    Queued: false,
+                    "TRACK_NOT_MUSIC",
+                    "Song Q",
+                    "Artist Q",
+                    "youtube",
+                    Position: null,
+                    "https://www.youtube.com/watch?v=u0aAMvvw_co",
+                    "https://i.ytimg.com/vi/u0aAMvvw_co/hqdefault.jpg"
+                )
+            );
+    }
+
+    [Fact]
+    public async Task A_refusal_without_a_found_song_keeps_only_its_reason()
+    {
+        SongRequestBuiltin sut = Build(
+            requestResult: Result.Failure<MusicTrack>(
+                "\"Song Q\" is blocked in this channel.",
+                "TRACK_BLOCKED",
+                errorData: new MusicRequestRefusal("Song Q")
+            )
+        );
+        BuiltinCommandContext context = Context("song q", roleLevel: 0);
+
+        await sut.ExecuteAsync(context);
+
+        context
+            .SongRequest.Should()
+            .Be(new SongRequestOutcome(false, "TRACK_BLOCKED", null, null, null, null, null, null));
     }
 
     /// <summary>

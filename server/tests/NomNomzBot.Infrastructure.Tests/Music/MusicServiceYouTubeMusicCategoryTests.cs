@@ -142,10 +142,18 @@ public sealed class MusicServiceYouTubeMusicCategoryTests
             .Contain("Music category")
             .And.Contain("official artist (- Topic) channel");
         (await QueuedNames(sut)).Should().BeEmpty();
+
+        // The refused video travels along, so the dashboard can show which song was asked for.
+        MusicTrack? found = result.ErrorData.Should().BeOfType<MusicRequestRefusal>().Subject.Found;
+        found.Should().NotBeNull();
+        found!.Name.Should().Be("Fan upload");
+        found.Artist.Should().Be("tavrion");
+        found.Provider.Should().Be("youtube");
+        found.Uri.Should().Be($"https://www.youtube.com/watch?v={FanUploadId}");
     }
 
     [Fact]
-    public async Task A_search_with_no_hits_at_all_is_still_not_found()
+    public async TaskA_search_with_no_hits_at_all_is_still_not_found()
     {
         MusicService sut = Build(categoryOnly: true, FanUpload(), searchHits: []);
 

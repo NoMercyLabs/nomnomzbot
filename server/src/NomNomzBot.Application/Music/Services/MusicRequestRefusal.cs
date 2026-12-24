@@ -27,6 +27,7 @@ namespace NomNomzBot.Application.Music.Services;
 /// <param name="RetryMinutes">Minutes until a rate-limited provider takes calls again.</param>
 /// <param name="RetryAt">When a provider whose daily quota is used up takes calls again.</param>
 /// <param name="TitleRule">The blocked word or tag of the channel's title blocklist that the track title matched.</param>
+/// <param name="Found">The refused track itself, so the chat can show it; null when none was found or its title is blocked.</param>
 public sealed record MusicRequestRefusal(
     string? TrackName = null,
     string? Artist = null,
@@ -35,5 +36,6 @@ public sealed record MusicRequestRefusal(
     int? Limit = null,
     int? RetryMinutes = null,
     DateTimeOffset? RetryAt = null,
-    string? TitleRule = null
+    string? TitleRule = null,
+    MusicTrack? Found = null
 );

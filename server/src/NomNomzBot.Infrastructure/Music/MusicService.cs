@@ -779,7 +779,16 @@ public sealed class MusicService : IMusicService
                     broadcasterId,
                     new(requestedBy, requesterUserId, requesterPlatform, closest, "TRACK_NOT_MUSIC")
                 );
-            return ProviderFailureResult<MusicTrack>(provider, tenantId, failure);
+            Result<MusicTrack> failed = ProviderFailureResult<MusicTrack>(
+                provider,
+                tenantId,
+                failure
+            );
+            return (failure == MusicProviderFailureReason.NotMusic && closest is not null) switch
+            {
+                true => RefusedWith(failed, closest),
+                false => failed,
+            };
         }
         if (trackInfo is null)
             return closest is null
@@ -824,15 +833,25 @@ public sealed class MusicService : IMusicService
                 requesterPlatform,
                 enqueued
             );
-            return Result.Failure<MusicTrack>(
-                enqueued.ErrorMessage!,
-                enqueued.ErrorCode,
-                enqueued.ErrorDetail,
-                enqueued.ErrorData
-            );
+            return RefusedWith(enqueued, trackInfo);
         }
 
         return Result.Success(ToMusicTrack(trackInfo));
+    }
+
+    /// <summary>The refusal with the track it is about, so the chat can show which song was refused.</summary>
+    private static Result<MusicTrack> RefusedWith(Result refusal, TrackInfo found)
+    {
+        MusicRequestRefusal facts = refusal.ErrorData as MusicRequestRefusal ?? new();
+        return Result.Failure<MusicTrack>(
+            refusal.ErrorMessage,
+            refusal.ErrorCode,
+            refusal.ErrorDetail,
+            facts with
+            {
+                Found = ToMusicTrack(found),
+            }
+        );
     }
 
     public async Task<Result<MusicTrack>> AdmitPermittedRequestAsync(

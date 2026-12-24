@@ -88,15 +88,20 @@ public sealed class SongRequestBuiltin : IBuiltinCommand
         {
             if (requested.ErrorCode == SongRequestSourceAccess.RefusalCode)
                 context.AsRefused();
+            MusicTrack? refused = (requested.ErrorData as MusicRequestRefusal)?.Found;
             context.SongRequest = new(
                 Queued: false,
                 requested.ErrorCode,
-                Title: null,
-                Artist: null,
-                Provider: null,
+                refused?.Name,
+                refused?.Artist,
+                refused?.Provider,
                 Position: null,
-                Url: null,
-                ImageUrl: null
+                refused switch
+                {
+                    null => null,
+                    _ => TrackWebLink(refused),
+                },
+                refused?.ImageUrl
             );
             return Result.Success(
                 await new SongRequestRefusalReplies(_composer).RefusalReplyAsync(
