@@ -25,7 +25,7 @@ namespace NomNomzBot.Infrastructure.Tests.AutomationApi;
 
 /// <summary>
 /// Proves device pairing end to end (stream-deck.md §3/§5): a minted code redeems into a REAL
-/// automation token row (hash-only, named after the device, carrying exactly the minted scopes —
+/// automation token row (hash-only, named as the operator typed it, carrying exactly the minted scopes —
 /// never <c>chat</c> unless the operator asked at mint time) and hands back the one-time secret;
 /// the code is single-use (a second redeem fails and mints nothing); an unknown code mints nothing;
 /// a brute-force-guard denial carries the Retry-After hint and neither consumes the code nor mints;
@@ -150,11 +150,11 @@ public sealed class AutomationPairingServiceTests
             .Value.Scopes.Should()
             .BeEquivalentTo(["invoke", "events", "read"], "the safe default excludes chat");
 
-        // The credential is a REAL token row: hash-only, named after the device, exact scopes.
+        // The credential is a REAL token row: hash-only, named as the operator typed it, exact scopes.
         AutomationApiToken row = await h.Db.AutomationApiTokens.SingleAsync();
         row.BroadcasterId.Should().Be(Channel);
         row.CreatedByUserId.Should().Be(Operator);
-        row.Name.Should().Be("Stream Deck: Office Deck");
+        row.Name.Should().Be("Studio Deck");
         row.TokenHash.Should().Be(AutomationApiTokenService.HashSecret(redeemed.Value.Token));
         row.ScopesJson.Should().NotContain("chat");
 
@@ -168,6 +168,34 @@ public sealed class AutomationPairingServiceTests
         replay.IsFailure.Should().BeTrue();
         replay.ErrorCode.Should().Be("UNAUTHENTICATED");
         (await h.Db.AutomationApiTokens.CountAsync()).Should().Be(1);
+    }
+
+    [Fact]
+    public async Task A_key_has_exactly_the_name_typed_for_its_code_and_a_taken_name_gets_a_suffix()
+    {
+        Harness harness = Build();
+        List<string> codes = [];
+        for (int pairing = 0; pairing < 2; pairing++)
+        {
+            Result<PairingCodeDto> minted = await harness.Service.MintCodeAsync(
+                Channel,
+                Operator,
+                new() { DeviceLabel = "Desk deck" }
+            );
+            codes.Add(minted.Value.Code);
+            await harness.Service.RedeemCodeAsync(
+                minted.Value.Code,
+                Deck(),
+                "203.0.113.7",
+                Backend
+            );
+        }
+
+        List<string> names = await harness
+            .Db.AutomationApiTokens.Select(token => token.Name)
+            .ToListAsync();
+
+        names.Should().BeEquivalentTo("Desk deck", $"Desk deck ({codes[1][^4..]})");
     }
 
     [Fact]
@@ -319,6 +347,7 @@ public sealed class AutomationPairingServiceTests
         AutomationApiToken row = await h.Db.AutomationApiTokens.SingleAsync();
         row.BroadcasterId.Should().Be(Channel);
         row.CreatedByUserId.Should().Be(Operator);
+        row.Name.Should().Be("streamdeck: Office Deck");
         row.TokenHash.Should().Be(AutomationApiTokenService.HashSecret(approvedPoll.Value.Token!));
 
         // The mint is one-shot: polling again after a successful mint finds nothing left to give out.
