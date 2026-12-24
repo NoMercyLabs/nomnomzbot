@@ -452,7 +452,7 @@ public sealed class VoiceBuiltin : IBuiltinCommand
 
         if (context.RoleLevel < PermissionLevel.Moderator.ToLevelValue())
             return await ReplyAsync(
-                context,
+                context.AsRefused(),
                 BuiltinResponseSlots.Voice.OwnVoiceOnly,
                 "You can only set your own voice. Naming another viewer is for moderators.",
                 null,

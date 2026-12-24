@@ -89,7 +89,7 @@ internal sealed class MediaSubmitReplies(IBuiltinResponseComposer composer)
                 ct
             ),
             "NOT_ELIGIBLE" => ReplyAsync(
-                context,
+                context.AsRefused(),
                 BuiltinResponseSlots.Media.NotEligible,
                 "You can't submit media on this channel right now.",
                 null,

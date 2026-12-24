@@ -92,7 +92,9 @@ internal static class PlaybackControlReply
     )
     {
         if (!await gate.IsAllowedAsync(context, ct))
-            return Result.Success(await composer.ComposePermissionDeniedAsync(context, ct));
+            return Result.Success(
+                await composer.ComposePermissionDeniedAsync(context, builtinKey, ct)
+            );
 
         Result outcome = await control();
         string slot = outcome.IsSuccess switch

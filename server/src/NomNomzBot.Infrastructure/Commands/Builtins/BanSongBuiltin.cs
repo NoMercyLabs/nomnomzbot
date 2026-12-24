@@ -52,7 +52,9 @@ public sealed class BanSongBuiltin(
     )
     {
         if (!await gate.IsAllowedAsync(context, ct))
-            return Result.Success(await composer.ComposePermissionDeniedAsync(context, ct));
+            return Result.Success(
+                await composer.ComposePermissionDeniedAsync(context, BuiltinKey, ct)
+            );
 
         NowPlaying? nowPlaying = await music.GetNowPlayingAsync(
             context.BroadcasterId.ToString(),

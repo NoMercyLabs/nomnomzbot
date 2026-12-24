@@ -177,9 +177,12 @@ public sealed class UpdateUserInfoBuiltinTests
             TestMentionTargets.LoginsOnly()
         );
 
-        Result<string> result = await builtin.ExecuteAsync(Context("@someone_else", roleLevel: 0));
+        BuiltinCommandContext context = Context("@someone_else", roleLevel: 0);
+
+        Result<string> result = await builtin.ExecuteAsync(context);
 
         result.Value.Should().Contain("only update your own info");
+        context.WasRefused.Should().BeTrue();
         await twitch.DidNotReceiveWithAnyArgs().GetUsersByLoginsAsync(default!);
     }
 

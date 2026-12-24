@@ -13,6 +13,7 @@ using NomNomzBot.Application.Commands.Services;
 using NomNomzBot.Domain.Identity;
 using NomNomzBot.Domain.Identity.Enums;
 using NomNomzBot.Domain.Platform.Interfaces;
+using NomNomzBot.Infrastructure.Commands;
 
 namespace NomNomzBot.Infrastructure.Platform.Templating.Helpers.Bot;
 
@@ -33,7 +34,8 @@ internal static class BotCommands
                 .Where(c => c.MatchMode != "Regex")
                 .OrderBy(c => c.Name.TrimStart('!'), StringComparer.OrdinalIgnoreCase)
                 .Select(c => new BotCommand(
-                    PrefixOf(c, channel.CommandPrefix) + c.Name.TrimStart('!'),
+                    EffectiveCommandPrefix.Of(c.PrefixMode, c.CustomPrefix, channel.CommandPrefix)
+                        + c.Name.TrimStart('!'),
                     c.MinPermissionLevel
                 )),
         ];
@@ -69,13 +71,4 @@ internal static class BotCommands
 
     public static string Join(IEnumerable<BotCommand> commands) =>
         string.Join(BotText.ListSeparator, commands.Select(c => c.Trigger));
-
-    // Mirrors the dispatcher's trigger model (ChatMessageHandler.ResolveAuthoredCommand).
-    private static string PrefixOf(CachedCommand command, string channelPrefix) =>
-        command.PrefixMode switch
-        {
-            "Custom" => command.CustomPrefix ?? string.Empty,
-            "None" => string.Empty,
-            _ => channelPrefix,
-        };
 }

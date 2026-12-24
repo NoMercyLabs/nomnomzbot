@@ -47,7 +47,9 @@ public sealed class ClearSongsBuiltin(
     )
     {
         if (!await gate.IsAllowedAsync(context, ct))
-            return Result.Success(await composer.ComposePermissionDeniedAsync(context, ct));
+            return Result.Success(
+                await composer.ComposePermissionDeniedAsync(context, BuiltinKey, ct)
+            );
 
         string target = context.Args.Trim().TrimStart('@').Trim();
         if (target.Length == 0)

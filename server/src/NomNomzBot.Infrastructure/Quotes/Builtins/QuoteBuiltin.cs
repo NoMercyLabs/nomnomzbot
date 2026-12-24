@@ -459,7 +459,7 @@ public sealed class QuoteBuiltin : IBuiltinCommand
                 null,
                 ct
             ),
-            false => ReplyAsync(context, forbiddenSlot, forbiddenFallback, null, ct),
+            false => ReplyAsync(context.AsRefused(), forbiddenSlot, forbiddenFallback, null, ct),
         };
 
     private static Dictionary<string, string> QuoteVars(QuoteDto quote) =>

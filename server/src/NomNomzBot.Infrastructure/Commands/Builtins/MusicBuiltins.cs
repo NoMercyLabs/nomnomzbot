@@ -84,6 +84,7 @@ public sealed class SkipBuiltin(
                     BuiltinResponseSlots.SystemReplies.Cooldown,
                     "That command is still on cooldown.",
                     CooldownRemainingText.Variables(
+                        context.CommandPrefix,
                         BuiltinKey,
                         cooldowns.GetRemainingCooldown(channelKey, ModeratorWindowKey)
                             ?? TimeSpan.Zero
@@ -152,7 +153,7 @@ public sealed class SkipBuiltin(
             return null;
 
         return await composer.ComposeAsync(
-            context,
+            context.AsRefused(),
             BuiltinKey,
             BuiltinResponseSlots.Skip.NotYours,
             "You can only skip songs you requested yourself.",
@@ -528,7 +529,9 @@ public sealed class VolumeBuiltin(
     {
         // Reading the volume is open to everyone; only a SET needs the moderator-or-grant check.
         if (!string.IsNullOrWhiteSpace(context.Args) && !await gate.IsAllowedAsync(context, ct))
-            return Result.Success(await composer.ComposePermissionDeniedAsync(context, ct));
+            return Result.Success(
+                await composer.ComposePermissionDeniedAsync(context, BuiltinKey, ct)
+            );
 
         // Like the old bot, nothing playing answers the same way for a read and for a set. The volume is
         // read from the same place the dashboard reads it (NowPlaying), the only volume accessor the

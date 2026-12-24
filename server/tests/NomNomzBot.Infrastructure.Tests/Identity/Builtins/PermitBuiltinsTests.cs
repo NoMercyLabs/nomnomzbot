@@ -223,9 +223,12 @@ public sealed class PermitBuiltinsTests
     {
         Harness h = Build(mayIssue: false);
 
-        Result<string> reply = await h.Permit.ExecuteAsync(Context("@someone mod"));
+        BuiltinCommandContext context = Context("@someone mod");
+
+        Result<string> reply = await h.Permit.ExecuteAsync(context);
 
         reply.Value.Should().Contain("permit:issue");
+        context.WasRefused.Should().BeTrue();
         await h
             .Permits.DidNotReceiveWithAnyArgs()
             .GrantRoleAsync(
@@ -358,13 +361,16 @@ public sealed class PermitBuiltinsTests
     {
         Harness h = Build(refuseGrants: true);
 
-        Result<string> reply = await h.Permit.ExecuteAsync(Context("@someone quotes:write"));
+        BuiltinCommandContext context = Context("@someone quotes:write");
+
+        Result<string> reply = await h.Permit.ExecuteAsync(context);
 
         reply
             .Value.Should()
             .Be(
                 "You can't permit 'quotes:write' — it must exist, be delegable, and be one you hold yourself."
             );
+        context.WasRefused.Should().BeTrue();
     }
 
     [Fact]
@@ -372,9 +378,12 @@ public sealed class PermitBuiltinsTests
     {
         Harness h = Build(refuseGrants: true);
 
-        Result<string> reply = await h.Permit.ExecuteAsync(Context("@someone mod"));
+        BuiltinCommandContext context = Context("@someone mod");
+
+        Result<string> reply = await h.Permit.ExecuteAsync(context);
 
         reply.Value.Should().Be("Cannot permit a role above your own level.");
+        context.WasRefused.Should().BeTrue();
     }
 
     [Fact]

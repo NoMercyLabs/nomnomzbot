@@ -90,7 +90,7 @@ public static partial class ToneTemplateCatalog
     }
 
     /// <summary>The first part of a language tag, lower case: <c>nl-NL</c> and <c>NL</c> both read as <c>nl</c>.</summary>
-    private static string? LanguageCode(string? language)
+    internal static string? LanguageCode(string? language)
     {
         if (string.IsNullOrWhiteSpace(language))
             return null;
@@ -788,17 +788,20 @@ public static partial class ToneTemplateCatalog
             chill: ["@{user} nothing enabled yet."]
         );
 
-        // -- !help <name> / described ({user} {command} {description}) --
+        // -- !help <name> / described ({user} {prefix} {command} {description}) --
         Add(
             catalog,
             BuiltinResponseSlots.Help.Key,
             BuiltinResponseSlots.Help.Described,
-            variables: ["command", "description", "user"],
-            informative: ["!{command} — {description}"],
-            friendly: ["@{user} good question! !{command} — {description}"],
-            sassy: ["@{user} !{command} — {description}. You could've read the pins, but sure."],
-            hype: ["@{user} !{command} — {description}. NOW GO USE IT."],
-            chill: ["@{user} !{command} — {description}"]
+            variables: ["command", "description", "prefix", "user"],
+            informative: ["{prefix}{command} — {description}"],
+            friendly: ["@{user} good question! {prefix}{command} — {description}"],
+            sassy:
+            [
+                "@{user} {prefix}{command} — {description}. You could've read the pins, but sure.",
+            ],
+            hype: ["@{user} {prefix}{command} — {description}. NOW GO USE IT."],
+            chill: ["@{user} {prefix}{command} — {description}"]
         );
 
         // -- !help / usage ({user} {prefix}) --

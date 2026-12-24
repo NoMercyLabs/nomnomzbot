@@ -11,6 +11,7 @@
 
 using NomNomzBot.Application.Commands.Builtin;
 using NomNomzBot.Application.Commands.Builtin.Personality;
+using NomNomzBot.Domain.Identity.Enums;
 
 namespace NomNomzBot.Infrastructure.Commands.Builtins;
 
@@ -43,17 +44,27 @@ internal static class BuiltinReplyComposeExtensions
             ct
         );
 
-    /// <summary>The "you may not use this command" line — the <c>system/permissiondenied</c> slot.</summary>
+    /// <summary>
+    /// The "this needs a moderator" line of a built-in that checks the caller itself — the
+    /// <c>system/permissiondenied</c> slot. The use counts as refused, so it starts no cooldown.
+    /// </summary>
     public static Task<string> ComposePermissionDeniedAsync(
         this IBuiltinResponseComposer composer,
         BuiltinCommandContext context,
+        string builtinKey,
         CancellationToken ct = default
     ) =>
         composer.ComposeAsync(
-            context,
+            context.AsRefused(),
             BuiltinResponseSlots.SystemReplies.Key,
             BuiltinResponseSlots.SystemReplies.PermissionDenied,
-            "You don't have permission to use that command.",
-            ct: ct
+            "{prefix}{command} needs {role}.",
+            PermissionRoleText.Variables(
+                context.CommandPrefix,
+                builtinKey,
+                PermissionLevel.Moderator.ToLevelValue(),
+                context.Language
+            ),
+            ct
         );
 }

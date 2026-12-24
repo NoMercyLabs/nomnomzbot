@@ -407,40 +407,32 @@ public static partial class ToneTemplateCatalog
 
     private static void AddDutchSystemSlots(Dictionary<(string, string), SlotEntry> catalog)
     {
-        Translate(
-            catalog,
-            Dutch,
-            BuiltinResponseSlots.SystemReplies.Key,
-            BuiltinResponseSlots.SystemReplies.PermissionDenied,
-            informative: ["Je mag dat commando niet gebruiken."],
-            friendly: ["Sorry, dat commando is nu niet voor je beschikbaar."],
-            sassy: ["Je hebt geen rechten voor dat commando. Goed geprobeerd, hoor."],
-            hype: ["DAT COMMANDO IS NIET VOOR JOU. NOG NIET."],
-            chill: ["je mag dat commando niet gebruiken."]
-        );
-
-        Translate(
-            catalog,
-            Dutch,
-            BuiltinResponseSlots.SystemReplies.Key,
-            BuiltinResponseSlots.SystemReplies.PermissionDeniedRole,
-            informative: ["!{command} vereist {role}."],
-            friendly: ["Sorry, !{command} is voor {role} en hoger."],
-            sassy: ["!{command} vereist {role}. Goed geprobeerd, hoor."],
-            hype: ["!{command} IS ALLEEN VOOR {role}!"],
-            chill: ["!{command} vereist {role}."]
-        );
+        foreach (string slot in BuiltinResponseSlots.SystemReplies.PermissionSlots)
+            Translate(
+                catalog,
+                Dutch,
+                BuiltinResponseSlots.SystemReplies.Key,
+                slot,
+                informative: ["{prefix}{command} vereist {role}."],
+                friendly: ["Sorry, {prefix}{command} is voor {role} en hoger."],
+                sassy: ["{prefix}{command} vereist {role}. Goed geprobeerd, hoor."],
+                hype: ["{prefix}{command} IS ALLEEN VOOR {role}!"],
+                chill: ["{prefix}{command} vereist {role}."]
+            );
 
         Translate(
             catalog,
             Dutch,
             BuiltinResponseSlots.SystemReplies.Key,
             BuiltinResponseSlots.SystemReplies.Cooldown,
-            informative: ["!{command} is klaar over {remaining}."],
-            friendly: ["!{command} heeft even rust nodig. Klaar over {remaining}!"],
-            sassy: ["!{command} heeft nog cooldown. Geduld is een schone zaak. Nog {remaining}."],
-            hype: ["!{command} LAADT OP. KLAAR OVER {remaining}."],
-            chill: ["!{command} is klaar over {remaining}."]
+            informative: ["{prefix}{command} is klaar over {remaining}."],
+            friendly: ["{prefix}{command} heeft even rust nodig. Klaar over {remaining}!"],
+            sassy:
+            [
+                "{prefix}{command} heeft nog cooldown. Geduld is een schone zaak. Nog {remaining}.",
+            ],
+            hype: ["{prefix}{command} LAADT OP. KLAAR OVER {remaining}."],
+            chill: ["{prefix}{command} is klaar over {remaining}."]
         );
 
         Translate(

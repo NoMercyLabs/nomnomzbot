@@ -680,7 +680,7 @@ public class CommandService : ICommandService
                 .ToTyped<string>();
 
         string channelPrefix = await ResolveChannelPrefixAsync(broadcaster, cancellationToken);
-        string effectivePrefix = EffectivePrefix(prefixMode, customPrefix, channelPrefix);
+        string effectivePrefix = EffectiveCommandPrefix.Of(prefixMode, customPrefix, channelPrefix);
 
         string stripped = (
             effectivePrefix.Length > 0
@@ -701,20 +701,6 @@ public class CommandService : ICommandService
             false => Result.Success(stripped),
         };
     }
-
-    /// <summary>Mirrors <c>ChatMessageHandler.ResolveAuthoredCommand</c>'s trigger-prefix resolution exactly, so
-    /// the name saved here is guaranteed to match what the dispatcher will build at runtime.</summary>
-    private static string EffectivePrefix(
-        string prefixMode,
-        string? customPrefix,
-        string channelPrefix
-    ) =>
-        prefixMode switch
-        {
-            "Custom" => customPrefix ?? string.Empty,
-            "None" => string.Empty,
-            _ => channelPrefix,
-        };
 
     private async Task<string> ResolveChannelPrefixAsync(Guid broadcaster, CancellationToken ct)
     {

@@ -553,11 +553,14 @@ public static partial class ToneTemplateCatalog
             Dutch,
             BuiltinResponseSlots.Help.Key,
             BuiltinResponseSlots.Help.Described,
-            informative: ["Commando !{command} — {description}"],
-            friendly: ["@{user} goede vraag! !{command} — {description}"],
-            sassy: ["@{user} !{command} — {description}. Je had de pins kunnen lezen, maar goed."],
-            hype: ["@{user} !{command} — {description}. GA HET NU GEBRUIKEN."],
-            chill: ["@{user} commando !{command} — {description}"]
+            informative: ["Commando {prefix}{command} — {description}"],
+            friendly: ["@{user} goede vraag! {prefix}{command} — {description}"],
+            sassy:
+            [
+                "@{user} {prefix}{command} — {description}. Je had de pins kunnen lezen, maar goed.",
+            ],
+            hype: ["@{user} {prefix}{command} — {description}. GA HET NU GEBRUIKEN."],
+            chill: ["@{user} commando {prefix}{command} — {description}"]
         );
 
         Translate(

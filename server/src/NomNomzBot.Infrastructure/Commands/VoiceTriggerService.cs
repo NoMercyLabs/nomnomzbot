@@ -259,20 +259,21 @@ public sealed class VoiceTriggerService : IVoiceTriggerService
             )
             .ToListAsync(cancellationToken);
 
-        List<VoiceTrigger> matches =
-        [
-            .. enabled
-                .Where(trigger =>
-                    transcript.Contains(trigger.Word, StringComparison.OrdinalIgnoreCase)
-                )
-                .OrderByDescending(trigger => trigger.Word.Length)
-                .ThenBy(trigger => trigger.CreatedAt)
-                .ThenBy(trigger => trigger.Id),
-        ];
+        IReadOnlyList<VoiceTrigger> matches = TriggerOrder.Sort(
+            enabled.Where(trigger =>
+                transcript.Contains(trigger.Word, StringComparison.OrdinalIgnoreCase)
+            ),
+            phrase: trigger => trigger.Word,
+            createdAt: trigger => trigger.CreatedAt,
+            id: trigger => trigger.Id
+        );
         if (matches.Count == 0)
             return Result.Success(new VoiceTriggerReportResultDto(false, null, null));
 
-        VoiceTrigger? match = matches.FirstOrDefault(trigger => !IsCoolingDown(trigger, now));
+        VoiceTrigger? match = TriggerOrder.FirstReady(
+            matches,
+            trigger => IsCoolingDown(trigger, now)
+        );
         if (match is null)
             // Every match is waiting — not an error, the listener keeps running unaware.
             return Result.Success(

@@ -258,6 +258,7 @@ public sealed class WhitelistBuiltinsTests
         };
 
         reply.Value.Should().Be(expected);
+        context.WasRefused.Should().BeTrue();
         (await h.Db.ChannelCommunityStandings.CountAsync()).Should().Be(0);
     }
 

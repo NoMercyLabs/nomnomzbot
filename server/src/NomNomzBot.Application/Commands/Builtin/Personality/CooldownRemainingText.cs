@@ -20,13 +20,15 @@ namespace NomNomzBot.Application.Commands.Builtin.Personality;
 /// </summary>
 public static class CooldownRemainingText
 {
-    /// <summary>The <c>{command}</c> and <c>{remaining}</c> variables of the cooldown reply.</summary>
+    /// <summary>The <c>{prefix}</c>, <c>{command}</c> and <c>{remaining}</c> variables of the cooldown reply.</summary>
     public static IReadOnlyDictionary<string, string> Variables(
+        string prefix,
         string commandName,
         TimeSpan remaining
     ) =>
         new Dictionary<string, string>
         {
+            ["prefix"] = prefix,
             ["command"] = commandName,
             ["remaining"] = Format(remaining),
         };

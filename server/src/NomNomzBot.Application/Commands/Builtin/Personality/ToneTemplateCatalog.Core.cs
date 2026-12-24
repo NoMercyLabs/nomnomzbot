@@ -391,40 +391,32 @@ public static partial class ToneTemplateCatalog
 
     private static void AddSystemSlots(Dictionary<(string, string), SlotEntry> catalog)
     {
-        Add(
-            catalog,
-            BuiltinResponseSlots.SystemReplies.Key,
-            BuiltinResponseSlots.SystemReplies.PermissionDenied,
-            variables: [],
-            informative: ["You don't have permission to use that command."],
-            friendly: ["Sorry, that command isn't available to you right now."],
-            sassy: ["You don't have permission for that command. Nice try, though."],
-            hype: ["THAT COMMAND ISN'T FOR YOU. YET."],
-            chill: ["you can't use that command."]
-        );
-
-        Add(
-            catalog,
-            BuiltinResponseSlots.SystemReplies.Key,
-            BuiltinResponseSlots.SystemReplies.PermissionDeniedRole,
-            variables: ["command", "role"],
-            informative: ["!{command} needs {role}."],
-            friendly: ["Sorry, !{command} is for {role} and up."],
-            sassy: ["!{command} needs {role}. Nice try, though."],
-            hype: ["!{command} IS {role} ONLY!"],
-            chill: ["!{command} needs {role}."]
-        );
+        foreach (string slot in BuiltinResponseSlots.SystemReplies.PermissionSlots)
+            Add(
+                catalog,
+                BuiltinResponseSlots.SystemReplies.Key,
+                slot,
+                variables: ["command", "prefix", "role"],
+                informative: ["{prefix}{command} needs {role}."],
+                friendly: ["Sorry, {prefix}{command} is for {role} and up."],
+                sassy: ["{prefix}{command} needs {role}. Nice try, though."],
+                hype: ["{prefix}{command} IS {role} ONLY!"],
+                chill: ["{prefix}{command} needs {role}."]
+            );
 
         Add(
             catalog,
             BuiltinResponseSlots.SystemReplies.Key,
             BuiltinResponseSlots.SystemReplies.Cooldown,
-            variables: ["command", "remaining"],
-            informative: ["!{command} is ready in {remaining}."],
-            friendly: ["!{command} needs a short rest. It's ready in {remaining}!"],
-            sassy: ["!{command} is still on cooldown. Patience is a virtue. {remaining} to go."],
-            hype: ["!{command} IS CHARGING UP. READY IN {remaining}."],
-            chill: ["!{command} is ready in {remaining}."]
+            variables: ["command", "prefix", "remaining"],
+            informative: ["{prefix}{command} is ready in {remaining}."],
+            friendly: ["{prefix}{command} needs a short rest. It's ready in {remaining}!"],
+            sassy:
+            [
+                "{prefix}{command} is still on cooldown. Patience is a virtue. {remaining} to go.",
+            ],
+            hype: ["{prefix}{command} IS CHARGING UP. READY IN {remaining}."],
+            chill: ["{prefix}{command} is ready in {remaining}."]
         );
 
         Add(
@@ -678,7 +670,7 @@ public static partial class ToneTemplateCatalog
         samples["uptime"] = "2 hours 14 minutes";
         samples["commands"] = "!uptime, !song, !sr, !lurk";
         samples["prefix"] = "!";
-        samples["command"] = "!socials";
+        samples["command"] = "socials";
         samples["description"] = "Links to all my socials.";
         samples["age"] = "3 years 2 months";
         samples["date"] = "March 4, 2021";
@@ -694,7 +686,7 @@ public static partial class ToneTemplateCatalog
         samples["game.payout"] = "100";
         samples["game.balance"] = "1250";
         samples["game.currency"] = "nomz";
-        samples["role"] = "moderators";
+        samples["role"] = "moderator";
         samples["remaining"] = "12s";
         AddLiveGameSamples(samples);
     }

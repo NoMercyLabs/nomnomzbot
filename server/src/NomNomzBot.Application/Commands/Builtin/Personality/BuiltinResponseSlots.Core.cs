@@ -280,13 +280,20 @@ public static partial class BuiltinResponseSlots
     {
         public const string Key = "system";
 
-        /// <summary>The caller's role is below the command's floor — no variables.</summary>
+        /// <summary>A built-in that checks the caller itself refuses them — {prefix}, {command}, {role}.</summary>
         public const string PermissionDenied = "permissiondenied";
 
-        /// <summary>The caller's role is below the floor; names the lowest role that can run it — {command}, {role}.</summary>
+        /// <summary>The caller's role is below the floor; names the lowest role that can run it — {prefix}, {command}, {role}.</summary>
         public const string PermissionDeniedRole = "permissiondeniedrole";
 
-        /// <summary>The command is still cooling down; <c>{command}</c> is its name and <c>{remaining}</c> the time left ("12s", "2:05").</summary>
+        /// <summary>Both refusals say the same line; they stay two slots so a saved rewording of either keeps working.</summary>
+        internal static readonly IReadOnlyList<string> PermissionSlots =
+        [
+            PermissionDenied,
+            PermissionDeniedRole,
+        ];
+
+        /// <summary>The command is still cooling down; <c>{prefix}{command}</c> is how it is typed and <c>{remaining}</c> the time left ("12s", "2:05").</summary>
         public const string Cooldown = "cooldown";
 
         /// <summary>The command started but failed to finish — no variables.</summary>

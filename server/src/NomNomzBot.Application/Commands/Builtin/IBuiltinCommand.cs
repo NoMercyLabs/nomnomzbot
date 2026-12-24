@@ -146,6 +146,9 @@ public sealed class BuiltinCommandContext
     /// </summary>
     public string Personality { get; init; } = PersonalityTone.Informative;
 
+    /// <summary>The channel's language (<c>Channel.Language</c>), for a word a reply fills in itself. Null = English.</summary>
+    public string? Language { get; init; }
+
     /// <summary>
     /// The channel's per-command "speak with TTS" override, parsed from
     /// <c>ChannelBuiltinCommand.OverridesJson</c> by the chat handler (default off). A built-in that supports
@@ -160,4 +163,14 @@ public sealed class BuiltinCommandContext
 
     /// <summary>Set by a song request built-in: the track it queued or why it refused. Read by the chat handler.</summary>
     public SongRequestOutcome? SongRequest { get; set; }
+
+    /// <summary>True when the built-in told the caller they may not do this, so the use starts no cooldown.</summary>
+    public bool WasRefused { get; private set; }
+
+    /// <summary>Marks this use as refused and returns the context, so the refusal reply is written in one line.</summary>
+    public BuiltinCommandContext AsRefused()
+    {
+        WasRefused = true;
+        return this;
+    }
 }

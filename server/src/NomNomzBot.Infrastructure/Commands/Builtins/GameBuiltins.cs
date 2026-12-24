@@ -155,6 +155,8 @@ public abstract class GamePlayBuiltinBase : IBuiltinCommand
                 played.ErrorCode ?? string.Empty,
                 BuiltinResponseSlots.Game.PlayFailed
             );
+            if (slot == BuiltinResponseSlots.Game.NotAllowed)
+                context.AsRefused();
             IReadOnlyDictionary<string, string>? numbers = slot switch
             {
                 BuiltinResponseSlots.Game.BetOutOfRange

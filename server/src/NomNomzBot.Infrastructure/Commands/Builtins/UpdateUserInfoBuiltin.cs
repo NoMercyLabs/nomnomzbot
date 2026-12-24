@@ -81,7 +81,7 @@ public sealed class UpdateUserInfoBuiltin : IBuiltinCommand
             string ownInfoOnly = await _composer.ComposeAsync(
                 new()
                 {
-                    BroadcasterId = context.BroadcasterId,
+                    BroadcasterId = context.AsRefused().BroadcasterId,
                     Personality = context.Personality,
                     BuiltinKey = BuiltinResponseSlots.UpdateUserInfo.Key,
                     Slot = BuiltinResponseSlots.UpdateUserInfo.OwnInfoOnly,

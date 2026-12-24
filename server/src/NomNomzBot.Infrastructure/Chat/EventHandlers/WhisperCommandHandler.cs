@@ -20,6 +20,7 @@ using NomNomzBot.Domain.Chat.Interfaces;
 using NomNomzBot.Domain.Identity.Enums;
 using NomNomzBot.Domain.Platform.Interfaces;
 using NomNomzBot.Infrastructure.Chat.Whispers;
+using NomNomzBot.Infrastructure.Commands;
 
 namespace NomNomzBot.Infrastructure.Chat.EventHandlers;
 
@@ -74,6 +75,21 @@ public sealed class WhisperCommandHandler(
             return;
         }
 
+        BuiltinChannelRules rules = BuiltinChannelRules.For(
+            channel,
+            words[0].ToLowerInvariant(),
+            builtin
+        );
+        if (rules.IsDisabled)
+            return;
+
+        // A whisper carries no role, so a command the channel keeps for a role is answered in chat only.
+        if (rules.MinPermissionLevel > 0)
+        {
+            await ReplyAsync(@event, channel, $"{Prefix}{words[0]} works in chat only.", ct);
+            return;
+        }
+
         // A feature that is off or not connected for this channel is silent, in whispers like in chat.
         if (
             _featureGate is not null
@@ -113,6 +129,7 @@ public sealed class WhisperCommandHandler(
             CommandPrefix = channel.CommandPrefix,
             Args = string.Join(' ', args),
             Personality = channel.Personality,
+            Language = channel.Language,
             CancellationToken = ct,
         };
 
