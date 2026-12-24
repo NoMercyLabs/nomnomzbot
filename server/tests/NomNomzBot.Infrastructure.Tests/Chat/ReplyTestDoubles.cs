@@ -56,13 +56,15 @@ internal static class TestReplyDispatcher
     public static ReplyDispatcher OverProvider(
         IChatProvider chat,
         IChatOverlayLineSender? overlay = null,
-        IChannelGatedEmoteDetector? gatedEmotes = null
+        IChannelGatedEmoteDetector? gatedEmotes = null,
+        IBotMessageTagLedger? tags = null
     ) =>
         Over(
             Substitute.For<IInboundOriginChatSender>(),
             overlay,
             provider: chat,
-            gatedEmotes: gatedEmotes
+            gatedEmotes: gatedEmotes,
+            tags: tags
         );
 
     private static IChatProvider AcceptingProvider()

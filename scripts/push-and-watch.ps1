@@ -109,6 +109,12 @@ try {
         Invoke-Native 'git push to the ci branch failed' { git push --force origin "${sha}:refs/heads/ci/$Lane" }
     }
     else {
+        # `pwsh -File push-and-watch.ps1 -?` prints no help, it runs with no arguments: on 2026-12-24 that put a
+        # builder's unreviewed branch on master and cancelled a release. Only the master branch may push master.
+        [string]$current = (git rev-parse --abbrev-ref HEAD).Trim()
+        if ($current -ne 'master') {
+            throw "push-and-watch: '$current' is not master, so it does not push master. Use -Lane <name> to check this branch on GitHub."
+        }
         Write-Host "== pushing $($sha.Substring(0,9)) to origin/master =="
         Invoke-Native 'git push failed - rebase onto origin/master and retry' { git push origin "${sha}:refs/heads/master" }
     }

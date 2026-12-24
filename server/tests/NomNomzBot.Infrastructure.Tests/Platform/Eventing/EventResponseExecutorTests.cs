@@ -19,7 +19,9 @@ using NomNomzBot.Application.Common.Models;
 using NomNomzBot.Application.Contracts.Security;
 using NomNomzBot.Application.Contracts.Tts;
 using NomNomzBot.Domain.Chat.Interfaces;
+using NomNomzBot.Domain.Chat.ValueObjects;
 using NomNomzBot.Domain.Commands.ValueObjects;
+using NomNomzBot.Infrastructure.Chat;
 using NomNomzBot.Infrastructure.Platform.Eventing;
 using NomNomzBot.Infrastructure.Platform.Security;
 using NomNomzBot.Infrastructure.Tests.Chat;
@@ -50,6 +52,7 @@ public sealed class EventResponseExecutorTests
         ITtsDispatchService? tts = null,
         IChatOverlayLineSender? lineSender = null,
         IOutboundSanctionAccessor? sanctions = null,
+        IBotMessageTagLedger? tags = null,
         bool substituteVariables = false
     )
     {
@@ -90,7 +93,7 @@ public sealed class EventResponseExecutorTests
             db,
             engine,
             templates,
-            TestReplyDispatcher.OverProvider(chat, lineSender),
+            TestReplyDispatcher.OverProvider(chat, lineSender, tags: tags),
             sanctions ?? new OutboundSanctionAccessor(),
             overlay,
             tts ?? Substitute.For<ITtsDispatchService>(),
@@ -202,6 +205,22 @@ public sealed class EventResponseExecutorTests
         await chat.Received(1)
             .SendMessageAsync(Tenant, "resolved:We're live!", Arg.Any<CancellationToken>());
         lines.Lines.Should().BeEmpty();
+    }
+
+    // Stoney: "one of the things i NEED to see are the raid messages". The dashboard hides every fun line while
+    // fun replies are off, so an automatic line is never tagged as one.
+    [Fact]
+    public async Task A_raid_response_line_is_need_to_know_so_the_fun_switch_never_hides_it()
+    {
+        BotMessageTagLedger tags = new(TimeProvider.System);
+        (EventResponseExecutor executor, SupporterTestDbContext db, _, _, _) = Build(tags: tags);
+        await SeedResponseAsync(db, "channel.raid", "chat_message", message: "Welcome raiders!");
+
+        await executor.ExecuteAsync(Tenant, "channel.raid", null, "Raider", new());
+
+        tags.Find(Tenant, "resolved:Welcome raiders!")
+            .Should()
+            .Be(new BotMessageTag(BotReplyKinds.NeedToKnow, null));
     }
 
     [Fact]

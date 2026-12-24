@@ -424,7 +424,6 @@ public sealed class BroadcastStepInEventResponseTests
             Substitute.For<IOwnerActionService>(),
             Substitute.For<IChannelTwitchBotResolver>(),
             rig.Templates,
-            Substitute.For<IChatProvider>(),
             Substitute.For<IReplyDispatcher>(),
             Substitute.For<IBuiltinCommandCatalog>(),
             Sanctions,
