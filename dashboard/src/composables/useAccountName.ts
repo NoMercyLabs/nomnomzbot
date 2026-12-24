@@ -19,9 +19,9 @@ const homes = [
 ] as const satisfies readonly string[];
 
 const integrationWords = (locale: string) =>
-  import(`@/views/dashboard/settings/integrations/i18n/${locale}.json`);
+  import(`../views/dashboard/settings/integrations/i18n/${locale}.json`);
 const supporterWords = (locale: string) =>
-  import(`@/views/dashboard/supporters/i18n/${locale}.json`);
+  import(`../views/dashboard/supporters/i18n/${locale}.json`);
 
 // The names live with two pages; a part of the frame that shows them loads both first.
 export async function loadAccountNames(): Promise<void> {

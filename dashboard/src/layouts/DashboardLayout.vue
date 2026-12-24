@@ -38,6 +38,7 @@ import DeletedChannelOffer from './dashboard/DeletedChannelOffer.vue';
 import DeletedChannelRows from './dashboard/DeletedChannelRows.vue';
 import FrameActions from './dashboard/FrameActions.vue';
 import NavRail from './dashboard/NavRail.vue';
+import NoChannel from './dashboard/NoChannel.vue';
 import ProfileMenu from './dashboard/ProfileMenu.vue';
 import ShortcutsDialog from './dashboard/ShortcutsDialog.vue';
 import { useReadableRedirect } from './dashboard/useReadableRedirect';
@@ -58,10 +59,9 @@ const canSwitch = computed(() => channels.value.length > 1);
 // below it.
 const route = useRoute();
 const offer = useRestoreOffer();
-const fillsPage = computed(() =>
-  offer.isOpen.value &&
-  channelId.value === null &&
-  (route.meta.navMode ?? 'dashboard') === 'dashboard');
+const lacksChannel = computed(() =>
+  channelId.value === null && (route.meta.navMode ?? 'dashboard') === 'dashboard');
+const fillsPage = computed(() => lacksChannel.value && offer.isOpen.value);
 
 // The theme wears the chat color of the channel being managed; the approved pink stands in without one.
 watchEffect(() => applyAccent(current.value?.chatColor ?? defaultAccent));
@@ -123,6 +123,7 @@ useReadableRedirect();
           />
           <DeletedChannelOffer v-else-if="fillsPage" :offer="offer" />
           <ChannelNoAccess v-else-if="denied && channelName" :name="channelName" />
+          <NoChannel v-else-if="lacksChannel && offer.isNothingLeft.value" />
           <!-- Keyed by channel: a page starts fresh on a channel change, so nothing typed for one channel is saved to the next. -->
           <RouterView v-else :key="channelId ?? ''" />
         </main>

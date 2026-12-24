@@ -79,12 +79,14 @@ vi.mock('../useReadableRedirect', () => ({ useReadableRedirect: () => undefined 
 vi.mock('@/composables/useInviteOutcome', () => ({ useInviteOutcome: () => undefined }));
 
 const offerOpen = ref(false);
+const nothingToRestore = ref(false);
 
 vi.mock('@/composables/useRestoreOffer', () => ({
   useRestoreOffer: () => ({
     rows: ref([]),
     isFailed: ref(false),
     isOpen: offerOpen,
+    isNothingLeft: nothingToRestore,
     isBusy: ref(false),
     error: ref(undefined),
     retry: () => undefined,
@@ -139,6 +141,7 @@ afterEach(() => {
   current.value = null;
   channelSource.channelId = ref(null);
   offerOpen.value = false;
+  nothingToRestore.value = false;
   document.documentElement.removeAttribute('style');
 });
 
@@ -284,6 +287,27 @@ describe('the offer to bring a deleted channel back', () => {
     const wrapper = mountLayout(1100);
 
     expect(wrapper.find('[data-slot="deleted-channel-offer"]').exists()).toBe(false);
+    expect(frames(wrapper)).toContain('view');
+  });
+});
+
+describe('a person with no channel and none to bring back', () => {
+  it('reads that the time to bring a deleted channel back is over, not an empty page', () => {
+    nothingToRestore.value = true;
+    const wrapper = mountLayout(1100);
+    const state = wrapper.get('[data-slot="no-channel"]');
+
+    expect(state.text()).toContain('the time to bring it back is over');
+    expect(state.get('a').attributes('href')).toBe('/me');
+    expect(frames(wrapper)).not.toContain('view');
+  });
+
+  it('keeps the page of a moderated channel', () => {
+    nothingToRestore.value = true;
+    channelSource.channelId = ref('channel-a');
+    const wrapper = mountLayout(1100);
+
+    expect(wrapper.find('[data-slot="no-channel"]').exists()).toBe(false);
     expect(frames(wrapper)).toContain('view');
   });
 });

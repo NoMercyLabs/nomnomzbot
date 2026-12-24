@@ -10,6 +10,7 @@
 // -----------------------------------------------------------------------------
 
 import {
+  queryOptions,
   useMutation,
   useQuery,
   useQueryClient,
@@ -26,6 +27,7 @@ import { myChannelsQuery, type ChannelSummary } from './channels';
 import { channelQuery, failed, refusal } from './channelQuery';
 import { client } from './client';
 import { botStatusKey } from './home';
+import { ensureQuery } from './queryClient';
 import type { components } from './schema';
 
 // The channel the dashboard is open on, as the bot knows it: whether the bot is in it, and what leaving it costs.
@@ -59,15 +61,23 @@ async function readDeletedChannels(): Promise<ChannelSummary[]> {
   return (data?.data ?? []) as unknown as ChannelSummary[];
 }
 
+const deletedChannelsQuery = queryOptions({
+  queryKey: deletedChannelsKey(),
+  queryFn: readDeletedChannels,
+});
+
 // The channels the caller deleted that are still inside the restore window, with the deadline of each.
 export function useDeletedChannels(
   enabled: MaybeRefOrGetter<boolean> = true,
 ): UseQueryReturnType<ChannelSummary[], Error> {
-  return useQuery({
-    queryKey: deletedChannelsKey(),
-    queryFn: readDeletedChannels,
-    enabled,
-  });
+  return useQuery({ ...deletedChannelsQuery, enabled });
+}
+
+// Whether the caller can still bring a channel back, read outside a component (the router waits for it).
+export async function hasDeletedChannel(): Promise<boolean> {
+  const rows = await ensureQuery(deletedChannelsQuery);
+
+  return rows.length > 0;
 }
 
 async function readChannel(channelId: string): Promise<ManagedChannel> {

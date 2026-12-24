@@ -19,11 +19,17 @@ import { useRestoreOffer } from '@/composables/useRestoreOffer';
 import { i18n } from '@/i18n';
 
 import DeletedChannelOffer from '../DeletedChannelOffer.vue';
+import DeletedChannelRows from '../DeletedChannelRows.vue';
 
 type Answer = {
   data?: unknown;
   error?: unknown;
   response: { status: number; ok: boolean };
+};
+type Refusal = {
+  status: number;
+  code?: string;
+  message?: string;
 };
 type Row = {
   id: string;
@@ -39,12 +45,13 @@ const mine = {
 const bot = {
   rows: [] as Row[],
   listFails: false,
-  refuses: false,
+  refusal: null as Refusal | null,
   restored: [] as string[],
 };
 const lists = {
   channels: ref<{ kind: string }[]>([]),
   isLoaded: ref(true),
+  isAboveAPage: false,
 };
 
 vi.mock('@/api/client', () => ({
@@ -58,8 +65,8 @@ vi.mock('@/api/client', () => ({
       _path: string,
       options: { params: { path: { channelId: string } } },
     ): Promise<Answer> => {
-      if (bot.refuses)
-        return { error: {}, response: { status: 403, ok: false } };
+      if (bot.refusal)
+        return { error: bot.refusal, response: { status: bot.refusal.status, ok: false } };
 
       const { channelId } = options.params.path;
 
@@ -85,11 +92,14 @@ vi.mock('@/composables/useCurrentChannel', () => ({
 const Frame = defineComponent({
   setup() {
     const offer = useRestoreOffer();
+    const view = lists.isAboveAPage
+      ? DeletedChannelRows
+      : DeletedChannelOffer;
 
     return () =>
       offer.isOpen.value
-        ? h(DeletedChannelOffer, { offer })
-        : h('p', 'the page');
+        ? h(view, { offer })
+        : h('p', { 'data-nothing-left': String(offer.isNothingLeft.value) }, 'the page');
   },
 });
 
@@ -105,10 +115,11 @@ async function open(): Promise<void> {
 beforeEach(() => {
   bot.rows = [mine];
   bot.listFails = false;
-  bot.refuses = false;
+  bot.refusal = null;
   bot.restored = [];
   lists.channels.value = [];
   lists.isLoaded.value = true;
+  lists.isAboveAPage = false;
   accountsToReconnect.value = [];
 });
 
@@ -127,6 +138,16 @@ describe('the restore offer after a sign-in', () => {
     expect(bot.restored).toEqual([]);
   });
 
+  it.each([
+    ['the primary button of its own page', false, 'default'],
+    ['no primary button above a page that has its own', true, 'outline'],
+  ])('is %s', async (_, isAboveAPage, variant) => {
+    lists.isAboveAPage = isAboveAPage;
+    await open();
+
+    expect(frame.get('[data-restore]').attributes('data-variant')).toBe(variant);
+  });
+
   it('brings the channel back, leaves, and keeps the accounts to connect again', async () => {
     await open();
     await frame.get('[data-restore]').trigger('click');
@@ -138,7 +159,7 @@ describe('the restore offer after a sign-in', () => {
   });
 
   it('shows a refused restore as an error and keeps the offer', async () => {
-    bot.refuses = true;
+    bot.refusal = { status: 403 };
     await open();
     await frame.get('[data-restore]').trigger('click');
     await flushPromises();
@@ -148,11 +169,27 @@ describe('the restore offer after a sign-in', () => {
     expect(accountsToReconnect.value).toEqual([]);
   });
 
+  it('says in plain words that the time to restore is over', async () => {
+    bot.refusal = {
+      status: 409,
+      code: 'CHANNEL_RESTORE_WINDOW_EXPIRED',
+      message: 'This channel can no longer be restored.',
+    };
+
+    await open();
+    await frame.get('[data-restore]').trigger('click');
+    await flushPromises();
+
+    expect(frame.get('[role="alert"]').text())
+      .toBe('The time to bring this channel back is over. It is gone for good.');
+  });
+
   it('says the check failed and tries again on request', async () => {
     bot.listFails = true;
     await open();
 
-    expect(frame.get('[role="alert"]').text()).not.toBe('');
+    expect(frame.text()).toContain('could not be loaded');
+    expect(frame.text()).not.toContain('You deleted your channel');
 
     bot.listFails = false;
     await frame.get('[data-retry]').trigger('click');
@@ -170,6 +207,17 @@ describe('the restore offer after a sign-in', () => {
     await open();
 
     expect(frame.text()).toBe('the page');
+  });
+
+  it.each([
+    ['true once the bot says nothing is left to restore', () => { bot.rows = []; }, 'true'],
+    ['false for a person with a channel', () => { lists.channels.value = [{ kind: 'own' }]; }, 'false'],
+    ['false while the lists load', () => { lists.isLoaded.value = false; }, 'false'],
+  ])('answers whether nothing is left: %s', async (_, arrange, expected) => {
+    arrange();
+    await open();
+
+    expect(frame.get('p').attributes('data-nothing-left')).toBe(expected);
   });
 
   it('is there for a person who only moderates other channels', async () => {
