@@ -232,9 +232,6 @@ public sealed class GiveawayFulfillment : IGiveawayFulfillment
         string displayName = user is null ? "winner" : user.DisplayName;
 
         // The prize is what the streamer configured, so it runs as theirs, whoever draws the winner.
-        using IDisposable sanction = _sanctions.Begin(
-            OutboundSanction.ChannelConfiguration($"giveaway:{giveaway.Id}")
-        );
         if (target.Kind is BindingTargetKind.Command or BindingTargetKind.Action)
         {
             await RunDirectTargetAsync(giveaway, winner, target, displayName, ct);
