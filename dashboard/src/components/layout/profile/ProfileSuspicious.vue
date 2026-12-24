@@ -9,25 +9,25 @@
   SPDX-License-Identifier: PolyForm-Noncommercial-1.0.0
 -->
 <script setup lang="ts">
-// Twitch's suspicious-user flag for one person: watch them, hold their messages for review, or clear the flag.
-// Twitch gives no way to read the flag back for one person, so the section shows what Twitch answered after
-// the last change this session and says nothing before that. All three buttons are outline: none is the
-// primary action of the page.
-import { computed, ref } from 'vue';
+// Twitch's suspicious-user flag for one person: the flag they have now, and only the changes that make sense
+// from there. A person without a flag has nothing to clear. The buttons are outline: none is the primary
+// action of the page.
+import { computed } from 'vue';
 import { useI18n } from 'vue-i18n';
-import { toast } from 'vue-sonner';
 
 import { useChannelAccess } from '@/api/access';
 import {
   SUSPICIOUS_STATUSES,
   useSuspiciousChange,
-  type SuspiciousStatus,
+  useSuspiciousFlag,
   type SuspiciousStatusKind,
 } from '@/api/moderation';
 import { Button } from '@/components/ui/button';
+import { Skeleton } from '@/components/ui/skeleton';
 import { useCurrentChannel } from '@/composables/useCurrentChannel';
+import { usePanelState } from '@/composables/usePanelState';
 
-const props = defineProps<{ userId: string; name: string }>();
+const props = defineProps<{ userId: string }>();
 
 const { t } = useI18n();
 const { channelId } = useCurrentChannel();
@@ -35,28 +35,22 @@ const access = useChannelAccess(channelId);
 const change = useSuspiciousChange(channelId);
 
 const canWrite = computed<boolean>(() => access.can('moderation:suspicioususer:write'));
-const answered = ref<SuspiciousStatus | null | undefined>(undefined);
+const flag = useSuspiciousFlag(channelId, () =>
+  canWrite.value
+    ? props.userId
+    : null);
+const state = usePanelState(flag);
 
-const statusText = computed<string | null>(() => {
-  if (answered.value === undefined)
-    return null;
+const statusText = computed<string>(() =>
+  flag.data.value
+    ? t(`profile.suspicious.status.${flag.data.value}`)
+    : t('profile.suspicious.none'));
 
-  return answered.value === null || answered.value.status === 'none'
-    ? t('profile.suspicious.none')
-    : t(`profile.suspicious.status.${answered.value.status}`);
-});
+const choices = computed<SuspiciousStatusKind[]>(() =>
+  SUSPICIOUS_STATUSES.filter((status) => status !== flag.data.value));
 
 function apply(status: SuspiciousStatusKind | null): void {
-  change.mutate(
-    { userId: props.userId, status },
-    {
-      onSuccess: (result: SuspiciousStatus | null) => {
-        answered.value = result;
-        toast.success(t('profile.suspicious.done', { name: props.name }));
-      },
-      onError: () => toast.error(t('profile.suspicious.failed', { name: props.name })),
-    },
-  );
+  change.mutate({ userId: props.userId, status });
 }
 </script>
 
@@ -64,10 +58,17 @@ function apply(status: SuspiciousStatusKind | null): void {
   <section v-if="canWrite" data-profile-suspicious class="grid gap-3">
     <h3 class="text-sm font-semibold">{{ $t("profile.suspicious.title") }}</h3>
     <p class="text-sm text-muted-foreground">{{ $t("profile.suspicious.explain") }}</p>
-    <p v-if="statusText" data-suspicious-status class="text-sm font-medium">{{ statusText }}</p>
-    <div class="flex flex-wrap gap-2">
+    <Skeleton v-if="state === 'loading'" class="h-15 rounded-lg" />
+    <div v-else-if="state === 'error'" role="alert" class="flex items-center gap-3 text-sm">
+      <span class="flex-1 text-destructive">{{ $t("profile.suspicious.error") }}</span>
+      <Button type="button" variant="outline" size="sm" @click="flag.refetch()">
+        {{ $t("common.panel.retry") }}
+      </Button>
+    </div>
+    <p v-else data-suspicious-status class="text-sm font-medium">{{ statusText }}</p>
+    <div v-if="state === 'ready'" class="flex flex-wrap gap-2">
       <Button
-        v-for="status in SUSPICIOUS_STATUSES"
+        v-for="status in choices"
         :key="status"
         type="button"
         variant="outline"
@@ -79,6 +80,7 @@ function apply(status: SuspiciousStatusKind | null): void {
         {{ $t(`profile.suspicious.set.${status}`) }}
       </Button>
       <Button
+        v-if="flag.data.value"
         type="button"
         variant="outline"
         size="sm"

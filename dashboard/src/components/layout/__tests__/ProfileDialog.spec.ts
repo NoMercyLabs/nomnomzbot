@@ -373,6 +373,22 @@ const MODERATOR_KEYS = [
 // The bot-side standing by Twitch id (what GET moderation/users/{userId}/context carries); fresh per test.
 let standings: Record<string, Record<string, unknown> | undefined> = {};
 
+// Twitch's suspicious-user flag by Twitch id, as the server keeps it; a person not listed has none.
+let flags: Record<string, string | undefined> = {};
+let flagReadFails = false;
+
+const flagAnswer = (userId: string) => ({
+  data: {
+    data: {
+      userId,
+      status: flags[userId] ?? 'none',
+      types: [],
+      updatedAt: '2026-10-26T10:00:00Z',
+    },
+  },
+  response: { ok: true },
+});
+
 // The server notes every standing change on the person, as a system note.
 function noteStanding(userId: string, text: string): void {
   notes[userId] = [
@@ -576,6 +592,12 @@ vi.mock('@/api/client', () => ({
         return { data: { data: onTheWire(context) }, response: { ok: true } };
       }
 
+      if (path.endsWith('/moderation/suspicious/{userId}')) {
+        return flagReadFails
+          ? { error: { status: 'error' }, response: { ok: false, status: 500 } }
+          : flagAnswer(userIdOf(options));
+      }
+
       if (path.endsWith('/notes')) {
         return {
           data: { data: onTheWire(notes[userIdOf(options)] ?? []) },
@@ -598,17 +620,9 @@ vi.mock('@/api/client', () => ({
       if (path.endsWith('/moderation/suspicious')) {
         const change = options?.body as { targetUserId: string; status: string };
 
-        return {
-          data: {
-            data: {
-              userId: change.targetUserId,
-              status: change.status,
-              types: [],
-              updatedAt: '2026-10-26T10:00:00Z',
-            },
-          },
-          response: { ok: true },
-        };
+        flags[change.targetUserId] = change.status;
+
+        return flagAnswer(change.targetUserId);
       }
 
       if (path.endsWith('/vip')) {
@@ -720,17 +734,9 @@ vi.mock('@/api/client', () => ({
       }
 
       if (path.includes('/moderation/suspicious')) {
-        return {
-          data: {
-            data: {
-              userId: userIdOf(options),
-              status: 'none',
-              types: [],
-              updatedAt: '2026-10-26T10:00:00Z',
-            },
-          },
-          response: { ok: true },
-        };
+        flags[userIdOf(options)] = undefined;
+
+        return flagAnswer(userIdOf(options));
       }
 
       if (path.endsWith('/standing')) {
@@ -775,6 +781,8 @@ beforeEach(async () => {
   profiles = freshProfiles();
   notes = freshNotes();
   standings = {};
+  flags = {};
+  flagReadFails = false;
   chatPages = { g1: [[chatLine('c1', 'hello from ada', '2026-10-01T10:00:00Z')]] };
   personVoices = {};
   held = [...MODERATOR_KEYS];
@@ -1316,6 +1324,7 @@ describe('the profile dialog', () => {
       '/auth/me',
       '/history/{userId}',
       '/context',
+      '/moderation/suspicious/{userId}',
       '/chat/users/{userId}/messages',
     ];
     const writes = calls.filter((c) => !reads.some((end) => c.path.endsWith(end)));
@@ -1492,6 +1501,49 @@ describe('the profile dialog', () => {
     expect(button('[data-profile-ban]').disabled).toBe(false);
   });
 
+  // Stoney, 2026-12-24: "moeh does not have a flag, so it should not show a clear button".
+  const flagButtons = (): string[] =>
+    [...document.body.querySelectorAll('[data-profile-suspicious] button')].map(
+      (found) => found.textContent?.trim() ?? '',
+    );
+
+  it('offers no Clear flag for a person without a flag', async () => {
+    await openPage();
+    await openUser('u1');
+    await openTab('Moderation');
+
+    expect(document.body.querySelector('[data-suspicious-status]')?.textContent).toBe('No flag.');
+    expect(flagButtons()).toEqual(['Watch closely', 'Hold messages']);
+  });
+
+  it('shows the flag a person already has, the other flag and Clear flag', async () => {
+    flags.u1 = 'active_monitoring';
+    await openPage();
+    await openUser('u1');
+    await openTab('Moderation');
+
+    expect(document.body.querySelector('[data-suspicious-status]')?.textContent).toBe(
+      'Watched closely by Twitch.',
+    );
+
+    expect(flagButtons()).toEqual(['Hold messages', 'Clear flag']);
+  });
+
+  it('offers only a retry while the flag cannot be read', async () => {
+    flagReadFails = true;
+    await openPage();
+    await openUser('u1');
+    await openTab('Moderation');
+
+    expect(flagButtons()).toEqual(['Try again']);
+
+    flagReadFails = false;
+    document.body.querySelector<HTMLElement>('[data-profile-suspicious] button')!.click();
+    await settle();
+
+    expect(flagButtons()).toEqual(['Watch closely', 'Hold messages']);
+  });
+
   it('holds a chatter\'s messages through Twitch and shows the flag Twitch answered with', async () => {
     await openPage();
     await openUser('u1');
@@ -1509,7 +1561,8 @@ describe('the profile dialog', () => {
     );
   });
 
-  it('clears the flag by Twitch id and says Twitch holds none', async () => {
+  it('clears the flag by Twitch id, then says there is none and offers no second clear', async () => {
+    flags.u1 = 'restricted';
     await openPage();
     await openUser('u1');
     await openTab('Moderation');
@@ -1517,15 +1570,11 @@ describe('the profile dialog', () => {
     button('[data-suspicious-clear]').click();
     await settle();
 
-    expect(
-      calls
-        .filter((c) => c.path.endsWith('/moderation/suspicious/{userId}'))
-        .map((c) => userIdOf({ params: c.params })),
-    ).toEqual(['u1']);
+    // The server got the clear for this Twitch id.
+    expect(flags).toEqual({ u1: undefined });
 
-    expect(document.body.querySelector('[data-suspicious-status]')?.textContent).toContain(
-      'holds no flag',
-    );
+    expect(document.body.querySelector('[data-suspicious-status]')?.textContent).toBe('No flag.');
+    expect(flagButtons()).toEqual(['Watch closely', 'Hold messages']);
   });
 
   it('hides the suspicious flag from a caller without the right to write it', async () => {

@@ -1145,6 +1145,26 @@ public class ModerationController : BaseController
         return Ok(new StatusResponseDto<SuspiciousStatusDto> { Data = result.Value });
     }
 
+    /// <summary>The suspicious-user flag Twitch last reported for a chatter; <c>none</c> when there is none.</summary>
+    [RequireAction("moderation:suspicioususer:write")]
+    [HttpGet("suspicious/{userId}")]
+    [ProducesResponseType<StatusResponseDto<SuspiciousFlagDto>>(StatusCodes.Status200OK)]
+    public async Task<IActionResult> GetSuspiciousFlag(
+        string channelId,
+        string userId,
+        CancellationToken ct
+    )
+    {
+        Result<SuspiciousFlagDto> result = await _moderationService.GetSuspiciousFlagAsync(
+            channelId,
+            userId,
+            ct
+        );
+        if (result.IsFailure)
+            return ResultResponse(result);
+        return Ok(new StatusResponseDto<SuspiciousFlagDto> { Data = result.Value });
+    }
+
     /// <summary>Clear a chatter's suspicious-user flag via the Twitch moderation API.</summary>
     [RequireAction("moderation:suspicioususer:write")]
     [NotDestructive("Clears a per-user suspicious flag; no rows are deleted.")]

@@ -68,7 +68,8 @@ public sealed class ModerationStandingTests
             TimeProvider.System,
             NullLogger<ModerationService>.Instance,
             Substitute.For<IEventBus>(),
-            Substitute.For<IChannelPlatformModerator>()
+            Substitute.For<IChannelPlatformModerator>(),
+            Substitute.For<ILowTrustStatusService>()
         );
         return (service, db, registry, twitch);
     }

@@ -24,6 +24,7 @@ import { gamesKey } from '@/api/games';
 import { botStatusKey, connectionsKey, reviewQueueKey } from '@/api/home';
 import { integrationsKey, spotifyCredentialsKey } from '@/api/integrations';
 import { timersKey } from '@/api/liveOps';
+import { suspiciousFlagKey } from '@/api/moderation';
 import { musicConfigKey, musicQueueKey } from '@/api/music';
 import { networkBlockOptInKey } from '@/api/networkBlockOptIn';
 import { communityListsKey, viewerProfilesKey } from '@/api/people';
@@ -96,7 +97,7 @@ export const configDomainKeys: Record<string, readonly QueryKeyBuilder[]> = {
   webhooks: [connectionsKey, integrationsKey, outboundWebhooksKey, inboundWebhooksKey],
   integrations: [connectionsKey, integrationsKey, spotifyCredentialsKey],
   'moderation-history': [reviewQueueKey, communityListsKey],
-  'suspicious-users': [reviewQueueKey, communityListsKey],
+  'suspicious-users': [reviewQueueKey, communityListsKey, suspiciousFlagKey],
   'unban-requests': [reviewQueueKey, communityListsKey],
   'viewer-reports': [reviewQueueKey, communityListsKey],
   'raid-assessments': [reviewQueueKey, communityListsKey],

@@ -11,7 +11,6 @@
 
 import {
   useInfiniteQuery,
-  useMutation,
   useQuery,
   useQueryClient,
   type InfiniteData,
@@ -218,14 +217,68 @@ export function useSetStanding(
 // Twitch's own suspicious-user flag, not the bot standing above: watch a chatter, hold their messages, or clear it.
 export const SUSPICIOUS_STATUSES = ['active_monitoring', 'restricted'] as const satisfies string[];
 export type SuspiciousStatusKind = (typeof SUSPICIOUS_STATUSES)[number];
-export type SuspiciousStatus = components['schemas']['SuspiciousStatus'];
+
+export const suspiciousFlagKey = (channelId: string | null, userId?: string | null): KeyParts =>
+  userId === undefined
+    ? ['channels', channelId, 'suspicious-flag']
+    : ['channels', channelId, 'suspicious-flag', userId];
+
+// The flag the server names, or null for a person without one.
+const flagOf = (status: string | undefined): SuspiciousStatusKind | null =>
+  SUSPICIOUS_STATUSES.find((kind) => kind === status) ?? null;
+
+// The id is the Twitch user id; null (a caller without the right) reads nothing.
+export function useSuspiciousFlag(
+  channelId: MaybeRefOrGetter<string | null>,
+  userId: MaybeRefOrGetter<string | null>,
+): UseQueryReturnType<SuspiciousStatusKind | null, Error> {
+  return useQuery({
+    queryKey: computed(() => suspiciousFlagKey(toValue(channelId), toValue(userId))),
+    queryFn: async (): Promise<SuspiciousStatusKind | null> => {
+      const { data, error, response } = await client.GET(
+        '/api/v{version}/channels/{channelId}/moderation/suspicious/{userId}',
+        {
+          params: {
+            path: {
+              version,
+              channelId: toValue(channelId) as string,
+              userId: toValue(userId) as string,
+            },
+          },
+        },
+      );
+
+      if (error !== undefined)
+        throw failed('suspicious status', response.status, error);
+
+      return flagOf(data?.data?.status);
+    },
+    enabled: computed(() => toValue(channelId) !== null && toValue(userId) !== null),
+  });
+}
 
 // A status sets the flag; null clears it. Twitch answers with the flag it now holds.
 export type SuspiciousChange = { userId: string; status: SuspiciousStatusKind | null };
 
-export function useSuspiciousChange(channelId: MaybeRefOrGetter<string | null>) {
-  return useMutation({
-    mutationFn: async ({ userId, status }: SuspiciousChange): Promise<SuspiciousStatus | null> => {
+export function useSuspiciousChange(
+  channelId: MaybeRefOrGetter<string | null>,
+): UseMutationReturnType<SuspiciousStatusKind | null, Error, SuspiciousChange, number> {
+  return useOptimisticSave<SuspiciousStatusKind | null, SuspiciousChange>({
+    describe: ({ userId, status }) => ({
+      key: status === null
+        ? 'clearSuspiciousFlag'
+        : 'setSuspiciousFlag',
+      params: { userId },
+    }),
+    queryKey: ({ userId }: SuspiciousChange) => suspiciousFlagKey(toValue(channelId), userId),
+    apply: (
+      _current: SuspiciousStatusKind | null | undefined,
+      { status }: SuspiciousChange,
+    ) => status,
+    mutationFn: async ({
+      userId,
+      status,
+    }: SuspiciousChange): Promise<SuspiciousStatusKind | null> => {
       const path = { version, channelId: toValue(channelId) as string };
       const { data, error, response } = status === null
         ? await client.DELETE('/api/v{version}/channels/{channelId}/moderation/suspicious/{userId}', {
@@ -239,7 +292,7 @@ export function useSuspiciousChange(channelId: MaybeRefOrGetter<string | null>) 
       if (error !== undefined)
         throw failed('suspicious status', response.status, error);
 
-      return data?.data ?? null;
+      return flagOf(data?.data?.status);
     },
   });
 }

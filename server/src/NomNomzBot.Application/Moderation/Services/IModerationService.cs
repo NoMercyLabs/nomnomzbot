@@ -205,6 +205,13 @@ public interface IModerationService
         CancellationToken cancellationToken = default
     );
 
+    /// <summary>The suspicious-user flag Twitch last reported for a chatter in this channel; <c>none</c> when there is none.</summary>
+    Task<Result<SuspiciousFlagDto>> GetSuspiciousFlagAsync(
+        string broadcasterId,
+        string targetUserId,
+        CancellationToken cancellationToken = default
+    );
+
     /// <summary>Clear a chatter's suspicious-user flag on Twitch as the operator, returning the resulting status.</summary>
     Task<Result<SuspiciousStatusDto>> ClearSuspiciousStatusAsync(
         string broadcasterId,

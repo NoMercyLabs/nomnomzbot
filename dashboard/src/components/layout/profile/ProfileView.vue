@@ -382,7 +382,7 @@ async function banNow(): Promise<void> {
               <h3 class="text-sm font-semibold">{{ $t("profile.moderation.counts") }}</h3>
               <KeyValueList :items="actions" />
             </section>
-            <ProfileSuspicious v-if="!isOwner" :user-id="userId" :name="title" />
+            <ProfileSuspicious v-if="!isOwner" :user-id="userId" />
             <section data-profile-bans class="grid gap-3">
               <h3 class="text-sm font-semibold">{{ $t("profile.moderation.title") }}</h3>
               <p v-if="person.banHistory.length === 0" class="text-sm text-muted-foreground">

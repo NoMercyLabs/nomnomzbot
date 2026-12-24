@@ -262,6 +262,9 @@ public sealed record SetSuspiciousStatusRequest
     public required string Status { get; init; }
 }
 
+/// <summary>The suspicious-user flag a chatter has now: <c>none</c>, <c>active_monitoring</c> or <c>restricted</c>.</summary>
+public sealed record SuspiciousFlagDto(string UserId, string Status);
+
 /// <summary>A chatter's suspicious-user status after an add/clear, read back from Twitch — the resulting status and any monitoring types.</summary>
 public sealed record SuspiciousStatusDto(
     string UserId,

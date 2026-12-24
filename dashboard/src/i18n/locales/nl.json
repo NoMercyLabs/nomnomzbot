@@ -847,8 +847,9 @@
     },
     "suspicious": {
       "title": "Twitch-vlag voor verdachte gebruikers",
-      "explain": "Twitch kan een chatter extra in de gaten houden of hun berichten vasthouden tot een moderator ze bekijkt. Twitch zegt niet welke vlag iemand nu heeft, dus dit toont alleen wat Twitch antwoordde na je laatste wijziging.",
-      "none": "Twitch heeft geen vlag op deze persoon.",
+      "explain": "Twitch kan een chatter extra in de gaten houden of hun berichten vasthouden tot een moderator ze bekijkt.",
+      "none": "Geen vlag.",
+      "error": "De vlag kon niet laden.",
       "status": {
         "active_monitoring": "Twitch let extra op deze persoon.",
         "restricted": "Hun berichten worden vastgehouden voor controle."
@@ -857,9 +858,7 @@
         "active_monitoring": "Extra opletten",
         "restricted": "Berichten vasthouden"
       },
-      "clear": "Vlag wissen",
-      "done": "Twitch heeft de vlag van {name} aangepast.",
-      "failed": "Twitch heeft de vlag van {name} niet aangepast."
+      "clear": "Vlag wissen"
     },
     "moderator": {
       "make": "Moderator maken",
@@ -1304,6 +1303,8 @@
         "drawGiveaway": "Winnaars van weggeefactie {id} trekken",
         "redrawWinner": "Een nieuwe winnaar trekken ter vervanging van {id}",
         "setStanding": "Status van gebruiker {userId} instellen",
+        "setSuspiciousFlag": "Twitch-vlag van gebruiker {userId} instellen",
+        "clearSuspiciousFlag": "Twitch-vlag van gebruiker {userId} wissen",
         "skipSong": "Huidig nummer overslaan",
         "resumeSong": "Huidig nummer hervatten",
         "pauseSong": "Huidig nummer pauzeren",

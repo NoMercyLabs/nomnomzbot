@@ -48,6 +48,9 @@ public class ModerationService : IModerationService
     // Every non-Twitch channel (YouTube, Kick) moderates through its own platform; Twitch stays on Helix below.
     private readonly IChannelPlatformModerator _platformModerator;
 
+    // Twitch has no read for one person's suspicious-user flag, so the bot keeps what Twitch last said.
+    private readonly ILowTrustStatusService _suspiciousFlags;
+
     public ModerationService(
         IApplicationDbContext db,
         ITwitchModerationApi moderation,
@@ -56,7 +59,8 @@ public class ModerationService : IModerationService
         TimeProvider clock,
         ILogger<ModerationService> logger,
         IEventBus eventBus,
-        IChannelPlatformModerator platformModerator
+        IChannelPlatformModerator platformModerator,
+        ILowTrustStatusService suspiciousFlags
     )
     {
         _db = db;
@@ -67,6 +71,7 @@ public class ModerationService : IModerationService
         _logger = logger;
         _eventBus = eventBus;
         _platformModerator = platformModerator;
+        _suspiciousFlags = suspiciousFlags;
     }
 
     public async Task<Result<ModerationActionResult>> TimeoutAsync(
@@ -1574,7 +1579,7 @@ public class ModerationService : IModerationService
         if (applied.IsFailure)
             return Result.Failure<SuspiciousStatusDto>(applied.ErrorMessage!, applied.ErrorCode!);
 
-        return Result.Success(ToDto(applied.Value));
+        return Result.Success(await KeepFlagAsync(tenantId, applied.Value, cancellationToken));
     }
 
     public async Task<Result<SuspiciousStatusDto>> ClearSuspiciousStatusAsync(
@@ -1606,16 +1611,39 @@ public class ModerationService : IModerationService
         if (cleared.IsFailure)
             return Result.Failure<SuspiciousStatusDto>(cleared.ErrorMessage!, cleared.ErrorCode!);
 
-        return Result.Success(ToDto(cleared.Value));
+        return Result.Success(await KeepFlagAsync(tenantId, cleared.Value, cancellationToken));
     }
 
-    private static SuspiciousStatusDto ToDto(TwitchSuspiciousUserStatus status) =>
-        new(
-            status.UserId,
-            status.Status.ToLowerInvariant(),
-            status.Types,
-            status.UpdatedAt.UtcDateTime
+    public async Task<Result<SuspiciousFlagDto>> GetSuspiciousFlagAsync(
+        string broadcasterId,
+        string targetUserId,
+        CancellationToken cancellationToken = default
+    )
+    {
+        if (!Guid.TryParse(broadcasterId, out Guid tenantId))
+            return Errors.ChannelNotFound<SuspiciousFlagDto>(broadcasterId);
+
+        string status = await _suspiciousFlags.GetAsync(tenantId, targetUserId, cancellationToken);
+        return Result.Success(new SuspiciousFlagDto(targetUserId, status));
+    }
+
+    /// <summary>Stores the flag Twitch answered with, so the next read shows it without waiting for Twitch's event.</summary>
+    private async Task<SuspiciousStatusDto> KeepFlagAsync(
+        Guid tenantId,
+        TwitchSuspiciousUserStatus answer,
+        CancellationToken cancellationToken
+    )
+    {
+        string status = LowTrustStatuses.Normalize(answer.Status);
+        await _suspiciousFlags.ApplyAsync(
+            tenantId,
+            answer.UserId,
+            status,
+            banEvasionEvaluation: null,
+            cancellationToken
         );
+        return new(answer.UserId, status, answer.Types, answer.UpdatedAt.UtcDateTime);
+    }
 
     public async Task<Result<UserModerationContextDto>> GetUserContextAsync(
         string broadcasterId,

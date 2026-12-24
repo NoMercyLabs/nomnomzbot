@@ -438,3 +438,4 @@ i want to be able to navigate to any channel and the ui reacting to my role and 
 2026-12-24 | when on the free tier the bot is mandatory unless we use their own account if they don't opt in for the bot. this needs to be super clear when they pick no | WP-DOC-181: "no" means replies come from the streamer's own account
 2026-12-24 | there is an empty person in here, i have also seen it on twitch's official chat, i don't know what this is | name list in the chat box; our own "chat was cleared" notice has no name; WP-DOC-182
 2026-12-24 | i enabled customization and enabled read out loud but its not changed | built-in !stats; only !quote used the read-aloud setting, and Customize does not say that the default is a random pick; WP-DOC-182 and WP-DOC-183
+2026-12-24 | moeh does not have a flag, so it should not show a clear button | MoehDev's profile, Moderation tab; the profile now reads the flag the bot stores from Twitch

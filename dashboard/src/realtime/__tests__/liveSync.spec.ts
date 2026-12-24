@@ -25,6 +25,7 @@ import { giveawaysKey } from '@/api/giveaways';
 import { gamesKey } from '@/api/games';
 import { quotesKey } from '@/api/quotes';
 import { pollHistoryKey, pollsKey, predictionsKey, timersKey } from '@/api/liveOps';
+import { suspiciousFlagKey } from '@/api/moderation';
 import {
   musicConfigKey,
   musicHistoryKey,
@@ -50,6 +51,9 @@ type Keys = (channelId: string | null) => unknown[];
 
 // The same key api/eventResponses.ts builds; that module is not imported so this spec stands alone.
 const eventResponsesKey: Keys = (channelId) => ['channels', channelId, 'event-responses'];
+
+// The flag of one person: the event names no person, so it must reach the profile that is open.
+const personFlagKey: Keys = (channelId) => suspiciousFlagKey(channelId, 'u1');
 
 async function started(): Promise<[QueryClient, FakeHubConnection]> {
   const hub = await import('../dashboardHub');
@@ -110,6 +114,7 @@ const everyKey: Keys[] = [
   eventJournalKey,
   quotesKey,
   gamesKey,
+  personFlagKey,
 ];
 
 // Each hub event with the keys it must mark stale for the joined channel.
@@ -472,7 +477,7 @@ const domainKeys: [string, Keys[]][] = [
   ['features', [botStatusKey]],
   ['webhooks', [connectionsKey]],
   ['moderation-history', [reviewQueueKey, communityListsKey]],
-  ['suspicious-users', [reviewQueueKey, communityListsKey]],
+  ['suspicious-users', [reviewQueueKey, communityListsKey, personFlagKey]],
   ['unban-requests', [reviewQueueKey, communityListsKey]],
   ['viewer-reports', [reviewQueueKey, communityListsKey]],
   ['raid-assessments', [reviewQueueKey, communityListsKey]],

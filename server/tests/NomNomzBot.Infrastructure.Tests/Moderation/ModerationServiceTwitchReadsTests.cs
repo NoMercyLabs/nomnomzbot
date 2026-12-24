@@ -67,9 +67,13 @@ public sealed class ModerationServiceTwitchReadsTests
             TimeProvider.System,
             NullLogger<ModerationService>.Instance,
             Substitute.For<IEventBus>(),
-            Substitute.For<IChannelPlatformModerator>()
+            Substitute.For<IChannelPlatformModerator>(),
+            Flags(db)
         );
     }
+
+    private static LowTrustStatusService Flags(ModerationServiceTestDbContext db) =>
+        new(db, Substitute.For<IEventBus>(), TimeProvider.System);
 
     private static TwitchBannedUser Banned(
         string id,
@@ -743,7 +747,8 @@ public sealed class ModerationServiceTwitchReadsTests
                 TimeProvider.System,
                 NullLogger<ModerationService>.Instance,
                 Substitute.For<IEventBus>(),
-                Substitute.For<IChannelPlatformModerator>()
+                Substitute.For<IChannelPlatformModerator>(),
+                Flags(db)
             ),
             db
         );
@@ -946,6 +951,74 @@ public sealed class ModerationServiceTwitchReadsTests
             );
     }
 
+    /// <summary>
+    /// The profile reads the flag right after a change, so our own change must be stored at once. "NO_TREATMENT"
+    /// is Twitch's word for no flag: it must read as none, or the profile offers to clear a flag that is not there.
+    /// </summary>
+    [Fact]
+    public async Task The_flag_read_back_follows_every_change_and_is_none_for_a_person_without_one()
+    {
+        TwitchSuspiciousUserStatus Answer(string status) =>
+            new(
+                "5005",
+                BroadcasterTwitchId,
+                BroadcasterTwitchId,
+                new(2026, 7, 1, 0, 0, 0, TimeSpan.Zero),
+                status,
+                []
+            );
+
+        ITwitchModerationApi moderation = Substitute.For<ITwitchModerationApi>();
+        moderation
+            .AddSuspiciousStatusAsOperatorAsync(
+                Operator,
+                BroadcasterTwitchId,
+                "5005",
+                "ACTIVE_MONITORING",
+                Arg.Any<CancellationToken>()
+            )
+            .Returns(Result.Success(Answer("ACTIVE_MONITORING")));
+        moderation
+            .RemoveSuspiciousStatusAsOperatorAsync(
+                Operator,
+                BroadcasterTwitchId,
+                "5005",
+                Arg.Any<CancellationToken>()
+            )
+            .Returns(Result.Success(Answer("NO_TREATMENT")));
+        ModerationService service = NewService(moderation);
+
+        async Task<string> FlagAsync(string userId)
+        {
+            Result<SuspiciousFlagDto> flag = await service.GetSuspiciousFlagAsync(
+                BroadcasterId,
+                userId
+            );
+            flag.IsSuccess.Should().BeTrue();
+            flag.Value.UserId.Should().Be(userId);
+            return flag.Value.Status;
+        }
+
+        (await FlagAsync("5005")).Should().Be("none");
+
+        await service.SetSuspiciousStatusAsync(
+            BroadcasterId,
+            Operator,
+            "5005",
+            "active_monitoring"
+        );
+        (await FlagAsync("5005")).Should().Be("active_monitoring");
+        (await FlagAsync("6006")).Should().Be("none");
+
+        Result<SuspiciousStatusDto> cleared = await service.ClearSuspiciousStatusAsync(
+            BroadcasterId,
+            Operator,
+            "5005"
+        );
+        cleared.Value.Status.Should().Be("none");
+        (await FlagAsync("5005")).Should().Be("none");
+    }
+
     // ─── Per-user context ─────────────────────────────────────────────────────
 
     [Fact]
@@ -991,7 +1064,8 @@ public sealed class ModerationServiceTwitchReadsTests
             TimeProvider.System,
             NullLogger<ModerationService>.Instance,
             Substitute.For<IEventBus>(),
-            Substitute.For<IChannelPlatformModerator>()
+            Substitute.For<IChannelPlatformModerator>(),
+            Flags(db)
         );
 
         Result<UserModerationContextDto> result = await service.GetUserContextAsync(
