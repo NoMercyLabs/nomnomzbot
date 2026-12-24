@@ -74,7 +74,27 @@ public class AutomationPairingController(
     /// <summary>The dashboard page where a device code is approved, in the bot's own theme and login.</summary>
     private const string ApiDevicesPage = "/app/settings/api-devices";
 
-    /// <summary>Device-initiated pairing, step 2b: the approval page's form POSTs here.</summary>
+    /// <summary>
+    /// Device-initiated pairing, step 2a: what the waiting device calls itself, the scopes it asks for and
+    /// when its code runs out. Reading approves nothing and leaves the code as it is.
+    /// </summary>
+    [HttpPost("pair/device/pending")]
+    [RequireAction("automation:tokens:write")]
+    [ProducesResponseType<StatusResponseDto<PendingDeviceDto>>(StatusCodes.Status200OK)]
+    public async Task<IActionResult> GetPendingDevice(
+        [FromBody] PendingDeviceRequest request,
+        CancellationToken ct
+    )
+    {
+        if (!TryGetCaller(out Guid caller))
+            return UnauthenticatedResponse();
+        return ResultResponse(await pairing.GetPendingDeviceAsync(caller, request.UserCode, ct));
+    }
+
+    /// <summary>
+    /// Device-initiated pairing, step 2b: approve the waiting device. Refused with a conflict when the
+    /// scopes the person saw are not the ones the device asks for.
+    /// </summary>
     [HttpPost("pair/device/approve")]
     [RequireAction("automation:tokens:write")]
     [ProducesResponseType<StatusResponseDto<object>>(StatusCodes.Status200OK)]
@@ -91,6 +111,7 @@ public class AutomationPairingController(
             broadcasterId,
             caller,
             request.UserCode,
+            request.ShownScopes,
             ct
         );
         return ResultResponse(result);

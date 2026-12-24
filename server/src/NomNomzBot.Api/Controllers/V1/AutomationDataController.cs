@@ -56,7 +56,6 @@ public class AutomationDataController(
         string clientKey = HttpContext.Connection.RemoteIpAddress?.ToString() ?? "unknown";
         Result<PairingRedemptionDto> result = await pairing.RedeemCodeAsync(
             request.Code,
-            request.Device,
             clientKey,
             Request.ResolvePublicOrigin(configuration),
             ct

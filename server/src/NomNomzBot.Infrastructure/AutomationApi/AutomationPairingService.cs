@@ -23,11 +23,12 @@ namespace NomNomzBot.Infrastructure.AutomationApi;
 /// <summary>
 /// Device pairing (stream-deck.md §3/D2/D6). Codes are 8 chars from an unambiguous alphabet, live in
 /// the cache under <c>pair:{code}</c> for 5 minutes, and are consumed BEFORE the token mints so a
-/// replay can never yield a second credential. The minted credential is a plain automation token
-/// named after the device — it appears in the normal token list and revoke = unpair (D3). Redeems are
-/// brute-force-guarded per caller AND globally; a denied or failed attempt mints nothing. The default
-/// scope grant is <c>invoke</c>+<c>events</c>+<c>read</c> — <c>chat</c> only when the OPERATOR asked
-/// for it at mint time; the device never chooses its own scopes.
+/// replay can never yield a second credential. The minted credential is a plain automation token — it
+/// appears in the normal token list and revoke = unpair (D3). Redeems are brute-force-guarded per caller
+/// AND globally; a denied or failed attempt mints nothing. The default scope grant is
+/// <c>invoke</c>+<c>events</c>+<c>read</c>. Who chooses the scopes differs per flow: the operator picks
+/// them for a code minted in the dashboard, while a device that starts pairing itself asks for its own,
+/// which the operator sees before approving.
 /// </summary>
 public class AutomationPairingService : IAutomationPairingService
 {
@@ -93,6 +94,7 @@ public class AutomationPairingService : IAutomationPairingService
         string BackendUrl,
         DeviceInfo Device,
         IReadOnlyList<string> Scopes,
+        DateTime ExpiresAt,
         Guid? BroadcasterId,
         Guid? ActorUserId
     );
@@ -135,7 +137,6 @@ public class AutomationPairingService : IAutomationPairingService
 
     public async Task<Result<PairingRedemptionDto>> RedeemCodeAsync(
         string code,
-        DeviceInfo device,
         string clientKey,
         string backendUrl,
         CancellationToken ct = default
@@ -165,12 +166,7 @@ public class AutomationPairingService : IAutomationPairingService
                 true => globalLease.RetryAfter,
                 false => clientLease.RetryAfter,
             };
-            int retryAfterSeconds = Math.Max(1, (int)Math.Ceiling(retryAfter.TotalSeconds));
-            return Result.Failure<PairingRedemptionDto>(
-                $"Too many pairing attempts — retry in {retryAfterSeconds}s.",
-                "RATE_LIMITED",
-                retryAfterSeconds.ToString()
-            );
+            return TooManyAttempts(retryAfter).ToTyped<PairingRedemptionDto>();
         }
 
         string normalized = code.Trim().ToUpperInvariant();
@@ -179,10 +175,7 @@ public class AutomationPairingService : IAutomationPairingService
             ct
         );
         if (envelope is null)
-            return Result.Failure<PairingRedemptionDto>(
-                "Invalid or expired pairing code.",
-                "UNAUTHENTICATED"
-            );
+            return InvalidCode().ToTyped<PairingRedemptionDto>();
 
         // Consume BEFORE minting: a raced second redeem must fail, never receive a second secret.
         await _cache.RemoveAsync($"pair:{normalized}", ct);
@@ -190,7 +183,7 @@ public class AutomationPairingService : IAutomationPairingService
         Result<IssuedAutomationTokenDto> issued = await MintDeviceTokenAsync(
             envelope.BroadcasterId,
             envelope.ActorUserId,
-            device,
+            envelope.DeviceLabel,
             envelope.Scopes,
             normalized[^4..],
             ct
@@ -230,6 +223,7 @@ public class AutomationPairingService : IAutomationPairingService
             .Replace('+', '-')
             .Replace('/', '_');
         string userCode = MintCode();
+        DateTime expiresAt = _clock.GetUtcNow().UtcDateTime.Add(DeviceCodeTtl);
 
         DevicePairingEnvelope envelope = new(
             deviceCode,
@@ -237,13 +231,13 @@ public class AutomationPairingService : IAutomationPairingService
             backendUrl,
             device,
             [.. resolvedScopes.Distinct()],
+            expiresAt,
             BroadcasterId: null,
             ActorUserId: null
         );
         await _cache.SetAsync($"devpair:{deviceCode}", envelope, DeviceCodeTtl, ct);
         await _cache.SetAsync($"devpair:code:{userCode}", deviceCode, DeviceCodeTtl, ct);
 
-        DateTime expiresAt = _clock.GetUtcNow().UtcDateTime.Add(DeviceCodeTtl);
         return Result.Success(
             new DeviceInitDto(
                 deviceCode,
@@ -255,54 +249,113 @@ public class AutomationPairingService : IAutomationPairingService
         );
     }
 
-    public async Task<Result> ApproveDeviceAsync(
-        Guid broadcasterId,
+    public async Task<Result<PendingDeviceDto>> GetPendingDeviceAsync(
         Guid actorUserId,
         string userCode,
         CancellationToken ct = default
     )
     {
-        // Authenticated, but the code is still an 8-char human alphabet another user's device chose —
-        // guard against a logged-in caller guessing at someone else's pending pairing.
-        RateLimitLease lease = await _rateLimiter.AcquireAsync(
+        Result<DevicePairingEnvelope> pending = await FindPendingDeviceAsync(
+            $"automation:approve-look:{actorUserId}",
+            userCode,
+            ct
+        );
+        if (pending.IsFailure)
+            return pending.ToTyped<PendingDeviceDto>();
+
+        DevicePairingEnvelope envelope = pending.Value;
+        return Result.Success(
+            new PendingDeviceDto(
+                envelope.Device.Kind,
+                envelope.Device.Name,
+                envelope.Scopes,
+                envelope.ExpiresAt
+            )
+        );
+    }
+
+    public async Task<Result> ApproveDeviceAsync(
+        Guid broadcasterId,
+        Guid actorUserId,
+        string userCode,
+        IReadOnlyList<string>? shownScopes = null,
+        CancellationToken ct = default
+    )
+    {
+        Result<DevicePairingEnvelope> pending = await FindPendingDeviceAsync(
             $"automation:approve:{actorUserId}",
-            RedeemsPerClientPerMinute,
-            GuardWindow,
+            userCode,
             ct
         );
-        if (!lease.IsAcquired)
-        {
-            int retryAfterSeconds = Math.Max(1, (int)Math.Ceiling(lease.RetryAfter.TotalSeconds));
+        if (pending.IsFailure)
+            return pending;
+
+        DevicePairingEnvelope envelope = pending.Value;
+        if (shownScopes is not null && !envelope.Scopes.ToHashSet().SetEquals(shownScopes))
             return Result.Failure(
-                $"Too many attempts — retry in {retryAfterSeconds}s.",
-                "RATE_LIMITED",
-                retryAfterSeconds.ToString()
+                "This device asks for other actions than the ones you saw. Check the code again.",
+                "PREVIEW_STALE"
             );
-        }
-
-        string normalized = userCode.Trim().ToUpperInvariant();
-        string? deviceCode = await _cache.GetAsync<string>($"devpair:code:{normalized}", ct);
-        if (deviceCode is null)
-            return Result.Failure("Invalid or expired pairing code.", "UNAUTHENTICATED");
-
-        DevicePairingEnvelope? envelope = await _cache.GetAsync<DevicePairingEnvelope>(
-            $"devpair:{deviceCode}",
-            ct
-        );
-        if (envelope is null)
-            return Result.Failure("Invalid or expired pairing code.", "UNAUTHENTICATED");
 
         // Single-use: the userCode index is gone the moment it's approved, so a second approve attempt
         // (or a raced concurrent one) can never rebind an already-approved device to a different caller.
-        await _cache.RemoveAsync($"devpair:code:{normalized}", ct);
+        await _cache.RemoveAsync($"devpair:code:{envelope.UserCode}", ct);
 
         DevicePairingEnvelope approved = envelope with
         {
             BroadcasterId = broadcasterId,
             ActorUserId = actorUserId,
         };
-        await _cache.SetAsync($"devpair:{deviceCode}", approved, DeviceCodeTtl, ct);
+        await _cache.SetAsync($"devpair:{envelope.DeviceCode}", approved, DeviceCodeTtl, ct);
         return Result.Success();
+    }
+
+    /// <summary>
+    /// The unapproved pairing behind a user code. The caller is signed in, but the code is short enough to
+    /// guess at someone else's device, so every lookup first spends an attempt from <paramref name="guardKey"/>.
+    /// </summary>
+    private async Task<Result<DevicePairingEnvelope>> FindPendingDeviceAsync(
+        string guardKey,
+        string userCode,
+        CancellationToken ct
+    )
+    {
+        RateLimitLease lease = await _rateLimiter.AcquireAsync(
+            guardKey,
+            RedeemsPerClientPerMinute,
+            GuardWindow,
+            ct
+        );
+        if (!lease.IsAcquired)
+            return TooManyAttempts(lease.RetryAfter).ToTyped<DevicePairingEnvelope>();
+
+        string normalized = userCode.Trim().ToUpperInvariant();
+        string? deviceCode = await _cache.GetAsync<string>($"devpair:code:{normalized}", ct);
+        if (deviceCode is null)
+            return InvalidCode().ToTyped<DevicePairingEnvelope>();
+
+        DevicePairingEnvelope? envelope = await _cache.GetAsync<DevicePairingEnvelope>(
+            $"devpair:{deviceCode}",
+            ct
+        );
+        return envelope switch
+        {
+            null => InvalidCode().ToTyped<DevicePairingEnvelope>(),
+            _ => Result.Success(envelope),
+        };
+    }
+
+    private static Result InvalidCode() =>
+        Result.Failure("Invalid or expired pairing code.", "UNAUTHENTICATED");
+
+    private static Result TooManyAttempts(TimeSpan retryAfter)
+    {
+        int retryAfterSeconds = Math.Max(1, (int)Math.Ceiling(retryAfter.TotalSeconds));
+        return Result.Failure(
+            $"Too many attempts — retry in {retryAfterSeconds}s.",
+            "RATE_LIMITED",
+            retryAfterSeconds.ToString()
+        );
     }
 
     public async Task<Result<DevicePollDto>> PollDeviceAsync(
@@ -331,7 +384,7 @@ public class AutomationPairingService : IAutomationPairingService
         Result<IssuedAutomationTokenDto> issued = await MintDeviceTokenAsync(
             broadcasterId,
             actorUserId,
-            envelope.Device,
+            DeviceTokenName(envelope.Device),
             envelope.Scopes,
             envelope.UserCode[^4..],
             ct
@@ -355,27 +408,31 @@ public class AutomationPairingService : IAutomationPairingService
         );
     }
 
-    /// <summary>
-    /// Shared mint step for both pairing flows: names the token after the device, retries once with a
-    /// short disambiguator on a name collision (the same device re-pairing under the same label), and
-    /// auto-provisions the Stream Deck music pipelines on success. Does NOT compute the token's
-    /// expiry — callers stamp that themselves since the two flows read it back slightly differently.
-    /// </summary>
-    private async Task<Result<IssuedAutomationTokenDto>> MintDeviceTokenAsync(
-        Guid broadcasterId,
-        Guid actorUserId,
-        DeviceInfo device,
-        IReadOnlyList<string> scopes,
-        string disambiguator,
-        CancellationToken ct
-    )
+    /// <summary>The key name for a device that started pairing itself: "kind: name".</summary>
+    private static string DeviceTokenName(DeviceInfo device)
     {
         string deviceName = string.IsNullOrWhiteSpace(device.Name) switch
         {
             true => device.Kind.Trim(),
             false => device.Name.Trim(),
         };
-        string tokenName = $"{device.Kind.Trim()}: {deviceName}";
+        return $"{device.Kind.Trim()}: {deviceName}";
+    }
+
+    /// <summary>
+    /// Shared mint step for both pairing flows: names the token as given and retries once with a short
+    /// disambiguator when the channel already has a token with that name. Callers report the expiry to
+    /// the device themselves.
+    /// </summary>
+    private async Task<Result<IssuedAutomationTokenDto>> MintDeviceTokenAsync(
+        Guid broadcasterId,
+        Guid actorUserId,
+        string tokenName,
+        IReadOnlyList<string> scopes,
+        string disambiguator,
+        CancellationToken ct
+    )
+    {
         DateTime expiresAt = _clock.GetUtcNow().UtcDateTime.Add(PairedTokenLifetime);
 
         Result<IssuedAutomationTokenDto> issued = await _tokens.CreateAsync(

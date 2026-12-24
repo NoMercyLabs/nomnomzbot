@@ -16,7 +16,7 @@ namespace NomNomzBot.Application.AutomationApi.Dtos;
 /// <summary>Request to mint a device pairing code (stream-deck.md §3) — the dashboard side of pairing.</summary>
 public sealed record MintPairingCodeRequest
 {
-    /// <summary>What the paired device will be called — becomes part of the minted token's name.</summary>
+    /// <summary>The name of the device's key in the token list, exactly as typed here.</summary>
     [Required]
     [MaxLength(80)]
     public string DeviceLabel { get; init; } = null!;
@@ -31,7 +31,10 @@ public sealed record MintPairingCodeRequest
 /// <summary>A short-lived single-use pairing code the operator types (or scans) into the device.</summary>
 public sealed record PairingCodeDto(string Code, DateTime ExpiresAt);
 
-/// <summary>What the redeeming device says about itself (shown in the token list, e.g. "Stream Deck: Office").</summary>
+/// <summary>
+/// What a device says about itself; nothing proves it. A key approved from a device's own request is named
+/// after it, e.g. "Stream Deck: Office".
+/// </summary>
 public sealed record DeviceInfo
 {
     /// <summary>Device family, e.g. <c>Stream Deck</c>, <c>Touch Portal</c>.</summary>
@@ -50,6 +53,7 @@ public sealed record RedeemPairingCodeRequest
     [MaxLength(16)]
     public string Code { get; init; } = null!;
 
+    /// <summary>What the device says about itself. The key keeps the name its code was made with.</summary>
     [Required]
     public DeviceInfo Device { get; init; } = null!;
 }
@@ -66,7 +70,7 @@ public sealed record PairingRedemptionDto(
     DateTime TokenExpiresAt
 );
 
-/// <summary>Body of <c>POST /automation/v1/pair/device/init</c> — the device names itself, nothing else.</summary>
+/// <summary>Body of <c>POST /automation/v1/pair/device/init</c> — the device names itself and the scopes it asks for.</summary>
 public sealed record DeviceInitRequest
 {
     [Required]
@@ -88,12 +92,37 @@ public sealed record DeviceInitDto(
     int PollIntervalSeconds
 );
 
+/// <summary>Body of the look at a pending device: the code travels here so it never lands in an address or a log.</summary>
+public sealed record PendingDeviceRequest
+{
+    [Required]
+    [MaxLength(16)]
+    public string UserCode { get; init; } = null!;
+}
+
+/// <summary>
+/// What a waiting device asks for, shown before anyone approves it. The kind and name are what the device
+/// reported about itself, not a proven identity.
+/// </summary>
+public sealed record PendingDeviceDto(
+    string DeviceKind,
+    string? DeviceName,
+    IReadOnlyList<string> Scopes,
+    DateTime ExpiresAt
+);
+
 /// <summary>Body of the dashboard-authenticated approve action.</summary>
 public sealed record ApproveDeviceRequest
 {
     [Required]
     [MaxLength(16)]
     public string UserCode { get; init; } = null!;
+
+    /// <summary>
+    /// The scopes the person saw before approving. When sent, they must be the pending ones or the approve is
+    /// refused; leave it out to approve by code alone.
+    /// </summary>
+    public IReadOnlyList<string>? ShownScopes { get; init; }
 }
 
 /// <summary>Body of the anonymous device-poll action.</summary>
