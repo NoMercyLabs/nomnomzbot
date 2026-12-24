@@ -4166,6 +4166,10 @@ type TemplateHelperName =
   | 'bot.version'
   | 'botname'
   | 'broadcaster'
+  | 'catalog.item.cost'
+  | 'catalog.item.id'
+  | 'catalog.item.name'
+  | 'catalog.purchase.id'
   | 'chance'
   | 'channel'
   | 'channel.age'
@@ -5088,6 +5092,10 @@ interface NnzTemplateHelperMap {
   'bot.version': 'The version of the running bot: 1.42.0';
   'botname': 'The bot display name';
   'broadcaster': 'The broadcaster display name (stream.online/.offline and the Discord go-live seed alias)';
+  'catalog.item.cost': 'The price the viewer paid for the store item';
+  'catalog.item.id': 'The id of the store item that was bought';
+  'catalog.item.name': 'The name of the store item that was bought';
+  'catalog.purchase.id': 'The id of the purchase';
   'chance': 'Shows the first text with the given chance in percent, else the second: {chance:10|then|else}';
   'channel': 'The channel login name';
   'channel.age': 'How old the channel account is, in words: 6 years, 2 months';
