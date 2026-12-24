@@ -73,6 +73,22 @@ public sealed class OverlayTokenSweeperTests
         /// <summary>The real "New overlay key" call, over the real event bus and the scanned Api handlers.</summary>
         public async Task RotateChannelKeyAsync()
         {
+            Result<string> rotated = await NewChannelService()
+                .RotateOverlayTokenAsync(Broadcaster.ToString());
+
+            rotated.IsSuccess.Should().BeTrue(rotated.ErrorMessage);
+        }
+
+        /// <summary>The real "Delete channel" call, over the same bus and handlers.</summary>
+        public async Task DeleteChannelAsync()
+        {
+            Result deleted = await NewChannelService().DeleteAsync(Broadcaster.ToString());
+
+            deleted.IsSuccess.Should().BeTrue(deleted.ErrorMessage);
+        }
+
+        private ChannelService NewChannelService()
+        {
             EventBus bus = new(
                 _provider,
                 NullLogger<EventBus>.Instance,
@@ -80,7 +96,7 @@ public sealed class OverlayTokenSweeperTests
                 Substitute.For<IChannelOnboardingGate>(),
                 Clock
             );
-            ChannelService channels = new(
+            return new(
                 Db,
                 Clock,
                 bus,
@@ -91,10 +107,6 @@ public sealed class OverlayTokenSweeperTests
                 Substitute.For<IBotModeratorStatusService>(),
                 Substitute.For<ISupportContactService>()
             );
-
-            Result<string> rotated = await channels.RotateOverlayTokenAsync(Broadcaster.ToString());
-
-            rotated.IsSuccess.Should().BeTrue(rotated.ErrorMessage);
         }
 
         public async Task<Widget> SeedWidgetAsync(
@@ -310,6 +322,47 @@ public sealed class OverlayTokenSweeperTests
         onChat.Received(1).Abort();
         onChatGrace.Received(1).Abort();
         onChannel.Context.Received(1).Abort();
+    }
+
+    /// <summary>Deleting a channel closes its open pages through the event, with no timed sweep.</summary>
+    [Fact]
+    public async Task Deleting_the_channel_closes_its_widget_page_and_its_channel_page_at_once()
+    {
+        using Rig rig = new();
+        await rig.SeedChannelAsync(Broadcaster, "channel-tok");
+        await rig.SeedChannelAsync(OtherBroadcaster, "other-channel-tok");
+        Widget alerts = await rig.SeedWidgetAsync("alerts-tok");
+        HubCallerContext onAlerts = rig.Bind("conn-alerts", alerts.Id, "alerts-tok");
+        OverlayHub onChannel = await rig.ConnectAsync(
+            "conn-channel",
+            new(Broadcaster, null, "channel-tok")
+        );
+        OverlayHub onOther = await rig.ConnectAsync(
+            "conn-other",
+            new(OtherBroadcaster, null, "other-channel-tok")
+        );
+
+        await rig.DeleteChannelAsync();
+
+        onAlerts.Received(1).Abort();
+        onChannel.Context.Received(1).Abort();
+        onOther.Context.DidNotReceive().Abort();
+    }
+
+    /// <summary>A page that slipped past the event is closed by the next timed sweep.</summary>
+    [Fact]
+    public async Task The_timed_sweep_closes_a_widget_page_of_a_deleted_channel()
+    {
+        using Rig rig = new();
+        Channel channel = await rig.SeedChannelAsync(Broadcaster, "channel-tok");
+        Widget alerts = await rig.SeedWidgetAsync("alerts-tok");
+        HubCallerContext onAlerts = rig.Bind("conn-alerts", alerts.Id, "alerts-tok");
+        channel.DeletedAt = rig.Clock.GetUtcNow().UtcDateTime;
+        await rig.Db.SaveChangesAsync();
+
+        (await rig.Sweeper.SweepAsync(null, CancellationToken.None)).Should().Be(1);
+
+        onAlerts.Received(1).Abort();
     }
 
     /// <summary>The timed sweep checks every channel, so a valid channel-token page must survive it.</summary>

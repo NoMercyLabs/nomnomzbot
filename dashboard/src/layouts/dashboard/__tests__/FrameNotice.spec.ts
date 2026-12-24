@@ -13,6 +13,7 @@ import { mount } from '@vue/test-utils';
 import { beforeEach, describe, expect, it, vi } from 'vitest';
 import { ref } from 'vue';
 
+import { accountsToReconnect } from '@/composables/accountsToReconnect';
 import { i18n } from '@/i18n';
 import { closedReason } from '@/router/closedAddress';
 
@@ -34,6 +35,7 @@ function mountNotice() {
 beforeEach(() => {
   lostPin.value = false;
   closedReason.value = null;
+  accountsToReconnect.value = [];
 });
 
 describe('the notice of the frame', () => {
@@ -62,6 +64,23 @@ describe('the notice of the frame', () => {
     await notice.get('[data-slot="frame-notice-dismiss"]').trigger('click');
 
     expect(closedReason.value).toBeNull();
+  });
+
+  it('names the accounts to connect again after a restore, until Dismiss', async () => {
+    accountsToReconnect.value = ['twitch', 'own_bot', 'streamelements'];
+    const notice = mountNotice();
+
+    await vi.waitFor(() => {
+      expect(notice.text()).toContain('StreamElements');
+    });
+
+    expect(notice.text()).toContain('Twitch');
+    expect(notice.text()).not.toContain('own_bot');
+
+    await notice.get('[data-slot="frame-notice-dismiss"]').trigger('click');
+
+    expect(accountsToReconnect.value).toEqual([]);
+    expect(notice.find('[data-slot="frame-notice"]').exists()).toBe(false);
   });
 
   it('explains why the viewer chat opened the full chat', () => {
