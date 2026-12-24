@@ -100,7 +100,8 @@ public sealed class DeletedChannelSignInTests
             .OnboardAsync(deleted.OwnerUserId.ToString(), new() { BroadcasterId = OwnerTwitchId });
 
         onboarded.ErrorCode.Should().Be("CHANNEL_RESTORE_WINDOW_EXPIRED");
-        onboarded.ErrorDetail.Should().Contain("2027-01-19T12:00:00");
+        // The answer is shown to the streamer: the real date, and no id.
+        onboarded.ErrorDetail.Should().Be("The time to restore it ended on 2027-01-19 12:00 UTC.");
         Channel channel = await db.Channels.IgnoreQueryFilters().AsNoTracking().SingleAsync();
         channel.DeletedAt.Should().Be(DeletedAt);
     }

@@ -738,7 +738,10 @@ public class ChannelService : IChannelService
         Channel? existing = await _db
             .Channels.Include(c => c.User)
             .FirstOrDefaultAsync(
-                c => c.OwnerUserId == ownerGuid && c.Provider == AuthEnums.Platform.Twitch,
+                c =>
+                    c.OwnerUserId == ownerGuid
+                    && c.Provider == AuthEnums.Platform.Twitch
+                    && c.DeletedAt == null,
                 cancellationToken
             );
 
@@ -756,17 +759,17 @@ public class ChannelService : IChannelService
             return Result.Success(ToDto(existing));
         }
 
-        bool isDeleted = await _db
+        Channel? deleted = await _db
             .Channels.IgnoreQueryFilters()
-            .AnyAsync(
-                c =>
-                    c.OwnerUserId == ownerGuid
-                    && c.Provider == AuthEnums.Platform.Twitch
-                    && c.DeletedAt != null,
-                cancellationToken
-            );
-        if (isDeleted)
-            return Errors.ChannelDeleted<ChannelDto>(broadcasterId);
+            .Where(c =>
+                c.OwnerUserId == ownerGuid
+                && c.Provider == AuthEnums.Platform.Twitch
+                && c.DeletedAt != null
+            )
+            .OrderByDescending(c => c.DeletedAt)
+            .FirstOrDefaultAsync(cancellationToken);
+        if (deleted is not null)
+            return RestoreWindowExpired<ChannelDto>(deleted) ?? Errors.ChannelDeleted<ChannelDto>();
 
         // Check if user exists
         User? user = await _db.Users.FirstOrDefaultAsync(u => u.Id == ownerGuid, cancellationToken);
@@ -892,6 +895,19 @@ public class ChannelService : IChannelService
         return Result.Success();
     }
 
+    // The refusal of a deleted channel that is past its restore window; null while it can still come back.
+    private Result<T>? RestoreWindowExpired<T>(Channel channel)
+    {
+        if (channel.DeletedAt is not DateTime deletedAt)
+            return null;
+
+        DateTime permanentAfter = ChannelDeletionPolicy.PermanentAfter(deletedAt);
+        if (_timeProvider.GetUtcNow().UtcDateTime < permanentAfter)
+            return null;
+
+        return Errors.ChannelRestoreWindowExpired<T>(permanentAfter);
+    }
+
     public async Task<Result<ChannelRestoredDto>> RestoreAsync(
         string broadcasterId,
         Guid actingUserId,
@@ -918,12 +934,9 @@ public class ChannelService : IChannelService
 
         // Past the window the promise the delete dialog made has expired; the data is being purged and a
         // half-restore would resurrect a tenant whose rows are already going away.
-        DateTime permanentAfter = ChannelDeletionPolicy.PermanentAfter(channel.DeletedAt.Value);
-        if (_timeProvider.GetUtcNow().UtcDateTime >= permanentAfter)
-            return Errors.ChannelRestoreWindowExpired<ChannelRestoredDto>(
-                broadcasterId,
-                permanentAfter
-            );
+        Result<ChannelRestoredDto>? expired = RestoreWindowExpired<ChannelRestoredDto>(channel);
+        if (expired is not null)
+            return expired;
 
         channel.DeletedAt = null;
         channel.DeletedBy = null;

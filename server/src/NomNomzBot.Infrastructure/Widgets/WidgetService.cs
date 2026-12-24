@@ -2135,7 +2135,7 @@ public class WidgetService : IWidgetService
             return new OverlayTokenScope(widget.Channel.Id, widget.Id, overlayToken);
 
         Channel? channel = await _db.Channels.FirstOrDefaultAsync(
-            c => c.OverlayToken == overlayToken,
+            c => c.OverlayToken == overlayToken && c.DeletedAt == null,
             cancellationToken
         );
         return channel is null ? null : new OverlayTokenScope(channel.Id, null, overlayToken);

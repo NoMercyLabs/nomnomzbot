@@ -31,6 +31,28 @@ internal static class KickWebhookRemoval
         CancellationToken cancellationToken
     )
     {
+        try
+        {
+            await UnsubscribeAsync(vault, kick, logger, connectionId, cancellationToken);
+        }
+        catch (Exception ex) when (!cancellationToken.IsCancellationRequested)
+        {
+            logger.LogWarning(
+                ex,
+                "Kick disconnect: could not remove webhook subscriptions for connection {ConnectionId}",
+                connectionId
+            );
+        }
+    }
+
+    private static async Task UnsubscribeAsync(
+        IIntegrationTokenVault vault,
+        IKickApiClient kick,
+        ILogger logger,
+        Guid connectionId,
+        CancellationToken cancellationToken
+    )
+    {
         Result<DecryptedTokenDto> token = await vault.GetAccessTokenAsync(
             connectionId,
             cancellationToken
