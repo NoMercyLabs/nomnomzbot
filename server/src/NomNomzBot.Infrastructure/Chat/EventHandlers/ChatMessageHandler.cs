@@ -1461,14 +1461,50 @@ public sealed class ChatMessageHandler
             return BuiltinOutcome.Success;
         }
 
-        bool sent = await SendResponseAsync(@event, result.Value, ct);
-        if (!sent)
+        if (!await SendResponseAsync(@event, result.Value, ct))
+        {
             _logger.LogWarning(
                 "Built-in {Builtin} answered but the reply never reached chat in {Channel}",
                 builtin.BuiltinKey,
                 @event.BroadcasterId
             );
-        return sent ? BuiltinOutcome.Success : BuiltinOutcome.SendFailed;
+            return BuiltinOutcome.SendFailed;
+        }
+
+        if (builtinCtx is { SpeakWithTts: true, HasSpoken: false })
+            await ReadBuiltinReplyAloudAsync(builtin.BuiltinKey, @event, result.Value, ct);
+        return BuiltinOutcome.Success;
+    }
+
+    // The reply is already in chat, so speech that fails never turns the command into a failed one.
+    private async Task ReadBuiltinReplyAloudAsync(
+        string builtinKey,
+        ChatMessageReceivedEvent @event,
+        string reply,
+        CancellationToken ct
+    )
+    {
+        try
+        {
+            await ReplyTtsPipeline.QueueAsync(
+                _pipeline,
+                @event.BroadcasterId,
+                @event.UserId,
+                @event.UserDisplayName,
+                @event.Provider,
+                reply,
+                ct
+            );
+        }
+        catch (Exception ex) when (!ct.IsCancellationRequested)
+        {
+            _logger.LogWarning(
+                ex,
+                "Built-in {Builtin} answered in {Channel} but its reply was not read aloud",
+                builtinKey,
+                @event.BroadcasterId
+            );
+        }
     }
 
     /// <summary>

@@ -19,6 +19,7 @@ using NomNomzBot.Application.Identity.Dtos;
 using NomNomzBot.Application.Identity.Services;
 using NomNomzBot.Application.Obs.Services;
 using NomNomzBot.Domain.Chat.Interfaces;
+using NomNomzBot.Domain.Platform.Interfaces;
 using NomNomzBot.Infrastructure.Commands;
 using NomNomzBot.Infrastructure.Platform.Security;
 using NomNomzBot.Infrastructure.Tests.Chat;
@@ -44,7 +45,8 @@ internal sealed record CommandInvokerRig(
     public static CommandInvokerRig Build(
         IApplicationDbContext db,
         IPipelineEngine engine,
-        Guid channel
+        Guid channel,
+        IChannelRegistry? channels = null
     )
     {
         IOwnerActionService actions = Substitute.For<IOwnerActionService>();
@@ -88,7 +90,8 @@ internal sealed record CommandInvokerRig(
             ),
             catalog,
             new OutboundSanctionAccessor(),
-            Substitute.For<IScriptRunner>()
+            Substitute.For<IScriptRunner>(),
+            channels: channels
         );
         return new CommandInvokerRig(
             invoker,

@@ -19,11 +19,13 @@ using NomNomzBot.Application.Abstractions.Pipeline;
 using NomNomzBot.Application.Common.Interfaces;
 using NomNomzBot.Application.Common.Models;
 using NomNomzBot.Application.Contracts.Authorization;
+using NomNomzBot.Application.Contracts.Security;
 using NomNomzBot.Application.Widgets.Dtos;
 using NomNomzBot.Domain.Widgets.Entities;
 using NomNomzBot.Domain.Widgets.Events;
 using NomNomzBot.Infrastructure.Commands;
 using NomNomzBot.Infrastructure.Platform.Deployment;
+using NomNomzBot.Infrastructure.Platform.Security;
 using NomNomzBot.Infrastructure.Tests.Identity;
 using NomNomzBot.Infrastructure.Widgets;
 using NSubstitute;
@@ -50,6 +52,7 @@ public sealed class WidgetActionServiceTests : IDisposable
         Substitute.For<IRateLimiterPartitionStore>();
     private readonly RecordingAction _action = new();
     private readonly RecordingEventBus _bus = new();
+    private readonly OutboundSanctionAccessor _sanctions = new();
 
     public WidgetActionServiceTests()
     {
@@ -134,6 +137,7 @@ public sealed class WidgetActionServiceTests : IDisposable
                 _authorization,
                 _rateLimiter,
                 _bus,
+                _sanctions,
                 NullLogger<OwnerActionService>.Instance
             ),
             _rateLimiter
@@ -183,6 +187,46 @@ public sealed class WidgetActionServiceTests : IDisposable
                 TimeSpan.FromMinutes(1),
                 Arg.Any<CancellationToken>()
             );
+    }
+
+    // Live 2026-12-24: a widget's announce was refused, because no one had said who allowed the Twitch write.
+    [Fact]
+    public async Task The_action_runs_under_the_widget_that_asked_and_nothing_stays_open_after_it()
+    {
+        Guid widgetId = await SeedAsync(Broadcaster);
+        await using WidgetTestDbContext db = _database.NewContext();
+        OutboundSanction? during = null;
+        _action.Behavior = () =>
+        {
+            during = _sanctions.Current;
+            return ActionResult.Success("spoken");
+        };
+
+        await Service(db).InvokeAsync(Request(widgetId));
+
+        during
+            .Should()
+            .Be(OutboundSanction.ChannelConfiguration($"widget-action:{widgetId}:tts_synthesize"));
+        _sanctions.Current.Should().BeNull();
+    }
+
+    [Fact]
+    public async Task A_sanction_that_is_already_open_stays_the_reason_for_the_action()
+    {
+        Guid widgetId = await SeedAsync(Broadcaster);
+        await using WidgetTestDbContext db = _database.NewContext();
+        OutboundSanction outer = OutboundSanction.ChannelConfiguration("timer:hourly");
+        OutboundSanction? during = null;
+        _action.Behavior = () =>
+        {
+            during = _sanctions.Current;
+            return ActionResult.Success("spoken");
+        };
+
+        using (_sanctions.Begin(outer))
+            await Service(db).InvokeAsync(Request(widgetId));
+
+        during.Should().Be(outer);
     }
 
     [Fact]

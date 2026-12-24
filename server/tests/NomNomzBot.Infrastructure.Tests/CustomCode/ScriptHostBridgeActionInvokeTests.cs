@@ -33,6 +33,7 @@ using NomNomzBot.Domain.Chat.Interfaces;
 using NomNomzBot.Domain.Platform.Interfaces;
 using NomNomzBot.Infrastructure.Commands;
 using NomNomzBot.Infrastructure.CustomCode;
+using NomNomzBot.Infrastructure.Platform.Security;
 using NomNomzBot.Infrastructure.TestRun;
 using NomNomzBot.Infrastructure.Tests.Chat;
 using NomNomzBot.Infrastructure.Tests.Widgets;
@@ -146,6 +147,7 @@ public sealed class ScriptHostBridgeActionInvokeTests : IDisposable
                 _authorization,
                 _rateLimiter,
                 Substitute.For<IEventBus>(),
+                new OutboundSanctionAccessor(),
                 NullLogger<OwnerActionService>.Instance
             ),
             Substitute.For<ITwitchUsersApi>(),

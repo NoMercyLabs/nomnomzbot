@@ -26,6 +26,7 @@ using NomNomzBot.Infrastructure.Commands;
 using NomNomzBot.Infrastructure.CustomCode;
 using NomNomzBot.Infrastructure.CustomCode.Jint;
 using NomNomzBot.Infrastructure.Platform.Messaging;
+using NomNomzBot.Infrastructure.Platform.Security;
 using NomNomzBot.Infrastructure.Tests.Chat;
 using NomNomzBot.Infrastructure.Tests.Widgets;
 using NSubstitute;
@@ -128,6 +129,7 @@ public sealed class NnzSdkSendWhisperTests : IDisposable
             authorization,
             rateLimiter,
             Substitute.For<IEventBus>(),
+            new OutboundSanctionAccessor(),
             NullLogger<OwnerActionService>.Instance
         );
     }

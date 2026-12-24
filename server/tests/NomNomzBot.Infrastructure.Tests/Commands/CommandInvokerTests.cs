@@ -27,6 +27,7 @@ using NomNomzBot.Domain.Commands.Enums;
 using NomNomzBot.Domain.Commands.ValueObjects;
 using NomNomzBot.Domain.Identity.Entities;
 using NomNomzBot.Domain.Identity.Enums;
+using NomNomzBot.Domain.Platform.Interfaces;
 using NomNomzBot.Infrastructure.Commands;
 using NomNomzBot.Infrastructure.Platform.Security;
 using NomNomzBot.Infrastructure.Tests.AutomationApi;
@@ -98,7 +99,10 @@ public sealed class CommandInvokerTests
         return id;
     }
 
-    private static Harness Build(PipelineOutcome outcome = PipelineOutcome.Completed)
+    private static Harness Build(
+        PipelineOutcome outcome = PipelineOutcome.Completed,
+        IChannelRegistry? channels = null
+    )
     {
         AutomationTestDbContext db = AutomationTestDbContext.New();
         db.Pipelines.Add(
@@ -126,7 +130,7 @@ public sealed class CommandInvokerTests
                 }
             );
 
-        CommandInvokerRig rig = CommandInvokerRig.Build(db, engine, Channel);
+        CommandInvokerRig rig = CommandInvokerRig.Build(db, engine, Channel, channels);
 
         return new Harness
         {
@@ -484,6 +488,34 @@ public sealed class CommandInvokerTests
         await h
             .Chat.Received(1)
             .SendMessageAsync(Channel, "kitte follows 3y", Arg.Any<CancellationToken>());
+    }
+
+    [Fact]
+    public async Task Built_in_target_reads_its_reply_aloud_as_the_bot_when_the_channel_turned_that_on()
+    {
+        ChannelContext context = new()
+        {
+            BroadcasterId = Channel,
+            TwitchChannelId = "tw-777",
+            ChannelName = "teststreamer",
+        };
+        context.BuiltinTtsEnabled["uptime"] = 0;
+        IChannelRegistry channels = Substitute.For<IChannelRegistry>();
+        channels.Get(Channel).Returns(context);
+        Harness h = Build(channels: channels);
+        AddBuiltin(h, "uptime", Result.Success("up 2h"));
+        AddBuiltin(h, "followage", Result.Success("kitte follows 3y"));
+
+        foreach (string key in new[] { "uptime", "followage" })
+            await h.Invoker.InvokeAsync(
+                Channel,
+                new BindingTarget(BindingTargetKind.Command, key),
+                new InvocationContext("u-1", "Viewer One", "", "timer")
+            );
+
+        PipelineRequest spoken = SentToEngine(h);
+        spoken.InitialVariables["tts.reply"].Should().Be("up 2h");
+        spoken.TriggeredByUserId.Should().Be("bot-9");
     }
 
     [Fact]
