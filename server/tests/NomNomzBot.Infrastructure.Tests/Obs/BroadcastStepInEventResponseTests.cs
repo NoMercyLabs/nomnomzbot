@@ -33,12 +33,16 @@ using NomNomzBot.Application.Contracts.Webhooks;
 using NomNomzBot.Application.CustomEvents.Services;
 using NomNomzBot.Application.DTOs.Economy;
 using NomNomzBot.Application.Economy.Services;
+using NomNomzBot.Application.Giveaways.Dtos;
 using NomNomzBot.Application.Identity.Services;
 using NomNomzBot.Application.Services;
 using NomNomzBot.Application.Widgets.Services;
 using NomNomzBot.Domain.Chat.Interfaces;
+using NomNomzBot.Domain.Commands.Enums;
+using NomNomzBot.Domain.Commands.ValueObjects;
 using NomNomzBot.Domain.CustomEvents.Entities;
 using NomNomzBot.Domain.CustomEvents.Events;
+using NomNomzBot.Domain.Giveaways.Entities;
 using NomNomzBot.Domain.Platform;
 using NomNomzBot.Domain.Platform.Interfaces;
 using NomNomzBot.Domain.Stream.Events;
@@ -48,6 +52,7 @@ using NomNomzBot.Infrastructure.CustomEvents.EventHandlers;
 using NomNomzBot.Infrastructure.Dashboard.Replay;
 using NomNomzBot.Infrastructure.Economy;
 using NomNomzBot.Infrastructure.EventStore;
+using NomNomzBot.Infrastructure.Giveaways;
 using NomNomzBot.Infrastructure.Obs.EventHandlers;
 using NomNomzBot.Infrastructure.Obs.PipelineActions;
 using NomNomzBot.Infrastructure.Platform.Eventing;
@@ -59,6 +64,7 @@ using NomNomzBot.Infrastructure.Tests.Chat;
 using NomNomzBot.Infrastructure.Tests.Content.PlatformContent;
 using NomNomzBot.Infrastructure.Tests.EventStore;
 using NomNomzBot.Infrastructure.Tests.Identity;
+using NomNomzBot.Infrastructure.Tests.Persistence;
 using NomNomzBot.Infrastructure.Tests.Platform.Pipeline;
 using NSubstitute;
 using static NomNomzBot.Infrastructure.Tests.Obs.GuardedObs;
@@ -409,6 +415,104 @@ public sealed class BroadcastStepInEventResponseTests
         obs.Received.Should().Equal("StopStream");
     }
 
+    private static CommandInvoker InvokerOver(Rig rig) =>
+        new(
+            rig.Db,
+            rig.Engine,
+            Substitute.For<IOwnerActionService>(),
+            Substitute.For<IChannelTwitchBotResolver>(),
+            rig.Templates,
+            Substitute.For<IChatProvider>(),
+            Substitute.For<IReplyDispatcher>(),
+            Substitute.For<IBuiltinCommandCatalog>(),
+            Sanctions,
+            Substitute.For<IScriptRunner>()
+        );
+
+    /// <summary>Two roads to the same flow: the prize is the pipeline itself, or a command that runs it.</summary>
+    [Theory]
+    [InlineData(BindingTargetKind.Pipeline)]
+    [InlineData(BindingTargetKind.Command)]
+    public async Task A_giveaway_prize_runs_the_streamers_flow_when_a_helper_without_the_right_draws(
+        BindingTargetKind prize
+    )
+    {
+        Rig rig = await BuildAsync();
+        Guid command = Guid.CreateVersion7();
+        rig.Db.Commands.Add(
+            new()
+            {
+                Id = command,
+                BroadcasterId = Channel,
+                Name = "endstream",
+                NameNormalized = "endstream",
+                Tier = "pipeline",
+                PipelineId = EndStreamPipeline,
+                IsEnabled = true,
+            }
+        );
+        Guid prizeId = prize switch
+        {
+            BindingTargetKind.Command => command,
+            _ => EndStreamPipeline,
+        };
+        Giveaway giveaway = new()
+        {
+            BroadcasterId = Channel,
+            Title = "End the stream",
+            EntryMode = GiveawayEntryMode.Keyword,
+            Keyword = "!win",
+            PrizeMode = GiveawayPrizeMode.Pipeline,
+            Status = GiveawayStatus.Open,
+        };
+        giveaway.SetBindingTarget(new(prize, prizeId.ToString()));
+        rig.Db.Giveaways.Add(giveaway);
+        rig.Db.GiveawayEntries.Add(
+            new()
+            {
+                BroadcasterId = Channel,
+                GiveawayId = giveaway.Id,
+                ViewerUserId = Guid.CreateVersion7(),
+                ViewerTwitchUserId = "100000013",
+                EnteredAt = Clock.GetUtcNow().UtcDateTime,
+            }
+        );
+        await rig.Db.SaveChangesAsync();
+        GiveawayFulfillment fulfillment = new(
+            rig.Db,
+            Substitute.For<ICurrencyAccountService>(),
+            new ServiceCollection()
+                .AddSingleton<IPipelineEngine>(rig.Engine)
+                .AddSingleton<ICommandInvoker>(InvokerOver(rig))
+                .BuildServiceProvider(),
+            [],
+            Substitute.For<IInboundOriginChatSender>(),
+            Substitute.For<ITokenProtector>(),
+            Clock,
+            NullLogger<GiveawayFulfillment>.Instance
+        );
+        GiveawayService giveaways = new(
+            rig.Db,
+            new PassThroughUnitOfWork(),
+            new RecordingEventBus(),
+            Substitute.For<ICurrencyAccountService>(),
+            fulfillment,
+            Substitute.For<IAgeConsentService>(),
+            Clock,
+            NullLogger<GiveawayService>.Instance
+        );
+
+        using IDisposable drawing = Sanctions.Begin(HelperAction());
+        Result<IReadOnlyList<GiveawayWinnerDto>> drawn = await giveaways.DrawAsync(
+            Channel,
+            giveaway.Id
+        );
+
+        drawn.IsSuccess.Should().BeTrue(drawn.ErrorMessage);
+        rig.Obs.Received.Should().Equal("StopStream");
+        Sanctions.Current.Should().Be(HelperAction(), "the draw itself stays the helper's action");
+    }
+
     [Fact]
     public async Task A_store_item_the_streamer_sells_runs_its_flow_for_a_buyer_without_the_right()
     {
@@ -440,24 +544,12 @@ public sealed class BroadcastStepInEventResponseTests
                     )
                 )
             );
-        CommandInvoker invoker = new(
-            rig.Db,
-            rig.Engine,
-            Substitute.For<IOwnerActionService>(),
-            Substitute.For<IChannelTwitchBotResolver>(),
-            rig.Templates,
-            Substitute.For<IChatProvider>(),
-            Substitute.For<IReplyDispatcher>(),
-            Substitute.For<IBuiltinCommandCatalog>(),
-            Sanctions,
-            Substitute.For<IScriptRunner>()
-        );
         CatalogService store = new(
             rig.Db,
             accounts,
             new RecordingEventBus(),
             Clock,
-            invoker,
+            InvokerOver(rig),
             Sanctions,
             NullLogger<CatalogService>.Instance
         );
