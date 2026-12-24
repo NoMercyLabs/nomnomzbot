@@ -30,7 +30,7 @@ public sealed class CustomDataSourceServiceSearchTests
 {
     private static readonly Guid Broadcaster = Guid.CreateVersion7();
 
-    private static CustomDataSourceService Build(CustomDataSourceServiceTestDbContext db) =>
+    internal static CustomDataSourceService Build(CustomDataSourceServiceTestDbContext db) =>
         new(
             db,
             Substitute.For<ITokenProtector>(),
@@ -99,7 +99,7 @@ public sealed class CustomDataSourceServiceSearchTests
         result.Value.Should().HaveCount(2);
     }
 
-    private static CustomDataSource Seed(
+    internal static CustomDataSource Seed(
         CustomDataSourceServiceTestDbContext db,
         Guid broadcasterId,
         string name,

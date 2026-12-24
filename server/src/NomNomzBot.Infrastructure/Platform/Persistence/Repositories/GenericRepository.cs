@@ -72,7 +72,7 @@ public abstract class GenericRepository<T>
             .Skip((paging.Page - 1) * paging.PageSize)
             .Take(paging.PageSize)
             .ToListAsync(ct);
-        return new(items, total, paging.Page, paging.PageSize);
+        return new(items, paging.Page, paging.PageSize, total);
     }
 
     public async Task<int> SaveChangesAsync(CancellationToken ct = default) =>
