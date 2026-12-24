@@ -22,7 +22,7 @@ The person who runs the bot can, but only while they [act as you](/reference/sel
 
 | You want to | Choose | What happens to your data | Which channels |
 | --- | --- | --- | --- |
-| See what the bot holds about you | **Download my data** | Nothing changes. You get a copy. | Every channel, but chat messages and song requests come from the selected channel only. |
+| See what the bot holds about you | **Download my data** | Nothing changes. You get a copy. | Every channel. |
 | Keep your data, but stay out of leaderboards and analytics | **Stop use** | Your data stays. You can allow the use again. | The selected channel, or every channel. You choose. |
 | Remove your data | **Erase my data** | Much of it is deleted, cleared or locked for good. [Some of it stays](#what-erasure-removes-and-retains), including a copy of your chat messages. | Every channel. |
 
@@ -30,18 +30,21 @@ The selected channel is the one whose name shows in the [channel switcher](/refe
 On a narrow window, the switcher is at the left of the top bar.
 To select another channel, click the switcher and choose one under **Your channel** or **Channels you moderate**.
 
-If you are only a viewer and manage no channel on this bot, nothing is selected, and all three cover every channel.
+If you are only a viewer and manage no channel on this bot, nothing is selected, and **Stop use** covers every channel.
 
 ## Download your data
 
 Choose **Download my data** at the top of the **Download your data** panel.
 The bot builds the file straight away, and your browser saves it as `nomnomzbot-my-data-2026-12-22.json`, with the day's date in the name.
 The line under the button then says how much it holds, for example "Saved 120 records, 48000 bytes."
+The file covers every channel, whichever channel is selected.
+
+The file holds at most your 10,000 newest chat messages.
+If you have more, the line also says so, for example "The file holds the newest 10,000 of your 12,345 chat messages."
+The file itself names the same two numbers.
 
 Keep the file somewhere private, because it holds your personal history.
 Passwords, sign-in tokens, secret keys and encrypted values are left out of it.
-
-If you manage more than one channel, choose the next one in the channel switcher and download again to get your chat messages and song requests from there.
 
 ### What the file holds
 
@@ -49,7 +52,7 @@ The file is JSON, a plain text format that you can open in any text editor.
 It holds:
 
 - your profile, such as your name, picture and pronouns
-- your 10,000 newest chat messages and your song requests, from every account under [Linked accounts](/reference/community/viewer-pages#linked-accounts)
+- your 10,000 newest chat messages and your song requests, from every account under [Linked accounts](/reference/community/viewer-pages#linked-accounts), and from an account you unlinked up to the moment you unlinked it
 - if you own a channel, the 10,000 newest phrases the bot heard you say there, with the time of each one
 - your channel-point redemptions, and the moderation actions taken on you
 - the services you connected, with their names, status and permissions
@@ -241,7 +244,7 @@ Each row has a name, a line with its date and scope, and a status badge on the r
 
 | Status | Meaning |
 | --- | --- |
-| **running** | The bot is working on it. |
+| **Running** | The bot is working on it. |
 | **Done** | It is finished. |
 | **Failed** | It did not finish. The reason shows in red under it. |
 
@@ -257,7 +260,7 @@ If your Kick or YouTube account is not under [Linked accounts](/reference/commun
 Type the command from that account too.
 
 - `!mydata` records a download under **Your requests**.
-  The file itself is not posted in chat. To get it, choose **Download my data** on this page.
+  The file itself is not posted in chat, and the reply says where to get it: choose **Download my data** on this page.
 - `!forgetme` warns you first.
   Type `!forgetme confirm` within 60 seconds to erase your data, the same way as **Erase my data**.
 - `!gdpr status` tells you the type and status of your newest request.
@@ -271,11 +274,10 @@ These commands answer even when a channel has its own command with the same name
 ::Troubleshooting
 
 **The file does not have all your chat messages or song requests.**
-While you manage a channel, the file holds only the ones from the selected channel, so switch channel and download again.
-It cannot reach a channel where you only watch.
-Messages and requests from an account that is not linked, or that you unlinked, are not in the file.
-Only your 10,000 newest messages are.
-For the rest, ask the person who runs the bot.
+The file holds only your 10,000 newest messages, and says so when you have more.
+For the older ones, ask the person who runs the bot.
+Messages and requests from an account you never linked are not in the file.
+From an account you unlinked, it holds only the ones from before you unlinked it.
 
 **You want to stop the use on a channel where you only watch.**
 **This channel** covers only the channel you have selected, and you can select only channels you manage.
