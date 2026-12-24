@@ -340,12 +340,14 @@ internal sealed class ChannelAccessHarness : IAsyncDisposable
             );
         });
 
-    public Task AddCustomFeedAsync(Guid channelId) =>
-        InScopeAsync<ICustomDataSourceService>(async feeds =>
+    public async Task AddCustomFeedAsync(Guid channelId)
+    {
+        Guid ownerId = await OwnerIdAsync(channelId);
+        await InScopeAsync<ICustomDataSourceService>(async feeds =>
             Ok(
                 await feeds.CreateAsync(
                     channelId,
-                    Guid.Empty,
+                    ownerId,
                     new(
                         "heart",
                         "Heart rate",
@@ -360,6 +362,7 @@ internal sealed class ChannelAccessHarness : IAsyncDisposable
                 )
             )
         );
+    }
 
     public Task AddInboundWebhookAsync(Guid channelId) =>
         InScopeAsync<IInboundWebhookEndpointService>(async endpoints =>
@@ -422,13 +425,19 @@ internal sealed class ChannelAccessHarness : IAsyncDisposable
             await database.SaveChangesAsync();
         });
 
-    public Task AddAutomationKeyAsync(Guid channelId, string secret) =>
-        InScopeAsync<IApplicationDbContext>(async database =>
-        {
-            Guid ownerId = await database
+    private Task<Guid> OwnerIdAsync(Guid channelId) =>
+        InScopeAsync<IApplicationDbContext, Guid>(database =>
+            database
                 .Channels.Where(channel => channel.Id == channelId)
                 .Select(channel => channel.OwnerUserId)
-                .SingleAsync();
+                .SingleAsync()
+        );
+
+    public async Task AddAutomationKeyAsync(Guid channelId, string secret)
+    {
+        Guid ownerId = await OwnerIdAsync(channelId);
+        await InScopeAsync<IApplicationDbContext>(async database =>
+        {
             database.AutomationApiTokens.Add(
                 new()
                 {
@@ -441,6 +450,7 @@ internal sealed class ChannelAccessHarness : IAsyncDisposable
             );
             await database.SaveChangesAsync();
         });
+    }
 
     // ─── Calls from outside ─────────────────────────────────────────────────
 
