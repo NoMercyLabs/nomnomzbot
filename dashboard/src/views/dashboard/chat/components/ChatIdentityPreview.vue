@@ -24,13 +24,16 @@ const props = defineProps<{
   name: string;
   color: string | null | undefined;
   badges: BadgeMark[];
+  // The words of the line, and the picture of the account beside its name. The chat identity panel uses neither.
+  text?: string;
+  picture?: string | null;
 }>();
 
 const { t } = useI18n();
 
 const fragments = computed<ChatLine['fragments']>(() => [{
   type: 'text',
-  text: t('dashboard.chat.identity.sample'),
+  text: props.text ?? t('dashboard.chat.identity.sample'),
   emote: null,
   cheermote: null,
   mention: null,
@@ -49,6 +52,13 @@ const nameColor = computed(() =>
   >
     <p class="wrap-anywhere">
       <span data-line-head class="me-2 inline-flex h-(--line-h) items-center gap-2 align-top">
+        <img
+          v-if="picture"
+          data-test="picture"
+          :src="picture"
+          alt=""
+          class="size-5 flex-none rounded-full"
+        />
         <span v-if="badges.length > 0" class="flex items-center gap-1">
           <img
             v-for="badge in badges"

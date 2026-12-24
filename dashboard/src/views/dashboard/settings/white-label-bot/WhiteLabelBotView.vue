@@ -9,9 +9,9 @@
   SPDX-License-Identifier: PolyForm-Noncommercial-1.0.0
 -->
 <script setup lang="ts">
-// The channel's own bot account. Connected, the channel speaks through that account; not connected, it speaks
-// through the shared bot. The status is live (the bot refreshes it when the channel settings change); the page
-// connects with a device code (the browser sign-in is the fallback inside that flow), and disconnects after a confirm.
+// Who speaks in this channel: its own bot, the shared bot, the streamer's own account, or nobody yet. The page
+// connects an own bot with a device code (the browser sign-in is the fallback inside that flow), and it is the
+// place where the streamer takes a bot out of chat again.
 import { computed, ref } from 'vue';
 import { useI18n } from 'vue-i18n';
 import { toast } from 'vue-sonner';
@@ -20,9 +20,9 @@ import ChatBot from '~icons/nnz/chat-bot';
 
 import { ApiError } from '@/api/errors';
 import { useBotStatus } from '@/api/home';
-import { useDisconnectBot } from '@/api/whiteLabelBot';
+import { useBotSetup, useChooseBot, useDisconnectBot } from '@/api/whiteLabelBot';
 import ConfirmDialog from '@/components/layout/ConfirmDialog.vue';
-import ConnectionRow from '@/components/layout/ConnectionRow.vue';
+import ConnectionRow, { type ConnectionState } from '@/components/layout/ConnectionRow.vue';
 import PanelCard from '@/components/layout/PanelCard.vue';
 import type { PanelState } from '@/composables/usePanelState';
 import RowGroup from '@/components/layout/RowGroup.vue';
@@ -35,38 +35,104 @@ import ActionRow from '@/components/layout/ActionRow.vue';
 import SettingsPageFrame from '../components/SettingsPageFrame.vue';
 import BotLoginPanel from './components/BotLoginPanel.vue';
 
+const words = 'dashboard.settings.whiteLabelBot';
+
 const { t } = useI18n();
 const { channelId } = useCurrentChannel();
 const { can } = useCan();
 const status = useBotStatus(channelId);
+const setup = useBotSetup(channelId);
 const disconnect = useDisconnectBot(channelId);
+const choose = useChooseBot(channelId);
 
 const loggingIn = ref(false);
 const confirming = ref(false);
+const takingOut = ref(false);
+
+// own and signedOut: the channel has its own bot, working or not. sharedAway: the shared bot was picked, and it is
+// not connected now.
+type Speaker = 'own' | 'signedOut' | 'shared' | 'sharedAway' | 'self' | 'none';
 
 const bot = computed(() => status.data.value ?? null);
-const usesSharedBot = computed(() => bot.value?.usesSharedBot === true);
-// "Connected" means the channel's OWN bot account; the shared system bot is never one.
-const connected = computed(() => bot.value?.connected === true && !usesSharedBot.value);
-const canLogIn = computed(() => can('channelbot:connect') && can('integration:write'));
-const name = computed(() => bot.value?.displayName ?? bot.value?.login ?? '');
+const speaker = computed<Speaker>(() => {
+  if (bot.value?.connected === true) {
+    return bot.value.usesSharedBot === true
+      ? 'shared'
+      : 'own';
+  }
 
-const sharedTitle = computed(() =>
-  bot.value?.login
-    ? t('dashboard.settings.whiteLabelBot.shared.titleNamed', { login: bot.value.login })
-    : t('dashboard.settings.whiteLabelBot.shared.title'));
+  if (bot.value?.usesSharedBot === false)
+    return 'signedOut';
 
-const rowName = computed(() =>
-  connected.value
-    ? name.value
-    : sharedTitle.value);
+  if (setup.data.value?.choice === 'streamer')
+    return 'self';
+
+  return setup.data.value?.choice === 'shared'
+    ? 'sharedAway'
+    : 'none';
+});
+const rowStates = {
+  own: 'connected',
+  signedOut: 'attention',
+  shared: 'connected',
+  sharedAway: 'attention',
+  self: 'connected',
+  none: 'disconnected',
+} as const satisfies Record<Speaker, ConnectionState>;
+const connected = computed(() => speaker.value === 'own');
+const hasOwnBot = computed(() => connected.value || speaker.value === 'signedOut');
+const hasSharedBot = computed(() => speaker.value === 'shared' || speaker.value === 'sharedAway');
+const canLogIn = computed(() => can('channelbot:connect'));
+const ownBotAllowed = computed(() => setup.data.value?.ownBotAllowed !== false);
+const name = computed(() =>
+  bot.value?.displayName ?? bot.value?.login ?? t(`${words}.disconnect.ownBot`));
+const sharedName = computed(() => bot.value?.login ?? setup.data.value?.sharedBot?.login ?? '');
+
+const rowName = computed(() => {
+  if (connected.value)
+    return name.value;
+
+  return speaker.value === 'shared'
+    ? t(`${words}.shared.titleNamed`, { login: sharedName.value })
+    : t(`${words}.${speaker.value}.title`);
+});
 const rowDetail = computed(() => {
   if (!connected.value)
-    return t('dashboard.settings.whiteLabelBot.shared.description');
+    return t(`${words}.${speaker.value}.description`);
 
   return bot.value?.login
-    ? t('dashboard.settings.whiteLabelBot.handle', { login: bot.value.login })
+    ? t(`${words}.handle`, { login: bot.value.login })
     : undefined;
+});
+
+// The one sign-in row: another account for a working bot, the same one again for a signed-out bot, or the first.
+const signIn = computed(() => {
+  const keys = {
+    own: {
+      title: 'replace.title',
+      description: 'replace.description',
+      action: 'replace.action',
+    },
+    signedOut: {
+      title: 'signedOut.actionTitle',
+      description: 'signedOut.actionDescription',
+      action: 'signedOut.action',
+    },
+    first: {
+      title: 'connect.title',
+      description: 'connect.description',
+      action: 'connect.action',
+    },
+  } as const satisfies Record<string, Record<string, string>>;
+  const chosen = speaker.value === 'own' || speaker.value === 'signedOut'
+    ? keys[speaker.value]
+    : keys.first;
+
+  return {
+    title: t(`${words}.${chosen.title}`),
+    description: t(`${words}.${chosen.description}`),
+    action: t(`${words}.${chosen.action}`),
+  };
 });
 
 const state = computed<PanelState>(() => {
@@ -99,10 +165,27 @@ function confirmDisconnect(): void {
       toast.error(failureText(error, 'dashboard.settings.whiteLabelBot.disconnectFailed')),
   });
 }
+
+function takeOut(): void {
+  choose.mutate(null, {
+    onSuccess: () => {
+      takingOut.value = false;
+      toast.success(t(`${words}.takeOut.done`));
+    },
+    onError: (error: Error) => toast.error(failureText(error, `${words}.takeOut.failed`)),
+  });
+}
 </script>
 
 <template>
   <SettingsPageFrame>
+    <template v-if="canLogIn" #actions>
+      <Button as-child variant="outline">
+        <RouterLink :to="{ name: 'dashboard-bot-guide' }">
+          {{ $t('dashboard.settings.whiteLabelBot.openGuide') }}
+        </RouterLink>
+      </Button>
+    </template>
     <PanelCard
       data-view="white-label-bot"
       pad
@@ -115,7 +198,7 @@ function confirmDisconnect(): void {
       <RowGroup>
         <ConnectionRow
           :name="rowName"
-          :state="connected ? 'connected' : 'disconnected'"
+          :state="rowStates[speaker]"
           :detail="rowDetail"
         >
           <template #leading>
@@ -133,29 +216,40 @@ function confirmDisconnect(): void {
           @connected="onConnected"
         />
         <ActionRow
-          v-else-if="connected && canLogIn"
-          :title="$t('dashboard.settings.whiteLabelBot.replace.title')"
-          :description="$t('dashboard.settings.whiteLabelBot.replace.description')"
+          v-else-if="canLogIn && !ownBotAllowed"
+          :title="$t('dashboard.settings.whiteLabelBot.connect.title')"
+          :description="$t('dashboard.settings.whiteLabelBot.connect.notInPlan')"
         >
-          <Button variant="outline" size="sm" @click="loggingIn = true">
-            {{ $t('dashboard.settings.whiteLabelBot.replace.action') }}
+          <Button as-child variant="outline">
+            <RouterLink :to="{ name: 'dashboard-settings-billing' }">
+              {{ $t('dashboard.settings.whiteLabelBot.connect.seePlans') }}
+            </RouterLink>
           </Button>
         </ActionRow>
         <ActionRow
           v-else-if="canLogIn"
-          :title="$t('dashboard.settings.whiteLabelBot.connect.title')"
-          :description="$t('dashboard.settings.whiteLabelBot.connect.description')"
+          :title="signIn.title"
+          :description="signIn.description"
         >
-          <Button size="sm" @click="loggingIn = true">
-            {{ $t('dashboard.settings.whiteLabelBot.connect.action') }}
+          <Button :variant="connected ? 'outline' : 'default'" @click="loggingIn = true">
+            {{ signIn.action }}
           </Button>
         </ActionRow>
         <ActionRow
-          v-if="connected && !loggingIn && can('channelbot:disconnect')"
+          v-if="hasSharedBot && !loggingIn && canLogIn"
+          :title="$t('dashboard.settings.whiteLabelBot.takeOut.title')"
+          :description="$t('dashboard.settings.whiteLabelBot.takeOut.description')"
+        >
+          <Button variant="outline" @click="takingOut = true">
+            {{ $t('dashboard.settings.whiteLabelBot.takeOut.action') }}
+          </Button>
+        </ActionRow>
+        <ActionRow
+          v-if="hasOwnBot && !loggingIn && can('channelbot:disconnect')"
           :title="$t('dashboard.settings.whiteLabelBot.disconnect.title')"
           :description="$t('dashboard.settings.whiteLabelBot.disconnect.description')"
         >
-          <Button variant="outline" size="sm" @click="confirming = true">
+          <Button variant="outline" @click="confirming = true">
             {{ $t('dashboard.settings.whiteLabelBot.disconnect.action') }}
           </Button>
         </ActionRow>
@@ -164,14 +258,26 @@ function confirmDisconnect(): void {
     <ConfirmDialog
       v-model:open="confirming"
       :title="$t('dashboard.settings.whiteLabelBot.disconnect.confirmTitle', { name })"
-      :description="$t('dashboard.settings.whiteLabelBot.disconnect.confirmDescription')"
+      :description="$t('dashboard.settings.whiteLabelBot.disconnect.description')"
       :consequences="[
-        $t('dashboard.settings.whiteLabelBot.disconnect.consequenceShared'),
+        $t('dashboard.settings.whiteLabelBot.disconnect.consequenceSilent'),
         $t('dashboard.settings.whiteLabelBot.disconnect.consequenceAccount'),
       ]"
       :action="$t('dashboard.settings.whiteLabelBot.disconnect.action')"
       :pending="disconnect.isPending.value"
       @confirm="confirmDisconnect"
+    />
+    <ConfirmDialog
+      v-model:open="takingOut"
+      :title="$t('dashboard.settings.whiteLabelBot.takeOut.confirmTitle', { name: sharedName })"
+      :description="$t('dashboard.settings.whiteLabelBot.takeOut.consequenceBack')"
+      :consequences="[
+        $t('dashboard.settings.whiteLabelBot.takeOut.consequenceSilent'),
+        $t('dashboard.settings.whiteLabelBot.takeOut.consequenceModerator', { name: sharedName }),
+      ]"
+      :action="$t('dashboard.settings.whiteLabelBot.takeOut.action')"
+      :pending="choose.isPending.value"
+      @confirm="takeOut"
     />
   </SettingsPageFrame>
 </template>

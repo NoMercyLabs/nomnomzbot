@@ -28,12 +28,14 @@ import PageHeader from '@/components/layout/PageHeader.vue';
 import StatusBadge from '@/components/layout/StatusBadge.vue';
 import { Badge } from '@/components/ui/badge';
 import { Button } from '@/components/ui/button';
+import { useBotChoice } from '@/composables/useBotChoice';
 import { useCan } from '@/composables/useCan';
 import { useCurrentChannel } from '@/composables/useCurrentChannel';
 import { useProviderName } from '@/composables/useProviderName';
 import { useTime } from '@/composables/useTime';
 import { formatDuration } from '@/views/dashboard/stream/formatDuration';
 
+import BotGuideCard from './components/BotGuideCard.vue';
 import ConnectionsPanel from './components/ConnectionsPanel.vue';
 import HappeningPanel from './components/HappeningPanel.vue';
 import NeedsAttentionPanel from './components/NeedsAttentionPanel.vue';
@@ -45,6 +47,7 @@ const time = useTime();
 const router = useRouter();
 const { channelId } = useCurrentChannel();
 const { can } = useCan();
+const { needsChoice } = useBotChoice();
 const platformName = useProviderName();
 
 const statsQuery = useHomeStats(channelId);
@@ -182,11 +185,16 @@ const panels = computed(() => allPanels.value.filter((panel) => can(panelKeys[pa
       <span v-else data-slot="stream-line" class="text-muted-foreground">{{ lastStreamLine }}</span>
     </template>
     <template v-if="primaryRoute" #actions>
-      <Button as-child>
+      <!-- While nobody speaks in chat yet, picking who does is the one thing to do first. -->
+      <Button as-child :variant="needsChoice ? 'outline' : 'default'">
         <RouterLink :to="{ name: primaryRoute.name }">{{ primaryRoute.label }}</RouterLink>
       </Button>
     </template>
   </PageHeader>
+
+  <div v-if="needsChoice" class="px-6 pt-4 max-md:px-4">
+    <BotGuideCard />
+  </div>
 
   <!-- Connections lines up with the header's "Edit stream info" button, which fits each row on one line (Stoney,
        2026-12-07: "just enough space to fit everything in one row"). -->

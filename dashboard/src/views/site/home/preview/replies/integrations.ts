@@ -79,4 +79,29 @@ export const integrationReplies: FakeReply[] = [
       usesSharedBot: false,
     },
   }),
+  // The sample streamer picked an own bot long ago, so the guide never opens on the preview.
+  get(`${channelPath}/bot/setup`, {
+    status: 'success',
+    data: {
+      choice: 'own',
+      ownBotAllowed: true,
+      sharedBot: {
+        twitchUserId: '900',
+        login: 'nomnomzbot',
+        pictureUrl: null,
+      },
+      speakingBot: {
+        twitchUserId: '901',
+        login: 'snack_helper',
+        pictureUrl: null,
+      },
+      isModerator: true,
+      ownAccount: {
+        twitchUserId: '100',
+        login: sampleChannel.handle,
+        pictureUrl: null,
+      },
+      ownAccountCanChat: true,
+    },
+  }),
 ];

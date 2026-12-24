@@ -9,21 +9,101 @@
 //  SPDX-License-Identifier: PolyForm-Noncommercial-1.0.0
 // -----------------------------------------------------------------------------
 
-import { useMutation, useQueryClient, type UseMutationReturnType } from '@tanstack/vue-query';
+import {
+  useMutation,
+  useQueryClient,
+  type UseMutationReturnType,
+  type UseQueryReturnType,
+} from '@tanstack/vue-query';
 import { toValue, type MaybeRefOrGetter } from 'vue';
 
-import { failed } from './channelQuery';
+import { merge, type KeyParts } from '@/lib/array';
+
+import { channelQuery, failed } from './channelQuery';
 import { client } from './client';
 import { botStatusKey, type BotStatus } from './home';
 import type { components } from './schema';
 
-// The channel's own bot account (white-label bot): the account that speaks for the channel instead of the
-// shared platform bot. The status itself is read by useBotStatus in home.ts; this file only changes it.
+// The channel's own bot account: the account that speaks for the channel instead of the shared bot.
+// The status itself is read by useBotStatus in home.ts; this file changes it and reads what was chosen.
 export type BotDeviceLogin = components['schemas']['DeviceCodeStart'];
 export type BotLoginPoll = components['schemas']['DeviceBotPoll'];
 export type BotBrowserLogin = components['schemas']['OAuthStart'];
+export type BotSetup = components['schemas']['ChannelBotSetup'];
+export type BotAccountName = components['schemas']['BotAccountName'];
 
 const version = '1';
+
+// It sits under the status key, so whatever refreshes the status refreshes this too.
+export function botSetupKey(channelId: string | null): KeyParts {
+  const joined = merge(botStatusKey(channelId), ['setup']);
+
+  return Array.from(joined);
+}
+
+async function readBotSetup(id: string): Promise<BotSetup> {
+  const { data, error, response } = await client.GET(
+    '/api/v{version}/channels/{channelId}/bot/setup',
+    { params: { path: { version, channelId: id } } },
+  );
+
+  if (error !== undefined || !data?.data)
+    throw failed('bot setup', response.status, error);
+
+  return data.data;
+}
+
+// Who the streamer chose to speak in chat, what this channel may choose, and how the chosen account stands.
+export function useBotSetup(
+  channelId: MaybeRefOrGetter<string | null>,
+  refetchInterval?: number,
+): UseQueryReturnType<BotSetup, Error> {
+  return channelQuery(channelId, botSetupKey, readBotSetup, refetchInterval);
+}
+
+// "own" is stored by the sign-in of the bot itself, so a person picks one of these two, or nobody (null).
+export type BotPick = 'shared' | 'streamer' | null;
+
+// Stores who speaks from now on. Null takes the shared bot out of chat.
+export function useChooseBot(
+  channelId: MaybeRefOrGetter<string | null>,
+): UseMutationReturnType<void, Error, BotPick, undefined> {
+  const queries = useQueryClient();
+
+  return useMutation<void, Error, BotPick, undefined>({
+    mutationFn: async (choice: BotPick): Promise<void> => {
+      const { error, response } = await client.PUT(
+        '/api/v{version}/channels/{channelId}/bot/choice',
+        {
+          params: { path: { version, channelId: toValue(channelId) as string } },
+          body: { choice },
+        },
+      );
+
+      if (error !== undefined)
+        throw failed('choose bot', response.status, error);
+    },
+    onSuccess: () =>
+      queries.invalidateQueries({ queryKey: botStatusKey(toValue(channelId)) }),
+  });
+}
+
+// One fixed line in chat, typed by the channel's own bot.
+export function useSayHello(
+  channelId: MaybeRefOrGetter<string | null>,
+): UseMutationReturnType<void, Error, void, undefined> {
+  return useMutation<void, Error, void, undefined>({
+    mutationFn: async (): Promise<void> => {
+      const { error, response } = await client.POST(
+        '/api/v{version}/channels/{channelId}/bot/hello',
+        { params: { path: { version, channelId: toValue(channelId) as string } } },
+      );
+
+      if (error !== undefined)
+        throw failed('say hello', response.status, error);
+    },
+  });
+}
 
 // The login is over when the poll says anything other than one of the two waiting answers.
 export function isBotLoginWaiting(status: string | undefined): boolean {
@@ -75,9 +155,10 @@ export function usePollBotLogin(
     },
     onSuccess: (poll: BotLoginPoll): void => {
       if (poll.status === 'authorized' && poll.bot) {
-        const key = botStatusKey(toValue(channelId));
+        const id = toValue(channelId);
 
-        queries.setQueryData<BotStatus | null>(key, poll.bot);
+        queries.setQueryData<BotStatus | null>(botStatusKey(id), poll.bot);
+        void queries.invalidateQueries({ queryKey: botSetupKey(id) });
       }
     },
   });
@@ -104,7 +185,7 @@ export function useStartBotBrowserLogin(
   });
 }
 
-// The channel goes back to the shared bot. The status is dropped to "not connected" at once.
+// The channel's own bot stops and nobody speaks until the streamer picks again, so the status is read again.
 export function useDisconnectBot(
   channelId: MaybeRefOrGetter<string | null>,
 ): UseMutationReturnType<void, Error, void, undefined> {
@@ -119,12 +200,7 @@ export function useDisconnectBot(
       if (error !== undefined)
         throw failed('disconnect bot', response.status, error);
     },
-    onSuccess: (): void => {
-      const key = botStatusKey(toValue(channelId));
-
-      const disconnected: BotStatus = { connected: false, usesSharedBot: true };
-
-      queries.setQueryData<BotStatus | null>(key, disconnected);
-    },
+    onSuccess: () =>
+      queries.invalidateQueries({ queryKey: botStatusKey(toValue(channelId)) }),
   });
 }

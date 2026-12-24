@@ -10,7 +10,7 @@
 // -----------------------------------------------------------------------------
 
 import { QueryClient, VueQueryPlugin } from '@tanstack/vue-query';
-import { flushPromises, mount, type VueWrapper } from '@vue/test-utils';
+import { flushPromises, mount, RouterLinkStub, type VueWrapper } from '@vue/test-utils';
 import { createPinia } from 'pinia';
 import { afterEach, beforeEach, describe, expect, it, vi } from 'vitest';
 import { computed } from 'vue';
@@ -34,6 +34,7 @@ type Call = [string, { params?: unknown; body?: { deviceCode: string } }];
 const http = vi.hoisted(() => ({
   GET: vi.fn<(path: string, init: unknown) => Promise<Answer>>(),
   POST: vi.fn<(path: string, init: unknown) => Promise<Answer>>(),
+  PUT: vi.fn<(path: string, init: unknown) => Promise<Answer>>(),
   DELETE: vi.fn<(path: string, init: unknown) => Promise<Answer>>(),
   use: (): undefined => undefined,
 }));
@@ -45,6 +46,8 @@ vi.mock('@/composables/useCurrentChannel', () => ({
 }));
 
 const statusPath = '/api/v{version}/channels/{channelId}/bot/status';
+const setupPath = '/api/v{version}/channels/{channelId}/bot/setup';
+const choicePath = '/api/v{version}/channels/{channelId}/bot/choice';
 const devicePath = '/api/v{version}/auth/twitch/channels/{channelId}/bot/device';
 const pollPath = '/api/v{version}/auth/twitch/channels/{channelId}/bot/device/poll';
 const connectPath = '/api/v{version}/channels/{channelId}/bot/connect';
@@ -75,12 +78,16 @@ const now = (status: unknown): unknown =>
     ? status()
     : status;
 
-async function open(status: unknown): Promise<void> {
-  http.GET.mockImplementation(async (path: string) =>
-    path === statusPath
-      ? ok(now(status))
-      : ok({ authorizeUrl: 'https://id.twitch.tv/authorize?x=1', state: 's' }),
-  );
+// Every other path answers with the authorize URL, so a page that reads a setup without its fields still works.
+async function open(status: unknown, setup?: unknown): Promise<void> {
+  http.GET.mockImplementation(async (path: string) => {
+    if (path === statusPath)
+      return ok(now(status));
+
+    return path === setupPath && setup !== undefined
+      ? ok(now(setup))
+      : ok({ authorizeUrl: 'https://id.twitch.tv/authorize?x=1', state: 's' });
+  });
 
   answerHeldKeys(http.GET, () => held);
 
@@ -88,7 +95,10 @@ async function open(status: unknown): Promise<void> {
 
   mounted = mount(WhiteLabelBotView, {
     attachTo: document.body,
-    global: { plugins: [i18n, createPinia(), [VueQueryPlugin, { queryClient: queries }]] },
+    global: {
+      plugins: [i18n, createPinia(), [VueQueryPlugin, { queryClient: queries }]],
+      stubs: { RouterLink: RouterLinkStub },
+    },
   });
 
   await flushPromises();
@@ -104,6 +114,7 @@ beforeEach(() => {
   held = ['channelbot:read', 'channelbot:connect', 'channelbot:disconnect', 'integration:write'];
   http.GET.mockReset();
   http.POST.mockReset();
+  http.PUT.mockReset();
   http.DELETE.mockReset();
 });
 
@@ -125,29 +136,19 @@ describe('White-label bot page', () => {
     expect(button('Disconnect')).toBeDefined();
   });
 
-  it('draws the bot account through the connection row: connected for the own bot, disconnected for the shared bot', async () => {
-    await open(connectedBot);
+  it.each([
+    ['the own bot', connectedBot, 'own', 'connected'],
+    ['the shared bot', sharedBot, 'shared', 'connected'],
+    ['the own account of the streamer', { connected: false, usesSharedBot: true }, 'streamer', 'connected'],
+    ['a signed-out own bot', { connected: false, usesSharedBot: false }, 'own', 'attention'],
+    ['a shared bot that is away', { connected: false, usesSharedBot: true }, 'shared', 'attention'],
+    ['nobody', { connected: false, usesSharedBot: true }, null, 'disconnected'],
+  ])('gives one row with the state of the account that speaks: %s', async (_, status, choice, state) => {
+    await open(status, { choice, ownBotAllowed: true });
 
-    const own = document.body.querySelector('[data-slot="connection-row"]')!;
+    const rows = [...document.body.querySelectorAll('[data-slot="connection-row"]')];
 
-    expect(own.getAttribute('data-state')).toBe('connected');
-    expect(own.querySelector('[data-slot="status-badge"]')?.getAttribute('data-tone')).toBe('ok');
-    expect(own.textContent).toContain('NomNomz Helper');
-
-    mounted?.unmount();
-    document.body.innerHTML = '';
-
-    await open({
-      connected: true,
-      login: 'nomz_bot',
-      usesSharedBot: true,
-    });
-
-    const shared = document.body.querySelector('[data-slot="connection-row"]')!;
-
-    expect(shared.getAttribute('data-state')).toBe('disconnected');
-    expect(shared.querySelector('[data-slot="status-badge"]')?.getAttribute('data-tone')).toBe('off');
-    expect(document.body.querySelectorAll('[data-slot="connection-row"]')).toHaveLength(1);
+    expect(rows.map((row) => row.getAttribute('data-state'))).toEqual([state]);
   });
 
   it('shows the connected bot to a person with only the read key but offers no connect, replace or disconnect', async () => {
@@ -199,7 +200,6 @@ describe('White-label bot page', () => {
     });
 
     expect(document.body.textContent).toContain('Your channel uses the shared bot nomz_bot');
-    expect(document.body.textContent).not.toContain('Connected');
     expect(button('Connect your own bot')).toBeDefined();
     expect(button('Disconnect')).toBeUndefined();
     expect(button('Change account')).toBeUndefined();
@@ -241,7 +241,9 @@ describe('White-label bot page', () => {
   });
 
   it('browser sign-in is the fallback inside the connect flow: asks the bot for the authorize URL and opens it', async () => {
-    const opener = vi.fn<(url: string, target: string, features: string) => void>();
+    const opener = vi.fn<(url: string, target: string, features: string) => { closed: boolean }>(
+      () => ({ closed: false }),
+    );
 
     vi.stubGlobal('open', opener);
 
@@ -263,12 +265,18 @@ describe('White-label bot page', () => {
     await flushPromises();
 
     expect(http.GET.mock.calls.some((call) => call[0] === connectPath)).toBe(true);
-    expect(opener).toHaveBeenCalledWith('https://id.twitch.tv/authorize?x=1', '_blank', 'noopener');
+
+    // The window keeps its opener, because Twitch's refusal comes back through it.
+    expect(opener).toHaveBeenCalledWith(
+      'https://id.twitch.tv/authorize?x=1',
+      'nnz-oauth',
+      expect.stringContaining('width='),
+    );
   });
 
   it('notices a finished browser sign-in on its own, also when it replaces a connected bot', async () => {
     vi.useFakeTimers({ shouldAdvanceTime: true });
-    vi.stubGlobal('open', vi.fn<() => void>());
+    vi.stubGlobal('open', vi.fn<() => { closed: boolean }>(() => ({ closed: false })));
 
     let current: unknown = connectedBot;
 
@@ -406,6 +414,82 @@ describe('White-label bot page', () => {
 
     expect(document.body.textContent).toContain('The code ran out of time.');
     expect(button('Try again')).toBeDefined();
+  });
+});
+
+describe('Bot account page: who speaks', () => {
+  it('takes the shared bot out of chat after the confirm and says that nobody speaks now', async () => {
+    let status: unknown = sharedBot;
+    let choice: string | null = 'shared';
+
+    http.PUT.mockImplementation(async () => {
+      status = { connected: false, usesSharedBot: true };
+      choice = null;
+
+      return { response: { ok: true, status: 204 } };
+    });
+
+    await open(() => status, () => ({ choice, ownBotAllowed: true }));
+
+    button('Take the bot out of chat')!.click();
+    await flushPromises();
+
+    expect(http.PUT).not.toHaveBeenCalled();
+    expect(document.body.textContent).toContain('/unmod nomz_bot');
+
+    document.body.querySelector<HTMLButtonElement>('[data-confirm-action]')!.click();
+    await flushPromises();
+
+    expect(http.PUT).toHaveBeenCalledWith(choicePath, {
+      params: { path: { version: '1', channelId: 'c1' } },
+      body: { choice: null },
+    });
+
+    expect(document.body.textContent).toContain('No bot account is connected');
+    expect(button('Take the bot out of chat')).toBeUndefined();
+  });
+
+  it('does not offer to take the bot out without the key for it', async () => {
+    held = ['channelbot:read'];
+    await open(sharedBot, { choice: 'shared', ownBotAllowed: true });
+
+    expect(button('Take the bot out of chat')).toBeUndefined();
+    expect(button('Open the guide')).toBeUndefined();
+  });
+
+  it('says so when the own account of the streamer speaks', async () => {
+    await open(
+      { connected: false, usesSharedBot: true },
+      { choice: 'streamer', ownBotAllowed: true },
+    );
+
+    expect(document.body.textContent).toContain('Your own account speaks');
+    expect(button('Take the bot out of chat')).toBeUndefined();
+  });
+
+  it('offers a signed-out own bot its sign-in again and a way to stop using it', async () => {
+    await open({ connected: false, usesSharedBot: false }, { choice: 'own', ownBotAllowed: true });
+
+    expect(document.body.textContent).toContain('Your own bot is signed out');
+    expect(button('Sign in again')).toBeDefined();
+    expect(button('Disconnect')).toBeDefined();
+  });
+
+  it('says that the plan has no own bot and links the plans instead of a dead button', async () => {
+    await open(sharedBot, { choice: 'shared', ownBotAllowed: false });
+
+    expect(document.body.textContent).toContain('Your plan does not include an own bot.');
+    expect(button('Connect your own bot')).toBeUndefined();
+    expect(button('See the plans')).toBeDefined();
+  });
+
+  it('opens the guide again', async () => {
+    await open(sharedBot, { choice: 'shared', ownBotAllowed: true });
+
+    const link = mounted!.findAllComponents(RouterLinkStub)
+      .find((item) => item.text() === 'Open the guide');
+
+    expect(link?.props('to')).toEqual({ name: 'dashboard-bot-guide' });
   });
 });
 

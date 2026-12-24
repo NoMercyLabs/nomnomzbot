@@ -41,6 +41,7 @@ import NavRail from './dashboard/NavRail.vue';
 import NoChannel from './dashboard/NoChannel.vue';
 import ProfileMenu from './dashboard/ProfileMenu.vue';
 import ShortcutsDialog from './dashboard/ShortcutsDialog.vue';
+import { useBotGuideOpener } from './dashboard/useBotGuideOpener';
 import { useReadableRedirect } from './dashboard/useReadableRedirect';
 import ViewAsBanner from './dashboard/ViewAsBanner.vue';
 
@@ -71,6 +72,7 @@ useRealtime();
 useIntentPrefetch();
 useInviteOutcome();
 useReadableRedirect();
+useBotGuideOpener();
 </script>
 
 <template>

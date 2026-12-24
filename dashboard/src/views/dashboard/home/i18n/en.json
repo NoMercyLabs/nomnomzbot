@@ -13,6 +13,11 @@
         "category": "Category"
       },
       "lastStream": "Last stream ended {date} · {length}",
+      "botGuide": {
+        "title": "Pick who speaks in your chat",
+        "description": "Commands, timers and alerts say nothing in chat until you pick.",
+        "action": "Set up your bot"
+      },
       "queue": {
         "title": "Review queue",
         "waiting": "{count} waiting",

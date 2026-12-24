@@ -1,0 +1,115 @@
+{
+  "dashboard": {
+    "botGuide": {
+      "title": "Stel je chatbot in",
+      "later": "Later",
+      "next": "Volgende",
+      "back": "Terug",
+      "skip": "Nu overslaan",
+      "loadFailed": "De botinstellingen konden niet worden geladen.",
+      "saveFailed": "Je keuze kon niet worden opgeslagen. Probeer het opnieuw.",
+      "steps": {
+        "who": "Wie praat er",
+        "name": "Jouw naam",
+        "connect": "Meld de bot aan",
+        "moderator": "Moderator",
+        "finish": "Klaar"
+      },
+      "signIn": {
+        "title": "Je Twitch-aanmelding werkt niet meer",
+        "description": "NomNomz leest je chat met je eigen Twitch-aanmelding. Meld je eerst opnieuw aan, als jezelf.",
+        "action": "Opnieuw aanmelden bij Twitch",
+        "works": "Je eigen Twitch-aanmelding werkt"
+      },
+      "who": {
+        "title": "Wie praat er in je chat?",
+        "description": "Er wordt niets in je chat gestuurd tot je kiest.",
+        "botLine": "Welkom! Typ !commands om te zien wat ik kan.",
+        "own": {
+          "title": "Je eigen bot",
+          "description": "Een tweede Twitch-account dat je zelf maakt, met de naam en foto die jij wilt.",
+          "sampleName": "JouwBotnaam",
+          "notInPlan": "Je abonnement heeft geen eigen bot. Kies een van de andere twee, of wijzig je abonnement.",
+          "seePlans": "Bekijk de abonnementen"
+        },
+        "shared": {
+          "title": "{name}, onze kant-en-klare bot",
+          "fallback": "NomNomz",
+          "description": "Die werkt meteen. Je hebt geen tweede account nodig.",
+          "away": "Onze bot is nu niet verbonden. Probeer het later opnieuw.",
+          "joins": "{name} komt in je chat en wordt moderator",
+          "ban": "Ban {name} niet op Twitch om de bot weg te krijgen. Een ban maakt je commando's, timers en moderatie stuk.",
+          "leave": "Wil je de bot uit je chat halen? Open Instellingen en dan Botaccount."
+        },
+        "streamer": {
+          "title": "Geen bot, gebruik je eigen account",
+          "description": "Elke regel staat onder je eigen naam.",
+          "line": "Geniet van het lurken! Tot zo."
+        }
+      },
+      "name": {
+        "title": "Alles wordt gezegd als {name}",
+        "warning": "Elk antwoord op een commando, elke timer en elke melding staat onder jouw naam, alsof je het zelf typte. Je kijkers zien het verschil niet.",
+        "lines": {
+          "command": "De bot draait al 2 uur en 14 minuten.",
+          "timer": "Vergeet niet het kanaal te volgen!",
+          "alert": "Bedankt voor de raid! Welkom allemaal."
+        },
+        "permissionTitle": "Twitch heeft eerst je toestemming nodig",
+        "permission": "Je aanmelding mag nog niet in de chat schrijven. Meld je opnieuw aan en keur het goed.",
+        "confirm": "Ja, praat onder mijn naam"
+      },
+      "connect": {
+        "title": "Meld je aan als je bot",
+        "action": "Meld de bot aan",
+        "connected": "Dit account praat in je chat.",
+        "other": "Gebruik een ander account",
+        "account": {
+          "title": "Zorg voor een tweede Twitch-account voor de bot",
+          "description": "De naam en foto daarvan zien je kijkers. Nog geen account? Maak er eerst een.",
+          "action": "Maak een Twitch-account"
+        },
+        "asBot": {
+          "title": "Meld je aan als de bot, niet als {name}",
+          "description": "Je browser is waarschijnlijk bij Twitch aangemeld als jij. Open de link in een privévenster, dan kun je je aanmelden als de bot."
+        }
+      },
+      "moderator": {
+        "title": "Maak je bot moderator",
+        "rowTitle": "Maak {name} moderator",
+        "why": "Zonder die rol kan de bot geen berichten verwijderen en vertraagt Twitch de antwoorden.",
+        "unknown": "We konden de rol nog niet controleren. Je kunt hem veilig nog een keer geven.",
+        "needsSignIn": "Twitch heeft hiervoor je toestemming nodig. Meld je opnieuw aan als jezelf.",
+        "action": "Maak moderator",
+        "done": "{name} is moderator",
+        "failed": "Twitch gaf de rol niet. Probeer het opnieuw, of typ het commando in je chat.",
+        "byHand": "Of typ dit in je eigen chat:",
+        "copy": "Kopieer het commando"
+      },
+      "result": {
+        "title": "{name} praat in je chat",
+        "silent": "Er praat nu niemand in je chat",
+        "change": "Je kunt dit altijd wijzigen bij Instellingen, onder Botaccount.",
+        "unmod": "Was {name} eerst je bot? Die zegt hier nu niets meer. Typ /unmod {name} om de rol weg te halen.",
+        "again": "Kies opnieuw",
+        "done": "Naar het dashboard",
+        "ownAway": {
+          "title": "Je bot is afgemeld",
+          "description": "Meld je opnieuw aan als de bot, dan praat die weer.",
+          "action": "Meld de bot aan"
+        },
+        "sharedAway": {
+          "title": "Onze bot is nu niet verbonden",
+          "description": "De bot praat weer zodra die terug is. Je hoeft niets te doen."
+        },
+        "hello": {
+          "title": "Probeer het uit",
+          "description": "Je bot zegt een korte groet in je chat.",
+          "action": "Zeg hallo in de chat",
+          "sent": "Je bot zei hallo. Kijk in je chat.",
+          "failed": "De bot kon geen hallo zeggen. Probeer het opnieuw."
+        }
+      }
+    }
+  }
+}

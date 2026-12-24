@@ -1,0 +1,115 @@
+{
+  "dashboard": {
+    "botGuide": {
+      "title": "Set up your chat bot",
+      "later": "Later",
+      "next": "Next",
+      "back": "Back",
+      "skip": "Skip for now",
+      "loadFailed": "The bot setup could not be loaded.",
+      "saveFailed": "Your choice could not be saved. Try again.",
+      "steps": {
+        "who": "Who speaks",
+        "name": "Your name",
+        "connect": "Sign in the bot",
+        "moderator": "Moderator",
+        "finish": "Ready"
+      },
+      "signIn": {
+        "title": "Your Twitch sign-in stopped working",
+        "description": "NomNomz reads your chat with your own Twitch sign-in. Sign in again first, as yourself.",
+        "action": "Sign in to Twitch again",
+        "works": "Your own Twitch sign-in works"
+      },
+      "who": {
+        "title": "Who speaks in your chat?",
+        "description": "Nothing is sent in your chat until you pick.",
+        "botLine": "Welcome in! Type !commands to see what I can do.",
+        "own": {
+          "title": "Your own bot",
+          "description": "A second Twitch account that you made, with the name and picture you want.",
+          "sampleName": "YourBotName",
+          "notInPlan": "Your plan does not include an own bot. Pick one of the other two, or change your plan.",
+          "seePlans": "See the plans"
+        },
+        "shared": {
+          "title": "{name}, our ready-made bot",
+          "fallback": "NomNomz",
+          "description": "It works right away. You do not need a second account.",
+          "away": "Our bot is not connected right now. Try again later.",
+          "joins": "{name} joins your chat and becomes a moderator",
+          "ban": "Do not ban {name} on Twitch to get rid of it. A ban breaks your commands, timers and moderation.",
+          "leave": "To take it out of your chat, open Settings and then Bot account."
+        },
+        "streamer": {
+          "title": "No bot, use your own account",
+          "description": "Every line appears under your own name.",
+          "line": "Enjoy the lurk! See you in a bit."
+        }
+      },
+      "name": {
+        "title": "Everything will be said as {name}",
+        "warning": "Every command answer, timer and alert line appears under your name, as if you typed it. Your viewers cannot tell the difference.",
+        "lines": {
+          "command": "The bot has been running for 2 hours and 14 minutes.",
+          "timer": "Do not forget to follow the channel!",
+          "alert": "Thank you for the raid! Welcome, everyone."
+        },
+        "permissionTitle": "Twitch needs your permission first",
+        "permission": "Your sign-in may not write in chat yet. Sign in again and approve it.",
+        "confirm": "Yes, speak under my name"
+      },
+      "connect": {
+        "title": "Sign in as your bot",
+        "action": "Sign in the bot",
+        "connected": "This account speaks in your chat.",
+        "other": "Use another account",
+        "account": {
+          "title": "Have a second Twitch account for the bot",
+          "description": "Its name and picture are what your viewers see. No account yet? Make one first.",
+          "action": "Make a Twitch account"
+        },
+        "asBot": {
+          "title": "Sign in as the bot, not as {name}",
+          "description": "Your browser is probably signed in to Twitch as you. Open the link in a private window, so you can sign in as the bot."
+        }
+      },
+      "moderator": {
+        "title": "Make your bot a moderator",
+        "rowTitle": "Make {name} a moderator",
+        "why": "Without the role it cannot remove messages, and Twitch slows down its answers.",
+        "unknown": "We could not check the role yet. It is safe to give it again.",
+        "needsSignIn": "Twitch needs your permission for this. Sign in again as yourself.",
+        "action": "Make moderator",
+        "done": "{name} is a moderator",
+        "failed": "Twitch did not give the role. Try again, or type the command in your chat.",
+        "byHand": "Or type this in your own chat:",
+        "copy": "Copy the command"
+      },
+      "result": {
+        "title": "{name} speaks in your chat",
+        "silent": "Nobody speaks in your chat right now",
+        "change": "You can change this at any time in Settings, under Bot account.",
+        "unmod": "Was {name} your bot before? It says nothing here now. Type /unmod {name} to take its role away.",
+        "again": "Choose again",
+        "done": "To the dashboard",
+        "ownAway": {
+          "title": "Your bot is signed out",
+          "description": "Sign in as the bot again to let it speak.",
+          "action": "Sign in the bot"
+        },
+        "sharedAway": {
+          "title": "Our bot is not connected right now",
+          "description": "It speaks again as soon as it is back. You do not need to do anything."
+        },
+        "hello": {
+          "title": "Try it out",
+          "description": "Your bot says one short hello in your chat.",
+          "action": "Say hi in chat",
+          "sent": "Your bot said hello. Look in your chat.",
+          "failed": "The bot could not say hello. Try again."
+        }
+      }
+    }
+  }
+}
