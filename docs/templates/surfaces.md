@@ -216,10 +216,10 @@ This page is generated from the helper registry by `TemplateSurfaceAvailability.
 
 | Helper | Commands | Event responses | Timers | Pipelines | Discord notifications | Webhooks | Viewer text |
 | --- | --- | --- | --- | --- | --- | --- | --- |
-| `catalog.item.cost` | N | N | N | Y | N | N | V |
-| `catalog.item.id` | N | N | N | Y | N | N | V |
-| `catalog.item.name` | N | N | N | Y | N | N | V |
-| `catalog.purchase.id` | N | N | N | Y | N | N | V |
+| `catalog.item.cost` | Y | N | N | Y | N | N | V |
+| `catalog.item.id` | Y | N | N | Y | N | N | V |
+| `catalog.item.name` | Y | N | N | Y | N | N | V |
+| `catalog.purchase.id` | Y | N | N | Y | N | N | V |
 
 ## channel
 
