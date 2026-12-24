@@ -25,6 +25,9 @@ import LinkPreviewDetails from './LinkPreviewDetails.vue';
 const props = defineProps<{
   shown: ShownPreview;
   images: boolean;
+  // Classes that put the picture in the time column of the line. The words then stand without a box. The line is
+  // the anchor of that picture, so the button is not one, and its grown press area would cover the whole line.
+  cover?: string;
 }>();
 
 const broken = ref(false);
@@ -44,8 +47,13 @@ const imageUrl = computed(() => {
       <button
         data-link-preview
         type="button"
-        class="flex max-w-full items-center gap-2 rounded-md border border-border bg-card p-1 pr-3 text-left text-card-foreground hover:bg-muted focus-visible:ring-2 focus-visible:ring-ring focus-visible:outline-none sm:max-w-sm"
-        :class="!imageUrl && 'pl-3'"
+        class="group flex max-w-full gap-2 rounded-md text-left focus-visible:ring-2 focus-visible:ring-ring focus-visible:outline-none sm:max-w-sm"
+        :class="cover
+          ? 'static min-h-10 items-start before:hidden! pointer-coarse:min-h-11'
+          : [
+            'items-center border border-border bg-card p-1 pr-3 text-card-foreground hover:bg-muted',
+            { 'pl-3': !imageUrl },
+          ]"
       >
         <img
           v-if="imageUrl"
@@ -54,7 +62,8 @@ const imageUrl = computed(() => {
           alt=""
           loading="lazy"
           referrerpolicy="no-referrer"
-          class="size-9 flex-none rounded-[calc(var(--radius-md)-4px)] bg-muted object-cover"
+          class="flex-none rounded-[calc(var(--radius-md)-4px)] bg-muted object-cover"
+          :class="cover ?? 'size-9'"
           @error="broken = true"
         />
         <span class="grid min-w-0">
@@ -62,11 +71,13 @@ const imageUrl = computed(() => {
             v-if="shown.preview.title"
             data-link-preview-title
             class="truncate text-sm font-medium"
+            :class="cover && 'group-hover:underline'"
           >{{ shown.preview.title }}</span>
           <span class="flex min-w-0 text-xs text-muted-foreground">
             <slot name="note"><span class="truncate">{{ shown.preview.host }}</span></slot>
           </span>
         </span>
+        <slot name="mark" />
       </button>
     </ResponsivePopoverTrigger>
     <ResponsivePopoverContent

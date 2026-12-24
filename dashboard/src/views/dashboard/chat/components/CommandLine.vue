@@ -19,7 +19,9 @@ import ChatBot from '~icons/nnz/chat-bot';
 import Smile from '~icons/nnz/smile';
 
 import type { ChatLine } from '@/api/chat';
+import PlatformLogo from '@/components/layout/PlatformLogo.vue';
 import UserName from '@/components/layout/UserName.vue';
+import { useProviderName } from '@/composables/useProviderName';
 
 import { shownNameColor, type ChatDisplay } from '../chatDisplay';
 import { isWebAddress, linkHost, type ShownPreview } from '../chatLinks';
@@ -37,6 +39,7 @@ const props = defineProps<{
 }>();
 
 const { t, te } = useI18n();
+const providerName = useProviderName();
 
 // A run that reports nothing within this time is shown as finished without a result, not as running forever.
 const runningLimitMs = 15_000;
@@ -85,6 +88,23 @@ const songCard = computed<ShownPreview | null>(() => {
       imageUrl: song.value.imageUrl,
     },
   };
+});
+
+// The cover stands at the left edge of the line, under the time, or in the picture's place of a two-row line
+// (Stoney 2026-12-24: "make the cover part of the left side"). A line without a left column keeps it in the card.
+const cover = computed<string | undefined>(() => {
+  const edge = props.compact
+    ? 'absolute left-2'
+    : 'absolute left-3';
+
+  if (props.display.rows === 'two')
+    return props.display.avatars
+      ? `${edge} size-9 -mt-6.5`
+      : undefined;
+
+  return props.display.timestamps === 'off'
+    ? undefined
+    : `${edge} size-10`;
 });
 
 const refusal = computed<string | null>(() => {
@@ -172,16 +192,24 @@ const isFun = (reply: ChatLine): boolean =>
       </p>
     </template>
     <div v-if="song?.queued && songCard" data-command-track class="mt-1">
-      <LinkPreviewCard :shown="songCard" :images="display.previewImages">
+      <LinkPreviewCard :shown="songCard" :images="display.previewImages" :cover="cover">
         <template #note>
           <span class="truncate">{{ song.artist }}</span>
           <span class="flex-none whitespace-pre tabular-nums">{{ ' · ' + place }}</span>
+        </template>
+        <template v-if="song.provider" #mark>
+          <PlatformLogo data-song-brand :platform="song.provider" class="ml-1 size-6 flex-none self-center" />
+          <span class="sr-only">{{ providerName(song.provider) }}</span>
         </template>
       </LinkPreviewCard>
     </div>
     <p v-else-if="song?.queued" data-command-track>
       <strong class="font-medium">{{ song.title }}</strong>
       <span class="text-muted-foreground tabular-nums">{{ ' · ' + song.artist + ' · ' + place }}</span>
+      <template v-if="song.provider">
+        <PlatformLogo data-song-brand :platform="song.provider" class="ml-2 inline size-6" />
+        <span class="sr-only">{{ providerName(song.provider) }}</span>
+      </template>
     </p>
     <p
       v-for="reply in shownReplies"

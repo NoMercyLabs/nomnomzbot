@@ -602,6 +602,48 @@ for (const locale of LOCALES) {
   }
 }
 
+const COVER = '<svg xmlns="http://www.w3.org/2000/svg" viewBox="0 0 1 1"><path fill="#7a5" d="M0 0h1v1H0z"/></svg>';
+
+// Where the cover is off: not at the left edge of the time, not under it, or over the words.
+function coverFaults(): string[] {
+  const box = (part: string) =>
+    document.querySelector(`[data-command-line] ${part}`)!.getBoundingClientRect();
+  const cover = box('[data-link-preview-image]');
+  const time = box('time');
+  const words = box('[data-link-preview-title]');
+  const line = box('[data-line-frame]');
+
+  return [
+    { fault: `left ${cover.left}, time ${time.left}`, wrong: Math.abs(cover.left - time.left) > 1 },
+    { fault: `top ${cover.top}, time ends ${time.bottom}`, wrong: cover.top < time.top + 20 },
+    { fault: `right ${cover.right}, words ${words.left}`, wrong: cover.right + 4 > words.left },
+    { fault: `bottom ${cover.bottom}, line ${line.bottom}`, wrong: cover.bottom > line.bottom },
+  ].filter((check) => check.wrong).map((check) => check.fault);
+}
+
+// Stoney 2026-12-24: "can you make the cover part of the left side? this fits nicely under the time" and
+// "also brand them youtuve or spotify please".
+for (const brand of ['spotify', 'youtube']) {
+  for (const width of [390, 1280]) {
+    for (const timestamps of ['24', '12']) {
+      test(`chat ${width}px, ${timestamps}h: a ${brand} song has its cover under the time`, async ({ page }) => {
+        await page.route('https://i.scdn.co/**', (route) =>
+          route.fulfill({ contentType: 'image/svg+xml', body: COVER }));
+
+        await page.addInitScript((clock) => {
+          localStorage.setItem('nnz.chat.display', JSON.stringify({ timestamps: clock }));
+        }, timestamps);
+
+        await openChat(page, 'en', width, HEIGHT, `?song=${brand}`);
+
+        await expect(page.locator('[data-link-preview-image]')).toBeVisible();
+        await expect(page.locator('[data-song-brand]')).toBeInViewport({ ratio: 1 });
+        expect(await page.evaluate(coverFaults)).toEqual([]);
+      });
+    }
+  }
+}
+
 // The facts of the open emote card that take more than one line, as "words: height".
 function brokenFacts(): string[] {
   const facts = document.querySelectorAll<HTMLElement>('[data-asset-card] dt, [data-asset-card] dd');

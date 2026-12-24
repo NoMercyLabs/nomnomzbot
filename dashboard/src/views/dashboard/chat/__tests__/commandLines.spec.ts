@@ -187,6 +187,34 @@ describe('a command line', () => {
     expect(line.text()).not.toContain('https://');
   });
 
+  // Stoney 2026-12-24: "also brand them youtuve or spotify please".
+  it('says which service the song comes from, as a card and as words', () => {
+    for (const [provider, name] of [['spotify', 'Spotify'], ['youtube', 'YouTube']] as const) {
+      for (const linkPreviews of [true, false]) {
+        const line = asked('tune', { ...track, provider }, { ...display, linkPreviews });
+
+        expect(line.find('[data-song-brand]').exists()).toBe(true);
+        expect(line.get('[data-command-track]').text()).toContain(name);
+      }
+    }
+  });
+
+  it('keeps the cover in the card on a line without a left column', () => {
+    const bare = asked('tune', track, {
+      ...display,
+      rows: 'one',
+      timestamps: 'off',
+    });
+    const timed = asked('tune', track, {
+      ...display,
+      rows: 'one',
+      timestamps: '24',
+    });
+
+    expect(bare.get('[data-link-preview-image]').classes()).not.toContain('absolute');
+    expect(timed.get('[data-link-preview-image]').classes()).toContain('absolute');
+  });
+
   // Stoney 2026-12-24: "it's not using the users color".
   it('draws the name in the color of the person, or in none with name colors off', () => {
     const colorOf = (shown: ChatDisplay) =>

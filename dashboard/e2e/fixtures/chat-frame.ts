@@ -151,10 +151,10 @@ if (query.has('song')) {
         refusalCode: null,
         title: 'I Hope You Have A Christmas',
         artist: 'Landon Tewers',
-        provider: 'spotify',
+        provider: query.get('song') || 'spotify',
         position: 1,
         url: 'https://open.spotify.com/track/abc',
-        imageUrl: null,
+        imageUrl: 'https://i.scdn.co/image/cover',
       },
     },
   });
