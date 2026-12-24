@@ -178,9 +178,7 @@ public sealed class ModerationServiceYouTubeBansTests
 
         banned.ErrorCode.Should().Be("CANNOT_MODERATE_BROADCASTER");
         timedOut.ErrorCode.Should().Be("CANNOT_MODERATE_BROADCASTER");
-        await _platforms
-            .DidNotReceiveWithAnyArgs()
-            .BanAsync(default, default!, default!, default);
+        await _platforms.DidNotReceiveWithAnyArgs().BanAsync(default, default!, default!, default);
         _db.Records.Should().BeEmpty();
     }
 
@@ -203,9 +201,7 @@ public sealed class ModerationServiceYouTubeBansTests
             .BanAsync(YouTubeTenant.ToString(), Operator, "UCbot");
 
         banned.ErrorCode.Should().Be("CANNOT_MODERATE_BOT");
-        await _platforms
-            .DidNotReceiveWithAnyArgs()
-            .BanAsync(default, default!, default!, default);
+        await _platforms.DidNotReceiveWithAnyArgs().BanAsync(default, default!, default!, default);
         _db.Records.Should().BeEmpty();
     }
 
