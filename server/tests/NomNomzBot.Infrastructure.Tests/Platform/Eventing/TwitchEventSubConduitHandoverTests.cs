@@ -53,7 +53,34 @@ public sealed class TwitchEventSubConduitHandoverTests : IDisposable
     private readonly FakeTwitchConduits _twitch = new();
     private readonly ConcurrentDictionary<string, byte> _leases = new();
 
-    public TwitchEventSubConduitHandoverTests() => _db = EventSubTestDbContext.Shared(_dbName);
+    public TwitchEventSubConduitHandoverTests()
+    {
+        _db = EventSubTestDbContext.Shared(_dbName);
+        // The streamer picked the shared bot, so that bot reads this channel's chat.
+        _db.Channels.Add(
+            new()
+            {
+                Id = Channel,
+                OwnerUserId = Guid.CreateVersion7(),
+                TwitchChannelId = "1234",
+                Name = "streamer",
+                NameNormalized = "streamer",
+                IsOnboarded = true,
+                BotChoice = "shared",
+            }
+        );
+        _db.IntegrationConnections.Add(
+            new()
+            {
+                BroadcasterId = null,
+                Provider = "twitch_bot",
+                ProviderAccountId = "bot-999",
+                Status = "connected",
+                Scopes = ["user:read:chat", "user:bot"],
+            }
+        );
+        _db.SaveChanges();
+    }
 
     public void Dispose() => _db.Dispose();
 

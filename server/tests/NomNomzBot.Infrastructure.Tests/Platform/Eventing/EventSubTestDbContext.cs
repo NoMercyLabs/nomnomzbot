@@ -33,6 +33,7 @@ using NomNomzBot.Domain.Sound.Entities;
 using NomNomzBot.Domain.Tts.Entities;
 using NomNomzBot.Domain.Webhooks.Entities;
 using NomNomzBot.Domain.Widgets.Entities;
+using NomNomzBot.Infrastructure.Platform.Persistence.Converters;
 using NomNomzBot.Infrastructure.Platform.Persistence.Extensions;
 using DomainTimer = NomNomzBot.Domain.Commands.Entities.Timer;
 using RecordEntity = NomNomzBot.Domain.Platform.Entities.Record;
@@ -115,9 +116,12 @@ internal sealed class EventSubTestDbContext : DbContext, IApplicationDbContext
         b.Entity<EventSubSubscription>(e =>
         {
             e.HasKey(x => x.Id);
-            // Dictionary<string,string> has no default relational mapping (production uses a jsonb value converter); the
-            // tests never assert on it, so drop it from the model.
-            e.Ignore(x => x.Condition);
+            // The same converter as production: who owns a chat topic is read back from its stored condition.
+            e.Property(x => x.Condition)
+                .HasConversion(
+                    JsonValueConverter.Converter<Dictionary<string, string>>(),
+                    JsonValueConverter.Comparer<Dictionary<string, string>>()
+                );
             // Production behavior the revive path depends on: the soft-delete filter hides a retired row, while
             // the unique index (which ignores DeletedAt) still holds its key.
             e.HasQueryFilter(x => x.DeletedAt == null);
@@ -138,6 +142,26 @@ internal sealed class EventSubTestDbContext : DbContext, IApplicationDbContext
             e.Ignore(x => x.Tokens);
             // Scopes stays mapped (a List<string> primitive collection materializes on SQLite):
             // the scope-gate tests seed a grant set and prove SubscribeAsync holds/releases on it.
+        });
+
+        // Who speaks in a channel decides who reads its chat.
+        b.Entity<Channel>(e =>
+        {
+            e.HasKey(c => c.Id);
+            e.Ignore(c => c.User);
+            e.Ignore(c => c.Moderators);
+            e.Ignore(c => c.Streams);
+            e.Ignore(c => c.Events);
+            e.Ignore(c => c.PlatformConnections);
+            e.Ignore(c => c.Tags);
+            e.Ignore(c => c.ContentLabels);
+        });
+        b.Entity<BotAccount>(e => e.HasKey(x => x.Id));
+        b.Entity<ChannelBotAuthorization>(e =>
+        {
+            e.HasKey(x => x.Id);
+            e.Ignore(x => x.Channel);
+            e.Ignore(x => x.BotAccount);
         });
 
         // The conduit registry keeps its production mapping (unique conduit id, unique shard per conduit) so
@@ -182,6 +206,9 @@ internal sealed class EventSubTestDbContext : DbContext, IApplicationDbContext
         typeof(IntegrationConnection),
         typeof(EventSubConduit),
         typeof(EventSubConduitShard),
+        typeof(Channel),
+        typeof(BotAccount),
+        typeof(ChannelBotAuthorization),
     ];
 
     private static readonly IReadOnlyList<Type> UnmappedEntities =
@@ -201,7 +228,7 @@ internal sealed class EventSubTestDbContext : DbContext, IApplicationDbContext
     public DbSet<UserIdentity> UserIdentities => throw new NotSupportedException();
     public DbSet<ConsentRecord> ConsentRecords => throw new NotSupportedException();
     public DbSet<ErasureRequest> ErasureRequests => throw new NotSupportedException();
-    public DbSet<Channel> Channels => throw new NotSupportedException();
+    public DbSet<Channel> Channels => Set<Channel>();
     public DbSet<TenantLimitOverride> TenantLimitOverrides => throw new NotSupportedException();
     public DbSet<EntitlementGrant> EntitlementGrants => throw new NotSupportedException();
     public DbSet<PlatformConnection> PlatformConnections => throw new NotSupportedException();
@@ -318,8 +345,8 @@ internal sealed class EventSubTestDbContext : DbContext, IApplicationDbContext
     public DbSet<Permission> Permissions => throw new NotSupportedException();
     public DbSet<ChannelFeature> ChannelFeatures => throw new NotSupportedException();
     public DbSet<ChannelBotAuthorization> ChannelBotAuthorizations =>
-        throw new NotSupportedException();
-    public DbSet<BotAccount> BotAccounts => throw new NotSupportedException();
+        Set<ChannelBotAuthorization>();
+    public DbSet<BotAccount> BotAccounts => Set<BotAccount>();
     public DbSet<AuthSession> AuthSessions => throw new NotSupportedException();
     public DbSet<RefreshToken> RefreshTokens => throw new NotSupportedException();
     public DbSet<IpcDevModeKey> IpcDevModeKeys => throw new NotSupportedException();

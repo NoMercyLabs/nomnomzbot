@@ -230,14 +230,17 @@ public sealed class BotModeratorSelfHealTests
     }
 
     [Theory]
-    [InlineData(true, 0)]
-    [InlineData(false, 1)]
-    public async Task Onboarding_grants_the_shared_bot_only_where_no_own_bot_speaks(
+    [InlineData(true, "shared", 0)]
+    [InlineData(false, "shared", 1)]
+    [InlineData(false, null, 0)]
+    [InlineData(false, "streamer", 0)]
+    public async Task Onboarding_grants_the_shared_bot_only_where_the_streamer_picked_it(
         bool hasOwnBot,
+        string? botChoice,
         int grants
     )
     {
-        await SeedAsync();
+        await SeedAsync(botChoice: botChoice);
         if (hasOwnBot)
             await SeedOwnBotAsync();
         _moderators
@@ -273,6 +276,26 @@ public sealed class BotModeratorSelfHealTests
         await SeedAsync();
         await SeedOwnBotAsync();
         BotReadsAsModerator(false);
+
+        await Service(BotUserId).ReconcileAsync(Broadcaster);
+
+        await _moderators
+            .DidNotReceive()
+            .AddModeratorAsync(Arg.Any<Guid>(), Arg.Any<string>(), Arg.Any<CancellationToken>());
+    }
+
+    [Theory]
+    [InlineData(null)]
+    [InlineData("streamer")]
+    public async Task Reconcile_never_grants_a_shared_bot_the_streamer_did_not_pick(
+        string? botChoice
+    )
+    {
+        await SeedAsync(botChoice: botChoice);
+        BotReadsAsModerator(false);
+        _moderators
+            .AddModeratorAsync(Broadcaster, BotUserId, Arg.Any<CancellationToken>())
+            .Returns(Result.Success());
 
         await Service(BotUserId).ReconcileAsync(Broadcaster);
 
@@ -359,7 +382,7 @@ public sealed class BotModeratorSelfHealTests
                 )
             );
 
-    private async Task SeedAsync(bool grantModeratorScope = true)
+    private async Task SeedAsync(bool grantModeratorScope = true, string? botChoice = "shared")
     {
         if (grantModeratorScope)
             await _kit.GrantAsync(Broadcaster, TwitchScopes.ChannelManageModerators);
@@ -387,6 +410,7 @@ public sealed class BotModeratorSelfHealTests
                 Name = "streamer",
                 NameNormalized = "streamer",
                 IsOnboarded = true,
+                BotChoice = botChoice,
             }
         );
         await _db.SaveChangesAsync();

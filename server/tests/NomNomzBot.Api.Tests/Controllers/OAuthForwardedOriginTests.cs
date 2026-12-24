@@ -325,9 +325,13 @@ public sealed class OAuthForwardedOriginTests
 
     [Theory]
     [InlineData("bot", true, "/oauth-relay?bot_connected=true")]
-    [InlineData("bot", false, "/oauth-relay?error=Wrong%20account.")]
+    [InlineData("bot", false, "/oauth-relay?error=Wrong%20account.&error_code=VALIDATION_FAILED")]
     [InlineData("channel_bot", true, "/oauth-relay?custom_bot_connected=true")]
-    [InlineData("channel_bot", false, "/oauth-relay?error=Wrong%20account.")]
+    [InlineData(
+        "channel_bot",
+        false,
+        "/oauth-relay?error=Wrong%20account.&error_code=VALIDATION_FAILED"
+    )]
     public async Task BotSignIn_EndsOnTheRelayPage_AlsoWhenItFails(
         string flow,
         bool succeeds,
