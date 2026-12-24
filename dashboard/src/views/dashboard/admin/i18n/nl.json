@@ -1188,11 +1188,9 @@
         },
         "status": {
           "all": "Alle statussen",
-          "pending": "In afwachting",
           "running": "Bezig",
           "completed": "Voltooid",
-          "failed": "Mislukt",
-          "canceled": "Geannuleerd"
+          "failed": "Mislukt"
         },
         "type": {
           "all": "Alle soorten",

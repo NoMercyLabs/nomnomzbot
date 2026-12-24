@@ -11,6 +11,7 @@
 
 using System.Text.Json;
 using FluentAssertions;
+using NomNomzBot.Domain.Identity.Enums;
 
 namespace NomNomzBot.Infrastructure.Tests.Identity;
 
@@ -23,7 +24,19 @@ public sealed class DataRequestStatusWordsTests
     // The admin filter files its "every status" option in the same block.
     private const string EveryStatusOption = "all";
 
-    private static readonly string[] WrittenStatuses = ["running", "completed", "failed"];
+    private static readonly string[] WrittenStatuses =
+    [
+        .. typeof(ErasureRequestStatus)
+            .GetFields()
+            .Select(status => status.GetRawConstantValue())
+            .OfType<string>(),
+    ];
+
+    [Fact]
+    public void The_written_statuses_are_read_from_the_server()
+    {
+        WrittenStatuses.Should().BeEquivalentTo("running", "completed", "failed");
+    }
 
     [Theory]
     [InlineData("en")]

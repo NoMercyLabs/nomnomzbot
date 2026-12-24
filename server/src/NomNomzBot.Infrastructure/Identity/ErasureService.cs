@@ -62,14 +62,15 @@ public sealed class ErasureService : IErasureService
         "channel",
     };
 
+    // Nothing writes "pending" or "cancelled"; an older client may still filter on them.
     private static readonly IReadOnlySet<string> StatusValues = new HashSet<string>(
         StringComparer.Ordinal
     )
     {
         "pending",
-        "running",
-        "completed",
-        "failed",
+        ErasureRequestStatus.Running,
+        ErasureRequestStatus.Completed,
+        ErasureRequestStatus.Failed,
         "cancelled",
     };
 
@@ -390,11 +391,13 @@ public sealed class ErasureService : IErasureService
         // Claim the row in one conditional UPDATE: only one caller can move it off "failed", so two
         // operators pressing re-run at the same moment never run the destructive pipeline twice.
         int claimed = await _db
-            .ErasureRequests.Where(r => r.Id == erasureRequestId && r.Status == "failed")
+            .ErasureRequests.Where(r =>
+                r.Id == erasureRequestId && r.Status == ErasureRequestStatus.Failed
+            )
             .ExecuteUpdateAsync(
                 setters =>
                     setters
-                        .SetProperty(r => r.Status, "running")
+                        .SetProperty(r => r.Status, ErasureRequestStatus.Running)
                         .SetProperty(r => r.FailureReason, (string?)null)
                         .SetProperty(r => r.CompletedAt, (DateTime?)null),
                 cancellationToken
@@ -411,7 +414,7 @@ public sealed class ErasureService : IErasureService
             r => r.Id == erasureRequestId,
             cancellationToken
         );
-        erasureRequest.Status = "running";
+        erasureRequest.Status = ErasureRequestStatus.Running;
         erasureRequest.FailureReason = null;
         erasureRequest.CompletedAt = null;
         return await RunErasureAsync(
@@ -784,7 +787,7 @@ public sealed class ErasureService : IErasureService
         // 10. Complete the request + append the audit row — inside the same transaction, so a completed
         //     status can never exist without its audit trail (and vice versa).
         AnonymizationReport report = new(tablesAffected.Count, rowsAffected, tablesAffected);
-        erasureRequest.Status = "completed";
+        erasureRequest.Status = ErasureRequestStatus.Completed;
         erasureRequest.CryptoShredApplied = keysShredded > 0;
         erasureRequest.AnonymizationApplied = true;
         erasureRequest.RowsAffected = rowsAffected;
@@ -845,7 +848,13 @@ public sealed class ErasureService : IErasureService
 
         DateTime now = _timeProvider.GetUtcNow().UtcDateTime;
 
-        var chatMessages = await MessagesOf(_db.ChatMessages, user)
+        // Past the channel filter, like the preview: the person asks for every channel, not the selected one.
+        IQueryable<ChatMessage> ownMessages = MessagesOf(
+            _db.ChatMessages.IgnoreQueryFilters(),
+            user
+        );
+        int chatMessagesTotal = await ownMessages.CountAsync(cancellationToken);
+        var chatMessages = await ownMessages
             .OrderByDescending(m => m.CreatedAt)
             .Select(m => new
             {
@@ -879,7 +888,7 @@ public sealed class ErasureService : IErasureService
             })
             .ToList();
 
-        var records = await RecordsOf(_db.Records, user)
+        var records = await RecordsOf(_db.Records.IgnoreQueryFilters(), user)
             .Select(r => new
             {
                 r.BroadcasterId,
@@ -970,6 +979,9 @@ public sealed class ErasureService : IErasureService
 
         // Newtonsoft is the app JSON convention (gdpr-crypto.md §8) — the export document included.
         JObject exportDocument = JObject.FromObject(export);
+        if (chatMessagesTotal > chatMessages.Count)
+            exportDocument["ChatMessagesNote"] =
+                $"This file holds the newest {chatMessages.Count} of your {chatMessagesTotal} chat messages.";
         foreach (ExportedTable table in modelTables)
             exportDocument[table.Section] = JArray.FromObject(table.Rows);
         string document = exportDocument.ToString(Formatting.Indented);
@@ -986,7 +998,7 @@ public sealed class ErasureService : IErasureService
             + modelTables.Sum(table => table.Rows.Count);
         string exportLocation = $"gdpr/requests/{erasureRequest.Id}/export";
 
-        erasureRequest.Status = "completed";
+        erasureRequest.Status = ErasureRequestStatus.Completed;
         erasureRequest.RowsAffected = rowsAffected;
         erasureRequest.ExportLocation = exportLocation;
         erasureRequest.ExportFormat = "json";
@@ -1050,13 +1062,15 @@ public sealed class ErasureService : IErasureService
 
         return Result.Success(
             new DataExportDto(
-                erasureRequest.Id,
-                "json",
-                exportLocation,
-                System.Text.Encoding.UTF8.GetByteCount(document),
-                rowsAffected,
-                now,
-                document
+                ErasureRequestId: erasureRequest.Id,
+                ExportFormat: "json",
+                ExportLocation: exportLocation,
+                SizeBytes: System.Text.Encoding.UTF8.GetByteCount(document),
+                RowsAffected: rowsAffected,
+                GeneratedAt: now,
+                Document: document,
+                ChatMessagesIncluded: chatMessages.Count,
+                ChatMessagesTotal: chatMessagesTotal
             )
         );
     }
@@ -1340,7 +1354,7 @@ public sealed class ErasureService : IErasureService
                     // Leaderboards and later profiles read this, not the flags above.
                     await _db.MarkAsync(user, request.BroadcasterId, now, token);
 
-                    erasureRequest.Status = "completed";
+                    erasureRequest.Status = ErasureRequestStatus.Completed;
                     erasureRequest.RowsAffected = rowsAffected;
                     erasureRequest.CompletedAt = now;
                     _db.ComplianceAuditLogs.Add(
@@ -1543,9 +1557,9 @@ public sealed class ErasureService : IErasureService
             new ErasureRequestSummaryDto(
                 Total: byStatus.Values.Sum(),
                 Pending: Count("pending"),
-                Running: Count("running"),
-                Completed: Count("completed"),
-                Failed: Count("failed"),
+                Running: Count(ErasureRequestStatus.Running),
+                Completed: Count(ErasureRequestStatus.Completed),
+                Failed: Count(ErasureRequestStatus.Failed),
                 Cancelled: Count("cancelled")
             )
         );
@@ -1575,7 +1589,7 @@ public sealed class ErasureService : IErasureService
             BroadcasterId = broadcasterId,
             RequestType = requestType,
             RequestedBy = requestedBy,
-            Status = "running",
+            Status = ErasureRequestStatus.Running,
             Scope = scope,
             RequestedAt = _timeProvider.GetUtcNow().UtcDateTime,
         };
@@ -1625,7 +1639,7 @@ public sealed class ErasureService : IErasureService
         );
         if (request is not null)
         {
-            request.Status = "failed";
+            request.Status = ErasureRequestStatus.Failed;
             request.FailureReason = failureReason;
             request.CompletedAt = now;
         }

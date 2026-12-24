@@ -11,7 +11,7 @@
 <script setup lang="ts">
 // The right of access: one press downloads a JSON file of everything the bot holds about you.
 import Download from '~icons/nnz/download';
-import { ref } from 'vue';
+import { computed, ref } from 'vue';
 import { useI18n } from 'vue-i18n';
 
 import { useExportData, type DataExport } from '@/api/yourData';
@@ -21,11 +21,25 @@ import { Button } from '@/components/ui/button';
 import { downloadText } from '@/lib/download';
 import { errorText } from '@/lib/errors';
 
-const { t } = useI18n();
+const { t, locale } = useI18n();
 const exporter = useExportData();
 
 const last = ref<DataExport | null>(null);
 const failure = ref<string | undefined>(undefined);
+
+// The counts to name when the file leaves older chat messages out.
+const cut = computed(() => {
+  const included = Number(last.value?.chatMessagesIncluded ?? 0);
+  const total = Number(last.value?.chatMessagesTotal ?? 0);
+
+  if (total <= included)
+    return null;
+
+  return {
+    included: included.toLocaleString(locale.value),
+    total: total.toLocaleString(locale.value),
+  };
+});
 
 async function run(): Promise<void> {
   failure.value = undefined;
@@ -63,6 +77,7 @@ async function run(): Promise<void> {
           size: Number(last.sizeBytes),
         })
       }}
+      <template v-if="cut">{{ $t('dashboard.settings.yourData.export.cut', cut) }}</template>
     </p>
     <InlineNotice v-if="failure" tone="error" compact class="p-3">{{ failure }}</InlineNotice>
   </PanelCard>

@@ -1188,11 +1188,9 @@
         },
         "status": {
           "all": "All statuses",
-          "pending": "Pending",
           "running": "Running",
           "completed": "Completed",
-          "failed": "Failed",
-          "canceled": "Canceled"
+          "failed": "Failed"
         },
         "type": {
           "all": "All types",

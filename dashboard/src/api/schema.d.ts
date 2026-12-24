@@ -99372,7 +99372,8 @@ export interface components {
          * @description The machine-readable export result. `Document` carries the full Newtonsoft-serialized JSON export
          *     document inline (as-built extension of the spec shape — the self-service endpoint hands the document
          *     straight to the caller; there is no file store behind `ExportLocation`, which is the API path that
-         *     identifies the request).
+         *     identifies the request). The document leaves chat messages out when `ChatMessagesTotal` is higher than
+         *     `ChatMessagesIncluded`.
          */
         DataExport: {
             /**
@@ -99389,6 +99390,10 @@ export interface components {
             /** Format: date-time */
             generatedAt: string;
             document: string;
+            /** Format: int32 */
+            chatMessagesIncluded: number | string;
+            /** Format: int32 */
+            chatMessagesTotal: number | string;
         };
         /**
          * @description One DEK per record's wrapped material under CryptoKeyId could not be unwrapped with

@@ -89,7 +89,8 @@ public sealed record ErasureRequestDto(
 /// The machine-readable export result. <c>Document</c> carries the full Newtonsoft-serialized JSON export
 /// document inline (as-built extension of the spec shape — the self-service endpoint hands the document
 /// straight to the caller; there is no file store behind <c>ExportLocation</c>, which is the API path that
-/// identifies the request).
+/// identifies the request). The document leaves chat messages out when <c>ChatMessagesTotal</c> is higher than
+/// <c>ChatMessagesIncluded</c>.
 /// </summary>
 public sealed record DataExportDto(
     Guid ErasureRequestId,
@@ -98,7 +99,9 @@ public sealed record DataExportDto(
     long SizeBytes,
     int RowsAffected,
     DateTime GeneratedAt,
-    string Document
+    string Document,
+    int ChatMessagesIncluded,
+    int ChatMessagesTotal
 );
 
 /// <summary>Internal per-erasure report shape (persisted as <c>ErasureRequest.ReportJson</c>).</summary>

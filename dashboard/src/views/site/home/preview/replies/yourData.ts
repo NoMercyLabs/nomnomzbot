@@ -100,6 +100,8 @@ const dataExport = {
   sizeBytes: 2048,
   rowsAffected: 458,
   generatedAt: minutesAgo(0),
+  chatMessagesIncluded: 412,
+  chatMessagesTotal: 412,
   document: JSON.stringify({
     subject: sampleChannel.handle,
     note: 'Sample data. A real export lists every record the bot holds about you.',
