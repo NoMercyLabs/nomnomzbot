@@ -500,7 +500,7 @@ public sealed class CatalogServiceTests
         (CatalogService sut, _, _) = New(database);
         Guid item = await CreateAsync(sut, permission: "Everyone");
 
-        (await sut.PurchaseAsync(Channel, Buy(item, 0))).IsSuccess.Should().BeTrue();
+        (await sut.PurchaseAsync(Channel, Buy(item))).IsSuccess.Should().BeTrue();
     }
 
     [Fact]
