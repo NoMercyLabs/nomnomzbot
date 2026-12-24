@@ -311,19 +311,25 @@ public class WidgetService : IWidgetService
             return Errors.ChannelNotFound<WidgetDetail>(broadcasterId);
 
         string[] acceptedKeys = [.. WidgetKeyAliases.KeysFor(galleryNaturalKey)];
+        // A request of a linked channel asks for the config owner's widget, which its tenant filter would hide.
         Widget? installed = await _db
-            .Widgets.Where(w =>
-                w.BroadcasterId == broadcasterGuid
-                && w.GalleryItemId != null
-                && _db.WidgetGalleryItems.Any(i =>
-                    i.Id == w.GalleryItemId && acceptedKeys.Contains(i.NaturalKey!)
+            .Widgets.IgnoreQueryFilters()
+            .Include(widget => widget.Channel)
+            .Where(widget =>
+                widget.BroadcasterId == broadcasterGuid
+                && widget.DeletedAt == null
+                && widget.GalleryItemId != null
+                && _db.WidgetGalleryItems.Any(item =>
+                    item.Id == widget.GalleryItemId
+                    && item.DeletedAt == null
+                    && acceptedKeys.Contains(item.NaturalKey!)
                 )
             )
             .FirstOrDefaultAsync(cancellationToken);
         if (installed is null)
             return Errors.NotFound<WidgetDetail>("Widget", galleryNaturalKey);
 
-        return await GetAsync(broadcasterId, installed.Id.ToString(), cancellationToken);
+        return Result.Success(await ToDetailAsync(installed, cancellationToken));
     }
 
     public async Task<Result<WidgetDetail>> InstallFromGalleryAsync(
@@ -2199,8 +2205,9 @@ public class WidgetService : IWidgetService
             ct
         );
         int? latestVersionNumber = await _db
-            .WidgetVersions.Where(v => v.WidgetId == widget.Id)
-            .Select(v => (int?)v.VersionNumber)
+            .WidgetVersions.IgnoreQueryFilters()
+            .Where(version => version.WidgetId == widget.Id)
+            .Select(version => (int?)version.VersionNumber)
             .MaxAsync(ct);
         Dictionary<Guid, ObsBrowserSource> canvases = await CanvasesAsync([widget], ct);
         return ToDetail(
@@ -2220,7 +2227,8 @@ public class WidgetService : IWidgetService
     {
         List<Guid> versionIds = [.. widgets.Select(w => w.ActiveVersionId).OfType<Guid>()];
         List<WidgetVersion> versions = await _db
-            .WidgetVersions.AsNoTracking()
+            .WidgetVersions.IgnoreQueryFilters()
+            .AsNoTracking()
             .Where(v =>
                 versionIds.Contains(v.Id)
                 && v.FilesJson != null

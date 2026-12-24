@@ -141,12 +141,15 @@ public sealed class CommandInvoker(
             broadcasterId,
             cancellationToken
         );
+        // The tenant filter of a linked chat's request would hide the owner's row; the owner check stands in for it.
         return await db
-            .Pipelines.AsNoTracking()
+            .Pipelines.IgnoreQueryFilters()
+            .AsNoTracking()
             .FirstOrDefaultAsync(
                 pipeline =>
                     pipeline.Id == pipelineId
                     && pipeline.BroadcasterId == ownerChannelId
+                    && pipeline.DeletedAt == null
                     && pipeline.IsEnabled,
                 cancellationToken
             );
@@ -178,9 +181,14 @@ public sealed class CommandInvoker(
             cancellationToken
         );
         Command? command = await db
-            .Commands.AsNoTracking()
+            .Commands.IgnoreQueryFilters()
+            .AsNoTracking()
             .FirstOrDefaultAsync(
-                c => c.Id == commandId && c.BroadcasterId == ownerChannelId && c.IsEnabled,
+                candidate =>
+                    candidate.Id == commandId
+                    && candidate.BroadcasterId == ownerChannelId
+                    && candidate.DeletedAt == null
+                    && candidate.IsEnabled,
                 cancellationToken
             );
         if (command is null)
