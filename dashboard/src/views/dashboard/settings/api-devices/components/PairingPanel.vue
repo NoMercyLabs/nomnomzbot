@@ -50,7 +50,8 @@ async function makeCode(): Promise<void> {
     :title="$t('dashboard.settings.apiDevices.pairing.title')"
     :description="$t('dashboard.settings.apiDevices.pairing.description')"
   >
-    <div class="grid gap-6 md:grid-cols-2">
+    <!-- Both forms inherit text-balance, so no wrapped text ends on a lone word. -->
+    <div class="grid gap-6 text-balance md:grid-cols-2">
       <form class="grid content-start gap-2" @submit.prevent="makeCode">
         <h3 class="text-sm font-semibold">{{ $t('dashboard.settings.apiDevices.pairing.mint.title') }}</h3>
         <Input
