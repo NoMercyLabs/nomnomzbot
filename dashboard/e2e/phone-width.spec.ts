@@ -44,8 +44,11 @@ type PageReport = {
 };
 
 async function openApp(page: Page): Promise<readonly string[]> {
+  // The script also runs in the sandboxed overlay frames of a page, which have no storage.
   await page.addInitScript(() => {
-    localStorage.setItem('nnz.locale', 'en');
+    if (window === window.top) {
+      localStorage.setItem('nnz.locale', 'en');
+    }
   });
 
   await page.goto(PAGE_URL, { timeout: 300_000 });
@@ -141,10 +144,19 @@ for (const walk of walks) {
 
     test('no page breaks the phone rules, past the pages still open', async ({ page }) => {
       test.setTimeout(900_000);
+      // A page that crashes keeps its loading rows and breaks no size rule, so a crash counts on its own.
+      const crashes: string[] = [];
+      let open = '';
+
+      page.on('pageerror', (error) => {
+        crashes.push(`${open}: ${error.message}`);
+      });
+
       const paths = await openApp(page);
       const reports: PageReport[] = [];
 
       for (const path of paths) {
+        open = path;
         const report = await visit(page, path);
 
         reports.push(report);
@@ -152,6 +164,7 @@ for (const walk of walks) {
       }
 
       keepFindings(walk.name, reports);
+      expect(crashes, 'pages that crashed').toEqual([]);
       expect(failing(reports, walk.width)).toEqual([...stillOpen[walk.name]].sort());
     });
   });

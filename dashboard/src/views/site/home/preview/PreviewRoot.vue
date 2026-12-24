@@ -25,9 +25,13 @@ const wide = useScreenFrom('sidebar');
   <TooltipProvider :delay-duration="300">
     <div class="flex size-full overflow-hidden bg-background text-foreground">
       <DashboardSidebar v-if="shell && wide" data-testid="preview-sidebar" />
-      <main class="flex min-h-0 min-w-0 flex-1 flex-col overflow-hidden">
-        <RouterView />
-      </main>
+      <div class="flex min-h-0 min-w-0 flex-1 flex-col">
+        <main class="flex min-h-0 flex-1 flex-col overflow-hidden">
+          <RouterView />
+        </main>
+        <!-- Like the dashboard frame: below the tablet width a page's PageActionFooter moves here. -->
+        <div data-slot="frame-action-footer" class="flex-none" />
+      </div>
     </div>
   </TooltipProvider>
 </template>
