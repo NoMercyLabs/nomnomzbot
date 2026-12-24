@@ -6,7 +6,8 @@
           "title": "Download your data",
           "description": "Get one file with everything the bot holds about you, in a format a computer can read.",
           "action": "Download my data",
-          "result": "Saved {rows} records, {size} bytes."
+          "result": "Saved {rows} records, {size} bytes.",
+          "cut": "The file holds the newest {included} of your {total} chat messages."
         },
         "consents": {
           "title": "Your consents",
@@ -32,8 +33,7 @@
           "type": {
             "erasure": "Erase my data",
             "export": "Download my data",
-            "opt_out": "Stop use of my data",
-            "consent_change": "Consent change"
+            "opt_out": "Stop use of my data"
           },
           "scope": {
             "deployment": "Every channel",
@@ -41,8 +41,7 @@
             "channel": "One channel"
           },
           "status": {
-            "pending": "Waiting",
-            "in_progress": "Running",
+            "running": "Running",
             "completed": "Done",
             "failed": "Failed"
           }

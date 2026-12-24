@@ -49,7 +49,7 @@ public class ErasureRequest : BaseEntity
     [MaxLength(20)]
     public string RequestedBy { get; set; } = null!;
 
-    /// <summary><c>pending</c> | <c>running</c> | <c>completed</c> | <c>failed</c> | <c>cancelled</c>.</summary>
+    /// <summary>One of <see cref="Enums.ErasureRequestStatus"/>.</summary>
     [MaxLength(20)]
     public string Status { get; set; } = null!;
 

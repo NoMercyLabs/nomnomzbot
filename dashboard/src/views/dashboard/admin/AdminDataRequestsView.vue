@@ -50,20 +50,24 @@ import { usePlatformCan } from '@/composables/usePlatformCan';
 import { useTime } from '@/composables/useTime';
 import { claimError } from '@/lib/errors';
 
-// cspell:ignore cancelled (the API wire value for a canceled request)
-const statuses = ['pending', 'running', 'completed', 'failed', 'cancelled'] as const;
-// The labels use American English.
+const statuses = ['running', 'completed', 'failed'] as const;
 const statusLabelKey = (key: string) =>
-  `dashboard.admin.dataRequests.status.${key === 'cancelled'
-    ? 'canceled'
-    : key}`;
+  `dashboard.admin.dataRequests.status.${key}`;
 const types = ['erasure', 'export', 'opt_out'] as const;
 
 const { t, te } = useI18n();
 const time = useTime();
 const { can } = usePlatformCan();
 
-const status = useLocalStorage<string>('nnz.adminDataRequests.status', allRequests);
+const savedStatus = useLocalStorage<string>('nnz.adminDataRequests.status', allRequests);
+// A browser can still hold a status the filter no longer offers. That one shows every request.
+const status = computed<string>({
+  get: () =>
+    statuses.find((known) => known === savedStatus.value) ?? allRequests,
+  set: (chosen) => {
+    savedStatus.value = chosen;
+  },
+});
 const requestType = useLocalStorage<string>('nnz.adminDataRequests.type', allRequests);
 const retrying = ref<ErasureRequest | null>(null);
 const failure = ref<string | null>(null);

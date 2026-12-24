@@ -6,7 +6,8 @@
           "title": "Download je gegevens",
           "description": "Krijg een bestand met alles wat de bot over je bewaart, in een formaat dat een computer kan lezen.",
           "action": "Download mijn gegevens",
-          "result": "{rows} records opgeslagen, {size} bytes."
+          "result": "{rows} records opgeslagen, {size} bytes.",
+          "cut": "Het bestand bevat de nieuwste {included} van je {total} chatberichten."
         },
         "consents": {
           "title": "Je toestemmingen",
@@ -32,8 +33,7 @@
           "type": {
             "erasure": "Mijn gegevens wissen",
             "export": "Mijn gegevens downloaden",
-            "opt_out": "Gegevensgebruik stoppen",
-            "consent_change": "Toestemming gewijzigd"
+            "opt_out": "Gegevensgebruik stoppen"
           },
           "scope": {
             "deployment": "Elk kanaal",
@@ -41,8 +41,7 @@
             "channel": "Eén kanaal"
           },
           "status": {
-            "pending": "Wachtend",
-            "in_progress": "Bezig",
+            "running": "Bezig",
             "completed": "Klaar",
             "failed": "Mislukt"
           }
