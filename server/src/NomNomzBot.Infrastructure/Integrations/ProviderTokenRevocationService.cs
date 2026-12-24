@@ -51,6 +51,8 @@ public sealed class ProviderTokenRevocationService : IProviderTokenRevocationSer
         _logger = logger;
     }
 
+    public bool CanRevokeAtProvider(string provider) => RevokeEndpointFor(provider) is not null;
+
     public async Task<Result> RevokeAtProviderAsync(
         Guid broadcasterId,
         Guid connectionId,

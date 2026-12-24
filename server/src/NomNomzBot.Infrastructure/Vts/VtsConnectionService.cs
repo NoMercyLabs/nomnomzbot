@@ -36,16 +36,19 @@ public class VtsConnectionService : IVtsConnectionService
     private readonly IApplicationDbContext _db;
     private readonly ITokenProtector _tokenProtector;
     private readonly TimeProvider _clock;
+    private readonly DirectVtsTransport? _transport;
 
     public VtsConnectionService(
         IApplicationDbContext db,
         ITokenProtector tokenProtector,
-        TimeProvider clock
+        TimeProvider clock,
+        DirectVtsTransport? transport = null
     )
     {
         _db = db;
         _tokenProtector = tokenProtector;
         _clock = clock;
+        _transport = transport;
     }
 
     public async Task<Result<VtsConnectionDto>> GetAsync(
@@ -81,8 +84,29 @@ public class VtsConnectionService : IVtsConnectionService
             connection.EventSubscriptionsMask = mask;
 
         await _db.SaveChangesAsync(ct);
+        if (!connection.IsEnabled)
+            await CloseSessionAsync(broadcasterId, ct);
         return Result.Success(ToDto(connection));
     }
+
+    public async Task<Result> DisconnectAsync(Guid broadcasterId, CancellationToken ct = default)
+    {
+        VtsConnection? connection = await FindAsync(broadcasterId, ct);
+        if (connection is not null)
+        {
+            connection.IsEnabled = false;
+            connection.PluginTokenCipher = null;
+            connection.Status = VtsConnectionDefaults.Status;
+            BridgeTokenSeal.Clear(connection);
+            await _db.SaveChangesAsync(ct);
+        }
+
+        await CloseSessionAsync(broadcasterId, ct);
+        return Result.Success();
+    }
+
+    private Task CloseSessionAsync(Guid broadcasterId, CancellationToken ct) =>
+        _transport?.CloseAsync(broadcasterId, ct) ?? Task.CompletedTask;
 
     public async Task<Result<VtsConnectionDto>> RotateBridgeTokenAsync(
         Guid broadcasterId,

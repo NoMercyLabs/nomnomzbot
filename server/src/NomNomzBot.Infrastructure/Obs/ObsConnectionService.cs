@@ -16,6 +16,7 @@ using NomNomzBot.Application.Common.Models;
 using NomNomzBot.Application.Obs.Dtos;
 using NomNomzBot.Application.Obs.Services;
 using NomNomzBot.Domain.Obs.Entities;
+using NomNomzBot.Infrastructure.Obs.Transport;
 using NomNomzBot.Infrastructure.Platform.Security;
 
 namespace NomNomzBot.Infrastructure.Obs;
@@ -37,16 +38,19 @@ public class ObsConnectionService : IObsConnectionService
     private readonly IApplicationDbContext _db;
     private readonly ITokenProtector _tokenProtector;
     private readonly TimeProvider _clock;
+    private readonly DirectObsTransport? _transport;
 
     public ObsConnectionService(
         IApplicationDbContext db,
         ITokenProtector tokenProtector,
-        TimeProvider clock
+        TimeProvider clock,
+        DirectObsTransport? transport = null
     )
     {
         _db = db;
         _tokenProtector = tokenProtector;
         _clock = clock;
+        _transport = transport;
     }
 
     public async Task<Result<ObsConnectionDto>> GetAsync(
@@ -97,8 +101,30 @@ public class ObsConnectionService : IObsConnectionService
         }
 
         await _db.SaveChangesAsync(ct);
+        if (!connection.IsEnabled)
+            await CloseSessionAsync(broadcasterId, ct);
         return Result.Success(ToDto(connection));
     }
+
+    public async Task<Result> DisconnectAsync(Guid broadcasterId, CancellationToken ct = default)
+    {
+        ObsConnection? connection = await FindAsync(broadcasterId, ct);
+        if (connection is not null)
+        {
+            connection.IsEnabled = false;
+            connection.PasswordCipher = null;
+            BridgeTokenSeal.Clear(connection);
+            connection.LegacyBridgeAddressAllowedUntil = null;
+            connection.LegacyBridgeAddressLastUsedAt = null;
+            await _db.SaveChangesAsync(ct);
+        }
+
+        await CloseSessionAsync(broadcasterId, ct);
+        return Result.Success();
+    }
+
+    private Task CloseSessionAsync(Guid broadcasterId, CancellationToken ct) =>
+        _transport?.CloseAsync(broadcasterId, ct) ?? Task.CompletedTask;
 
     public async Task<Result<ObsBridgeSetupDto>> RotateBridgeTokenAsync(
         Guid broadcasterId,

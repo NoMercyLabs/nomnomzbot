@@ -1,0 +1,67 @@
+// -----------------------------------------------------------------------------
+//  Copyright (c) NoMercy Labs.
+//
+//  This file is part of NomNomzBot. You may use, change and share it for free,
+//  for any noncommercial purpose, under the PolyForm Noncommercial License
+//  1.0.0. You may not earn money with it. Distributed WITHOUT ANY WARRANTY.
+//  See LICENSE for details, and TRADEMARKS.md for the name and logo.
+//
+//  SPDX-License-Identifier: PolyForm-Noncommercial-1.0.0
+// -----------------------------------------------------------------------------
+
+using Microsoft.EntityFrameworkCore;
+using NomNomzBot.Application.Abstractions.Persistence;
+using NomNomzBot.Application.Common.Models;
+using NomNomzBot.Application.Integrations.Dtos;
+using NomNomzBot.Application.Integrations.Services;
+using NomNomzBot.Application.Tts.Services;
+using NomNomzBot.Domain.Tts.Entities;
+
+namespace NomNomzBot.Infrastructure.Integrations.ChannelAccess;
+
+/// <summary>Removes the keys the streamer typed in: the two paid voice services and the own Spotify app.</summary>
+public sealed class StoredKeysAccessPart(
+    IApplicationDbContext db,
+    ITtsConfigService tts,
+    IChannelSpotifyCredentialsService spotifyApp
+) : IChannelAccessPart
+{
+    public async Task EndAsync(Guid broadcasterId, ChannelAccessEnding ending, CancellationToken ct)
+    {
+        await EndVoiceKeyAsync(
+            ChannelAccessParts.AzureVoiceKey,
+            "azure",
+            config => config.AzureApiKeyCipher
+        );
+        await EndVoiceKeyAsync(
+            ChannelAccessParts.ElevenLabsVoiceKey,
+            "elevenlabs",
+            config => config.ElevenLabsApiKeyCipher
+        );
+        await ending.EndAsync(
+            ChannelAccessParts.OwnSpotifyApp,
+            async () => await spotifyApp.ClearAsync(broadcasterId, ct)
+        );
+
+        async Task EndVoiceKeyAsync(string part, string provider, Func<TtsConfig, string?> keyOf)
+        {
+            bool hadKey = false;
+            bool ended = await ending.EndAsync(
+                part,
+                async () =>
+                {
+                    TtsConfig? config = await db.TtsConfigs.FirstOrDefaultAsync(
+                        row => row.BroadcasterId == broadcasterId,
+                        ct
+                    );
+                    hadKey = config is not null && keyOf(config) is not null;
+                    if (!hadKey)
+                        return Result.Success();
+                    return await tts.ClearByokKeyAsync(broadcasterId, provider, ct);
+                }
+            );
+            if (ended && hadKey)
+                ending.RemoveByHand(part);
+        }
+    }
+}

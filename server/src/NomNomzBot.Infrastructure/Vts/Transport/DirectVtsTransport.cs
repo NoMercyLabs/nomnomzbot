@@ -121,6 +121,21 @@ public sealed class DirectVtsTransport : IVtsTransport, IAsyncDisposable, IDispo
         return ExtractData(doc);
     }
 
+    /// <summary>Closes the channel's session. Save the row as off first: a dial that waits then finds it off.</summary>
+    public async Task CloseAsync(Guid broadcasterId, CancellationToken ct = default)
+    {
+        SemaphoreSlim gate = _connectGates.GetOrAdd(broadcasterId, _ => new(1, 1));
+        await gate.WaitAsync(ct);
+        try
+        {
+            await DropSessionAsync(broadcasterId, "switched off");
+        }
+        finally
+        {
+            gate.Release();
+        }
+    }
+
     private static Result<string> ExtractData(JsonDocument doc)
     {
         string messageType = doc.RootElement.TryGetProperty(
