@@ -62,10 +62,23 @@ const ok = (data: unknown): Answer => ({ data: { data }, response: { ok: true, s
 let mounted: VueWrapper | null = null;
 let held: string[] = [];
 
+const sharedBot = {
+  connected: true,
+  login: 'nomz_bot',
+  displayName: 'nomz_bot',
+  usesSharedBot: true,
+};
+
+// A function answers with the status of that moment, for a status that changes while the page is open.
+const now = (status: unknown): unknown =>
+  typeof status === 'function'
+    ? status()
+    : status;
+
 async function open(status: unknown): Promise<void> {
   http.GET.mockImplementation(async (path: string) =>
     path === statusPath
-      ? ok(status)
+      ? ok(now(status))
       : ok({ authorizeUrl: 'https://id.twitch.tv/authorize?x=1', state: 's' }),
   );
 
@@ -161,12 +174,20 @@ describe('White-label bot page', () => {
     expect(button('Disconnect')).toBeDefined();
   });
 
-  it('shows the shared bot and the connect action when no own bot is connected', async () => {
-    await open({ connected: false });
+  it('says that no bot account is connected when there is no shared bot either', async () => {
+    await open({ connected: false, usesSharedBot: true });
 
-    expect(document.body.textContent).toContain('Your channel uses the shared NomNomzBot account.');
+    expect(document.body.textContent).toContain('No bot account is connected');
+    expect(document.body.textContent).not.toContain('uses the shared');
     expect(button('Connect your own bot')).toBeDefined();
     expect(button('Disconnect')).toBeUndefined();
+  });
+
+  it('offers the connect action to the holder of the bot key alone', async () => {
+    held = ['channelbot:read', 'channelbot:connect'];
+    await open({ connected: false, usesSharedBot: true });
+
+    expect(button('Connect your own bot')).toBeDefined();
   });
 
   it('reads a channel on the shared system bot as the shared bot: named, with Connect your own bot and no Disconnect', async () => {
@@ -184,9 +205,16 @@ describe('White-label bot page', () => {
     expect(button('Change account')).toBeUndefined();
   });
 
-  it('disconnect sends DELETE for this channel after the confirm and goes back to the shared bot', async () => {
-    http.DELETE.mockResolvedValue({ response: { ok: true, status: 200 } });
-    await open(connectedBot);
+  it('disconnect sends DELETE for this channel after the confirm and names the shared bot that speaks now', async () => {
+    let current: unknown = connectedBot;
+
+    http.DELETE.mockImplementation(async () => {
+      current = sharedBot;
+
+      return { response: { ok: true, status: 200 } };
+    });
+
+    await open(() => current);
 
     button('Disconnect')!.click();
     await flushPromises();
@@ -200,7 +228,7 @@ describe('White-label bot page', () => {
 
     expect(path).toBe(deletePath);
     expect(init.params).toEqual({ path: { version: '1', channelId: 'c1' } });
-    expect(document.body.textContent).toContain('Your channel uses the shared NomNomzBot account.');
+    expect(document.body.textContent).toContain('Your channel uses the shared bot nomz_bot');
   });
 
   it('offers one action while idle: no browser sign-in row next to Connect your own bot', async () => {
@@ -236,6 +264,75 @@ describe('White-label bot page', () => {
 
     expect(http.GET.mock.calls.some((call) => call[0] === connectPath)).toBe(true);
     expect(opener).toHaveBeenCalledWith('https://id.twitch.tv/authorize?x=1', '_blank', 'noopener');
+  });
+
+  it('notices a finished browser sign-in on its own, also when it replaces a connected bot', async () => {
+    vi.useFakeTimers({ shouldAdvanceTime: true });
+    vi.stubGlobal('open', vi.fn<() => void>());
+
+    let current: unknown = connectedBot;
+
+    http.POST.mockResolvedValue(
+      ok({
+        deviceCode: 'dev-1',
+        userCode: 'ABCD-EFGH',
+        verificationUri: 'https://www.twitch.tv/activate',
+        interval: 600,
+        expiresIn: 600,
+      }),
+    );
+
+    await open(() => current);
+
+    button('Change account')!.click();
+    await flushPromises();
+    button('Sign in with the browser')!.click();
+    await flushPromises();
+    await vi.advanceTimersByTimeAsync(6000);
+    await flushPromises();
+
+    expect(document.body.textContent).toContain('ABCD-EFGH');
+
+    current = {
+      connected: true,
+      login: 'second_helper',
+      displayName: 'Second Helper',
+    };
+
+    await vi.advanceTimersByTimeAsync(6000);
+    await flushPromises();
+
+    expect(document.body.textContent).toContain('Second Helper');
+    expect(document.body.textContent).not.toContain('ABCD-EFGH');
+  });
+
+  it.each([
+    ['BOT_IS_STREAMER', 'That was your own streamer account'],
+    ['SYSTEM_BOT_NOT_ALLOWED', 'That was the shared bot'],
+    ['NOT_ENTITLED', 'Your plan does not include an own bot'],
+  ])('a sign-in refused with %s says the cause and how to go on', async (errorCode, words) => {
+    vi.useFakeTimers({ shouldAdvanceTime: true });
+
+    http.POST.mockImplementation(async (path: string) =>
+      path === devicePath
+        ? ok({
+            deviceCode: 'dev-3',
+            userCode: 'WXYZ-9999',
+            verificationUri: 'https://www.twitch.tv/activate',
+            interval: 1,
+            expiresIn: 600,
+          })
+        : ok({ status: 'error', errorCode }),
+    );
+
+    await open({ connected: false, usesSharedBot: true });
+
+    button('Connect your own bot')!.click();
+    await flushPromises();
+    await vi.advanceTimersByTimeAsync(1100);
+    await flushPromises();
+
+    expect(document.body.textContent).toContain(words);
   });
 
   it('shows the bot picture when the server sends one, and a bot icon instead of initials when it sends none', async () => {

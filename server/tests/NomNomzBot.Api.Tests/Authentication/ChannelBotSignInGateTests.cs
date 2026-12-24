@@ -1,0 +1,122 @@
+// -----------------------------------------------------------------------------
+//  Copyright (c) NoMercy Labs.
+//
+//  This file is part of NomNomzBot. You may use, change and share it for free,
+//  for any noncommercial purpose, under the PolyForm Noncommercial License
+//  1.0.0. You may not earn money with it. Distributed WITHOUT ANY WARRANTY.
+//  See LICENSE for details, and TRADEMARKS.md for the name and logo.
+//
+//  SPDX-License-Identifier: PolyForm-Noncommercial-1.0.0
+// -----------------------------------------------------------------------------
+
+using System.Net;
+using System.Net.Http.Headers;
+using System.Net.Http.Json;
+using FluentAssertions;
+using NomNomzBot.Domain.Identity.Entities;
+using NomNomzBot.Domain.Identity.Enums;
+using NomNomzBot.Infrastructure.Platform.Persistence;
+
+namespace NomNomzBot.Api.Tests.Authentication;
+
+/// <summary>
+/// Which account speaks in a channel is the broadcaster's decision, on the device sign-in as much as on the
+/// browser sign-in: an Editor is refused on both device endpoints.
+/// </summary>
+public sealed class ChannelBotSignInGateTests : IAsyncLifetime
+{
+    private static readonly Guid Admin = Guid.Parse("0192b000-0000-7000-8000-000000001811");
+    private static readonly Guid Owner = Guid.Parse("0192b000-0000-7000-8000-000000001812");
+    private static readonly Guid Editor = Guid.Parse("0192b000-0000-7000-8000-000000001813");
+    private static readonly Guid OwnChannel = Guid.Parse("0192b000-0000-7000-8000-000000001814");
+
+    private ActAsTestHost _host = null!;
+
+    public async Task InitializeAsync()
+    {
+        _host = await ActAsTestHost.StartAsync(Admin);
+        await _host.SeedAsync(SeedAsync);
+    }
+
+    public async Task DisposeAsync() => await _host.DisposeAsync();
+
+    [Theory]
+    [InlineData("device")]
+    [InlineData("device/poll")]
+    public async Task An_editor_may_not_sign_a_bot_in_for_the_channel(string step)
+    {
+        (await SendAsync(Editor, step)).Should().Be(HttpStatusCode.Forbidden);
+        (await SendAsync(Owner, step)).Should().NotBe(HttpStatusCode.Forbidden);
+    }
+
+    private async Task<HttpStatusCode> SendAsync(Guid user, string step)
+    {
+        string token = (await _host.LoginAsync(user, OwnChannel)).AccessToken;
+        using HttpRequestMessage request = new(
+            HttpMethod.Post,
+            $"/api/v1/auth/twitch/channels/{OwnChannel}/bot/{step}"
+        );
+        request.Headers.Authorization = new AuthenticationHeaderValue("Bearer", token);
+        request.Headers.Add("Origin", "http://localhost");
+        request.Content = JsonContent.Create(new { deviceCode = "DEV-1" });
+        using HttpResponseMessage response = await _host.Client.SendAsync(request);
+        return response.StatusCode;
+    }
+
+    private static Task SeedAsync(AppDbContext db)
+    {
+        db.Users.AddRange(
+            User(Admin, "platform_admin"),
+            User(Owner, "channel_owner"),
+            User(Editor, "channel_editor")
+        );
+        db.Channels.Add(
+            new()
+            {
+                Id = OwnChannel,
+                OwnerUserId = Owner,
+                Name = "channel_owner",
+                NameNormalized = "channel_owner",
+                TwitchChannelId = "1812",
+                ExternalChannelId = "1812",
+                IsOnboarded = true,
+            }
+        );
+        db.ChannelMemberships.Add(
+            new()
+            {
+                BroadcasterId = OwnChannel,
+                UserId = Editor,
+                ManagementRole = ManagementRole.Editor,
+                LevelValue = 30,
+                Source = MembershipSource.HelixEditors,
+                GrantedAt = DateTime.UtcNow,
+            }
+        );
+        db.ActionDefinitions.AddRange(
+            Action("integration:write", 30),
+            Action("channelbot:connect", 40)
+        );
+        return Task.CompletedTask;
+    }
+
+    private static ActionDefinition Action(string key, int level) =>
+        new()
+        {
+            ActionKey = key,
+            Plane = AuthPlane.Management,
+            DefaultLevel = level,
+            FloorLevel = level,
+            FloorTier = DangerTier.Low,
+        };
+
+    private static User User(Guid id, string username) =>
+        new()
+        {
+            Id = id,
+            TwitchUserId = id.ToString("N")[^10..],
+            Username = username,
+            UsernameNormalized = username,
+            DisplayName = username,
+        };
+}

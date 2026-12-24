@@ -18,6 +18,7 @@ using NomNomzBot.Application.Abstractions.Transport;
 using NomNomzBot.Application.Common.Interfaces;
 using NomNomzBot.Application.Common.Interfaces.Crypto;
 using NomNomzBot.Application.Common.Models;
+using NomNomzBot.Application.Contracts.Security;
 using NomNomzBot.Application.Contracts.Twitch;
 using NomNomzBot.Application.Identity.Dtos;
 using NomNomzBot.Application.Identity.Services;
@@ -30,9 +31,12 @@ using NomNomzBot.Infrastructure.Identity;
 using NomNomzBot.Infrastructure.Platform;
 using NomNomzBot.Infrastructure.Platform.Security;
 using NomNomzBot.Infrastructure.Platform.Transport.Helix;
+using NomNomzBot.Infrastructure.Platform.Transport.Helix.SubClients;
 using NomNomzBot.Infrastructure.Tests.Identity;
 using NomNomzBot.Infrastructure.Tests.Music;
+using NomNomzBot.Infrastructure.Tests.Platform.Security;
 using NomNomzBot.Infrastructure.Tests.Platform.Transport.Helix;
+using NomNomzBot.Infrastructure.Tests.Platform.Transport.Helix.SubClients.Fakes;
 using NSubstitute;
 
 namespace NomNomzBot.Infrastructure.Tests.Chat;
@@ -70,7 +74,7 @@ public sealed class HelixChatProviderCustomBotTests
         );
         await AuthorizeCustomBotAsync(db, CustomChannel, customConnection);
 
-        (HelixChatProvider provider, RecordingHelixHandler wire) = Build(db, vault);
+        (HelixChatProvider provider, _, RecordingHelixHandler wire) = Build(db, vault);
 
         bool customSent = await provider.SendMessageAsync(CustomChannel, "from my own bot");
         bool sharedSent = await provider.SendMessageAsync(SharedChannel, "from the shared bot");
@@ -119,7 +123,7 @@ public sealed class HelixChatProviderCustomBotTests
         authorization.IsActive = false;
         await db.SaveChangesAsync();
 
-        (HelixChatProvider provider, RecordingHelixHandler wire) = Build(db, vault);
+        (HelixChatProvider provider, _, RecordingHelixHandler wire) = Build(db, vault);
 
         bool sent = await provider.SendMessageAsync(CustomChannel, "after disconnect");
 
@@ -129,9 +133,69 @@ public sealed class HelixChatProviderCustomBotTests
         request.AuthorizationParameter.Should().Be(SharedBotToken);
     }
 
-    private static (HelixChatProvider Provider, RecordingHelixHandler Wire) Build(
+    [Fact]
+    public async Task An_own_bot_without_a_working_sign_in_stays_silent_and_no_other_account_speaks()
+    {
+        AuthDbContext db = AuthTestBuilder.NewContext();
+        IIntegrationTokenVault vault = NewVault(db);
+        await ConnectAsync(vault, null, "twitch_bot", SharedBotUserId, SharedBotToken);
+        await ConnectOwnerAsync(vault, CustomChannel, "owner-c1");
+        await ConnectOwnerAsync(vault, SharedChannel, "owner-c2");
+        await AuthorizeCustomBotAsync(db, CustomChannel, connectionId: Guid.NewGuid());
+
+        (HelixChatProvider provider, _, RecordingHelixHandler wire) = Build(db, vault);
+
+        bool customSent = await provider.SendMessageAsync(CustomChannel, "own bot is signed out");
+        bool sharedSent = await provider.SendMessageAsync(SharedChannel, "from the shared bot");
+
+        customSent.Should().BeFalse();
+        sharedSent.Should().BeTrue();
+        RecordedRequest request = wire.Requests.Should().ContainSingle().Subject;
+        BroadcasterOf(request).Should().Be(SharedChannelTwitchId);
+        SenderOf(request).Should().Be(SharedBotUserId);
+    }
+
+    [Fact]
+    public async Task An_announcement_is_not_signed_by_the_shared_bot_in_a_channel_with_its_own_bot()
+    {
+        AuthDbContext db = AuthTestBuilder.NewContext();
+        IIntegrationTokenVault vault = NewVault(db);
+        await ConnectAsync(vault, null, "twitch_bot", SharedBotUserId, SharedBotToken);
+        await ConnectOwnerAsync(vault, CustomChannel, "owner-c1");
+        await ConnectOwnerAsync(vault, SharedChannel, "owner-c2");
+        Guid customConnection = await ConnectAsync(
+            vault,
+            CustomChannel,
+            "twitch_bot",
+            CustomBotUserId,
+            CustomBotToken
+        );
+        await AuthorizeCustomBotAsync(db, CustomChannel, customConnection);
+
+        (_, TwitchChatApi announcer, RecordingHelixHandler wire) = Build(
+            db,
+            vault,
+            TestSanction.Held()
+        );
+
+        await announcer.SendAnnouncementAsync(CustomChannel, "raid time", color: null);
+        await announcer.SendAnnouncementAsync(SharedChannel, "raid time", color: null);
+
+        wire.Requests.Should().HaveCount(2);
+        wire.Requests[0].Uri.Query.Should().Contain($"moderator_id={CustomChannelTwitchId}");
+        wire.Requests[0].AuthorizationParameter.Should().Be("owner-c1-token");
+        wire.Requests[1].Uri.Query.Should().Contain($"moderator_id={SharedBotUserId}");
+        wire.Requests[1].AuthorizationParameter.Should().Be(SharedBotToken);
+    }
+
+    private static (
+        HelixChatProvider Provider,
+        TwitchChatApi Announcer,
+        RecordingHelixHandler Wire
+    ) Build(
         AuthDbContext db,
-        IIntegrationTokenVault vault
+        IIntegrationTokenVault vault,
+        IOutboundSanctionAccessor? sanctionAccessor = null
     )
     {
         RecordingHelixHandler wire = new([]);
@@ -152,7 +216,7 @@ public sealed class HelixChatProviderCustomBotTests
             new RecordingEventBus(),
             Substitute.For<IDeploymentProfileService>()
         );
-        OutboundSanctionAccessor sanctions = new();
+        IOutboundSanctionAccessor sanctions = sanctionAccessor ?? new OutboundSanctionAccessor();
         TwitchHelixTransport transport = new(
             new SingleClientFactory(http),
             tokens,
@@ -181,7 +245,13 @@ public sealed class HelixChatProviderCustomBotTests
             sanctions,
             new BotChatSendRefusalReporter(Substitute.For<IEventBus>(), TimeProvider.System)
         );
-        return (provider, wire);
+        TwitchChatApi announcer = new(
+            transport,
+            identity,
+            tokens,
+            new StubBotIdentity(SharedBotUserId)
+        );
+        return (provider, announcer, wire);
     }
 
     private static IIntegrationTokenVault NewVault(AuthDbContext db)
@@ -222,7 +292,12 @@ public sealed class HelixChatProviderCustomBotTests
         string accessToken
     )
     {
-        string[] scopes = ["user:write:chat", "user:read:chat"];
+        string[] scopes =
+        [
+            "user:write:chat",
+            "user:read:chat",
+            TwitchScopes.ModeratorManageAnnouncements,
+        ];
         Result<IntegrationConnectionDto> connection = await vault.UpsertConnectionAsync(
             new(
                 broadcasterId,

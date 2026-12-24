@@ -228,6 +228,82 @@ public sealed class BotModeratorSelfHealTests
             .AddModeratorAsync(Broadcaster, BotUserId, Arg.Any<CancellationToken>());
     }
 
+    [Theory]
+    [InlineData(true, 0)]
+    [InlineData(false, 1)]
+    public async Task Onboarding_grants_the_shared_bot_only_where_no_own_bot_speaks(
+        bool hasOwnBot,
+        int grants
+    )
+    {
+        await SeedAsync();
+        if (hasOwnBot)
+            await SeedOwnBotAsync();
+        _moderators
+            .AddModeratorAsync(Broadcaster, BotUserId, Arg.Any<CancellationToken>())
+            .Returns(Result.Success());
+        BotJoinOnOnboardingHandler onboarding = new(
+            _db,
+            _moderators,
+            _kit.Gate,
+            Pinned(BotUserId),
+            TestSanction.Held(),
+            NullLogger<BotJoinOnOnboardingHandler>.Instance
+        );
+
+        await onboarding.HandleAsync(
+            new ChannelOnboardedEvent
+            {
+                BroadcasterId = Broadcaster,
+                OwnerUserId = Guid.NewGuid(),
+                TwitchChannelId = "tw-streamer-1",
+                Name = "streamer",
+            }
+        );
+
+        await _moderators
+            .Received(grants)
+            .AddModeratorAsync(Broadcaster, BotUserId, Arg.Any<CancellationToken>());
+    }
+
+    [Fact]
+    public async Task Reconcile_never_grants_the_shared_bot_where_an_own_bot_speaks()
+    {
+        await SeedAsync();
+        await SeedOwnBotAsync();
+        BotReadsAsModerator(false);
+
+        await Service(BotUserId).ReconcileAsync(Broadcaster);
+
+        await _moderators
+            .DidNotReceive()
+            .AddModeratorAsync(Arg.Any<Guid>(), Arg.Any<string>(), Arg.Any<CancellationToken>());
+    }
+
+    private async Task SeedOwnBotAsync()
+    {
+        BotAccount own = new()
+        {
+            Id = Guid.NewGuid(),
+            IdentityType = AuthEnums.BotIdentityType.Custom,
+            Platform = AuthEnums.Platform.Twitch,
+            BotUserId = "501",
+            BotUsername = "own_bot",
+            IsActive = true,
+        };
+        _db.BotAccounts.Add(own);
+        _db.ChannelBotAuthorizations.Add(
+            new()
+            {
+                BroadcasterId = Broadcaster,
+                BotAccountId = own.Id,
+                AuthorizedAt = DateTime.UtcNow,
+                IsActive = true,
+            }
+        );
+        await _db.SaveChangesAsync();
+    }
+
     private static IConfiguration Pinned(string pinnedBotUserId) =>
         new ConfigurationBuilder()
             .AddInMemoryCollection(
