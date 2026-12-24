@@ -9,39 +9,27 @@
   SPDX-License-Identifier: PolyForm-Noncommercial-1.0.0
 -->
 <script setup lang="ts">
-// Two ways to pair a device. The device asks you: type the code it shows into "Approve a device".
+// Two ways to pair a device. The device asks you: ApproveDeviceForm takes the code it shows.
 // You ask the device: name it, make a code, and type that code into the device.
 import { ref } from 'vue';
 import { useI18n } from 'vue-i18n';
-import { useRoute } from 'vue-router';
 
-import {
-  useApproveDevice,
-  useMintPairingCode,
-  type PairingCode,
-} from '@/api/automationTokens';
+import { useMintPairingCode, type PairingCode } from '@/api/automationTokens';
 import InlineNotice from '@/components/layout/InlineNotice.vue';
 import PanelCard from '@/components/layout/PanelCard.vue';
 import { Button } from '@/components/ui/button';
 import { Input } from '@/components/ui/input';
-import { useCurrentChannel } from '@/composables/useCurrentChannel';
 import { useTime } from '@/composables/useTime';
 import { errorText } from '@/lib/errors';
 
+import ApproveDeviceForm from './ApproveDeviceForm.vue';
+
 const { t } = useI18n();
 const time = useTime();
-const { channelId } = useCurrentChannel();
 const mint = useMintPairingCode();
-const approve = useApproveDevice(channelId);
 
 const label = ref('');
 const code = ref<PairingCode | undefined>(undefined);
-// A device's approval link opens this page with its code (?code=), so the code is already filled in.
-const linkedCode = useRoute().query.code;
-const userCode = ref(typeof linkedCode === 'string'
-  ? linkedCode
-  : '');
-const approved = ref(false);
 const error = ref<string | undefined>(undefined);
 
 async function makeCode(): Promise<void> {
@@ -49,19 +37,6 @@ async function makeCode(): Promise<void> {
 
   try {
     code.value = await mint.mutateAsync({ deviceLabel: label.value.trim(), scopes: [] });
-  } catch (failure) {
-    error.value = errorText(failure, t);
-  }
-}
-
-async function approveCode(): Promise<void> {
-  error.value = undefined;
-  approved.value = false;
-
-  try {
-    await approve.mutateAsync(userCode.value.trim());
-    approved.value = true;
-    userCode.value = '';
   } catch (failure) {
     error.value = errorText(failure, t);
   }
@@ -92,6 +67,7 @@ async function approveCode(): Promise<void> {
         >
           {{ $t('dashboard.settings.apiDevices.pairing.mint.action') }}
         </Button>
+        <InlineNotice v-if="error" tone="error" compact>{{ error }}</InlineNotice>
         <p v-if="code" data-pair-code class="text-sm">
           <span class="font-mono text-lg tracking-widest">{{ code.code }}</span>
           <span class="block text-muted-foreground">
@@ -99,27 +75,7 @@ async function approveCode(): Promise<void> {
           </span>
         </p>
       </form>
-      <form class="grid content-start gap-2" @submit.prevent="approveCode">
-        <h3 class="text-sm font-semibold">{{ $t('dashboard.settings.apiDevices.pairing.approve.title') }}</h3>
-        <Input
-          v-model="userCode"
-          data-field="user-code"
-          maxlength="16"
-          :placeholder="$t('dashboard.settings.apiDevices.pairing.approve.placeholder')"
-        />
-        <Button
-          data-approve
-          type="submit"
-          variant="outline"
-          :disabled="userCode.trim() === '' || approve.isPending.value"
-        >
-          {{ $t('dashboard.settings.apiDevices.pairing.approve.action') }}
-        </Button>
-        <p v-if="approved" data-approved class="text-sm text-muted-foreground">
-          {{ $t('dashboard.settings.apiDevices.pairing.approve.done') }}
-        </p>
-      </form>
+      <ApproveDeviceForm />
     </div>
-    <InlineNotice v-if="error" tone="error" compact class="mt-4">{{ error }}</InlineNotice>
   </PanelCard>
 </template>

@@ -77,7 +77,15 @@
           "approve": {
             "title": "Een apparaatcode goedkeuren",
             "placeholder": "Code op het apparaat",
+            "look": "Doorgaan",
+            "device": "Het apparaat noemt zichzelf \"{name}\". De bot kan die naam niet controleren.",
+            "asks": "Het vraagt toegang voor:",
+            "chat": "Dit apparaat kan als de bot berichten in je chat schrijven.",
+            "expires": "De code werkt tot {time}.",
             "action": "Apparaat goedkeuren",
+            "cancel": "Annuleren",
+            "wrongCode": "Deze code is fout of verlopen. Controleer de code op het apparaat, of begin daar opnieuw met koppelen.",
+            "changed": "Dit apparaat vraagt nu om andere acties dan je zag. Lees ze opnieuw voordat je goedkeurt.",
             "done": "Apparaat goedgekeurd. Het staat nu in de sleutellijst."
           }
         },

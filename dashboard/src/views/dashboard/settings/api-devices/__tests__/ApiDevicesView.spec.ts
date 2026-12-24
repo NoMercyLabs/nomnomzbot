@@ -17,6 +17,7 @@ import { createMemoryHistory, createRouter } from 'vue-router';
 
 import { i18n } from '@/i18n';
 import { settingsNav } from '@/layouts/dashboard/settingsNavigation';
+import { formatTime } from '@/lib/time';
 
 import { dashboardSettingsRoutes } from '../../route';
 import ApiDevicesView from '../ApiDevicesView.vue';
@@ -53,6 +54,28 @@ const token = (id: string, name: string, extra: Body = {}) => ({
   ...extra,
 }) as const satisfies Body;
 
+const refusedWith = (status: number, code: string, message: string): Answer => ({
+  error: {
+    status: 'error',
+    code,
+    message,
+  },
+  response: { status, ok: false },
+});
+
+const wrongCode = refusedWith(401, 'UNAUTHENTICATED', 'Invalid or expired pairing code.');
+
+const device = {
+  deviceKind: 'streamdeck',
+  deviceName: 'Office Deck',
+  scopes: ['invoke', 'read', 'events'],
+  expiresAt: '2026-12-24T12:10:00Z',
+} as const satisfies Body;
+
+// What the bot answers to each look in turn, then the device above; and to every approve.
+let pendingAnswers: (Answer | Promise<Answer>)[] = [];
+let approveAnswer: Answer = ok(true);
+
 vi.mock('@/api/client', () => ({
   client: {
     use: () => undefined,
@@ -87,6 +110,12 @@ vi.mock('@/api/client', () => ({
       if (path.endsWith('/pair-codes'))
         return ok({ code: 'ABCD-1234', expiresAt: '2026-10-18T12:00:00Z' });
 
+      if (path.endsWith('/pair/device/pending'))
+        return pendingAnswers.shift() ?? ok(device);
+
+      if (path.endsWith('/pair/device/approve'))
+        return approveAnswer;
+
       return ok(true);
     },
     DELETE: async (path: string, options: { params?: Body }): Promise<Answer> => {
@@ -109,6 +138,8 @@ let mounted: VueWrapper | null = null;
 
 beforeEach(() => {
   calls.length = 0;
+  pendingAnswers = [];
+  approveAnswer = ok(true);
   tokens = [token('t1', 'Deck'), token('t2', 'Old script', { revokedAt: '2026-09-01T00:00:00Z' })];
   i18n.global.mergeLocaleMessage('en', en);
 });
@@ -281,26 +312,143 @@ describe('API and devices', () => {
     expect(callTo('POST', '/pair-codes')?.body).toEqual({ deviceLabel: 'Stream Deck', scopes: [] });
     expect(q('[data-pair-code]').textContent).toContain('ABCD-1234');
   });
+});
 
-  it('approves a device code the device shows', async () => {
+describe('approving a device', () => {
+  const codeField = (): HTMLInputElement => q<HTMLInputElement>('[data-field="user-code"]');
+  const shownActions = (): (string | undefined)[] =>
+    [...document.body.querySelectorAll('[data-device-action]')].map((row) => row.textContent?.trim());
+
+  async function look(code = 'WXYZ-9876'): Promise<void> {
+    await type(codeField(), code);
+    await click(q('[data-look]'));
+  }
+
+  it('shows the device and what it may do before any approve is sent, then approves what was shown', async () => {
     await open();
-    await type(q<HTMLInputElement>('[data-field="user-code"]'), 'WXYZ-9876');
+
+    expect(q('[data-approve]')).toBeNull();
+
+    await look();
+
+    expect(callTo('POST', '/pair/device/pending')?.body).toEqual({ userCode: 'WXYZ-9876' });
+    expect(q('[data-device]').textContent).toContain('The device calls itself "streamdeck: Office Deck"');
+    expect(shownActions()).toEqual(['Start pipelines', 'Read data', 'Listen to events']);
+    expect(q('[data-device-expires]').textContent).toContain(formatTime(device.expiresAt, 'timeSeconds', 'en'));
+    expect(q('[data-device-chat]')).toBeNull();
+    expect(q('[data-look]')).toBeNull();
+    expect(callTo('POST', '/pair/device/approve')).toBeUndefined();
+
     await click(q('[data-approve]'));
 
-    expect(callTo('POST', '/pair/device/approve')?.body).toEqual({ userCode: 'WXYZ-9876' });
+    expect(callTo('POST', '/pair/device/approve')?.body).toEqual({
+      userCode: 'WXYZ-9876',
+      shownScopes: ['invoke', 'read', 'events'],
+    });
+
     expect(q('[data-approved]')).not.toBeNull();
+    expect(q('[data-device]')).toBeNull();
+    expect(codeField().value).toBe('');
+  });
+
+  it('says in words that a device with chat access can write in chat', async () => {
+    pendingAnswers = [ok({ ...device, scopes: ['read', 'chat'] })];
+    await open();
+    await look();
+
+    expect(shownActions()).toEqual(['Read data', 'Speak as the bot']);
+    expect(q('[data-device-chat]').textContent).toContain('This device can write messages in your chat as the bot.');
   });
 
   // Stoney 2026-11-17, on the bot's own unthemed approval page: "i am logged in, i can't click that button",
   // then "the ui is not matching the bot theme". The device's link now opens this page with its code.
-  it('fills in the code from the device link, so one click approves it', async () => {
+  it('shows the actions straight away for a code from the device link, and never approves by itself', async () => {
     await open('/app/settings/api-devices?code=N5HTW55G');
 
-    expect(q<HTMLInputElement>('[data-field="user-code"]').value).toBe('N5HTW55G');
+    expect(codeField().value).toBe('N5HTW55G');
+    expect(shownActions()).toEqual(['Start pipelines', 'Read data', 'Listen to events']);
+    expect(callTo('POST', '/pair/device/approve')).toBeUndefined();
 
     await click(q('[data-approve]'));
 
-    expect(callTo('POST', '/pair/device/approve')?.body).toEqual({ userCode: 'N5HTW55G' });
+    expect(callTo('POST', '/pair/device/approve')?.body).toEqual({
+      userCode: 'N5HTW55G',
+      shownScopes: ['invoke', 'read', 'events'],
+    });
+  });
+
+  it('goes back to the code when it is changed, and when the person cancels', async () => {
+    await open();
+    await look();
+    await type(codeField(), 'WXYZ-9875');
+
+    expect(q('[data-device]')).toBeNull();
+    expect(q('[data-look]')).not.toBeNull();
+
+    await click(q('[data-look]'));
+    await click(q('[data-cancel]'));
+
+    expect(q('[data-device]')).toBeNull();
+    expect(codeField().value).toBe('');
+    expect(callTo('POST', '/pair/device/approve')).toBeUndefined();
+  });
+
+  it('drops the answer for a code that was changed while the bot looked it up', async () => {
+    let answerNow: (answer: Answer) => void = () => undefined;
+
+    pendingAnswers = [new Promise<Answer>((resolve) => {
+      answerNow = resolve;
+    })];
+
+    await open();
+    await look();
+    await type(codeField(), 'OTHER-CODE');
+    answerNow(ok(device));
+    await settle();
+
+    expect(q('[data-device]')).toBeNull();
+    expect(q('[data-look]')).not.toBeNull();
+  });
+
+  it('says that a code is wrong or expired, on the look and on the approve', async () => {
+    pendingAnswers = [wrongCode, ok(device)];
+    approveAnswer = wrongCode;
+    await open();
+    await look();
+
+    expect(q('[data-approve-error]').textContent).toContain('This code is wrong or expired.');
+    expect(q('[data-approve-error]').textContent).not.toContain('Invalid or expired pairing code.');
+    expect(q('[data-device]')).toBeNull();
+
+    await click(q('[data-look]'));
+    await click(q('[data-approve]'));
+
+    expect(q('[data-approve-error]').textContent).toContain('This code is wrong or expired.');
+    expect(q('[data-device]')).toBeNull();
+    expect(q('[data-approved]')).toBeNull();
+  });
+
+  it('looks again and says why when the device asks for other actions than the ones shown', async () => {
+    pendingAnswers = [ok(device), ok({ ...device, scopes: ['read', 'chat'] })];
+    approveAnswer = refusedWith(409, 'PREVIEW_STALE', 'This device asks for other actions than the ones you saw.');
+    await open();
+    await look();
+    await click(q('[data-approve]'));
+
+    expect(q('[data-approve-error]').textContent).toContain('This device now asks for other actions than the ones you saw.');
+    expect(shownActions()).toEqual(['Read data', 'Speak as the bot']);
+    expect(q('[data-approved]')).toBeNull();
+
+    approveAnswer = ok(true);
+    await click(q('[data-approve]'));
+
+    expect(calls.filter((call) => call.path.endsWith('/pair/device/approve')).at(-1)?.body).toEqual({
+      userCode: 'WXYZ-9876',
+      shownScopes: ['read', 'chat'],
+    });
+
+    expect(q('[data-approved]')).not.toBeNull();
+    expect(q('[data-approve-error]')).toBeNull();
   });
 });
 

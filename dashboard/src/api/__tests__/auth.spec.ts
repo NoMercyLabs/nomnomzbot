@@ -152,6 +152,78 @@ describe('expired access token', () => {
   });
 });
 
+// The bot answers a wrong or expired pairing code with 401 and its own code in the body. An expired access token
+// gets a 401 with an empty body from the sign-in check in front of it.
+describe('a wrong pairing code', () => {
+  const pairingPaths = [
+    '/api/v{version}/automation/pair/device/pending',
+    '/api/v{version}/automation/pair/device/approve',
+  ] as const;
+
+  function stubPairing(refreshStatus: number): string[] {
+    const seen: string[] = [];
+
+    vi.stubGlobal('fetch', vi.fn(async (request: Request) => {
+      const bearer = request.headers.get('Authorization') ?? 'none';
+
+      seen.push(`${new URL(request.url).pathname} ${bearer}`);
+
+      if (request.url.endsWith('/auth/refresh'))
+        return new Response(JSON.stringify({ data: { accessToken: 'fresh', expiresIn: 3600 } }), { status: refreshStatus });
+
+      if (bearer !== 'Bearer fresh')
+        return new Response(null, { status: 401 });
+
+      return new Response(JSON.stringify({
+        status: 'error',
+        code: 'UNAUTHENTICATED',
+        message: 'Invalid or expired pairing code.',
+      }), { status: 401 });
+    }));
+
+    return seen;
+  }
+
+  async function sendCode(path: typeof pairingPaths[number]) {
+    const { client } = await import('../client');
+
+    return client.POST(path, { params: { path: { version: '1' } }, body: { userCode: 'WRONG' } });
+  }
+
+  it.each(pairingPaths)('is the answer of %s: one call, no refresh, still signed in', async (path) => {
+    const seen = stubPairing(401);
+
+    vi.resetModules();
+    history.replaceState(null, '', '/app#access_token=fresh');
+    const auth = await import('../auth');
+
+    await auth.restoreSession();
+    const { error, response } = await sendCode(path);
+
+    expect(response.status).toBe(401);
+    expect(error).toMatchObject({ code: 'UNAUTHENTICATED', message: 'Invalid or expired pairing code.' });
+    expect(seen).toEqual([`${path.replace('{version}', '1')} Bearer fresh`]);
+    expect(auth.isSignedIn()).toBe(true);
+    expect(auth.getAccessToken()).toBe('fresh');
+  });
+
+  it('still refreshes an expired access token once, and then gives the answer about the code', async () => {
+    const seen = stubPairing(200);
+    const [auth] = await signedInWithExpiredToken();
+    const { error } = await sendCode(pairingPaths[0]);
+
+    expect(error).toMatchObject({ code: 'UNAUTHENTICATED' });
+
+    expect(seen).toEqual([
+      '/api/v1/automation/pair/device/pending Bearer expired',
+      '/api/v1/auth/refresh none',
+      '/api/v1/automation/pair/device/pending Bearer fresh',
+    ]);
+
+    expect(auth.isSignedIn()).toBe(true);
+  });
+});
+
 // 2026-10-18: a browser that had picked a bot address nobody runs (CORS-blocked) threw out of the router
 // on start and showed a blank page instead of the sign-in.
 describe('a bot that cannot be reached', () => {

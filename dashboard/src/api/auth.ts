@@ -99,6 +99,19 @@ const rateLimitTries: number = 2;
 // A 401 from a sign-in call is its answer, never a reason to sign in again: that would wait on itself.
 const signInCalls = ['/auth/refresh', '/auth/web/exchange'] as const;
 
+// These calls answer 401 for a wrong or expired device code too, and then name it in the body. The 401 of an
+// expired access token has no body, so that one still refreshes.
+const pairingCodeCalls = ['/automation/pair/device/pending', '/automation/pair/device/approve'] as const;
+
+async function refusesPairingCode(request: Request, response: Response): Promise<boolean> {
+  if (!pairingCodeCalls.some((path) => request.url.endsWith(path)))
+    return false;
+
+  const body = await response.clone().json().catch(() => null) as { code?: string } | null;
+
+  return body?.code === 'UNAUTHENTICATED';
+}
+
 async function afterRateLimit(first: Response, original: Request): Promise<Response> {
   let response: Response = first;
 
@@ -137,6 +150,9 @@ client.use({
       request.url.endsWith(path));
 
     if (response.status !== 401 || !original || isSignInCall)
+      return response;
+
+    if (await refusesPairingCode(request, response))
       return response;
 
     setAccessToken(null);
