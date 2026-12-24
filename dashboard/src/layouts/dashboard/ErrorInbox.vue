@@ -87,7 +87,13 @@ const attention = computed(() =>
           aria-hidden="true"
           class="inbox-pulse pointer-events-none absolute inset-0 rounded-full"
         />
-        <span v-if="count" data-inbox-count class="tabular-nums">{{ count }}</span>
+        <!-- As wide as the icon at the other end, so both ends keep the same space. -->
+        <span
+          v-if="count"
+          data-inbox-count
+          data-icon="inline-end"
+          class="min-w-5 translate-y-px text-center tabular-nums"
+        >{{ count }}</span>
       </Button>
     </ResponsivePopoverTrigger>
     <ResponsivePopoverContent align="end" class="w-80 gap-0 p-0" :title="t('frame.inbox.title')">
