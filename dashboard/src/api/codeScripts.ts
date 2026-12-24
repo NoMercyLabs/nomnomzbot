@@ -409,9 +409,12 @@ export async function deleteScriptVersion(id: string, versionId: string): Promis
 }
 
 export async function fetchScriptProject(id: string): Promise<ScriptProject | null> {
-  const { data } = await client.GET('/api/v{version}/code-scripts/{id}/project', {
+  const { data, error, response } = await client.GET('/api/v{version}/code-scripts/{id}/project', {
     params: { path: { version: '1', id } },
   });
+
+  if (error !== undefined && response.status !== 404)
+    throw refusal('script project', error, response.status);
 
   return data?.data ?? null;
 }

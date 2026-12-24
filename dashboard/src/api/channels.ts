@@ -102,7 +102,7 @@ export function channelDirectoryOptions(search: string) {
   return queryOptions({
     queryKey: channelDirectoryKey(search),
     queryFn: async (): Promise<PublicChannel[]> => {
-      const { data } = await client.GET('/api/v{version}/channels/directory', {
+      const { data, error, response } = await client.GET('/api/v{version}/channels/directory', {
         params: {
           path: { version: '1' },
           query: {
@@ -111,6 +111,9 @@ export function channelDirectoryOptions(search: string) {
           },
         },
       });
+
+      if (error !== undefined)
+        throw problemError('channel directory', response.status, error);
 
       return data?.data ?? [];
     },
@@ -159,12 +162,15 @@ export function useEnterModeratedChannel() {
 
   return useMutation({
     mutationFn: async (twitchBroadcasterId: string): Promise<ChannelSummary | null> => {
-      const { data } = await client.POST(
+      const { data, error, response } = await client.POST(
         '/api/v{version}/channels/moderated/{twitchBroadcasterId}/enter',
         {
           params: { path: { version: '1', twitchBroadcasterId } },
         },
       );
+
+      if (error !== undefined)
+        throw problemError('enter moderated channel', response.status, error);
 
       return data?.data ?? null;
     },
