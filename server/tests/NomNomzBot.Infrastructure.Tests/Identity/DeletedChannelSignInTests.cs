@@ -62,6 +62,12 @@ public sealed class DeletedChannelSignInTests
         channel.DeletedAt.Should().Be(DeletedAt);
         channel.Enabled.Should().BeFalse();
         bus.Published.OfType<ChannelOnboardedEvent>().Should().BeEmpty();
+        IntegrationConnection kept = await db
+            .IntegrationConnections.IgnoreQueryFilters()
+            .AsNoTracking()
+            .SingleAsync();
+        kept.BroadcasterId.Should().BeNull("a deleted channel holds no access");
+        kept.ProviderAccountId.Should().Be(OwnerTwitchId);
     }
 
     [Fact]
