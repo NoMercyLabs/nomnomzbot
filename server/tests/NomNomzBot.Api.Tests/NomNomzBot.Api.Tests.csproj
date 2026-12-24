@@ -28,6 +28,14 @@
     <Using Include="Microsoft.AspNetCore.Http" />
   </ItemGroup>
 
+  <!-- One fixture for "a streamer with a Twitch and a YouTube channel", shared with the Infrastructure tests. -->
+  <ItemGroup>
+    <Compile
+      Include="..\NomNomzBot.Infrastructure.Tests\Platform\LinkedChannelsDatabase.cs"
+      Link="Shared\LinkedChannelsDatabase.cs"
+    />
+  </ItemGroup>
+
   <ItemGroup>
     <ProjectReference Include="..\..\src\NomNomzBot.Api\NomNomzBot.Api.csproj" />
   </ItemGroup>

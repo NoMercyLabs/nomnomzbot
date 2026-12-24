@@ -13,6 +13,7 @@ using FluentAssertions;
 using Microsoft.EntityFrameworkCore;
 using Microsoft.Extensions.Configuration;
 using Microsoft.Extensions.Time.Testing;
+using NomNomzBot.Application.Abstractions.Persistence;
 using NomNomzBot.Application.Alerts.Dtos;
 using NomNomzBot.Application.Common.Models;
 using NomNomzBot.Application.Contracts.CustomCode;
@@ -27,6 +28,8 @@ using NomNomzBot.Domain.Widgets.Entities;
 using NomNomzBot.Infrastructure.Alerts.Services;
 using NomNomzBot.Infrastructure.Commands;
 using NomNomzBot.Infrastructure.Content.Widgets;
+using NomNomzBot.Infrastructure.Platform.Persistence;
+using NomNomzBot.Infrastructure.Tests.Platform;
 using NomNomzBot.Infrastructure.Tests.Widgets;
 using NomNomzBot.Infrastructure.Widgets;
 using NSubstitute;
@@ -49,7 +52,7 @@ public sealed class AlertQueueServiceTests
     private static readonly ILockdownService NoLockdown = Substitute.For<ILockdownService>();
 
     private static WidgetService NewWidgetService(
-        WidgetTestDbContext db,
+        IApplicationDbContext db,
         IOverlayPresenceRegistry presence
     )
     {
@@ -92,24 +95,117 @@ public sealed class AlertQueueServiceTests
     private static async Task SeedAlertsGalleryItemAsync(WidgetSqliteTestDatabase database)
     {
         await using WidgetTestDbContext db = database.NewContext();
-        db.WidgetGalleryItems.Add(
-            new()
-            {
-                Id = Guid.CreateVersion7(),
-                Name = "Alerts",
-                Description = "System alert surface",
-                Framework = "vue",
-                TrustTier = "first_party",
-                SourceKind = "in_repo",
-                NaturalKey = "alerts",
-                SourceCode = "ALERTS_SOURCE",
-                ReviewStatus = "verified",
-                AvailableInSaaS = true,
-                DefaultEventSubscriptions = ["follow", "supporter.tip", "supporter.merch"],
-                DefaultSettings = new() { ["durationMs"] = 6000 },
-            }
-        );
+        db.WidgetGalleryItems.Add(AlertsGalleryItem());
         await db.SaveChangesAsync();
+    }
+
+    private static WidgetGalleryItem AlertsGalleryItem() =>
+        new()
+        {
+            Id = Guid.CreateVersion7(),
+            Name = "Alerts",
+            Description = "System alert surface",
+            Framework = "vue",
+            TrustTier = "first_party",
+            SourceKind = "in_repo",
+            NaturalKey = "alerts",
+            SourceCode = "ALERTS_SOURCE",
+            ReviewStatus = "verified",
+            AvailableInSaaS = true,
+            DefaultEventSubscriptions = ["follow", "supporter.tip", "supporter.merch"],
+            DefaultSettings = new() { ["durationMs"] = 6000 },
+        };
+
+    private static AlertQueueService NewQueue(
+        IApplicationDbContext db,
+        IOverlayPresenceRegistry presence
+    ) =>
+        new(
+            db,
+            NewWidgetService(db, presence),
+            presence,
+            Substitute.For<IWidgetEventNotifier>(),
+            Clock,
+            NoLockdown
+        );
+
+    [Fact]
+    public async Task A_youtube_request_lists_its_super_chat_and_sees_the_twitch_overlay_connected()
+    {
+        using LinkedChannelsDatabase database = new();
+        FakePresenceRegistry presence = new();
+        await using (AppDbContext db = database.NewContext())
+        {
+            db.WidgetGalleryItems.Add(AlertsGalleryItem());
+            await db.SaveChangesAsync();
+            await NewQueue(db, presence)
+                .EnqueueAsync(
+                    LinkedChannelsDatabase.YouTube,
+                    "youtube",
+                    "supporter.tip",
+                    new { user = "Viewer" }
+                );
+        }
+
+        presence.Attached = true;
+        await using AppDbContext request = database.NewRequestContext(
+            LinkedChannelsDatabase.YouTube
+        );
+        Result<AlertQueueDto> queue = await NewQueue(request, presence)
+            .GetQueueAsync(LinkedChannelsDatabase.YouTube);
+
+        AlertQueueEntryDto entry = queue.Value.Entries.Should().ContainSingle().Subject;
+        entry.Provider.Should().Be("youtube");
+        entry.Kind.Should().Be("supporter.tip");
+        queue.Value.OverlayConnected.Should().BeTrue();
+        // Reading the queue installs no second alerts widget on either channel.
+        await using AppDbContext verify = database.NewContext();
+        Widget surface = await verify.Widgets.SingleAsync();
+        surface.BroadcasterId.Should().Be(LinkedChannelsDatabase.Twitch);
+    }
+
+    [Fact]
+    public async Task A_youtube_request_with_no_alerts_widget_on_twitch_installs_none()
+    {
+        using LinkedChannelsDatabase database = new();
+        await using AppDbContext request = database.NewRequestContext(
+            LinkedChannelsDatabase.YouTube
+        );
+        request.WidgetGalleryItems.Add(AlertsGalleryItem());
+        await request.SaveChangesAsync();
+
+        Result<AlertQueueDto> queue = await NewQueue(
+                request,
+                new FakePresenceRegistry { Attached = true }
+            )
+            .GetQueueAsync(LinkedChannelsDatabase.YouTube);
+
+        queue.Value.OverlayConnected.Should().BeFalse();
+        await using AppDbContext verify = database.NewContext();
+        (await verify.Widgets.CountAsync()).Should().Be(0);
+    }
+
+    [Fact]
+    public async Task A_request_for_another_streamers_channel_lists_none_of_these_alerts()
+    {
+        using LinkedChannelsDatabase database = new();
+        FakePresenceRegistry presence = new();
+        await using (AppDbContext db = database.NewContext())
+            await NewQueue(db, presence)
+                .EnqueueAsync(
+                    LinkedChannelsDatabase.YouTube,
+                    "youtube",
+                    "supporter.tip",
+                    new { user = "Viewer" }
+                );
+
+        await using AppDbContext request = database.NewRequestContext(
+            LinkedChannelsDatabase.UnlinkedYouTube
+        );
+        Result<AlertQueueDto> queue = await NewQueue(request, presence)
+            .GetQueueAsync(LinkedChannelsDatabase.UnlinkedYouTube);
+
+        queue.Value.Entries.Should().BeEmpty();
     }
 
     /// <summary>A presence registry the test fully controls — real hub group logic is proven elsewhere.</summary>
