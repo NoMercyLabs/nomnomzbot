@@ -54,30 +54,33 @@ function change(typed: string | number): void {
 
 <template>
   <div data-slot="number-row" class="min-h-11 rounded-lg px-3 py-2">
-    <div class="flex items-center gap-3">
-      <span class="min-w-0 flex-1">
+    <!-- The input drops under the text before the text gets narrower than a word or two (basis-24). -->
+    <div class="flex flex-wrap items-center gap-x-3 gap-y-1.5">
+      <span class="min-w-0 flex-1 basis-24">
         <RowText :title="title" :title-id="titleId" :description="description" :hint="hint" />
       </span>
-      <IconAction
-        v-if="defaultValue !== undefined && value !== defaultValue"
-        data-action="reset-field"
-        :label="$t('common.resetField')"
-        @click="value = defaultValue"
-      >
-        <ArrowCounterClockwise class="size-5" />
-      </IconAction>
-      <Input
-        type="number"
-        inputmode="decimal"
-        class="w-28 flex-none text-end"
-        :model-value="value"
-        :step="step"
-        :min="min"
-        :max="max"
-        :aria-labelledby="titleId"
-        :aria-invalid="error === undefined ? undefined : 'true'"
-        @update:model-value="change"
-      />
+      <span class="ml-auto flex items-center gap-3">
+        <IconAction
+          v-if="defaultValue !== undefined && value !== defaultValue"
+          data-action="reset-field"
+          :label="$t('common.resetField')"
+          @click="value = defaultValue"
+        >
+          <ArrowCounterClockwise class="size-5" />
+        </IconAction>
+        <Input
+          type="number"
+          inputmode="decimal"
+          class="w-28 flex-none text-end"
+          :model-value="value"
+          :step="step"
+          :min="min"
+          :max="max"
+          :aria-labelledby="titleId"
+          :aria-invalid="error === undefined ? undefined : 'true'"
+          @update:model-value="change"
+        />
+      </span>
     </div>
     <FieldError v-if="error" data-row-error class="mt-1">
       {{ error }}

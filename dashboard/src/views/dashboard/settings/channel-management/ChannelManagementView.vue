@@ -28,6 +28,7 @@ import {
   type ChannelDeletePreview,
   type ChannelResetPreview,
 } from '@/api/channelManagement';
+import ActionRow from '@/components/layout/ActionRow.vue';
 import ConfirmDialog from '@/components/layout/ConfirmDialog.vue';
 import InlineNotice from '@/components/layout/InlineNotice.vue';
 import PanelCard from '@/components/layout/PanelCard.vue';
@@ -222,10 +223,7 @@ async function restoreChannel(): Promise<void> {
       :description="$t('dashboard.settings.channelManagement.reset.description')"
     >
       <RowGroup>
-        <div class="flex min-h-11 flex-wrap items-center gap-3 rounded-lg px-3 py-2">
-          <p class="min-w-0 flex-1 text-sm text-muted-foreground">
-            {{ $t('dashboard.settings.channelManagement.reset.help') }}
-          </p>
+        <ActionRow :description="$t('dashboard.settings.channelManagement.reset.help')">
           <Button v-if="can('setup:write')"
                   data-reset
                   variant="outline"
@@ -234,7 +232,7 @@ async function restoreChannel(): Promise<void> {
           >
             {{ $t('dashboard.settings.channelManagement.reset.action') }}
           </Button>
-        </div>
+        </ActionRow>
       </RowGroup>
     </PanelCard>
     <PanelCard
@@ -258,10 +256,7 @@ async function restoreChannel(): Promise<void> {
           :busy="busy"
           @restore="restoreListed(gone.id)"
         />
-        <div v-if="deleted === null" class="flex min-h-11 flex-wrap items-center gap-3 rounded-lg px-3 py-2">
-          <p class="min-w-0 flex-1 text-sm text-muted-foreground">
-            {{ $t('dashboard.settings.channelManagement.delete.help') }}
-          </p>
+        <ActionRow v-if="deleted === null" :description="$t('dashboard.settings.channelManagement.delete.help')">
           <Button v-if="can('setup:write')"
                   data-delete
                   variant="destructive"
@@ -270,7 +265,7 @@ async function restoreChannel(): Promise<void> {
           >
             {{ $t('dashboard.settings.channelManagement.delete.action') }}
           </Button>
-        </div>
+        </ActionRow>
       </RowGroup>
     </PanelCard>
     <InlineNotice v-if="pageError" tone="error" compact class="pt-3">{{ pageError }}</InlineNotice>

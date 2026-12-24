@@ -140,8 +140,8 @@ const moreQuotes = computed<number>(
 </script>
 
 <template>
-  <div data-slot="profile-data" class="grid gap-6">
-    <div class="grid gap-6 sm:grid-cols-2">
+  <div data-slot="profile-data" class="@container grid gap-6">
+    <div class="grid gap-6 @lg:grid-cols-2">
       <section class="grid content-start gap-2">
         <h3 class="text-sm font-semibold">{{ $t("profile.data.consent") }}</h3>
         <KeyValueList :items="consent" />

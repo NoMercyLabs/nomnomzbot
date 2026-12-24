@@ -64,10 +64,10 @@ const shownCrumb = computed<string | undefined>(() => {
 
 <template>
   <!-- A narrow pane drops the quiet text first (meta, then the crumb); past that the actions wrap to their own full-width line, starting at the left.
-       A phone keeps them beside the title while they fit; past that they wrap, never past the screen edge. -->
+       From @2xl they stand at the right, and wrap there until @4xl has the room for one row. A phone keeps them beside the title while they fit; past that they wrap, never past the screen edge. -->
   <header class="@container flex-none">
     <div
-      class="flex min-h-16 flex-wrap items-center gap-x-3 gap-y-2 border-b border-border px-6 py-3 @2xl:flex-nowrap @2xl:py-0 max-md:min-h-12 max-md:gap-x-2 max-md:px-4 max-md:py-1.5"
+      class="flex min-h-16 flex-wrap items-center gap-x-3 gap-y-2 border-b border-border px-6 py-3 @4xl:flex-nowrap @4xl:py-0 max-md:min-h-12 max-md:gap-x-2 max-md:px-4 max-md:py-1.5"
     >
       <BackLink v-if="back" :to="back" :label="backLabel" class="-ms-2 flex-none" />
       <span
@@ -84,7 +84,7 @@ const shownCrumb = computed<string | undefined>(() => {
         class="flex items-center gap-3"
         :class="
           $slots.actions
-            ? 'w-full flex-wrap @2xl:ml-auto @2xl:w-auto @2xl:shrink-0 @2xl:flex-nowrap max-md:ml-auto max-md:w-auto max-md:max-w-full max-md:justify-end max-md:gap-2'
+            ? 'w-full flex-wrap @2xl:ml-auto @2xl:w-auto @2xl:max-w-full @2xl:justify-end @4xl:shrink-0 @4xl:flex-nowrap max-md:ml-auto max-md:w-auto max-md:max-w-full max-md:justify-end max-md:gap-2'
             : 'ml-auto shrink-0 flex-nowrap max-md:gap-2'
         "
       >

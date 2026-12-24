@@ -21,7 +21,13 @@ const bothPointers: readonly string[] = [
 // A control cut off or overlapping another (rule e): only the two editors, desktop tools, still break it.
 const cutControls = ['e-cut-control dashboard-pipeline', 'e-cut-control dashboard-visual-editor'];
 
+// The visual editor draws its scene beside its panels, so its text is covered and squeezed at 768 too.
+const editorText = ['f-covered-text dashboard-visual-editor', 'g-squeezed-text dashboard-visual-editor'];
+const phone = bothPointers.concat(cutControls, editorText);
+
 export const stillOpen = {
-  fine: bothPointers.concat(cutControls),
-  coarse: bothPointers.concat(cutControls),
-} as const satisfies Record<'fine' | 'coarse', readonly string[]>;
+  fine: phone,
+  coarse: phone,
+  narrow: phone,
+  tablet: editorText,
+} as const satisfies Record<'fine' | 'coarse' | 'narrow' | 'tablet', readonly string[]>;

@@ -21,6 +21,7 @@ import {
   useReplayImportedEvents,
   type ProjectionRebuild,
 } from '@/api/eventJournal';
+import ActionRow from '@/components/layout/ActionRow.vue';
 import ConfirmDialog from '@/components/layout/ConfirmDialog.vue';
 import InlineNotice from '@/components/layout/InlineNotice.vue';
 import ListSort from '@/components/layout/ListSort.vue';
@@ -89,10 +90,7 @@ async function runRebuild(): Promise<void> {
     :description="$t('dashboard.settings.eventJournal.readModels.description')"
   >
     <RowGroup>
-      <div class="flex min-h-11 flex-wrap items-center gap-3 rounded-lg px-3 py-2">
-        <p class="min-w-0 flex-1 text-sm text-muted-foreground">
-          {{ $t('dashboard.settings.eventJournal.readModels.replayHelp') }}
-        </p>
+      <ActionRow :description="$t('dashboard.settings.eventJournal.readModels.replayHelp')">
         <Button v-if="can('eventstore:replay:write')"
                 variant="outline"
                 data-replay
@@ -102,11 +100,8 @@ async function runRebuild(): Promise<void> {
           <Replay class="size-5" />
           {{ $t('dashboard.settings.eventJournal.readModels.replay') }}
         </Button>
-      </div>
-      <div class="flex min-h-11 flex-wrap items-center gap-3 rounded-lg px-3 py-2">
-        <p class="min-w-0 flex-1 text-sm text-muted-foreground">
-          {{ $t('dashboard.settings.eventJournal.readModels.rebuildHelp') }}
-        </p>
+      </ActionRow>
+      <ActionRow :description="$t('dashboard.settings.eventJournal.readModels.rebuildHelp')">
         <Button v-if="can('eventstore:projection:rebuild')"
                 variant="outline"
                 data-rebuild
@@ -116,7 +111,7 @@ async function runRebuild(): Promise<void> {
           <Database class="size-5" />
           {{ $t('dashboard.settings.eventJournal.readModels.rebuild') }}
         </Button>
-      </div>
+      </ActionRow>
     </RowGroup>
     <p v-if="replayed !== null" data-replay-result class="p-3 text-sm text-muted-foreground">
       {{ $t('dashboard.settings.eventJournal.readModels.replayed', { count: replayed }) }}

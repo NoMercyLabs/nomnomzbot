@@ -79,11 +79,12 @@ function stateOf(token: AutomationToken): string {
     </TableHeader>
     <TableBody>
       <TableRow v-for="token in tokens" :key="token.id" data-token-row :data-state="stateOf(token)">
-        <TableCell stack="title">
+        <!-- The words wrap, so the row's buttons stay inside the panel on a tablet. -->
+        <TableCell stack="title" class="whitespace-normal">
           <span class="block font-medium">{{ token.name }}</span>
           <span class="font-mono text-sm text-muted-foreground">{{ $t('dashboard.settings.apiDevices.prefixHint', { prefix: token.tokenPrefix }) }}</span>
         </TableCell>
-        <TableCell class="text-sm" :label="$t('dashboard.settings.apiDevices.columns.scopes')">
+        <TableCell class="text-sm whitespace-normal" :label="$t('dashboard.settings.apiDevices.columns.scopes')">
           <div class="min-w-0">
             <div class="flex items-center gap-1 max-md:justify-end">
               {{ token.scopes.join(', ') }}
@@ -100,7 +101,7 @@ function stateOf(token: AutomationToken): string {
         <TableCell class="text-muted-foreground" :label="$t('dashboard.settings.apiDevices.columns.expires')">
           {{ day(token.expiresAt) || $t('dashboard.settings.apiDevices.noExpiry') }}
         </TableCell>
-        <TableCell :label="$t('dashboard.settings.apiDevices.columns.state')">
+        <TableCell class="whitespace-normal" :label="$t('dashboard.settings.apiDevices.columns.state')">
           <div class="min-w-0">
             <StatusBadge
               :tone="toneOf(token)"

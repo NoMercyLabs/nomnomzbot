@@ -507,6 +507,8 @@ for (const feature of features) {
           await page.setViewportSize({ width, height });
           await page.goto(`${address}/feature-preview.html?feature=${feature}`, { waitUntil: 'load', timeout: 300_000 });
           await page.waitForTimeout(3000);
+          // A slow first load still shows its loading rows here; a picture of those shows nothing of the feature.
+          await page.waitForFunction(() => document.querySelector('[aria-busy="true"]') === null, null, { timeout: 60_000 });
           await page.evaluate(() => document.activeElement?.blur?.());
 
           await writePage(feature, await shot(page, { x: 0, y: 0, width, height }), join('features', `${feature}${kind}`));

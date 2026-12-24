@@ -9,8 +9,15 @@
 //  SPDX-License-Identifier: PolyForm-Noncommercial-1.0.0
 // -----------------------------------------------------------------------------
 
-// The phone rules a page is measured against. Rules a, b, c and e fail the test; d is reported for follow-up.
-export type PhoneRule = 'a-wider' | 'b-tall-header' | 'c-empty-bar' | 'd-narrow-search' | 'e-cut-control';
+// The phone rules a page is measured against. Every rule but d fails the test; d is reported for follow-up.
+export type PhoneRule =
+  | 'a-wider' |
+  'b-tall-header' |
+  'c-empty-bar' |
+  'd-narrow-search' |
+  'e-cut-control' |
+  'f-covered-text' |
+  'g-squeezed-text';
 
 export type PhoneFinding = {
   rule: PhoneRule;
@@ -25,6 +32,8 @@ export const HEADER_LIMIT = 132;
 
 // Runs inside the page (page.evaluate), so it holds every step it needs.
 export function measurePhoneRules(limit: number): PhoneFinding[] {
+  // Text of more than one word reads normally from this width on.
+  const narrowText = 80;
   const screenWidth = window.innerWidth;
   const main = document.querySelector('main');
   const findings: PhoneFinding[] = [];
@@ -265,6 +274,112 @@ export function measurePhoneRules(limit: number): PhoneFinding[] {
       }
     }
   });
+
+  // A piece of text with the box of each of its lines, so a test never depends on the height of a font.
+  type TextPiece = {
+    element: Element;
+    words: string[];
+    lines: DOMRect[];
+  };
+
+  const textPieces = (root: Element): TextPiece[] => {
+    const pieces: TextPiece[] = [];
+    const walker = document.createTreeWalker(root, NodeFilter.SHOW_TEXT);
+
+    while (walker.nextNode()) {
+      const element = walker.currentNode.parentElement;
+      const words = (walker.currentNode.textContent ?? '').trim().split(/\s+/);
+
+      if (element === null || words[0] === '' || !shown(element)) continue;
+
+      const range = document.createRange();
+
+      range.selectNodeContents(walker.currentNode);
+
+      pieces.push({
+        element,
+        words,
+        lines: [...range.getClientRects()].filter((line) => line.width > 1),
+      });
+    }
+
+    return pieces;
+  };
+
+  // What a control draws: its box when it has a fill or an edge, else only its own text and icons. A name inside a
+  // sentence has a touch area larger than its text, and that area hides nothing.
+  const drawnBoxes = (control: Element): DOMRect[] => {
+    const style = getComputedStyle(control);
+    const filled = !/^(transparent|rgba\(.*, 0\)|.*\/ 0\))$/.test(style.backgroundColor);
+
+    const seen = seenBox(control);
+
+    if (filled || parseFloat(style.borderTopWidth) > 0)
+      return [seen];
+
+    const range = document.createRange();
+
+    range.selectNodeContents(control);
+
+    return [...range.getClientRects()].filter((box) =>
+      box.bottom > seen.top && box.top < seen.bottom);
+  };
+
+  const meets = (box: DOMRect, line: DOMRect, seen: DOMRect): boolean => {
+    const width = Math.min(box.right, line.right) - Math.max(box.left, line.left);
+    const top = Math.max(box.top, line.top, seen.top);
+    const height = Math.min(box.bottom, line.bottom, seen.bottom) - top;
+
+    return width > 3 && height > 3;
+  };
+
+  const covers = (control: Element, piece: TextPiece): boolean => {
+    if (control.contains(piece.element) || floats(control) !== floats(piece.element))
+      return false;
+
+    const seen = seenBox(piece.element);
+
+    return drawnBoxes(control).some((box) => piece.lines.some((line) => meets(box, line, seen)));
+  };
+
+  // The room a text may fill: the width inside the block that holds it, which balanced lines do not use up.
+  const columnWidth = (element: Element): number => {
+    let block = element;
+
+    while (getComputedStyle(block).display === 'inline' && block.parentElement !== null) {
+      block = block.parentElement;
+    }
+
+    const style = getComputedStyle(block);
+
+    return block.clientWidth - parseFloat(style.paddingLeft) - parseFloat(style.paddingRight);
+  };
+
+  for (const piece of textPieces(main)) {
+    const cover = touchable.find((control) => covers(control, piece));
+    const column = columnWidth(piece.element);
+    const quote = `"${piece.words.join(' ').slice(0, 60)}"`;
+
+    if (cover !== undefined) {
+      const rightEdges = piece.lines.map((line) => line.right);
+      const end = Math.max(...rightEdges);
+
+      findings.push({
+        rule: 'f-covered-text',
+        measured: `${quote} ends at ${Math.round(end)}, ` +
+          `the control starts at ${Math.round(cover.getBoundingClientRect().left)}`,
+        part: describe(cover),
+      });
+    }
+
+    if (piece.words.length > 1 && piece.lines.length > 1 && column < narrowText) {
+      findings.push({
+        rule: 'g-squeezed-text',
+        measured: `${quote} has ${Math.round(column)} for ${piece.lines.length} lines, ${narrowText} at least`,
+        part: describe(piece.element),
+      });
+    }
+  }
 
   return findings;
 }

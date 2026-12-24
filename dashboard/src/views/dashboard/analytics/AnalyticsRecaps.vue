@@ -47,7 +47,7 @@ const DASH = '–';
 const COLUMNS = [
   {
     key: 'started',
-    width: 'w-48',
+    width: 'w-32',
     hidden: '',
   },
   {

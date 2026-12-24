@@ -13,6 +13,7 @@
 // is out; leaving is a quiet outline action, because it stops the bot answering chat and listening to events.
 import { computed } from 'vue';
 
+import ActionRow from '@/components/layout/ActionRow.vue';
 import StatusBadge from '@/components/layout/StatusBadge.vue';
 import { Button } from '@/components/ui/button';
 import { useCan } from '@/composables/useCan';
@@ -34,20 +35,20 @@ const since = useFormattedTime(() => props.joinedAt, 'dateTime');
 </script>
 
 <template>
-  <div data-slot="bot-presence" class="flex min-h-11 flex-wrap items-center gap-3 rounded-lg px-3 py-2">
-    <div class="min-w-0 flex-1">
+  <ActionRow data-slot="bot-presence">
+    <template #text>
       <StatusBadge
         :tone="joined ? 'ok' : 'off'"
         :label="joined ? $t('dashboard.settings.channelManagement.presence.in') : $t('dashboard.settings.channelManagement.presence.out')"
       />
-      <p class="text-sm text-muted-foreground">
+      <p class="text-sm text-balance text-muted-foreground">
         {{
           joined
             ? $t('dashboard.settings.channelManagement.presence.since', { when: since })
             : $t('dashboard.settings.channelManagement.presence.outHelp')
         }}
       </p>
-    </div>
+    </template>
     <Button v-if="joined && can('setup:write')"
             data-leave
             variant="outline"
@@ -59,5 +60,5 @@ const since = useFormattedTime(() => props.joinedAt, 'dateTime');
     <Button v-else-if="can('setup:write')" data-join :disabled="busy" @click="$emit('join')">
       {{ $t('dashboard.settings.channelManagement.presence.join') }}
     </Button>
-  </div>
+  </ActionRow>
 </template>

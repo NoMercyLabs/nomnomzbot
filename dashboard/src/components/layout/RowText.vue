@@ -15,7 +15,7 @@
 import { FieldInfo } from '@/components/ui/field';
 
 defineProps<{
-  title: string;
+  title?: string;
   titleId?: string;
   description?: string;
   hint?: string;
@@ -31,7 +31,7 @@ defineProps<{
       }}</span>
       <FieldInfo>{{ info }}</FieldInfo>
     </span>
-    <span v-else :id="titleId" data-row-title class="block text-sm font-medium wrap-break-word">{{
+    <span v-else-if="title" :id="titleId" data-row-title class="block text-sm font-medium wrap-break-word">{{
       title
     }}</span>
     <span v-if="description" data-row-description class="block text-sm text-balance text-muted-foreground">{{

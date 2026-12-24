@@ -112,23 +112,27 @@ function submit(): void {
     @retry="settings.refetch()"
   >
     <RowGroup v-if="levels">
-      <SummaryRow
+      <div
         v-for="category in TWITCH_AUTOMOD_CATEGORIES"
         :key="category"
         :data-category="category"
-        :title="$t(`dashboard.settings.automod.twitch.categories.${category}`)"
       >
-        <template #end>
-          <OptionSelect
-            class="w-40"
-            :model-value="String(levels[category])"
-            :options="choices"
-            :disabled="!canManage"
-            :aria-label="$t(`dashboard.settings.automod.twitch.categories.${category}`)"
-            @update:model-value="(value: string) => setLevel(category, value)"
-          />
-        </template>
-      </SummaryRow>
+        <SummaryRow
+          stack
+          :title="$t(`dashboard.settings.automod.twitch.categories.${category}`)"
+        >
+          <template #trailing>
+            <OptionSelect
+              class="w-40"
+              :model-value="String(levels[category])"
+              :options="choices"
+              :disabled="!canManage"
+              :aria-label="$t(`dashboard.settings.automod.twitch.categories.${category}`)"
+              @update:model-value="(value: string) => setLevel(category, value)"
+            />
+          </template>
+        </SummaryRow>
+      </div>
     </RowGroup>
     <template v-if="canManage && state === 'ready'" #footer>
       <Button
