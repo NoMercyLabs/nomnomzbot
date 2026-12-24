@@ -13,6 +13,8 @@ using FluentAssertions;
 using Microsoft.EntityFrameworkCore;
 using Microsoft.Extensions.DependencyInjection;
 using NomNomzBot.Application.Abstractions.Persistence;
+using NomNomzBot.Application.Common.Models;
+using NomNomzBot.Application.DTOs.Economy;
 using NomNomzBot.Application.Economy.Services;
 using NomNomzBot.Domain.Analytics.Entities;
 using NomNomzBot.Domain.Economy.Entities;
@@ -531,23 +533,7 @@ public sealed class EarningHistoryBackfillTests
         Prepare(money);
         money.AddViewer("1", "FamousViewer");
         Guid other = money.AddViewer("2", "OtherViewer");
-        using (IServiceScope scope = money.Services.CreateScope())
-            await scope
-                .ServiceProvider.GetRequiredService<ICurrencyAccountService>()
-                .PostLedgerEntryAsync(
-                    MoneyHistoryFixture.Channel,
-                    new(
-                        other,
-                        500,
-                        nameof(CurrencyEntryType.AdminAdjust),
-                        SourceType: null,
-                        SourceId: null,
-                        EventId: null,
-                        Reason: null,
-                        ActorUserId: null,
-                        IdempotencyKey: null
-                    )
-                );
+        await GrantAsync(money, other, 500);
         money.Journal(Cheer("1", bits: 300, Past));
         money.Journal(Cheer("1", bits: 20, Past.AddDays(1)));
         money.Journal(Resub("2", Past));
@@ -614,6 +600,184 @@ public sealed class EarningHistoryBackfillTests
         User user = money.Db.Users.IgnoreQueryFilters().AsNoTracking().Single();
         user.DisplayName.Should().Be("NewName");
         user.Username.Should().Be("newname");
+    }
+
+    [Fact]
+    public async Task Two_rows_of_one_stream_pay_the_real_time_once()
+    {
+        using MoneyHistoryFixture money = new();
+        Prepare(money);
+        money.AddStream("twin-a", Past, Past.AddMinutes(60));
+        money.AddStream("twin-b", Past, Past.AddMinutes(77));
+        // The first chat is no longer in the journal, so this session on one twin is kept.
+        Guid viewer = AddSession(money, "1", "twin-a", Past, TimeSpan.FromMinutes(40));
+        Guid onOtherTwin = AddSession(money, "2", "twin-b", Past, TimeSpan.FromMinutes(40));
+        foreach (string platformUserId in new[] { "1", "2" })
+        {
+            money.JournalChat(platformUserId, Past.AddMinutes(30));
+            money.JournalChat(platformUserId, Past.AddMinutes(70));
+        }
+
+        (await money.RunHistoryAsync()).Should().BeTrue();
+        await money.Db.Configurations.IgnoreQueryFilters().ExecuteDeleteAsync();
+        (await money.RunHistoryAsync()).Should().BeTrue();
+
+        foreach (Guid id in new[] { viewer, onOtherTwin })
+        {
+            money
+                .EarningsOf(id)
+                .Select(entry => entry.CreatedAt)
+                .Should()
+                .Equal(
+                    Enumerable.Range(1, 14).Select(window => Past.AddMinutes(5 * window)),
+                    "70 minutes hold 14 windows"
+                );
+            WatchSession session = money
+                .Db.WatchSessions.IgnoreQueryFilters()
+                .AsNoTracking()
+                .Single(row => row.ViewerUserId == id);
+            session.DurationSeconds.Should().Be(70 * 60);
+        }
+    }
+
+    [Fact]
+    public async Task Streams_that_overlap_never_pay_a_minute_twice()
+    {
+        using MoneyHistoryFixture money = new();
+        Prepare(money);
+        money.AddStream("first", Past, Past.AddMinutes(60));
+        money.AddStream("second", Past.AddMinutes(30), Past.AddMinutes(90));
+        Guid viewer = AddSession(money, "1", "first", Past, TimeSpan.FromMinutes(60));
+        money.JournalChat("1", Past.AddMinutes(40));
+        money.JournalChat("1", Past.AddMinutes(80));
+
+        (await money.RunHistoryAsync()).Should().BeTrue();
+        await money.Db.Configurations.IgnoreQueryFilters().ExecuteDeleteAsync();
+        (await money.RunHistoryAsync()).Should().BeTrue();
+
+        money
+            .EarningsOf(viewer)
+            .Select(entry => entry.CreatedAt)
+            .Should()
+            .Equal(
+                Enumerable
+                    .Range(1, 6)
+                    .Concat(Enumerable.Range(9, 8))
+                    .Select(window => Past.AddMinutes(5 * window)),
+                "the first stream ended when the second one started"
+            );
+    }
+
+    [Fact]
+    public async Task Bots_get_no_points_for_past_watch_time_and_people_with_such_a_name_do()
+    {
+        using MoneyHistoryFixture money = new();
+        Prepare(money);
+        money.AddStream("old", Past, Past.AddHours(2));
+        Guid serviceBot = money.AddViewer("1", "Nightbot");
+        Guid ownBot = money.AddViewer("2", "ourhelper");
+        Guid person = money.AddViewer("3", "notabot");
+        await money.AddBotAccountAsync("2");
+        foreach (string platformUserId in new[] { "1", "2", "3" })
+        {
+            money.JournalChat(platformUserId, Past);
+            money.JournalChat(platformUserId, Past.AddMinutes(20));
+        }
+
+        (await money.RunHistoryAsync()).Should().BeTrue();
+
+        money.WalletOf(serviceBot).Should().BeNull();
+        money.WalletOf(ownBot).Should().BeNull();
+        money.EarningsOf(person).Should().HaveCount(4);
+    }
+
+    [Fact]
+    public async Task The_summary_line_explains_the_whole_change_of_the_balances()
+    {
+        using MoneyHistoryFixture money = new();
+        money.AddChannel();
+        money.EnableCurrency(startingBalance: 1000);
+        money.AddRule(EarningSource.Cheer, rate: 1);
+        money.AddRule(EarningSource.WatchTime, rate: 10, windowSeconds: 300);
+        money.AddStream("old", Past, Past.AddHours(2));
+        Guid frozen = money.AddViewer("1");
+        Guid drifted = money.AddViewer("2");
+        money.AddViewer("3");
+        foreach (Guid viewer in new[] { frozen, drifted })
+            await GrantAsync(money, viewer, 500);
+        await money
+            .Db.CurrencyAccounts.IgnoreQueryFilters()
+            .Where(account => account.ViewerUserId == frozen)
+            .ExecuteUpdateAsync(setters => setters.SetProperty(account => account.IsFrozen, true));
+        await money
+            .Db.CurrencyAccounts.IgnoreQueryFilters()
+            .Where(account => account.ViewerUserId == drifted)
+            .ExecuteUpdateAsync(setters =>
+                setters.SetProperty(account => account.Balance, account => account.Balance - 5)
+            );
+        money.Journal(Cheer("1", bits: 100, Past));
+        money.JournalChat("1", Past);
+        money.JournalChat("1", Past.AddMinutes(20));
+        money.Journal(Cheer("2", bits: 200, Past));
+        money.Journal(Cheer("3", bits: 300, Past));
+
+        (await money.RunHistoryAsync()).Should().BeTrue();
+
+        string line = money.HistoryLog.Entries.Should().ContainSingle().Subject.Message;
+        line.Should().Contain("paid [EarnCheer 2 entries 500 points] to 2 viewers");
+        line.Should().Contain("all balances 2995 -> 4500;", "2995 + 500 + 1000 + 5 = 4500");
+        line.Should().Contain("5 payments refused;", "one cheer and four windows");
+        line.Should().Contain("1 new wallets with 1000 starting points;");
+        line.Should().Contain("5 points corrected to the ledger;");
+        line.Should().Contain("0 points from other activity;");
+    }
+
+    [Fact]
+    public async Task A_resumed_run_still_reports_the_wallets_of_the_first_part()
+    {
+        int transactions = 0;
+        using MoneyHistoryFixture money = WithHook(() =>
+        {
+            transactions++;
+            if (transactions == 3)
+                throw new InvalidOperationException("The host stopped here.");
+            return Task.CompletedTask;
+        });
+        money.AddChannel();
+        money.EnableCurrency(startingBalance: 1000);
+        money.AddRule(EarningSource.Cheer, rate: 1);
+        money.AddViewer("1");
+        for (int day = 0; day < 5; day++)
+            money.Journal(Cheer("1", bits: 100, Past.AddDays(day)));
+        (await money.RunHistoryAsync()).Should().BeFalse();
+
+        (await money.RunHistoryAsync()).Should().BeTrue();
+
+        string line = money.HistoryLog.Entries.Should().ContainSingle().Subject.Message;
+        line.Should().Contain("all balances 0 -> 1500;");
+        line.Should().Contain("1 new wallets with 1000 starting points;");
+    }
+
+    private static async Task GrantAsync(MoneyHistoryFixture money, Guid viewer, long amount)
+    {
+        using IServiceScope scope = money.Services.CreateScope();
+        Result<CurrencyLedgerEntryDto> granted = await scope
+            .ServiceProvider.GetRequiredService<ICurrencyAccountService>()
+            .PostLedgerEntryAsync(
+                MoneyHistoryFixture.Channel,
+                new(
+                    viewer,
+                    amount,
+                    nameof(CurrencyEntryType.AdminAdjust),
+                    SourceType: null,
+                    SourceId: null,
+                    EventId: null,
+                    Reason: null,
+                    ActorUserId: null,
+                    IdempotencyKey: null
+                )
+            );
+        granted.IsSuccess.Should().BeTrue();
     }
 
     [Fact]
