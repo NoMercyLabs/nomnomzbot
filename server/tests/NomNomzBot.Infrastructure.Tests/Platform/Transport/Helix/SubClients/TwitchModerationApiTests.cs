@@ -1482,4 +1482,58 @@ public class TwitchModerationApiTests
             .LastRequest.Query.Should()
             .Contain(q => q.Key == "moderator_id" && q.Value == TwitchId);
     }
+
+    [Fact]
+    public async Task Every_call_made_as_the_operator_names_the_permission_twitch_asks_for()
+    {
+        CapturingHelixTransport transport = new();
+        TwitchModerationApi api = Build(transport);
+        TwitchPageRequest page = new();
+
+        await api.BanAsOperatorAsync(Tenant, OperatorChannel, TargetId, "spam");
+        await api.TimeoutAsOperatorAsync(Tenant, OperatorChannel, TargetId, 60, "spam");
+        await api.UnbanAsOperatorAsync(Tenant, OperatorChannel, TargetId);
+        await api.GetUnbanRequestsAsOperatorAsync(Tenant, OperatorChannel, "pending", page);
+        await api.ResolveUnbanRequestAsOperatorAsync(
+            Tenant,
+            OperatorChannel,
+            "request-1",
+            "approved",
+            null
+        );
+        await api.GetBlockedTermsAsOperatorAsync(Tenant, OperatorChannel, page);
+        await api.AddBlockedTermAsOperatorAsync(Tenant, OperatorChannel, "term");
+        await api.RemoveBlockedTermAsOperatorAsync(Tenant, OperatorChannel, "term-1");
+        await api.DeleteChatMessageAsOperatorAsync(Tenant, OperatorChannel, "message-1");
+        await api.GetShieldModeStatusAsOperatorAsync(Tenant, OperatorChannel);
+        await api.UpdateShieldModeStatusAsOperatorAsync(Tenant, OperatorChannel, true);
+        await api.WarnChatUserAsOperatorAsync(Tenant, OperatorChannel, TargetId, "spam");
+        await api.AddSuspiciousStatusAsOperatorAsync(
+            Tenant,
+            OperatorChannel,
+            TargetId,
+            "RESTRICTED"
+        );
+        await api.RemoveSuspiciousStatusAsOperatorAsync(Tenant, OperatorChannel, TargetId);
+
+        transport
+            .Requests.Select(request => request.OperatorScope)
+            .Should()
+            .Equal(
+                "moderator:manage:banned_users",
+                "moderator:manage:banned_users",
+                "moderator:manage:banned_users",
+                "moderator:read:unban_requests",
+                "moderator:manage:unban_requests",
+                "moderator:read:blocked_terms",
+                "moderator:manage:blocked_terms",
+                "moderator:manage:blocked_terms",
+                "moderator:manage:chat_messages",
+                "moderator:read:shield_mode",
+                "moderator:manage:shield_mode",
+                "moderator:manage:warnings",
+                "moderator:manage:suspicious_users",
+                "moderator:manage:suspicious_users"
+            );
+    }
 }

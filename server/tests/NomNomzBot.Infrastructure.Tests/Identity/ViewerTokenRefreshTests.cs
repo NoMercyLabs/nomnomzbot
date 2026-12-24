@@ -47,8 +47,14 @@ public sealed class ViewerTokenRefreshTests
         User alice = await harness.AddViewerAsync("tw-alice", "alice", DateTime.UtcNow.AddHours(3));
         User bob = await harness.AddViewerAsync("tw-bob", "bob", DateTime.UtcNow.AddMinutes(-5));
 
-        Result<TwitchAccessContext> bobToken = await harness.Resolver.GetUserTokenAsync(bob.Id);
-        Result<TwitchAccessContext> aliceToken = await harness.Resolver.GetUserTokenAsync(alice.Id);
+        Result<TwitchAccessContext> bobToken = await harness.Resolver.GetUserTokenAsync(
+            bob.Id,
+            TwitchScopes.UserWriteChat
+        );
+        Result<TwitchAccessContext> aliceToken = await harness.Resolver.GetUserTokenAsync(
+            alice.Id,
+            TwitchScopes.UserWriteChat
+        );
 
         bobToken.Value.AccessToken.Should().Be("fresh-for-bob-refresh");
         aliceToken.Value.AccessToken.Should().Be("alice-access");
@@ -63,7 +69,10 @@ public sealed class ViewerTokenRefreshTests
         Harness harness = await Harness.BuildAsync();
         User alice = await harness.AddViewerAsync("tw-alice", "alice", DateTime.UtcNow.AddHours(3));
         User bob = await harness.AddViewerAsync("tw-bob", "bob", DateTime.UtcNow.AddHours(3));
-        Result<TwitchAccessContext> bobToken = await harness.Resolver.GetUserTokenAsync(bob.Id);
+        Result<TwitchAccessContext> bobToken = await harness.Resolver.GetUserTokenAsync(
+            bob.Id,
+            TwitchScopes.UserWriteChat
+        );
 
         Result<TwitchAccessContext> retried = await harness.Resolver.RefreshAsync(bobToken.Value);
 

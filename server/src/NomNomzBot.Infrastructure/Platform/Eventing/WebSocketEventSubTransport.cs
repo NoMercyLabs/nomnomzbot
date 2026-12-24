@@ -534,7 +534,8 @@ public sealed class WebSocketEventSubTransport : IEventSubTransport, IViewerEven
             "eventsub/subscriptions",
             TwitchHelixAuth.Operator,
             Body: body,
-            OperatorUserId: viewerUserId
+            OperatorUserId: viewerUserId,
+            OperatorScope: TwitchScopes.UserReadChat
         );
 
         Result<TwitchEventSubWireSubscription> sent = await WithHelixAsync(helix =>

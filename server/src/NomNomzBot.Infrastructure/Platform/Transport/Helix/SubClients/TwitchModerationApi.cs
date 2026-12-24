@@ -131,7 +131,8 @@ public sealed class TwitchModerationApi(
             ],
             Body: new BanUserBody(new(targetTwitchUserId, null, reason)),
             Priority: TwitchCallPriority.UserInteractive,
-            OperatorUserId: operatorUserId
+            OperatorUserId: operatorUserId,
+            OperatorScope: TwitchScopes.ModeratorManageBannedUsers
         );
 
         Result<TwitchBanResult> sent = await transport.SendWithResultAsync<TwitchBanResult>(
@@ -172,7 +173,8 @@ public sealed class TwitchModerationApi(
             ],
             Body: new BanUserBody(new(targetTwitchUserId, durationSeconds, reason)),
             Priority: TwitchCallPriority.UserInteractive,
-            OperatorUserId: operatorUserId
+            OperatorUserId: operatorUserId,
+            OperatorScope: TwitchScopes.ModeratorManageBannedUsers
         );
 
         Result<TwitchBanResult> sent = await transport.SendWithResultAsync<TwitchBanResult>(
@@ -211,7 +213,8 @@ public sealed class TwitchModerationApi(
                 new("user_id", targetTwitchUserId),
             ],
             Priority: TwitchCallPriority.UserInteractive,
-            OperatorUserId: operatorUserId
+            OperatorUserId: operatorUserId,
+            OperatorScope: TwitchScopes.ModeratorManageBannedUsers
         );
 
         Result cleared = AsCleared(await transport.SendAsync(request, ct));
@@ -352,10 +355,9 @@ public sealed class TwitchModerationApi(
         CancellationToken ct = default
     )
     {
-        // The operator's OWN token reads the unban-request queue and their Twitch id is the moderator_id. No local
-        // scope pre-check is possible (that inspects the tenant token, not the operator's) — Twitch is the authority
-        // that the operator moderates the channel and holds moderator:read:unban_requests. broadcasterTwitchId is a
-        // raw Twitch id, never a tenant Guid.
+        // The operator's OWN connection that holds the scope reads the unban-request queue, and their Twitch id is
+        // the moderator_id. Twitch decides whether they moderate the channel. broadcasterTwitchId is a raw Twitch
+        // id, never a tenant Guid.
         string? operatorTwitchId = await identity.GetTwitchUserIdAsync(operatorUserId, ct);
         if (string.IsNullOrEmpty(operatorTwitchId))
             return Result.Failure<TwitchPage<TwitchUnbanRequest>>(
@@ -378,7 +380,8 @@ public sealed class TwitchModerationApi(
             "moderation/unban_requests",
             TwitchHelixAuth.Operator,
             Query: query,
-            OperatorUserId: operatorUserId
+            OperatorUserId: operatorUserId,
+            OperatorScope: TwitchScopes.ModeratorReadUnbanRequests
         );
 
         return await transport.GetPageAsync<TwitchUnbanRequest>(request, ct);
@@ -436,10 +439,9 @@ public sealed class TwitchModerationApi(
         CancellationToken ct = default
     )
     {
-        // The operator's OWN token resolves the request and their Twitch id is the moderator_id, so Twitch records
-        // the operator as the resolver. No local scope pre-check is possible (that inspects the tenant token) —
-        // Twitch is the authority that the operator moderates the channel and holds moderator:manage:unban_requests.
-        // broadcasterTwitchId is a raw Twitch id, never a tenant Guid.
+        // The operator's OWN connection that holds the scope resolves the request, so Twitch records them as the
+        // resolver. Twitch decides whether they moderate the channel. broadcasterTwitchId is a raw Twitch id,
+        // never a tenant Guid.
         string? operatorTwitchId = await identity.GetTwitchUserIdAsync(operatorUserId, ct);
         if (string.IsNullOrEmpty(operatorTwitchId))
             return Result.Failure<TwitchUnbanRequest>(
@@ -463,7 +465,8 @@ public sealed class TwitchModerationApi(
             TwitchHelixAuth.Operator,
             Query: query,
             Priority: TwitchCallPriority.UserInteractive,
-            OperatorUserId: operatorUserId
+            OperatorUserId: operatorUserId,
+            OperatorScope: TwitchScopes.ModeratorManageUnbanRequests
         );
 
         return await transport.SendWithResultAsync<TwitchUnbanRequest>(request, ct);
@@ -515,9 +518,8 @@ public sealed class TwitchModerationApi(
         CancellationToken ct = default
     )
     {
-        // The operator's OWN token reads the block list and their Twitch id is the moderator_id. No local scope
-        // pre-check is possible (that inspects the tenant token) — Twitch is the authority that the operator
-        // moderates the channel and holds moderator:read:blocked_terms. broadcasterTwitchId is a raw Twitch id,
+        // The operator's OWN connection that holds the scope reads the block list, and their Twitch id is the
+        // moderator_id. Twitch decides whether they moderate the channel. broadcasterTwitchId is a raw Twitch id,
         // never a tenant Guid.
         string? operatorTwitchId = await identity.GetTwitchUserIdAsync(operatorUserId, ct);
         if (string.IsNullOrEmpty(operatorTwitchId))
@@ -540,7 +542,8 @@ public sealed class TwitchModerationApi(
             "moderation/blocked_terms",
             TwitchHelixAuth.Operator,
             Query: query,
-            OperatorUserId: operatorUserId
+            OperatorUserId: operatorUserId,
+            OperatorScope: TwitchScopes.ModeratorReadBlockedTerms
         );
 
         return await transport.GetPageAsync<TwitchBlockedTerm>(request, ct);
@@ -585,10 +588,9 @@ public sealed class TwitchModerationApi(
         CancellationToken ct = default
     )
     {
-        // The operator's OWN token adds the term and their Twitch id is the moderator_id. No local scope pre-check
-        // is possible (that inspects the tenant token) — Twitch is the authority that the operator moderates the
-        // channel and holds moderator:manage:blocked_terms. broadcasterTwitchId is a raw Twitch id, never a tenant
-        // Guid.
+        // The operator's OWN connection that holds the scope adds the term, and their Twitch id is the
+        // moderator_id. Twitch decides whether they moderate the channel. broadcasterTwitchId is a raw Twitch id,
+        // never a tenant Guid.
         string? operatorTwitchId = await identity.GetTwitchUserIdAsync(operatorUserId, ct);
         if (string.IsNullOrEmpty(operatorTwitchId))
             return Result.Failure<TwitchBlockedTerm>(
@@ -607,7 +609,8 @@ public sealed class TwitchModerationApi(
             ],
             Body: new AddBlockedTermBody(text),
             Priority: TwitchCallPriority.UserInteractive,
-            OperatorUserId: operatorUserId
+            OperatorUserId: operatorUserId,
+            OperatorScope: TwitchScopes.ModeratorManageBlockedTerms
         );
 
         return await transport.SendWithResultAsync<TwitchBlockedTerm>(request, ct);
@@ -656,9 +659,8 @@ public sealed class TwitchModerationApi(
         CancellationToken ct = default
     )
     {
-        // The operator's OWN token removes the term and their Twitch id is the moderator_id. No local scope
-        // pre-check is possible (that inspects the tenant token) — Twitch is the authority that the operator
-        // moderates the channel and holds moderator:manage:blocked_terms. broadcasterTwitchId is a raw Twitch id,
+        // The operator's OWN connection that holds the scope removes the term, and their Twitch id is the
+        // moderator_id. Twitch decides whether they moderate the channel. broadcasterTwitchId is a raw Twitch id,
         // never a tenant Guid.
         string? operatorTwitchId = await identity.GetTwitchUserIdAsync(operatorUserId, ct);
         if (string.IsNullOrEmpty(operatorTwitchId))
@@ -678,7 +680,8 @@ public sealed class TwitchModerationApi(
                 new("id", blockedTermId),
             ],
             Priority: TwitchCallPriority.UserInteractive,
-            OperatorUserId: operatorUserId
+            OperatorUserId: operatorUserId,
+            OperatorScope: TwitchScopes.ModeratorManageBlockedTerms
         );
 
         return await transport.SendAsync(request, ct);
@@ -741,12 +744,9 @@ public sealed class TwitchModerationApi(
         CancellationToken ct = default
     )
     {
-        // The operator's OWN Twitch id is the moderator_id, and the operator's OWN token signs the call
-        // (Auth.Operator resolves it from OperatorUserId). broadcasterTwitchId is the raw Twitch id of the channel
-        // being moderated — which may not be a tenant — so it is NEVER resolved from a Guid. No local scope
-        // pre-check is possible here: HasScopeAsync inspects the tenant broadcaster's token, but this call rides the
-        // operator's token — so Twitch is the authority that the operator moderates the channel and that their token
-        // carries moderator:manage:chat_messages, which means there is no privilege escalation.
+        // The operator's OWN connection that holds the scope signs the call, and their Twitch id is the
+        // moderator_id. Twitch decides whether they moderate the channel. broadcasterTwitchId is a raw Twitch id
+        // of a channel that may not be a tenant, so it is never resolved from a Guid.
         string? operatorTwitchId = await identity.GetTwitchUserIdAsync(operatorUserId, ct);
         if (string.IsNullOrEmpty(operatorTwitchId))
             return Result.Failure(
@@ -765,7 +765,8 @@ public sealed class TwitchModerationApi(
                 new("message_id", messageId),
             ],
             Priority: TwitchCallPriority.UserInteractive,
-            OperatorUserId: operatorUserId
+            OperatorUserId: operatorUserId,
+            OperatorScope: TwitchScopes.ModeratorManageChatMessages
         );
 
         return await transport.SendAsync(request, ct);
@@ -806,10 +807,9 @@ public sealed class TwitchModerationApi(
         CancellationToken ct = default
     )
     {
-        // The operator's OWN token reads Shield Mode and their Twitch id is the moderator_id. No local scope
-        // pre-check is possible (that inspects the tenant token) — Twitch is the authority that the operator
-        // moderates the channel and holds moderator:read:shield_mode. broadcasterTwitchId is a raw Twitch id, never
-        // a tenant Guid.
+        // The operator's OWN connection that holds the scope reads Shield Mode, and their Twitch id is the
+        // moderator_id. Twitch decides whether they moderate the channel. broadcasterTwitchId is a raw Twitch id,
+        // never a tenant Guid.
         string? operatorTwitchId = await identity.GetTwitchUserIdAsync(operatorUserId, ct);
         if (string.IsNullOrEmpty(operatorTwitchId))
             return Result.Failure<TwitchShieldModeStatus>(
@@ -826,7 +826,8 @@ public sealed class TwitchModerationApi(
                 new("broadcaster_id", broadcasterTwitchId),
                 new("moderator_id", operatorTwitchId),
             ],
-            OperatorUserId: operatorUserId
+            OperatorUserId: operatorUserId,
+            OperatorScope: TwitchScopes.ModeratorReadShieldMode
         );
 
         return await transport.GetSingleAsync<TwitchShieldModeStatus>(request, ct);
@@ -871,10 +872,9 @@ public sealed class TwitchModerationApi(
         CancellationToken ct = default
     )
     {
-        // The operator's OWN token toggles Shield Mode and their Twitch id is the moderator_id, so Twitch records
-        // the operator as who armed it. No local scope pre-check is possible (that inspects the tenant token) —
-        // Twitch is the authority that the operator moderates the channel and holds moderator:manage:shield_mode.
-        // broadcasterTwitchId is a raw Twitch id, never a tenant Guid.
+        // The operator's OWN connection that holds the scope toggles Shield Mode, so Twitch records them as who
+        // armed it. Twitch decides whether they moderate the channel. broadcasterTwitchId is a raw Twitch id,
+        // never a tenant Guid.
         string? operatorTwitchId = await identity.GetTwitchUserIdAsync(operatorUserId, ct);
         if (string.IsNullOrEmpty(operatorTwitchId))
             return Result.Failure<TwitchShieldModeStatus>(
@@ -893,7 +893,8 @@ public sealed class TwitchModerationApi(
             ],
             Body: new UpdateShieldModeBody(isActive),
             Priority: TwitchCallPriority.UserInteractive,
-            OperatorUserId: operatorUserId
+            OperatorUserId: operatorUserId,
+            OperatorScope: TwitchScopes.ModeratorManageShieldMode
         );
 
         return await transport.SendWithResultAsync<TwitchShieldModeStatus>(request, ct);
@@ -940,10 +941,9 @@ public sealed class TwitchModerationApi(
         CancellationToken ct = default
     )
     {
-        // The operator's OWN token issues the warning and their Twitch id is the moderator_id, so Twitch attributes
-        // it to the operator. No local scope pre-check is possible (that inspects the tenant token) — Twitch is the
-        // authority that the operator moderates the channel and holds moderator:manage:warnings. broadcasterTwitchId
-        // is a raw Twitch id, never a tenant Guid.
+        // The operator's OWN connection that holds the scope issues the warning, so Twitch attributes it to them.
+        // Twitch decides whether they moderate the channel. broadcasterTwitchId is a raw Twitch id, never a
+        // tenant Guid.
         string? operatorTwitchId = await identity.GetTwitchUserIdAsync(operatorUserId, ct);
         if (string.IsNullOrEmpty(operatorTwitchId))
             return Result.Failure<TwitchWarningResult>(
@@ -962,7 +962,8 @@ public sealed class TwitchModerationApi(
             ],
             Body: new WarnUserBody(new(targetTwitchUserId, reason)),
             Priority: TwitchCallPriority.UserInteractive,
-            OperatorUserId: operatorUserId
+            OperatorUserId: operatorUserId,
+            OperatorScope: TwitchScopes.ModeratorManageWarnings
         );
 
         return await transport.SendWithResultAsync<TwitchWarningResult>(request, ct);
@@ -1016,10 +1017,9 @@ public sealed class TwitchModerationApi(
         CancellationToken ct = default
     )
     {
-        // The operator's OWN token flags the user and their Twitch id is the moderator_id. No local scope pre-check
-        // is possible (that inspects the tenant token) — Twitch is the authority that the operator moderates the
-        // channel and holds moderator:manage:suspicious_users. broadcasterTwitchId is a raw Twitch id, never a
-        // tenant Guid.
+        // The operator's OWN connection that holds the scope flags the user, and their Twitch id is the
+        // moderator_id. Twitch decides whether they moderate the channel. broadcasterTwitchId is a raw Twitch id,
+        // never a tenant Guid.
         string? operatorTwitchId = await identity.GetTwitchUserIdAsync(operatorUserId, ct);
         if (string.IsNullOrEmpty(operatorTwitchId))
             return Result.Failure<TwitchSuspiciousUserStatus>(
@@ -1038,7 +1038,8 @@ public sealed class TwitchModerationApi(
             ],
             Body: new SuspiciousUserStatusRequest(targetTwitchUserId, status),
             Priority: TwitchCallPriority.UserInteractive,
-            OperatorUserId: operatorUserId
+            OperatorUserId: operatorUserId,
+            OperatorScope: TwitchScopes.ModeratorManageSuspiciousUsers
         );
 
         return await transport.SendWithResultAsync<TwitchSuspiciousUserStatus>(request, ct);
@@ -1087,9 +1088,8 @@ public sealed class TwitchModerationApi(
         CancellationToken ct = default
     )
     {
-        // The operator's OWN token clears the flag and their Twitch id is the moderator_id. No local scope
-        // pre-check is possible (that inspects the tenant token) — Twitch is the authority that the operator
-        // moderates the channel and holds moderator:manage:suspicious_users. broadcasterTwitchId is a raw Twitch id,
+        // The operator's OWN connection that holds the scope clears the flag, and their Twitch id is the
+        // moderator_id. Twitch decides whether they moderate the channel. broadcasterTwitchId is a raw Twitch id,
         // never a tenant Guid.
         string? operatorTwitchId = await identity.GetTwitchUserIdAsync(operatorUserId, ct);
         if (string.IsNullOrEmpty(operatorTwitchId))
@@ -1109,7 +1109,8 @@ public sealed class TwitchModerationApi(
                 new("user_id", targetTwitchUserId),
             ],
             Priority: TwitchCallPriority.UserInteractive,
-            OperatorUserId: operatorUserId
+            OperatorUserId: operatorUserId,
+            OperatorScope: TwitchScopes.ModeratorManageSuspiciousUsers
         );
 
         return await transport.SendWithResultAsync<TwitchSuspiciousUserStatus>(request, ct);

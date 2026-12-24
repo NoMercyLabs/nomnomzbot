@@ -54,6 +54,7 @@ public enum TwitchHelixAuth
 /// <param name="Body">Optional object serialised as the JSON request body; null for bodyless calls.</param>
 /// <param name="Priority">Two-band rate-limiter priority; user-triggered calls jump background polls.</param>
 /// <param name="OperatorUserId">The operator whose OWN token signs the call when <c>Auth</c> is <see cref="TwitchHelixAuth.Operator"/>; null otherwise.</param>
+/// <param name="OperatorScope">The Twitch permission an <see cref="TwitchHelixAuth.Operator"/> call needs; it picks which of the operator's own connections signs. Required with <c>OperatorUserId</c>.</param>
 public sealed record TwitchHelixRequest(
     HttpMethod Method,
     string Path,
@@ -62,5 +63,6 @@ public sealed record TwitchHelixRequest(
     IReadOnlyList<KeyValuePair<string, string>>? Query = null,
     object? Body = null,
     TwitchCallPriority Priority = TwitchCallPriority.Background,
-    Guid? OperatorUserId = null
+    Guid? OperatorUserId = null,
+    string? OperatorScope = null
 );

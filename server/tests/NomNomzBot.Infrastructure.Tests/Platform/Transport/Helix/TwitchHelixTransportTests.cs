@@ -113,6 +113,32 @@ public class TwitchHelixTransportTests
         ) => Task.FromResult(clientId is not null);
     }
 
+    [Theory]
+    [InlineData(true, null)]
+    [InlineData(false, "user:write:chat")]
+    public async Task An_operator_call_without_its_user_or_permission_never_goes_out(
+        bool namesOperator,
+        string? scope
+    )
+    {
+        (TwitchHelixTransport transport, RecordingHelixHandler wire, _, _) = Build([
+            () => new(HttpStatusCode.NoContent),
+        ]);
+
+        Result result = await transport.SendAsync(
+            new(
+                HttpMethod.Post,
+                "chat/messages",
+                TwitchHelixAuth.Operator,
+                OperatorUserId: namesOperator ? Tenant : null,
+                OperatorScope: scope
+            )
+        );
+
+        result.ErrorCode.Should().Be(TwitchErrorCodes.NoToken);
+        wire.CallCount.Should().Be(0);
+    }
+
     [Fact]
     public async Task GetPageAsync_DeserializesDataAndExposesCursor()
     {
