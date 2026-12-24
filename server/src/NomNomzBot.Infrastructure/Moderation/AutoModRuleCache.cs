@@ -16,6 +16,7 @@ using Microsoft.Extensions.DependencyInjection;
 using Microsoft.Extensions.Logging;
 using NomNomzBot.Application.Abstractions.Persistence;
 using NomNomzBot.Domain.Platform.Entities;
+using NomNomzBot.Infrastructure.Platform;
 
 namespace NomNomzBot.Infrastructure.Moderation;
 
@@ -40,7 +41,10 @@ public interface IAutoModRuleCache
 {
     Task<IReadOnlyList<AutoModRule>> GetAsync(Guid broadcasterId, CancellationToken ct);
 
-    /// <summary>Drops a channel's entry so the next message re-reads it.</summary>
+    /// <summary>
+    /// Drops the entry of a channel and of every linked channel that runs its rules, so the next message
+    /// re-reads them.
+    /// </summary>
     void Invalidate(Guid broadcasterId);
 }
 
@@ -91,31 +95,39 @@ public sealed class AutoModRuleCache : IAutoModRuleCache
             return cached.Rules;
         }
 
-        IReadOnlyList<AutoModRule> rules = await LoadAsync(broadcasterId, ct);
-        _cache[broadcasterId] = new(rules, now);
-        return rules;
+        CachedRules loaded = await LoadAsync(broadcasterId, now, ct);
+        _cache[broadcasterId] = loaded;
+        return loaded.Rules;
     }
 
-    public void Invalidate(Guid broadcasterId) => _cache.TryRemove(broadcasterId, out _);
+    public void Invalidate(Guid broadcasterId)
+    {
+        foreach ((Guid channelId, CachedRules cached) in _cache)
+            if (channelId == broadcasterId || cached.OwnerChannelId == broadcasterId)
+                _cache.TryRemove(channelId, out _);
+    }
 
-    private async Task<IReadOnlyList<AutoModRule>> LoadAsync(
+    private async Task<CachedRules> LoadAsync(
         Guid broadcasterId,
+        DateTimeOffset now,
         CancellationToken ct
     )
     {
+        Guid ownerChannelId = broadcasterId;
         try
         {
             using IServiceScope scope = _scopeFactory.CreateScope();
             IApplicationDbContext db =
                 scope.ServiceProvider.GetRequiredService<IApplicationDbContext>();
 
+            ownerChannelId = await ConfigOwner.ResolveAsync(db, broadcasterId, ct);
             List<Record> records = await db
-                .Records.Where(r =>
-                    r.BroadcasterId == broadcasterId && r.RecordType == RuleRecordType
+                .Records.Where(record =>
+                    record.BroadcasterId == ownerChannelId && record.RecordType == RuleRecordType
                 )
                 .ToListAsync(ct);
 
-            return
+            List<AutoModRule> rules =
             [
                 .. records
                     .Select(r =>
@@ -133,6 +145,7 @@ public sealed class AutoModRuleCache : IAutoModRuleCache
                     .Where(r => r is not null)
                     .Select(r => r!),
             ];
+            return new(rules, now, ownerChannelId);
         }
         catch (Exception ex)
         {
@@ -141,7 +154,7 @@ public sealed class AutoModRuleCache : IAutoModRuleCache
                 "Failed to load auto-mod rules for {BroadcasterId}",
                 broadcasterId
             );
-            return [];
+            return new([], now, ownerChannelId);
         }
     }
 
@@ -192,5 +205,9 @@ public sealed class AutoModRuleCache : IAutoModRuleCache
         };
     }
 
-    private sealed record CachedRules(IReadOnlyList<AutoModRule> Rules, DateTimeOffset CachedAt);
+    private sealed record CachedRules(
+        IReadOnlyList<AutoModRule> Rules,
+        DateTimeOffset CachedAt,
+        Guid OwnerChannelId
+    );
 }

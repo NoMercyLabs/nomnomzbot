@@ -14,6 +14,7 @@ using Microsoft.EntityFrameworkCore;
 using NomNomzBot.Application.Abstractions.Persistence;
 using NomNomzBot.Application.Widgets.Services;
 using NomNomzBot.Domain.Widgets.Entities;
+using NomNomzBot.Infrastructure.Platform;
 
 namespace NomNomzBot.Api.Hubs.Broadcasters;
 
@@ -33,10 +34,14 @@ public sealed class RenderedAlertReplayer(IApplicationDbContext db, IWidgetNotif
         CancellationToken ct = default
     )
     {
+        // A linked chat's alert is captured on the overlays' channel, past the request's own tenant. One from
+        // before the overlays were shared is still on the chat's own channel.
+        Guid overlayChannelId = await ConfigOwner.ResolveAsync(db, broadcasterId, ct);
         List<RenderedAlertCapture> captures = await db
-            .RenderedAlertCaptures.AsNoTracking()
+            .RenderedAlertCaptures.IgnoreQueryFilters()
+            .AsNoTracking()
             .Where(c =>
-                c.BroadcasterId == broadcasterId
+                (c.BroadcasterId == overlayChannelId || c.BroadcasterId == broadcasterId)
                 && c.ChannelEventId == channelEventId
                 && (includeTts || c.EventType != TtsSpeakBroadcastHandler.WidgetEventType)
             )
@@ -46,15 +51,16 @@ public sealed class RenderedAlertReplayer(IApplicationDbContext db, IWidgetNotif
             return 0;
 
         List<Widget> widgets = await db
-            .Widgets.AsNoTracking()
-            .Where(w => w.BroadcasterId == broadcasterId)
+            .Widgets.IgnoreQueryFilters()
+            .AsNoTracking()
+            .Where(widget => widget.BroadcasterId == overlayChannelId && widget.DeletedAt == null)
             .ToListAsync(ct);
 
         int pushed = 0;
         foreach (RenderedAlertCapture capture in captures)
             pushed += await WidgetAlertDispatch.PushAsync(
                 notifier,
-                broadcasterId,
+                overlayChannelId,
                 WidgetAlertRouting.Subscribers(widgets, capture.EventType),
                 capture.EventType,
                 JsonSerializer.Deserialize<JsonElement>(capture.Payload),

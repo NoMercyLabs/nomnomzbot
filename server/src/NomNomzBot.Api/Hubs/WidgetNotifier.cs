@@ -18,6 +18,13 @@ namespace NomNomzBot.Api.Hubs;
 
 public interface IWidgetNotifier
 {
+    /// <summary>True while a lockdown of this channel holds back overlay output of this event type.</summary>
+    Task<bool> IsSilencedAsync(
+        Guid broadcasterId,
+        string eventType,
+        CancellationToken ct = default
+    ) => Task.FromResult(false);
+
     Task SendWidgetEventAsync(
         string broadcasterId,
         string widgetId,

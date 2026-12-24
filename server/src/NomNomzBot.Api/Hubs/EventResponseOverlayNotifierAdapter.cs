@@ -14,6 +14,7 @@ using NomNomzBot.Api.Hubs.Broadcasters;
 using NomNomzBot.Api.Hubs.Dtos;
 using NomNomzBot.Application.Abstractions.Persistence;
 using NomNomzBot.Application.Commands.Services;
+using NomNomzBot.Infrastructure.Platform;
 
 namespace NomNomzBot.Api.Hubs;
 
@@ -47,6 +48,15 @@ internal sealed class EventResponseOverlayNotifierAdapter : IEventResponseOverla
         CancellationToken ct = default
     )
     {
+        // The streamer has one set of overlays, on the config owner (D1). A lockdown of the linked chat still
+        // holds its own output back; the notifier only knows the overlays' channel.
+        Guid overlayChannelId = await ConfigOwner.ResolveAsync(_db, broadcasterId, ct);
+        if (
+            overlayChannelId != broadcasterId
+            && await _notifier.IsSilencedAsync(broadcasterId, EventType, ct)
+        )
+            return;
+
         JsonElement payload = JsonSerializer.SerializeToElement(
             new
             {
@@ -57,14 +67,14 @@ internal sealed class EventResponseOverlayNotifierAdapter : IEventResponseOverla
         );
 
         await _notifier.BroadcastOverlayEventAsync(
-            broadcasterId.ToString(),
+            overlayChannelId.ToString(),
             new(EventType, payload.GetRawText()),
             ct
         );
         await WidgetAlertDispatch.PushToSubscribersAsync(
             _db,
             _notifier,
-            broadcasterId,
+            overlayChannelId,
             EventType,
             payload,
             ct

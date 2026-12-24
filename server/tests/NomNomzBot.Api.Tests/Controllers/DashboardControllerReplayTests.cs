@@ -342,8 +342,8 @@ public sealed class DashboardControllerReplayTests
 }
 
 /// <summary>
-/// A focused <see cref="IApplicationDbContext"/> over only <see cref="Widget"/>, <see cref="RenderedAlertCapture"/>
-/// and <see cref="ChannelEvent"/> — on a real relational SQLite connection — for
+/// A focused <see cref="IApplicationDbContext"/> over only <see cref="Widget"/>, <see cref="RenderedAlertCapture"/>,
+/// <see cref="ChannelEvent"/> and <see cref="Channel"/> — on a real relational SQLite connection — for
 /// <see cref="DashboardControllerReplayTests"/>. Everything else throws, since <c>ReplayActivity</c> never
 /// reaches it. Mirrors the shape of <c>Hubs/WidgetTestDbContext.cs</c> and <c>ApiTestDbContext.cs</c>.
 /// </summary>
@@ -385,6 +385,7 @@ internal sealed class ReplayTestDbContext : DbContext, IApplicationDbContext
     public DbSet<RenderedAlertCapture> RenderedAlertCaptures => Set<RenderedAlertCapture>();
     public DbSet<AlertQueueEntry> AlertQueueEntries => Set<AlertQueueEntry>();
     public DbSet<ChannelEvent> ChannelEvents => Set<ChannelEvent>();
+    public DbSet<Channel> Channels => Set<Channel>();
 
     protected override void OnModelCreating(ModelBuilder b)
     {
@@ -419,6 +420,19 @@ internal sealed class ReplayTestDbContext : DbContext, IApplicationDbContext
             e.Ignore(c => c.User);
         });
 
+        // A replay asks which channel's overlays show the alert.
+        b.Entity<Channel>(e =>
+        {
+            e.HasKey(channel => channel.Id);
+            e.Ignore(channel => channel.Tags);
+            e.Ignore(channel => channel.ContentLabels);
+            e.Ignore(channel => channel.User);
+            e.Ignore(channel => channel.Moderators);
+            e.Ignore(channel => channel.Streams);
+            e.Ignore(channel => channel.Events);
+            e.Ignore(channel => channel.PlatformConnections);
+        });
+
         foreach (Type entity in UnmappedEntities)
             b.Ignore(entity);
 
@@ -432,6 +446,7 @@ internal sealed class ReplayTestDbContext : DbContext, IApplicationDbContext
         typeof(Widget),
         typeof(RenderedAlertCapture),
         typeof(ChannelEvent),
+        typeof(Channel),
     ];
 
     private static readonly IReadOnlyList<Type> UnmappedEntities =
@@ -451,7 +466,6 @@ internal sealed class ReplayTestDbContext : DbContext, IApplicationDbContext
     public DbSet<UserIdentity> UserIdentities => throw new NotSupportedException();
     public DbSet<ConsentRecord> ConsentRecords => throw new NotSupportedException();
     public DbSet<ErasureRequest> ErasureRequests => throw new NotSupportedException();
-    public DbSet<Channel> Channels => throw new NotSupportedException();
     public DbSet<Domain.Billing.Entities.TenantLimitOverride> TenantLimitOverrides =>
         throw new NotSupportedException();
     public DbSet<Domain.Billing.Entities.EntitlementGrant> EntitlementGrants =>
@@ -542,8 +556,7 @@ internal sealed class ReplayTestDbContext : DbContext, IApplicationDbContext
     public DbSet<Domain.Platform.Entities.IdempotencyKey> IdempotencyKeys =>
         throw new NotSupportedException();
     public DbSet<ChatMessage> ChatMessages => throw new NotSupportedException();
-    public DbSet<NomNomzBot.Domain.Chat.Entities.FavoriteEmote> FavoriteEmotes =>
-        throw new NotSupportedException();
+    public DbSet<FavoriteEmote> FavoriteEmotes => throw new NotSupportedException();
     public DbSet<ChatterAssignedColor> ChatterAssignedColors => throw new NotSupportedException();
     public DbSet<YouTubeLiveChatBan> YouTubeLiveChatBans => throw new NotSupportedException();
     public DbSet<Domain.Giveaways.Entities.Giveaway> Giveaways => throw new NotSupportedException();
@@ -556,7 +569,7 @@ internal sealed class ReplayTestDbContext : DbContext, IApplicationDbContext
     public DbSet<Domain.Giveaways.Entities.GiveawayCode> GiveawayCodes =>
         throw new NotSupportedException();
     public DbSet<Domain.Stream.Entities.Stream> Streams => throw new NotSupportedException();
-    public DbSet<NomNomzBot.Domain.Stream.Entities.StreamRecap> StreamRecaps =>
+    public DbSet<Domain.Stream.Entities.StreamRecap> StreamRecaps =>
         throw new NotSupportedException();
     public DbSet<Domain.Platform.Entities.Configuration> Configurations =>
         throw new NotSupportedException();

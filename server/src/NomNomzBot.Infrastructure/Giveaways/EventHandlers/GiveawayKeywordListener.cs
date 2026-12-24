@@ -58,9 +58,12 @@ public sealed class GiveawayKeywordListener(
         IApplicationDbContext db =
             scope.ServiceProvider.GetRequiredService<IApplicationDbContext>();
 
-        Guid ownerChannelId =
-            channel?.ConfigBroadcasterId
-            ?? await ConfigOwner.ResolveAsync(db, @event.BroadcasterId, cancellationToken);
+        Guid ownerChannelId = await ConfigOwner.ResolveAsync(
+            registry,
+            db,
+            @event.BroadcasterId,
+            cancellationToken
+        );
 
         // Two cheap reads on (BroadcasterId, Status) decide whether this message matters at all.
         Giveaway? entered = await OpenForKeywordAsync(

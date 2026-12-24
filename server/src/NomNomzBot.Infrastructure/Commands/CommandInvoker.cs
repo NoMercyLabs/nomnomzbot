@@ -34,6 +34,7 @@ using NomNomzBot.Domain.Identity.Enums;
 using NomNomzBot.Domain.Platform.Interfaces;
 using NomNomzBot.Infrastructure.Chat.EventHandlers;
 using NomNomzBot.Infrastructure.CustomCode;
+using NomNomzBot.Infrastructure.Platform;
 using NomNomzBot.Infrastructure.Tts.PipelineActions;
 using PipelineEntity = NomNomzBot.Domain.Commands.Entities.Pipeline;
 
@@ -108,12 +109,11 @@ public sealed class CommandInvoker(
                 "VALIDATION_FAILED"
             );
 
-        PipelineEntity? pipeline = await db
-            .Pipelines.AsNoTracking()
-            .FirstOrDefaultAsync(
-                p => p.Id == pipelineId && p.BroadcasterId == broadcasterId && p.IsEnabled,
-                cancellationToken
-            );
+        PipelineEntity? pipeline = await FindPipelineAsync(
+            broadcasterId,
+            pipelineId,
+            cancellationToken
+        );
         if (pipeline is null)
             return Errors.NotFound<InvocationOutcome>("Pipeline", target.Id!);
 
@@ -126,6 +126,30 @@ public sealed class CommandInvoker(
             context,
             cancellationToken
         );
+    }
+
+    // Pipelines and commands are the streamer's, kept on the config owner (D1); they run in the calling chat.
+    private async Task<PipelineEntity?> FindPipelineAsync(
+        Guid broadcasterId,
+        Guid pipelineId,
+        CancellationToken cancellationToken
+    )
+    {
+        Guid ownerChannelId = await ConfigOwner.ResolveAsync(
+            channels,
+            db,
+            broadcasterId,
+            cancellationToken
+        );
+        return await db
+            .Pipelines.AsNoTracking()
+            .FirstOrDefaultAsync(
+                pipeline =>
+                    pipeline.Id == pipelineId
+                    && pipeline.BroadcasterId == ownerChannelId
+                    && pipeline.IsEnabled,
+                cancellationToken
+            );
     }
 
     // Direct runs skip the cooldown and permission gates (Stoney 2026-10-19, Q1): nothing here consults them.
@@ -147,10 +171,16 @@ public sealed class CommandInvoker(
         if (!Guid.TryParse(target.Id, out Guid commandId))
             return await RunBuiltinAsync(broadcasterId, target.Id, context, cancellationToken);
 
+        Guid ownerChannelId = await ConfigOwner.ResolveAsync(
+            channels,
+            db,
+            broadcasterId,
+            cancellationToken
+        );
         Command? command = await db
             .Commands.AsNoTracking()
             .FirstOrDefaultAsync(
-                c => c.Id == commandId && c.BroadcasterId == broadcasterId && c.IsEnabled,
+                c => c.Id == commandId && c.BroadcasterId == ownerChannelId && c.IsEnabled,
                 cancellationToken
             );
         if (command is null)
@@ -336,18 +366,14 @@ public sealed class CommandInvoker(
         CancellationToken cancellationToken
     )
     {
-        PipelineEntity? pipeline = (command.PipelineId is null) switch
+        PipelineEntity? pipeline = command.PipelineId switch
         {
-            true => null,
-            false => await db
-                .Pipelines.AsNoTracking()
-                .FirstOrDefaultAsync(
-                    p =>
-                        p.Id == command.PipelineId
-                        && p.BroadcasterId == broadcasterId
-                        && p.IsEnabled,
-                    cancellationToken
-                ),
+            null => null,
+            Guid pipelineId => await FindPipelineAsync(
+                broadcasterId,
+                pipelineId,
+                cancellationToken
+            ),
         };
         if (pipeline is null || string.IsNullOrEmpty(pipeline.GraphJsonCache))
             return Errors.NotFound<InvocationOutcome>(

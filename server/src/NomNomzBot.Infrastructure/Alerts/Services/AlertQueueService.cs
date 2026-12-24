@@ -21,6 +21,7 @@ using NomNomzBot.Application.Widgets.Services;
 using NomNomzBot.Domain.Alerts.Entities;
 using NomNomzBot.Domain.Moderation.SpamDefense;
 using NomNomzBot.Domain.Widgets.Entities;
+using NomNomzBot.Infrastructure.Platform;
 
 namespace NomNomzBot.Infrastructure.Alerts.Services;
 
@@ -81,9 +82,15 @@ public sealed class AlertQueueService : IAlertQueueService
         if (broadcasterId == Guid.Empty)
             return Errors.ChannelNotFound<AlertQueueEntryDto>(broadcasterId.ToString());
 
+        // The streamer has one set of overlays, on the config owner (D1): a linked chat's alert queues there.
+        Guid overlayChannelId = await ConfigOwner.ResolveAsync(
+            _db,
+            broadcasterId,
+            cancellationToken
+        );
         AlertQueueEntry entry = new()
         {
-            BroadcasterId = broadcasterId,
+            BroadcasterId = overlayChannelId,
             Provider = provider,
             Kind = kind,
             PayloadJson = JsonSerializer.Serialize(payload),
@@ -96,7 +103,7 @@ public sealed class AlertQueueService : IAlertQueueService
         // onboarding seeder already created it) purely to resolve the widget id the presence registry keys
         // its attachment map by. This never surfaces as a gallery "install" to the streamer.
         Result<WidgetDetail> surface = await _widgets.EnsureSystemWidgetAsync(
-            broadcasterId.ToString(),
+            overlayChannelId.ToString(),
             AlertsSurfaceNaturalKey,
             cancellationToken
         );
@@ -106,17 +113,13 @@ public sealed class AlertQueueService : IAlertQueueService
         if (
             surface is { IsSuccess: true, Value.IsEnabled: true }
             && Widget.Wants(surface.Value.EventSubscriptions, kind)
-            && _presence.IsWidgetAttached(broadcasterId, surface.Value.Id)
+            && _presence.IsWidgetAttached(overlayChannelId, surface.Value.Id)
             // The send would be dropped during a lockdown; the entry must not claim it was delivered.
-            && !await _lockdown.IsOutputSilencedAsync(
-                broadcasterId,
-                LockdownOutput.Alerts,
-                cancellationToken
-            )
+            && !await AlertsSilencedAsync(overlayChannelId, broadcasterId, cancellationToken)
         )
         {
             await _notifier.SendWidgetEventAsync(
-                broadcasterId,
+                overlayChannelId,
                 surface.Value.Id,
                 kind,
                 payload,
@@ -127,10 +130,30 @@ public sealed class AlertQueueService : IAlertQueueService
             await _db.SaveChangesAsync(cancellationToken);
         }
 
-        await PruneAsync(broadcasterId, cancellationToken);
+        await PruneAsync(overlayChannelId, cancellationToken);
 
         return Result.Success(ToDto(entry));
     }
+
+    /// <summary>A lockdown of the chat the alert came from counts, and so does one of the overlays' own channel.</summary>
+    private async Task<bool> AlertsSilencedAsync(
+        Guid overlayChannelId,
+        Guid eventChannelId,
+        CancellationToken cancellationToken
+    ) =>
+        await _lockdown.IsOutputSilencedAsync(
+            overlayChannelId,
+            LockdownOutput.Alerts,
+            cancellationToken
+        )
+        || (
+            eventChannelId != overlayChannelId
+            && await _lockdown.IsOutputSilencedAsync(
+                eventChannelId,
+                LockdownOutput.Alerts,
+                cancellationToken
+            )
+        );
 
     public async Task<Result<AlertQueueDto>> GetQueueAsync(
         Guid broadcasterId,
