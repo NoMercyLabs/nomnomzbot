@@ -3435,8 +3435,10 @@ interface NnzOwnerActionFailed {
   actionType: string;
   /** Who ran it: the widget name, or the script name. */
   caller: string;
-  /** Where the run came from: widget or script. */
+  /** Where the run came from: widget, script, automation, dashboard, binding or pipeline. */
   source: string;
+  /** The widget or script that ran it, when one did; older events do not carry it. */
+  callerId?: string | null;
   /** Why the action failed, as the action reported it. */
   error: string;
   /** The machine code of the cause when the action knew it, for example OBS_NOT_CONNECTED. */

@@ -132,7 +132,7 @@ public sealed class OwnerActionFailureSource(IApplicationDbContext db, TimeProvi
         };
         List<string> keys = [.. counted.Select(failure => KeyPrefix + failure.EventId)];
 
-        return Result.Success<List<string>>(keys.Count > 0 ? keys : [itemId]);
+        return Result.Success(keys.Count > 0 ? keys : [itemId]);
     }
 
     // One item per action and caller; the events arrive oldest first, so the last of a group is the newest.

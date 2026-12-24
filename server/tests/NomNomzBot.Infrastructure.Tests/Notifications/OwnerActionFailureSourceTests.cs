@@ -92,6 +92,24 @@ public sealed class OwnerActionFailureSourceTests
             Name = name,
         };
 
+    // A widget row needs its channel row: the foreign key is enforced on SQLite.
+    private static ActionRequiredInboxServiceTestDbContext DbWithWidgets(params Widget[] widgets)
+    {
+        ActionRequiredInboxServiceTestDbContext db = ActionRequiredInboxServiceTestDbContext.New();
+        db.Channels.Add(
+            new()
+            {
+                Id = Channel,
+                OwnerUserId = Guid.NewGuid(),
+                Name = "streamer",
+                NameNormalized = "streamer",
+                TwitchChannelId = "100",
+            }
+        );
+        db.Widgets.AddRange(widgets);
+        return db;
+    }
+
     private static async Task<ActionRequiredItemDto> OnlyItemAsync(
         ActionRequiredInboxServiceTestDbContext db
     ) => (await ItemsAsync(db)).Should().ContainSingle().Subject;
@@ -99,8 +117,9 @@ public sealed class OwnerActionFailureSourceTests
     [Fact]
     public async Task A_failed_widget_announcement_names_the_widget_and_links_to_that_widget()
     {
-        ActionRequiredInboxServiceTestDbContext db = ActionRequiredInboxServiceTestDbContext.New();
-        db.Widgets.Add(NamedWidget(Hexagon, "Hexagon Backdrop"));
+        ActionRequiredInboxServiceTestDbContext db = DbWithWidgets(
+            NamedWidget(Hexagon, "Hexagon Backdrop")
+        );
         EventJournal mine = Failure(
             Channel,
             1,
@@ -239,8 +258,7 @@ public sealed class OwnerActionFailureSourceTests
     [Fact]
     public async Task An_older_widget_event_finds_the_widget_by_its_name()
     {
-        ActionRequiredInboxServiceTestDbContext db = ActionRequiredInboxServiceTestDbContext.New();
-        db.Widgets.Add(NamedWidget(Hexagon, "BSOD"));
+        ActionRequiredInboxServiceTestDbContext db = DbWithWidgets(NamedWidget(Hexagon, "BSOD"));
         db.EventJournals.Add(Failure(Channel, 1, T0, "announce", "raw text"));
         await db.SaveChangesAsync();
 
@@ -252,8 +270,10 @@ public sealed class OwnerActionFailureSourceTests
     [Fact]
     public async Task Two_widgets_with_the_same_name_link_to_the_list()
     {
-        ActionRequiredInboxServiceTestDbContext db = ActionRequiredInboxServiceTestDbContext.New();
-        db.Widgets.AddRange(NamedWidget(Hexagon, "BSOD"), NamedWidget(OtherThing, "BSOD"));
+        ActionRequiredInboxServiceTestDbContext db = DbWithWidgets(
+            NamedWidget(Hexagon, "BSOD"),
+            NamedWidget(OtherThing, "BSOD")
+        );
         db.EventJournals.Add(Failure(Channel, 1, T0, "announce", "raw text"));
         await db.SaveChangesAsync();
 
