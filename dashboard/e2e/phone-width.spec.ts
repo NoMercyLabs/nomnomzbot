@@ -10,7 +10,8 @@
 // -----------------------------------------------------------------------------
 
 // Stoney, 2026-12-22, with two phone screenshots: "do i really need to call the button stack out?". Every
-// dashboard page is opened at 390 wide, with a mouse and with a finger, and measured against the phone rules.
+// dashboard page is opened at 390 wide, with a mouse and with a finger, and at 360 and 768 wide with a finger, and
+// measured against the phone rules.
 import { mkdirSync, writeFileSync } from 'node:fs';
 import { join } from 'node:path';
 import process from 'node:process';
@@ -27,7 +28,12 @@ const FAILING_RULES = new Set<PhoneFinding['rule']>([
   'b-tall-header',
   'c-empty-bar',
   'e-cut-control',
+  'f-covered-text',
+  'g-squeezed-text',
 ]);
+// From this width on a page has the side menu and a taller header, so the header limit of a phone does not count.
+const TABLET_WIDTH = 768;
+const WIDTHS = [360, PHONE.width, TABLET_WIDTH, 1280] as const;
 // Set to a folder to keep a screenshot of every page and the findings of the walk there.
 const reportFolder = process.env.PHONE_WIDTH_OUT;
 
@@ -78,39 +84,60 @@ function shotName(path: string): string {
   return path.replace(/^\/app\/?/, '').replace(/[^a-z0-9]+/gi, '-') || 'home';
 }
 
-async function keep(page: Page, pointer: string, report: PageReport): Promise<void> {
+async function keep(page: Page, walk: string, report: PageReport): Promise<void> {
   if (reportFolder === undefined) return;
 
-  const folder = join(reportFolder, pointer);
+  const folder = join(reportFolder, walk);
 
   mkdirSync(folder, { recursive: true });
   await page.screenshot({ path: join(folder, `${shotName(report.path)}.png`) });
 }
 
-function keepFindings(pointer: string, reports: readonly PageReport[]): void {
+function keepFindings(walk: string, reports: readonly PageReport[]): void {
   if (reportFolder === undefined) return;
 
-  writeFileSync(join(reportFolder, `${pointer}.json`), JSON.stringify(reports, null, 2));
+  writeFileSync(join(reportFolder, `${walk}.json`), JSON.stringify(reports, null, 2));
 }
 
 // Keyed by route name, so a page reached by two addresses (a list and its open detail) is one entry.
-function failing(reports: readonly PageReport[]): string[] {
+function failing(reports: readonly PageReport[], width: number): string[] {
+  const counts = (rule: PhoneFinding['rule']): boolean =>
+    FAILING_RULES.has(rule) && (rule !== 'b-tall-header' || width < TABLET_WIDTH);
+
   return reports
     .flatMap((report) => report.findings
-      .filter((finding) => FAILING_RULES.has(finding.rule))
+      .filter((finding) => counts(finding.rule))
       .map((finding) => `${finding.rule} ${report.route}`))
     .filter((entry, i, list) => list.indexOf(entry) === i)
     .sort();
 }
 
-const pointers = [
-  { name: 'fine', hasTouch: false },
-  { name: 'coarse', hasTouch: true },
+const walks = [
+  {
+    name: 'fine',
+    width: PHONE.width,
+    hasTouch: false,
+  },
+  {
+    name: 'coarse',
+    width: PHONE.width,
+    hasTouch: true,
+  },
+  {
+    name: 'narrow',
+    width: 360,
+    hasTouch: true,
+  },
+  {
+    name: 'tablet',
+    width: TABLET_WIDTH,
+    hasTouch: true,
+  },
 ] as const;
 
-for (const pointer of pointers) {
-  test.describe(`a phone with a ${pointer.name} pointer`, () => {
-    test.use({ viewport: PHONE, hasTouch: pointer.hasTouch });
+for (const walk of walks) {
+  test.describe(`the ${walk.name} walk, ${walk.width} wide`, () => {
+    test.use({ viewport: { width: walk.width, height: PHONE.height }, hasTouch: walk.hasTouch });
 
     test('no page breaks the phone rules, past the pages still open', async ({ page }) => {
       test.setTimeout(900_000);
@@ -121,12 +148,45 @@ for (const pointer of pointers) {
         const report = await visit(page, path);
 
         reports.push(report);
-        await keep(page, pointer.name, report);
+        await keep(page, walk.name, report);
       }
 
-      keepFindings(pointer.name, reports);
-      expect(failing(reports)).toEqual([...stillOpen[pointer.name]].sort());
+      keepFindings(walk.name, reports);
+      expect(failing(reports, walk.width)).toEqual([...stillOpen[walk.name]].sort());
     });
+  });
+}
+
+// The two rows Stoney reported on 2026-12-24: the button over "The bot is in your channel", and the level pickers
+// that squeezed their action and stopped short of the right edge.
+for (const width of WIDTHS) {
+  test(`at ${width} wide the bot row and the permission rows read normally`, async ({ page }) => {
+    await page.setViewportSize({ width, height: PHONE.height });
+    await openApp(page);
+    const bot = await visit(page, '/app/settings/channel-management');
+    const permissions = await visit(page, '/app/settings/permissions?view=actions&area=moderation');
+    const faults = [bot, permissions]
+      .flatMap((report) => report.findings)
+      .filter((finding) => finding.rule === 'f-covered-text' || finding.rule === 'g-squeezed-text')
+      .map((finding) => finding.measured);
+
+    expect(faults).toEqual([]);
+  });
+
+  test(`at ${width} wide every level picker ends at the right edge of its row`, async ({ page }) => {
+    await page.setViewportSize({ width, height: PHONE.height });
+    await openApp(page);
+    await visit(page, '/app/settings/permissions?view=actions&area=moderation');
+    const gaps = await page.locator('[data-action]').evaluateAll((rows) =>
+      rows.map((row) => {
+        const picker = row.querySelector('[data-action-level]');
+        const end = picker?.getBoundingClientRect().right ?? 0;
+
+        return Math.round(row.getBoundingClientRect().right - end);
+      }));
+
+    // 12 is the inner edge every row keeps (px-3).
+    expect([...new Set(gaps)], 'pixels between a picker and the edge of its row').toEqual([12]);
   });
 }
 

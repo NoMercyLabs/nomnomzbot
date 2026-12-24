@@ -17,7 +17,6 @@ import { useEventResponses, useUpdateEventResponse, type EventResponse } from '@
 import InlineNotice from '@/components/layout/InlineNotice.vue';
 import ListPanel from '@/components/layout/ListPanel.vue';
 import ListSort from '@/components/layout/ListSort.vue';
-import StatusBadge from '@/components/layout/StatusBadge.vue';
 import SummaryRow from '@/components/layout/SummaryRow.vue';
 import { Switch } from '@/components/ui/switch';
 import { useCan } from '@/composables/useCan';
@@ -61,10 +60,15 @@ const rows = computed<EventResponse[]>(() => {
     recordSortValue({ name: eventName(row.eventType), updatedAt: row.updatedAt }, key));
 });
 
+// Off is a word of the detail line, not a badge: beside the test button and the switch it squeezed the name.
 function detailOf(row: EventResponse): string {
-  return row.followsPlatformDefault
+  const source = row.followsPlatformDefault
     ? t('dashboard.eventResponses.list.default')
     : t('dashboard.eventResponses.list.own');
+
+  return row.isEnabled
+    ? source
+    : `${t('dashboard.eventResponses.list.off')} · ${source}`;
 }
 
 function toggle(row: EventResponse): void {
@@ -107,9 +111,6 @@ function toggle(row: EventResponse): void {
       >
         <template #leading>
           <component :is="iconOf(row.eventType)" class="size-5" aria-hidden="true" />
-        </template>
-        <template v-if="!row.isEnabled" #end>
-          <StatusBadge tone="off" :label="$t('dashboard.eventResponses.list.off')" />
         </template>
         <template v-if="can('eventresponses:write')" #trailing>
           <EventResponseTestButton compact :event-type="row.eventType" />

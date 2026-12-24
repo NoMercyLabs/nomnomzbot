@@ -147,14 +147,7 @@ const changeLevel = (actionKey: string, rung: RungName): Promise<void> =>
                 <Locked class="size-4" />
                 {{ $t('dashboard.settings.permissions.matrix.protected') }}
               </Badge>
-              <OptionSelect
-                data-action-level
-                :label="$t('dashboard.settings.permissions.matrix.levelOf', { action: name })"
-                :model-value="rungOf(row.effectiveLevel)"
-                :options="optionsFor(row)"
-                :disabled="!canManage"
-                @update:model-value="changeLevel(row.actionKey, $event as RungName)"
-              />
+              <!-- Before the picker, so every picker ends at the row's edge and stands in one column. -->
               <Button
                 v-if="row.overrideLevel != null && canManage"
                 variant="ghost"
@@ -165,8 +158,14 @@ const changeLevel = (actionKey: string, rung: RungName): Promise<void> =>
               >
                 <Reset class="size-5" />
               </Button>
-              <!-- The same place as the reset button, so every picker stands in one column. -->
-              <span v-else class="-mr-2 size-9 shrink-0" aria-hidden="true" />
+              <OptionSelect
+                data-action-level
+                :label="$t('dashboard.settings.permissions.matrix.levelOf', { action: name })"
+                :model-value="rungOf(row.effectiveLevel)"
+                :options="optionsFor(row)"
+                :disabled="!canManage"
+                @update:model-value="changeLevel(row.actionKey, $event as RungName)"
+              />
             </template>
           </SummaryRow>
         </div>

@@ -159,7 +159,7 @@ const isKeyword = computed<boolean>(() => form.value.entryMode === 'keyword');
       }}</FieldLegend>
       <FieldInfo>{{ $t("dashboard.giveaways.dialog.tickets.help") }}</FieldInfo>
     </div>
-    <div class="grid grid-cols-4 gap-3">
+    <div class="grid grid-cols-2 gap-3 sm:grid-cols-4">
       <Field v-for="key in ticketFields" :key="key">
         <FieldLabel :for="`giveaway-${key}`">{{
           $t(`dashboard.giveaways.dialog.tickets.${key}`)

@@ -147,8 +147,9 @@ function setSize(next: number[] | undefined): void {
     :title="$t('dashboard.settings.readability.title')"
     :description="$t('dashboard.settings.readability.description')"
   >
-    <div class="grid gap-6">
-      <section class="grid gap-2" aria-labelledby="rd-presets">
+    <!-- grid-cols-1: a wide control scrolls inside its own box instead of widening the whole panel. -->
+    <div class="grid grid-cols-1 gap-6">
+      <section class="grid grid-cols-1 gap-2" aria-labelledby="rd-presets">
         <div>
           <h3 id="rd-presets" class="text-sm font-semibold">
             {{ $t("dashboard.settings.readability.presets.title") }}
@@ -168,7 +169,7 @@ function setSize(next: number[] | undefined): void {
         </div>
       </section>
 
-      <section class="grid gap-2" aria-labelledby="rd-text">
+      <section class="grid grid-cols-1 gap-2" aria-labelledby="rd-text">
         <div>
           <h3 id="rd-text" class="text-sm font-semibold">
             {{ $t("dashboard.settings.readability.text.title") }}
@@ -242,7 +243,7 @@ function setSize(next: number[] | undefined): void {
         </RowGroup>
       </section>
 
-      <section class="grid gap-2" aria-labelledby="rd-motion">
+      <section class="grid grid-cols-1 gap-2" aria-labelledby="rd-motion">
         <div>
           <h3 id="rd-motion" class="text-sm font-semibold">
             {{ $t("dashboard.settings.readability.contrastMotion.title") }}
@@ -262,7 +263,7 @@ function setSize(next: number[] | undefined): void {
         </RowGroup>
       </section>
 
-      <section class="grid gap-2" aria-labelledby="rd-density">
+      <section class="grid grid-cols-1 gap-2" aria-labelledby="rd-density">
         <div>
           <h3 id="rd-density" class="text-sm font-semibold">
             {{ $t("dashboard.settings.readability.density.title") }}

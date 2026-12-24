@@ -50,7 +50,7 @@ function cellTitle(day: number, hour: number): string {
       class="grid grid-cols-[auto_repeat(24,minmax(0,1fr))] items-center gap-0.5"
     >
       <span />
-      <span v-for="hour in HOURS" :key="`h${hour}`" class="text-center text-xs text-muted-foreground">
+      <span v-for="hour in HOURS" :key="`h${hour}`" class="flex justify-center text-xs whitespace-nowrap text-muted-foreground">
         <template v-if="hour % 6 === 0">{{ hourName(hour, locale, true) }}</template>
       </span>
       <template v-for="day in WEEK" :key="day">

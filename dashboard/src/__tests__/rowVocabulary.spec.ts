@@ -21,7 +21,6 @@ const handRow = /min-h-11[^"]*\bitems-center\b|rounded-(?:\[8px\]|lg)[^"]*\bpx-3
 
 const domainRow = 'a domain row that owns behavior (links, selection, its own actions)';
 const formRow = 'a form row with an inline error or a field next to its label';
-const helpOnly = 'a help-only row with no title copy';
 const sectionTrigger = 'a collapsible section trigger, not a row';
 const statusBar = 'a status bar, not a row';
 
@@ -41,11 +40,8 @@ const allowlist = {
   'views/dashboard/obs/components/OutputsPanel.vue': domainRow,
   'views/dashboard/scripts/components/ScriptRunsPanel.vue': domainRow,
   'views/dashboard/settings/PersonalityView.vue': 'radios that own the selection',
-  'views/dashboard/settings/channel-management/ChannelManagementView.vue': helpOnly,
-  'views/dashboard/settings/channel-management/components/BotPresenceRow.vue': domainRow,
   'views/dashboard/settings/escalation/components/LadderPanel.vue': formRow,
   'views/dashboard/settings/escalation/components/PolicyPanel.vue': formRow,
-  'views/dashboard/settings/event-journal/components/ReadModelsPanel.vue': helpOnly,
   'views/dashboard/settings/federation/components/FederationChoiceRow.vue': domainRow,
   'views/dashboard/settings/federation/components/FederationPeerRow.vue': domainRow,
   'views/dashboard/settings/webhooks/components/InboundFields.vue': sectionTrigger,

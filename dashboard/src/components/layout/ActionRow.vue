@@ -12,11 +12,12 @@
 // One option of a RowGroup whose control is not a switch: the title, help and hint on the left, and the control or the
 // action (an input, a select, a slider, a reset or remove button) on the right. SettingRow owns the switch row and
 // SummaryRow the row that names a thing; this row explains an option and acts on it. On a narrow screen the action
-// drops under the text instead of squeezing the title.
+// drops under the text instead of squeezing the title. A panel with one action needs no title: its help line is the
+// text. The text slot is for a row that starts with something else, such as a status.
 import RowText from './RowText.vue';
 
 defineProps<{
-  title: string;
+  title?: string;
   description?: string;
   hint?: string;
 }>();
@@ -25,7 +26,9 @@ defineProps<{
 <template>
   <div data-slot="action-row" class="flex min-h-11 flex-wrap items-center gap-x-4 gap-y-1.5 px-3 py-2">
     <div data-slot="action-row-text" class="min-w-0 flex-1 basis-56">
-      <RowText :title="title" :description="description" :hint="hint" />
+      <slot name="text">
+        <RowText :title="title" :description="description" :hint="hint" />
+      </slot>
     </div>
     <div data-slot="action-row-action" class="flex items-center gap-3"><slot /></div>
   </div>

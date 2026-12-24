@@ -9,13 +9,19 @@
 //  SPDX-License-Identifier: PolyForm-Noncommercial-1.0.0
 // -----------------------------------------------------------------------------
 
-import { unrefElement, useScroll, type MaybeComputedElementRef } from '@vueuse/core';
+import { unrefElement, useResizeObserver, useScroll, type MaybeComputedElementRef } from '@vueuse/core';
 import { computed, type ComputedRef } from 'vue';
 
 // A sideways scroller (a tab strip on a phone) cuts its content at the edge. The edge that still hides
 // content fades out, so the cut reads as "swipe for more" instead of a clipped label.
 export function useScrollFade(target: MaybeComputedElementRef): ComputedRef<string> {
-  const { arrivedState } = useScroll(() => unrefElement(target), { offset: { left: 2, right: 2 } });
+  // A label or a count that loads later, or a turned phone, changes what is cut without any scroll.
+  const { arrivedState, measure } = useScroll(() => unrefElement(target), {
+    offset: { left: 2, right: 2 },
+    observe: { mutation: true },
+  });
+
+  useResizeObserver(target, measure);
 
   return computed<string>(() => {
     const hiddenLeft = !arrivedState.left;

@@ -89,7 +89,7 @@ const titleClass = computed<string>(() =>
 const detailClass = computed<string>(() =>
   props.truncate
     ? 'truncate'
-    : `text-balance ${clampClass.value}`);
+    : `min-w-0 wrap-break-word text-balance ${clampClass.value}`);
 // Under 640px a stacked row puts its controls close under the text.
 const stackBodyClass = computed<string>(() =>
   props.stack
