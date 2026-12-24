@@ -19,7 +19,10 @@ import { createApp, defineComponent, h, ref } from 'vue';
 
 import type { StreamRecap } from '@/api/streamRecaps';
 import type { Widget } from '@/api/widgets';
+import { Dialog, DialogContent } from '@/components/ui/dialog';
 import { i18n } from '@/i18n';
+import en from '@/views/dashboard/analytics/i18n/en.json';
+import RecapDownloadAll from '@/views/dashboard/analytics/RecapDownloadAll.vue';
 import RecapPreview from '@/views/dashboard/analytics/RecapPreview.vue';
 
 const asked = new URLSearchParams(location.search);
@@ -110,4 +113,46 @@ const Page = defineComponent({
   },
 });
 
-createApp(Page).use(createPinia()).use(i18n).use(VueQueryPlugin).mount('#app');
+// With ?all=1: the download of every recap. Two streams of one day, one older stream of another size.
+const kept = (id: string, day: string, height: number, messages: number) => ({
+  ...recap,
+  streamId: id,
+  outputWidth: height * 16 / 9,
+  outputHeight: height,
+  stats: {
+    ...recap.stats,
+    stream: {
+      ...recap.stats.stream,
+      id,
+      startedAt: `${day}T18:00:00Z`,
+    },
+    chat: { messages, uniqueChatters: 1 },
+  },
+}) as unknown as StreamRecap;
+
+const AllPage = defineComponent({
+  setup() {
+    const open = ref(true);
+
+    return () => h(Dialog, { open: open.value }, () =>
+      h(DialogContent, { class: 'sm:max-w-2xl', showCloseButton: false }, () =>
+        h(RecapDownloadAll, {
+          channelId: 'c1',
+          widget,
+          recaps: [
+            kept('s3', '2026-12-20', 1080, 30),
+            kept('s2', '2026-12-20', 1080, 20),
+            kept('s1', '2026-12-18', 1440, 10),
+          ],
+          onDone: () => {
+            open.value = false;
+          },
+        })));
+  },
+});
+
+i18n.global.mergeLocaleMessage('en', en);
+
+createApp(asked.has('all')
+  ? AllPage
+  : Page).use(createPinia()).use(i18n).use(VueQueryPlugin).mount('#app');

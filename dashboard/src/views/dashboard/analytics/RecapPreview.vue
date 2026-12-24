@@ -55,7 +55,11 @@ async function capture(): Promise<string> {
   return drawn.value.capture(props.size);
 }
 
-defineExpose({ ready, capture });
+defineExpose({
+  ready,
+  failure,
+  capture,
+});
 </script>
 
 <template>

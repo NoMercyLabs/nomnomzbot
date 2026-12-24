@@ -100,6 +100,15 @@
         "page": "Page {current} of {pages}",
         "save": "Save as PNG",
         "failed": "The PNG could not be made. Try again.",
+        "all": {
+          "button": "Download all",
+          "title": "Download all recaps",
+          "progress": "Making picture {current} of {total}. Keep this tab open.",
+          "finished": "The pictures are made.",
+          "missed": "{count} of the {total} pictures could not be made. The others are in recaps.zip. | {count} of the {total} pictures could not be made. The others are in recaps.zip.",
+          "failed": "No picture could be made. Open one recap to see what is wrong.",
+          "cancel": "Cancel"
+        },
         "previewFailed": "Your recap overlay could not be drawn",
         "close": "Close",
         "details": {
