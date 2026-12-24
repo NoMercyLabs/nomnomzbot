@@ -477,6 +477,18 @@ public sealed class BroadcastStepInEventResponseTests
                 EnteredAt = Clock.GetUtcNow().UtcDateTime,
             }
         );
+        // A giveaway starts the flow by its id alone, so the flow needs its saved step.
+        rig.Db.PipelineSteps.Add(
+            new()
+            {
+                Id = Guid.CreateVersion7(),
+                PipelineId = EndStreamPipeline,
+                BroadcasterId = Channel,
+                ActionType = "obs_streaming",
+                ConfigJson = """{"type":"obs_streaming","action":"stop"}""",
+                IsEnabled = true,
+            }
+        );
         await rig.Db.SaveChangesAsync();
         GiveawayFulfillment fulfillment = new(
             rig.Db,
