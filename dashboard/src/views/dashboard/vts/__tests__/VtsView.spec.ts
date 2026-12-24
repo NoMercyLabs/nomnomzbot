@@ -31,6 +31,7 @@ type Call = {
 const calls: Call[] = [];
 let connection: Record<string, unknown> = {};
 let obsConnection: Record<string, unknown> = {};
+let addressRefused: boolean = false;
 
 vi.mock('@/api/client', () => ({
   client: {
@@ -78,7 +79,15 @@ vi.mock('@/api/client', () => ({
         body: init.body,
       });
 
-      return { data: { data: {} }, response: { status: 200, ok: true } };
+      return addressRefused
+        ? {
+            error: {
+              code: 'VTS_ADDRESS_NOT_PUBLIC',
+              message: 'VTube Studio is not at a public address.',
+            },
+            response: { status: 400, ok: false },
+          }
+        : { data: { data: {} }, response: { status: 200, ok: true } };
     },
     POST: async (path: string, init: { body?: unknown }) => {
       calls.push({
@@ -132,6 +141,7 @@ async function show(view: string): Promise<VueWrapper> {
 beforeEach(() => {
   setActivePinia(createPinia());
   calls.length = 0;
+  addressRefused = false;
 
   connection = {
     mode: 'direct',
@@ -211,6 +221,56 @@ describe('VtsView', () => {
       eventSubscriptionsMask: 251,
       isEnabled: true,
     });
+  });
+
+  it('says why a saved address is not dialed and moves it to the bridge in one click', async () => {
+    connection = {
+      ...connection,
+      endpoint: 'ws://192.168.1.20:8001',
+      status: 'address_refused',
+    };
+
+    const view = await show('connection');
+    const notice = view.get('[data-address-refused]');
+
+    expect(notice.text()).toContain('VTube Studio');
+    expect(notice.text()).toContain('ws://192.168.1.20:8001');
+    expect(view.get('[data-vts-dot]').classes()).toContain('bad');
+
+    await view.get('[data-use-bridge]').trigger('click');
+    await flushPromises();
+
+    expect(calls.find((call) => call.method === 'PUT')?.body).toEqual({
+      mode: 'bridge',
+      endpoint: 'ws://192.168.1.20:8001',
+      eventSubscriptionsMask: 255,
+      isEnabled: true,
+    });
+  });
+
+  it('offers the bridge when the save itself is refused, and not before', async () => {
+    addressRefused = true;
+
+    const view = await show('connection');
+
+    expect(view.find('[data-address-refused]').exists()).toBe(false);
+
+    await view.get('[data-vts-endpoint]').setValue('ws://10.0.0.5:8001');
+    await view.get('[data-vts-save]').trigger('click');
+    await flushPromises();
+
+    expect(view.get('[data-address-refused]').text()).toContain('ws://10.0.0.5:8001');
+
+    addressRefused = false;
+    await view.get('[data-use-bridge]').trigger('click');
+    await flushPromises();
+
+    expect(calls.filter((call) => call.method === 'PUT').at(-1)?.body).toMatchObject({
+      mode: 'bridge',
+      endpoint: 'ws://10.0.0.5:8001',
+    });
+
+    expect(view.find('[data-address-refused]').exists()).toBe(false);
   });
 
   it('shows the waiting state and starts the one-time approval', async () => {

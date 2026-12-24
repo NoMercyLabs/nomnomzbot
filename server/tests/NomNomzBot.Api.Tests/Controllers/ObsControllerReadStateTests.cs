@@ -44,6 +44,7 @@ public sealed class ObsControllerReadStateTests
     [InlineData("OBS_NOT_CONNECTED")]
     [InlineData("OBS_BRIDGE_OFFLINE")]
     [InlineData("OBS_WRONG_MODE")]
+    [InlineData("OBS_ADDRESS_NOT_PUBLIC")]
     public async Task GetState_returns_a_disconnected_state_at_200_when_obs_is_unavailable(
         string unavailableCode
     )
