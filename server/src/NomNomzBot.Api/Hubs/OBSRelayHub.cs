@@ -210,7 +210,26 @@ public class OBSRelayHub : Hub<IOBSRelayClient>
     /// The bridge page reached OBS. The page may have joined long before OBS opened, so the dashboard hears
     /// it again now and asks OBS once more.
     /// </summary>
-    public Task ObsReady() => Task.CompletedTask;
+    public async Task ObsReady()
+    {
+        Guid? broadcasterId = await LeaderChannelAsync(nameof(ObsReady));
+        if (broadcasterId is null)
+            return;
+
+        ObsBridgeStatusDto status = await _bridges.GetStatusAsync(
+            broadcasterId.Value,
+            Context.ConnectionAborted
+        );
+        _events.Publish(
+            new ObsBridgeStateChangedEvent
+            {
+                BroadcasterId = broadcasterId.Value,
+                OccurredAt = _clock.GetUtcNow(),
+                InstanceCount = status.InstanceCount,
+                HasLeader = status.HasLeader,
+            }
+        );
+    }
 
     /// <summary>
     /// Every bridge forwards the OBS events it sees; only the leader's are published, so a channel with

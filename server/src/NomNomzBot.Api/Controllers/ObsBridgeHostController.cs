@@ -30,7 +30,7 @@ namespace NomNomzBot.Api.Controllers;
 /// connection (<c>ws://127.0.0.1:{port}</c>, the port delivered by <c>SetObsCredentials</c> — 4455 until it
 /// arrives; Hello → Identify, mirroring <c>DirectObsTransport</c>'s <c>base64(sha256(...))</c> auth-hash when
 /// the local OBS demands a password — otherwise passwordless),
-/// runs the request/batch, calls <c>AckCommand(commandId, ok, responseDataJson, error)</c>, and forwards
+/// calls <c>ObsReady()</c> each time OBS answers, runs the request/batch, calls <c>AckCommand(commandId, ok, responseDataJson, error)</c>, and forwards
 /// subscribed OBS events via <c>ForwardObsEvent(eventType, eventDataJson)</c>.</item>
 /// <item>VTS leg (same page, one relay — vtube-studio.md D1) — for <c>{kind:"vts_request"}</c> payloads it
 /// talks to local VTube Studio (<c>ws://localhost:8001</c>) using the VTS API envelope (mirroring
@@ -177,6 +177,7 @@ public sealed class ObsBridgeHostController : ControllerBase
                 function onIdentified() {
                   ready = true; connecting = false; retryMs = 1000;
                   status("obs ready");
+                  relay.obsReady();
                   var q = queue; queue = [];
                   q.forEach(function (c) { run(c.commandId, c.payload); });
                 }
@@ -452,6 +453,7 @@ public sealed class ObsBridgeHostController : ControllerBase
                 return {
                   start: connect,
                   ack: ack,
+                  obsReady: function () { invoke("ObsReady", []); },
                   forwardObsEvent: function (eventType, eventDataJson) { invoke("ForwardObsEvent", [eventType, eventDataJson]); },
                   forwardVtsEvent: function (eventType, payloadJson) { invoke("ForwardVtsEvent", [eventType, payloadJson]); }
                 };
