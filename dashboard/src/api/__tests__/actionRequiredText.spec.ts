@@ -13,17 +13,22 @@ import { createI18n } from 'vue-i18n';
 import { describe, expect, it } from 'vitest';
 
 import en from '@/i18n/locales/en.json';
+import { merge } from '@/lib/array';
 import nl from '@/i18n/locales/nl.json';
-import { dashboardRoutes } from '@/router/dashboard';
+import schemaEn from '@/i18n/schema/en.json';
+import schemaNl from '@/i18n/schema/nl.json';
 
 import type { ActionRequiredItem } from '../actionRequired';
-import { attentionPages, attentionWords } from '../actionRequiredText';
+import { attentionWords } from '../actionRequiredText';
 
 function translator(locale: 'en' | 'nl') {
   const i18n = createI18n({
     legacy: false,
     locale,
-    messages: { en, nl },
+    messages: {
+      en: { ...en, ...schemaEn },
+      nl: { ...nl, ...schemaNl },
+    },
   });
 
   return {
@@ -51,34 +56,99 @@ function item(overrides: Partial<ActionRequiredItem>): ActionRequiredItem {
   };
 }
 
-// The item the live server sent on 2026-10-13.
-const ownerActionFailed = item({
+const widgetFailure = item({
   kind: 'owner_action_failed',
-  titleKey: 'attention_owner_action_failed_title',
-  messageKey: 'attention_owner_action_failed_message',
-  parameters: { action: 'redemption_refund', error: 'Redemption \'…\' was not found.' },
+  titleKey: 'attention_action_failed_widget_title',
+  messageKey: 'attention_action_failed_unknown_message',
+  parameters: { action: 'announce', caller: 'Hexagon Backdrop' },
   deepLinkRoute: 'overlays',
 });
 
-describe('attentionWords', () => {
-  it('writes the live owner_action_failed item with its action and error text', () => {
-    const words = attentionWords(ownerActionFailed, translator('en'));
+const callers = [
+  'widget',
+  'script',
+  'script_unnamed',
+  'automation',
+  'dashboard',
+  'raid',
+  'timer',
+  'reward',
+  'event',
+  'trigger',
+] as const;
 
-    expect(words.title).toBe('Action redemption_refund failed');
-    expect(words.message).toContain('it did not work: Redemption \'…\' was not found.');
+const causes = [
+  'no_device',
+  'player_state',
+  'not_connected',
+  'unsupported',
+  'permission',
+  'premium',
+  'rate_limited',
+  'timeout',
+  'unreachable',
+  'not_found',
+  'settings',
+  'overlay_closed',
+  'pipeline_only',
+  'unknown',
+] as const;
+
+const actionFailureKeys = Array.from(
+  merge(
+    callers.map((caller) => `attention_action_failed_${caller}_title`),
+    causes.map((cause) => `attention_action_failed_${cause}_message`),
+  ),
+);
+
+describe('attentionWords', () => {
+  it('names who ran which action, in the words of the pipeline editor', () => {
+    const words = attentionWords(widgetFailure, translator('en'));
+
+    expect(words.title).toBe('Hexagon Backdrop could not run “Announce”');
   });
 
-  it('ends the message with one period when the server error already has one', () => {
-    const words = attentionWords(ownerActionFailed, translator('en'));
+  it('says an unknown cause is a fault in the bot', () => {
+    const words = attentionWords(widgetFailure, translator('en'));
 
-    expect(words.message).not.toContain('..');
+    expect(words.message).toContain('This is a fault in the bot, not something you did.');
+  });
+
+  it('counts the repeats it folded', () => {
+    const words = attentionWords({ ...widgetFailure, count: 3 }, translator('en'));
+
+    expect(words.title).toBe('Hexagon Backdrop could not run “Announce” (3×)');
   });
 
   it('writes the same item in Dutch', () => {
-    const words = attentionWords(ownerActionFailed, translator('nl'));
+    const words = attentionWords(widgetFailure, translator('nl'));
+    const action = schemaNl.pipelineBlock.announce;
 
-    expect(words.title).toBe('Actie redemption_refund is mislukt');
-    expect(words.message).toContain('het lukte niet: Redemption \'…\' was not found.');
+    expect(words.title).toBe(`Hexagon Backdrop kon “${action}” niet uitvoeren`);
+  });
+
+  it.each(actionFailureKeys)('has English words for %s', (key) => {
+    expect(en.frame.inbox.attention).toHaveProperty(key);
+  });
+
+  it.each([
+    'attention_filter_action_failed_message',
+    'attention_discord_post_failed_message',
+    'attention_heat_timeout_failed_message',
+    'attention_source_unavailable_message',
+  ] as const)('shows no raw error text in %s', (key) => {
+    expect(en.frame.inbox.attention[key]).not.toMatch(/\{(error|reason|action)\}/);
+  });
+
+  it('writes a missing Twitch permission in words, not as its code', () => {
+    const gap = item({
+      titleKey: 'attention_scope_missing_title',
+      parameters: { scope: 'channel:manage:redemptions' },
+    });
+
+    expect(attentionWords(gap, translator('en')).title).toBe(
+      'Twitch permission missing: manage redemptions',
+    );
   });
 
   it('picks the one or many title by count and fills the count', () => {
@@ -202,30 +272,37 @@ describe('attentionWords', () => {
   });
 });
 
+function routeOf(deepLinkRoute: string) {
+  return attentionWords(item({ deepLinkRoute }), translator('en')).route;
+}
+
 describe('attention route', () => {
   it.each([
+    ['home', '/app'],
     ['overlays', '/app/overlays'],
+    ['overlays?id=abc', '/app/overlays?id=abc'],
+    ['scripts?script=abc', '/app/scripts?script=abc'],
     ['people/overview', '/app/people'],
+    ['people/roles', '/app/settings/permissions'],
+    ['reports', '/app/settings/reports'],
+    ['unban-requests', '/app/settings/unban-requests'],
     ['/tts', '/app/tts'],
     ['music/song-requests', '/app/music'],
+    ['integrations', '/app/settings/integrations'],
+    ['webhooks', '/app/settings/webhooks'],
+    ['discord', '/app/settings/discord'],
+    ['api-devices', '/app/settings/api-devices'],
+    ['channel-points', '/app/channel-points'],
+    ['triggers-timers/timers', '/app/triggers-timers?view=timers'],
+    ['event-responses/responses', '/app/event-responses'],
   ])('sends the server route %j to the Vue page %j', (deepLinkRoute, route) => {
-    expect(attentionWords(item({ deepLinkRoute }), translator('en')).route).toBe(route);
+    expect(routeOf(deepLinkRoute)).toBe(route);
   });
 
-  it.each(['integrations', 'webhooks', 'channel-points', ''])(
-    'shows no button for %j, which has no Vue page',
-    (deepLinkRoute) => {
-      expect(attentionWords(item({ deepLinkRoute }), translator('en')).route).toBeNull();
-    },
-  );
-
-  it('lists only pages the dashboard router really has', () => {
-    const paths = (dashboardRoutes.children ?? []).map((child) => child.path);
-
-    for (const page of attentionPages) {
-      expect(paths).toContain(page);
-    }
+  it('shows no button when the server names no page', () => {
+    expect(routeOf('')).toBeNull();
   });
+
 });
 
 describe('attention words files', () => {

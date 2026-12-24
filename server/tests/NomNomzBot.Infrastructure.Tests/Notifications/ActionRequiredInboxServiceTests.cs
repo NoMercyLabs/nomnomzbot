@@ -116,7 +116,7 @@ public sealed class ActionRequiredInboxServiceTests
         item.Parameters.Should()
             .Contain("username", "chatter123")
             .And.Contain("category", "swearing");
-        item.DeepLinkRoute.Should().Be("people/queue");
+        item.DeepLinkRoute.Should().Be("home");
     }
 
     [Fact]

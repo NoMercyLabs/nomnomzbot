@@ -49,7 +49,7 @@ public sealed class DiscordPostFailureSourceTests
         item.MessageKey.Should().Be("attention_discord_post_failed_message");
         item.DeepLinkRoute.Should().Be("discord");
         item.DetectedAt.Should().Be(FailedAt);
-        item.Parameters.Should().Contain("error", "Missing Access");
+        item.Parameters.Should().NotContainValue("Missing Access");
         item.Parameters.Should().Contain("trigger", "go_live");
         item.Id.Should().Be($"discord-post-failed:{ConfigId}:{FailedAt.Ticks}");
     }
