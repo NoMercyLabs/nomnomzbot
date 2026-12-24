@@ -75,7 +75,7 @@ describe('the notice of the frame', () => {
     }, { timeout: 4000 });
 
     expect(notice.text()).toContain('Twitch');
-    expect(notice.text()).not.toContain('own_bot');
+    expect(notice.text()).toContain('your own bot account');
 
     await notice.get('[data-slot="frame-notice-dismiss"]').trigger('click');
 

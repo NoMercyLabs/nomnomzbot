@@ -71,8 +71,12 @@ describe('a refusal without a body', () => {
 // that say which channels a person has must not name it.
 describe('the lists of the person', () => {
   const lists = answering(() => new Response('{"data":[]}', { status: 200 }));
-  const named = () =>
-    (lists.mock.calls.at(-1)?.[0] as Request).headers.get(channelHeader);
+
+  const named = () => {
+    const request = lists.mock.calls.at(-1)?.[0] as Request | undefined;
+
+    return request?.headers.get(channelHeader);
+  };
 
   it('do not name the channel being managed', async () => {
     activeChannelId.value = 'deleted-channel';

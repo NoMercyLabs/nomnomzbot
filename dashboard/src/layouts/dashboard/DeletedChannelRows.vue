@@ -16,7 +16,8 @@ import RowGroup from '@/components/layout/RowGroup.vue';
 import { Button } from '@/components/ui/button';
 import type { RestoreOffer } from '@/composables/useRestoreOffer';
 
-defineProps<{ offer: RestoreOffer }>();
+// Primary only where the restore is the task of the page: above another page, that page has its own primary button.
+defineProps<{ offer: RestoreOffer; primary?: boolean }>();
 </script>
 
 <template>
@@ -36,7 +37,7 @@ defineProps<{ offer: RestoreOffer }>();
         :name="row.displayName"
         :permanent-after="row.permanentAfter ?? ''"
         :busy="offer.isBusy.value"
-        :primary="offer.rows.value.length === 1"
+        :primary="primary && offer.rows.value.length === 1"
         @restore="offer.restore(row.id)"
       />
     </RowGroup>

@@ -305,9 +305,9 @@ describe('rate limited by the server', () => {
 
     await auth.restoreSession();
 
-    const result = await queryClient.query(auth.currentUserQuery);
+    // An error, not null: null says that nobody is signed in.
+    await expect(queryClient.query(auth.currentUserQuery)).rejects.toMatchObject({ status: 429 });
 
-    expect(result).toBeNull();
     expect(seen).toHaveLength(1);
     expect(auth.isSignedIn()).toBe(true);
   });
