@@ -437,7 +437,7 @@ public sealed class ActionRequiredProducerTests
         item.MessageKey.Should().Be("attention_heat_timeout_failed_message");
         item.Parameters.Should()
             .Contain("username", "heatedviewer")
-            .And.Contain("error", "missing scope");
+            .And.NotContainValue("missing scope");
         item.SourceUserId.Should().Be("900042");
         item.SourceUserName.Should().Be("heatedviewer");
         item.DetectedAt.Should().Be(T0);

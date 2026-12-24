@@ -129,7 +129,7 @@ public sealed class UnbanRequestSourceTests
                     ["text"] = "I am sorry, please unban me",
                 }
             );
-        item.DeepLinkRoute.Should().Be("people/overview");
+        item.DeepLinkRoute.Should().Be("unban-requests");
         item.SourceUserId.Should().Be("7001");
         item.SourceUserName.Should().Be("BannedBob");
         item.Count.Should().Be(1);
@@ -226,7 +226,7 @@ public sealed class UnbanRequestSourceTests
         item.Kind.Should().Be("source_unavailable");
         item.Parameters.Should()
             .Contain("source", "unban_requests")
-            .And.Contain("reason", "Helix down.");
+            .And.NotContainValue("Helix down.");
         item.DeepLinkRoute.Should().Be("integrations");
     }
 

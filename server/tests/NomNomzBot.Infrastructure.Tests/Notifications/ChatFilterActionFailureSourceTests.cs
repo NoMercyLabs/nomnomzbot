@@ -60,11 +60,11 @@ public sealed class ChatFilterActionFailureSourceTests
         item.MessageKey.Should().Be("attention_filter_action_failed_message");
         item.Count.Should().Be(1);
         item.Parameters.Should()
-            .HaveCount(4)
+            .HaveCount(3)
             .And.Contain("filter", "No links")
             .And.Contain("username", "troll")
             .And.Contain("action", "timeout")
-            .And.Contain("reason", "not a moderator");
+            .And.NotContainValue("not a moderator");
         item.DeepLinkRoute.Should().Be("people/overview");
         item.DetectedAt.Should().Be(T0);
     }

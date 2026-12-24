@@ -222,6 +222,9 @@ internal sealed class ActionRequiredInboxServiceTestDbContext : DbContext, IAppl
         b.ApplyConfiguration(
             new Infrastructure.Commands.Persistence.PipelineStepConditionConfiguration()
         );
+        b.ApplyConfiguration(
+            new Infrastructure.Platform.Persistence.Configurations.CodeScriptConfiguration()
+        );
         b.ApplyConfiguration(new Infrastructure.Widgets.Persistence.WidgetConfiguration());
         b.ApplyConfiguration(new Infrastructure.Widgets.Persistence.WidgetVersionConfiguration());
         b.ApplyConfiguration(
@@ -256,6 +259,7 @@ internal sealed class ActionRequiredInboxServiceTestDbContext : DbContext, IAppl
         typeof(Channel),
         typeof(Widget),
         typeof(WidgetVersion),
+        typeof(CodeScript),
         typeof(EventSubSubscription),
         typeof(ChannelMissingScope),
         typeof(OutboundWebhookEndpoint),
@@ -513,7 +517,7 @@ internal sealed class ActionRequiredInboxServiceTestDbContext : DbContext, IAppl
     public DbSet<ChannelChatterDay> ChannelChatterDays => throw new NotSupportedException();
     public DbSet<FeatureFlag> FeatureFlags => throw new NotSupportedException();
     public DbSet<FeatureFlagOverride> FeatureFlagOverrides => throw new NotSupportedException();
-    public DbSet<CodeScript> CodeScripts => throw new NotSupportedException();
+    public DbSet<CodeScript> CodeScripts => Set<CodeScript>();
     public DbSet<CodeScriptVersion> CodeScriptVersions => throw new NotSupportedException();
     public DbSet<SoundClip> SoundClips => throw new NotSupportedException();
     public DbSet<ChannelAudioMix> ChannelAudioMixes => throw new NotSupportedException();
