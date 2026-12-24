@@ -16,6 +16,7 @@ using NomNomzBot.Application.Common.Interfaces;
 using NomNomzBot.Application.Common.Models;
 using NomNomzBot.Application.Contracts.Twitch;
 using NomNomzBot.Application.Identity.Services;
+using NomNomzBot.Application.Notifications.Services;
 using NomNomzBot.Domain.Identity.Enums;
 using NomNomzBot.Domain.Integrations.Entities;
 using NomNomzBot.Domain.Integrations.Events;
@@ -36,6 +37,7 @@ public sealed class ScopeGrantService : IScopeGrantService
     private readonly IEventBus _eventBus;
     private readonly ISystemCredentialsProvider _credentials;
     private readonly IScopeNotificationService _scopeNotifications;
+    private readonly IActionRequiredChangeNotifier _attention;
     private readonly string _baseUrl;
 
     public ScopeGrantService(
@@ -43,9 +45,11 @@ public sealed class ScopeGrantService : IScopeGrantService
         IEventBus eventBus,
         ISystemCredentialsProvider credentials,
         IScopeNotificationService scopeNotifications,
+        IActionRequiredChangeNotifier attention,
         IConfiguration configuration
     )
     {
+        _attention = attention;
         _db = db;
         _eventBus = eventBus;
         _credentials = credentials;
@@ -120,11 +124,15 @@ public sealed class ScopeGrantService : IScopeGrantService
         // the dashboard banner clears and a future loss of the same scope is announced afresh. Runs whether or not
         // anything was dropped — the gap clears purely on what is now granted.
         if (connection.BroadcasterId is { } broadcasterId)
+        {
             await _scopeNotifications.ClearResolvedAsync(
                 broadcasterId,
                 connection.Scopes,
                 cancellationToken
             );
+            // A re-grant of an existing connection publishes no event, so the open inbox is told here.
+            _attention.NotifyChanged(broadcasterId);
+        }
 
         if (dropped.Count == 0)
             return Result.Success<IReadOnlyList<string>>([]);

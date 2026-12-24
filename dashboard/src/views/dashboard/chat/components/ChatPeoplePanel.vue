@@ -93,7 +93,6 @@ const missingScopes = [
     scope: 'moderator:read:chatters',
     features: ['chatters'],
     detectedAtRuntime: false,
-    chatNotified: false,
   },
 ];
 </script>

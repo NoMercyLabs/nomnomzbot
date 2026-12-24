@@ -627,14 +627,11 @@ public static partial class ToneTemplateCatalog
             BuiltinResponseSlots.SongRequest.Key,
             BuiltinResponseSlots.SongRequest.MissingScope,
             variables: [],
-            informative: ["The music connection needs to be reconnected."],
-            friendly:
-            [
-                "The music connection needs to be reconnected — the streamer can do that in the dashboard.",
-            ],
-            sassy: ["The music connection is broken. Tell the streamer to fix it."],
-            hype: ["THE MUSIC CONNECTION NEEDS A RECONNECT."],
-            chill: ["music connection needs a reconnect."]
+            informative: ["Song requests are not available right now."],
+            friendly: ["I can't take song requests right now. Sorry about that!"],
+            sassy: ["Song requests are out of order. Not my doing."],
+            hype: ["SONG REQUESTS ARE TAKING A BREAK."],
+            chill: ["song requests are not working right now."]
         );
 
         Add(

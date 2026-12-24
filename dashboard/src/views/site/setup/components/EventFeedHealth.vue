@@ -49,7 +49,6 @@ const feedScopes = computed(() =>
         scope,
         features: [],
         detectedAtRuntime: false,
-        chatNotified: false,
       }))
     : []);
 

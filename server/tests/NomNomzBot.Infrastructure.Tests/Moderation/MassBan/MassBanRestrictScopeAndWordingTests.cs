@@ -236,20 +236,20 @@ public sealed class MassBanRestrictScopeAndWordingTests
         Regex.Replace(template, @"\{[^}]+\}", "#", RegexOptions.None, TimeSpan.FromSeconds(1));
 
     [Fact]
-    public void The_missing_grant_line_names_the_permission_and_where_to_grant_it()
+    public void The_missing_grant_line_names_the_permission_and_asks_for_nothing()
     {
         string english = ToneTemplateCatalog.Pick(
             PersonalityTone.Informative,
             BuiltinResponseSlots.MassBan.Key,
             BuiltinResponseSlots.MassBan.RestrictGrantMissing
         )!;
-        english.Should().Contain("Twitch permission").And.Contain("dashboard");
+        english.Should().Contain("Twitch permission").And.NotContain("Grant");
         string dutch = ToneTemplateCatalog.Pick(
             PersonalityTone.Informative,
             BuiltinResponseSlots.MassBan.Key,
             BuiltinResponseSlots.MassBan.RestrictGrantMissing,
             "nl"
         )!;
-        dutch.Should().Contain("Twitch-toestemming").And.Contain("dashboard");
+        dutch.Should().Contain("Twitch-toestemming").And.NotContain("Geef");
     }
 }

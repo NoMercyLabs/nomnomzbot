@@ -39,7 +39,7 @@ namespace NomNomzBot.Infrastructure.Stream.PipelineActions;
 ///
 /// Typed failures: missing/unknown target, a failed (as opposed to empty) Twitch lookup, a target that isn't
 /// currently live, missing scope (routed into the progressive re-grant flow — the scope pre-check that
-/// produces this failure already raises <c>TwitchHelixReauthRequiredEvent</c>, so a dashboard/chat re-grant
+/// produces this failure already raises <c>TwitchHelixReauthRequiredEvent</c>, so a dashboard re-grant
 /// prompt follows automatically), and any other Helix refusal. An "already raiding" conflict (Twitch 409 —
 /// the broadcaster already has a raid in flight) is tolerated as success rather than failing the step, since
 /// the desired end state (a raid to a target is under way) already holds.
@@ -195,8 +195,8 @@ public sealed class StartRaidAction : ICommandAction
             if (raid.ErrorCode == TwitchErrorCodes.MissingScope)
             {
                 // The scope pre-check inside TwitchRaidsApi already raised TwitchHelixReauthRequiredEvent
-                // (Reason = missing_scope), which the identity module turns into a recorded gap + a dashboard/
-                // chat re-grant prompt — this step must not report a bare, unactionable Twitch error string.
+                // (Reason = missing_scope), which the identity module turns into a recorded gap + a dashboard
+                // re-grant prompt — this step must not report a bare, unactionable Twitch error string.
                 _logger.LogInformation(
                     "start_raid to {TargetId} needs a re-grant of channel:manage:raids",
                     targetId

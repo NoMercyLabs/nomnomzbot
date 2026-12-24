@@ -17,7 +17,7 @@ namespace NomNomzBot.Application.Contracts.Twitch;
 /// <summary>
 /// The general "a required scope is missing" mechanism (identity-auth §3.4a): detect a scope the channel's
 /// streamer token lacks (proactively from the granted set, reactively from a real Helix <c>missing_scope</c>
-/// failure), surface it (dashboard + one chat notice), and drive the additive one-click re-grant. Any scope,
+/// failure), surface it on the dashboard (never in chat), and drive the additive one-click re-grant. Any scope,
 /// any feature — derived from the offered-feature → scope registry, never a hand-listed subset.
 /// </summary>
 public interface IScopeNotificationService
@@ -25,7 +25,7 @@ public interface IScopeNotificationService
     /// <summary>
     /// Record that a Helix call surfaced a <c>missing_scope</c> for <paramref name="scope"/> on
     /// <paramref name="broadcasterId"/>'s streamer token. Idempotent — re-detecting an already-recorded gap is a
-    /// no-op (never a duplicate row, never a second chat notice). A no-op when the connection actually holds the
+    /// no-op (never a duplicate row). A no-op when the connection actually holds the
     /// scope (a stale failure) so detection can't get stuck. <paramref name="feature"/> is the blocked feature
     /// key when known. Returns whether a new gap was recorded (true the first time a scope is seen missing).
     /// </summary>
@@ -48,17 +48,9 @@ public interface IScopeNotificationService
     );
 
     /// <summary>
-    /// Post the one-time chat notice for any recorded gap that has not yet been announced, then stamp it notified
-    /// so it never repeats for the same gap. Best-effort: if the bot cannot post (not connected / send fails) the
-    /// gap stays un-notified for a later retry and the dashboard still shows it. Returns the count of scopes newly
-    /// announced. Driven off the recording path so a freshly detected gap is announced once, promptly.
-    /// </summary>
-    Task<Result<int>> NotifyPendingAsync(Guid broadcasterId, CancellationToken ct = default);
-
-    /// <summary>
     /// Drop any recorded gap whose scope is now present in <paramref name="grantedScopes"/> — the re-grant
-    /// resolved it, so the banner clears and a future loss of the same scope is announced afresh. Called from the
-    /// scope reconciliation that runs on every token store/refresh. Returns the scopes cleared.
+    /// resolved it, so the dashboard entry clears and a future loss of the same scope is recorded afresh. Called
+    /// from the scope reconciliation that runs on every token store/refresh. Returns the scopes cleared.
     /// </summary>
     Task<Result<IReadOnlyList<string>>> ClearResolvedAsync(
         Guid broadcasterId,

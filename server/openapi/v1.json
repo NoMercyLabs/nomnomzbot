@@ -132568,8 +132568,7 @@
         "required": [
           "scope",
           "features",
-          "detectedAtRuntime",
-          "chatNotified"
+          "detectedAtRuntime"
         ],
         "type": "object",
         "properties": {
@@ -132584,12 +132583,9 @@
           },
           "detectedAtRuntime": {
             "type": "boolean"
-          },
-          "chatNotified": {
-            "type": "boolean"
           }
         },
-        "description": "One missing-scope row: the absent scope, the feature(s) it blocks (human-grouped by the\n`FeatureScopeMap` key), whether a real Helix call already failed for it (bool MissingScopeDto.DetectedAtRuntime),\nand whether the streamer has already been told in chat (bool MissingScopeDto.ChatNotified). The dashboard renders\n\"the bot needs '&lt;scope&gt;' to &lt;features&gt;\" from this and the [Grant permission] button re-grants the union."
+        "description": "One missing-scope row: the absent scope, the feature(s) it blocks (human-grouped by the\n`FeatureScopeMap` key), and whether a real Helix call already failed for it (bool MissingScopeDto.DetectedAtRuntime).\nThe dashboard words what does not work from the features and the [Grant permission] button re-grants the union."
       },
       "MissingScopes": {
         "required": [

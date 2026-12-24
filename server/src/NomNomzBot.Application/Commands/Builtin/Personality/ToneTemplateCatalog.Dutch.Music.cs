@@ -757,14 +757,11 @@ public static partial class ToneTemplateCatalog
             Dutch,
             BuiltinResponseSlots.SongRequest.Key,
             BuiltinResponseSlots.SongRequest.MissingScope,
-            informative: ["De muziekverbinding moet opnieuw worden gekoppeld."],
-            friendly:
-            [
-                "De muziekverbinding moet opnieuw worden gekoppeld. De streamer kan dat doen in het dashboard.",
-            ],
-            sassy: ["De muziekverbinding is kapot. Dat mag de streamer fixen."],
-            hype: ["DE MUZIEKVERBINDING MOET OPNIEUW WORDEN GEKOPPELD."],
-            chill: ["de muziekverbinding moet opnieuw gekoppeld worden."]
+            informative: ["Verzoeknummers zijn nu niet beschikbaar."],
+            friendly: ["Ik kan nu geen verzoeknummers aannemen. Sorry daarvoor!"],
+            sassy: ["Verzoeknummers liggen eruit. Niet mijn schuld."],
+            hype: ["DE VERZOEKNUMMERS HOUDEN EVEN PAUZE."],
+            chill: ["verzoeknummers werken nu even niet."]
         );
 
         Translate(

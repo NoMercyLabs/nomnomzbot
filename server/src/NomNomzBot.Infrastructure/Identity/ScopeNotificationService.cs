@@ -10,13 +10,11 @@
 // -----------------------------------------------------------------------------
 
 using Microsoft.EntityFrameworkCore;
-using Microsoft.Extensions.DependencyInjection;
 using Microsoft.Extensions.Logging;
 using NomNomzBot.Application.Abstractions.Persistence;
 using NomNomzBot.Application.Common.Models;
 using NomNomzBot.Application.Contracts.Twitch;
 using NomNomzBot.Application.DTOs.Twitch;
-using NomNomzBot.Domain.Chat.Interfaces;
 using NomNomzBot.Domain.Identity.Entities;
 using NomNomzBot.Domain.Identity.Enums;
 using NomNomzBot.Domain.Integrations.Entities;
@@ -26,34 +24,26 @@ namespace NomNomzBot.Infrastructure.Identity;
 /// <summary>
 /// The general missing-scope mechanism (identity-auth §3.4a). One service owns the full lifecycle of "a feature
 /// needs a scope the streamer token doesn't have": reactive detection (record a real Helix <c>missing_scope</c>
-/// failure), the dashboard read model (proactive feature-gated gaps ∪ reactive runtime gaps), the idempotent
-/// one-time chat notice, and clearing a gap once a re-grant restores the scope. It derives required scopes from
-/// the offered-feature → scope registry (<see cref="FeatureScopeMap"/>), so it covers any scope/any feature and
-/// can never disagree with the grant-aware enable flow that reads the same registry.
+/// failure), the dashboard read model (proactive feature-gated gaps ∪ reactive runtime gaps), and clearing a gap
+/// once a re-grant restores the scope. It derives required scopes from the offered-feature → scope registry
+/// (<see cref="FeatureScopeMap"/>), so it covers any scope/any feature and can never disagree with the grant-aware
+/// enable flow that reads the same registry.
 /// </summary>
 public sealed class ScopeNotificationService : IScopeNotificationService
 {
     private readonly IApplicationDbContext _db;
-    private readonly IServiceProvider _serviceProvider;
     private readonly TwitchScopeRegistry _scopeRegistry;
     private readonly TimeProvider _timeProvider;
     private readonly ILogger<ScopeNotificationService> _logger;
 
-    // The chat provider AND the bot-readiness gate are resolved lazily (only NotifyPendingAsync uses them) to
-    // break the construction cycle: this service is reached from ScopeGrantService (via the token vault's scope
-    // reconciliation), and both IChatProvider and IPlatformBotReadinessGate transitively depend back on
-    // ITwitchTokenResolver → … → IScopeGrantService. Resolving on demand from the same scoped provider keeps one
-    // DbContext + token scope per call without closing that loop at registration time.
     public ScopeNotificationService(
         IApplicationDbContext db,
-        IServiceProvider serviceProvider,
         TwitchScopeRegistry scopeRegistry,
         TimeProvider timeProvider,
         ILogger<ScopeNotificationService> logger
     )
     {
         _db = db;
-        _serviceProvider = serviceProvider;
         _scopeRegistry = scopeRegistry;
         _timeProvider = timeProvider;
         _logger = logger;
@@ -85,7 +75,7 @@ public sealed class ScopeNotificationService : IScopeNotificationService
         );
         if (existing is not null)
         {
-            // Already recorded — keep the first-known feature attribution but never duplicate or re-notify.
+            // Already recorded — keep the first-known feature attribution but never duplicate.
             if (existing.Feature is null && feature is not null)
             {
                 existing.Feature = feature;
@@ -128,7 +118,7 @@ public sealed class ScopeNotificationService : IScopeNotificationService
 
         HashSet<string> granted = new(connection.Scopes, StringComparer.OrdinalIgnoreCase);
 
-        // Which scopes were detected missing at runtime (and whether each was announced) — keyed for lookup.
+        // Which scopes were detected missing at runtime — keyed for lookup.
         Dictionary<string, ChannelMissingScope> runtime = await _db
             .ChannelMissingScopes.Where(m => m.BroadcasterId == broadcasterId)
             .ToDictionaryAsync(m => m.Scope, StringComparer.OrdinalIgnoreCase, ct);
@@ -176,55 +166,11 @@ public sealed class ScopeNotificationService : IScopeNotificationService
                 .Select(kv => new MissingScopeDto(
                     Scope: kv.Key,
                     Features: [.. kv.Value],
-                    DetectedAtRuntime: runtime.ContainsKey(kv.Key),
-                    ChatNotified: runtime.TryGetValue(kv.Key, out ChannelMissingScope? m)
-                        && m.ChatNotifiedAt is not null
+                    DetectedAtRuntime: runtime.ContainsKey(kv.Key)
                 )),
         ];
 
         return Result.Success(new MissingScopesDto(connection.Status, rows));
-    }
-
-    public async Task<Result<int>> NotifyPendingAsync(
-        Guid broadcasterId,
-        CancellationToken ct = default
-    )
-    {
-        List<ChannelMissingScope> pending = await _db
-            .ChannelMissingScopes.Where(m =>
-                m.BroadcasterId == broadcasterId && m.ChatNotifiedAt == null
-            )
-            .OrderBy(m => m.DetectedAt)
-            .ToListAsync(ct);
-        if (pending.Count == 0)
-            return Result.Success(0);
-
-        // Don't burn the one-shot notice on a send that will silently fail: only post when the bot can actually
-        // talk to Twitch. If it can't, the gap stays un-notified for a later retry — the dashboard still shows it.
-        IPlatformBotReadinessGate botReadiness =
-            _serviceProvider.GetRequiredService<IPlatformBotReadinessGate>();
-        if (!await botReadiness.IsPlatformBotConfiguredAsync(ct))
-        {
-            _logger.LogDebug(
-                "Deferring {Count} missing-scope chat notice(s) for {BroadcasterId} — the bot is not connected",
-                pending.Count,
-                broadcasterId
-            );
-            return Result.Success(0);
-        }
-
-        // One chat line covers the whole batch, never one per scope — several proactive jobs (community roster
-        // sync, subscriber/VIP standing, banned-user import) can each hit a DIFFERENT missing scope in the same
-        // reconnect/onboarding pass, and firing pending.Count separate "I need the 'X' permission" messages back
-        // to back reads as spam even though each individual notice is a one-time, idempotent send.
-        IChatProvider chat = _serviceProvider.GetRequiredService<IChatProvider>();
-        DateTime now = _timeProvider.GetUtcNow().UtcDateTime;
-        await chat.SendMessageAsync(broadcasterId, BuildNotice(pending), ct);
-        foreach (ChannelMissingScope gap in pending)
-            gap.ChatNotifiedAt = now;
-
-        await _db.SaveChangesAsync(ct);
-        return Result.Success(pending.Count);
     }
 
     public async Task<Result<IReadOnlyList<string>>> ClearResolvedAsync(
@@ -299,33 +245,4 @@ public sealed class ScopeNotificationService : IScopeNotificationService
                     && c.DeletedAt == null,
                 ct
             );
-
-    /// <summary>
-    /// One chat line covering every gap in the batch — a lone scope keeps the original sentence; several fold
-    /// into a single "N permissions" line so a batch never reads as one message per scope.
-    /// </summary>
-    private static string BuildNotice(IReadOnlyList<ChannelMissingScope> gaps)
-    {
-        if (gaps.Count == 1)
-            return SingleScopeSentence(gaps[0]);
-
-        string purposes = string.Join(
-            ", ",
-            gaps.Select(g => $"'{g.Scope}' ({DescribePurpose(g)})")
-        );
-        return $"I need {gaps.Count} more Twitch permissions — {purposes} — grant them from your NomNomzBot dashboard and I'll pick them up automatically.";
-    }
-
-    private static string SingleScopeSentence(ChannelMissingScope gap) =>
-        $"I need the '{gap.Scope}' Twitch permission to {DescribePurpose(gap)} — grant it from your NomNomzBot dashboard and I'll pick it up automatically.";
-
-    private static string DescribePurpose(ChannelMissingScope gap)
-    {
-        string? feature = gap.Feature ?? FeatureScopeMap.FeatureForScope(gap.Scope);
-        return (feature is null) switch
-        {
-            true => "use a feature you have on",
-            false => FeatureScopeMap.DescribeFeature(feature),
-        };
-    }
 }

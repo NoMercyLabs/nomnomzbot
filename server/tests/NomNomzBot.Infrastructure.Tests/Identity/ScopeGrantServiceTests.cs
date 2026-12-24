@@ -18,10 +18,12 @@ using NomNomzBot.Application.Common.Models;
 using NomNomzBot.Application.Contracts.Twitch;
 using NomNomzBot.Application.DTOs.Twitch;
 using NomNomzBot.Application.Identity.Services;
+using NomNomzBot.Application.Notifications.Services;
 using NomNomzBot.Domain.Identity.Enums;
 using NomNomzBot.Domain.Integrations.Entities;
 using NomNomzBot.Domain.Integrations.Events;
 using NomNomzBot.Infrastructure.Identity;
+using NSubstitute;
 
 namespace NomNomzBot.Infrastructure.Tests.Identity;
 
@@ -35,7 +37,9 @@ public sealed class ScopeGrantServiceTests
 {
     private static readonly Guid Tenant = Guid.Parse("0192a000-0000-7000-8000-0000000000e5");
 
-    private static (ScopeGrantService Service, AuthDbContext Db, RecordingEventBus Bus) Build()
+    private static (ScopeGrantService Service, AuthDbContext Db, RecordingEventBus Bus) Build(
+        IActionRequiredChangeNotifier? attention = null
+    )
     {
         AuthDbContext db = AuthTestBuilder.NewContext();
         RecordingEventBus bus = new();
@@ -57,7 +61,14 @@ public sealed class ScopeGrantServiceTests
             protector,
             config
         );
-        ScopeGrantService service = new(db, bus, credentials, new NoopScopeNotifications(), config);
+        ScopeGrantService service = new(
+            db,
+            bus,
+            credentials,
+            new NoopScopeNotifications(),
+            attention ?? Substitute.For<IActionRequiredChangeNotifier>(),
+            config
+        );
         return (service, db, bus);
     }
 
@@ -172,6 +183,18 @@ public sealed class ScopeGrantServiceTests
             .SingleAsync(c => c.Id == connectionId);
         connection.Scopes.Should().Contain(["channel:read:subscriptions", "bits:read"]);
     }
+
+    [Fact]
+    public async Task Reconcile_AfterARegrant_TellsTheChannelsOpenInbox()
+    {
+        IActionRequiredChangeNotifier attention = Substitute.For<IActionRequiredChangeNotifier>();
+        (ScopeGrantService service, AuthDbContext db, _) = Build(attention);
+        Guid connectionId = await SeedTwitchConnectionAsync(db);
+
+        await service.ReconcileGrantedScopesAsync(connectionId, ["bits:read"]);
+
+        attention.Received(1).NotifyChanged(Tenant);
+    }
 }
 
 /// <summary>A no-op scope-notification double — the grant tests exercise drop detection, not the gap surface.</summary>
@@ -188,11 +211,6 @@ internal sealed class NoopScopeNotifications : IScopeNotificationService
         Guid broadcasterId,
         CancellationToken ct = default
     ) => Task.FromResult(Result.Success(new MissingScopesDto("connected", [])));
-
-    public Task<Result<int>> NotifyPendingAsync(
-        Guid broadcasterId,
-        CancellationToken ct = default
-    ) => Task.FromResult(Result.Success(0));
 
     public Task<Result<IReadOnlyList<string>>> ClearResolvedAsync(
         Guid broadcasterId,

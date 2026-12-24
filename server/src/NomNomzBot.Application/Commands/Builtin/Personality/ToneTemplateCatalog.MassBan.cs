@@ -97,8 +97,7 @@ public static partial class ToneTemplateCatalog
             BuiltinResponseSlots.MassBan.RestrictGrantMissing,
             ["massban.moderator", "massban.count"],
             "@{massban.moderator} The mass ban could not restrict anyone in {massban.count} other channels: the "
-                + "Twitch permission to restrict accounts is missing. Grant it again on the dashboard, where it is "
-                + "listed under missing permissions."
+                + "Twitch permission to restrict accounts is missing."
         );
         AddFormal(
             catalog,

@@ -24,15 +24,13 @@ public sealed record MissingScopesDto(
 
 /// <summary>
 /// One missing-scope row: the absent scope, the feature(s) it blocks (human-grouped by the
-/// <c>FeatureScopeMap</c> key), whether a real Helix call already failed for it (<see cref="DetectedAtRuntime"/>),
-/// and whether the streamer has already been told in chat (<see cref="ChatNotified"/>). The dashboard renders
-/// "the bot needs '&lt;scope&gt;' to &lt;features&gt;" from this and the [Grant permission] button re-grants the union.
+/// <c>FeatureScopeMap</c> key), and whether a real Helix call already failed for it (<see cref="DetectedAtRuntime"/>).
+/// The dashboard words what does not work from the features and the [Grant permission] button re-grants the union.
 /// </summary>
 public sealed record MissingScopeDto(
     string Scope,
     IReadOnlyList<string> Features,
-    bool DetectedAtRuntime,
-    bool ChatNotified
+    bool DetectedAtRuntime
 );
 
 /// <summary>

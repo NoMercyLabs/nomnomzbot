@@ -98,7 +98,6 @@ const sendScopes = computed(() =>
         scope: chat.missingScope.value,
         features: ['chat_send'],
         detectedAtRuntime: false,
-        chatNotified: false,
       }]
     : []);
 </script>

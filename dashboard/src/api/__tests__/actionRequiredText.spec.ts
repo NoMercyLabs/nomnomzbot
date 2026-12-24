@@ -137,15 +137,24 @@ describe('attentionWords', () => {
     expect(en.frame.inbox.attention[key]).not.toMatch(/\{(error|reason|action)\}/);
   });
 
-  it('writes a missing Twitch permission in words, not as its code', () => {
+  it('says what does not work without the permissions, never their codes', () => {
     const gap = item({
-      titleKey: 'attention_scope_missing_title',
-      parameters: { scope: 'channel:manage:redemptions' },
+      titleKey: 'attention_permissions_missing_title',
+      messageKey: 'attention_permissions_missing_message',
+      parameters: {
+        scopes: 'channel:manage:polls,channel:manage:redemptions',
+        features: 'polls,redemptions,other',
+      },
+      deepLinkRoute: 'integrations?grant=permissions',
     });
 
-    expect(attentionWords(gap, translator('en')).title).toBe(
-      'Twitch permission missing: manage redemptions',
-    );
+    const words = attentionWords(gap, translator('en'));
+    const lost = 'run polls; run and manage channel point rewards; use other bot features';
+
+    expect(words.title).toBe('The bot needs more Twitch permissions');
+    expect(words.message).toBe(`Until you give permission, the bot cannot: ${lost}.`);
+    expect(words.open).toBe('Give permissions');
+    expect(words.route).toBe('/app/settings/integrations?grant=permissions');
   });
 
   it('picks the one or many title by count and fills the count', () => {

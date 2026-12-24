@@ -19,12 +19,10 @@ namespace NomNomzBot.Domain.Identity.Entities;
 /// A Twitch scope a channel's streamer token was found to be missing at runtime (identity-auth §3.4a) — the
 /// reactive complement to the proactive <c>FeatureScopeMap</c> diff. A row is recorded the first time a Helix
 /// read short-circuits or fails with <c>missing_scope</c> for this <c>(channel, scope)</c> pair, so the missing
-/// permission is surfaced (dashboard banner + one chat notice) instead of silently degrading the feature.
+/// permission is surfaced on the dashboard instead of silently degrading the feature.
 /// <para>
-/// The row is the idempotency anchor for the chat notice: <see cref="ChatNotifiedAt"/> is stamped exactly once
-/// when the bot posts the "I need '&lt;scope&gt;'" message, so the notice fires once per missing-scope-set and
-/// never spams. The row is removed when a later grant reconciliation restores the scope (the banner clears and
-/// a future loss is re-notified afresh).
+/// The row is removed when a later grant reconciliation restores the scope (the dashboard entry clears and a
+/// future loss is recorded afresh).
 /// </para>
 /// </summary>
 public class ChannelMissingScope : BaseEntity, ITenantScoped
@@ -47,9 +45,6 @@ public class ChannelMissingScope : BaseEntity, ITenantScoped
 
     /// <summary>When the missing scope was first observed for this channel (set once, on insert).</summary>
     public DateTime DetectedAt { get; set; }
-
-    /// <summary>When the streamer was last told about this missing scope in chat — null until the notice posts.</summary>
-    public DateTime? ChatNotifiedAt { get; set; }
 
     [ForeignKey(nameof(BroadcasterId))]
     public virtual Channel Channel { get; set; } = null!;
