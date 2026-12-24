@@ -49,7 +49,7 @@ const imageUrl = computed(() => {
         type="button"
         class="group flex max-w-full gap-2 rounded-md text-left focus-visible:ring-2 focus-visible:ring-ring focus-visible:outline-none sm:max-w-sm"
         :class="cover
-          ? 'static min-h-10 items-start before:hidden! pointer-coarse:min-h-11'
+          ? 'static min-h-10 items-start before:hidden!'
           : [
             'items-center border border-border bg-card p-1 pr-3 text-card-foreground hover:bg-muted',
             { 'pl-3': !imageUrl },

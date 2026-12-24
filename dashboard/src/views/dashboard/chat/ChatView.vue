@@ -61,7 +61,6 @@ import { isChatMessage, isCheerMessage } from './chatEvents';
 import { streamStartRow, withStreamStart } from './chatStreamStart';
 import { withCommandLines } from './commandLines';
 import { keepsLine, shownEvent, useChatEventDisplay } from './eventDisplay';
-import CommandLine from './components/CommandLine.vue';
 import EventLine from './components/EventLine.vue';
 import StreamStartLine from './components/StreamStartLine.vue';
 import { type BanRequest, buildSlashTargets, type SlashTarget } from './slashCommands';
@@ -721,13 +720,6 @@ async function confirmBan(): Promise<void> {
                   :display="display"
                   :me="me"
                   :compact="poppedOut"
-                />
-                <CommandLine
-                  v-else-if="item.command"
-                  :line="item"
-                  :display="display"
-                  :compact="poppedOut"
-                  :viewer="viewerMode"
                 />
                 <ChatLine
                   v-else

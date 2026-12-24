@@ -97,9 +97,7 @@ const showTime = computed<boolean>(() =>
         :class="display.rows === 'two' ? 'mt-0.5 size-9' : 'size-6'"
       />
       <div class="min-w-0 flex-1">
-        <!-- A line that says it all in one row draws that row itself, time included. -->
-        <slot v-if="$slots.head" name="head" :stamp="display.rows === 'two' && showTime ? stamp : null" />
-        <ChatLineHeader v-else-if="$slots.label || (showTime && display.rows === 'two')" :tone="tone">
+        <ChatLineHeader v-if="$slots.label || (showTime && display.rows === 'two')" :tone="tone">
           <template v-if="$slots.icon" #icon>
             <slot name="icon" />
           </template>

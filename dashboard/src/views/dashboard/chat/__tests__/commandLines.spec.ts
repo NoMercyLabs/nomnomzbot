@@ -9,8 +9,13 @@
 //  SPDX-License-Identifier: PolyForm-Noncommercial-1.0.0
 // -----------------------------------------------------------------------------
 
+import { readFileSync } from 'node:fs';
+import { resolve } from 'node:path';
+
+import { VueQueryPlugin } from '@tanstack/vue-query';
 import { mount } from '@vue/test-utils';
-import { describe, expect, it } from 'vitest';
+import { createPinia } from 'pinia';
+import { describe, expect, it, vi } from 'vitest';
 
 import type { ChatLine } from '@/api/chat';
 import type { components } from '@/api/schema';
@@ -21,8 +26,17 @@ import { activityLine } from '@/realtime/redemptionLines';
 
 import { chatDisplayDefaults, type ChatDisplay } from '../chatDisplay';
 import { withCommandLines } from '../commandLines';
-import CommandLine from '../components/CommandLine.vue';
+import ChatLineView from '../components/ChatLine.vue';
 import en from '../i18n/en.json';
+import nl from '../i18n/nl.json';
+
+vi.mock('@/api/access', () => ({
+  useChannelAccess: () => ({ known: { value: true }, can: (action: string): boolean => action === 'chat:send' }),
+}));
+
+// The file where the bot words each refusal; the chat needs its own words for the same codes.
+const repliesFile = '../server/src/NomNomzBot.Infrastructure/Music/SongRequestRefusalReplies.cs';
+const refusalReplies = readFileSync(resolve(repliesFile), 'utf8');
 
 i18n.global.mergeLocaleMessage('en', appWords);
 i18n.global.mergeLocaleMessage('en', en);
@@ -150,170 +164,42 @@ describe('command lines in the feed', () => {
   });
 });
 
-describe('a command line', () => {
-  function drawn(outcome: CommandOutcome | null) {
-    return mount(CommandLine, {
-      props: { line: { ...ask, command: { outcome, replies: [need] } }, display },
-      global: { plugins: [i18n], stubs: { UserName: true } },
-    });
+describe('a command is a normal message with its outcome added', () => {
+  interface Shown {
+    display?: Partial<ChatDisplay>;
+    line?: Partial<ChatLine>;
+    viewer?: boolean;
   }
 
-  it('shows the queued track and its place', () => {
-    const text = drawn(queued).get('[data-command-track]').text();
+  function drawn(message: string, outcome: CommandOutcome | null, shown: Shown = {}) {
+    const typed = {
+      ...ask,
+      message,
+      fragments: [{ type: 'text', text: message }],
+      command: { outcome, replies: [need] },
+      ...shown.line,
+    } as const satisfies ChatLine;
 
-    expect(text).toContain('Tune');
-    expect(text).toContain('Artist');
-    expect(text).toContain('Place 3 in the queue');
-  });
-
-  function asked(words: string, songRequest: CommandOutcome['songRequest'], shown: ChatDisplay = display) {
-    const outcome = {
-      ...queued,
-      arguments: words,
-      songRequest,
-    };
-
-    return mount(CommandLine, {
-      props: { line: { ...ask, command: { outcome, replies: [] } }, display: shown },
-      global: { plugins: [i18n], stubs: { UserName: true } },
-    });
-  }
-
-  it('shows the queued track as a card with its cover instead of the link the viewer typed', () => {
-    const line = asked('https://open.spotify.com/track/abc?si=x please', track);
-
-    expect(line.get('[data-command-track] img').attributes('src')).toBe(track.imageUrl);
-    expect(line.find('[data-command-arguments]').exists()).toBe(false);
-    expect(line.text()).not.toContain('https://');
-  });
-
-  // Stoney 2026-12-24: "also brand them youtuve or spotify please".
-  it('says which service the song comes from, as a card and as words', () => {
-    for (const [provider, name] of [['spotify', 'Spotify'], ['youtube', 'YouTube']] as const) {
-      for (const linkPreviews of [true, false]) {
-        const line = asked('tune', { ...track, provider }, { ...display, linkPreviews });
-
-        expect(line.find('[data-song-brand]').exists()).toBe(true);
-        expect(line.get('[data-command-track]').text()).toContain(name);
-      }
-    }
-  });
-
-  it('keeps the cover in the card on a line without a left column', () => {
-    const bare = asked('tune', track, {
-      ...display,
-      rows: 'one',
-      timestamps: 'off',
-    });
-    const timed = asked('tune', track, {
-      ...display,
-      rows: 'one',
-      timestamps: '24',
-    });
-
-    expect(bare.get('[data-link-preview-image]').classes()).not.toContain('absolute');
-    expect(timed.get('[data-link-preview-image]').classes()).toContain('absolute');
-  });
-
-  // Stoney 2026-12-24: "it's not using the users color".
-  it('draws the name in the color of the person, or in none with name colors off', () => {
-    const colorOf = (shown: ChatDisplay) =>
-      mount(CommandLine, {
-        props: { line: { ...ask, color: '#00ff00' }, display: shown },
-        global: { plugins: [i18n], stubs: { UserName: true } },
-      }).get('user-name-stub').attributes('style');
-
-    expect(colorOf({ ...display, nameColors: 'sent' })).toBe('color: rgb(0, 255, 0);');
-    expect(colorOf({ ...display, nameColors: 'off' })).toBeUndefined();
-  });
-
-  it('says a queued song without a known place is in the queue', () => {
-    const line = asked('tune', { ...track, position: null });
-
-    expect(line.get('[data-command-track]').text()).toContain('Artist · In the queue');
-  });
-
-  it('keeps the command as it was typed once the outcome arrives', () => {
-    expect(drawn(null).get('[data-command-name]').text()).toBe('!sr');
-    expect(drawn(queued).get('[data-command-name]').text()).toBe('!sr');
-  });
-
-  it('names the command when the message that ran it does not hold its name', () => {
-    const line = drawn({ ...queued, commandName: 'greet' });
-
-    expect(line.get('[data-command-name]').text()).toBe('greet');
-  });
-
-  it('keeps the typed link when the request was refused', () => {
-    const line = asked('https://open.spotify.com/track/abc', refused.songRequest);
-
-    expect(line.get('[data-command-arguments]').text()).toBe('https://open.spotify.com/track/abc');
-  });
-
-  it('shows the track as words with link cards off, and for a run stored before it had a link', () => {
-    const off = asked('tune', track, { ...display, linkPreviews: false });
-    const old = asked('tune', {
-      ...track,
-      url: null,
-      imageUrl: null,
-    });
-
-    for (const line of [off, old]) {
-      expect(line.find('[data-command-track] button').exists()).toBe(false);
-      expect(line.get('[data-command-track]').text()).toContain('Tune · Artist · Place 3 in the queue');
-    }
-  });
-
-  it('shows the refusal reason in plain words', () => {
-    expect(drawn(refused).get('[data-command-refusal]').text()).toBe('No track was found');
-  });
-
-  it('draws the bundled reply inside the line', () => {
-    expect(drawn(null).get('[data-command-reply]').text()).toContain('Queued');
-  });
-
-  it('draws no bot reply under a song outcome that already says the same', () => {
-    expect(drawn(queued).find('[data-command-reply]').exists()).toBe(false);
-    expect(drawn(refused).find('[data-command-reply]').exists()).toBe(false);
-  });
-
-  const setup: CommandOutcome = {
-    ...queued,
-    succeeded: false,
-    effects: ['pipeline'],
-    failure: 'error',
-    pipelineName: 'Raid flow',
-    songRequest: null,
-  };
-
-  function drawnFor(viewer: boolean) {
-    return mount(CommandLine, {
+    return mount(ChatLineView, {
       props: {
-        line: { ...ask, command: { outcome: setup, replies: [] } },
-        display,
-        viewer,
+        line: typed,
+        channelId: 'c1',
+        display: { ...display, ...shown.display },
+        index: 0,
+        me: null,
+        viewer: shown.viewer,
       },
-      global: { plugins: [i18n], stubs: { UserName: true } },
+      global: {
+        plugins: [i18n, createPinia(), VueQueryPlugin],
+        stubs: { UserName: true },
+      },
     });
   }
 
-  it('shows a moderator the failure behind a command', () => {
-    expect(drawnFor(false).get('[data-command-refusal]').text()).toBe('The command failed');
-  });
+  type Drawn = ReturnType<typeof drawn>;
 
-  it('shows a viewer neither the failure nor the pipeline name', () => {
-    expect(drawnFor(true).text()).not.toContain('Raid flow');
-    expect(drawnFor(true).find('[data-command-refusal]').exists()).toBe(false);
-  });
-});
-
-describe('a command line is a normal line with a highlight', () => {
-  function framed(outcome: CommandOutcome | null, replies: ChatLine[]) {
-    return mount(CommandLine, {
-      props: { line: { ...ask, command: { outcome, replies } }, display },
-      global: { plugins: [i18n], stubs: { UserName: true } },
-    });
-  }
+  const words = (shown: Drawn): string =>
+    shown.get('p').text().replace(/\s+/g, ' ');
 
   const soundPlayed: CommandOutcome = {
     ...queued,
@@ -321,48 +207,137 @@ describe('a command line is a normal line with a highlight', () => {
     songRequest: null,
   };
 
-  it('draws through the shared frame', () => {
-    expect(framed(queued, []).find('[data-line-frame]').exists()).toBe(true);
+  // Stoney 2026-12-24: "i don't like this, it needs to be a normal message shape with the extra decoration".
+  it('keeps the picture, the name color and the edge of a message, with no header above it', () => {
+    const shown = drawn('!sr tune', queued, {
+      display: {
+        avatars: true,
+        rows: 'two',
+        nameColors: 'sent',
+      },
+      line: { avatarUrl: 'https://cdn.test/moeh.png', color: '#00ff00' },
+    });
+
+    expect(shown.get('[data-avatar]').attributes('src')).toBe('https://cdn.test/moeh.png');
+    expect(shown.get('user-name-stub').attributes('style')).toBe('color: rgb(0, 255, 0);');
+    expect(shown.find('[data-line-header]').exists()).toBe(false);
   });
 
-  // Stoney 2026-12-24: "its adding a new line with the username and command when it can be placed in one line".
-  it('says who, what and how it went in one row, with no header row above it', () => {
-    const rows = [queued, refused, soundPlayed].map((outcome) =>
-      framed(outcome, []));
-
-    expect(rows.map((row) => row.find('[data-line-header]').exists())).toEqual([false, false, false]);
-
-    expect(rows.map((row) => row.get('[data-command-head]').text().replace(/\s+/g, ' '))).toEqual([
-      '!sr',
+  it('says what was typed and how it went', () => {
+    expect([queued, refused, soundPlayed].map((outcome) => words(drawn('!sr tune', outcome)))).toEqual([
+      '!sr tune',
       '!sr tune No track was found',
       '!sr tune Played a sound',
     ]);
   });
 
-  it('keeps the time in the one row of a two-row chat', () => {
-    const line = mount(CommandLine, {
-      props: {
-        line: { ...ask, command: { outcome: null, replies: [] } },
-        display: {
-          ...display,
-          rows: 'two',
-          timestamps: '24',
-        },
-      },
-      global: { plugins: [i18n], stubs: { UserName: true } },
-    });
+  it('shows the queued track and its place', () => {
+    const text = drawn('!sr tune', queued).get('[data-command-track]').text();
 
-    expect(line.get('[data-command-head]').findAll('time')).toHaveLength(1);
-    expect(line.findAll('time')).toHaveLength(1);
+    expect(text).toContain('Tune');
+    expect(text).toContain('Artist');
+    expect(text).toContain('Place 3 in the queue');
   });
 
-  it('takes the warning tone for a refused request and stays neutral for a queued one', () => {
-    expect(framed(refused, []).get('[data-line-frame]').attributes('data-tone')).toBe('warning');
-    expect(framed(queued, []).get('[data-line-frame]').attributes('data-tone')).toBe('neutral');
+  it('shows the queued track with its cover instead of the link the viewer typed', () => {
+    const shown = drawn('!sr https://open.spotify.com/track/abc?si=x please', queued);
+
+    expect(shown.get('[data-command-track] img').attributes('src')).toBe(track.imageUrl);
+    expect(words(shown)).toBe('!sr');
+  });
+
+  it('keeps the typed link when no song was found for it', () => {
+    const shown = drawn('!sr https://open.spotify.com/track/abc', refused);
+
+    expect(words(shown)).toContain('https://open.spotify.com/track/abc');
+    expect(shown.find('[data-command-track]').exists()).toBe(false);
+  });
+
+  // Stoney 2026-12-24: "why is the request not parsed as a youtube og embed like spotify?"
+  it('shows the song of a refused request with its cover and the reason, and no place in the queue', () => {
+    const song = {
+      ...track,
+      queued: false,
+      refusalCode: 'TRACK_NOT_MUSIC',
+      provider: 'youtube',
+      position: null,
+    };
+    const shown = drawn('!sr https://www.youtube.com/watch?v=u0aAMvvw_co', { ...refused, songRequest: song });
+    const card = shown.get('[data-command-track]');
+
+    expect(card.get('img').attributes('src')).toBe(track.imageUrl);
+    expect(card.text()).toMatch(/Tune.*Artist.*YouTube/s);
+    expect(card.text()).not.toContain('queue');
+    expect(shown.get('[data-command-refusal]').text()).toBe(en.dashboard.chat.command.refusal.TRACK_NOT_MUSIC);
+    expect(words(shown)).not.toContain('https://');
+  });
+
+  // Stoney 2026-12-24: "also brand them youtuve or spotify please".
+  it('says which service the song comes from, as a card and as words', () => {
+    for (const [provider, name] of [['spotify', 'Spotify'], ['youtube', 'YouTube']] as const) {
+      for (const linkPreviews of [true, false]) {
+        const outcome = { ...queued, songRequest: { ...track, provider } };
+        const shown = drawn('!sr tune', outcome, { display: { linkPreviews } });
+
+        expect(shown.find('[data-song-brand]').exists()).toBe(true);
+        expect(shown.get('[data-command-track]').text()).toContain(name);
+      }
+    }
+  });
+
+  it('keeps the cover in the card on a line without a left column', () => {
+    const coverOf = (shown: Partial<ChatDisplay>) =>
+      drawn('!sr tune', queued, { display: shown }).get('[data-link-preview-image]').classes();
+
+    expect(coverOf({ rows: 'one', timestamps: 'off' })).not.toContain('absolute');
+    expect(coverOf({ rows: 'two', avatars: false })).not.toContain('absolute');
+    expect(coverOf({ rows: 'one', timestamps: '24' })).toContain('absolute');
+    expect(coverOf({ rows: 'two', avatars: true })).toContain('absolute');
+  });
+
+  it('says a queued song without a known place is in the queue', () => {
+    const shown = drawn('!sr tune', { ...queued, songRequest: { ...track, position: null } });
+
+    expect(shown.get('[data-command-track]').text()).toContain('Artist · In the queue');
+  });
+
+  it('keeps the command as it was typed once the outcome arrives', () => {
+    expect(drawn('!sr tune', null).get('[data-command-name]').text()).toBe('!sr');
+    expect(drawn('!sr tune', queued).get('[data-command-name]').text()).toBe('!sr');
+  });
+
+  it('names the command and keeps every word when the message does not hold its name', () => {
+    const shown = drawn('hello all', { ...soundPlayed, commandName: 'greet' });
+
+    expect(words(shown)).toBe('greet hello all Played a sound');
+  });
+
+  it('shows the track as words with link cards off, and for a run stored before it had a link', () => {
+    const old = {
+      ...track,
+      url: null,
+      imageUrl: null,
+    };
+    const lines = [
+      drawn('!sr tune', queued, { display: { linkPreviews: false } }),
+      drawn('!sr tune', { ...queued, songRequest: old }),
+    ];
+
+    for (const shown of lines) {
+      expect(shown.find('[data-command-track] button').exists()).toBe(false);
+      expect(shown.get('[data-command-track]').text()).toContain('Tune · Artist · Place 3 in the queue');
+    }
+  });
+
+  it('draws the bundled reply inside the line, unless a song outcome already says the same', () => {
+    expect(drawn('!sr tune', null).get('[data-command-reply]').text()).toContain('Queued');
+    expect(drawn('!sr tune', queued).find('[data-command-reply]').exists()).toBe(false);
+    expect(drawn('!sr tune', refused).find('[data-command-reply]').exists()).toBe(false);
   });
 
   it('tells a need-to-know reply from a fun one by weight and by words for screen readers', () => {
-    const replies = framed(soundPlayed, [need, fun]).findAll('[data-command-reply]');
+    const command = { outcome: soundPlayed, replies: [need, fun] };
+    const replies = drawn('!sr tune', soundPlayed, { line: { command } }).findAll('[data-command-reply]');
 
     expect(replies.map((reply) => reply.classes('text-muted-foreground'))).toEqual([false, true]);
 
@@ -370,5 +345,44 @@ describe('a command line is a normal line with a highlight', () => {
       'Bot reply, need to know',
       'Bot reply, fun',
     ]);
+  });
+
+  // Stoney 2026-12-24, on a refused YouTube link: "i can not act on this with a reply command".
+  it('offers a reply on a refused request', async () => {
+    const shown = drawn('!sr https://www.youtube.com/watch?v=u0aAMvvw_co', refused);
+
+    await shown.get('[data-line-action="reply"]').trigger('click');
+
+    expect(shown.emitted('reply')).toHaveLength(1);
+  });
+
+  it('has words for every reason the bot can refuse a song', () => {
+    const codes = [...refusalReplies.matchAll(/"([A-Z][A-Z_]+)" =>/g)].map((match) => match[1] ?? '');
+    const missing = [en, nl].map((locale) =>
+      codes.filter((code) => !(code in locale.dashboard.chat.command.refusal)));
+
+    expect(codes.length).toBeGreaterThan(25);
+    expect(missing).toEqual([[], []]);
+  });
+
+  it('marks a refused request and not a queued one', () => {
+    expect(drawn('!sr tune', refused).attributes('data-command-refused')).toBe('true');
+    expect(drawn('!sr tune', queued).attributes('data-command-refused')).toBeUndefined();
+  });
+
+  it('shows the setup that broke behind a command to a moderator, and never to a viewer', () => {
+    const broken: CommandOutcome = {
+      ...queued,
+      succeeded: false,
+      effects: ['pipeline'],
+      failure: 'error',
+      pipelineName: 'Raid flow',
+      songRequest: null,
+    };
+    const viewer = drawn('!sr tune', broken, { viewer: true });
+
+    expect(drawn('!sr tune', broken).get('[data-command-refusal]').text()).toBe('The command failed');
+    expect(viewer.text()).not.toContain('Raid flow');
+    expect(viewer.attributes('data-command-refused')).toBeUndefined();
   });
 });

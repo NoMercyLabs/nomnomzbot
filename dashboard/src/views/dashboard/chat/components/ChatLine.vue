@@ -53,6 +53,7 @@ import {
 } from '@/lib/assetCards';
 import { emoteVars, lineHeadClass, lineHints, messageEffect, shownNameColor, spacingPadding, splitMentions, type ChatDisplay } from '../chatDisplay';
 import type { ChatEvent } from '../chatEvents';
+import { commandFailed, commandWord, commandWords } from '../commandLines';
 import type { LineActions } from '../lineActions';
 import { lineMutedText, lineOutline, lineRadius, lineToneLoud, lineToneWash } from '../lineTone';
 import { pressAnchor, type PressAnchor } from '../pressAnchor';
@@ -64,6 +65,8 @@ import ChatLinkPreviews from './ChatLinkPreviews.vue';
 import ChatNativeLine from './ChatNativeLine.vue';
 import ChatSendStatus from './ChatSendStatus.vue';
 import ChatSourceAvatar from './ChatSourceAvatar.vue';
+import CommandResult from './CommandResult.vue';
+import CommandStatus from './CommandStatus.vue';
 
 const props = defineProps<{
   line: ChatLine;
@@ -129,6 +132,15 @@ const mentionsMe = computed<boolean>(() => {
   });
 });
 
+// A command is a normal message with its outcome added (Stoney 2026-12-24: "it needs to be a normal message shape
+// with the extra decoration").
+const refused = computed<boolean>(() =>
+  commandFailed(props.line, props.viewer));
+const words = computed<ChatLine['fragments']>(() =>
+  props.line.command
+    ? commandWords(props.line)
+    : props.line.fragments);
+
 const ownChannel = computed<boolean>(() =>
   props.shared === true && !props.line.sourceChannelName);
 
@@ -161,6 +173,8 @@ const rowClass = computed<string[]>(() => {
     classes.push(props.event.level === 'loud'
       ? lineToneLoud[props.event.tone]
       : lineToneWash[props.event.tone]);
+  } else if (refused.value) {
+    classes.push(lineToneWash.warning);
   } else if (mentionsMe.value && props.focus !== 'dim') {
     classes.push('bg-primary/10');
   } else if (ownChannel.value) {
@@ -493,6 +507,8 @@ const headRoom = computed(() =>
     :data-own-channel="ownChannel ? 'true' : undefined"
     :data-effect="effect ?? undefined"
     :data-highlighted="highlighted ? 'true' : undefined"
+    :data-command-line="line.command ? 'true' : undefined"
+    :data-command-refused="refused ? 'true' : undefined"
     :data-event-kind="event?.kind"
     :data-event-level="event?.level"
     class="group/line relative flex cursor-pointer gap-2 text-sm leading-(--line-h) hover:bg-muted focus-within:bg-muted"
@@ -626,13 +642,20 @@ const headRoom = computed(() =>
               :datetime="line.timestamp"
             >{{ time }}</time>
           </span>
+          <!-- Real spaces, so the line also reads and copies as separate words. -->
+          <template v-if="line.command">
+            <code data-command-name class="rounded-sm bg-muted px-1 font-mono text-xs">{{
+              commandWord(line)
+            }}</code>{{ ' ' }}
+          </template>
           <ChatFragments
-            :fragments="line.fragments"
+            :fragments="words"
             :display="display"
             :me="me"
             :removed="Boolean(line.removed)"
             @image="openImage"
           />
+          <template v-if="line.command">{{ ' ' }}<CommandStatus :line="line" :viewer="viewer" /></template>
           <span v-if="shownDeleted" data-deleted-tag class="ml-1 text-muted-foreground">{{
             $t('dashboard.chat.display.deletedTag')
           }}</span>
@@ -760,7 +783,8 @@ const headRoom = computed(() =>
           </Tooltip>
         </div>
       </div>
-      <ChatLinkPreviews v-if="!line.removed" :fragments="line.fragments" :display="display" />
+      <CommandResult v-if="line.command" :line="line" :display="display" :compact="compact" />
+      <ChatLinkPreviews v-if="!line.removed" :fragments="words" :display="display" />
       <ChatSendStatus v-if="line.sending && line.sending.state !== 'pending'" :line="line" :sending="line.sending" />
     </div>
     <ChatLineMenu v-if="opensMenu" v-bind="menuProps" v-on="menuListeners" />

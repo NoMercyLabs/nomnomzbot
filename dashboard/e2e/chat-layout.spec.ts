@@ -590,34 +590,53 @@ for (const rows of ['one', 'two']) {
 // Stoney 2026-12-24: "its adding a new line with the username and command when it can be placed in one line".
 for (const locale of LOCALES) {
   for (const width of [390, 1280]) {
-    test(`chat ${locale} ${width}px: a song request is one line of words over its card`, async ({ page }) => {
+    test(`chat ${locale} ${width}px: a song request is a message with its song under it`, async ({ page }) => {
       await openChat(page, locale, width, HEIGHT, '?song');
-      const head = page.locator('[data-command-head]');
       const card = page.locator('[data-command-track] button');
 
       await expect(card).toBeInViewport({ ratio: 1 });
       await expect(page.locator('[data-command-line] [data-line-header]')).toHaveCount(0);
-      expect((await head.boundingBox())!.height).toBe(24);
+      await expect(page.locator('[data-command-line] p').first()).toContainText('!sr i hope you have');
     });
   }
 }
 
 const COVER = '<svg xmlns="http://www.w3.org/2000/svg" viewBox="0 0 1 1"><path fill="#7a5" d="M0 0h1v1H0z"/></svg>';
 
-// Where the cover is off: not at the left edge of the time, not under it, or over the words.
-function coverFaults(): string[] {
-  const box = (part: string) =>
-    document.querySelector(`[data-command-line] ${part}`)!.getBoundingClientRect();
+// The dock as Stoney has it: the person's picture at the left, the name over the message.
+const LAYOUTS = [
+  {
+    over: 'time',
+    height: 20,
+    display: { timestamps: '24' },
+  },
+  {
+    over: 'time',
+    height: 20,
+    display: { timestamps: '12' },
+  },
+  {
+    over: '[data-avatar-placeholder]',
+    height: 36,
+    display: { rows: 'two', avatars: true },
+  },
+] as const;
+
+// Where the cover is off: not at the left edge of the part above it, not under that part, or over the words.
+function coverFaults([part, height]: readonly [string, number]): string[] {
+  const line = document.querySelector('[data-command-line]')!;
+  const box = (inside: string) =>
+    line.querySelector(inside)!.getBoundingClientRect();
   const cover = box('[data-link-preview-image]');
-  const time = box('time');
+  const above = box(part);
   const words = box('[data-link-preview-title]');
-  const line = box('[data-line-frame]');
+  const end = line.getBoundingClientRect().bottom;
 
   return [
-    { fault: `left ${cover.left}, time ${time.left}`, wrong: Math.abs(cover.left - time.left) > 1 },
-    { fault: `top ${cover.top}, time ends ${time.bottom}`, wrong: cover.top < time.top + 20 },
+    { fault: `left ${cover.left}, above ${above.left}`, wrong: Math.abs(cover.left - above.left) > 1 },
+    { fault: `top ${cover.top}, above starts ${above.top}`, wrong: cover.top < above.top + height },
     { fault: `right ${cover.right}, words ${words.left}`, wrong: cover.right + 4 > words.left },
-    { fault: `bottom ${cover.bottom}, line ${line.bottom}`, wrong: cover.bottom > line.bottom },
+    { fault: `bottom ${cover.bottom}, line ${end}`, wrong: cover.bottom > end },
   ].filter((check) => check.wrong).map((check) => check.fault);
 }
 
@@ -625,22 +644,48 @@ function coverFaults(): string[] {
 // "also brand them youtuve or spotify please".
 for (const brand of ['spotify', 'youtube']) {
   for (const width of [390, 1280]) {
-    for (const timestamps of ['24', '12']) {
-      test(`chat ${width}px, ${timestamps}h: a ${brand} song has its cover under the time`, async ({ page }) => {
+    for (const { over, height, display } of LAYOUTS) {
+      const shown = JSON.stringify(display);
+
+      test(`chat ${width}px, ${shown}: a ${brand} song has its cover at the left`, async ({ page }) => {
         await page.route('https://i.scdn.co/**', (route) =>
           route.fulfill({ contentType: 'image/svg+xml', body: COVER }));
 
-        await page.addInitScript((clock) => {
-          localStorage.setItem('nnz.chat.display', JSON.stringify({ timestamps: clock }));
-        }, timestamps);
+        await page.addInitScript((saved) => {
+          localStorage.setItem('nnz.chat.display', saved);
+        }, shown);
 
         await openChat(page, 'en', width, HEIGHT, `?song=${brand}`);
 
         await expect(page.locator('[data-link-preview-image]')).toBeVisible();
         await expect(page.locator('[data-song-brand]')).toBeInViewport({ ratio: 1 });
-        expect(await page.evaluate(coverFaults)).toEqual([]);
+        expect(await page.evaluate(coverFaults, [over, height] as const)).toEqual([]);
       });
     }
+  }
+}
+
+// Stoney 2026-12-24, on a refused YouTube link: "why is the request not parsed as a youtube og embed like spotify?"
+for (const locale of LOCALES) {
+  for (const width of [390, 1280]) {
+    test(`chat ${locale} ${width}px: a refused song shows its card and the reason`, async ({ page }) => {
+      await page.route('https://i.scdn.co/**', (route) =>
+        route.fulfill({ contentType: 'image/svg+xml', body: COVER }));
+
+      await page.addInitScript(() => {
+        localStorage.setItem('nnz.chat.display', '{"rows":"two","avatars":true}');
+      });
+
+      await openChat(page, locale, width, HEIGHT, '?song=youtube&refused=TRACK_NOT_MUSIC');
+
+      const line = page.locator('[data-command-refused]');
+
+      await expect(line.locator('[data-command-refusal]')).toBeInViewport({ ratio: 1 });
+      await expect(line.locator('[data-link-preview-image]')).toBeInViewport({ ratio: 1 });
+      await expect(line.locator('[data-song-brand]')).toBeInViewport({ ratio: 1 });
+      await expect(line).not.toContainText('https://');
+      expect(await page.evaluate(coverFaults, ['[data-avatar-placeholder]', 36] as const)).toEqual([]);
+    });
   }
 }
 

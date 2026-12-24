@@ -36,6 +36,42 @@ export function hidesBotReply(line: ChatLine, display: ChatDisplay): boolean {
   return false;
 }
 
+// The first word as typed, prefix included. A command that matched on other words is shown by its name.
+export function commandWord(line: ChatLine): string {
+  const typed = line.message.split(' ')[0] ?? '';
+  const name = line.command?.outcome?.commandName ?? typed;
+
+  return typed.toLowerCase().endsWith(name.toLowerCase())
+    ? typed
+    : name;
+}
+
+// The rest of the message behind that word, emotes and all. The song that was found, queued or refused, is named
+// under the message, so the link that asked for it says nothing more.
+export function commandWords(line: ChatLine): ChatLine['fragments'] {
+  const link = line.fragments.some((fragment) => /https?:\/\//.test(fragment.text));
+
+  if (link && line.command?.outcome?.songRequest?.title)
+    return [];
+
+  const word = commandWord(line);
+  const [first, ...rest] = line.fragments;
+
+  return first?.text.startsWith(word)
+    ? [{ ...first, text: first.text.slice(word.length).trimStart() }, ...rest]
+    : line.fragments;
+}
+
+// A refused or broken command. A viewer never sees that the setup behind a command broke.
+export function commandFailed(line: ChatLine, viewer: boolean): boolean {
+  const outcome = line.command?.outcome;
+
+  if (outcome?.songRequest)
+    return !outcome.songRequest.queued;
+
+  return Boolean(outcome?.failure) && !viewer;
+}
+
 // The bot replies that answer one of the given command messages, by the id of the command they answer.
 function repliesByCommand(
   lines: readonly ChatLine[],

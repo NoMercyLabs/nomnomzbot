@@ -133,26 +133,33 @@ if (say !== null) {
   showOnly({ type: 'text', text: say }, { displayName: 'TruNoob_Meeper', color: '#F5E642' });
 }
 
-// ?song shows a song request that went into the queue.
+// ?song shows a song request that went into the queue; ?refused= gives the code it was refused with.
 if (query.has('song')) {
-  showOnly({ type: 'text', text: '!sr i hope you have a christmas' }, {
+  const refusalCode = query.get('refused');
+  const words = refusalCode
+    ? 'https://www.youtube.com/watch?v=u0aAMvvw_co'
+    : 'i hope you have a christmas';
+
+  showOnly({ type: 'text', text: `!sr ${words}` }, {
     displayName: 'TruNoob_Meeper',
     color: '#F5E642',
     isCommand: true,
     commandOutcome: {
       commandName: 'sr',
-      arguments: 'i hope you have a christmas',
-      succeeded: true,
+      arguments: words,
+      succeeded: !refusalCode,
       effects: ['song_request'],
       failure: null,
       pipelineName: null,
       songRequest: {
-        queued: true,
-        refusalCode: null,
+        queued: !refusalCode,
+        refusalCode,
         title: 'I Hope You Have A Christmas',
         artist: 'Landon Tewers',
         provider: query.get('song') || 'spotify',
-        position: 1,
+        position: refusalCode
+          ? null
+          : 1,
         url: 'https://open.spotify.com/track/abc',
         imageUrl: 'https://i.scdn.co/image/cover',
       },
