@@ -704,6 +704,48 @@ describe('Economy page', () => {
     expect(names('catalog')).toContain('Song bump');
   });
 
+  const limitedHat = {
+    id: 'i1',
+    name: 'Hat',
+    cost: 5,
+    isEnabled: true,
+    sinkType: 'command',
+    stockLimit: 5,
+    maxPerViewerPerStream: 2,
+  } as const satisfies (typeof catalog)[number];
+
+  it('takes a limit off a store item when its field is emptied', async () => {
+    catalog = [limitedHat];
+
+    await open('catalog');
+    await click(rowOf('catalog', 'Hat'));
+    await type(field('Stock'), '');
+    await type(field('Per viewer per stream'), '');
+    await click(buttonByText('Save changes'));
+
+    expect(writes('PATCH')[0]!.body).toMatchObject({
+      clearStockLimit: true,
+      clearMaxPerViewerPerStream: true,
+    });
+  });
+
+  it('keeps the limits of a store item when another field changes', async () => {
+    catalog = [limitedHat];
+
+    await open('catalog');
+    await click(rowOf('catalog', 'Hat'));
+    await type(field('Cost'), '8');
+    await click(buttonByText('Save changes'));
+
+    expect(writes('PATCH')[0]!.body).toMatchObject({
+      cost: 8,
+      stockLimit: 5,
+      maxPerViewerPerStream: 2,
+      clearStockLimit: false,
+      clearMaxPerViewerPerStream: false,
+    });
+  });
+
   it('shows the command a store item runs when it opens for editing', async () => {
     catalog = [
       {

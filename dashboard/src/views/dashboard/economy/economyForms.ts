@@ -110,6 +110,15 @@ export function catalogChange(form: CatalogForm, item: CatalogItem | null) {
   } as const satisfies CatalogItemChange;
 }
 
+// A saved item keeps a limit that is sent as null, so an emptied limit is cleared by name.
+export function catalogEdit(form: CatalogForm, item: CatalogItem) {
+  return {
+    ...catalogChange(form, item),
+    clearStockLimit: numberOrNull(form.stockLimit) === null,
+    clearMaxPerViewerPerStream: numberOrNull(form.perStream) === null,
+  } as const satisfies CatalogItemChange;
+}
+
 export function jarForm(jar: SavingsJar | null) {
   return {
     name: jar?.name ?? '',

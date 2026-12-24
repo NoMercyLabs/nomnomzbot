@@ -19,7 +19,7 @@ import { useCan } from '@/composables/useCan';
 import { useCurrentChannel } from '@/composables/useCurrentChannel';
 import { useEditorForm } from '@/composables/useEditorForm';
 
-import { catalogChange, catalogForm, type CatalogForm } from '../economyForms';
+import { catalogEdit, catalogForm, type CatalogForm } from '../economyForms';
 import CatalogFields from './CatalogFields.vue';
 import ResourceEditor from '@/components/layout/ResourceEditor.vue';
 
@@ -42,7 +42,7 @@ const { form, failure, dirtyCount, attempt, submit, discard } = useEditorForm<Ca
     draft.name.trim() === ''
       ? t('dashboard.economy.catalog.dialog.nameRequired')
       : undefined,
-  send: (draft) => send(catalogChange(draft, props.item)),
+  send: (draft) => send(catalogEdit(draft, props.item)),
 });
 </script>
 
