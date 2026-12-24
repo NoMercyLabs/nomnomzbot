@@ -73,7 +73,7 @@ public sealed class UnmanagedRewardSource(IApplicationDbContext db) : IActionReq
                 ["pendingCount"] = pendingFinalization.ToString(),
             },
             DetectedAt: unmanaged.Max(r => r.CreatedAt),
-            DeepLinkRoute: "channel-points",
+            DeepLinkRoute: DeepLinkRoutes.ChannelPoints,
             SourceUserId: null,
             SourceUserName: null,
             Count: unmanaged.Count,

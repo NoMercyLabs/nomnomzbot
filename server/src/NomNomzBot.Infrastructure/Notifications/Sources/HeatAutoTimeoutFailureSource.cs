@@ -88,12 +88,10 @@ public sealed class HeatAutoTimeoutFailureSource(IApplicationDbContext db, TimeP
         string? username = payload?.Value<string>(
             nameof(UserHeatAutoTimeoutFailedEvent.SubjectUsername)
         );
-        string? error = payload?.Value<string>(nameof(UserHeatAutoTimeoutFailedEvent.Error));
 
         Dictionary<string, string> parameters = new()
         {
             ["username"] = username ?? twitchUserId ?? string.Empty,
-            ["error"] = error ?? string.Empty,
         };
 
         return new ActionRequiredItemDto(
@@ -104,7 +102,7 @@ public sealed class HeatAutoTimeoutFailureSource(IApplicationDbContext db, TimeP
             MessageKey: "attention_heat_timeout_failed_message",
             Parameters: parameters,
             DetectedAt: failure.OccurredAt,
-            DeepLinkRoute: "people/overview",
+            DeepLinkRoute: DeepLinkRoutes.PeopleOverview,
             SourceUserId: twitchUserId,
             SourceUserName: username,
             Count: 1,

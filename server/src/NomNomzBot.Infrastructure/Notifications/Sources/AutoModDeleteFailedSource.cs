@@ -86,7 +86,7 @@ public sealed class AutoModDeleteFailedSource(IApplicationDbContext db, TimeProv
             MessageKey: "attention_automod_delete_failed_message",
             Parameters: parameters,
             DetectedAt: newest.OccurredAt,
-            DeepLinkRoute: "people/overview",
+            DeepLinkRoute: DeepLinkRoutes.PeopleOverview,
             SourceUserId: null,
             SourceUserName: null,
             Count: failures.Count,

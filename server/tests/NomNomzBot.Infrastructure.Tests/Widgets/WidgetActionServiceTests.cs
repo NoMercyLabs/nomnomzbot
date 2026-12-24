@@ -375,6 +375,7 @@ public sealed class WidgetActionServiceTests : IDisposable
         failed.ActionType.Should().Be("tts_synthesize");
         failed.Caller.Should().Be("BSOD");
         failed.Source.Should().Be("widget");
+        failed.CallerId.Should().Be(widgetId);
         failed.Error.Should().Be("OBS bridge did not answer");
     }
 

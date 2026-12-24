@@ -89,7 +89,7 @@ public sealed class UnbanRequestSource(
             MessageKey: "attention_unban_request_message",
             Parameters: new() { ["username"] = request.UserName, ["text"] = request.Text },
             DetectedAt: request.CreatedAt,
-            DeepLinkRoute: "people/overview",
+            DeepLinkRoute: DeepLinkRoutes.UnbanRequests,
             SourceUserId: request.UserId,
             SourceUserName: request.UserName,
             Count: 1,

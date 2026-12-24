@@ -23,6 +23,7 @@ using NomNomzBot.Domain.Identity.Entities;
 using NomNomzBot.Domain.Identity.Enums;
 using NomNomzBot.Domain.Integrations.Entities;
 using NomNomzBot.Domain.Integrations.Events;
+using NomNomzBot.Domain.Platform;
 using NomNomzBot.Domain.Platform.Entities;
 using NomNomzBot.Domain.Platform.Interfaces;
 using NomNomzBot.Domain.Webhooks.Entities;
@@ -224,7 +225,7 @@ public sealed class ActionRequiredProducerTests
         item.Severity.Should().Be("warning");
         item.MessageKey.Should().Be("attention_widget_build_failed_message");
         item.Parameters.Should().Contain("widgetName", "Follower goal").And.Contain("version", "2");
-        item.DeepLinkRoute.Should().Be("overlays");
+        item.DeepLinkRoute.Should().Be($"overlays?id={OwnedIdCodec.Encode(widget.Id)}");
     }
 
     [Fact]

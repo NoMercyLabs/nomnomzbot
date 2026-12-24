@@ -91,7 +91,7 @@ public sealed class MassBanFailureSource(IApplicationDbContext db) : IActionRequ
                 ["totalCount"] = batch.Total.ToString(),
             },
             DetectedAt: batch.CompletedAt,
-            DeepLinkRoute: "people/overview",
+            DeepLinkRoute: DeepLinkRoutes.PeopleOverview,
             SourceUserId: null,
             SourceUserName: null,
             Count: batch.Failed,

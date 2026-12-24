@@ -26,8 +26,8 @@ namespace NomNomzBot.Infrastructure.Notifications.Sources;
 /// Actions a widget or script ran as the owner that started and then failed
 /// (<see cref="OwnerActionFailedEvent"/>): an OBS input that stayed loud, a sound that never played. The streamer
 /// would otherwise see nothing but a console line in the widget. The event is read back from the journal over the
-/// last <see cref="Window"/>. Each failure is its own item, because each one is a thing that did not happen on
-/// stream. An OBS action links to the OBS page, any other to the widgets page.
+/// last <see cref="Window"/>. Repeats of one action by one caller are one item that counts them. The item names
+/// the caller, says the cause in plain words and links to the thing itself; the raw error stays in the journal.
 /// <para>
 /// One exception: failures caused by OBS not being connected share ONE root cause, so they fold into a single
 /// "OBS is not connected" item that counts them (<see cref="ObsNotConnectedKey"/>). The folded failures stay in
@@ -40,7 +40,6 @@ public sealed class OwnerActionFailureSource(IApplicationDbContext db, TimeProvi
 {
     private const string KeyPrefix = "owner-action-failed:";
     private const string ObsNotConnectedKey = KeyPrefix + "obs-not-connected";
-    private const string ObsActionPrefix = "obs_";
 
     // The transport codes that mean "there is no OBS to talk to", as opposed to OBS refusing one request.
     private static readonly string[] ObsNotConnectedCodes =
@@ -79,25 +78,28 @@ public sealed class OwnerActionFailureSource(IApplicationDbContext db, TimeProvi
             cancellationToken
         );
 
-        List<ActionRequiredItemDto> items = [];
-        List<EventJournal> notConnected = [];
-        foreach (EventJournal failure in failures)
-        {
-            string key = KeyPrefix + failure.EventId;
-            if (dismissedKeys.Contains(key))
-                continue;
+        List<OwnerActionFailure> open =
+        [
+            .. failures
+                .Select(OwnerActionFailure.FromJournal)
+                .Where(failure => !dismissedKeys.Contains(KeyPrefix + failure.EventId)),
+        ];
 
-            if (!IsObsNotConnected(failure))
-            {
-                items.Add(ToItem(key, failure));
-                continue;
-            }
+        OwnerActionCallers callers = await LoadCallersAsync(channelId, cancellationToken);
+        List<ActionRequiredItemDto> items =
+        [
+            .. Fold(open.Where(failure => !IsObsNotConnected(failure)))
+                .Select(repeats => ToItem(repeats, callers)),
+        ];
 
-            // A failure from before OBS connected again is history, not a standing problem.
-            if (lastConnectedAt is null || failure.OccurredAt > lastConnectedAt)
-                notConnected.Add(failure);
-        }
-
+        // A failure from before OBS connected again is history, not a standing problem.
+        List<OwnerActionFailure> notConnected =
+        [
+            .. open.Where(failure =>
+                IsObsNotConnected(failure)
+                && (lastConnectedAt is null || failure.OccurredAt > lastConnectedAt)
+            ),
+        ];
         if (notConnected.Count > 0)
             items.Add(ToObsNotConnectedItem(notConnected));
 
@@ -110,15 +112,55 @@ public sealed class OwnerActionFailureSource(IApplicationDbContext db, TimeProvi
         CancellationToken cancellationToken = default
     )
     {
-        if (itemId != ObsNotConnectedKey)
-            return Result.Success<List<string>>([itemId]);
-
-        // The folded item stands for every failure it counts, so dismissing it dismisses each of them.
+        // A folded item stands for every failure it counts, so dismissing it dismisses each of them.
         DateTime since = clock.GetUtcNow().UtcDateTime - Window;
-        List<EventJournal> failures = await LoadFailuresAsync(channelId, since, cancellationToken);
-        return Result.Success<List<string>>([
-            .. failures.Where(IsObsNotConnected).Select(f => KeyPrefix + f.EventId),
-        ]);
+        List<OwnerActionFailure> failures =
+        [
+            .. (await LoadFailuresAsync(channelId, since, cancellationToken)).Select(
+                OwnerActionFailure.FromJournal
+            ),
+        ];
+
+        IEnumerable<OwnerActionFailure> counted = (itemId == ObsNotConnectedKey) switch
+        {
+            true => failures.Where(IsObsNotConnected),
+            false => Fold(failures.Where(failure => !IsObsNotConnected(failure)))
+                .FirstOrDefault(repeats =>
+                    repeats.Any(failure => KeyPrefix + failure.EventId == itemId)
+                )
+                ?? [],
+        };
+        List<string> keys = [.. counted.Select(failure => KeyPrefix + failure.EventId)];
+
+        return Result.Success<List<string>>(keys.Count > 0 ? keys : [itemId]);
+    }
+
+    // One item per action and caller; the events arrive oldest first, so the last of a group is the newest.
+    private static IEnumerable<IEnumerable<OwnerActionFailure>> Fold(
+        IEnumerable<OwnerActionFailure> failures
+    ) =>
+        failures.GroupBy(failure =>
+            (
+                failure.Source,
+                failure.ActionType,
+                Caller: failure.CallerId?.ToString() ?? failure.Caller
+            )
+        );
+
+    private async Task<OwnerActionCallers> LoadCallersAsync(
+        Guid channelId,
+        CancellationToken cancellationToken
+    )
+    {
+        Dictionary<Guid, string> widgets = await db
+            .Widgets.AsNoTracking()
+            .Where(widget => widget.BroadcasterId == channelId && widget.DeletedAt == null)
+            .ToDictionaryAsync(widget => widget.Id, widget => widget.Name, cancellationToken);
+        Dictionary<Guid, string> scripts = await db
+            .CodeScripts.AsNoTracking()
+            .Where(script => script.BroadcasterId == channelId && script.DeletedAt == null)
+            .ToDictionaryAsync(script => script.Id, script => script.Name, cancellationToken);
+        return new(widgets, scripts);
     }
 
     private Task<List<EventJournal>> LoadFailuresAsync(
@@ -169,14 +211,10 @@ public sealed class OwnerActionFailureSource(IApplicationDbContext db, TimeProvi
         return payload?.Value<bool>(nameof(ObsBridgeStateChangedEvent.HasLeader)) == true;
     }
 
-    private static bool IsObsNotConnected(EventJournal failure)
-    {
-        JObject? payload = failure.PayloadIsEncrypted ? null : ParsePayload(failure.Payload);
-        string? code = payload?.Value<string>(nameof(OwnerActionFailedEvent.ErrorCode));
-        return code is not null && ObsNotConnectedCodes.Contains(code);
-    }
+    private static bool IsObsNotConnected(OwnerActionFailure failure) =>
+        failure.ErrorCode is not null && ObsNotConnectedCodes.Contains(failure.ErrorCode);
 
-    private static ActionRequiredItemDto ToObsNotConnectedItem(List<EventJournal> failures) =>
+    private static ActionRequiredItemDto ToObsNotConnectedItem(List<OwnerActionFailure> failures) =>
         new(
             Id: ObsNotConnectedKey,
             Kind: "obs_not_connected",
@@ -184,43 +222,42 @@ public sealed class OwnerActionFailureSource(IApplicationDbContext db, TimeProvi
             TitleKey: "attention_obs_not_connected_title",
             MessageKey: "attention_obs_not_connected_message",
             Parameters: new() { ["count"] = failures.Count.ToString() },
-            DetectedAt: failures.Max(f => f.OccurredAt),
-            DeepLinkRoute: "obs",
+            DetectedAt: failures.Max(failure => failure.OccurredAt),
+            DeepLinkRoute: DeepLinkRoutes.Obs,
             SourceUserId: null,
             SourceUserName: null,
             Count: failures.Count,
             QueueItemIds: []
         );
 
-    private static ActionRequiredItemDto ToItem(string key, EventJournal failure)
+    private static ActionRequiredItemDto ToItem(
+        IEnumerable<OwnerActionFailure> repeats,
+        OwnerActionCallers callers
+    )
     {
-        JObject? payload = failure.PayloadIsEncrypted ? null : ParsePayload(failure.Payload);
-        string actionType =
-            payload?.Value<string>(nameof(OwnerActionFailedEvent.ActionType)) ?? string.Empty;
-        string error = payload?.Value<string>(nameof(OwnerActionFailedEvent.Error)) ?? string.Empty;
+        List<OwnerActionFailure> failures = [.. repeats];
+        OwnerActionFailure latest = failures[^1];
+        OwnerActionCaller caller = callers.Describe(latest);
 
-        Dictionary<string, string> parameters = new()
+        // Older raid recap events carry no code, and that step fails only when the overlay is closed.
+        string cause = (latest is { Source: "pipeline", ErrorCode: null }) switch
         {
-            ["action"] = actionType,
-            ["error"] = error,
+            true => ActionFailureCause.OverlayClosed,
+            false => ActionFailureCause.FromCode(latest.ErrorCode ?? latest.Error),
         };
 
         return new ActionRequiredItemDto(
-            Id: key,
+            Id: KeyPrefix + latest.EventId,
             Kind: "owner_action_failed",
             Severity: "warning",
-            TitleKey: "attention_owner_action_failed_title",
-            MessageKey: "attention_owner_action_failed_message",
-            Parameters: parameters,
-            DetectedAt: failure.OccurredAt,
-            DeepLinkRoute: actionType.StartsWith(ObsActionPrefix, StringComparison.Ordinal) switch
-            {
-                true => "obs",
-                false => "overlays",
-            },
+            TitleKey: $"attention_action_failed_{caller.Kind}_title",
+            MessageKey: $"attention_action_failed_{cause}_message",
+            Parameters: new() { ["action"] = latest.ActionType, ["caller"] = caller.Name },
+            DetectedAt: latest.OccurredAt,
+            DeepLinkRoute: caller.Route,
             SourceUserId: null,
             SourceUserName: null,
-            Count: 1,
+            Count: failures.Count,
             QueueItemIds: []
         );
     }

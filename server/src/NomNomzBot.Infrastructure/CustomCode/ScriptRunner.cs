@@ -147,7 +147,8 @@ public sealed class ScriptRunner(
             script.BroadcasterId,
             invocation.TriggeredByUserId,
             invocation.TriggeredByPlatform,
-            invocation.ReplyTo
+            invocation.ReplyTo,
+            script.Id
         );
         Result<ScriptExecutionOutcomeResult> executed = await executor.ExecuteAsync(
             request,

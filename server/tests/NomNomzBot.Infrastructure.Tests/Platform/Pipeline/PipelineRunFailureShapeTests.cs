@@ -138,7 +138,8 @@ public sealed class PipelineRunFailureShapeTests
                 Arg.Any<Guid>(),
                 Arg.Any<string>(),
                 Arg.Any<string>(),
-                Arg.Any<ScriptReplyTarget?>()
+                Arg.Any<ScriptReplyTarget?>(),
+                Arg.Any<Guid?>()
             )
             .Returns(bridge ?? new ScriptedBridge(waitMs: 0));
 

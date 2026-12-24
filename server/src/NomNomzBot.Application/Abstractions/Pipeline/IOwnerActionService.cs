@@ -18,6 +18,8 @@ namespace NomNomzBot.Application.Abstractions.Pipeline;
 /// <summary>
 /// One pipeline action to run as the channel owner. <paramref name="Caller"/> names who asked (a widget name, a
 /// script) and <paramref name="RateLimitPartition"/> is the bucket that caller's calls share.
+/// <paramref name="Source"/> is the kind of caller and <paramref name="CallerId"/> the widget or script itself;
+/// a failure notice names both.
 /// </summary>
 public sealed record OwnerActionRequest(
     Guid BroadcasterId,
@@ -25,7 +27,9 @@ public sealed record OwnerActionRequest(
     IReadOnlyDictionary<string, JsonElement>? Parameters,
     IReadOnlyDictionary<string, string>? Variables,
     string Caller,
-    string RateLimitPartition
+    string RateLimitPartition,
+    string Source,
+    Guid? CallerId = null
 );
 
 /// <summary>

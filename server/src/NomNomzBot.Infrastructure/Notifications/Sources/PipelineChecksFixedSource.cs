@@ -113,7 +113,7 @@ public sealed class PipelineChecksFixedSource(IApplicationDbContext db, TimeProv
                 ["pipelineNames"] = string.Join(", ", names),
             },
             DetectedAt: clock.GetUtcNow().UtcDateTime,
-            DeepLinkRoute: "pipelines",
+            DeepLinkRoute: DeepLinkRoutes.Pipelines,
             SourceUserId: null,
             SourceUserName: null,
             Count: names.Count,

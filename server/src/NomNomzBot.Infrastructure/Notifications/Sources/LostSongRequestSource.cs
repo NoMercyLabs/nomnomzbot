@@ -93,7 +93,7 @@ public sealed class LostSongRequestSource(IApplicationDbContext db, TimeProvider
             },
             Parameters: parameters,
             DetectedAt: newest.OccurredAt,
-            DeepLinkRoute: "music/song-requests",
+            DeepLinkRoute: DeepLinkRoutes.SongRequests,
             SourceUserId: null,
             SourceUserName: null,
             Count: losses.Count,

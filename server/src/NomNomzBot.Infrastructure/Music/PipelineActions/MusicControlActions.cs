@@ -867,7 +867,8 @@ public sealed class MusicTransferDeviceAction : ICommandAction
             deviceId = await OpenAppDeviceIdAsync(ctx) ?? string.Empty;
         if (string.IsNullOrWhiteSpace(deviceId))
             return ActionResult.Failure(
-                "No Spotify app is open. Open Spotify on your computer or phone, then try again."
+                "No Spotify app is open. Open Spotify on your computer or phone, then try again.",
+                "NO_ACTIVE_DEVICE"
             );
 
         Result result = await _music.TransferPlaybackAsync(

@@ -113,6 +113,7 @@ public interface IScriptHostBridgeFactory
         Guid broadcasterId,
         string triggeringUserId,
         string triggeringPlatform,
-        ScriptReplyTarget? replyTo
+        ScriptReplyTarget? replyTo,
+        Guid? scriptId
     );
 }

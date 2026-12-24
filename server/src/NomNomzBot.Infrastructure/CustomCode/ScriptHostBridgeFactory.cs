@@ -63,7 +63,8 @@ public sealed class ScriptHostBridgeFactory(
         Guid broadcasterId,
         string triggeringUserId,
         string triggeringPlatform,
-        ScriptReplyTarget? replyTo
+        ScriptReplyTarget? replyTo,
+        Guid? scriptId
     ) =>
         new ScriptHostBridge(
             broadcasterId,
@@ -90,6 +91,7 @@ public sealed class ScriptHostBridgeFactory(
             streamStats,
             templates: templates,
             users: users,
-            botIdentity: botIdentity
+            botIdentity: botIdentity,
+            scriptId: scriptId
         );
 }

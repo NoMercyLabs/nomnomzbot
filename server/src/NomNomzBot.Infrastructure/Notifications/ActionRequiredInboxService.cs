@@ -76,13 +76,7 @@ public sealed class ActionRequiredInboxService(
                 string unavailableKey =
                     $"{SourceUnavailableKeyPrefix}{source.SourceKey}:{clock.GetUtcNow():yyyy-MM-dd}";
                 if (!dismissedKeys.Contains(unavailableKey))
-                    items.Add(
-                        ToSourceUnavailableItem(
-                            unavailableKey,
-                            source.SourceKey,
-                            produced.ErrorMessage
-                        )
-                    );
+                    items.Add(ToSourceUnavailableItem(unavailableKey, source.SourceKey));
                 continue;
             }
 
@@ -92,20 +86,16 @@ public sealed class ActionRequiredInboxService(
         return Result.Success(items.OrderByDescending(i => i.DetectedAt).ToList());
     }
 
-    private ActionRequiredItemDto ToSourceUnavailableItem(
-        string id,
-        string sourceKey,
-        string? reason
-    ) =>
+    private ActionRequiredItemDto ToSourceUnavailableItem(string id, string sourceKey) =>
         new(
             Id: id,
             Kind: "source_unavailable",
             Severity: "warning",
             TitleKey: "attention_source_unavailable_title",
             MessageKey: "attention_source_unavailable_message",
-            Parameters: new() { ["source"] = sourceKey, ["reason"] = reason ?? string.Empty },
+            Parameters: new() { ["source"] = sourceKey },
             DetectedAt: clock.GetUtcNow().UtcDateTime,
-            DeepLinkRoute: "integrations",
+            DeepLinkRoute: DeepLinkRoutes.Integrations,
             SourceUserId: null,
             SourceUserName: null,
             Count: 1,

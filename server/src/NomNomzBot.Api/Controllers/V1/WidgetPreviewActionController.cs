@@ -83,7 +83,8 @@ public sealed class WidgetPreviewActionController : BaseController
                 request.Parameters,
                 request.Variables,
                 "widget preview",
-                $"widget-preview:{broadcasterId}"
+                $"widget-preview:{broadcasterId}",
+                "dashboard"
             ),
             ct
         );

@@ -83,7 +83,7 @@ public sealed class ViewerReportSource(IApplicationDbContext db) : IActionRequir
             MessageKey: "attention_report_message",
             Parameters: new() { ["username"] = username, ["reason"] = report.Reason },
             DetectedAt: report.CreatedAt,
-            DeepLinkRoute: "people/queue",
+            DeepLinkRoute: DeepLinkRoutes.Reports,
             SourceUserId: report.ReportedTwitchUserId,
             SourceUserName: username,
             Count: 1,

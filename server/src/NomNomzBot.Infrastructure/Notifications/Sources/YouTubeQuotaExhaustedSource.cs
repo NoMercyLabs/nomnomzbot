@@ -96,7 +96,7 @@ public sealed class YouTubeQuotaExhaustedSource(IApplicationDbContext db, TimePr
             MessageKey: "attention_youtube_quota_exhausted_message",
             Parameters: new(),
             DetectedAt: detectedAt,
-            DeepLinkRoute: "integrations",
+            DeepLinkRoute: DeepLinkRoutes.Integrations,
             SourceUserId: null,
             SourceUserName: null,
             Count: 1,

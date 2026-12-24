@@ -94,12 +94,9 @@ const causes = [
   'unknown',
 ] as const;
 
-const actionFailureKeys = Array.from(
-  merge(
-    callers.map((caller) => `attention_action_failed_${caller}_title`),
-    causes.map((cause) => `attention_action_failed_${cause}_message`),
-  ),
-);
+const titleKeys = callers.map((caller) => `attention_action_failed_${caller}_title`);
+const messageKeys = causes.map((cause) => `attention_action_failed_${cause}_message`);
+const actionFailureKeys = Array.from(merge(titleKeys, messageKeys));
 
 describe('attentionWords', () => {
   it('names who ran which action, in the words of the pipeline editor', () => {

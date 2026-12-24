@@ -62,7 +62,7 @@ public sealed class TtsSourceMissingSource(IOverlayPresenceRegistry presence, Ti
             MessageKey: "attention_tts_source_missing_message",
             Parameters: new(),
             DetectedAt: clock.GetUtcNow().UtcDateTime,
-            DeepLinkRoute: "overlays",
+            DeepLinkRoute: DeepLinkRoutes.Overlays,
             SourceUserId: null,
             SourceUserName: null,
             Count: 1,

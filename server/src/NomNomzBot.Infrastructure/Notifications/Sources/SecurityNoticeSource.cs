@@ -163,7 +163,7 @@ public sealed class SecurityNoticeSource(IApplicationDbContext db) : IActionRequ
             },
             DetectedAt: notice.CreatedAt,
             // Who can act on the channel lives on the Roles page — the place an owner reviews access.
-            DeepLinkRoute: "people/roles",
+            DeepLinkRoute: DeepLinkRoutes.Roles,
             SourceUserId: notice.TargetUserId?.ToString(),
             SourceUserName: targetName.Length == 0 ? null : targetName,
             Count: 1,

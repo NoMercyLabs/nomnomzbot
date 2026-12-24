@@ -70,7 +70,7 @@ public sealed class SpotifyAppBlockedSource(
                     .ToString("O", CultureInfo.InvariantCulture),
             },
             DetectedAt: cooldown.Since.UtcDateTime,
-            DeepLinkRoute: "integrations",
+            DeepLinkRoute: DeepLinkRoutes.Integrations,
             SourceUserId: null,
             SourceUserName: null,
             Count: 1,

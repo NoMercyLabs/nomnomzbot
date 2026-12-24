@@ -36,7 +36,7 @@ const item = (id: string, username: string) => ({
   messageKey: 'attention_report_message',
   parameters: { username, reason: 'spam' },
   detectedAt: '2026-10-13T10:00:00Z',
-  deepLinkRoute: 'people',
+  deepLinkRoute: 'reports',
   sourceUserId: null,
   sourceUserName: username,
   count: 1,

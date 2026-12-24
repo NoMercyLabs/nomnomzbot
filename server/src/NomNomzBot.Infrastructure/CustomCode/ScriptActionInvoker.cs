@@ -25,7 +25,11 @@ namespace NomNomzBot.Infrastructure.CustomCode;
 /// The guest always gets the widget result shape <c>{success, output, error, variables}</c>; a refusal or failure
 /// is a result with <c>success=false</c> and also a typed <see cref="ScriptHostError"/>.
 /// </summary>
-public sealed class ScriptActionInvoker(Guid broadcasterId, IOwnerActionService ownerActions)
+public sealed class ScriptActionInvoker(
+    Guid broadcasterId,
+    IOwnerActionService ownerActions,
+    Guid? scriptId = null
+)
 {
     public const string KeyPrefix = "actions.invoke:";
 
@@ -84,7 +88,9 @@ public sealed class ScriptActionInvoker(Guid broadcasterId, IOwnerActionService 
                     parameters,
                     ViewerStandingClaims.Without(variables),
                     CallerName,
-                    $"script-action:{broadcasterId}"
+                    $"script-action:{broadcasterId}",
+                    "script",
+                    scriptId
                 ),
                 ct
             )

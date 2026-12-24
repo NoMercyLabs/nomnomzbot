@@ -79,7 +79,7 @@ public sealed class UnlistedScriptHostSource(IApplicationDbContext db) : IAction
                 ["scripts"] = string.Join(", ", scripts),
             },
             DetectedAt: host.Max(found => found.SavedAt),
-            DeepLinkRoute: "webhooks",
+            DeepLinkRoute: DeepLinkRoutes.Webhooks,
             SourceUserId: null,
             SourceUserName: null,
             Count: scripts.Count,

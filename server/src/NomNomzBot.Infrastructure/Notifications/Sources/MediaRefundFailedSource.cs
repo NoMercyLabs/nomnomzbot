@@ -125,7 +125,7 @@ public sealed class MediaRefundFailedSource(IApplicationDbContext db, TimeProvid
                 ["amount"] = refund.Amount.ToString(CultureInfo.InvariantCulture),
             },
             DetectedAt: refund.At,
-            DeepLinkRoute: "economy",
+            DeepLinkRoute: DeepLinkRoutes.Economy,
             SourceUserId: null,
             SourceUserName: null,
             Count: 1,

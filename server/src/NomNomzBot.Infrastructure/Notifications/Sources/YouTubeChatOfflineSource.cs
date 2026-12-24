@@ -94,7 +94,7 @@ public sealed class YouTubeChatOfflineSource(IApplicationDbContext db, TimeProvi
             MessageKey: "attention_youtube_chat_offline_message",
             Parameters: new(),
             DetectedAt: detectedAt,
-            DeepLinkRoute: "integrations",
+            DeepLinkRoute: DeepLinkRoutes.Integrations,
             SourceUserId: null,
             SourceUserName: null,
             Count: 1,

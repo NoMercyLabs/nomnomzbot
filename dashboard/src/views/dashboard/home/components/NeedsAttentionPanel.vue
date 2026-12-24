@@ -17,18 +17,19 @@ import {
   useDismissActionRequired,
   type ActionRequiredItem,
 } from '@/api/actionRequired';
-import { attentionWords } from '@/api/actionRequiredText';
 import PanelCard from '@/components/layout/PanelCard.vue';
 import RowGroup from '@/components/layout/RowGroup.vue';
 import SummaryRow from '@/components/layout/SummaryRow.vue';
 import { Button } from '@/components/ui/button';
+import { useAttentionWords } from '@/composables/useAttentionWords';
 import { useCurrentChannel } from '@/composables/useCurrentChannel';
 import { usePanelState } from '@/composables/usePanelState';
 import { sortedByText } from '@/lib/order';
 
 import { SHRINK_WHEN_EMPTY } from './shrinkWhenEmpty';
 
-const { t, te, locale } = useI18n();
+const { t } = useI18n();
+const wordsOf = useAttentionWords();
 const { channelId } = useCurrentChannel();
 
 const attentionQuery = useActionRequired(channelId);
@@ -40,14 +41,7 @@ const attentionState = usePanelState(
 
 const attention = computed(() =>
   sortedByText(
-    (attentionQuery.data.value ?? []).map((item) => ({
-      id: item.id,
-      ...attentionWords(item, {
-        t,
-        te,
-        locale,
-      }),
-    })),
+    (attentionQuery.data.value ?? []).map((item) => ({ id: item.id, ...wordsOf(item) })),
     (item) => item.title,
   ),
 );

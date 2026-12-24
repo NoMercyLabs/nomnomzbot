@@ -11,8 +11,10 @@
 
 import { lookup, oneOf } from '@/lib/array';
 import { clockTime } from '@/lib/time';
+import { actionTitle } from '@/views/dashboard/pipelines/components/stepWords';
 
 import type { ActionRequiredItem } from './actionRequired';
+import { attentionRoute } from './actionRequiredRoute';
 
 // The server sends an attention item as words KEYS plus named parameters, never prose. This file
 // turns one into the title, the message and the page to open. It is the Vue twin of the app's
@@ -39,27 +41,6 @@ const COUNTED_TITLES = [
   'attention_unmanaged_rewards_title',
   'attention_song_lost_title',
 ] as const satisfies readonly string[];
-
-// The dashboard pages (router children of /app) an attention item can send the reader to.
-export const attentionPages = [
-  'chat',
-  'commands',
-  'economy',
-  'music',
-  'obs',
-  'overlays',
-  'people',
-  'pipelines',
-  'scripts',
-  'settings',
-  'stream',
-  'tts',
-] as const;
-
-// Server routes whose page has another path in the dashboard.
-export const movedAttentionPages = {
-  integrations: 'settings/integrations',
-} as const satisfies Record<string, string>;
 
 const PROVIDER_NAMES = {
   spotify: 'Spotify',
@@ -99,12 +80,34 @@ function messageKeyOf(item: ActionRequiredItem): string {
     : item.messageKey;
 }
 
+// "channel:manage:redemptions" is a code; "manage redemptions" is what the reader can check.
+function permissionWords(scope: string): string {
+  const [, ...rest] = scope.split(':');
+  const words = rest.length === 0
+    ? scope
+    : rest.join(' ');
+
+  return words.replaceAll('_', ' ');
+}
+
+// "channel.follow, channel.raid" is read as "channel follow, channel raid".
+function feedWords(topics: string): string {
+  return topics.replace(/[._]/g, ' ');
+}
+
+// The share of a budget that covers everything is the word "all" on the wire.
+function shareWords(share: string, i18n: AttentionTranslator): string {
+  return share === 'all'
+    ? i18n.t(`${WORDS}attention_tts_budget_share_all`)
+    : share;
+}
+
 function titleNamed(
   item: ActionRequiredItem,
   i18n: AttentionTranslator,
   now: Date,
 ) {
-  const { provider = '', source = '', until } = item.parameters;
+  const { provider = '', source = '', until, action = '', scope = '' } = item.parameters;
   const sourceKey = lookup(SOURCE_NAMES, source) ?? 'attention_source_name_unknown';
 
   return {
@@ -113,6 +116,8 @@ function titleNamed(
     provider: providerName(provider),
     until: clockTime(until, now, i18n.locale.value),
     source: i18n.t(WORDS + sourceKey),
+    action: actionTitle(action, i18n),
+    scope: permissionWords(scope),
   } as const satisfies Record<string, string | number>;
 }
 
@@ -120,28 +125,24 @@ function messageNamed(
   item: ActionRequiredItem,
   i18n: AttentionTranslator,
 ) {
-  const category = item.parameters.category?.trim();
-  // The words close the sentence themselves, so a period the server error ends with would double.
-  const error = item.parameters.error?.trim().replace(/\.+$/, '');
+  const { category = '', topics = '', share = '' } = item.parameters;
 
   return {
     ...item.parameters,
     count: Number(item.count),
-    category: category || i18n.t(`${WORDS}attention_held_category_unknown`),
-    error: error ?? '',
+    category: category.trim() || i18n.t(`${WORDS}attention_held_category_unknown`),
+    topics: feedWords(topics),
+    share: shareWords(share, i18n),
   } as const satisfies Record<string, string | number>;
 }
 
-// The in-app path for a server route such as "people/overview", or null when the Vue
-// dashboard has no such page (the Open button then stays hidden).
-function routeOf(deepLinkRoute: string): string | null {
-  const path = deepLinkRoute.trim().replace(/^\/+/, '').toLowerCase();
-  const [page = ''] = path.split('/');
-  const target = attentionPages.find((name) => name === page) ?? lookup(movedAttentionPages, page);
+// A failed action that happened more than once is one notice, so its title says how often.
+function repeatMark(item: ActionRequiredItem): string {
+  const count = Number(item.count);
 
-  return target
-    ? `/app/${target}`
-    : null;
+  return item.kind === 'owner_action_failed' && count > 1
+    ? ` (${count}×)`
+    : '';
 }
 
 export function attentionWords(
@@ -162,11 +163,11 @@ export function attentionWords(
   const openPath = `${WORDS}${item.titleKey.replace(/_title$/, '_open')}`;
 
   return {
-    title,
+    title: title + repeatMark(item),
     message,
     open: i18n.te(openPath)
       ? i18n.t(openPath)
       : null,
-    route: routeOf(item.deepLinkRoute),
+    route: attentionRoute(item.deepLinkRoute),
   } as const satisfies AttentionWords;
 }

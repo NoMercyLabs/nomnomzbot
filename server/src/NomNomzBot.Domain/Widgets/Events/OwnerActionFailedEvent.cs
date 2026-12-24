@@ -28,8 +28,14 @@ public sealed class OwnerActionFailedEvent : DomainEventBase
     /// <summary>Who ran it: the widget name, or the script name.</summary>
     public required string Caller { get; init; }
 
-    /// <summary>Where the run came from: <c>widget</c> or <c>script</c>.</summary>
+    /// <summary>
+    /// Where the run came from: <c>widget</c>, <c>script</c>, <c>automation</c>, <c>dashboard</c>, <c>binding</c>
+    /// or <c>pipeline</c>.
+    /// </summary>
     public required string Source { get; init; }
+
+    /// <summary>The widget or script that ran it, when one did; older events do not carry it.</summary>
+    public Guid? CallerId { get; init; }
 
     /// <summary>Why the action failed, as the action reported it.</summary>
     public required string Error { get; init; }

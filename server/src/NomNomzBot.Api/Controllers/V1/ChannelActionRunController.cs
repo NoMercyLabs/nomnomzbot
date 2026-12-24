@@ -63,7 +63,8 @@ public sealed class ChannelActionRunController(IOwnerActionService ownerActions)
                 request.Parameters,
                 request.Variables,
                 "dashboard",
-                $"dashboard-action:{broadcasterId}"
+                $"dashboard-action:{broadcasterId}",
+                "dashboard"
             ),
             ct
         );

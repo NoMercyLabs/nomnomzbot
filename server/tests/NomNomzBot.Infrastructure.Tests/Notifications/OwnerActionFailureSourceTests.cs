@@ -16,6 +16,7 @@ using NomNomzBot.Application.Common.Models;
 using NomNomzBot.Application.Notifications.Dtos;
 using NomNomzBot.Domain.CustomCode.Entities;
 using NomNomzBot.Domain.EventStore.Entities;
+using NomNomzBot.Domain.Platform;
 using NomNomzBot.Domain.Widgets.Entities;
 using NomNomzBot.Infrastructure.Notifications.Sources;
 
@@ -127,7 +128,7 @@ public sealed class OwnerActionFailureSourceTests
                     ["caller"] = "Hexagon Backdrop",
                 }
             );
-        item.DeepLinkRoute.Should().Be($"overlays?id={Hexagon}");
+        item.DeepLinkRoute.Should().Be($"overlays?id={OwnedIdCodec.Encode(Hexagon)}");
         item.DetectedAt.Should().Be(T0);
     }
 
@@ -232,7 +233,7 @@ public sealed class OwnerActionFailureSourceTests
 
         item.TitleKey.Should().Be("attention_action_failed_script_title");
         item.Parameters.Should().Contain("caller", "Lurk counter");
-        item.DeepLinkRoute.Should().Be($"scripts?script={OtherThing}");
+        item.DeepLinkRoute.Should().Be($"scripts?script={OwnedIdCodec.Encode(OtherThing)}");
     }
 
     [Fact]
@@ -245,7 +246,7 @@ public sealed class OwnerActionFailureSourceTests
 
         ActionRequiredItemDto item = await OnlyItemAsync(db);
 
-        item.DeepLinkRoute.Should().Be($"overlays?id={Hexagon}");
+        item.DeepLinkRoute.Should().Be($"overlays?id={OwnedIdCodec.Encode(Hexagon)}");
     }
 
     [Fact]

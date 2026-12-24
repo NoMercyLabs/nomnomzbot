@@ -27,7 +27,7 @@ namespace NomNomzBot.Infrastructure.Notifications.Sources;
 /// Chat filter actions the platform refused (<see cref="ChatFilterActionFailedEvent"/>): the filter matched, but
 /// the message or the viewer is still in chat. The event is read back from the journal over the last
 /// <see cref="Window"/>. Failures of one filter and one action are one item, so a raid does not flood the inbox;
-/// the item names the newest chatter and the platform's reason. Its key embeds the set of event ids, so a new
+/// the item names the newest chatter, never the platform's raw reason. Its key embeds the set of event ids, so a new
 /// failure surfaces again after a dismissal.
 /// </summary>
 public sealed class ChatFilterActionFailureSource(IApplicationDbContext db, TimeProvider clock)
@@ -111,7 +111,6 @@ public sealed class ChatFilterActionFailureSource(IApplicationDbContext db, Time
             ["filter"] = Text(payload, nameof(ChatFilterActionFailedEvent.FilterName)) ?? "",
             ["username"] = username ?? twitchUserId ?? "",
             ["action"] = Text(payload, nameof(ChatFilterActionFailedEvent.Action)) ?? "",
-            ["reason"] = Text(payload, nameof(ChatFilterActionFailedEvent.Error)) ?? "",
         };
 
         return new(
@@ -122,7 +121,7 @@ public sealed class ChatFilterActionFailureSource(IApplicationDbContext db, Time
             MessageKey: "attention_filter_action_failed_message",
             Parameters: parameters,
             DetectedAt: newest.OccurredAt,
-            DeepLinkRoute: "people/overview",
+            DeepLinkRoute: DeepLinkRoutes.PeopleOverview,
             SourceUserId: twitchUserId,
             SourceUserName: username,
             Count: failures.Count,

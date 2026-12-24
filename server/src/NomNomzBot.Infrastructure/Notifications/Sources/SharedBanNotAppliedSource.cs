@@ -117,7 +117,7 @@ public sealed class SharedBanNotAppliedSource(IApplicationDbContext db, TimeProv
             MessageKey: $"attention_shared_ban_{reason}_message",
             Parameters: parameters,
             DetectedAt: newest.OccurredAt,
-            DeepLinkRoute: "people/overview",
+            DeepLinkRoute: DeepLinkRoutes.PeopleOverview,
             SourceUserId: null,
             SourceUserName: null,
             Count: failures.Count,

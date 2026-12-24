@@ -82,9 +82,7 @@ public sealed class ActionRequiredInboxAggregationTests
         item.Severity.Should().Be("warning");
         item.TitleKey.Should().Be("attention_source_unavailable_title");
         item.MessageKey.Should().Be("attention_source_unavailable_message");
-        item.Parameters.Should()
-            .HaveCount(1)
-            .And.Contain("source", "failing_checks");
+        item.Parameters.Should().HaveCount(1).And.Contain("source", "failing_checks");
         item.DetectedAt.Should().Be(now);
         item.DeepLinkRoute.Should().Be("integrations");
         item.Count.Should().Be(1);

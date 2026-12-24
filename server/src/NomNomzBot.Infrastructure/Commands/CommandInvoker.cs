@@ -556,7 +556,8 @@ public sealed class CommandInvoker(
                 target.Params,
                 BuildVariables(context, invoker),
                 context.TriggerSource,
-                $"binding-action:{broadcasterId}"
+                $"binding-action:{broadcasterId}",
+                context.TriggerSource == "automation" ? "automation" : "binding"
             ),
             cancellationToken
         );

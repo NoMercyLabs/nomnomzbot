@@ -125,7 +125,7 @@ public sealed class SpamNotRemovedSource(IApplicationDbContext db, TimeProvider 
                 ["count"] = count.ToString(CultureInfo.InvariantCulture),
             },
             DetectedAt: latest.DetectedAt,
-            DeepLinkRoute: "chat/one-channel",
+            DeepLinkRoute: DeepLinkRoutes.ChatOneChannel,
             SourceUserId: latest.SubjectPlatformUserId,
             SourceUserName: latest.SubjectDisplayName,
             Count: count,

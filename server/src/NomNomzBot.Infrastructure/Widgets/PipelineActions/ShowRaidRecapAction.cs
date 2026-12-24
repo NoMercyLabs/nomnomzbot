@@ -79,7 +79,7 @@ public sealed class ShowRaidRecapAction : ICommandAction
         if (check.Status == OverlayWidgetStatus.Disabled)
             return ActionResult.Failure($"show_raid_recap: the '{WidgetKey}' widget is disabled.");
         if (check.Status == OverlayWidgetStatus.NotAttached)
-            return await FailNotAttachedAsync(ctx);
+            return await FailNotAttachedAsync(ctx, check.Widget!.Id);
 
         WidgetDetail widget = check.Widget!;
         Result<StreamRecapDto> recap = await _recaps.BuildAsync(
@@ -107,7 +107,10 @@ public sealed class ShowRaidRecapAction : ICommandAction
     /// the failure reaches the action-required inbox through <see cref="OwnerActionFailedEvent"/>, the same
     /// route a failed owner action takes.
     /// </summary>
-    private async Task<ActionResult> FailNotAttachedAsync(PipelineExecutionContext ctx)
+    private async Task<ActionResult> FailNotAttachedAsync(
+        PipelineExecutionContext ctx,
+        Guid widgetId
+    )
     {
         string error =
             "no browser source has the Raid Recap widget open, so nobody saw the recap. Add the Raid Recap browser source in OBS before the next raid.";
@@ -118,7 +121,9 @@ public sealed class ShowRaidRecapAction : ICommandAction
                 ActionType = ActionTypeName,
                 Caller = "Raid starting",
                 Source = "pipeline",
+                CallerId = widgetId,
                 Error = error,
+                ErrorCode = "WIDGET_NOT_OPEN",
             },
             ctx.CancellationToken
         );

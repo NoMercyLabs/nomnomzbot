@@ -108,7 +108,7 @@ public sealed class HeldChatMessageSource(IApplicationDbContext db) : IActionReq
             MessageKey: MessageKeyFor(holds.Count, username),
             Parameters: parameters,
             DetectedAt: newest.CreatedAt,
-            DeepLinkRoute: "people/queue",
+            DeepLinkRoute: DeepLinkRoutes.Home,
             SourceUserId: SourceUserKeyOf(newest),
             SourceUserName: username,
             Count: holds.Count,

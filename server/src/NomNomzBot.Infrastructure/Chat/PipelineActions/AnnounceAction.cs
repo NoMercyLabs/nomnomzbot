@@ -85,7 +85,10 @@ public sealed class AnnounceAction : ICommandAction
     {
         string template = action.GetString("message") ?? string.Empty;
         if (string.IsNullOrEmpty(template))
-            return ActionResult.Failure("announce requires a 'message' parameter");
+            return ActionResult.Failure(
+                "announce requires a 'message' parameter",
+                "VALIDATION_FAILED"
+            );
 
         string resolved = await _resolver.ResolveAsync(
             template,
@@ -109,7 +112,8 @@ public sealed class AnnounceAction : ICommandAction
         {
             true => ActionResult.Success(resolved),
             false => ActionResult.Failure(
-                $"announce could not be delivered: {result.ErrorMessage}"
+                $"announce could not be delivered: {result.ErrorMessage}",
+                result.ErrorCode
             ),
         };
     }

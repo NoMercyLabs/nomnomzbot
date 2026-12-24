@@ -149,7 +149,7 @@ public sealed class ViewerReportSourceTests
         );
 
         await hook.OnCommittedAsync(
-            Record(nameof(NomNomzBot.Domain.Platform.Events.ChannelConfigChangedEvent))
+            Record(nameof(Domain.Platform.Events.ChannelConfigChangedEvent))
         );
 
         notifier.Signalled.Should().Equal(Channel);

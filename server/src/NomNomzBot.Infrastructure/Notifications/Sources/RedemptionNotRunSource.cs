@@ -97,7 +97,7 @@ public sealed class RedemptionNotRunSource(IApplicationDbContext db, TimeProvide
             MessageKey: MessageKeyOf(reason, refunded),
             Parameters: parameters,
             DetectedAt: entry.OccurredAt,
-            DeepLinkRoute: "channel-points",
+            DeepLinkRoute: DeepLinkRoutes.ChannelPoints,
             SourceUserId: null,
             SourceUserName: null,
             Count: 1,

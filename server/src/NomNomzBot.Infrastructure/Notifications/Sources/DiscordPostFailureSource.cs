@@ -90,13 +90,9 @@ public sealed class DiscordPostFailureSource(IApplicationDbContext db) : IAction
             Severity: "warning",
             TitleKey: "attention_discord_post_failed_title",
             MessageKey: "attention_discord_post_failed_message",
-            Parameters: new Dictionary<string, string>
-            {
-                ["trigger"] = failure.TriggerType,
-                ["error"] = failure.Error ?? "",
-            },
+            Parameters: new Dictionary<string, string> { ["trigger"] = failure.TriggerType },
             DetectedAt: failure.DispatchedAt,
-            DeepLinkRoute: "discord",
+            DeepLinkRoute: DeepLinkRoutes.Discord,
             SourceUserId: null,
             SourceUserName: null,
             Count: 1,

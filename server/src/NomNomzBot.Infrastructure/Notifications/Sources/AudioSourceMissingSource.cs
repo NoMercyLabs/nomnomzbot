@@ -99,7 +99,7 @@ public sealed class AudioSourceMissingSource(
             },
             Parameters: new(),
             DetectedAt: clock.GetUtcNow().UtcDateTime,
-            DeepLinkRoute: live ? "tts" : "overlays",
+            DeepLinkRoute: live ? DeepLinkRoutes.Tts : DeepLinkRoutes.Overlays,
             SourceUserId: null,
             SourceUserName: null,
             Count: 1,

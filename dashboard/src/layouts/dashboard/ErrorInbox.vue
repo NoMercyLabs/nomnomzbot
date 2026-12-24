@@ -15,7 +15,6 @@ import { useRouter } from 'vue-router';
 import Inbox from '~icons/nnz/inbox';
 
 import { useActionRequired, useDismissActionRequired } from '@/api/actionRequired';
-import { attentionWords } from '@/api/actionRequiredText';
 import { Badge } from '@/components/ui/badge';
 import { Button } from '@/components/ui/button';
 import {
@@ -23,12 +22,14 @@ import {
   ResponsivePopoverContent,
   ResponsivePopoverTrigger,
 } from '@/components/ui/responsive-popover';
+import { useAttentionWords } from '@/composables/useAttentionWords';
 import { useCurrentChannel } from '@/composables/useCurrentChannel';
 import { type SaveError, useSaveErrorsStore } from '@/stores/saveErrors';
 
 import { pageLabel } from './pageLabels';
 
-const { t, te, locale } = useI18n();
+const { t } = useI18n();
+const wordsOf = useAttentionWords();
 const { channelId } = useCurrentChannel();
 const { data: items } = useActionRequired(channelId);
 const { mutate: dismissItem } = useDismissActionRequired(channelId);
@@ -53,11 +54,7 @@ function titleOf(failed: SaveError): string {
 }
 
 const attention = computed(() =>
-  (items.value ?? []).map((item) => ({ id: item.id, ...attentionWords(item, {
-    t,
-    te,
-    locale,
-  }) })),
+  (items.value ?? []).map((item) => ({ id: item.id, ...wordsOf(item) })),
 );
 </script>
 
@@ -112,8 +109,8 @@ const attention = computed(() =>
           :key="item.id"
           class="flex flex-col gap-1 rounded-md px-3 py-2"
         >
-          <span class="text-sm font-medium">{{ item.title }}</span>
-          <span v-if="item.message" class="text-sm text-muted-foreground">{{ item.message }}</span>
+          <span class="text-sm font-medium text-balance">{{ item.title }}</span>
+          <span v-if="item.message" class="text-sm text-balance text-muted-foreground">{{ item.message }}</span>
           <div class="mt-1 flex items-center gap-1 self-start">
             <Button v-if="item.route" variant="outline" size="sm" as-child>
               <RouterLink :to="item.route" @click="open = false">{{

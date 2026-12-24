@@ -54,7 +54,9 @@ public sealed class WidgetActionService(
                 request.Parameters,
                 request.Variables is null ? null : ViewerStandingClaims.Without(request.Variables),
                 widget.Name,
-                $"widget-action:{request.WidgetId}"
+                $"widget-action:{request.WidgetId}",
+                "widget",
+                request.WidgetId
             ),
             cancellationToken
         );

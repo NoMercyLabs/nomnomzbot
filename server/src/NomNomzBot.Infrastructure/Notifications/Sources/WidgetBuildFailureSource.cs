@@ -111,7 +111,7 @@ public sealed class WidgetBuildFailureSource(IApplicationDbContext db) : IAction
                 ["version"] = failed.VersionNumber.ToString(),
             },
             DetectedAt: failed.CreatedAt,
-            DeepLinkRoute: "overlays",
+            DeepLinkRoute: DeepLinkRoutes.Widget(widget.Id),
             SourceUserId: null,
             SourceUserName: null,
             Count: 1,

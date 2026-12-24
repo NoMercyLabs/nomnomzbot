@@ -38,9 +38,6 @@ public sealed class OwnerActionService(
     // Running an arbitrary action is what the dashboard's pipeline test-run does, so it needs the same permission.
     internal const string RequiredActionKey = "pipelines:write";
 
-    // The script bridge rate-limits under this prefix (ScriptActionInvoker); a widget uses its own partition.
-    private const string ScriptPartitionPrefix = "script-action:";
-
     // A caller runs a handful of actions per alert (synthesize, pause, resume, reply). The cap only stops a
     // looping widget or script from flooding chat or the music provider.
     internal const int InvocationsPerMinute = 60;
@@ -130,26 +127,31 @@ public sealed class OwnerActionService(
         OwnerActionRequest request,
         ExecutedAction executed,
         CancellationToken cancellationToken
-    ) =>
-        eventBus.PublishAsync(
+    )
+    {
+        // The notice shows a plain cause only, so the raw text has to be findable here.
+        logger.LogWarning(
+            "Action {Action} run by {Caller} failed for channel {Channel}: {ErrorCode} {Error}",
+            action.ActionType,
+            request.Caller,
+            request.BroadcasterId,
+            executed.ErrorCode,
+            executed.Outcome.Error
+        );
+        return eventBus.PublishAsync(
             new OwnerActionFailedEvent
             {
                 BroadcasterId = request.BroadcasterId,
                 ActionType = action.ActionType,
                 Caller = request.Caller,
-                Source = request.RateLimitPartition.StartsWith(
-                    ScriptPartitionPrefix,
-                    StringComparison.Ordinal
-                ) switch
-                {
-                    true => "script",
-                    false => "widget",
-                },
+                Source = request.Source,
+                CallerId = request.CallerId,
                 Error = executed.Outcome.Error ?? "The action failed.",
                 ErrorCode = executed.ErrorCode,
             },
             cancellationToken
         );
+    }
 
     private async Task<ExecutedAction> ExecuteAsync(
         ICommandAction action,
@@ -191,7 +193,8 @@ public sealed class OwnerActionService(
                     false,
                     null,
                     $"'{action.ActionType}' can only run inside a pipeline.",
-                    context
+                    context,
+                    "PIPELINE_ONLY"
                 );
             return Outcome(
                 result.Succeeded,
@@ -203,7 +206,13 @@ public sealed class OwnerActionService(
         }
         catch (OperationCanceledException) when (!cancellationToken.IsCancellationRequested)
         {
-            return Outcome(false, null, $"'{action.ActionType}' took too long.", context);
+            return Outcome(
+                false,
+                null,
+                $"'{action.ActionType}' took too long.",
+                context,
+                "TIMED_OUT"
+            );
         }
         catch (Exception ex) when (ex is not OperationCanceledException)
         {
