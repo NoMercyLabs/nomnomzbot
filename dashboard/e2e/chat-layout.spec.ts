@@ -475,10 +475,14 @@ test.describe('on a touch phone', () => {
       feed.scrollTop = feed.scrollHeight - feed.clientHeight - 12;
     });
 
-    // A tap at the point itself: a locator's tap would first scroll the line into view.
+    // A tap at the point itself: a locator's tap would first scroll the line into view. The "Paused" label
+    // lies over the middle of the line, so its end must stay free; the name at its start opens the profile.
     const words = (await page.getByText('I found this stream').boundingBox())!;
+    const label = (await page.locator('[data-new-below]').boundingBox())!;
+    const end = words.x + words.width - 24;
 
-    await page.touchscreen.tap(words.x + words.width / 2, words.y + words.height / 2);
+    expect(end).toBeGreaterThan(label.x + label.width);
+    await page.touchscreen.tap(end, words.y + 12);
 
     await expect.poll(() => page.evaluate(menuFaults, 'I found this stream')).toEqual([]);
   });
@@ -709,8 +713,10 @@ for (const path of ['/app/chat', '/popout/chat']) {
       await page.locator('[data-virtual-scroll]').hover();
       await page.mouse.wheel(0, -1500);
       await expect.poll(() => page.evaluate(endOfFeed, 'line-520')).not.toBe('in view');
+      await expect(page.locator('[data-new-below]')).toHaveText('Paused');
       await say(page, 3);
-      await expect(page.locator('[data-new-below]')).toHaveText('3 new messages below');
+      await expect(page.locator('[data-new-below]')).toHaveText('Paused · 3 new messages');
+
       await page.locator('[data-new-below]').click();
       await page.locator('[data-composer]').hover();
       await expect.poll(() => page.evaluate(endOfFeed, 'line-523')).toBe('in view');
@@ -719,6 +725,45 @@ for (const path of ['/app/chat', '/popout/chat']) {
       await expect.poll(() => page.evaluate(endOfFeed, 'line-524')).toBe('in view');
     });
   }
+}
+
+// Stoney 2026-12-24: "when it doesn't it doesn't tell me it stopped autoscrolling".
+for (const locale of LOCALES) {
+  for (const width of [360, 1280]) {
+    test(`/popout/chat ${locale} ${width}px: a paused chat says so on one line`, async ({ page }) => {
+      await openChat(page, locale, width, HEIGHT, '?full&path=/popout/chat');
+      await expect.poll(() => page.evaluate(endOfFeed, 'line-500')).toBe('in view');
+      await page.locator('[data-virtual-scroll]').hover();
+      await page.mouse.wheel(0, -900);
+
+      const label = page.locator('[data-new-below]');
+
+      await expect(label).toBeInViewport({ ratio: 1 });
+      await say(page, 12);
+      await expect(label).toContainText('12');
+      await expect(label).toBeInViewport({ ratio: 1 });
+
+      const box = await label.boundingBox();
+
+      expect(box?.height).toBeLessThan(48);
+    });
+  }
+}
+
+// The pop-out and the dock hold still while the pointer is over them, and go on when it leaves.
+for (const width of [390, 1280]) {
+  test(`/popout/chat ${width}px: a full chat goes on after the pointer was over it`, async ({ page }) => {
+    await openChat(page, 'en', width, HEIGHT, '?full&path=/popout/chat');
+    await expect.poll(() => page.evaluate(endOfFeed, 'line-500')).toBe('in view');
+
+    await page.locator('[data-virtual-scroll]').hover();
+    await say(page, 6);
+    await page.locator('[data-composer]').hover();
+    await expect.poll(() => page.evaluate(endOfFeed, 'line-506')).toBe('in view');
+
+    await say(page, 1);
+    await expect.poll(() => page.evaluate(endOfFeed, 'line-507')).toBe('in view');
+  });
 }
 
 // Stoney 2026-12-24, on a refused YouTube link: "why is the request not parsed as a youtube og embed like spotify?"

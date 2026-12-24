@@ -22,6 +22,7 @@ import {
   type VirtualizerOptions,
 } from '@tanstack/vue-virtual';
 import { computed, nextTick, onMounted, ref, watch, type ComponentPublicInstance, type VNode } from 'vue';
+import ArrowDown from '~icons/nnz/arrow-down';
 
 import { Button } from '@/components/ui/button';
 import { lookup } from '@/lib/array';
@@ -63,6 +64,10 @@ const newBelow = ref(0);
 const hovering = ref(false);
 const held = computed(() =>
   props.hold || (props.pauseOnHover && hovering.value));
+// Stoney 2026-12-24: "when it doesn't it doesn't tell me it stopped autoscrolling". A pointer that only passes
+// over the feed stops nothing until a row arrives.
+const paused = computed(() =>
+  props.stick && (!atBottom.value || newBelow.value > 0));
 
 type Options = PartialKeys<
   VirtualizerOptions<HTMLElement, Element>,
@@ -408,14 +413,17 @@ onMounted(async () => {
       </div>
     </div>
     <Button
-      v-if="newBelow > 0"
+      v-if="paused"
       data-new-below
-      variant="outline"
+      variant="secondary"
       size="sm"
-      class="absolute bottom-3 left-1/2 -translate-x-1/2 shadow-md"
+      :aria-label="newBelow > 0 ? undefined : $t('common.list.toNewest')"
+      class="absolute bottom-3 left-1/2 -translate-x-1/2 border border-warning shadow-md"
       @click="jumpToBottom"
     >
-      {{ $t('common.list.newBelow', { count: newBelow }) }}
+      <!-- Short without new rows: on a phone it lies over the last line, which must stay free to tap. -->
+      {{ newBelow > 0 ? $t('common.list.newBelow', { count: newBelow }) : $t('common.list.paused') }}
+      <ArrowDown aria-hidden="true" />
     </Button>
   </div>
 </template>

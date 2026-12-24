@@ -81792,11 +81792,13 @@ export interface paths {
         /**
          * Search Twitch channels/broadcasters by name (for autocomplete — raid / shared-jar invite /
          *         trusted-channel targets). App token; returns channels that have streamed within the past 6 months.
+         *         With live only channels that are live now, each with its category and viewers.
          */
         get: {
             parameters: {
                 query?: {
                     query?: string;
+                    live?: boolean;
                     /** @description Page size, 1 to 1000. */
                     take?: number;
                     /** @description Page number, starting at 1. */
@@ -97811,6 +97813,9 @@ export interface components {
             displayName: string;
             login: string;
             thumbnailUrl?: null | string;
+            gameName?: null | string;
+            /** Format: int32 */
+            viewerCount?: null | number | string;
         };
         /** @description Read-model for a channel's Spotify BYOC state — never carries the secret. `HasSharedApp` is true only when a platform-level Spotify app exists to fall back on. */
         ChannelSpotifyCredentials: {

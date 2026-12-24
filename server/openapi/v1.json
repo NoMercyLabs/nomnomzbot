@@ -98328,13 +98328,21 @@
         "tags": [
           "Stream"
         ],
-        "summary": "Search Twitch channels/broadcasters by name (for autocomplete — raid / shared-jar invite /\n    trusted-channel targets). App token; returns channels that have streamed within the past 6 months.",
+        "summary": "Search Twitch channels/broadcasters by name (for autocomplete — raid / shared-jar invite /\n    trusted-channel targets). App token; returns channels that have streamed within the past 6 months.\n    With live only channels that are live now, each with its category and viewers.",
         "parameters": [
           {
             "name": "query",
             "in": "query",
             "schema": {
               "type": "string"
+            }
+          },
+          {
+            "name": "live",
+            "in": "query",
+            "schema": {
+              "type": "boolean",
+              "default": false
             }
           },
           {
@@ -120630,6 +120638,21 @@
               "null",
               "string"
             ]
+          },
+          "gameName": {
+            "type": [
+              "null",
+              "string"
+            ]
+          },
+          "viewerCount": {
+            "pattern": "^-?(?:0|[1-9]\\d*)$",
+            "type": [
+              "null",
+              "integer",
+              "string"
+            ],
+            "format": "int32"
           }
         },
         "description": "One channel that matched a broadcaster-name search (for autocomplete — raid / invite / trust targets)."

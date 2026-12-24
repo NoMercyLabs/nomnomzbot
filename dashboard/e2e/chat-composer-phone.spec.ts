@@ -335,7 +335,7 @@ for (const width of WIDTHS) {
 
       const rows = page.locator('[data-suggestion]');
 
-      await expect(rows).toHaveCount(32);
+      await expect(rows).toHaveCount(33);
       await expect(rows.first()).toBeInViewport({ ratio: 1 });
       await expect(rows.last()).not.toBeInViewport();
 
@@ -343,6 +343,30 @@ for (const width of WIDTHS) {
       await expect(rows.last()).toHaveAttribute('aria-selected', 'true');
       await expect(rows.last()).toBeInViewport({ ratio: 1 });
       await expect(page.locator('[data-composer-box]')).toBeInViewport({ ratio: 1 });
+    });
+
+    // Stoney 2026-12-24: "when raiding someone i want full autocomplete on live people matching my terms".
+    test('a raid lists the live channels, and a tap puts the channel in the box', async ({ page }) => {
+      await openChat(page, width);
+      await openKeyboard(page, width);
+      await composer(page).pressSequentially('!raid crumb');
+
+      const rows = page.locator('[data-suggestion]');
+
+      await expect(rows).toHaveCount(3);
+
+      const list = await boxOf(page.locator('[data-suggestions]'));
+      const viewers = await boxOf(rows.first().getByText(/12[.,]345/u));
+
+      expect(viewers.x + viewers.width).toBeLessThanOrEqual(list.x + list.width);
+      expect(await page.evaluate(sideways)).toBe(0);
+
+      await rows.nth(1).tap();
+      await expect(composer(page)).toHaveText('!raid crumbly ');
+      await expect(rows).toHaveCount(0);
+
+      await composer(page).fill('!raid nobody');
+      await expect(page.locator('[data-argument-hint]')).toContainText('nobody');
     });
 
     test('the argument hint and the count both stand above the field', async ({ page }) => {

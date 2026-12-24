@@ -21,6 +21,11 @@ export const botReplyKinds = {
   fun: 'fun',
 } as const;
 
+// With commands off, nothing of a command stays: not the message, and not the bot's answer to it.
+function hidesCommand(line: ChatLine, display: ChatDisplay): boolean {
+  return !display.commands && (line.isCommand || Boolean(line.answersMessageId));
+}
+
 // Hiding fun replies never hides a need-to-know one: each kind has its own switch. The switches are about
 // replies, so a bot line that answers no command always stays.
 export function hidesBotReply(line: ChatLine, display: ChatDisplay): boolean {
@@ -98,7 +103,8 @@ export function withCommandLines(
   display: ChatDisplay,
   outcomes: CommandOutcomes,
 ): ChatLine[] {
-  const shown = lines.filter((line) => !hidesBotReply(line, display));
+  const shown = lines.filter((line) =>
+    !hidesCommand(line, display) && !hidesBotReply(line, display));
 
   if (!display.commandLines)
     return shown;
@@ -118,7 +124,11 @@ export function withCommandLines(
     if (!line.isCommand)
       return [line];
 
-    const outcome = outcomes[line.id] ?? line.commandOutcome ?? null;
+    const known = outcomes[line.id] ?? line.commandOutcome ?? null;
+    // A music request is a fun reply too, so its song goes with the fun replies.
+    const outcome = known?.songRequest && !display.funReplies
+      ? null
+      : known;
 
     return [{ ...line, command: { outcome, replies: replies.get(line.id) ?? [] } }];
   });

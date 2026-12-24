@@ -21,6 +21,7 @@ using NomNomzBot.Application.Contracts.Platform;
 using NomNomzBot.Application.Contracts.Twitch;
 using NomNomzBot.Application.Identity.Dtos;
 using NomNomzBot.Application.Identity.Services;
+using NomNomzBot.Application.Raids;
 using NomNomzBot.Domain.Platform.Interfaces;
 
 namespace NomNomzBot.Api.Controllers.V1;
@@ -37,6 +38,7 @@ public class StreamController : BaseController
     private readonly ITwitchChannelsApi _channels;
     private readonly ITwitchStreamsApi _streams;
     private readonly ITwitchSearchApi _search;
+    private readonly ILiveChannelSearch _liveChannels;
     private readonly IPlatformChannelApi _platformApi;
     private readonly IApplicationDbContext _db;
 
@@ -46,6 +48,7 @@ public class StreamController : BaseController
         ITwitchChannelsApi channels,
         ITwitchStreamsApi streams,
         ITwitchSearchApi search,
+        ILiveChannelSearch liveChannels,
         IPlatformChannelApi platformApi,
         IApplicationDbContext db
     )
@@ -55,6 +58,7 @@ public class StreamController : BaseController
         _channels = channels;
         _streams = streams;
         _search = search;
+        _liveChannels = liveChannels;
         _platformApi = platformApi;
         _db = db;
     }
@@ -101,7 +105,9 @@ public class StreamController : BaseController
         string Id,
         string DisplayName,
         string Login,
-        string? ThumbnailUrl
+        string? ThumbnailUrl,
+        string? GameName = null,
+        int? ViewerCount = null
     );
 
     // ── Get current stream info ──────────────────────────────────────────────
@@ -441,14 +447,22 @@ public class StreamController : BaseController
     }
 
     /// <summary>Search Twitch channels/broadcasters by name (for autocomplete — raid / shared-jar invite /
-    /// trusted-channel targets). App token; returns channels that have streamed within the past 6 months.</summary>
+    /// trusted-channel targets). App token; returns channels that have streamed within the past 6 months.
+    /// With <c>live</c> only channels that are live now, each with its category and viewers.</summary>
     [RequireAction("stream:read")]
     [HttpGet("channels")]
     [ProducesResponseType<StatusResponseDto<List<ChannelSearchDto>>>(StatusCodes.Status200OK)]
-    public async Task<IActionResult> SearchChannels([FromQuery] string query, CancellationToken ct)
+    public async Task<IActionResult> SearchChannels(
+        [FromQuery] string query,
+        CancellationToken ct,
+        [FromQuery] bool live = false
+    )
     {
         if (string.IsNullOrWhiteSpace(query))
             return Ok(new StatusResponseDto<List<ChannelSearchDto>> { Data = [] });
+
+        if (live)
+            return await SearchLiveChannels(query, ct);
 
         Result<TwitchPage<TwitchSearchChannel>> search = await _search.SearchChannelsAsync(
             query,
@@ -467,6 +481,27 @@ public class StreamController : BaseController
                 )),
             ]
             : [];
+
+        return Ok(new StatusResponseDto<List<ChannelSearchDto>> { Data = channels });
+    }
+
+    private async Task<IActionResult> SearchLiveChannels(string query, CancellationToken ct)
+    {
+        Result<IReadOnlyList<LiveChannel>> found = await _liveChannels.FindAsync(query, ct);
+        if (found.IsFailure)
+            return ResultResponse(found);
+
+        List<ChannelSearchDto> channels =
+        [
+            .. found.Value.Select(c => new ChannelSearchDto(
+                c.Id,
+                c.DisplayName,
+                c.Login,
+                c.ThumbnailUrl,
+                c.GameName,
+                c.ViewerCount
+            )),
+        ];
 
         return Ok(new StatusResponseDto<List<ChannelSearchDto>> { Data = channels });
     }

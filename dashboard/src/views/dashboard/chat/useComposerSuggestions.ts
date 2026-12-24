@@ -9,8 +9,10 @@
 //  SPDX-License-Identifier: PolyForm-Noncommercial-1.0.0
 // -----------------------------------------------------------------------------
 
+import { refDebounced } from '@vueuse/core';
 import { computed, ref, shallowRef, toValue, watch, type MaybeRefOrGetter, type Ref } from 'vue';
 
+import { useLiveChannels } from '@/api/channels';
 import type { ChatEmoteEntry } from '@/api/chat';
 import { merge } from '@/lib/array';
 
@@ -22,6 +24,7 @@ import {
   commandSuggestions,
   emojiSuggestions,
   emoteSuggestions,
+  liveChannelSuggestions,
   suggestionLimit,
   tokenAt,
   type ArgumentStep,
@@ -32,9 +35,11 @@ import {
 } from './composerSuggest';
 import { loadEmoji, type EmojiEntry } from './emojiCatalog';
 
-const listedKinds = ['user', 'choice'];
+const listedKinds = ['user', 'channel', 'choice'];
+// Twitch is asked once the typing pauses, so each key press does not cost a search.
+const searchPause = 250;
 
-// A user or a choice has a list of its own; the "@" of a user is optional there.
+// A user, a channel or a choice has a list of its own; the "@" of a user or a channel is optional there.
 function listTokenOf({ argument, query, start }: ArgumentStep): SuggestToken | null {
   if (!listedKinds.includes(argument.kind) || !/^@?[\p{L}\p{N}_]*$/u.test(query))
     return null;
@@ -47,7 +52,8 @@ function listTokenOf({ argument, query, start }: ArgumentStep): SuggestToken | n
 }
 
 // The list the composer offers for the word at the caret: emotes then emoji after ":", chatters after "@",
-// the channel's commands after "!", and after a command the chatters or options its next argument takes.
+// the channel's commands after "!", and after a command the chatters, live channels or options its next argument
+// takes. Live channels are searched with the rights of `searchChannel`; null asks for none.
 // Escape hides it until the text changes. A new word starts at the top of the list; for an argument nothing
 // is chosen in advance, so Enter still sends.
 export function useComposerSuggestions(
@@ -58,6 +64,7 @@ export function useComposerSuggestions(
   commands: MaybeRefOrGetter<readonly ChannelCommand[]>,
   hintOf: HintOf,
   canSendAsBot: MaybeRefOrGetter<boolean>,
+  searchChannel: MaybeRefOrGetter<string | null>,
 ) {
   const emoji = shallowRef<EmojiEntry[]>([]);
   const dismissed = ref(false);
@@ -68,6 +75,28 @@ export function useComposerSuggestions(
 
     return listed ?? tokenAt(text.value, caret.value);
   });
+
+  const channelWord = computed(() =>
+    token.value?.trigger === 'argument' && step.value?.argument.kind === 'channel'
+      ? token.value.query
+      : '');
+  const searched = refDebounced(channelWord, searchPause);
+  const live = useLiveChannels(searchChannel, searched);
+  // True once the list on screen is the answer for exactly these letters.
+  const answered = computed(() =>
+    searched.value === channelWord.value && live.isSuccess.value && !live.isPlaceholderData.value);
+
+  // The name typed for a channel when Twitch has no live one like it.
+  const nobodyLive = computed(() =>
+    channelWord.value !== '' && answered.value && live.data.value?.length === 0
+      ? channelWord.value
+      : null);
+
+  function liveSuggestions(): Suggestion[] {
+    return channelWord.value === ''
+      ? []
+      : liveChannelSuggestions(live.data.value ?? [], channelWord.value, answered.value);
+  }
 
   async function fillEmoji(): Promise<void> {
     emoji.value = await loadEmoji();
@@ -108,6 +137,9 @@ export function useComposerSuggestions(
     if (found.trigger === 'argument' && step.value?.argument.kind === 'choice')
       return choiceSuggestions(step.value.argument.options, found.query, hintOf);
 
+    if (found.trigger === 'argument' && step.value?.argument.kind === 'channel')
+      return liveSuggestions();
+
     if (found.trigger === '@' || found.trigger === 'argument')
       return chatterSuggestions(toValue(chatters), found.query);
 
@@ -141,6 +173,7 @@ export function useComposerSuggestions(
     token,
     suggestions,
     awaited,
+    nobodyLive,
     active,
     move,
     dismiss,

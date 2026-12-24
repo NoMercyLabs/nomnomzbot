@@ -13,6 +13,8 @@
 // chat line. A press keeps the cursor in the box.
 import { watch } from 'vue';
 
+import LiveChannelRow from '@/components/layout/LiveChannelRow.vue';
+
 import type { Suggestion } from '../composerSuggest';
 
 const props = defineProps<{
@@ -51,8 +53,15 @@ watch(() => props.suggestions[props.active]?.insert, () => {
       @mousedown.prevent
       @click="emit('pick', suggestion)"
     >
+      <LiveChannelRow
+        v-if="suggestion.kind === 'channel'"
+        :name="suggestion.label"
+        :image="suggestion.image"
+        :game="suggestion.hint || null"
+        :viewers="suggestion.viewers ?? null"
+      />
       <img
-        v-if="suggestion.image"
+        v-else-if="suggestion.image"
         :src="suggestion.image"
         alt=""
         class="size-6 flex-none object-contain"
@@ -63,7 +72,7 @@ watch(() => props.suggestions[props.active]?.insert, () => {
         <span class="flex-none">{{ suggestion.label }}</span>
         <span class="min-w-0 flex-1 truncate text-end text-xs text-muted-foreground">{{ suggestion.hint }}</span>
       </template>
-      <template v-else>
+      <template v-else-if="suggestion.kind !== 'channel'">
         <span class="min-w-0 flex-1 truncate">{{ suggestion.label }}</span>
         <span v-if="suggestion.hint" class="min-w-0 truncate text-xs text-muted-foreground">{{ suggestion.hint }}</span>
       </template>

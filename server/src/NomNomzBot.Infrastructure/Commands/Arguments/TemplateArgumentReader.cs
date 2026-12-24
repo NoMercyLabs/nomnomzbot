@@ -50,7 +50,9 @@ internal sealed class TemplateArgumentReader(
     public void ReadVariable(string name, ArgumentUse use, IArgumentReads reads)
     {
         string key = name.Trim().ToLowerInvariant();
-        if (key == "target" || key.StartsWith("target.", StringComparison.Ordinal))
+        if (key == "target" && use.IsChannel)
+            reads.Word(1, use);
+        else if (key == "target" || key.StartsWith("target.", StringComparison.Ordinal))
             reads.Target();
         else if (key == "args")
             ReadAll(use, reads);
@@ -93,6 +95,8 @@ internal sealed class TemplateArgumentReader(
     {
         if (use.IsReply || use.IsUser)
             reads.Word(1, ArgumentUse.User);
+        else if (use.IsChannel)
+            reads.Word(1, use);
         else
             reads.Rest(1);
     }

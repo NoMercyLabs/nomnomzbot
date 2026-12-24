@@ -45,9 +45,17 @@ internal sealed class ActionConfigReader(
             if (kind == PipelineActionFieldKind.PickList && value.ValueKind == JsonValueKind.String)
                 templates.ReadPickList(value.ToString().Trim(), ArgumentUse.Text, reads);
 
-            ReadValue(value, UseOf(kind), reads);
+            ReadValue(
+                value,
+                IsRaidTarget(actionType, name) ? ArgumentUse.Channel : UseOf(kind),
+                reads
+            );
         }
     }
+
+    // Twitch only lets you raid a channel that is live, so this user field is a channel.
+    private static bool IsRaidTarget(string actionType, string field) =>
+        actionType == "start_raid" && field == "target";
 
     /// <summary>Reads every text inside one value as a template.</summary>
     public void ReadValue(JsonElement value, ArgumentUse use, IArgumentReads reads)

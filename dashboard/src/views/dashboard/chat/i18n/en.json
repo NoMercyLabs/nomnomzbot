@@ -139,15 +139,15 @@
           "commandsAndReplies": "Commands and bot replies"
         },
         "option": {
-          "commandLines": "Show commands as command lines",
+          "commandLines": "Show the result under a command",
           "bundleReplies": "Bundle a command with its answer",
           "needToKnowReplies": "Show need-to-know bot replies",
-          "funReplies": "Show fun bot replies",
+          "funReplies": "Show fun and music bot replies",
           "badges": "Badges",
           "avatars": "Avatars",
           "pronouns": "Pronouns",
           "platform": "Platform icons",
-          "commands": "Commands",
+          "commands": "Show commands",
           "timestamps": "Timestamps",
           "nameColors": "Name colors",
           "alternating": "Alternating rows",
@@ -172,6 +172,7 @@
           "hintMessageType": "Twitch highlighted, sub-only and intro messages"
         },
         "help": {
+          "commands": "Off hides every command and the bot's answer to it.",
           "htmlAsText": "Shows the code of an HTML message instead of drawing it.",
           "relayed": "Shows the copies a relay bot posts from another platform. Combined chat already shows the originals.",
           "attention": "Held messages and flagged chatters show in the chat until they are handled. The review queue keeps them either way.",
@@ -358,7 +359,7 @@
         "label": "Chat messages",
         "count": "{count} message | {count} messages",
         "empty": "No messages yet.",
-        "emptyCommands": "Only commands so far. Switch on Commands in Display to see them.",
+        "emptyCommands": "Only commands so far. Switch on Show commands in Display to see them.",
         "error": "The chat could not load."
       },
       "dock": {
@@ -548,6 +549,7 @@
         "suggestions": "Suggestions",
         "next": "Next: {name}",
         "nextOptional": "Next: {name} (optional)",
+        "nobodyLive": "No live channel matches \"{name}\"",
         "argument": {
           "action": "action",
           "amount": "amount",

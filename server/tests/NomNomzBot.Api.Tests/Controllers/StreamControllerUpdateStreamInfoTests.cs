@@ -19,6 +19,7 @@ using NomNomzBot.Application.Contracts.Platform;
 using NomNomzBot.Application.Contracts.Twitch;
 using NomNomzBot.Application.Identity.Dtos;
 using NomNomzBot.Application.Identity.Services;
+using NomNomzBot.Application.Raids;
 using NomNomzBot.Domain.Platform.Interfaces;
 using NSubstitute;
 
@@ -67,6 +68,7 @@ public sealed class StreamControllerUpdateStreamInfoTests
             Substitute.For<ITwitchChannelsApi>(),
             Substitute.For<ITwitchStreamsApi>(),
             Substitute.For<ITwitchSearchApi>(),
+            Substitute.For<ILiveChannelSearch>(),
             _platformApi,
             Substitute.For<IApplicationDbContext>()
         );

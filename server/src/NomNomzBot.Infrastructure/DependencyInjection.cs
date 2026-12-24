@@ -533,6 +533,7 @@ public static class DependencyInjection
             Stream.RaidSuggestions.RaidScoringRulesStore
         >();
         services.AddScoped<Stream.RaidSuggestions.RaidSuggestionService>();
+        services.AddScoped<Application.Raids.ILiveChannelSearch, Stream.LiveChannelSearch>();
         // A stream stop asked for during a raid countdown waits here, in memory, for Twitch's commit.
         services.AddSingleton<
             Application.Raids.IOutgoingRaidStreamGate,

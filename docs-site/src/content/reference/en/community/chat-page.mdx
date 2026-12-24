@@ -53,7 +53,8 @@ A command reply shows [inside the line of the command it answers](#see-what-a-co
 | Emote and emoji suggestions | Type `:` and two letters. |
 | Chatter suggestions | Type `@` and one letter. Names that start with what you typed come first, then shorter names, then A to Z. |
 | Twitch command suggestions | Type `/` at the start of the message. |
-| Channel command suggestions | Type `!` at the start of the message. The list holds the commands you may use in this channel, A to Z. Type more letters to narrow it. After you pick a command, the box offers what comes next: chatters for a user, the options for a choice, or a short hint for anything else. |
+| Channel command suggestions | Type `!` at the start of the message. The list holds the commands you may use in this channel, A to Z. Type more letters to narrow it. After you pick a command, the box offers what comes next: chatters for a user, live channels for a raid, the options for a choice, or a short hint for anything else. |
+| Live channel suggestions | Type `!raid` or `/raid`, a space and a part of the name. The list holds the Twitch channels that are live now and match, each with its category and viewers. |
 | Suggestions shown | Up to 12, or every matching `/` or `!` command. Up and Down move, Tab or Enter picks, Escape hides the list. |
 | Earlier messages | Up at the start of the box brings back an older message you sent. Down at the end brings a newer one, then your draft. Up to 50 are kept while the page is open. |
 
@@ -299,14 +300,14 @@ Another computer, another browser and an OBS dock start from the defaults.
 | **Avatars** | **Show** | Off |
 | **Pronouns** | **Show** | On |
 | **Platform icons** | **Show** | Off. On shows the logo of its platform before the name on each message. |
-| **Commands** | **Show** | On. Off hides the commands people type. The bot's answers then show as chat lines. |
 | **Show relayed lines** | **Show** | Off. On shows the copies a relay account posts from another platform. |
 | **Timestamps** | **Show** | **24-hour**. Also **Off** or **12-hour**. |
 | **Name colors** | **Show** | **Readable**. Also **As sent** or **Off**. **Readable** makes a dark or pale color easier to read. |
-| **Show commands as command lines** | **Commands and bot replies** | On. Off shows a command and its answer as ordinary chat lines, without the result. |
+| **Show commands** | **Commands and bot replies** | On. Off hides every command people type and the bot's answer to it, and the four switches below go away. |
+| **Show the result under a command** | **Commands and bot replies** | On. Off shows a command and its answer as ordinary chat lines, without the result. |
 | **Bundle a command with its answer** | **Commands and bot replies** | On. Off shows the answer as a chat line of its own. |
 | **Show need-to-know bot replies** | **Commands and bot replies** | On. Off hides the replies a viewer needs, such as information or a refusal. |
-| **Show fun bot replies** | **Commands and bot replies** | On. Off hides fun replies to a command, such as jokes and games. |
+| **Show fun and music bot replies** | **Commands and bot replies** | On. Off hides the replies to jokes, games and music commands, and the song under a song request. |
 | **Alternating rows** | **Layout** | Off |
 | **Narrow lines** | **Layout** | Off |
 | **Rows** | **Layout** | **One line**. Also **Two lines**. |
@@ -530,10 +531,10 @@ Scroll up to read it, or switch off **Mark the start of the stream** in **Displa
 **The bot answered a command, but its reply is not in the feed.**
 Look inside the line of the command.
 After a song request, that line shows the song or the refusal instead of the reply.
-If the reply is not there either, check that **Show need-to-know bot replies** and **Show fun bot replies** are on in **Display**.
+If the reply is not there either, check that **Show commands**, **Show need-to-know bot replies** and **Show fun and music bot replies** are on in **Display**.
 
-**The feed says "Only commands so far. Switch on Commands in Display to see them."**
-**Commands** is off in the **Display** panel.
+**The feed says "Only commands so far. Switch on Show commands in Display to see them."**
+**Show commands** is off in the **Display** panel.
 Switch it on.
 
 **The stream does not play beside the chat.**

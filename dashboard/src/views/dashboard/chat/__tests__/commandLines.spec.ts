@@ -165,6 +165,36 @@ describe('command lines in the feed', () => {
     expect(shown.map((item) => item.id)).toEqual(['ask', 'raid']);
   });
 
+  // Stoney, 2026-12-24: "if i turn off commands i don't want to see them at all".
+  it('leaves nothing of a command while commands are off, whatever the other switches say', () => {
+    const chatter = line({ id: 'hi', message: 'hi' });
+    const off = { ...display, commands: false };
+
+    for (const commandLines of [true, false]) {
+      for (const bundleReplies of [true, false]) {
+        const shown = withCommandLines(
+          [ask, need, fun, chatter],
+          {
+            ...off,
+            commandLines,
+            bundleReplies,
+          },
+          { ask: queued },
+        );
+
+        expect(shown.map((item) => item.id)).toEqual(['hi']);
+      }
+    }
+  });
+
+  // Stoney, 2026-12-24: "music requests are not need to know".
+  it('takes the song of a request away with the fun and music replies', () => {
+    const shown = withCommandLines([ask], { ...display, funReplies: false }, { ask: queued });
+
+    expect(shown.map((item) => item.id)).toEqual(['ask']);
+    expect(shown[0]?.command?.outcome).toBeNull();
+  });
+
   it('reads exactly as before with command lines off', () => {
     const off = { ...display, commandLines: false };
     const shown = withCommandLines([ask, need], off, { ask: queued });

@@ -9,6 +9,8 @@
 //  SPDX-License-Identifier: PolyForm-Noncommercial-1.0.0
 // -----------------------------------------------------------------------------
 
+using NomNomzBot.Domain.Chat.ValueObjects;
+
 namespace NomNomzBot.Application.Commands.Builtin;
 
 /// <summary>The feature-area keys a built-in may carry (<see cref="IBuiltinCommand.FeatureArea"/>).</summary>
@@ -21,4 +23,15 @@ public static class BuiltinFeatureAreas
     public const string Games = "games";
     public const string Discord = "discord";
     public const string Points = "points";
+
+    /// <summary>
+    /// The kind (<see cref="BotReplyKinds"/>) of the replies of an area's commands: music and games are fun,
+    /// every other area and a command without one is need-to-know.
+    /// </summary>
+    public static string ReplyKindOf(string? area) =>
+        area switch
+        {
+            SongRequests or MusicPlayback or Games => BotReplyKinds.Fun,
+            _ => BotReplyKinds.NeedToKnow,
+        };
 }

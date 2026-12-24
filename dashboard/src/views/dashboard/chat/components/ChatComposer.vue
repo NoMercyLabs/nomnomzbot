@@ -215,6 +215,10 @@ const list = useComposerSuggestions(
   commands,
   argumentsHint,
   () => botQuery.data.value === true,
+  () =>
+    access.can('stream:read')
+      ? props.channelId
+      : null,
 );
 const listOpen = computed(() => list.suggestions.value.length > 0 && threadTarget.value === null);
 const chosen = computed(() =>
@@ -226,6 +230,9 @@ const argumentHint = computed<string>(() => {
 
   if (!argument || threadTarget.value)
     return '';
+
+  if (list.nobodyLive.value)
+    return t('dashboard.chat.composer.nobodyLive', { name: list.nobodyLive.value });
 
   return t(argument.required === false
     ? 'dashboard.chat.composer.nextOptional'

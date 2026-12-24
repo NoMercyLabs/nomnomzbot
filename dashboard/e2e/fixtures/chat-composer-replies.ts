@@ -48,6 +48,16 @@ extraReplies.push({
         options: [],
       }],
     },
+    {
+      name: 'raid',
+      aliases: [],
+      arguments: [{
+        kind: 'channel',
+        name: 'channel',
+        required: null,
+        options: [],
+      }],
+    },
     // A channel has many commands: far more than the list shows at once.
     ...Array.from({ length: 30 }, (_, at) => ({
       name: `extra${at + 10}`,
@@ -55,6 +65,39 @@ extraReplies.push({
       arguments: [],
     })),
   ]),
+});
+
+// The channels that are live and match "crumb": one with the longest name and category, one without a picture.
+extraReplies.push({
+  method: 'GET',
+  path: '/api/v1/channels/*/stream/channels',
+  body: (url) => list([
+    {
+      id: '71',
+      login: 'crumb_and_the_long_name_25',
+      displayName: 'Crumb_And_The_Long_Name25',
+      thumbnailUrl: '/pwa-192x192.png',
+      gameName: 'Software and Game Development with a long category name',
+      viewerCount: 12345,
+    },
+    {
+      id: '72',
+      login: 'crumbly',
+      displayName: 'Crumbly',
+      thumbnailUrl: null,
+      gameName: 'Art',
+      viewerCount: 1,
+    },
+    {
+      id: '73',
+      login: 'crumbless',
+      displayName: 'Crumbless',
+      thumbnailUrl: null,
+      gameName: null,
+      viewerCount: null,
+    },
+  ].filter(({ login }) =>
+    login.includes(url.searchParams.get('query') ?? ''))),
 });
 
 // ?crowd: a full feed of long lines, short endings and commands, for a moderator who also opens Commands.

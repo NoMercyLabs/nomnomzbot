@@ -43,6 +43,8 @@ extraReplies.push({
         'moderation:ban',
         'moderation:delete_message',
         'community:read',
+        // The live channels a raid suggests.
+        'stream:read',
       ],
     },
   }),

@@ -37,6 +37,7 @@ using NomNomzBot.Application.Moderation.Services;
 using NomNomzBot.Application.Rewards.Services;
 using NomNomzBot.Application.Sound.Services;
 using NomNomzBot.Domain.Chat.Events;
+using NomNomzBot.Domain.Chat.ValueObjects;
 using NomNomzBot.Domain.Commands.Events;
 using NomNomzBot.Domain.Commands.ValueObjects;
 using NomNomzBot.Domain.CustomCode.Enums;
@@ -1006,7 +1007,8 @@ public sealed class ChatMessageHandler
     private async Task<bool> SendResponseAsync(
         ChatMessageReceivedEvent @event,
         string text,
-        CancellationToken ct
+        CancellationToken ct,
+        string kind = BotReplyKinds.NeedToKnow
     )
     {
         ReplyOutcome outcome = await _replies.DispatchAsync(
@@ -1016,6 +1018,7 @@ public sealed class ChatMessageHandler
                 Text = text,
                 Delivery = ReplyDelivery.ChatOnly,
                 Origin = OriginOf(@event, threaded: true),
+                Kind = kind,
             },
             ct
         );
@@ -1461,7 +1464,8 @@ public sealed class ChatMessageHandler
             return BuiltinOutcome.Success;
         }
 
-        if (!await SendResponseAsync(@event, result.Value, ct))
+        string kind = BuiltinFeatureAreas.ReplyKindOf(builtin.FeatureArea);
+        if (!await SendResponseAsync(@event, result.Value, ct, kind))
         {
             _logger.LogWarning(
                 "Built-in {Builtin} answered but the reply never reached chat in {Channel}",

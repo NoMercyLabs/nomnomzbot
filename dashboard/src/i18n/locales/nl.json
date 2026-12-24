@@ -273,7 +273,12 @@
       "now": "{label}: nu"
     },
     "list": {
-      "newBelow": "{count} nieuw bericht hieronder | {count} nieuwe berichten hieronder"
+      "newBelow": "Gepauzeerd · {count} nieuw bericht | Gepauzeerd · {count} nieuwe berichten",
+      "paused": "Gepauzeerd",
+      "toNewest": "Gepauzeerd, naar het nieuwste"
+    },
+    "liveChannel": {
+      "viewers": "{amount} kijker | {amount} kijkers"
     },
     "panel": {
       "empty": "Hier is nog niets.",

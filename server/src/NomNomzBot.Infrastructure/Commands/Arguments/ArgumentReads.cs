@@ -21,10 +21,12 @@ internal sealed record ArgumentUse(string Kind, string? Name = null, bool IsRepl
 {
     public static readonly ArgumentUse Text = new(CommandArgumentKinds.Text);
     public static readonly ArgumentUse User = new(CommandArgumentKinds.User);
+    public static readonly ArgumentUse Channel = new(CommandArgumentKinds.Channel);
     public static readonly ArgumentUse Number = new(CommandArgumentKinds.Number);
     public static readonly ArgumentUse Reply = new(CommandArgumentKinds.Text, IsReply: true);
 
     public bool IsUser => Kind == CommandArgumentKinds.User;
+    public bool IsChannel => Kind == CommandArgumentKinds.Channel;
 }
 
 /// <summary>Where a source reader notes each read of the typed words. Positions count from 1.</summary>
@@ -110,10 +112,11 @@ internal sealed class ArgumentReads : IArgumentReads
     private static CommandArgument ToArgument(ArgumentUse use) =>
         new(use.Kind, use.Name ?? use.Kind, null, []);
 
-    // A person beats a number beats a text; a text with a name of its own beats a plain one.
+    // A channel beats a person beats a number beats a text; a text with a name of its own beats a plain one.
     private static int Weight(ArgumentUse use) =>
         use.Kind switch
         {
+            CommandArgumentKinds.Channel => 4,
             CommandArgumentKinds.User => 3,
             CommandArgumentKinds.Number => 2,
             _ => use.Name is null ? 0 : 1,

@@ -18,11 +18,14 @@ using NomNomzBot.Application.Abstractions.Templating;
 using NomNomzBot.Application.Chat.Services;
 using NomNomzBot.Application.Commands.Builtin;
 using NomNomzBot.Application.Common.Models;
+using NomNomzBot.Application.Contracts.Chat;
 using NomNomzBot.Application.Music.Services;
 using NomNomzBot.Domain.Chat.Events;
+using NomNomzBot.Domain.Chat.ValueObjects;
 using NomNomzBot.Domain.Commands.Events;
 using NomNomzBot.Domain.Commands.ValueObjects;
 using NomNomzBot.Domain.Platform.Interfaces;
+using NomNomzBot.Infrastructure.Chat;
 using NomNomzBot.Infrastructure.Chat.EventHandlers;
 using NomNomzBot.Infrastructure.Commands.Builtins;
 using NomNomzBot.Infrastructure.Platform.Security;
@@ -111,8 +114,14 @@ public sealed class ChatCommandOutcomeTests
             )
             .Returns(Result.Failure<MusicTrack>("The queue is full.", "QUEUE_FULL"));
 
-        CommandExecutedEvent run = await RunSongRequestAsync(music, "daylight");
+        BotMessageTagLedger tags = new(TimeProvider.System);
 
+        CommandExecutedEvent run = await RunSongRequestAsync(music, "daylight", tags);
+
+        // Stoney, 2026-12-24: "music requests are not need to know".
+        tags.Find(Broadcaster, BotEmittedLine.Stamp("queue is full"))
+            .Should()
+            .Be(new BotMessageTag(BotReplyKinds.Fun, AskingMessageId));
         run.MessageId.Should().Be(AskingMessageId);
         run.Outcome.SongRequest.Should()
             .Be(new SongRequestOutcome(false, "QUEUE_FULL", null, null, null, null, null, null));
@@ -120,7 +129,8 @@ public sealed class ChatCommandOutcomeTests
 
     private static async Task<CommandExecutedEvent> RunSongRequestAsync(
         IMusicService music,
-        string query
+        string query,
+        IBotMessageTagLedger? tags = null
     )
     {
         CapturingEventBus bus = new();
@@ -141,7 +151,7 @@ public sealed class ChatCommandOutcomeTests
             registry,
             Substitute.For<IServiceScopeFactory>(),
             Substitute.For<ICooldownManager>(),
-            TestReplyDispatcher.Over(AcceptingChat()),
+            TestReplyDispatcher.Over(AcceptingChat(), tags: tags),
             Substitute.For<IPipelineEngine>(),
             builtins,
             Substitute.For<ITemplateResolver>(),

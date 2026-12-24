@@ -10,6 +10,7 @@
 // -----------------------------------------------------------------------------
 
 import {
+  keepPreviousData,
   queryOptions,
   useMutation,
   useQuery,
@@ -32,8 +33,8 @@ export type PublicChannel = components['schemas']['PublicChannel'];
 // One Twitch channel a name search found.
 export type ChannelSearch = components['schemas']['ChannelSearch'];
 
-// How many suggestions a channel search shows.
-const CHANNEL_SEARCH_LIMIT = 8;
+// How many live channels a search shows.
+const LIVE_CHANNEL_LIMIT = 12;
 
 const version = { path: { version: '1' } };
 // The server's largest page, and a ceiling so a list that never ends cannot loop forever.
@@ -128,20 +129,26 @@ export function useChannelDirectory(
   return useQuery(computed(() => channelDirectoryOptions(toValue(search))));
 }
 
-// Twitch channels whose name starts like the search, for a raid, invite or trust target. Empty text asks nothing.
-export function useChannelSearch(
+// The Twitch channels that are live now and match the search, for a raid: Twitch only lets you raid a live
+// channel. The last answer stays until the next one is in. Empty text asks nothing.
+export function useLiveChannels(
   channelId: MaybeRefOrGetter<string | null>,
   search: MaybeRefOrGetter<string>,
 ): UseQueryReturnType<ChannelSearch[], Error> {
   return useQuery({
-    queryKey: computed(() => ['channels', toValue(channelId), 'search', toValue(search).trim()] as const),
+    queryKey: computed(() => ['channels', toValue(channelId), 'live', toValue(search).trim()] as const),
+    placeholderData: keepPreviousData,
     queryFn: async (): Promise<ChannelSearch[]> => {
       const { data, error, response } = await client.GET(
         '/api/v{version}/channels/{channelId}/stream/channels',
         {
           params: {
             path: { version: '1', channelId: toValue(channelId)! },
-            query: { query: toValue(search).trim(), take: CHANNEL_SEARCH_LIMIT },
+            query: {
+              query: toValue(search).trim(),
+              live: true,
+              take: LIVE_CHANNEL_LIMIT,
+            },
           },
         },
       );

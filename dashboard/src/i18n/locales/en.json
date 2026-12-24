@@ -273,7 +273,12 @@
       "now": "{label}: now"
     },
     "list": {
-      "newBelow": "{count} new message below | {count} new messages below"
+      "newBelow": "Paused · {count} new message | Paused · {count} new messages",
+      "paused": "Paused",
+      "toNewest": "Paused, go to the newest"
+    },
+    "liveChannel": {
+      "viewers": "{amount} viewer | {amount} viewers"
     },
     "panel": {
       "empty": "Nothing here yet.",

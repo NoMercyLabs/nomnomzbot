@@ -16,11 +16,12 @@ import { computed, ref } from 'vue';
 import { useI18n } from 'vue-i18n';
 import { toast } from 'vue-sonner';
 
-import { useChannelSearch, type ChannelSearch } from '@/api/channels';
+import { useLiveChannels, type ChannelSearch } from '@/api/channels';
 import { TwitchUserNotFoundError, useTwitchLookup, type TwitchViewer } from '@/api/community';
 import { useCancelRaid, useStartRaid } from '@/api/raids';
 import ConfirmDialog from '@/components/layout/ConfirmDialog.vue';
 import InlineNotice from '@/components/layout/InlineNotice.vue';
+import LiveChannelRow from '@/components/layout/LiveChannelRow.vue';
 import PanelCard from '@/components/layout/PanelCard.vue';
 import { Button } from '@/components/ui/button';
 import { Input } from '@/components/ui/input';
@@ -29,6 +30,7 @@ import { useCan } from '@/composables/useCan';
 import { useCurrentChannel } from '@/composables/useCurrentChannel';
 import { useTargetOpen } from '@/composables/useTargetOpen';
 import { claimError } from '@/lib/errors';
+import { numberOrNull } from '@/lib/number';
 
 const { t } = useI18n();
 const { channelId } = useCurrentChannel();
@@ -45,7 +47,7 @@ const confirmOpen = useTargetOpen(target);
 
 // Twitch is asked once the typing pauses, so each key press does not cost a search.
 const typed = refDebounced(computed(() => login.value.trim().replace(/^@/, '')), 300);
-const found = useChannelSearch(channelId, typed);
+const found = useLiveChannels(channelId, typed);
 const listOpen = computed<boolean>(
   () => login.value.trim() !== '' && target.value === null && (found.data.value?.length ?? 0) > 0,
 );
@@ -127,11 +129,15 @@ function stop(): void {
             :key="channel.id"
             type="button"
             data-raid-option
-            class="flex w-full items-baseline gap-2 rounded-sm px-2 py-1.5 text-left text-sm hover:bg-accent"
+            class="flex w-full rounded-sm px-2 py-1.5 hover:bg-accent"
             @click="pick(channel)"
           >
-            <span>{{ channel.displayName }}</span>
-            <span class="text-xs text-muted-foreground">{{ channel.login }}</span>
+            <LiveChannelRow
+              :name="channel.displayName"
+              :image="channel.thumbnailUrl ?? null"
+              :game="channel.gameName ?? null"
+              :viewers="numberOrNull(channel.viewerCount)"
+            />
           </button>
         </PopoverContent>
       </Popover>

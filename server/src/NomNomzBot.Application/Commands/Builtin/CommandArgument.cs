@@ -15,6 +15,9 @@ namespace NomNomzBot.Application.Commands.Builtin;
 public static class CommandArgumentKinds
 {
     public const string User = "user";
+
+    /// <summary>Another streamer's channel that is live now, such as the target of a raid.</summary>
+    public const string Channel = "channel";
     public const string Text = "text";
     public const string Number = "number";
     public const string Choice = "choice";

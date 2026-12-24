@@ -336,11 +336,11 @@ describe('the stick-to-bottom mode', () => {
       await scrollTo(wrapper, 400);
       await arrive(wrapper, 52);
 
-      expect(wrapper.find('[data-new-below]').text()).toBe('2 new messages below');
+      expect(wrapper.find('[data-new-below]').text()).toBe('Paused · 2 new messages');
       expect(topOfView(wrapper, 52)).toBe(400);
 
       await arrive(wrapper, 53);
-      expect(wrapper.find('[data-new-below]').text()).toBe('3 new messages below');
+      expect(wrapper.find('[data-new-below]').text()).toBe('Paused · 3 new messages');
       wrapper.unmount();
     });
 
@@ -350,7 +350,7 @@ describe('the stick-to-bottom mode', () => {
       await arrive(wrapper, 52);
 
       expect(topOfView(wrapper, 52)).toBe(BOTTOM_OF(50));
-      expect(wrapper.find('[data-new-below]').text()).toBe('2 new messages below');
+      expect(wrapper.find('[data-new-below]').text()).toBe('Paused · 2 new messages');
 
       await wrapper.setProps({ hold: false });
       await nextTick();
@@ -377,17 +377,38 @@ describe('the stick-to-bottom mode', () => {
     expect(scroller(wrapper).scrollTop).toBe(400);
     const jump = wrapper.find('[data-new-below]');
 
-    expect(jump.text()).toBe('2 new messages below');
+    expect(jump.text()).toBe('Paused · 2 new messages');
 
     await wrapper.setProps({ items: rows(53) });
     await nextTick();
-    expect(wrapper.find('[data-new-below]').text()).toBe('3 new messages below');
+    expect(wrapper.find('[data-new-below]').text()).toBe('Paused · 3 new messages');
 
     await wrapper.find('[data-new-below]').trigger('click');
     await nextTick();
     await nextTick();
 
     expect(scroller(wrapper).scrollTop).toBe(BOTTOM_OF(53));
+    expect(wrapper.find('[data-new-below]').exists()).toBe(false);
+    wrapper.unmount();
+  });
+
+  // Stoney 2026-12-24: "when it doesn't it doesn't tell me it stopped autoscrolling".
+  it('says it is paused as soon as the reader scrolls up, before any new row, and goes on from there', async () => {
+    const wrapper: VueWrapper = list(rows(50), { stick: true });
+
+    await nextTick();
+    await nextTick();
+    expect(wrapper.find('[data-new-below]').exists()).toBe(false);
+
+    await scrollTo(wrapper, 400);
+    expect(wrapper.get('[data-new-below]').text()).toBe('Paused');
+    expect(wrapper.get('[data-new-below]').attributes('aria-label')).toBe('Paused, go to the newest');
+
+    await wrapper.get('[data-new-below]').trigger('click');
+    await nextTick();
+    await nextTick();
+
+    expect(scroller(wrapper).scrollTop).toBe(BOTTOM_OF(50));
     expect(wrapper.find('[data-new-below]').exists()).toBe(false);
     wrapper.unmount();
   });
@@ -420,7 +441,7 @@ describe('the stick-to-bottom mode', () => {
     await nextTick();
 
     expect(scroller(wrapper).scrollTop).toBe(BOTTOM_OF(50));
-    expect(wrapper.find('[data-new-below]').text()).toBe('2 new messages below');
+    expect(wrapper.find('[data-new-below]').text()).toBe('Paused · 2 new messages');
 
     await scroller(wrapper).dispatchEvent(new Event('pointerleave'));
     await nextTick();
@@ -443,7 +464,7 @@ describe('the stick-to-bottom mode', () => {
     await nextTick();
 
     expect(scroller(wrapper).scrollTop).toBe(BOTTOM_OF(50));
-    expect(wrapper.find('[data-new-below]').text()).toBe('2 new messages below');
+    expect(wrapper.find('[data-new-below]').text()).toBe('Paused · 2 new messages');
 
     await wrapper.setProps({ hold: false });
     await nextTick();

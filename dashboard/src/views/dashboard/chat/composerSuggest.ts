@@ -9,16 +9,18 @@
 //  SPDX-License-Identifier: PolyForm-Noncommercial-1.0.0
 // -----------------------------------------------------------------------------
 
+import type { ChannelSearch } from '@/api/channels';
 import type { ChatEmoteEntry } from '@/api/chat';
 import type { CommandArgument, CommandArgumentOption } from '@/api/viewer';
 import { merge } from '@/lib/array';
 import { emoteFrames, smallestUrl } from '@/lib/assetCards';
+import { numberOrNull } from '@/lib/number';
 import { compareText } from '@/lib/order';
 
 import type { EmojiEntry } from './emojiCatalog';
 import { slashCommands } from './slashCommands';
 
-export type SuggestionKind = 'emote' | 'emoji' | 'chatter' | 'command' | 'choice';
+export type SuggestionKind = 'emote' | 'emoji' | 'chatter' | 'command' | 'choice' | 'channel';
 
 export type ChannelCommand = {
   // The bare word a chatter types after "!".
@@ -44,6 +46,8 @@ export type Suggestion = {
   provider: string | null;
   // The arguments a command or an option takes, as typed; the other kinds carry none.
   hint?: string;
+  // How many watch a live channel now; the hint of such a row is what it streams.
+  viewers?: number | null;
   // An emoji's five skin-tone versions, light to dark; empty for anything without them.
   skins: readonly string[];
 };
@@ -60,7 +64,8 @@ export const suggestionLimit = 12;
 
 // "/" and "!" ask for a command only as the first word of the line.
 const tokenPattern = /(?:^|\s)([:@])([\p{L}\p{N}_]*)$|^([/!])([\p{L}\p{N}_]*)$/u;
-const commandLinePattern = /^!([\p{L}\p{N}_]+)\s+(.*)$/su;
+const commandLinePattern = /^([/!])([\p{L}\p{N}_]+)\s+(.*)$/su;
+const slashLines = slashCommands.map(({ name, takes }) => ({ name, arguments: takes }));
 const minimumQuery = {
   ':': 2,
   '@': 1,
@@ -99,8 +104,11 @@ export function argumentStepAt(
   text: string,
   caret: number,
 ): ArgumentStep | null {
-  const [, name = '', line = ''] = commandLinePattern.exec(text.slice(0, caret)) ?? [];
-  const command = commands.find((candidate) =>
+  const [, mark, name = '', line = ''] = commandLinePattern.exec(text.slice(0, caret)) ?? [];
+  const known = mark === '/'
+    ? slashLines
+    : commands;
+  const command = known.find((candidate) =>
     candidate.name.toLowerCase() === name.toLowerCase());
 
   const words = line.split(/\s+/u);
@@ -267,6 +275,28 @@ export function choiceSuggestions(
       insert: option.value,
       hint: hintOf(option.arguments),
       image: null,
+      provider: null,
+      skins: [],
+    }));
+}
+
+// The live channels in the order the bot gives them. While the answer for the last letters is still on its way,
+// the earlier one shows only the channels that hold them.
+export function liveChannelSuggestions(
+  channels: readonly ChannelSearch[],
+  query: string,
+  answered: boolean,
+): Suggestion[] {
+  return channels
+    .filter(({ login, displayName }) =>
+      answered || holds(login, query) || holds(displayName, query))
+    .map((channel) => ({
+      kind: 'channel',
+      label: channel.displayName,
+      insert: channel.login,
+      hint: channel.gameName ?? '',
+      viewers: numberOrNull(channel.viewerCount),
+      image: channel.thumbnailUrl ?? null,
       provider: null,
       skins: [],
     }));

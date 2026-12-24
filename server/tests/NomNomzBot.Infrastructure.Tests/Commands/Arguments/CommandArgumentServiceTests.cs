@@ -54,7 +54,12 @@ public sealed class CommandArgumentServiceTests : IDisposable
         _arguments = new(
             _db,
             Substitute.For<IBuiltinCommandCatalog>(),
-            [Bare<ShoutoutAction>(), Bare<SetPronounAction>(), Bare<PickFromListAction>()],
+            [
+                Bare<ShoutoutAction>(),
+                Bare<SetPronounAction>(),
+                Bare<PickFromListAction>(),
+                Bare<StartRaidAction>(),
+            ],
             _cache
         );
     }
@@ -86,6 +91,19 @@ public sealed class CommandArgumentServiceTests : IDisposable
         AddStep(pipeline, "shoutout", new { user_id = "{args.1}" });
 
         (await ReadAsync(AddCommand("so", pipeline))).Should().Be("user");
+    }
+
+    [Theory]
+    [InlineData("{args.1}")]
+    [InlineData("{args}")]
+    [InlineData("{target}")]
+    public async Task A_word_handed_to_a_raid_is_a_channel_also_when_a_reply_names_it(string target)
+    {
+        Pipeline pipeline = AddPipeline("raid");
+        AddStep(pipeline, "start_raid", new { target });
+        AddStep(pipeline, "send_message", new { message = "We go to @{args.1}!" });
+
+        (await ReadAsync(AddCommand("raid", pipeline))).Should().Be("channel");
     }
 
     [Fact]

@@ -59,6 +59,8 @@ vi.mock('@/api/client', () => ({
                 login: 'friendly',
                 displayName: 'Friendly',
                 thumbnailUrl: null,
+                gameName: 'Art',
+                viewerCount: 42,
               },
               {
                 id: '778',
@@ -235,16 +237,18 @@ describe('RaidNowPanel', () => {
     await new Promise((done) => setTimeout(done, 400));
     await flushPromises();
 
-    expect(searches).toEqual([{ query: 'friend', take: 8 }]);
+    // Twitch refuses a raid to a channel that is not live, so only live ones are asked for.
+    expect(searches).toEqual([{
+      query: 'friend',
+      live: true,
+      take: 12,
+    }]);
 
     const options = Array.from(document.body.querySelectorAll<HTMLElement>('[data-raid-option]'));
 
-    expect(
-      options.map((option) => Array.from(option.children).map((part) => part.textContent)),
-    ).toEqual([
-      ['Friendly', 'friendly'],
-      ['FriendShip', 'friendship'],
-    ]);
+    expect(options).toHaveLength(2);
+    expect(options[0]!.textContent).toMatch(/Friendly\s*Art\s*42 viewers/u);
+    expect(options[1]!.textContent).toContain('FriendShip');
 
     options[1]!.click();
     await flushPromises();

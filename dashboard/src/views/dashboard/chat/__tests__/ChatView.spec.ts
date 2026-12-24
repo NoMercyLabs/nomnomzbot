@@ -75,6 +75,26 @@ const moderatorKeys = [
   'twitch:diagnostics:read',
   'channelbot:read',
   'commands:read',
+  'stream:read',
+];
+// The live channels Twitch knows, in the order the bot gives them.
+const liveChannels = [
+  {
+    id: '901',
+    login: 'kani_dev',
+    displayName: 'Kani_Dev',
+    thumbnailUrl: 'https://cdn.test/kani.png',
+    gameName: 'Software and Game Development',
+    viewerCount: 42,
+  },
+  {
+    id: '902',
+    login: 'kanister',
+    displayName: 'Kanister',
+    thumbnailUrl: null,
+    gameName: null,
+    viewerCount: 1,
+  },
 ];
 let heldKeys: string[] = moderatorKeys;
 // The search answer per `before` cursor; the first page has no cursor. A cursor with no page fails.
@@ -239,6 +259,15 @@ vi.mock('@/api/client', () => ({
 
       if (path.endsWith('/viewer/me/commands'))
         return { data: { data: channelCommands }, response: { status: 200, ok: true } };
+
+      if (path.endsWith('/stream/channels')) {
+        const query = String(options?.params?.query?.query);
+
+        return {
+          data: { data: liveChannels.filter(({ login }) => login.includes(query)) },
+          response: { status: 200, ok: true },
+        };
+      }
 
       if (path.endsWith('/favorite-emotes'))
         return { data: { data: [...favoriteList] }, response: { status: 200, ok: true } };
@@ -1219,6 +1248,14 @@ describe('ChatView', () => {
     expect(rowIds()).toContain('m3');
     await switchOffCommands();
     expect(rowIds()).toEqual(['m1', 'm2']);
+
+    // The switches for how a command looks mean nothing now, so they are gone too.
+    const options = [...document.body.querySelectorAll<HTMLElement>('[data-display-panel] [data-option]')]
+      .map((option) => option.dataset.option);
+
+    expect(options).toContain('commands');
+    expect(options).not.toContain('commandLines');
+    expect(options).not.toContain('funReplies');
   });
 
   it('remembers the Commands view option after the page is closed and opened again', async () => {
@@ -2404,6 +2441,7 @@ describe('ChatView composer suggestions', () => {
       '!hug',
       '!ping',
       '!quote',
+      '!raid',
       '!ratio',
       '!say',
       '!setpronoun',
@@ -2579,6 +2617,73 @@ describe('ChatView composer suggestions', () => {
 
     await type('thanks @al');
     expect(offered()).toEqual(['@Alice']);
+  });
+
+  // Stoney, 2026-12-24: "when raiding someone i want full autocomplete on live people matching my terms".
+  describe('the live channels of a raid', () => {
+    const searches = () => calls.filter(({ path }) =>
+      path.endsWith('/stream/channels'));
+
+    const pause = async (): Promise<void> => {
+      await new Promise((done) => setTimeout(done, 300));
+      await settle();
+    };
+
+    it.each(['!raid', '/raid'])('%s lists who is live and matches, and puts the login in', async (raid) => {
+      await open();
+      await type(`${raid} `);
+      expect(options()).toEqual([]);
+      expect(argumentHint()).toBe('Next: channel');
+
+      await type(`${raid} kan`);
+      await pause();
+
+      expect(searches().map(({ query }) => query)).toEqual([{
+        query: 'kan',
+        live: true,
+        take: 12,
+      }]);
+
+      expect(offered()).toEqual(['kani_dev', 'kanister']);
+      expect(options()[0]!.textContent).toContain('Kani_Dev');
+      expect(options()[0]!.textContent).toContain('Software and Game Development');
+      expect(options()[0]!.textContent).toContain('42 viewers');
+      expect(options()[0]!.querySelector('img')?.getAttribute('src')).toBe('https://cdn.test/kani.png');
+      expect(options()[1]!.textContent).toContain('1 viewer');
+
+      await key('Tab');
+      expect(typed()).toBe(`${raid} kani_dev `);
+      expect(options()).toEqual([]);
+    });
+
+    it('narrows the list at once, before Twitch answers for the new letters', async () => {
+      await open();
+      await type('!raid kan');
+      await pause();
+      await type('!raid @kani_');
+
+      expect(offered()).toEqual(['kani_dev']);
+      expect(searches()).toHaveLength(1);
+    });
+
+    it('says that nobody live matches', async () => {
+      await open();
+      await type('!raid nobody');
+      await pause();
+
+      expect(options()).toEqual([]);
+      expect(argumentHint()).toBe('No live channel matches "nobody"');
+    });
+
+    it('asks nothing for someone who may not search channels', async () => {
+      heldKeys = moderatorKeys.filter((held) => held !== 'stream:read');
+      await open();
+      await type('!raid kan');
+      await pause();
+
+      expect(searches()).toEqual([]);
+      expect(argumentHint()).toBe('Next: channel');
+    });
   });
 
   it('closes the list on Escape and keeps the reply that is open', async () => {

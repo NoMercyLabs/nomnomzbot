@@ -84,12 +84,12 @@ const segmentKeys = {
 const sections = [
   {
     key: 'show',
-    switches: ['attention', 'streamStart', 'badges', 'avatars', 'pronouns', 'platform', 'commands', 'relayed', 'htmlAsText'],
+    switches: ['attention', 'streamStart', 'badges', 'avatars', 'pronouns', 'platform', 'relayed', 'htmlAsText'],
     segments: ['timestamps', 'nameColors'],
   },
   {
     key: 'commandsAndReplies',
-    switches: ['commandLines', 'bundleReplies', 'needToKnowReplies', 'funReplies'],
+    switches: ['commands', 'commandLines', 'bundleReplies', 'needToKnowReplies', 'funReplies'],
     segments: [],
   },
   {
@@ -124,7 +124,22 @@ const sections = [
 }[];
 
 // The switches that carry a line of help under their name, under dashboard.chat.display.help.
-const helped = new Set<SwitchName>(['htmlAsText', 'relayed', 'attention', 'streamStart', 'previewImages']);
+const helped = new Set<SwitchName>([
+  'htmlAsText',
+  'relayed',
+  'attention',
+  'streamStart',
+  'previewImages',
+  'commands',
+]);
+
+// How a command looks: these switches mean nothing while commands are off.
+const aboutCommands = new Set<SwitchName>([
+  'commandLines',
+  'bundleReplies',
+  'needToKnowReplies',
+  'funReplies',
+]);
 
 function choices(name: SegmentName): { value: string; label: string }[] {
   const keys: Record<string, string> = segmentKeys[name];
@@ -163,7 +178,9 @@ const htmlOn = computed(() =>
     feature.featureKey === 'use_chat_html' && feature.isEnabled) ?? false);
 
 function offered(names: readonly SwitchName[]): SwitchName[] {
-  return names.filter((name) => name !== 'htmlAsText' || htmlOn.value);
+  return names.filter((name) =>
+    (name !== 'htmlAsText' || htmlOn.value) &&
+    (!aboutCommands.has(name) || display.value.commands));
 }
 
 function set(name: SwitchName | SegmentName, value: boolean | string): void {

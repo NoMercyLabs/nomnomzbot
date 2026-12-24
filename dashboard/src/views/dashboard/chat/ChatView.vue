@@ -279,7 +279,6 @@ const visible = computed<ChatLineData[]>(() =>
   withCommandLines(
     lines.value.filter(
       (line) =>
-        !(!display.value.commands && line.isCommand) &&
         !(!display.value.relayed && line.messageType === 'relayed') &&
         !(display.value.deleted === 'hide' && line.removed === 'deleted') &&
         !(viewerRoute && Boolean(line.removed)) &&

@@ -101,6 +101,10 @@ function takesWord(name: string, required: boolean) {
 const needs = (name: string) =>
   takesWord(name, true);
 
+// A person in this chat or a live channel: the box offers a list for it.
+const needsListed = (kind: 'user' | 'channel') =>
+  ({ ...takesWord(kind, true), kind }) as const satisfies CommandArgument;
+
 const maybe = (name: string) =>
   takesWord(name, false);
 
@@ -245,7 +249,7 @@ function chatMode(name: string, change: ChatModeChange) {
 const commands = [
   {
     name: 'ban',
-    takes: [needs('user'), maybe('reason')],
+    takes: [needsListed('user'), maybe('reason')],
     run: (context) =>
       onChatter(context, (person) =>
         context.actions.ban({
@@ -256,14 +260,14 @@ const commands = [
   },
   {
     name: 'unban',
-    takes: [needs('user')],
+    takes: [needsListed('user')],
     run: (context) =>
       onPerson(context, (person) =>
         context.actions.unban({ targetUserId: person.userId, scope: 'this_channel' })),
   },
   {
     name: 'timeout',
-    takes: [needs('user'), maybe('seconds'), maybe('reason')],
+    takes: [needsListed('user'), maybe('seconds'), maybe('reason')],
     run: async (context) => {
       const seconds = numberOf(context.words[1], defaultTimeoutSeconds, timeoutRange);
 
@@ -280,56 +284,56 @@ const commands = [
   },
   {
     name: 'untimeout',
-    takes: [needs('user')],
+    takes: [needsListed('user')],
     run: (context) =>
       onPerson(context, (person) =>
         context.actions.unban({ targetUserId: person.userId, scope: 'this_channel' })),
   },
   {
     name: 'delete',
-    takes: [needs('user')],
+    takes: [needsListed('user')],
     run: (context) =>
       onChatter(context, (person) =>
         context.actions.remove(person.lastMessageId)),
   },
   {
     name: 'mod',
-    takes: [needs('user')],
+    takes: [needsListed('user')],
     run: (context) =>
       onPerson(context, (person) =>
         context.actions.moderator({ userId: person.userId, moderator: true })),
   },
   {
     name: 'unmod',
-    takes: [needs('user')],
+    takes: [needsListed('user')],
     run: (context) =>
       onPerson(context, (person) =>
         context.actions.moderator({ userId: person.userId, moderator: false })),
   },
   {
     name: 'vip',
-    takes: [needs('user')],
+    takes: [needsListed('user')],
     run: (context) =>
       onPerson(context, (person) =>
         context.actions.vip({ userId: person.userId, vip: true })),
   },
   {
     name: 'unvip',
-    takes: [needs('user')],
+    takes: [needsListed('user')],
     run: (context) =>
       onPerson(context, (person) =>
         context.actions.vip({ userId: person.userId, vip: false })),
   },
   {
     name: 'shoutout',
-    takes: [needs('user')],
+    takes: [needsListed('user')],
     run: (context) =>
       onPerson(context, (person) =>
         context.actions.shoutout({ targetTwitchUserId: person.userId })),
   },
   {
     name: 'w',
-    takes: [needs('user'), needs('message')],
+    takes: [needsListed('user'), needs('message')],
     run: async (context) => {
       const message = textOf(context.words.slice(1));
 
@@ -430,7 +434,7 @@ const commands = [
   },
   {
     name: 'raid',
-    takes: [needs('channel')],
+    takes: [needsListed('channel')],
     run: (context) =>
       onPerson(context, (person) =>
         context.actions.raid(person.userId)),
