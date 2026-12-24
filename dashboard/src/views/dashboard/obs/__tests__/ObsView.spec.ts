@@ -34,6 +34,7 @@ let widgets: Record<string, unknown>[] = [];
 let required: Record<string, unknown>[] = [];
 let liveFails: boolean = false;
 let bridgeCount: number = 1;
+let obsAnswers: boolean = true;
 
 const widget = (id: string, name: string, over: Record<string, unknown> = {}) =>
   ({
@@ -127,6 +128,12 @@ vi.mock('@/api/client', () => ({
           response: { status: 200, ok: true },
         };
 
+      if (path.endsWith('/obs/probe'))
+        return {
+          data: { data: { connected: obsAnswers } },
+          response: { status: 200, ok: true },
+        };
+
       if (liveFails)
         return { error: { status: 'error' }, response: { status: 502, ok: false } };
 
@@ -179,6 +186,7 @@ beforeEach(() => {
   held = ['obs:scene:read', 'obs:control', 'obs:config:read', 'widget:read'];
   liveFails = false;
   bridgeCount = 1;
+  obsAnswers = true;
   required = [];
 
   connection = {
@@ -712,13 +720,34 @@ describe('ObsView', () => {
       expect(body().querySelector('[data-install-result="audio"]')?.textContent).toContain('OBS refused the source.');
     });
 
-    it('keeps the action visible but waiting while no bridge page is open in OBS, and says why', async () => {
-      bridgeCount = 0;
+    it('keeps the action visible but waiting while OBS does not answer, and says why', async () => {
+      obsAnswers = false;
       await open();
 
       expect(document.querySelector<HTMLButtonElement>('[data-obs-install]')?.disabled).toBe(true);
-      expect(document.querySelector('[data-obs-install-needs]')?.textContent).toContain('bridge page');
+
+      expect(document.querySelector('[data-obs-install-needs]')?.textContent?.trim())
+        .toBe('OBS does not answer yet. Open OBS first.');
+
       expect(document.querySelector('[data-obs-connection]')).not.toBeNull();
+    });
+
+    it('waits, and does not ask OBS, while the OBS link is switched off', async () => {
+      connection = { ...connection, isEnabled: false };
+      await open();
+
+      expect(document.querySelector<HTMLButtonElement>('[data-obs-install]')?.disabled).toBe(true);
+      expect(calls.some((path) => path.endsWith('/obs/probe'))).toBe(false);
+    });
+
+    it('opens for a person with obs:control and no obs:config:read, over a direct link without a bridge page', async () => {
+      held = ['obs:scene:read', 'obs:control', 'widget:read'];
+      bridgeCount = 0;
+      await openDialog();
+
+      expect(document.querySelector<HTMLButtonElement>('[data-obs-install]')?.disabled).toBe(false);
+      expect(document.querySelector('[data-obs-install-needs]')).toBeNull();
+      expect(document.querySelector('[role="dialog"] [data-install-overlay="alerts"]')).not.toBeNull();
     });
 
     it('shows no action to a person who may not control OBS', async () => {
