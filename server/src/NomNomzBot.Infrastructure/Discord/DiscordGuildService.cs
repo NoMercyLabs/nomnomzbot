@@ -20,6 +20,7 @@ using NomNomzBot.Application.Identity.Services;
 using NomNomzBot.Application.Integrations.Services;
 using NomNomzBot.Domain.Discord.Entities;
 using NomNomzBot.Domain.Discord.Events;
+using NomNomzBot.Domain.Identity.Enums;
 using NomNomzBot.Domain.Platform.Interfaces;
 
 namespace NomNomzBot.Infrastructure.Discord;
@@ -294,6 +295,7 @@ public sealed class DiscordGuildService : IDiscordGuildService
         if (connection is null)
             return Result.Success(); // idempotent
 
+        await RevokeStoredTokenAsync(broadcasterId, connection.GuildId, ct);
         await _unitOfWork.ExecuteInTransactionAsync(
             async token =>
             {
@@ -311,34 +313,40 @@ public sealed class DiscordGuildService : IDiscordGuildService
 
                 _db.DiscordGuildConnections.Remove(connection);
                 await _unitOfWork.SaveChangesAsync(token);
-
-                // Revoke the vaulted bot token (soft-deletes IntegrationTokens, Status=revoked).
-                Guid? vaultConnectionId = await _db
-                    .IntegrationConnections.IgnoreQueryFilters()
-                    .Where(c =>
-                        c.BroadcasterId == broadcasterId
-                        && c.Provider == Provider
-                        && c.ProviderAccountId == connection.GuildId
-                    )
-                    .Select(c => (Guid?)c.Id)
-                    .FirstOrDefaultAsync(token);
-                if (vaultConnectionId is { } vid)
-                {
-                    // Discord revokes the bot token too; a refusal is logged there and never blocks this removal.
-                    await _providerRevocation.RevokeAtProviderAsync(
-                        broadcasterId,
-                        vid,
-                        Provider,
-                        token
-                    );
-                    await _vault.RevokeConnectionAsync(vid, "discord_disconnected", token);
-                }
             },
             ct
         );
 
         await PublishUnlinkedAsync(connection, "disconnected", ct);
         return Result.Success();
+    }
+
+    /// <summary>
+    /// Runs before the transaction: the revoke is announced to handlers that write on their own connection, and
+    /// SQLite would make them wait for this one until they give up.
+    /// </summary>
+    private async Task RevokeStoredTokenAsync(
+        Guid broadcasterId,
+        string guildId,
+        CancellationToken ct
+    )
+    {
+        Guid? storedId = await _db
+            .IntegrationConnections.IgnoreQueryFilters()
+            .Where(c =>
+                c.BroadcasterId == broadcasterId
+                && c.Provider == Provider
+                && c.ProviderAccountId == guildId
+                && c.Status != AuthEnums.IntegrationStatus.Revoked
+            )
+            .Select(c => (Guid?)c.Id)
+            .FirstOrDefaultAsync(ct);
+        if (storedId is not { } id)
+            return;
+
+        // Discord revokes the bot token too; a refusal is logged there and never blocks this removal.
+        await _providerRevocation.RevokeAtProviderAsync(broadcasterId, id, Provider, ct);
+        await _vault.RevokeConnectionAsync(id, "discord_disconnected", ct);
     }
 
     public async Task<Result<bool>> IsLinkActiveAsync(

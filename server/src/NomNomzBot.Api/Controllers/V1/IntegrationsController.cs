@@ -296,8 +296,8 @@ public class IntegrationsController : BaseController
         return NoContent();
     }
 
-    /// <summary>The kill switch: revokes every stored token of the channel at its provider (best effort) and
-    /// removes them locally. Broadcaster only. The confirm step shows the count from the integrations list.</summary>
+    /// <summary>The kill switch: ends every link and key of the channel, and says which services were told, which
+    /// refused and which the streamer must clear by hand. Broadcaster only.</summary>
     [RequireAction("integration:revoke-all")]
     [DestructiveAction(HasCountedBlastRadius = true)]
     [HttpDelete]

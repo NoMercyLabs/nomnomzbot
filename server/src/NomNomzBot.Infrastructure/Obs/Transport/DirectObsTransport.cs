@@ -206,6 +206,22 @@ public sealed class DirectObsTransport : IObsTransport, IAsyncDisposable, IDispo
         };
     }
 
+    /// <summary>Closes the channel's session. Save the row as off first: a dial that waits then finds it off.</summary>
+    public async Task CloseAsync(Guid broadcasterId, CancellationToken ct = default)
+    {
+        SemaphoreSlim gate = _connectGates.GetOrAdd(broadcasterId, _ => new(1, 1));
+        await gate.WaitAsync(ct);
+        try
+        {
+            if (_sessions.TryGetValue(broadcasterId, out ObsSession? session))
+                await DropSessionAsync(broadcasterId, session, "switched off");
+        }
+        finally
+        {
+            gate.Release();
+        }
+    }
+
     private async Task<Result<JsonElement>> RoundTripAsync(
         Guid broadcasterId,
         ObsSession session,

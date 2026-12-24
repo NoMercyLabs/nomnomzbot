@@ -135,6 +135,8 @@ internal sealed class RecordingProviderRevocation(RecordingVault? vault = null)
         int VaultRevokesBefore
     )> Calls { get; } = [];
 
+    public bool CanRevokeAtProvider(string provider) => true;
+
     public Task<Result> RevokeAtProviderAsync(
         Guid broadcasterId,
         Guid connectionId,

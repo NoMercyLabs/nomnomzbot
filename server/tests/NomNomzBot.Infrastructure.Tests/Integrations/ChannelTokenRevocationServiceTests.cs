@@ -80,7 +80,7 @@ public sealed class ChannelTokenRevocationServiceTests
         discord
             .DisconnectAsync(Tenant, guildLinkId, Arg.Any<CancellationToken>())
             .Returns(Result.Success());
-        ChannelTokenRevocationService service = new(db, vault, providerRevocation, discord);
+        ChannelTokenRevocationService service = NewService(db, vault, providerRevocation, discord);
 
         Result<ChannelTokenRevocationDto> result = await service.RevokeAllAsync(Tenant);
 
@@ -147,7 +147,7 @@ public sealed class ChannelTokenRevocationServiceTests
     {
         AuthDbContext db = AuthTestBuilder.NewContext();
         IIntegrationTokenVault vault = NewVault(db);
-        ChannelTokenRevocationService service = new(
+        ChannelTokenRevocationService service = NewService(
             db,
             vault,
             new RecordingProviderRevocation(db, vault),
@@ -174,7 +174,7 @@ public sealed class ChannelTokenRevocationServiceTests
         await db.SaveChangesAsync();
         AutomationTokenAuthenticator authenticator = new(db, TimeProvider.System);
         (await authenticator.AuthenticateAsync("secret-one")).IsSuccess.Should().BeTrue();
-        ChannelTokenRevocationService service = new(
+        ChannelTokenRevocationService service = NewService(
             db,
             vault,
             new RecordingProviderRevocation(db, vault),
@@ -193,6 +193,29 @@ public sealed class ChannelTokenRevocationServiceTests
             .Where(t => t.BroadcasterId == Tenant)
             .ToListAsync();
         rows.Should().OnlyContain(t => t.RevokedAt != null);
+    }
+
+    /// <summary>Only the stored tokens: the other links are proven over the real registrations in <see cref="TakeBackAllAccessTests"/>.</summary>
+    private static ChannelTokenRevocationService NewService(
+        AuthDbContext db,
+        IIntegrationTokenVault vault,
+        IProviderTokenRevocationService providerRevocation,
+        IDiscordGuildService discord
+    )
+    {
+        IAuthService auth = Substitute.For<IAuthService>();
+        auth.DisconnectChannelBotAsync(Arg.Any<Guid>(), Arg.Any<CancellationToken>())
+            .Returns(Result.Success());
+        return new(
+            db,
+            vault,
+            providerRevocation,
+            discord,
+            auth,
+            [],
+            TimeProvider.System,
+            NullLogger<ChannelTokenRevocationService>.Instance
+        );
     }
 
     private static AutomationApiToken AutomationToken(
@@ -287,6 +310,8 @@ public sealed class ChannelTokenRevocationServiceTests
         : IProviderTokenRevocationService
     {
         public List<RevokeCall> Calls { get; } = [];
+
+        public bool CanRevokeAtProvider(string provider) => true;
 
         public async Task<Result> RevokeAtProviderAsync(
             Guid broadcasterId,

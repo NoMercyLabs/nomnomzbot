@@ -22,6 +22,9 @@ namespace NomNomzBot.Application.Integrations.Services;
 /// </summary>
 public interface IProviderTokenRevocationService
 {
+    /// <summary>False when the provider has no revoke endpoint: only the account owner can end the access there.</summary>
+    bool CanRevokeAtProvider(string provider);
+
     Task<Result> RevokeAtProviderAsync(
         Guid broadcasterId,
         Guid connectionId,

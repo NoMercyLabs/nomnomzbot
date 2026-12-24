@@ -43,6 +43,15 @@ public static class BridgeTokenSeal
         return token;
     }
 
+    /// <summary>Forgets the current and the previous token at once, without a grace.</summary>
+    public static void Clear(IBridgeTokenHolder holder)
+    {
+        holder.BridgeToken = null;
+        holder.BridgeTokenHash = null;
+        holder.PreviousBridgeTokenHash = null;
+        holder.PreviousBridgeTokenExpiresAt = null;
+    }
+
     /// <summary>Loads every row with a plain token and fixes its hash; returns whether any row changed.</summary>
     public static async Task<bool> BackfillAsync<T>(IQueryable<T> rows, CancellationToken ct)
         where T : class, IBridgeTokenHolder

@@ -26,6 +26,6 @@ public sealed record ChannelTokenRevocationDto(
     /// <summary>Ended here, but the service offers no way to tell it: the streamer removes the app or key there.</summary>
     public IReadOnlyList<string> RemoveByHand { get; init; } = [];
 
-    /// <summary>Parts that could not be ended and may still be on (see <c>ChannelAccessParts</c>).</summary>
+    /// <summary>Parts that could not be ended and may still be on (see <see cref="ChannelAccessParts"/>).</summary>
     public IReadOnlyList<string> NotEnded { get; init; } = [];
 }

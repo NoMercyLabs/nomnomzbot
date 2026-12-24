@@ -47,6 +47,7 @@ using NomNomzBot.Infrastructure.Chat.Kick;
 using NomNomzBot.Infrastructure.Chat.Whispers;
 using NomNomzBot.Infrastructure.Chat.YouTube;
 using NomNomzBot.Infrastructure.Commands;
+using NomNomzBot.Infrastructure.Integrations.ChannelAccess;
 using NomNomzBot.Infrastructure.Integrations.Kick;
 using NomNomzBot.Infrastructure.Integrations.YouTube;
 using NomNomzBot.Infrastructure.Moderation;
@@ -282,6 +283,9 @@ public static class DependencyInjection
         // What a ban (or an opted-in timeout) takes off the stream: one purge per content place, found by scan.
         services.AddImplementationsOf<IViewerContentPurge>(infrastructure, ServiceLifetime.Scoped);
         services.AddScoped<ViewerContentPurgeSettings>();
+
+        // What taking back all access ends besides the stored connections: one part per kind of link or key.
+        services.AddImplementationsOf<IChannelAccessPart>(infrastructure, ServiceLifetime.Scoped);
 
         // Pipeline resource-picker option providers (scoped — multi-binding consumed by the registry below,
         // S-RICH-PICKERS). One implementation per PipelineActionFieldKind resource-picker kind; the registry

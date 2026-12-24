@@ -10,6 +10,7 @@
 // -----------------------------------------------------------------------------
 
 using Microsoft.EntityFrameworkCore;
+using Microsoft.Extensions.Logging;
 using NomNomzBot.Application.Abstractions.Persistence;
 using NomNomzBot.Application.Common.Models;
 using NomNomzBot.Application.Contracts.Discord;
@@ -18,103 +19,176 @@ using NomNomzBot.Application.Identity.Services;
 using NomNomzBot.Application.Integrations.Dtos;
 using NomNomzBot.Application.Integrations.Services;
 using NomNomzBot.Domain.Automation.Entities;
+using NomNomzBot.Domain.Discord.Entities;
 using NomNomzBot.Domain.Identity.Enums;
 using NomNomzBot.Domain.Platform.Entities;
+using NomNomzBot.Infrastructure.Integrations.ChannelAccess;
 
 namespace NomNomzBot.Infrastructure.Integrations;
 
 /// <summary>
-/// The channel kill switch. Discord servers go through the Discord disconnect (it revokes at Discord and in the
-/// vault); every other live vault connection is revoked at its provider and then locally. The legacy copies of
-/// the tokens in the Services table are cleared and the automation API tokens are revoked last. A provider that refuses is reported, never a blocker.
+/// The channel kill switch: ends every link and key of one channel, each through the service that owns it.
+/// A part that fails is named in the result and never stops the others.
 /// </summary>
-public sealed class ChannelTokenRevocationService : IChannelTokenRevocationService
+public sealed class ChannelTokenRevocationService(
+    IApplicationDbContext db,
+    IIntegrationTokenVault vault,
+    IProviderTokenRevocationService providerRevocation,
+    IDiscordGuildService discord,
+    IAuthService auth,
+    IEnumerable<IChannelAccessPart> parts,
+    TimeProvider clock,
+    ILogger<ChannelTokenRevocationService> logger
+) : IChannelTokenRevocationService
 {
     private const string Reason = "channel_kill_switch";
-
-    private readonly IApplicationDbContext _db;
-    private readonly IIntegrationTokenVault _vault;
-    private readonly IProviderTokenRevocationService _providerRevocation;
-    private readonly IDiscordGuildService _discord;
-
-    public ChannelTokenRevocationService(
-        IApplicationDbContext db,
-        IIntegrationTokenVault vault,
-        IProviderTokenRevocationService providerRevocation,
-        IDiscordGuildService discord
-    )
-    {
-        _db = db;
-        _vault = vault;
-        _providerRevocation = providerRevocation;
-        _discord = discord;
-    }
 
     public async Task<Result<ChannelTokenRevocationDto>> RevokeAllAsync(
         Guid broadcasterId,
         CancellationToken cancellationToken = default
     )
     {
-        List<Guid> guildLinkIds = await _db
-            .DiscordGuildConnections.Where(link => link.BroadcasterId == broadcasterId)
-            .Select(link => link.Id)
-            .ToListAsync(cancellationToken);
-        foreach (Guid guildLinkId in guildLinkIds)
-        {
-            Result left = await _discord.DisconnectAsync(
-                broadcasterId,
-                guildLinkId,
-                cancellationToken
-            );
-            if (left.IsFailure)
-                return left.WithValue<ChannelTokenRevocationDto>(null!);
-        }
+        cancellationToken.ThrowIfCancellationRequested();
+        // Once started it finishes: a closed browser tab must not leave half of the links on.
+        CancellationToken untilDone = CancellationToken.None;
+        ChannelAccessEnding ending = new(db, logger);
 
-        Result<IReadOnlyList<IntegrationConnectionDto>> listed = await _vault.ListConnectionsAsync(
+        foreach (IChannelAccessPart part in parts)
+            await part.EndAsync(broadcasterId, ending, untilDone);
+
+        HashSet<string> endedGuilds = await EndStoredConnectionsAsync(
             broadcasterId,
-            cancellationToken
+            ending,
+            untilDone
         );
-        if (listed.IsFailure)
-            return listed.WithValue<ChannelTokenRevocationDto>(null!);
+        await EndDiscordServersAsync(broadcasterId, endedGuilds, ending, untilDone);
+        await ending.EndAsync(
+            ChannelAccessParts.OwnBot,
+            () => auth.DisconnectChannelBotAsync(broadcasterId, untilDone)
+        );
+        await ending.EndAsync(
+            ChannelAccessParts.StoredServiceDetails,
+            () => ClearLegacyServiceTokensAsync(broadcasterId, untilDone)
+        );
+        await ending.EndAsync(
+            ChannelAccessParts.ApiKeys,
+            () => RevokeAutomationApiTokensAsync(broadcasterId, untilDone)
+        );
+        return Result.Success(ending.ToDto());
+    }
 
-        List<string> providerFailures = [];
-        int revoked = guildLinkIds.Count;
-        foreach (
-            IntegrationConnectionDto connection in listed.Value.Where(c =>
-                c.Status != AuthEnums.IntegrationStatus.Revoked
-            )
-        )
+    /// <summary>Tells each service first, while the token can still be read, then ends the connection here.</summary>
+    /// <returns>The Discord servers whose connection ended, so their link is not counted twice.</returns>
+    private async Task<HashSet<string>> EndStoredConnectionsAsync(
+        Guid broadcasterId,
+        ChannelAccessEnding ending,
+        CancellationToken ct
+    )
+    {
+        List<IntegrationConnectionDto> live = [];
+        await ending.EndAsync(
+            ChannelAccessParts.StoredConnections,
+            async () =>
+            {
+                Result<IReadOnlyList<IntegrationConnectionDto>> listed =
+                    await vault.ListConnectionsAsync(broadcasterId, ct);
+                if (listed.IsSuccess)
+                    live.AddRange(
+                        listed.Value.Where(connection =>
+                            connection.Status != AuthEnums.IntegrationStatus.Revoked
+                        )
+                    );
+                return listed;
+            }
+        );
+
+        HashSet<string> endedGuilds = [];
+        foreach (IntegrationConnectionDto connection in live)
         {
-            Result remote = await _providerRevocation.RevokeAtProviderAsync(
+            bool told = await TellServiceAsync(broadcasterId, connection, ct);
+            bool ended = await ending.EndAsync(
+                connection.Provider,
+                () => vault.RevokeConnectionAsync(connection.Id, Reason, ct)
+            );
+
+            if (!providerRevocation.CanRevokeAtProvider(connection.Provider))
+                ending.RemoveByHand(connection.Provider);
+            else if (told)
+                ending.EndedAtService(connection.Provider);
+            else
+                ending.RefusedByService(connection.Provider);
+
+            if (!ended)
+                continue;
+            ending.ConnectionsRevoked++;
+            if (
+                connection.Provider == AuthEnums.IntegrationProvider.Discord
+                && connection.ProviderAccountId is { } guildId
+            )
+                endedGuilds.Add(guildId);
+        }
+        return endedGuilds;
+    }
+
+    private async Task<bool> TellServiceAsync(
+        Guid broadcasterId,
+        IntegrationConnectionDto connection,
+        CancellationToken ct
+    )
+    {
+        try
+        {
+            Result told = await providerRevocation.RevokeAtProviderAsync(
                 broadcasterId,
                 connection.Id,
                 connection.Provider,
-                cancellationToken
+                ct
             );
-            if (remote.IsFailure)
-                providerFailures.Add(connection.Provider);
-
-            Result local = await _vault.RevokeConnectionAsync(
-                connection.Id,
-                Reason,
-                cancellationToken
-            );
-            if (local.IsFailure)
-                return local.WithValue<ChannelTokenRevocationDto>(null!);
-            revoked++;
+            return told.IsSuccess;
         }
-
-        await ClearLegacyServiceTokensAsync(broadcasterId, cancellationToken);
-        await RevokeAutomationApiTokensAsync(broadcasterId, cancellationToken);
-        return Result.Success(new ChannelTokenRevocationDto(revoked, providerFailures));
+        catch (Exception ex)
+        {
+            logger.LogError(ex, "Could not tell {Provider} to end the access", connection.Provider);
+            return false;
+        }
     }
 
-    private async Task RevokeAutomationApiTokensAsync(
+    private async Task EndDiscordServersAsync(
+        Guid broadcasterId,
+        HashSet<string> endedGuilds,
+        ChannelAccessEnding ending,
+        CancellationToken ct
+    )
+    {
+        List<DiscordGuildConnection> links = [];
+        await ending.EndAsync(
+            AuthEnums.IntegrationProvider.Discord,
+            async () =>
+            {
+                links = await db
+                    .DiscordGuildConnections.AsNoTracking()
+                    .Where(link => link.BroadcasterId == broadcasterId)
+                    .ToListAsync(ct);
+                return Result.Success();
+            }
+        );
+        foreach (DiscordGuildConnection link in links)
+        {
+            bool ended = await ending.EndAsync(
+                AuthEnums.IntegrationProvider.Discord,
+                () => discord.DisconnectAsync(broadcasterId, link.Id, ct)
+            );
+            if (ended && !endedGuilds.Contains(link.GuildId))
+                ending.ConnectionsRevoked++;
+        }
+    }
+
+    private async Task<Result> RevokeAutomationApiTokensAsync(
         Guid broadcasterId,
         CancellationToken cancellationToken
     )
     {
-        List<AutomationApiToken> apiTokens = await _db
+        List<AutomationApiToken> apiTokens = await db
             .AutomationApiTokens.IgnoreQueryFilters()
             .Where(token =>
                 token.BroadcasterId == broadcasterId
@@ -122,19 +196,20 @@ public sealed class ChannelTokenRevocationService : IChannelTokenRevocationServi
                 && token.DeletedAt == null
             )
             .ToListAsync(cancellationToken);
-        DateTime revokedAt = DateTime.UtcNow;
+        DateTime revokedAt = clock.GetUtcNow().UtcDateTime;
         foreach (AutomationApiToken apiToken in apiTokens)
             apiToken.RevokedAt = revokedAt;
 
-        await _db.SaveChangesAsync(cancellationToken);
+        await db.SaveChangesAsync(cancellationToken);
+        return Result.Success();
     }
 
-    private async Task ClearLegacyServiceTokensAsync(
+    private async Task<Result> ClearLegacyServiceTokensAsync(
         Guid broadcasterId,
         CancellationToken cancellationToken
     )
     {
-        List<Service> services = await _db
+        List<Service> services = await db
             .Services.Where(s => s.BroadcasterId == broadcasterId)
             .ToListAsync(cancellationToken);
         foreach (Service service in services)
@@ -142,9 +217,12 @@ public sealed class ChannelTokenRevocationService : IChannelTokenRevocationServi
             service.AccessToken = null;
             service.RefreshToken = null;
             service.TokenExpiry = null;
+            service.ClientId = null;
+            service.ClientSecret = null;
             service.Enabled = false;
         }
 
-        await _db.SaveChangesAsync(cancellationToken);
+        await db.SaveChangesAsync(cancellationToken);
+        return Result.Success();
     }
 }

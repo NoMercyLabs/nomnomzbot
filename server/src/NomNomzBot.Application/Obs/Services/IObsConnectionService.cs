@@ -31,6 +31,9 @@ public interface IObsConnectionService
         CancellationToken ct = default
     );
 
+    /// <summary>Turns OBS off, forgets the password and the bridge token, and closes the open session.</summary>
+    Task<Result> DisconnectAsync(Guid broadcasterId, CancellationToken ct = default);
+
     /// <summary>Mint a fresh bridge token; the old one stops authenticating immediately.</summary>
     Task<Result<ObsBridgeSetupDto>> RotateBridgeTokenAsync(
         Guid broadcasterId,
