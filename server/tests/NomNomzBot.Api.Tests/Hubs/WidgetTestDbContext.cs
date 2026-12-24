@@ -11,6 +11,7 @@
 
 using Microsoft.Data.Sqlite;
 using Microsoft.EntityFrameworkCore;
+using Microsoft.EntityFrameworkCore.Diagnostics;
 using NomNomzBot.Application.Abstractions.Persistence;
 using NomNomzBot.Domain.Alerts.Entities;
 using NomNomzBot.Domain.Analytics.Entities;
@@ -58,12 +59,15 @@ internal sealed class WidgetTestDbContext : DbContext, IApplicationDbContext
     )
         : base(options) => _connection = connection;
 
-    public static WidgetTestDbContext New()
+    public static WidgetTestDbContext New(params IInterceptor[] interceptors)
     {
         SqliteConnection connection = new("Data Source=:memory:");
         connection.Open();
         WidgetTestDbContext db = new(
-            new DbContextOptionsBuilder<WidgetTestDbContext>().UseSqlite(connection).Options,
+            new DbContextOptionsBuilder<WidgetTestDbContext>()
+                .UseSqlite(connection)
+                .AddInterceptors(interceptors)
+                .Options,
             connection
         );
         db.Database.EnsureCreated();
@@ -172,6 +176,16 @@ internal sealed class WidgetTestDbContext : DbContext, IApplicationDbContext
 
         b.Entity<FavoriteEmote>(e => e.HasKey(f => f.Id));
 
+        // The hype train leaves out viewers who opted out of the channel's leaderboards.
+        b.Entity<LeaderboardOptOut>(e => e.HasKey(optOut => optOut.Id));
+
+        b.Entity<UserIdentity>(e =>
+        {
+            e.HasKey(identity => identity.Id);
+            e.Ignore(identity => identity.Connection);
+            e.Ignore(identity => identity.User);
+        });
+
         b.Entity<User>(e =>
         {
             e.HasKey(u => u.Id);
@@ -199,6 +213,8 @@ internal sealed class WidgetTestDbContext : DbContext, IApplicationDbContext
         typeof(ChannelAudioMix),
         typeof(FavoriteEmote),
         typeof(User),
+        typeof(UserIdentity),
+        typeof(LeaderboardOptOut),
         typeof(ChatMessage),
     ];
 
@@ -216,7 +232,7 @@ internal sealed class WidgetTestDbContext : DbContext, IApplicationDbContext
 
     // ── Unused IApplicationDbContext surface — never reached by these tests ──
     public DbSet<User> Users => Set<User>();
-    public DbSet<UserIdentity> UserIdentities => throw new NotSupportedException();
+    public DbSet<UserIdentity> UserIdentities => Set<UserIdentity>();
     public DbSet<ConsentRecord> ConsentRecords => throw new NotSupportedException();
     public DbSet<ErasureRequest> ErasureRequests => throw new NotSupportedException();
     public DbSet<Channel> Channels => Set<Channel>();
@@ -432,7 +448,7 @@ internal sealed class WidgetTestDbContext : DbContext, IApplicationDbContext
     public DbSet<SavingsJarMembership> SavingsJarMemberships => throw new NotSupportedException();
     public DbSet<JarContribution> JarContributions => throw new NotSupportedException();
     public DbSet<LeaderboardConfig> LeaderboardConfigs => throw new NotSupportedException();
-    public DbSet<LeaderboardOptOut> LeaderboardOptOuts => throw new NotSupportedException();
+    public DbSet<LeaderboardOptOut> LeaderboardOptOuts => Set<LeaderboardOptOut>();
     public DbSet<LeaderboardSnapshot> LeaderboardSnapshots => throw new NotSupportedException();
     public DbSet<BillingTier> BillingTiers => throw new NotSupportedException();
     public DbSet<TierLimit> TierLimits => throw new NotSupportedException();
