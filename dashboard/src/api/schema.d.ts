@@ -45349,8 +45349,8 @@ export interface paths {
         put?: never;
         post?: never;
         /**
-         * The kill switch: revokes every stored token of the channel at its provider (best effort) and
-         *         removes them locally. Broadcaster only. The confirm step shows the count from the integrations list.
+         * The kill switch: ends every link and key of the channel, and says which services were told, which
+         *         refused and which the streamer must clear by hand. Broadcaster only.
          */
         delete: {
             parameters: {
@@ -97663,11 +97663,20 @@ export interface components {
             suspendedAt?: null | string;
             contactUrl?: null | string;
         };
-        /** @description What the channel kill switch did: how many connections it removed locally, and which providers did not confirm the revoke on their side. */
+        /**
+         * @description What the channel kill switch did: how many connections it removed locally, and which providers did not
+         *     confirm the revoke on their side. Those connections are ended here only.
+         */
         ChannelTokenRevocation: {
             /** Format: int32 */
             connectionsRevoked: number | string;
             providerRevokeFailures: string[];
+            /** @description Services that confirmed they took the access back. */
+            endedAtService?: string[];
+            /** @description Ended here, but the service offers no way to tell it: the streamer removes the app or key there. */
+            removeByHand?: string[];
+            /** @description Parts that could not be ended and may still be on (see ChannelAccessParts). */
+            notEnded?: string[];
         };
         /**
          * @description A chat badge (subscriber, moderator, etc.) resolved to its scale-keyed image urls ("1"/"2"/"4") from the cached

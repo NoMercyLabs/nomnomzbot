@@ -157,13 +157,6 @@ export type AccessLeft = {
   notEnded: string[];
 };
 
-// An older server sends only the first field.
-type AccessLeftFields = {
-  providerRevokeFailures?: string[];
-  removeByHand?: string[];
-  notEnded?: string[];
-};
-
 // The kill switch: every link and key of the channel ends here, and at the service where that is possible.
 export function useRevokeAllIntegrations(
   channelId: MaybeRefOrGetter<string | null>,
@@ -180,7 +173,7 @@ export function useRevokeAllIntegrations(
       if (error !== undefined)
         throw refusal('revoke all integrations', error, response.status);
 
-      const left: AccessLeftFields | undefined = data?.data ?? undefined;
+      const left = data?.data;
 
       return {
         refused: left?.providerRevokeFailures ?? [],

@@ -54606,7 +54606,7 @@
         "tags": [
           "Integrations"
         ],
-        "summary": "The kill switch: revokes every stored token of the channel at its provider (best effort) and\n    removes them locally. Broadcaster only. The confirm step shows the count from the integrations list.",
+        "summary": "The kill switch: ends every link and key of the channel, and says which services were told, which\n    refused and which the streamer must clear by hand. Broadcaster only.",
         "parameters": [
           {
             "name": "channelId",
@@ -120551,9 +120551,30 @@
             "items": {
               "type": "string"
             }
+          },
+          "endedAtService": {
+            "type": "array",
+            "items": {
+              "type": "string"
+            },
+            "description": "Services that confirmed they took the access back."
+          },
+          "removeByHand": {
+            "type": "array",
+            "items": {
+              "type": "string"
+            },
+            "description": "Ended here, but the service offers no way to tell it: the streamer removes the app or key there."
+          },
+          "notEnded": {
+            "type": "array",
+            "items": {
+              "type": "string"
+            },
+            "description": "Parts that could not be ended and may still be on (see ChannelAccessParts)."
           }
         },
-        "description": "What the channel kill switch did: how many connections it removed locally, and which providers did not confirm the revoke on their side."
+        "description": "What the channel kill switch did: how many connections it removed locally, and which providers did not\nconfirm the revoke on their side. Those connections are ended here only."
       },
       "ChatBadge": {
         "required": [
