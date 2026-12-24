@@ -15,6 +15,8 @@ using Microsoft.Extensions.Logging.Abstractions;
 using NomNomzBot.Application.Commands.Services;
 using NomNomzBot.Application.Common.Models;
 using NomNomzBot.Application.DTOs.Economy;
+using NomNomzBot.Domain.Economy.Entities;
+using NomNomzBot.Domain.Economy.Enums;
 using NomNomzBot.Domain.Economy.Events;
 using NomNomzBot.Infrastructure.Economy;
 using NomNomzBot.Infrastructure.EventStore;
@@ -404,5 +406,221 @@ public sealed class CatalogServiceTests
             .Value.Should()
             .Be(70); // charged once: 100 - 30
         db.CatalogPurchases.Count(p => p.IdempotencyKey == "k1").Should().Be(1);
+    }
+
+    private static async Task<long> BalanceAsync(EventStoreTestDbContext db)
+    {
+        CurrencyAccountService accounts = new(
+            db,
+            new TenantSequenceAllocator(db),
+            new EventStoreTestUnitOfWork(db),
+            new RecordingEventBus(),
+            Clock
+        );
+        return (await accounts.GetBalanceAsync(Channel, Buyer)).Value;
+    }
+
+    [Theory]
+    [InlineData("Subscriber", 2, 0)]
+    [InlineData("Vip", 4, 2)]
+    [InlineData("Artist", 6, 4)]
+    [InlineData("Moderator", 10, 6)]
+    [InlineData("LeadModerator", 20, 10)]
+    [InlineData("Editor", 30, 20)]
+    [InlineData("Broadcaster", 40, 30)]
+    public async Task A_role_limit_refuses_the_role_below_and_sells_to_the_role_itself(
+        string permission,
+        int level,
+        int levelBelow
+    )
+    {
+        using SqliteTestDatabase database = SqliteTestDatabase.Open();
+        (CatalogService sut, EventStoreTestDbContext db, _) = New(database);
+        Guid item = await CreateAsync(sut, cost: 30, permission: permission);
+
+        Result<CatalogPurchaseDto> below = await sut.PurchaseAsync(Channel, Buy(item, levelBelow));
+        int soldBelow = await db.CatalogPurchases.CountAsync();
+        Result<CatalogPurchaseDto> own = await sut.PurchaseAsync(Channel, Buy(item, level));
+
+        below.ErrorCode.Should().Be("FORBIDDEN");
+        soldBelow.Should().Be(0);
+        own.IsSuccess.Should().BeTrue(own.ErrorMessage);
+        (await BalanceAsync(db)).Should().Be(70);
+    }
+
+    [Fact]
+    public async Task An_item_for_everyone_sells_at_the_lowest_level()
+    {
+        using SqliteTestDatabase database = SqliteTestDatabase.Open();
+        (CatalogService sut, _, _) = New(database);
+        Guid item = await CreateAsync(sut, permission: "Everyone");
+
+        (await sut.PurchaseAsync(Channel, Buy(item, 0))).IsSuccess.Should().BeTrue();
+    }
+
+    [Fact]
+    public async Task A_stored_role_nobody_knows_refuses_every_buyer_and_moves_nothing()
+    {
+        using SqliteTestDatabase database = SqliteTestDatabase.Open();
+        (CatalogService sut, EventStoreTestDbContext db, _) = New(database);
+        Guid itemId = await CreateAsync(sut, stock: 5);
+        (await db.CatalogItems.SingleAsync()).Permission = "Wizard";
+        await db.SaveChangesAsync();
+
+        Result<CatalogPurchaseDto> result = await sut.PurchaseAsync(Channel, Buy(itemId, 40));
+
+        result.ErrorCode.Should().Be("FORBIDDEN");
+        (await db.CatalogPurchases.CountAsync()).Should().Be(0);
+        (await db.CurrencyLedgerEntries.CountAsync()).Should().Be(0);
+        (await sut.GetItemAsync(Channel, itemId)).Value.StockRemaining.Should().Be(5);
+    }
+
+    [Fact]
+    public async Task A_role_nobody_knows_is_refused_when_an_item_is_created_or_changed()
+    {
+        using SqliteTestDatabase database = SqliteTestDatabase.Open();
+        (CatalogService sut, EventStoreTestDbContext db, _) = New(database);
+        Guid itemId = await CreateAsync(sut, permission: "Vip");
+
+        Result<CatalogItemDto> created = await sut.CreateItemAsync(
+            Channel,
+            new("Other", null, "none", 1, null, true, "Wizard", null, 0, false, null, null, 0)
+        );
+        Result<CatalogItemDto> changed = await sut.UpdateItemAsync(
+            Channel,
+            itemId,
+            new("Renamed", null, null, null, null, "Wizard", null, null, null, null, null, null)
+        );
+        await db.SaveChangesAsync();
+        db.ChangeTracker.Clear();
+
+        created.ErrorCode.Should().Be("VALIDATION_FAILED");
+        changed.ErrorCode.Should().Be("VALIDATION_FAILED");
+        CatalogItem row = await db.CatalogItems.SingleAsync();
+        row.Permission.Should().Be("Vip");
+        row.Name.Should().Be("Sound Alert");
+    }
+
+    [Fact]
+    public async Task A_second_refund_fails_and_moves_no_money_and_no_stock()
+    {
+        using SqliteTestDatabase database = SqliteTestDatabase.Open();
+        (CatalogService sut, EventStoreTestDbContext db, RecordingEventBus bus) = New(database);
+        Guid item = await CreateAsync(sut, cost: 30, stock: 5);
+        long purchaseId = (await sut.PurchaseAsync(Channel, Buy(item))).Value.Id;
+
+        Result<CatalogPurchaseDto> first = await sut.RefundPurchaseAsync(
+            Channel,
+            purchaseId,
+            new("first", Buyer)
+        );
+        Result<CatalogPurchaseDto> second = await sut.RefundPurchaseAsync(
+            Channel,
+            purchaseId,
+            new("second", Buyer)
+        );
+        Result<CatalogPurchaseDto> ofTheRefund = await sut.RefundPurchaseAsync(
+            Channel,
+            first.Value.Id,
+            new("refund of a refund", Buyer)
+        );
+
+        second.ErrorCode.Should().Be("ALREADY_REFUNDED");
+        second.ErrorMessage.Should().Be("This purchase is already refunded.");
+        ofTheRefund.ErrorCode.Should().Be("ALREADY_REFUNDED");
+        (await BalanceAsync(db)).Should().Be(100);
+        (await sut.GetItemAsync(Channel, item)).Value.StockRemaining.Should().Be(5);
+        db.CurrencyLedgerEntries.Count(e => e.EntryType == CurrencyEntryType.RefundCatalog)
+            .Should()
+            .Be(1);
+        bus.Published.OfType<CatalogPurchaseRefundedEvent>().Should().ContainSingle();
+        db.ChangeTracker.Clear();
+        (await db.CatalogPurchases.SingleAsync(p => p.Id == purchaseId))
+            .Status.Should()
+            .Be(CatalogPurchaseStatus.Refunded);
+    }
+
+    [Fact]
+    public async Task Two_purchases_of_one_item_are_each_refunded_once()
+    {
+        using SqliteTestDatabase database = SqliteTestDatabase.Open();
+        (CatalogService sut, EventStoreTestDbContext db, _) = New(database);
+        Guid item = await CreateAsync(sut, cost: 30);
+        long one = (await sut.PurchaseAsync(Channel, Buy(item))).Value.Id;
+        long two = (await sut.PurchaseAsync(Channel, Buy(item))).Value.Id;
+
+        Result<CatalogPurchaseDto> refundOne = await sut.RefundPurchaseAsync(
+            Channel,
+            one,
+            new("sorry", Buyer)
+        );
+        Result<CatalogPurchaseDto> refundTwo = await sut.RefundPurchaseAsync(
+            Channel,
+            two,
+            new("sorry", Buyer)
+        );
+
+        refundOne.IsSuccess.Should().BeTrue(refundOne.ErrorMessage);
+        refundTwo.IsSuccess.Should().BeTrue(refundTwo.ErrorMessage);
+        (await BalanceAsync(db)).Should().Be(100);
+    }
+
+    /// <summary>Before refunds marked the purchase itself, only the journal kept which purchase was refunded.</summary>
+    [Fact]
+    public async Task A_refund_recorded_only_in_the_journal_is_not_paid_again()
+    {
+        using SqliteTestDatabase database = SqliteTestDatabase.Open();
+        (CatalogService sut, EventStoreTestDbContext db, _) = New(database);
+        Guid item = await CreateAsync(sut, cost: 30, stock: 5);
+        long refundedBefore = (await sut.PurchaseAsync(Channel, Buy(item))).Value.Id;
+        long stillPaid = (await sut.PurchaseAsync(Channel, Buy(item))).Value.Id;
+        DateTime at = Clock.GetUtcNow().UtcDateTime;
+        db.EventJournals.Add(
+            new()
+            {
+                EventId = Guid.NewGuid(),
+                BroadcasterId = Channel,
+                StreamPosition = 9000,
+                EventType = "CatalogPurchaseRefundedEvent",
+                EventVersion = 1,
+                Source = "domain",
+                Payload = $$"""{"PurchaseId":{{refundedBefore}},"AmountRefunded":30}""",
+                Metadata = "{}",
+                OccurredAt = at,
+                RecordedAt = at,
+            }
+        );
+        await db.SaveChangesAsync();
+
+        Result<CatalogPurchaseDto> again = await sut.RefundPurchaseAsync(
+            Channel,
+            refundedBefore,
+            new("sorry", Buyer)
+        );
+        Result<CatalogPurchaseDto> other = await sut.RefundPurchaseAsync(
+            Channel,
+            stillPaid,
+            new("sorry", Buyer)
+        );
+
+        again.ErrorCode.Should().Be("ALREADY_REFUNDED");
+        other.IsSuccess.Should().BeTrue(other.ErrorMessage);
+        (await BalanceAsync(db)).Should().Be(70); // 100 - 30 - 30 + 30
+    }
+
+    [Fact]
+    public async Task A_retried_purchase_after_its_refund_is_not_charged_again()
+    {
+        using SqliteTestDatabase database = SqliteTestDatabase.Open();
+        (CatalogService sut, EventStoreTestDbContext db, _) = New(database);
+        Guid item = await CreateAsync(sut, cost: 30);
+        PurchaseRequest request = new(item, Buyer, null, 0, IdempotencyKey: "k2");
+        long purchaseId = (await sut.PurchaseAsync(Channel, request)).Value.Id;
+        await sut.RefundPurchaseAsync(Channel, purchaseId, new("sorry", Buyer));
+
+        Result<CatalogPurchaseDto> retry = await sut.PurchaseAsync(Channel, request);
+
+        retry.Value.Id.Should().Be(purchaseId);
+        (await BalanceAsync(db)).Should().Be(100);
     }
 }

@@ -150,6 +150,23 @@ public sealed class CommandConfigValidatorTemplateFieldTests
         template.Should().Contain("{last.output}").And.Contain("{last.error}");
     }
 
+    [Theory]
+    [InlineData("catalog.item.id")]
+    [InlineData("catalog.item.name")]
+    [InlineData("catalog.item.cost")]
+    [InlineData("catalog.purchase.id")]
+    public async Task A_variable_a_store_purchase_brings_into_its_pipeline_saves(string name)
+    {
+        CommandConfigValidator sut = BuildValidator();
+        PipelineGraphInput graph = new([
+            new PipelineStepInput("send_message", Config("message", "Bought {" + name + "}")),
+        ]);
+
+        PipelineValidationResult result = (await sut.ValidatePipelineAsync(graph)).Value;
+
+        result.IsValid.Should().BeTrue(result.ErrorMessage);
+    }
+
     [Fact]
     public async Task A_declaring_step_without_a_name_declares_its_default_variable()
     {
