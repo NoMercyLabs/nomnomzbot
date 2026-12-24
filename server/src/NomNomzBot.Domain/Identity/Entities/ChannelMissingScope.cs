@@ -46,6 +46,12 @@ public class ChannelMissingScope : BaseEntity, ITenantScoped
     /// <summary>When the missing scope was first observed for this channel (set once, on insert).</summary>
     public DateTime DetectedAt { get; set; }
 
+    /// <summary>
+    /// No longer written or read. The column stays for one release, because the version that still reads it runs
+    /// beside the new one during a deploy.
+    /// </summary>
+    public DateTime? ChatNotifiedAt { get; set; }
+
     [ForeignKey(nameof(BroadcasterId))]
     public virtual Channel Channel { get; set; } = null!;
 }
