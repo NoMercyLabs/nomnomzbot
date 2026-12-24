@@ -15,15 +15,19 @@ import { computed, ref } from 'vue';
 import { useI18n } from 'vue-i18n';
 
 import type { ObsBridgeStatus, ObsConnection } from '@/api/obs';
+import { useObsSaveConnection } from '@/api/obsControl';
 import { Button } from '@/components/ui/button';
 import { Skeleton } from '@/components/ui/skeleton';
 import { useCan } from '@/composables/useCan';
+import { useCurrentChannel } from '@/composables/useCurrentChannel';
 import type { PanelState } from '@/composables/usePanelState';
 import Settings from '~icons/nnz/settings';
 
+import DirectAddressNotice from './DirectAddressNotice.vue';
 import ObsConnectionForm from './ObsConnectionForm.vue';
 import ObsSetupGuide from './ObsSetupGuide.vue';
-import { bridgeHealth, connectionHealth, type Health } from '../obsHealth';
+import { addressRefused, bridgeHealth, connectionHealth, type Health } from '../obsHealth';
+import { toastObsError } from '../obsToast';
 
 const props = defineProps<{
   connection: ObsConnection | null | undefined;
@@ -45,9 +49,13 @@ const bridgeRow = computed<Health>(() => bridgeHealth(props.connection, props.br
 // While OBS is not linked, linking it is the one thing to do on the page, so the button leads.
 const linked = computed<boolean>(() => props.connection?.isEnabled === true);
 
-// The reason a connection failed, or its address, when the bot has them.
+const { channelId } = useCurrentChannel();
+const save = useObsSaveConnection(channelId);
+const refused = computed<boolean>(() => addressRefused(props.connection));
+
+// The reason a connection failed, or its address, when the bot has them. A refused address has its own notice.
 const linkMeta = computed<string | undefined>(() => {
-  if (link.value.dot === 'bad')
+  if (link.value.dot === 'bad' && !refused.value)
     return props.connection?.lastError ?? undefined;
 
   const host = props.connection?.host;
@@ -64,6 +72,20 @@ const linkMeta = computed<string | undefined>(() => {
 const bridgeDetail = computed<string>(() =>
   t(`dashboard.obs.${bridgeRow.value.reason}`, { count: Number(props.bridge?.instanceCount ?? 0) }),
 );
+
+// Only the way the bot connects changes: the address, the password and the event kinds stay stored.
+function moveToBridge(): void {
+  if (!props.connection) return;
+
+  save.mutate({
+    mode: 'bridge',
+    host: props.connection.host,
+    port: props.connection.port,
+    password: null,
+    eventSubscriptionsMask: props.connection.eventSubscriptionsMask,
+    isEnabled: true,
+  }, { onError: toastObsError });
+}
 </script>
 
 <template>
@@ -113,8 +135,16 @@ const bridgeDetail = computed<string>(() =>
       </Button>
     </template>
   </section>
+  <DirectAddressNotice
+    v-if="refused && panelState !== 'error' && panelState !== 'loading'"
+    app="OBS"
+    :address="linkMeta ?? ''"
+    :pending="save.isPending.value"
+    :may-fix="can('obs:config:write')"
+    @bridge="moveToBridge"
+  />
   <ObsSetupGuide
-    v-if="connection && panelState !== 'error' && panelState !== 'loading'"
+    v-else-if="connection && panelState !== 'error' && panelState !== 'loading'"
     :connection="connection"
     :unreachable="unreachable"
     @retest="$emit('retry')"

@@ -14,6 +14,7 @@ using FluentAssertions;
 using Microsoft.EntityFrameworkCore;
 using NomNomzBot.Application.Common.Interfaces.Crypto;
 using NomNomzBot.Application.Vts.Dtos;
+using NomNomzBot.Domain.Enums.Deployment;
 using NomNomzBot.Domain.Vts.Entities;
 using NomNomzBot.Infrastructure.Vts;
 using NomNomzBot.Infrastructure.Vts.Transport;
@@ -31,7 +32,12 @@ public sealed class VtsConnectionDefaultsTests
     private static readonly Guid Channel = Guid.Parse("0192a000-0000-7000-8000-00000000fad1");
 
     private static VtsConnectionService Build(VtsTestDbContext db) =>
-        new(db, Substitute.For<ITokenProtector>(), TimeProvider.System);
+        new(
+            db,
+            Substitute.For<ITokenProtector>(),
+            TimeProvider.System,
+            new(DeploymentMode.SelfHostFull)
+        );
 
     private static bool IsValid(UpsertVtsConnectionRequest request) =>
         Validator.TryValidateObject(request, new(request), [], validateAllProperties: true);

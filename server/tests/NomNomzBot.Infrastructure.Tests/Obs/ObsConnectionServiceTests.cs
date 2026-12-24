@@ -15,6 +15,7 @@ using Microsoft.Extensions.Time.Testing;
 using NomNomzBot.Application.Common.Interfaces.Crypto;
 using NomNomzBot.Application.Common.Models;
 using NomNomzBot.Application.Obs.Dtos;
+using NomNomzBot.Domain.Enums.Deployment;
 using NomNomzBot.Domain.Obs.Entities;
 using NomNomzBot.Infrastructure.Obs;
 using NomNomzBot.Infrastructure.Platform.Security;
@@ -67,7 +68,7 @@ public sealed class ObsConnectionServiceTests
                 };
             });
 
-        return (new(db, protector, clock), db);
+        return (new(db, protector, clock, new(DeploymentMode.SelfHostFull)), db);
     }
 
     [Fact]

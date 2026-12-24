@@ -82,6 +82,15 @@ public sealed class VtsPluginAuthorizer : IVtsPluginAuthorizer
                 "VTS authorize connect failed for channel {Channel}.",
                 broadcasterId
             );
+            if (DirectLinkAddress.IsRefusal(ex))
+            {
+                config.Status = DirectLinkAddress.RefusedStatus;
+                await _db.SaveChangesAsync(CancellationToken.None);
+                return Result.Failure(
+                    DirectLinkAddress.Reason("VTube Studio"),
+                    DirectLinkAddress.VtsRefusedCode
+                );
+            }
             return Result.Failure(
                 "Could not connect to VTube Studio at the configured endpoint.",
                 "VTS_NOT_CONNECTED"

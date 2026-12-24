@@ -47,6 +47,7 @@ public sealed class OwnerActionFailureSource(IApplicationDbContext db, TimeProvi
     [
         "OBS_NOT_CONNECTED",
         "OBS_BRIDGE_OFFLINE",
+        "OBS_ADDRESS_NOT_PUBLIC",
     ];
 
     /// <summary>How long a failure stays in the inbox — long enough to cover one stream.</summary>

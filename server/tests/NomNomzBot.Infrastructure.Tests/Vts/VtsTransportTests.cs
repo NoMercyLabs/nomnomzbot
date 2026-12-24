@@ -20,9 +20,11 @@ using NomNomzBot.Application.Abstractions.Persistence;
 using NomNomzBot.Application.Common.Interfaces.Crypto;
 using NomNomzBot.Application.Common.Models;
 using NomNomzBot.Application.Vts.Services;
+using NomNomzBot.Domain.Enums.Deployment;
 using NomNomzBot.Domain.Vts.Entities;
 using NomNomzBot.Domain.Vts.Events;
 using NomNomzBot.Infrastructure.Obs.Transport;
+using NomNomzBot.Infrastructure.Platform.Deployment;
 using NomNomzBot.Infrastructure.Tests.Identity;
 using NomNomzBot.Infrastructure.Vts;
 using NomNomzBot.Infrastructure.Vts.Transport;
@@ -148,6 +150,7 @@ public sealed class VtsTransportTests
         services.AddSingleton<IApplicationDbContext>(db);
         services.AddSingleton(protector);
         services.AddSingleton<TimeProvider>(new FakeTimeProvider());
+        services.AddSingleton(new DeploymentContext(DeploymentMode.SelfHostFull));
         services.AddScoped<IVtsConnectionService, VtsConnectionService>();
         IServiceScopeFactory scopeFactory = services
             .BuildServiceProvider()

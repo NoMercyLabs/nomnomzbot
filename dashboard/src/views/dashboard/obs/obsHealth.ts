@@ -9,7 +9,7 @@
 //  SPDX-License-Identifier: PolyForm-Noncommercial-1.0.0
 // -----------------------------------------------------------------------------
 
-import type { ObsBridgeStatus, ObsConnectionStatus } from '@/api/obs';
+import type { ObsBridgeStatus, ObsConnection, ObsConnectionStatus } from '@/api/obs';
 import type { Widget } from '@/api/widgets';
 import { overlayHealth, type HealthDot } from '@/views/dashboard/overlays/components/overlayHealth';
 
@@ -54,6 +54,17 @@ export function connectionHealth(
   return unreachable
     ? { dot: 'warn', reason: 'connection.unreachable' }
     : { dot: 'ok', reason: 'connection.connected' };
+}
+
+// The words the hosted bot stores when it does not dial a direct link, because the address is not public.
+const ADDRESS_ERROR = /public address/i;
+
+export function addressRefused(
+  connection: Pick<ObsConnection, 'mode' | 'isEnabled' | 'lastError'> | null | undefined,
+): boolean {
+  return connection?.mode === 'direct' &&
+    connection.isEnabled &&
+    ADDRESS_ERROR.test(connection.lastError ?? '');
 }
 
 // Where the OBS link stands for the setup guide. The probe and the status cannot tell a closed server from a wrong

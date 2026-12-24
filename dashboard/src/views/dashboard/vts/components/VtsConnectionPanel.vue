@@ -14,6 +14,7 @@
 import { computed, ref, watch } from 'vue';
 import { useI18n } from 'vue-i18n';
 
+import { ApiError } from '@/api/errors';
 import {
   useVtsAuthorize,
   useVtsRotateBridgeToken,
@@ -36,6 +37,7 @@ import { useCan } from '@/composables/useCan';
 import { useCurrentChannel } from '@/composables/useCurrentChannel';
 import { useObsLegacyAddressDeadline } from '@/composables/useObsLegacyAddress';
 import { ensureWords } from '@/i18n';
+import DirectAddressNotice from '@/views/dashboard/obs/components/DirectAddressNotice.vue';
 import ObsLegacyAddressNotice from '@/views/dashboard/obs/components/ObsLegacyAddressNotice.vue';
 import { obsWords } from '@/views/dashboard/obs/obsWords';
 
@@ -94,6 +96,30 @@ const tokenText = computed<string>(() =>
   ),
 );
 
+// The address the bot refused just now, on a save (the typed one) or on Authorize (the stored one).
+const refusedNow = ref<string>('');
+
+watch([endpoint, mode], () => {
+  refusedNow.value = '';
+});
+
+const refusedAddress = computed<string>(() => {
+  if (refusedNow.value !== '')
+    return refusedNow.value;
+
+  return props.connection?.mode === 'direct' && health.value.reason === 'addressRefused'
+    ? props.connection.endpoint
+    : '';
+});
+
+function showRefusal(error: Error, address: string): void {
+  if (error instanceof ApiError && error.serverCode === 'VTS_ADDRESS_NOT_PUBLIC') {
+    refusedNow.value = address;
+  } else {
+    toastVtsError(error);
+  }
+}
+
 function submit(): void {
   save.mutate(
     {
@@ -102,8 +128,37 @@ function submit(): void {
       eventSubscriptionsMask: mask.value,
       isEnabled: enabled.value,
     },
-    { onError: toastVtsError },
+    {
+      onSuccess: () => {
+        refusedNow.value = '';
+      },
+      onError: (error) => showRefusal(error, endpoint.value),
+    },
   );
+}
+
+// Only the way the bot connects changes: the address and the event kinds stay stored.
+function moveToBridge(): void {
+  save.mutate(
+    {
+      mode: 'bridge',
+      endpoint: refusedAddress.value,
+      eventSubscriptionsMask: mask.value,
+      isEnabled: true,
+    },
+    {
+      onSuccess: () => {
+        refusedNow.value = '';
+      },
+      onError: toastVtsError,
+    },
+  );
+}
+
+function authorizeNow(): void {
+  authorize.mutate(undefined, {
+    onError: (error) => showRefusal(error, props.connection?.endpoint ?? ''),
+  });
 }
 
 function rotateNow(): void {
@@ -134,6 +189,15 @@ function rotateNow(): void {
           </Button>
         </template>
       </ObsLegacyAddressNotice>
+      <DirectAddressNotice
+        v-if="refusedAddress"
+        class="m-2"
+        app="VTube Studio"
+        :address="refusedAddress"
+        :pending="save.isPending.value"
+        :may-fix="can('vts:config:write')"
+        @bridge="moveToBridge"
+      />
       <SummaryRow
         :title="$t('dashboard.vts.connection.link')"
         :detail="$t(`dashboard.vts.status.${health.reason}`)"
@@ -210,7 +274,7 @@ function rotateNow(): void {
           type="button"
           variant="outline"
           :disabled="authorize.isPending.value"
-          @click="authorize.mutate(undefined, { onError: toastVtsError })"
+          @click="authorizeNow"
         >
           <Spinner v-if="authorize.isPending.value" />
           {{

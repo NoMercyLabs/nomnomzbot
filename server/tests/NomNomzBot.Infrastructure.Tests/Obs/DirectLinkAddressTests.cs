@@ -145,13 +145,13 @@ public sealed class DirectLinkAddressTests
         Task<Result<ObsResponse>> obs = provider
             .GetRequiredService<DirectObsTransport>()
             .SendAsync(Channel, Guid.CreateVersion7(), new("GetVersion", null), patience.Token);
-        await port.AcceptAndHangUpAsync(patience.Token);
+        await port.AnswerNotFoundAsync(patience.Token);
         (await obs).ErrorCode.Should().Be("OBS_NOT_CONNECTED");
 
         Task<Result<string>> vts = provider
             .GetRequiredService<DirectVtsTransport>()
             .RequestAsync(Channel, "StatisticsRequest", dataJson: null, patience.Token);
-        await port.AcceptAndHangUpAsync(patience.Token);
+        await port.AnswerNotFoundAsync(patience.Token);
         (await vts).ErrorCode.Should().Be("VTS_NOT_CONNECTED");
     }
 
@@ -170,7 +170,7 @@ public sealed class DirectLinkAddressTests
 
         // Nobody answers there, so the dial can only run out of time or be unreachable: never be refused.
         failure.Should().NotBeNull();
-        failure!.ToString().Should().NotContain("non-public");
+        failure.ToString().Should().NotContain("non-public");
     }
 
     [Theory]
@@ -388,9 +388,16 @@ public sealed class DirectLinkAddressTests
 
         public bool WasDialed => _listener.Pending();
 
-        public async Task AcceptAndHangUpAsync(CancellationToken ct)
+        // A real answer, because the HTTP client dials again when a connection closes without one.
+        public async Task AnswerNotFoundAsync(CancellationToken ct)
         {
             using TcpClient client = await _listener.AcceptTcpClientAsync(ct);
+            NetworkStream stream = client.GetStream();
+            _ = await stream.ReadAsync(new byte[4096], ct);
+            await stream.WriteAsync(
+                "HTTP/1.1 404 Not Found\r\nContent-Length: 0\r\nConnection: close\r\n\r\n"u8.ToArray(),
+                ct
+            );
         }
 
         public void Dispose() => _listener.Dispose();

@@ -23,6 +23,7 @@ const BY_STATUS = {
   connected: { dot: 'ok', reason: 'connected' },
   authorized: { dot: 'warn', reason: 'authorized' },
   error: { dot: 'bad', reason: 'error' },
+  address_refused: { dot: 'bad', reason: 'addressRefused' },
 } as const satisfies Record<string, VtsHealth>;
 
 // Switched off is gray; otherwise the bot's own status picks the dot, and anything it does not know needs the approval.

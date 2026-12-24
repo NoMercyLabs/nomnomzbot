@@ -11,8 +11,9 @@
 <script setup lang="ts">
 // Edit the saved OBS link in a dialog. The password is write only: the box starts empty, a stored one is
 // kept when the box stays empty, and "Remove password" clears it on purpose.
-import { ref, watch } from 'vue';
+import { computed, ref, watch } from 'vue';
 
+import { ApiError } from '@/api/errors';
 import type { ObsConnection } from '@/api/obs';
 import { useObsSaveConnection } from '@/api/obsControl';
 import DateTime from '@/components/layout/DateTime.vue';
@@ -26,6 +27,8 @@ import { Field, FieldLabel } from '@/components/ui/field';
 import { Input } from '@/components/ui/input';
 import { useCurrentChannel } from '@/composables/useCurrentChannel';
 
+import DirectAddressNotice from './DirectAddressNotice.vue';
+import { addressRefused } from '../obsHealth';
 import { toastObsError } from '../obsToast';
 
 const props = defineProps<{ connection: ObsConnection | null | undefined }>();
@@ -43,6 +46,9 @@ const mask = ref<number>(0);
 const enabled = ref<boolean>(false);
 const password = ref<string>('');
 const clearPassword = ref<boolean>(false);
+const address = computed<string>(() => `${host.value}:${port.value}`);
+// The address the bot refused on the last save; typing another one takes the notice away.
+const refusedAddress = ref<string>('');
 
 // Each opening starts from the stored link, so a canceled edit leaves nothing behind.
 watch(
@@ -56,6 +62,7 @@ watch(
     enabled.value = connection.isEnabled;
     password.value = '';
     clearPassword.value = false;
+    refusedAddress.value = '';
   },
   { immediate: true },
 );
@@ -70,11 +77,19 @@ function passwordToSend(): string | null {
     : null;
 }
 
-function submit(): void {
-  if (!props.connection) return;
+function showRefusal(error: Error): void {
+  if (error instanceof ApiError && error.serverCode === 'OBS_ADDRESS_NOT_PUBLIC') {
+    refusedAddress.value = address.value;
 
+    return;
+  }
+
+  toastObsError(error);
+}
+
+function saveAs(mode: string): void {
   save.mutate({
-    mode: props.connection.mode,
+    mode,
     host: host.value,
     port: Number.parseInt(port.value, 10),
     password: passwordToSend(),
@@ -84,8 +99,13 @@ function submit(): void {
     onSuccess: () => {
       open.value = false;
     },
-    onError: toastObsError,
+    onError: showRefusal,
   });
+}
+
+function submit(): void {
+  if (props.connection)
+    saveAs(props.connection.mode);
 }
 </script>
 
@@ -159,7 +179,15 @@ function submit(): void {
         prefix="dashboard.obs.kinds"
       />
     </fieldset>
-    <InlineNotice v-if="connection.lastError" data-obs-last-error tone="error" compact>
+    <DirectAddressNotice
+      v-if="refusedAddress === address"
+      app="OBS"
+      :address="address"
+      :pending="save.isPending.value"
+      may-fix
+      @bridge="saveAs('bridge')"
+    />
+    <InlineNotice v-else-if="connection.lastError && !addressRefused(connection)" data-obs-last-error tone="error" compact>
       {{ $t('dashboard.obs.connectionForm.lastError', { error: connection.lastError }) }}
     </InlineNotice>
     <p v-if="connection.lastConnectedAt" data-obs-last-connected class="text-sm text-muted-foreground">

@@ -244,6 +244,9 @@ public abstract class BaseController : ControllerBase
                 result.ErrorCode
             ),
             "VALIDATION_FAILED"
+            // A direct link the hosted bot does not dial: the caller gives another address or uses the bridge.
+            or "OBS_ADDRESS_NOT_PUBLIC"
+            or "VTS_ADDRESS_NOT_PUBLIC"
             // Sound clip file rules (SoundClipAudioRules): not a supported audio format / over the size cap.
             or "INVALID_FORMAT"
             or "SIZE_EXCEEDED"

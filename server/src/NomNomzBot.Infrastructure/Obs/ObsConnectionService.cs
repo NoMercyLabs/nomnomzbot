@@ -17,6 +17,7 @@ using NomNomzBot.Application.Obs.Dtos;
 using NomNomzBot.Application.Obs.Services;
 using NomNomzBot.Domain.Obs.Entities;
 using NomNomzBot.Infrastructure.Obs.Transport;
+using NomNomzBot.Infrastructure.Platform.Deployment;
 using NomNomzBot.Infrastructure.Platform.Security;
 
 namespace NomNomzBot.Infrastructure.Obs;
@@ -38,18 +39,21 @@ public class ObsConnectionService : IObsConnectionService
     private readonly IApplicationDbContext _db;
     private readonly ITokenProtector _tokenProtector;
     private readonly TimeProvider _clock;
+    private readonly DeploymentContext _deployment;
     private readonly DirectObsTransport? _transport;
 
     public ObsConnectionService(
         IApplicationDbContext db,
         ITokenProtector tokenProtector,
         TimeProvider clock,
+        DeploymentContext deployment,
         DirectObsTransport? transport = null
     )
     {
         _db = db;
         _tokenProtector = tokenProtector;
         _clock = clock;
+        _deployment = deployment;
         _transport = transport;
     }
 
@@ -68,6 +72,21 @@ public class ObsConnectionService : IObsConnectionService
         CancellationToken ct = default
     )
     {
+        string host = string.IsNullOrWhiteSpace(request.Host) switch
+        {
+            true => ObsConnectionDefaults.Host,
+            false => request.Host.Trim(),
+        };
+        string endpoint = DirectObsTransport.Endpoint(host, request.Port);
+        if (
+            request is { Mode: "direct", IsEnabled: true }
+            && await DirectLinkAddress.IsRefusedAsync(_deployment, endpoint, ct)
+        )
+            return Result.Failure<ObsConnectionDto>(
+                DirectLinkAddress.Reason("OBS"),
+                DirectLinkAddress.ObsRefusedCode
+            );
+
         ObsConnection? connection = await FindAsync(broadcasterId, ct);
         if (connection is null)
         {
@@ -76,13 +95,11 @@ public class ObsConnectionService : IObsConnectionService
         }
 
         connection.Mode = request.Mode;
-        connection.Host = string.IsNullOrWhiteSpace(request.Host) switch
-        {
-            true => ObsConnectionDefaults.Host,
-            false => request.Host.Trim(),
-        };
+        connection.Host = host;
         connection.Port = request.Port ?? ObsConnectionDefaults.Port;
         connection.IsEnabled = request.IsEnabled;
+        if (DirectLinkAddress.IsReason(connection.LastError))
+            connection.LastError = null; // This save fits, so the old refusal is over.
         if (request.EventSubscriptionsMask is { } mask)
             connection.EventSubscriptionsMask = mask;
 

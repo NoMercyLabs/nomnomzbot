@@ -21,6 +21,11 @@
         "edit": "Verbinding bewerken",
         "link": "OBS koppelen"
       },
+      "addressRefused": {
+        "title": "De bot kan {app} niet bereiken op {address}",
+        "body": "Deze bot draait op internet en verbindt alleen met openbare adressen. De brug verbindt vanaf je eigen computer, dus {app} kan gewoon thuis blijven.",
+        "useBridge": "Gebruik de brug"
+      },
       "guide": {
         "title": "De OBS WebSocket-server instellen",
         "done": "Klaar",
