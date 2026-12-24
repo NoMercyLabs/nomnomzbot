@@ -14,6 +14,7 @@ import { remarkCallout } from './remark-callout';
 import { remarkTroubleshooting } from './remark-troubleshooting';
 import { remarkLogoCards } from './remark-logo-cards';
 import { remarkCleanup } from './remark-cleanup';
+import { remarkPagePictures } from './remark-page-pictures';
 
 // Plugin to extract title from code fence meta and store it for rehype
 function remarkExtractCodeTitle() {
@@ -48,5 +49,6 @@ export const remarkPlugins = [
   remarkRowCol, // transform ::row / ::col / ::col sticky / :: to Row/Col
   remarkCleanup, // strip orphaned ::/::end closers left over from directive plugins
   remarkExtractCodeTitle,
+  remarkPagePictures, // add the pictures listed in page-pictures.json to their pages
   remarkGfm,
 ];

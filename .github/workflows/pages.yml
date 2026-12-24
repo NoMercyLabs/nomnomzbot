@@ -21,6 +21,8 @@ on:
       # The build writes the permission keys page from these two files.
       - 'server/src/NomNomzBot.Infrastructure/Content/Identity/ActionDefinitionSeeder.cs'
       - 'dashboard/src/views/dashboard/settings/permissions/i18n/en.json'
+      # The guide shows these pictures of the dashboard.
+      - 'dashboard/public/showcase/features/**'
       - '.github/workflows/pages.yml'
   workflow_dispatch:
 

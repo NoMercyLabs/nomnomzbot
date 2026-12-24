@@ -1,0 +1,203 @@
+{
+  "overview": [
+    { "picture": "livePage", "under": "The bot, the dashboard and your channel", "alt": "The Home page of the dashboard, with the review queue, connections, quick actions and what is happening now.", "caption": "Home, the first page of the dashboard. The pictures in this guide show an invented sample channel." }
+  ],
+  "getting-started/dashboard-tour": [
+    { "picture": "sidebar", "under": "The sidebar groups", "alt": "The dashboard with the sidebar on the left, the header on top and the open page beside them.", "caption": "The sidebar is on the left, the header tools are on top, and the open page fills the rest." },
+    { "picture": "livePage", "under": "Home", "alt": "The Home page with the panels Review queue, Needs attention, Connections, Quick actions and Happening now.", "caption": "Home on a sample channel. Each panel is explained below." }
+  ],
+  "getting-started/first-command": [
+    { "picture": "commands", "alt": "The Commands page with a list of commands and the !socials command open beside it.", "caption": "The Commands page. Your commands are in the list, and the one you pick opens beside it." }
+  ],
+  "getting-started/connect-platforms": [
+    { "picture": "platforms", "alt": "The Integrations page with the services a channel can connect.", "caption": "The Integrations page, where you connect a platform and see which ones are connected." }
+  ],
+  "audio/media-share": [
+    { "picture": "mediaShare", "alt": "The Media share page with a player, a queue with Approve and Reject buttons, and a history list.", "caption": "The Media share page: the item on stream, the queue that waits for you, and the history." }
+  ],
+  "audio/sounds": [
+    { "picture": "sounds", "alt": "The Sounds page with a list of clips and the settings of the Airhorn clip.", "caption": "The Sounds page with one clip open: its volume, its cooldown, who may play it and its chat word." }
+  ],
+  "audio/text-to-speech": [
+    { "picture": "tts", "under": "Find your way around", "alt": "The Text to speech page with the spoken history and the settings.", "caption": "The Text to speech page, with what was spoken and the settings." },
+    { "picture": "voices", "under": "Pick the channel voice", "alt": "The voice picker with a list of voices and a Play sample button.", "caption": "The voice picker. Play a sample before you choose." }
+  ],
+  "audio/voice-triggers": [
+    { "picture": "voiceTriggers", "alt": "The Voice triggers page with a list of triggers and one trigger open.", "caption": "The Voice triggers page with the trigger “oops” open." }
+  ],
+  "automation/event-responses": [
+    { "picture": "eventReplies", "alt": "The Event responses page with a list of events and the New follower response open.", "caption": "Pick an event in the list to change what the bot does. Here New follower is open." }
+  ],
+  "automation/rewards": [
+    { "picture": "rewards", "alt": "The Channel points page with a list of rewards and one reward open.", "caption": "The Channel points page with one reward open." }
+  ],
+  "automation/timers-and-chat-triggers": [
+    { "picture": "timers", "alt": "The Triggers and timers page with a list of timers and the Hydrate timer open.", "caption": "The Triggers and timers page with the timer “Hydrate” open." }
+  ],
+  "code/code-editor": [
+    { "picture": "codeEditor", "alt": "The code editor with a settings form, the code and a live preview of the widget.", "caption": "The code editor: the settings form, the code and the live preview." }
+  ],
+  "code/scripts": [
+    { "picture": "scripts", "alt": "The Scripts page with a list of scripts and one script open.", "caption": "The Scripts page with one script open." }
+  ],
+  "code/webhooks-and-events": [
+    { "picture": "webhooks", "alt": "The webhooks page with a list of webhooks.", "caption": "The list of webhooks on a sample channel." }
+  ],
+  "commands/built-in-commands": [
+    { "picture": "builtins", "alt": "The list of built-in commands with the !followage command open.", "caption": "The built-in commands, with !followage open." }
+  ],
+  "commands/cooldowns-and-permissions": [
+    { "picture": "builtins", "under": "Change a system command", "alt": "The list of built-in commands with the settings of !followage open beside it.", "caption": "A built-in command opens beside the list, with its own settings." }
+  ],
+  "commands/create-a-command": [
+    { "picture": "commands", "alt": "The Commands page with the !socials command open.", "caption": "A finished command, open on the Commands page." }
+  ],
+  "commands/pick-lists": [
+    { "picture": "pickLists", "alt": "The Random Responses page with the list hype-lines open.", "caption": "The Random Responses page with the list “hype-lines” open." }
+  ],
+  "commands/pipelines": [
+    { "picture": "pipelines", "alt": "The pipeline editor with the steps to add, the steps of the Raid response pipeline, and the settings of one step.", "caption": "The pipeline editor: the steps you can add, the steps of this pipeline, and the settings of the step you picked." }
+  ],
+  "commands/quotes": [
+    { "picture": "quotes", "alt": "The Quotes page with a list of quotes and one quote open.", "caption": "The Quotes page with quote #6 open." }
+  ],
+  "commands/set-stream-info": [
+    { "picture": "streamInfo", "alt": "The Stream page with the title, the category and the tags.", "caption": "You can also change the title, category and tags on the Stream page." }
+  ],
+  "community/analytics": [
+    { "picture": "streamStats", "under": "Read the overview", "alt": "The Analytics page with totals and charts for follows and chatters.", "caption": "The totals come first, then the charts." },
+    { "picture": "chatStats", "under": "See when chat is busy", "alt": "A heat map of chat activity per day and hour, with the busiest hours.", "caption": "The heat map shows on which days and hours chat is busy." },
+    { "picture": "recap", "under": "Save a stream recap", "alt": "A stream recap picture with a Save as PNG button.", "caption": "A stream recap, ready to save as a picture." }
+  ],
+  "community/chat-page": [
+    { "picture": "chatConsole", "alt": "The Chat page with the live chat of the channel.", "caption": "The Chat page on a sample channel." }
+  ],
+  "community/events": [
+    { "picture": "history", "alt": "A list of channel events, grouped by this stream and the last stream.", "caption": "The events of this stream, and below them the last stream." }
+  ],
+  "community/guest-star": [
+    { "picture": "guestStar", "alt": "The Guest Star page with channel settings, the session, invites and slots.", "caption": "The Guest Star page: the settings, the session, the invites and the slots." }
+  ],
+  "community/people": [
+    { "picture": "people", "alt": "The profile of the viewer daisy_plays, open on the overview.", "caption": "A viewer profile. This viewer is invented." }
+  ],
+  "community/stream-page": [
+    { "picture": "streamInfo", "alt": "The Stream page with title, category, tags, and the check before you go live.", "caption": "The Stream page: what you stream, where it goes, and what to check before you go live." }
+  ],
+  "community/supporters": [
+    { "picture": "supporters", "alt": "The Supporters page with totals, subs and gifts, cheers, top supporters and tips.", "caption": "The Supporters page with sample numbers." }
+  ],
+  "economy/currency-and-balances": [
+    { "picture": "currency", "alt": "The form with the settings of the channel currency.", "caption": "The settings of the channel currency." }
+  ],
+  "economy/giveaways": [
+    { "picture": "giveaways", "alt": "The Giveaways page with the Spring emote raffle open.", "caption": "The Giveaways page with one raffle open." }
+  ],
+  "economy/leaderboards-and-games": [
+    { "picture": "leaderboards", "alt": "The leaderboards with the Balance board open.", "caption": "The leaderboards, with the board “Balance” open." },
+    { "picture": "games", "under": "Start a chat game", "alt": "The Games page with the running game, the games to start and the finished games.", "caption": "The Games page: what runs now, what you can start, and what is finished." }
+  ],
+  "economy/polls-and-predictions": [
+    { "picture": "polls", "alt": "The Polls page with a running poll and older polls.", "caption": "A running poll, with the older ones below it." }
+  ],
+  "economy/store": [
+    { "picture": "store", "alt": "The store with a list of items and one item open.", "caption": "The store with the item “Name a variable” open." }
+  ],
+  "integrations/discord": [
+    { "picture": "discord", "alt": "The Discord page with a linked server and a list of notifications.", "caption": "A linked Discord server and its notifications." }
+  ],
+  "integrations/integrations-page": [
+    { "picture": "platforms", "alt": "The Integrations page with the services a channel can connect.", "caption": "The Integrations page on a sample channel." }
+  ],
+  "integrations/obs": [
+    { "picture": "obs", "alt": "The OBS page with outputs, scenes, the audio mixer and sources.", "caption": "The OBS page: the outputs, the scenes, the audio mixer and the sources." }
+  ],
+  "integrations/spotify": [
+    { "picture": "spotify", "alt": "The Integrations page, where Spotify is connected.", "caption": "You connect Spotify on the Integrations page." }
+  ],
+  "integrations/stream-deck-and-api-devices": [
+    { "picture": "streamDeck", "alt": "The page with API keys and the button to pair a device.", "caption": "The page where you make API keys and pair a device." }
+  ],
+  "integrations/vtube-studio": [
+    { "picture": "vtube", "alt": "The VTube Studio page, open on the Connection tab.", "caption": "The VTube Studio page, open on the Connection tab." }
+  ],
+  "integrations/webhooks-and-event-feeds": [
+    { "picture": "webhooks", "alt": "The webhooks page with a list of webhooks.", "caption": "The list of webhooks on a sample channel." },
+    { "picture": "customFeeds", "under": "Bring in outside data", "alt": "The list of custom event feeds.", "caption": "The list of event feeds that bring in outside data." }
+  ],
+  "moderation/automod-and-chat-filters": [
+    { "picture": "automod", "alt": "The AutoMod filters page with the filters for links, capitals, banned phrases and emote spam.", "caption": "The AutoMod filters page." },
+    { "picture": "chatFilters", "under": "Make a chat filter", "alt": "The Chat filters page with a list of filters.", "caption": "The Chat filters page with a few sample filters." }
+  ],
+  "moderation/bans-and-blocked-terms": [
+    { "picture": "banned", "alt": "The Banned people page with five people, each with an Unban button.", "caption": "The Banned people page. The people in this picture are invented." },
+    { "picture": "blockedTerms", "under": "Block a word or phrase", "alt": "The Blocked terms page with a form to block a term and the list of blocked terms.", "caption": "The Blocked terms page: the form, and the list of blocked terms." }
+  ],
+  "moderation/linked-channels": [
+    { "picture": "federation", "alt": "The page with the choices for sharing with linked channels.", "caption": "You choose what you share with linked channels." }
+  ],
+  "moderation/overview": [
+    { "picture": "livePage", "under": "Review queue", "alt": "The Home page with the Review queue panel.", "caption": "The Review queue is a panel on Home." }
+  ],
+  "moderation/reports": [
+    { "picture": "reports", "alt": "The Viewer reports page with three open reports, each with Dismiss and Escalate.", "caption": "Three open reports. Dismiss or escalate each one." }
+  ],
+  "moderation/shoutouts": [
+    { "picture": "shoutouts", "alt": "The Shoutouts page with the switch for automatic shoutouts and the message.", "caption": "The Shoutouts page: the automatic switch and the message." }
+  ],
+  "moderation/spam-defense": [
+    { "picture": "spam", "alt": "The Spam defense page with the Master switches and the Trust thresholds.", "caption": "The Spam defense page. The two Master switches come first." }
+  ],
+  "moderation/trust-and-escalation": [
+    { "picture": "steps", "under": "Escalation", "alt": "The Escalation page with the policy and the ladder.", "caption": "The Escalation page: the policy, and the ladder with its steps." },
+    { "picture": "trust", "under": "Trust policy", "alt": "The Trust policy page with the weights and the growth of the trust score.", "caption": "The Trust policy page." }
+  ],
+  "moderation/unban-requests": [
+    { "picture": "queue", "alt": "The Unban requests page with requests, each with Approve and Deny.", "caption": "The Unban requests page. Approve or deny each request." }
+  ],
+  "music/music-player": [
+    { "picture": "songRequests", "alt": "The Music page with the song that plays now, the request queue and the history.", "caption": "The Music page: the song that plays now, the request queue and the history." }
+  ],
+  "music/song-requests": [
+    { "picture": "songRequests", "alt": "The Music page with the request queue.", "caption": "Requests from viewers land in the request queue on the Music page." }
+  ],
+  "overlays/set-up-overlays": [
+    { "picture": "overlays", "alt": "The Overlays page with a list of overlays and the Now Playing overlay open.", "caption": "The Overlays page with “Now Playing” open." },
+    { "picture": "gallery", "under": "Create an overlay", "alt": "The New overlay dialog with ready-made overlays to pick from.", "caption": "The New overlay dialog." }
+  ],
+  "overlays/widgets-and-alerts": [
+    { "picture": "overlays", "alt": "The Overlays page with the settings of the Now Playing widget open.", "caption": "Pick a widget in the list to open its settings." }
+  ],
+  "settings/ad-scheduler": [
+    { "picture": "adScheduler", "alt": "The Ad scheduler page with the parts Right now, Mode and When.", "caption": "The Ad scheduler page." }
+  ],
+  "settings/bot-basics-and-personality": [
+    { "picture": "basics", "alt": "The page with the basic settings of the bot, such as commands and language.", "caption": "The basic settings of the bot." },
+    { "picture": "personality", "under": "Reply voice", "alt": "The choices for the reply voice of the bot.", "caption": "The reply voices you can choose from." },
+    { "picture": "greetings", "under": "Greetings", "alt": "The settings for greetings: the moments, the pace and the streak milestones.", "caption": "The greetings: the moments, the pace and the streak milestones." }
+  ],
+  "settings/channel-management": [
+    { "picture": "channelManagement", "alt": "The page where you make the bot leave, reset the channel or delete it.", "caption": "The Channel management page." }
+  ],
+  "settings/event-journal": [
+    { "picture": "eventJournal", "alt": "The Event journal with a list of what happened.", "caption": "The Event journal of a sample channel." }
+  ],
+  "settings/features": [
+    { "picture": "featureSwitches", "alt": "The Features page with a switch for each feature.", "caption": "The Features page, with one switch per feature." }
+  ],
+  "settings/permissions": [
+    { "picture": "roles", "alt": "The Permissions page with the actions of the Moderation area.", "caption": "The Permissions page, open on the actions of the Moderation area." }
+  ],
+  "settings/permits": [
+    { "picture": "permits", "under": "See and revoke permits on a profile", "alt": "The profile of the viewer toast_goblin, with the individual permissions.", "caption": "The individual permissions on the profile of an invented viewer." }
+  ],
+  "settings/resource-limits": [
+    { "picture": "resourceLimits", "alt": "The Resource limits page with the plan and the usage of the channel.", "caption": "The Resource limits page with sample usage." }
+  ],
+  "settings/white-label-bot": [
+    { "picture": "ownBot", "alt": "The page of your own bot account, with a bot connected.", "caption": "A channel with its own bot account connected." }
+  ],
+  "settings/your-data-and-privacy": [
+    { "picture": "yourData", "alt": "The Your data page with download, consents, requests and erase.", "caption": "The Your data page: download, consents, requests and erase." }
+  ]
+}

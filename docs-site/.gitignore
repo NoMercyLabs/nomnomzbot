@@ -15,3 +15,5 @@ dist/
 src/examples-kmp/
 # Built by `yarn build:search` from src/content.
 public/searchIndex.json
+# Copied by `yarn pictures` from the dashboard's feature pictures and from pictures/.
+public/pictures/

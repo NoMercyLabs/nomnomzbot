@@ -7,13 +7,14 @@
 		"node": ">=22.12.0"
 	},
 	"scripts": {
-		"dev": "astro dev --host",
-		"build": "node scripts/gen-permission-keys.mjs && node scripts/check-mdx-braces.mjs && node scripts/check-reference.mjs && yarn type-check && node --test \"scripts/*.test.mjs\" && yarn build:search && astro build && node scripts/check-reference.mjs --rendered",
+		"dev": "yarn pictures && astro dev --host",
+		"build": "yarn pictures && node scripts/gen-permission-keys.mjs && node scripts/check-mdx-braces.mjs && node scripts/check-reference.mjs && yarn type-check && node --test \"scripts/*.test.mjs\" && yarn build:search && astro build && node scripts/check-reference.mjs --rendered",
 		"type-check": "astro sync && tsc --noEmit",
 		"test": "node --test \"scripts/*.test.mjs\"",
 		"check:braces": "node scripts/check-mdx-braces.mjs",
 		"check:reference": "node scripts/check-reference.mjs",
-		"preview": "yarn build:search && astro build && astro preview --host",
+		"pictures": "node scripts/copy-pictures.mjs",
+		"preview": "yarn pictures && yarn build:search && astro build && astro preview --host",
 		"astro": "astro",
 		"build:search": "node scripts/build-search-index.mjs"
 	},
