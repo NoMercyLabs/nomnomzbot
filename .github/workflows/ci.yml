@@ -175,6 +175,42 @@ jobs:
           GH_TOKEN: ${{ github.token }}
         run: gh run cancel ${{ github.run_id }} --repo ${{ github.repository }}
 
+  # Generates the API contract from the code and compares it with the committed one. The build needs 7 GB, more than
+  # a busy PC has free, so a lane that is red here offers the right file as the artifact "openapi-contract".
+  # Every change reaches master through a lane, so master does not repeat it.
+  contract:
+    name: API contract
+    needs: changes
+    if: needs.changes.outputs.server == 'true' && github.ref != 'refs/heads/master'
+    runs-on: ubuntu-latest
+    timeout-minutes: 20
+    permissions:
+      contents: read
+    steps:
+      - name: Checkout
+        uses: actions/checkout@v4
+
+      - name: Set up .NET
+        uses: actions/setup-dotnet@v4
+        with:
+          dotnet-version: '10.0.x'
+
+      - name: Generate the contract
+        shell: pwsh
+        run: ./scripts/refresh-openapi-build.ps1
+
+      - name: The committed contract is the generated one
+        run: git diff --exit-code --stat --patch -- server/openapi/v1.json
+
+      - name: Keep the generated contract
+        if: failure()
+        uses: actions/upload-artifact@v4
+        with:
+          name: openapi-contract
+          path: server/openapi/v1.json
+          if-no-files-found: ignore
+          retention-days: 7
+
   # The two slow legs of scripts/slice-check.ps1, moved here so the local gate stays quick (Stoney,
   # 2026-11-25: "Can we move the slice Gates to CI?"). Same checks, same scope: only the .cs files this
   # push or pull request changed. Unused usings (IDE0005) via dotnet format, then the ReSharper
