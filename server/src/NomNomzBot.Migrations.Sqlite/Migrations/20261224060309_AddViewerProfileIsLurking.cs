@@ -26,7 +26,8 @@ namespace NomNomzBot.Migrations.Sqlite.Migrations
                 table: "ViewerProfiles",
                 type: "INTEGER",
                 nullable: false,
-                defaultValue: false);
+                defaultValue: false
+            );
 
             migrationBuilder.AlterColumn<bool>(
                 name: "IsLurking",
@@ -35,15 +36,14 @@ namespace NomNomzBot.Migrations.Sqlite.Migrations
                 nullable: false,
                 defaultValue: false,
                 oldClrType: typeof(bool),
-                oldType: "INTEGER");
+                oldType: "INTEGER"
+            );
         }
 
         /// <inheritdoc />
         protected override void Down(MigrationBuilder migrationBuilder)
         {
-            migrationBuilder.DropColumn(
-                name: "IsLurking",
-                table: "ViewerProfiles");
+            migrationBuilder.DropColumn(name: "IsLurking", table: "ViewerProfiles");
 
             migrationBuilder.AlterColumn<bool>(
                 name: "IsLurking",
@@ -52,7 +52,8 @@ namespace NomNomzBot.Migrations.Sqlite.Migrations
                 nullable: false,
                 oldClrType: typeof(bool),
                 oldType: "INTEGER",
-                oldDefaultValue: false);
+                oldDefaultValue: false
+            );
         }
     }
 }

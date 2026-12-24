@@ -26,7 +26,8 @@ namespace NomNomzBot.Infrastructure.Platform.Persistence.Migrations
                 table: "ViewerProfiles",
                 type: "boolean",
                 nullable: false,
-                defaultValue: false);
+                defaultValue: false
+            );
 
             migrationBuilder.AlterColumn<bool>(
                 name: "IsLurking",
@@ -35,15 +36,14 @@ namespace NomNomzBot.Infrastructure.Platform.Persistence.Migrations
                 nullable: false,
                 defaultValue: false,
                 oldClrType: typeof(bool),
-                oldType: "boolean");
+                oldType: "boolean"
+            );
         }
 
         /// <inheritdoc />
         protected override void Down(MigrationBuilder migrationBuilder)
         {
-            migrationBuilder.DropColumn(
-                name: "IsLurking",
-                table: "ViewerProfiles");
+            migrationBuilder.DropColumn(name: "IsLurking", table: "ViewerProfiles");
 
             migrationBuilder.AlterColumn<bool>(
                 name: "IsLurking",
@@ -52,7 +52,8 @@ namespace NomNomzBot.Infrastructure.Platform.Persistence.Migrations
                 nullable: false,
                 oldClrType: typeof(bool),
                 oldType: "boolean",
-                oldDefaultValue: false);
+                oldDefaultValue: false
+            );
         }
     }
 }
