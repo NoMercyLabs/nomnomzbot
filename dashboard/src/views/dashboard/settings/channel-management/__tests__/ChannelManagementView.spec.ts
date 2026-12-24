@@ -43,7 +43,19 @@ const sideChannel = {
   deletedAt: '2026-10-10T08:30:00Z',
   permanentAfter: '2026-11-09T08:30:00Z',
 };
-const gone: { rows: unknown[] } = { rows: [] };
+const thisChannel = {
+  id: 'c1',
+  login: 'stoney_eagle',
+  displayName: 'Stoney_Eagle',
+  deletedAt: '2026-10-18T10:00:00Z',
+  permanentAfter: '2026-11-17T10:00:00Z',
+};
+// What the bot holds as deleted. The page may only show this, never what it remembers itself.
+const gone = {
+  rows: [] as { id: string }[],
+  listFails: false,
+  refusesRestore: false,
+};
 
 const preview = {
   channelName: 'stoney_eagle',
@@ -110,7 +122,9 @@ vi.mock('@/api/client', () => ({
       }
 
       if (options?.params?.query?.deleted === true) {
-        return ok(gone.rows);
+        return gone.listFails
+          ? { error: {}, response: { status: 500, ok: false } }
+          : ok(gone.rows);
       }
 
       if (path.endsWith('/delete-preview')) {
@@ -132,7 +146,12 @@ vi.mock('@/api/client', () => ({
       });
 
       if (path.endsWith('/restore')) {
-        gone.rows = gone.rows.filter((row) => row !== sideChannel);
+        if (gone.refusesRestore)
+          return { error: {}, response: { status: 403, ok: false } };
+
+        gone.rows = gone.rows.filter((row) => row.id !== options?.params?.path?.channelId);
+
+        return ok({ accountsToReconnect: ['twitch', 'spotify'] });
       }
 
       if (path.endsWith('/join')) {
@@ -147,6 +166,7 @@ vi.mock('@/api/client', () => ({
     },
     DELETE: async (path: string): Promise<Answer> => {
       calls.push({ method: 'DELETE', path });
+      gone.rows = [thisChannel];
 
       return { response: { status: 204, ok: true } };
     },
@@ -171,6 +191,8 @@ beforeEach(() => {
   bot.joinedAt = null;
   bot.previewFails = false;
   gone.rows = [];
+  gone.listFails = false;
+  gone.refusesRestore = false;
   i18n.global.mergeLocaleMessage('en', en);
 });
 
@@ -297,6 +319,38 @@ describe('Channel management', () => {
     expect(countOf('POST', '/restore')).toBe(1);
     expect(document.body.querySelector('[data-slot="deleted-channel"]')).toBeNull();
     expect(document.body.querySelector('[data-delete]')).not.toBeNull();
+  });
+
+  it('still offers the way back when the page is opened again later', async () => {
+    gone.rows = [thisChannel];
+    await open();
+
+    expect(document.body.querySelectorAll('[data-slot="deleted-channel"]')).toHaveLength(1);
+    expect(document.body.querySelector('[data-delete]')).toBeNull();
+
+    await click(q('[data-restore]'));
+
+    expect(calls.find((call) => call.path.endsWith('/restore'))?.target).toBe('c1');
+    expect(document.body.querySelector('[data-delete]')).not.toBeNull();
+  });
+
+  it('shows a refused restore as an error and keeps the offer', async () => {
+    gone.rows = [sideChannel];
+    gone.refusesRestore = true;
+    await open();
+
+    await click(q('[data-restore]'));
+
+    expect(q('[role="alert"]').textContent).not.toBe('');
+    expect(document.body.querySelector('[data-slot="deleted-channel"]')).not.toBeNull();
+  });
+
+  it('says so when the deleted channels cannot be read, and offers no delete meanwhile', async () => {
+    gone.listFails = true;
+    await open();
+
+    expect(q('[data-view="channel-delete"]').textContent).toContain('could not be loaded');
+    expect(document.body.querySelector('[data-delete]')).toBeNull();
   });
 
   it('shows the counted settings before a reset and sends nothing until the confirm', async () => {

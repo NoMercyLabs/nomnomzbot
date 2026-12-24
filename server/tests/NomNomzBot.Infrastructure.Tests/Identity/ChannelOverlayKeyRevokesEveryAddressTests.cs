@@ -23,6 +23,7 @@ using NomNomzBot.Application.Platform.Services;
 using NomNomzBot.Application.Widgets.Dtos;
 using NomNomzBot.Application.Widgets.Services;
 using NomNomzBot.Domain.Chat.Interfaces;
+using NomNomzBot.Domain.Identity.Entities;
 using NomNomzBot.Domain.Music.Interfaces;
 using NomNomzBot.Domain.Platform.Interfaces;
 using NomNomzBot.Domain.Widgets.Entities;
@@ -161,6 +162,50 @@ public sealed class ChannelOverlayKeyRevokesEveryAddressTests : IDisposable
         await RotateChannelKeyAsync();
 
         _eventBus.Published.Should().ContainSingle().Which.BroadcasterId.Should().Be(ChannelId);
+    }
+
+    [Fact]
+    public async Task A_deleted_channel_refuses_every_address_and_a_restored_one_accepts_the_same_ones()
+    {
+        await SeedChannelAsync(ChannelId, ChannelToken);
+        Widget alerts = await SeedWidgetAsync(ChannelId, "Alerts", graceToken: "alerts-grace");
+        await SeedChannelAsync(OtherChannelId, OtherChannelToken);
+        Widget other = await SeedWidgetAsync(OtherChannelId, "Alerts");
+        string[] addresses = [ChannelToken, alerts.OverlayToken, "alerts-grace"];
+
+        await StampDeletedAsync(ChannelId, _clock.GetUtcNow().UtcDateTime);
+
+        (await AcceptedAsync(addresses)).Should().BeEmpty("the channel is deleted");
+        (await AcceptedAsync(other.OverlayToken)).Should().Equal(other.OverlayToken);
+
+        await StampDeletedAsync(ChannelId, deletedAt: null);
+
+        (await AcceptedAsync(addresses)).Should().Equal(addresses);
+    }
+
+    private async Task<List<string>> AcceptedAsync(params string[] tokens)
+    {
+        await using WidgetTestDbContext db = _database.NewContext();
+        WidgetService lookup = NewWidgetService(db);
+        List<string> accepted = [];
+        foreach (string token in tokens)
+        {
+            OverlayTokenScope? scope = await lookup.ResolveOverlayScopeAsync(token);
+            if (scope is not null)
+                accepted.Add(token);
+        }
+
+        return accepted;
+    }
+
+    private async Task StampDeletedAsync(Guid channelId, DateTime? deletedAt)
+    {
+        await using WidgetTestDbContext db = _database.NewContext();
+        Channel channel = await db
+            .Channels.IgnoreQueryFilters()
+            .SingleAsync(candidate => candidate.Id == channelId);
+        channel.DeletedAt = deletedAt;
+        await db.SaveChangesAsync();
     }
 
     private async Task<string> RotateChannelKeyAsync()
