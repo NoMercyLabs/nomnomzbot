@@ -27,6 +27,7 @@ public sealed class ChannelAccessEnding(IApplicationDbContext db, ILogger logger
     private readonly HashSet<string> _refusedByService = [];
     private readonly HashSet<string> _removeByHand = [];
     private readonly HashSet<string> _notEnded = [];
+    private readonly HashSet<string> _disconnected = [];
 
     public int ConnectionsRevoked { get; set; }
 
@@ -35,6 +36,9 @@ public sealed class ChannelAccessEnding(IApplicationDbContext db, ILogger logger
     public void RefusedByService(string name) => _refusedByService.Add(name);
 
     public void RemoveByHand(string name) => _removeByHand.Add(name);
+
+    /// <summary>This was really on and is off now, unlike a part that had nothing to end.</summary>
+    public void Disconnected(string name) => _disconnected.Add(name);
 
     /// <summary>Ends one link; a failure or an exception puts <paramref name="part"/> on the "not ended" list.</summary>
     public async Task<bool> EndAsync(string part, Func<Task<Result>> end)
@@ -86,7 +90,10 @@ public sealed class ChannelAccessEnding(IApplicationDbContext db, ILogger logger
             }
         );
         foreach (TLink link in links.Where(isOn))
-            await EndAsync(part, () => end(link));
+        {
+            if (await EndAsync(part, () => end(link)))
+                Disconnected(part);
+        }
     }
 
     /// <summary>A service with one refused or still open link never counts as ended at the service.</summary>
@@ -96,5 +103,6 @@ public sealed class ChannelAccessEnding(IApplicationDbContext db, ILogger logger
             EndedAtService = [.. _endedAtService.Except(_refusedByService).Except(_notEnded)],
             RemoveByHand = [.. _removeByHand],
             NotEnded = [.. _notEnded],
+            Disconnected = [.. _disconnected],
         };
 }

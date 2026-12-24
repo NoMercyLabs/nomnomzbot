@@ -326,13 +326,19 @@ public sealed class YouTubeLiveChatPollWorker : BackgroundService
 
         IPlatformChannelProvisioner provisioner =
             services.GetRequiredService<IPlatformChannelProvisioner>();
-        Guid tenantId = await provisioner.GetOrCreateAsync(
+        Guid? provisionedId = await provisioner.GetOrCreateAsync(
             primary.OwnerUserId,
             AuthEnums.Platform.YouTube,
             own.Value.ChannelId,
             own.Value.Title,
             ct
         );
+        if (provisionedId is not { } tenantId)
+        {
+            // The streamer deleted their YouTube channel.
+            state.NextDueUtc = now + TransientFailureBackoff;
+            return;
+        }
 
         // Every active broadcast is tracked and paged independently — a channel running two concurrent
         // encoders must never have the second one silently dropped.

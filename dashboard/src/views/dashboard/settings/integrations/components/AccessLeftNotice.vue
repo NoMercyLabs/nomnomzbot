@@ -16,10 +16,12 @@ import { useI18n } from 'vue-i18n';
 
 import type { AccessLeft } from '@/api/integrations';
 import InlineNotice from '@/components/layout/InlineNotice.vue';
+import { useAccountName } from '@/composables/useAccountName';
 
 const props = defineProps<{ left: AccessLeft }>();
 
-const { t, te } = useI18n();
+const { t } = useI18n();
+const nameOf = useAccountName();
 const words = 'dashboard.settings.integrations.revokeAll';
 
 // Everything not listed here is a supporter source, which holds a webhook or a key at the service.
@@ -33,14 +35,6 @@ const stepOf = new Map<string, string>([
   ['vts', 'vts'],
   ['discord_server', 'discord_server'],
 ]);
-
-function nameOf(id: string): string {
-  const path = [`${words}.names.${id}`, `dashboard.supporters.connections.sources.${id}`].find((key) => te(key));
-
-  return path
-    ? t(path)
-    : id.replaceAll('_', ' ');
-}
 
 const groups = computed(() => [
   { id: 'notEnded', lines: props.left.notEnded.map(nameOf) },

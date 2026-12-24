@@ -38,10 +38,21 @@ public sealed class StoredKeysAccessPart(
             "elevenlabs",
             config => config.ElevenLabsApiKeyCipher
         );
-        await ending.EndAsync(
+        bool hadSpotifyApp = false;
+        bool spotifyAppEnded = await ending.EndAsync(
             ChannelAccessParts.OwnSpotifyApp,
-            async () => await spotifyApp.ClearAsync(broadcasterId, ct)
+            async () =>
+            {
+                Result<ChannelSpotifyCredentialsDto> stored = await spotifyApp.GetAsync(
+                    broadcasterId,
+                    ct
+                );
+                hadSpotifyApp = stored is { IsSuccess: true, Value.ClientId: not null };
+                return await spotifyApp.ClearAsync(broadcasterId, ct);
+            }
         );
+        if (spotifyAppEnded && hadSpotifyApp)
+            ending.Disconnected(ChannelAccessParts.OwnSpotifyApp);
 
         async Task EndVoiceKeyAsync(string part, string provider, Func<TtsConfig, string?> keyOf)
         {
@@ -60,8 +71,10 @@ public sealed class StoredKeysAccessPart(
                     return await tts.ClearByokKeyAsync(broadcasterId, provider, ct);
                 }
             );
-            if (ended && hadKey)
-                ending.RemoveByHand(part);
+            if (!ended || !hadKey)
+                return;
+            ending.RemoveByHand(part);
+            ending.Disconnected(part);
         }
     }
 }

@@ -9,24 +9,22 @@
   SPDX-License-Identifier: PolyForm-Noncommercial-1.0.0
 -->
 <script setup lang="ts">
-// After a delete the channel is only hidden until the bot removes it for good. This notice says until when and
-// offers the way back, for as long as this page stays open.
+// After a delete the channel is only hidden until the bot removes it for good. This row says until when and offers
+// the way back. The bot lists a deleted channel to its owner only, so whoever sees the row may restore it.
 import { computed } from 'vue';
 
 import ActionRow from '@/components/layout/ActionRow.vue';
 import { Button } from '@/components/ui/button';
-import { useCan } from '@/composables/useCan';
 import { useTime } from '@/composables/useTime';
 
 const props = defineProps<{
   name?: string;
   permanentAfter: string;
   busy: boolean;
+  primary?: boolean;
 }>();
 
 defineEmits<{ restore: [] }>();
-
-const { can } = useCan();
 
 const time = useTime();
 const until = computed(() =>
@@ -36,16 +34,16 @@ const until = computed(() =>
 <template>
   <ActionRow
     data-slot="deleted-channel"
-    :title="name ?? $t('dashboard.settings.channelManagement.deleted.title')"
-    :description="$t('dashboard.settings.channelManagement.deleted.help', { when: until })"
+    :title="name ?? $t('frame.channel.deleted.title')"
+    :description="$t('frame.channel.deleted.help', { when: until })"
   >
-    <Button v-if="can('setup:write')"
-            data-restore
-            variant="outline"
-            :disabled="busy"
-            @click="$emit('restore')"
+    <Button
+      data-restore
+      :variant="primary ? 'default' : 'outline'"
+      :disabled="busy"
+      @click="$emit('restore')"
     >
-      {{ $t('dashboard.settings.channelManagement.deleted.restore') }}
+      {{ $t('frame.channel.deleted.restore') }}
     </Button>
   </ActionRow>
 </template>

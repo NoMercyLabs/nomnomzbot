@@ -16,6 +16,7 @@ using NomNomzBot.Application.Common.Models;
 using NomNomzBot.Application.Contracts.Twitch;
 using NomNomzBot.Application.Identity.Dtos;
 using NomNomzBot.Application.Identity.Services;
+using NomNomzBot.Application.Integrations.Services;
 using NomNomzBot.Application.Platform.Services;
 using NomNomzBot.Domain.Chat.Interfaces;
 using NomNomzBot.Domain.Identity;
@@ -41,6 +42,7 @@ public class ChannelService : IChannelService
     private readonly IBuiltinResponseComposer _responseComposer;
     private readonly IBotModeratorStatusService _botModeratorStatus;
     private readonly ISupportContactService _supportContact;
+    private readonly IDeletedChannelAccessService _deletedAccess;
 
     public ChannelService(
         IApplicationDbContext db,
@@ -51,9 +53,11 @@ public class ChannelService : IChannelService
         IChatProvider chatProvider,
         IBuiltinResponseComposer responseComposer,
         IBotModeratorStatusService botModeratorStatus,
-        ISupportContactService supportContact
+        ISupportContactService supportContact,
+        IDeletedChannelAccessService deletedAccess
     )
     {
+        _deletedAccess = deletedAccess;
         _supportContact = supportContact;
         _db = db;
         _timeProvider = timeProvider;
@@ -752,6 +756,18 @@ public class ChannelService : IChannelService
             return Result.Success(ToDto(existing));
         }
 
+        bool isDeleted = await _db
+            .Channels.IgnoreQueryFilters()
+            .AnyAsync(
+                c =>
+                    c.OwnerUserId == ownerGuid
+                    && c.Provider == AuthEnums.Platform.Twitch
+                    && c.DeletedAt != null,
+                cancellationToken
+            );
+        if (isDeleted)
+            return Errors.ChannelDeleted<ChannelDto>(broadcasterId);
+
         // Check if user exists
         User? user = await _db.Users.FirstOrDefaultAsync(u => u.Id == ownerGuid, cancellationToken);
         if (user is null)
@@ -794,16 +810,16 @@ public class ChannelService : IChannelService
     /// and a repaired (already-existing but re-onboarded) one is always safe.
     /// </summary>
     private Task PublishOnboardedAsync(Channel channel, CancellationToken cancellationToken) =>
-        _eventBus.PublishAsync(
-            new ChannelOnboardedEvent
-            {
-                BroadcasterId = channel.Id,
-                OwnerUserId = channel.OwnerUserId,
-                TwitchChannelId = channel.TwitchChannelId!,
-                Name = channel.Name,
-            },
-            cancellationToken
-        );
+        _eventBus.PublishAsync(NewOnboardedEvent(channel), cancellationToken);
+
+    private static ChannelOnboardedEvent NewOnboardedEvent(Channel channel) =>
+        new()
+        {
+            BroadcasterId = channel.Id,
+            OwnerUserId = channel.OwnerUserId,
+            TwitchChannelId = channel.TwitchChannelId!,
+            Name = channel.Name,
+        };
 
     public async Task<Result<Guid>> EnsureModeratedTenantAsync(
         string twitchBroadcasterId,
@@ -816,10 +832,13 @@ public class ChannelService : IChannelService
         // Cross-tenant lookup: the global tenant filter scopes reads to the request's resolved tenant (the
         // caller's own channel), so it would hide every OTHER channel — including the moderated one we're
         // provisioning. IgnoreQueryFilters lets us see it (and dodge a duplicate insert against the unique
-        // TwitchChannelId index); soft-delete is not re-applied because a returning tenant is used as-is.
+        // TwitchChannelId index). A deleted channel is not opened: only its owner brings it back.
         Channel? existing = await _db
             .Channels.IgnoreQueryFilters()
             .FirstOrDefaultAsync(c => c.TwitchChannelId == twitchBroadcasterId, cancellationToken);
+
+        if (existing?.DeletedAt is not null)
+            return Errors.ChannelNotFound<Guid>(login);
 
         if (existing is not null)
             return Result.Success(existing.Id);
@@ -865,46 +884,62 @@ public class ChannelService : IChannelService
         channel.DeletedAt = _timeProvider.GetUtcNow().UtcDateTime;
 
         await _db.SaveChangesAsync(cancellationToken);
-        await _registry.RemoveAsync(channel.Id, cancellationToken);
-        await AnnouncePresenceAsync(channel.Id, "deleted", cancellationToken);
+        // Deleted from here on: a caller who goes away must not leave the accounts connected.
+        await _registry.RemoveAsync(channel.Id, CancellationToken.None);
+        await _deletedAccess.EndAsync(channel.Id);
+        await AnnouncePresenceAsync(channel.Id, "deleted", CancellationToken.None);
 
         return Result.Success();
     }
 
-    public async Task<Result> RestoreAsync(
+    public async Task<Result<ChannelRestoredDto>> RestoreAsync(
         string broadcasterId,
+        Guid actingUserId,
         CancellationToken cancellationToken = default
     )
     {
         if (!Guid.TryParse(broadcasterId, out Guid broadcasterGuid))
-            return Errors.ChannelNotFound(broadcasterId);
+            return Errors.ChannelNotFound<ChannelRestoredDto>(broadcasterId);
 
         // A deleted channel is invisible to every filtered read by design, so the restore path is the one
-        // place that must look past the filter to find it.
+        // place that must look past the filter to find it. Only its owner finds it here.
         Channel? channel = await _db
             .Channels.IgnoreQueryFilters()
-            .FirstOrDefaultAsync(c => c.Id == broadcasterGuid, cancellationToken);
+            .FirstOrDefaultAsync(
+                c => c.Id == broadcasterGuid && c.OwnerUserId == actingUserId,
+                cancellationToken
+            );
 
         if (channel is null)
-            return Errors.ChannelNotFound(broadcasterId);
+            return Errors.ChannelNotFound<ChannelRestoredDto>(broadcasterId);
 
         if (channel.DeletedAt is null)
-            return Result.Success();
+            return Result.Success(new ChannelRestoredDto([]));
 
         // Past the window the promise the delete dialog made has expired; the data is being purged and a
         // half-restore would resurrect a tenant whose rows are already going away.
         DateTime permanentAfter = ChannelDeletionPolicy.PermanentAfter(channel.DeletedAt.Value);
         if (_timeProvider.GetUtcNow().UtcDateTime >= permanentAfter)
-            return Errors.ChannelRestoreWindowExpired(broadcasterId, permanentAfter);
+            return Errors.ChannelRestoreWindowExpired<ChannelRestoredDto>(
+                broadcasterId,
+                permanentAfter
+            );
 
         channel.DeletedAt = null;
         channel.DeletedBy = null;
         channel.Enabled = true;
 
         await _db.SaveChangesAsync(cancellationToken);
+        IReadOnlyList<string> accounts = await _deletedAccess.TakeAccountsToReconnectAsync(
+            channel.Id,
+            cancellationToken
+        );
         await AnnouncePresenceAsync(channel.Id, "restored", cancellationToken);
+        // Subscribes the events again and refills what follows Twitch; it calls Twitch, so it runs behind the answer.
+        if (channel is { IsOnboarded: true, TwitchChannelId: not null })
+            _eventBus.PublishFireAndForget(NewOnboardedEvent(channel));
 
-        return Result.Success();
+        return Result.Success(new ChannelRestoredDto(accounts));
     }
 
     public async Task<Result<string>> GetOverlayTokenAsync(

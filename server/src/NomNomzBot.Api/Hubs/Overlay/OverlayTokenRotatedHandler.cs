@@ -9,6 +9,7 @@
 //  SPDX-License-Identifier: PolyForm-Noncommercial-1.0.0
 // -----------------------------------------------------------------------------
 
+using NomNomzBot.Domain.Platform.Events;
 using NomNomzBot.Domain.Platform.Interfaces;
 using NomNomzBot.Domain.Widgets.Events;
 
@@ -16,11 +17,13 @@ namespace NomNomzBot.Api.Hubs.Overlay;
 
 /// <summary>
 /// A rotation can retire a token at once (a second rotation drops the oldest one, a new overlay key drops them
-/// all), so the channel's open pages are checked when it happens, not only on the next timed sweep.
+/// all), and a deleted channel accepts no page at all, so the channel's open pages are checked when it happens,
+/// not only on the next timed sweep.
 /// </summary>
 public sealed class OverlayTokenRotatedHandler(OverlayTokenSweeper sweeper)
     : IEventHandler<WidgetOverlayTokenRotatedEvent>,
-        IEventHandler<ChannelOverlayTokenRotatedEvent>
+        IEventHandler<ChannelOverlayTokenRotatedEvent>,
+        IEventHandler<ChannelConfigChangedEvent>
 {
     public async Task HandleAsync(
         WidgetOverlayTokenRotatedEvent @event,
@@ -31,4 +34,13 @@ public sealed class OverlayTokenRotatedHandler(OverlayTokenSweeper sweeper)
         ChannelOverlayTokenRotatedEvent @event,
         CancellationToken cancellationToken = default
     ) => await sweeper.SweepAsync(@event.BroadcasterId, cancellationToken);
+
+    public async Task HandleAsync(
+        ChannelConfigChangedEvent @event,
+        CancellationToken cancellationToken = default
+    )
+    {
+        if (@event is { Domain: "channels", Action: "deleted" })
+            await sweeper.SweepAsync(@event.BroadcasterId, cancellationToken);
+    }
 }

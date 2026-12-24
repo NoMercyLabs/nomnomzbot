@@ -18,6 +18,7 @@ using NomNomzBot.Application.Common.Models;
 using NomNomzBot.Application.Contracts.CustomCode;
 using NomNomzBot.Application.Contracts.Twitch;
 using NomNomzBot.Application.Identity.Services;
+using NomNomzBot.Application.Integrations.Services;
 using NomNomzBot.Application.Music.Services;
 using NomNomzBot.Application.Platform.Services;
 using NomNomzBot.Application.Widgets.Dtos;
@@ -220,7 +221,8 @@ public sealed class ChannelOverlayKeyRevokesEveryAddressTests : IDisposable
             Substitute.For<IChatProvider>(),
             Substitute.For<IBuiltinResponseComposer>(),
             Substitute.For<IBotModeratorStatusService>(),
-            Substitute.For<ISupportContactService>()
+            Substitute.For<ISupportContactService>(),
+            Substitute.For<IDeletedChannelAccessService>()
         );
 
         Result<string> rotated = await channels.RotateOverlayTokenAsync(ChannelId.ToString());

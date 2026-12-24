@@ -39,6 +39,8 @@ public sealed class EndpointAuthorizationInvariantTests
         string
     >(StringComparer.Ordinal)
     {
+        ["ChannelsController.RestoreChannel"] =
+            "owner-only: the tenant middleware (OwnerOfDeletedTenant) and the service both let nobody but the channel's owner through",
         // ── Self-scoped in the action body: subject bound to the JWT caller (self-or-Gate-2 / self-only) ──
         ["WidgetGalleryController.SubmitGalleryItem"] =
             "any authenticated user submits a community widget (widgets-overlays.md §5c); moderation is the gated review step",

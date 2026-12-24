@@ -37,6 +37,7 @@ using NomNomzBot.Application.Contracts.Security;
 using NomNomzBot.Application.Contracts.Twitch;
 using NomNomzBot.Application.Identity.Dtos;
 using NomNomzBot.Application.Identity.Services;
+using NomNomzBot.Application.Integrations.Services;
 using NomNomzBot.Application.Notifications.Services;
 using NomNomzBot.Application.Platform.Services;
 using NomNomzBot.Domain.Chat.Interfaces;
@@ -312,6 +313,7 @@ internal sealed class ActAsTestHost : IAsyncDisposable
         services.AddSingleton(Substitute.For<IBuiltinResponseComposer>());
         services.AddSingleton(Substitute.For<IBotModeratorStatusService>());
         services.AddSingleton(Substitute.For<IChannelDeletePreviewService>());
+        services.AddSingleton(Substitute.For<IChannelTokenRevocationService>());
         services.AddSingleton(Substitute.For<IDatabaseMigrator>());
         services.AddSingleton(Substitute.For<IUserIdentityService>());
         services.AddSingleton(Substitute.For<IActionRequiredChangeNotifier>());

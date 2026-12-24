@@ -19,6 +19,7 @@ import {
 } from '@tanstack/vue-query';
 import { toValue, type MaybeRefOrGetter } from 'vue';
 
+import { accountsToReconnect } from '@/composables/accountsToReconnect';
 import type { KeyParts } from '@/lib/array';
 
 import { myChannelsQuery, type ChannelSummary } from './channels';
@@ -59,8 +60,14 @@ async function readDeletedChannels(): Promise<ChannelSummary[]> {
 }
 
 // The channels the caller deleted that are still inside the restore window, with the deadline of each.
-export function useDeletedChannels(): UseQueryReturnType<ChannelSummary[], Error> {
-  return useQuery({ queryKey: deletedChannelsKey(), queryFn: readDeletedChannels });
+export function useDeletedChannels(
+  enabled: MaybeRefOrGetter<boolean> = true,
+): UseQueryReturnType<ChannelSummary[], Error> {
+  return useQuery({
+    queryKey: deletedChannelsKey(),
+    queryFn: readDeletedChannels,
+    enabled,
+  });
 }
 
 async function readChannel(channelId: string): Promise<ManagedChannel> {
@@ -206,21 +213,26 @@ export function useDeleteChannel(
   });
 }
 
-export function useRestoreChannel(
-  channelId: MaybeRefOrGetter<string | null>,
-): UseMutationReturnType<void, Error, string | undefined, undefined> {
+// The channel comes back with its settings, but not with its accounts: the answer names those to connect again.
+export function useRestoreChannel(): UseMutationReturnType<string[], Error, string, undefined> {
   const queries = useQueryClient();
 
-  return useMutation<void, Error, string | undefined, undefined>({
-    mutationFn: async (target): Promise<void> => {
-      const { error, response } = await client.POST('/api/v{version}/channels/{channelId}/restore', {
-        params: { path: { version, channelId: target ?? (toValue(channelId) as string) } },
-      });
+  return useMutation<string[], Error, string, undefined>({
+    mutationFn: async (channelId): Promise<string[]> => {
+      const { data, error, response } = await client.POST(
+        '/api/v{version}/channels/{channelId}/restore',
+        { params: { path: { version, channelId } } },
+      );
 
       if (error !== undefined)
         throw refusal('restore channel', error, response.status);
+
+      return data?.data?.accountsToReconnect ?? [];
     },
-    onSuccess: () =>
-      refreshChannelLists(queries),
+    onSuccess: (accounts) => {
+      accountsToReconnect.value = accounts;
+
+      return refreshChannelLists(queries);
+    },
   });
 }

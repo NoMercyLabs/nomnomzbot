@@ -15,6 +15,7 @@ using Microsoft.Extensions.Logging.Abstractions;
 using NomNomzBot.Application.Common.Interfaces.Crypto;
 using NomNomzBot.Application.Common.Models;
 using NomNomzBot.Application.Contracts.Discord;
+using NomNomzBot.Application.Contracts.Kick;
 using NomNomzBot.Application.Identity.Dtos;
 using NomNomzBot.Application.Identity.Services;
 using NomNomzBot.Application.Integrations.Dtos;
@@ -195,6 +196,39 @@ public sealed class ChannelTokenRevocationServiceTests
         rows.Should().OnlyContain(t => t.RevokedAt != null);
     }
 
+    [Fact]
+    public async Task RevokeAll_does_not_end_an_account_at_the_service_while_another_channel_uses_it()
+    {
+        AuthDbContext db = AuthTestBuilder.NewContext();
+        IIntegrationTokenVault vault = NewVault(db);
+        Guid own = await ConnectAsync(vault, Tenant, AuthEnums.IntegrationProvider.YouTube);
+        Guid other = await ConnectAsync(vault, OtherTenant, AuthEnums.IntegrationProvider.YouTube);
+        await ConnectAsync(vault, Tenant, AuthEnums.IntegrationProvider.Spotify);
+        RecordingProviderRevocation providerRevocation = new(db, vault);
+        ChannelTokenRevocationService service = NewService(
+            db,
+            vault,
+            providerRevocation,
+            Substitute.For<IDiscordGuildService>()
+        );
+
+        Result<ChannelTokenRevocationDto> result = await service.RevokeAllAsync(Tenant);
+
+        result.IsSuccess.Should().BeTrue(result.ErrorMessage);
+        providerRevocation
+            .Calls.Select(call => call.Provider)
+            .Should()
+            .Equal(AuthEnums.IntegrationProvider.Spotify);
+        (await vault.GetAccessTokenAsync(own)).IsFailure.Should().BeTrue();
+        (await vault.GetAccessTokenAsync(other)).IsSuccess.Should().BeTrue();
+        result
+            .Value.Disconnected.Should()
+            .BeEquivalentTo([
+                AuthEnums.IntegrationProvider.Spotify,
+                AuthEnums.IntegrationProvider.YouTube,
+            ]);
+    }
+
     /// <summary>Only the stored tokens: the other links are proven over the real registrations in <see cref="TakeBackAllAccessTests"/>.</summary>
     private static ChannelTokenRevocationService NewService(
         AuthDbContext db,
@@ -210,6 +244,7 @@ public sealed class ChannelTokenRevocationServiceTests
             db,
             vault,
             providerRevocation,
+            Substitute.For<IKickApiClient>(),
             discord,
             auth,
             [],

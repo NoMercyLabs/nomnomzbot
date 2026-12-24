@@ -360,7 +360,13 @@ public sealed class IntegrationOAuthService : IIntegrationOAuthService
             return Result.Success(); // idempotent
 
         if (string.Equals(provider, "kick", StringComparison.OrdinalIgnoreCase))
-            await UnsubscribeKickWebhooksAsync(connection.Id, cancellationToken);
+            await KickWebhookRemoval.RemoveAsync(
+                _vault,
+                _kick,
+                _logger,
+                connection.Id,
+                cancellationToken
+            );
 
         // Take the grant back at the provider first, while the token is still readable. A refusal is logged
         // by the revoker and never blocks the local removal.
@@ -380,52 +386,6 @@ public sealed class IntegrationOAuthService : IIntegrationOAuthService
             await _musicTokenMirror.RemoveAsync(broadcasterId, provider, cancellationToken);
 
         return revoked;
-    }
-
-    /// <summary>
-    /// Best-effort: tells Kick to stop delivering webhooks for this connection before the token is
-    /// revoked. Without this, Kick keeps the subscriptions registered and <c>KickWebhookIngest</c>
-    /// keeps resolving/processing deliveries for a streamer who just disconnected. Never blocks the
-    /// disconnect itself — a failure here is logged and the revoke proceeds regardless.
-    /// </summary>
-    private async Task UnsubscribeKickWebhooksAsync(
-        Guid connectionId,
-        CancellationToken cancellationToken
-    )
-    {
-        Result<DecryptedTokenDto> token = await _vault.GetAccessTokenAsync(
-            connectionId,
-            cancellationToken
-        );
-        if (token.IsFailure)
-            return;
-
-        Result<IReadOnlyList<KickEventSubscription>> subscriptions =
-            await _kick.ListEventSubscriptionsAsync(token.Value.Value, cancellationToken);
-        if (subscriptions.IsFailure)
-        {
-            _logger.LogWarning(
-                "Kick disconnect: could not list webhook subscriptions for connection {ConnectionId}: {Error}",
-                connectionId,
-                subscriptions.ErrorMessage
-            );
-            return;
-        }
-
-        if (subscriptions.Value.Count == 0)
-            return;
-
-        Result unsubscribed = await _kick.UnsubscribeAsync(
-            token.Value.Value,
-            [.. subscriptions.Value.Select(s => s.Id)],
-            cancellationToken
-        );
-        if (unsubscribed.IsFailure)
-            _logger.LogWarning(
-                "Kick disconnect: could not remove webhook subscriptions for connection {ConnectionId}: {Error}",
-                connectionId,
-                unsubscribed.ErrorMessage
-            );
     }
 
     public async Task<Result<IReadOnlyList<IntegrationStatusDto>>> GetStatusAsync(

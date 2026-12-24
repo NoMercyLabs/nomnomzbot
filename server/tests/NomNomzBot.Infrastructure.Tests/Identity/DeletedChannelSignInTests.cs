@@ -18,6 +18,7 @@ using NomNomzBot.Application.Common.Models;
 using NomNomzBot.Application.Contracts.Twitch;
 using NomNomzBot.Application.Identity.Dtos;
 using NomNomzBot.Application.Identity.Services;
+using NomNomzBot.Application.Integrations.Services;
 using NomNomzBot.Domain.Chat.Interfaces;
 using NomNomzBot.Domain.Identity.Entities;
 using NomNomzBot.Domain.Identity.Enums;
@@ -152,6 +153,7 @@ public sealed class DeletedChannelSignInTests
             Substitute.For<IChatProvider>(),
             Substitute.For<IBuiltinResponseComposer>(),
             Substitute.For<IBotModeratorStatusService>(),
-            new SupportContactService(db, new ConfigurationBuilder().Build())
+            new SupportContactService(db, new ConfigurationBuilder().Build()),
+            Substitute.For<IDeletedChannelAccessService>()
         );
 }

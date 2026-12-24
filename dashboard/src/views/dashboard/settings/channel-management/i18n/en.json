@@ -33,6 +33,11 @@
           "category": {
             "channel_chat": "chat records",
             "channel_viewers": "viewer records",
+            "channel_automations": "automation records",
+            "channel_integrations": "integration records",
+            "channel_overlays": "overlay records",
+            "channel_billing": "billing records",
+            "channel_other": "other records",
             "commands": "commands",
             "pipelines": "pipelines",
             "timers": "timers",
@@ -70,11 +75,6 @@
           "confirmDescription": "The channel keeps its commands, viewers and history. Only these settings are cleared, and they cannot be brought back.",
           "typeLabel": "Type the channel name to confirm",
           "nothing": "No settings are stored. A reset changes nothing."
-        },
-        "deleted": {
-          "title": "The channel is deleted",
-          "help": "You can bring it back until {when}. After that it is gone for good.",
-          "restore": "Bring the channel back"
         }
       }
     }

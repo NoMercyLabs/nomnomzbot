@@ -31,7 +31,7 @@ public sealed class PlatformChannelProvisioner(IApplicationDbContext db)
     // Channel.Name is a login-style slug capped at 25 (schema A.2); a longer platform title is truncated to fit.
     private const int MaxNameLength = 25;
 
-    public async Task<Guid> GetOrCreateAsync(
+    public async Task<Guid?> GetOrCreateAsync(
         Guid ownerUserId,
         string provider,
         string externalChannelId,
@@ -41,7 +41,7 @@ public sealed class PlatformChannelProvisioner(IApplicationDbContext db)
     {
         Channel? existing = await FindAsync(provider, externalChannelId, cancellationToken);
         if (existing is not null)
-            return existing.Id;
+            return LiveId(existing);
 
         // Inherit the profile of the owner's main channel, so the new platform tenant runs the same deployment
         // mode + tier.
@@ -80,9 +80,11 @@ public sealed class PlatformChannelProvisioner(IApplicationDbContext db)
             Channel? winner = await FindAsync(provider, externalChannelId, cancellationToken);
             if (winner is null)
                 throw; // not a unique-race after all (no row exists) — re-surface the real failure.
-            return winner.Id;
+            return LiveId(winner);
         }
     }
+
+    private static Guid? LiveId(Channel channel) => channel.DeletedAt is null ? channel.Id : null;
 
     private async Task<Channel?> FindAsync(
         string provider,
@@ -92,10 +94,7 @@ public sealed class PlatformChannelProvisioner(IApplicationDbContext db)
         await db
             .Channels.IgnoreQueryFilters()
             .FirstOrDefaultAsync(
-                c =>
-                    c.Provider == provider
-                    && c.ExternalChannelId == externalChannelId
-                    && c.DeletedAt == null,
+                c => c.Provider == provider && c.ExternalChannelId == externalChannelId,
                 cancellationToken
             );
 

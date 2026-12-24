@@ -675,16 +675,24 @@ public class ChannelsController : BaseController
         return ResultResponse(result);
     }
 
-    /// <summary>Bring a soft-deleted channel back, within its restore window.</summary>
+    /// <summary>
+    /// Bring a soft-deleted channel back, within its restore window. Only its owner may; the answer names the
+    /// accounts to connect again.
+    /// </summary>
     [HttpPost("{channelId}/restore")]
-    [RequireAction("setup:write")]
-    [ProducesResponseType<StatusResponseDto<object>>(StatusCodes.Status200OK)]
+    [OwnerOfDeletedTenant]
+    [ProducesResponseType<StatusResponseDto<ChannelRestoredDto>>(StatusCodes.Status200OK)]
     public async Task<IActionResult> RestoreChannel(string channelId, CancellationToken ct)
     {
-        Result result = await _channelService.RestoreAsync(channelId, ct);
-        if (result.IsFailure)
-            return ResultResponse(result);
-        return Ok(new StatusResponseDto<object> { Message = "Channel restored." });
+        if (!Guid.TryParse(_currentUser.UserId, out Guid callerId))
+            return UnauthenticatedResponse();
+
+        Result<ChannelRestoredDto> result = await _channelService.RestoreAsync(
+            channelId,
+            callerId,
+            ct
+        );
+        return ResultResponse(result);
     }
 
     /// <summary>

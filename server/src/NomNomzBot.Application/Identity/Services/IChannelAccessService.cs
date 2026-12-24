@@ -26,6 +26,16 @@ public interface IChannelAccessService
     );
 
     /// <summary>
+    /// Whether the user owns this channel, also when it is deleted. Only the restore route asks this instead of
+    /// <see cref="CanResolveTenantAsync"/>, which never sees a deleted channel.
+    /// </summary>
+    Task<bool> OwnsChannelEvenDeletedAsync(
+        string userId,
+        string channelId,
+        CancellationToken cancellationToken = default
+    );
+
+    /// <summary>
     /// The caller's own tenant: <c>Channels.Id</c> where <c>OwnerUserId == userId</c> and not
     /// soft-deleted. <see cref="Guid.Empty"/> when the user owns no channel (fresh account /
     /// not-yet-onboarded → middleware leaves the tenant unset). This is the IDOR fix: the default

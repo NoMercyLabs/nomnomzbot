@@ -63,6 +63,29 @@ public sealed class ChannelAccessService : IChannelAccessService
         );
     }
 
+    public async Task<bool> OwnsChannelEvenDeletedAsync(
+        string userId,
+        string channelId,
+        CancellationToken cancellationToken = default
+    )
+    {
+        if (
+            !Guid.TryParse(userId, out Guid userGuid)
+            || !Guid.TryParse(channelId, out Guid channelGuid)
+        )
+            return false;
+
+        return await _db
+            .Channels.IgnoreQueryFilters()
+            .AnyAsync(
+                c =>
+                    c.Id == channelGuid
+                    && c.OwnerUserId == userGuid
+                    && c.Status == AuthEnums.ChannelStatus.Active,
+                cancellationToken
+            );
+    }
+
     public async Task<Guid> ResolveOwnChannelAsync(
         string userId,
         CancellationToken cancellationToken = default

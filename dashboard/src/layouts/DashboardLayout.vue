@@ -10,6 +10,7 @@
 -->
 <script setup lang="ts">
 import { computed, provide, watchEffect } from 'vue';
+import { useRoute } from 'vue-router';
 
 import { frameActionsKey } from '@/components/layout/frameActions';
 import MissingSourcesDialog from '@/components/layout/MissingSourcesDialog.vue';
@@ -21,6 +22,7 @@ import { railWanted } from '@/composables/useFrameRail';
 import { useIntentPrefetch } from '@/composables/useIntentPrefetch';
 import { useInviteOutcome } from '@/composables/useInviteOutcome';
 import { useScreenFrom } from '@/composables/useLayout';
+import { useRestoreOffer } from '@/composables/useRestoreOffer';
 import { useRouteChannel } from '@/composables/useRouteChannel';
 import { applyAccent, defaultAccent } from '@/lib/accent';
 import { useRealtime } from '@/realtime/useRealtime';
@@ -32,6 +34,8 @@ import FrameNotice from './dashboard/FrameNotice.vue';
 import ChannelSuspended from './dashboard/ChannelSuspended.vue';
 import ChannelSwitch from './dashboard/ChannelSwitch.vue';
 import DashboardSidebar from './dashboard/DashboardSidebar.vue';
+import DeletedChannelOffer from './dashboard/DeletedChannelOffer.vue';
+import DeletedChannelRows from './dashboard/DeletedChannelRows.vue';
 import FrameActions from './dashboard/FrameActions.vue';
 import NavRail from './dashboard/NavRail.vue';
 import ProfileMenu from './dashboard/ProfileMenu.vue';
@@ -49,6 +53,15 @@ const { name: channelName, denied } = useRouteChannel();
 // A suspended channel closes the whole frame: no navigation leads anywhere while it lasts.
 const suspension = computed(() => current.value?.suspension ?? null);
 const canSwitch = computed(() => channels.value.length > 1);
+
+// Without any channel the offer is the whole page; a page that needs no channel, or a moderated one, stays open
+// below it.
+const route = useRoute();
+const offer = useRestoreOffer();
+const fillsPage = computed(() =>
+  offer.isOpen.value &&
+  channelId.value === null &&
+  (route.meta.navMode ?? 'dashboard') === 'dashboard');
 
 // The theme wears the chat color of the channel being managed; the approved pink stands in without one.
 watchEffect(() => applyAccent(current.value?.chatColor ?? defaultAccent));
@@ -78,6 +91,11 @@ useReadableRedirect();
         <ActAsExit />
         <ViewAsBanner />
         <FrameNotice />
+        <DeletedChannelRows
+          v-if="offer.isOpen.value && !fillsPage && !suspension"
+          :offer="offer"
+          class="p-3"
+        />
         <!-- Without the sidebar, the channel switch and the profile need a home of their own. -->
         <header
           v-if="!wide && !suspension"
@@ -103,6 +121,7 @@ useReadableRedirect();
             :contact-url="suspension.contactUrl ?? null"
             :can-switch="canSwitch"
           />
+          <DeletedChannelOffer v-else-if="fillsPage" :offer="offer" />
           <ChannelNoAccess v-else-if="denied && channelName" :name="channelName" />
           <!-- Keyed by channel: a page starts fresh on a channel change, so nothing typed for one channel is saved to the next. -->
           <RouterView v-else :key="channelId ?? ''" />

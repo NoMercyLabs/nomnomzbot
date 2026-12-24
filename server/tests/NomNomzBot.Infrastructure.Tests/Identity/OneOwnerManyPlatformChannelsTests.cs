@@ -67,19 +67,19 @@ public sealed class OneOwnerManyPlatformChannelsTests
         await store.Db.SaveChangesAsync();
 
         PlatformChannelProvisioner provisioner = new(store.Db);
-        Guid youTube = await provisioner.GetOrCreateAsync(
+        Guid? youTube = await provisioner.GetOrCreateAsync(
             owner.Id,
             AuthEnums.Platform.YouTube,
             "UCstoney",
             "Stoney"
         );
-        Guid kick = await provisioner.GetOrCreateAsync(
+        Guid? kick = await provisioner.GetOrCreateAsync(
             owner.Id,
             AuthEnums.Platform.Kick,
             "4242",
             "Stoney"
         );
-        Guid youTubeAgain = await provisioner.GetOrCreateAsync(
+        Guid? youTubeAgain = await provisioner.GetOrCreateAsync(
             owner.Id,
             AuthEnums.Platform.YouTube,
             "UCstoney",
@@ -112,7 +112,7 @@ public sealed class OneOwnerManyPlatformChannelsTests
         await using RealSchemaStore store = await RealSchemaStore.OpenAsync(provider);
         Streamer owner = await SeedStreamerAsync(store, "stoney", OwnerTwitchId);
 
-        Guid switched = await new PlatformChannelProvisioner(store.Db).GetOrCreateAsync(
+        Guid? switched = await new PlatformChannelProvisioner(store.Db).GetOrCreateAsync(
             owner.User.Id,
             AuthEnums.Platform.YouTube,
             "UCother",
@@ -441,6 +441,7 @@ public sealed class OneOwnerManyPlatformChannelsTests
             Substitute.For<IChatProvider>(),
             Substitute.For<IBuiltinResponseComposer>(),
             Substitute.For<IBotModeratorStatusService>(),
-            Substitute.For<Application.Platform.Services.ISupportContactService>()
+            Substitute.For<Application.Platform.Services.ISupportContactService>(),
+            Substitute.For<Application.Integrations.Services.IDeletedChannelAccessService>()
         );
 }

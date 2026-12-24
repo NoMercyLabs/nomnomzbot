@@ -561,8 +561,8 @@ public sealed class AuthService : IAuthService
 
         // The owner signing in installs the bot on their own channel — a brand-new one, or a moderator-mode
         // tenant a moderator opened before the owner ever signed in. The SelfHostLite fallback channel of a
-        // different owner is never touched.
-        if (channel.OwnerUserId == user.Id)
+        // different owner is never touched, and a deleted channel stays deleted: only a restore brings it back.
+        if (channel.OwnerUserId == user.Id && channel.DeletedAt is null)
             await ChannelOnboardingWriter.OnboardAsync(
                 _db,
                 channel,
@@ -584,10 +584,12 @@ public sealed class AuthService : IAuthService
             );
 
         // The channel's connection belongs to the channel's own Twitch account. Anyone else keeps their
-        // token as their personal connection.
-        bool isOwnChannel = channel.TwitchChannelId == twitchUser.Id;
+        // token as their personal connection, and so does the owner of a deleted channel: that channel
+        // holds no access until it is restored and connected again.
+        bool opensOwnChannel =
+            channel.TwitchChannelId == twitchUser.Id && channel.DeletedAt is null;
         await KeepLoginTokenAsync(
-            isOwnChannel ? broadcasterId : null,
+            opensOwnChannel ? broadcasterId : null,
             user,
             twitchUser,
             tokens,
@@ -622,7 +624,7 @@ public sealed class AuthService : IAuthService
         // whole set is idempotent (it re-fires on every sign-in and at startup), so nothing is lost if a
         // handler dies mid-sweep.
         // Only the channel's own account sets off the sweep: the event names that person as the owner.
-        if (isOwnChannel)
+        if (opensOwnChannel)
             _eventBus.PublishFireAndForget(
                 new ChannelOnboardedEvent
                 {

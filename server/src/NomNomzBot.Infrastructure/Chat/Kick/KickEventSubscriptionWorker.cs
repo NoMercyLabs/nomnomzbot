@@ -173,13 +173,15 @@ public sealed class KickEventSubscriptionWorker : BackgroundService
         // the subscription so a first webhook always resolves.
         IPlatformChannelProvisioner provisioner =
             services.GetRequiredService<IPlatformChannelProvisioner>();
-        Guid kickTenantId = await provisioner.GetOrCreateAsync(
+        Guid? provisionedId = await provisioner.GetOrCreateAsync(
             primary.OwnerUserId,
             AuthEnums.Platform.Kick,
             kickAccountId,
             displayName ?? kickAccountId,
             ct
         );
+        if (provisionedId is not { } kickTenantId)
+            return; // the streamer deleted their Kick channel.
 
         DateTime now = _clock.GetUtcNow().UtcDateTime;
         if (_backoffUntilUtc.TryGetValue(kickTenantId, out DateTime until) && now < until)

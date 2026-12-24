@@ -28,4 +28,7 @@ public sealed record ChannelTokenRevocationDto(
 
     /// <summary>Parts that could not be ended and may still be on (see <see cref="ChannelAccessParts"/>).</summary>
     public IReadOnlyList<string> NotEnded { get; init; } = [];
+
+    /// <summary>Everything that was on and is off now: what the streamer connects again to get it back.</summary>
+    public IReadOnlyList<string> Disconnected { get; init; } = [];
 }

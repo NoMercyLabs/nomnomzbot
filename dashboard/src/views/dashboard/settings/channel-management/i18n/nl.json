@@ -33,6 +33,11 @@
           "category": {
             "channel_chat": "chatgegevens",
             "channel_viewers": "kijkergegevens",
+            "channel_automations": "automatiseringsgegevens",
+            "channel_integrations": "koppelingsgegevens",
+            "channel_overlays": "overlaygegevens",
+            "channel_billing": "facturatiegegevens",
+            "channel_other": "overige gegevens",
             "commands": "commando's",
             "pipelines": "pipelines",
             "timers": "timers",
@@ -70,11 +75,6 @@
           "confirmDescription": "Het kanaal houdt zijn commando's, kijkers en geschiedenis. Alleen deze instellingen worden gewist en komen niet terug.",
           "typeLabel": "Typ de kanaalnaam om te bevestigen",
           "nothing": "Er zijn geen instellingen opgeslagen. Een reset verandert niets."
-        },
-        "deleted": {
-          "title": "Het kanaal is verwijderd",
-          "help": "Je kunt het terugzetten tot {when}. Daarna is het voorgoed weg.",
-          "restore": "Zet het kanaal terug"
         }
       }
     }

@@ -27,9 +27,10 @@ public interface IPlatformChannelProvisioner
     /// first sight and reusing it thereafter. Idempotent and race-safe against the unique
     /// <c>(Provider, ExternalChannelId)</c> index (a concurrent create is caught and the winner adopted). The
     /// new tenant inherits the owner's existing deployment mode + billing tier so it runs under the same
-    /// profile as their primary channel.
+    /// profile as their primary channel. Returns <c>null</c> when the streamer deleted that channel: it is
+    /// neither used nor made a second time.
     /// </summary>
-    Task<Guid> GetOrCreateAsync(
+    Task<Guid?> GetOrCreateAsync(
         Guid ownerUserId,
         string provider,
         string externalChannelId,
