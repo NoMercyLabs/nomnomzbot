@@ -23,6 +23,7 @@ import {
   DialogTrigger,
 } from '@/components/ui/dialog';
 import { Popover, PopoverContent, PopoverTrigger } from '@/components/ui/popover';
+import { rememberOpener, returnFocusOnlyForKeyboard } from '@/lib/focusReturn';
 
 // Stoney 2026-10-19 sent the "Request rules" button with a focus ring after its panel closed ("double borders"):
 // the closed overlay had handed the focus back to it. After a mouse or touch close the focus stays off the button;
@@ -207,6 +208,24 @@ describe('focus after the confirm closes with Escape', () => {
 });
 
 describe('focus after an overlay closes', () => {
+  // The Reply of a message menu puts the cursor in the message box; the closed menu took it back to the feed.
+  it.each(['pointer', 'keyboard'] as const)('stays in the box it moved to, opened by %s', async (input) => {
+    const box = document.createElement('input');
+
+    document.body.append(box);
+    await openWith(input, popoverHarness('button'), 'popover-content');
+    box.focus();
+    await settle();
+
+    const closed = panel() === null;
+    const active = document.activeElement;
+
+    box.remove();
+
+    expect(closed).toBe(true);
+    expect(active).toBe(box);
+  });
+
   it('goes back to the button after a mouse close, without a focus ring', async () => {
     await openWith('pointer');
 
@@ -231,5 +250,33 @@ describe('focus after an overlay closes', () => {
 
     expect(document.body.querySelector('[data-slot="dialog-content"]')).toBeNull();
     expect(document.activeElement).toBe(opener());
+  });
+
+  // The overlay library gives the focus back on a timer, which can take the cursor out of the box a Reply just chose.
+  it('goes back at once after a keyboard open, and leaves nothing for the timer of the library', () => {
+    const button = document.createElement('button');
+    const overlay = document.createElement('div');
+    const item = document.createElement('button');
+
+    overlay.append(item);
+    document.body.append(button, overlay);
+    overlay.addEventListener('test-open', rememberOpener);
+    overlay.addEventListener('test-close', returnFocusOnlyForKeyboard);
+
+    button.focus();
+    press('Enter');
+    overlay.dispatchEvent(new CustomEvent('test-open'));
+    item.focus();
+
+    const close = new CustomEvent('test-close', { cancelable: true });
+
+    overlay.dispatchEvent(close);
+    const active = document.activeElement;
+
+    button.remove();
+    overlay.remove();
+
+    expect(active).toBe(button);
+    expect(close.defaultPrevented).toBe(true);
   });
 });

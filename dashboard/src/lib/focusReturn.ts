@@ -76,15 +76,33 @@ export function rememberOpener(event: Event): void {
   }
 }
 
+// The focus already sits somewhere outside the closing overlay: a menu's Reply put it in the message box. A submenu
+// is drawn outside its menu but closes with it, so the focus in there has not moved on.
+function focusMovedOn(scope: EventTarget | null): boolean {
+  const active = document.activeElement;
+
+  if (!active || active === document.body || active.closest('[role="menu"]'))
+    return false;
+
+  return scope instanceof Element && !scope.contains(active);
+}
+
 // A closing dialog, sheet, menu, popover or select hands the focus back to the button that opened it, and the
 // browser draws its focus ring there: the "double border" Stoney sent on 2026-10-14 and again on 2026-10-19.
 // When a mouse or touch opened the overlay, the focus still goes back (a person keeps their place) but quietly,
 // with no ring, whichever input closed it. When the keyboard opened it, the focus goes back with its ring, so a
-// keyboard user keeps their place. Every overlay wrapper in components/ui binds this to close-auto-focus.
+// keyboard user keeps their place. Focus that already moved on stays where it is. Every overlay wrapper in
+// components/ui binds this to close-auto-focus.
 export function returnFocusOnlyForKeyboard(event: Event): void {
   const opener = event.target
     ? takeOpener(event.target)
     : undefined;
+
+  if (focusMovedOn(event.target)) {
+    event.preventDefault();
+
+    return;
+  }
 
   if (!opener) {
     if (lastInput === 'pointer') {
@@ -94,9 +112,17 @@ export function returnFocusOnlyForKeyboard(event: Event): void {
     return;
   }
 
-  if (opener.input === 'keyboard' || !opener.element.isConnected) return;
+  if (!opener.element.isConnected) return;
 
+  // The library would give the focus back on a timer, after a Reply already put the cursor in the message box.
   event.preventDefault();
+
+  if (opener.input === 'keyboard') {
+    opener.element.focus();
+
+    return;
+  }
+
   const quiet: QuietFocusOptions = { preventScroll: true, focusVisible: false };
 
   opener.element.focus(quiet);

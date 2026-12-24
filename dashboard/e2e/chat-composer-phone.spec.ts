@@ -504,6 +504,26 @@ for (const width of WIDTHS) {
       await expect(composer(page).locator('p')).toHaveCount(1);
     });
 
+    test('a reply from the menu keeps the cursor in the box after the menu is gone', async ({ page }) => {
+      await openChat(page, width);
+      await page.locator('[data-line-id]').last().tap();
+      await page.locator('[role="menu"] [data-line-action="reply"]').tap();
+      await expect(page.locator('[role="menu"]')).toHaveCount(0);
+      await expect(composer(page)).toBeFocused();
+
+      // The closed menu hands the focus back on its own timer, so the typing starts after that moment.
+      await page.evaluate(() =>
+        new Promise<void>((done) => {
+          requestAnimationFrame(() => {
+            setTimeout(done, 50);
+          });
+        }));
+
+      await page.keyboard.type('hello');
+
+      await expect(composer(page)).toHaveText('hello');
+    });
+
     test('the reply and the count leave the field its full width', async ({ page }) => {
       await openChat(page, width);
       await page.locator('[data-line-id]').last().tap();

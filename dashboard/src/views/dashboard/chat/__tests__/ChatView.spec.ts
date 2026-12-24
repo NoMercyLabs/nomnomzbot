@@ -3202,13 +3202,18 @@ describe('ChatView emote picker', () => {
 
       it('starts the reply from the menu and puts the cursor in the box', async () => {
         await open();
+        rowOf('m2').dispatchEvent(new PointerEvent('pointerdown', { bubbles: true }));
         await press('m2');
         menuItem('reply').click();
         await settle();
 
         expect(document.body.querySelector('[data-reply-banner]')).not.toBeNull();
         expect(menuItems()).toEqual([]);
-        expect(input().contains(document.activeElement)).toBe(true);
+
+        // TipTap focuses on the next animation frame, which a busy run can push past one settle.
+        await vi.waitFor(() => {
+          expect(input().contains(document.activeElement)).toBe(true);
+        });
       });
 
       // Stoney 2026-12-22: "when i highlight a part of a chat message i don't want it to open any menus or dialogs".
