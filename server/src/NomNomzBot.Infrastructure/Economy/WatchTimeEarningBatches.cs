@@ -26,7 +26,7 @@ internal static class WatchTimeEarningBatches
     /// <summary>The window of a WatchTime rule that names none.</summary>
     public const int DefaultWindowSeconds = 300;
 
-    /// <summary>The confirmed viewers of the stream, or null when there is nobody to pay.</summary>
+    /// <summary>The confirmed viewers of the stream without the bots, or null when there is nobody to pay.</summary>
     public static async Task<WatchTimeBatchRequest?> ForStreamAsync(
         IApplicationDbContext db,
         Guid broadcasterId,
@@ -41,24 +41,36 @@ internal static class WatchTimeEarningBatches
             .AsNoTracking()
             .Where(session =>
                 session.BroadcasterId == broadcasterId
-                && session.StreamId == stream.Id
-                && session.PresenceConfirmed
+                && session.StreamId != null
+                && stream.Ids.Contains(session.StreamId)
             )
             .OrderBy(session => session.Id)
             .ToListAsync(ct);
+        // One viewer has a session per stream row; together they are the one time this viewer watched.
+        List<IGrouping<Guid, WatchSession>> confirmed =
+        [
+            .. sessions
+                .GroupBy(session => session.ViewerUserId)
+                .Where(own => own.Any(session => session.PresenceConfirmed)),
+        ];
+        HashSet<Guid> bots = await WatchTimeBots.AmongAsync(
+            db,
+            [.. confirmed.Select(own => own.Key)],
+            ct
+        );
 
         List<WatchTimeViewer> viewers = [];
-        foreach (WatchSession session in sessions)
+        foreach (IGrouping<Guid, WatchSession> own in confirmed)
         {
             (DateTime Start, DateTime End)? part = stream.Clip(
-                session.StartedAt,
-                WatchSessionRebuildPlan.EndOf(session)
+                own.Min(session => session.StartedAt),
+                own.Max(WatchSessionRebuildPlan.EndOf)
             );
-            if (part is not { } watched)
+            if (part is not { } watched || bots.Contains(own.Key))
                 continue;
             viewers.Add(
                 new(
-                    session.ViewerUserId,
+                    own.Key,
                     (int)Math.Min((watched.End - watched.Start).TotalSeconds, int.MaxValue),
                     PresenceVerified: true,
                     RoleLevel: null,

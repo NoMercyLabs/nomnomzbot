@@ -213,14 +213,14 @@ internal sealed class WatchSessionRebuildPlan
     private static Step Keep(WatchSession session, List<StreamSpan> streams)
     {
         DateTime end = EndOf(session);
-        (DateTime Start, DateTime End)? own = streams
-            .Find(stream => stream.Id == session.StreamId)
-            ?.Clip(session.StartedAt, end);
-        if (own is { } part)
+        StreamSpan? own = streams.Find(stream =>
+            session.StreamId is { } id && stream.Ids.Contains(id)
+        );
+        if (own?.Clip(session.StartedAt, end) is { } part)
         {
             WatchSessionFate fate =
                 part == (session.StartedAt, end) ? WatchSessionFate.Kept : WatchSessionFate.Clipped;
-            return new(session, fate, session.StreamId, part.Start, part.End);
+            return new(session, fate, own.Id, part.Start, part.End);
         }
 
         Step? matched = streams

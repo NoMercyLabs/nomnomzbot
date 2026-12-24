@@ -41,6 +41,10 @@ public sealed class CurrencyAccountService(
 {
     private const string LedgerSequence = "currency_ledger_position";
 
+    /// <summary>The reason on the opening entry of a wallet that a silent payment opened.</summary>
+    internal const string HistoryOpeningReason =
+        "Starting balance, opened by a payment from history";
+
     public async Task<Result<CurrencyAccountDto>> GetOrCreateAccountAsync(
         Guid broadcasterId,
         Guid viewerUserId,
@@ -61,6 +65,7 @@ public sealed class CurrencyAccountService(
                     viewerUserId,
                     config,
                     clock.GetUtcNow().UtcDateTime,
+                    openingReason: null,
                     token
                 );
                 await unitOfWork.SaveChangesAsync(token);
@@ -152,7 +157,12 @@ public sealed class CurrencyAccountService(
         CancellationToken ct = default
     )
     {
-        Result<LedgerWrite> written = await WriteEntryAsync(broadcasterId, command, ct);
+        Result<LedgerWrite> written = await WriteEntryAsync(
+            broadcasterId,
+            command,
+            openingReason: null,
+            ct
+        );
         if (written.IsFailure)
             return Result.Failure<CurrencyLedgerEntryDto>(written.ErrorMessage, written.ErrorCode);
 
@@ -167,7 +177,12 @@ public sealed class CurrencyAccountService(
         CancellationToken ct = default
     )
     {
-        Result<LedgerWrite> written = await WriteEntryAsync(broadcasterId, command, ct);
+        Result<LedgerWrite> written = await WriteEntryAsync(
+            broadcasterId,
+            command,
+            HistoryOpeningReason,
+            ct
+        );
         if (written.IsFailure)
             return Result.Failure<CurrencyLedgerEntryDto>(written.ErrorMessage, written.ErrorCode);
         if (!written.Value.IsNew)
@@ -185,6 +200,7 @@ public sealed class CurrencyAccountService(
     private async Task<Result<LedgerWrite>> WriteEntryAsync(
         Guid broadcasterId,
         PostLedgerEntryCommand command,
+        string? openingReason,
         CancellationToken ct
     )
     {
@@ -218,6 +234,7 @@ public sealed class CurrencyAccountService(
                         command.ViewerUserId,
                         config,
                         occurredAt,
+                        openingReason,
                         token
                     );
 
@@ -323,6 +340,7 @@ public sealed class CurrencyAccountService(
                         command.FromViewerUserId,
                         config,
                         now,
+                        openingReason: null,
                         token
                     );
                     CurrencyAccount to = await FindOrOpenAccountAsync(
@@ -330,6 +348,7 @@ public sealed class CurrencyAccountService(
                         command.ToViewerUserId,
                         config,
                         now,
+                        openingReason: null,
                         token
                     );
 
@@ -595,10 +614,11 @@ public sealed class CurrencyAccountService(
         Guid viewerUserId,
         CurrencyConfig? config,
         DateTime openedAt,
+        string? openingReason,
         CancellationToken ct
     ) =>
         await FindAccountAsync(broadcasterId, viewerUserId, ct)
-        ?? await OpenAccountAsync(broadcasterId, viewerUserId, config, openedAt, ct);
+        ?? await OpenAccountAsync(broadcasterId, viewerUserId, config, openedAt, openingReason, ct);
 
     /// <summary>
     /// Inserts the wallet and its opening entry inside the caller's transaction. When another request opened
@@ -609,6 +629,7 @@ public sealed class CurrencyAccountService(
         Guid viewerUserId,
         CurrencyConfig? config,
         DateTime openedAt,
+        string? openingReason,
         CancellationToken ct
     )
     {
@@ -651,6 +672,7 @@ public sealed class CurrencyAccountService(
                 BalanceAfter = starting,
                 EntryType = CurrencyEntryType.AdminAdjust,
                 SourceType = CurrencyLedgerSourceType.AccountOpen,
+                Reason = openingReason,
                 CreatedAt = openedAt,
             }
         );
