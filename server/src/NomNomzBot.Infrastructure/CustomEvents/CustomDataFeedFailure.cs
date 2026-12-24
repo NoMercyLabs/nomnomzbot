@@ -23,6 +23,9 @@ namespace NomNomzBot.Infrastructure.CustomEvents;
 internal static class CustomDataFeedFailure
 {
     public const string NoAddress = "The feed has no usable address.";
+    public const string Refused = "The connection was refused.";
+    public const string Dropped = "The connection dropped.";
+    public const string Unreadable = "A message could not be read.";
     private const string Unreachable = "The address could not be reached.";
     private const string TimedOut = "The address did not answer in time.";
     private const string Unknown = "The check failed.";
@@ -51,6 +54,9 @@ internal static class CustomDataFeedFailure
             NoAddress => new("no_address"),
             Unreachable => new("unreachable"),
             TimedOut => new("timeout"),
+            Refused => new("refused"),
+            Dropped => new("dropped"),
+            Unreadable => new("unreadable"),
             _ when StatusOf(stored) is { } status => new("http_status", status),
             _ when stored.StartsWith(TooLargeStart, StringComparison.Ordinal) => new("too_large"),
             _ when stored.EndsWith(EgressHostAllowlist.RefusalEnd, StringComparison.Ordinal) => new(

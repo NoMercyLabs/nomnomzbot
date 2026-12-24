@@ -24,6 +24,9 @@
           "unreachable": "The address could not be reached.",
           "timeout": "The address did not answer in time.",
           "too_large": "The answer was too large.",
+          "refused": "The connection was refused.",
+          "dropped": "The connection dropped.",
+          "unreadable": "A message could not be read.",
           "other": "The check failed for another reason. Press Test to try the address."
         },
         "nameRequired": "Fill in the name and the event name.",
