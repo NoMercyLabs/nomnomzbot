@@ -365,6 +365,22 @@ function lineUnderHiddenPlace(): string {
   return document.elementFromPoint(260, finger)?.closest('[data-line-id]')?.textContent ?? '';
 }
 
+// The height of a line differs per font, so the window gets lower until its top edge cuts a line.
+async function touchHiddenPlace(page: Page, height = 844): Promise<string> {
+  await page.setViewportSize({ width: 390, height });
+
+  // Two frames: the list measures its rows, then draws.
+  await page.evaluate(() => new Promise((done) => {
+    requestAnimationFrame(() => requestAnimationFrame(done));
+  }));
+
+  const text = await page.evaluate(lineUnderHiddenPlace);
+
+  return text === 'no line is hidden' && height > 760
+    ? touchHiddenPlace(page, height - 12)
+    : text;
+}
+
 test.describe('on a touch phone', () => {
   test.use({
     hasTouch: true,
@@ -375,7 +391,7 @@ test.describe('on a touch phone', () => {
   test('chat 390px: a finger on the place of a hidden line touches no line', async ({ page }) => {
     await open(page, 390);
 
-    await expect.poll(() => page.evaluate(lineUnderHiddenPlace)).toBe('');
+    await expect.poll(() => touchHiddenPlace(page)).toBe('');
   });
 
   for (const width of NARROW) {
