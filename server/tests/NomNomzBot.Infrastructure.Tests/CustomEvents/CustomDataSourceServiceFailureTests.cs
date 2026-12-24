@@ -13,7 +13,6 @@ using FluentAssertions;
 using NomNomzBot.Application.Common.Models;
 using NomNomzBot.Application.CustomEvents.Services;
 using NomNomzBot.Domain.CustomEvents.Entities;
-using NomNomzBot.Infrastructure.CustomEvents;
 
 namespace NomNomzBot.Infrastructure.Tests.CustomEvents;
 
