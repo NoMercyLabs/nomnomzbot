@@ -1192,6 +1192,7 @@ public static partial class ToneTemplateCatalog
         );
 
         // ── bot status / Twitch event connection lost + restored — no variables ──
+        // The shared session carries commands, a channel's own one redeems: a line that names either is wrong for the other.
         Add(
             catalog,
             BuiltinResponseSlots.BotStatus.Key,
@@ -1199,23 +1200,23 @@ public static partial class ToneTemplateCatalog
             variables: [],
             informative:
             [
-                "⚠️ Lost connection to Twitch events — channel point redeems and commands are paused while I reconnect. Hang tight!",
+                "⚠️ Lost connection to Twitch events. I may miss some things until I reconnect. Hang tight!",
             ],
             friendly:
             [
-                "I lost my link to Twitch events — redeems and commands are paused while I reconnect. Hang tight!",
+                "I lost my link to Twitch events, so I may miss some things until I'm back. Hang tight!",
             ],
             sassy:
             [
-                "Twitch dropped my event connection. Redeems and commands are on pause while I sort it out.",
+                "Twitch dropped my event connection. If I miss something, that one is on them.",
             ],
             hype:
             [
-                "LOST THE TWITCH EVENT LINK. REDEEMS AND COMMANDS ARE PAUSED WHILE I RECONNECT. HANG TIGHT!",
+                "LOST THE TWITCH EVENT LINK. I MAY MISS SOME THINGS UNTIL I RECONNECT. HANG TIGHT!",
             ],
             chill:
             [
-                "lost the twitch event link, redeems and commands are paused while i reconnect. hang tight.",
+                "lost the twitch event link, i may miss some things until i reconnect. hang tight.",
             ]
         );
         Add(
@@ -1223,11 +1224,11 @@ public static partial class ToneTemplateCatalog
             BuiltinResponseSlots.BotStatus.Key,
             BuiltinResponseSlots.BotStatus.ConnectionRestored,
             variables: [],
-            informative: ["✅ Reconnected! Channel point redeems and commands are working again."],
-            friendly: ["I'm back! Redeems and commands are working again."],
-            sassy: ["Reconnected. Redeems and commands work again, you're welcome."],
-            hype: ["RECONNECTED! REDEEMS AND COMMANDS ARE WORKING AGAIN!"],
-            chill: ["reconnected, redeems and commands are working again."]
+            informative: ["✅ Reconnected! Twitch events reach me again."],
+            friendly: ["I'm back! Twitch events reach me again."],
+            sassy: ["Reconnected. I see everything again, you're welcome."],
+            hype: ["RECONNECTED! TWITCH EVENTS REACH ME AGAIN!"],
+            chill: ["reconnected, twitch events reach me again."]
         );
 
         // Translations come last: each one needs its English slot to exist already.

@@ -981,23 +981,23 @@ public static partial class ToneTemplateCatalog
             BuiltinResponseSlots.BotStatus.ConnectionLost,
             informative:
             [
-                "⚠️ Verbinding met Twitch-events verbroken. Kanaalpunten-redeems en commando's staan op pauze terwijl ik opnieuw verbind. Even geduld!",
+                "⚠️ Verbinding met Twitch-events verbroken. Tot ik weer verbonden ben, kan ik dingen missen. Even geduld!",
             ],
             friendly:
             [
-                "Ik ben mijn verbinding met Twitch-events kwijt. Redeems en commando's staan op pauze terwijl ik opnieuw verbind. Even geduld!",
+                "Ik ben mijn verbinding met Twitch-events kwijt, dus ik kan even dingen missen. Even geduld!",
             ],
             sassy:
             [
-                "Twitch heeft mijn event-verbinding verbroken. Redeems en commando's staan op pauze terwijl ik het oplos.",
+                "Twitch heeft mijn event-verbinding verbroken. Mis ik iets, dan ligt dat aan hen.",
             ],
             hype:
             [
-                "TWITCH-EVENTVERBINDING KWIJT. REDEEMS EN COMMANDO'S STAAN OP PAUZE TERWIJL IK OPNIEUW VERBIND. EVEN GEDULD!",
+                "TWITCH-EVENTVERBINDING KWIJT. TOT IK WEER VERBONDEN BEN, KAN IK DINGEN MISSEN. EVEN GEDULD!",
             ],
             chill:
             [
-                "twitch-eventverbinding kwijt, redeems en commando's staan op pauze terwijl ik opnieuw verbind. even geduld.",
+                "twitch-eventverbinding kwijt, ik kan even dingen missen tot ik weer verbonden ben. even geduld.",
             ]
         );
 
@@ -1006,11 +1006,11 @@ public static partial class ToneTemplateCatalog
             Dutch,
             BuiltinResponseSlots.BotStatus.Key,
             BuiltinResponseSlots.BotStatus.ConnectionRestored,
-            informative: ["✅ Weer verbonden! Kanaalpunten-redeems en commando's werken weer."],
-            friendly: ["Ik ben terug! Redeems en commando's werken weer."],
-            sassy: ["Weer verbonden. Redeems en commando's werken weer, graag gedaan."],
-            hype: ["WEER VERBONDEN! REDEEMS EN COMMANDO'S WERKEN WEER!"],
-            chill: ["weer verbonden, redeems en commando's werken weer."]
+            informative: ["✅ Weer verbonden! Twitch-events komen weer bij me binnen."],
+            friendly: ["Ik ben terug! Twitch-events komen weer bij me binnen."],
+            sassy: ["Weer verbonden. Ik zie alles weer, graag gedaan."],
+            hype: ["WEER VERBONDEN! TWITCH-EVENTS KOMEN WEER BINNEN!"],
+            chill: ["weer verbonden, twitch-events komen weer binnen."]
         );
     }
 }

@@ -36,9 +36,8 @@ namespace NomNomzBot.Infrastructure.Tests.Platform.Eventing;
 public sealed class EventSubOutageAnnouncementHandlerTests
 {
     private const string LostText =
-        "⚠️ Lost connection to Twitch events — channel point redeems and commands are paused while I reconnect. Hang tight!";
-    private const string RestoredText =
-        "✅ Reconnected! Channel point redeems and commands are working again.";
+        "⚠️ Lost connection to Twitch events. I may miss some things until I reconnect. Hang tight!";
+    private const string RestoredText = "✅ Reconnected! Twitch events reach me again.";
 
     private readonly ConcurrentQueue<(Guid Channel, string Message)> _sent = [];
     private readonly FakeTimeProvider _clock = new();
