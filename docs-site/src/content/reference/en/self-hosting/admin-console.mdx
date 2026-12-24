@@ -47,7 +47,7 @@ Most only read.
 | Page | What it shows | What you can do |
 | --- | --- | --- |
 | **Overview** | **Channels**, **Active channels** (those that are live now), **Users**, **System**, **Bot uptime** and **Events today**. It refreshes every 30 seconds. | Read only. The **System** figure here always says "Healthy", so judge health on the [System](#system) page. |
-| **EventSub health** | Whether Twitch is reaching each channel: "Working", "N of M need attention", "Bot is banned", "Disconnected" or "No Twitch subscriptions". **Details** lists each subscription with its state, when it was last confirmed and its last error. | Read only. "Bot is banned" and "Disconnected" show the step the streamer has to take, and a channel can have both. |
+| **EventSub health** | Whether Twitch is reaching each channel: "Working", "N of M need attention", "Bot is banned", "Not connected" or "No Twitch subscriptions". **Details** lists each subscription with its state, when it was last confirmed and its last error. | Read only. "Bot is banned" and "Not connected" show the step the streamer has to take, and a channel can have both. |
 | **Webhook deliveries** | Every outgoing [webhook](/reference/integrations/webhooks-and-event-feeds) delivery: endpoint, event, status, response code, duration, attempt, time sent and error. | **Replay** sends a delivery again as a new attempt. It shows only while the endpoint still exists and is switched on. |
 | **Scheduled jobs** | The pipelines that wait to run or have run: channel, pipeline, state, when it is due, when it ran, and who started it. | **Retry** queues a failed job again as a new run, as long as its pipeline still exists. |
 | **Channel usage** | The latest metering period of each channel, with its usage, **TTS characters** and **Cost**. A usage without a price shows "No price yet". | Read only. |
@@ -447,7 +447,7 @@ The [developer overview](/reference/code/overview) links to the list of API addr
 
 **Follows, subscriptions or other Twitch events stopped for one channel.**
 Under **Activity**, open **EventSub health** and find the channel.
-If it says "Disconnected", ask the streamer to sign in to the dashboard again with Twitch.
+If it says "Not connected", ask the streamer to sign in to the dashboard again with Twitch.
 If it says "Bot is banned", ask the streamer to type `/unban` and then `/mod`, each followed by a space and the login name the row shows, in their Twitch chat.
 The bot sends nothing to that chat until this is done, and it starts again by itself.
 If it says "N of M need attention", open **Details** and read the last error.

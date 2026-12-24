@@ -100,7 +100,7 @@ public sealed class BotModeratorStatusService(
                 bot,
                 cancellationToken
             );
-            isModerator = regranted.IsSuccess && regranted.Value;
+            isModerator = regranted is { IsSuccess: true, Value: true };
         }
 
         return await RecordAsync(channel, bot.TwitchUserId, isModerator, cancellationToken);

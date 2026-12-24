@@ -61,7 +61,7 @@ const lockouts = computed<Lockout[]>(() => {
   if (isDisconnected) {
     found.push({
       key: 'disconnected',
-      label: t('dashboard.admin.eventsubHealth.disconnected'),
+      label: t('common.connection.disconnected'),
       step: t('dashboard.admin.eventsubHealth.disconnectedStep'),
     });
   }

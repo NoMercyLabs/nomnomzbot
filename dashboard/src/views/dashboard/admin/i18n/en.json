@@ -486,7 +486,6 @@
         "subscriptions": "{count} Twitch subscription | {count} Twitch subscriptions",
         "banned": "Bot is banned",
         "bannedStep": "The streamer types /unban {botName}, then /mod {botName} in their Twitch chat.",
-        "disconnected": "Disconnected",
         "disconnectedStep": "The streamer signs in to the dashboard again with Twitch.",
         "details": "Details",
         "list": {
