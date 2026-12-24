@@ -25,7 +25,10 @@ import type { CommandOutcome } from '@/realtime/payloads';
 import { activityLine } from '@/realtime/redemptionLines';
 
 import { chatDisplayDefaults, type ChatDisplay } from '../chatDisplay';
-import { withCommandLines } from '../commandLines';
+import {
+  hidesBotReply,
+  withCommandLines,
+} from '../commandLines';
 import ChatLineView from '../components/ChatLine.vue';
 import en from '../i18n/en.json';
 import nl from '../i18n/nl.json';
@@ -163,6 +166,22 @@ describe('command lines in the feed', () => {
     const shown = withCommandLines([ask, need, fun, raid], off, {});
 
     expect(shown.map((item) => item.id)).toEqual(['ask', 'raid']);
+  });
+
+  // Stoney, 2026-12-24: "music requests are not need to know". A song paid with channel points has no
+  // command message, so its line answers nobody.
+  it('hides a fun line that answers no command while fun replies are off', () => {
+    const song = line({
+      id: 'song',
+      message: 'Song queued: Daft Punk - One More Time',
+      botReplyKind: 'fun',
+      answersMessageId: null,
+    });
+
+    const shown = withCommandLines([ask, need, song], { ...display, funReplies: false }, {});
+
+    expect(shown.map((item) => item.id)).toEqual(['ask']);
+    expect(hidesBotReply(song, display)).toBe(false);
   });
 
   // Stoney, 2026-12-24: "if i turn off commands i don't want to see them at all".
