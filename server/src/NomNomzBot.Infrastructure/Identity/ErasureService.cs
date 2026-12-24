@@ -868,6 +868,7 @@ public sealed class ErasureService : IErasureService
             .ToListAsync(cancellationToken);
 
         OwnerSpeechRows speech = new(_db, user.Id);
+        int spokenPhrasesTotal = await speech.CountPhrasesAsync(cancellationToken);
         IReadOnlyList<SpokenPhrase> spokenPhrases = await speech.ReadAsync(
             ExportedTextLimit,
             cancellationToken
@@ -979,9 +980,20 @@ public sealed class ErasureService : IErasureService
 
         // Newtonsoft is the app JSON convention (gdpr-crypto.md §8) — the export document included.
         JObject exportDocument = JObject.FromObject(export);
-        if (chatMessagesTotal > chatMessages.Count)
-            exportDocument["ChatMessagesNote"] =
-                $"This file holds the newest {chatMessages.Count} of your {chatMessagesTotal} chat messages.";
+        AddCutNote(
+            exportDocument,
+            nameof(export.ChatMessages),
+            "chat messages",
+            chatMessages.Count,
+            chatMessagesTotal
+        );
+        AddCutNote(
+            exportDocument,
+            nameof(export.SpokenPhrases),
+            "spoken phrases",
+            spokenPhrases.Count,
+            spokenPhrasesTotal
+        );
         foreach (ExportedTable table in modelTables)
             exportDocument[table.Section] = JArray.FromObject(table.Rows);
         string document = exportDocument.ToString(Formatting.Indented);
@@ -1070,9 +1082,25 @@ public sealed class ErasureService : IErasureService
                 GeneratedAt: now,
                 Document: document,
                 ChatMessagesIncluded: chatMessages.Count,
-                ChatMessagesTotal: chatMessagesTotal
+                ChatMessagesTotal: chatMessagesTotal,
+                SpokenPhrasesIncluded: spokenPhrases.Count,
+                SpokenPhrasesTotal: spokenPhrasesTotal
             )
         );
+    }
+
+    /// <summary>Says in the document that a section holds only the newest rows, when it leaves some out.</summary>
+    private static void AddCutNote(
+        JObject document,
+        string section,
+        string rowsInWords,
+        int included,
+        int total
+    )
+    {
+        if (total > included)
+            document[$"{section}Note"] =
+                $"This file holds the newest {included} of your {total} {rowsInWords}.";
     }
 
     // The model is only reachable on a real DbContext; the interface exposes sets, not the model.

@@ -88,6 +88,19 @@ internal sealed class OwnerSpeechRows(IApplicationDbContext db, Guid ownerUserId
         ];
     }
 
+    /// <summary>How many phrases there are without a limit, each one once like <see cref="ReadAsync"/>.</summary>
+    public async Task<int> CountPhrasesAsync(CancellationToken cancellationToken) =>
+        await Segments()
+            .Select(segment => new
+            {
+                BroadcasterId = (Guid?)segment.BroadcasterId,
+                segment.SpokenAt,
+            })
+            .Union(
+                HeardEvents().Select(row => new { row.BroadcasterId, SpokenAt = row.OccurredAt })
+            )
+            .CountAsync(cancellationToken);
+
     private static IEnumerable<SpokenPhrase> PhraseOf(EventJournal row) =>
         JsonConvert.DeserializeObject<VoiceTranscriptHeardEvent>(row.Payload) switch
         {

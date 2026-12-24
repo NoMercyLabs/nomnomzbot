@@ -99373,7 +99373,8 @@ export interface components {
          *     document inline (as-built extension of the spec shape — the self-service endpoint hands the document
          *     straight to the caller; there is no file store behind `ExportLocation`, which is the API path that
          *     identifies the request). The document leaves chat messages out when `ChatMessagesTotal` is higher than
-         *     `ChatMessagesIncluded`.
+         *     `ChatMessagesIncluded`, and spoken phrases when `SpokenPhrasesTotal` is higher than
+         *     `SpokenPhrasesIncluded`.
          */
         DataExport: {
             /**
@@ -99394,6 +99395,10 @@ export interface components {
             chatMessagesIncluded: number | string;
             /** Format: int32 */
             chatMessagesTotal: number | string;
+            /** Format: int32 */
+            spokenPhrasesIncluded: number | string;
+            /** Format: int32 */
+            spokenPhrasesTotal: number | string;
         };
         /**
          * @description One DEK per record's wrapped material under CryptoKeyId could not be unwrapped with

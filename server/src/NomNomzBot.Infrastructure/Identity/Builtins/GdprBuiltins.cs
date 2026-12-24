@@ -174,10 +174,17 @@ public sealed class GdprSelfServiceExecutor
             );
 
         ErasureRequestDto latest = page.Value.Items[0];
-        return Result.Success(
-            $"Your latest data request ({latest.RequestType}) is {latest.Status}."
-        );
+        return Result.Success($"Your latest {RequestInWords(latest)}: {latest.Status}.");
     }
+
+    private static string RequestInWords(ErasureRequestDto request) =>
+        request.RequestType switch
+        {
+            "erasure" => "request to erase your data",
+            "export" => "request to download your data",
+            "opt_out" => "request to stop the use of your data",
+            _ => "data request",
+        };
 
     /// <summary>
     /// The subject is the verified chatter, resolved through the same get-or-create seam every chat

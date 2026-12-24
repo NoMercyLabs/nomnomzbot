@@ -318,6 +318,8 @@ public sealed class OwnerSpeechErasureTests
             .Value<string>("SpokenPhrasesNote")
             .Should()
             .Be("This file holds the newest 10000 of your 10002 spoken phrases.");
+        export.Value.SpokenPhrasesIncluded.Should().Be(PhraseLimit);
+        export.Value.SpokenPhrasesTotal.Should().Be(PhraseLimit + 2);
     }
 
     [Fact]
