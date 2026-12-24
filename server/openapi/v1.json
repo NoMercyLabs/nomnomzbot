@@ -121775,9 +121775,6 @@
           "id",
           "login",
           "name",
-          "pictureUrl",
-          "color",
-          "pronouns",
           "role"
         ],
         "type": "object",
@@ -121813,7 +121810,7 @@
             "$ref": "#/components/schemas/ChatParticipantRole"
           }
         },
-        "description": "One person who is in chat now; `Id` is their Twitch user id."
+        "description": "One person who is in chat now; Id is their Twitch user id."
       },
       "ChatParticipantRole": {
         "enum": [
@@ -121867,14 +121864,14 @@
             }
           }
         },
-        "description": "Who is in chat now. `Total` is the count Twitch gives;\n`PlatformsWithoutList` names the channel's connected platforms that offer no such list."
+        "description": "Who is in chat now. Total is the count Twitch gives;\nPlatformsWithoutList names the channel's connected platforms that offer no such list."
       },
       "ChatParticipantsProblem": {
         "enum": [
           "MissingScope",
-          "SignIn"
-        ],
-        "description": "Why the platform's list could not be read, when the streamer can fix it."
+          "SignIn",
+          null
+        ]
       },
       "ChatPoll": {
         "required": [

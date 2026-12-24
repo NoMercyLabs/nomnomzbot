@@ -101,6 +101,30 @@ public sealed class LiveChannelSearchTests
     }
 
     [Fact]
+    public async Task A_hit_without_a_start_time_counts_only_when_its_stream_is_live()
+    {
+        Finds(
+            Hit("1", "kani_ended") with
+            {
+                StartedAt = null,
+            },
+            Hit("2", "kani_back") with
+            {
+                StartedAt = null,
+            }
+        );
+        Live(Stream("2", "kani_back", 7));
+
+        IReadOnlyList<LiveChannel> found = await FindAsync("kani");
+
+        found
+            .Should()
+            .Equal(
+                new LiveChannel("2", "KANI_BACK", "kani_back", "https://img/kani_back", "Art", 7)
+            );
+    }
+
+    [Fact]
     public async Task A_failed_search_is_a_failure_and_not_an_empty_list()
     {
         _search
@@ -156,7 +180,7 @@ public sealed class LiveChannelSearchTests
             [],
             $"https://img/{login}",
             "",
-            default
+            DateTimeOffset.UnixEpoch
         );
 
     private static TwitchStream Stream(string id, string login, int viewers) =>
