@@ -173,6 +173,7 @@ public sealed class ChatParticipantsServiceTests
         _db.BotAccounts.Add(
             new()
             {
+                IdentityType = AuthEnums.BotIdentityType.Custom,
                 Platform = AuthEnums.Platform.Twitch,
                 BotUserId = "20",
                 BotUsername = "ourbot",

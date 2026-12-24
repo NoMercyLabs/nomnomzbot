@@ -26989,7 +26989,7 @@
             "content": {
               "application/json": {
                 "schema": {
-                  "$ref": "#/components/schemas/StatusResponseOfChatParticipantsDto"
+                  "$ref": "#/components/schemas/StatusResponseOfChatParticipants"
                 }
               }
             }
@@ -121770,7 +121770,7 @@
         },
         "description": "A 7TV paint, already flattened to the CSS a widget applies directly — the wire mirror of\nChatPaint (chat-decoration spec, 7TV paint theming)."
       },
-      "ChatParticipantDto": {
+      "ChatParticipant": {
         "required": [
           "id",
           "login",
@@ -121827,7 +121827,7 @@
         ],
         "description": "The one group a person in chat belongs to. Declared highest first: a person gets the first that fits."
       },
-      "ChatParticipantsDto": {
+      "ChatParticipants": {
         "required": [
           "people",
           "total",
@@ -121839,7 +121839,7 @@
           "people": {
             "type": "array",
             "items": {
-              "$ref": "#/components/schemas/ChatParticipantDto"
+              "$ref": "#/components/schemas/ChatParticipant"
             }
           },
           "total": {
@@ -148008,7 +148008,7 @@
           }
         }
       },
-      "StatusResponseOfChatParticipantsDto": {
+      "StatusResponseOfChatParticipants": {
         "type": "object",
         "properties": {
           "status": {
@@ -148020,7 +148020,7 @@
                 "type": "null"
               },
               {
-                "$ref": "#/components/schemas/ChatParticipantsDto"
+                "$ref": "#/components/schemas/ChatParticipants"
               }
             ]
           },

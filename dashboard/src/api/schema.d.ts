@@ -22879,7 +22879,7 @@ export interface paths {
                         [name: string]: unknown;
                     };
                     content: {
-                        "application/json": components["schemas"]["StatusResponseOfChatParticipantsDto"];
+                        "application/json": components["schemas"]["StatusResponseOfChatParticipants"];
                     };
                 };
                 /** @description Bad Request */
@@ -98229,7 +98229,7 @@ export interface components {
             isImageOnly: boolean;
         };
         /** @description One person who is in chat now; `Id` is their Twitch user id. */
-        ChatParticipantDto: {
+        ChatParticipant: {
             id: string;
             login: string;
             name: string;
@@ -98247,8 +98247,8 @@ export interface components {
          * @description Who is in chat now. `Total` is the count Twitch gives;
          *     `PlatformsWithoutList` names the channel's connected platforms that offer no such list.
          */
-        ChatParticipantsDto: {
-            people: components["schemas"]["ChatParticipantDto"][];
+        ChatParticipants: {
+            people: components["schemas"]["ChatParticipant"][];
             /** Format: int32 */
             total: number | string;
             problem: null | components["schemas"]["ChatParticipantsProblem"];
@@ -107050,9 +107050,9 @@ export interface components {
             code?: null | string;
             args?: null | unknown[];
         };
-        StatusResponseOfChatParticipantsDto: {
+        StatusResponseOfChatParticipants: {
             status?: string;
-            data?: null | components["schemas"]["ChatParticipantsDto"];
+            data?: null | components["schemas"]["ChatParticipants"];
             message?: null | string;
             /**
              * @description The failure's machine-readable `Result.ErrorCode` (e.g. `PROVIDER_NOT_CONFIGURED`) — absent on
