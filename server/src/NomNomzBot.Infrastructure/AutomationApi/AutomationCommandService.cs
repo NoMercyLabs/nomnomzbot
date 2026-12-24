@@ -25,6 +25,7 @@ using NomNomzBot.Application.Contracts.Music;
 using NomNomzBot.Application.Contracts.Security;
 using NomNomzBot.Application.Contracts.Twitch;
 using NomNomzBot.Application.Music.Services;
+using NomNomzBot.Application.Obs;
 using NomNomzBot.Application.Obs.Dtos;
 using NomNomzBot.Application.Obs.Services;
 using NomNomzBot.Domain.Chat.Interfaces;
@@ -52,6 +53,14 @@ public class AutomationCommandService : IAutomationCommandService
     private const int ChatPerMinute = 20;
     private const int ReadsPerMinute = 120;
     private static readonly TimeSpan Window = TimeSpan.FromMinutes(1);
+
+    /// <summary>The actions that start or stop the stream or a recording, or can through a vendor call.</summary>
+    private static readonly string[] BroadcastActionTypes =
+    [
+        "obs_streaming",
+        "obs_recording",
+        "obs_call_vendor",
+    ];
 
     private readonly IApplicationDbContext _db;
     private readonly IServiceScopeFactory _scopeFactory;
@@ -120,9 +129,25 @@ public class AutomationCommandService : IAutomationCommandService
             );
         Guid? creatorUserId = await FindTokenCreatorAsync(principal, ct);
         bool needsMusicControl = await NeedsMusicControlAsync(resolved.Value, ct);
-        if (needsMusicControl && !await HoldsMusicControlAsync(creatorUserId, principal, ct))
+        if (
+            needsMusicControl
+            && !await CreatorHoldsAsync(MusicControlActionKey, creatorUserId, principal, ct)
+        )
             return Result.Failure<AutomationInvokeResult>(
                 "This pipeline contains music-control steps and the token's creator no longer holds 'music:control:write'.",
+                "FORBIDDEN"
+            );
+        if (
+            await NeedsBroadcastAsync(resolved.Value, request, ct)
+            && !await CreatorHoldsAsync(
+                ObsBroadcastRequests.ActionKey,
+                creatorUserId,
+                principal,
+                ct
+            )
+        )
+            return Result.Failure<AutomationInvokeResult>(
+                $"This can start or stop the stream or a recording, and the token's creator does not hold '{ObsBroadcastRequests.ActionKey}'.",
                 "FORBIDDEN"
             );
         OutboundSanction sanction = SanctionFor(target, needsMusicControl, creatorUserId);
@@ -711,7 +736,8 @@ public class AutomationCommandService : IAutomationCommandService
     /// The basis the background run writes under. A music invoke is the token creator's own
     /// <c>music:control:write</c> action, which the gate just checked. Anything else is the channel's
     /// configuration: a pipeline or built-in command names its own basis when it runs, and an action
-    /// runs because the broadcaster minted this token for it.
+    /// runs because the broadcaster minted this token for it. Both name the token's creator, whose
+    /// broadcast right OBS checks.
     /// </summary>
     private static OutboundSanction SanctionFor(
         BindingTarget target,
@@ -723,7 +749,10 @@ public class AutomationCommandService : IAutomationCommandService
             true => OutboundSanction.UserAction(MusicControlActionKey, creatorUserId),
             false => OutboundSanction.ChannelConfiguration(
                 $"automation:{target.Kind.ToString().ToLowerInvariant()}:{target.ActionType ?? target.Id}"
-            ),
+            ) with
+            {
+                ActorUserId = creatorUserId,
+            },
         };
 
     private async Task<bool> NeedsMusicControlAsync(ResolvedTarget resolved, CancellationToken ct)
@@ -737,27 +766,79 @@ public class AutomationCommandService : IAutomationCommandService
         )
             return true;
 
-        return resolved.Pipeline is { } pipeline && await PipelineHasMusicStepAsync(pipeline, ct);
+        return resolved.Pipeline is { } pipeline
+            && await PipelineHasStepAsync(pipeline, StreamDeckActions.MusicPrefix, ct);
     }
 
-    /// <summary>music-automation-controls.md D5 — a pipeline with any <c>music_*</c> step needs the
-    /// token's CREATOR to still hold <c>music:control:write</c>, checked at invoke time (not mint time)
-    /// so a later demotion takes effect without having to revoke the token.</summary>
-    private async Task<bool> PipelineHasMusicStepAsync(
-        PipelineEntity pipeline,
+    /// <summary>
+    /// Whether the target can start or stop the stream or a recording, as far as the invoke can tell: the
+    /// caller then gets the refusal as the answer. What only shows while the run is on its way (a hotkey step
+    /// inside a pipeline, a batch) is refused by the OBS transport itself.
+    /// </summary>
+    private async Task<bool> NeedsBroadcastAsync(
+        ResolvedTarget resolved,
+        AutomationInvokeRequest request,
         CancellationToken ct
     )
     {
-        bool hasMusicStep = await _db.PipelineSteps.AnyAsync(
-            s => s.PipelineId == pipeline.Id && s.ActionType.StartsWith("music_"),
+        BindingTarget target = resolved.Target;
+        if (target.Kind == BindingTargetKind.Action)
+            return target.ActionType switch
+            {
+                "obs_hotkey" => ObsBroadcastRequests.IsBroadcastHotkey(
+                    FieldValue(target, request, "hotkey_name")
+                ),
+                "obs_request" => ObsBroadcastRequests.NeedsRight(
+                    new(FieldValue(target, request, "request_type"), null)
+                ),
+                { } actionType => BroadcastActionTypes.Contains(actionType),
+                null => false,
+            };
+
+        if (resolved.Pipeline is not { } pipeline)
+            return false;
+
+        foreach (string actionType in BroadcastActionTypes)
+            if (await PipelineHasStepAsync(pipeline, actionType, ct))
+                return true;
+        return false;
+    }
+
+    /// <summary>
+    /// A field of an action target: the value itself, or the run variable that its <c>{field}</c>
+    /// placeholder names.
+    /// </summary>
+    private static string FieldValue(
+        BindingTarget target,
+        AutomationInvokeRequest request,
+        string field
+    )
+    {
+        string value = target.Params?.GetValueOrDefault(field).ToString() ?? "";
+        if (value != $"{{{field}}}")
+            return value;
+        return request.Variables?.TryGetValue(field, out string? given) == true ? given : "";
+    }
+
+    /// <summary>music-automation-controls.md D5 — a pipeline with a step that needs a right (any
+    /// <c>music_*</c> step, a stream or recording step) needs the token's CREATOR to still hold it, checked
+    /// at invoke time (not mint time) so a later demotion takes effect without having to revoke the token.</summary>
+    private async Task<bool> PipelineHasStepAsync(
+        PipelineEntity pipeline,
+        string actionTypePrefix,
+        CancellationToken ct
+    )
+    {
+        bool hasStep = await _db.PipelineSteps.AnyAsync(
+            s => s.PipelineId == pipeline.Id && s.ActionType.StartsWith(actionTypePrefix),
             ct
         );
         // DB step rows are the primary source, but no pipeline-creation path (dashboard builder or
         // automation auto-provisioning) populates them today — GraphJsonCache is the actual truth.
         // Same DB-then-JSON-fallback order PipelineEngine itself uses, so the gate never blind-spots.
-        if (!hasMusicStep && pipeline.GraphJsonCache is { Length: > 0 } graphJson)
-            hasMusicStep = graphJson.Contains("\"music_", StringComparison.Ordinal);
-        return hasMusicStep;
+        if (!hasStep && pipeline.GraphJsonCache is { Length: > 0 } graphJson)
+            hasStep = graphJson.Contains($"\"{actionTypePrefix}", StringComparison.Ordinal);
+        return hasStep;
     }
 
     private Task<Guid?> FindTokenCreatorAsync(
@@ -771,7 +852,8 @@ public class AutomationCommandService : IAutomationCommandService
             .Select(t => (Guid?)t.CreatedByUserId)
             .FirstOrDefaultAsync(ct);
 
-    private async Task<bool> HoldsMusicControlAsync(
+    private async Task<bool> CreatorHoldsAsync(
+        string actionKey,
         Guid? creatorUserId,
         AutomationPrincipal principal,
         CancellationToken ct
@@ -783,7 +865,7 @@ public class AutomationCommandService : IAutomationCommandService
         Result<bool> authorized = await _actionAuthz.AuthorizeActionAsync(
             creatorUserId.Value,
             principal.BroadcasterId,
-            MusicControlActionKey,
+            actionKey,
             ct
         );
         return authorized is { IsSuccess: true, Value: true };

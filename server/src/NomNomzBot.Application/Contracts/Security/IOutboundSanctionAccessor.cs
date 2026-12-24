@@ -28,7 +28,10 @@ namespace NomNomzBot.Application.Contracts.Security;
 /// setting for a configured one. This is the string that has to be defensible when a broadcaster asks why
 /// their channel changed.
 /// </param>
-/// <param name="ActorUserId">The operator who asked for it, when a person asked at all.</param>
+/// <param name="ActorUserId">
+/// The person behind it, when there is one: the operator of a user action, or the creator of the token that
+/// started a configured run.
+/// </param>
 public sealed record OutboundSanction(string Basis, string Detail, Guid? ActorUserId = null)
 {
     /// <summary>A person asked for this, through an endpoint that already checked they may.</summary>

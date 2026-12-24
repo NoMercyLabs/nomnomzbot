@@ -187,7 +187,6 @@ export const actionBaseline: Record<string, readonly string[]> = {
   'music/sr-page-token/rotate': ['POST /channels/{channelId}/music/sr-page-token/rotate'],
   'obs/inputs/media': ['POST /channels/{channelId}/obs/inputs/media'],
   'obs/inputs/refresh-browser': ['POST /channels/{channelId}/obs/inputs/refresh-browser'],
-  'obs/probe': ['GET /channels/{channelId}/obs/probe'],
   'obs/profiles': ['GET /channels/{channelId}/obs/profiles'],
   'obs/profiles/current': ['POST /channels/{channelId}/obs/profiles/current'],
   'obs/request': ['POST /channels/{channelId}/obs/request'],

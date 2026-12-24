@@ -23,7 +23,7 @@ You can add an [overlay browser source](/reference/overlays/obs-browser-source) 
 | --- | --- |
 | Open the page and see the scenes and sources | A **Moderator** and up |
 | Switch scenes, change sources, audio and studio mode, run the replay buffer and virtual camera, and press hotkeys | An **Editor** and up. The broadcaster may lower this to a moderator, or open it to one person. |
-| Use the **Stream** and **Recording** buttons | The **Broadcaster**, who may open them to one person |
+| Use the **Stream** and **Recording** buttons, and the hotkeys that do the same | The **Broadcaster**, who may open them to one person |
 | Link OBS, and read the connection line at the top | The **Broadcaster** |
 
 Without the right to control OBS, the page shows "Controlling OBS needs the Editor role or the OBS control permission."
@@ -178,10 +178,9 @@ The bot cannot control OBS then, but [overlays you add by hand](/reference/overl
 ## Add the overlays in one step
 
 **Add overlays to OBS** places the bot's overlays in your scenes without copying an address for each one.
-The broadcaster uses it, with **Link to OBS** on and the **OBS control** source open in OBS.
-Until the source is open, the button is grayed out and the page says "Open the bot's bridge page in OBS first."
-On a direct link you can add the same source: follow steps 2 to 4 of [Control OBS through the bridge](#control-obs-through-the-bridge).
-An Editor can add one overlay at a time from its own setup dialog, as [Set up overlays](/reference/overlays/set-up-overlays#add-an-overlay-to-a-scene) explains.
+Everyone who may control OBS can use it, over a direct link or through the bridge.
+While OBS does not answer, the button is grayed out and the page says "OBS does not answer yet. Open OBS first."
+You can also add one overlay at a time from its own setup dialog, as [Set up overlays](/reference/overlays/set-up-overlays#add-an-overlay-to-a-scene) explains.
 
 1. Choose **Add overlays to OBS**.
 2. Tick the overlays you want.
@@ -230,6 +229,7 @@ A recording keeps running.
 The stream and the recording have separate buttons.
 If OBS itself is set to record automatically while you stream, **Go live** starts a recording too.
 At first, only the broadcaster sees the **Stream** and **Recording** buttons.
+Everyone else reads "Starting and stopping the stream or a recording needs the broadcast control permission."
 To hand them to a helper, see [Let one person control OBS](#let-one-person-control-obs).
 
 <details>
@@ -281,8 +281,8 @@ The groups are **Streaming**, **Recording**, **Replay buffer and virtual camera*
 ::Callout
 
 A hotkey runs at once, without a question.
-The list includes the OBS hotkeys that start and stop the stream and the recording.
-Everyone who may control OBS can press them, also an Editor who does not see the **Stream** buttons.
+Hotkeys that start, stop or pause the stream or a recording show only to someone who may use the **Stream** and **Recording** buttons.
+A hotkey of an OBS plugin or script counts as one of them when its OBS name contains "stream" or "record".
 
 ::
 
@@ -325,14 +325,14 @@ When you resize an overlay's browser source in OBS, the bot updates the overlay'
 ## Let one person control OBS
 
 The broadcaster can open the OBS controls to one moderator with a [permit](/reference/settings/permits), typed in chat.
-Give it only to someone you trust with your stream, because the [OBS hotkeys](#press-an-obs-hotkey) it opens can also start and stop the stream.
+Give it only to someone you trust with your stream, because it changes what viewers see and hear.
 The number is how many minutes the permit lasts, and without a number it stays until you take it back.
 
 ```text
 !permit @helpername obs:control 180
 ```
 
-The helper can now switch scenes and use the other controls on the page, but does not get the **Stream** and **Recording** buttons.
+The helper can now switch scenes and use the other controls on the page, but does not get the **Stream** and **Recording** buttons or the hotkeys that do the same.
 Those need a second permit:
 
 ```text

@@ -516,6 +516,7 @@ export const apiOperations = {
   'obs connection': 'obs',
   'obs connection status': 'obs',
   'obs bridge': 'obs',
+  'obs probe': 'obs',
   'obs state': 'obs',
   'obs scenes': 'obs',
   'obs scene layout': 'obs',

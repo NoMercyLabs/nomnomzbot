@@ -182,6 +182,14 @@ async function stopStream(): Promise<void> {
         </div>
       </OutputRow>
 
+      <p
+        v-if="!canBroadcast"
+        data-obs-needs-broadcast
+        class="px-3 py-1.5 text-xs text-muted-foreground"
+      >
+        {{ $t("dashboard.obs.needsBroadcast") }}
+      </p>
+
       <OutputRow
         data-output="replay-buffer"
         :name="$t('dashboard.obs.outputs.replay')"

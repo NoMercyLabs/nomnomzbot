@@ -53,7 +53,7 @@
       },
       "install": {
         "action": "Overlays aan OBS toevoegen",
-        "needsBridge": "Open eerst de bridge-pagina van de bot in OBS.",
+        "needsObs": "OBS antwoordt nog niet. Open eerst OBS.",
         "title": "Overlays aan OBS toevoegen",
         "description": "Vink de overlays aan die je wilt. Kies voor elke overlay de scène en de naam van de bron.",
         "scene": "Scène",
