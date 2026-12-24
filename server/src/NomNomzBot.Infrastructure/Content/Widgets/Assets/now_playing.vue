@@ -377,7 +377,7 @@ onUnmounted(() => {
   font-size: 1.813rem;
 }
 /* The cover stretches to the text block's height; size containment keeps the picture's own size out of that height.
-   The left padding matches the top and bottom padding, and the corner sits concentric inside the box's. */
+   The box's padding is the same on the left as above and below, and the theme works out the cover's corner. */
 .art {
   align-self: stretch;
   height: auto;
@@ -395,17 +395,16 @@ onUnmounted(() => {
 .art .note {
   font-size: 2.538rem;
 }
-.layout-pill .box {
-  padding-left: 0.906rem;
+.box .art {
+  border-radius: var(--nnz-radius-inner);
 }
-.layout-pill .art {
-  border-radius: max(0.362rem, calc(var(--nnz-radius-pill) - 0.906rem));
+/* In a pill the bar sits in the lower right corner, so it keeps the same gap to the side as to the bottom. The
+   Ink pill has a full round end, where the bar stays clear of the curve. */
+.box.nnz-pill .bar {
+  margin-right: calc(var(--nnz-pill-pad) - 20 * var(--nnz-u));
 }
-.layout-card .box {
-  padding-left: 1.087rem;
-}
-.layout-card .art {
-  border-radius: max(0.362rem, calc(var(--nnz-radius) - 1.087rem));
+[data-nnz-theme='ink'] .box.nnz-pill .bar {
+  margin-right: 0;
 }
 .meta {
   min-width: 0;

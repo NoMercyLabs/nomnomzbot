@@ -385,10 +385,10 @@ public sealed class WidgetLayoutSettingsTests
         );
 
         (margins.Width - queue.ObsSetup.Width).Should().Be(28 - 4, "right +28, left -4");
-        // The queue is a music card: 379.6 px plus each margin, never less than its 14.5 px shadow.
-        margins.Height.Should().Be(427, "379.6 + 32 on top + the shadow below");
+        // The queue is a music card: 378.9 px plus each margin, never less than its 14.5 px shadow.
+        margins.Height.Should().Be(426, "378.9 + 32 on top + the shadow below");
         (biggerEdge.Width - queue.ObsSetup.Width).Should().Be(32);
-        biggerEdge.Height.Should().Be(420, "379.6 + 20 + 20");
+        biggerEdge.Height.Should().Be(419, "378.9 + 20 + 20");
     }
 
     // Owner, 2026-12-01: "i am now stuck with a widget that is clipped off". The queue card is drawn as wide as
@@ -407,16 +407,16 @@ public sealed class WidgetLayoutSettingsTests
     // measured in a browser at scale 100. A margin smaller than the theme's shadow (14.5 px in sticker) is raised
     // to it, so the shadow is never cut off.
     [Theory]
-    [InlineData("sr_queue", "print", "card", 3, 100, 16, 32, 307)] // 258.7 + 16 + 32
-    [InlineData("sr_queue", "sticker", "card", 5, 200, 16, 32, 821)] // 379.6 x 2 + 29 (shadow beats 16) + 32
-    [InlineData("sr_queue", "sticker", "card", 1, 100, 0, 0, 171)] // 141.9 + 14.5 + 14.5
-    [InlineData("sr_queue", "classic", "card", 1, 100, 0, 0, 134)] // 133.9, no shadow
-    // Now Playing re-measured 2026-12-11 with the 18 px requester row (browser: print card 146.125, print pill
-    // 133.0625, ink card 130.125, sticker pill 135.0625); the stored heights round up, so a source never clips.
-    [InlineData("now_playing", "print", "card", 3, 100, 16, 32, 195)] // 146.2 + 48
-    [InlineData("now_playing", "print", "pill", 3, 100, 32, 16, 182)] // 133.1 + 48
-    [InlineData("now_playing", "ink", "card", 3, 100, 32, 32, 195)] // 130.2 + 64
-    [InlineData("now_playing", "sticker", "pill", 3, 100, 0, 0, 165)] // 135.1 + 14.5 + 14.5
+    [InlineData("sr_queue", "print", "card", 3, 100, 16, 32, 304)] // 256 + 16 + 32
+    [InlineData("sr_queue", "sticker", "card", 5, 200, 16, 32, 819)] // 378.9 x 2 + 29 (shadow beats 16) + 32
+    [InlineData("sr_queue", "sticker", "card", 1, 100, 0, 0, 171)] // 141.1 + 14.5 + 14.5
+    [InlineData("sr_queue", "classic", "card", 1, 100, 0, 0, 130)] // 129.1, no shadow
+    // Now Playing measured again 2026-12-24, after the padding followed the card corner; a card is the pill plus
+    // its extra height, and the stored heights round up, so a source never clips.
+    [InlineData("now_playing", "print", "card", 3, 100, 16, 32, 192)] // 143.4 + 48
+    [InlineData("now_playing", "print", "pill", 3, 100, 32, 16, 185)] // 136.1 + 48
+    [InlineData("now_playing", "ink", "card", 3, 100, 32, 32, 198)] // 133.4 + 64
+    [InlineData("now_playing", "sticker", "pill", 3, 100, 0, 0, 170)] // 140.1 + 14.5 + 14.5
     public void A_music_card_source_is_the_card_plus_its_top_and_bottom_margins(
         string key,
         string theme,

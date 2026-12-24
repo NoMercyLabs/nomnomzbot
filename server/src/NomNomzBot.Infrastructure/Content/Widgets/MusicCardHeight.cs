@@ -24,27 +24,26 @@ internal static class MusicCardHeight
     /// <summary>A theme card draws one design pixel as 1.45 px (<c>--nnz-u</c> on <c>.nnz-card</c>).</summary>
     private const double CardWeight = 1.45;
 
-    /// <summary>What the card layout is taller than the pill, without the progress bar.</summary>
-    private const double CardLayoutExtra = 5.8;
-
+    /// <param name="CardExtra">What the card layout is taller than the pill, without the progress bar.</param>
     private sealed record Look(
         double OneRowQueue,
         double Pill,
+        double CardExtra,
         double PillBar,
         double CardBar,
         double ShadowReach
     );
 
     // ShadowReach is --nnz-shadow-reach of overlay-theme.css in design pixels, before the card weight.
-    // Pill was measured again on 2026-12-11 with the 18 px requester row, rounded up so a source never clips.
-    private static readonly Look Sticker = new(141.9, 114.1, 21, 28.3, 10);
+    // The heights follow the card's corner gap (--nnz-corner-gap), measured again on 2026-12-24.
+    private static readonly Look Sticker = new(141.1, 119.1, 0, 21, 28.3, 10);
 
     private static readonly Dictionary<string, Look> Looks = new(StringComparer.Ordinal)
     {
         ["sticker"] = Sticker,
-        ["ink"] = new(131.9, 104.1, 13, 20.3, 10),
-        ["print"] = new(139.9, 112.1, 21, 28.3, 6),
-        ["classic"] = new(133.9, 106.1, 13, 20.3, 0),
+        ["ink"] = new(135.1, 104.1, 9, 13, 20.3, 10),
+        ["print"] = new(137.1, 115.1, 0, 21, 28.3, 6),
+        ["classic"] = new(129.1, 107.1, 0, 13, 20.3, 0),
     };
 
     public static double Queue(string? theme, int rows) =>
@@ -53,7 +52,7 @@ internal static class MusicCardHeight
     public static double NowPlaying(string? theme, bool cardLayout, bool progressBar)
     {
         Look look = Of(theme);
-        double height = look.Pill + (cardLayout ? CardLayoutExtra : 0);
+        double height = look.Pill + (cardLayout ? look.CardExtra : 0);
         double bar = cardLayout ? look.CardBar : look.PillBar;
 
         return progressBar ? height + bar : height;

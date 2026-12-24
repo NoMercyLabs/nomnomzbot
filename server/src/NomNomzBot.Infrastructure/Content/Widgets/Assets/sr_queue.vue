@@ -235,7 +235,7 @@ onUnmounted(() => {
   font-weight: 800;
   letter-spacing: 0.091rem;
   padding: 0.091rem 0.544rem;
-  border-radius: var(--nnz-radius-inner);
+  border-radius: max(0px, calc(var(--nnz-row-radius) - var(--nnz-row-pad)));
   color: var(--nnz-text);
   background: var(--nnz-track);
 }

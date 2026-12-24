@@ -253,6 +253,8 @@ onUnmounted(() => {
 .card {
   min-width: 25.375rem;
   max-width: 54.375rem;
+  /* The face and the picture sit in the corner; the text stays in the middle. */
+  align-items: flex-start;
   opacity: 0;
   translate: 0 -1.087rem;
   transition: opacity var(--nnz-out) ease-in, translate var(--nnz-out) ease-in;
@@ -289,7 +291,12 @@ onUnmounted(() => {
     animation: none;
   }
 }
+/* Ink's card is round around its round face: half the face, plus the gap to it. */
+[data-nnz-theme='ink'] .card {
+  --nnz-radius-pill: calc(26 * var(--nnz-u) + var(--nnz-pill-pad));
+}
 .body {
+  align-self: center;
   display: flex;
   flex-direction: column;
   gap: 0.362rem;

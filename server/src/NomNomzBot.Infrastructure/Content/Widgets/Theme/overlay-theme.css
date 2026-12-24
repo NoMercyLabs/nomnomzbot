@@ -36,10 +36,13 @@
   --nnz-text: #121212;
   --nnz-muted: rgba(18, 18, 18, 0.68);
   --nnz-line: #121212;
-  --nnz-border: 0.362rem solid #121212;
+  /* The corner. --nnz-corner-gap runs from the outer edge to a rounded part inside, the border included.
+     Border widths are whole pixels: the browser rounds a border down, and the sum must be what is drawn. */
+  --nnz-border-width: 0.3125rem;
+  --nnz-border-color: #121212;
   --nnz-radius: 1.994rem;
-  --nnz-radius-inner: 0.906rem;
   --nnz-radius-pill: 1.994rem;
+  --nnz-corner-gap: 1.375rem;
   --nnz-shadow: 0.544rem 0.544rem 0 var(--nnz-accent), 0.544rem 0.544rem 0 0.362rem #121212;
   /* How far the hard part of the shadow reaches past the box; a pinned widget keeps this room to the source edge. */
   --nnz-shadow-reach: 0.906rem;
@@ -47,7 +50,6 @@
   --nnz-chip-text: #ffffff;
   --nnz-row-bg: transparent;
   --nnz-row-first-bg: rgba(18, 18, 18, 0.07);
-  --nnz-row-radius: 0.906rem;
   --nnz-row-shadow: none;
   /* Accent as small type on the white card: a darker shade of the same accent, so it reads (4.5:1). */
   --nnz-accent-text: color-mix(in srgb, var(--nnz-accent) 78%, #121212);
@@ -57,7 +59,6 @@
   --nnz-fill: var(--nnz-accent);
   --nnz-title-shadow: none;
   --nnz-tilt: -1.5deg;
-  --nnz-pad: 1.087rem 1.45rem;
   --nnz-gap: 0.906rem;
   /*
    * Sizes. Every first-party length is rem; nothing zooms or scales. One canvas pixel of a 1080-high canvas is
@@ -82,17 +83,18 @@
   --nnz-text: #ffffff;
   --nnz-muted: rgba(255, 255, 255, 0.72);
   --nnz-line: #ffffff;
-  --nnz-border: 0 solid transparent;
-  --nnz-radius: 2.356rem;
-  --nnz-radius-inner: 1.45rem;
+  --nnz-border-width: 0rem;
+  --nnz-border-color: transparent;
+  --nnz-radius: 2.25rem;
   --nnz-radius-pill: 999px;
+  --nnz-corner-gap: 1.1875rem;
+  --nnz-pill-gap: 0.906rem;
   --nnz-shadow: 0 0 0 0.272rem #ffffff, 0 0.906rem 2.719rem rgba(0, 0, 0, 0.6);
   --nnz-shadow-reach: 0.906rem;
   --nnz-chip-bg: #ffffff;
   --nnz-chip-text: #121212;
   --nnz-row-bg: rgba(255, 255, 255, 0.07);
   --nnz-row-first-bg: rgba(255, 255, 255, 0.14);
-  --nnz-row-radius: 999px;
   --nnz-row-shadow: none;
   --nnz-accent-text: var(--nnz-accent);
   --nnz-num-bg: var(--nnz-accent);
@@ -113,10 +115,11 @@
   --nnz-text: #ffffff;
   --nnz-muted: rgba(255, 255, 255, 0.7);
   --nnz-line: color-mix(in srgb, var(--nnz-accent) 30%, transparent);
-  --nnz-border: 0.091rem solid var(--nnz-line);
-  --nnz-radius: 0.906rem;
-  --nnz-radius-inner: 0.544rem;
-  --nnz-radius-pill: 0.906rem;
+  --nnz-border-width: 0.0625rem;
+  --nnz-border-color: var(--nnz-line);
+  --nnz-radius: 1.375rem;
+  --nnz-radius-pill: 1.375rem;
+  --nnz-corner-gap: 1rem;
   --nnz-shadow: none;
   --nnz-shadow-reach: 0rem;
   /* Type on an accent tile takes the ink the overlay picks for the chosen accent (black or white, whichever reads). */
@@ -124,7 +127,6 @@
   --nnz-chip-text: var(--nnz-on-accent);
   --nnz-row-bg: rgba(255, 255, 255, 0.06);
   --nnz-row-first-bg: color-mix(in srgb, var(--nnz-accent) 22%, transparent);
-  --nnz-row-radius: 0.544rem;
   --nnz-row-shadow: none;
   --nnz-accent-text: var(--nnz-accent);
   --nnz-num-bg: var(--nnz-accent);
@@ -149,17 +151,17 @@
   --nnz-text: #121212;
   --nnz-muted: rgba(18, 18, 18, 0.74);
   --nnz-line: #121212;
-  --nnz-border: 0.272rem solid #121212;
+  --nnz-border-width: 0.25rem;
+  --nnz-border-color: #121212;
   --nnz-radius: 0.544rem;
-  --nnz-radius-inner: 0.272rem;
   --nnz-radius-pill: 0.544rem;
+  --nnz-corner-gap: 1.25rem;
   --nnz-shadow: 0.544rem 0.544rem 0 #121212;
   --nnz-shadow-reach: 0.544rem;
   --nnz-chip-bg: #121212;
   --nnz-chip-text: var(--nnz-surface);
   --nnz-row-bg: transparent;
   --nnz-row-first-bg: rgba(18, 18, 18, 0.12);
-  --nnz-row-radius: 0.272rem;
   /* Pink type on the lime would not read: accent type is the black ink, as it is when a color is chosen. */
   --nnz-accent-text: var(--nnz-text);
   --nnz-num-bg: #121212;
@@ -184,43 +186,77 @@
 }
 .nnz-plain,
 [data-nnz-theme='sticker'] .nnz-plain {
-  --nnz-border: 0.25rem solid #121212;
+  --nnz-border-width: 0.25rem;
+  --nnz-border-color: #121212;
   --nnz-radius: 1.375rem;
-  --nnz-radius-inner: 0.625rem;
   --nnz-radius-pill: 1.375rem;
+  --nnz-corner-gap: 0.875rem;
   --nnz-shadow: 0.375rem 0.375rem 0 var(--nnz-accent), 0.375rem 0.375rem 0 0.25rem #121212;
   --nnz-shadow-reach: 0.625rem;
-  --nnz-row-radius: 0.625rem;
-  --nnz-pad: 0.75rem 1rem;
   --nnz-gap: 0.625rem;
 }
 [data-nnz-theme='ink'] .nnz-plain {
-  --nnz-border: 0 solid transparent;
-  --nnz-radius: 1.625rem;
-  --nnz-radius-inner: 1rem;
+  --nnz-border-width: 0rem;
+  --nnz-border-color: transparent;
+  --nnz-radius: 2.3rem;
   --nnz-radius-pill: 999px;
   --nnz-shadow: 0 0 0 0.188rem #ffffff, 0 0.625rem 1.875rem rgba(0, 0, 0, 0.6);
   --nnz-shadow-reach: 0.625rem;
-  --nnz-row-radius: 999px;
 }
 [data-nnz-theme='classic'] .nnz-plain {
-  --nnz-border: 0.063rem solid var(--nnz-line);
-  --nnz-radius: 0.625rem;
-  --nnz-radius-inner: 0.375rem;
-  --nnz-radius-pill: 0.625rem;
+  --nnz-border-width: 0.063rem;
+  --nnz-border-color: var(--nnz-line);
+  --nnz-radius: 1.25rem;
+  --nnz-radius-pill: 1.25rem;
   --nnz-shadow: none;
   --nnz-shadow-reach: 0rem;
-  --nnz-row-radius: 0.375rem;
 }
 [data-nnz-theme='print'] .nnz-plain {
-  --nnz-border: 0.188rem solid #121212;
+  --nnz-border-width: 0.188rem;
+  --nnz-border-color: #121212;
   --nnz-radius: 0.375rem;
-  --nnz-radius-inner: 0.188rem;
   --nnz-radius-pill: 0.375rem;
   --nnz-shadow: 0.375rem 0.375rem 0 #121212;
   --nnz-shadow-reach: 0.375rem;
-  --nnz-row-radius: 0.188rem;
   --nnz-title-shadow: 0.094rem 0.094rem 0 rgba(255, 45, 111, 0.9);
+}
+
+/* A card inside a plain page (the raid recap) is larger than a chat line: its corner and gap are its own. */
+.nnz-plain .nnz-card {
+  --nnz-radius: 1.625rem;
+  --nnz-corner-gap: 1.125rem;
+}
+[data-nnz-theme='ink'] .nnz-plain .nnz-card {
+  --nnz-radius: 2.125rem;
+  --nnz-corner-gap: 1.25rem;
+}
+[data-nnz-theme='classic'] .nnz-plain .nnz-card {
+  --nnz-radius: 1.25rem;
+  --nnz-corner-gap: 0.875rem;
+}
+[data-nnz-theme='print'] .nnz-plain .nnz-card {
+  --nnz-radius: 0.375rem;
+  --nnz-corner-gap: 1.125rem;
+}
+
+/* ── Corners ────────────────────────────────────────────────────────────── */
+
+/* The border and the padding of a card: together they are the corner gap. */
+:root,
+[data-nnz-theme],
+.nnz-plain,
+.nnz-plain .nnz-card {
+  --nnz-border: var(--nnz-border-width) solid var(--nnz-border-color);
+  --nnz-pad: calc(var(--nnz-corner-gap) - var(--nnz-border-width));
+}
+
+/* The corner of a part inside follows the card's own: radius less the gap, never below square. */
+:root,
+[data-nnz-theme],
+.nnz-plain,
+.nnz-card {
+  --nnz-radius-inner: max(0px, calc(var(--nnz-radius) - var(--nnz-border-width) - var(--nnz-pad)));
+  --nnz-row-radius: var(--nnz-radius-inner);
 }
 
 /* ── Parts ──────────────────────────────────────────────────────────────── */
@@ -288,8 +324,16 @@ html:has(.nnz-widget, .nnz-page) {
   border: var(--nnz-border);
   border-radius: var(--nnz-radius-pill);
   box-shadow: var(--nnz-shadow);
-  padding: calc(10 * var(--nnz-u)) calc(20 * var(--nnz-u)) calc(10 * var(--nnz-u)) calc(12 * var(--nnz-u));
+  /* The same gap above, below and before the part in the corner; a look may give its pill its own gap. */
+  --nnz-pill-pad: calc(var(--nnz-pill-gap, var(--nnz-corner-gap)) - var(--nnz-border-width));
+  --nnz-radius-inner: max(0px, calc(var(--nnz-radius-pill) - var(--nnz-border-width) - var(--nnz-pill-pad)));
+  --nnz-row-radius: var(--nnz-radius-inner);
+  /* Text keeps its own room at the sides; a rounded part in the corner is pulled to the corner gap below. */
+  padding: var(--nnz-pill-pad) calc(20 * var(--nnz-u)) var(--nnz-pill-pad) calc(12 * var(--nnz-u));
   overflow: hidden;
+}
+.nnz-pill > :is(.nnz-avatar, .nnz-face, .nnz-chip):first-child {
+  margin-left: calc(var(--nnz-pill-pad) - 12 * var(--nnz-u));
 }
 
 /* The sticker tilt. Only a free-standing alert or label takes it, never a list or a full-width bar. */
@@ -339,7 +383,8 @@ html:has(.nnz-widget, .nnz-page) {
   align-items: center;
   gap: calc(10 * var(--nnz-u));
   min-width: 0;
-  padding: calc(6 * var(--nnz-u)) calc(10 * var(--nnz-u));
+  --nnz-row-pad: calc(6 * var(--nnz-u));
+  padding: var(--nnz-row-pad) calc(10 * var(--nnz-u)) var(--nnz-row-pad) var(--nnz-row-pad);
   border-radius: var(--nnz-row-radius);
   background: var(--nnz-row-bg);
   font-size: calc(15 * var(--nnz-u));
@@ -379,13 +424,15 @@ html:has(.nnz-widget, .nnz-page) {
   height: calc(24 * var(--nnz-u));
   padding: 0 calc(4 * var(--nnz-u));
   box-sizing: border-box;
-  /* The look's inner radius, never rounder than the card it sits in (a full pill only where the card is one). */
   border-radius: var(--nnz-radius-inner);
   background: var(--nnz-num-bg);
   color: var(--nnz-num-text);
   font-size: calc(13 * var(--nnz-u));
   font-weight: 800;
   font-variant-numeric: tabular-nums;
+}
+.nnz-row .nnz-num {
+  border-radius: max(0px, calc(var(--nnz-row-radius) - var(--nnz-row-pad)));
 }
 
 /* A progress bar. */
@@ -399,14 +446,15 @@ html:has(.nnz-widget, .nnz-page) {
 .nnz-fill {
   position: absolute;
   inset: 0 auto 0 0;
-  border-radius: inherit;
+  border-radius: max(0px, calc(var(--nnz-radius-inner) - var(--nnz-track-border, 0px)));
   background: var(--nnz-fill);
   transition: width 600ms var(--nnz-ease);
 }
 [data-nnz-theme='sticker'] .nnz-track,
 [data-nnz-theme='print'] .nnz-track {
+  --nnz-track-border: calc(3 * var(--nnz-u));
   height: calc(18 * var(--nnz-u));
-  border: calc(3 * var(--nnz-u)) solid var(--nnz-line);
+  border: var(--nnz-track-border) solid var(--nnz-line);
 }
 
 /* A round picture: an avatar, album art, an emote. */

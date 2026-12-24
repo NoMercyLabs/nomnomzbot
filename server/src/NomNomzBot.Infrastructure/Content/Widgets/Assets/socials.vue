@@ -147,7 +147,11 @@ onUnmounted(() => {
 </template>
 
 <style scoped>
+/* The label fills the pill's height, so its corner keeps the same gap above, below and on the left. */
 .label {
+  align-self: stretch;
+  display: grid;
+  place-items: center;
   margin-bottom: 0;
 }
 .handle {

@@ -275,7 +275,7 @@ onUnmounted(() => {
 }
 .head {
   display: flex;
-  align-items: center;
+  align-items: flex-start;
   gap: 0.906rem;
   margin-bottom: 1.087rem;
 }
@@ -283,6 +283,7 @@ onUnmounted(() => {
   margin-bottom: 0;
 }
 .hint {
+  align-self: center;
   margin: 0;
   flex: 1;
 }

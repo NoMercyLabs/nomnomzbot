@@ -292,7 +292,7 @@ public static class FirstPartyWidgetCatalogue
         new(
             Key: "now_playing",
             // The default pill (art, a marquee title, artist, requester) is at most 440 px wide (1.45x).
-            ObsSetup: Overlay(680, 165),
+            ObsSetup: Overlay(680, 170),
             Name: "Now Playing",
             Description: "Shows the song that plays now. Hidden while nothing plays.",
             DefaultSettings: FirstPartyWidgetSettings.DefaultsOf("now_playing"),
@@ -301,7 +301,7 @@ public static class FirstPartyWidgetCatalogue
         new(
             Key: "sr_queue",
             // One card as wide as the Now Playing card (616 px), with a heading and the default 5 rows.
-            ObsSetup: Overlay(680, 409),
+            ObsSetup: Overlay(680, 408),
             Name: "SR Queue",
             Description: "The next requested songs. Hidden while the queue is empty.",
             DefaultSettings: FirstPartyWidgetSettings.DefaultsOf("sr_queue"),

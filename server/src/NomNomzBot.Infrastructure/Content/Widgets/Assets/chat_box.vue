@@ -4,7 +4,7 @@
 
   Have fun making changes to this file and make it your own!
 
-  Try this first: in the style part at the bottom, find .line and change padding from 0.75rem 1.125rem to 1.5rem 2.25rem.
+  Try this first: in the style part at the bottom, find .emote and change height from 1.5em to 2.25em.
   Settings:       each line in defineSettings is a field in this widget's settings form.
   Broke it?       open History in the editor and go back to an older version.
 
@@ -1307,8 +1307,6 @@ onUnmounted(() => {
   flex: none;
   width: fit-content;
   max-width: min(var(--chat-width), 100%);
-  padding: 0.75rem 1.125rem;
-  border-radius: var(--nnz-radius);
   word-break: break-word;
   opacity: 1;
   transition: opacity 0.6s ease;
@@ -1322,27 +1320,30 @@ onUnmounted(() => {
 }
 /* Classic is the plain dark panel of the first chat box, with no border. */
 .nnz-chatbox[data-look='classic'] .line {
-  border: none;
-  border-radius: 0.938rem;
+  --nnz-border-width: 0rem;
+}
+.nnz-chatbox[data-look='classic'] .link-card {
+  border-width: 0.063rem;
 }
 .nnz-chatbox[data-look='classic'] .avatar {
   width: 1.25em;
   height: 1.25em;
-  border-radius: 50%;
 }
 /* The card part (.nnz-card from the theme) draws the surface, outline, shadow and print's halftone. The line is at
    plain weight (.nnz-plain), so the text is the size of the setting, and only "Size (%)" draws the line bigger. */
 /* So the line draws the theme's outline and shadow at the weight the card widgets show them. The shadows stay
    inside the list's clip padding. */
 .nnz-chatbox[data-look='sticker'] .line {
-  border-width: 0.313rem;
-  box-shadow: 0.438rem 0.438rem 0 var(--nnz-accent), 0.438rem 0.438rem 0 0.313rem var(--nnz-line); /* theme-exempt: the theme's shadow at the weight a card shows */
+  --nnz-border-width: 0.313rem;
+  box-shadow: 0.438rem 0.438rem 0 var(--nnz-accent), 0.438rem 0.438rem 0 var(--nnz-border-width) var(--nnz-line); /* theme-exempt: the theme's shadow at the weight a card shows */
 }
 .nnz-chatbox[data-look='print'] .line {
-  border-width: 0.25rem;
+  --nnz-border-width: 0.25rem;
   box-shadow: 0.5rem 0.5rem 0 var(--nnz-line); /* theme-exempt: the theme's shadow at the weight a card shows */
 }
+/* Ink's line is round around its round avatar: half the avatar, plus the gap to it. */
 .nnz-chatbox[data-look='ink'] .line {
+  --nnz-radius: calc(0.95em + var(--nnz-corner-gap));
   box-shadow: 0 0 0 0.25rem var(--nnz-line), var(--nnz-shadow); /* theme-exempt: the theme's ring at the weight a card shows */
 }
 /* The name tag takes the theme's finish. */
@@ -1363,8 +1364,8 @@ onUnmounted(() => {
 .nnz-chatbox[data-look='ink'] .avatar {
   border-radius: 50%;
 }
-/* Ink's one lime dot. */
-.nnz-chatbox[data-look='ink'] .head::before {
+/* Ink's one lime dot, after the name: the avatar takes the corner. */
+.nnz-chatbox[data-look='ink'] .head::after {
   content: '';
   flex: none;
   width: 0.5em;
@@ -1611,8 +1612,8 @@ onUnmounted(() => {
   align-items: center;
   gap: 0.5rem;
   max-width: 100%;
-  padding: 0.25rem 0.5rem;
-  border-radius: 0.5rem;
+  padding: 0.25rem 0.5rem 0.25rem 0.25rem;
+  border-radius: var(--nnz-radius-inner);
   /* A link never takes the browser's own link colors (blue, then purple once visited): its surface and its text
      both come from the theme, so the card reads on print, dark and every other theme. */
   background: var(--nnz-surface);
@@ -1632,7 +1633,7 @@ onUnmounted(() => {
 .link-card-art {
   width: 2.5rem;
   height: 2.5rem;
-  border-radius: 0.25rem;
+  border-radius: max(0px, calc(var(--nnz-radius-inner) - var(--nnz-border-width) - 0.25rem));
   object-fit: cover;
   flex: none;
 }
@@ -1675,7 +1676,7 @@ onUnmounted(() => {
   max-width: 100%;
   max-height: 5em;
   width: auto;
-  border-radius: 0.375rem;
+  border-radius: var(--nnz-radius-inner);
   margin: 0.25rem 0 0;
 }
 .mention {

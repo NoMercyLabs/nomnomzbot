@@ -286,6 +286,11 @@ onUnmounted(() => {
   display: flex;
   justify-content: space-between;
   align-items: center;
+  margin-bottom: calc(8 * var(--nnz-u));
+}
+/* The chip's own margin would push the state text below the chip's middle; the row carries it. */
+.head .kind {
+  margin-bottom: 0;
 }
 .state {
   font-size: 1.087rem;

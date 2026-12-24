@@ -974,7 +974,7 @@ onUnmounted(() => {
   --heading-size: 1.375rem;
 }
 .credits { position: absolute; inset: var(--page-pad); display: grid; grid-template-rows: auto minmax(0, 1fr); gap: 2rem; }
-.top { justify-content: flex-start; align-items: center; gap: 2rem; padding: 1.5rem 2rem; justify-self: start; }
+.top { justify-content: flex-start; align-items: center; gap: 2rem; padding: var(--nnz-pad) 2rem var(--nnz-pad) var(--nnz-pad); justify-self: start; }
 .avatar { width: var(--avatar); height: var(--avatar); }
 .title { font-size: var(--title-size); }
 .channel { margin-top: 0.625rem; font-size: 1.875rem; font-weight: 700; }
@@ -1000,7 +1000,7 @@ onUnmounted(() => {
 /* Grid layout (Stoney's own look): theme cards in a 12-column grid. */
 .wrap { position: absolute; inset: 3rem 4rem; display: grid; grid-template-columns: minmax(0, 1fr); grid-template-rows: auto auto 1fr; gap: 1.75rem; }
 header { display: flex; align-items: flex-end; justify-content: space-between; }
-.brand { display: flex; align-items: center; gap: 1.5rem; padding: 1.25rem 1.75rem; }
+.brand { display: flex; align-items: center; gap: 1.5rem; padding: var(--nnz-pad) 1.75rem var(--nnz-pad) var(--nnz-pad); }
 .logo { width: 6.875rem; height: 6.875rem; flex: none; transform: skewX(-1deg); }
 h1 { font-size: 4rem; letter-spacing: -0.063rem; line-height: 1; margin: 0; }
 .sub { margin-top: 0.625rem; font-size: 1.625rem; }
@@ -1012,10 +1012,9 @@ h1 { font-size: 4rem; letter-spacing: -0.063rem; line-height: 1; margin: 0; }
 .block { position: relative; }
 .block > :not(.watermark, .more) { position: relative; }
 /* Beside the card's label, out of the flow: it shows after the rows are counted and must not take a row's room. */
-.more { position: absolute; top: 1.25rem; right: 1.5rem; padding: 0.375rem 0; font-size: 1.063rem; font-weight: 700; color: var(--nnz-muted); }
+.more { position: absolute; top: var(--nnz-pad); right: var(--nnz-pad); padding: 0.375rem 0; font-size: 1.063rem; font-weight: 700; color: var(--nnz-muted); }
 .watermark { position: absolute; left: -8%; bottom: -12%; height: 90%; aspect-ratio: 1; border-radius: 50%; object-fit: cover; filter: grayscale(1); opacity: 0.12; pointer-events: none; }
 .card {
-  padding: 1.25rem 1.5rem;
   display: flex;
   flex-direction: column;
   min-height: 0;
@@ -1028,7 +1027,7 @@ h1 { font-size: 4rem; letter-spacing: -0.063rem; line-height: 1; margin: 0; }
 .big small { font-size: 1.25rem; font-weight: 600; letter-spacing: normal; color: var(--nnz-muted); margin-left: 0.5rem; }
 .list { display: grid; gap: 0.375rem; padding-bottom: 0.375rem; }
 .list .nnz-row + .nnz-row { margin-top: 0; }
-.row { font-size: 1.25rem; font-weight: 700; padding: 0.375rem 0.75rem; }
+.row { --nnz-row-pad: 0.375rem; font-size: 1.25rem; font-weight: 700; padding: var(--nnz-row-pad) 0.75rem var(--nnz-row-pad) var(--nnz-row-pad); }
 .row .n { flex: 1; white-space: nowrap; overflow: hidden; text-overflow: ellipsis; line-height: 1.35; }
 .row .v { font-weight: 800; font-variant-numeric: tabular-nums; }
 .row .r { min-width: 1.75rem; height: 1.75rem; font-size: 0.938rem; }
@@ -1038,7 +1037,7 @@ h1 { font-size: 4rem; letter-spacing: -0.063rem; line-height: 1; margin: 0; }
 .wrap .hype { margin-top: 0.75rem; font-size: 1.188rem; }
 .wrap .thanks { max-width: 47.5rem; text-align: right; font-size: 1.625rem; font-weight: 600; color: inherit; }
 /* A card with three rows or fewer would sit mostly empty at the list size, so its rows grow. The count keeps the size of the other cards. */
-.sparse .row { font-size: 1.75rem; padding: 0.625rem 0.75rem; }
+.sparse .row { --nnz-row-pad: 0.625rem; font-size: 1.75rem; }
 .sparse .sect { font-size: 1.063rem; }
 /* Sticker rows have no background of their own, so they line up with the label and the count above them. */
 :root:not([data-nnz-theme]) .list .row,
