@@ -187,6 +187,27 @@ public sealed class WatchSessionProjectionTests
         db.WatchSessions.Single().DurationSeconds.Should().Be(300);
     }
 
+    [Theory]
+    [InlineData(0, 90, 300)]
+    [InlineData(300, 90, 0)]
+    [InlineData(90, 300, 0)]
+    [InlineData(300, 0, 90)]
+    public async Task The_same_events_give_the_same_session_in_any_order(params int[] seconds)
+    {
+        (WatchSessionProjection sut, AuthDbContext db) = Build();
+
+        foreach (int second in seconds)
+            await sut.ApplyAsync(Chat("t1", T0.AddSeconds(second)));
+
+        WatchSession session = db.WatchSessions.Single();
+        session.StartedAt.Should().Be(T0);
+        session.EndedAt.Should().Be(T0.AddSeconds(300));
+        session.DurationSeconds.Should().Be(300);
+        session.PresenceConfirmed.Should().BeTrue();
+        session.MessageCountInSession.Should().Be(3);
+        db.ViewerProfiles.Single().TotalWatchSeconds.Should().Be(300);
+    }
+
     [Fact]
     public async Task Reset_zeroes_the_folded_watch_time_on_the_profile()
     {

@@ -116,4 +116,60 @@ public sealed class EngagementEarningHandlerSubscriptionTests
 
         ledger.Db.CurrencyLedgerEntries.Should().BeEmpty("an anonymous gifter is nobody to pay");
     }
+
+    [Theory]
+    [InlineData(true, 0)]
+    [InlineData(false, 100)]
+    public async Task A_new_subscription_pays_only_the_viewer_who_paid_for_it(
+        bool isGift,
+        long expected
+    )
+    {
+        using EarningLedgerFixture ledger = new();
+        ledger.AddRule(EarningSource.Subscription, rate: 100);
+        ledger.KnowViewer("1111", Subscriber);
+
+        await HandlerOf<IEventHandler<NewSubscriptionEvent>>(ledger)
+            .HandleAsync(
+                new()
+                {
+                    BroadcasterId = EarningLedgerFixture.Channel,
+                    UserId = "1111",
+                    UserDisplayName = "Subscriber",
+                    Tier = "1000",
+                    IsGift = isGift,
+                }
+            );
+
+        ledger.EarningsOf(Subscriber).Sum(entry => entry.Amount).Should().Be(expected);
+    }
+
+    [Theory]
+    [InlineData("power_up", 500)]
+    [InlineData("cheer", 0)]
+    public async Task Bits_spent_on_a_power_up_pay_on_the_cheer_rule(string type, long expected)
+    {
+        using EarningLedgerFixture ledger = new();
+        ledger.AddRule(EarningSource.Cheer, rate: 5);
+        ledger.KnowViewer("1111", Subscriber);
+
+        await HandlerOf<IEventHandler<BitsUsedEvent>>(ledger)
+            .HandleAsync(
+                new()
+                {
+                    BroadcasterId = EarningLedgerFixture.Channel,
+                    UserId = "1111",
+                    UserDisplayName = "Subscriber",
+                    UserLogin = "subscriber",
+                    Bits = 100,
+                    Type = type,
+                }
+            );
+
+        ledger
+            .EarningsOf(Subscriber)
+            .Sum(entry => entry.Amount)
+            .Should()
+            .Be(expected, "the bits of a cheer are already paid by the cheer event");
+    }
 }
