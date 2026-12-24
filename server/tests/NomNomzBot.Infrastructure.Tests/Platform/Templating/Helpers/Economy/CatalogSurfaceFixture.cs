@@ -13,12 +13,12 @@ using NomNomzBot.Application.Abstractions.Templating;
 
 namespace NomNomzBot.Infrastructure.Tests.Platform.Templating.Helpers.Economy;
 
-/// <summary>The variables a store purchase brings into the pipeline it starts, for the cross-surface matrix.</summary>
+/// <summary>The variables a store purchase brings into the command or pipeline it starts, for the cross-surface matrix.</summary>
 internal static class CatalogSurfaceFixture
 {
     public static void Seed(TemplateHelperContext surface, Dictionary<string, string> seeds)
     {
-        if (surface != TemplateHelperContext.Pipeline)
+        if (surface is not (TemplateHelperContext.Command or TemplateHelperContext.Pipeline))
             return;
 
         seeds["catalog.item.id"] = "0192b400-0000-7000-8000-00000000ca01";
