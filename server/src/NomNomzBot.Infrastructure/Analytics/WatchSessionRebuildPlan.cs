@@ -69,23 +69,12 @@ internal sealed class WatchSessionRebuildPlan
             return new([]);
 
         // A session starts at the moment of an activity, so that activity in the journal means it can be rebuilt.
-        List<string> types = [.. activityTypes];
-        HashSet<long> rebuildable =
-        [
-            .. await db
-                .WatchSessions.IgnoreQueryFilters()
-                .Where(session =>
-                    session.BroadcasterId == broadcasterId
-                    && db.EventJournals.IgnoreQueryFilters()
-                        .Any(row =>
-                            row.BroadcasterId == broadcasterId
-                            && row.OccurredAt == session.StartedAt
-                            && types.Contains(row.EventType)
-                        )
-                )
-                .Select(session => session.Id)
-                .ToListAsync(ct),
-        ];
+        HashSet<long> rebuildable = await FindRebuildableAsync(
+            db,
+            broadcasterId,
+            [.. activityTypes],
+            ct
+        );
 
         List<StreamSpan> streams = (rebuildable.Count < sessions.Count) switch
         {
@@ -107,6 +96,68 @@ internal sealed class WatchSessionRebuildPlan
                 }
             ),
         ]);
+    }
+
+    /// <summary>The sessions whose first activity, by that same viewer, is still in the journal.</summary>
+    private static async Task<HashSet<long>> FindRebuildableAsync(
+        IApplicationDbContext db,
+        Guid broadcasterId,
+        List<string> types,
+        CancellationToken ct
+    )
+    {
+        var starts = await (
+            from session in db.WatchSessions.IgnoreQueryFilters()
+            join row in db.EventJournals.IgnoreQueryFilters()
+                on session.StartedAt equals row.OccurredAt
+            where
+                session.BroadcasterId == broadcasterId
+                && row.BroadcasterId == broadcasterId
+                && types.Contains(row.EventType)
+            select new
+            {
+                session.Id,
+                session.ViewerUserId,
+                row.Payload,
+            }
+        ).ToListAsync(ct);
+        if (starts.Count == 0)
+            return [];
+
+        var identities = await db
+            .UserIdentities.IgnoreQueryFilters()
+            .Where(identity =>
+                db.WatchSessions.IgnoreQueryFilters()
+                    .Any(session =>
+                        session.BroadcasterId == broadcasterId
+                        && session.ViewerUserId == identity.UserId
+                    )
+            )
+            .Select(identity => new { identity.UserId, PlatformId = identity.ProviderUserId })
+            .ToListAsync(ct);
+        var profiles = await db
+            .ViewerProfiles.IgnoreQueryFilters()
+            .Where(profile => profile.BroadcasterId == broadcasterId)
+            .Select(profile => new
+            {
+                UserId = profile.ViewerUserId,
+                PlatformId = profile.ViewerTwitchUserId,
+            })
+            .ToListAsync(ct);
+        ILookup<Guid, string> platformIds = identities
+            .Concat(profiles)
+            .ToLookup(known => known.UserId, known => known.PlatformId);
+
+        // A sealed payload does not say who it was; then the exact moment has to be enough.
+        return
+        [
+            .. starts
+                .Where(start =>
+                    ViewerResolver.ParseIdentity(start.Payload) is not { } actor
+                    || platformIds[start.ViewerUserId].Contains(actor.ExternalUserId)
+                )
+                .Select(start => start.Id),
+        ];
     }
 
     /// <summary>Queues the plan on the context and returns the watch time left per viewer.</summary>

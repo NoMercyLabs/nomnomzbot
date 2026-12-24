@@ -51,7 +51,16 @@ public sealed class ViewerResolver(IApplicationDbContext db, IUserService userSe
             return null;
         if (!Guid.TryParse(user.Value.Id, out Guid viewerUserId))
             return null;
+        return await ProfileOfAsync(broadcasterId, viewerUserId, externalUserId, ct);
+    }
 
+    private async Task<ViewerProfile> ProfileOfAsync(
+        Guid broadcasterId,
+        Guid viewerUserId,
+        string externalUserId,
+        CancellationToken ct
+    )
+    {
         ViewerProfile? profile = await db.ViewerProfiles.FirstOrDefaultAsync(
             p => p.BroadcasterId == broadcasterId && p.ViewerUserId == viewerUserId,
             ct
@@ -75,8 +84,8 @@ public sealed class ViewerResolver(IApplicationDbContext db, IUserService userSe
     }
 
     /// <summary>
-    /// The profile of a viewer this channel already knows, or null. Unlike <see cref="ResolveAsync"/> it never
-    /// writes a name, so replaying old events cannot put an old name back.
+    /// The profile in this channel of a user the bot already knows, or null. Unlike <see cref="ResolveAsync"/>
+    /// it never writes a name, so replaying old events cannot put an old name back.
     /// </summary>
     public async Task<ViewerProfile?> FindKnownAsync(
         Guid broadcasterId,
@@ -86,16 +95,22 @@ public sealed class ViewerResolver(IApplicationDbContext db, IUserService userSe
     )
     {
         string identityProvider = provider.ToLowerInvariant();
-        return await db
-            .ViewerProfiles.Where(p =>
-                p.BroadcasterId == broadcasterId
-                && db.UserIdentities.Any(i =>
-                    i.UserId == p.ViewerUserId
-                    && i.Provider == identityProvider
-                    && i.ProviderUserId == externalUserId
-                )
+        Guid? known = await db
+            .UserIdentities.Where(i =>
+                i.Provider == identityProvider && i.ProviderUserId == externalUserId
             )
+            .Select(i => (Guid?)i.UserId)
             .FirstOrDefaultAsync(ct);
+        return known switch
+        {
+            { } viewerUserId => await ProfileOfAsync(
+                broadcasterId,
+                viewerUserId,
+                externalUserId,
+                ct
+            ),
+            _ => null,
+        };
     }
 
     /// <summary>
