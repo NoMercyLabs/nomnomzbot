@@ -37,6 +37,7 @@ public sealed class OwnerSpeechErasureTests
     private const string LivePhrase = "said while live";
     private const string OfflinePhrase = "said while offline";
     private const string OtherPhrase = "said by the other streamer";
+    private const int PhraseLimit = 10_000;
     private const string SpeechCategory = "gdpr_erasure_category_spoken_phrases";
     private const string RecordsCategory = "gdpr_erasure_category_records";
 
@@ -288,6 +289,49 @@ public sealed class OwnerSpeechErasureTests
             .OnlyContain(channel => channel == OwnChannel.ToString());
         phrases[0]!["SpokenAt"]!.Value<DateTime>().Should().Be(Now.AddHours(-1));
         export.Value.Document.Should().NotContain(OtherPhrase);
+    }
+
+    [Fact]
+    public async Task The_export_that_leaves_phrases_out_counts_each_spoken_phrase_once()
+    {
+        using SharedPlatformIdFixture people = await SharedPlatformIdFixture.CreateAsync();
+        Guid other = await people.SeedKickPersonAsync();
+        await SeedSpeechAsync(people, other);
+        AppDbContext db = people.Db;
+        for (int index = 0; index < PhraseLimit; index++)
+        {
+            DateTime spokenAt = Now.AddDays(-1).AddSeconds(-index);
+            AddHeard(db, OwnChannel, index + 10, $"phrase {index}", spokenAt);
+            if (index % 2 == 0)
+                AddSegment(db, OwnChannel, $"phrase {index}", spokenAt);
+        }
+        await db.SaveChangesAsync();
+        db.ChangeTracker.Clear();
+
+        Result<DataExportDto> export = await Service(people)
+            .RequestExportAsync(new(people.TwitchPerson, null, "self_service"));
+
+        export.IsSuccess.Should().BeTrue(export.ErrorMessage);
+        JObject document = JObject.Parse(export.Value.Document);
+        document["SpokenPhrases"].Should().HaveCount(PhraseLimit);
+        document
+            .Value<string>("SpokenPhrasesNote")
+            .Should()
+            .Be("This file holds the newest 10000 of your 10002 spoken phrases.");
+    }
+
+    [Fact]
+    public async Task The_export_that_holds_every_phrase_carries_no_note()
+    {
+        using SharedPlatformIdFixture people = await SharedPlatformIdFixture.CreateAsync();
+        Guid other = await people.SeedKickPersonAsync();
+        await SeedSpeechAsync(people, other);
+
+        Result<DataExportDto> export = await Service(people)
+            .RequestExportAsync(new(people.TwitchPerson, null, "self_service"));
+
+        export.IsSuccess.Should().BeTrue(export.ErrorMessage);
+        JObject.Parse(export.Value.Document).ContainsKey("SpokenPhrasesNote").Should().BeFalse();
     }
 
     private static async Task SeedTypedWordsAsync(
