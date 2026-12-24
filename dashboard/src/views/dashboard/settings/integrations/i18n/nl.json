@@ -48,11 +48,55 @@
         "disconnected": "{name} is ontkoppeld.",
         "revokeAll": {
           "action": "Alle toegang terugnemen",
-          "hint": "Ontkoppel alle diensten tegelijk en neem de toegang terug die de bot kreeg.",
+          "hint": "Beëindig alle koppelingen en sleutels tegelijk en neem de toegang terug die de bot kreeg.",
           "title": "Alle toegang terugnemen?",
-          "description": "Elke gekoppelde dienst wordt ontkoppeld en de toegang wordt bij de aanbieder teruggenomen. Je logt opnieuw in om ze weer te koppelen.",
+          "description": "Dit kun je niet ongedaan maken. Je stelt elke dienst opnieuw in als je die terug wilt.",
           "done": "Alle toegang is teruggenomen.",
-          "partial": "De toegang is hier verwijderd, maar kon niet worden teruggenomen bij {list}. Verwijder deze app in de instellingen van die dienst."
+          "ends": {
+            "services": "Elke gekoppelde dienst wordt uitgelogd, zoals Twitch, Kick, YouTube, Spotify en Discord.",
+            "ownBot": "Je eigen botaccount wordt ontkoppeld.",
+            "streamApps": "OBS en VTube Studio worden ontkoppeld.",
+            "supporters": "Elke supporterbron stopt, dus nieuwe tips en lidmaatschappen worden niet opgeslagen.",
+            "webhooks": "Webhooks en eventfeeds gaan uit. Hun instellingen blijven.",
+            "apiKeys": "Elke API-sleutel werkt niet meer, ook die op een Stream Deck.",
+            "storedKeys": "Je opgeslagen tekst-naar-spraaksleutels en de gegevens van je eigen Spotify-app worden verwijderd."
+          },
+          "left": {
+            "title": "Je moet zelf nog iets doen",
+            "notEnded": "Deze konden niet worden beëindigd en werken misschien nog. Neem alle toegang opnieuw terug:",
+            "refused": "Deze zijn hier beëindigd, maar de dienst heeft het niet bevestigd. Verwijder deze bot in de instellingen van elke dienst:",
+            "byHand": "Deze zijn hier beëindigd, maar de bot kan zichzelf bij de dienst niet verwijderen. Doe dat zelf:"
+          },
+          "steps": {
+            "app": "{name}: verwijder deze bot uit de gekoppelde apps in je account.",
+            "source": "{name}: verwijder de webhook of maak een nieuwe sleutel in je account.",
+            "voiceKey": "{name}: verwijder de sleutel in je account.",
+            "vts": "{name}: verwijder deze bot uit de pluginlijst.",
+            "discord_server": "{name}: verwijder de bot uit je server."
+          },
+          "names": {
+            "twitch": "Twitch",
+            "twitch_bot": "Je eigen bot op Twitch",
+            "kick": "Kick",
+            "kick_bot": "Je eigen bot op Kick",
+            "youtube": "YouTube",
+            "spotify": "Spotify",
+            "discord": "Discord",
+            "discord_server": "Discord",
+            "obs": "OBS",
+            "vts": "VTube Studio",
+            "supporters": "Supporterbronnen",
+            "outbound_webhooks": "Webhooks naar andere diensten",
+            "inbound_webhooks": "Webhooks van andere diensten",
+            "custom_feeds": "Eventfeeds",
+            "connections": "Gekoppelde diensten",
+            "own_bot": "Je eigen botaccount",
+            "service_details": "Opgeslagen gegevens van diensten",
+            "api_keys": "API-sleutels",
+            "azure_tts": "Azure tekst-naar-spraak",
+            "elevenlabs": "ElevenLabs",
+            "spotify_app": "Je eigen Spotify-app"
+          }
         },
         "confirm": {
           "title": "{name} ontkoppelen?",

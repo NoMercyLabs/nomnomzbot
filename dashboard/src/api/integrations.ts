@@ -23,6 +23,7 @@ import { channelQuery, failed, refusal } from './channelQuery';
 import { client } from './client';
 import { connectionsKey } from './home';
 import type { components } from './schema';
+import { supporterConnectionsKey } from './supporters';
 
 // One external service of the channel: what it is, whether it is connected and as whom.
 export type ChannelIntegration = components['schemas']['Integration'];
@@ -146,14 +147,31 @@ export function useDisconnectIntegration(
   });
 }
 
-// The kill switch: every stored token of the channel is revoked at its provider and removed here.
+// What the streamer still has to do after all access is taken back: the ids of services and parts, not words.
+export type AccessLeft = {
+  // Ended here, but the service refused or could not be reached.
+  refused: string[];
+  // Ended here, and the service offers no way to tell it.
+  removeByHand: string[];
+  // Could not be ended here, so it may still be on.
+  notEnded: string[];
+};
+
+// An older server sends only the first field.
+type AccessLeftFields = {
+  providerRevokeFailures?: string[];
+  removeByHand?: string[];
+  notEnded?: string[];
+};
+
+// The kill switch: every link and key of the channel ends here, and at the service where that is possible.
 export function useRevokeAllIntegrations(
   channelId: MaybeRefOrGetter<string | null>,
-): UseMutationReturnType<string[], Error, void, undefined> {
+): UseMutationReturnType<AccessLeft, Error, void, undefined> {
   const queries = useQueryClient();
 
-  return useMutation<string[], Error, void, undefined>({
-    mutationFn: async (): Promise<string[]> => {
+  return useMutation<AccessLeft, Error, void, undefined>({
+    mutationFn: async (): Promise<AccessLeft> => {
       const { data, error, response } = await client.DELETE(
         '/api/v{version}/channels/{channelId}/integrations',
         { params: { path: { channelId: toValue(channelId) as string, version } } },
@@ -162,11 +180,18 @@ export function useRevokeAllIntegrations(
       if (error !== undefined)
         throw refusal('revoke all integrations', error, response.status);
 
-      return data?.data?.providerRevokeFailures ?? [];
+      const left: AccessLeftFields | undefined = data?.data ?? undefined;
+
+      return {
+        refused: left?.providerRevokeFailures ?? [],
+        removeByHand: left?.removeByHand ?? [],
+        notEnded: left?.notEnded ?? [],
+      };
     },
+    // It reaches OBS, webhooks, keys, voices and more, so everything read for this channel is read again.
     onSuccess: async (): Promise<void> => {
-      await queries.invalidateQueries({ queryKey: integrationsKey(toValue(channelId)) });
-      await queries.invalidateQueries({ queryKey: connectionsKey(toValue(channelId)) });
+      await queries.invalidateQueries({ queryKey: ['channels', toValue(channelId)] });
+      await queries.invalidateQueries({ queryKey: supporterConnectionsKey(toValue(channelId)) });
     },
   });
 }

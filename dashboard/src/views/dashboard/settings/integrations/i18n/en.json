@@ -48,11 +48,55 @@
         "disconnected": "{name} is disconnected.",
         "revokeAll": {
           "action": "Take back all access",
-          "hint": "Disconnect every service at once and take back the access the bot was given.",
+          "hint": "End every link and key at once and take back the access the bot was given.",
           "title": "Take back all access?",
-          "description": "Every connected service is disconnected and its access is taken back at the provider. You sign in again to reconnect each one.",
+          "description": "There is no undo. You set up each service again when you want it back.",
           "done": "All access is taken back.",
-          "partial": "Access is removed here, but it could not be taken back at {list}. Remove this app in the settings of that service."
+          "ends": {
+            "services": "Every connected service is signed out, such as Twitch, Kick, YouTube, Spotify and Discord.",
+            "ownBot": "Your own bot account is disconnected.",
+            "streamApps": "OBS and VTube Studio are unlinked.",
+            "supporters": "Every supporter source stops, so new tips and memberships are not recorded.",
+            "webhooks": "Webhooks and event feeds are switched off. Their settings stay.",
+            "apiKeys": "Every API key stops working, also the ones on a Stream Deck.",
+            "storedKeys": "Your saved text-to-speech keys and your own Spotify app details are deleted."
+          },
+          "left": {
+            "title": "There is still something for you to do",
+            "notEnded": "These could not be ended and may still work. Take back all access again:",
+            "refused": "These ended here, but the service did not confirm it. Remove this bot in the settings of each one:",
+            "byHand": "These ended here, but the bot cannot remove itself at the service. Do that yourself:"
+          },
+          "steps": {
+            "app": "{name}: remove this bot from the connected apps in your account.",
+            "source": "{name}: remove the webhook or make a new key in your account.",
+            "voiceKey": "{name}: delete the key in your account.",
+            "vts": "{name}: remove this bot from the plugin list.",
+            "discord_server": "{name}: remove the bot from your server."
+          },
+          "names": {
+            "twitch": "Twitch",
+            "twitch_bot": "Your own bot on Twitch",
+            "kick": "Kick",
+            "kick_bot": "Your own bot on Kick",
+            "youtube": "YouTube",
+            "spotify": "Spotify",
+            "discord": "Discord",
+            "discord_server": "Discord",
+            "obs": "OBS",
+            "vts": "VTube Studio",
+            "supporters": "Supporter sources",
+            "outbound_webhooks": "Webhooks to other services",
+            "inbound_webhooks": "Webhooks from other services",
+            "custom_feeds": "Event feeds",
+            "connections": "Connected services",
+            "own_bot": "Your own bot account",
+            "service_details": "Saved service details",
+            "api_keys": "API keys",
+            "azure_tts": "Azure text-to-speech",
+            "elevenlabs": "ElevenLabs",
+            "spotify_app": "Your own Spotify app"
+          }
         },
         "confirm": {
           "title": "Disconnect {name}?",

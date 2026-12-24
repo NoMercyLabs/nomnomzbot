@@ -122,8 +122,8 @@ public sealed class ChannelTokenRevocationService(
                 continue;
             ending.ConnectionsRevoked++;
             if (
-                connection.Provider == AuthEnums.IntegrationProvider.Discord
-                && connection.ProviderAccountId is { } guildId
+                connection is
+                { Provider: AuthEnums.IntegrationProvider.Discord, ProviderAccountId: { } guildId }
             )
                 endedGuilds.Add(guildId);
         }
@@ -172,6 +172,9 @@ public sealed class ChannelTokenRevocationService(
                 return Result.Success();
             }
         );
+        // Unlinking does not take the bot out of the server; only someone who manages that server can.
+        if (links.Count > 0)
+            ending.RemoveByHand(ChannelAccessParts.DiscordServerMember);
         foreach (DiscordGuildConnection link in links)
         {
             bool ended = await ending.EndAsync(

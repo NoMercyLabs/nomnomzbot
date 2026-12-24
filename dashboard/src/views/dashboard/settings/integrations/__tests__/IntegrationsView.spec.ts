@@ -16,12 +16,14 @@ import { computed } from 'vue';
 import { createMemoryHistory, createRouter } from 'vue-router';
 
 import { integrationsKey, spotifyCredentialsKey } from '@/api/integrations';
+import { queryClient } from '@/api/queryClient';
 import { i18n } from '@/i18n';
 import common from '@/i18n/locales/en.json';
 import { settingsNav } from '@/layouts/dashboard/settingsNavigation';
 import { configDomainKeys } from '@/realtime/configDomains';
 
 import { dashboardSettingsRoutes } from '../../route';
+import supporters from '../../../supporters/i18n/en.json';
 import { answerHeldKeys } from '../../__tests__/heldKeys';
 import IntegrationsView from '../IntegrationsView.vue';
 import en from '../i18n/en.json';
@@ -233,6 +235,7 @@ beforeEach(() => {
   http.DELETE.mockResolvedValue({ response: { ok: true, status: 204 } });
 
   i18n.global.mergeLocaleMessage('en', en);
+  i18n.global.mergeLocaleMessage('en', supporters);
 });
 
 afterEach(() => {
@@ -247,9 +250,9 @@ async function settle(): Promise<void> {
   await flushPromises();
 }
 
-async function open(): Promise<QueryClient> {
-  const queries = new QueryClient({ defaultOptions: { queries: { retry: false } } });
-
+async function open(
+  queries = new QueryClient({ defaultOptions: { queries: { retry: false } } }),
+): Promise<QueryClient> {
   const router = createRouter({
     history: createMemoryHistory(),
     routes: [
@@ -644,27 +647,74 @@ describe('Integrations page', () => {
       expect(listReads()).toBe(readsBefore + 1);
     });
 
-    it('names the services where the take-back failed, and says what to do', async () => {
+    const linesLeft = (group: string): string[] =>
+      [...document.body.querySelectorAll(`[data-access-left="${group}"] li`)]
+        .map((line) => line.textContent?.trim() ?? '');
+
+    async function takeBack(result: Record<string, unknown>): Promise<void> {
       await open();
-
-      http.DELETE.mockResolvedValueOnce({
-        data: { data: { connectionsRevoked: 3, providerRevokeFailures: ['spotify', 'youtube'] } },
-        response: { ok: true, status: 200 },
-      });
-
+      http.DELETE.mockResolvedValueOnce(ok(result));
       await click(revokeButton());
       await click(confirmButton());
+    }
 
-      expect(toasts.warning.mock.calls).toEqual([[
-        'Access is removed here, but it could not be taken back at Spotify, YouTube. ' +
-        'Remove this app in the settings of that service.',
-      ]]);
+    it('names everything that ends before the streamer confirms', async () => {
+      await open();
+      await click(revokeButton());
 
-      expect(toasts.success).not.toHaveBeenCalled();
+      const lines = [...document.body.querySelectorAll('[role="alertdialog"] li')]
+        .map((line) => line.textContent?.trim());
+
+      expect(lines).toEqual(Object.values(words.ends));
+      expect(lines.join(' ')).toContain('Every API key stops working');
     });
 
-    it('shows the reason when the server refuses', async () => {
-      await open();
+    it('says plainly that all is done only when nothing is left', async () => {
+      await takeBack({ connectionsRevoked: 3, providerRevokeFailures: [] });
+
+      expect(toasts.success.mock.calls).toEqual([[words.done]]);
+      expect(document.body.querySelector('[data-slot="access-left"]')).toBeNull();
+    });
+
+    it('lists what is left per kind, in words, and shows no plain success', async () => {
+      await takeBack({
+        connectionsRevoked: 3,
+        providerRevokeFailures: ['kick', 'twitch_bot'],
+        removeByHand: ['spotify', 'kofi', 'azure_tts', 'vts', 'discord_server'],
+        notEnded: ['outbound_webhooks', 'youtube'],
+      });
+
+      expect(linesLeft('refused')).toEqual(['Kick', 'Your own bot on Twitch']);
+      expect(linesLeft('notEnded')).toEqual(['Webhooks to other services', 'YouTube']);
+
+      expect(linesLeft('byHand')).toEqual([
+        'Spotify: remove this bot from the connected apps in your account.',
+        'Ko-fi: remove the webhook or make a new key in your account.',
+        'Azure text-to-speech: delete the key in your account.',
+        'VTube Studio: remove this bot from the plugin list.',
+        'Discord: remove the bot from your server.',
+      ]);
+
+      expect(toasts.success).not.toHaveBeenCalled();
+      expect(document.body.querySelector('[role="alertdialog"]')).toBeNull();
+    });
+
+    it('shows only the kinds that have something left', async () => {
+      await takeBack({
+        connectionsRevoked: 1,
+        providerRevokeFailures: [],
+        removeByHand: ['spotify'],
+      });
+
+      const kinds = [...document.body.querySelectorAll<HTMLElement>('[data-access-left]')]
+        .map((group) => group.dataset.accessLeft);
+
+      expect(kinds).toEqual(['byHand']);
+    });
+
+    it('shows the reason when the server refuses, and the dialog stays open', async () => {
+      // The dialog reads a refusal from the app's own query client.
+      await open(queryClient);
 
       http.DELETE.mockResolvedValueOnce({
         error: { detail: 'Only the broadcaster may do this.' },
@@ -674,8 +724,10 @@ describe('Integrations page', () => {
       await click(revokeButton());
       await click(confirmButton());
 
-      expect(document.body.querySelector('[role="alert"]')?.textContent)
+      expect(document.body.querySelector('[role="alertdialog"] [role="alert"]')?.textContent)
         .toContain('Only the broadcaster may do this.');
+
+      expect(toasts.success).not.toHaveBeenCalled();
     });
 
     it('is absent without the permission', async () => {

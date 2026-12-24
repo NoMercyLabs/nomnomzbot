@@ -195,7 +195,14 @@ public sealed class TakeBackAllAccessTests
         result.ProviderRevokeFailures.Should().BeEquivalentTo(["kick"]);
         result
             .RemoveByHand.Should()
-            .BeEquivalentTo(["spotify", "kofi", "vts", "azure_tts", "elevenlabs"]);
+            .BeEquivalentTo([
+                "spotify",
+                "kofi",
+                "vts",
+                "azure_tts",
+                "elevenlabs",
+                "discord_server",
+            ]);
         result.NotEnded.Should().BeEmpty();
         result
             .ConnectionsRevoked.Should()
