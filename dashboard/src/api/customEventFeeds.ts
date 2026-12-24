@@ -24,7 +24,12 @@ import { client } from './client';
 import type { components } from './schema';
 
 // A custom event feed is a custom data source of the API: an outside source whose data becomes a `custom.<name>` event.
-export type EventFeed = components['schemas']['CustomDataSource'];
+// The bot also says why the last check failed and when it stopped the feed; the committed schema lacks both fields.
+export type EventFeed = components['schemas']['CustomDataSource'] & {
+  lastError?: { kind: string; httpStatus?: number | string | null } | null;
+  stoppedAt?: string | null;
+};
+
 export type EventFeedDraft = components['schemas']['UpsertCustomDataSourceRequest'];
 export type EventFeedPreset = components['schemas']['CustomDataSourcePreset'];
 export type EventFeedFetch = components['schemas']['CustomDataSourceTestFetch'];

@@ -17,6 +17,8 @@ using NomNomzBot.Application.Common.Interfaces.Crypto;
 using NomNomzBot.Application.Common.Models;
 using NomNomzBot.Application.CustomEvents.Services;
 using NomNomzBot.Domain.CustomEvents.Entities;
+using NomNomzBot.Domain.CustomEvents.Events;
+using NomNomzBot.Domain.Platform.Interfaces;
 using NomNomzBot.Infrastructure.Sandbox;
 
 namespace NomNomzBot.Infrastructure.CustomEvents;
@@ -61,6 +63,7 @@ internal sealed class CustomDataPollService : ICustomDataPollService
     private readonly IHttpClientFactory _httpClientFactory;
     private readonly ICustomDataPollAttemptTracker _attempts;
     private readonly TimeProvider _clock;
+    private readonly IEventBus _bus;
     private readonly ILogger<CustomDataPollService> _logger;
 
     public CustomDataPollService(
@@ -70,6 +73,7 @@ internal sealed class CustomDataPollService : ICustomDataPollService
         IHttpClientFactory httpClientFactory,
         ICustomDataPollAttemptTracker attempts,
         TimeProvider clock,
+        IEventBus bus,
         ILogger<CustomDataPollService> logger
     )
     {
@@ -79,6 +83,7 @@ internal sealed class CustomDataPollService : ICustomDataPollService
         _httpClientFactory = httpClientFactory;
         _attempts = attempts;
         _clock = clock;
+        _bus = bus;
         _logger = logger;
     }
 
@@ -111,7 +116,7 @@ internal sealed class CustomDataPollService : ICustomDataPollService
             catch (Exception ex) when (!ct.IsCancellationRequested)
             {
                 outcome = PollOutcome.Failure;
-                errorMessage = ex.Message;
+                errorMessage = CustomDataFeedFailure.FromException(ex);
                 _logger.LogWarning(
                     ex,
                     "Custom data poll for source '{Source}' on channel {Channel} faulted.",
@@ -120,20 +125,41 @@ internal sealed class CustomDataPollService : ICustomDataPollService
                 );
             }
 
+            string? shownError = source.LastError;
             ApplyOutcome(source, outcome, errorMessage, now);
 
             // Success already saved LastReceivedAt via the ingest path (same DbContext instance), but a
             // Failure/Skipped outcome — and the LastAttemptAt stamp above — still need to be flushed.
             await _db.SaveChangesAsync(ct);
+
+            // The query took only feeds that were on, so an off feed was stopped just now.
+            if (source.LastError != shownError || !source.IsEnabled)
+                await PublishStateChangedAsync(source, now, ct);
         }
     }
+
+    private Task PublishStateChangedAsync(
+        CustomDataSource source,
+        DateTimeOffset now,
+        CancellationToken ct
+    ) =>
+        _bus.PublishAsync(
+            new CustomDataSourceChangedEvent
+            {
+                BroadcasterId = source.BroadcasterId,
+                OccurredAt = now,
+                SourceName = source.Name,
+                Change = "updated",
+            },
+            ct
+        );
 
     /// <summary>
     /// Applies the S100a reliability bookkeeping to the source's tracked entity: resets the failure streak on
     /// success, or increments it and schedules a capped+jittered backoff on failure — auto-disabling the source
     /// once <see cref="AutoDisableThreshold"/> consecutive failures is reached, mirroring
     /// <c>OutboundWebhookDispatcher.ApplyOutcomeAsync</c> (S099a). A <see cref="PollOutcome.Skipped"/> outcome
-    /// (config-level reject, no fetch attempted) leaves the failure counter and backoff untouched.
+    /// (config-level reject, no fetch attempted) keeps its reason and leaves the failure counter and backoff untouched.
     /// </summary>
     private void ApplyOutcome(
         CustomDataSource source,
@@ -181,6 +207,7 @@ internal sealed class CustomDataPollService : ICustomDataPollService
 
             case PollOutcome.Skipped:
             default:
+                source.LastError = errorMessage;
                 break;
         }
     }
@@ -251,7 +278,7 @@ internal sealed class CustomDataPollService : ICustomDataPollService
                 source.Name,
                 source.BroadcasterId
             );
-            return (PollOutcome.Skipped, null);
+            return (PollOutcome.Skipped, CustomDataFeedFailure.NoAddress);
         }
 
         // ── SSRF gate ──────────────────────────────────────────────────────────────────────────
@@ -271,7 +298,7 @@ internal sealed class CustomDataPollService : ICustomDataPollService
                 source.BroadcasterId,
                 approvedHost.ErrorMessage
             );
-            return (PollOutcome.Skipped, null);
+            return (PollOutcome.Skipped, approvedHost.ErrorMessage);
         }
 
         // Unseal the optional bearer credential with the exact context CustomDataSourceService sealed it under.
@@ -294,7 +321,7 @@ internal sealed class CustomDataPollService : ICustomDataPollService
 
         if (!response.IsSuccessStatusCode)
         {
-            string message = $"HTTP {(int)response.StatusCode} from the endpoint.";
+            string message = CustomDataFeedFailure.FromStatus(response.StatusCode);
             _logger.LogWarning(
                 "Custom data poll source '{Source}' on channel {Channel} got {Message}",
                 source.Name,
@@ -307,7 +334,7 @@ internal sealed class CustomDataPollService : ICustomDataPollService
         (bool oversize, string body) = await ReadBoundedAsync(response, ct);
         if (oversize)
         {
-            string message = $"Response body exceeded the {MaxResponseBytes} byte cap.";
+            string message = CustomDataFeedFailure.TooLarge(MaxResponseBytes);
             _logger.LogWarning(
                 "Custom data poll source '{Source}' on channel {Channel} returned a body over the {Cap} byte cap — skipped.",
                 source.Name,

@@ -387,6 +387,8 @@ internal sealed class CustomDataSourceService : ICustomDataSourceService
         source.EndpointUrl = request.EndpointUrl;
         source.FieldMapJson = SerializeFieldMap(request.FieldMap);
         source.PollIntervalSeconds = ClampPollInterval(request.PollIntervalSeconds);
+        if (!source.IsEnabled && request.IsEnabled)
+            ClearFailures(source);
         source.IsEnabled = request.IsEnabled;
 
         if (!string.IsNullOrWhiteSpace(request.AuthSecret))
@@ -406,6 +408,16 @@ internal sealed class CustomDataSourceService : ICustomDataSourceService
         await PublishChangedAsync(source, "updated", ct);
 
         return Result<CustomDataSourceDto>.Success(await ToDtoAsync(source, ct));
+    }
+
+    /// <summary>A feed that is turned on again gets all its tries back; the old count would stop it at once.</summary>
+    private static void ClearFailures(CustomDataSource source)
+    {
+        source.ConsecutiveFailureCount = 0;
+        source.LastError = null;
+        source.NextRetryAt = null;
+        source.DisabledAt = null;
+        source.DisabledReason = null;
     }
 
     public async Task<Result> DeleteAsync(
@@ -689,7 +701,9 @@ internal sealed class CustomDataSourceService : ICustomDataSourceService
             source.PollIntervalSeconds,
             source.IsEnabled,
             source.LastReceivedAt,
-            fieldErrors
+            fieldErrors,
+            CustomDataFeedFailure.Describe(source.LastError),
+            source.IsEnabled ? null : source.DisabledAt
         );
     }
 

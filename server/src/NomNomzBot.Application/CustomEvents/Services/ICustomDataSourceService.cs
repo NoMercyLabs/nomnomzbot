@@ -137,8 +137,16 @@ public sealed record CustomDataSourceDto(
     bool IsEnabled,
     DateTime? LastReceivedAt,
     IReadOnlyDictionary<string, string> FieldErrors,
+    CustomDataSourceErrorDto? LastError,
+    DateTime? StoppedAt,
     string? InboundUrl = null
 );
+
+/// <summary>
+/// Why the last check failed, as a kind the client has words for: <c>http_status</c>, <c>too_large</c>,
+/// <c>timeout</c>, <c>unreachable</c>, <c>not_allowed</c>, <c>no_address</c> or <c>other</c>.
+/// </summary>
+public sealed record CustomDataSourceErrorDto(string Kind, int? HttpStatus = null);
 
 public sealed record CustomDataSourcePresetDto(string Key, string DisplayName, string SourceKind);
 

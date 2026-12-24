@@ -19,6 +19,8 @@ using NomNomzBot.Application.Common.Interfaces.Crypto;
 using NomNomzBot.Application.Common.Models;
 using NomNomzBot.Application.CustomEvents.Services;
 using NomNomzBot.Domain.CustomEvents.Entities;
+using NomNomzBot.Domain.CustomEvents.Events;
+using NomNomzBot.Domain.Platform.Interfaces;
 using NomNomzBot.Infrastructure.CustomEvents;
 using NomNomzBot.Infrastructure.Tests.Identity;
 using NSubstitute;
@@ -65,7 +67,7 @@ public sealed class CustomDataPollReliabilityTests
         AuthDbContext Db,
         RecordingHandler Handler,
         FakeTimeProvider Clock
-    ) Build(HttpStatusCode status)
+    ) Build(HttpStatusCode status, IEventBus? bus = null)
     {
         AuthDbContext db = AuthTestBuilder.NewContext();
 
@@ -100,6 +102,7 @@ public sealed class CustomDataPollReliabilityTests
             factory,
             new CustomDataPollAttemptTracker(),
             clock,
+            bus ?? Substitute.For<IEventBus>(),
             NullLogger<CustomDataPollService>.Instance
         );
         return (sut, db, handler, clock);
@@ -200,6 +203,52 @@ public sealed class CustomDataPollReliabilityTests
         source.LastError.Should().Be(kept);
         source.ConsecutiveFailureCount.Should().Be(1);
     }
+
+    [Fact]
+    public async Task A_new_error_tells_the_open_feed_page_once_and_the_same_error_does_not_repeat_it()
+    {
+        IEventBus bus = Substitute.For<IEventBus>();
+        (CustomDataPollService sut, AuthDbContext db, _, FakeTimeProvider clock) = Build(
+            HttpStatusCode.InternalServerError,
+            bus
+        );
+        Guid sourceId = await SeedSourceAsync(db);
+        CustomDataSource source = await db.CustomDataSources.SingleAsync(s => s.Id == sourceId);
+
+        await sut.PollDueSourcesAsync();
+        clock.Advance(TimeSpan.FromHours(2));
+        await sut.PollDueSourcesAsync();
+
+        source.ConsecutiveFailureCount.Should().Be(2);
+        await PublishedUpdates(bus.Received(1), source.Name);
+    }
+
+    [Fact]
+    public async Task A_feed_that_stops_on_the_same_error_tells_the_open_feed_page()
+    {
+        IEventBus bus = Substitute.For<IEventBus>();
+        (CustomDataPollService sut, AuthDbContext db, _, _) = Build(
+            HttpStatusCode.InternalServerError,
+            bus
+        );
+        Guid sourceId = await SeedSourceAsync(db, consecutiveFailureCount: 19);
+        CustomDataSource source = await db.CustomDataSources.SingleAsync(s => s.Id == sourceId);
+        source.LastError = "HTTP 500 from the endpoint.";
+        await db.SaveChangesAsync();
+
+        await sut.PollDueSourcesAsync();
+
+        source.IsEnabled.Should().BeFalse();
+        await PublishedUpdates(bus.Received(1), source.Name);
+    }
+
+    private static Task PublishedUpdates(IEventBus bus, string sourceName) =>
+        bus.PublishAsync(
+            Arg.Is<CustomDataSourceChangedEvent>(e =>
+                e.BroadcasterId == Channel && e.SourceName == sourceName && e.Change == "updated"
+            ),
+            Arg.Any<CancellationToken>()
+        );
 
     [Fact]
     public async Task A_source_crossing_the_failure_threshold_is_disabled_and_the_poller_stops_attempting_it()

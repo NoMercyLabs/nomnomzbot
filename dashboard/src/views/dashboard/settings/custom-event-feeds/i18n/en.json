@@ -14,6 +14,18 @@
         "sortReceived": "Last data",
         "toggle": "Turn {name} on or off",
         "failed": "Fields failed",
+        "stopped": "Stopped",
+        "checkFailed": "Last check failed",
+        "stoppedWhy": "This feed stopped by itself after too many failed tries. Fix the problem, then turn the feed on again.",
+        "lastError": {
+          "http_status": "The address answered with error {status}.",
+          "not_allowed": "The address is not on your allowed list.",
+          "no_address": "The feed has no usable address.",
+          "unreachable": "The address could not be reached.",
+          "timeout": "The address did not answer in time.",
+          "too_large": "The answer was too large.",
+          "other": "The check failed for another reason. Press Test to try the address."
+        },
         "nameRequired": "Fill in the name and the event name.",
         "enabled": "On",
         "enabledHelp": "A feed that is off takes in nothing.",

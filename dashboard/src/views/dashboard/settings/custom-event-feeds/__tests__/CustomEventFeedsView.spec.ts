@@ -252,7 +252,8 @@ describe('Custom event feeds', () => {
     ['unreachable', 'The address could not be reached.'],
     ['timeout', 'The address did not answer in time.'],
     ['too_large', 'The answer was too large.'],
-    ['other', 'The bot could not read the answer.'],
+    ['other', 'The check failed for another reason.'],
+    ['a_kind_from_a_newer_bot', 'The check failed for another reason.'],
   ])('says in plain words why the last check failed: %s', async (kind, words) => {
     feeds = [feed('f1', 'heartrate', { isEnabled: true, lastError: { kind, httpStatus: null } })];
 
