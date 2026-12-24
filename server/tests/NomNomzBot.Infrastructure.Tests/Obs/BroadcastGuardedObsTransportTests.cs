@@ -15,15 +15,13 @@ using Microsoft.Extensions.DependencyInjection;
 using NomNomzBot.Application;
 using NomNomzBot.Application.Commands.Services;
 using NomNomzBot.Application.Common.Models;
-using NomNomzBot.Application.Contracts.Authorization;
 using NomNomzBot.Application.Contracts.Security;
 using NomNomzBot.Application.Obs.Dtos;
 using NomNomzBot.Application.Obs.Services;
 using NomNomzBot.Infrastructure.Commands;
 using NomNomzBot.Infrastructure.Obs;
 using NomNomzBot.Infrastructure.Obs.Transport;
-using NomNomzBot.Infrastructure.Platform.Security;
-using NSubstitute;
+using static NomNomzBot.Infrastructure.Tests.Obs.GuardedObs;
 
 namespace NomNomzBot.Infrastructure.Tests.Obs;
 
@@ -33,63 +31,6 @@ namespace NomNomzBot.Infrastructure.Tests.Obs;
 /// </summary>
 public sealed class BroadcastGuardedObsTransportTests
 {
-    private const string BroadcastRight = "obs:control:broadcast";
-    private static readonly Guid Channel = Guid.Parse("0192a000-0000-7000-8000-00000000d020");
-    private static readonly Guid Helper = Guid.Parse("0192a000-0000-7000-8000-00000000d021");
-    private static readonly OutboundSanctionAccessor Sanctions = new();
-
-    /// <summary>Stands where OBS stands: keeps each request that got through.</summary>
-    private sealed class RecordingObs : IObsTransport
-    {
-        public List<string> Received { get; } = [];
-
-        public Task<Result<ObsResponse>> SendAsync(
-            Guid broadcasterId,
-            Guid commandId,
-            ObsRequest request,
-            CancellationToken ct = default
-        )
-        {
-            Received.Add(request.RequestType);
-            return Task.FromResult(Result.Success(new ObsResponse(true, null, null)));
-        }
-
-        public Task<Result<IReadOnlyList<ObsResponse>>> SendBatchAsync(
-            Guid broadcasterId,
-            Guid commandId,
-            ObsRequestBatch batch,
-            CancellationToken ct = default
-        )
-        {
-            Received.AddRange(batch.Requests.Select(request => request.RequestType));
-            IReadOnlyList<ObsResponse> responses =
-            [
-                .. batch.Requests.Select(_ => new ObsResponse(true, null, null)),
-            ];
-            return Task.FromResult(Result.Success(responses));
-        }
-    }
-
-    private static ObsControlService Build(RecordingObs obs, bool mayBroadcast)
-    {
-        IActionAuthorizationService authorization = Substitute.For<IActionAuthorizationService>();
-        authorization
-            .AuthorizeActionAsync(Helper, Channel, BroadcastRight, Arg.Any<CancellationToken>())
-            .Returns(Result.Success(mayBroadcast));
-        ServiceProvider provider = new ServiceCollection()
-            .AddSingleton(authorization)
-            .BuildServiceProvider();
-        return new(
-            new BroadcastGuardedObsTransport(
-                obs,
-                new(Sanctions, provider.GetRequiredService<IServiceScopeFactory>())
-            )
-        );
-    }
-
-    private static OutboundSanction HelperAction() =>
-        OutboundSanction.UserAction("obs:control", Helper);
-
     [Theory]
     [InlineData("OBSBasic.StartStreaming")]
     [InlineData("OBSBasic.StopStreaming")]
