@@ -28,6 +28,8 @@ export type SaveError = {
   what: SaveWhat | null;
   // The page the change was made on, so the inbox can name it and lead back to it.
   where: string;
+  // The server's own sentence when it refused the change; shown in place of the message.
+  reason?: string;
   detectedAt: string;
   // How many times this same change failed on this same page; the inbox lists it once with the count.
   count: number;
@@ -42,11 +44,13 @@ export const useSaveErrorsStore = defineStore('saveErrors', () => {
     messageKey: string,
     what: SaveWhat | null = null,
     where = `${location.pathname}${location.search}`,
+    reason?: string,
   ): void {
     const same = items.value.find((item) =>
       item.titleKey === titleKey &&
       item.messageKey === messageKey &&
       item.where === where &&
+      item.reason === reason &&
       JSON.stringify(item.what) === JSON.stringify(what));
 
     if (same) {
@@ -62,6 +66,7 @@ export const useSaveErrorsStore = defineStore('saveErrors', () => {
       messageKey,
       what,
       where,
+      reason,
       detectedAt: new Date().toISOString(),
       count: 1,
     });

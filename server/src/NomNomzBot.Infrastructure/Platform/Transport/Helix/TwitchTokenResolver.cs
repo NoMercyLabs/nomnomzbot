@@ -172,13 +172,12 @@ public sealed class TwitchTokenResolver(
 
     public async Task<Result<TwitchAccessContext>> GetUserTokenAsync(
         Guid userId,
+        string scope,
         CancellationToken ct = default
     )
     {
-        // The operator's OWN Twitch connection is the one whose Twitch account IS this user — matched by
-        // ProviderAccountId == the user's TwitchUserId, regardless of which tenant it is filed under. This is the
-        // send-as-operator identity (chat-client.md §3.1): a moderator sends in a channel they moderate as
-        // themselves, on their own user:write:chat grant, never the tenant broadcaster's token.
+        // Only connections of this user's own Twitch account count, whichever channel they are filed under
+        // (chat-client.md §3.1). A person can have two: their channel's and their personal one.
         string? twitchUserId = await TwitchUserIdOfAsync(userId, ct);
 
         if (string.IsNullOrEmpty(twitchUserId))
@@ -189,9 +188,8 @@ public sealed class TwitchTokenResolver(
             );
         }
 
-        IntegrationConnection? connection = await OwnConnectionAsync(twitchUserId, ct);
-
-        if (connection is null)
+        List<IntegrationConnection> own = await OwnConnectionsAsync(twitchUserId, ct);
+        if (own.Count == 0)
         {
             return Result.Failure<TwitchAccessContext>(
                 "No Twitch connection for this user.",
@@ -199,7 +197,11 @@ public sealed class TwitchTokenResolver(
             );
         }
 
-        return await BuildContextAsync(connection, ct);
+        return PickForScope(own, scope) switch
+        {
+            { } connection => await BuildContextAsync(connection, ct),
+            null => ITwitchScopeGateService.MissingScope<TwitchAccessContext>(scope),
+        };
     }
 
     public async Task<Result<TwitchAccessContext>> RefreshAsync(
@@ -282,16 +284,36 @@ public sealed class TwitchTokenResolver(
         if (string.IsNullOrEmpty(twitchUserId))
             return false;
 
-        IntegrationConnection? connection = await OwnConnectionAsync(twitchUserId, ct);
-
-        return connection is not null
-            && connection.Scopes.Contains(scope, StringComparer.OrdinalIgnoreCase);
+        return PickForScope(await OwnConnectionsAsync(twitchUserId, ct), scope) is not null;
     }
 
     private Task<string?> TwitchUserIdOfAsync(Guid userId, CancellationToken ct) =>
         db.Users.Where(u => u.Id == userId).Select(u => u.TwitchUserId).FirstOrDefaultAsync(ct);
 
-    private Task<IntegrationConnection?> OwnConnectionAsync(
+    /// <summary>The usable connection that holds the scope: a healthy one first, then the oldest.</summary>
+    private static IntegrationConnection? PickForScope(
+        List<IntegrationConnection> own,
+        string scope
+    ) =>
+        own.Where(connection =>
+                connection.Status != AuthEnums.IntegrationStatus.Revoked
+                && HoldsScope(connection, scope)
+            )
+            .OrderByDescending(connection =>
+                connection.Status == AuthEnums.IntegrationStatus.Connected
+            )
+            .ThenBy(connection => connection.CreatedAt)
+            .FirstOrDefault();
+
+    // Twitch accepts the manage permission wherever it asks for the read permission of the same name.
+    private static bool HoldsScope(IntegrationConnection connection, string scope) =>
+        connection.Scopes.Contains(scope, StringComparer.OrdinalIgnoreCase)
+        || connection.Scopes.Contains(
+            scope.Replace(":read:", ":manage:", StringComparison.OrdinalIgnoreCase),
+            StringComparer.OrdinalIgnoreCase
+        );
+
+    private Task<List<IntegrationConnection>> OwnConnectionsAsync(
         string twitchUserId,
         CancellationToken ct
     ) =>
@@ -302,8 +324,7 @@ public sealed class TwitchTokenResolver(
                 && c.ProviderAccountId == twitchUserId
                 && c.DeletedAt == null
             )
-            .OrderBy(c => c.CreatedAt)
-            .FirstOrDefaultAsync(ct);
+            .ToListAsync(ct);
 
     public async Task<bool> HasBotScopeAsync(
         Guid channelId,

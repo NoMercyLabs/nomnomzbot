@@ -114,7 +114,8 @@ public sealed class OperatorChatSender : IOperatorChatSender
                 ReplyParentMessageId = replyToMessageId,
             },
             Priority: TwitchCallPriority.UserInteractive,
-            OperatorUserId: operatorUserId
+            OperatorUserId: operatorUserId,
+            OperatorScope: TwitchScopes.UserWriteChat
         );
 
         Result<HelixSentChatMessage> result =

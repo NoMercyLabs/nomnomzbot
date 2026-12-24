@@ -94,6 +94,20 @@ public static class ResultExtensions
         return result;
     }
 
+    /// <summary>Runs <paramref name="next"/> when the check passes; otherwise the refusal is the answer.</summary>
+    public static async Task<Result<T>> ThenAsync<T>(
+        this Task<Result> check,
+        Func<Task<Result<T>>> next
+    )
+    {
+        Result result = await check;
+        return result.IsSuccess switch
+        {
+            true => await next(),
+            false => result.ToTyped<T>(),
+        };
+    }
+
     public static Result<T> ToTyped<T>(this Result result) =>
         result.IsSuccess switch
         {

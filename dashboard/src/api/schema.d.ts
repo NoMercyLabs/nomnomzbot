@@ -113443,7 +113443,11 @@ export interface components {
             userCooldownSeconds?: null | number | string;
             minPermissionLevel?: null | string;
         };
-        /** @description Partial update of a catalog item (PATCH semantics — null = unchanged) (economy.md §4). */
+        /**
+         * @description Partial update of a catalog item (PATCH semantics — null = unchanged) (economy.md §4). A null limit cannot
+         *     mean "no limit", so `ClearStockLimit` and `ClearMaxPerViewerPerStream` remove one; a clear wins
+         *     over a value sent with it.
+         */
         UpdateCatalogItemRequest: {
             name?: null | string;
             description?: null | string;
@@ -113467,6 +113471,10 @@ export interface components {
             /** Format: int32 */
             sortOrder?: null | number | string;
             target?: null | components["schemas"]["BindingTarget"];
+            /** @default false */
+            clearStockLimit: boolean;
+            /** @default false */
+            clearMaxPerViewerPerStream: boolean;
         };
         /**
          * @description MusicDuckPercent left out keeps the stored value, so a client that predates ducking

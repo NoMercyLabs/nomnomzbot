@@ -30,7 +30,6 @@ using NomNomzBot.Domain.Identity.Entities;
 using NomNomzBot.Domain.Platform.Events;
 using NomNomzBot.Domain.Platform.Interfaces;
 using NomNomzBot.Domain.Stream.Entities;
-using NomNomzBot.Infrastructure.Commands;
 
 namespace NomNomzBot.Api.Controllers.V1;
 
@@ -2192,43 +2191,22 @@ public class ModerationController : BaseController
     public async Task<IActionResult> SetShoutoutTemplate(
         string channelId,
         [FromBody] ShoutoutTemplateDto request,
+        [FromServices] IShoutoutMessageService shoutoutMessages,
         CancellationToken ct
     )
     {
         if (!Guid.TryParse(channelId, out Guid broadcasterId))
             return BadRequestResponse("Invalid channel id.");
 
-        Channel? channel = await _db.Channels.FirstOrDefaultAsync(c => c.Id == broadcasterId, ct);
-        if (channel is null)
-            return NotFoundResponse("Channel not found.");
-
-        string? normalizedTemplate = string.IsNullOrWhiteSpace(request.Template) switch
-        {
-            true => null,
-            false => request.Template.Trim(),
-        };
-
-        // S042c save-time guard: rejects an unknown/misspelled {{helper}} placeholder before it reaches
-        // the database — the shoutout template is resolved by the same engine as command/event templates.
-        Result helperValidation = _templateHelperValidator.Validate(
-            normalizedTemplate,
-            TemplateHelperContext.EventResponse
-        );
-        if (helperValidation.IsFailure)
-            return ResultResponse(helperValidation);
-
-        Result targetOk = await BindingTargetBinder.ValidateAsync(
-            _db,
+        Result saved = await shoutoutMessages.SaveTemplateAsync(
             broadcasterId,
+            request.Template,
             request.Target,
             ct
         );
-        if (targetOk.IsFailure)
-            return ResultResponse(targetOk);
+        if (saved.IsFailure)
+            return ResultResponse(saved);
 
-        channel.ShoutoutTemplate = normalizedTemplate;
-        BindingTargetBinder.ApplyTo(channel, request.Target, channel.ShoutoutPipelineId);
-        await _db.SaveChangesAsync(ct);
         await PublishShoutoutsChangedAsync(broadcasterId, null, "updated", ct);
         return NoContent();
     }

@@ -146,7 +146,9 @@ public sealed class AuthServiceReAuthOnboardingRepublishTests
         IEventBus bus,
         IIntegrationTokenVault? vault = null,
         ISessionService? sessionsOverride = null,
-        ITwitchAuthService? twitchAuthOverride = null
+        ITwitchAuthService? twitchAuthOverride = null,
+        DeploymentMode mode = DeploymentMode.SelfHostFull,
+        string signedInTwitchId = TwitchUserId
     )
     {
         vault ??= NewVault();
@@ -193,7 +195,7 @@ public sealed class AuthServiceReAuthOnboardingRepublishTests
         IHttpClientFactory httpClientFactory = Substitute.For<IHttpClientFactory>();
         httpClientFactory
             .CreateClient(Arg.Any<string>())
-            .Returns(_ => new(new FakeTwitchHelixHandler()));
+            .Returns(_ => new(new FakeTwitchHelixHandler(signedInTwitchId)));
 
         IConfiguration config = new ConfigurationBuilder().Build();
 
@@ -208,7 +210,7 @@ public sealed class AuthServiceReAuthOnboardingRepublishTests
             credentials,
             httpClientFactory,
             config,
-            new(DeploymentMode.SelfHostFull),
+            new(mode),
             TimeProvider.System,
             new(),
             Substitute.For<IPlatformOwnerPrincipalMinter>(),
@@ -219,7 +221,7 @@ public sealed class AuthServiceReAuthOnboardingRepublishTests
 
     /// <summary>Answers the two Helix reads <c>EstablishStreamerSessionAsync</c> makes: the user lookup (used
     /// to resolve the logged-in Twitch identity) and the best-effort chat-color fetch (empty — ignored).</summary>
-    private sealed class FakeTwitchHelixHandler : HttpMessageHandler
+    private sealed class FakeTwitchHelixHandler(string signedInTwitchId) : HttpMessageHandler
     {
         protected override Task<HttpResponseMessage> SendAsync(
             HttpRequestMessage request,
@@ -239,8 +241,12 @@ public sealed class AuthServiceReAuthOnboardingRepublishTests
                             {
                                 new
                                 {
-                                    id = TwitchUserId,
-                                    login = "stoney",
+                                    id = signedInTwitchId,
+                                    login = signedInTwitchId switch
+                                    {
+                                        TwitchUserId => "stoney",
+                                        _ => signedInTwitchId,
+                                    },
                                     display_name = "Stoney",
                                     profile_image_url = (string?)null,
                                     broadcaster_type = "affiliate",

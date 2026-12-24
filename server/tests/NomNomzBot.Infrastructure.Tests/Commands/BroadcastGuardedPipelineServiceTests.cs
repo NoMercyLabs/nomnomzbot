@@ -11,105 +11,43 @@
 
 using System.Text.Json;
 using FluentAssertions;
-using Microsoft.EntityFrameworkCore;
 using Microsoft.Extensions.DependencyInjection;
-using NomNomzBot.Application.Abstractions.Localization;
-using NomNomzBot.Application.Abstractions.Pipeline;
 using NomNomzBot.Application.Commands.Dtos;
+using NomNomzBot.Application.Commands.Services;
 using NomNomzBot.Application.Common.Models;
-using NomNomzBot.Application.Contracts.Authorization;
-using NomNomzBot.Application.Contracts.Security;
-using NomNomzBot.Application.Widgets.Services;
-using NomNomzBot.Domain.Platform.Interfaces;
-using NomNomzBot.Infrastructure.Commands;
-using NomNomzBot.Infrastructure.Platform.Pipeline;
-using NomNomzBot.Infrastructure.Platform.Security;
-using NomNomzBot.Infrastructure.Platform.Templating;
-using NomNomzBot.Infrastructure.Tests.Persistence;
-using NomNomzBot.Infrastructure.Tests.Platform.Pipeline;
-using NSubstitute;
+using NomNomzBot.Domain.Commands.Entities;
+using NomNomzBot.Infrastructure.Tests.Obs;
 using PipelineEntity = NomNomzBot.Domain.Commands.Entities.Pipeline;
 
 namespace NomNomzBot.Infrastructure.Tests.Commands;
 
 /// <summary>
-/// A saved pipeline runs from chat with no person behind it, so a helper who may edit pipelines but may not
-/// start or stop the stream cannot save a new step that does. The streamer's own steps stay in place.
+/// A saved pipeline runs from chat with no person behind it. A helper who may edit pipelines but may not start
+/// or stop the stream can read, name and turn off a pipeline that does so; what it does stays the streamer's.
 /// </summary>
 public sealed class BroadcastGuardedPipelineServiceTests : IDisposable
 {
-    private const string EndStream = """{"type":"obs_streaming","action":"stop"}""";
-    private const string Hello = """{"type":"send_message","message":"hello"}""";
+    private const string EndStream = BroadcastGuardRig.EndStream;
+    private const string Hello = BroadcastGuardRig.Hello;
     private const string Bye = """{"type":"send_message","message":"bye"}""";
 
-    private static readonly Guid Channel = Guid.Parse("0192a000-0000-7000-8000-00000000d120");
-    private static readonly Guid Helper = Guid.Parse("0192a000-0000-7000-8000-00000000d121");
-    private static readonly OutboundSanctionAccessor Sanctions = new();
+    private static readonly string Channel = BroadcastGuardRig.Channel.ToString();
 
-    private readonly PipelineTestRunDbContext _db = PipelineTestRunDbContext.New();
+    private readonly BroadcastGuardRig _rig = new();
 
-    public void Dispose() => _db.Dispose();
+    public void Dispose() => _rig.Dispose();
 
-    private sealed class FakeAction(string type) : ICommandAction
-    {
-        public string ActionType => type;
-        public LocalizedText Category => new("pipeline.category.test_fixture");
-        public LocalizedText Description => new("pipeline.test_fixture.description");
+    private static JsonElement Graph(params string[] actions) =>
+        GraphWhen(condition: null, actions);
 
-        public Task<ActionResult> ExecuteAsync(
-            PipelineExecutionContext ctx,
-            ActionDefinition action
-        ) => Task.FromResult(ActionResult.Success());
-    }
-
-    private BroadcastGuardedPipelineService Build(bool mayBroadcast)
-    {
-        IActionAuthorizationService authorization = Substitute.For<IActionAuthorizationService>();
-        authorization
-            .AuthorizeActionAsync(
-                Helper,
-                Channel,
-                "obs:control:broadcast",
-                Arg.Any<CancellationToken>()
-            )
-            .Returns(Result.Success(mayBroadcast));
-        ServiceProvider provider = new ServiceCollection()
-            .AddSingleton(authorization)
-            .BuildServiceProvider();
-        string[] types =
-        [
-            "send_message",
-            "obs_streaming",
-            "obs_recording",
-            "obs_call_vendor",
-            "obs_hotkey",
-            "obs_request",
-            "obs_request_batch",
-        ];
-        PipelineService service = new(
-            _db,
-            new PassThroughUnitOfWork(),
-            Substitute.For<IEventBus>(),
-            new CommandConfigValidator(
-                [.. types.Select(type => new FakeAction(type))],
-                new TemplateHelperValidator()
-            ),
-            Substitute.For<IChannelRegistry>(),
-            Substitute.For<IOverlayPresenceRegistry>()
-        );
-        return new(service, new(Sanctions, provider.GetRequiredService<IServiceScopeFactory>()));
-    }
-
-    private static IDisposable AsHelper() =>
-        Sanctions.Begin(OutboundSanction.UserAction("pipelines:write", Helper));
-
-    private static JsonElement Graph(params string[] actions)
+    private static JsonElement GraphWhen(object? condition, params string[] actions)
     {
         object[] steps =
         [
             .. actions.Select(action => new
             {
                 action = JsonSerializer.Deserialize<JsonElement>(action),
+                condition,
             }),
         ];
         return JsonSerializer.SerializeToElement(new { steps });
@@ -123,22 +61,41 @@ public sealed class BroadcastGuardedPipelineServiceTests : IDisposable
             GraphJsonCache = Graph(actions),
         };
 
-    /// <summary>The streamer's own save, made before the helper comes along.</summary>
+    private static Func<IServiceProvider, Task<Result<PipelineDto>>> Create(
+        CreatePipelineDto request
+    ) => services => services.GetRequiredService<IPipelineService>().CreateAsync(Channel, request);
+
+    private Task<Result<PipelineDto>> HelperUpdatesAsync(Guid id, UpdatePipelineDto request) =>
+        _rig.RunAsHelperAsync(services =>
+            services.GetRequiredService<IPipelineService>().UpdateAsync(Channel, id, request)
+        );
+
+    /// <summary>Saved with no person behind it, before the helper comes along.</summary>
     private async Task<Guid> SavedByStreamerAsync(params string[] actions)
     {
-        Result<PipelineDto> saved = await Build(mayBroadcast: true)
-            .CreateAsync(Channel.ToString(), NewPipeline(actions));
+        Result<PipelineDto> saved = await _rig.RunAsync(Create(NewPipeline(actions)));
         saved.IsSuccess.Should().BeTrue(saved.ErrorMessage);
         return saved.Value.Id;
     }
 
-    private async Task<List<string>> StoredStepsAsync(Guid id) =>
-        await _db
-            .PipelineSteps.AsNoTracking()
-            .Where(step => step.PipelineId == id)
-            .OrderBy(step => step.Order)
-            .Select(step => step.ConfigJson)
-            .ToListAsync();
+    /// <summary>The pipeline and its steps as they are stored, to see that a refusal changed nothing.</summary>
+    private List<string> Stored() =>
+        [.. _rig.Rows(typeof(PipelineEntity)), .. _rig.Rows(typeof(PipelineStep))];
+
+    private async Task ShouldBeRefusedAsync(Guid id, UpdatePipelineDto request)
+    {
+        List<string> before = Stored();
+
+        Result<PipelineDto> refused = await HelperUpdatesAsync(id, request);
+
+        refused.ErrorCode.Should().Be("FORBIDDEN");
+        refused.ErrorMessage.Should().Contain("obs:control:broadcast");
+        Stored().Should().Equal(before);
+
+        _rig.MayBroadcast = true;
+        Result<PipelineDto> saved = await HelperUpdatesAsync(id, request);
+        saved.IsSuccess.Should().BeTrue(saved.ErrorMessage);
+    }
 
     [Theory]
     [InlineData(EndStream)]
@@ -160,16 +117,10 @@ public sealed class BroadcastGuardedPipelineServiceTests : IDisposable
     )
     {
         Guid existing = await SavedByStreamerAsync(Hello);
-        List<string> before = await StoredStepsAsync(existing);
-        BroadcastGuardedPipelineService service = Build(mayBroadcast: false);
+        List<string> before = Stored();
 
-        using IDisposable acting = AsHelper();
-        Result<PipelineDto> created = await service.CreateAsync(
-            Channel.ToString(),
-            NewPipeline(step)
-        );
-        Result<PipelineDto> updated = await service.UpdateAsync(
-            Channel.ToString(),
+        Result<PipelineDto> created = await _rig.RunAsHelperAsync(Create(NewPipeline(step)));
+        Result<PipelineDto> updated = await HelperUpdatesAsync(
             existing,
             new() { GraphJsonCache = Graph(Hello, step) }
         );
@@ -177,8 +128,7 @@ public sealed class BroadcastGuardedPipelineServiceTests : IDisposable
         created.ErrorCode.Should().Be("FORBIDDEN");
         updated.ErrorCode.Should().Be("FORBIDDEN");
         updated.ErrorMessage.Should().Contain("obs:control:broadcast");
-        (await _db.Pipelines.CountAsync()).Should().Be(1);
-        (await StoredStepsAsync(existing)).Should().Equal(before);
+        Stored().Should().Equal(before);
     }
 
     [Theory]
@@ -187,86 +137,136 @@ public sealed class BroadcastGuardedPipelineServiceTests : IDisposable
     [InlineData("""{"type":"obs_request_batch","requests":[{"request_type":"GetVersion"}]}""")]
     public async Task A_helper_without_the_right_still_saves_other_obs_steps(string step)
     {
-        using IDisposable acting = AsHelper();
-        Result<PipelineDto> created = await Build(mayBroadcast: false)
-            .CreateAsync(Channel.ToString(), NewPipeline(step));
+        Result<PipelineDto> created = await _rig.RunAsHelperAsync(Create(NewPipeline(step)));
 
         created.IsSuccess.Should().BeTrue(created.ErrorMessage);
-        (await StoredStepsAsync(created.Value.Id)).Should().ContainSingle();
+        _rig.Rows(typeof(PipelineStep)).Should().ContainSingle();
     }
 
     [Fact]
-    public async Task A_helper_edits_around_the_streamers_own_step()
+    public async Task A_helper_cannot_lead_a_pipeline_to_one_that_ends_the_stream()
     {
-        Guid id = await SavedByStreamerAsync(Hello, EndStream);
+        Guid end = await SavedByStreamerAsync(EndStream);
+        Guid hello = await SavedByStreamerAsync(Hello);
+        string runEnd = JsonSerializer.Serialize(new { type = "run_pipeline", pipeline = end });
+        List<string> before = Stored();
 
-        using IDisposable acting = AsHelper();
-        Result<PipelineDto> updated = await Build(mayBroadcast: false)
-            .UpdateAsync(
-                Channel.ToString(),
-                id,
-                // The same step with its fields in another order is still the same step.
-                new()
-                {
-                    GraphJsonCache = Graph(Bye, """{"action":"stop","type":"obs_streaming"}"""),
-                }
-            );
+        Result<PipelineDto> created = await _rig.RunAsHelperAsync(Create(NewPipeline(runEnd)));
 
-        updated.IsSuccess.Should().BeTrue(updated.ErrorMessage);
-        List<string> steps = await StoredStepsAsync(id);
-        steps.Should().HaveCount(2);
-        steps[0].Should().Contain("bye");
-        steps[1].Should().Contain("obs_streaming");
+        created.ErrorCode.Should().Be("FORBIDDEN");
+        Stored().Should().Equal(before);
+        await ShouldBeRefusedAsync(hello, new() { GraphJsonCache = Graph(Hello, runEnd) });
     }
 
     [Theory]
+    [InlineData(Bye, EndStream)]
+    [InlineData(EndStream, Hello)]
     [InlineData(Hello, """{"type":"obs_streaming","action":"toggle"}""")]
     [InlineData(EndStream, EndStream)]
-    public async Task A_helper_cannot_change_or_copy_the_streamers_own_step(
+    [InlineData(Hello, Bye)]
+    public async Task A_helper_cannot_change_the_steps_around_the_streamers_own_step(
         string first,
         string second
     )
     {
-        Guid id = await SavedByStreamerAsync(EndStream);
-        List<string> before = await StoredStepsAsync(id);
+        Guid id = await SavedByStreamerAsync(Hello, EndStream);
 
-        using IDisposable acting = AsHelper();
-        Result<PipelineDto> updated = await Build(mayBroadcast: false)
-            .UpdateAsync(Channel.ToString(), id, new() { GraphJsonCache = Graph(first, second) });
-
-        updated.ErrorCode.Should().Be("FORBIDDEN");
-        (await StoredStepsAsync(id)).Should().Equal(before);
+        await ShouldBeRefusedAsync(id, new() { GraphJsonCache = Graph(first, second) });
     }
 
     [Fact]
-    public async Task A_step_known_only_from_its_row_counts_as_saved()
+    public async Task A_helper_cannot_change_when_the_streamers_own_step_runs()
     {
         Guid id = await SavedByStreamerAsync(Hello, EndStream);
-        PipelineEntity row = await _db.Pipelines.SingleAsync();
-        row.GraphJsonCache = null;
-        await _db.SaveChangesAsync();
+        object everyone = new { type = "user_role", min_role = "everyone" };
 
-        using IDisposable acting = AsHelper();
-        Result<PipelineDto> updated = await Build(mayBroadcast: false)
-            .UpdateAsync(Channel.ToString(), id, new() { GraphJsonCache = Graph(Bye, EndStream) });
+        await ShouldBeRefusedAsync(
+            id,
+            new() { GraphJsonCache = GraphWhen(everyone, Hello, EndStream) }
+        );
+    }
 
-        updated.IsSuccess.Should().BeTrue(updated.ErrorMessage);
-        (await StoredStepsAsync(id))[0].Should().Contain("bye");
+    [Fact]
+    public async Task A_helper_turns_the_pipeline_off_but_not_on_again()
+    {
+        Guid id = await SavedByStreamerAsync(Hello, EndStream);
+
+        Result<PipelineDto> off = await HelperUpdatesAsync(id, new() { IsEnabled = false });
+
+        off.IsSuccess.Should().BeTrue(off.ErrorMessage);
+        off.Value.IsEnabled.Should().BeFalse();
+        await ShouldBeRefusedAsync(id, new() { IsEnabled = true });
+    }
+
+    /// <summary>The editor sends the whole pipeline back, also when only its name is new.</summary>
+    [Fact]
+    public async Task A_helper_changes_the_name_and_the_description()
+    {
+        Guid id = await SavedByStreamerAsync(Hello, EndStream);
+        Result<PipelineDto> opened = await _rig.RunAsHelperAsync(services =>
+            services.GetRequiredService<IPipelineService>().GetAsync(Channel, id)
+        );
+
+        Result<PipelineDto> renamed = await HelperUpdatesAsync(
+            id,
+            new()
+            {
+                Name = "Closing time",
+                Description = "Ends the stream",
+                IsEnabled = true,
+                TriggerKind = opened.Value.TriggerKind,
+                GraphJsonCache = opened.Value.GraphJsonCache,
+                Inputs = opened.Value.Inputs,
+            }
+        );
+
+        renamed.IsSuccess.Should().BeTrue(renamed.ErrorMessage);
+        renamed.Value.Name.Should().Be("Closing time");
+        renamed.Value.Description.Should().Be("Ends the stream");
+    }
+
+    [Fact]
+    public async Task A_helper_deletes_the_pipeline()
+    {
+        Guid id = await SavedByStreamerAsync(Hello, EndStream);
+        List<string> before = Stored();
+
+        Result deleted = await _rig.RunAsHelperAsync(services =>
+            services.GetRequiredService<IPipelineService>().DeleteAsync(Channel, id)
+        );
+
+        deleted.IsSuccess.Should().BeTrue(deleted.ErrorMessage);
+        Stored().Should().NotEqual(before);
+    }
+
+    /// <summary>A step that schedules by name would start running the renamed pipeline.</summary>
+    [Fact]
+    public async Task A_helper_cannot_give_it_the_name_that_another_step_schedules()
+    {
+        Guid id = await SavedByStreamerAsync(Hello, EndStream);
+        _rig.AddPipeline("outer", """{"type":"schedule_pipeline","pipeline":"Goodbye"}""");
+
+        await ShouldBeRefusedAsync(id, new() { Name = "goodbye" });
+    }
+
+    [Fact]
+    public async Task A_pipeline_known_only_from_its_rows_is_guarded_too()
+    {
+        Guid id = _rig.AddPipeline("End stream", Hello, EndStream);
+
+        await ShouldBeRefusedAsync(id, new() { GraphJsonCache = Graph(Bye, EndStream) });
     }
 
     [Fact]
     public async Task A_person_with_the_right_and_the_bot_itself_save_the_step()
     {
-        using (AsHelper())
-        {
-            Result<PipelineDto> byPerson = await Build(mayBroadcast: true)
-                .CreateAsync(Channel.ToString(), NewPipeline(EndStream));
-            byPerson.IsSuccess.Should().BeTrue(byPerson.ErrorMessage);
-        }
-        Result<PipelineDto> byBot = await Build(mayBroadcast: false)
-            .CreateAsync(Channel.ToString(), NewPipeline(EndStream));
-
+        Result<PipelineDto> byBot = await _rig.RunAsync(Create(NewPipeline(EndStream)));
         byBot.IsSuccess.Should().BeTrue(byBot.ErrorMessage);
-        (await _db.PipelineSteps.CountAsync()).Should().Be(2);
+
+        _rig.MayBroadcast = true;
+        Result<PipelineDto> byPerson = await _rig.RunAsHelperAsync(Create(NewPipeline(EndStream)));
+
+        byPerson.IsSuccess.Should().BeTrue(byPerson.ErrorMessage);
+        _rig.Rows(typeof(PipelineStep)).Should().HaveCount(2);
     }
 }

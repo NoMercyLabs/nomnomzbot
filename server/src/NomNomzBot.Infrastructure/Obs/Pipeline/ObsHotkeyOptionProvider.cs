@@ -12,22 +12,25 @@
 using NomNomzBot.Application.Abstractions.Pipeline;
 using NomNomzBot.Application.Common.Models;
 using NomNomzBot.Application.Contracts.Pipeline;
+using NomNomzBot.Application.Obs;
 using NomNomzBot.Application.Obs.Services;
 
 namespace NomNomzBot.Infrastructure.Obs.Pipeline;
 
 /// <summary>
 /// Supplies the hotkey names the channel's connected OBS knows for the <c>obs_hotkey</c> picker kind. OBS reports a
-/// bare name per hotkey, so there is no secondary text. With OBS not connected the list is unavailable, with the
-/// reason OBS gave, rather than empty.
+/// bare name per hotkey, so there is no secondary text. A person without the broadcast right does not see the
+/// hotkeys they may not press. With OBS not connected the list is unavailable, with the reason OBS gave.
 /// </summary>
 internal sealed class ObsHotkeyOptionProvider : IPipelineOptionProvider
 {
     private readonly IObsControlService _obs;
+    private readonly ObsBroadcastRight _broadcast;
 
-    public ObsHotkeyOptionProvider(IObsControlService obs)
+    public ObsHotkeyOptionProvider(IObsControlService obs, ObsBroadcastRight broadcast)
     {
         _obs = obs;
+        _broadcast = broadcast;
     }
 
     public PipelineActionFieldKind Kind => PipelineActionFieldKind.ObsHotkey;
@@ -42,8 +45,12 @@ internal sealed class ObsHotkeyOptionProvider : IPipelineOptionProvider
         if (hotkeys.IsFailure)
             return ObsOptionPage.Unavailable(hotkeys.ErrorMessage!);
 
+        bool mayBroadcast = await _broadcast.IsHeldAsync(broadcasterId, ct);
+        IEnumerable<string> pressable = hotkeys
+            .Value.Distinct()
+            .Where(name => mayBroadcast || !ObsBroadcastRequests.IsBroadcastHotkey(name));
         return ObsOptionPage.Of(
-            hotkeys.Value.Distinct().Select(h => ObsOptionPage.Named(h, secondaryText: null)),
+            pressable.Select(name => ObsOptionPage.Named(name, secondaryText: null)),
             request
         );
     }

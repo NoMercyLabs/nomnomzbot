@@ -75,8 +75,14 @@ public sealed class ViewerOwnTokenTests
             Substitute.For<IDeploymentProfileService>()
         );
 
-        Result<TwitchAccessContext> aliceToken = await resolver.GetUserTokenAsync(alice.Id);
-        Result<TwitchAccessContext> bobToken = await resolver.GetUserTokenAsync(bob.Id);
+        Result<TwitchAccessContext> aliceToken = await resolver.GetUserTokenAsync(
+            alice.Id,
+            TwitchScopes.UserWriteChat
+        );
+        Result<TwitchAccessContext> bobToken = await resolver.GetUserTokenAsync(
+            bob.Id,
+            TwitchScopes.UserWriteChat
+        );
 
         aliceToken.Value.AccessToken.Should().Be("alice-token");
         bobToken.Value.AccessToken.Should().Be("bob-token");

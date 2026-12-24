@@ -201,6 +201,7 @@
           "NetworkNukeExecutedEvent": "Massaal verwijderd over kanalen",
           "ObsBridgeStateChangedEvent": "OBS-koppeling gewijzigd",
           "ObsConnectionEstablishedEvent": "OBS verbonden",
+          "ObsConnectionLostEvent": "OBS niet meer verbonden",
           "ObsDashboardStateChangedEvent": "OBS-paneel gewijzigd",
           "ObsEventReceivedEvent": "OBS-gebeurtenis",
           "ObsInputMuteStateChangedEvent": "OBS-geluid gedempt of aan",

@@ -35,6 +35,7 @@ using NomNomzBot.Infrastructure.Platform.Configuration;
 using NomNomzBot.Infrastructure.Platform.Persistence.Converters;
 using NomNomzBot.Infrastructure.Platform.Persistence.Extensions;
 using NomNomzBot.Infrastructure.Platform.Security;
+using NomNomzBot.Infrastructure.Tests.Gdpr;
 
 namespace NomNomzBot.Infrastructure.Tests.Identity;
 
@@ -75,6 +76,21 @@ internal static class AuthTestBuilder
             NullLogger<SubjectKeyService>.Instance
         );
         return new TokenProtector(subjectKeys, NullLogger<TokenProtector>.Instance);
+    }
+
+    /// <summary>The real token vault over <paramref name="db"/>, so a test reads back the token that was stored.</summary>
+    public static IntegrationTokenVault RealVault(IApplicationDbContext db)
+    {
+        ITokenProtector protector = RealTokenProtector(db, out ISubjectKeyService keys);
+        return new(
+            db,
+            protector,
+            keys,
+            new NoopScopeGrantService(),
+            new RecordingEventBus(),
+            TimeProvider.System,
+            NullLogger<IntegrationTokenVault>.Instance
+        );
     }
 
     /// <summary>

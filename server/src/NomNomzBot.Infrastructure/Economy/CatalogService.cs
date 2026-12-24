@@ -28,7 +28,10 @@ using NomNomzBot.Domain.Identity.Entities;
 using NomNomzBot.Domain.Identity.Enums;
 using NomNomzBot.Domain.Platform.Events;
 using NomNomzBot.Domain.Platform.Interfaces;
+using NomNomzBot.Infrastructure.Analytics;
 using NomNomzBot.Infrastructure.Commands;
+using NomNomzBot.Infrastructure.Platform.Eventing;
+using NomNomzBot.Infrastructure.Platform.Persistence;
 
 namespace NomNomzBot.Infrastructure.Economy;
 
@@ -36,9 +39,7 @@ namespace NomNomzBot.Infrastructure.Economy;
 /// Store catalog + redemptions (economy.md §3.4). Items are CRUD; a purchase is idempotent per
 /// <c>IdempotencyKey</c> (a retry returns the original, no second charge), enforces the
 /// permission/cooldown/stock/per-stream guards, then debits through the ledger and records an immutable
-/// purchase; a refund posts a reversing credit and an append-only refunded row. (Deferred — documented: the
-/// PipelineId-exists check is left to the caller, and the reversing entry's RelatedEntryId link awaits a
-/// ledger-command field. The purchase debit is atomic on its own; the purchase row is written immediately after.)
+/// purchase; a refund posts one reversing credit, marks the purchase refunded and adds a refund row.
 /// </summary>
 public sealed class CatalogService(
     IApplicationDbContext db,
@@ -50,6 +51,11 @@ public sealed class CatalogService(
     ILogger<CatalogService> logger
 ) : ICatalogService
 {
+    // Never change this value: it names the ledger's one refund credit per purchase.
+    private static readonly Guid RefundNamespace = Guid.Parse(
+        "6f0c2f5e-3b0a-4f0e-9a53-0b8f5b7f2d18"
+    );
+
     public async Task<Result<PagedList<CatalogItemDto>>> ListItemsAsync(
         Guid broadcasterId,
         PaginationParams pagination,
@@ -102,6 +108,11 @@ public sealed class CatalogService(
             return Result.Failure<CatalogItemDto>("Sink type is required.", "VALIDATION_FAILED");
         if (request.Cost < 0)
             return Result.Failure<CatalogItemDto>("Cost cannot be negative.", "VALIDATION_FAILED");
+        string permission = PermissionOrEveryone(request.Permission);
+        if (PermissionLevelNames.ToLevelValue(permission) is null)
+            return Errors
+                .ValidationFailed(PermissionLevelNames.UnknownMessage(permission))
+                .ToTyped<CatalogItemDto>();
 
         string normalized = request.Name.Trim().ToLowerInvariant();
         if (
@@ -145,11 +156,7 @@ public sealed class CatalogService(
             Cost = request.Cost,
             IconUrl = request.IconUrl,
             IsEnabled = request.IsEnabled,
-            Permission = string.IsNullOrWhiteSpace(request.Permission) switch
-            {
-                true => nameof(CommunityStanding.Everyone),
-                false => request.Permission,
-            },
+            Permission = permission,
             PipelineId = request.PipelineId,
             CooldownSeconds = request.CooldownSeconds,
             CooldownPerUser = request.CooldownPerUser,
@@ -177,6 +184,11 @@ public sealed class CatalogService(
             return Result.Failure<CatalogItemDto>("Item not found.", "NOT_FOUND");
         if (request.Cost is < 0)
             return Result.Failure<CatalogItemDto>("Cost cannot be negative.", "VALIDATION_FAILED");
+        string permission = PermissionOrEveryone(request.Permission ?? item.Permission);
+        if (request.Permission is not null && PermissionLevelNames.ToLevelValue(permission) is null)
+            return Errors
+                .ValidationFailed(PermissionLevelNames.UnknownMessage(permission))
+                .ToTyped<CatalogItemDto>();
 
         if (request.Name is not null)
         {
@@ -208,7 +220,7 @@ public sealed class CatalogService(
         if (request.IsEnabled is { } enabled)
             item.IsEnabled = enabled;
         if (request.Permission is not null)
-            item.Permission = request.Permission;
+            item.Permission = permission;
         if (request.PipelineId is not null)
         {
             Result pipelineOk = await db.EnsurePipelineInChannelAsync(
@@ -242,6 +254,13 @@ public sealed class CatalogService(
         }
         if (request.MaxPerViewerPerStream is { } maxPer)
             item.MaxPerViewerPerStream = maxPer;
+        if (request.ClearStockLimit)
+        {
+            item.StockLimit = null;
+            item.StockRemaining = null;
+        }
+        if (request.ClearMaxPerViewerPerStream)
+            item.MaxPerViewerPerStream = null;
         if (request.SortOrder is { } sort)
             item.SortOrder = sort;
 
@@ -294,29 +313,20 @@ public sealed class CatalogService(
         if (item is null || !item.IsEnabled)
             return Result.Failure<CatalogPurchaseDto>("Item not available.", "NOT_FOUND");
 
-        // Idempotency: a retried purchase (same key) returns the original — no second charge.
+        // Idempotency: a retried purchase (same key) returns the original, refunded or not — no second charge.
         if (!string.IsNullOrEmpty(request.IdempotencyKey))
         {
-            CatalogPurchase? prior = await db.CatalogPurchases.FirstOrDefaultAsync(
-                p =>
-                    p.BroadcasterId == broadcasterId
-                    && p.IdempotencyKey == request.IdempotencyKey
-                    && p.Status == CatalogPurchaseStatus.Completed,
-                ct
-            );
+            CatalogPurchase? prior = await SoldPurchases(broadcasterId)
+                .FirstOrDefaultAsync(p => p.IdempotencyKey == request.IdempotencyKey, ct);
             if (prior is not null)
                 return Result.Success(ToDto(prior));
         }
 
-        int requiredLevel = Enum.TryParse(
-            item.Permission,
-            ignoreCase: true,
-            out CommunityStanding standing
-        ) switch
-        {
-            true => standing.ToLevel(),
-            false => 0,
-        };
+        if (PermissionLevelNames.ToLevelValue(item.Permission) is not { } requiredLevel)
+            return Result.Failure<CatalogPurchaseDto>(
+                "This item has an unknown role under Who can buy. Pick the role again before anyone can buy it.",
+                "FORBIDDEN"
+            );
         if (request.RoleLevel < requiredLevel)
             return Result.Failure<CatalogPurchaseDto>(
                 "Insufficient role to purchase this item.",
@@ -326,12 +336,8 @@ public sealed class CatalogService(
         if (item.CooldownSeconds > 0)
         {
             DateTime cutoff = clock.GetUtcNow().UtcDateTime.AddSeconds(-item.CooldownSeconds);
-            IQueryable<CatalogPurchase> recent = db.CatalogPurchases.Where(p =>
-                p.BroadcasterId == broadcasterId
-                && p.CatalogItemId == item.Id
-                && p.Status == CatalogPurchaseStatus.Completed
-                && p.CreatedAt > cutoff
-            );
+            IQueryable<CatalogPurchase> recent = SoldPurchases(broadcasterId)
+                .Where(p => p.CatalogItemId == item.Id && p.CreatedAt > cutoff);
             if (item.CooldownPerUser)
                 recent = recent.Where(p => p.BuyerUserId == request.BuyerUserId);
             if (await recent.AnyAsync(ct))
@@ -350,15 +356,14 @@ public sealed class CatalogService(
             );
             if (streamStart is { } since)
             {
-                int already = await db.CatalogPurchases.CountAsync(
-                    p =>
-                        p.BroadcasterId == broadcasterId
-                        && p.CatalogItemId == item.Id
-                        && p.BuyerUserId == request.BuyerUserId
-                        && p.Status == CatalogPurchaseStatus.Completed
-                        && p.CreatedAt >= since,
-                    ct
-                );
+                int already = await SoldPurchases(broadcasterId)
+                    .CountAsync(
+                        p =>
+                            p.CatalogItemId == item.Id
+                            && p.BuyerUserId == request.BuyerUserId
+                            && p.CreatedAt >= since,
+                        ct
+                    );
                 if (already >= maxPerStream)
                     return Result.Failure<CatalogPurchaseDto>(
                         "Per-stream purchase limit reached for this item.",
@@ -550,12 +555,22 @@ public sealed class CatalogService(
             p =>
                 p.BroadcasterId == broadcasterId
                 && p.Id == purchaseId
-                && p.Status == CatalogPurchaseStatus.Completed,
+                && (
+                    p.Status == CatalogPurchaseStatus.Completed
+                    || p.Status == CatalogPurchaseStatus.Refunded
+                ),
             ct
         );
         if (original is null)
             return Result.Failure<CatalogPurchaseDto>("Completed purchase not found.", "NOT_FOUND");
+        if (
+            original.Status == CatalogPurchaseStatus.Refunded
+            || await IsRefundInJournalAsync(original, ct)
+        )
+            return AlreadyRefunded();
 
+        // The EventId is the same on every try, so the ledger's unique index pays one credit per purchase, also
+        // when a refund stopped halfway and is sent again.
         Result<CurrencyLedgerEntryDto> credit = await accounts.PostLedgerEntryAsync(
             broadcasterId,
             new(
@@ -564,7 +579,7 @@ public sealed class CatalogService(
                 nameof(CurrencyEntryType.RefundCatalog),
                 nameof(CurrencyLedgerSourceType.CatalogItem),
                 original.CatalogItemId,
-                EventId: null,
+                NameBasedGuid.Version5(RefundNamespace, $"{broadcasterId:N}:{original.Id}"),
                 request.Reason,
                 request.ActorUserId,
                 IdempotencyKey: null
@@ -573,41 +588,6 @@ public sealed class CatalogService(
         );
         if (credit.IsFailure)
             return Result.Failure<CatalogPurchaseDto>(credit.ErrorMessage, credit.ErrorCode);
-
-        // Atomic restock — SET StockRemaining = StockRemaining + 1 evaluated at write time, not a prior
-        // in-memory read, so a refund racing a concurrent purchase's atomic reservation cannot lose the
-        // other side's update. Only items WITH a stock limit carry a StockRemaining to restock.
-        int restockedRows = await db
-            .CatalogItems.Where(i => i.Id == original.CatalogItemId && i.StockLimit != null)
-            .ExecuteUpdateAsync(
-                setters => setters.SetProperty(i => i.StockRemaining, i => i.StockRemaining + 1),
-                ct
-            );
-        if (restockedRows > 0)
-        {
-            // ExecuteUpdateAsync bypasses the change tracker — if this DbContext already has the item
-            // loaded (e.g. a prior GetItemAsync in the same unit of work), its identity-map instance would
-            // otherwise keep serving the pre-restock StockRemaining. Sync it in place; see
-            // CurrencyAccountService.SyncWithoutPersisting (S004).
-            CatalogItem? trackedItem = await db.CatalogItems.FirstOrDefaultAsync(
-                i => i.Id == original.CatalogItemId,
-                ct
-            );
-            if (trackedItem is not null && db is DbContext dbContext)
-            {
-                trackedItem.StockRemaining = (
-                    await db
-                        .CatalogItems.AsNoTracking()
-                        .Where(i => i.Id == original.CatalogItemId)
-                        .Select(i => i.StockRemaining)
-                        .FirstAsync(ct)
-                );
-                SyncWithoutPersisting(
-                    dbContext.Entry(trackedItem).Property(i => i.StockRemaining),
-                    trackedItem.StockRemaining
-                );
-            }
-        }
 
         CatalogPurchase refundRow = new()
         {
@@ -621,8 +601,9 @@ public sealed class CatalogService(
             LedgerEntryId = credit.Value.Id,
             CreatedAt = clock.GetUtcNow().UtcDateTime,
         };
-        db.CatalogPurchases.Add(refundRow);
-        await db.SaveChangesAsync(ct);
+        if (!await CloseRefundAsync(original, refundRow, ct))
+            return AlreadyRefunded();
+        await SyncStockRemainingAsync(original.CatalogItemId, ct);
 
         await eventBus.PublishAsync(
             new CatalogPurchaseRefundedEvent
@@ -638,6 +619,139 @@ public sealed class CatalogService(
         );
         return Result.Success(ToDto(refundRow));
     }
+
+    /// <summary>
+    /// Marks the purchase refunded, gives one back to the stock and adds the refund row, in one transaction. The
+    /// WHERE on Completed runs at write time, so of two refunds at once only one gets true.
+    /// </summary>
+    private async Task<bool> CloseRefundAsync(
+        CatalogPurchase original,
+        CatalogPurchase refundRow,
+        CancellationToken ct
+    )
+    {
+        DbContext context = RequireDbContext();
+        db.CatalogPurchases.Add(refundRow);
+        bool closed = await context.ExecuteInTransactionAsync(
+            async token =>
+            {
+                int marked = await db
+                    .CatalogPurchases.Where(p =>
+                        p.Id == original.Id && p.Status == CatalogPurchaseStatus.Completed
+                    )
+                    .ExecuteUpdateAsync(
+                        setters =>
+                            setters.SetProperty(p => p.Status, CatalogPurchaseStatus.Refunded),
+                        token
+                    );
+                if (marked == 0)
+                    return false;
+
+                // Only an item with a stock limit has a StockRemaining to give back to.
+                await db
+                    .CatalogItems.Where(i => i.Id == original.CatalogItemId && i.StockLimit != null)
+                    .ExecuteUpdateAsync(
+                        setters =>
+                            setters.SetProperty(i => i.StockRemaining, i => i.StockRemaining + 1),
+                        token
+                    );
+                // The row stays Added until the commit, so a retried attempt inserts it again.
+                await context.SaveChangesAsync(acceptAllChangesOnSuccess: false, token);
+                return true;
+            },
+            ct,
+            shouldCommit: won => won
+        );
+        if (!closed)
+        {
+            context.Entry(refundRow).State = EntityState.Detached;
+            return false;
+        }
+
+        context.ChangeTracker.AcceptAllChanges();
+        original.Status = CatalogPurchaseStatus.Refunded;
+        SyncWithoutPersisting(context.Entry(original).Property(p => p.Status), original.Status);
+        return true;
+    }
+
+    /// <summary>
+    /// ExecuteUpdateAsync bypasses the change tracker, so an item this context already loaded would keep its old
+    /// StockRemaining. This reads the saved value into it.
+    /// </summary>
+    private async Task SyncStockRemainingAsync(Guid itemId, CancellationToken ct)
+    {
+        CatalogItem? tracked = db.CatalogItems.Local.FirstOrDefault(i => i.Id == itemId);
+        if (tracked is null)
+            return;
+        tracked.StockRemaining = await db
+            .CatalogItems.AsNoTracking()
+            .Where(i => i.Id == itemId)
+            .Select(i => i.StockRemaining)
+            .FirstOrDefaultAsync(ct);
+        SyncWithoutPersisting(
+            RequireDbContext().Entry(tracked).Property(i => i.StockRemaining),
+            tracked.StockRemaining
+        );
+    }
+
+    /// <summary>
+    /// Refunds made before a refund marked its purchase left only their event as proof of which purchase it was.
+    /// </summary>
+    private async Task<bool> IsRefundInJournalAsync(CatalogPurchase purchase, CancellationToken ct)
+    {
+        List<string> payloads = await db
+            .EventJournals.AsNoTracking()
+            .Where(e =>
+                e.BroadcasterId == purchase.BroadcasterId
+                && e.EventType == nameof(CatalogPurchaseRefundedEvent)
+                && e.OccurredAt >= purchase.CreatedAt
+                && !e.PayloadIsEncrypted
+            )
+            .Select(e => e.Payload)
+            .ToListAsync(ct);
+        return payloads.Any(payload =>
+            ViewerResolver
+                .TryParse(payload)
+                ?.Value<long?>(nameof(CatalogPurchaseRefundedEvent.PurchaseId)) == purchase.Id
+        );
+    }
+
+    private static Result<CatalogPurchaseDto> AlreadyRefunded() =>
+        Result.Failure<CatalogPurchaseDto>(
+            "This purchase is already refunded.",
+            "ALREADY_REFUNDED"
+        );
+
+    /// <summary>
+    /// What was sold, refunded or not: a refunded purchase still counts toward the cooldown and the limit per
+    /// stream. A refund row is not a sale; its ledger entry is the credit.
+    /// </summary>
+    private IQueryable<CatalogPurchase> SoldPurchases(Guid broadcasterId) =>
+        db.CatalogPurchases.Where(p =>
+            p.BroadcasterId == broadcasterId
+            && (
+                p.Status == CatalogPurchaseStatus.Completed
+                || (
+                    p.Status == CatalogPurchaseStatus.Refunded
+                    && db.CurrencyLedgerEntries.Any(e =>
+                        e.Id == p.LedgerEntryId && e.EntryType == CurrencyEntryType.SpendCatalog
+                    )
+                )
+            )
+        );
+
+    private DbContext RequireDbContext() =>
+        db as DbContext
+        ?? throw new InvalidOperationException(
+            "CatalogService requires a relational DbContext-backed IApplicationDbContext."
+        );
+
+    private static string PermissionOrEveryone(string? permission) =>
+        string.IsNullOrWhiteSpace(permission) switch
+        {
+            true => nameof(PermissionLevel.Everyone),
+            false => permission,
+        };
 
     public async Task<Result<PagedList<CatalogPurchaseDto>>> ListPurchasesAsync(
         Guid broadcasterId,
@@ -682,10 +796,11 @@ public sealed class CatalogService(
     /// not sufficient — IsModified must be explicitly cleared AFTER OriginalValue already equals
     /// CurrentValue.
     /// </summary>
-    private static void SyncWithoutPersisting<TValue>(
-        PropertyEntry<CatalogItem, TValue> property,
+    private static void SyncWithoutPersisting<TEntity, TValue>(
+        PropertyEntry<TEntity, TValue> property,
         TValue currentValue
     )
+        where TEntity : class
     {
         property.OriginalValue = currentValue;
         property.IsModified = false;

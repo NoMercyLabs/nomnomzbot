@@ -238,6 +238,27 @@ public sealed class DirectObsTransportTests
         h.Transport.IsConnected(Channel).Should().BeTrue("only the dropped session may be removed");
     }
 
+    [Theory]
+    [InlineData(true)]
+    [InlineData(false)]
+    public async Task A_lost_connection_is_announced_once(bool obsCloses)
+    {
+        Harness h = Build();
+        QueueHandshake(h.Socket);
+        (await h.Transport.ConnectAsync(Channel)).IsSuccess.Should().BeTrue();
+
+        if (obsCloses)
+            h.Socket.QueueClose();
+        else
+            await h.Transport.CloseAsync(Channel);
+
+        await WaitUntilAsync(() => LostConnections(h).Count > 0);
+        LostConnections(h).Should().ContainSingle().Which.BroadcasterId.Should().Be(Channel);
+    }
+
+    private static List<ObsConnectionLostEvent> LostConnections(Harness h) =>
+        [.. h.Bus.Snapshot().OfType<ObsConnectionLostEvent>()];
+
     private static async Task WaitUntilAsync(Func<bool> condition)
     {
         using CancellationTokenSource deadline = new(TimeSpan.FromSeconds(20));

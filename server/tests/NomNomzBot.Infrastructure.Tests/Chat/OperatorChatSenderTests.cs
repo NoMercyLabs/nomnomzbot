@@ -72,6 +72,7 @@ public sealed class OperatorChatSenderTests
         sent.Should().NotBeNull();
         sent!.Auth.Should().Be(TwitchHelixAuth.Operator);
         sent.OperatorUserId.Should().Be(Operator);
+        sent.OperatorScope.Should().Be("user:write:chat");
         sent.Method.Should().Be(HttpMethod.Post);
         sent.Path.Should().Be("chat/messages");
 

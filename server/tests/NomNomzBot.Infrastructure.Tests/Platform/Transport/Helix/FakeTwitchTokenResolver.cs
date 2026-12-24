@@ -64,6 +64,7 @@ public sealed class FakeTwitchTokenResolver : ITwitchTokenResolver
 
     public Task<Result<TwitchAccessContext>> GetUserTokenAsync(
         Guid userId,
+        string scope,
         CancellationToken ct = default
     ) =>
         Task.FromResult(

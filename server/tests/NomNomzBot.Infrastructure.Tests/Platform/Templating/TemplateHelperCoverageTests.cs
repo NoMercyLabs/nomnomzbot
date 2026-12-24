@@ -181,6 +181,10 @@ public sealed partial class TemplateHelperCoverageTests
         "music.favorite.artist",
         "music.favorite.count",
         "music.favorite.outcome", // seeded by SongRequestFavoriteAction for its own pipeline's later steps
+        "catalog.item.id",
+        "catalog.item.name",
+        "catalog.item.cost",
+        "catalog.purchase.id", // seeded by CatalogService.RunDirectTargetAsync for the bought item's pipeline
         "track_name", // PlaylistAddAction (!banger) seed aliases — S-OWN17, never assigned inside
         // TemplateResolver.cs
     };

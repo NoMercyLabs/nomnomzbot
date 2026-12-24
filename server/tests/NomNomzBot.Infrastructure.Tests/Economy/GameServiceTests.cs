@@ -16,6 +16,7 @@ using NomNomzBot.Application.Economy.Services;
 using NomNomzBot.Domain.Economy.Entities;
 using NomNomzBot.Domain.Economy.Enums;
 using NomNomzBot.Domain.Economy.Events;
+using NomNomzBot.Domain.Identity.Enums;
 using NomNomzBot.Infrastructure.Economy;
 using NomNomzBot.Infrastructure.EventStore;
 using NomNomzBot.Infrastructure.Tests.EventStore;
@@ -435,6 +436,86 @@ public sealed class GameServiceTests
         (await sut.PlayAsync(Channel, new(custom.Id, Player, 10, 0)))
             .IsSuccess.Should()
             .BeTrue("the default permission is Everyone");
+    }
+
+    [Theory]
+    [InlineData("Moderator", "Artist")]
+    [InlineData("LeadModerator", "Moderator")]
+    [InlineData("Editor", "LeadModerator")]
+    [InlineData("Broadcaster", "Editor")]
+    public async Task A_game_for_a_role_refuses_the_role_below_it_and_lets_its_own_role_play(
+        string role,
+        string roleBelow
+    )
+    {
+        using SqliteTestDatabase database = SqliteTestDatabase.Open();
+        (GameService sut, EventStoreTestDbContext db, _) = New(database, roll: 0.1);
+        UpsertGameConfigRequest request = CustomCoinflip() with
+        {
+            Requires18Plus = false,
+            Permission = role,
+        };
+        (await sut.ListGamesAsync(Channel)).IsSuccess.Should().BeTrue();
+        GameConfigDto game = (await sut.UpsertGameAsync(Channel, request)).Value;
+        int ownLevel = PermissionLevelNames.ToLevelValue(role)!.Value;
+        int levelBelow = PermissionLevelNames.ToLevelValue(roleBelow)!.Value;
+
+        Result<GamePlayResultDto> below = await sut.PlayAsync(
+            Channel,
+            new(game.Id, Player, 10, levelBelow)
+        );
+        int playsAfterRefusal = db.GamePlays.Count();
+        Result<GamePlayResultDto> own = await sut.PlayAsync(
+            Channel,
+            new(game.Id, Player, 10, ownLevel)
+        );
+
+        below.ErrorCode.Should().Be("FORBIDDEN");
+        playsAfterRefusal.Should().Be(0);
+        own.IsSuccess.Should().BeTrue(own.ErrorMessage);
+    }
+
+    [Fact]
+    public async Task A_game_with_a_stored_role_the_bot_does_not_know_refuses_everyone()
+    {
+        using SqliteTestDatabase database = SqliteTestDatabase.Open();
+        (GameService sut, EventStoreTestDbContext db, _) = New(database, roll: 0.1);
+        Guid gameId = SeedGame(db);
+        db.GameConfigs.Single(g => g.Id == gameId).Permission = "Wizard";
+        db.SaveChanges();
+        int broadcaster = PermissionLevelNames.ToLevelValue("Broadcaster")!.Value;
+
+        Result<GamePlayResultDto> play = await sut.PlayAsync(
+            Channel,
+            new(gameId, Player, 10, broadcaster)
+        );
+
+        play.ErrorCode.Should().Be("FORBIDDEN");
+        db.GamePlays.Count().Should().Be(0);
+    }
+
+    [Fact]
+    public async Task Saving_a_game_with_an_unknown_role_is_refused_and_keeps_the_saved_role()
+    {
+        using SqliteTestDatabase database = SqliteTestDatabase.Open();
+        (GameService sut, EventStoreTestDbContext db, _) = New(database, roll: 0.1);
+        (await sut.ListGamesAsync(Channel)).IsSuccess.Should().BeTrue();
+        (await sut.UpsertGameAsync(Channel, CustomCoinflip())).IsSuccess.Should().BeTrue();
+
+        Result<GameConfigDto> result = await sut.UpsertGameAsync(
+            Channel,
+            CustomCoinflip() with
+            {
+                Permission = "Wizard",
+            }
+        );
+
+        result.ErrorCode.Should().Be("VALIDATION_FAILED");
+        result.ErrorMessage.Should().Contain("Wizard");
+        db.ChangeTracker.Clear();
+        db.GameConfigs.Single(g => g.BroadcasterId == Channel && g.GameType == "coinflip")
+            .Permission.Should()
+            .Be("Subscriber");
     }
 
     [Fact]

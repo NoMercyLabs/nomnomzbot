@@ -196,6 +196,75 @@ public sealed class CatalogStockConcurrencyTests : IDisposable
         completedPurchases.Should().Be(1, "no oversell: exactly one purchase actually completed");
     }
 
+    [Fact]
+    public async Task Refunds_of_one_purchase_at_the_same_moment_pay_and_restock_once()
+    {
+        const int concurrency = 8;
+        Guid buyer = Guid.Parse("0192b000-0000-7000-8000-0000000000e2");
+        CatalogItem item = new()
+        {
+            BroadcasterId = Channel,
+            Name = "Refund Me",
+            NameNormalized = "refund me",
+            SinkType = "none",
+            Cost = 30,
+            IsEnabled = true,
+            Permission = "Everyone",
+            StockLimit = 5,
+            StockRemaining = 5,
+        };
+        long purchaseId;
+        await using (EventStoreTestDbContext seed = NewContext())
+        {
+            await seed.Database.EnsureCreatedAsync();
+            await seed.Database.ExecuteSqlRawAsync("PRAGMA journal_mode=WAL;");
+            seed.CurrencyConfigs.Add(
+                new()
+                {
+                    BroadcasterId = Channel,
+                    CurrencyName = "points",
+                    IsEnabled = true,
+                    StartingBalance = 100,
+                }
+            );
+            seed.CatalogItems.Add(item);
+            await seed.SaveChangesAsync();
+            Result<CatalogPurchaseDto> bought = await NewCatalogService(seed)
+                .PurchaseAsync(Channel, new(item.Id, buyer, null, 0, null));
+            purchaseId = bought.Value.Id;
+        }
+
+        Result<CatalogPurchaseDto>[] results = await Task.WhenAll(
+            Enumerable
+                .Range(0, concurrency)
+                .Select(_ =>
+                    Task.Run(async () =>
+                    {
+                        await using EventStoreTestDbContext db = NewContext();
+                        return await NewCatalogService(db)
+                            .RefundPurchaseAsync(Channel, purchaseId, new("twice", buyer));
+                    })
+                )
+        );
+
+        await using EventStoreTestDbContext verify = NewContext();
+        long balance = await verify
+            .CurrencyAccounts.Where(a => a.BroadcasterId == Channel && a.ViewerUserId == buyer)
+            .Select(a => a.Balance)
+            .SingleAsync();
+        balance.Should().Be(100, "the 30 points come back once");
+        (await verify.CatalogItems.SingleAsync()).StockRemaining.Should().Be(5);
+        int credits = await verify.CurrencyLedgerEntries.CountAsync(e =>
+            e.EntryType == CurrencyEntryType.RefundCatalog
+        );
+        credits.Should().Be(1);
+        results.Count(r => r.IsSuccess).Should().Be(1);
+        results
+            .Where(r => r.IsFailure)
+            .Should()
+            .OnlyContain(r => r.ErrorCode == "ALREADY_REFUNDED");
+    }
+
     private sealed class NoOpEventBus : IEventBus
     {
         public Task PublishAsync<TEvent>(

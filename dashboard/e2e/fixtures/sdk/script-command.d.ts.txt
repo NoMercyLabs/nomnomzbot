@@ -2468,6 +2468,10 @@ interface NnzObsConnectionEstablished {
   recording: boolean;
 }
 
+/** The channel's direct OBS WebSocket connection closed: OBS was closed, or the line dropped. What OBS does now is unknown, so the dashboard reads the state again. */
+interface NnzObsConnectionLost {
+}
+
 /** One piece of the channel's live OBS state changed (scene, preview, an output, studio mode, an input's mute or volume, the scene list, a scene item's visibility). Projected from ObsEventReceivedEvent so the dashboard can patch its OBS page in place. Only the fields that belong to Kind are set. */
 interface NnzObsDashboardStateChanged {
   /** Which part changed, one of ObsStateKinds. */
@@ -4162,6 +4166,10 @@ type TemplateHelperName =
   | 'bot.version'
   | 'botname'
   | 'broadcaster'
+  | 'catalog.item.cost'
+  | 'catalog.item.id'
+  | 'catalog.item.name'
+  | 'catalog.purchase.id'
   | 'chance'
   | 'channel'
   | 'channel.age'
@@ -5084,6 +5092,10 @@ interface NnzTemplateHelperMap {
   'bot.version': 'The version of the running bot: 1.42.0';
   'botname': 'The bot display name';
   'broadcaster': 'The broadcaster display name (stream.online/.offline and the Discord go-live seed alias)';
+  'catalog.item.cost': 'The price the viewer paid for the store item';
+  'catalog.item.id': 'The id of the store item that was bought';
+  'catalog.item.name': 'The name of the store item that was bought';
+  'catalog.purchase.id': 'The id of the purchase';
   'chance': 'Shows the first text with the given chance in percent, else the second: {chance:10|then|else}';
   'channel': 'The channel login name';
   'channel.age': 'How old the channel account is, in words: 6 years, 2 months';

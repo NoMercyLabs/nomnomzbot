@@ -55,6 +55,18 @@ public sealed class TemplateHelperValidatorTests
         result.ErrorMessage.Should().Contain("user.name");
     }
 
+    [Theory]
+    [InlineData("{catalog.item.id}")]
+    [InlineData("{catalog.item.name}")]
+    [InlineData("{catalog.item.cost}")]
+    [InlineData("{catalog.purchase.id}")]
+    public void Store_purchase_helpers_are_accepted_in_a_command_message(string helper)
+    {
+        Result result = _sut.Validate($"You got {helper}!", TemplateHelperContext.Command);
+
+        result.IsSuccess.Should().BeTrue(result.ErrorMessage);
+    }
+
     [Fact]
     public void CommandOnly_helper_is_rejected_on_an_event_response()
     {

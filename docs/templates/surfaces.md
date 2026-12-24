@@ -212,6 +212,15 @@ This page is generated from the helper registry by `TemplateSurfaceAvailability.
 | `bot.uptime.long` | Y | Y | Y | Y | Y | Y | V |
 | `bot.version` | Y | Y | Y | Y | Y | Y | V |
 
+## catalog
+
+| Helper | Commands | Event responses | Timers | Pipelines | Discord notifications | Webhooks | Viewer text |
+| --- | --- | --- | --- | --- | --- | --- | --- |
+| `catalog.item.cost` | Y | N | N | Y | N | N | V |
+| `catalog.item.id` | Y | N | N | Y | N | N | V |
+| `catalog.item.name` | Y | N | N | Y | N | N | V |
+| `catalog.purchase.id` | Y | N | N | Y | N | N | V |
+
 ## channel
 
 | Helper | Commands | Event responses | Timers | Pipelines | Discord notifications | Webhooks | Viewer text |

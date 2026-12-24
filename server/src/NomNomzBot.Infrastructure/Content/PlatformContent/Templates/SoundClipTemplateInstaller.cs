@@ -309,9 +309,7 @@ public sealed partial class SoundClipTemplateInstaller(
         if (payload.CooldownSeconds is < 0 or > MaxCooldownSeconds)
             return Failure($"The cooldown must be between 0 and {MaxCooldownSeconds} seconds.");
         if (PermissionLevelNames.ToLevelValue(payload.MinPermissionLevel) is null)
-            return Failure(
-                $"'{payload.MinPermissionLevel}' is not a permission rung. Use one of: {string.Join(", ", PermissionLevelNames.All)}."
-            );
+            return Failure(PermissionLevelNames.UnknownMessage(payload.MinPermissionLevel));
 
         string? trigger = payload.TriggerWord?.Trim();
         if (!string.IsNullOrEmpty(trigger))

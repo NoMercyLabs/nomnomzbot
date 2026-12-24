@@ -59,6 +59,13 @@ public static class TemplateHelperRegistry
         TemplateHelperContext.Pipeline,
     ];
 
+    /// <summary>Seeded by a store purchase for the command or pipeline that the bought item starts.</summary>
+    private static readonly TemplateHelperContext[] CatalogPurchaseOnly =
+    [
+        TemplateHelperContext.Command,
+        TemplateHelperContext.Pipeline,
+    ];
+
     private static readonly TemplateHelperContext[] TriggerContexts =
     [
         TemplateHelperContext.Command,
@@ -849,6 +856,14 @@ public static class TemplateHelperRegistry
                 "music.favorite.outcome",
                 SongRequestFavoriteOnly,
                 "template.helper.music_favorite_outcome"
+            ),
+            Literal("catalog.item.id", CatalogPurchaseOnly, "template.helper.catalog_item_id"),
+            Literal("catalog.item.name", CatalogPurchaseOnly, "template.helper.catalog_item_name"),
+            Literal("catalog.item.cost", CatalogPurchaseOnly, "template.helper.catalog_item_cost"),
+            Literal(
+                "catalog.purchase.id",
+                CatalogPurchaseOnly,
+                "template.helper.catalog_purchase_id"
             ),
         ];
 }

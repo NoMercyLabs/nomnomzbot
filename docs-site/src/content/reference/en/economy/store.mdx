@@ -62,26 +62,18 @@ With a cost of 50, the balance drops by 50.
 | **Who can buy** | The lowest role that may buy the item. | **Everyone** |
 | **Command or pipeline to run** | A command, pipeline or bot action to run for the buyer after a successful purchase. | None |
 | **Cooldown (seconds)** | The time after a purchase before the item can be bought again. 0 is no cooldown. | 0 |
-| **Stock** | How many can be bought in total. A new item left empty has no limit. | Empty |
-| **Per viewer per stream** | How many one viewer can buy since the channel's latest stream started. A new item left empty has no limit. | Empty |
+| **Stock** | How many can be bought in total. Empty means no limit. | Empty |
+| **Per viewer per stream** | How many one viewer can buy since the channel's latest stream started. Empty means no limit. | Empty |
 | **Sort order** | The item's place when the list is sorted by **Store order**. The lowest number comes first. | 0 |
 | **Item icon URL** | A link to an image for the item. | Empty |
 | **Cooldown per viewer** | On: each viewer has their own cooldown. Off: one cooldown covers everyone. | Off |
 
-Decide on **Stock** and **Per viewer per stream** before you fill them in.
-You can change the number later, but you cannot go back to no limit on that item.
+To take a limit off later, empty the field and save the item.
 
 ### Who can buy
 
-The list goes from **Everyone** through **Subscriber**, **Vip** and **Artist** to **Moderator**.
+From low to high, the roles are **Everyone**, **Subscriber**, **Vip**, **Artist**, **Moderator**, **LeadModerator**, **Editor** and **Broadcaster**.
 Each of these also lets in the roles above it, so an item for **Vip** can be bought by moderators too.
-
-::Callout
-
-Do not pick **LeadModerator**, **Editor** or **Broadcaster**, although the list offers them.
-The store does not recognize a role above **Moderator** and treats the item as open to everyone.
-
-::
 
 The viewer also needs the right **Buy from the shop**, which every signed-in viewer has unless you change it on [Permissions](/reference/settings/permissions).
 
@@ -181,17 +173,13 @@ Then check the item's **Who can buy**, cooldown and stock.
 The count starts again when your next stream starts, not when the last one ends.
 If the bot has no stream on record for your channel yet, this limit does nothing.
 
-**Stock or Per viewer per stream comes back after you empty it.**
-A saved limit cannot be removed.
-Note the item's settings, delete it, then add it again without the limit.
-Delete it first, because two items cannot share a name.
-
 **An integration that uses an automation key cannot buy.**
 A key from **API and devices** never buys an item.
 Each viewer has to sign in to NomNomzBot through the integration.
 
 **An integration did not hear back about a refund.**
-Check the viewer's balance before trying again, because a second refund of the same purchase pays them twice and adds to the stock twice.
+It can send the refund again.
+A purchase is refunded only once, so a second refund is refused and changes neither the balance nor the stock.
 
 ::
 

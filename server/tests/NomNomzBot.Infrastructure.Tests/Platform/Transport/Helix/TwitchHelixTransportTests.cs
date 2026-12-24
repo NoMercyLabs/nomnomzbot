@@ -17,9 +17,11 @@ using Microsoft.Extensions.Logging.Abstractions;
 using Microsoft.Extensions.Options;
 using NomNomzBot.Application.Common.Interfaces;
 using NomNomzBot.Application.Common.Models;
+using NomNomzBot.Application.Contracts.Security;
 using NomNomzBot.Application.Contracts.Twitch;
 using NomNomzBot.Domain.Twitch.Events;
 using NomNomzBot.Infrastructure.Platform;
+using NomNomzBot.Infrastructure.Platform.Security;
 using NomNomzBot.Infrastructure.Platform.Transport.Helix;
 using NomNomzBot.Infrastructure.Tests.Seeding;
 
@@ -66,10 +68,8 @@ public class TwitchHelixTransportTests
         CapturingEventBus bus = new();
         // These tests exercise auth, retry and rate limiting, not the sanction gate, so the harness holds a
         // standing sanction. The gate's own behaviour is proven in OutboundSanctionGateTests.
-        NomNomzBot.Infrastructure.Platform.Security.OutboundSanctionAccessor sanctions = new();
-        sanctions.Begin(
-            NomNomzBot.Application.Contracts.Security.OutboundSanction.UserAction("test", null)
-        );
+        OutboundSanctionAccessor sanctions = new();
+        sanctions.Begin(OutboundSanction.UserAction("test", null));
         TwitchHelixTransport transport = new(
             new SingleClientFactory(httpClient),
             resolver,
@@ -92,9 +92,7 @@ public class TwitchHelixTransportTests
             string provider,
             CancellationToken cancellationToken = default
         ) =>
-            Task.FromResult<SystemAppCredentials?>(
-                clientId is null ? null : new SystemAppCredentials(clientId, "secret")
-            );
+            Task.FromResult(clientId is null ? null : new SystemAppCredentials(clientId, "secret"));
 
         public Task<string?> GetValueAsync(
             string provider,
@@ -111,6 +109,32 @@ public class TwitchHelixTransportTests
             string provider,
             CancellationToken cancellationToken = default
         ) => Task.FromResult(clientId is not null);
+    }
+
+    [Theory]
+    [InlineData(true, null)]
+    [InlineData(false, "user:write:chat")]
+    public async Task An_operator_call_without_its_user_or_permission_never_goes_out(
+        bool namesOperator,
+        string? scope
+    )
+    {
+        (TwitchHelixTransport transport, RecordingHelixHandler wire, _, _) = Build([
+            () => new(HttpStatusCode.NoContent),
+        ]);
+
+        Result result = await transport.SendAsync(
+            new(
+                HttpMethod.Post,
+                "chat/messages",
+                TwitchHelixAuth.Operator,
+                OperatorUserId: namesOperator ? Tenant : null,
+                OperatorScope: scope
+            )
+        );
+
+        result.ErrorCode.Should().Be(TwitchErrorCodes.NoToken);
+        wire.CallCount.Should().Be(0);
     }
 
     [Fact]
