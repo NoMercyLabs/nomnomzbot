@@ -23,7 +23,7 @@ const held = vi.hoisted(() => ({ manages: true, previewing: false }));
 vi.mock('@/composables/useCurrentChannel', () => ({
   useCurrentChannel: () => ({ current: ref(held.manages
     ? { kind: 'own' }
-    : undefined) }),
+    : null) }),
 }));
 
 vi.mock('@/api/viewAs', () => ({
