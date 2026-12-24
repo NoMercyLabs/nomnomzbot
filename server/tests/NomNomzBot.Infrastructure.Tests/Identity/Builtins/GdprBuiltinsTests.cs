@@ -9,6 +9,7 @@
 //  SPDX-License-Identifier: PolyForm-Noncommercial-1.0.0
 // -----------------------------------------------------------------------------
 
+using System.Text.Json;
 using FluentAssertions;
 using Microsoft.Extensions.Time.Testing;
 using NomNomzBot.Application.Commands.Builtin;
@@ -54,6 +55,17 @@ public sealed class GdprBuiltinsTests
             RoleLevel = 0,
             Args = args,
         };
+
+    private static DataExportDto Export() =>
+        new(
+            ErasureRequestId: RequestId,
+            ExportFormat: "json",
+            ExportLocation: "/api/v1/gdpr/requests/" + RequestId,
+            SizeBytes: 512,
+            RowsAffected: 9,
+            GeneratedAt: DateTime.UnixEpoch,
+            Document: "{\"email\":\"viewer@example.com\",\"marker\":\"PII-MARKER\"}"
+        );
 
     private static ErasureRequestDto RequestDto(string requestType, string status) =>
         new(
@@ -246,19 +258,7 @@ public sealed class GdprBuiltinsTests
     {
         Harness h = Build();
         h.Erasure.RequestExportAsync(Arg.Any<RequestExportRequest>(), Arg.Any<CancellationToken>())
-            .Returns(
-                Result.Success(
-                    new DataExportDto(
-                        ErasureRequestId: RequestId,
-                        ExportFormat: "json",
-                        ExportLocation: "/api/v1/gdpr/requests/" + RequestId,
-                        SizeBytes: 512,
-                        RowsAffected: 9,
-                        GeneratedAt: DateTime.UnixEpoch,
-                        Document: "{\"email\":\"viewer@example.com\",\"marker\":\"PII-MARKER\"}"
-                    )
-                )
-            );
+            .Returns(Result.Success(Export()));
 
         Result<string> reply = await h.MyData.ExecuteAsync(Context(""));
 
@@ -275,6 +275,34 @@ public sealed class GdprBuiltinsTests
         // Chat is public: the reply is a pointer, never the data.
         reply.Value.Should().NotContain("PII-MARKER").And.NotContain("viewer@example.com");
         reply.Value.Should().Contain("never posted in chat");
+    }
+
+    [Fact]
+    public async Task Mydata_names_the_real_button_and_page_and_promises_no_finished_file()
+    {
+        using JsonDocument pageWords = DashboardWords.Read(
+            "views",
+            "dashboard",
+            "settings",
+            "your-data",
+            "i18n",
+            "en.json"
+        );
+        using JsonDocument menuWords = DashboardWords.Read("i18n", "locales", "en.json");
+        string? button = DashboardWords.At(
+            pageWords.RootElement,
+            "dashboard.settings.yourData.export.action"
+        );
+        string? page = DashboardWords.At(menuWords.RootElement, "frame.nav.settingsPages.yourData");
+        Harness h = Build();
+        h.Erasure.RequestExportAsync(Arg.Any<RequestExportRequest>(), Arg.Any<CancellationToken>())
+            .Returns(Result.Success(Export()));
+
+        Result<string> reply = await h.MyData.ExecuteAsync(Context(""));
+
+        reply.Value.Should().Contain($"\"{button}\" on the \"{page}\" page");
+        reply.Value.Should().Contain("self-hosted bot without a dashboard");
+        reply.Value.Should().NotContain("Collect it").And.NotContain("privacy page");
     }
 
     [Fact]
