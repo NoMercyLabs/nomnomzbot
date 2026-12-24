@@ -40,11 +40,26 @@ internal sealed class CustomDataIngestService : ICustomDataIngestService
         _cache = cache;
     }
 
-    public async Task<Result> IngestAsync(
+    public Task<Result> IngestAsync(
         Guid broadcasterId,
         Guid sourceId,
         string rawPayload,
         CancellationToken ct = default
+    ) => IngestAsync(broadcasterId, sourceId, rawPayload, isTest: false, ct);
+
+    public Task<Result> IngestTestAsync(
+        Guid broadcasterId,
+        Guid sourceId,
+        string samplePayload,
+        CancellationToken ct = default
+    ) => IngestAsync(broadcasterId, sourceId, samplePayload, isTest: true, ct);
+
+    private async Task<Result> IngestAsync(
+        Guid broadcasterId,
+        Guid sourceId,
+        string rawPayload,
+        bool isTest,
+        CancellationToken ct
     )
     {
         Domain.CustomEvents.Entities.CustomDataSource? source =
@@ -98,6 +113,7 @@ internal sealed class CustomDataIngestService : ICustomDataIngestService
             SourceName = sourceName,
             Fields = fields,
             RawPayload = boundedRaw,
+            IsTest = isTest,
         };
         await _eventBus.PublishAsync(domainEvent, ct);
         await _eventBus.PublishAsync(

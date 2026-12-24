@@ -58,14 +58,25 @@ public sealed class CustomDataTriggerHandler : IEventHandler<CustomDataReceivedE
 
         try
         {
-            await _eventResponses.ExecuteAsync(
-                @event.BroadcasterId,
-                eventTypeKey,
-                userId: null,
-                userDisplayName: @event.SourceName,
-                variables,
-                cancellationToken
-            );
+            // A sample from the Test button is a person's act: the replay entry point keeps that person in force.
+            if (@event.IsTest)
+                await _eventResponses.ReplayAsync(
+                    @event.BroadcasterId,
+                    eventTypeKey,
+                    userId: null,
+                    userDisplayName: @event.SourceName,
+                    variables,
+                    cancellationToken
+                );
+            else
+                await _eventResponses.ExecuteAsync(
+                    @event.BroadcasterId,
+                    eventTypeKey,
+                    userId: null,
+                    userDisplayName: @event.SourceName,
+                    variables,
+                    cancellationToken
+                );
         }
         catch (Exception ex) when (!cancellationToken.IsCancellationRequested)
         {

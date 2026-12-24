@@ -467,7 +467,7 @@ internal sealed class CustomDataSourceService : ICustomDataSourceService
         if (source is null)
             return Result.Failure("Custom data source not found.", "NOT_FOUND");
 
-        return await _ingest.IngestAsync(broadcasterId, source.Id, samplePayload, ct);
+        return await _ingest.IngestTestAsync(broadcasterId, source.Id, samplePayload, ct);
     }
 
     public async Task<Result<CustomDataSourceTestFetchDto>> TestFetchAsync(

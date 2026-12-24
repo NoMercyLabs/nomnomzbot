@@ -27,4 +27,15 @@ public interface ICustomDataIngestService
         string rawPayload,
         CancellationToken ct = default
     );
+
+    /// <summary>
+    /// The same ingest for a sample a person sends from the dashboard. The event it publishes says so, and the
+    /// channel's response then runs with that person's rights.
+    /// </summary>
+    Task<Result> IngestTestAsync(
+        Guid broadcasterId,
+        Guid sourceId,
+        string samplePayload,
+        CancellationToken ct = default
+    );
 }

@@ -23,6 +23,7 @@ using NomNomzBot.Domain.Platform;
 using NomNomzBot.Domain.Platform.Interfaces;
 using NomNomzBot.Infrastructure.Economy;
 using NomNomzBot.Infrastructure.EventStore;
+using NomNomzBot.Infrastructure.Platform.Security;
 using NomNomzBot.Infrastructure.Tests.EventStore;
 using NSubstitute;
 
@@ -93,6 +94,7 @@ public sealed class CatalogStockConcurrencyTests : IDisposable
             new NoOpEventBus(),
             Clock,
             Substitute.For<ICommandInvoker>(),
+            new OutboundSanctionAccessor(),
             NullLogger<CatalogService>.Instance
         );
     }

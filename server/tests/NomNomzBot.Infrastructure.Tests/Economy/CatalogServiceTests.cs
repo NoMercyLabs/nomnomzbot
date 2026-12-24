@@ -18,6 +18,7 @@ using NomNomzBot.Application.DTOs.Economy;
 using NomNomzBot.Domain.Economy.Events;
 using NomNomzBot.Infrastructure.Economy;
 using NomNomzBot.Infrastructure.EventStore;
+using NomNomzBot.Infrastructure.Platform.Security;
 using NomNomzBot.Infrastructure.Tests.EventStore;
 using NomNomzBot.Infrastructure.Tests.Identity;
 using NSubstitute;
@@ -63,6 +64,7 @@ public sealed class CatalogServiceTests
             bus,
             Clock,
             Substitute.For<ICommandInvoker>(),
+            new OutboundSanctionAccessor(),
             NullLogger<CatalogService>.Instance
         );
         return (sut, db, bus);

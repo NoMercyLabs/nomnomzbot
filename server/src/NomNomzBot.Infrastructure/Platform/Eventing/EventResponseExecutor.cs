@@ -95,6 +95,11 @@ public sealed class EventResponseExecutor : IEventResponseExecutor
         CancellationToken cancellationToken = default
     )
     {
+        // The response to a live event is the channel's own setup, whoever caused the event. A test or a replay
+        // is a person's act, so ReplayAsync leaves that person in force.
+        using IDisposable sanction = _sanctions.Begin(
+            OutboundSanction.ChannelConfiguration($"event_response:{eventTypeKey}")
+        );
         await ResumeWaitingRunsAsync(broadcasterId, eventTypeKey, variables, cancellationToken);
         await RespondAsync(
             broadcasterId,
