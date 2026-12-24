@@ -17,9 +17,11 @@ using Microsoft.Extensions.Logging.Abstractions;
 using Microsoft.Extensions.Options;
 using NomNomzBot.Application.Common.Interfaces;
 using NomNomzBot.Application.Common.Models;
+using NomNomzBot.Application.Contracts.Security;
 using NomNomzBot.Application.Contracts.Twitch;
 using NomNomzBot.Domain.Twitch.Events;
 using NomNomzBot.Infrastructure.Platform;
+using NomNomzBot.Infrastructure.Platform.Security;
 using NomNomzBot.Infrastructure.Platform.Transport.Helix;
 using NomNomzBot.Infrastructure.Tests.Seeding;
 
@@ -66,10 +68,8 @@ public class TwitchHelixTransportTests
         CapturingEventBus bus = new();
         // These tests exercise auth, retry and rate limiting, not the sanction gate, so the harness holds a
         // standing sanction. The gate's own behaviour is proven in OutboundSanctionGateTests.
-        NomNomzBot.Infrastructure.Platform.Security.OutboundSanctionAccessor sanctions = new();
-        sanctions.Begin(
-            NomNomzBot.Application.Contracts.Security.OutboundSanction.UserAction("test", null)
-        );
+        OutboundSanctionAccessor sanctions = new();
+        sanctions.Begin(OutboundSanction.UserAction("test", null));
         TwitchHelixTransport transport = new(
             new SingleClientFactory(httpClient),
             resolver,
@@ -92,9 +92,7 @@ public class TwitchHelixTransportTests
             string provider,
             CancellationToken cancellationToken = default
         ) =>
-            Task.FromResult<SystemAppCredentials?>(
-                clientId is null ? null : new SystemAppCredentials(clientId, "secret")
-            );
+            Task.FromResult(clientId is null ? null : new SystemAppCredentials(clientId, "secret"));
 
         public Task<string?> GetValueAsync(
             string provider,
