@@ -10,7 +10,6 @@
 // -----------------------------------------------------------------------------
 
 using System.Security.Cryptography;
-using Microsoft.EntityFrameworkCore;
 using NomNomzBot.Application.Abstractions.Caching;
 using NomNomzBot.Application.Abstractions.Persistence;
 using NomNomzBot.Application.AutomationApi.Dtos;
