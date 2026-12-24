@@ -165,6 +165,28 @@ public sealed class ObsControllerConnectionViewTests
     }
 
     [Fact]
+    public async Task A_save_refused_for_its_address_answers_400_with_the_code_and_the_reason()
+    {
+        const string reason = "OBS is not at a public address. Use the bridge instead.";
+        IObsConnectionService connections = Substitute.For<IObsConnectionService>();
+        connections
+            .UpsertAsync(
+                Channel,
+                Arg.Any<UpsertObsConnectionRequest>(),
+                Arg.Any<CancellationToken>()
+            )
+            .Returns(Result.Failure<ObsConnectionDto>(reason, "OBS_ADDRESS_NOT_PUBLIC"));
+
+        IActionResult result = await Build(connections)
+            .UpsertConnection(Channel, new() { Mode = "direct" }, default);
+
+        ObjectResult answer = result.Should().BeAssignableTo<ObjectResult>().Subject;
+        answer.StatusCode.Should().Be(400);
+        string body = JsonSerializer.Serialize(answer.Value);
+        body.Should().Contain("OBS_ADDRESS_NOT_PUBLIC").And.Contain(reason);
+    }
+
+    [Fact]
     public void Connection_read_is_gated_by_obs_scene_read_so_the_status_view_is_reachable()
     {
         MethodInfo read = typeof(ObsController).GetMethod(nameof(ObsController.GetConnection))!;
