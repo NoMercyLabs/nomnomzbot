@@ -18,6 +18,7 @@ using NomNomzBot.Application.DTOs.Twitch.EventSub;
 using NomNomzBot.Domain.Identity.Enums;
 using NomNomzBot.Domain.Integrations.Entities;
 using NomNomzBot.Domain.Platform.Entities;
+using NomNomzBot.Domain.Platform.Enums;
 using NomNomzBot.Infrastructure.Platform.Eventing;
 using RecordingEventSubTransport = NomNomzBot.Infrastructure.Tests.Platform.Eventing.TwitchEventSubReconnectTests.RecordingEventSubTransport;
 
