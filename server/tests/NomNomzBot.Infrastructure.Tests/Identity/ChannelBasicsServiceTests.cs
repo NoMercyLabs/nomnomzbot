@@ -279,7 +279,7 @@ public sealed class ChannelBasicsServiceTests
         channel!.ViewerCasualFrom.Should().Be(10);
         channel.ViewerRegularFrom.Should().Be(100);
         channel.ViewerVeteranFrom.Should().Be(500);
-        await registry.DidNotReceiveWithAnyArgs().InvalidateSettingsAsync(default, default);
+        await registry.DidNotReceiveWithAnyArgs().InvalidateSettingsAsync(default);
     }
 
     [Fact]
