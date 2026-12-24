@@ -59,7 +59,7 @@
     { "picture": "pipelines", "crop": [30, 165, 1988, 578], "phone": [187, 520], "alt": "The pipeline editor with the settings of one step open.", "caption": "The pipeline editor, with the settings of one step open." }
   ],
   "commands/quotes": [
-    { "picture": "quotes", "crop": [490, 160, 1528, 225], "phone": [226, 485], "alt": "The Quotes page with a list of quotes and one quote open.", "caption": "The Quotes page with quote #6 open." }
+    { "picture": "quotes", "crop": [490, 160, 1528, 450], "phone": [226, 485], "alt": "The Quotes page with a list of quotes and one quote open.", "caption": "The Quotes page with quote #6 open." }
   ],
   "commands/set-stream-info": [
     { "picture": "streamInfo", "crop": [30, 163, 1318, 575], "phone": [321, 480], "alt": "The form for your stream title on the Stream page.", "caption": "You can also change the title, category and tags on the Stream page." }
