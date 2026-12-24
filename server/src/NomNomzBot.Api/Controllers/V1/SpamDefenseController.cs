@@ -14,6 +14,7 @@ using Microsoft.AspNetCore.Authorization;
 using Microsoft.AspNetCore.Mvc;
 using NomNomzBot.Api.Authorization;
 using NomNomzBot.Api.Identifiers;
+using NomNomzBot.Api.Middleware;
 using NomNomzBot.Api.Models;
 using NomNomzBot.Application.Abstractions.Auth;
 using NomNomzBot.Application.Common.Models;
@@ -62,6 +63,7 @@ public class SpamDefenseController : BaseController
     /// the shipped defaults with <c>isPinned: false</c>, so the dashboard can show what is a default and
     /// what the operator chose.
     /// </summary>
+    [StreamerSettings]
     [HttpGet("{channelId}/spam-defense/policy")]
     [Authorize]
     [RequireAction("spam:policy:read")]
@@ -83,6 +85,7 @@ public class SpamDefenseController : BaseController
     /// The platform defaults a channel returns to on Reset to defaults: the same read as the admin defaults
     /// page, open to a channel's own policy managers because the values are what every new channel starts with.
     /// </summary>
+    [StreamerSettings]
     [HttpGet("{channelId}/spam-defense/defaults")]
     [Authorize]
     [RequireAction("spam:policy:read")]
@@ -111,6 +114,7 @@ public class SpamDefenseController : BaseController
     /// flip between actioning people and reversing it. Failures name the control by resource key so the
     /// dashboard reports them in the operator's own language.</para>
     /// </summary>
+    [StreamerSettings]
     [HttpPut("{channelId}/spam-defense/policy")]
     [Authorize]
     [RequireAction("spam:policy:manage")]

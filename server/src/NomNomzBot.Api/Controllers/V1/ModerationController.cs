@@ -15,6 +15,7 @@ using Microsoft.AspNetCore.Authorization;
 using Microsoft.AspNetCore.Mvc;
 using Microsoft.EntityFrameworkCore;
 using NomNomzBot.Api.Authorization;
+using NomNomzBot.Api.Middleware;
 using NomNomzBot.Api.Models;
 using NomNomzBot.Application.Abstractions.Auth;
 using NomNomzBot.Application.Abstractions.Persistence;
@@ -486,6 +487,7 @@ public class ModerationController : BaseController
 
     /// <summary>List the channel's auto-moderation rules, paginated.</summary>
     [RequireAction("moderation:filter:read")]
+    [StreamerSettings]
     [HttpGet("rules")]
     [ProducesResponseType<PaginatedResponse<ModerationRuleDetail>>(StatusCodes.Status200OK)]
     public async Task<IActionResult> ListRules(
@@ -507,6 +509,7 @@ public class ModerationController : BaseController
 
     /// <summary>Create a new auto-moderation rule for the channel.</summary>
     [RequireAction("moderation:filter:write")]
+    [StreamerSettings]
     [HttpPost("rules")]
     [ProducesResponseType<StatusResponseDto<ModerationRuleDetail>>(StatusCodes.Status201Created)]
     public async Task<IActionResult> CreateRule(
@@ -536,6 +539,7 @@ public class ModerationController : BaseController
 
     /// <summary>Update an existing auto-moderation rule.</summary>
     [RequireAction("moderation:filter:write")]
+    [StreamerSettings]
     [HttpPut("rules/{ruleId:int}")]
     [ProducesResponseType<StatusResponseDto<ModerationRuleDetail>>(StatusCodes.Status200OK)]
     public async Task<IActionResult> UpdateRule(
@@ -561,6 +565,7 @@ public class ModerationController : BaseController
     [NotDestructive(
         "Deletes one moderation rule row; no entity carries a moderation-rule FK (escalation history records the action taken, not the rule id)."
     )]
+    [StreamerSettings]
     [HttpDelete("rules/{ruleId:int}")]
     [ProducesResponseType(StatusCodes.Status204NoContent)]
     public async Task<IActionResult> DeleteRule(string channelId, int ruleId, CancellationToken ct)
@@ -576,6 +581,7 @@ public class ModerationController : BaseController
 
     /// <summary>Get the channel's auto-moderation config (link filter, caps filter, banned phrases, emote spam).</summary>
     [RequireAction("moderation:automod:read")]
+    [StreamerSettings]
     [HttpGet("automod")]
     [ProducesResponseType<StatusResponseDto<AutomodConfigDto>>(StatusCodes.Status200OK)]
     public async Task<IActionResult> GetAutomodConfig(string channelId, CancellationToken ct)
@@ -589,6 +595,7 @@ public class ModerationController : BaseController
 
     /// <summary>Save the channel's auto-moderation config, upserting its built-in filter rules.</summary>
     [RequireAction("moderation:automod:write")]
+    [StreamerSettings]
     [HttpPost("automod")]
     [ProducesResponseType<StatusResponseDto<AutomodConfigDto>>(StatusCodes.Status200OK)]
     public async Task<IActionResult> SaveAutomodConfig(
@@ -1165,6 +1172,7 @@ public class ModerationController : BaseController
 
     /// <summary>The channel's escalation ladder policy (moderation.md §3.11, J.10) — the default disabled ladder when unset.</summary>
     [RequireAction("moderation:escalation:read")]
+    [StreamerSettings]
     [HttpGet("escalation")]
     [ProducesResponseType<StatusResponseDto<ModerationEscalationPolicyDto>>(
         StatusCodes.Status200OK
@@ -1178,6 +1186,7 @@ public class ModerationController : BaseController
 
     /// <summary>Saves the escalation ladder (whole ladder replaced; steps strictly ascending). LeadModerator tier.</summary>
     [RequireAction("moderation:escalation:write")]
+    [StreamerSettings]
     [HttpPut("escalation")]
     [ProducesResponseType<StatusResponseDto<ModerationEscalationPolicyDto>>(
         StatusCodes.Status200OK
