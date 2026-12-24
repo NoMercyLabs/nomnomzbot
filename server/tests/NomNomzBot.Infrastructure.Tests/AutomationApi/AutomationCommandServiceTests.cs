@@ -189,7 +189,6 @@ public sealed class AutomationCommandServiceTests
             Substitute.For<IOwnerActionService>(),
             bots,
             templates,
-            chat,
             TestReplyDispatcher.Over(Substitute.For<IInboundOriginChatSender>(), provider: chat),
             catalog,
             Substitute.For<IOutboundSanctionAccessor>(),
