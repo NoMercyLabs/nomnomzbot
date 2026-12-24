@@ -22,6 +22,7 @@ using NomNomzBot.Application.Chat.Services;
 using NomNomzBot.Application.Commands.Builtin;
 using NomNomzBot.Application.Commands.Dtos;
 using NomNomzBot.Application.Commands.Services;
+using NomNomzBot.Application.Common.Interfaces;
 using NomNomzBot.Application.Common.Interfaces.Crypto;
 using NomNomzBot.Application.Common.Models;
 using NomNomzBot.Application.Contracts.CustomCode;
@@ -47,6 +48,7 @@ using NomNomzBot.Domain.Platform;
 using NomNomzBot.Domain.Platform.Interfaces;
 using NomNomzBot.Domain.Stream.Events;
 using NomNomzBot.Infrastructure.Commands;
+using NomNomzBot.Infrastructure.Commands.Jobs;
 using NomNomzBot.Infrastructure.CustomEvents;
 using NomNomzBot.Infrastructure.CustomEvents.EventHandlers;
 using NomNomzBot.Infrastructure.Dashboard.Replay;
@@ -429,6 +431,109 @@ public sealed class BroadcastStepInEventResponseTests
             Substitute.For<IScriptRunner>()
         );
 
+    /// <summary>Chat runs the streamer's command: no dashboard person stands behind it.</summary>
+    [Fact]
+    public async Task The_streamers_command_still_stops_the_stream()
+    {
+        Rig rig = await BuildAsync();
+        Guid command = Guid.CreateVersion7();
+        rig.Db.Commands.Add(
+            new()
+            {
+                Id = command,
+                BroadcasterId = Channel,
+                Name = "endstream",
+                NameNormalized = "endstream",
+                Tier = "pipeline",
+                PipelineId = EndStreamPipeline,
+                IsEnabled = true,
+            }
+        );
+        AddEndStreamStep(rig);
+        await rig.Db.SaveChangesAsync();
+
+        Result<InvocationOutcome> run = await InvokerOver(rig)
+            .InvokeAsync(
+                Channel,
+                new(BindingTargetKind.Command, command.ToString()),
+                new("100000013", "FriendlyFox", Args: "", TriggerSource: "chat")
+            );
+
+        run.IsSuccess.Should().BeTrue(run.ErrorMessage);
+        rig.Obs.Received.Should().Equal("StopStream");
+    }
+
+    [Fact]
+    public async Task The_streamers_timer_still_stops_the_stream()
+    {
+        Rig rig = await BuildAsync();
+        rig.Db.Timers.Add(
+            new()
+            {
+                Id = Guid.CreateVersion7(),
+                BroadcasterId = Channel,
+                Name = "closing time",
+                Messages = [],
+                PipelineId = EndStreamPipeline,
+                IntervalMinutes = 15,
+                IsEnabled = true,
+                Categories = [],
+            }
+        );
+        AddEndStreamStep(rig);
+        await rig.Db.SaveChangesAsync();
+        ChannelContext live = new()
+        {
+            BroadcasterId = Channel,
+            TwitchChannelId = "tw-22",
+            ChannelName = "streamer",
+            IsLive = true,
+            WentLiveAt = Clock.GetUtcNow().AddHours(-2),
+        };
+        IChannelRegistry registry = Substitute.For<IChannelRegistry>();
+        registry.GetAll().Returns([live]);
+        registry.GetLiveChannels().Returns([live]);
+        registry.Get(Channel).Returns(live);
+        IRunOnceGuard lease = Substitute.For<IRunOnceGuard>();
+        lease
+            .TryAcquireAsync(Arg.Any<string>(), Arg.Any<TimeSpan>(), Arg.Any<CancellationToken>())
+            .Returns(_ => Substitute.For<IAsyncDisposable>());
+        using ServiceProvider services = new ServiceCollection()
+            .AddSingleton(lease)
+            .AddSingleton<IApplicationDbContext>(rig.Db)
+            .AddSingleton<IPipelineEngine>(rig.Engine)
+            .AddSingleton<ICommandInvoker>(InvokerOver(rig))
+            .AddSingleton(Substitute.For<IChatProvider>())
+            .AddSingleton(Substitute.For<IReplyDispatcher>())
+            .AddSingleton<IOutboundSanctionAccessor>(Sanctions)
+            .BuildServiceProvider();
+        TimerService timers = new(
+            services.GetRequiredService<IServiceScopeFactory>(),
+            registry,
+            rig.Templates,
+            Clock,
+            NullLogger<TimerService>.Instance
+        );
+
+        await timers.TickAsync(CancellationToken.None);
+
+        rig.Obs.Received.Should().Equal("StopStream");
+    }
+
+    /// <summary>A flow that starts by its id alone needs its saved step.</summary>
+    private static void AddEndStreamStep(Rig rig) =>
+        rig.Db.PipelineSteps.Add(
+            new()
+            {
+                Id = Guid.CreateVersion7(),
+                PipelineId = EndStreamPipeline,
+                BroadcasterId = Channel,
+                ActionType = "obs_streaming",
+                ConfigJson = """{"type":"obs_streaming","action":"stop"}""",
+                IsEnabled = true,
+            }
+        );
+
     /// <summary>Two roads to the same flow: the prize is the pipeline itself, or a command that runs it.</summary>
     [Theory]
     [InlineData(BindingTargetKind.Pipeline)]
@@ -477,18 +582,7 @@ public sealed class BroadcastStepInEventResponseTests
                 EnteredAt = Clock.GetUtcNow().UtcDateTime,
             }
         );
-        // A giveaway starts the flow by its id alone, so the flow needs its saved step.
-        rig.Db.PipelineSteps.Add(
-            new()
-            {
-                Id = Guid.CreateVersion7(),
-                PipelineId = EndStreamPipeline,
-                BroadcasterId = Channel,
-                ActionType = "obs_streaming",
-                ConfigJson = """{"type":"obs_streaming","action":"stop"}""",
-                IsEnabled = true,
-            }
-        );
+        AddEndStreamStep(rig);
         await rig.Db.SaveChangesAsync();
         GiveawayFulfillment fulfillment = new(
             rig.Db,

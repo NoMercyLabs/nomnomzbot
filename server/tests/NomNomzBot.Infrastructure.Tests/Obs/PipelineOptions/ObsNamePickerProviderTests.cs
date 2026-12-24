@@ -9,12 +9,17 @@
 //  SPDX-License-Identifier: PolyForm-Noncommercial-1.0.0
 // -----------------------------------------------------------------------------
 
+using Microsoft.Extensions.DependencyInjection;
 using NomNomzBot.Application.Abstractions.Pipeline;
 using NomNomzBot.Application.Common.Models;
+using NomNomzBot.Application.Contracts.Authorization;
 using NomNomzBot.Application.Contracts.Pipeline;
+using NomNomzBot.Application.Contracts.Security;
 using NomNomzBot.Application.Obs.Dtos;
 using NomNomzBot.Application.Obs.Services;
+using NomNomzBot.Infrastructure.Obs;
 using NomNomzBot.Infrastructure.Obs.Pipeline;
+using NomNomzBot.Infrastructure.Platform.Security;
 using NSubstitute;
 
 namespace NomNomzBot.Infrastructure.Tests.Obs.PipelineOptions;
@@ -408,6 +413,49 @@ public sealed class ObsNamePickerProviderTests
         Assert.Equal("OBSBasic.StopStreaming", searched.Value.Items[0].Label);
         Assert.Equal(["OBSBasic.StopStreaming"], Values(paged));
         Assert.Equal(3, paged.Value.TotalCount);
+    }
+
+    [Theory]
+    [InlineData(false, new[] { "libobs.mute" })]
+    [InlineData(true, new[] { "libobs.mute", "OBSBasic.StopStreaming" })]
+    public async Task Hotkey_leaves_out_the_hotkeys_the_person_may_not_press(
+        bool mayBroadcast,
+        string[] expected
+    )
+    {
+        IObsControlService obs = Substitute.For<IObsControlService>();
+        obs.GetHotkeyListAsync(Broadcaster, Arg.Any<CancellationToken>())
+            .Returns(Ok("OBSBasic.StopStreaming", "libobs.mute"));
+        Guid person = Guid.NewGuid();
+        IActionAuthorizationService authorization = Substitute.For<IActionAuthorizationService>();
+        authorization
+            .AuthorizeActionAsync(
+                person,
+                Broadcaster,
+                "obs:control:broadcast",
+                Arg.Any<CancellationToken>()
+            )
+            .Returns(Result.Success(mayBroadcast));
+        OutboundSanctionAccessor sanctions = new();
+        using ServiceProvider services = new ServiceCollection()
+            .AddSingleton(authorization)
+            .AddSingleton(obs)
+            .AddSingleton<IOutboundSanctionAccessor>(sanctions)
+            .AddSingleton<ObsBroadcastRight>()
+            .BuildServiceProvider();
+        ObsHotkeyOptionProvider provider =
+            ActivatorUtilities.CreateInstance<ObsHotkeyOptionProvider>(services);
+
+        using IDisposable acting = sanctions.Begin(
+            OutboundSanction.UserAction("pipelines:read", person)
+        );
+        Result<PipelineOptionListResult> result = await provider.GetOptionsAsync(
+            Broadcaster,
+            Ask()
+        );
+
+        Assert.Equal(expected, Values(result));
+        Assert.Equal(expected.Length, result.Value.TotalCount);
     }
 
     [Fact]
