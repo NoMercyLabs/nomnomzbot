@@ -19,6 +19,7 @@ using NomNomzBot.Application.Moderation.Services;
 using NomNomzBot.Domain.Moderation.Entities;
 using NomNomzBot.Domain.Platform.Events;
 using NomNomzBot.Domain.Platform.Interfaces;
+using NomNomzBot.Infrastructure.Identity;
 
 namespace NomNomzBot.Infrastructure.Moderation;
 
@@ -122,7 +123,7 @@ public sealed class ViewerReportService : IViewerReportService
         await _db.SaveChangesAsync(cancellationToken);
         await PublishAsync(tenantId, report.Id, "created", cancellationToken);
 
-        Dictionary<Guid, string> names = await ResolveNamesAsync(
+        Dictionary<Guid, string> names = await _db.DisplayNamesAsync(
             [report.ReportedUserId, report.ReporterUserId],
             cancellationToken
         );
@@ -148,7 +149,7 @@ public sealed class ViewerReportService : IViewerReportService
             .OrderByDescending(r => r.CreatedAt)
             .ToListAsync(cancellationToken);
 
-        Dictionary<Guid, string> names = await ResolveNamesAsync(
+        Dictionary<Guid, string> names = await _db.DisplayNamesAsync(
             reports.SelectMany(r =>
                 new Guid?[] { r.ReportedUserId, r.ReporterUserId, r.ResolvedByUserId }
             ),
@@ -202,25 +203,11 @@ public sealed class ViewerReportService : IViewerReportService
         await _db.SaveChangesAsync(cancellationToken);
         await PublishAsync(tenantId, report.Id, "updated", cancellationToken);
 
-        Dictionary<Guid, string> names = await ResolveNamesAsync(
+        Dictionary<Guid, string> names = await _db.DisplayNamesAsync(
             [report.ReportedUserId, report.ReporterUserId, report.ResolvedByUserId],
             cancellationToken
         );
         return Result.Success(ToDto(report, names.GetValueOrDefault(report.ReportedUserId), names));
-    }
-
-    private async Task<Dictionary<Guid, string>> ResolveNamesAsync(
-        IEnumerable<Guid?> ids,
-        CancellationToken cancellationToken
-    )
-    {
-        List<Guid> distinct = [.. ids.Where(id => id.HasValue).Select(id => id!.Value).Distinct()];
-        if (distinct.Count == 0)
-            return new();
-
-        return await _db
-            .Users.Where(u => distinct.Contains(u.Id))
-            .ToDictionaryAsync(u => u.Id, u => u.DisplayName, cancellationToken);
     }
 
     private Task PublishAsync(

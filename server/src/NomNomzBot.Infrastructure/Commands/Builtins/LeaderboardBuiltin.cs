@@ -22,8 +22,8 @@ namespace NomNomzBot.Infrastructure.Commands.Builtins;
 /// read live from <see cref="IEconomyLeaderboardService"/> (economy.md §3.8/§4) — the same service and
 /// ranking the dashboard's Leaderboards screen renders. No leaderboard configuration UI exists to mark one
 /// config as "the" default, so this picks the first public config (channel's own authored ordering from
-/// <see cref="IEconomyLeaderboardService.ListConfigsAsync"/>), falling back to the first config of any
-/// visibility when none is public — never inventing ranking data of its own.
+/// <see cref="IEconomyLeaderboardService.ListConfigsAsync"/>). A private config never reaches chat: with
+/// only private ones it gives the "no leaderboard" reply.
 /// </summary>
 public sealed class LeaderboardBuiltin(
     IEconomyLeaderboardService leaderboards,
@@ -57,9 +57,9 @@ public sealed class LeaderboardBuiltin(
             ct
         );
 
-        LeaderboardConfigDto? config = (configs is { IsSuccess: true, Value.Count: > 0 }) switch
+        LeaderboardConfigDto? config = configs.IsSuccess switch
         {
-            true => configs.Value.FirstOrDefault(c => c.IsPublic) ?? configs.Value[0],
+            true => configs.Value.FirstOrDefault(c => c.IsPublic),
             false => null,
         };
 

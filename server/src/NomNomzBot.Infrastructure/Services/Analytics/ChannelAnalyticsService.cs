@@ -18,6 +18,7 @@ using NomNomzBot.Application.Common.Models;
 using NomNomzBot.Application.Contracts.Analytics;
 using NomNomzBot.Domain.Analytics.Entities;
 using NomNomzBot.Domain.Identity.Enums;
+using NomNomzBot.Infrastructure.Identity;
 
 namespace NomNomzBot.Infrastructure.Services.Analytics;
 
@@ -174,7 +175,21 @@ public sealed class ChannelAnalyticsService(IApplicationDbContext db, TimeProvid
                 .OrderByDescending(d => d.MetricValue)
                 .Take(top),
         ];
-        return Result.Success<IReadOnlyList<TopViewerDto>>(ranked);
+        Dictionary<Guid, string> names = await db.DisplayNamesAsync(
+            ranked
+                .Where(viewer => string.IsNullOrWhiteSpace(viewer.DisplayName))
+                .Select(viewer => (Guid?)viewer.ViewerUserId),
+            ct
+        );
+        return Result.Success<IReadOnlyList<TopViewerDto>>([
+            .. ranked.Select(viewer =>
+                viewer with
+                {
+                    DisplayName =
+                        names.GetValueOrDefault(viewer.ViewerUserId) ?? viewer.DisplayName,
+                }
+            ),
+        ]);
     }
 
     public async Task<Result<PagedList<StreamListItemDto>>> ListStreamsAsync(

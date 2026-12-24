@@ -326,6 +326,7 @@ async function open(view: string): Promise<void> {
 
   await router.push(`/app/economy?view=${view}`);
 
+  mounted?.unmount();
   mounted = mount(EconomyView, {
     attachTo: document.body,
     global: { plugins: [i18n, pinia, router, [VueQueryPlugin, { queryClient: queries }]] },

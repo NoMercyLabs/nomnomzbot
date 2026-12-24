@@ -191,8 +191,8 @@
         "empty": "Nog geen ranglijsten.",
         "error": "De ranglijsten konden niet laden.",
         "private": "Privé",
-        "public": "Openbaar",
-        "publicHelp": "Kijkers kunnen een openbare ranglijst zien.",
+        "public": "Zichtbaar voor kijkers",
+        "publicHelp": "Uit: alleen jij en je moderators zien deze ranglijst.",
         "detail": "{scope} · {period} · top {top}",
         "confirmTitle": "Deze ranglijst verwijderen?",
         "confirmBody": "De ranglijst stopt. Saldo blijft.",
@@ -221,8 +221,6 @@
           "topN": "Getoonde plekken",
           "jar": "Pot",
           "jarRequired": "Kies een pot.",
-          "public": "Zichtbaar voor kijkers",
-          "publicHelp": "Uit: alleen jij ziet deze ranglijst.",
           "save": "Ranglijst opslaan"
         }
       }
