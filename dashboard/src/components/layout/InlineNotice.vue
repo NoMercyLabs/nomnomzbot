@@ -79,7 +79,7 @@ const rootClass = computed(() =>
 
 <template>
   <div :role="resolvedRole" :data-tone="tone" :class="rootClass">
-    <div class="flex min-w-0 flex-1 items-start gap-2">
+    <div class="flex min-w-0 flex-[1_1_14rem] items-start gap-2">
       <component :is="icon"
                  v-if="icon"
                  data-notice-icon

@@ -175,6 +175,7 @@ export const apiOperations = {
   'chat sender options': 'chat',
   'chat search': 'chat',
   'chat thread': 'chat',
+  'chat participants': 'chat',
   'user chat': 'chat',
   'chat send': 'chat',
   'viewer chat': 'chat',

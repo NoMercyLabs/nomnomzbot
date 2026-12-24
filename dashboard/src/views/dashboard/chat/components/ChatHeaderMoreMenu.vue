@@ -65,6 +65,9 @@ const { copy, failed, message } = useCopy();
         >
           <component :is="tool.icon" aria-hidden="true" />
           {{ tool.label }}
+          <span v-if="tool.count !== undefined" class="ml-auto pl-3 tabular-nums text-muted-foreground">
+            {{ tool.count }}
+          </span>
         </DropdownMenuCheckboxItem>
         <template v-if="links">
           <DropdownMenuItem data-more-dock-link @select="copy(dockUrl)">

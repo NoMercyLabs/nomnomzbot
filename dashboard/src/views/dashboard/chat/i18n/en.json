@@ -329,6 +329,30 @@
         "3600": "1 hour",
         "86400": "1 day"
       },
+      "people": {
+        "title": "People",
+        "count": "{count} person in chat | {count} people in chat",
+        "groups": {
+          "Streamer": "Streamer",
+          "Bot": "Bots",
+          "Moderator": "Moderators",
+          "Vip": "VIPs",
+          "Artist": "Artists",
+          "Subscriber": "Subscribers",
+          "Viewer": "Viewers"
+        },
+        "search": "Search people",
+        "noMatch": "No name matches.",
+        "empty": "Nobody is in chat.",
+        "error": "Could not load who is in chat.",
+        "listLabel": "People in chat",
+        "missingScope": "Twitch has not allowed the bot to see who is in chat. Only people who wrote are shown.",
+        "signIn": "The Twitch sign-in stopped working. Only people who wrote are shown.",
+        "grant": "Give permission",
+        "reconnect": "Reconnect Twitch",
+        "noList": "No list from {platforms}. Only people who wrote there are shown.",
+        "back": "Back to people"
+      },
       "viewer": {
         "title": "Viewer",
         "close": "Close viewer",

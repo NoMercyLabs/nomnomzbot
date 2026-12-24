@@ -20,6 +20,7 @@ import Cross from '~icons/nnz/cross';
 
 import { useChannelAccess } from '@/api/access';
 import { useCurrentUser } from '@/api/auth';
+import { useChatParticipants } from '@/api/chatParticipants';
 import {
   chatSearchMinLength,
   useBanUser,
@@ -60,6 +61,8 @@ import { useChatDisplay } from './chatDisplay';
 import { isChatMessage, isCheerMessage } from './chatEvents';
 import { streamStartRow, withStreamStart } from './chatStreamStart';
 import { withCommandLines } from './commandLines';
+import ChatPeoplePanel from './components/ChatPeoplePanel.vue';
+import { peopleInChat, peopleTotal } from './peopleList';
 import { keepsLine, shownEvent, useChatEventDisplay } from './eventDisplay';
 import EventLine from './components/EventLine.vue';
 import StreamStartLine from './components/StreamStartLine.vue';
@@ -224,6 +227,14 @@ const displayOpen = ref(false);
 const modToolsOpen = ref(false);
 const identityOpen = ref(false);
 const focusedUserId = ref<string | null>(null);
+
+// Who is in chat. The list is read only while it is open; its count stays from the last read.
+const peopleOpen = ref(false);
+// The focused person was picked in the list, so the Viewer panel leads back to it.
+const fromPeople = ref(false);
+const canSeePeople = computed<boolean>(() => !viewerMode.value && access.can('community:read'));
+const participants = useChatParticipants(channelId, computed(() =>
+  peopleOpen.value && canSeePeople.value));
 const currentUser = useCurrentUser();
 const me = computed<string | null>(() => currentUser.data.value?.username ?? null);
 const banTarget = ref<BanRequest | null>(null);
@@ -238,6 +249,12 @@ function startReply(line: ChatLineData): void {
 }
 
 const lines = computed<ChatLineData[]>(() => history.data.value ?? []);
+const present = computed(() =>
+  peopleInChat(participants.data.value ?? null, lines.value, participants.dataUpdatedAt.value));
+const peopleCount = computed<number | undefined>(() =>
+  participants.data.value
+    ? peopleTotal(participants.data.value, present.value)
+    : undefined);
 const linesById = computed(() =>
   new Map(lines.value.map((line) =>
     [line.id, line])));
@@ -257,11 +274,14 @@ const chatters = computed<string[]>(() => {
   const spoke = [...new Set(names)];
   const known = new Set(spoke.map((name) =>
     name.toLowerCase()));
-  const alwaysHere = [current.value?.displayName, botStatus.data.value?.displayName]
+  // The People list adds who is here without a word, once it has been read; "@" never reads it itself.
+  const listed = participants.data.value?.people.map((person) =>
+    person.name) ?? [];
+  const silent = merge([current.value?.displayName, botStatus.data.value?.displayName], listed)
     .filter((name): name is string =>
       name !== undefined && name !== null && name !== '' && !known.has(name.toLowerCase()));
 
-  return [...new Set(merge(spoke, alwaysHere))];
+  return [...new Set(merge(spoke, silent))];
 });
 
 // The people a slash command can name: each chatter once, with their latest message for /delete.
@@ -418,7 +438,8 @@ const banOpen = computed(() => banTarget.value !== null);
 // Focus on one chatter: their lines light up, the rest step back, the Viewer panel shows them.
 // Picking the same chatter again, Escape, or closing the Viewer ends it.
 function focusOf(line: ChatLineData): 'on' | 'dim' | undefined {
-  if (focusedUserId.value === null)
+  // Someone picked in the list may not have spoken; then there is nothing to light up.
+  if (focusedUserId.value === null || !focusedSpoke.value)
     return undefined;
 
   return line.userId === focusedUserId.value
@@ -427,14 +448,47 @@ function focusOf(line: ChatLineData): 'on' | 'dim' | undefined {
 }
 
 function pickChatter(line: ChatLineData): void {
+  fromPeople.value = false;
+
   focusedUserId.value = focusedUserId.value === line.userId
     ? null
     : line.userId;
 }
 
+function pickPerson(userId: string): void {
+  fromPeople.value = true;
+  peopleOpen.value = false;
+  focusedUserId.value = userId;
+}
+
+function backToPeople(): void {
+  focusedUserId.value = null;
+  peopleOpen.value = true;
+}
+
+const focusedSpoke = computed<boolean>(() =>
+  lines.value.some((line) =>
+    line.userId === focusedUserId.value));
+const focusedPerson = computed(() =>
+  present.value.find((person) =>
+    person.userId === focusedUserId.value));
+const focusedPreview = computed(() =>
+  focusedPerson.value
+    ? {
+        displayName: focusedPerson.value.name,
+        username: focusedPerson.value.name,
+        profileImageUrl: focusedPerson.value.pictureUrl,
+      }
+    : null);
 const focusedName = computed<string>(() =>
   lines.value.filter((line) =>
-    line.userId === focusedUserId.value).at(-1)?.displayName ?? '');
+    line.userId === focusedUserId.value).at(-1)?.displayName ?? focusedPerson.value?.name ?? '');
+
+watch(focusedUserId, (userId) => {
+  if (userId === null) {
+    fromPeople.value = false;
+  }
+});
 
 function closeViewer(): void {
   focusedUserId.value = null;
@@ -457,12 +511,15 @@ const viewerOpen = computed<boolean>({
 
 // Side panels never squeeze the chat: two fit beside it on a wide screen, else one. Opening one more closes
 // the panel opened longest ago (owner 2026-10-14: "maybe only allow both if there is enough space?").
-type ChatPanel = 'viewer' | 'display' | 'modTools' | 'identity';
+type ChatPanel = 'viewer' | 'people' | 'display' | 'modTools' | 'identity';
 
 const twoPanelsFit = useScreenFrom('twoPanels');
 const openOrder = ref<ChatPanel[]>([]);
 const closers = {
   viewer: closeViewer,
+  people: () => {
+    peopleOpen.value = false;
+  },
   display: () => {
     displayOpen.value = false;
   },
@@ -501,6 +558,9 @@ watch(twoPanelsFit, makeRoom);
 
 watch(viewerOpen, (open) =>
   track('viewer', open));
+
+watch(peopleOpen, (open) =>
+  track('people', open));
 
 watch(displayOpen, (open) =>
   track('display', open));
@@ -574,6 +634,9 @@ async function confirmBan(): Promise<void> {
         v-model:mod-tools="modToolsOpen"
         v-model:identity="identityOpen"
         v-model:display="displayOpen"
+        v-model:people="peopleOpen"
+        :show-people="canSeePeople"
+        :people-count="peopleCount"
         :dock-url="viewerMode ? '' : dockUrl"
         :viewer="viewerMode"
         @pop-out="popOut"
@@ -586,6 +649,9 @@ async function confirmBan(): Promise<void> {
     v-model:mod-tools-open="modToolsOpen"
     v-model:identity-open="identityOpen"
     v-model:display-open="displayOpen"
+    v-model:people-open="peopleOpen"
+    :show-people="canSeePeople"
+    :people-count="peopleCount"
     :title="$t('dashboard.chat.title')"
     :live="live"
     :status-label="live ? $t('dashboard.chat.status.live') : $t('dashboard.chat.status.offline')"
@@ -789,6 +855,25 @@ async function confirmBan(): Promise<void> {
           :channel-login="current?.login ?? null"
           :lines="visible"
           :hour12="display.timestamps === '12'"
+          :back="fromPeople"
+          :preview="focusedPreview"
+          @back="backToPeople"
+        />
+      </SidePanel>
+      <SidePanel
+        v-if="canSeePeople"
+        v-model:open="peopleOpen"
+        data-people-panel
+        :label="$t('dashboard.chat.people.title')"
+      >
+        <ChatPeoplePanel
+          :listed="participants.data.value ?? null"
+          :people="present"
+          :failed="participants.isError.value"
+          :channel-id="channelId"
+          :name-colors="display.nameColors"
+          @pick="pickPerson"
+          @retry="participants.refetch()"
         />
       </SidePanel>
       <SidePanel v-model:open="displayOpen" see-through data-display-panel :label="$t('dashboard.chat.display.title')">

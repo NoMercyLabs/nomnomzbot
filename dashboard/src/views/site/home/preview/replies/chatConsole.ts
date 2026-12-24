@@ -10,7 +10,7 @@
 // -----------------------------------------------------------------------------
 
 import type { FakeReply } from '../fakeApi';
-import { avatarOf, badgeUrls, roleOf, type Role } from '../sampleViewers';
+import { avatarOf, badgeUrls, BOT, roleOf, type Role } from '../sampleViewers';
 import { sampleColor } from '../sampleChannel';
 import { channelPath, get, list, minutesAgo, one, sampleChannelId } from './shape';
 import { internalIdOf, twitchIdOf } from './viewers';
@@ -139,9 +139,50 @@ function linesOfPerson(url: URL): object {
 
 const history = lines.map((line, position) => lineRow(line, position));
 
+const groupOfRole = {
+  broadcaster: 'Streamer',
+  moderator: 'Moderator',
+  vip: 'Vip',
+  subscriber: 'Subscriber',
+} as const satisfies Record<Role, string>;
+
+function groupOf(login: string): string {
+  if (login === BOT.name)
+    return 'Bot';
+
+  const role = roleOf(login);
+
+  return role === undefined
+    ? 'Viewer'
+    : groupOfRole[role];
+}
+
+function presentRow(login: string) {
+  return {
+    id: twitchIdOf(login),
+    login,
+    name: login,
+    pictureUrl: avatarOf(login),
+    color: sampleColor(login),
+    pronouns: null,
+    role: groupOf(login),
+  } as const satisfies object;
+}
+
+// Who is in the sample chat: everyone who spoke, and the bot.
+const present = [...new Set([BOT.name, ...lines.map((line) =>
+  line.login)])].map(presentRow);
+const participants = {
+  people: present,
+  total: present.length,
+  problem: null,
+  platformsWithoutList: [],
+} as const satisfies object;
+
 export const chatConsoleReplies: FakeReply[] = [
   get(`${channelPath}/chat/users/*/messages`, linesOfPerson),
   get(`${channelPath}/chat/messages`, list(history)),
+  get(`${channelPath}/chat/chatters`, one(participants)),
   get(`${channelPath}/chat/sender-options`, one({ canSendAsBot: false })),
   get(`${channelPath}/chat/emotes`, list([])),
   get(`${channelPath}/viewer/me/commands`, list([

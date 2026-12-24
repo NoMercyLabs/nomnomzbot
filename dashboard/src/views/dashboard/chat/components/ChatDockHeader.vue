@@ -19,6 +19,7 @@ import MenuDotsHorizontal from '~icons/nnz/menu-dots-horizontal';
 import Settings from '~icons/nnz/settings';
 import SettingsFader from '~icons/nnz/settings-fader';
 import UserCircle from '~icons/nnz/user-circle';
+import Users from '~icons/nnz/users';
 
 import { frameActionsKey } from '@/components/layout/frameActions';
 import SearchIcon from '@/components/layout/SearchIcon.vue';
@@ -40,7 +41,11 @@ defineProps<{
   showFrameActions: boolean;
   // A viewer has no moderator tools and no sending identity to open.
   viewer?: boolean;
+  showPeople?: boolean;
+  peopleCount?: number;
 }>();
+
+const peopleOpen = defineModel<boolean>('peopleOpen', { default: false });
 
 const searchOpen = defineModel<boolean>('searchOpen', { required: true });
 const modToolsOpen = defineModel<boolean>('modToolsOpen', { required: true });
@@ -100,6 +105,19 @@ const frameActions: Component | null = inject(frameActionsKey, null);
       </Button>
       <div class="hidden items-center gap-1 @md:flex">
         <Button
+          v-if="showPeople"
+          data-people-toggle
+          variant="ghost"
+          :size="peopleCount === undefined ? 'icon' : 'sm'"
+          :aria-pressed="peopleOpen"
+          :aria-label="$t('dashboard.chat.people.title')"
+          :title="$t('dashboard.chat.people.title')"
+          @click="peopleOpen = !peopleOpen"
+        >
+          <Users class="size-5" aria-hidden="true" />
+          <span v-if="peopleCount !== undefined" class="tabular-nums">{{ peopleCount }}</span>
+        </Button>
+        <Button
           v-if="!viewer"
           data-mod-tools-toggle
           variant="ghost"
@@ -145,6 +163,21 @@ const frameActions: Component | null = inject(frameActionsKey, null);
           </Button>
         </DropdownMenuTrigger>
         <DropdownMenuContent align="end">
+          <DropdownMenuCheckboxItem
+            v-if="showPeople"
+            v-model="peopleOpen"
+            data-more-people
+            opens-panel
+          >
+            <Users aria-hidden="true" />
+            {{ $t('dashboard.chat.people.title') }}
+            <span
+              v-if="peopleCount !== undefined"
+              class="ml-auto pl-3 tabular-nums text-muted-foreground"
+            >
+              {{ peopleCount }}
+            </span>
+          </DropdownMenuCheckboxItem>
           <DropdownMenuCheckboxItem
             v-if="!viewer"
             v-model="modToolsOpen"

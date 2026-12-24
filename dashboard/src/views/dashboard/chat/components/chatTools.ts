@@ -12,7 +12,7 @@
 import type { Component } from 'vue';
 
 // A panel toggle of the chat toolbar, drawn as a button in the bar or as an item of its More menu.
-export type ChatTool = 'player' | 'modTools' | 'identity' | 'display';
+export type ChatTool = 'player' | 'people' | 'modTools' | 'identity' | 'display';
 
 export type ToolbarTool = {
   key: ChatTool;
@@ -22,4 +22,6 @@ export type ToolbarTool = {
   icon: Component;
   open: boolean;
   operatorOnly: boolean;
+  // Shown beside the icon at every width of the bar.
+  count?: number;
 };

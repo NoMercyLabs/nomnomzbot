@@ -15,6 +15,7 @@
 import { computed, ref } from 'vue';
 import { useI18n } from 'vue-i18n';
 import Check from '~icons/nnz/check';
+import ChevronLeft from '~icons/nnz/chevron-left';
 import Clock from '~icons/nnz/clock';
 import StopSign from '~icons/nnz/stop-sign';
 
@@ -31,7 +32,7 @@ import RowGroup from '@/components/layout/RowGroup.vue';
 import SettingRow from '@/components/layout/SettingRow.vue';
 import { useBackLayer } from '@/composables/useBackCloses';
 import type { PanelState } from '@/composables/usePanelState';
-import ProfileHeader from '@/components/layout/profile/ProfileHeader.vue';
+import ProfileHeader, { type ProfilePreview } from '@/components/layout/profile/ProfileHeader.vue';
 import { canSanction, roleKeys, type RoleKey } from '@/components/layout/profile/profileRoles';
 import SegmentedControl from '@/components/layout/SegmentedControl.vue';
 import StatTile from '@/components/layout/StatTile.vue';
@@ -54,7 +55,12 @@ const props = defineProps<{
   channelLogin?: string | null;
   lines: ChatLine[];
   hour12: boolean;
+  // Picked in the People list: the way back to it, and what the list knows of someone with no record yet.
+  back?: boolean;
+  preview?: ProfilePreview | null;
 }>();
+
+defineEmits<{ back: [] }>();
 
 const { t, n } = useI18n();
 const clock = useTime();
@@ -102,7 +108,7 @@ const theirs = computed<ChatLine[]>(() =>
 const latest = computed<ChatLine[]>(() =>
   theirs.value.slice(-LATEST).reverse());
 const name = computed<string>(() =>
-  person.value?.displayName ?? theirs.value.at(-1)?.displayName ?? '');
+  person.value?.displayName ?? theirs.value.at(-1)?.displayName ?? props.preview?.displayName ?? '');
 
 const state = computed<PanelState>(() => {
   if (props.userId === null || !canReadMember.value)
@@ -111,7 +117,7 @@ const state = computed<PanelState>(() => {
   if (member.isPending.value)
     return 'loading';
 
-  return person.value
+  return person.value || props.preview
     ? 'ready'
     : 'error';
 });
@@ -264,6 +270,17 @@ async function undo(): Promise<void> {
   >
     <template #actions>
       <Button
+        v-if="back"
+        data-viewer-back
+        variant="ghost"
+        size="sm"
+        :aria-label="$t('dashboard.chat.people.back')"
+        @click="$emit('back')"
+      >
+        <ChevronLeft class="size-4" aria-hidden="true" />
+        {{ $t('dashboard.chat.people.title') }}
+      </Button>
+      <Button
         v-if="userId !== null && canReadMember"
         data-viewer-profile
         variant="ghost"
@@ -274,7 +291,13 @@ async function undo(): Promise<void> {
       </Button>
     </template>
     <div class="grid min-w-0 grid-cols-[minmax(0,1fr)] gap-7">
-      <ProfileHeader flush :person="person" :profile="viewerProfile" :roles="roles" />
+      <ProfileHeader
+        flush
+        :person="person"
+        :preview="preview"
+        :profile="viewerProfile"
+        :roles="roles"
+      />
       <StatTile
         v-if="showCurrency && account"
         plain

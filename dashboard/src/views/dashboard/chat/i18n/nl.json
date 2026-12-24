@@ -329,6 +329,30 @@
         "3600": "1 uur",
         "86400": "1 dag"
       },
+      "people": {
+        "title": "Aanwezig",
+        "count": "{count} persoon in de chat | {count} personen in de chat",
+        "groups": {
+          "Streamer": "Streamer",
+          "Bot": "Bots",
+          "Moderator": "Moderators",
+          "Vip": "VIP's",
+          "Artist": "Artiesten",
+          "Subscriber": "Abonnees",
+          "Viewer": "Kijkers"
+        },
+        "search": "Personen zoeken",
+        "noMatch": "Geen naam komt overeen.",
+        "empty": "Er is niemand in de chat.",
+        "error": "De lijst van aanwezigen kon niet worden geladen.",
+        "listLabel": "Personen in de chat",
+        "missingScope": "Twitch staat de bot nog niet toe te zien wie er in de chat is. Alleen wie iets schreef staat hier.",
+        "signIn": "De Twitch-aanmelding werkt niet meer. Alleen wie iets schreef staat hier.",
+        "grant": "Toestemming geven",
+        "reconnect": "Twitch opnieuw koppelen",
+        "noList": "Geen lijst van {platforms}. Alleen wie daar schreef staat hier.",
+        "back": "Terug naar aanwezigen"
+      },
       "viewer": {
         "title": "Kijker",
         "close": "Kijker sluiten",

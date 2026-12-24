@@ -20,6 +20,7 @@ import { createMemoryHistory, createRouter, type Router } from 'vue-router';
 
 import { chatKey, type ChatEmoteEntry, type ChatLine } from '@/api/chat';
 import type { ReviewQueueItem } from '@/api/home';
+import type { components } from '@/api/schema';
 import { merge } from '@/lib/array';
 import { channelHandlers } from '@/realtime/channels';
 import { chatAttentionHandlers, queueItemEvent } from '@/realtime/chatAttention';
@@ -102,6 +103,8 @@ let searchPages: Record<string, SearchPage> = {};
 // How the history read and the search answer: with their data, or never.
 let historyAnswer: 'data' | 'never' | 'failure' = 'data';
 let searchHangs: boolean = false;
+// False: the bot stored nothing about the person, so their community record is not found.
+let memberKnown: boolean = true;
 
 // The open review-queue items the server holds for the channel.
 let queueItems: ReviewQueueItem[] = [];
@@ -110,6 +113,23 @@ let htmlFeatureOn: boolean = false;
 let canSendAsBot: boolean = false;
 // What the stream endpoint says: offline until a test sets the start time of a live stream.
 let streamStartedAt: string | null = null;
+// Who Twitch says is in chat.
+let chattersAnswer: components['schemas']['ChatParticipants'];
+
+const chatter = (
+  id: string,
+  name: string,
+  role: components['schemas']['ChatParticipantRole'],
+) =>
+  ({
+    id,
+    login: name.toLowerCase(),
+    name,
+    pictureUrl: null,
+    color: null,
+    pronouns: null,
+    role,
+  }) as const satisfies components['schemas']['ChatParticipant'];
 
 const emoteList: ChatEmoteEntry[] = ['bigCat', 'catKISS', 'catJAM', 'Kappa'].map((code) => ({
   id: `id-${code}`,
@@ -208,6 +228,9 @@ vi.mock('@/api/client', () => ({
           : { response: { status: 500, ok: false } };
       }
 
+      if (path.endsWith('/chat/chatters'))
+        return { data: { data: chattersAnswer }, response: { status: 200, ok: true } };
+
       if (path.endsWith('/thread'))
         return { data: { data: threadHistory ?? history }, response: { status: 200, ok: true } };
 
@@ -286,8 +309,11 @@ vi.mock('@/api/client', () => ({
         };
       }
 
-      if (path.endsWith('/community/{userId}'))
-        return { data: { data: memberOf(options) }, response: { status: 200, ok: true } };
+      if (path.endsWith('/community/{userId}')) {
+        return memberKnown
+          ? { data: { data: memberOf(options) }, response: { status: 200, ok: true } }
+          : { response: { status: 404, ok: false } };
+      }
 
       if (path.endsWith('/roles/effective/me')) {
         return {
@@ -440,8 +466,19 @@ beforeEach(() => {
   searchPages = {};
   historyAnswer = 'data';
   searchHangs = false;
+  memberKnown = true;
   queueItems = [];
   streamStartedAt = null;
+
+  chattersAnswer = {
+    people: [
+      chatter('u1', 'Alice', 'Vip'),
+      chatter('u7', 'Quiet', 'Viewer'),
+    ],
+    total: 2,
+    problem: null,
+    platformsWithoutList: [],
+  };
 
   history = [
     line('m1', 'u1', 'Alice', 'first words'),
@@ -3829,5 +3866,128 @@ describe('the start of a stream', () => {
     await open();
 
     expect(rowIds()).toEqual(['e1', 'e2', 'm1', 'm2']);
+  });
+});
+
+// Stoney 2026-12-24: "i also want a chat participants list like twitch chat with the users grouped by role status".
+describe('the list of people in chat', () => {
+  const panel = (): HTMLElement | null =>
+    document.body.querySelector<HTMLElement>('[data-people-panel]');
+  const groups = (): string[] => [
+    ...document.body.querySelectorAll<HTMLElement>('[data-people-group]'),
+  ].map((group) => group.dataset.peopleGroup ?? '');
+  const names = (): string[] => [
+    ...document.body.querySelectorAll<HTMLElement>('[data-person]'),
+  ].map((row) => row.dataset.person ?? '');
+  const reads = (): Call[] => calls.filter((call) =>
+    call.path.endsWith('/chat/chatters'));
+  const toggle = (): HTMLButtonElement | null =>
+    document.body.querySelector<HTMLButtonElement>('[data-people-toggle]');
+
+  const press = async (selector: string): Promise<void> => {
+    document.body.querySelector<HTMLElement>(selector)!.click();
+
+    await settle();
+  };
+
+  it('is not offered without the right to see the community', async () => {
+    heldKeys = moderatorKeys.filter((key) =>
+      key !== 'community:read');
+
+    await open();
+
+    expect(toggle()).toBeNull();
+  });
+
+  it('reads nothing while it is closed', async () => {
+    await open();
+
+    expect(reads()).toEqual([]);
+  });
+
+  it('lists the people by group and shows their number on the button', async () => {
+    await open();
+    await press('[data-people-toggle]');
+
+    expect(groups()).toEqual(['Vip', 'Viewer']);
+    // Bob spoke before the list was read and is not on it, so Bob has left.
+    expect(names()).toEqual(['Alice', 'Quiet']);
+    expect(toggle()?.textContent).toContain('2');
+  });
+
+  it('opens the Viewer panel on a person and goes back to the list', async () => {
+    await open();
+    await press('[data-people-toggle]');
+    await press('[data-person="Quiet"] button');
+
+    expect(panel()).toBeNull();
+    expect(document.body.querySelector('[data-viewer-panel]')).not.toBeNull();
+
+    await press('[data-viewer-back]');
+
+    expect(panel()).not.toBeNull();
+    expect(document.body.querySelector('[data-viewer-panel]')).toBeNull();
+  });
+
+  it('shows the name of a person the bot stored nothing about', async () => {
+    memberKnown = false;
+
+    await open();
+    await press('[data-people-toggle]');
+    await press('[data-person="Quiet"] button');
+
+    expect(document.body.querySelector('[data-viewer-panel]')?.textContent).toContain('Quiet');
+  });
+
+  it('keeps the feed bright when the person picked in the list has not spoken', async () => {
+    await open();
+    await press('[data-people-toggle]');
+    await press('[data-person="Quiet"] button');
+
+    expect(rowOf('m1').dataset.focus).toBeUndefined();
+  });
+
+  it('says what permission is missing and still lists who spoke', async () => {
+    chattersAnswer = {
+      people: [],
+      total: 0,
+      problem: 'MissingScope',
+      platformsWithoutList: [],
+    };
+
+    await open();
+    await press('[data-people-toggle]');
+
+    expect(document.body.querySelector('[data-people-problem="MissingScope"]')).not.toBeNull();
+    expect(names()).toEqual(['Alice', 'Bob']);
+  });
+
+  it('names a connected platform that gives no list', async () => {
+    chattersAnswer = { ...chattersAnswer, platformsWithoutList: ['youtube'] };
+
+    await open();
+    await press('[data-people-toggle]');
+
+    expect(document.body.querySelector('[data-people-platforms]')?.textContent).toContain('YouTube');
+  });
+
+  it('keeps the viewers folded after a reload', async () => {
+    await open();
+    await press('[data-people-toggle]');
+    await press('[data-people-fold]');
+    mounted?.unmount();
+    document.body.innerHTML = '';
+    await open();
+    await press('[data-people-toggle]');
+
+    expect(names()).toEqual(['Alice']);
+  });
+
+  it('offers a listed person after "@" once the list was read', async () => {
+    await open();
+    await press('[data-people-toggle]');
+    await type('@qui');
+
+    expect(document.body.querySelector('[data-suggestion^="@Quiet"]')).not.toBeNull();
   });
 });

@@ -19,6 +19,7 @@ import MediaPlayer from '~icons/nnz/media-player';
 import Settings from '~icons/nnz/settings';
 import SettingsFader from '~icons/nnz/settings-fader';
 import UserCircle from '~icons/nnz/user-circle';
+import Users from '~icons/nnz/users';
 
 import ChatHeaderMoreMenu from './ChatHeaderMoreMenu.vue';
 import type { ChatTool, ToolbarTool } from './chatTools';
@@ -30,9 +31,13 @@ import { useFittingLevel } from '@/composables/useFittingLevel';
 const props = defineProps<{
   dockUrl: string;
   viewer: boolean;
+  showPeople?: boolean;
+  peopleCount?: number;
 }>();
 
 defineEmits<{ popOut: [] }>();
+
+const people = defineModel<boolean>('people', { default: false });
 
 const search = defineModel<string>('search', { required: true });
 const player = defineModel<boolean>('player', { required: true });
@@ -52,6 +57,16 @@ const tools = computed<ToolbarTool[]>(() => {
       icon: MediaPlayer,
       open: player.value,
       operatorOnly: false,
+    },
+    {
+      key: 'people',
+      buttonMarker: 'data-people-toggle',
+      menuMarker: 'data-more-people',
+      label: t('dashboard.chat.people.title'),
+      icon: Users,
+      open: people.value,
+      operatorOnly: true,
+      count: props.peopleCount,
     },
     {
       key: 'modTools',
@@ -82,7 +97,8 @@ const tools = computed<ToolbarTool[]>(() => {
     },
   ];
 
-  return all.filter((tool) => !props.viewer || !tool.operatorOnly);
+  return all.filter((tool) =>
+    (!props.viewer || !tool.operatorOnly) && (tool.key !== 'people' || props.showPeople));
 });
 
 // Level 1 moves the links, level 2 drops the labels, and each level after that moves one more toggle.
@@ -104,6 +120,7 @@ const linksFolded = computed(() => !props.viewer && level.value >= linksLevel);
 function toggle(key: ChatTool): void {
   const models = {
     player,
+    people,
     modTools,
     identity,
     display,
@@ -130,16 +147,17 @@ function toggle(key: ChatTool): void {
       v-for="tool in inline"
       :key="tool.key"
       v-bind="{ [tool.buttonMarker]: '' }"
-      :class="level >= iconLevel ? 'button-icon-only' : undefined"
+      :class="level >= iconLevel && tool.count === undefined ? 'button-icon-only' : undefined"
       variant="outline"
       size="default"
       :aria-pressed="tool.open"
-      :aria-label="tool.label"
+      :aria-label="tool.count === undefined ? tool.label : `${tool.label} (${tool.count})`"
       :title="level >= iconLevel ? tool.label : undefined"
       @click="toggle(tool.key)"
     >
       <component :is="tool.icon" class="size-4" aria-hidden="true" />
-      <span>{{ tool.label }}</span>
+      <span :class="{ 'sr-only': level >= iconLevel }">{{ tool.label }}</span>
+      <span v-if="tool.count !== undefined" data-icon class="tabular-nums">{{ tool.count }}</span>
     </Button>
     <template v-if="!viewer && !linksFolded">
       <CopyLinkButton :url="dockUrl" :label="$t('dashboard.chat.copyDockLink')" />

@@ -45,6 +45,10 @@ extraReplies.push({
         'community:read',
         // The live channels a raid suggests.
         'stream:read',
+        // Only for ?problem=: it draws the button that fixes what is missing.
+        ...(location.search.includes('problem=')
+          ? ['twitch:diagnostics:read']
+          : []),
       ],
     },
   }),
@@ -201,6 +205,63 @@ if (query.has('song')) {
         imageUrl: 'https://i.scdn.co/image/cover',
       },
     },
+  });
+}
+
+// ?people=N puts that many people in chat, spread over the roles; ?problem= gives why the list cannot be read.
+const people = query.get('people');
+
+if (people !== null) {
+  const roles = [
+    'Moderator',
+    'Vip',
+    'Artist',
+    'Subscriber',
+    'Viewer',
+  ] as const;
+
+  const roleAt = (at: number): string => {
+    if (at === 0)
+      return 'Streamer';
+
+    return at === 1
+      ? 'Bot'
+      : roles[at % roles.length]!;
+  };
+
+  const present = Array.from({ length: Number(people) }, (_, at) => ({
+    id: `person-${at}`,
+    login: `sample_person_${at}`,
+    name: at % 7 === 3
+      ? `a_rather_long_sample_name_${at}`
+      : `sample_${at}`,
+    pictureUrl: null,
+    color: '#8A2BE2',
+    pronouns: at % 4 === 0
+      ? 'they/them'
+      : null,
+    role: roleAt(at),
+  }));
+
+  // With a problem Twitch gives nobody, as the service does.
+  const listed = query.has('problem')
+    ? []
+    : present;
+
+  extraReplies.push({
+    method: 'GET',
+    path: '/api/v1/channels/*/chat/chatters',
+    body: () => ({
+      status: 'success',
+      data: {
+        people: listed,
+        total: listed.length,
+        problem: query.get('problem'),
+        platformsWithoutList: query.has('problem')
+          ? ['youtube', 'kick']
+          : [],
+      },
+    }),
   });
 }
 

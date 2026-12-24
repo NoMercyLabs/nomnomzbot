@@ -206,6 +206,7 @@
       "cancel": "Annuleren",
       "failed": "Twitch kon de goedkeuring niet starten. Probeer het zo opnieuw.",
       "features": {
+        "chatters": "Zien wie er in je chat is",
         "subscriptions": "Je Twitch-abonnees zien en bedanken",
         "bits": "Reageren op Bits",
         "redemptions": "Kanaalpuntbeloningen uitvoeren en beheren",
