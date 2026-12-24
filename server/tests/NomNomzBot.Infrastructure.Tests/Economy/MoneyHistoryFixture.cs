@@ -12,6 +12,7 @@
 using Microsoft.Data.Sqlite;
 using Microsoft.EntityFrameworkCore;
 using Microsoft.Extensions.DependencyInjection;
+using Microsoft.Extensions.Logging;
 using Microsoft.Extensions.Logging.Abstractions;
 using Microsoft.Extensions.Time.Testing;
 using Newtonsoft.Json;
@@ -36,6 +37,7 @@ using NomNomzBot.Infrastructure.Identity;
 using NomNomzBot.Infrastructure.Platform.Persistence;
 using NomNomzBot.Infrastructure.Tests.EventStore;
 using NomNomzBot.Infrastructure.Tests.Identity;
+using NomNomzBot.Infrastructure.Tests.Seeding;
 using NSubstitute;
 
 namespace NomNomzBot.Infrastructure.Tests.Economy;
@@ -99,6 +101,8 @@ internal sealed class MoneyHistoryFixture : IDisposable
         services.AddScoped<IProjectionRunner, ProjectionRunner>();
         services.AddScoped<ICurrencyAccountService, CurrencyAccountService>();
         services.AddScoped<ICurrencyEarningService, CurrencyEarningService>();
+        services.AddSingleton<ILogger<EarningHistoryPayer>>(HistoryLog);
+        services.AddScoped<EarningHistoryPayer>();
         configure?.Invoke(services);
         _provider = services.BuildServiceProvider();
 
@@ -111,9 +115,38 @@ internal sealed class MoneyHistoryFixture : IDisposable
 
     public RecordingEventBus Bus { get; } = new();
 
+    /// <summary>What the one-time history run logged.</summary>
+    public ListLogger<EarningHistoryPayer> HistoryLog { get; } = new();
+
     public AppDbContext Db { get; }
 
     public IServiceProvider Services => _provider;
+
+    /// <summary>The channel row itself; the one-time history run looks for channels, the live path does not.</summary>
+    public void AddChannel(Guid? channel = null)
+    {
+        Guid id = channel ?? Channel;
+        Db.Channels.Add(
+            new()
+            {
+                Id = id,
+                TwitchChannelId = id.ToString(),
+                ExternalChannelId = id.ToString(),
+                Name = id.ToString(),
+                NameNormalized = id.ToString(),
+            }
+        );
+        Db.SaveChanges();
+    }
+
+    /// <summary>One start of the one-time history run. True when no channel is left to pay.</summary>
+    public async Task<bool> RunHistoryAsync() =>
+        await new EarningHistoryBackfillService(
+            _provider.GetRequiredService<IServiceScopeFactory>(),
+            _provider.GetRequiredService<IRunOnceGuard>(),
+            Clock,
+            NullLogger<EarningHistoryBackfillService>.Instance
+        ).RunOnceAsync(CancellationToken.None);
 
     public void EnableCurrency(
         Guid? channel = null,

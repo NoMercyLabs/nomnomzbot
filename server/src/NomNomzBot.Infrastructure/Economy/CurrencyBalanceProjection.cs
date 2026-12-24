@@ -23,21 +23,14 @@ namespace NomNomzBot.Infrastructure.Economy;
 /// Folds <c>CurrencyCreditedEvent</c> and <c>CurrencyDebitedEvent</c> into <see cref="CurrencyAccount.Balance"/>,
 /// <see cref="CurrencyAccount.LifetimeEarned"/>, and <see cref="CurrencyAccount.LifetimeSpent"/>.
 ///
-/// The <c>BalanceAfter</c> value on the event is the authoritative running total from the service layer, so
-/// the projection trusts it directly rather than computing deltas; the lifetime totals are the signed sums of
-/// the wallet's ledger (earned = credits, spent = minus debits), so earned - spent == balance. Re-applying an event must change nothing
+/// The event only says which wallet moved; all three totals are the signed sums of that wallet's ledger
+/// (<see cref="CurrencyLedgerTotals"/>), so earned - spent == balance. Re-applying an event must change nothing
 /// (the <see cref="IProjection.ApplyAsync"/> contract): an operator's windowed replay folds events the driver
 /// already folded. So every fold is gated on <see cref="CurrencyAccount.LastAppliedStreamPosition"/> — an event at or below the
 /// wallet's high-water mark is a no-op, and <see cref="ResetAsync"/> zeroes the mark so a rebuild folds all.
 ///
-/// <c>LifetimeEarned</c>/<c>LifetimeSpent</c> are OWNED by this projection, not by
-/// <c>CurrencyAccountService.AppendAsync</c> — S004j found AppendAsync also incrementing these same two
-/// columns synchronously inside its own transaction, which double-counted every credit/debit the moment the
-/// background <c>ProjectionRunner</c> folded the same event a second time. AppendAsync now only writes
-/// <c>Balance</c> (which its insufficient-funds/max-balance CAS check needs synchronously) and
-/// <c>LastActivityAt</c>; the lifetime totals accrue solely here, atomically via <c>ExecuteUpdateAsync</c>
-/// column-plus-delta (never a tracked read-modify-write), so both the live incremental drive and a full
-/// reset+replay land on the same numbers.
+/// For live entries <c>CurrencyAccountService</c> writes only <c>Balance</c>, which its funds and cap checks need
+/// at once; the lifetime totals are set here, so no credit is counted twice.
 /// </summary>
 public sealed class CurrencyBalanceProjection(IApplicationDbContext db) : IProjection
 {
@@ -67,18 +60,13 @@ public sealed class CurrencyBalanceProjection(IApplicationDbContext db) : IProje
             payload["AccountId"]?.Value<string>() is { } s && Guid.TryParse(s, out Guid aid)
                 ? aid
                 : null;
-        long? balanceAfter = payload["BalanceAfter"]?.Value<long?>();
-        long? amount = payload["Amount"]?.Value<long?>();
-
-        if (accountId is null || balanceAfter is null || amount is null)
+        if (accountId is null)
             return Result.Success();
 
         long position = @event.StreamPosition;
 
-        // The lifetime totals are read from the wallet's own ledger, never accumulated from event deltas:
-        // a debit event carries a NEGATIVE amount, and an event the stream gate skips would lose its delta.
-        // The ledger is the source of truth, so the sums are the same whatever order events are folded in,
-        // and re-applying an event changes nothing.
+        // Totals come from the ledger, never from the event: a late event would set the balance back, and an
+        // event the stream gate skips would lose its amount.
         await db
             .CurrencyAccounts.Where(a =>
                 a.Id == accountId.Value
@@ -88,24 +76,9 @@ public sealed class CurrencyBalanceProjection(IApplicationDbContext db) : IProje
             .ExecuteUpdateAsync(
                 setters =>
                     setters
-                        .SetProperty(a => a.Balance, balanceAfter.Value)
+                        .SetLedgerTotals(db)
                         .SetProperty(a => a.LastAppliedStreamPosition, position)
-                        .SetProperty(a => a.LastActivityAt, @event.OccurredAt)
-                        .SetProperty(
-                            a => a.LifetimeEarned,
-                            a =>
-                                db.CurrencyLedgerEntries.IgnoreQueryFilters()
-                                    .Where(e => e.AccountId == a.Id && e.Amount > 0)
-                                    .Sum(e => e.Amount)
-                        )
-                        .SetProperty(
-                            a => a.LifetimeSpent,
-                            a =>
-                                -db
-                                    .CurrencyLedgerEntries.IgnoreQueryFilters()
-                                    .Where(e => e.AccountId == a.Id && e.Amount < 0)
-                                    .Sum(e => e.Amount)
-                        ),
+                        .SetProperty(a => a.LastActivityAt, @event.OccurredAt),
                 cancellationToken
             );
 
@@ -117,25 +90,17 @@ public sealed class CurrencyBalanceProjection(IApplicationDbContext db) : IProje
         CancellationToken cancellationToken = default
     )
     {
-        // Balance is NOT purely replay-safe — resetting it would leave accounts at 0 until replay completes.
-        // We zero the columns here so replay can rebuild from the full event history.
-        List<CurrencyAccount> accounts = await (
-            broadcasterId switch
-            {
-                { } id => db.CurrencyAccounts.Where(a => a.BroadcasterId == id),
-                _ => db.CurrencyAccounts,
-            }
-        ).ToListAsync(cancellationToken);
-
-        foreach (CurrencyAccount account in accounts)
+        // Not zero: points paid from history have no event, so a replay alone would lose them.
+        IQueryable<CurrencyAccount> accounts = broadcasterId switch
         {
-            account.Balance = 0;
-            account.LifetimeEarned = 0;
-            account.LifetimeSpent = 0;
-            account.LastAppliedStreamPosition = 0;
-        }
-
-        await db.SaveChangesAsync(cancellationToken);
+            { } id => db.CurrencyAccounts.Where(a => a.BroadcasterId == id),
+            _ => db.CurrencyAccounts,
+        };
+        await accounts.ExecuteUpdateAsync(
+            setters =>
+                setters.SetLedgerTotals(db).SetProperty(a => a.LastAppliedStreamPosition, 0L),
+            cancellationToken
+        );
         return Result.Success();
     }
 

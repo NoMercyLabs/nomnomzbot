@@ -29,8 +29,9 @@ using NSubstitute;
 namespace NomNomzBot.Infrastructure.Tests.BackgroundServices;
 
 /// <summary>
-/// Proves the watch-time payout: a viewer with a presence-confirmed open session earns the WatchTime rule
-/// once per full window, a second tick never pays a window twice, and unconfirmed or closed sessions earn nothing.
+/// Proves the watch-time payout: a viewer with a presence-confirmed session earns the WatchTime rule once per
+/// full window, a second tick never pays a window twice, and an unconfirmed session or a stream that ended long
+/// ago earns nothing.
 /// </summary>
 public sealed class WatchTimeEarningWorkerTests
 {
@@ -67,6 +68,7 @@ public sealed class WatchTimeEarningWorkerTests
             new CurrencyEarningService(db, accounts, bus, Clock)
         );
         services.AddSingleton<IRunOnceGuard>(new GrantingGuard());
+        services.AddSingleton<TimeProvider>(Clock);
         WatchTimeEarningWorker worker = new(
             services.BuildServiceProvider(),
             Substitute.For<ILogger<WatchTimeEarningWorker>>()
@@ -93,6 +95,14 @@ public sealed class WatchTimeEarningWorkerTests
                 IsEnabled = true,
                 Rate = 10,
                 UnitWindowSeconds = windowSeconds,
+            }
+        );
+        db.Streams.Add(
+            new()
+            {
+                Id = "s1",
+                ChannelId = Channel,
+                StartedAt = Clock.GetUtcNow().AddHours(-10),
             }
         );
         await db.SaveChangesAsync();
@@ -158,25 +168,38 @@ public sealed class WatchTimeEarningWorkerTests
     }
 
     [Fact]
-    public async Task Unconfirmed_and_closed_sessions_earn_nothing()
+    public async Task An_unconfirmed_session_earns_nothing()
     {
         using SqliteTestDatabase database = SqliteTestDatabase.Open();
         (WatchTimeEarningWorker worker, EventStoreTestDbContext db) = Build(database);
         await SeedRuleAsync(db, windowSeconds: 60);
-        WatchSession session = await SeedSessionAsync(
-            db,
-            durationSeconds: 600,
-            presenceConfirmed: false
-        );
+        await SeedSessionAsync(db, durationSeconds: 600, presenceConfirmed: false);
 
         await worker.RunIterationAsync(CancellationToken.None);
-        (await EarnedAsync(db)).Should().Be(0); // presence never confirmed
 
-        session.PresenceConfirmed = true;
-        session.EndedAt = Clock.GetUtcNow().UtcDateTime;
+        (await EarnedAsync(db)).Should().Be(0);
+    }
+
+    [Theory]
+    [InlineData(7, 0)]
+    [InlineData(5, 100)]
+    public async Task A_closed_session_is_paid_only_while_its_stream_ended_recently(
+        int hoursSinceEnd,
+        long expected
+    )
+    {
+        using SqliteTestDatabase database = SqliteTestDatabase.Open();
+        (WatchTimeEarningWorker worker, EventStoreTestDbContext db) = Build(database);
+        await SeedRuleAsync(db, windowSeconds: 60);
+        WatchSession session = await SeedSessionAsync(db, durationSeconds: 600);
+        session.StartedAt = Clock.GetUtcNow().UtcDateTime.AddHours(-9);
+        session.EndedAt = session.StartedAt.AddSeconds(600);
+        db.Streams.Single().EndedAt = Clock.GetUtcNow().AddHours(-hoursSinceEnd);
         await db.SaveChangesAsync();
+
         await worker.RunIterationAsync(CancellationToken.None);
-        (await EarnedAsync(db)).Should().Be(0); // session closed
+
+        (await EarnedAsync(db)).Should().Be(expected);
     }
 
     [Fact]

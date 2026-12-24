@@ -11,6 +11,7 @@
 
 using Microsoft.EntityFrameworkCore;
 using NomNomzBot.Application.Abstractions.Persistence;
+using NomNomzBot.Infrastructure.Analytics;
 
 namespace NomNomzBot.Infrastructure.Economy;
 
@@ -34,5 +35,26 @@ internal static class EconomyStreamWindow
             .Select(s => s.StartedAt)
             .FirstOrDefaultAsync(ct);
         return startedAt?.UtcDateTime;
+    }
+
+    /// <summary>
+    /// The stream a past moment belongs to: its start and the start of the stream after it. A moment after the
+    /// end still belongs to that stream, like a live payment does. Null before the first stream.
+    /// </summary>
+    public static async Task<(DateTime Start, DateTime Next)?> StreamAtAsync(
+        IApplicationDbContext db,
+        Guid broadcasterId,
+        DateTime at,
+        CancellationToken ct
+    )
+    {
+        List<StreamSpan> streams = await StreamSpan.LoadAsync(db, broadcasterId, ct);
+        int index = streams.FindLastIndex(stream => stream.Start <= at);
+        if (index < 0)
+            return null;
+        return (
+            streams[index].Start,
+            streams.ElementAtOrDefault(index + 1)?.Start ?? DateTime.MaxValue
+        );
     }
 }

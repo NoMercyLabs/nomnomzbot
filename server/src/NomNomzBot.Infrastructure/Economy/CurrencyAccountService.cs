@@ -60,6 +60,7 @@ public sealed class CurrencyAccountService(
                     broadcasterId,
                     viewerUserId,
                     config,
+                    clock.GetUtcNow().UtcDateTime,
                     token
                 );
                 await unitOfWork.SaveChangesAsync(token);
@@ -151,8 +152,44 @@ public sealed class CurrencyAccountService(
         CancellationToken ct = default
     )
     {
-        if (!Enum.TryParse(command.EntryType, ignoreCase: true, out CurrencyEntryType entryType))
+        Result<LedgerWrite> written = await WriteEntryAsync(broadcasterId, command, ct);
+        if (written.IsFailure)
+            return Result.Failure<CurrencyLedgerEntryDto>(written.ErrorMessage, written.ErrorCode);
+
+        if (written.Value.IsNew)
+            await PublishMovementAsync(broadcasterId, written.Value.Entry, ct);
+        return Result.Success(ToDto(written.Value.Entry));
+    }
+
+    public async Task<Result<CurrencyLedgerEntryDto>> PostSilentLedgerEntryAsync(
+        Guid broadcasterId,
+        PostLedgerEntryCommand command,
+        CancellationToken ct = default
+    )
+    {
+        Result<LedgerWrite> written = await WriteEntryAsync(broadcasterId, command, ct);
+        if (written.IsFailure)
+            return Result.Failure<CurrencyLedgerEntryDto>(written.ErrorMessage, written.ErrorCode);
+        if (!written.Value.IsNew)
             return Result.Failure<CurrencyLedgerEntryDto>(
+                "The event is already in the ledger.",
+                "ALREADY_RECORDED"
+            );
+        return Result.Success(ToDto(written.Value.Entry));
+    }
+
+    /// <summary>A ledger entry and whether this call wrote it (false: another caller recorded it first).</summary>
+    private sealed record LedgerWrite(CurrencyLedgerEntry Entry, bool IsNew);
+
+    /// <summary>The one ledger write behind both posting paths. It publishes nothing.</summary>
+    private async Task<Result<LedgerWrite>> WriteEntryAsync(
+        Guid broadcasterId,
+        PostLedgerEntryCommand command,
+        CancellationToken ct
+    )
+    {
+        if (!Enum.TryParse(command.EntryType, ignoreCase: true, out CurrencyEntryType entryType))
+            return Result.Failure<LedgerWrite>(
                 $"Unknown entry type '{command.EntryType}'.",
                 "VALIDATION_FAILED"
             );
@@ -164,23 +201,23 @@ public sealed class CurrencyAccountService(
 
         CurrencyConfig? config = await LoadConfigAsync(broadcasterId, ct);
         if (config is null || !config.IsEnabled)
-            return Result.Failure<CurrencyLedgerEntryDto>(
-                "Currency is disabled.",
-                "CURRENCY_DISABLED"
-            );
+            return Result.Failure<LedgerWrite>("Currency is disabled.", "CURRENCY_DISABLED");
 
         // Retriable unit (Npgsql's retrying strategy rejects a bare Begin/Commit); the movement event is
         // published AFTER it commits, so a retried attempt cannot double-fire it.
+        DateTime occurredAt = command.OccurredAt ?? clock.GetUtcNow().UtcDateTime;
         Result<CurrencyLedgerEntry> posted;
         try
         {
             posted = await unitOfWork.ExecuteInTransactionAsync(
                 async token =>
                 {
+                    DropUnsavedEntries();
                     CurrencyAccount account = await FindOrOpenAccountAsync(
                         broadcasterId,
                         command.ViewerUserId,
                         config,
+                        occurredAt,
                         token
                     );
 
@@ -196,6 +233,7 @@ public sealed class CurrencyAccountService(
                         command.EventId,
                         command.Reason,
                         command.ActorUserId,
+                        occurredAt,
                         token
                     );
                     if (appended.IsFailure)
@@ -215,6 +253,7 @@ public sealed class CurrencyAccountService(
             // mutation already made in this transaction rolls back with it, so the DB never double-credits.
             // The winning entry is already committed by the other caller — return it as-is: idempotent
             // success, not a 500, and no second credit.
+            DropUnsavedEntries();
             CurrencyLedgerEntry? existing = await db.CurrencyLedgerEntries.FirstOrDefaultAsync(
                 e =>
                     e.BroadcasterId == broadcasterId
@@ -225,14 +264,30 @@ public sealed class CurrencyAccountService(
             );
             if (existing is null)
                 throw;
-            return Result.Success(ToDto(existing));
+            return Result.Success(new LedgerWrite(existing, IsNew: false));
         }
 
         if (posted.IsFailure)
-            return Result.Failure<CurrencyLedgerEntryDto>(posted.ErrorMessage, posted.ErrorCode);
+        {
+            DropUnsavedEntries();
+            return Result.Failure<LedgerWrite>(posted.ErrorMessage, posted.ErrorCode);
+        }
+        return Result.Success(new LedgerWrite(posted.Value, IsNew: true));
+    }
 
-        await PublishMovementAsync(broadcasterId, posted.Value, ct);
-        return Result.Success(ToDto(posted.Value));
+    // A rolled-back write leaves its entries queued on the context; the next save would write them after all.
+    private void DropUnsavedEntries()
+    {
+        if (db is not DbContext context)
+            return;
+        List<EntityEntry<CurrencyLedgerEntry>> unsaved =
+        [
+            .. context
+                .ChangeTracker.Entries<CurrencyLedgerEntry>()
+                .Where(entry => entry.State == EntityState.Added),
+        ];
+        foreach (EntityEntry<CurrencyLedgerEntry> entry in unsaved)
+            entry.State = EntityState.Detached;
     }
 
     public async Task<Result<TransferResultDto>> TransferAsync(
@@ -261,16 +316,20 @@ public sealed class CurrencyAccountService(
             await unitOfWork.ExecuteInTransactionAsync(
                 async token =>
                 {
+                    DropUnsavedEntries();
+                    DateTime now = clock.GetUtcNow().UtcDateTime;
                     CurrencyAccount from = await FindOrOpenAccountAsync(
                         broadcasterId,
                         command.FromViewerUserId,
                         config,
+                        now,
                         token
                     );
                     CurrencyAccount to = await FindOrOpenAccountAsync(
                         broadcasterId,
                         command.ToViewerUserId,
                         config,
+                        now,
                         token
                     );
 
@@ -286,6 +345,7 @@ public sealed class CurrencyAccountService(
                         null,
                         command.Reason,
                         command.ActorUserId,
+                        now,
                         token
                     );
                     if (debit.IsFailure)
@@ -306,6 +366,7 @@ public sealed class CurrencyAccountService(
                         null,
                         command.Reason,
                         command.ActorUserId,
+                        now,
                         token
                     );
                     if (credit.IsFailure)
@@ -323,10 +384,13 @@ public sealed class CurrencyAccountService(
             );
 
         if (transferred.IsFailure)
+        {
+            DropUnsavedEntries();
             return Result.Failure<TransferResultDto>(
                 transferred.ErrorMessage,
                 transferred.ErrorCode
             );
+        }
 
         (CurrencyLedgerEntry debited, CurrencyLedgerEntry credited) = transferred.Value;
         await PublishMovementAsync(broadcasterId, debited, ct);
@@ -414,6 +478,7 @@ public sealed class CurrencyAccountService(
         Guid? eventId,
         string? reason,
         Guid? actorUserId,
+        DateTime occurredAt,
         CancellationToken ct
     )
     {
@@ -422,7 +487,6 @@ public sealed class CurrencyAccountService(
 
         long? maxBalance = config.MaxBalance;
         Guid accountId = account.Id;
-        DateTime activityAt = clock.GetUtcNow().UtcDateTime;
         int updatedRows = await db
             .CurrencyAccounts.Where(a =>
                 a.Id == accountId
@@ -433,7 +497,10 @@ public sealed class CurrencyAccountService(
                 setters =>
                     setters
                         .SetProperty(a => a.Balance, a => a.Balance + amount)
-                        .SetProperty(a => a.LastActivityAt, activityAt),
+                        .SetProperty(
+                            a => a.LastActivityAt,
+                            a => a.LastActivityAt > occurredAt ? a.LastActivityAt : occurredAt
+                        ),
                 ct
             );
 
@@ -460,10 +527,10 @@ public sealed class CurrencyAccountService(
             );
         }
 
-        long newBalance = await db
+        var stored = await db
             .CurrencyAccounts.Where(a => a.Id == accountId)
             .AsNoTracking()
-            .Select(a => a.Balance)
+            .Select(a => new { a.Balance, a.LastActivityAt })
             .FirstAsync(ct);
         // ExecuteUpdateAsync bypasses the change tracker, so the tracked `account` instance (if this
         // DbContext already has it loaded) would otherwise keep serving its stale pre-update values to
@@ -480,8 +547,8 @@ public sealed class CurrencyAccountService(
         // CurrencyBalanceProjection, which folds the CurrencyCreditedEvent/CurrencyDebitedEvent this method
         // appends below, atomically via its own ExecuteUpdateAsync. AppendAsync writing them here too used
         // to double-count every credit/debit once the projection caught up.
-        account.Balance = newBalance;
-        account.LastActivityAt = activityAt;
+        account.Balance = stored.Balance;
+        account.LastActivityAt = stored.LastActivityAt;
         if (db is DbContext dbContext)
         {
             EntityEntry<CurrencyAccount> accountEntry = dbContext.Entry(account);
@@ -500,7 +567,6 @@ public sealed class CurrencyAccountService(
         }
 
         long position = (await allocator.NextAsync(broadcasterId, LedgerSequence, ct)).Value;
-        DateTime now = activityAt;
         CurrencyLedgerEntry entry = new()
         {
             BroadcasterId = broadcasterId,
@@ -509,7 +575,7 @@ public sealed class CurrencyAccountService(
             ViewerUserId = account.ViewerUserId,
             ViewerTwitchUserId = account.ViewerTwitchUserId,
             Amount = amount,
-            BalanceAfter = newBalance,
+            BalanceAfter = stored.Balance,
             EntryType = entryType,
             SourceType = sourceType,
             SourceId = sourceId,
@@ -517,7 +583,7 @@ public sealed class CurrencyAccountService(
             EventId = eventId,
             Reason = reason,
             ActorUserId = actorUserId,
-            CreatedAt = now,
+            CreatedAt = occurredAt,
         };
         db.CurrencyLedgerEntries.Add(entry);
 
@@ -528,10 +594,11 @@ public sealed class CurrencyAccountService(
         Guid broadcasterId,
         Guid viewerUserId,
         CurrencyConfig? config,
+        DateTime openedAt,
         CancellationToken ct
     ) =>
         await FindAccountAsync(broadcasterId, viewerUserId, ct)
-        ?? await OpenAccountAsync(broadcasterId, viewerUserId, config, ct);
+        ?? await OpenAccountAsync(broadcasterId, viewerUserId, config, openedAt, ct);
 
     /// <summary>
     /// Inserts the wallet and its opening entry inside the caller's transaction. When another request opened
@@ -541,11 +608,11 @@ public sealed class CurrencyAccountService(
         Guid broadcasterId,
         Guid viewerUserId,
         CurrencyConfig? config,
+        DateTime openedAt,
         CancellationToken ct
     )
     {
         long starting = config?.StartingBalance ?? 0;
-        DateTime now = clock.GetUtcNow().UtcDateTime;
         CurrencyAccount account = new()
         {
             BroadcasterId = broadcasterId,
@@ -553,7 +620,7 @@ public sealed class CurrencyAccountService(
             ViewerTwitchUserId = string.Empty,
             Balance = starting,
             LifetimeEarned = starting > 0 ? starting : 0,
-            LastActivityAt = now,
+            LastActivityAt = openedAt,
         };
         db.CurrencyAccounts.Add(account);
         try
@@ -584,7 +651,7 @@ public sealed class CurrencyAccountService(
                 BalanceAfter = starting,
                 EntryType = CurrencyEntryType.AdminAdjust,
                 SourceType = CurrencyLedgerSourceType.AccountOpen,
-                CreatedAt = now,
+                CreatedAt = openedAt,
             }
         );
         return account;
