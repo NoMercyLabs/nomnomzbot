@@ -135,6 +135,13 @@ describe('OBS shows only what the person may use', () => {
 
     expect(view.find('[data-output="streaming"] [data-act="start"]').exists()).toBe(true);
     expect(view.find('[data-output="recording"] [data-act="start"]').exists()).toBe(true);
+    expect(view.text()).not.toContain(en.dashboard.obs.needsBroadcast);
+  });
+
+  it('says why the stream and record buttons are missing without obs:control:broadcast', async () => {
+    const view = await openOutputs(['obs:control']);
+
+    expect(view.get('[data-obs-needs-broadcast]').text()).toBe(en.dashboard.obs.needsBroadcast);
   });
 
   it('offers Edit connection, and through it the form, only with obs:config:write', async () => {
