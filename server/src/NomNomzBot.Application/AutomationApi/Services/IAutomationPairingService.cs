@@ -30,13 +30,12 @@ public interface IAutomationPairingService
     );
 
     /// <summary>
-    /// Redeem a code exactly once: consumes it and mints the device's automation token.
-    /// <paramref name="clientKey"/> partitions the brute-force guard (the caller's IP);
-    /// <paramref name="backendUrl"/> is the public origin the device should connect back to.
+    /// Redeem a code exactly once: consumes it and mints the device's automation token under the name
+    /// the code was made with. <paramref name="clientKey"/> partitions the brute-force guard (the
+    /// caller's IP); <paramref name="backendUrl"/> is the public origin the device should connect back to.
     /// </summary>
     Task<Result<PairingRedemptionDto>> RedeemCodeAsync(
         string code,
-        DeviceInfo device,
         string clientKey,
         string backendUrl,
         CancellationToken ct = default
@@ -57,13 +56,25 @@ public interface IAutomationPairingService
     );
 
     /// <summary>
+    /// What the device behind a <c>UserCode</c> asks for, so the operator sees it before approving. Changes
+    /// nothing. Limited per person apart from approve, so it is no cheap way to guess codes.
+    /// </summary>
+    Task<Result<PendingDeviceDto>> GetPendingDeviceAsync(
+        Guid actorUserId,
+        string userCode,
+        CancellationToken ct = default
+    );
+
+    /// <summary>
     /// The operator approves a pending device pairing by its short <c>UserCode</c> (dashboard JWT
     /// auth) — binds the caller's channel + identity to the envelope so the next poll mints a token.
+    /// Refuses when <paramref name="shownScopes"/> is given and differs from what the device asks for.
     /// </summary>
     Task<Result> ApproveDeviceAsync(
         Guid broadcasterId,
         Guid actorUserId,
         string userCode,
+        IReadOnlyList<string>? shownScopes = null,
         CancellationToken ct = default
     );
 

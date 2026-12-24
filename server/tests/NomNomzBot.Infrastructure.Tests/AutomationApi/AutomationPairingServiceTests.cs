@@ -38,14 +38,24 @@ public sealed class AutomationPairingServiceTests
     private static readonly DateTime T0 = new(2026, 7, 17, 12, 0, 0, DateTimeKind.Utc);
     private const string Backend = "https://bot-dev-api.nomercy.tv";
 
-    /// <summary>Dictionary-backed cache that records the TTL each key was stored with.</summary>
-    private sealed class FakeCache : ICacheService
+    /// <summary>Dictionary-backed cache that records each key's TTL and drops the key when it runs out.</summary>
+    private sealed class FakeCache(TimeProvider clock) : ICacheService
     {
         private readonly Dictionary<string, object> _store = [];
+        private readonly Dictionary<string, DateTimeOffset> _expiries = [];
         public Dictionary<string, TimeSpan?> Ttls { get; } = [];
 
-        public Task<T?> GetAsync<T>(string key, CancellationToken ct = default) =>
-            Task.FromResult(_store.TryGetValue(key, out object? value) ? (T?)value : default);
+        public Task<T?> GetAsync<T>(string key, CancellationToken ct = default)
+        {
+            if (
+                _expiries.TryGetValue(key, out DateTimeOffset expiry)
+                && clock.GetUtcNow() >= expiry
+            )
+                _store.Remove(key);
+            return Task.FromResult(
+                _store.TryGetValue(key, out object? value) ? (T?)value : default
+            );
+        }
 
         public Task SetAsync<T>(
             string key,
@@ -56,6 +66,11 @@ public sealed class AutomationPairingServiceTests
         {
             _store[key] = value!;
             Ttls[key] = expiry;
+            _expiries[key] = expiry switch
+            {
+                { } lifetime => clock.GetUtcNow().Add(lifetime),
+                null => DateTimeOffset.MaxValue,
+            };
             return Task.CompletedTask;
         }
 
@@ -74,14 +89,15 @@ public sealed class AutomationPairingServiceTests
         public required AutomationPairingService Service { get; init; }
         public required AutomationTestDbContext Db { get; init; }
         public required FakeCache Cache { get; init; }
+        public required FakeTimeProvider Clock { get; init; }
         public required IRateLimiterPartitionStore Limiter { get; init; }
     }
 
     private static Harness Build(bool rateLimited = false)
     {
         AutomationTestDbContext db = AutomationTestDbContext.New();
-        FakeCache cache = new();
         FakeTimeProvider clock = new(new(T0));
+        FakeCache cache = new(clock);
 
         AutomationApiTokenService tokens = new(
             db,
@@ -111,15 +127,13 @@ public sealed class AutomationPairingServiceTests
             Service = new(cache, tokens, limiter, db, clock),
             Db = db,
             Cache = cache,
+            Clock = clock,
             Limiter = limiter,
         };
     }
 
-    private static DeviceInfo Deck(string? name = "Office Deck") =>
-        new() { Kind = "Stream Deck", Name = name };
-
-    private static DeviceInfo StreamDeckPlugin(string? name = "Office Deck") =>
-        new() { Kind = "streamdeck", Name = name };
+    private static DeviceInfo StreamDeckPlugin() =>
+        new() { Kind = "streamdeck", Name = "Office Deck" };
 
     [Fact]
     public async Task A_minted_code_redeems_into_a_real_scoped_token_exactly_once()
@@ -138,7 +152,6 @@ public sealed class AutomationPairingServiceTests
 
         Result<PairingRedemptionDto> redeemed = await h.Service.RedeemCodeAsync(
             minted.Value.Code,
-            Deck(),
             "203.0.113.7",
             Backend
         );
@@ -161,7 +174,6 @@ public sealed class AutomationPairingServiceTests
         // Single-use: the same code never yields a second credential.
         Result<PairingRedemptionDto> replay = await h.Service.RedeemCodeAsync(
             minted.Value.Code,
-            Deck(),
             "203.0.113.7",
             Backend
         );
@@ -183,12 +195,7 @@ public sealed class AutomationPairingServiceTests
                 new() { DeviceLabel = "Desk deck" }
             );
             codes.Add(minted.Value.Code);
-            await harness.Service.RedeemCodeAsync(
-                minted.Value.Code,
-                Deck(),
-                "203.0.113.7",
-                Backend
-            );
+            await harness.Service.RedeemCodeAsync(minted.Value.Code, "203.0.113.7", Backend);
         }
 
         List<string> names = await harness
@@ -210,7 +217,6 @@ public sealed class AutomationPairingServiceTests
 
         Result<PairingRedemptionDto> redeemed = await h.Service.RedeemCodeAsync(
             minted.Value.Code,
-            Deck("Chatty"),
             "203.0.113.7",
             Backend
         );
@@ -226,7 +232,6 @@ public sealed class AutomationPairingServiceTests
 
         Result<PairingRedemptionDto> result = await h.Service.RedeemCodeAsync(
             "WRONGCOD",
-            Deck(),
             "203.0.113.7",
             Backend
         );
@@ -248,7 +253,6 @@ public sealed class AutomationPairingServiceTests
 
         Result<PairingRedemptionDto> denied = await h.Service.RedeemCodeAsync(
             minted.Value.Code,
-            Deck(),
             "203.0.113.7",
             Backend
         );
@@ -300,7 +304,6 @@ public sealed class AutomationPairingServiceTests
 
         Result<PairingRedemptionDto> redeemed = await h.Service.RedeemCodeAsync(
             minted.Value.Code,
-            StreamDeckPlugin(),
             "203.0.113.7",
             Backend
         );
@@ -385,6 +388,45 @@ public sealed class AutomationPairingServiceTests
 
         approved.IsFailure.Should().BeTrue();
         approved.ErrorCode.Should().Be("UNAUTHENTICATED");
+    }
+
+    [Fact]
+    public async Task A_pending_device_can_be_read_until_its_code_expires_and_is_then_refused_like_approve()
+    {
+        Harness harness = Build();
+        Result<DeviceInitDto> init = await harness.Service.InitDeviceAsync(
+            StreamDeckPlugin(),
+            Backend,
+            ["invoke", "chat"],
+            CancellationToken.None
+        );
+        string userCode = init.Value.UserCode;
+
+        harness.Clock.Advance(TimeSpan.FromMinutes(9));
+        Result<PendingDeviceDto> pending = await harness.Service.GetPendingDeviceAsync(
+            Operator,
+            userCode
+        );
+        harness.Clock.Advance(TimeSpan.FromMinutes(1));
+        Result<PendingDeviceDto> expired = await harness.Service.GetPendingDeviceAsync(
+            Operator,
+            userCode
+        );
+        Result approve = await harness.Service.ApproveDeviceAsync(Channel, Operator, userCode);
+
+        pending
+            .Value.Should()
+            .BeEquivalentTo(
+                new PendingDeviceDto(
+                    "streamdeck",
+                    "Office Deck",
+                    ["invoke", "chat"],
+                    T0.AddMinutes(10)
+                )
+            );
+        approve.ErrorCode.Should().Be("UNAUTHENTICATED");
+        expired.ErrorCode.Should().Be(approve.ErrorCode);
+        expired.ErrorMessage.Should().Be(approve.ErrorMessage);
     }
 
     [Fact]
