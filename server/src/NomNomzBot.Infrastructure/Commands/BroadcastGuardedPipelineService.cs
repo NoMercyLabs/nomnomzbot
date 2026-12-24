@@ -15,6 +15,7 @@ using NomNomzBot.Application.Commands.Dtos;
 using NomNomzBot.Application.Commands.Services;
 using NomNomzBot.Application.Common.Models;
 using NomNomzBot.Infrastructure.Obs;
+using NomNomzBot.Infrastructure.Obs.PipelineActions;
 
 namespace NomNomzBot.Infrastructure.Commands;
 
@@ -113,7 +114,7 @@ public sealed class BroadcastGuardedPipelineService(
             [
                 .. (definition?.Steps ?? [])
                     .Select(step => step.Action)
-                    .Where(_ => false),
+                    .Where(ObsBroadcastSteps.NeedsRight),
             ];
         }
         catch (JsonException)

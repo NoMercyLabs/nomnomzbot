@@ -281,28 +281,10 @@ public sealed class ObsRequestBatchAction(IObsControlService obs, IOutgoingRaidS
         ActionDefinition action
     )
     {
-        if (
-            action.Parameters is null
-            || !action.Parameters.TryGetValue("requests", out JsonElement requestsEl)
-            || requestsEl.ValueKind != JsonValueKind.Array
-        )
-            return ActionResult.Failure("obs_request_batch needs a 'requests' array");
-
-        List<ObsRequest> requests = [];
-        foreach (JsonElement item in requestsEl.EnumerateArray())
-        {
-            if (
-                item.ValueKind != JsonValueKind.Object
-                || !item.TryGetProperty("request_type", out JsonElement typeEl)
-            )
-                return ActionResult.Failure("each batch entry needs a 'request_type'");
-            Dictionary<string, object?>? data =
-                item.TryGetProperty("request_data", out JsonElement dataEl)
-                && dataEl.ValueKind == JsonValueKind.Object
-                    ? ObsRequestAction.ReadObject(dataEl)
-                    : null;
-            requests.Add(new(typeEl.GetString() ?? "", data));
-        }
+        Result<List<ObsRequest>> read = ReadRequests(action);
+        if (read.IsFailure)
+            return ActionResult.Failure(read.ErrorMessage ?? "obs_request_batch cannot be read");
+        List<ObsRequest> requests = read.Value;
 
         bool endsStream = requests.Exists(request =>
             RaidHeldStreamStop.EndsStream(request.RequestType)
@@ -346,6 +328,36 @@ public sealed class ObsRequestBatchAction(IObsControlService obs, IOutgoingRaidS
             ),
             false => ActionResult.Failure($"{failed}/{result.Value.Count} batch requests failed"),
         };
+    }
+
+    /// <summary>The requests of a batch step, in order; a failure says what the step misses.</summary>
+    internal static Result<List<ObsRequest>> ReadRequests(ActionDefinition action)
+    {
+        if (
+            action.Parameters is null
+            || !action.Parameters.TryGetValue("requests", out JsonElement requestsEl)
+            || requestsEl.ValueKind != JsonValueKind.Array
+        )
+            return Result.Failure<List<ObsRequest>>("obs_request_batch needs a 'requests' array");
+
+        List<ObsRequest> requests = [];
+        foreach (JsonElement item in requestsEl.EnumerateArray())
+        {
+            if (
+                item.ValueKind != JsonValueKind.Object
+                || !item.TryGetProperty("request_type", out JsonElement typeEl)
+                || typeEl.ValueKind != JsonValueKind.String
+            )
+                return Result.Failure<List<ObsRequest>>("each batch entry needs a 'request_type'");
+            Dictionary<string, object?>? data = null;
+            if (
+                item.TryGetProperty("request_data", out JsonElement dataEl)
+                && dataEl.ValueKind == JsonValueKind.Object
+            )
+                data = ObsRequestAction.ReadObject(dataEl);
+            requests.Add(new(typeEl.GetString() ?? "", data));
+        }
+        return Result.Success(requests);
     }
 
     private static string HeldNote(ActionResult? skipped) =>

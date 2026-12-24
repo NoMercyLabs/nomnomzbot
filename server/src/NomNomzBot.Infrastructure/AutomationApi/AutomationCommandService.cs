@@ -34,6 +34,7 @@ using NomNomzBot.Domain.Commands.ValueObjects;
 using NomNomzBot.Domain.Identity.Entities;
 using NomNomzBot.Domain.Platform;
 using NomNomzBot.Infrastructure.AutomationApi.Events;
+using NomNomzBot.Infrastructure.Obs.PipelineActions;
 using MusicPlaylistDto = NomNomzBot.Application.Music.Services.MusicPlaylistDto;
 using PipelineEntity = NomNomzBot.Domain.Commands.Entities.Pipeline;
 
@@ -53,14 +54,6 @@ public class AutomationCommandService : IAutomationCommandService
     private const int ChatPerMinute = 20;
     private const int ReadsPerMinute = 120;
     private static readonly TimeSpan Window = TimeSpan.FromMinutes(1);
-
-    /// <summary>The actions that start or stop the stream or a recording, or can through a vendor call.</summary>
-    private static readonly string[] BroadcastActionTypes =
-    [
-        "obs_streaming",
-        "obs_recording",
-        "obs_call_vendor",
-    ];
 
     private readonly IApplicationDbContext _db;
     private readonly IServiceScopeFactory _scopeFactory;
@@ -791,14 +784,14 @@ public class AutomationCommandService : IAutomationCommandService
                 "obs_request" => ObsBroadcastRequests.NeedsRight(
                     new(FieldValue(target, request, "request_type"), null)
                 ),
-                { } actionType => BroadcastActionTypes.Contains(actionType),
+                { } actionType => ObsBroadcastSteps.AlwaysTypes.Contains(actionType),
                 null => false,
             };
 
         if (resolved.Pipeline is not { } pipeline)
             return false;
 
-        foreach (string actionType in BroadcastActionTypes)
+        foreach (string actionType in ObsBroadcastSteps.AlwaysTypes)
             if (await PipelineHasStepAsync(pipeline, actionType, ct))
                 return true;
         return false;
