@@ -22,7 +22,7 @@ const { t } = useI18n();
 const { current } = useCurrentChannel();
 const preview = useViewAs();
 
-const visible = computed<boolean>(() => current.value !== undefined && preview.role.value === '');
+const visible = computed<boolean>(() => current.value !== null && preview.role.value === '');
 </script>
 
 <template>
