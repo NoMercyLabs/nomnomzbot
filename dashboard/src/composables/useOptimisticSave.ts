@@ -16,6 +16,7 @@ import {
   type UseMutationReturnType,
 } from '@tanstack/vue-query';
 
+import { refusalReason } from '@/lib/errors';
 import { type SaveWhat, useSaveErrorsStore } from '@/stores/saveErrors';
 
 export interface OptimisticSaveOptions<TData, TVariables> {
@@ -112,7 +113,7 @@ export function useOptimisticSave<TData, TVariables>(
         queries.setQueryData<TData>(queryKey, data);
       }
     },
-    onError: (_error: Error, variables: TVariables, ticket: number | undefined): void => {
+    onError: (error: Error, variables: TVariables, ticket: number | undefined): void => {
       const queryKey = keyOf(variables);
       const entry = entryOf(queryKey);
 
@@ -128,6 +129,7 @@ export function useOptimisticSave<TData, TVariables>(
         options.messageKey ?? SAVE_FAILED_MESSAGE,
         what,
         where,
+        refusalReason(error),
       );
     },
     onSettled: (

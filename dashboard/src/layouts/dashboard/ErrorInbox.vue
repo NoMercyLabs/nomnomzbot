@@ -95,7 +95,7 @@ const attention = computed(() =>
           <span class="text-sm text-muted-foreground" data-save-where>{{
             t('frame.inbox.on', { page: pageOf(failed) })
           }}</span>
-          <span class="text-sm text-muted-foreground">{{ t(failed.messageKey) }}</span>
+          <span class="text-sm text-muted-foreground" data-save-why>{{ failed.reason ?? t(failed.messageKey) }}</span>
           <div class="mt-1 flex items-center gap-1 self-start">
             <Button variant="outline" size="sm" as-child>
               <RouterLink :to="failed.where" @click="open = false">{{

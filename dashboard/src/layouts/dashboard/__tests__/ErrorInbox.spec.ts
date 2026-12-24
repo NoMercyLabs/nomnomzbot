@@ -159,7 +159,18 @@ describe('a failed save in the inbox', () => {
 
     expect(row.querySelector('[data-save-what]')?.textContent).toBe('Not saved: Remove the star from :raised_hand:');
     expect(row.querySelector('[data-save-where]')?.textContent).toBe('On Chat');
+    expect(row.querySelector('[data-save-why]')?.textContent).toContain('Try the change again.');
     expect(row.querySelector('a')?.getAttribute('href')).toBe('/app/chat');
+  });
+
+  it('says why the server refused the change, and does not ask to try again', async () => {
+    const reason = 'Only a person who may start the stream can change "Go live".';
+
+    held = [];
+    useSaveErrorsStore().report(SAVE_FAILED_TITLE, SAVE_FAILED_MESSAGE, null, '/app/chat', reason);
+    await openInbox();
+
+    expect(rows()[0]!.querySelector('[data-save-why]')?.textContent).toBe(reason);
   });
 });
 

@@ -282,33 +282,81 @@ public sealed class BroadcastPipelineSaveGuardTests : IDisposable
         );
     }
 
-    /// <summary>A token without a list of targets may start everything in the channel.</summary>
-    [Fact]
-    public async Task A_token_that_starts_everything_needs_the_right_when_a_pipeline_ends_the_stream()
+    /// <summary>
+    /// A token without a list of targets starts what its maker may start, so a helper's own token is harmless.
+    /// A new secret for the streamer's token would hand over the streamer's right.
+    /// </summary>
+    [Theory]
+    [InlineData("invoke", false, false, false)]
+    [InlineData("invoke", false, true, true)]
+    [InlineData("invoke", true, false, true)]
+    [InlineData("read", false, false, true)]
+    public async Task A_new_secret_for_a_token_that_starts_everything_needs_the_right_of_its_maker(
+        string scope,
+        bool ownToken,
+        bool mayBroadcast,
+        bool saved
+    )
     {
-        Harmless();
-        ShouldBeSaved(await _rig.RunAsHelperAsync(services => IssueAsync(services, "a", "invoke")));
         EndStream();
+        Guid maker = ownToken ? BroadcastGuardRig.Helper : Guid.CreateVersion7();
+        ShouldBeSaved(await _rig.RunAsHelperAsync(services => IssueAsync(services, maker, scope)));
+        Guid token = Guid.Parse(_rig.Column(typeof(AutomationApiToken), "Id"));
+        string before = _rig.Column(typeof(AutomationApiToken), "TokenHash");
+        _rig.MayBroadcast = mayBroadcast;
+
+        Result rotated = await _rig.RunAsHelperAsync(services => RotateAsync(services, token));
+
+        rotated.IsSuccess.Should().Be(saved, rotated.ErrorMessage);
+        if (!saved)
+            rotated.ErrorCode.Should().Be("FORBIDDEN");
+        (_rig.Column(typeof(AutomationApiToken), "TokenHash") != before).Should().Be(saved);
+    }
+
+    /// <summary>A step that schedules a pipeline by name follows the name, so a new name can point it here.</summary>
+    [Fact]
+    public async Task A_helper_cannot_give_a_broadcast_pipeline_a_name_that_a_step_schedules()
+    {
+        Guid end = _rig.AddPipeline("End stream", BroadcastGuardRig.EndStream);
+        _rig.AddPipeline("outer", Schedule(new { pipeline = "closing" }));
 
         ShouldBeRefused(
-            await _rig.RunAsHelperAsync(services => IssueAsync(services, "b", "invoke"))
+            await _rig.RunAsHelperAsync(services => RenameAsync(services, end, "Closing"))
         );
-        ShouldBeSaved(await _rig.RunAsHelperAsync(services => IssueAsync(services, "c", "read")));
-
-        _rig.Rows(typeof(AutomationApiToken)).Should().HaveCount(2);
+        ShouldBeSaved(
+            await _rig.RunAsHelperAsync(services => RenameAsync(services, end, "Goodbye"))
+        );
+        _rig.MayBroadcast = true;
+        ShouldBeSaved(
+            await _rig.RunAsHelperAsync(services => RenameAsync(services, end, "Closing"))
+        );
     }
+
+    private static async Task<Result> RenameAsync(
+        IServiceProvider services,
+        Guid id,
+        string name
+    ) =>
+        await services
+            .GetRequiredService<IPipelineService>()
+            .UpdateAsync(Channel, id, new() { Name = name });
+
+    private static async Task<Result> RotateAsync(IServiceProvider services, Guid token) =>
+        await services
+            .GetRequiredService<IAutomationApiTokenService>()
+            .RotateAsync(BroadcastGuardRig.Channel, token, BroadcastGuardRig.Helper);
 
     private static async Task<Result> IssueAsync(
         IServiceProvider services,
-        string name,
+        Guid maker,
         string scope
     ) =>
         await services
             .GetRequiredService<IAutomationApiTokenService>()
             .CreateAsync(
                 BroadcastGuardRig.Channel,
-                BroadcastGuardRig.Helper,
-                new() { Name = name, Scopes = [scope] }
+                maker,
+                new() { Name = "deck", Scopes = [scope] }
             );
 
     private BindingTarget Holding(string step) =>

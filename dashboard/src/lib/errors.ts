@@ -81,6 +81,15 @@ export function describeError(error: unknown, t: Translate): string {
     : String(error);
 }
 
+// Why the server does not let this person make the change, in its own words. Trying again does not help then,
+// so a screen shows this sentence and not the "try again" one. Undefined for every other failure.
+// eslint-disable-next-line no-restricted-syntax -- takes whatever a failed call carries
+export function refusalReason(error: unknown): string | undefined {
+  return error instanceof ApiError && error.status === 403
+    ? error.detail
+    : undefined;
+}
+
 // The per-field messages of a validation failure, one line per message, for a form to show.
 // eslint-disable-next-line no-restricted-syntax -- takes whatever a query or a catch clause threw
 export function fieldErrorLines(error: unknown): string[] {

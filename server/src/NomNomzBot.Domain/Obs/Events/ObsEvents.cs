@@ -59,6 +59,12 @@ public sealed class ObsConnectionEstablishedEvent : DomainEventBase
 }
 
 /// <summary>
+/// The channel's direct OBS WebSocket connection closed: OBS was closed, or the line dropped. What OBS does now
+/// is unknown, so the dashboard reads the state again.
+/// </summary>
+public sealed class ObsConnectionLostEvent : DomainEventBase;
+
+/// <summary>
 /// The channel's OBS streaming output started or stopped (obs-websocket v5
 /// <c>StreamStateChanged</c>) — projected from <see cref="ObsEventReceivedEvent"/> by
 /// <c>Infrastructure.Obs.EventHandlers.ObsAutomationStateForwarder</c> into the public

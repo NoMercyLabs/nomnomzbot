@@ -97,6 +97,7 @@ public sealed class ModerationControllerShoutoutLiveSyncTests
         IActionResult result = await controller.SetShoutoutTemplate(
             channelId.ToString(),
             new("Go follow {{user}}"),
+            Messages(channelId, Result.Success()),
             CancellationToken.None
         );
 
@@ -105,6 +106,44 @@ public sealed class ModerationControllerShoutoutLiveSyncTests
         published.BroadcasterId.Should().Be(channelId);
         published.Domain.Should().Be("shoutouts");
         published.Action.Should().Be("updated");
+    }
+
+    [Theory]
+    [InlineData("NOT_FOUND", 404)]
+    [InlineData("FORBIDDEN", 403)]
+    public async Task A_refused_channel_template_answers_why_and_publishes_nothing(
+        string code,
+        int status
+    )
+    {
+        await using ApiTestDbContext db = ApiTestDbContext.New();
+        Guid channelId = SeedChannel(db);
+        IEventBus eventBus = Substitute.For<IEventBus>();
+
+        IActionResult result = await Build(db, eventBus)
+            .SetShoutoutTemplate(
+                channelId.ToString(),
+                new("Go follow {{user}}"),
+                Messages(channelId, Result.Failure("No.", code)),
+                CancellationToken.None
+            );
+
+        result.Should().BeAssignableTo<ObjectResult>().Which.StatusCode.Should().Be(status);
+        eventBus.ReceivedCalls().Should().BeEmpty();
+    }
+
+    private static IShoutoutMessageService Messages(Guid channelId, Result answer)
+    {
+        IShoutoutMessageService messages = Substitute.For<IShoutoutMessageService>();
+        messages
+            .SaveTemplateAsync(
+                channelId,
+                "Go follow {{user}}",
+                target: null,
+                Arg.Any<CancellationToken>()
+            )
+            .Returns(answer);
+        return messages;
     }
 
     [Fact]

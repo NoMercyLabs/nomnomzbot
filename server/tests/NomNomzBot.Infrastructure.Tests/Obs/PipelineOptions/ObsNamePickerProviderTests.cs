@@ -82,8 +82,12 @@ public sealed class ObsNamePickerProviderTests
             new ObsTransitionOptionProvider(obs).Kind
         );
         Assert.Equal(PipelineActionFieldKind.ObsInput, new ObsInputOptionProvider(obs).Kind);
-        Assert.Equal(PipelineActionFieldKind.ObsHotkey, new ObsHotkeyOptionProvider(obs).Kind);
+        Assert.Equal(PipelineActionFieldKind.ObsHotkey, HotkeysForTheBot(obs).Kind);
     }
+
+    /// <summary>The hotkey picker with no person behind the request, so nothing is left out.</summary>
+    private static ObsHotkeyOptionProvider HotkeysForTheBot(IObsControlService obs) =>
+        new(obs, new(new OutboundSanctionAccessor(), Substitute.For<IServiceScopeFactory>()));
 
     // ── scene ────────────────────────────────────────────────────────────────
 
@@ -398,7 +402,7 @@ public sealed class ObsNamePickerProviderTests
         IObsControlService obs = Substitute.For<IObsControlService>();
         obs.GetHotkeyListAsync(Broadcaster, Arg.Any<CancellationToken>())
             .Returns(Ok("OBSBasic.StartStreaming", "OBSBasic.StopStreaming", "libobs.mute"));
-        ObsHotkeyOptionProvider provider = new(obs);
+        ObsHotkeyOptionProvider provider = HotkeysForTheBot(obs);
 
         Result<PipelineOptionListResult> searched = await provider.GetOptionsAsync(
             Broadcaster,
@@ -465,8 +469,6 @@ public sealed class ObsNamePickerProviderTests
         obs.GetHotkeyListAsync(Broadcaster, Arg.Any<CancellationToken>())
             .Returns(NotConnected<string>());
 
-        AssertUnavailable(
-            await new ObsHotkeyOptionProvider(obs).GetOptionsAsync(Broadcaster, Ask())
-        );
+        AssertUnavailable(await HotkeysForTheBot(obs).GetOptionsAsync(Broadcaster, Ask()));
     }
 }

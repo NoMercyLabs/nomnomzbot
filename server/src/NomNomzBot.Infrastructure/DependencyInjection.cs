@@ -1721,12 +1721,7 @@ public static class DependencyInjection
             )
         );
         services.AddSingleton<Obs.ObsBroadcastRight>();
-        // Every pipeline save passes this guard: a saved step later runs with no person behind it.
-        services.AddScoped<PipelineService>();
-        services.AddScoped<IPipelineService>(provider => new BroadcastGuardedPipelineService(
-            provider.GetRequiredService<PipelineService>(),
-            provider.GetRequiredService<Obs.ObsBroadcastRight>()
-        ));
+        services.AddBroadcastGuardedSaves();
         services.AddSingleton<
             Application.Obs.Services.IObsBridgeRegistry,
             Obs.Bridge.ObsBridgeRegistry
@@ -2436,6 +2431,81 @@ public static class DependencyInjection
     }
 
     /// <summary>
+    /// Every save of a pipeline, or of something that starts one, passes the broadcast guard: what is saved later
+    /// runs with no person behind it. A new service that saves a pipeline id belongs in this list.
+    /// </summary>
+    private static void AddBroadcastGuardedSaves(this IServiceCollection services)
+    {
+        services.AddScoped<Obs.BroadcastPipelineGuard>();
+        services.AddGuarded<IPipelineService, PipelineService, BroadcastGuardedPipelineService>();
+        services.AddGuarded<ICommandService, CommandService, BroadcastGuardedCommandService>();
+        services.AddGuarded<
+            IChatTriggerService,
+            ChatTriggerService,
+            BroadcastGuardedChatTriggerService
+        >();
+        services.AddGuarded<
+            ITimerManagementService,
+            TimerManagementService,
+            BroadcastGuardedTimerManagementService
+        >();
+        services.AddGuarded<
+            IEventResponseService,
+            EventResponseService,
+            BroadcastGuardedEventResponseService
+        >();
+        services.AddGuarded<
+            IScheduledPipelineService,
+            ScheduledPipelineService,
+            BroadcastGuardedScheduledPipelineService
+        >();
+        services.AddGuarded<
+            Application.Rewards.Services.IRewardService,
+            Rewards.RewardService,
+            Rewards.BroadcastGuardedRewardService
+        >();
+        services.AddGuarded<
+            Application.Economy.Services.ICatalogService,
+            Economy.CatalogService,
+            Economy.BroadcastGuardedCatalogService
+        >();
+        services.AddGuarded<
+            Application.Giveaways.Services.IGiveawayService,
+            Giveaways.GiveawayService,
+            Giveaways.BroadcastGuardedGiveawayService
+        >();
+        services.AddGuarded<
+            IChatFilterService,
+            ChatFilterService,
+            BroadcastGuardedChatFilterService
+        >();
+        services.AddGuarded<
+            Application.Contracts.Webhooks.IInboundWebhookEndpointService,
+            InboundWebhookEndpointService,
+            BroadcastGuardedInboundWebhookEndpointService
+        >();
+        services.AddGuarded<
+            Application.AutomationApi.Services.IAutomationApiTokenService,
+            AutomationApi.AutomationApiTokenService,
+            AutomationApi.BroadcastGuardedAutomationApiTokenService
+        >();
+    }
+
+    private static void AddGuarded<TService, TInner, TGuard>(this IServiceCollection services)
+        where TService : class
+        where TInner : class, TService
+        where TGuard : class, TService
+    {
+        services.AddScoped<TInner>();
+        services.AddScoped<TService>(provider =>
+            ActivatorUtilities.CreateInstance<TGuard>(
+                provider,
+                provider.GetRequiredService<TInner>()
+            )
+        );
+    }
+
+    /// <summary>
     /// Binds every Infrastructure service impl to its I&lt;X&gt;Service interface (scoped). Singletons,
     /// deployment-variant and special-construction interfaces stay explicit in <see cref="AddInfrastructure"/>
     /// and are excluded here so the scan never picks a wrong binding. Ambiguity (two impls of one interface)
@@ -2452,7 +2522,19 @@ public static class DependencyInjection
             typeof(ICacheService), // deployment-variant: Redis vs in-memory (ambiguity)
             typeof(ITtsService), // singleton — stateful TTS queues
             typeof(IHeldTextService), // required by every reward handler host
-            typeof(IPipelineService), // the broadcast guard wraps the service (wired explicitly above)
+            // The broadcast guard wraps these: see AddBroadcastGuardedSaves.
+            typeof(IPipelineService),
+            typeof(ICommandService),
+            typeof(IChatTriggerService),
+            typeof(ITimerManagementService),
+            typeof(IEventResponseService),
+            typeof(IScheduledPipelineService),
+            typeof(Application.Rewards.Services.IRewardService),
+            typeof(Application.Economy.Services.ICatalogService),
+            typeof(Application.Giveaways.Services.IGiveawayService),
+            typeof(IChatFilterService),
+            typeof(Application.Contracts.Webhooks.IInboundWebhookEndpointService),
+            typeof(Application.AutomationApi.Services.IAutomationApiTokenService),
             typeof(ITwitchEventSubService), // singleton + hosted (shared TwitchEventSubHostedService instance)
             typeof(ISubjectKeyService), // crypto envelope — wired explicitly below
             typeof(IDeploymentProfileService), // singleton — boot detector + Current accessor (wired explicitly above)

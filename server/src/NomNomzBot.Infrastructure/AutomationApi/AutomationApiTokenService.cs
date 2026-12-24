@@ -343,7 +343,7 @@ public class AutomationApiTokenService : IAutomationApiTokenService
         return Result.Success(targets);
     }
 
-    private static IReadOnlyList<string> DeserializeScopes(string json) =>
+    internal static IReadOnlyList<string> DeserializeScopes(string json) =>
         JsonSerializer.Deserialize<List<string>>(json) ?? [];
 
     private static AutomationTokenDto ToDto(AutomationApiToken t) =>

@@ -22,7 +22,6 @@ using NomNomzBot.Application.Obs.Dtos;
 using NomNomzBot.Application.Obs.Services;
 using NomNomzBot.Domain.Enums.Deployment;
 using NomNomzBot.Domain.Obs.Events;
-using NomNomzBot.Domain.Platform;
 using NomNomzBot.Domain.Platform.Interfaces;
 using NomNomzBot.Infrastructure.Obs;
 using NomNomzBot.Infrastructure.Obs.Transport;
@@ -257,13 +256,8 @@ public sealed class DirectObsTransportTests
         LostConnections(h).Should().ContainSingle().Which.BroadcasterId.Should().Be(Channel);
     }
 
-    private static List<IDomainEvent> LostConnections(Harness h) =>
-        [
-            .. h
-                .Bus.Snapshot()
-                .OfType<IDomainEvent>()
-                .Where(published => published.GetType().Name == "ObsConnectionLostEvent"),
-        ];
+    private static List<ObsConnectionLostEvent> LostConnections(Harness h) =>
+        [.. h.Bus.Snapshot().OfType<ObsConnectionLostEvent>()];
 
     private static async Task WaitUntilAsync(Func<bool> condition)
     {
