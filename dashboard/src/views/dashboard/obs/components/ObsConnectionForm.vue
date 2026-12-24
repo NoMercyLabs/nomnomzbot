@@ -104,8 +104,9 @@ function saveAs(mode: string): void {
 }
 
 function submit(): void {
-  if (props.connection)
+  if (props.connection) {
     saveAs(props.connection.mode);
+  }
 }
 </script>
 
