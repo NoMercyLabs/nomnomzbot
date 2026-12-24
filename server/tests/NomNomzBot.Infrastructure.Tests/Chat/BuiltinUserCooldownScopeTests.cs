@@ -23,6 +23,7 @@ using NomNomzBot.Application.Music.Services;
 using NomNomzBot.Domain.Chat.Events;
 using NomNomzBot.Domain.Identity.Entities;
 using NomNomzBot.Domain.Platform.Interfaces;
+using NomNomzBot.Infrastructure.Analytics;
 using NomNomzBot.Infrastructure.Chat.EventHandlers;
 using NomNomzBot.Infrastructure.Commands.Builtins;
 using NomNomzBot.Infrastructure.Games;
@@ -65,8 +66,12 @@ public sealed class BuiltinUserCooldownScopeTests
         sent.Should().HaveCount(2);
         sent[0].Should().Contain("viewer-1").And.Contain("lurking");
         sent[1].Should().Contain("viewer-2").And.Contain("lurking");
-        db.Users.Single(u => u.TwitchUserId == "tw-viewer-1").IsLurking.Should().BeTrue();
-        db.Users.Single(u => u.TwitchUserId == "tw-viewer-2").IsLurking.Should().BeTrue();
+        db.ViewerProfiles.Where(profile =>
+                profile.BroadcasterId == Broadcaster && profile.IsLurking
+            )
+            .Select(profile => profile.ViewerTwitchUserId)
+            .Should()
+            .BeEquivalentTo("tw-viewer-1", "tw-viewer-2");
     }
 
     [Fact]
@@ -359,7 +364,6 @@ public sealed class BuiltinUserCooldownScopeTests
                     Username = login,
                     UsernameNormalized = login,
                     DisplayName = login,
-                    IsLurking = false,
                 }
             );
         db.SaveChanges();
@@ -406,12 +410,7 @@ public sealed class BuiltinUserCooldownScopeTests
                     )
                 )
             );
-        LurkBuiltin lurk = new(
-            users,
-            db,
-            BuiltinTestIdentities.ResolvingTwitchUsersOf(db),
-            TestBuiltinComposer.Create()
-        );
+        LurkBuiltin lurk = new(new ViewerResolver(db, users), db, TestBuiltinComposer.Create());
         return BuildWith(db, sent, lurk, new CooldownManager(TimeProvider.System));
     }
 

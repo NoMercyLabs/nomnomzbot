@@ -160,6 +160,10 @@ internal sealed class CommandsTestDbContext : DbContext, IApplicationDbContext
 
         b.Entity<TenantLimitOverride>(e => e.HasKey(o => o.Id));
 
+        b.Entity<ViewerProfile>(e => e.HasKey(p => p.Id));
+
+        b.Entity<LeaderboardOptOut>(e => e.HasKey(o => o.Id));
+
         // EF discovers entity types from the DbSet<T> property declarations regardless of the throwing getter
         // bodies; ignore every entity these tests do not exercise so the model stays minimal + provider-agnostic.
         foreach (Type entity in UnmappedEntities)
@@ -179,6 +183,8 @@ internal sealed class CommandsTestDbContext : DbContext, IApplicationDbContext
         typeof(Pipeline),
         typeof(CodeScript),
         typeof(TenantLimitOverride),
+        typeof(ViewerProfile),
+        typeof(LeaderboardOptOut),
     ];
 
     private static readonly IReadOnlyList<Type> UnmappedEntities =
@@ -416,7 +422,7 @@ internal sealed class CommandsTestDbContext : DbContext, IApplicationDbContext
     public DbSet<SavingsJarMembership> SavingsJarMemberships => throw new NotSupportedException();
     public DbSet<JarContribution> JarContributions => throw new NotSupportedException();
     public DbSet<LeaderboardConfig> LeaderboardConfigs => throw new NotSupportedException();
-    public DbSet<LeaderboardOptOut> LeaderboardOptOuts => throw new NotSupportedException();
+    public DbSet<LeaderboardOptOut> LeaderboardOptOuts => Set<LeaderboardOptOut>();
     public DbSet<LeaderboardSnapshot> LeaderboardSnapshots => throw new NotSupportedException();
     public DbSet<BillingTier> BillingTiers => throw new NotSupportedException();
     public DbSet<TierLimit> TierLimits => throw new NotSupportedException();
@@ -437,7 +443,7 @@ internal sealed class CommandsTestDbContext : DbContext, IApplicationDbContext
     public DbSet<InboundWebhookEndpoint> InboundWebhookEndpoints =>
         throw new NotSupportedException();
     public DbSet<HttpEgressAllowlist> HttpEgressAllowlists => throw new NotSupportedException();
-    public DbSet<ViewerProfile> ViewerProfiles => throw new NotSupportedException();
+    public DbSet<ViewerProfile> ViewerProfiles => Set<ViewerProfile>();
     public DbSet<WatchSession> WatchSessions => throw new NotSupportedException();
     public DbSet<MessageActivityDaily> MessageActivityDailies => throw new NotSupportedException();
     public DbSet<ViewerEngagementDaily> ViewerEngagementDailies =>

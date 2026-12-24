@@ -362,8 +362,16 @@ public sealed class ViewerProfileServiceTests
                 Color = "#FF4500",
                 NickName = "Subby",
                 Timezone = "Europe/Amsterdam",
-                IsLurking = true,
                 PronounManualOverride = true,
+            }
+        );
+        db.ViewerProfiles.Add(
+            new()
+            {
+                BroadcasterId = Broadcaster,
+                ViewerUserId = Subject,
+                ViewerTwitchUserId = "subject-twitch",
+                IsLurking = true,
             }
         );
         db.UserIdentities.Add(

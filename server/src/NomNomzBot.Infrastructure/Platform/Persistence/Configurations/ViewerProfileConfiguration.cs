@@ -25,6 +25,8 @@ public class ViewerProfileConfiguration : IEntityTypeConfiguration<ViewerProfile
         builder.Property(e => e.UsernameSnapshot).HasMaxLength(255);
         builder.Property(e => e.DisplayNameSnapshot).HasMaxLength(255);
         builder.Property(e => e.SubTier).HasMaxLength(10);
+        // The version still running during a deploy writes profiles without this column.
+        builder.Property(e => e.IsLurking).HasDefaultValue(false);
 
         builder.HasIndex(e => e.ViewerTwitchUserId);
         builder.HasIndex(e => e.LastSeenAt);

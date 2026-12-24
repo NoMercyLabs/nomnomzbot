@@ -114,10 +114,6 @@ public class User : BaseEntity
 
     public bool PronounManualOverride { get; set; }
 
-    // Session-local chat flag: the viewer typed !lurk and is watching without chatting. Toggled by
-    // the !lurk/!unlurk builtins; not persisted history, just the current state (legacy-parity S068a).
-    public bool IsLurking { get; set; }
-
     // This moderator's own yes for every channel they moderate that did not onboard, new ones included: spam
     // defence may act there in their name while they read its chat. Only they set it (Stoney, 2026-11-28).
     public bool RemovesSpamInOwnNameEverywhere { get; set; }

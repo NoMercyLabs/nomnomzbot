@@ -682,6 +682,7 @@ public sealed class ErasureService : IErasureService
             profile.ViewerTwitchUserId = ErasedTwitchUserIdPlaceholder;
             profile.UsernameSnapshot = null;
             profile.DisplayNameSnapshot = null;
+            profile.IsLurking = false;
         }
         CountStep(tablesAffected, ref rowsAffected, "ViewerProfiles", viewerProfiles.Count);
 
@@ -1185,6 +1186,7 @@ public sealed class ErasureService : IErasureService
                 p.IsSubscriber,
                 p.SubTier,
                 p.IsAnalyticsOptedOut,
+                p.IsLurking,
             })
             .ToListAsync(cancellationToken);
 

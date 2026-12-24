@@ -298,6 +298,11 @@ namespace NomNomzBot.Infrastructure.Platform.Persistence.Migrations
                     b.Property<bool>("IsFollower")
                         .HasColumnType("boolean");
 
+                    b.Property<bool>("IsLurking")
+                        .ValueGeneratedOnAdd()
+                        .HasColumnType("boolean")
+                        .HasDefaultValue(false);
+
                     b.Property<bool>("IsSubscriber")
                         .HasColumnType("boolean");
 
@@ -7164,7 +7169,9 @@ namespace NomNomzBot.Infrastructure.Platform.Persistence.Migrations
                         .HasColumnType("boolean");
 
                     b.Property<bool>("IsLurking")
-                        .HasColumnType("boolean");
+                        .ValueGeneratedOnAdd()
+                        .HasColumnType("boolean")
+                        .HasDefaultValue(false);
 
                     b.Property<bool>("IsPlatformPrincipal")
                         .HasColumnType("boolean");

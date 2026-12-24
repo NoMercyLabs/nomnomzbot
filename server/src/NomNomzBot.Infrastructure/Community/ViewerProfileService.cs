@@ -248,7 +248,13 @@ public sealed class ViewerProfileService(
             await ResolveChatColorAsync(broadcasterId, user, ct),
             user.NickName,
             user.Timezone,
-            user.IsLurking,
+            await db.ViewerProfiles.AnyAsync(
+                profile =>
+                    profile.BroadcasterId == broadcasterId
+                    && profile.ViewerUserId == user.Id
+                    && profile.IsLurking,
+                ct
+            ),
             user.PronounManualOverride,
             await ResolveFollowedAtUtcAsync(broadcasterId, user, ct),
             await ResolveTrustTierAsync(broadcasterId, user, standing, ct)

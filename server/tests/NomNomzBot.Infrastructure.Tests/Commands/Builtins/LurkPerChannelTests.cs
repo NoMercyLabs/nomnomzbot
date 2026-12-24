@@ -21,7 +21,6 @@ using NomNomzBot.Application.Common.Models;
 using NomNomzBot.Application.Community.Dtos;
 using NomNomzBot.Application.Contracts.Gdpr;
 using NomNomzBot.Application.Identity.Dtos;
-using NomNomzBot.Application.Identity.Services;
 using NomNomzBot.Application.Services;
 using NomNomzBot.Domain.Identity.Entities;
 using NomNomzBot.Domain.Identity.Enums;
@@ -119,12 +118,6 @@ public sealed class LurkPerChannelTests
     {
         ServiceCollection services = new();
         services.AddSingleton<IApplicationDbContext>(db);
-        services.AddSingleton<IUserIdentityService>(provider => new UserIdentityService(
-            db,
-            provider.GetRequiredService<IServiceScopeFactory>(),
-            TimeProvider.System,
-            new RecordingEventBus()
-        ));
         services.AddSingleton(provider =>
             AuthTestBuilder.UserService(
                 db,
