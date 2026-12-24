@@ -16,9 +16,7 @@ using NomNomzBot.Api.Hubs;
 using NomNomzBot.Api.Hubs.Broadcasters;
 using NomNomzBot.Api.Hubs.Dtos;
 using NomNomzBot.Application.Alerts.Services;
-using NomNomzBot.Application.Common.Models;
 using NomNomzBot.Application.Moderation.Services;
-using NomNomzBot.Application.Widgets.Dtos;
 using NomNomzBot.Application.Widgets.Services;
 using NomNomzBot.Domain.Alerts.Entities;
 using NomNomzBot.Domain.Moderation.SpamDefense;
@@ -91,33 +89,11 @@ public sealed class PlatformAlertQueueDeliveryTests
 
         List<Guid> pushedWidgetIds = [];
 
-        IWidgetService widgetService = Substitute.For<IWidgetService>();
-        widgetService
-            .EnsureSystemWidgetAsync(channel.ToString(), "alerts", Arg.Any<CancellationToken>())
-            .Returns(
-                Result.Success(
-                    new WidgetDetail(
-                        alertsWidgetId,
-                        "Alerts",
-                        null,
-                        "vue",
-                        "first_party",
-                        true,
-                        null,
-                        null,
-                        null,
-                        new(),
-                        ["follow", "subscription"],
-                        null,
-                        null,
-                        DateTime.UtcNow,
-                        DateTime.UtcNow,
-                        false,
-                        overlayConnected,
-                        false
-                    )
-                )
-            );
+        IWidgetService widgetService = WidgetServiceStubs.AlertsSurfaces(
+            new Dictionary<Guid, Guid> { [channel] = alertsWidgetId },
+            ["follow", "subscription"],
+            overlayConnected
+        );
 
         IOverlayPresenceRegistry presence = Substitute.For<IOverlayPresenceRegistry>();
         presence.IsWidgetAttached(channel, alertsWidgetId).Returns(overlayConnected);
