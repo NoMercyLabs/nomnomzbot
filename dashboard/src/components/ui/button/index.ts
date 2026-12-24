@@ -14,6 +14,8 @@ export const buttonVariants = cva(
         ghost: 'text-foreground underline underline-offset-4 hover:bg-muted hover:text-foreground dark:hover:bg-muted/50 aria-expanded:bg-muted aria-expanded:text-foreground',
         destructive: 'rounded-full border-black/20 bg-(--kit-danger) font-extrabold text-(--kit-lilac) shadow-[inset_0_0_0_999px_rgb(0_0_0/0.16)] hover:shadow-none active:shadow-[inset_0_0_0_999px_rgb(0_0_0/0.32)] focus-visible:border-(--kit-lilac) focus-visible:ring-2 focus-visible:ring-(--kit-lilac)',
         link: 'text-primary underline underline-offset-4',
+        // Something waits for this person (the notices button in the header): the one filled amber control.
+        attention: 'rounded-full bg-clip-border bg-warning font-extrabold text-warning-foreground hover:bg-warning/90 active:bg-warning/80 focus-visible:border-(--kit-focus-soft) focus-visible:ring-2 focus-visible:ring-(--kit-focus-soft)',
       },
       size: {
         'default': 'h-9 gap-1.5 px-2.5 has-data-[icon=inline-end]:pr-2 has-data-[icon=inline-start]:pl-2',

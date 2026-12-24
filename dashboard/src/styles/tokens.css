@@ -113,6 +113,7 @@
   --ring: oklch(0.692953 0.114282 309.045);
   --success: oklch(0.795095 0.234563 145.534);
   --warning: oklch(0.8 0.16 75);
+  --warning-foreground: oklch(0 0 0);
   --sidebar: oklch(0.168416 0 0);
   --sidebar-foreground: oklch(0.949119 0 0);
   --sidebar-primary: oklch(0.692953 0.114282 309.045);
@@ -248,6 +249,7 @@ html[data-density='touch'] {
   --success: oklch(0.627 0.194 142.5);
   /* Warning text and icons: 5.7:1 on white and 5.2:1 on the sidebar (the earlier 0.7 was 2.8:1). */
   --warning: oklch(0.52 0.15 65);
+  --warning-foreground: oklch(0.985 0 0);
   --kit-outline-ink: var(--kit-quiet-text);
   --kit-switch-off-edge: var(--input);
   --kit-switch-on-edge: var(--input);

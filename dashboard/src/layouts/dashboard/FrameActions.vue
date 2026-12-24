@@ -9,7 +9,8 @@
   SPDX-License-Identifier: PolyForm-Noncommercial-1.0.0
 -->
 <script setup lang="ts">
-// Shield mode sits in every dashboard header (frame.css:60); the error inbox sits beside it.
+// Shield mode sits in every dashboard header (frame.css:60). The inbox comes before it, so the shield keeps its
+// place when the inbox grows with its words and count.
 import { useChannelAccess } from '@/api/access';
 import { useCurrentChannel } from '@/composables/useCurrentChannel';
 
@@ -23,7 +24,7 @@ const access = useChannelAccess(channelId);
 
 <template>
   <template v-if="access.can('moderation:chat:settings:read')">
-    <ShieldToggle />
     <ErrorInbox />
+    <ShieldToggle />
   </template>
 </template>

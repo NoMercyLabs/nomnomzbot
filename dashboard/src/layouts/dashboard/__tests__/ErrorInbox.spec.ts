@@ -206,7 +206,7 @@ describe('a failed save that repeats', () => {
     expect(rows()).toHaveLength(2);
     expect(rows()[0]!.querySelector('[data-save-count]')?.textContent?.trim()).toBe('2');
     expect(rows()[1]!.querySelector('[data-save-count]')).toBeNull();
-    expect(document.body.querySelector('[data-error-inbox]')?.textContent?.trim()).toBe('2');
+    expect(document.body.querySelector('[data-inbox-count]')?.textContent?.trim()).toBe('2');
 
     dismissIn(rows()[0]!).click();
     await settle();
@@ -254,6 +254,47 @@ describe('ErrorInbox button size', () => {
 
     expect(withCount.className).toContain('h-9');
     expect(withCount.className).not.toContain('h-8');
+  });
+});
+
+// Stoney 2026-12-24: "the notifications need to attract more attention, they are now hidden in the corner next to
+// a bright green shield button".
+describe('the inbox button when something waits', () => {
+  const button = (): HTMLElement => document.body.querySelector<HTMLElement>('[data-error-inbox]')!;
+  const pulse = (): Element | null => document.body.querySelector('[data-inbox-pulse]');
+
+  it('is filled amber with its words and count, and quiet again when nothing waits', async () => {
+    await openInbox();
+
+    expect(button().classList.contains('bg-warning')).toBe(true);
+    expect(button().textContent).toContain('Action required');
+    expect(button().querySelector('[data-inbox-count]')?.textContent).toBe('2');
+
+    dismissIn(rows()[0]!).click();
+    await settle();
+    dismissIn(rows()[0]!).click();
+    await settle();
+
+    expect(button().classList.contains('bg-warning')).toBe(false);
+    expect(button().querySelector('[data-inbox-count]')).toBeNull();
+    expect(pulse()).toBeNull();
+  });
+
+  it('pulses again when something new comes in, not when an item is dismissed', async () => {
+    await openInbox();
+    const first = pulse();
+
+    dismissIn(rows()[0]!).click();
+    await settle();
+
+    expect(first).not.toBeNull();
+    expect(pulse()).toBe(first);
+
+    useSaveErrorsStore().report(SAVE_FAILED_TITLE, SAVE_FAILED_MESSAGE, null, '/app/chat');
+    await settle();
+
+    expect(pulse()).not.toBeNull();
+    expect(pulse()).not.toBe(first);
   });
 });
 

@@ -49,8 +49,21 @@ extraReplies.push({
         ...(location.search.includes('problem=')
           ? ['twitch:diagnostics:read']
           : []),
+        // Only for ?shield=on or off: it draws the shield button in the header.
+        ...(location.search.includes('shield=')
+          ? ['moderation:shieldmode:read', 'moderation:shieldmode:write']
+          : []),
       ],
     },
+  }),
+});
+
+extraReplies.push({
+  method: 'GET',
+  path: '/api/v1/channels/*/moderation/shield',
+  body: () => ({
+    status: 'success',
+    data: { enabled: location.search.includes('shield=on') },
   }),
 });
 

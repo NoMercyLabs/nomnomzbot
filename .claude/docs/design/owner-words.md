@@ -450,3 +450,4 @@ i want to be able to navigate to any channel and the ui reacting to my role and 
 2026-12-24 | and if i turn off commands i don't want to see them at all | Show commands off hides the command and every answer to it
 2026-12-24 | music requests are not need to know | music and game replies are tagged fun; the song of a request goes with the fun and music switch
 2026-12-24 | when raiding someone i want full autocomplete on live people matching my terms | !raid and /raid in the chat box, and the Raid a channel box, list the matching Twitch channels that are live, with picture, category and viewers
+2026-12-24 | the notifications need to attract more attention, they are now hidden in the corner next to a bright green shield button | the header inbox is a filled amber button with its words and count while something waits, and pulses when something new comes in; the shield is a quiet button with a green icon when off (his 2026-12-06 green), still filled red when on
