@@ -9,14 +9,24 @@
 //  SPDX-License-Identifier: PolyForm-Noncommercial-1.0.0
 // -----------------------------------------------------------------------------
 
+using System.Security.Claims;
 using FluentAssertions;
+using Microsoft.AspNetCore.Authorization;
+using Microsoft.AspNetCore.Http;
 using Microsoft.AspNetCore.Mvc;
 using Microsoft.Extensions.Configuration;
+using Microsoft.Extensions.DependencyInjection;
+using NomNomzBot.Api.Authorization;
 using NomNomzBot.Api.Controllers.V1;
 using NomNomzBot.Api.Models;
 using NomNomzBot.Application.Common.Models;
+using NomNomzBot.Application.Contracts.Authorization;
+using NomNomzBot.Application.Contracts.Security;
 using NomNomzBot.Application.Obs.Dtos;
 using NomNomzBot.Application.Obs.Services;
+using NomNomzBot.Infrastructure.Obs;
+using NomNomzBot.Infrastructure.Obs.Transport;
+using NomNomzBot.Infrastructure.Platform.Security;
 using NSubstitute;
 
 namespace NomNomzBot.Api.Tests.Controllers;
@@ -39,6 +49,19 @@ public sealed class ObsControllerHotkeysScreenshotAndPassthroughTests
             Substitute.For<IConfiguration>()
         );
 
+    private static IAuthorizationService Authorization(bool mayBroadcast)
+    {
+        IAuthorizationService authorization = Substitute.For<IAuthorizationService>();
+        authorization
+            .AuthorizeAsync(
+                Arg.Any<ClaimsPrincipal>(),
+                Arg.Any<object?>(),
+                ActionAuthorizationPolicy.For("obs:control:broadcast")
+            )
+            .Returns(mayBroadcast ? AuthorizationResult.Success() : AuthorizationResult.Failed());
+        return authorization;
+    }
+
     [Fact]
     public async Task GetHotkeys_returns_the_services_hotkey_list()
     {
@@ -48,7 +71,8 @@ public sealed class ObsControllerHotkeysScreenshotAndPassthroughTests
             .GetHotkeyListAsync(Channel, Arg.Any<CancellationToken>())
             .Returns(Result.Success(hotkeys));
 
-        IActionResult result = await Build(control).GetHotkeys(Channel, default);
+        IActionResult result = await Build(control)
+            .GetHotkeys(Channel, Authorization(mayBroadcast: true), default);
 
         await control.Received(1).GetHotkeyListAsync(Channel, Arg.Any<CancellationToken>());
         OkObjectResult ok = result.Should().BeOfType<OkObjectResult>().Subject;
@@ -60,6 +84,71 @@ public sealed class ObsControllerHotkeysScreenshotAndPassthroughTests
     }
 
     [Fact]
+    public async Task GetHotkeys_leaves_out_the_stream_and_record_hotkeys_without_the_broadcast_right()
+    {
+        IReadOnlyList<string> hotkeys =
+        [
+            "OBSBasic.StopStreaming",
+            "OBSBasic.PauseRecording",
+            "OBSBasic.SaveReplayBuffer",
+        ];
+        IObsControlService control = Substitute.For<IObsControlService>();
+        control
+            .GetHotkeyListAsync(Channel, Arg.Any<CancellationToken>())
+            .Returns(Result.Success(hotkeys));
+
+        IActionResult result = await Build(control)
+            .GetHotkeys(Channel, Authorization(mayBroadcast: false), default);
+
+        OkObjectResult ok = result.Should().BeOfType<OkObjectResult>().Subject;
+        ((StatusResponseDto<IReadOnlyList<string>>)ok.Value!)
+            .Data.Should()
+            .Equal("OBSBasic.SaveReplayBuffer");
+    }
+
+    [Fact]
+    public async Task TriggerHotkey_answers_403_for_a_stop_stream_hotkey_and_nothing_reaches_obs()
+    {
+        Guid helper = Guid.Parse("0192a000-0000-7000-8000-00000000f9a2");
+        IActionAuthorizationService rights = Substitute.For<IActionAuthorizationService>();
+        rights
+            .AuthorizeActionAsync(
+                helper,
+                Channel,
+                "obs:control:broadcast",
+                Arg.Any<CancellationToken>()
+            )
+            .Returns(Result.Success(false));
+        await using ServiceProvider provider = new ServiceCollection()
+            .AddSingleton(rights)
+            .BuildServiceProvider();
+        IObsTransport obs = Substitute.For<IObsTransport>();
+        OutboundSanctionAccessor sanctions = new();
+        ObsControlService control = new(
+            new BroadcastGuardedObsTransport(
+                obs,
+                sanctions,
+                provider.GetRequiredService<IServiceScopeFactory>()
+            )
+        );
+
+        using IDisposable acting = sanctions.Begin(
+            OutboundSanction.UserAction("obs:control", helper)
+        );
+        IActionResult result = await Build(control)
+            .TriggerHotkey(Channel, new ObsHotkeyTriggerRequest("OBSBasic.StopStreaming"), default);
+
+        ObjectResult refused = result.Should().BeAssignableTo<ObjectResult>().Subject;
+        refused.StatusCode.Should().Be(StatusCodes.Status403Forbidden);
+        refused
+            .Value.Should()
+            .BeOfType<StatusResponseDto<object>>()
+            .Which.Message.Should()
+            .Contain("broadcast control permission");
+        obs.ReceivedCalls().Should().BeEmpty();
+    }
+
+    [Fact]
     public async Task GetHotkeys_returns_an_empty_list_at_200_when_obs_is_unavailable()
     {
         IObsControlService control = Substitute.For<IObsControlService>();
@@ -67,7 +156,8 @@ public sealed class ObsControllerHotkeysScreenshotAndPassthroughTests
             .GetHotkeyListAsync(Channel, Arg.Any<CancellationToken>())
             .Returns(Result.Failure<IReadOnlyList<string>>("not connected", "OBS_NOT_CONNECTED"));
 
-        IActionResult result = await Build(control).GetHotkeys(Channel, default);
+        IActionResult result = await Build(control)
+            .GetHotkeys(Channel, Authorization(mayBroadcast: false), default);
 
         OkObjectResult ok = result.Should().BeOfType<OkObjectResult>().Subject;
         ((StatusResponseDto<IReadOnlyList<string>>)ok.Value!).Data.Should().BeEmpty();

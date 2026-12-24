@@ -18,6 +18,7 @@ using NomNomzBot.Api.Extensions;
 using NomNomzBot.Api.Models;
 using NomNomzBot.Api.RateLimiting;
 using NomNomzBot.Application.Common.Models;
+using NomNomzBot.Application.Obs;
 using NomNomzBot.Application.Obs.Dtos;
 using NomNomzBot.Application.Obs.Services;
 
@@ -204,12 +205,34 @@ public class ObsController(
     public async Task<IActionResult> GetStudioMode(Guid channelId, CancellationToken ct) =>
         ObsReadResponse(await control.GetStudioModeEnabledAsync(channelId, ct), new(false));
 
+    // The hotkeys that start, stop or pause the stream or the recording are listed only for a person who may press them.
     /// <summary>The hotkey names OBS knows about — the enumeration a hotkey-trigger picker needs.</summary>
     [HttpGet("hotkeys")]
     [RequireAction("obs:scene:read")]
     [ProducesResponseType<StatusResponseDto<IReadOnlyList<string>>>(StatusCodes.Status200OK)]
-    public async Task<IActionResult> GetHotkeys(Guid channelId, CancellationToken ct) =>
-        ObsReadResponse(await control.GetHotkeyListAsync(channelId, ct), []);
+    public async Task<IActionResult> GetHotkeys(
+        Guid channelId,
+        [FromServices] IAuthorizationService authorization,
+        CancellationToken ct
+    )
+    {
+        Result<IReadOnlyList<string>> hotkeys = await control.GetHotkeyListAsync(channelId, ct);
+        if (hotkeys.IsFailure || !hotkeys.Value.Any(ObsBroadcastRequests.IsBroadcastHotkey))
+            return ObsReadResponse(hotkeys, []);
+
+        AuthorizationResult verdict = await authorization.AuthorizeAsync(
+            User,
+            ActionAuthorizationPolicy.For(ObsBroadcastRequests.ActionKey)
+        );
+        if (verdict.Succeeded)
+            return ObsReadResponse(hotkeys, []);
+
+        IReadOnlyList<string> allowed =
+        [
+            .. hotkeys.Value.Where(name => !ObsBroadcastRequests.IsBroadcastHotkey(name)),
+        ];
+        return ObsReadResponse(Result.Success(allowed), []);
+    }
 
     /// <summary>
     /// Actively probe whether OBS is reachable RIGHT NOW. Unlike the passive state/scenes/inputs reads — which
