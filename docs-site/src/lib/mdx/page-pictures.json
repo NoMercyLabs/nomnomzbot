@@ -1,203 +1,203 @@
 {
   "overview": [
-    { "picture": "livePage", "under": "The bot, the dashboard and your channel", "alt": "The Home page of the dashboard, with the review queue, connections, quick actions and what is happening now.", "caption": "Home, the first page of the dashboard. The pictures in this guide show an invented sample channel." }
+    { "picture": "livePage", "crop": [30, 160, 1575, 535], "phone": [400, 680], "under": "The bot, the dashboard and your channel", "alt": "Part of the Home page of the dashboard, with the review queue.", "caption": "Part of Home, the first page of the dashboard. The pictures in this guide show an invented sample channel." }
   ],
   "getting-started/dashboard-tour": [
-    { "picture": "sidebar", "under": "The sidebar groups", "alt": "The dashboard with the sidebar on the left, the header on top and the open page beside them.", "caption": "The sidebar is on the left, the header tools are on top, and the open page fills the rest." },
-    { "picture": "livePage", "under": "Home", "alt": "The Home page with the panels Review queue, Needs attention, Connections, Quick actions and Happening now.", "caption": "Home on a sample channel. Each panel is explained below." }
+    { "picture": "sidebar", "crop": [0, 0, 700, 508], "under": "The sidebar groups", "alt": "The dashboard with the sidebar on the left and the open page beside it.", "caption": "The sidebar is on the left, and the open page fills the rest." },
+    { "picture": "livePage", "crop": [30, 66, 1988, 601], "phone": [400, 680], "under": "Home", "alt": "Panels on the Home page, starting with the Review queue.", "caption": "Panels on Home, on a sample channel. Each panel is explained below." }
   ],
   "getting-started/first-command": [
-    { "picture": "commands", "alt": "The Commands page with a list of commands and the !socials command open beside it.", "caption": "The Commands page. Your commands are in the list, and the one you pick opens beside it." }
+    { "picture": "commands", "crop": [30, 165, 1988, 438], "phone": [235, 735], "alt": "The !socials command, open on the Commands page.", "caption": "The command !socials, open on the Commands page." }
   ],
   "getting-started/connect-platforms": [
-    { "picture": "platforms", "alt": "The Integrations page with the services a channel can connect.", "caption": "The Integrations page, where you connect a platform and see which ones are connected." }
+    { "picture": "platforms", "crop": [30, 310, 1988, 405], "phone": [470, 520], "alt": "The Integrations page with connected services, each with Reconnect and Disconnect.", "caption": "The Integrations page, where you connect a platform and see which ones are connected." }
   ],
   "audio/media-share": [
-    { "picture": "mediaShare", "alt": "The Media share page with a player, a queue with Approve and Reject buttons, and a history list.", "caption": "The Media share page: the item on stream, the queue that waits for you, and the history." }
+    { "picture": "mediaShare", "crop": [30, 504, 1988, 545], "phone": [940, 460], "alt": "The queue on the Media share page, with Approve and Reject buttons.", "caption": "The queue on the Media share page. Approve or reject each item that waits." }
   ],
   "audio/sounds": [
-    { "picture": "sounds", "alt": "The Sounds page with a list of clips and the settings of the Airhorn clip.", "caption": "The Sounds page with one clip open: its volume, its cooldown, who may play it and its chat word." }
+    { "picture": "sounds", "crop": [30, 165, 1988, 550], "phone": [229, 645], "alt": "The Sounds page with a list of clips and the settings of the Airhorn clip.", "caption": "The Sounds page with one clip open: its volume, its cooldown, who may play it and its chat word." }
   ],
   "audio/text-to-speech": [
-    { "picture": "tts", "under": "Find your way around", "alt": "The Text to speech page with the spoken history and the settings.", "caption": "The Text to speech page, with what was spoken and the settings." },
-    { "picture": "voices", "under": "Pick the channel voice", "alt": "The voice picker with a list of voices and a Play sample button.", "caption": "The voice picker. Play a sample before you choose." }
+    { "picture": "tts", "crop": [30, 165, 1988, 455], "phone": [226, 525], "under": "Find your way around", "alt": "The settings on the Text to speech page.", "caption": "The settings on the Text to speech page. Open a row to change it." },
+    { "picture": "voices", "crop": [30, 160, 1150, 533], "phone": [324, 620], "under": "Pick the channel voice", "alt": "The voice picker with a list of voices and a Play sample button.", "caption": "The voice picker. Play a sample before you choose." }
   ],
   "audio/voice-triggers": [
-    { "picture": "voiceTriggers", "alt": "The Voice triggers page with a list of triggers and one trigger open.", "caption": "The Voice triggers page with the trigger “oops” open." }
+    { "picture": "voiceTriggers", "crop": [30, 165, 1988, 452], "phone": false, "alt": "The Voice triggers page with a list of triggers and one trigger open.", "caption": "The Voice triggers page with the trigger “oops” open." }
   ],
   "automation/event-responses": [
-    { "picture": "eventReplies", "alt": "The Event responses page with a list of events and the New follower response open.", "caption": "Pick an event in the list to change what the bot does. Here New follower is open." }
+    { "picture": "eventReplies", "crop": [490, 165, 1510, 555], "phone": [226, 650], "alt": "The New follower response, open on the Event responses page.", "caption": "The response to a new follower: what the bot posts, and where." }
   ],
   "automation/rewards": [
-    { "picture": "rewards", "alt": "The Channel points page with a list of rewards and one reward open.", "caption": "The Channel points page with one reward open." }
+    { "picture": "rewards", "crop": [30, 165, 1988, 586], "phone": [330, 565], "alt": "The Channel points page with one reward open.", "caption": "The Channel points page with one reward open." }
   ],
   "automation/timers-and-chat-triggers": [
-    { "picture": "timers", "alt": "The Triggers and timers page with a list of timers and the Hydrate timer open.", "caption": "The Triggers and timers page with the timer “Hydrate” open." }
+    { "picture": "timers", "crop": [30, 165, 1988, 665], "phone": [336, 440], "alt": "The Triggers and timers page with a list of timers and the Hydrate timer open.", "caption": "The Triggers and timers page with the timer “Hydrate” open." }
   ],
   "code/code-editor": [
-    { "picture": "codeEditor", "alt": "The code editor with a settings form, the code and a live preview of the widget.", "caption": "The code editor: the settings form, the code and the live preview." }
+    { "picture": "codeEditor", "crop": [440, 85, 1535, 672], "alt": "The code editor with the code of a widget and a live preview beside it.", "caption": "The code editor: the code, and the live preview beside it." }
   ],
   "code/scripts": [
-    { "picture": "scripts", "alt": "The Scripts page with a list of scripts and one script open.", "caption": "The Scripts page with one script open." }
+    { "picture": "scripts", "crop": [30, 160, 1988, 575], "phone": [312, 640], "alt": "The Scripts page with a list of scripts and one script open.", "caption": "The Scripts page with one script open." }
   ],
   "code/webhooks-and-events": [
-    { "picture": "webhooks", "alt": "The webhooks page with a list of webhooks.", "caption": "The list of webhooks on a sample channel." }
+    { "picture": "webhooks", "phone": [555, 520], "alt": "The webhooks page with a list of webhooks.", "caption": "The list of webhooks on a sample channel." }
   ],
   "commands/built-in-commands": [
-    { "picture": "builtins", "alt": "The list of built-in commands with the !followage command open.", "caption": "The built-in commands, with !followage open." }
+    { "picture": "builtins", "crop": [30, 165, 1988, 426], "phone": [225, 660], "alt": "The built-in command !followage, open on its page.", "caption": "The built-in command !followage, open." }
   ],
   "commands/cooldowns-and-permissions": [
-    { "picture": "builtins", "under": "Change a system command", "alt": "The list of built-in commands with the settings of !followage open beside it.", "caption": "A built-in command opens beside the list, with its own settings." }
+    { "picture": "builtins", "crop": [490, 915, 1528, 270], "phone": [225, 660], "under": "Change a system command", "alt": "Settings of the built-in command !followage.", "caption": "Some of the settings of !followage, a built-in command." }
   ],
   "commands/create-a-command": [
-    { "picture": "commands", "alt": "The Commands page with the !socials command open.", "caption": "A finished command, open on the Commands page." }
+    { "picture": "commands", "crop": [490, 165, 1528, 518], "phone": [235, 735], "alt": "The Commands page with the !socials command open.", "caption": "A finished command, open on the Commands page." }
   ],
   "commands/pick-lists": [
-    { "picture": "pickLists", "alt": "The Random Responses page with the list hype-lines open.", "caption": "The Random Responses page with the list “hype-lines” open." }
+    { "picture": "pickLists", "crop": [30, 165, 1988, 420], "phone": [350, 575], "alt": "The Random Responses page with the list hype-lines open.", "caption": "The Random Responses page with the list “hype-lines” open." }
   ],
   "commands/pipelines": [
-    { "picture": "pipelines", "alt": "The pipeline editor with the steps to add, the steps of the Raid response pipeline, and the settings of one step.", "caption": "The pipeline editor: the steps you can add, the steps of this pipeline, and the settings of the step you picked." }
+    { "picture": "pipelines", "crop": [30, 165, 1988, 578], "phone": [187, 520], "alt": "The pipeline editor with the settings of one step open.", "caption": "The pipeline editor, with the settings of one step open." }
   ],
   "commands/quotes": [
-    { "picture": "quotes", "alt": "The Quotes page with a list of quotes and one quote open.", "caption": "The Quotes page with quote #6 open." }
+    { "picture": "quotes", "crop": [490, 160, 1528, 225], "phone": [226, 485], "alt": "The Quotes page with a list of quotes and one quote open.", "caption": "The Quotes page with quote #6 open." }
   ],
   "commands/set-stream-info": [
-    { "picture": "streamInfo", "alt": "The Stream page with the title, the category and the tags.", "caption": "You can also change the title, category and tags on the Stream page." }
+    { "picture": "streamInfo", "crop": [30, 163, 1318, 575], "phone": [321, 480], "alt": "The form for your stream title on the Stream page.", "caption": "You can also change the title, category and tags on the Stream page." }
   ],
   "community/analytics": [
-    { "picture": "streamStats", "under": "Read the overview", "alt": "The Analytics page with totals and charts for follows and chatters.", "caption": "The totals come first, then the charts." },
-    { "picture": "chatStats", "under": "See when chat is busy", "alt": "A heat map of chat activity per day and hour, with the busiest hours.", "caption": "The heat map shows on which days and hours chat is busy." },
-    { "picture": "recap", "under": "Save a stream recap", "alt": "A stream recap picture with a Save as PNG button.", "caption": "A stream recap, ready to save as a picture." }
+    { "picture": "streamStats", "crop": [30, 160, 1988, 700], "phone": [226, 745], "under": "Read the overview", "alt": "The Analytics page with totals and charts for follows and chatters.", "caption": "The totals come first, then the charts." },
+    { "picture": "chatStats", "crop": [30, 160, 1150, 550], "phone": [320, 615], "under": "See when chat is busy", "alt": "A heat map of chat activity per day and hour, with the busiest hours.", "caption": "The heat map shows on which days and hours chat is busy." },
+    { "picture": "recap", "crop": [40, 175, 1712, 510], "under": "Save a stream recap", "alt": "The top of a stream recap, with the time live and the top chatters.", "caption": "The top of a stream recap." }
   ],
   "community/chat-page": [
-    { "picture": "chatConsole", "alt": "The Chat page with the live chat of the channel.", "caption": "The Chat page on a sample channel." }
+    { "picture": "chatConsole", "crop": [30, 170, 1000, 600], "phone": [455, 600], "alt": "The Chat page with the live chat of the channel.", "caption": "The Chat page on a sample channel." }
   ],
   "community/events": [
-    { "picture": "history", "alt": "A list of channel events, grouped by this stream and the last stream.", "caption": "The events of this stream, and below them the last stream." }
+    { "picture": "history", "crop": [30, 110, 1988, 437], "phone": [134, 655], "alt": "A list of the channel events of this stream.", "caption": "The events of this stream." }
   ],
   "community/guest-star": [
-    { "picture": "guestStar", "alt": "The Guest Star page with channel settings, the session, invites and slots.", "caption": "The Guest Star page: the settings, the session, the invites and the slots." }
+    { "picture": "guestStar", "crop": [30, 165, 1988, 517], "phone": [277, 630], "alt": "The channel settings on the Guest Star page.", "caption": "The channel settings on the Guest Star page." }
   ],
   "community/people": [
-    { "picture": "people", "alt": "The profile of the viewer daisy_plays, open on the overview.", "caption": "A viewer profile. This viewer is invented." }
+    { "picture": "people", "crop": [490, 165, 1250, 505], "phone": [336, 625], "alt": "The profile of the viewer daisy_plays, open on the overview.", "caption": "A viewer profile. This viewer is invented." }
   ],
   "community/stream-page": [
-    { "picture": "streamInfo", "alt": "The Stream page with title, category, tags, and the check before you go live.", "caption": "The Stream page: what you stream, where it goes, and what to check before you go live." }
+    { "picture": "streamInfo", "crop": [30, 163, 1988, 490], "phone": [321, 480], "alt": "The part What viewers see on the Stream page, with the stream title.", "caption": "What viewers see, on the Stream page." }
   ],
   "community/supporters": [
-    { "picture": "supporters", "alt": "The Supporters page with totals, subs and gifts, cheers, top supporters and tips.", "caption": "The Supporters page with sample numbers." }
+    { "picture": "supporters", "crop": [30, 108, 1988, 535], "phone": [128, 700], "alt": "The totals on the Supporters page.", "caption": "The Supporters page with sample numbers." }
   ],
   "economy/currency-and-balances": [
-    { "picture": "currency", "alt": "The form with the settings of the channel currency.", "caption": "The settings of the channel currency." }
+    { "picture": "currency", "crop": [30, 170, 840, 550], "phone": [229, 690], "alt": "The form with the settings of the channel currency.", "caption": "The settings of the channel currency." }
   ],
   "economy/giveaways": [
-    { "picture": "giveaways", "alt": "The Giveaways page with the Spring emote raffle open.", "caption": "The Giveaways page with one raffle open." }
+    { "picture": "giveaways", "crop": [30, 160, 1988, 548], "phone": [330, 575], "alt": "The Giveaways page with the Spring emote raffle open.", "caption": "The Giveaways page with one raffle open." }
   ],
   "economy/leaderboards-and-games": [
-    { "picture": "leaderboards", "alt": "The leaderboards with the Balance board open.", "caption": "The leaderboards, with the board “Balance” open." },
-    { "picture": "games", "under": "Start a chat game", "alt": "The Games page with the running game, the games to start and the finished games.", "caption": "The Games page: what runs now, what you can start, and what is finished." }
+    { "picture": "leaderboards", "crop": [30, 160, 1988, 285], "phone": [336, 570], "alt": "The leaderboards with the Balance board open.", "caption": "The leaderboards, with the board “Balance” open." },
+    { "picture": "games", "crop": [30, 165, 1988, 440], "phone": [229, 730], "under": "Start a chat game", "alt": "The Games page with the running game and the games to start.", "caption": "The Games page: what runs now, and what you can start." }
   ],
   "economy/polls-and-predictions": [
-    { "picture": "polls", "alt": "The Polls page with a running poll and older polls.", "caption": "A running poll, with the older ones below it." }
+    { "picture": "polls", "crop": [30, 110, 1988, 415], "phone": [131, 662], "alt": "A running poll on the Polls page, with the votes and an End poll button.", "caption": "A running poll on the Polls page." }
   ],
   "economy/store": [
-    { "picture": "store", "alt": "The store with a list of items and one item open.", "caption": "The store with the item “Name a variable” open." }
+    { "picture": "store", "crop": [30, 165, 1988, 465], "phone": [336, 425], "alt": "The store with one item open.", "caption": "The store with the item “Name a variable” open." }
   ],
   "integrations/discord": [
-    { "picture": "discord", "alt": "The Discord page with a linked server and a list of notifications.", "caption": "A linked Discord server and its notifications." }
+    { "picture": "discord", "crop": [30, 478, 1988, 440], "phone": [860, 405], "alt": "The list of notifications on the Discord page.", "caption": "The notifications on the Discord page." }
   ],
   "integrations/integrations-page": [
-    { "picture": "platforms", "alt": "The Integrations page with the services a channel can connect.", "caption": "The Integrations page on a sample channel." }
+    { "picture": "platforms", "crop": [30, 108, 1988, 600], "phone": [470, 520], "alt": "The Integrations page with the services a channel can connect.", "caption": "The Integrations page on a sample channel." }
   ],
   "integrations/obs": [
-    { "picture": "obs", "alt": "The OBS page with outputs, scenes, the audio mixer and sources.", "caption": "The OBS page: the outputs, the scenes, the audio mixer and the sources." }
+    { "picture": "obs", "crop": [30, 310, 1988, 311], "phone": [893, 395], "alt": "The outputs on the OBS page, with buttons for the stream and the recording.", "caption": "The controls on the OBS page, starting with the outputs." }
   ],
   "integrations/spotify": [
-    { "picture": "spotify", "alt": "The Integrations page, where Spotify is connected.", "caption": "You connect Spotify on the Integrations page." }
+    { "picture": "spotify", "crop": [30, 305, 1988, 300], "phone": [770, 435], "alt": "The Integrations page, where Spotify is connected.", "caption": "You connect Spotify on the Integrations page." }
   ],
   "integrations/stream-deck-and-api-devices": [
-    { "picture": "streamDeck", "alt": "The page with API keys and the button to pair a device.", "caption": "The page where you make API keys and pair a device." }
+    { "picture": "streamDeck", "crop": [30, 108, 1988, 460], "phone": [128, 700], "alt": "The list of API keys with a New key button.", "caption": "The API keys of a sample channel. Paired devices are in this list too." }
   ],
   "integrations/vtube-studio": [
-    { "picture": "vtube", "alt": "The VTube Studio page, open on the Connection tab.", "caption": "The VTube Studio page, open on the Connection tab." }
+    { "picture": "vtube", "crop": [30, 165, 1988, 480], "phone": [235, 630], "alt": "The VTube Studio page, open on the Connection tab.", "caption": "The VTube Studio page, open on the Connection tab." }
   ],
   "integrations/webhooks-and-event-feeds": [
-    { "picture": "webhooks", "alt": "The webhooks page with a list of webhooks.", "caption": "The list of webhooks on a sample channel." },
-    { "picture": "customFeeds", "under": "Bring in outside data", "alt": "The list of custom event feeds.", "caption": "The list of event feeds that bring in outside data." }
+    { "picture": "webhooks", "phone": [555, 520], "alt": "The webhooks page with a list of webhooks.", "caption": "The list of webhooks on a sample channel." },
+    { "picture": "customFeeds", "phone": [464, 445], "under": "Bring in outside data", "alt": "The list of custom event feeds.", "caption": "The list of event feeds that bring in outside data." }
   ],
   "moderation/automod-and-chat-filters": [
-    { "picture": "automod", "alt": "The AutoMod filters page with the filters for links, capitals, banned phrases and emote spam.", "caption": "The AutoMod filters page." },
-    { "picture": "chatFilters", "under": "Make a chat filter", "alt": "The Chat filters page with a list of filters.", "caption": "The Chat filters page with a few sample filters." }
+    { "picture": "automod", "crop": [30, 155, 1988, 590], "phone": [270, 550], "alt": "The link filter on the AutoMod filters page, with the allowed domains.", "caption": "Part of the AutoMod filters page, starting with the filter for links." },
+    { "picture": "chatFilters", "phone": [440, 570], "under": "Make a chat filter", "alt": "The Chat filters page with a list of filters.", "caption": "The Chat filters page with a few sample filters." }
   ],
   "moderation/bans-and-blocked-terms": [
-    { "picture": "banned", "alt": "The Banned people page with five people, each with an Unban button.", "caption": "The Banned people page. The people in this picture are invented." },
-    { "picture": "blockedTerms", "under": "Block a word or phrase", "alt": "The Blocked terms page with a form to block a term and the list of blocked terms.", "caption": "The Blocked terms page: the form, and the list of blocked terms." }
+    { "picture": "banned", "crop": [30, 155, 1988, 474], "phone": [320, 500], "alt": "The Banned people page with a list of people, each with an Unban button.", "caption": "The Banned people page. The people in this picture are invented." },
+    { "picture": "blockedTerms", "crop": [30, 158, 1988, 475], "phone": [297, 590], "under": "Block a word or phrase", "alt": "The Blocked terms page with a form to block a term and the list of blocked terms.", "caption": "The Blocked terms page: the form, and the list of blocked terms." }
   ],
   "moderation/linked-channels": [
-    { "picture": "federation", "alt": "The page with the choices for sharing with linked channels.", "caption": "You choose what you share with linked channels." }
+    { "picture": "federation", "crop": [30, 108, 1988, 405], "phone": [131, 625], "alt": "The page with the choices for sharing with linked channels.", "caption": "You choose what you share with linked channels." }
   ],
   "moderation/overview": [
-    { "picture": "livePage", "under": "Review queue", "alt": "The Home page with the Review queue panel.", "caption": "The Review queue is a panel on Home." }
+    { "picture": "livePage", "crop": [30, 160, 870, 380], "phone": [400, 680], "under": "Review queue", "alt": "The Home page with the Review queue panel.", "caption": "The Review queue is a panel on Home." }
   ],
   "moderation/reports": [
-    { "picture": "reports", "alt": "The Viewer reports page with three open reports, each with Dismiss and Escalate.", "caption": "Three open reports. Dismiss or escalate each one." }
+    { "picture": "reports", "crop": [30, 160, 1988, 328], "phone": [286, 700], "alt": "Open reports on the Viewer reports page, each with Dismiss and Escalate.", "caption": "Open reports. Dismiss or escalate each one." }
   ],
   "moderation/shoutouts": [
-    { "picture": "shoutouts", "alt": "The Shoutouts page with the switch for automatic shoutouts and the message.", "caption": "The Shoutouts page: the automatic switch and the message." }
+    { "picture": "shoutouts", "crop": [30, 108, 1988, 585], "phone": [134, 360], "alt": "The switch for automatic shoutouts on the Shoutouts page.", "caption": "The switch for automatic shoutouts, on the Shoutouts page." }
   ],
   "moderation/spam-defense": [
-    { "picture": "spam", "alt": "The Spam defense page with the Master switches and the Trust thresholds.", "caption": "The Spam defense page. The two Master switches come first." }
+    { "picture": "spam", "crop": [30, 268, 1988, 325], "phone": [869, 370], "alt": "The Master part of the Spam defense page, with the switch that turns spam defense on.", "caption": "The Master part of the Spam defense page." }
   ],
   "moderation/trust-and-escalation": [
-    { "picture": "steps", "under": "Escalation", "alt": "The Escalation page with the policy and the ladder.", "caption": "The Escalation page: the policy, and the ladder with its steps." },
-    { "picture": "trust", "under": "Trust policy", "alt": "The Trust policy page with the weights and the growth of the trust score.", "caption": "The Trust policy page." }
+    { "picture": "steps", "crop": [30, 628, 1988, 510], "phone": [128, 592], "under": "Escalation", "alt": "The Escalation page with the policy and the ladder.", "caption": "The Escalation page: the policy, and the ladder with its steps." },
+    { "picture": "trust", "crop": [30, 108, 1988, 540], "phone": [128, 690], "under": "Trust policy", "alt": "The score weights on the Trust policy page.", "caption": "The score weights on the Trust policy page." }
   ],
   "moderation/unban-requests": [
-    { "picture": "queue", "alt": "The Unban requests page with requests, each with Approve and Deny.", "caption": "The Unban requests page. Approve or deny each request." }
+    { "picture": "queue", "crop": [30, 155, 1988, 474], "phone": [286, 715], "alt": "The Unban requests page with requests, each with Approve and Deny.", "caption": "The Unban requests page. Approve or deny each request." }
   ],
   "music/music-player": [
-    { "picture": "songRequests", "alt": "The Music page with the song that plays now, the request queue and the history.", "caption": "The Music page: the song that plays now, the request queue and the history." }
+    { "picture": "songRequests", "crop": [30, 98, 982, 620], "phone": [506, 585], "alt": "The Music page with the song that plays now.", "caption": "The Music page, with the song that plays now." }
   ],
   "music/song-requests": [
-    { "picture": "songRequests", "alt": "The Music page with the request queue.", "caption": "Requests from viewers land in the request queue on the Music page." }
+    { "picture": "songRequests", "crop": [1032, 98, 988, 480], "phone": false, "alt": "The Music page with the request queue.", "caption": "Requests from viewers land in the request queue on the Music page." }
   ],
   "overlays/set-up-overlays": [
-    { "picture": "overlays", "alt": "The Overlays page with a list of overlays and the Now Playing overlay open.", "caption": "The Overlays page with “Now Playing” open." },
-    { "picture": "gallery", "under": "Create an overlay", "alt": "The New overlay dialog with ready-made overlays to pick from.", "caption": "The New overlay dialog." }
+    { "picture": "overlays", "crop": [30, 160, 1988, 470], "phone": [402, 400], "alt": "The Now Playing overlay, open on the Overlays page.", "caption": "The Overlays page with “Now Playing” open." },
+    { "picture": "gallery", "crop": [0, 0, 1600, 720], "under": "Create an overlay", "alt": "The New overlay dialog with ready-made overlays to pick from.", "caption": "The New overlay dialog." }
   ],
   "overlays/widgets-and-alerts": [
-    { "picture": "overlays", "alt": "The Overlays page with the settings of the Now Playing widget open.", "caption": "Pick a widget in the list to open its settings." }
+    { "picture": "overlays", "crop": [490, 282, 905, 345], "phone": [833, 500], "alt": "The settings of the Now Playing widget, with a theme and a layout.", "caption": "The settings of the widget “Now Playing”." }
   ],
   "settings/ad-scheduler": [
-    { "picture": "adScheduler", "alt": "The Ad scheduler page with the parts Right now, Mode and When.", "caption": "The Ad scheduler page." }
+    { "picture": "adScheduler", "crop": [30, 475, 1000, 355], "phone": [1085, 315], "alt": "The choices under Mode on the Ad scheduler page, with Warn only picked.", "caption": "The modes on the Ad scheduler page." }
   ],
   "settings/bot-basics-and-personality": [
-    { "picture": "basics", "alt": "The page with the basic settings of the bot, such as commands and language.", "caption": "The basic settings of the bot." },
-    { "picture": "personality", "under": "Reply voice", "alt": "The choices for the reply voice of the bot.", "caption": "The reply voices you can choose from." },
-    { "picture": "greetings", "under": "Greetings", "alt": "The settings for greetings: the moments, the pace and the streak milestones.", "caption": "The greetings: the moments, the pace and the streak milestones." }
+    { "picture": "basics", "crop": [30, 110, 1988, 545], "phone": [128, 680], "alt": "The page with the basic settings of the bot, such as commands and language.", "caption": "The basic settings of the bot." },
+    { "picture": "personality", "crop": [30, 110, 1988, 475], "phone": [128, 592], "under": "Reply voice", "alt": "The choices for the reply voice of the bot.", "caption": "The reply voices you can choose from." },
+    { "picture": "greetings", "crop": [30, 106, 1988, 385], "phone": [360, 595], "under": "Greetings", "alt": "The moments the bot can greet a viewer, each with a switch.", "caption": "The moments the bot can greet a viewer." }
   ],
   "settings/channel-management": [
-    { "picture": "channelManagement", "alt": "The page where you make the bot leave, reset the channel or delete it.", "caption": "The Channel management page." }
+    { "picture": "channelManagement", "crop": [30, 110, 1988, 600], "phone": [540, 425], "alt": "The Channel management page, with the button that resets the channel settings.", "caption": "The Channel management page." }
   ],
   "settings/event-journal": [
-    { "picture": "eventJournal", "alt": "The Event journal with a list of what happened.", "caption": "The Event journal of a sample channel." }
+    { "picture": "eventJournal", "crop": [30, 165, 1988, 495], "phone": [845, 385], "alt": "The Event journal with a list of what happened.", "caption": "The Event journal of a sample channel." }
   ],
   "settings/features": [
-    { "picture": "featureSwitches", "alt": "The Features page with a switch for each feature.", "caption": "The Features page, with one switch per feature." }
+    { "picture": "featureSwitches", "crop": [30, 108, 1988, 600], "phone": [131, 625], "alt": "The Features page with a switch for each feature.", "caption": "The Features page, with one switch per feature." }
   ],
   "settings/permissions": [
-    { "picture": "roles", "alt": "The Permissions page with the actions of the Moderation area.", "caption": "The Permissions page, open on the actions of the Moderation area." }
+    { "picture": "roles", "crop": [30, 160, 1988, 412], "phone": [330, 650], "alt": "The Permissions page with the actions of the Moderation area.", "caption": "The Permissions page, open on the actions of the Moderation area." }
   ],
   "settings/permits": [
-    { "picture": "permits", "under": "See and revoke permits on a profile", "alt": "The profile of the viewer toast_goblin, with the individual permissions.", "caption": "The individual permissions on the profile of an invented viewer." }
+    { "picture": "permits", "crop": [490, 434, 760, 305], "phone": [850, 470], "under": "See and revoke permits on a profile", "alt": "The profile of the viewer toast_goblin, with the individual permissions.", "caption": "The individual permissions on the profile of an invented viewer." }
   ],
   "settings/resource-limits": [
-    { "picture": "resourceLimits", "alt": "The Resource limits page with the plan and the usage of the channel.", "caption": "The Resource limits page with sample usage." }
+    { "picture": "resourceLimits", "crop": [30, 429, 1988, 350], "phone": [798, 512], "alt": "The storage limits on the Resource limits page, with how much is used.", "caption": "The Resource limits page with sample usage." }
   ],
   "settings/white-label-bot": [
-    { "picture": "ownBot", "alt": "The page of your own bot account, with a bot connected.", "caption": "A channel with its own bot account connected." }
+    { "picture": "ownBot", "crop": [30, 110, 1988, 368], "phone": [128, 610], "alt": "The page of your own bot account, with a bot connected.", "caption": "A channel with its own bot account connected." }
   ],
   "settings/your-data-and-privacy": [
-    { "picture": "yourData", "alt": "The Your data page with download, consents, requests and erase.", "caption": "The Your data page: download, consents, requests and erase." }
+    { "picture": "yourData", "crop": [30, 108, 1988, 520], "phone": [413, 560], "alt": "Your consents on the Your data page, each with a switch.", "caption": "Your consents, on the Your data page." }
   ]
 }

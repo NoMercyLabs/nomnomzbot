@@ -20,11 +20,52 @@ export type PagePicture = {
   caption: string;
   /** The heading the picture belongs to. Without it, the picture closes the intro. */
   under?: string;
+  /** The part the page shows: left, top, width and height in the copied picture. Without it, the phone crop is shown on every screen. */
+  crop?: number[];
+  /** The top and height of the part a phone shows, over the full width. `false` when the phone picture is of no use here. */
+  phone?: number[] | false;
 };
 
 export type PictureSizes = Record<string, { size: number[]; phone?: number[] }>;
 
+type Area = { src: string; width: number; height: number };
+type Crop = Area & { from: string; left: number; top: number };
+
 const contentRoot = 'src/content/reference/en/';
+
+function cropOf(from: string, area: number[], [fullWidth, fullHeight]: number[]): Crop {
+  const [left, top, width, height] = area;
+  if (left + width > fullWidth || top + height > fullHeight) {
+    throw new Error(`Crop ${area} of "${from}" lies outside the picture of ${fullWidth} by ${fullHeight}.`);
+  }
+
+  return { from, src: `${from}-${area.join('-')}`, left, top, width, height };
+}
+
+/** The parts to cut out of one picture. Every wrong or missing crop stops the build. */
+export function cropsOf({ picture, crop, phone }: PagePicture, known: PictureSizes[string]): { wide?: Crop; phone?: Crop } {
+  if (!crop && !phone) throw new Error(`Picture "${picture}" needs a crop.`);
+  if (phone && !known.phone) throw new Error(`Picture "${picture}" has no phone picture to crop.`);
+  if (known.phone && phone === undefined) throw new Error(`Picture "${picture}" needs a phone crop, or false.`);
+
+  return {
+    ...(crop && { wide: cropOf(picture, crop, known.size) }),
+    ...(phone &&
+      known.phone && {
+        phone: cropOf(`${picture}.phone`, [0, phone[0], known.phone[0], phone[1]], known.phone),
+      }),
+  };
+}
+
+/** Three attributes for one picture file: its address, width and height. */
+function fileAttributes(name: string, { src, width, height }: Area, scale = 1) {
+  const sizeName = (side: string) => (name === 'src' ? side.toLowerCase() : `${name}${side}`);
+  return {
+    [name]: `/pictures/${src}.webp`,
+    [sizeName('Width')]: Math.round(width * scale),
+    [sizeName('Height')]: Math.round(height * scale),
+  };
+}
 
 function readJson<T>(path: string): T {
   return JSON.parse(readFileSync(join(process.cwd(), path), 'utf8'));
@@ -52,18 +93,20 @@ export function addPictures(tree: Root, slug: string, pictures: PagePicture[], s
     const known = sizes[entry.picture];
     if (!known) throw new Error(`${slug}: picture "${entry.picture}" is not copied. Run "yarn pictures".`);
 
+    const { picture } = entry;
+    const { wide, phone } = cropsOf(entry, known);
     const [width, height] = known.size;
     const attributes = {
-      src: `/pictures/${entry.picture}.webp`,
-      width,
-      height,
+      id: `full-${picture}`,
       alt: entry.alt,
       caption: entry.caption,
-      ...(known.phone && {
-        phone: `/pictures/${entry.picture}.phone.webp`,
-        phoneWidth: known.phone[0],
-        phoneHeight: known.phone[1],
-      }),
+      // Half the pixels, so the crop stays sharp on a dense screen.
+      ...fileAttributes('src', (wide ?? phone)!, 0.5),
+      ...(wide && phone && fileAttributes('phone', phone, 0.5)),
+      ...fileAttributes('full', { src: picture, width, height }),
+      ...(phone &&
+        known.phone &&
+        fileAttributes('fullPhone', { src: `${picture}.phone`, width: known.phone[0], height: known.phone[1] })),
     };
 
     const screenshot: any = {
