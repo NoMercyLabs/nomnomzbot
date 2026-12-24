@@ -291,6 +291,32 @@ describe('Custom event feeds', () => {
     }
   });
 
+  it.each([
+    ['refused', 'The connection was refused.'],
+    ['dropped', 'The connection dropped.'],
+    ['unreadable', 'A message could not be read.'],
+  ] as const)('says why a live connection does not work: %s', async (kind, words) => {
+    feeds = [feed('f1', 'heartrate', { isEnabled: true, lastError: { kind, httpStatus: null } })];
+
+    await open();
+    await click(row('heartrate'));
+
+    expect(q('[data-feed-error]').textContent).toContain(words);
+
+    i18n.global.mergeLocaleMessage('nl', nl);
+    i18n.global.locale.value = 'nl';
+
+    try {
+      await flushPromises();
+
+      const translated = nl.dashboard.settings.customEventFeeds.lastError[kind];
+
+      expect(q('[data-feed-error]').textContent).toContain(translated);
+    } finally {
+      i18n.global.locale.value = 'en';
+    }
+  });
+
   it('shows no error on a feed that works', async () => {
     await open();
     await click(row('heartrate'));
