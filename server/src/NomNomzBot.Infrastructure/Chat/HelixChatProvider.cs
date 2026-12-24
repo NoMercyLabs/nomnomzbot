@@ -420,7 +420,7 @@ public sealed class HelixChatProvider : IChatPlatform
     ///   <item>THIS channel's own white-label bot (its active custom bot authorization) → rides that bot's
     ///   own token (<see cref="TwitchHelixAuth.ChannelBot"/>);</item>
     ///   <item>else a shared platform bot (<c>twitch_bot</c>, no broadcaster) → rides the app/bot token;</item>
-    ///   <item>else THIS channel's OWN owner (<c>twitch</c>, this broadcaster) → the main-account-is-the-bot
+    ///   <item>else, unless the streamer picked the shared bot, THIS channel's OWN owner → the main-account-is-the-bot
     ///   model (onboarding.md), riding that channel's own broadcaster token.</item>
     /// </list>
     /// Keyed by broadcaster (never a single process-wide field), so a multi-tenant deployment never sends
@@ -434,12 +434,12 @@ public sealed class HelixChatProvider : IChatPlatform
         if (_senderByBroadcaster.TryGetValue(broadcasterId, out BotSenderIdentity? cached))
             return cached;
 
-        // A channel with its own bot hears that bot or nobody: a dead sign-in must not bring another voice in.
-        bool hasOwnBot = await ChannelOwnBots.Of(_db, broadcasterId).AnyAsync(ct);
-        BotSenderIdentity? sender = hasOwnBot switch
+        // The bot the streamer picked speaks or nobody does: a dead sign-in must not bring another voice in.
+        BotSenderIdentity? sender = await ChannelVoices.ReadAsync(_db, broadcasterId, ct) switch
         {
-            true => await CustomBotSenderAsync(broadcasterId, ct),
-            false => await SharedBotSenderAsync(broadcasterId, ct)
+            AuthEnums.BotChoice.Own => await CustomBotSenderAsync(broadcasterId, ct),
+            AuthEnums.BotChoice.Shared => await SharedBotSenderAsync(broadcasterId, ct),
+            _ => await SharedBotSenderAsync(broadcasterId, ct)
                 ?? await OwnerSenderAsync(broadcasterId, ct),
         };
 
