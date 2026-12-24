@@ -99063,7 +99063,19 @@ export interface components {
             fieldErrors: {
                 [key: string]: string;
             };
+            lastError: null | components["schemas"]["CustomDataSourceError"];
+            /** Format: date-time */
+            stoppedAt?: null | string;
             inboundUrl?: null | string;
+        };
+        /**
+         * @description Why the last check failed, as a kind the client has words for: `http_status`, `too_large`,
+         *     `timeout`, `unreachable`, `not_allowed`, `no_address` or `other`.
+         */
+        CustomDataSourceError: {
+            kind: string;
+            /** Format: int32 */
+            httpStatus?: null | number | string;
         };
         /** @description Minimal option projection for pick-list / autocomplete inputs (id + name + display name). */
         CustomDataSourceOption: {

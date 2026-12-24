@@ -124920,7 +124920,8 @@
           "hasAuthSecret",
           "fieldMap",
           "isEnabled",
-          "fieldErrors"
+          "fieldErrors",
+          "lastError"
         ],
         "type": "object",
         "properties": {
@@ -124984,6 +124985,23 @@
               "type": "string"
             }
           },
+          "lastError": {
+            "oneOf": [
+              {
+                "type": "null"
+              },
+              {
+                "$ref": "#/components/schemas/CustomDataSourceError"
+              }
+            ]
+          },
+          "stoppedAt": {
+            "type": [
+              "null",
+              "string"
+            ],
+            "format": "date-time"
+          },
           "inboundUrl": {
             "type": [
               "null",
@@ -124992,6 +125010,27 @@
           }
         },
         "description": "Safe read projection — the `AuthSecret` is never echoed; only its presence is surfaced."
+      },
+      "CustomDataSourceError": {
+        "required": [
+          "kind"
+        ],
+        "type": "object",
+        "properties": {
+          "kind": {
+            "type": "string"
+          },
+          "httpStatus": {
+            "pattern": "^-?(?:0|[1-9]\\d*)$",
+            "type": [
+              "null",
+              "integer",
+              "string"
+            ],
+            "format": "int32"
+          }
+        },
+        "description": "Why the last check failed, as a kind the client has words for: `http_status`, `too_large`,\n`timeout`, `unreachable`, `not_allowed`, `no_address` or `other`."
       },
       "CustomDataSourceOption": {
         "required": [
