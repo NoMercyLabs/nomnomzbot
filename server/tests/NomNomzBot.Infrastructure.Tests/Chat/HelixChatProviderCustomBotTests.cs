@@ -156,6 +156,21 @@ public sealed class HelixChatProviderCustomBotTests
     }
 
     [Fact]
+    public async Task A_picked_shared_bot_that_is_away_stays_silent_and_the_streamer_does_not_speak_for_it()
+    {
+        AuthDbContext db = AuthTestBuilder.NewContext();
+        IIntegrationTokenVault vault = NewVault(db);
+        await ConnectOwnerAsync(vault, SharedChannel, "owner-c2");
+        await PickSharedBotAsync(db);
+        (HelixChatProvider provider, _, RecordingHelixHandler wire) = Build(db, vault);
+
+        bool sent = await provider.SendMessageAsync(SharedChannel, "the shared bot is away");
+
+        sent.Should().BeFalse();
+        wire.Requests.Should().BeEmpty("the streamer did not pick their own account");
+    }
+
+    [Fact]
     public async Task An_announcement_is_not_signed_by_the_shared_bot_in_a_channel_with_its_own_bot()
     {
         AuthDbContext db = AuthTestBuilder.NewContext();
@@ -171,16 +186,7 @@ public sealed class HelixChatProviderCustomBotTests
             CustomBotToken
         );
         await AuthorizeCustomBotAsync(db, CustomChannel, customConnection);
-        db.Channels.Add(
-            new()
-            {
-                Id = SharedChannel,
-                Name = "channel-c2",
-                NameNormalized = "channel-c2",
-                BotChoice = AuthEnums.BotChoice.Shared,
-            }
-        );
-        await db.SaveChangesAsync();
+        await PickSharedBotAsync(db);
 
         (_, TwitchChatApi announcer, RecordingHelixHandler wire) = Build(
             db,
@@ -262,6 +268,20 @@ public sealed class HelixChatProviderCustomBotTests
             new StubBotIdentity(SharedBotUserId)
         );
         return (provider, announcer, wire);
+    }
+
+    private static async Task PickSharedBotAsync(AuthDbContext db)
+    {
+        db.Channels.Add(
+            new()
+            {
+                Id = SharedChannel,
+                Name = "channel-c2",
+                NameNormalized = "channel-c2",
+                BotChoice = AuthEnums.BotChoice.Shared,
+            }
+        );
+        await db.SaveChangesAsync();
     }
 
     private static IIntegrationTokenVault NewVault(AuthDbContext db)
