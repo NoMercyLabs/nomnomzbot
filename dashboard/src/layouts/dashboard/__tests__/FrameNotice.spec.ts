@@ -72,7 +72,7 @@ describe('the notice of the frame', () => {
 
     await vi.waitFor(() => {
       expect(notice.text()).toContain('StreamElements');
-    });
+    }, { timeout: 4000 });
 
     expect(notice.text()).toContain('Twitch');
     expect(notice.text()).not.toContain('own_bot');

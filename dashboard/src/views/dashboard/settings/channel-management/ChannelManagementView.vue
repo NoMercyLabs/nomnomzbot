@@ -30,6 +30,7 @@ import {
 } from '@/api/channelManagement';
 import ActionRow from '@/components/layout/ActionRow.vue';
 import ConfirmDialog from '@/components/layout/ConfirmDialog.vue';
+import DeletedChannelNotice from '@/components/layout/DeletedChannelNotice.vue';
 import InlineNotice from '@/components/layout/InlineNotice.vue';
 import PanelCard from '@/components/layout/PanelCard.vue';
 import RowGroup from '@/components/layout/RowGroup.vue';
@@ -43,7 +44,6 @@ import { errorText } from '@/lib/errors';
 import SettingsPageFrame from '../components/SettingsPageFrame.vue';
 
 import BotPresenceRow from './components/BotPresenceRow.vue';
-import DeletedChannelNotice from './components/DeletedChannelNotice.vue';
 
 const { t, te } = useI18n();
 const { can } = useCan();
@@ -52,10 +52,12 @@ const info = useChannelInfo(channelId);
 const join = useJoinChannel(channelId);
 const leave = useLeaveChannel(channelId);
 const remove = useDeleteChannel(channelId);
-const restore = useRestoreChannel(channelId);
+const restore = useRestoreChannel();
 const reset = useResetChannel(channelId);
+const deletedList = useDeletedChannels();
 
 const infoState = usePanelState(info);
+const deletedState = usePanelState(deletedList);
 
 const busy = ref(false);
 const pageError = ref<string | undefined>(undefined);
@@ -65,8 +67,6 @@ const deleteOpen = ref(false);
 const preview = ref<ChannelDeletePreview | null>(null);
 const resetOpen = ref(false);
 const resetPreview = ref<ChannelResetPreview | null>(null);
-// Set once the channel is deleted: the page then offers the way back until the bot removes it for good.
-const deleted = ref<ChannelDeletePreview | null>(null);
 
 // One page action at a time: join, leave, delete and restore all report a refusal in the same place.
 async function run(action: () => Promise<void>): Promise<void> {
@@ -130,12 +130,8 @@ async function askDelete(): Promise<void> {
 }
 
 async function confirmDelete(): Promise<void> {
-  const target = preview.value;
-
-  await run(async () => {
-    await remove.mutateAsync();
-    deleted.value = target;
-  });
+  await run(() =>
+    remove.mutateAsync());
 
   deleteOpen.value = false;
 }
@@ -175,23 +171,13 @@ async function confirmLeave(): Promise<void> {
   leaveOpen.value = false;
 }
 
-const deletedList = useDeletedChannels();
-
-// The channel just deleted here has its own notice above; the list shows every other channel waiting to be restored.
-const otherDeleted = computed(() =>
-  (deletedList.data.value ?? []).filter((row) =>
-    row.id !== channelId.value));
+const deletedRows = computed(() => deletedList.data.value ?? []);
+const isOpenDeleted = computed(() =>
+  deletedRows.value.some((row) => row.id === channelId.value));
 
 async function restoreListed(id: string): Promise<void> {
   await run(async () => {
     await restore.mutateAsync(id);
-  });
-}
-
-async function restoreChannel(): Promise<void> {
-  await run(async () => {
-    await restore.mutateAsync();
-    deleted.value = null;
   });
 }
 </script>
@@ -240,23 +226,20 @@ async function restoreChannel(): Promise<void> {
       tier="quiet"
       :title="$t('dashboard.settings.channelManagement.delete.title')"
       :description="$t('dashboard.settings.channelManagement.delete.description')"
+      :state="deletedState"
+      :error-text="$t('frame.channel.deleted.loadFailed')"
+      @retry="deletedList.refetch()"
     >
       <RowGroup>
         <DeletedChannelNotice
-          v-if="deleted !== null"
-          :permanent-after="deleted.permanentAfterUtc"
-          :busy="busy"
-          @restore="restoreChannel"
-        />
-        <DeletedChannelNotice
-          v-for="gone in otherDeleted"
+          v-for="gone in deletedRows"
           :key="gone.id"
-          :name="gone.displayName"
+          :name="gone.id === channelId ? undefined : gone.displayName"
           :permanent-after="gone.permanentAfter ?? ''"
           :busy="busy"
           @restore="restoreListed(gone.id)"
         />
-        <ActionRow v-if="deleted === null" :description="$t('dashboard.settings.channelManagement.delete.help')">
+        <ActionRow v-if="!isOpenDeleted" :description="$t('dashboard.settings.channelManagement.delete.help')">
           <Button v-if="can('setup:write')"
                   data-delete
                   variant="destructive"

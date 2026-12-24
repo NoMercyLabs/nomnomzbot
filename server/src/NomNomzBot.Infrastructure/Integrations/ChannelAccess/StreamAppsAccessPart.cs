@@ -11,6 +11,7 @@
 
 using NomNomzBot.Application.Common.Models;
 using NomNomzBot.Application.Integrations.Dtos;
+using NomNomzBot.Application.Obs.Dtos;
 using NomNomzBot.Application.Obs.Services;
 using NomNomzBot.Application.Vts.Dtos;
 using NomNomzBot.Application.Vts.Services;
@@ -23,7 +24,18 @@ public sealed class StreamAppsAccessPart(IObsConnectionService obs, IVtsConnecti
 {
     public async Task EndAsync(Guid broadcasterId, ChannelAccessEnding ending, CancellationToken ct)
     {
-        await ending.EndAsync(ChannelAccessParts.Obs, () => obs.DisconnectAsync(broadcasterId, ct));
+        bool obsWasOn = false;
+        bool obsEnded = await ending.EndAsync(
+            ChannelAccessParts.Obs,
+            async () =>
+            {
+                Result<ObsConnectionDto> stored = await obs.GetAsync(broadcasterId, ct);
+                obsWasOn = stored is { IsSuccess: true, Value.IsEnabled: true };
+                return await obs.DisconnectAsync(broadcasterId, ct);
+            }
+        );
+        if (obsEnded && obsWasOn)
+            ending.Disconnected(ChannelAccessParts.Obs);
 
         bool hadPermission = false;
         bool ended = await ending.EndAsync(
@@ -35,8 +47,10 @@ public sealed class StreamAppsAccessPart(IObsConnectionService obs, IVtsConnecti
                 return await vts.DisconnectAsync(broadcasterId, ct);
             }
         );
+        if (!ended || !hadPermission)
+            return;
         // VTube Studio keeps the plugin on its own list until the streamer removes it there.
-        if (ended && hadPermission)
-            ending.RemoveByHand(ChannelAccessParts.VTubeStudio);
+        ending.RemoveByHand(ChannelAccessParts.VTubeStudio);
+        ending.Disconnected(ChannelAccessParts.VTubeStudio);
     }
 }

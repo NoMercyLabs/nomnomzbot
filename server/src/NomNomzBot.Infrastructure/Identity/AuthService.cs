@@ -560,8 +560,8 @@ public sealed class AuthService : IAuthService
 
         // The owner signing in installs the bot on their own channel — a brand-new one, or a moderator-mode
         // tenant a moderator opened before the owner ever signed in. The SelfHostLite fallback channel of a
-        // different owner is never touched.
-        if (channel.OwnerUserId == user.Id)
+        // different owner is never touched, and a deleted channel stays deleted: only a restore brings it back.
+        if (channel.OwnerUserId == user.Id && channel.DeletedAt is null)
             await ChannelOnboardingWriter.OnboardAsync(
                 _db,
                 channel,
@@ -662,15 +662,16 @@ public sealed class AuthService : IAuthService
         // once and the repair completes behind it. Handler failures are logged, never propagated, and the
         // whole set is idempotent (it re-fires on every sign-in and at startup), so nothing is lost if a
         // handler dies mid-sweep.
-        _eventBus.PublishFireAndForget(
-            new ChannelOnboardedEvent
-            {
-                BroadcasterId = broadcasterId,
-                OwnerUserId = user.Id,
-                TwitchChannelId = twitchUser.Id,
-                Name = twitchUser.Login,
-            }
-        );
+        if (channel.DeletedAt is null)
+            _eventBus.PublishFireAndForget(
+                new ChannelOnboardedEvent
+                {
+                    BroadcasterId = broadcasterId,
+                    OwnerUserId = user.Id,
+                    TwitchChannelId = twitchUser.Id,
+                    Name = twitchUser.Login,
+                }
+            );
 
         // Open a session + issue the rotating refresh token + access JWT.
         Result<SessionTokensDto> session = await _sessions.CreateSessionAsync(

@@ -69,7 +69,7 @@ public sealed class OverlayHostController : ControllerBase
         Result<OverlayManifest> manifest = await _widgetService.GetOverlayManifestAsync(token, ct);
         if (manifest.IsFailure)
             return Content(
-                Placeholder("This overlay token is not valid."),
+                Placeholder("This overlay token is not valid.", LookAgain),
                 "text/html; charset=utf-8"
             );
 
@@ -257,12 +257,15 @@ public sealed class OverlayHostController : ControllerBase
         return WidgetHtml.InsertFirst(bundleHtml, inject);
     }
 
+    /// <summary>Loads the page again by itself: the address of a restored channel works again, and nobody reloads OBS.</summary>
+    private const string LookAgain = "<meta http-equiv=\"refresh\" content=\"30\">";
+
     /// <summary>A transparent fallback page for the error cases (still an OBS-safe transparent surface).</summary>
-    private static string Placeholder(string message) =>
+    private static string Placeholder(string message, string head = "") =>
         $$"""
             <!DOCTYPE html>
             <html lang="en">
-            <head><meta charset="utf-8"><title>NomNomzBot Overlay</title>
+            <head><meta charset="utf-8">{{head}}<title>NomNomzBot Overlay</title>
             <style>html,body{margin:0;background:transparent;overflow:hidden;font:13px system-ui,sans-serif;color:#fff}
             #m{position:fixed;left:8px;top:8px;padding:6px 12px;background:rgba(0,0,0,.6);border-radius:6px}</style></head>
             <body><div id="m">{{System.Net.WebUtility.HtmlEncode(message)}}</div></body>

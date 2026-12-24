@@ -2114,6 +2114,7 @@ public class WidgetService : IWidgetService
             .FirstOrDefaultAsync(
                 w =>
                     w.DeletedAt == null
+                    && w.Channel.DeletedAt == null
                     && (
                         w.OverlayToken == overlayToken
                         || (

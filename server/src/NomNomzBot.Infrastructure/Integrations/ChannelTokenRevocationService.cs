@@ -14,6 +14,7 @@ using Microsoft.Extensions.Logging;
 using NomNomzBot.Application.Abstractions.Persistence;
 using NomNomzBot.Application.Common.Models;
 using NomNomzBot.Application.Contracts.Discord;
+using NomNomzBot.Application.Contracts.Kick;
 using NomNomzBot.Application.Identity.Dtos;
 using NomNomzBot.Application.Identity.Services;
 using NomNomzBot.Application.Integrations.Dtos;
@@ -34,6 +35,7 @@ public sealed class ChannelTokenRevocationService(
     IApplicationDbContext db,
     IIntegrationTokenVault vault,
     IProviderTokenRevocationService providerRevocation,
+    IKickApiClient kick,
     IDiscordGuildService discord,
     IAuthService auth,
     IEnumerable<IChannelAccessPart> parts,
@@ -62,17 +64,14 @@ public sealed class ChannelTokenRevocationService(
             untilDone
         );
         await EndDiscordServersAsync(broadcasterId, endedGuilds, ending, untilDone);
-        await ending.EndAsync(
-            ChannelAccessParts.OwnBot,
-            () => auth.DisconnectChannelBotAsync(broadcasterId, untilDone)
-        );
+        await EndOwnBotAsync(broadcasterId, ending, untilDone);
         await ending.EndAsync(
             ChannelAccessParts.StoredServiceDetails,
             () => ClearLegacyServiceTokensAsync(broadcasterId, untilDone)
         );
         await ending.EndAsync(
             ChannelAccessParts.ApiKeys,
-            () => RevokeAutomationApiTokensAsync(broadcasterId, untilDone)
+            () => RevokeAutomationApiTokensAsync(broadcasterId, ending, untilDone)
         );
         return Result.Success(ending.ToDto());
     }
@@ -105,21 +104,21 @@ public sealed class ChannelTokenRevocationService(
         HashSet<string> endedGuilds = [];
         foreach (IntegrationConnectionDto connection in live)
         {
-            bool told = await TellServiceAsync(broadcasterId, connection, ct);
+            if (await AnotherChannelUsesAsync(broadcasterId, connection, ct))
+                logger.LogInformation(
+                    "{Provider} is not told to end the access: another channel uses the same account",
+                    connection.Provider
+                );
+            else
+                await TellServiceAsync(broadcasterId, connection, ending, ct);
             bool ended = await ending.EndAsync(
                 connection.Provider,
                 () => vault.RevokeConnectionAsync(connection.Id, Reason, ct)
             );
 
-            if (!providerRevocation.CanRevokeAtProvider(connection.Provider))
-                ending.RemoveByHand(connection.Provider);
-            else if (told)
-                ending.EndedAtService(connection.Provider);
-            else
-                ending.RefusedByService(connection.Provider);
-
             if (!ended)
                 continue;
+            ending.Disconnected(connection.Provider);
             ending.ConnectionsRevoked++;
             if (
                 connection is
@@ -130,27 +129,65 @@ public sealed class ChannelTokenRevocationService(
         return endedGuilds;
     }
 
-    private async Task<bool> TellServiceAsync(
+    /// <summary>
+    /// Google and Kick end the access per account, not per token: telling them would also cut off another
+    /// channel on the same account. Twitch ends only the one token it is told about.
+    /// </summary>
+    private async Task<bool> AnotherChannelUsesAsync(
         Guid broadcasterId,
         IntegrationConnectionDto connection,
         CancellationToken ct
     )
     {
+        if (
+            connection.ProviderAccountId is null
+            || connection.Provider == AuthEnums.IntegrationProvider.Twitch
+        )
+            return false;
+        return await db
+            .IntegrationConnections.IgnoreQueryFilters()
+            .AnyAsync(
+                other =>
+                    other.BroadcasterId != broadcasterId
+                    && other.Provider == connection.Provider
+                    && other.ProviderAccountId == connection.ProviderAccountId
+                    && other.Status != AuthEnums.IntegrationStatus.Revoked
+                    && other.DeletedAt == null,
+                ct
+            );
+    }
+
+    private async Task TellServiceAsync(
+        Guid broadcasterId,
+        IntegrationConnectionDto connection,
+        ChannelAccessEnding ending,
+        CancellationToken ct
+    )
+    {
+        bool told = false;
         try
         {
-            Result told = await providerRevocation.RevokeAtProviderAsync(
+            if (connection.Provider == AuthEnums.IntegrationProvider.Kick)
+                await KickWebhookRemoval.RemoveAsync(vault, kick, logger, connection.Id, ct);
+            Result answer = await providerRevocation.RevokeAtProviderAsync(
                 broadcasterId,
                 connection.Id,
                 connection.Provider,
                 ct
             );
-            return told.IsSuccess;
+            told = answer.IsSuccess;
         }
         catch (Exception ex)
         {
             logger.LogError(ex, "Could not tell {Provider} to end the access", connection.Provider);
-            return false;
         }
+
+        if (!providerRevocation.CanRevokeAtProvider(connection.Provider))
+            ending.RemoveByHand(connection.Provider);
+        else if (told)
+            ending.EndedAtService(connection.Provider);
+        else
+            ending.RefusedByService(connection.Provider);
     }
 
     private async Task EndDiscordServersAsync(
@@ -181,13 +218,45 @@ public sealed class ChannelTokenRevocationService(
                 AuthEnums.IntegrationProvider.Discord,
                 () => discord.DisconnectAsync(broadcasterId, link.Id, ct)
             );
-            if (ended && !endedGuilds.Contains(link.GuildId))
+            if (!ended)
+                continue;
+            ending.Disconnected(AuthEnums.IntegrationProvider.Discord);
+            if (!endedGuilds.Contains(link.GuildId))
                 ending.ConnectionsRevoked++;
         }
     }
 
+    private async Task EndOwnBotAsync(
+        Guid broadcasterId,
+        ChannelAccessEnding ending,
+        CancellationToken ct
+    )
+    {
+        bool hadOwnBot = false;
+        bool ended = await ending.EndAsync(
+            ChannelAccessParts.OwnBot,
+            async () =>
+            {
+                hadOwnBot = await db
+                    .ChannelBotAuthorizations.IgnoreQueryFilters()
+                    .AnyAsync(
+                        authorization =>
+                            authorization.BroadcasterId == broadcasterId
+                            && authorization.DeletedAt == null
+                            && authorization.BotAccount.IdentityType
+                                == AuthEnums.BotIdentityType.Custom,
+                        ct
+                    );
+                return await auth.DisconnectChannelBotAsync(broadcasterId, ct);
+            }
+        );
+        if (ended && hadOwnBot)
+            ending.Disconnected(ChannelAccessParts.OwnBot);
+    }
+
     private async Task<Result> RevokeAutomationApiTokensAsync(
         Guid broadcasterId,
+        ChannelAccessEnding ending,
         CancellationToken cancellationToken
     )
     {
@@ -204,6 +273,8 @@ public sealed class ChannelTokenRevocationService(
             apiToken.RevokedAt = revokedAt;
 
         await db.SaveChangesAsync(cancellationToken);
+        if (apiTokens.Count > 0)
+            ending.Disconnected(ChannelAccessParts.ApiKeys);
         return Result.Success();
     }
 

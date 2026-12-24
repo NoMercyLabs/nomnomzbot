@@ -17,6 +17,7 @@ using NomNomzBot.Application.Common.Models;
 using NomNomzBot.Application.Contracts.Twitch;
 using NomNomzBot.Application.Identity.Dtos;
 using NomNomzBot.Application.Identity.Services;
+using NomNomzBot.Application.Integrations.Services;
 using NomNomzBot.Domain.Chat.Interfaces;
 using NomNomzBot.Domain.Identity;
 using NomNomzBot.Domain.Identity.Entities;
@@ -108,7 +109,7 @@ public sealed class DeletedChannelListTests
     {
         AuthDbContext db = AuthTestBuilder.NewContext(Guid.NewGuid().ToString());
         RecordingEventBus bus = new();
-        (Guid _, Guid channelId) = await SeedChannelAsync(db, bus);
+        (Guid ownerId, Guid channelId) = await SeedChannelAsync(db, bus);
         ChannelService service = Build(db, bus);
         if (operation == "restore")
             await service.DeleteAsync(channelId.ToString());
@@ -119,7 +120,7 @@ public sealed class DeletedChannelListTests
             "join" => await service.JoinAsync(channelId.ToString()),
             "leave" => await service.LeaveAsync(channelId.ToString()),
             "delete" => await service.DeleteAsync(channelId.ToString()),
-            _ => await service.RestoreAsync(channelId.ToString()),
+            _ => await service.RestoreAsync(channelId.ToString(), ownerId),
         };
 
         result.IsSuccess.Should().BeTrue();
@@ -168,7 +169,8 @@ public sealed class DeletedChannelListTests
             Substitute.For<IChatProvider>(),
             Substitute.For<IBuiltinResponseComposer>(),
             Substitute.For<IBotModeratorStatusService>(),
-            new SupportContactService(db, new ConfigurationBuilder().Build())
+            new SupportContactService(db, new ConfigurationBuilder().Build()),
+            Substitute.For<IDeletedChannelAccessService>()
         );
     }
 }

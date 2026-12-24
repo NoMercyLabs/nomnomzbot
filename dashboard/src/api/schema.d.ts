@@ -19974,7 +19974,10 @@ export interface paths {
         };
         get?: never;
         put?: never;
-        /** Bring a soft-deleted channel back, within its restore window. */
+        /**
+         * Bring a soft-deleted channel back, within its restore window. Only its owner may; the answer names the
+         *     accounts to connect again.
+         */
         post: {
             parameters: {
                 query?: never;
@@ -19993,7 +19996,7 @@ export interface paths {
                         [name: string]: unknown;
                     };
                     content: {
-                        "application/json": components["schemas"]["StatusResponseOfObject"];
+                        "application/json": components["schemas"]["StatusResponseOfChannelRestored"];
                     };
                 };
                 /** @description Bad Request */
@@ -97611,6 +97614,10 @@ export interface components {
              */
             blastRadius: components["schemas"]["BlastRadius"];
         };
+        /** @description A channel that is back: its settings and overlays work, these accounts must be connected again. */
+        ChannelRestored: {
+            accountsToReconnect: string[];
+        };
         /** @description One channel that matched a broadcaster-name search (for autocomplete — raid / invite / trust targets). */
         ChannelSearch: {
             id: string;
@@ -97677,6 +97684,8 @@ export interface components {
             removeByHand?: string[];
             /** @description Parts that could not be ended and may still be on (see ChannelAccessParts). */
             notEnded?: string[];
+            /** @description Everything that was on and is off now: what the streamer connects again to get it back. */
+            disconnected?: string[];
         };
         /**
          * @description A chat badge (subscriber, moderator, etc.) resolved to its scale-keyed image urls ("1"/"2"/"4") from the cached
@@ -106590,6 +106599,19 @@ export interface components {
         StatusResponseOfChannelResetPreview: {
             status?: string;
             data?: null | components["schemas"]["ChannelResetPreview"];
+            message?: null | string;
+            /**
+             * @description The failure's machine-readable `Result.ErrorCode` (e.g. `PROVIDER_NOT_CONFIGURED`) — absent on
+             *     success. Without this the client can only key off the HTTP status, which collapses every 4xx/5xx cause
+             *     into one bucket; a caller that needs to branch on WHY (e.g. open a BYOC onboarding dialog instead of a
+             *     generic error toast) reads this field.
+             */
+            code?: null | string;
+            args?: null | unknown[];
+        };
+        StatusResponseOfChannelRestored: {
+            status?: string;
+            data?: null | components["schemas"]["ChannelRestored"];
             message?: null | string;
             /**
              * @description The failure's machine-readable `Result.ErrorCode` (e.g. `PROVIDER_NOT_CONFIGURED`) — absent on

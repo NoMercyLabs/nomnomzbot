@@ -105,7 +105,8 @@ public sealed class ChannelDirectoryTests
             Substitute.For<IChatProvider>(),
             Substitute.For<IBuiltinResponseComposer>(),
             Substitute.For<Application.Identity.Services.IBotModeratorStatusService>(),
-            Substitute.For<Application.Platform.Services.ISupportContactService>()
+            Substitute.For<Application.Platform.Services.ISupportContactService>(),
+            Substitute.For<Application.Integrations.Services.IDeletedChannelAccessService>()
         );
 
     [Theory]

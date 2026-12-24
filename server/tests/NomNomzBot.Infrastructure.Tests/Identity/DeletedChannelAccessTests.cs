@@ -113,6 +113,27 @@ public sealed class DeletedChannelAccessTests
         (await ReadChannelAsync(harness, channelId)).DeletedAt.Should().NotBeNull();
     }
 
+    [Fact]
+    public async Task Restore_names_the_accounts_the_delete_disconnected_except_one_connected_since()
+    {
+        await using ChannelAccessHarness harness = await ChannelAccessHarness.StartAsync();
+        Guid channelId = await harness.AddChannelAsync("streamer");
+        await harness.ConnectProviderAsync(channelId, "twitch");
+        await harness.ConnectProviderAsync(channelId, "spotify");
+        await DeleteAsync(harness, channelId);
+        await harness.ConnectProviderAsync(channelId, "twitch");
+        Guid owner = (await ReadChannelAsync(harness, channelId)).OwnerUserId;
+
+        Result<ChannelRestoredDto> restored = await harness.InScopeAsync<
+            IChannelService,
+            Result<ChannelRestoredDto>
+        >(channels => channels.RestoreAsync(channelId.ToString(), owner));
+
+        restored.IsSuccess.Should().BeTrue(restored.ErrorMessage);
+        restored.Value.AccountsToReconnect.Should().Equal("spotify");
+        (await ReadChannelAsync(harness, channelId)).DeletedAt.Should().BeNull();
+    }
+
     private static async Task DeleteAsync(ChannelAccessHarness harness, Guid channelId)
     {
         Result deleted = await harness.InScopeAsync<IChannelService, Result>(channels =>
