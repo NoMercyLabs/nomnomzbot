@@ -9,8 +9,11 @@
 //  SPDX-License-Identifier: PolyForm-Noncommercial-1.0.0
 // -----------------------------------------------------------------------------
 
+using System.Data.Common;
 using System.Text.Json;
 using FluentAssertions;
+using Microsoft.EntityFrameworkCore;
+using Microsoft.EntityFrameworkCore.Diagnostics;
 using Microsoft.Extensions.DependencyInjection;
 using Microsoft.Extensions.Logging.Abstractions;
 using Microsoft.Extensions.Time.Testing;
@@ -58,7 +61,8 @@ public sealed class GiveawayEntryRulesTests
     private static readonly Guid OtherKick = Guid.Parse("0193d000-0000-7000-8000-0000000000b2");
 
     private readonly FakeTimeProvider _clock = new(new(2026, 12, 24, 12, 0, 0, TimeSpan.Zero));
-    private readonly AuthDbContext _db = AuthTestBuilder.NewContext();
+    private readonly string _databaseName = Guid.NewGuid().ToString();
+    private readonly AuthDbContext _db;
     private readonly IAgeConsentService _ageConsent = Substitute.For<IAgeConsentService>();
     private readonly ServiceProvider _services;
     private readonly GiveawayService _giveaways;
@@ -66,6 +70,7 @@ public sealed class GiveawayEntryRulesTests
 
     public GiveawayEntryRulesTests()
     {
+        _db = AuthTestBuilder.NewContext(_databaseName);
         AddChannel(Main, Streamer, Twitch, "tw-main");
         AddChannel(KickChannel, Streamer, Kick, "kick-main");
         AddChannel(YouTubeChannel, Streamer, YouTube, "yt-main");
@@ -76,16 +81,7 @@ public sealed class GiveawayEntryRulesTests
         _ageConsent
             .HasGrantedAsync(Arg.Any<Guid>(), Arg.Any<Guid>(), Arg.Any<CancellationToken>())
             .Returns(Result.Success(true));
-        _giveaways = new(
-            _db,
-            new PassThroughUnitOfWork(),
-            new RecordingEventBus(),
-            Substitute.For<ICurrencyAccountService>(),
-            Substitute.For<IGiveawayFulfillment>(),
-            _ageConsent,
-            _clock,
-            NullLogger<GiveawayService>.Instance
-        );
+        _giveaways = ServiceOver(_db);
         _services = new ServiceCollection()
             .AddSingleton<IApplicationDbContext>(_db)
             .AddSingleton<IGiveawayService>(_giveaways)
@@ -104,6 +100,18 @@ public sealed class GiveawayEntryRulesTests
             NullLogger<GiveawayKeywordListener>.Instance
         );
     }
+
+    private GiveawayService ServiceOver(AuthDbContext db) =>
+        new(
+            db,
+            new PassThroughUnitOfWork(),
+            new RecordingEventBus(),
+            Substitute.For<ICurrencyAccountService>(),
+            Substitute.For<IGiveawayFulfillment>(),
+            _ageConsent,
+            _clock,
+            NullLogger<GiveawayService>.Instance
+        );
 
     // ── The keyword ──
 
@@ -300,6 +308,33 @@ public sealed class GiveawayEntryRulesTests
         drawn.IsFailure.Should().BeTrue();
         drawn.ErrorCode.Should().Be("NO_ENTRIES");
         _db.GiveawayWinners.Should().BeEmpty();
+    }
+
+    [Fact]
+    public async Task A_draw_of_several_winners_reads_the_ignored_accounts_once_and_leaves_them_out()
+    {
+        Giveaway giveaway = AddGiveaway(GiveawayStatus.Open);
+        giveaway.WinnerCount = 3;
+        Guid first = AddViewer((Twitch, "111"));
+        Guid second = AddViewer((Twitch, "222"));
+        Guid mutedLater = AddViewer((Twitch, "333"));
+        foreach (Guid viewer in new[] { first, second, mutedLater })
+            (await _giveaways.EnterAsync(Main, giveaway.Id, viewer)).IsSuccess.Should().BeTrue();
+        Mute(Twitch, "333");
+        StandingReadCounter counter = new();
+        await using AuthDbContext counted = new(
+            new DbContextOptionsBuilder<AuthDbContext>()
+                .UseSqlite(AuthTestBuilder.SharedDatabase(_databaseName) + ";Foreign Keys=False")
+                .AddInterceptors(counter)
+                .Options
+        );
+
+        Result<IReadOnlyList<GiveawayWinnerDto>> drawn = await ServiceOver(counted)
+            .DrawAsync(Main, giveaway.Id);
+
+        drawn.IsSuccess.Should().BeTrue(drawn.ErrorMessage);
+        drawn.Value.Select(winner => winner.ViewerUserId).Should().BeEquivalentTo([first, second]);
+        counter.Reads.Should().Be(1);
     }
 
     [Fact]
@@ -533,6 +568,23 @@ public sealed class GiveawayEntryRulesTests
             }
         );
         _db.SaveChanges();
+    }
+
+    private sealed class StandingReadCounter : DbCommandInterceptor
+    {
+        public int Reads { get; private set; }
+
+        public override ValueTask<InterceptionResult<DbDataReader>> ReaderExecutingAsync(
+            DbCommand command,
+            CommandEventData eventData,
+            InterceptionResult<DbDataReader> result,
+            CancellationToken cancellationToken = default
+        )
+        {
+            if (command.CommandText.Contains(nameof(AuthDbContext.ChannelModerationStandings)))
+                Reads++;
+            return ValueTask.FromResult(result);
+        }
     }
 
     private void Mute(string platform, string userId)
