@@ -26,6 +26,7 @@ using NomNomzBot.Infrastructure.CustomCode.Pipeline;
 using NomNomzBot.Infrastructure.CustomCode.PipelineActions;
 using NomNomzBot.Infrastructure.Music.Pipeline;
 using NomNomzBot.Infrastructure.Music.PipelineActions;
+using NomNomzBot.Infrastructure.Tests.Music;
 using NSubstitute;
 using MusicPlaylistDto = NomNomzBot.Application.Contracts.Music.MusicPlaylistDto;
 
@@ -322,7 +323,7 @@ public sealed class ScriptAndPlaylistOptionProviderTests
             Substitute.For<IMusicService>(),
             Substitute.For<IMusicProviderManageApi>(),
             Substitute.For<IMusicWriteQueue>(),
-            Substitute.For<IChatProvider>(),
+            TestMusicChat.Over(Substitute.For<IChatProvider>()),
             Substitute.For<ITemplateResolver>(),
             Substitute.For<IBuiltinResponseComposer>(),
             Substitute.For<IChannelRegistry>(),

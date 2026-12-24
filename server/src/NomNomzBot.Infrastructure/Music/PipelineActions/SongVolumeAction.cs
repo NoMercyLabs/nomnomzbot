@@ -14,7 +14,6 @@ using NomNomzBot.Application.Abstractions.Localization;
 using NomNomzBot.Application.Abstractions.Pipeline;
 using NomNomzBot.Application.Common.Models;
 using NomNomzBot.Application.Music.Services;
-using NomNomzBot.Domain.Chat.Interfaces;
 
 namespace NomNomzBot.Infrastructure.Music.PipelineActions;
 
@@ -30,7 +29,7 @@ namespace NomNomzBot.Infrastructure.Music.PipelineActions;
 public sealed class SongVolumeAction : ICommandAction
 {
     private readonly IMusicService _music;
-    private readonly IChatProvider _chat;
+    private readonly MusicChat _chat;
     private readonly ILogger<SongVolumeAction> _logger;
 
     public string ActionType => "song_volume";
@@ -48,11 +47,7 @@ public sealed class SongVolumeAction : ICommandAction
             ),
         ];
 
-    public SongVolumeAction(
-        IMusicService music,
-        IChatProvider chat,
-        ILogger<SongVolumeAction> logger
-    )
+    public SongVolumeAction(IMusicService music, MusicChat chat, ILogger<SongVolumeAction> logger)
     {
         _music = music;
         _chat = chat;
@@ -89,11 +84,7 @@ public sealed class SongVolumeAction : ICommandAction
         if (set.IsFailure)
             return ActionResult.Failure(set.ErrorMessage ?? "song_volume: failed to set volume");
 
-        ctx.RepliedToChat |= await _chat.SendMessageAsync(
-            ctx.BroadcasterId,
-            $"Volume set to {volume}%.",
-            ctx.CancellationToken
-        );
+        ctx.RepliedToChat |= await _chat.SendAsync(ctx, $"Volume set to {volume}%.");
         return ActionResult.Success($"volume set to {volume}");
     }
 }

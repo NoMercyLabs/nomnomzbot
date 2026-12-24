@@ -167,7 +167,7 @@ public sealed class SongRequestQueueCodeDurabilityTests
         SongWrongAction action = new(
             restartedService,
             MusicTestDbContext.New(),
-            chat,
+            TestMusicChat.Over(chat),
             TestBuiltinComposer.Create(),
             NullLogger<SongWrongAction>.Instance
         );

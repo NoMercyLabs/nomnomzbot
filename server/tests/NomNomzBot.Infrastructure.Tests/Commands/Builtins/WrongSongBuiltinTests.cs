@@ -55,7 +55,7 @@ public sealed class WrongSongBuiltinTests
         SongWrongAction action = new(
             music,
             MusicTestDbContext.New(),
-            Substitute.For<IChatProvider>(),
+            TestMusicChat.Over(Substitute.For<IChatProvider>()),
             TestBuiltinComposer.Create(),
             NullLogger<SongWrongAction>.Instance
         );

@@ -15,7 +15,6 @@ using NomNomzBot.Application.Abstractions.Pipeline;
 using NomNomzBot.Application.Common.Models;
 using NomNomzBot.Application.Music.Dtos;
 using NomNomzBot.Application.Music.Services;
-using NomNomzBot.Domain.Chat.Interfaces;
 
 namespace NomNomzBot.Infrastructure.Music.PipelineActions;
 
@@ -34,7 +33,7 @@ public sealed class SongBanAction : ICommandAction
 {
     private readonly IMusicService _music;
     private readonly IBlockedTrackService _blockedTracks;
-    private readonly IChatProvider _chat;
+    private readonly MusicChat _chat;
     private readonly ILogger<SongBanAction> _logger;
 
     public string ActionType => "song_ban";
@@ -55,7 +54,7 @@ public sealed class SongBanAction : ICommandAction
     public SongBanAction(
         IMusicService music,
         IBlockedTrackService blockedTracks,
-        IChatProvider chat,
+        MusicChat chat,
         ILogger<SongBanAction> logger
     )
     {
@@ -104,10 +103,9 @@ public sealed class SongBanAction : ICommandAction
                 skipped.ErrorMessage
             );
 
-        ctx.RepliedToChat |= await _chat.SendMessageAsync(
-            ctx.BroadcasterId,
-            $"Blocked from requests: {now.TrackName ?? now.TrackUri}",
-            ctx.CancellationToken
+        ctx.RepliedToChat |= await _chat.SendAsync(
+            ctx,
+            $"Blocked from requests: {now.TrackName ?? now.TrackUri}"
         );
         return ActionResult.Success($"banned: {now.TrackUri}");
     }

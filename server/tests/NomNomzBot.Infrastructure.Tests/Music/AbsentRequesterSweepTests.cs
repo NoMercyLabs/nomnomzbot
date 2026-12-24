@@ -56,6 +56,7 @@ public sealed class AbsentRequesterSweepTests
         services.AddSingleton<IMusicService>(music);
         services.AddSingleton(_chat);
         services.AddSingleton<IBotMessageTagLedger>(_tags);
+        services.AddScoped<MusicChat>();
         _sut = new(
             services.BuildServiceProvider().GetRequiredService<IServiceScopeFactory>(),
             store,

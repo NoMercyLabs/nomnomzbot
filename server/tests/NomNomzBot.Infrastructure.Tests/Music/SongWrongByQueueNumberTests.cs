@@ -54,7 +54,7 @@ public sealed class SongWrongByQueueNumberTests
         SongWrongAction action = new(
             music,
             MusicTestDbContext.New(),
-            chat,
+            TestMusicChat.Over(chat),
             TestBuiltinComposer.Create(),
             NullLogger<SongWrongAction>.Instance
         );

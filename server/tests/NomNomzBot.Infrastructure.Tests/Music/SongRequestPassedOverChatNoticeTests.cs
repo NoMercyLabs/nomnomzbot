@@ -30,7 +30,7 @@ public sealed class SongRequestPassedOverChatNoticeTests
         chat.SendMessageAsync(Channel, Arg.Do<string>(sent.Add), Arg.Any<CancellationToken>())
             .Returns(true);
 
-        await new SongRequestPassedOverChatNotice(chat).HandleAsync(
+        await new SongRequestPassedOverChatNotice(TestMusicChat.Over(chat)).HandleAsync(
             new SongRequestPassedOverEvent
             {
                 BroadcasterId = Channel,

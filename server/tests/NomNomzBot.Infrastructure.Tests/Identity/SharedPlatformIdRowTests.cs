@@ -23,6 +23,7 @@ using NomNomzBot.Domain.Rewards.Entities;
 using NomNomzBot.Domain.Tts.Entities;
 using NomNomzBot.Infrastructure.Moderation.ViewerContentPurge;
 using NomNomzBot.Infrastructure.Music.PipelineActions;
+using NomNomzBot.Infrastructure.Tests.Music;
 using NSubstitute;
 using Record = NomNomzBot.Domain.Platform.Entities.Record;
 
@@ -139,7 +140,7 @@ public sealed class SharedPlatformIdRowTests
         SongWrongAction action = new(
             music,
             people.Db,
-            Substitute.For<IChatProvider>(),
+            TestMusicChat.Over(Substitute.For<IChatProvider>()),
             people.Composer,
             NullLogger<SongWrongAction>.Instance
         );

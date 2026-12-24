@@ -16,7 +16,6 @@ using NomNomzBot.Application.Commands.Builtin;
 using NomNomzBot.Application.Commands.Builtin.Personality;
 using NomNomzBot.Application.Common.Models;
 using NomNomzBot.Application.Music.Services;
-using NomNomzBot.Domain.Chat.Interfaces;
 using NomNomzBot.Domain.Identity;
 using NomNomzBot.Domain.Identity.Enums;
 using NomNomzBot.Domain.Platform.Interfaces;
@@ -37,7 +36,7 @@ namespace NomNomzBot.Infrastructure.Music.PipelineActions;
 public sealed class SongRequestAction : ICommandAction
 {
     private readonly IMusicService _music;
-    private readonly IChatProvider _chat;
+    private readonly MusicChat _chat;
     private readonly IBuiltinResponseComposer _composer;
     private readonly IChannelRegistry _registry;
     private readonly ILogger<SongRequestAction> _logger;
@@ -59,7 +58,7 @@ public sealed class SongRequestAction : ICommandAction
 
     public SongRequestAction(
         IMusicService music,
-        IChatProvider chat,
+        MusicChat chat,
         IBuiltinResponseComposer composer,
         IChannelRegistry registry,
         ILogger<SongRequestAction> logger
@@ -114,10 +113,9 @@ public sealed class SongRequestAction : ICommandAction
                 requested,
                 ctx.CancellationToken
             );
-            ctx.RepliedToChat |= await _chat.SendMessageAsync(
-                ctx.BroadcasterId,
-                $"@{ctx.TriggeredByChatName} {refusal}",
-                ctx.CancellationToken
+            ctx.RepliedToChat |= await _chat.SendAsync(
+                ctx,
+                $"@{ctx.TriggeredByChatName} {refusal}"
             );
             return ActionResult.Failure(requested.ErrorMessage ?? "failed to add track to queue");
         }
@@ -159,10 +157,9 @@ public sealed class SongRequestAction : ICommandAction
             );
         }
 
-        ctx.RepliedToChat |= await _chat.SendMessageAsync(
-            ctx.BroadcasterId,
-            $"@{ctx.TriggeredByChatName} {confirmation}",
-            ctx.CancellationToken
+        ctx.RepliedToChat |= await _chat.SendAsync(
+            ctx,
+            $"@{ctx.TriggeredByChatName} {confirmation}"
         );
         return ActionResult.Success($"queued: {track.Name}");
     }

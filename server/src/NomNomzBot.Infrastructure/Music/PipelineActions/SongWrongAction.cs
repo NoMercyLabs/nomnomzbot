@@ -19,7 +19,6 @@ using NomNomzBot.Application.Commands.Builtin;
 using NomNomzBot.Application.Commands.Builtin.Personality;
 using NomNomzBot.Application.Common.Models;
 using NomNomzBot.Application.Music.Services;
-using NomNomzBot.Domain.Chat.Interfaces;
 using NomNomzBot.Domain.Identity.Enums;
 using NomNomzBot.Domain.Music.ValueObjects;
 using NomNomzBot.Infrastructure.Identity;
@@ -68,7 +67,7 @@ public sealed class SongWrongAction : ICommandAction
 
     private readonly IMusicService _music;
     private readonly IApplicationDbContext _db;
-    private readonly IChatProvider _chat;
+    private readonly MusicChat _chat;
     private readonly IBuiltinResponseComposer _composer;
     private readonly ILogger<SongWrongAction> _logger;
 
@@ -81,7 +80,7 @@ public sealed class SongWrongAction : ICommandAction
     public SongWrongAction(
         IMusicService music,
         IApplicationDbContext db,
-        IChatProvider chat,
+        MusicChat chat,
         IBuiltinResponseComposer composer,
         ILogger<SongWrongAction> logger
     )
@@ -304,23 +303,14 @@ public sealed class SongWrongAction : ICommandAction
     /// </summary>
     private async Task SendAsync(PipelineExecutionContext ctx, string text)
     {
-        bool replied = await _chat.SendReplyAsync(
-            ctx.BroadcasterId,
-            ctx.MessageId,
-            text,
-            ctx.CancellationToken
-        );
+        bool replied = await _chat.ReplyAsync(ctx, text);
         if (replied)
         {
             ctx.RepliedToChat = true;
             return;
         }
 
-        ctx.RepliedToChat = await _chat.SendMessageAsync(
-            ctx.BroadcasterId,
-            text,
-            ctx.CancellationToken
-        );
+        ctx.RepliedToChat = await _chat.SendAsync(ctx, text);
     }
 
     /// <summary>

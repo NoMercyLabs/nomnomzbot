@@ -110,7 +110,6 @@ public sealed class CommandInvokerFeatureGateTests
             Substitute.For<IOwnerActionService>(),
             bots,
             Substitute.For<ITemplateResolver>(),
-            chat,
             TestReplyDispatcher.Over(
                 Substitute.For<IInboundOriginChatSender>(),
                 new RecordingChatOverlayLineSender(),

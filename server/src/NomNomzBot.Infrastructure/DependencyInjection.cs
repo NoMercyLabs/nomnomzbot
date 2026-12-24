@@ -455,6 +455,8 @@ public static class DependencyInjection
         services.AddSingleton<ISongRequestQueueStore, SongRequestQueueStore>();
         // Singleton: it remembers since when each waiting song's requester is away, across chatter polls.
         services.AddSingleton<AbsentRequesterSweep>();
+        // Every line a music step or notice sends goes through here, so it is tagged as a fun reply.
+        services.AddScoped<MusicChat>();
         // The engine factory is a singleton: each engine command opens its own scope for the scoped providers
         // and the YouTube dispatcher (EngineLease), so no DbContext outlives a command.
         services.AddSingleton<IPlaybackEngineFactory, PlaybackEngineFactory>();

@@ -23,7 +23,6 @@ using NomNomzBot.Application.Contracts.Security;
 using NomNomzBot.Application.Identity.Dtos;
 using NomNomzBot.Application.Identity.Services;
 using NomNomzBot.Application.Widgets.Dtos;
-using NomNomzBot.Domain.Chat.Interfaces;
 using NomNomzBot.Domain.Chat.ValueObjects;
 using NomNomzBot.Domain.Commands.Entities;
 using NomNomzBot.Domain.Commands.Enums;
@@ -47,7 +46,6 @@ public sealed class CommandInvoker(
     IOwnerActionService ownerActions,
     IChannelTwitchBotResolver bots,
     ITemplateResolver templateResolver,
-    IChatProvider chat,
     IReplyDispatcher replies,
     IBuiltinCommandCatalog builtins,
     IOutboundSanctionAccessor sanctions,
@@ -304,7 +302,18 @@ public sealed class CommandInvoker(
                 new InvocationOutcome(true, null, null, Refused: builtinContext.WasRefused)
             );
 
-        bool sent = await chat.SendMessageAsync(broadcasterId, reply, cancellationToken);
+        ReplyOutcome delivered = await replies.DispatchAsync(
+            new ReplyRequest
+            {
+                BroadcasterId = broadcasterId,
+                Text = reply,
+                Delivery = ReplyDelivery.ChatOnly,
+                KeepsBotVoice = true,
+                Kind = BuiltinFeatureAreas.ReplyKindOf(builtin.FeatureArea),
+            },
+            cancellationToken
+        );
+        bool sent = delivered.SentToChat;
         if (sent && builtinContext is { SpeakWithTts: true, HasSpoken: false })
             await ReadAloudAsync(broadcasterId, reply, cancellationToken);
 

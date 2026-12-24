@@ -83,7 +83,6 @@ internal sealed record CommandInvokerRig(
             actions,
             bots,
             templates,
-            chat,
             TestReplyDispatcher.Over(
                 Substitute.For<IInboundOriginChatSender>(),
                 overlay,

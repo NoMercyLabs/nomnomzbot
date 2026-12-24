@@ -27,6 +27,6 @@ internal static class ServerSourceTree
             .Should()
             .NotBeNull("the test must be able to find the server source tree to scan it");
 
-        return Path.Combine(directory!.FullName, "src");
+        return Path.Combine(directory.FullName, "src");
     }
 }

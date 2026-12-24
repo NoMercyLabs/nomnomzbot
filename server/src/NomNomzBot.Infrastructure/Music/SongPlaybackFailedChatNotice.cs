@@ -9,7 +9,6 @@
 //  SPDX-License-Identifier: PolyForm-Noncommercial-1.0.0
 // -----------------------------------------------------------------------------
 
-using NomNomzBot.Domain.Chat.Interfaces;
 using NomNomzBot.Domain.Music.Events;
 using NomNomzBot.Domain.Music.Interfaces;
 using NomNomzBot.Domain.Platform.Interfaces;
@@ -23,12 +22,12 @@ namespace NomNomzBot.Infrastructure.Music;
 /// </summary>
 public sealed class SongPlaybackFailedChatNotice : IEventHandler<SongPlaybackFailedEvent>
 {
-    private readonly IChatProvider _chat;
+    private readonly MusicChat _chat;
     private readonly ISongRequestQueueStore _queueStore;
     private readonly IPlaybackStateReader _playbackState;
 
     public SongPlaybackFailedChatNotice(
-        IChatProvider chat,
+        MusicChat chat,
         ISongRequestQueueStore queueStore,
         IPlaybackStateReader playbackState
     )
@@ -60,7 +59,7 @@ public sealed class SongPlaybackFailedChatNotice : IEventHandler<SongPlaybackFai
         if (requester is not null)
             message = $"@{requester} {message}";
 
-        await _chat.SendMessageAsync(@event.BroadcasterId, message, cancellationToken);
+        await _chat.SendAsync(@event.BroadcasterId, message, cancellationToken);
     }
 
     private SongRequestEntry? RequestFor(string broadcasterId, string trackUri)

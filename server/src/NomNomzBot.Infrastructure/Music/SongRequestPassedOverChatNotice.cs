@@ -9,7 +9,6 @@
 //  SPDX-License-Identifier: PolyForm-Noncommercial-1.0.0
 // -----------------------------------------------------------------------------
 
-using NomNomzBot.Domain.Chat.Interfaces;
 using NomNomzBot.Domain.Music.Events;
 using NomNomzBot.Domain.Platform.Interfaces;
 
@@ -19,14 +18,14 @@ namespace NomNomzBot.Infrastructure.Music;
 /// Tells chat when a request waits for the Music Player page and the requests behind it play first, so the
 /// wait is never silent.
 /// </summary>
-public sealed class SongRequestPassedOverChatNotice(IChatProvider chat)
+public sealed class SongRequestPassedOverChatNotice(MusicChat chat)
     : IEventHandler<SongRequestPassedOverEvent>
 {
     public Task HandleAsync(
         SongRequestPassedOverEvent @event,
         CancellationToken cancellationToken = default
     ) =>
-        chat.SendMessageAsync(
+        chat.SendAsync(
             @event.BroadcasterId,
             $"\"{@event.TrackName}\" is waiting for the Music Player page to open, so the next requests play first.",
             cancellationToken

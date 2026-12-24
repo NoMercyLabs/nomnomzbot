@@ -114,7 +114,7 @@ public sealed class PlaylistProviderChoiceTests
             music,
             manage,
             MusicWriteQueueTestKit.Over(manage),
-            Substitute.For<IChatProvider>(),
+            TestMusicChat.Over(Substitute.For<IChatProvider>()),
             Substitute.For<ITemplateResolver>(),
             Substitute.For<IBuiltinResponseComposer>(),
             Substitute.For<IChannelRegistry>(),

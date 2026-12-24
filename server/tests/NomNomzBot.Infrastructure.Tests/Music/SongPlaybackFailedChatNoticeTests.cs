@@ -42,7 +42,7 @@ public sealed class SongPlaybackFailedChatNoticeTests
             .Returns(true);
         IPlaybackStateReader playbackState = Substitute.For<IPlaybackStateReader>();
         playbackState.StateOf(Channel).Returns(state ?? PlaybackState.Idle);
-        return (new(chat, store, playbackState), sent);
+        return (new(TestMusicChat.Over(chat), store, playbackState), sent);
     }
 
     private static SongPlaybackFailedEvent Failed() =>
