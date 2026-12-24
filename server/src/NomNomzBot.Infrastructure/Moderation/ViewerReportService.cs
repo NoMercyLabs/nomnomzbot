@@ -68,9 +68,9 @@ public sealed class ViewerReportService : IViewerReportService
         if (!Guid.TryParse(broadcasterId, out Guid tenantId))
             return Errors.ChannelNotFound<ViewerReportDto>(broadcasterId);
 
-        string reason = request.Reason?.Trim() ?? "";
-        if (reason.Length == 0)
+        if (string.IsNullOrWhiteSpace(request.Reason))
             return Result.Failure<ViewerReportDto>("A report needs a reason.", "VALIDATION_FAILED");
+        string reason = request.Reason.Trim();
         if (reason.Length > ReasonMaxLength)
             return Result.Failure<ViewerReportDto>(
                 $"A report reason can't exceed {ReasonMaxLength} characters.",
@@ -151,7 +151,7 @@ public sealed class ViewerReportService : IViewerReportService
 
         Dictionary<Guid, string> names = await _db.DisplayNamesAsync(
             reports.SelectMany(r =>
-                new Guid?[] { r.ReportedUserId, r.ReporterUserId, r.ResolvedByUserId }
+                new[] { r.ReportedUserId, r.ReporterUserId, r.ResolvedByUserId }
             ),
             cancellationToken
         );
@@ -174,7 +174,7 @@ public sealed class ViewerReportService : IViewerReportService
         if (!Guid.TryParse(broadcasterId, out Guid tenantId))
             return Errors.NotFound<ViewerReportDto>("Viewer report", reportId.ToString());
 
-        string status = action?.Trim().ToLowerInvariant() switch
+        string status = action.Trim().ToLowerInvariant() switch
         {
             "dismiss" => "dismissed",
             "escalate" => "escalated",
