@@ -19,6 +19,7 @@ using NomNomzBot.Application.Commands.Services;
 using NomNomzBot.Application.Common.Interfaces.Crypto;
 using NomNomzBot.Application.Common.Models;
 using NomNomzBot.Application.Contracts.Platform;
+using NomNomzBot.Application.Contracts.Security;
 using NomNomzBot.Application.DTOs.Economy;
 using NomNomzBot.Application.Economy.Services;
 using NomNomzBot.Domain.Commands.Enums;
@@ -50,6 +51,7 @@ public sealed class GiveawayFulfillment : IGiveawayFulfillment
     private readonly IInboundOriginChatSender _chat;
     private readonly ITokenProtector _protector;
     private readonly TimeProvider _clock;
+    private readonly IOutboundSanctionAccessor _sanctions;
     private readonly ILogger<GiveawayFulfillment> _logger;
 
     public GiveawayFulfillment(
@@ -60,6 +62,7 @@ public sealed class GiveawayFulfillment : IGiveawayFulfillment
         IInboundOriginChatSender chat,
         ITokenProtector protector,
         TimeProvider clock,
+        IOutboundSanctionAccessor sanctions,
         ILogger<GiveawayFulfillment> logger
     )
     {
@@ -73,6 +76,7 @@ public sealed class GiveawayFulfillment : IGiveawayFulfillment
         _chat = chat;
         _protector = protector;
         _clock = clock;
+        _sanctions = sanctions;
         _logger = logger;
     }
 
@@ -227,6 +231,10 @@ public sealed class GiveawayFulfillment : IGiveawayFulfillment
             .FirstOrDefaultAsync(ct);
         string displayName = user is null ? "winner" : user.DisplayName;
 
+        // The prize is what the streamer configured, so it runs as theirs, whoever draws the winner.
+        using IDisposable sanction = _sanctions.Begin(
+            OutboundSanction.ChannelConfiguration($"giveaway:{giveaway.Id}")
+        );
         if (target.Kind is BindingTargetKind.Command or BindingTargetKind.Action)
         {
             await RunDirectTargetAsync(giveaway, winner, target, displayName, ct);

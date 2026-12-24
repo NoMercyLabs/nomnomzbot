@@ -489,6 +489,7 @@ public sealed class BroadcastStepInEventResponseTests
             Substitute.For<IInboundOriginChatSender>(),
             Substitute.For<ITokenProtector>(),
             Clock,
+            Sanctions,
             NullLogger<GiveawayFulfillment>.Instance
         );
         GiveawayService giveaways = new(

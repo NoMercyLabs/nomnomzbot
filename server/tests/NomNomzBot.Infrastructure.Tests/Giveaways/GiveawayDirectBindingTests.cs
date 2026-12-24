@@ -28,6 +28,7 @@ using NomNomzBot.Domain.Identity.Entities;
 using NomNomzBot.Domain.Platform.Interfaces;
 using NomNomzBot.Infrastructure.Commands;
 using NomNomzBot.Infrastructure.Giveaways;
+using NomNomzBot.Infrastructure.Platform.Security;
 using NomNomzBot.Infrastructure.Platform.Templating;
 using NomNomzBot.Infrastructure.Tests.Identity;
 using NomNomzBot.Infrastructure.Tests.Persistence;
@@ -62,6 +63,7 @@ public sealed class GiveawayDirectBindingTests
             Substitute.For<IInboundOriginChatSender>(),
             Substitute.For<ITokenProtector>(),
             TimeProvider.System,
+            new OutboundSanctionAccessor(),
             NullLogger<GiveawayFulfillment>.Instance
         );
 
