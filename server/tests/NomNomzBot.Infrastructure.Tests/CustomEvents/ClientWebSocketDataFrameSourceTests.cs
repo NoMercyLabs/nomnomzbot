@@ -33,18 +33,14 @@ public sealed class ClientWebSocketDataFrameSourceTests
         using CancellationTokenSource timeout = new(TimeSpan.FromSeconds(5));
 
         Exception? refusal = await Record.ExceptionAsync(() =>
-            ReadAllAsync(new Uri($"wss://{host}:{port}/"), timeout.Token)
+            new ClientWebSocketDataFrameSource().OpenAsync(
+                new Uri($"wss://{host}:{port}/"),
+                timeout.Token
+            )
         );
 
         listener.Pending().Should().BeFalse("no connection may reach a loopback address");
         refusal.Should().NotBeNull();
         refusal.ToString().Should().Contain("non-public address");
-    }
-
-    private static async Task ReadAllAsync(Uri endpoint, CancellationToken ct)
-    {
-        ClientWebSocketDataFrameSource source = new();
-        await foreach (string frame in source.ConnectAndReceiveAsync(endpoint, ct))
-            frame.Should().BeNull("a refused connection yields no frame");
     }
 }
