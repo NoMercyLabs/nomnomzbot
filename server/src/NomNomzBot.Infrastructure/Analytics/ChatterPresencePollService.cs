@@ -36,9 +36,6 @@ public sealed class ChatterPresencePollService : BackgroundService
 {
     private static readonly TimeSpan PollInterval = TimeSpan.FromMinutes(5);
 
-    // Helix returns at most 1000 chatters per page.
-    private const int PageSize = 1000;
-
     // Keeps the IN (...) lookup under the smallest SQL parameter limit of the supported providers.
     private const int LookupChunkSize = 400;
 
@@ -139,33 +136,20 @@ public sealed class ChatterPresencePollService : BackgroundService
         CancellationToken ct
     )
     {
-        List<TwitchChatter> chatters = [];
-        string? cursor = null;
-        do
+        TwitchChatterList read = await chatAssets.ReadAllChattersAsync(broadcasterId, ct);
+        if (read.Failure is not null)
         {
-            Result<TwitchPage<TwitchChatter>> page = await chatAssets.GetChattersAsync(
-                broadcasterId,
-                new(After: cursor, PageSize: PageSize),
-                ct
-            );
-            if (page.IsFailure)
-            {
-                LogReadFailure(broadcasterId, page);
-                if (chatters.Count == 0)
-                    return false;
-                break;
-            }
-
-            chatters.AddRange(page.Value.Items);
-            cursor = page.Value.NextCursor;
-        } while (cursor is not null);
+            LogReadFailure(broadcasterId, read.Failure);
+            if (read.Chatters.Count == 0)
+                return false;
+        }
 
         DateTime now = _timeProvider.GetUtcNow().UtcDateTime;
-        await StampAsync(db, resolver, broadcasterId, chatters, now, ct);
+        await StampAsync(db, resolver, broadcasterId, read.Chatters, now, ct);
 
         // A read that broke off halfway misses viewers who are present, so it never counts anyone as away.
-        if (cursor is null)
-            await _absentRequesters.RunAsync(broadcasterId, chatters, now, ct);
+        if (read.Failure is null)
+            await _absentRequesters.RunAsync(broadcasterId, read.Chatters, now, ct);
         return true;
     }
 
@@ -193,7 +177,7 @@ public sealed class ChatterPresencePollService : BackgroundService
         IApplicationDbContext db,
         ViewerResolver resolver,
         Guid broadcasterId,
-        List<TwitchChatter> chatters,
+        IReadOnlyList<TwitchChatter> chatters,
         DateTime now,
         CancellationToken ct
     )

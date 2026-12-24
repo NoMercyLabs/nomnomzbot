@@ -12,32 +12,16 @@
 using Microsoft.EntityFrameworkCore;
 using NomNomzBot.Application.Abstractions.Persistence;
 using NomNomzBot.Domain.Identity.Enums;
+using NomNomzBot.Infrastructure.Chat;
 
 namespace NomNomzBot.Infrastructure.Economy;
 
 /// <summary>
 /// The accounts that sit in a chat but do not watch: the accounts of this bot itself and well-known service
-/// bots. A service bot is matched on its whole login, because a person may have a name that ends in "bot".
+/// bots.
 /// </summary>
 internal static class WatchTimeBots
 {
-    private static readonly List<string> ServiceBotLogins =
-    [
-        "autoshoutbot",
-        "fossabot",
-        "kofistreambot",
-        "moobot",
-        "nightbot",
-        "restreambot",
-        "sery_bot",
-        "soundalerts",
-        "streamdjbot",
-        "streamelements",
-        "streamlabs",
-        "tangiabot",
-        "wizebot",
-    ];
-
     /// <summary>The users among these viewers that are bots.</summary>
     public static async Task<HashSet<Guid>> AmongAsync(
         IApplicationDbContext db,
@@ -53,7 +37,7 @@ internal static class WatchTimeBots
             .Where(user =>
                 viewerUserIds.Contains(user.Id)
                 && (
-                    ServiceBotLogins.Contains(user.UsernameNormalized)
+                    ServiceBots.Logins.Contains(user.UsernameNormalized)
                     || db.BotAccounts.Any(bot =>
                         bot.DeletedAt == null
                         && bot.Platform == AuthEnums.Platform.Twitch
@@ -68,7 +52,7 @@ internal static class WatchTimeBots
             .Where(identity =>
                 viewerUserIds.Contains(identity.UserId)
                 && (
-                    ServiceBotLogins.Contains(identity.ProviderUsername.ToLower())
+                    ServiceBots.Logins.Contains(identity.ProviderUsername.ToLower())
                     || db.BotAccounts.Any(bot =>
                         bot.DeletedAt == null
                         && bot.Platform == identity.Provider

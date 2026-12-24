@@ -22854,6 +22854,98 @@ export interface paths {
         patch?: never;
         trace?: never;
     };
+    "/api/v{version}/channels/{channelId}/chat/chatters": {
+        parameters: {
+            query?: never;
+            header?: never;
+            path?: never;
+            cookie?: never;
+        };
+        get: {
+            parameters: {
+                query?: never;
+                header?: never;
+                path: {
+                    channelId: string;
+                    version: string;
+                };
+                cookie?: never;
+            };
+            requestBody?: never;
+            responses: {
+                /** @description OK */
+                200: {
+                    headers: {
+                        [name: string]: unknown;
+                    };
+                    content: {
+                        "application/json": components["schemas"]["StatusResponseOfChatParticipantsDto"];
+                    };
+                };
+                /** @description Bad Request */
+                400: {
+                    headers: {
+                        [name: string]: unknown;
+                    };
+                    content: {
+                        "application/json": components["schemas"]["StatusResponseOfObject"];
+                    };
+                };
+                /** @description Unauthorized */
+                401: {
+                    headers: {
+                        [name: string]: unknown;
+                    };
+                    content: {
+                        "application/json": components["schemas"]["StatusResponseOfObject"];
+                    };
+                };
+                /** @description Forbidden */
+                403: {
+                    headers: {
+                        [name: string]: unknown;
+                    };
+                    content: {
+                        "application/json": components["schemas"]["StatusResponseOfObject"];
+                    };
+                };
+                /** @description Not Found */
+                404: {
+                    headers: {
+                        [name: string]: unknown;
+                    };
+                    content: {
+                        "application/json": components["schemas"]["StatusResponseOfObject"];
+                    };
+                };
+                /** @description Too Many Requests */
+                429: {
+                    headers: {
+                        [name: string]: unknown;
+                    };
+                    content: {
+                        "application/json": components["schemas"]["StatusResponseOfObject"];
+                    };
+                };
+                /** @description Internal Server Error */
+                500: {
+                    headers: {
+                        [name: string]: unknown;
+                    };
+                    content: {
+                        "application/json": components["schemas"]["StatusResponseOfObject"];
+                    };
+                };
+            };
+        };
+        put?: never;
+        post?: never;
+        delete?: never;
+        options?: never;
+        head?: never;
+        patch?: never;
+        trace?: never;
+    };
     "/api/v{version}/channels/{channelId}/chat-polls": {
         parameters: {
             query?: never;
@@ -98136,6 +98228,37 @@ export interface components {
             textShadow?: null | string;
             isImageOnly: boolean;
         };
+        /** @description One person who is in chat now; `Id` is their Twitch user id. */
+        ChatParticipantDto: {
+            id: string;
+            login: string;
+            name: string;
+            pictureUrl: null | string;
+            color: null | string;
+            pronouns: null | string;
+            role: components["schemas"]["ChatParticipantRole"];
+        };
+        /**
+         * @description The one group a person in chat belongs to. Declared highest first: a person gets the first that fits.
+         * @enum {unknown}
+         */
+        ChatParticipantRole: "Streamer" | "Bot" | "Moderator" | "Vip" | "Artist" | "Subscriber" | "Viewer";
+        /**
+         * @description Who is in chat now. `Total` is the count Twitch gives;
+         *     `PlatformsWithoutList` names the channel's connected platforms that offer no such list.
+         */
+        ChatParticipantsDto: {
+            people: components["schemas"]["ChatParticipantDto"][];
+            /** Format: int32 */
+            total: number | string;
+            problem: null | components["schemas"]["ChatParticipantsProblem"];
+            platformsWithoutList: string[];
+        };
+        /**
+         * @description Why the platform's list could not be read, when the streamer can fix it.
+         * @enum {unknown}
+         */
+        ChatParticipantsProblem: "MissingScope" | "SignIn";
         /**
          * @description A bot-run chat poll with LIVE per-option tallies (vote by typing the option number in chat — works
          *     on every platform, no affiliate gate). Status: open | closed.
@@ -106917,6 +107040,19 @@ export interface components {
         StatusResponseOfChatIdentity: {
             status?: string;
             data?: null | components["schemas"]["ChatIdentity"];
+            message?: null | string;
+            /**
+             * @description The failure's machine-readable `Result.ErrorCode` (e.g. `PROVIDER_NOT_CONFIGURED`) — absent on
+             *     success. Without this the client can only key off the HTTP status, which collapses every 4xx/5xx cause
+             *     into one bucket; a caller that needs to branch on WHY (e.g. open a BYOC onboarding dialog instead of a
+             *     generic error toast) reads this field.
+             */
+            code?: null | string;
+            args?: null | unknown[];
+        };
+        StatusResponseOfChatParticipantsDto: {
+            status?: string;
+            data?: null | components["schemas"]["ChatParticipantsDto"];
             message?: null | string;
             /**
              * @description The failure's machine-readable `Result.ErrorCode` (e.g. `PROVIDER_NOT_CONFIGURED`) — absent on
