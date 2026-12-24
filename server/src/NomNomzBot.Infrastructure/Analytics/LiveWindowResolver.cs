@@ -9,7 +9,6 @@
 //  SPDX-License-Identifier: PolyForm-Noncommercial-1.0.0
 // -----------------------------------------------------------------------------
 
-using Microsoft.EntityFrameworkCore;
 using NomNomzBot.Application.Abstractions.Persistence;
 using NomNomzBot.Application.Contracts.Analytics;
 
@@ -24,27 +23,7 @@ public sealed class LiveWindowResolver(IApplicationDbContext db) : ILiveWindowRe
         CancellationToken ct = default
     )
     {
-        DateTimeOffset instant = new(DateTime.SpecifyKind(at, DateTimeKind.Utc), TimeSpan.Zero);
-
-        // The DateTimeOffset window comparison does not translate on the SQLite (self-host lite) provider — it
-        // faulted the WatchSessionProjection's driver tick every pass. Filter the channel's streams in SQL
-        // (ChannelId + StartedAt present — both translatable) and evaluate the time window in memory; Streams hold
-        // one row per session, so a channel's set is tiny. The anonymous projection avoids materialising the whole
-        // entity (and the Stream/System.IO.Stream name clash).
-        var sessions = await db
-            .Streams.Where(s => s.ChannelId == broadcasterId && s.StartedAt != null)
-            .Select(s => new
-            {
-                s.Id,
-                s.StartedAt,
-                s.EndedAt,
-            })
-            .ToListAsync(ct);
-
-        return sessions
-            .Where(s => s.StartedAt <= instant && (s.EndedAt == null || s.EndedAt >= instant))
-            .OrderByDescending(s => s.StartedAt)
-            .Select(s => s.Id)
-            .FirstOrDefault();
+        List<StreamSpan> streams = await StreamSpan.LoadAsync(db, broadcasterId, ct);
+        return streams.FindLast(stream => stream.Start <= at && stream.End >= at)?.Id;
     }
 }

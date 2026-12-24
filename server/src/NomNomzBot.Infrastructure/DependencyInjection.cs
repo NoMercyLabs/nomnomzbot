@@ -741,6 +741,8 @@ public static class DependencyInjection
         services.AddScoped<Application.Sound.Services.ISoundClipStore, Sound.DiskSoundClipStore>();
         // The one-time re-measure of stored MP3 clips; its hosted gate rides the AddHostedWorkers scan.
         services.AddScoped<Sound.SoundClipDurationRepair>();
+        // The one-time payment of points from history; EarningHistoryBackfillService runs it per channel.
+        services.AddScoped<Economy.EarningHistoryPayer>();
 
         // Channel media asset library (images/audio for overlay widgets — sound-clip twin).
         services.AddScoped<

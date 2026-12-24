@@ -1,19 +1,20 @@
 # Background workers and the run-once guard
 
-Checked 2026-12-22 from `server/src`. A search for classes that derive from `BackgroundService` or `IHostedService` finds 62 files (M = 62). Paths are under `server/src/NomNomzBot.`.
+Checked 2026-12-22 from `server/src`. A search for classes that derive from `BackgroundService` or `IHostedService` finds 63 files (M = 63). Paths are under `server/src/NomNomzBot.`.
 
 Marks:
 - guarded: the worker takes an `IRunOnceGuard` lease (`Application/Common/Interfaces/IRunOnceGuard.cs`), or stands down through `IActiveInstanceGate` (`Application/Common/Interfaces/IActiveInstanceGate.cs`), so two instances in a blue/green deploy run the job once.
 - safe: needs no guard; the reason is stated.
 - list only: a live connection worker. Stoney decides if it is once per deploy or once per instance. The code is left alone.
 
-Count: guarded 45, safe 15, list only 2, to do 0. N of M done: 62 of 62.
+Count: guarded 46, safe 15, list only 2, to do 0. N of M done: 63 of 63.
 
 The check `BackgroundWorkerListTests` (Infrastructure.Tests) fails when a worker file is not on this list, when a section count is wrong, and when a guarded worker names neither the gate nor the lease. A new worker is added to the right section below, with its reason.
 
-## Guarded (45)
+## Guarded (46)
 
 - Infrastructure/BackgroundServices/BotLifecycleService.cs: stands down on a standby instance (`IActiveInstanceGate`)
+- Infrastructure/BackgroundServices/EarningHistoryBackfillService.cs: waits for the hand-over (`IActiveInstanceGate`), then lease `earning-history-backfill` (`IRunOnceGuard`)
 - Infrastructure/BackgroundServices/GameWinChanceBackfillService.cs: lease `game-win-chance-backfill` (`IRunOnceGuard`)
 - Infrastructure/BackgroundServices/MusicStatePollingService.cs: stands down on a standby instance (`IActiveInstanceGate`)
 - Infrastructure/BackgroundServices/OnboardedChannelSeedBackfillService.cs: lease `onboarded-channel-seed-backfill`

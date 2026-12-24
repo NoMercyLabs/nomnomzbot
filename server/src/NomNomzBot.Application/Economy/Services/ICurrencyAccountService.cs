@@ -57,6 +57,16 @@ public interface ICurrencyAccountService
         CancellationToken ct = default
     );
 
+    /// <summary>
+    /// The same atomic write as <see cref="PostLedgerEntryAsync"/> for points from the past: it publishes no
+    /// event at all. An entry that is already recorded for the event returns ALREADY_RECORDED.
+    /// </summary>
+    Task<Result<CurrencyLedgerEntryDto>> PostSilentLedgerEntryAsync(
+        Guid broadcasterId,
+        PostLedgerEntryCommand command,
+        CancellationToken ct = default
+    );
+
     /// <summary>Moves <c>Amount</c> (&gt; 0) between two accounts as a linked debit + credit pair in one transaction.</summary>
     Task<Result<TransferResultDto>> TransferAsync(
         Guid broadcasterId,

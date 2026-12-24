@@ -10,6 +10,7 @@
 // -----------------------------------------------------------------------------
 
 using Microsoft.EntityFrameworkCore;
+using Microsoft.EntityFrameworkCore.ChangeTracking;
 using NomNomzBot.Application.Abstractions.Persistence;
 using NomNomzBot.Application.Common.Models;
 using NomNomzBot.Application.Contracts.EventStore;
@@ -70,6 +71,7 @@ public sealed class TenantSequenceAllocator : ITenantSequenceAllocator
         CancellationToken cancellationToken
     )
     {
+        ForgetTracked(broadcasterId, sequenceName);
         TenantSequence? sequence = await LoadLockedAsync(
             broadcasterId,
             sequenceName,
@@ -99,6 +101,23 @@ public sealed class TenantSequenceAllocator : ITenantSequenceAllocator
         await _db.SaveChangesAsync(cancellationToken);
 
         return Result.Success(first);
+    }
+
+    // A query hands back the tracked row with its old NextValue, also when another context or a rollback
+    // moved the stored one. Every allocation flushes, so a tracked row never holds a pending change.
+    private void ForgetTracked(Guid broadcasterId, string sequenceName)
+    {
+        List<EntityEntry<TenantSequence>> tracked =
+        [
+            .. _dbContext
+                .ChangeTracker.Entries<TenantSequence>()
+                .Where(entry =>
+                    entry.Entity.BroadcasterId == broadcasterId
+                    && entry.Entity.SequenceName == sequenceName
+                ),
+        ];
+        foreach (EntityEntry<TenantSequence> entry in tracked)
+            entry.State = EntityState.Detached;
     }
 
     private async Task<TenantSequence?> LoadLockedAsync(

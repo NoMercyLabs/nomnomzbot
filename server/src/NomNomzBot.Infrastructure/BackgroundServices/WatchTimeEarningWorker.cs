@@ -17,26 +17,29 @@ using NomNomzBot.Application.Abstractions.Persistence;
 using NomNomzBot.Application.Common.Interfaces;
 using NomNomzBot.Application.DTOs.Economy;
 using NomNomzBot.Application.Economy.Services;
-using NomNomzBot.Domain.Analytics.Entities;
 using NomNomzBot.Domain.Economy.Enums;
+using NomNomzBot.Infrastructure.Analytics;
+using NomNomzBot.Infrastructure.Economy;
 
 namespace NomNomzBot.Infrastructure.BackgroundServices;
 
 /// <summary>
-/// Pays the WatchTime earning rule. Every minute it takes each open, presence-confirmed
-/// <see cref="WatchSession"/> of a channel whose WatchTime rule is on and hands the session's seconds to
-/// <see cref="ICurrencyEarningService.ApplyWatchTimeBatchAsync"/>, which pays once per full window and never twice
-/// for the same window. A rule without a window pays every <see cref="DefaultWindowSeconds"/> seconds. The tick
-/// runs under <see cref="IRunOnceGuard"/> so two API instances during a deploy do not both sweep.
+/// Pays the WatchTime earning rule. Every minute it takes the presence-confirmed watch sessions of each stream
+/// that is live or ended less than <see cref="AfterStream"/> ago, on every channel whose WatchTime rule is on, and
+/// hands them to <see cref="ICurrencyEarningService.ApplyWatchTimeBatchAsync"/>, which pays once per full window and
+/// never twice for the same window. The tick runs under <see cref="IRunOnceGuard"/> so two API instances during a
+/// deploy do not both sweep.
 /// </summary>
 public sealed class WatchTimeEarningWorker(
     IServiceProvider serviceProvider,
     ILogger<WatchTimeEarningWorker> logger
 ) : BackgroundService
 {
-    internal const int DefaultWindowSeconds = 300;
     internal const string LeaseResourceName = "watch-time-earning";
     private static readonly TimeSpan Interval = TimeSpan.FromMinutes(1);
+
+    /// <summary>How long after its end a stream is still paid, so a restart does not lose the last windows.</summary>
+    internal static readonly TimeSpan AfterStream = TimeSpan.FromHours(6);
 
     protected override async Task ExecuteAsync(CancellationToken stoppingToken)
     {
@@ -75,48 +78,31 @@ public sealed class WatchTimeEarningWorker(
         ICurrencyEarningService earning =
             scope.ServiceProvider.GetRequiredService<ICurrencyEarningService>();
 
-        Dictionary<Guid, int> windowByChannel = await db
+        TimeProvider clock = scope.ServiceProvider.GetRequiredService<TimeProvider>();
+
+        Dictionary<Guid, int?> windowByChannel = await db
             .EarningRules.Where(rule =>
                 rule.Source == EarningSource.WatchTime && rule.IsEnabled && rule.DeletedAt == null
             )
-            .ToDictionaryAsync(
-                rule => rule.BroadcasterId,
-                rule => rule.UnitWindowSeconds ?? DefaultWindowSeconds,
-                ct
-            );
-        if (windowByChannel.Count == 0)
-            return;
+            .ToDictionaryAsync(rule => rule.BroadcasterId, rule => rule.UnitWindowSeconds, ct);
 
-        List<Guid> channelIds = [.. windowByChannel.Keys];
-        List<WatchSession> sessions = await db
-            .WatchSessions.Where(session =>
-                session.EndedAt == null
-                && session.PresenceConfirmed
-                && session.StreamId != null
-                && channelIds.Contains(session.BroadcasterId)
-            )
-            .ToListAsync(ct);
-
-        foreach (
-            IGrouping<
-                (Guid BroadcasterId, string? StreamId),
-                WatchSession
-            > group in sessions.GroupBy(session => (session.BroadcasterId, session.StreamId))
-        )
+        DateTime endedAfter = clock.GetUtcNow().UtcDateTime - AfterStream;
+        foreach ((Guid broadcasterId, int? windowSeconds) in windowByChannel)
         {
-            WatchTimeBatchRequest request = new(
-                [
-                    .. group.Select(session => new WatchTimeViewer(
-                        session.ViewerUserId,
-                        (int)Math.Min(session.DurationSeconds, int.MaxValue),
-                        PresenceVerified: true,
-                        RoleLevel: null
-                    )),
-                ],
-                windowByChannel[group.Key.BroadcasterId],
-                group.Key.StreamId
-            );
-            await earning.ApplyWatchTimeBatchAsync(group.Key.BroadcasterId, request, ct);
+            List<StreamSpan> streams = await StreamSpan.LoadAsync(db, broadcasterId, ct);
+            foreach (StreamSpan stream in streams.Where(stream => stream.End >= endedAfter))
+            {
+                WatchTimeBatchRequest? batch = await WatchTimeEarningBatches.ForStreamAsync(
+                    db,
+                    broadcasterId,
+                    stream,
+                    windowSeconds,
+                    fromHistory: false,
+                    ct
+                );
+                if (batch is not null)
+                    await earning.ApplyWatchTimeBatchAsync(broadcasterId, batch, ct);
+            }
         }
     }
 }

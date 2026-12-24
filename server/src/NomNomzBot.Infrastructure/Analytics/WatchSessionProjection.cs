@@ -25,7 +25,9 @@ namespace NomNomzBot.Infrastructure.Analytics;
 /// live window it opens (or extends) a session keyed by (channel, viewer, stream). The live window is resolved from
 /// the durable stream history via <see cref="ILiveWindowResolver"/> (historically accurate on replay).
 /// <see cref="WatchSession.PresenceConfirmed"/> flips once an activity lands ≥60s after the session start — the
-/// anti-AFK basis the economy's watch-time earning consumes. Plain rollup — rebuild = remove + refold.
+/// anti-AFK basis the economy's watch-time earning consumes. A session runs from the first to the last activity,
+/// whatever order the events arrive in. A rebuild folds again what the journal still holds and keeps the rest,
+/// cut to its stream (<see cref="WatchSessionRebuildPlan"/>).
 /// </summary>
 public sealed class WatchSessionProjection(
     IApplicationDbContext db,
@@ -41,6 +43,9 @@ public sealed class WatchSessionProjection(
         "CommandExecutedEvent",
         "RewardRedeemedEvent",
     };
+
+    /// <summary>The events that count as a sign of a viewer being there.</summary>
+    internal static IReadOnlyCollection<string> ActivityTypes => Subscribed;
 
     public string Name => "watch-session";
     public bool IsGlobal => false;
@@ -68,14 +73,21 @@ public sealed class WatchSessionProjection(
         if (identity is null)
             return Result.Success();
 
-        ViewerProfile? profile = await viewerResolver.ResolveAsync(
-            broadcasterId,
-            identity.Value.Provider,
-            identity.Value.ExternalUserId,
-            identity.Value.Login,
-            identity.Value.Display,
-            cancellationToken
-        );
+        ViewerProfile? profile =
+            await viewerResolver.FindKnownAsync(
+                broadcasterId,
+                identity.Value.Provider,
+                identity.Value.ExternalUserId,
+                cancellationToken
+            )
+            ?? await viewerResolver.ResolveAsync(
+                broadcasterId,
+                identity.Value.Provider,
+                identity.Value.ExternalUserId,
+                identity.Value.Login,
+                identity.Value.Display,
+                cancellationToken
+            );
         if (profile is null)
             return Result.Success();
 
@@ -87,55 +99,45 @@ public sealed class WatchSessionProjection(
             cancellationToken
         );
 
+        DateTime at = @event.OccurredAt;
         bool isChatMessage = @event.EventType == "ChatMessageReceivedEvent";
-        bool presenceThresholdMet =
-            (@event.OccurredAt - session.StartedAt).TotalSeconds >= PresenceThresholdSeconds;
 
-        // The OPEN session's EndedAt/DurationSeconds are extended via a CAS-guarded ExecuteUpdateAsync
-        // instead of a plain tracked read-modify-write (S004h): two concurrent folds of the SAME
-        // already-open session (e.g. the driver's tick racing a manual rebuild/replay) previously both read
-        // the same stale EndedAt, each independently re-derived elapsed-since-StartedAt as ITS OWN
-        // DurationSeconds, and both deltas were folded into ViewerProfile.TotalWatchSeconds below --
-        // double-/over-counting the overlapping window instead of converging on the true wall-clock bound
-        // (measured: 15 concurrent folds of one open session inflated ViewerProfile.TotalWatchSeconds to
-        // 430s against a 150s real bound). The WHERE guard below only commits an extension while the row's
-        // EndedAt still matches what THIS attempt last observed; a losing CAS re-reads the (now newer) row's
-        // untracked, fresh state and retries, so the delta eventually folded is always the true,
-        // non-overlapping extension of the CURRENT row.
+        // The span grows only while the row still has the start and end this attempt read; a lost race re-reads
+        // and retries. So two folds of one session never both add the same seconds to the viewer's total.
         WatchSession trackedSession = session; // the identity-mapped instance GetOrOpenAsync returned
         WatchSession current = session; // this attempt's observed state -- reassigned fresh on each retry
         long watchSecondsDelta;
         long finalDurationSeconds;
         int finalMessageCount;
         bool finalPresenceConfirmed;
+        DateTime finalStartedAt;
         DateTime finalEndedAt;
         long sessionId = session.Id;
         while (true)
         {
-            DateTime observedEndedAt = current.EndedAt ?? current.StartedAt;
-            watchSecondsDelta = (@event.OccurredAt > observedEndedAt) switch
-            {
-                true => (long)(@event.OccurredAt - observedEndedAt).TotalSeconds,
-                false => 0,
-            };
-            finalEndedAt = watchSecondsDelta > 0 ? @event.OccurredAt : observedEndedAt;
+            DateTime observedEndedAt = WatchSessionRebuildPlan.EndOf(current);
+            finalStartedAt = at < current.StartedAt ? at : current.StartedAt;
+            finalEndedAt = at > observedEndedAt ? at : observedEndedAt;
+            finalDurationSeconds = (long)(finalEndedAt - finalStartedAt).TotalSeconds;
+            watchSecondsDelta = finalDurationSeconds - current.DurationSeconds;
             int messageIncrement = isChatMessage ? 1 : 0;
-            finalDurationSeconds = current.DurationSeconds + watchSecondsDelta;
             finalMessageCount = current.MessageCountInSession + messageIncrement;
+            bool presenceThresholdMet = finalDurationSeconds >= PresenceThresholdSeconds;
             finalPresenceConfirmed = current.PresenceConfirmed || presenceThresholdMet;
+            DateTime guardStartedAt = current.StartedAt;
             DateTime? guardEndedAt = current.EndedAt;
 
             int updatedRows = await db
                 .WatchSessions.IgnoreQueryFilters()
-                .Where(s => s.Id == sessionId && s.EndedAt == guardEndedAt)
+                .Where(s =>
+                    s.Id == sessionId && s.StartedAt == guardStartedAt && s.EndedAt == guardEndedAt
+                )
                 .ExecuteUpdateAsync(
                     setters =>
                         setters
+                            .SetProperty(s => s.StartedAt, finalStartedAt)
                             .SetProperty(s => s.EndedAt, finalEndedAt)
-                            .SetProperty(
-                                s => s.DurationSeconds,
-                                s => s.DurationSeconds + watchSecondsDelta
-                            )
+                            .SetProperty(s => s.DurationSeconds, finalDurationSeconds)
                             .SetProperty(
                                 s => s.MessageCountInSession,
                                 s => s.MessageCountInSession + messageIncrement
@@ -165,6 +167,7 @@ public sealed class WatchSessionProjection(
         // caller's own reads) in sync with what was actually just persisted, without re-persisting it as a
         // redundant, potentially stale overwrite on a later SaveChangesAsync (mirrors the ViewerProfile
         // sync below).
+        trackedSession.StartedAt = finalStartedAt;
         trackedSession.EndedAt = finalEndedAt;
         trackedSession.DurationSeconds = finalDurationSeconds;
         trackedSession.MessageCountInSession = finalMessageCount;
@@ -172,6 +175,8 @@ public sealed class WatchSessionProjection(
         if (db is DbContext dbSessionContext)
         {
             EntityEntry<WatchSession> sessionEntry = dbSessionContext.Entry(trackedSession);
+            sessionEntry.Property(s => s.StartedAt).OriginalValue = finalStartedAt;
+            sessionEntry.Property(s => s.StartedAt).IsModified = false;
             sessionEntry.Property(s => s.EndedAt).OriginalValue = finalEndedAt;
             sessionEntry.Property(s => s.EndedAt).IsModified = false;
             sessionEntry.Property(s => s.DurationSeconds).OriginalValue = finalDurationSeconds;
@@ -187,7 +192,7 @@ public sealed class WatchSessionProjection(
         // `profile` instance: two concurrent sessions for the SAME viewer (e.g. the driver's tick racing a
         // manual rebuild) previously both read the same stale TotalWatchSeconds and one writer's delta was
         // silently lost when the other's SaveChangesAsync overwrote it.
-        if (watchSecondsDelta > 0)
+        if (watchSecondsDelta != 0)
         {
             Guid profileId = profile.Id;
             await db
@@ -223,29 +228,40 @@ public sealed class WatchSessionProjection(
         CancellationToken cancellationToken = default
     )
     {
-        List<WatchSession> rows = await (
-            broadcasterId switch
-            {
-                { } id => db.WatchSessions.Where(s => s.BroadcasterId == id),
-                _ => db.WatchSessions,
-            }
-        ).ToListAsync(cancellationToken);
-        db.WatchSessions.RemoveRange(rows);
-
-        // This projection OWNS ViewerProfile.TotalWatchSeconds (it folds it in ApplyAsync), so it also zeroes it on a
-        // rebuild — ViewerProfileProjection must not, or a partial rebuild of either projection would desync the field.
-        List<ViewerProfile> profiles = await (
-            broadcasterId switch
-            {
-                { } pid => db.ViewerProfiles.Where(p => p.BroadcasterId == pid),
-                _ => db.ViewerProfiles,
-            }
-        ).ToListAsync(cancellationToken);
-        foreach (ViewerProfile profile in profiles)
-            profile.TotalWatchSeconds = 0;
-
-        await db.SaveChangesAsync(cancellationToken);
+        List<Guid> channels = broadcasterId switch
+        {
+            { } id => [id],
+            _ => await db
+                .ViewerProfiles.IgnoreQueryFilters()
+                .Select(profile => profile.BroadcasterId)
+                .Distinct()
+                .ToListAsync(cancellationToken),
+        };
+        foreach (Guid channel in channels)
+            await ResetChannelAsync(channel, cancellationToken);
         return Result.Success();
+    }
+
+    private async Task ResetChannelAsync(Guid broadcasterId, CancellationToken ct)
+    {
+        WatchSessionRebuildPlan plan = await WatchSessionRebuildPlan.CreateAsync(
+            db,
+            broadcasterId,
+            Subscribed,
+            ct
+        );
+        IReadOnlyDictionary<Guid, long> watched = plan.Apply(db);
+
+        // This projection OWNS ViewerProfile.TotalWatchSeconds (it folds it in ApplyAsync), so it also resets it on a
+        // rebuild — ViewerProfileProjection must not, or a partial rebuild of either projection would desync the field.
+        List<ViewerProfile> profiles = await db
+            .ViewerProfiles.IgnoreQueryFilters()
+            .Where(profile => profile.BroadcasterId == broadcasterId)
+            .ToListAsync(ct);
+        foreach (ViewerProfile profile in profiles)
+            profile.TotalWatchSeconds = watched.GetValueOrDefault(profile.ViewerUserId);
+
+        await db.SaveChangesAsync(ct);
     }
 
     private async Task<WatchSession> GetOrOpenAsync(

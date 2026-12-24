@@ -89,6 +89,27 @@ public sealed class WatchSessionProjectionTests
             at
         );
 
+    /// <summary>The journal row of a chat message: a reset removes only sessions the journal can make again.</summary>
+    private static async Task JournalChatAsync(AuthDbContext db, DateTime at)
+    {
+        db.EventJournals.Add(
+            new()
+            {
+                EventId = Guid.NewGuid(),
+                BroadcasterId = Channel,
+                StreamPosition = ++_seq,
+                EventType = "ChatMessageReceivedEvent",
+                EventVersion = 1,
+                Source = "domain",
+                Payload = "{}",
+                Metadata = "{}",
+                OccurredAt = at,
+                RecordedAt = at,
+            }
+        );
+        await db.SaveChangesAsync();
+    }
+
     [Fact]
     public async Task Live_activity_spans_survive_offline_gap_and_projection_restart()
     {
@@ -215,6 +236,7 @@ public sealed class WatchSessionProjectionTests
         await sut.ApplyAsync(Chat("t1", T0));
         await sut.ApplyAsync(Chat("t1", T0.AddSeconds(120)));
         db.ViewerProfiles.Single().TotalWatchSeconds.Should().Be(120);
+        await JournalChatAsync(db, T0);
 
         await sut.ResetAsync(Channel);
 
@@ -251,6 +273,7 @@ public sealed class WatchSessionProjectionTests
         (WatchSessionProjection sut, AuthDbContext db) = Build();
         await sut.ApplyAsync(Chat("t1", T0));
         db.WatchSessions.Should().ContainSingle();
+        await JournalChatAsync(db, T0);
 
         await sut.ResetAsync(Channel);
 

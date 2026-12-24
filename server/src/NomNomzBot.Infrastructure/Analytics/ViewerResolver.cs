@@ -75,6 +75,30 @@ public sealed class ViewerResolver(IApplicationDbContext db, IUserService userSe
     }
 
     /// <summary>
+    /// The profile of a viewer this channel already knows, or null. Unlike <see cref="ResolveAsync"/> it never
+    /// writes a name, so replaying old events cannot put an old name back.
+    /// </summary>
+    public async Task<ViewerProfile?> FindKnownAsync(
+        Guid broadcasterId,
+        string provider,
+        string externalUserId,
+        CancellationToken ct = default
+    )
+    {
+        string identityProvider = provider.ToLowerInvariant();
+        return await db
+            .ViewerProfiles.Where(p =>
+                p.BroadcasterId == broadcasterId
+                && db.UserIdentities.Any(i =>
+                    i.UserId == p.ViewerUserId
+                    && i.Provider == identityProvider
+                    && i.ProviderUserId == externalUserId
+                )
+            )
+            .FirstOrDefaultAsync(ct);
+    }
+
+    /// <summary>
     /// Extracts a viewer's identity from an activity event payload, tolerating each event's field naming (chat:
     /// UserLogin/UserDisplayName; command: Username; reward: UserDisplayName). Username is the normalized display
     /// name (the Twitch login IS that); when no login field is present it is derived from the display, never the

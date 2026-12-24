@@ -52,7 +52,9 @@ public sealed record PostLedgerEntryCommand(
     string? IdempotencyKey,
     // The TenantPosition of the entry this one reverses/pairs with (refund_game → its spend_game debit),
     // matching the transfer convention. Null for standalone entries.
-    long? RelatedEntryId = null
+    long? RelatedEntryId = null,
+    // The moment the points were earned; null means now.
+    DateTime? OccurredAt = null
 );
 
 /// <summary>A point-to-point transfer between two viewers in the same channel (economy.md §4). <see cref="Amount"/> &gt; 0.</summary>
@@ -72,32 +74,43 @@ public sealed record AdminAdjustCommand(
     Guid ActorUserId
 );
 
-/// <summary>An engagement event to accrue currency for (economy.md §4). <see cref="Source"/> is an <c>EarningSource</c> token.</summary>
+/// <summary>
+/// An engagement event to accrue currency for (economy.md §4). <see cref="Source"/> is an <c>EarningSource</c>
+/// token. <paramref name="EarnedAt"/> is the moment it happened (null = now): the caps count around that moment.
+/// <paramref name="FromHistory"/> pays silently: only the ledger and the wallet change.
+/// </summary>
 public sealed record EarnRequest(
     Guid ViewerUserId,
     string Source,
     long Units,
     Guid? EventId,
     int? ViewerRoleLevel,
-    IReadOnlyDictionary<string, object?>? Context
+    IReadOnlyDictionary<string, object?>? Context,
+    DateTime? EarnedAt = null,
+    bool FromHistory = false
 );
 
-/// <summary>The watch-time presence sweep batch (economy.md §4).</summary>
+/// <summary>
+/// The watch-time presence sweep batch (economy.md §4). <paramref name="FromHistory"/> pays silently.
+/// </summary>
 public sealed record WatchTimeBatchRequest(
     IReadOnlyList<WatchTimeViewer> Viewers,
     int WindowSeconds,
-    string? StreamId
+    string? StreamId,
+    bool FromHistory = false
 );
 
 /// <summary>
 /// One viewer in a watch-time sweep (economy.md §4). A null <paramref name="RoleLevel"/> lets the earning
-/// service look up the viewer's standing.
+/// service look up the viewer's standing. With <paramref name="StartedAt"/> every window is booked at the
+/// moment it was full; without it, at the moment of the sweep.
 /// </summary>
 public sealed record WatchTimeViewer(
     Guid ViewerUserId,
     int PresentSeconds,
     bool PresenceVerified,
-    int? RoleLevel
+    int? RoleLevel,
+    DateTime? StartedAt = null
 );
 
 /// <summary>Create a catalog item (economy.md §4).</summary>
