@@ -101968,15 +101968,13 @@ export interface components {
         };
         /**
          * @description One missing-scope row: the absent scope, the feature(s) it blocks (human-grouped by the
-         *     `FeatureScopeMap` key), whether a real Helix call already failed for it (bool MissingScopeDto.DetectedAtRuntime),
-         *     and whether the streamer has already been told in chat (bool MissingScopeDto.ChatNotified). The dashboard renders
-         *     "the bot needs '&lt;scope&gt;' to &lt;features&gt;" from this and the [Grant permission] button re-grants the union.
+         *     `FeatureScopeMap` key), and whether a real Helix call already failed for it (bool MissingScopeDto.DetectedAtRuntime).
+         *     The dashboard words what does not work from the features and the [Grant permission] button re-grants the union.
          */
         MissingScope: {
             scope: string;
             features: string[];
             detectedAtRuntime: boolean;
-            chatNotified: boolean;
         };
         /**
          * @description The channel's outstanding Twitch scope gaps (identity-auth §3.4a) — the read model the dashboard banner

@@ -14,6 +14,7 @@
 import { readFileSync, writeFileSync } from 'node:fs';
 import { fileURLToPath } from 'node:url';
 import { expect, test, type Page } from '@playwright/test';
+import { unzipSync } from 'fflate';
 
 import type { JsonObject } from '@/lib/json';
 import { serveLikeTheBot, widgetFrame } from './preview-frame';
@@ -159,6 +160,61 @@ test('the saved picture is the channel\'s own recap, edge to edge at the size of
     height: 1440,
     colors: [mine, mine],
   });
+});
+
+// Stoney 2026-12-24: "can you add a download all button on the recaps?" The background tells which stream was drawn.
+const COLORED = `<script setup>
+import { ref } from 'vue';
+const red = ref(0);
+NomNomz.on('raid_recap.show', async () => {
+  red.value = (await NomNomz.data.streamStats({ metrics: ['chat'] })).chat.messages;
+});
+</script>
+<template><div v-if="red" class="mine" :style="{ background: 'rgb(' + red + ', 0, 0)' }">{{ red }}</div></template>
+<style scoped>.mine { position: fixed; inset: 0; color: white; }</style>`;
+
+// The size of a picture and how red its middle is; runs in the page.
+async function redOf(base64: string): Promise<number[]> {
+  const img = new Image();
+
+  img.src = `data:image/png;base64,${base64}`;
+  await img.decode();
+
+  const pen = document.createElement('canvas').getContext('2d')!;
+
+  pen.drawImage(img, -img.naturalWidth / 2, -img.naturalHeight / 2);
+
+  return [img.naturalWidth, img.naturalHeight, pen.getImageData(0, 0, 1, 1).data[0]!];
+}
+
+test('download all gives one zip with the right picture of every recap', async ({ page }, info) => {
+  const waiting = page.waitForEvent('download', { timeout: 80_000 });
+
+  await openRecap(page, COLORED, { all: '1' });
+  await expect(page.locator('[data-recap-progress]')).toContainText('of 3', BUILD_TIMEOUT);
+  await page.screenshot({ path: info.outputPath('progress.png') });
+
+  const download = await waiting;
+
+  expect(download.suggestedFilename()).toBe('recaps.zip');
+
+  const path = await download.path();
+  const files = unzipSync(readFileSync(path));
+  const drawn: Record<string, number[]> = {};
+
+  for (const [name, bytes] of Object.entries(files)) {
+    const base64 = Buffer.from(bytes).toString('base64');
+
+    drawn[name] = await page.evaluate(redOf, base64);
+  }
+
+  expect(drawn).toEqual({
+    'recap-2026-12-20-2.png': [1920, 1080, 30],
+    'recap-2026-12-20.png': [1920, 1080, 20],
+    'recap-2026-12-18.png': [2560, 1440, 10],
+  });
+
+  await expect(page.getByRole('dialog')).toBeHidden();
 });
 
 const SIZES = [

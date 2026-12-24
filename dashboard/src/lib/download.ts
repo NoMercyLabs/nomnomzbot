@@ -9,8 +9,8 @@
 //  SPDX-License-Identifier: PolyForm-Noncommercial-1.0.0
 // -----------------------------------------------------------------------------
 
-// Hands text to the browser as a saved file: a link to a temporary blob address, pressed once.
-export function downloadText(fileName: string, body: string, mimeType: string): void {
+// Hands content to the browser as a saved file: a link to a temporary blob address, pressed once.
+export function downloadFile(fileName: string, body: BlobPart, mimeType: string): void {
   const blob = new Blob([body], { type: mimeType });
   const link = document.createElement('a');
 
@@ -18,4 +18,8 @@ export function downloadText(fileName: string, body: string, mimeType: string): 
   link.download = fileName;
   link.click();
   URL.revokeObjectURL(link.href);
+}
+
+export function downloadText(fileName: string, body: string, mimeType: string): void {
+  downloadFile(fileName, body, mimeType);
 }

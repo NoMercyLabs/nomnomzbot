@@ -12,7 +12,6 @@
 using System.Text.Json;
 using FluentAssertions;
 using Microsoft.EntityFrameworkCore;
-using Microsoft.Extensions.DependencyInjection;
 using Microsoft.Extensions.Logging.Abstractions;
 using Microsoft.Extensions.Time.Testing;
 using NomNomzBot.Application.Admin.Diagnostics;
@@ -88,7 +87,6 @@ public sealed class ChannelConnectionsDiagnosticSectionTests
         );
         ScopeNotificationService scopes = new(
             db,
-            new ServiceCollection().BuildServiceProvider(),
             new(),
             TimeProvider.System,
             NullLogger<ScopeNotificationService>.Instance

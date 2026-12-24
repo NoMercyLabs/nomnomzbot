@@ -11,6 +11,7 @@
 
 import { QueryClient, VueQueryPlugin } from '@tanstack/vue-query';
 import { flushPromises, mount, type VueWrapper } from '@vue/test-utils';
+import { unzipSync } from 'fflate';
 import { createPinia, setActivePinia, type Pinia } from 'pinia';
 import { afterEach, beforeEach, describe, expect, it, vi } from 'vitest';
 import { ref } from 'vue';
@@ -440,6 +441,51 @@ describe('the Recaps tab', () => {
     await savePicture();
 
     expect(pngSize(saved[1]!)).toEqual({ width: 1920, height: 1080 });
+  });
+
+  it('downloads every recap as one zip, and says how many pictures are missing', async () => {
+    const zips: Blob[] = [];
+
+    vi.stubGlobal('URL', Object.assign(URL, {
+      createObjectURL: (blob: Blob) => `blob:${zips.push(blob)}`,
+      revokeObjectURL: () => undefined,
+    }));
+
+    await open();
+    document.body.querySelector<HTMLButtonElement>('[data-recap-download-all]')!.click();
+    await flushPromises();
+
+    // The second picture fails; the others answer.
+    for (const step of [1, 2, 3]) {
+      const { target, sent } = recapFrame();
+
+      expect(document.body.querySelector('[data-recap-progress]')?.textContent).toContain(`${step} of 3`);
+      await listensFor(target, ['raid_recap.show']);
+
+      const ask = sent.find((message) => '__nnzCapture' in message)!.__nnzCapture as CaptureRequest;
+
+      const reply = step === 2
+        ? { id: ask.id, error: 'The recap drew nothing.' }
+        : { id: ask.id, url: pngOf(ask.width, ask.height) };
+
+      says(target, { __nnzCaptured: reply });
+      await flushPromises();
+    }
+
+    const zip = await zips[0]!.arrayBuffer();
+    const files = unzipSync(new Uint8Array(zip));
+
+    expect(zips).toHaveLength(1);
+    expect(Object.keys(files)).toEqual(['recap-2026-10-18.png', 'recap-2026-10-02.png']);
+    expect(document.body.querySelector('[data-recap-missed]')?.textContent).toContain('1 of the 3 pictures');
+  });
+
+  it('offers no download of all recaps when the channel has no recap overlay', async () => {
+    widgets = [];
+    await open();
+
+    expect(rows()).toHaveLength(3);
+    expect(document.body.querySelector('[data-recap-download-all]')).toBeNull();
   });
 });
 

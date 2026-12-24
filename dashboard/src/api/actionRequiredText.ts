@@ -80,19 +80,21 @@ function messageKeyOf(item: ActionRequiredItem): string {
     : item.messageKey;
 }
 
-// "channel:manage:redemptions" is a code; "manage redemptions" is what the reader can check.
-function permissionWords(scope: string): string {
-  const [, ...rest] = scope.split(':');
-  const words = rest.length === 0
-    ? scope
-    : rest.join(' ');
+// The server names features by key; the reader gets the words the grant dialog uses for them.
+function featureWords(features: string, i18n: AttentionTranslator): string {
+  const words = features.split(',').map((feature) => {
+    const path = `common.regrantDialog.features.${feature}`;
 
-  return words.replaceAll('_', ' ');
-}
+    if (!i18n.te(path)) {
+      return i18n.t(`${WORDS}attention_permissions_other`);
+    }
 
-// "channel.follow, channel.raid" is read as "channel follow, channel raid".
-function feedWords(topics: string): string {
-  return topics.replace(/[._]/g, ' ');
+    const sentence = i18n.t(path);
+
+    return sentence.charAt(0).toLocaleLowerCase(i18n.locale.value) + sentence.slice(1);
+  });
+
+  return [...new Set(words)].join('; ');
 }
 
 // The share of a budget that covers everything is the word "all" on the wire.
@@ -107,7 +109,7 @@ function titleNamed(
   i18n: AttentionTranslator,
   now: Date,
 ) {
-  const { provider = '', source = '', until, action = '', scope = '' } = item.parameters;
+  const { provider = '', source = '', until, action = '' } = item.parameters;
   const sourceKey = lookup(SOURCE_NAMES, source) ?? 'attention_source_name_unknown';
 
   return {
@@ -117,7 +119,6 @@ function titleNamed(
     until: clockTime(until, now, i18n.locale.value),
     source: i18n.t(WORDS + sourceKey),
     action: actionTitle(action, i18n),
-    scope: permissionWords(scope),
   } as const satisfies Record<string, string | number>;
 }
 
@@ -125,13 +126,13 @@ function messageNamed(
   item: ActionRequiredItem,
   i18n: AttentionTranslator,
 ) {
-  const { category = '', topics = '', share = '' } = item.parameters;
+  const { category = '', features = '', share = '' } = item.parameters;
 
   return {
     ...item.parameters,
     count: Number(item.count),
     category: category.trim() || i18n.t(`${WORDS}attention_held_category_unknown`),
-    topics: feedWords(topics),
+    features: featureWords(features, i18n),
     share: shareWords(share, i18n),
   } as const satisfies Record<string, string | number>;
 }

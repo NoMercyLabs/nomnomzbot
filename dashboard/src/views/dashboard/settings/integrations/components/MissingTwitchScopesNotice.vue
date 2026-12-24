@@ -14,7 +14,8 @@
 // Only a person who may read the Twitch diagnostics sees it. When the list cannot load, nothing shows
 // and the page works as before.
 import { useQuery } from '@tanstack/vue-query';
-import { computed, ref } from 'vue';
+import { computed, ref, watch } from 'vue';
+import { useRoute, useRouter } from 'vue-router';
 
 import { missingScopesQuery } from '@/api/twitchHealth';
 import InlineNotice from '@/components/layout/InlineNotice.vue';
@@ -34,6 +35,24 @@ const missing = useQuery(computed(() => ({
 
 const scopes = computed(() => missing.data.value?.scopes ?? []);
 const guiding = ref(false);
+
+// The inbox button arrives with ?grant=permissions. The dialog opens, also when no permission name is
+// known (a refused event feed), and the address is cleaned so a reload does not open it again.
+const route = useRoute();
+const router = useRouter();
+
+watch(
+  () => route.query.grant === 'permissions' && missing.isSuccess.value,
+  (asked) => {
+    if (!asked) {
+      return;
+    }
+
+    guiding.value = true;
+    void router.replace({ query: { ...route.query, grant: undefined } });
+  },
+  { immediate: true },
+);
 </script>
 
 <template>

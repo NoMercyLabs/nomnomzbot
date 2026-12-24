@@ -264,7 +264,7 @@ internal sealed class SongRequestRefusalReplies(IBuiltinResponseComposer compose
             "MISSING_SCOPE" => ComposeAsync(
                 context,
                 BuiltinResponseSlots.SongRequest.MissingScope,
-                "The music connection needs to be reconnected.",
+                "Song requests are not available right now.",
                 null,
                 ct
             ),

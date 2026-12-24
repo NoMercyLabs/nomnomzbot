@@ -13,12 +13,14 @@ How braces, conditions and the other template rules work is on [Variables and te
 
 The schedule helpers and all three ad break events need the Twitch permission `channel:read:ads` on the streamer's own Twitch sign-in.
 Your first Twitch sign-in does not ask for it, because the bot asks for extra Twitch permissions only when a feature needs them.
-When the bot finds the permission missing, the **Needs attention** panel on **Home** shows "Twitch permission missing: channel:read:ads".
+When the bot finds the permission missing, the **Needs attention** panel on **Home** shows "The bot needs more Twitch permissions".
+The bot does not ask for a permission in chat.
 Until the permission is granted, the schedule helpers print as typed, and **Ad break coming**, **Ad break starts** and **Ad break ends** stay silent.
 
 ### Grant the permission
 
-The **Needs attention** item says "Grant it on the Integrations page".
+The **Give permissions** button on that item opens the grant dialog on the Integrations page.
+You can also start it there yourself, with the steps below.
 A **Moderator** and up sees the grant button and can start the request.
 The bot saves the permission on the Twitch account that approves the code.
 To grant it for the channel, approve the code while you are signed in to Twitch as the streamer's own account.

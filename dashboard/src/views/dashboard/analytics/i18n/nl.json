@@ -100,6 +100,15 @@
         "page": "Pagina {current} van {pages}",
         "save": "Opslaan als PNG",
         "failed": "De PNG kon niet worden gemaakt. Probeer het opnieuw.",
+        "all": {
+          "button": "Alles downloaden",
+          "title": "Alle terugblikken downloaden",
+          "progress": "Plaatje {current} van {total} wordt gemaakt. Houd dit tabblad open.",
+          "finished": "De plaatjes zijn gemaakt.",
+          "missed": "{count} van de {total} plaatjes kon niet worden gemaakt. De andere staan in recaps.zip. | {count} van de {total} plaatjes konden niet worden gemaakt. De andere staan in recaps.zip.",
+          "failed": "Er kon geen plaatje worden gemaakt. Open één terugblik om te zien wat er mis is.",
+          "cancel": "Annuleren"
+        },
         "previewFailed": "Je recap-overlay kon niet worden getekend",
         "close": "Sluiten",
         "details": {

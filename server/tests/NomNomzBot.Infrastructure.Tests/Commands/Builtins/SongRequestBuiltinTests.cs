@@ -392,7 +392,7 @@ public sealed class SongRequestBuiltinTests
     }
 
     [Fact]
-    public async Task A_disconnected_account_keeps_the_reconnect_reply()
+    public async Task A_missing_music_permission_is_answered_without_asking_for_it()
     {
         SongRequestBuiltin sut = Build(
             requestResult: Result.Failure<MusicTrack>("service sentence 7732", "MISSING_SCOPE")
@@ -400,7 +400,7 @@ public sealed class SongRequestBuiltinTests
 
         Result<string> result = await sut.ExecuteAsync(Context("song q", roleLevel: 0));
 
-        result.Value.Should().Be("The music connection needs to be reconnected.");
+        result.Value.Should().Be("Song requests are not available right now.");
     }
 
     [Fact]

@@ -48,6 +48,38 @@ export function recapPage(size: RecapSize) {
   } as const satisfies RecapSize;
 }
 
+/**
+ * One file name per recap, in the same order. The list is newest first, and a day with more streams numbers them in
+ * the order they were streamed: recap-2026-12-20.png, recap-2026-12-20-2.png.
+ */
+export function recapFileNames(
+  recaps: { stats: { stream: { startedAt?: string | null } } }[],
+): string[] {
+  const perDay = new Map<string, number>();
+
+  return [...recaps]
+    .reverse()
+    .map((recap) => {
+      const day = (recap.stats.stream.startedAt ?? '').slice(0, 10);
+      const count = (perDay.get(day) ?? 0) + 1;
+
+      perDay.set(day, count);
+
+      return count === 1
+        ? `recap-${day}.png`
+        : `recap-${day}-${count}.png`;
+    })
+    .reverse();
+}
+
+export function pngBytes(dataUrl: string): Uint8Array<ArrayBuffer> {
+  const start = dataUrl.indexOf(',') + 1;
+  const binary = atob(dataUrl.slice(start));
+
+  return Uint8Array.from(binary, (char) =>
+    char.charCodeAt(0));
+}
+
 export function pngSize(dataUrl: string) {
   const start = dataUrl.indexOf(',') + 1;
   const header = dataUrl.slice(start, start + 32);

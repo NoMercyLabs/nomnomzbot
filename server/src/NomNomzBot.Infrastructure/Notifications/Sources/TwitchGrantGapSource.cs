@@ -17,6 +17,8 @@ using NomNomzBot.Application.Common.Models;
 using NomNomzBot.Application.Notifications.Dtos;
 using NomNomzBot.Application.Notifications.Services;
 using NomNomzBot.Domain.Identity.Entities;
+using NomNomzBot.Domain.Identity.Enums;
+using NomNomzBot.Domain.Integrations.Entities;
 using NomNomzBot.Domain.Integrations.Events;
 using NomNomzBot.Domain.Platform.Entities;
 using NomNomzBot.Domain.Twitch.Events;
@@ -31,23 +33,21 @@ namespace NomNomzBot.Infrastructure.Notifications.Sources;
 /// <c>TwitchEventSubHostedService</c>) and the reactive <see cref="ChannelMissingScope"/> rows a refused Helix
 /// call writes. Both are fixed by the one-click re-grant on the Integrations page.
 /// <para>
-/// One item per missing scope, naming the event feeds it blocks and the feature it belongs to. Its key embeds
-/// when the gap was recorded: the row is removed when a re-grant restores the scope, so a later loss mints a new
-/// key. Refusals that name no scope ("missing proper authorization") collapse into one item whose key embeds the
-/// grant fingerprint stored at failure time, so a new refusal after a re-grant surfaces again.
+/// One item per channel, however many permissions are missing; it names the features that do not work. Its key
+/// embeds when each gap was recorded and what Twitch refused, so a later loss surfaces again after a dismissal.
+/// A scope the Twitch connection holds is no longer missing.
 /// </para>
 /// </summary>
 public sealed class TwitchGrantGapSource(IApplicationDbContext db) : IActionRequiredSource
 {
-    private const string ScopeKeyPrefix = "twitch-scope:";
-    private const string UnauthorizedKeyPrefix = "eventsub-unauthorized:";
+    private const string KeyPrefix = "twitch-permissions:";
+    private const string OtherFeature = "other";
     private const string MissingScopePrefix = "Missing required scope ";
     private const string MissingAuthorizationMarker = "missing proper authorization";
 
     public string SourceKey => "twitch_permissions";
 
-    public IReadOnlyCollection<string> KeyPrefixes { get; } =
-    [ScopeKeyPrefix, UnauthorizedKeyPrefix];
+    public IReadOnlyCollection<string> KeyPrefixes { get; } = [KeyPrefix];
 
     public IReadOnlyCollection<string> InvalidatingEventTypes { get; } =
     [
@@ -77,12 +77,14 @@ public sealed class TwitchGrantGapSource(IApplicationDbContext db) : IActionRequ
             .Where(m => m.BroadcasterId == channelId)
             .ToListAsync(cancellationToken);
 
-        List<ActionRequiredItemDto> items = [.. ScopeItems(refused, recordedGaps)];
-        ActionRequiredItemDto? unauthorized = UnauthorizedItem(refused);
-        if (unauthorized is not null)
-            items.Add(unauthorized);
+        HashSet<string> granted = await GrantedScopesAsync(channelId, cancellationToken);
 
-        return Result.Success(items.Where(i => !dismissedKeys.Contains(i.Id)).ToList());
+        ActionRequiredItemDto? item = PermissionsItem(refused, recordedGaps, granted);
+        List<ActionRequiredItemDto> items = [];
+        if (item is not null && !dismissedKeys.Contains(item.Id))
+            items.Add(item);
+
+        return Result.Success(items);
     }
 
     public Task<Result<List<string>>> ResolveDismissalKeysAsync(
@@ -91,113 +93,120 @@ public sealed class TwitchGrantGapSource(IApplicationDbContext db) : IActionRequ
         CancellationToken cancellationToken = default
     ) => Task.FromResult(Result.Success<List<string>>([itemId]));
 
-    private static IEnumerable<ActionRequiredItemDto> ScopeItems(
-        List<EventSubSubscription> refused,
-        List<ChannelMissingScope> recordedGaps
+    private async Task<HashSet<string>> GrantedScopesAsync(
+        Guid channelId,
+        CancellationToken cancellationToken
     )
     {
-        Dictionary<string, List<EventSubSubscription>> topicsByScope = refused
-            .Select(s => (Scope: ScopeOf(s.LastError), Row: s))
-            .Where(x => x.Scope is not null)
-            .GroupBy(x => x.Scope!, StringComparer.OrdinalIgnoreCase)
-            .ToDictionary(
-                g => g.Key,
-                g => g.Select(x => x.Row).ToList(),
-                StringComparer.OrdinalIgnoreCase
+        IntegrationConnection? connection = await db
+            .IntegrationConnections.IgnoreQueryFilters()
+            .FirstOrDefaultAsync(
+                c =>
+                    c.BroadcasterId == channelId
+                    && c.Provider == AuthEnums.IntegrationProvider.Twitch
+                    && c.DeletedAt == null,
+                cancellationToken
             );
-        Dictionary<string, ChannelMissingScope> gapByScope = recordedGaps
-            .GroupBy(g => g.Scope, StringComparer.OrdinalIgnoreCase)
-            .ToDictionary(g => g.Key, g => g.First(), StringComparer.OrdinalIgnoreCase);
-
-        IEnumerable<string> scopes = topicsByScope
-            .Keys.Concat(gapByScope.Keys)
-            .Distinct(StringComparer.OrdinalIgnoreCase)
-            .OrderBy(s => s, StringComparer.Ordinal);
-
-        foreach (string scope in scopes)
-        {
-            List<EventSubSubscription> topics = topicsByScope.GetValueOrDefault(scope) ?? [];
-            ChannelMissingScope? gap = gapByScope.GetValueOrDefault(scope);
-            yield return ScopeItem(scope, topics, gap);
-        }
+        return new(connection?.Scopes ?? [], StringComparer.OrdinalIgnoreCase);
     }
 
-    private static ActionRequiredItemDto ScopeItem(
-        string scope,
-        List<EventSubSubscription> topics,
-        ChannelMissingScope? gap
+    private static ActionRequiredItemDto? PermissionsItem(
+        List<EventSubSubscription> refused,
+        List<ChannelMissingScope> recordedGaps,
+        HashSet<string> granted
     )
     {
-        string? feature = gap?.Feature ?? FeatureScopeMap.FeatureForScope(scope);
-        Dictionary<string, string> parameters = new() { ["scope"] = scope };
-        if (feature is not null)
-            parameters["feature"] = feature;
-        if (topics.Count > 0)
-            parameters["topics"] = JoinTopics(topics);
-
-        DateTime detectedAt =
-            gap?.DetectedAt ?? topics.Select(t => t.UpdatedAt).DefaultIfEmpty().Min();
-        long anchor = gap?.DetectedAt.Ticks ?? 0;
-
-        return new ActionRequiredItemDto(
-            Id: $"{ScopeKeyPrefix}{scope}:{anchor}",
-            Kind: "twitch_scope_missing",
-            // A refused event feed means events are not arriving at all; a gap found on a Helix read degrades one
-            // feature while everything else keeps working.
-            Severity: topics.Count > 0 ? "critical" : "warning",
-            TitleKey: "attention_scope_missing_title",
-            MessageKey: (topics.Count > 0) switch
-            {
-                true => "attention_scope_missing_topics_message",
-                false => "attention_scope_missing_message",
-            },
-            Parameters: parameters,
-            DetectedAt: detectedAt,
-            DeepLinkRoute: DeepLinkRoutes.Integrations,
-            SourceUserId: null,
-            SourceUserName: null,
-            Count: Math.Max(topics.Count, 1),
-            QueueItemIds: []
-        );
-    }
-
-    private static ActionRequiredItemDto? UnauthorizedItem(List<EventSubSubscription> refused)
-    {
-        List<EventSubSubscription> unauthorized =
+        List<(string Scope, EventSubSubscription Row)> topics =
         [
             .. refused
-                .Where(s =>
-                    // A beta topic is refused on every channel: an operator-side gap the streamer cannot fix.
-                    s.Version != "beta"
-                    && ScopeOf(s.LastError) is null
-                    && s.LastError!.Contains(
-                        MissingAuthorizationMarker,
-                        StringComparison.OrdinalIgnoreCase
-                    )
-                )
-                .OrderBy(s => s.EventType, StringComparer.Ordinal),
+                .Select(s => (Scope: ScopeOf(s.LastError), Row: s))
+                .Where(x => x.Scope is not null && !granted.Contains(x.Scope))
+                .Select(x => (x.Scope!, x.Row)),
         ];
-        if (unauthorized.Count == 0)
+        List<ChannelMissingScope> gaps = [.. recordedGaps.Where(g => !granted.Contains(g.Scope))];
+        List<EventSubSubscription> unauthorized = Unauthorized(refused);
+        List<string> scopes =
+        [
+            .. topics
+                .Select(t => t.Scope)
+                .Concat(gaps.Select(g => g.Scope))
+                .Distinct(StringComparer.OrdinalIgnoreCase)
+                .Order(StringComparer.Ordinal),
+        ];
+        if (scopes.Count == 0 && unauthorized.Count == 0)
             return null;
 
+        List<string> features = FeaturesOf(scopes, gaps, unauthorized.Count > 0);
+        Dictionary<string, string> parameters = new() { ["scopes"] = string.Join(',', scopes) };
+        if (features.Count > 0)
+            parameters["features"] = string.Join(',', features);
+
+        // A refused event feed means events are not arriving at all; a gap found on a Helix read degrades one
+        // feature while everything else keeps working.
+        bool feedsStopped = topics.Count > 0 || unauthorized.Count > 0;
+
         return new ActionRequiredItemDto(
-            Id: $"{UnauthorizedKeyPrefix}{Fingerprint(unauthorized)}",
-            Kind: "eventsub_unauthorized",
-            Severity: "critical",
-            TitleKey: "attention_eventsub_unauthorized_title",
-            MessageKey: "attention_eventsub_unauthorized_message",
-            Parameters: new()
+            Id: $"{KeyPrefix}{Fingerprint(gaps, topics.Select(t => t.Row).Concat(unauthorized))}",
+            Kind: "twitch_permissions_missing",
+            Severity: feedsStopped ? "critical" : "warning",
+            TitleKey: "attention_permissions_missing_title",
+            MessageKey: (features.Count > 0) switch
             {
-                ["topics"] = JoinTopics(unauthorized),
-                ["count"] = unauthorized.Count.ToString(),
+                true => "attention_permissions_missing_message",
+                false => "attention_permissions_missing_unnamed_message",
             },
-            DetectedAt: unauthorized.Min(s => s.UpdatedAt),
-            DeepLinkRoute: DeepLinkRoutes.Integrations,
+            Parameters: parameters,
+            DetectedAt: gaps.Select(g => g.DetectedAt)
+                .Concat(topics.Select(t => t.Row.UpdatedAt))
+                .Concat(unauthorized.Select(s => s.UpdatedAt))
+                .Min(),
+            DeepLinkRoute: DeepLinkRoutes.GrantPermissions,
             SourceUserId: null,
             SourceUserName: null,
-            Count: unauthorized.Count,
+            Count: Math.Max(scopes.Count, 1),
             QueueItemIds: []
         );
+    }
+
+    private static List<EventSubSubscription> Unauthorized(List<EventSubSubscription> refused) =>
+        [
+            .. refused.Where(s =>
+                // A beta topic is refused on every channel: an operator-side gap the streamer cannot fix.
+                s.Version != "beta"
+                && ScopeOf(s.LastError) is null
+                && s.LastError!.Contains(
+                    MissingAuthorizationMarker,
+                    StringComparison.OrdinalIgnoreCase
+                )
+            ),
+        ];
+
+    /// <summary>
+    /// The feature keys the missing scopes belong to. "other" stands for what no feature names: a scope outside
+    /// the map, or a refusal that names no scope. Empty when nothing can be named.
+    /// </summary>
+    private static List<string> FeaturesOf(
+        List<string> scopes,
+        List<ChannelMissingScope> gaps,
+        bool hasUnnamedRefusals
+    )
+    {
+        List<string?> perScope =
+        [
+            .. scopes.Select(scope =>
+                gaps.Find(g =>
+                    string.Equals(g.Scope, scope, StringComparison.OrdinalIgnoreCase)
+                )?.Feature
+                ?? FeatureScopeMap.FeatureForScope(scope)
+            ),
+        ];
+        List<string> named =
+        [
+            .. perScope.OfType<string>().Distinct().Order(StringComparer.Ordinal),
+        ];
+        if (named.Count > 0 && (hasUnnamedRefusals || perScope.Contains(null)))
+            named.Add(OtherFeature);
+        return named;
     }
 
     private static string? ScopeOf(string? lastError) =>
@@ -210,16 +219,20 @@ public sealed class TwitchGrantGapSource(IApplicationDbContext db) : IActionRequ
             false => null,
         };
 
-    private static string JoinTopics(IEnumerable<EventSubSubscription> rows) =>
-        string.Join(", ", rows.Select(r => r.EventType).Distinct().Order(StringComparer.Ordinal));
-
     /// <summary>
-    /// Hash of every refused topic with the error it stored. The stored error embeds the grant fingerprint at
-    /// failure time, so a refusal after a re-grant produces a different key.
+    /// Hash of every recorded gap with its detection time and every refused topic with the error it stored. The
+    /// stored error embeds the grant fingerprint at failure time, so a refusal after a re-grant produces a
+    /// different key.
     /// </summary>
-    private static string Fingerprint(IEnumerable<EventSubSubscription> rows)
+    private static string Fingerprint(
+        List<ChannelMissingScope> gaps,
+        IEnumerable<EventSubSubscription> rows
+    )
     {
-        string joined = string.Join('\n', rows.Select(r => $"{r.EventType}|{r.LastError}"));
+        IEnumerable<string> lines = gaps.Select(g => $"{g.Scope}|{g.DetectedAt.Ticks}")
+            .Concat(rows.Select(r => $"{r.EventType}|{r.LastError}"))
+            .Order(StringComparer.Ordinal);
+        string joined = string.Join('\n', lines);
         return Convert.ToHexString(SHA256.HashData(Encoding.UTF8.GetBytes(joined)))[..16];
     }
 }

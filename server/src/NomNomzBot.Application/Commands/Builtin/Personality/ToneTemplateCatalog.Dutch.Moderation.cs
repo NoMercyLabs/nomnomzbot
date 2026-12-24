@@ -253,8 +253,7 @@ public static partial class ToneTemplateCatalog
             BuiltinResponseSlots.MassBan.Key,
             BuiltinResponseSlots.MassBan.RestrictGrantMissing,
             "@{massban.moderator} De mass ban kon in {massban.count} andere kanalen niemand beperken: de "
-                + "Twitch-toestemming om accounts te beperken ontbreekt. Geef die opnieuw op het dashboard, waar "
-                + "hij bij de ontbrekende toestemmingen staat."
+                + "Twitch-toestemming om accounts te beperken ontbreekt."
         );
         AddDutchFormal(
             catalog,

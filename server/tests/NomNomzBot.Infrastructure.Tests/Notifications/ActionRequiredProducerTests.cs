@@ -63,16 +63,13 @@ public sealed class ActionRequiredProducerTests
 
         ActionRequiredItemDto item = (await ItemsAsync(db)).Should().ContainSingle().Subject;
 
-        item.Kind.Should().Be("twitch_scope_missing");
+        item.Kind.Should().Be("twitch_permissions_missing");
         item.Severity.Should().Be("critical");
-        item.Id.Should().Be("twitch-scope:bits:read:0");
-        item.TitleKey.Should().Be("attention_scope_missing_title");
-        item.MessageKey.Should().Be("attention_scope_missing_topics_message");
-        item.Parameters.Should()
-            .Contain("scope", "bits:read")
-            .And.Contain("feature", "bits")
-            .And.Contain("topics", "channel.hype_train.begin");
-        item.DeepLinkRoute.Should().Be("integrations");
+        item.Id.Should().StartWith("twitch-permissions:");
+        item.TitleKey.Should().Be("attention_permissions_missing_title");
+        item.MessageKey.Should().Be("attention_permissions_missing_message");
+        item.Parameters.Should().Contain("scopes", "bits:read").And.Contain("features", "bits");
+        item.DeepLinkRoute.Should().Be("integrations?grant=permissions");
     }
 
     [Fact]
@@ -110,8 +107,9 @@ public sealed class ActionRequiredProducerTests
             .Value.Should()
             .ContainSingle("the refused topic and the recorded gap are ONE missing scope")
             .Subject;
-        item.Id.Should().Be($"twitch-scope:moderator:read:followers:{T0.Ticks}");
-        item.DetectedAt.Should().Be(T0);
+        item.Id.Should().StartWith("twitch-permissions:");
+        item.Severity.Should().Be("critical");
+        item.Count.Should().Be(1);
 
         (await sut.DismissAsync(ChannelId, Guid.NewGuid(), [item.Id])).Value.Should().Be(1);
         (await sut.GetItemsAsync(ChannelId)).Value.Should().BeEmpty();
@@ -129,11 +127,7 @@ public sealed class ActionRequiredProducerTests
         );
         await db.SaveChangesAsync();
 
-        (await sut.GetItemsAsync(ChannelId))
-            .Value.Should()
-            .ContainSingle(i =>
-                i.Id == $"twitch-scope:moderator:read:followers:{T0.AddDays(2).Ticks}"
-            );
+        (await sut.GetItemsAsync(ChannelId)).Value.Should().ContainSingle(i => i.Id != item.Id);
     }
 
     [Fact]
@@ -160,13 +154,11 @@ public sealed class ActionRequiredProducerTests
             .Value.Should()
             .ContainSingle()
             .Subject;
-        item.Kind.Should().Be("eventsub_unauthorized");
+        item.Kind.Should().Be("twitch_permissions_missing");
         item.Severity.Should().Be("critical");
-        item.MessageKey.Should().Be("attention_eventsub_unauthorized_message");
-        item.Parameters.Should()
-            .Contain("topics", "channel.ban, channel.follow")
-            .And.Contain("count", "2");
-        item.DeepLinkRoute.Should().Be("integrations");
+        item.MessageKey.Should().Be("attention_permissions_missing_unnamed_message");
+        item.Parameters.Should().NotContainKey("features").And.Contain("scopes", "");
+        item.DeepLinkRoute.Should().Be("integrations?grant=permissions");
 
         await sut.DismissAsync(ChannelId, Guid.NewGuid(), [item.Id]);
         (await sut.GetItemsAsync(ChannelId)).Value.Should().BeEmpty();
@@ -200,8 +192,70 @@ public sealed class ActionRequiredProducerTests
 
         ActionRequiredItemDto item = (await ItemsAsync(db)).Should().ContainSingle().Subject;
 
-        item.Kind.Should().Be("eventsub_unauthorized");
-        item.Parameters.Should().Contain("topics", "channel.ban").And.Contain("count", "1");
+        // The key hashes what was counted, so it equals the key of the same channel without the beta row.
+        db.EventSubSubscriptions.Remove(beta);
+        await db.SaveChangesAsync();
+        (await ItemsAsync(db)).Should().ContainSingle(i => i.Id == item.Id);
+    }
+
+    [Fact]
+    public async Task SeveralMissingPermissions_AreOneEntry_WhoseButtonOpensTheGrantStep()
+    {
+        await using ActionRequiredInboxServiceTestDbContext db = await NewDbAsync();
+        db.EventSubSubscriptions.Add(
+            Refused(ChannelId, "channel.cheer", "Missing required scope bits:read")
+        );
+        db.EventSubSubscriptions.Add(
+            Refused(ChannelId, "channel.follow", "Missing required scope moderator:read:followers")
+        );
+        db.EventSubSubscriptions.Add(
+            Refused(
+                ChannelId,
+                "channel.ban",
+                "subscription missing proper authorization [grants:a,b]"
+            )
+        );
+        await db.SaveChangesAsync();
+
+        ActionRequiredItemDto item = (await ItemsAsync(db)).Should().ContainSingle().Subject;
+
+        item.Kind.Should().Be("twitch_permissions_missing");
+        item.TitleKey.Should().Be("attention_permissions_missing_title");
+        item.Parameters["features"].Split(',').Should().Contain(["bits", "followers", "other"]);
+        item.DeepLinkRoute.Should().Be("integrations?grant=permissions");
+    }
+
+    [Fact]
+    public async Task TheEntryGoesAway_WhenTheConnectionHoldsTheMissingPermission()
+    {
+        await using ActionRequiredInboxServiceTestDbContext db = await NewDbAsync();
+        db.ChannelMissingScopes.Add(
+            new ChannelMissingScope
+            {
+                BroadcasterId = ChannelId,
+                Scope = "bits:read",
+                Feature = "bits",
+                DetectedAt = T0,
+            }
+        );
+        db.EventSubSubscriptions.Add(
+            Refused(ChannelId, "channel.cheer", "Missing required scope bits:read")
+        );
+        IntegrationConnection connection = new()
+        {
+            BroadcasterId = ChannelId,
+            Provider = AuthEnums.IntegrationProvider.Twitch,
+            Status = AuthEnums.IntegrationStatus.Connected,
+            Scopes = [],
+        };
+        db.IntegrationConnections.Add(connection);
+        await db.SaveChangesAsync();
+        (await ItemsAsync(db)).Should().ContainSingle();
+
+        connection.Scopes = ["bits:read"];
+        await db.SaveChangesAsync();
+
+        (await ItemsAsync(db)).Should().BeEmpty();
     }
 
     // ─── Widget build failures ───────────────────────────────────────────────

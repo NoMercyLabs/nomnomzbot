@@ -33,8 +33,9 @@ import { useTime } from '@/composables/useTime';
 
 import { overlayKind } from '../overlays/components/overlayKind';
 import RecapDetails from './RecapDetails.vue';
+import RecapDownloadAll from './RecapDownloadAll.vue';
 import RecapPreview from './RecapPreview.vue';
-import { recapResolution } from './recapExport';
+import { recapFileNames, recapResolution } from './recapExport';
 
 const { t } = useI18n();
 const time = useTime();
@@ -117,6 +118,7 @@ const opened = ref<StreamRecap | null>(null);
 const preview = ref<InstanceType<typeof RecapPreview> | null>(null);
 const saving = ref(false);
 const failed = ref(false);
+const downloadingAll = ref(false);
 
 const resolution = computed(() => recapResolution(opened.value ?? {}));
 
@@ -167,7 +169,7 @@ function close(open: boolean): void {
 async function save(): Promise<void> {
   if (!preview.value || !opened.value) return;
 
-  const day = (opened.value.stats.stream.startedAt ?? '').slice(0, 10);
+  const [name] = recapFileNames([opened.value]);
 
   saving.value = true;
   failed.value = false;
@@ -176,7 +178,7 @@ async function save(): Promise<void> {
     const link = document.createElement('a');
 
     link.href = await preview.value.capture();
-    link.download = `recap-${day}.png`;
+    link.download = name!;
     link.click();
   } catch {
     failed.value = true;
@@ -197,6 +199,17 @@ async function save(): Promise<void> {
       :error-text="t('dashboard.analytics.error')"
       @retry="recaps.refetch()"
     >
+      <template #actions>
+        <Button
+          v-if="recapWidget && kept.length"
+          variant="outline"
+          size="sm"
+          data-recap-download-all
+          @click="downloadingAll = true"
+        >
+          {{ t(`${page}.all.button`) }}
+        </Button>
+      </template>
       <!-- Below md each recap is a labeled card, so no column runs past the panel edge; the header stays as
            a row of sort buttons. -->
       <Table stacked class="table-fixed md:min-w-176">
@@ -286,6 +299,19 @@ async function save(): Promise<void> {
             <Button variant="outline">{{ t(`${page}.close`) }}</Button>
           </DialogClose>
         </DialogFooter>
+      </DialogContent>
+    </Dialog>
+
+    <Dialog v-model:open="downloadingAll">
+      <!-- A stray click beside the dialog must not throw away the pictures that are already made. -->
+      <DialogContent class="sm:max-w-2xl" :show-close-button="false" @interact-outside.prevent>
+        <RecapDownloadAll
+          v-if="recapWidget && channelId"
+          :channel-id="channelId"
+          :widget="recapWidget"
+          :recaps="kept"
+          @done="downloadingAll = false"
+        />
       </DialogContent>
     </Dialog>
   </div>

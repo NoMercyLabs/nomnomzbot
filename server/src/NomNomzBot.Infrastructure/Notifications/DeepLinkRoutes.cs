@@ -31,6 +31,7 @@ public static class DeepLinkRoutes
     public const string ChannelPoints = "channel-points";
     public const string Settings = "settings";
     public const string Integrations = "integrations";
+    public const string GrantPermissions = "integrations?grant=permissions";
     public const string Discord = "discord";
     public const string Webhooks = "webhooks";
     public const string ApiDevices = "api-devices";

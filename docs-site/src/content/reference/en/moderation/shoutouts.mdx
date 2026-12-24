@@ -296,8 +296,8 @@ With another [personality](/reference/settings/bot-basics-and-personality), the 
 **Nothing shows in chat after a shoutout.**
 Check that your channel is live, because Twitch refuses every shoutout while it is offline.
 If you are live, look at **Needs attention** on **Home**.
-"Twitch permission missing: moderator:manage:shoutouts" means Twitch refuses every shoutout until the streamer grants it.
-To grant it, open **Settings**, choose **Integrations**, then **Grant permissions**.
+"The bot needs more Twitch permissions" can mean that Twitch refuses every shoutout until the streamer grants one.
+The streamer grants it with the **Give permissions** button on that item.
 If that item is not there, the shoutout is probably in the queue. [Rate limits](#rate-limits) shows how to check.
 
 **The message shows, but Twitch shows no shoutout.**
@@ -329,8 +329,8 @@ In your own command, **Sound clip** also has to be on in the **Shoutout** step.
 **The shoutout works, but chat gets no message.**
 The streamer's Twitch connection may miss `moderator:manage:announcements`.
 Twitch then shows the shoutout, but the bot cannot post its message and does not read it aloud.
-**Needs attention** on **Home** shows "Twitch permission missing: moderator:manage:announcements".
-Grant it in **Settings**, under **Integrations**, with **Grant permissions**.
+**Needs attention** on **Home** then shows "The bot needs more Twitch permissions".
+Grant it with the **Give permissions** button on that item.
 
 If that permission is there, look at **Reaction**.
 With **Actions** or **Code script**, chat gets a message only when what you picked posts one.

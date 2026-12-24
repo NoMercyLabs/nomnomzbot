@@ -56,7 +56,6 @@ const missing = (...names: string[]) =>
       scope,
       features: ['polls'],
       detectedAtRuntime: false,
-      chatNotified: false,
     })),
   });
 
@@ -119,15 +118,23 @@ async function settle(): Promise<void> {
   await flushPromises();
 }
 
-async function open(): Promise<void> {
+async function open(address = '/') {
   const queries = new QueryClient({ defaultOptions: { queries: { retry: false } } });
+  const router = createRouter({
+    history: createMemoryHistory(),
+    routes: [{ path: '/', component: { render: () => null } }],
+  });
+
+  await router.push(address);
 
   mounted = mount(MissingTwitchScopesNotice, {
     attachTo: document.body,
-    global: { plugins: [i18n, [VueQueryPlugin, { queryClient: queries }]] },
+    global: { plugins: [i18n, router, [VueQueryPlugin, { queryClient: queries }]] },
   });
 
   await settle();
+
+  return router;
 }
 
 const notice = (): HTMLElement | null =>
@@ -244,6 +251,20 @@ describe('Missing Twitch permissions notice', () => {
 
     expect(dialog()?.textContent).toContain(dialogWords.failed);
     expect(action('regrant-retry')).not.toBeNull();
+  });
+
+  it.each([
+    ['permissions are named', ['channel:read:ads']],
+    ['only an event feed was refused', []],
+  ])('opens the grant dialog from the inbox address when %s', async (_case, names) => {
+    missingAnswer = missing(...names);
+    const router = await open('/?grant=permissions');
+
+    await settle();
+
+    expect(action('regrant-start')).not.toBeNull();
+    expect(router.currentRoute.value.query).not.toHaveProperty('grant');
+    expect(http.POST).not.toHaveBeenCalled();
   });
 
   it('renders nothing when no scope is missing', async () => {

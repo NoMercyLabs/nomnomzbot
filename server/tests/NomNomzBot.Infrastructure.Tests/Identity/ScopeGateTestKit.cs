@@ -9,7 +9,6 @@
 //  SPDX-License-Identifier: PolyForm-Noncommercial-1.0.0
 // -----------------------------------------------------------------------------
 
-using Microsoft.Extensions.DependencyInjection;
 using Microsoft.Extensions.Logging.Abstractions;
 using NomNomzBot.Application.Contracts.Twitch;
 using NomNomzBot.Application.Notifications.Dtos;
@@ -32,7 +31,6 @@ internal sealed class ScopeGateTestKit(AuthDbContext db)
             db,
             new ScopeNotificationService(
                 db,
-                new ServiceCollection().BuildServiceProvider(),
                 new(),
                 TimeProvider.System,
                 NullLogger<ScopeNotificationService>.Instance
@@ -71,8 +69,10 @@ internal sealed class ScopeGateTestKit(AuthDbContext db)
         return
         [
             .. items
-                .Where(i => i.Kind == "twitch_scope_missing")
-                .Select(i => i.Parameters["scope"]),
+                .Where(i => i.Kind == "twitch_permissions_missing")
+                .SelectMany(i =>
+                    i.Parameters["scopes"].Split(',', StringSplitOptions.RemoveEmptyEntries)
+                ),
         ];
     }
 }

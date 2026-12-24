@@ -66,7 +66,9 @@ const attention = computed(() =>
         <template #trailing>
           <div class="flex items-center gap-1">
             <Button v-if="item.route" variant="outline" size="sm" as-child>
-              <RouterLink :to="item.route">{{ t('dashboard.home.attention.open') }}</RouterLink>
+              <RouterLink :to="item.route">
+                {{ item.open ?? t('dashboard.home.attention.open') }}
+              </RouterLink>
             </Button>
             <Button variant="ghost" size="sm" @click="dismissItem(item.id)">
               {{ t('dashboard.home.attention.dismiss') }}

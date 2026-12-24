@@ -97,7 +97,6 @@ const colorScopes = computed(() =>
         scope: identity.value.colorScope,
         features: ['chat_color'],
         detectedAtRuntime: false,
-        chatNotified: false,
       }]
     : []);
 
