@@ -407,6 +407,26 @@ public sealed class OverlayHostControllerTests
             .BeLessThan(html.IndexOf("<script id=\"mine\">", StringComparison.Ordinal));
     }
 
+    /// <summary>A source opened while its channel is deleted must load again by itself after a restore.</summary>
+    [Fact]
+    public async Task A_refused_address_looks_again_by_itself()
+    {
+        IWidgetService service = Substitute.For<IWidgetService>();
+        service
+            .GetOverlayManifestAsync(Token, Arg.Any<CancellationToken>())
+            .Returns(Result.Failure<OverlayManifest>("Refused.", "NOT_FOUND"));
+        OverlayHostController sut = new(service)
+        {
+            ControllerContext = new() { HttpContext = new DefaultHttpContext() },
+        };
+
+        string html = await BodyOf(
+            await sut.Get(WidgetId.ToString(), Token, CancellationToken.None)
+        );
+
+        html.Should().MatchRegex("<meta http-equiv=\"refresh\" content=\"\\d+\">");
+    }
+
     [Fact]
     public async Task Vanilla_page_without_head_injects_right_after_an_attributed_body_tag()
     {
