@@ -33,6 +33,7 @@ using NomNomzBot.Domain.Platform.Interfaces;
 using NomNomzBot.Infrastructure.Analytics;
 using NomNomzBot.Infrastructure.Commands;
 using NomNomzBot.Infrastructure.Identity.Jobs;
+using NomNomzBot.Infrastructure.Platform;
 
 namespace NomNomzBot.Infrastructure.Giveaways;
 
@@ -311,6 +312,32 @@ public sealed class GiveawayService : IGiveawayService
         CancellationToken ct = default
     )
     {
+        // Twitch first, then the account the viewer first came with.
+        string? twitchId = await TwitchIdOfAsync(viewerUserId, ct);
+        EntrantAccount? account = twitchId switch
+        {
+            not null => new(AuthEnums.Platform.Twitch, twitchId),
+            null => await _db
+                .UserIdentities.Where(identity => identity.UserId == viewerUserId)
+                .OrderByDescending(identity => identity.IsPrimary)
+                .ThenBy(identity => identity.LinkedAt)
+                .Select(identity => new EntrantAccount(identity.Provider, identity.ProviderUserId))
+                .FirstOrDefaultAsync(ct),
+        };
+        if (account is null)
+            return Result.Failure<GiveawayEntryDto>("The viewer is not known here.", "NOT_FOUND");
+
+        return await EnterAsync(broadcasterId, giveawayId, viewerUserId, account, ct);
+    }
+
+    public async Task<Result<GiveawayEntryDto>> EnterAsync(
+        Guid broadcasterId,
+        Guid giveawayId,
+        Guid viewerUserId,
+        EntrantAccount account,
+        CancellationToken ct = default
+    )
+    {
         Giveaway? giveaway = await FindAsync(broadcasterId, giveawayId, ct);
         if (giveaway is null)
             return Result.Failure<GiveawayEntryDto>("Giveaway not found.", "NOT_FOUND");
@@ -327,34 +354,9 @@ public sealed class GiveawayService : IGiveawayService
                 ct
             );
 
-        Result eligible = await CheckEligibilityAsync(
-            broadcasterId,
-            viewerUserId,
-            standing,
-            giveaway.EligibilityJson,
-            ct
-        );
-        if (eligible.IsFailure)
-            return Result.Failure<GiveawayEntryDto>(eligible.ErrorMessage!, eligible.ErrorCode);
-
-        // The value-out gate (D5) engages ONLY when the broadcaster turned it on — Validate() already
-        // refused a paid code_pool giveaway that didn't, so reaching here with EntryCost > 0 on a code_pool
-        // giveaway means Requires18Plus is true.
-        if (giveaway.Requires18Plus)
-        {
-            Result<bool> granted = await _ageConsent.HasGrantedAsync(
-                broadcasterId,
-                viewerUserId,
-                ct
-            );
-            if (granted.IsFailure)
-                return Result.Failure<GiveawayEntryDto>(granted.ErrorMessage, granted.ErrorCode);
-            if (!granted.Value)
-                return Result.Failure<GiveawayEntryDto>(
-                    "This giveaway requires confirming you are 18 or older.",
-                    "AGE_CONSENT_REQUIRED"
-                );
-        }
+        Result allowed = await CheckRulesAsync(giveaway, viewerUserId, account, standing, ct);
+        if (allowed.IsFailure)
+            return Result.Failure<GiveawayEntryDto>(allowed.ErrorMessage, allowed.ErrorCode);
 
         // One row per viewer (unique key); each extra entry bumps EntryCount up to MaxEntriesPerUser.
         GiveawayEntry? existing = await _db.GiveawayEntries.FirstOrDefaultAsync(
@@ -425,10 +427,8 @@ public sealed class GiveawayService : IGiveawayService
                 GiveawayId = giveawayId,
                 ViewerUserId = viewerUserId,
                 ViewerTwitchUserId = viewerTwitchId,
-                // Entry recording only resolves the entrant's Twitch id today (the User lookup above); a
-                // future non-Twitch entry path threads its own Provider/ProviderUserId through here.
-                Provider = AuthEnums.Platform.Twitch,
-                ProviderUserId = viewerTwitchId,
+                Provider = account.Provider,
+                ProviderUserId = account.UserId,
                 EntryCount = 1,
                 TicketCount = tickets,
                 EntryCostLedgerEntryId = costLedgerEntryId,
@@ -695,6 +695,8 @@ public sealed class GiveawayService : IGiveawayService
         string? ProviderUserId
     );
 
+    /// <summary>Everyone who can win now. The rules are checked again here, because a viewer can change
+    /// after the entry, and an active viewer never entered at all.</summary>
     private async Task<List<WeightedCandidate>> BuildCandidatePoolAsync(
         Giveaway giveaway,
         IReadOnlyList<Guid> excludeUserIds,
@@ -705,110 +707,176 @@ public sealed class GiveawayService : IGiveawayService
             .Channels.Where(c => c.Id == giveaway.BroadcasterId)
             .Select(c => c.OwnerUserId)
             .FirstOrDefaultAsync(ct);
-
-        List<WeightedCandidate> candidates;
-        if (giveaway.EntryMode == GiveawayEntryMode.Keyword)
-        {
-            candidates = await _db
-                .GiveawayEntries.AsNoTracking()
-                .Where(e => e.GiveawayId == giveaway.Id)
-                .Select(e => new WeightedCandidate(
-                    e.ViewerUserId,
-                    e.ViewerTwitchUserId,
-                    e.TicketCount,
-                    e.Provider,
-                    e.ProviderUserId
-                ))
-                .ToListAsync(ct);
-        }
-        else
-        {
-            // active_viewers: distinct chatters within the recency window across every connected platform
-            // (D1 — one channel, many simultaneous platform connections) — resolved via UserIdentity, the
-            // same platform-agnostic (Provider, ProviderUserId) identity table IUserIdentityService uses.
-            DateTime since = _clock.GetUtcNow().UtcDateTime - ActiveViewerWindow;
-            var chatterKeys = await _db
-                .ChatMessages.AsNoTracking()
-                .WrittenByPeople()
-                .Where(m => m.BroadcasterId == giveaway.BroadcasterId && m.CreatedAt >= since)
-                .Select(m => new { m.Provider, m.UserId })
-                .Distinct()
-                .ToListAsync(ct);
-
-            Dictionary<string, List<string>> chatterIdsByProvider = chatterKeys
-                .GroupBy(k => k.Provider)
-                .ToDictionary(g => g.Key, g => g.Select(k => k.UserId).Distinct().ToList());
-
-            List<UserIdentity> chatterIdentities = [];
-            foreach ((string provider, List<string> providerUserIds) in chatterIdsByProvider)
-            {
-                List<UserIdentity> matched = await _db
-                    .UserIdentities.AsNoTracking()
-                    .Where(i =>
-                        i.Provider == provider && providerUserIds.Contains(i.ProviderUserId)
-                    )
-                    .ToListAsync(ct);
-                chatterIdentities.AddRange(matched);
-            }
-
-            var viewers = chatterIdentities
-                .GroupBy(i => i.UserId)
-                .Select(g => new
-                {
-                    Id = g.Key,
-                    // The identity that actually chatted recently — prefer Twitch when a viewer chatted on
-                    // multiple connected platforms, otherwise whichever platform they were seen on.
-                    Identity = g.OrderByDescending(i => i.Provider == AuthEnums.Platform.Twitch)
-                        .First(),
-                })
-                .ToList();
-
-            Dictionary<Guid, ChannelCommunityStanding> standings = await _db
-                .ChannelCommunityStandings.AsNoTracking()
-                .Where(s => s.BroadcasterId == giveaway.BroadcasterId)
-                .ToDictionaryAsync(s => s.UserId, ct);
-
-            candidates = [];
-            foreach (var viewer in viewers)
-            {
-                ChannelCommunityStanding? standing = standings.GetValueOrDefault(viewer.Id);
-                Result eligible = await CheckEligibilityAsync(
-                    giveaway.BroadcasterId,
-                    viewer.Id,
-                    standing,
-                    giveaway.EligibilityJson,
-                    ct
-                );
-                if (eligible.IsFailure)
-                    continue;
-                candidates.Add(
-                    new(
-                        viewer.Id,
-                        viewer.Identity.ProviderUserId,
-                        ComputeTickets(giveaway.WeightingJson, standing),
-                        viewer.Identity.Provider,
-                        viewer.Identity.ProviderUserId
-                    )
-                );
-            }
-        }
+        Dictionary<Guid, ChannelCommunityStanding> standings = await _db
+            .ChannelCommunityStandings.AsNoTracking()
+            .Where(s => s.BroadcasterId == giveaway.BroadcasterId)
+            .ToDictionaryAsync(s => s.UserId, ct);
 
         HashSet<Guid> excluded = [.. excludeUserIds, ownerUserId];
         if (giveaway.ExcludeModerators)
+            excluded.UnionWith(
+                standings
+                    .Values.Where(s => s.Standing == CommunityStanding.Moderator)
+                    .Select(s => s.UserId)
+            );
+
+        List<WeightedCandidate> candidates = (
+            giveaway.EntryMode == GiveawayEntryMode.Keyword
+        ) switch
         {
-            List<Guid> modIds = await _db
-                .ChannelCommunityStandings.AsNoTracking()
-                .Where(s =>
-                    s.BroadcasterId == giveaway.BroadcasterId
-                    && s.Standing == CommunityStanding.Moderator
-                )
-                .Select(s => s.UserId)
-                .ToListAsync(ct);
-            foreach (Guid modId in modIds)
-                excluded.Add(modId);
+            true => await EnteredCandidatesAsync(giveaway.Id, ct),
+            false => await ActiveCandidatesAsync(giveaway, standings, ct),
+        };
+
+        List<WeightedCandidate> pool = [];
+        HashSet<Guid> pooled = [];
+        foreach (
+            WeightedCandidate candidate in candidates.Where(candidate =>
+                candidate.Tickets > 0 && !excluded.Contains(candidate.UserId)
+            )
+        )
+        {
+            // A viewer who chatted from two accounts is listed twice and wins at most once.
+            if (pooled.Contains(candidate.UserId))
+                continue;
+
+            Result allowed = await CheckRulesAsync(
+                giveaway,
+                candidate.UserId,
+                new(candidate.Provider, candidate.ProviderUserId ?? candidate.TwitchUserId),
+                standings.GetValueOrDefault(candidate.UserId),
+                ct
+            );
+            if (allowed.IsFailure)
+                continue;
+
+            pooled.Add(candidate.UserId);
+            pool.Add(candidate);
+        }
+        return pool;
+    }
+
+    private Task<List<WeightedCandidate>> EnteredCandidatesAsync(
+        Guid giveawayId,
+        CancellationToken ct
+    ) =>
+        _db
+            .GiveawayEntries.AsNoTracking()
+            .Where(e => e.GiveawayId == giveawayId)
+            .Select(e => new WeightedCandidate(
+                e.ViewerUserId,
+                e.ViewerTwitchUserId,
+                e.TicketCount,
+                e.Provider,
+                e.ProviderUserId
+            ))
+            .ToListAsync(ct);
+
+    /// <summary>One candidate per account that chatted within the window in any chat of the streamer, Twitch
+    /// accounts first, resolved to our user through <see cref="UserIdentity"/>.</summary>
+    private async Task<List<WeightedCandidate>> ActiveCandidatesAsync(
+        Giveaway giveaway,
+        IReadOnlyDictionary<Guid, ChannelCommunityStanding> standings,
+        CancellationToken ct
+    )
+    {
+        DateTime since = _clock.GetUtcNow().UtcDateTime - ActiveViewerWindow;
+        List<Guid> channelIds = await ConfigOwner.ChannelsRunningAsync(
+            _db,
+            giveaway.BroadcasterId,
+            ct
+        );
+        // The tenant filter hides the streamer's other channels, so the channels are named here instead.
+        var chatterKeys = await _db
+            .ChatMessages.IgnoreQueryFilters()
+            .AsNoTracking()
+            .WrittenByPeople()
+            .Where(m =>
+                channelIds.Contains(m.BroadcasterId) && m.DeletedAt == null && m.CreatedAt >= since
+            )
+            .Select(m => new { m.Provider, m.UserId })
+            .Distinct()
+            .ToListAsync(ct);
+
+        List<UserIdentity> identities = [];
+        foreach (var chatters in chatterKeys.GroupBy(k => k.Provider))
+        {
+            List<string> providerUserIds = [.. chatters.Select(k => k.UserId)];
+            identities.AddRange(
+                await _db
+                    .UserIdentities.AsNoTracking()
+                    .Where(i =>
+                        i.Provider == chatters.Key && providerUserIds.Contains(i.ProviderUserId)
+                    )
+                    .ToListAsync(ct)
+            );
         }
 
-        return [.. candidates.Where(c => !excluded.Contains(c.UserId) && c.Tickets > 0)];
+        return
+        [
+            .. identities
+                .OrderByDescending(i => i.Provider == AuthEnums.Platform.Twitch)
+                .Select(i => new WeightedCandidate(
+                    i.UserId,
+                    i.ProviderUserId,
+                    ComputeTickets(giveaway.WeightingJson, standings.GetValueOrDefault(i.UserId)),
+                    i.Provider,
+                    i.ProviderUserId
+                )),
+        ];
+    }
+
+    /// <summary>
+    /// The one gate for an entry and for a draw: the streamer's eligibility rules, the accounts the bot
+    /// ignores, and the 18+ consent. A consent that cannot be read counts as no consent.
+    /// </summary>
+    private async Task<Result> CheckRulesAsync(
+        Giveaway giveaway,
+        Guid viewerUserId,
+        EntrantAccount account,
+        ChannelCommunityStanding? standing,
+        CancellationToken ct
+    )
+    {
+        Result eligible = await CheckEligibilityAsync(
+            giveaway.BroadcasterId,
+            viewerUserId,
+            standing,
+            giveaway.EligibilityJson,
+            ct
+        );
+        if (eligible.IsFailure)
+            return eligible;
+
+        // Any moderation standing shuts the account out; it counts per platform account, not per person.
+        bool ignored = await _db.ChannelModerationStandings.AnyAsync(
+            s =>
+                s.BroadcasterId == giveaway.BroadcasterId
+                && s.Provider == account.Provider
+                && s.UserId == account.UserId,
+            ct
+        );
+        if (ignored)
+            return Result.Failure("The bot ignores this viewer in this channel.", "NOT_ELIGIBLE");
+
+        if (!giveaway.Requires18Plus)
+            return Result.Success();
+
+        Result<bool> granted = await _ageConsent.HasGrantedAsync(
+            giveaway.BroadcasterId,
+            viewerUserId,
+            ct
+        );
+        if (granted.IsFailure)
+            return Result.Failure(granted.ErrorMessage, granted.ErrorCode);
+        return granted.Value switch
+        {
+            true => Result.Success(),
+            false => Result.Failure(
+                "This giveaway requires confirming you are 18 or older.",
+                "AGE_CONSENT_REQUIRED"
+            ),
+        };
     }
 
     /// <summary>CSPRNG pick over the cumulative ticket weights — auditable fairness (D4).</summary>
@@ -888,31 +956,8 @@ public sealed class GiveawayService : IGiveawayService
 
         if (config.MinWatchMinutes is { } minWatch)
         {
-            // Watch time accrues per platform identity in ChannelChatterDays (keyed by the shared
-            // ChatterIdentityHash). A viewer whose identity we cannot resolve fails the requirement
-            // honestly — no watch history means the requirement is unmet, not waived.
-            string? twitchId = await _db
-                .Users.AsNoTracking()
-                .Where(u => u.Id == viewerUserId)
-                .Select(u => u.TwitchUserId)
-                .FirstOrDefaultAsync(ct);
-            long watchSeconds = 0;
-            if (twitchId is not null)
-            {
-                string chatterHash = ChatterIdentityHash.Compute(
-                    AuthEnums.Platform.Twitch,
-                    twitchId
-                );
-                // The viewer's presence span per day (first→last seen) — the same observations the
-                // analytics watch-time fold rides; summed across days as the eligibility measure.
-                List<(DateTime First, DateTime Last)> days = await _db
-                    .ChannelChatterDays.AsNoTracking()
-                    .Where(d => d.BroadcasterId == broadcasterId && d.ChatterHash == chatterHash)
-                    .Select(d => new ValueTuple<DateTime, DateTime>(d.FirstSeenAt, d.LastSeenAt))
-                    .ToListAsync(ct);
-                watchSeconds = (long)days.Sum(d => Math.Max((d.Last - d.First).TotalSeconds, 0));
-            }
-            if (watchSeconds / 60 < minWatch)
+            TimeSpan watched = await WatchedAsync(broadcasterId, viewerUserId, ct);
+            if ((long)watched.TotalMinutes < minWatch)
                 return Result.Failure(
                     "You have not watched this channel long enough for this giveaway.",
                     "NOT_ELIGIBLE"
@@ -941,6 +986,58 @@ public sealed class GiveawayService : IGiveawayService
         }
 
         return Result.Success();
+    }
+
+    /// <summary>
+    /// The viewer's presence per day (first to last seen), summed over all days: every account they linked, on
+    /// every channel of the streamer. Watching on two platforms at once counts once. Unknown viewers have none.
+    /// </summary>
+    private async Task<TimeSpan> WatchedAsync(
+        Guid broadcasterId,
+        Guid viewerUserId,
+        CancellationToken ct
+    )
+    {
+        List<EntrantAccount> accounts = await _db
+            .UserIdentities.AsNoTracking()
+            .Where(i => i.UserId == viewerUserId)
+            .Select(i => new EntrantAccount(i.Provider, i.ProviderUserId))
+            .ToListAsync(ct);
+        string? twitchId = await TwitchIdOfAsync(viewerUserId, ct);
+        if (twitchId is not null)
+            accounts.Add(new(AuthEnums.Platform.Twitch, twitchId));
+
+        List<string> chatterHashes =
+        [
+            .. accounts
+                .Select(account => ChatterIdentityHash.Compute(account.Provider, account.UserId))
+                .Distinct(),
+        ];
+        List<Guid> channelIds = await ConfigOwner.ChannelsRunningAsync(_db, broadcasterId, ct);
+        // The tenant filter hides the streamer's other channels, so the channels are named here instead.
+        var days = await _db
+            .ChannelChatterDays.IgnoreQueryFilters()
+            .AsNoTracking()
+            .Where(d =>
+                channelIds.Contains(d.BroadcasterId) && chatterHashes.Contains(d.ChatterHash)
+            )
+            .Select(d => new
+            {
+                d.ActivityDate,
+                d.FirstSeenAt,
+                d.LastSeenAt,
+            })
+            .ToListAsync(ct);
+
+        return TimeSpan.FromSeconds(
+            days.GroupBy(d => d.ActivityDate)
+                .Sum(day =>
+                    Math.Max(
+                        (day.Max(d => d.LastSeenAt) - day.Min(d => d.FirstSeenAt)).TotalSeconds,
+                        0
+                    )
+                )
+        );
     }
 
     private sealed class WeightingConfig
@@ -1135,6 +1232,13 @@ public sealed class GiveawayService : IGiveawayService
             g => g.Id == giveawayId && g.BroadcasterId == broadcasterId,
             ct
         );
+
+    private Task<string?> TwitchIdOfAsync(Guid viewerUserId, CancellationToken ct) =>
+        _db
+            .Users.AsNoTracking()
+            .Where(u => u.Id == viewerUserId)
+            .Select(u => u.TwitchUserId)
+            .FirstOrDefaultAsync(ct);
 
     private Task<int> CountEntriesAsync(Guid giveawayId, CancellationToken ct) =>
         _db.GiveawayEntries.Where(e => e.GiveawayId == giveawayId).SumAsync(e => e.EntryCount, ct);

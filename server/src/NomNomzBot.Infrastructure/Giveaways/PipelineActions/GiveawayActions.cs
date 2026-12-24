@@ -16,8 +16,11 @@ using NomNomzBot.Application.Abstractions.Pipeline;
 using NomNomzBot.Application.Common.Models;
 using NomNomzBot.Application.Giveaways.Dtos;
 using NomNomzBot.Application.Giveaways.Services;
+using NomNomzBot.Application.Identity.Services;
 using NomNomzBot.Domain.Giveaways.Entities;
 using NomNomzBot.Domain.Platform;
+using NomNomzBot.Infrastructure.Identity;
+using NomNomzBot.Infrastructure.Platform;
 
 namespace NomNomzBot.Infrastructure.Giveaways.PipelineActions;
 
@@ -26,7 +29,8 @@ namespace NomNomzBot.Infrastructure.Giveaways.PipelineActions;
 /// timer can kick a campaign off. Params: <c>giveaway_id</c>. Fails closed when another giveaway is
 /// already active (D2).
 /// </summary>
-public sealed class OpenGiveawayAction(IGiveawayService giveaways) : ICommandAction
+public sealed class OpenGiveawayAction(IGiveawayService giveaways, IApplicationDbContext db)
+    : ICommandAction
 {
     public string ActionType => "open_giveaway";
 
@@ -52,7 +56,7 @@ public sealed class OpenGiveawayAction(IGiveawayService giveaways) : ICommandAct
             return ActionResult.Failure("open_giveaway requires a 'giveaway_id'.");
 
         Result<GiveawayDto> opened = await giveaways.OpenAsync(
-            ctx.BroadcasterId,
+            await ConfigOwner.ResolveAsync(db, ctx.BroadcasterId, ctx.CancellationToken),
             giveawayId,
             ctx.CancellationToken
         );
@@ -90,23 +94,22 @@ public sealed class DrawGiveawayAction(IGiveawayService giveaways, IApplicationD
         ActionDefinition action
     )
     {
-        Guid? giveawayId = OwnedIdCodec.TryDecode(
+        Guid ownerChannelId = await ConfigOwner.ResolveAsync(
+            db,
+            ctx.BroadcasterId,
+            ctx.CancellationToken
+        );
+        Guid? giveawayId = await GiveawayActionSupport.ResolveGiveawayAsync(
+            db,
+            ownerChannelId,
             action.GetString("giveaway_id"),
-            out Guid parsed
-        ) switch
-        {
-            true => parsed,
-            false => await GiveawayActionSupport.ResolveActiveAsync(
-                db,
-                ctx.BroadcasterId,
-                ctx.CancellationToken
-            ),
-        };
+            ctx.CancellationToken
+        );
         if (giveawayId is null)
             return ActionResult.Failure("No active giveaway to draw.");
 
         Result<IReadOnlyList<GiveawayWinnerDto>> drawn = await giveaways.DrawAsync(
-            ctx.BroadcasterId,
+            ownerChannelId,
             giveawayId.Value,
             ctx.CancellationToken
         );
@@ -124,8 +127,11 @@ public sealed class DrawGiveawayAction(IGiveawayService giveaways, IApplicationD
 /// channel-point redemption can be "redeem to enter". Fails closed when no giveaway is open or the
 /// viewer is ineligible.
 /// </summary>
-public sealed class EnterGiveawayAction(IGiveawayService giveaways, IApplicationDbContext db)
-    : ICommandAction
+public sealed class EnterGiveawayAction(
+    IGiveawayService giveaways,
+    IApplicationDbContext db,
+    IUserService users
+) : ICommandAction
 {
     public string ActionType => "enter_giveaway";
 
@@ -146,29 +152,33 @@ public sealed class EnterGiveawayAction(IGiveawayService giveaways, IApplication
         ActionDefinition action
     )
     {
-        if (!Guid.TryParse(ctx.TriggeredByUserId, out Guid viewerUserId))
+        // Some events start a run without a person, so there is nobody to enter.
+        if (string.IsNullOrWhiteSpace(ctx.TriggeredByUserId))
             return ActionResult.Failure("enter_giveaway requires a valid triggering viewer.");
 
-        Guid? giveawayId = OwnedIdCodec.TryDecode(
+        Guid ownerChannelId = await ConfigOwner.ResolveAsync(
+            db,
+            ctx.BroadcasterId,
+            ctx.CancellationToken
+        );
+        Guid? giveawayId = await GiveawayActionSupport.ResolveGiveawayAsync(
+            db,
+            ownerChannelId,
             action.GetString("giveaway_id"),
-            out Guid parsed
-        ) switch
-        {
-            true => parsed,
-            false => await GiveawayActionSupport.ResolveActiveAsync(
-                db,
-                ctx.BroadcasterId,
-                ctx.CancellationToken
-            ),
-        };
+            ctx.CancellationToken
+        );
         if (giveawayId is null)
             return ActionResult.Failure("No active giveaway to enter.");
 
-        Result<GiveawayEntryDto> entered = await giveaways.EnterAsync(
-            ctx.BroadcasterId,
+        Result<Guid> viewer = await users.ResolveTriggeringUserIdAsync(ctx, ActionType);
+        if (viewer.IsFailure)
+            return ActionResult.Failure(viewer.ErrorMessage ?? "enter_giveaway failed.");
+
+        Result<GiveawayEntryDto> entered = await EnterViewerAsync(
+            ctx,
+            ownerChannelId,
             giveawayId.Value,
-            viewerUserId,
-            ctx.CancellationToken
+            viewer.Value
         );
         return entered.IsSuccess switch
         {
@@ -176,17 +186,45 @@ public sealed class EnterGiveawayAction(IGiveawayService giveaways, IApplication
             false => ActionResult.Failure(entered.ErrorMessage ?? "enter_giveaway failed."),
         };
     }
+
+    // A redemption carries our own user id, which names no platform account; a chat message carries one.
+    private Task<Result<GiveawayEntryDto>> EnterViewerAsync(
+        PipelineExecutionContext ctx,
+        Guid ownerChannelId,
+        Guid giveawayId,
+        Guid viewerUserId
+    ) =>
+        Guid.TryParse(ctx.TriggeredByUserId, out _) switch
+        {
+            true => giveaways.EnterAsync(
+                ownerChannelId,
+                giveawayId,
+                viewerUserId,
+                ctx.CancellationToken
+            ),
+            false => giveaways.EnterAsync(
+                ownerChannelId,
+                giveawayId,
+                viewerUserId,
+                new EntrantAccount(ctx.PlatformOfTriggeringUser(), ctx.TriggeredByUserId),
+                ctx.CancellationToken
+            ),
+        };
 }
 
-/// <summary>Shared "the active giveaway" resolution for the null-id action forms.</summary>
+/// <summary>The giveaway a step works on: the one it names, else the channel's active one.</summary>
 internal static class GiveawayActionSupport
 {
-    public static async Task<Guid?> ResolveActiveAsync(
+    public static async Task<Guid?> ResolveGiveawayAsync(
         IApplicationDbContext db,
         Guid broadcasterId,
+        string? giveawayId,
         CancellationToken ct
     )
     {
+        if (OwnedIdCodec.TryDecode(giveawayId, out Guid named))
+            return named;
+
         Guid id = await db
             .Giveaways.AsNoTracking()
             .Where(g =>

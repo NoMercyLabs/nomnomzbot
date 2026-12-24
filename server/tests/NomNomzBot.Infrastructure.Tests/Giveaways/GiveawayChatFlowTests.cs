@@ -73,6 +73,7 @@ public sealed class GiveawayChatFlowTests
                 Arg.Any<Guid>(),
                 Arg.Any<Guid>(),
                 Arg.Any<Guid>(),
+                Arg.Any<EntrantAccount>(),
                 Arg.Any<CancellationToken>()
             )
             .Returns(
@@ -152,7 +153,13 @@ public sealed class GiveawayChatFlowTests
 
         await giveaways
             .Received(1)
-            .EnterAsync(Tenant, giveaway.Id, Viewer, Arg.Any<CancellationToken>());
+            .EnterAsync(
+                Tenant,
+                giveaway.Id,
+                Viewer,
+                new EntrantAccount(AuthEnums.Platform.Twitch, "111"),
+                Arg.Any<CancellationToken>()
+            );
     }
 
     [Fact]

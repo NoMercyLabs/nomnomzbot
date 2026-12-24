@@ -51,6 +51,40 @@ internal static class TriggeringUserLookup
             run.CancellationToken
         );
 
+    /// <summary>
+    /// Our id of the user who started the run. A redemption already carries it; a chat message carries the
+    /// platform's id. <paramref name="verb"/> names the step in the error.
+    /// </summary>
+    public static async Task<Result<Guid>> ResolveTriggeringUserIdAsync(
+        this IUserService users,
+        PipelineExecutionContext run,
+        string verb
+    )
+    {
+        if (Guid.TryParse(run.TriggeredByUserId, out Guid alreadyGuid))
+            return Result.Success(alreadyGuid);
+
+        return ToUserId(await users.GetOrCreateTriggeringUserAsync(run), verb);
+    }
+
+    /// <summary>Our id of a looked-up user, or a failure that names the step.</summary>
+    public static Result<Guid> ToUserId(Result<UserDto> user, string verb)
+    {
+        if (user.IsFailure)
+            return Result.Failure<Guid>(
+                user.ErrorMessage ?? $"{verb}: the viewer could not be resolved.",
+                user.ErrorCode
+            );
+        return Guid.TryParse(user.Value.Id, out Guid id) switch
+        {
+            true => Result.Success(id),
+            false => Result.Failure<Guid>(
+                $"{verb}: the viewer could not be resolved.",
+                "VALIDATION_FAILED"
+            ),
+        };
+    }
+
     /// <summary>The platform the id of the person who started the run belongs to.</summary>
     public static string PlatformOfTriggeringUser(this PipelineExecutionContext run) =>
         run.TriggeredByPlatform

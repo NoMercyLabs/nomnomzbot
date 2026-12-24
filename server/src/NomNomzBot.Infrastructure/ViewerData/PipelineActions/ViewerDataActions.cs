@@ -17,7 +17,6 @@ using NomNomzBot.Application.Abstractions.Pipeline;
 using NomNomzBot.Application.Abstractions.Templating;
 using NomNomzBot.Application.Chat.Services;
 using NomNomzBot.Application.Common.Models;
-using NomNomzBot.Application.Identity.Dtos;
 using NomNomzBot.Application.Identity.Services;
 using NomNomzBot.Application.ViewerData.Services;
 using NomNomzBot.Infrastructure.Identity;
@@ -260,7 +259,7 @@ internal static class ViewerDataActionSupport
     {
         string? target = action.GetString("target");
         if (string.IsNullOrWhiteSpace(target))
-            return await ResolveTriggeringViewerAsync(users, ctx, verb);
+            return await users.ResolveTriggeringUserIdAsync(ctx, verb);
 
         string resolved = target.Trim();
         if (resolved.StartsWith('{') && resolved.EndsWith('}'))
@@ -276,7 +275,10 @@ internal static class ViewerDataActionSupport
             return Result.Success(alreadyGuid);
 
         if (resolved.All(char.IsAsciiDigit))
-            return ToUserId(await users.GetOrCreateStepTargetAsync(ctx, resolved), verb);
+            return TriggeringUserLookup.ToUserId(
+                await users.GetOrCreateStepTargetAsync(ctx, resolved),
+                verb
+            );
 
         Guid known = await db
             .Users.AsNoTracking()
@@ -290,37 +292,6 @@ internal static class ViewerDataActionSupport
                 "NOT_FOUND"
             ),
             false => Result.Success(known),
-        };
-    }
-
-    private static async Task<Result<Guid>> ResolveTriggeringViewerAsync(
-        IUserService users,
-        PipelineExecutionContext ctx,
-        string verb
-    )
-    {
-        // Redemption-triggered pipelines carry the platform user Guid; chat-triggered ones carry the
-        // provider's external id.
-        if (Guid.TryParse(ctx.TriggeredByUserId, out Guid alreadyGuid))
-            return Result.Success(alreadyGuid);
-
-        return ToUserId(await users.GetOrCreateTriggeringUserAsync(ctx), verb);
-    }
-
-    private static Result<Guid> ToUserId(Result<UserDto> user, string verb)
-    {
-        if (user.IsFailure)
-            return Result.Failure<Guid>(
-                user.ErrorMessage ?? $"{verb}: the viewer could not be resolved.",
-                user.ErrorCode
-            );
-        return Guid.TryParse(user.Value.Id, out Guid id) switch
-        {
-            true => Result.Success(id),
-            false => Result.Failure<Guid>(
-                $"{verb}: the viewer could not be resolved.",
-                "VALIDATION_FAILED"
-            ),
         };
     }
 }
