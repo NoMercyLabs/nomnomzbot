@@ -166823,9 +166823,17 @@
                 "$ref": "#/components/schemas/BindingTarget"
               }
             ]
+          },
+          "clearStockLimit": {
+            "type": "boolean",
+            "default": false
+          },
+          "clearMaxPerViewerPerStream": {
+            "type": "boolean",
+            "default": false
           }
         },
-        "description": "Partial update of a catalog item (PATCH semantics — null = unchanged) (economy.md §4)."
+        "description": "Partial update of a catalog item (PATCH semantics — null = unchanged) (economy.md §4). A null limit cannot\nmean \"no limit\", so `ClearStockLimit` and `ClearMaxPerViewerPerStream` remove one; a clear wins\nover a value sent with it."
       },
       "UpdateChannelAudioMixRequest": {
         "required": [
