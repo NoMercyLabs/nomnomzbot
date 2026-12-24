@@ -323,10 +323,15 @@ internal sealed class CustomDataSocketHostedService : BackgroundService, IAsyncD
             {
                 if (await MayConnectAsync(broadcasterId, sourceName, endpoint, ct))
                 {
-                    await foreach (string frame in _frames.ConnectAndReceiveAsync(endpoint, ct))
+                    await using ICustomDataSocketConnection connection = await _frames.OpenAsync(
+                        endpoint,
+                        ct
+                    );
+                    await foreach (string? frame in connection.ReceiveAsync(ct))
                     {
                         backoff = BackoffFloor; // a live frame proves the stream healthy — reset the backoff.
-                        await IngestAsync(broadcasterId, sourceId, sourceName, frame, ct);
+                        if (frame is not null)
+                            await IngestAsync(broadcasterId, sourceId, sourceName, frame, ct);
                     }
                     // Peer closed cleanly — treat like a drop and reconnect after the floor delay.
                 }
