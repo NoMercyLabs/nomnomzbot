@@ -339,8 +339,12 @@ export function restoreSession(): Promise<boolean> {
   return restoring;
 }
 
+// Nobody signed in is an answer; a bot that cannot say who is signed in is not.
 async function fetchCurrentUser(): Promise<CurrentUser | null> {
-  const { data } = await client.GET('/api/v{version}/auth/me', { params: version });
+  const { data, error, response } = await client.GET('/api/v{version}/auth/me', { params: version });
+
+  if (error !== undefined && response.status !== 401)
+    throw problemError('current user', response.status, error);
 
   return data?.data ?? null;
 }

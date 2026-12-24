@@ -301,14 +301,7 @@ export function useResolveQueueItem(
       if (error !== undefined)
         throw failed('resolve', response.status, error);
 
-      const { data } = await client.GET(
-        '/api/v{version}/channels/{channelId}/moderation/automod/queue',
-        {
-          params: { path: { version, channelId: id }, query: { status: 'pending' } },
-        },
-      );
-
-      return data?.data ?? [];
+      return readReviewQueue(id);
     },
     apply: (
       current: ReviewQueueItem[] | undefined,

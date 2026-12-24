@@ -22,7 +22,8 @@ import { adminPageKey } from './adminKeys';
 // Only a platform admin who holds the page's platform key opens it; anyone else goes to the home page.
 // A page with no key in the table needs the admin flag only.
 export async function adminOnly(to: RouteLocationNormalized): Promise<true | RouteLocationRaw> {
-  const user = await ensureQuery(currentUserQuery);
+  // No answer is no proof of the key: the person goes home instead of staying on a half-open address.
+  const user = await ensureQuery(currentUserQuery).catch(() => null);
   const key = adminPageKey(String(to.name));
   const open = key === undefined
     ? user?.isAdmin === true

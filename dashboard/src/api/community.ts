@@ -48,15 +48,21 @@ export const communityFirstPageKey = (channelId: string | null): KeyParts => [
 
 // The id in the route is the Twitch user id (CommunityUserDto.id, UserDetailDto.id).
 async function fetchMember(channelId: string, userId: string): Promise<CommunityMember | null> {
-  const { data } = await client.GET('/api/v{version}/channels/{channelId}/community/{userId}', {
-    params: {
-      path: {
-        version,
-        channelId,
-        userId,
+  const { data, error, response } = await client.GET(
+    '/api/v{version}/channels/{channelId}/community/{userId}',
+    {
+      params: {
+        path: {
+          version,
+          channelId,
+          userId,
+        },
       },
     },
-  });
+  );
+
+  if (error !== undefined && response.status !== 404)
+    throw problemError('community member', response.status, error);
 
   return data?.data ?? null;
 }

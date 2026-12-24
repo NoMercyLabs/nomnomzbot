@@ -17,6 +17,7 @@ import { useCurrentChannel } from '@/composables/useCurrentChannel';
 
 import { useCurrentUser } from './auth';
 import { client } from './client';
+import { problemError } from './errors';
 
 export type TemplateHelper = components['schemas']['TemplateHelper'];
 export type TemplateContext = 'command' | 'eventResponse' | 'timer' | 'pipeline' | 'discord' | 'webhook';
@@ -26,13 +27,16 @@ async function fetchHelpers(
   eventType: string | undefined,
   channelId: string | null,
 ): Promise<TemplateHelper[]> {
-  const { data } = await client.GET('/api/v{version}/templates/helpers', {
+  const { data, error, response } = await client.GET('/api/v{version}/templates/helpers', {
     params: { path: { version: '1' }, query: { context, eventType } },
     // The route carries no channel, so the tenant goes in the header the bot reads it from.
     headers: channelId
       ? { 'X-Channel-Id': channelId }
       : undefined,
   });
+
+  if (error !== undefined)
+    throw problemError('template helpers', response.status, error);
 
   return [...(data?.data ?? [])];
 }
