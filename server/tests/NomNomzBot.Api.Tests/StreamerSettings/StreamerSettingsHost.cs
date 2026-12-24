@@ -11,6 +11,7 @@
 
 using System.Net.Http.Headers;
 using System.Net.Http.Json;
+using Microsoft.EntityFrameworkCore;
 using Microsoft.Extensions.DependencyInjection;
 using NomNomzBot.Api.Tests.Authentication;
 using NomNomzBot.Application.Abstractions.Pipeline;
@@ -145,6 +146,9 @@ internal sealed class StreamerSettingsHost : IAsyncDisposable
             .Returns(InboundModerationOutcome.Done());
         services.AddSingleton(linkedPlatforms);
 
+        services.AddSingleton(Substitute.For<IOperatorModeratedChannelResolver>());
+        services.AddSingleton(Substitute.For<IActingModeratorResolverService>());
+        services.AddSingleton(Substitute.For<ILockdownService>());
         services.AddSingleton(Substitute.For<IOperatorNetworkBanService>());
         services.AddSingleton(Substitute.For<IViewerReportService>());
         services.AddSingleton(Substitute.For<IModerationQueueService>());
@@ -181,7 +185,28 @@ internal sealed class StreamerSettingsHost : IAsyncDisposable
         AddHelper(db, LinkedHelper, YouTube);
         AddHelper(db, MainHelper, Main);
         await new ActionDefinitionSeeder(db).SeedAsync();
+        await db.SaveChangesAsync();
+        Guid spamPolicy = await db
+            .ActionDefinitions.Where(action => action.ActionKey == "spam:policy:manage")
+            .Select(action => action.Id)
+            .SingleAsync();
+        db.PermitGrants.AddRange(
+            Grant(LinkedHelper, Kick, spamPolicy),
+            Grant(LinkedHelper, YouTube, spamPolicy),
+            Grant(MainHelper, Main, spamPolicy)
+        );
     }
+
+    // Only the streamer changes the spam protection, unless they hand that one right to a person.
+    private static PermitGrant Grant(Guid userId, Guid channelId, Guid actionId) =>
+        new()
+        {
+            BroadcasterId = channelId,
+            UserId = userId,
+            GrantType = PermitGrantType.Capability,
+            ActionDefinitionId = actionId,
+            GrantedByUserId = Owner,
+        };
 
     // The highest helper role, so a refusal is about the channel and never about the level.
     private static void AddHelper(AppDbContext db, Guid userId, Guid channelId)
