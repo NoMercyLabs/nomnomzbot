@@ -59,7 +59,7 @@ const listed = (over: object = {}): ListedPeople =>
     total: 1,
     platformsWithoutList: [],
     ...over,
-  }) as ListedPeople;
+  }) as Omit<ListedPeople, 'problem'> as ListedPeople;
 
 const named = (people: readonly Person[]): string[] =>
   people.map((person) =>
