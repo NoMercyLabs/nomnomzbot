@@ -65,7 +65,8 @@ public sealed class ModerationHistoryServiceTests
             new FakeTimeProvider(new(T0)),
             NullLogger<ModerationService>.Instance,
             Substitute.For<IEventBus>(),
-            Substitute.For<IChannelPlatformModerator>()
+            Substitute.For<IChannelPlatformModerator>(),
+            Substitute.For<ILowTrustStatusService>()
         );
     }
 

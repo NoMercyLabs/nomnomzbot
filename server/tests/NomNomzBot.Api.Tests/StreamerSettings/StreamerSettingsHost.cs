@@ -161,6 +161,7 @@ internal sealed class StreamerSettingsHost : IAsyncDisposable
         services.AddSingleton(Substitute.For<ITemplateHelperValidator>());
         services.AddSingleton(Substitute.For<IShoutoutSuggestionService>());
         services.AddSingleton(Substitute.For<IChannelPlatformModerator>());
+        services.AddSingleton(Substitute.For<ILowTrustStatusService>());
         services.AddSingleton(Substitute.For<IFollowStateService>());
         services.AddSingleton(Substitute.For<ICommandInvoker>());
     }

@@ -16,6 +16,7 @@ using NomNomzBot.Application.Common.Models;
 using NomNomzBot.Application.Contracts.Twitch;
 using NomNomzBot.Application.Contracts.YouTube;
 using NomNomzBot.Application.Moderation.Dtos;
+using NomNomzBot.Application.Moderation.Services;
 using NomNomzBot.Domain.Chat.Interfaces;
 using NomNomzBot.Domain.Platform.Interfaces;
 using NomNomzBot.Infrastructure.Chat.YouTube;
@@ -73,7 +74,8 @@ public sealed class ModerationServiceYouTubeRoutingTests
                 new ChannelPlatformModerator(
                     Chat,
                     [new YouTubeModeratorRoster(Sessions, Tokens, Client)]
-                )
+                ),
+                Substitute.For<ILowTrustStatusService>()
             );
 
         public async Task SeedYouTubeChannelAsync()

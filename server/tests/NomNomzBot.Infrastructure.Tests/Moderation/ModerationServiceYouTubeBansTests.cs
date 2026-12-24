@@ -121,7 +121,8 @@ public sealed class ModerationServiceYouTubeBansTests
             TimeProvider.System,
             NullLogger<ModerationService>.Instance,
             Substitute.For<IEventBus>(),
-            _platforms
+            _platforms,
+            Substitute.For<ILowTrustStatusService>()
         );
 
     [Fact]

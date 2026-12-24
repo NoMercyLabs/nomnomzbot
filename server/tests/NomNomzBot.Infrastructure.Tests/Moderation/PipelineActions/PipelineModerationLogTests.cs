@@ -78,7 +78,8 @@ public sealed class PipelineModerationLogTests
             TimeProvider.System,
             NullLogger<ModerationService>.Instance,
             Substitute.For<IEventBus>(),
-            Substitute.For<IChannelPlatformModerator>()
+            Substitute.For<IChannelPlatformModerator>(),
+            Substitute.For<ILowTrustStatusService>()
         );
         PipelineModerationService pipelineModeration = new(
             db,

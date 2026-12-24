@@ -47,7 +47,8 @@ public sealed class ModerationServiceAutomodConfigTests
             TimeProvider.System,
             NullLogger<ModerationService>.Instance,
             Substitute.For<IEventBus>(), // never touched by the read path
-            Substitute.For<IChannelPlatformModerator>()
+            Substitute.For<IChannelPlatformModerator>(),
+            Substitute.For<ILowTrustStatusService>()
         );
 
     private static Record Rule(string dataJson) =>

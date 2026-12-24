@@ -47,7 +47,8 @@ public sealed class ModerationServiceRuleValidationTests
             TimeProvider.System,
             NullLogger<ModerationService>.Instance,
             Substitute.For<IEventBus>(),
-            Substitute.For<IChannelPlatformModerator>()
+            Substitute.For<IChannelPlatformModerator>(),
+            Substitute.For<ILowTrustStatusService>()
         );
 
     private static async Task SeedChannelAsync(ModerationServiceTestDbContext db)
