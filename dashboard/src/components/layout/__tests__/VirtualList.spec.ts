@@ -292,6 +292,77 @@ describe('the stick-to-bottom mode', () => {
     wrapper.unmount();
   });
 
+  // Stoney 2026-12-24, live: "my autoscroll is broken". The chat keeps 500 lines: once full, every new line drops
+  // the oldest one and the number of rows stays the same.
+  describe('a full list, where each new row drops the oldest', () => {
+    const latest = (newest: number): Row[] => rows(newest).slice(-50);
+
+    async function full(extra: Record<string, unknown> = {}): Promise<VueWrapper> {
+      const wrapper: VueWrapper = list(latest(50), { stick: true, ...extra });
+
+      await nextTick();
+      await nextTick();
+
+      return wrapper;
+    }
+
+    async function arrive(wrapper: VueWrapper, newest: number): Promise<void> {
+      await wrapper.setProps({ items: latest(newest) });
+      await nextTick();
+      await nextTick();
+    }
+
+    // Which row the top edge of the view shows, and how far into it.
+    const topOfView = (wrapper: VueWrapper, newest: number): number =>
+      (newest - 50) * ROW_HEIGHT + scroller(wrapper).scrollTop;
+
+    it('follows the newest row', async () => {
+      const wrapper = await full();
+
+      for (const newest of [51, 52, 53]) {
+        await arrive(wrapper, newest);
+
+        expect(scroller(wrapper).scrollTop).toBe(BOTTOM_OF(50));
+        expect(wrapper.text()).toContain(`row-${newest - 1}-at-49`);
+      }
+
+      expect(wrapper.find('[data-new-below]').exists()).toBe(false);
+      wrapper.unmount();
+    });
+
+    it('counts the new rows for a reader who scrolled up, and keeps their place', async () => {
+      const wrapper = await full();
+
+      await scrollTo(wrapper, 400);
+      await arrive(wrapper, 52);
+
+      expect(wrapper.find('[data-new-below]').text()).toBe('2 new messages below');
+      expect(topOfView(wrapper, 52)).toBe(400);
+
+      await arrive(wrapper, 53);
+      expect(wrapper.find('[data-new-below]').text()).toBe('3 new messages below');
+      wrapper.unmount();
+    });
+
+    it('holds the view still, counts the new rows and goes on when it is let go', async () => {
+      const wrapper = await full({ hold: true });
+
+      await arrive(wrapper, 52);
+
+      expect(topOfView(wrapper, 52)).toBe(BOTTOM_OF(50));
+      expect(wrapper.find('[data-new-below]').text()).toBe('2 new messages below');
+
+      await wrapper.setProps({ hold: false });
+      await nextTick();
+      await nextTick();
+
+      expect(wrapper.text()).toContain('row-51-at-49');
+      expect(scroller(wrapper).scrollTop).toBe(BOTTOM_OF(50));
+      expect(wrapper.find('[data-new-below]').exists()).toBe(false);
+      wrapper.unmount();
+    });
+  });
+
   it('keeps the place of a reader who scrolled up, counts the new rows and jumps back on request', async () => {
     const wrapper: VueWrapper = list(rows(50), { stick: true });
 

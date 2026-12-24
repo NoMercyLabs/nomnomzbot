@@ -17,6 +17,7 @@ import { createPinia } from 'pinia';
 import { createApp, h } from 'vue';
 import { createMemoryHistory, createRouter, RouterView } from 'vue-router';
 
+import { chatLineLimit } from '@/api/chat';
 import { i18n, startLocale } from '@/i18n';
 import { applyAccent, defaultAccent } from '@/lib/accent';
 import { dashboardChannelRoutes, dashboardRoutes } from '@/router/dashboard';
@@ -47,38 +48,72 @@ extraReplies.push({
   }),
 });
 
-// Puts one message with this one fragment in the chat; `more` replaces or adds fields of the message.
-function showOnly<T extends { text: string }, M extends object>(fragment: T, more?: M): void {
+// A message with this one fragment; `more` replaces or adds fields of the message.
+function messageOf<T extends { text: string }, M extends object>(fragment: T, more?: M) {
+  return {
+    id: 'only-line',
+    channelId: 'sample',
+    userId: '1',
+    displayName: 'crumb_tv',
+    username: 'crumb_tv',
+    message: fragment.text,
+    fragments: [fragment],
+    userType: '',
+    badges: [],
+    bitsAmount: 0,
+    color: null,
+    messageType: 'text',
+    timestamp: new Date().toISOString(),
+    provider: 'twitch',
+    kind: 'message',
+    ...more,
+  };
+}
+
+function showLines(lines: object[]): void {
   extraReplies.push({
     method: 'GET',
     path: '/api/v1/channels/*/chat/messages',
-    body: () => ({
-      status: 'success',
-      data: [
-        {
-          id: 'only-line',
-          channelId: 'sample',
-          userId: '1',
-          displayName: 'crumb_tv',
-          username: 'crumb_tv',
-          message: fragment.text,
-          fragments: [fragment],
-          userType: '',
-          badges: [],
-          bitsAmount: 0,
-          color: null,
-          messageType: 'text',
-          timestamp: new Date().toISOString(),
-          provider: 'twitch',
-          kind: 'message',
-          ...more,
-        },
-      ],
-    }),
+    body: () => ({ status: 'success', data: lines }),
   });
 }
 
+function showOnly<T extends { text: string }, M extends object>(fragment: T, more?: M): void {
+  showLines([messageOf(fragment, more)]);
+}
+
 const query = new URLSearchParams(location.search);
+const queryClient = new QueryClient();
+
+// ?full shows a chat that holds all the lines it keeps, one every five seconds, some of one word and some of many.
+// An `nnz:lines` event with a number lets that many new lines arrive.
+if (query.has('full')) {
+  let sent = 0;
+
+  const nextLine = (at: number) => {
+    sent += 1;
+
+    const text = `line ${sent} `.repeat(1 + sent % 7 * 5).trim();
+
+    return messageOf({ type: 'text', text }, { id: `line-${sent}`, timestamp: new Date(at).toISOString() });
+  };
+
+  const opened = Date.now();
+
+  showLines(Array.from({ length: chatLineLimit }, (_, index) =>
+    nextLine(opened - (chatLineLimit - index) * 5000)));
+
+  addEventListener('nnz:lines', (event) => {
+    const count = (event as CustomEvent<number>).detail;
+    const arriving = Array.from({ length: count }, () =>
+      nextLine(Date.now()));
+
+    queryClient.setQueriesData<object[]>(
+      { predicate: ({ queryKey }) => queryKey.length === 3 && queryKey[2] === 'chat' },
+      (feed) => feed && [...feed, ...arriving].slice(-chatLineLimit),
+    );
+  });
+}
 
 // ?picture= shows a link preview, with that address as its picture.
 const picture = query.get('picture');
@@ -191,7 +226,7 @@ const app = createApp({
 });
 
 app.use(createPinia());
-app.use(VueQueryPlugin, { queryClient: new QueryClient() });
+app.use(VueQueryPlugin, { queryClient });
 app.use(i18n);
 app.use(router);
 app.mount('#app');

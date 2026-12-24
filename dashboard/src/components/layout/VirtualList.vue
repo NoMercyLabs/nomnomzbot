@@ -15,6 +15,7 @@
 // stick: a chat-style list. At the bottom it stays at the bottom as rows arrive. Scrolled up, the
 // reader keeps their place, new rows are counted, and one button returns to the bottom.
 import {
+  elementScroll,
   observeElementRect,
   useVirtualizer,
   type PartialKeys,
@@ -73,6 +74,11 @@ const tailRoom = ref(0);
 // The height of the view the size observer last told of.
 let reportedHeight: number | undefined;
 
+// Where the list last scrolled by itself, to follow its end or to keep the rows in place. The scroll event of
+// such a move says nothing about the reader. A key press or a jump to a row does: that is the reader's own move.
+let ownOffset: number | undefined;
+let readerMoves = false;
+
 const options = computed(() => ({
   count: props.items.length,
   paddingEnd: tailRoom.value,
@@ -80,10 +86,25 @@ const options = computed(() => ({
   estimateSize: () => props.estimateSize,
   getItemKey: (index: number) => props.itemKey(props.items[index]!, index),
   overscan: OVERSCAN,
-  anchorTo: props.stick && !held.value
+  // Also while the feed is held: 'end' keeps the rows in place when a full list drops its oldest.
+  anchorTo: props.stick
     ? 'end'
     : 'start',
   scrollEndThreshold: AT_BOTTOM_SLACK,
+  scrollToFn: (offset, move, instance) => {
+    const own = !readerMoves;
+
+    ownOffset = own
+      ? offset + (move.adjustments ?? 0)
+      : undefined;
+
+    elementScroll(offset, move, instance);
+
+    // The browser stops at the end of the rows it has drawn so far.
+    if (own) {
+      ownOffset = instance.scrollElement?.scrollTop;
+    }
+  },
   observeElementRect: (instance, report) => {
     return observeElementRect(instance, (rect) => {
       const height = instance.scrollElement?.clientHeight;
@@ -175,11 +196,18 @@ function onScroll(): void {
   // The view has a new height the observer has yet to report: a late scroll event says nothing about the reader.
   if (reportedHeight !== undefined && reportedHeight !== viewportHeight(element)) return;
 
-  atBottom.value = maxOffset(element) - element.scrollTop <= AT_BOTTOM_SLACK;
-
-  if (atBottom.value) {
+  if (maxOffset(element) - element.scrollTop <= AT_BOTTOM_SLACK) {
+    atBottom.value = true;
     newBelow.value = 0;
+  } else if (ownOffset === undefined || Math.abs(element.scrollTop - ownOffset) > 1) {
+    atBottom.value = false;
   }
+}
+
+function moveForReader(move: () => void): void {
+  readerMoves = true;
+  move();
+  readerMoves = false;
 }
 
 // While the list follows its newest row, the row the top edge cuts through is not drawn and takes no tap,
@@ -275,7 +303,7 @@ function scrollBy(delta: number): void {
   const wanted = Math.max(0, element.scrollTop + delta);
   const offset = Math.min(maxOffset(element), wanted);
 
-  virtualizer.value.scrollToOffset(offset);
+  moveForReader(() => virtualizer.value.scrollToOffset(offset));
 }
 
 function onKey(event: KeyboardEvent): void {
@@ -300,29 +328,36 @@ function onKey(event: KeyboardEvent): void {
   move();
 }
 
-watch(
-  () => props.items.length,
-  async (count: number, before: number) => {
-    if (!props.stick) return;
+const keys = computed(() =>
+  props.items.map((item, index) => props.itemKey(item, index)));
 
-    if (count <= before) {
+// The rows, not their number, tell what is new: a full chat drops its oldest line for every new one
+// (Stoney 2026-12-24, live: "my autoscroll is broken").
+watch(keys, async (now, before) => {
+  if (!props.stick) return;
+
+  const known = new Set(before);
+  const arrived = now.filter((key) => !known.has(key)).length;
+
+  if (arrived === 0) {
+    if (now.length < before.length) {
       newBelow.value = 0;
-
-      return;
     }
 
-    if (atBottom.value && !held.value) {
-      await nextTick();
-      scrollToBottom();
-    } else {
-      newBelow.value += count - before;
-    }
-  },
-);
+    return;
+  }
+
+  if (atBottom.value && !held.value) {
+    await nextTick();
+    scrollToBottom();
+  } else {
+    newBelow.value += arrived;
+  }
+});
 
 // The owner can bring one row into view, for example the oldest line that still needs an answer.
 function scrollToRow(index: number): void {
-  virtualizer.value.scrollToIndex(index, { align: 'start' });
+  moveForReader(() => virtualizer.value.scrollToIndex(index, { align: 'start' }));
 }
 
 defineExpose({ scrollToRow });

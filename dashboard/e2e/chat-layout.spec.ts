@@ -665,6 +665,62 @@ for (const brand of ['spotify', 'youtube']) {
   }
 }
 
+// How far the newest line ends from the bottom of the feed, or the last line drawn when the newest is not there.
+function endOfFeed(newest: string): string {
+  const feed = document.querySelector('[data-virtual-scroll]')!;
+  const line = feed.querySelector(`[data-key="${newest}"]`);
+  const drawn = [...feed.querySelectorAll('[data-key]')].map((row) => row.getAttribute('data-key'));
+
+  if (!line)
+    return `no ${newest}, the last line drawn is ${drawn.at(-1)}`;
+
+  const below = line.getBoundingClientRect().bottom - feed.getBoundingClientRect().bottom;
+
+  return below > 1
+    ? `${newest} ends ${Math.round(below)}px under the feed`
+    : 'in view';
+}
+
+const say = (page: Page, count: number): Promise<void> =>
+  page.evaluate((detail) => {
+    dispatchEvent(new CustomEvent('nnz:lines', { detail }));
+  }, count);
+
+// Stoney 2026-12-24, live: "my autoscroll is broken". His chat held 500 lines, all it keeps.
+for (const path of ['/app/chat', '/popout/chat']) {
+  for (const width of [390, 1280]) {
+    test(`${path} ${width}px: a full chat follows its newest line, and waits for a reader`, async ({ page }) => {
+      await page.addInitScript(() => {
+        localStorage.setItem('nnz.chat.display', '{"rows":"two","avatars":true}');
+      });
+
+      await openChat(page, 'en', width, HEIGHT, `?full&path=${path}`);
+      await expect.poll(() => page.evaluate(endOfFeed, 'line-500')).toBe('in view');
+
+      for (const newest of [501, 502, 503, 504, 505, 506, 507, 508]) {
+        await say(page, 1);
+        await expect.poll(() => page.evaluate(endOfFeed, `line-${newest}`)).toBe('in view');
+      }
+
+      await say(page, 12);
+      await expect.poll(() => page.evaluate(endOfFeed, 'line-520')).toBe('in view');
+      await expect(page.locator('[data-new-below]')).toHaveCount(0);
+
+      await page.locator('[data-virtual-scroll]').hover();
+      await page.mouse.wheel(0, -1500);
+      await expect.poll(() => page.evaluate(endOfFeed, 'line-520')).not.toBe('in view');
+      await say(page, 3);
+      await expect(page.locator('[data-new-below]')).toHaveText('3 new messages below');
+      await page.locator('[data-new-below]').click();
+      await page.locator('[data-composer]').hover();
+      await expect.poll(() => page.evaluate(endOfFeed, 'line-523')).toBe('in view');
+
+      await say(page, 1);
+      await expect.poll(() => page.evaluate(endOfFeed, 'line-524')).toBe('in view');
+    });
+  }
+}
+
 // Stoney 2026-12-24, on a refused YouTube link: "why is the request not parsed as a youtube og embed like spotify?"
 for (const locale of LOCALES) {
   for (const width of [390, 1280]) {
