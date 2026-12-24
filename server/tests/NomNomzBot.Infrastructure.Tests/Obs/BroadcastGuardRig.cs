@@ -1,0 +1,317 @@
+// -----------------------------------------------------------------------------
+//  Copyright (c) NoMercy Labs.
+//
+//  This file is part of NomNomzBot. You may use, change and share it for free,
+//  for any noncommercial purpose, under the PolyForm Noncommercial License
+//  1.0.0. You may not earn money with it. Distributed WITHOUT ANY WARRANTY.
+//  See LICENSE for details, and TRADEMARKS.md for the name and logo.
+//
+//  SPDX-License-Identifier: PolyForm-Noncommercial-1.0.0
+// -----------------------------------------------------------------------------
+
+using System.Text.Json;
+using Microsoft.Data.Sqlite;
+using Microsoft.EntityFrameworkCore;
+using Microsoft.Extensions.Configuration;
+using Microsoft.Extensions.DependencyInjection;
+using NomNomzBot.Application;
+using NomNomzBot.Application.Abstractions.Auth;
+using NomNomzBot.Application.Abstractions.Persistence;
+using NomNomzBot.Application.Commands.Services;
+using NomNomzBot.Application.Common.Interfaces.Crypto;
+using NomNomzBot.Application.Common.Models;
+using NomNomzBot.Application.Contracts.Authorization;
+using NomNomzBot.Application.Contracts.Billing;
+using NomNomzBot.Application.Contracts.Security;
+using NomNomzBot.Application.Contracts.Twitch;
+using NomNomzBot.Application.DTOs.Billing;
+using NomNomzBot.Application.Economy.Services;
+using NomNomzBot.Application.Moderation.Services;
+using NomNomzBot.Application.Services;
+using NomNomzBot.Domain.Commands.Entities;
+using NomNomzBot.Domain.Commands.Enums;
+using NomNomzBot.Domain.Commands.ValueObjects;
+using NomNomzBot.Domain.Platform.Interfaces;
+using NomNomzBot.Infrastructure.Commands;
+using NomNomzBot.Infrastructure.Giveaways;
+using NomNomzBot.Infrastructure.Platform.Persistence;
+using NomNomzBot.Infrastructure.Tests.Identity;
+using NSubstitute;
+
+namespace NomNomzBot.Infrastructure.Tests.Obs;
+
+/// <summary>
+/// The production container over a private SQLite database, for one channel and one helper. Services come from
+/// it by their interface, so a test meets the same guard that a controller meets. Twitch and the bus are doubles.
+/// </summary>
+internal sealed class BroadcastGuardRig : IDisposable
+{
+    public const string EndStream = """{"type":"obs_streaming","action":"stop"}""";
+    public const string Hello = """{"type":"send_message","message":"hello"}""";
+
+    public static readonly Guid Channel = Guid.Parse("0192a000-0000-7000-8000-00000000d160");
+    public static readonly Guid Helper = Guid.Parse("0192a000-0000-7000-8000-00000000d161");
+
+    private readonly SqliteConnection _connection = new("DataSource=:memory:");
+    private readonly ServiceProvider _provider;
+
+    public BroadcastGuardRig()
+    {
+        _connection.Open();
+        IConfiguration configuration = new ConfigurationBuilder()
+            .AddInMemoryCollection(
+                new Dictionary<string, string?>
+                {
+                    ["Encryption:Key"] = Convert.ToBase64String(new byte[32]),
+                    ["Jwt:Secret"] = "test-secret-key-at-least-32-characters-long!!",
+                    ["ConnectionStrings:DefaultConnection"] =
+                        "Host=localhost;Database=broadcast_guard_test;Username=test;Password=test",
+                }
+            )
+            .Build();
+        ServiceCollection services = new();
+        services.AddLogging();
+        services.AddSingleton(configuration);
+        services.AddApplication();
+        services.AddInfrastructure(configuration);
+
+        services.AddScoped(_ => new AppDbContext(
+            new DbContextOptionsBuilder<AppDbContext>().UseSqlite(_connection).Options
+        ));
+        services.AddScoped<IApplicationDbContext>(sp => sp.GetRequiredService<AppDbContext>());
+        services.AddScoped<IUnitOfWork, UnitOfWork>();
+        services.AddSingleton<IEventBus>(new RecordingEventBus());
+        services.AddSingleton(Authorization());
+        services.AddSingleton(Quota());
+        services.AddSingleton(TokenProtector());
+        services.AddSingleton(SubjectKeys());
+        services.AddSingleton(Substitute.For<IChannelRegistry>());
+        services.AddSingleton(NoTwitchRewards());
+        services.AddSingleton(Substitute.For<ITwitchUsersApi>());
+        services.AddSingleton(Substitute.For<ITwitchScopeGateService>());
+        services.AddSingleton(Substitute.For<ICurrentUserService>());
+        services.AddSingleton(Substitute.For<IHeldTextService>());
+        services.AddSingleton(Substitute.For<ICommandInvoker>());
+        services.AddSingleton(Substitute.For<IGiveawayFulfillment>());
+        services.AddSingleton(Substitute.For<IAgeConsentService>());
+        services.AddSingleton(Substitute.For<IScheduledPipelineDispatcher>());
+        _provider = services.BuildServiceProvider();
+
+        using IServiceScope scope = _provider.CreateScope();
+        AppDbContext db = scope.ServiceProvider.GetRequiredService<AppDbContext>();
+        db.Database.EnsureCreated();
+        db.Database.ExecuteSqlRaw("PRAGMA foreign_keys = OFF;");
+        db.Channels.Add(
+            new()
+            {
+                Id = Channel,
+                OwnerUserId = Guid.CreateVersion7(),
+                TwitchChannelId = "tw-160",
+                ExternalChannelId = "tw-160",
+                Name = "streamer",
+                NameNormalized = "streamer",
+            }
+        );
+        db.SaveChanges();
+    }
+
+    /// <summary>Whether the helper holds <c>obs:control:broadcast</c>.</summary>
+    public bool MayBroadcast { get; set; }
+
+    public void Dispose()
+    {
+        _provider.Dispose();
+        _connection.Dispose();
+    }
+
+    /// <summary>One request of its own: a fresh scope, so nothing tracked leaks into the next one.</summary>
+    public async Task<TResult> RunAsync<TResult>(Func<IServiceProvider, Task<TResult>> request)
+    {
+        await using AsyncServiceScope scope = _provider.CreateAsyncScope();
+        return await request(scope.ServiceProvider);
+    }
+
+    /// <summary>The same request, sent by the helper.</summary>
+    public async Task<TResult> RunAsHelperAsync<TResult>(
+        Func<IServiceProvider, Task<TResult>> request
+    )
+    {
+        using IDisposable acting = _provider
+            .GetRequiredService<IOutboundSanctionAccessor>()
+            .Begin(OutboundSanction.UserAction("pipelines:write", Helper));
+        return await RunAsync(request);
+    }
+
+    /// <summary>A pipeline the streamer saved earlier, with its steps as rows.</summary>
+    public Guid AddPipeline(string name, params string[] steps)
+    {
+        Guid id = Guid.CreateVersion7();
+        Seed(db =>
+        {
+            db.Pipelines.Add(
+                new()
+                {
+                    Id = id,
+                    BroadcasterId = Channel,
+                    Name = name,
+                    IsEnabled = true,
+                }
+            );
+            db.PipelineSteps.AddRange(steps.Select((step, index) => StepRow(id, step, index)));
+        });
+        return id;
+    }
+
+    /// <summary>A command the streamer saved earlier, bound to <paramref name="pipelineId"/>.</summary>
+    public Guid AddCommand(string name, Guid pipelineId)
+    {
+        Guid id = Guid.CreateVersion7();
+        Seed(db =>
+            db.Commands.Add(
+                new()
+                {
+                    Id = id,
+                    BroadcasterId = Channel,
+                    Name = name,
+                    NameNormalized = name,
+                    Tier = "pipeline",
+                    PipelineId = pipelineId,
+                    IsEnabled = true,
+                }
+            )
+        );
+        return id;
+    }
+
+    public static BindingTarget Pipeline(Guid id) => new(BindingTargetKind.Pipeline, id.ToString());
+
+    /// <summary>Every column of every row of the table behind <paramref name="entity"/>.</summary>
+    public List<string> Rows(Type entity) =>
+        Read(
+            $"SELECT * FROM \"{TableOf(entity)}\"",
+            row =>
+                string.Join(
+                    " | ",
+                    Enumerable
+                        .Range(0, row.FieldCount)
+                        .Select(column => $"{row.GetName(column)}={row.GetValue(column)}")
+                )
+        );
+
+    /// <summary>One column of the only row of the table.</summary>
+    public string Column(Type entity, string column) =>
+        Read(
+                $"SELECT \"{column}\" FROM \"{TableOf(entity)}\"",
+                row => Convert.ToString(row.GetValue(0))!
+            )
+            .Single();
+
+    private void Seed(Action<AppDbContext> add)
+    {
+        using IServiceScope scope = _provider.CreateScope();
+        AppDbContext db = scope.ServiceProvider.GetRequiredService<AppDbContext>();
+        add(db);
+        db.SaveChanges();
+    }
+
+    private static PipelineStep StepRow(Guid pipelineId, string step, int order) =>
+        new()
+        {
+            Id = Guid.CreateVersion7(),
+            PipelineId = pipelineId,
+            BroadcasterId = Channel,
+            Order = order,
+            ActionType = JsonSerializer
+                .Deserialize<JsonElement>(step)
+                .GetProperty("type")
+                .GetString()!,
+            ConfigJson = step,
+        };
+
+    private List<string> Read(string sql, Func<SqliteDataReader, string> read)
+    {
+        using SqliteCommand command = _connection.CreateCommand();
+        command.CommandText = sql;
+        using SqliteDataReader reader = command.ExecuteReader();
+        List<string> rows = [];
+        while (reader.Read())
+            rows.Add(read(reader));
+        return rows;
+    }
+
+    private string TableOf(Type entity)
+    {
+        using IServiceScope scope = _provider.CreateScope();
+        AppDbContext db = scope.ServiceProvider.GetRequiredService<AppDbContext>();
+        return db.Model.FindEntityType(entity)!.GetTableName()!;
+    }
+
+    private IActionAuthorizationService Authorization()
+    {
+        IActionAuthorizationService authorization = Substitute.For<IActionAuthorizationService>();
+        authorization
+            .AuthorizeActionAsync(
+                Helper,
+                Channel,
+                "obs:control:broadcast",
+                Arg.Any<CancellationToken>()
+            )
+            .Returns(_ => Result.Success(MayBroadcast));
+        return authorization;
+    }
+
+    private static IResourceQuotaService Quota()
+    {
+        IResourceQuotaService quota = Substitute.For<IResourceQuotaService>();
+        quota
+            .CheckAsync(
+                Arg.Any<Guid>(),
+                Arg.Any<string>(),
+                Arg.Any<long>(),
+                Arg.Any<CancellationToken>()
+            )
+            .Returns(Result.Success(new QuotaCheckDto(true, "rows", 1, 100, 99)));
+        quota
+            .GetCurrentCountAsync(Arg.Any<Guid>(), Arg.Any<string>(), Arg.Any<CancellationToken>())
+            .Returns(Result.Success(0L));
+        return quota;
+    }
+
+    private static ITwitchChannelPointsApi NoTwitchRewards()
+    {
+        ITwitchChannelPointsApi rewards = Substitute.For<ITwitchChannelPointsApi>();
+        rewards
+            .GetCustomRewardsAsync(
+                Arg.Any<Guid>(),
+                onlyManageableRewards: Arg.Any<bool>(),
+                ct: Arg.Any<CancellationToken>()
+            )
+            .Returns(Result.Success<IReadOnlyList<TwitchCustomReward>>([]));
+        return rewards;
+    }
+
+    private static ITokenProtector TokenProtector()
+    {
+        ITokenProtector protector = Substitute.For<ITokenProtector>();
+        protector
+            .ProtectAsync(
+                Arg.Any<string>(),
+                Arg.Any<TokenProtectionContext>(),
+                Arg.Any<CancellationToken>()
+            )
+            .Returns("sealed");
+        return protector;
+    }
+
+    private static ISubjectKeyService SubjectKeys()
+    {
+        ISubjectKeyService keys = Substitute.For<ISubjectKeyService>();
+        keys.GetOrCreateSubjectKeyAsync(
+                Arg.Any<Guid>(),
+                Arg.Any<string>(),
+                Arg.Any<CancellationToken>()
+            )
+            .Returns(Result.Success(Guid.CreateVersion7()));
+        return keys;
+    }
+}
