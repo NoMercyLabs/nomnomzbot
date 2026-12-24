@@ -311,6 +311,7 @@ public class BaseControllerTests
     [InlineData("OUT_OF_STOCK")]
     [InlineData("ON_COOLDOWN")]
     [InlineData("PER_STREAM_LIMIT")]
+    [InlineData("ALREADY_REFUNDED")]
     [InlineData("JAR_NOT_OPEN")]
     [InlineData("JAR_CAP_EXCEEDED")]
     public void ResultResponse_EconomyConflictCodes_Return409(string code)

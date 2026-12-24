@@ -11,7 +11,9 @@
 
 using FluentAssertions;
 using Microsoft.EntityFrameworkCore;
+using Microsoft.Extensions.DependencyInjection;
 using Microsoft.Extensions.Logging;
+using Microsoft.Extensions.Logging.Abstractions;
 using NomNomzBot.Application.Abstractions.Pipeline;
 using NomNomzBot.Application.Abstractions.Templating;
 using NomNomzBot.Application.Chat.Services;
@@ -23,10 +25,12 @@ using NomNomzBot.Application.Identity.Services;
 using NomNomzBot.Domain.Chat.Interfaces;
 using NomNomzBot.Domain.Economy.Entities;
 using NomNomzBot.Domain.Economy.Enums;
+using NomNomzBot.Domain.Platform.Interfaces;
 using NomNomzBot.Infrastructure.Commands;
 using NomNomzBot.Infrastructure.Economy;
 using NomNomzBot.Infrastructure.EventStore;
 using NomNomzBot.Infrastructure.Platform.Security;
+using NomNomzBot.Infrastructure.Platform.Templating;
 using NomNomzBot.Infrastructure.Tests.EventStore;
 using NomNomzBot.Infrastructure.Tests.Identity;
 using NomNomzBot.Infrastructure.Tests.Seeding;
@@ -193,6 +197,31 @@ public sealed class CatalogPipelinePurchaseTests
         sent.InitialVariables["catalog.item.cost"].Should().Be("30");
         sent.InitialVariables["catalog.purchase.id"].Should().Be(result.Value.Id.ToString());
         (await h.Accounts.GetBalanceAsync(Channel, Buyer)).Value.Should().Be(70);
+    }
+
+    [Fact]
+    public async Task The_four_purchase_variables_render_their_values_in_the_started_pipeline()
+    {
+        using SqliteTestDatabase database = SqliteTestDatabase.Open();
+        Harness h = Build(database);
+        Guid itemId = await CreatePipelineItemAsync(h.Sut);
+        Result<CatalogPurchaseDto> bought = await h.Sut.PurchaseAsync(Channel, Buy(itemId));
+        PipelineRequest sent = (PipelineRequest)
+            h.Engine.ReceivedCalls().Single().GetArguments()[0]!;
+        TemplateResolver resolver = new(
+            Substitute.For<IServiceScopeFactory>(),
+            Substitute.For<IChannelRegistry>(),
+            NullLogger<TemplateResolver>.Instance,
+            TimeProvider.System
+        );
+
+        string text = await resolver.ResolveAsync(
+            "{catalog.item.name} for {catalog.item.cost}: {catalog.item.id} #{catalog.purchase.id}",
+            sent.InitialVariables,
+            Channel
+        );
+
+        text.Should().Be($"Sound Alert for 30: {itemId} #{bought.Value.Id}");
     }
 
     [Fact]

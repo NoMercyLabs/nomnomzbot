@@ -32,6 +32,7 @@ using NomNomzBot.Domain.Sound.Entities;
 using NomNomzBot.Domain.Tts.Entities;
 using NomNomzBot.Domain.Webhooks.Entities;
 using NomNomzBot.Domain.Widgets.Entities;
+using NomNomzBot.Infrastructure.Platform.Persistence.Configurations;
 using NomNomzBot.Infrastructure.Platform.Persistence.Extensions;
 
 namespace NomNomzBot.Api.Tests.Controllers;
@@ -247,6 +248,10 @@ internal sealed class ApiTestDbContext : DbContext, IApplicationDbContext
             .Ignore(e => e.NotificationConfig);
         b.Entity<Domain.Moderation.Entities.SpamDetection>().HasKey(e => e.Id);
 
+        // The store: the catalog endpoint tests run the real CatalogService.
+        b.ApplyConfiguration(new CatalogItemConfiguration());
+        b.ApplyConfiguration(new CatalogPurchaseConfiguration());
+
         // EF discovers entity types from the DbSet<T> property declarations regardless of the throwing getter
         // bodies; ignore every entity these tests do not exercise so the model stays minimal + provider-agnostic.
         foreach (Type entity in UnmappedEntities)
@@ -288,6 +293,8 @@ internal sealed class ApiTestDbContext : DbContext, IApplicationDbContext
         typeof(DiscordNotificationDispatch),
         typeof(Domain.Moderation.Entities.SpamDetection),
         typeof(IntegrationConnection),
+        typeof(CatalogItem),
+        typeof(CatalogPurchase),
     ];
 
     private static readonly IReadOnlyList<Type> UnmappedEntities =
@@ -436,8 +443,8 @@ internal sealed class ApiTestDbContext : DbContext, IApplicationDbContext
     public DbSet<EarningRule> EarningRules => throw new NotSupportedException();
     public DbSet<CurrencyAccount> CurrencyAccounts => throw new NotSupportedException();
     public DbSet<CurrencyLedgerEntry> CurrencyLedgerEntries => throw new NotSupportedException();
-    public DbSet<CatalogItem> CatalogItems => throw new NotSupportedException();
-    public DbSet<CatalogPurchase> CatalogPurchases => throw new NotSupportedException();
+    public DbSet<CatalogItem> CatalogItems => Set<CatalogItem>();
+    public DbSet<CatalogPurchase> CatalogPurchases => Set<CatalogPurchase>();
     public DbSet<GameConfig> GameConfigs => throw new NotSupportedException();
     public DbSet<GamePlay> GamePlays => throw new NotSupportedException();
     public DbSet<Domain.Marketplace.Entities.InstalledBundle> InstalledBundles =>
