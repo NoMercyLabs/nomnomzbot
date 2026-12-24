@@ -191,8 +191,8 @@
         "empty": "No leaderboards yet.",
         "error": "The leaderboards could not load.",
         "private": "Private",
-        "public": "Public",
-        "publicHelp": "Viewers can see a public leaderboard.",
+        "public": "Visible to viewers",
+        "publicHelp": "When off, only you and your moderators see this ranking.",
         "detail": "{scope} · {period} · top {top}",
         "confirmTitle": "Delete this leaderboard?",
         "confirmBody": "The ranking stops. Balances stay.",
@@ -221,8 +221,6 @@
           "topN": "Places shown",
           "jar": "Jar",
           "jarRequired": "Pick a jar.",
-          "public": "Visible to viewers",
-          "publicHelp": "When off, only you see this ranking.",
           "save": "Save leaderboard"
         }
       }

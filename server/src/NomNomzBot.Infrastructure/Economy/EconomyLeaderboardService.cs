@@ -25,8 +25,8 @@ namespace NomNomzBot.Infrastructure.Economy;
 /// Economy leaderboards (economy.md §3.8), excluding opted-out viewers; closed periods freeze into append-only
 /// snapshots. An <c>alltime</c> ranking (and any <c>balance</c> metric) reads the <see cref="CurrencyAccount"/>
 /// projection; a bounded period (daily / weekly / monthly) folds the ledger over the window for the earned /
-/// spent metrics. A jar-scope ranking sums each contributor's stored Contribute movements. (Deferred —
-/// documented: the display name falls back to the account's Twitch id pending a Users-join enrichment; and the
+/// spent metrics. A jar-scope ranking sums each contributor's stored Contribute movements. An entry shows the
+/// viewer's display name, and the platform id only when the viewer has no user row. (Deferred — documented: the
 /// opt-out's ConsentRecords marker awaits the IConsentService owner of the now-built ConsentRecords ledger.)
 /// </summary>
 public sealed class EconomyLeaderboardService(IApplicationDbContext db, TimeProvider clock)
@@ -147,18 +147,9 @@ public sealed class EconomyLeaderboardService(IApplicationDbContext db, TimeProv
             top ?? config.TopN,
             ct
         );
-        return Result.Success<IReadOnlyList<LeaderboardEntryDto>>([
-            .. ranked.Select(
-                (r, i) =>
-                    new LeaderboardEntryDto(
-                        i + 1,
-                        r.Account.ViewerUserId,
-                        r.Account.Id,
-                        r.Account.ViewerTwitchUserId,
-                        r.Value
-                    )
-            ),
-        ]);
+        return Result.Success<IReadOnlyList<LeaderboardEntryDto>>(
+            await NamedEntriesAsync(ranked, ct)
+        );
     }
 
     public async Task<Result<IReadOnlyList<LeaderboardEntryDto>>> CaptureSnapshotAsync(
@@ -185,32 +176,56 @@ public sealed class EconomyLeaderboardService(IApplicationDbContext db, TimeProv
             ct
         );
         DateTime now = clock.GetUtcNow().UtcDateTime;
-        List<LeaderboardEntryDto> entries = [];
-        int rank = 1;
-        foreach ((CurrencyAccount account, long value) in ranked)
-        {
+        List<LeaderboardEntryDto> entries = await NamedEntriesAsync(ranked, ct);
+        foreach (
+            (LeaderboardEntryDto entry, (CurrencyAccount account, long value)) in entries.Zip(
+                ranked
+            )
+        )
             db.LeaderboardSnapshots.Add(
                 new()
                 {
                     LeaderboardConfigId = config.Id,
                     BroadcasterId = broadcasterId,
                     PeriodKey = periodKey,
-                    Rank = rank,
+                    Rank = entry.Rank,
                     SubjectAccountId = account.Id,
                     SubjectUserId = account.ViewerUserId,
                     SubjectTwitchUserId = account.ViewerTwitchUserId,
-                    DisplayNameSnapshot = account.ViewerTwitchUserId,
+                    DisplayNameSnapshot = entry.DisplayName,
                     Value = value,
                     CapturedAt = now,
                 }
             );
-            entries.Add(
-                new(rank, account.ViewerUserId, account.Id, account.ViewerTwitchUserId, value)
-            );
-            rank++;
-        }
         await db.SaveChangesAsync(ct);
         return Result.Success<IReadOnlyList<LeaderboardEntryDto>>(entries);
+    }
+
+    private async Task<List<LeaderboardEntryDto>> NamedEntriesAsync(
+        List<(CurrencyAccount Account, long Value)> ranked,
+        CancellationToken ct
+    )
+    {
+        Dictionary<Guid, string> names = await db.DisplayNamesAsync(
+            ranked.Select(r => (Guid?)r.Account.ViewerUserId),
+            ct
+        );
+        return
+        [
+            .. ranked.Select(
+                (r, i) =>
+                    new LeaderboardEntryDto(
+                        i + 1,
+                        r.Account.ViewerUserId,
+                        r.Account.Id,
+                        names.GetValueOrDefault(
+                            r.Account.ViewerUserId,
+                            r.Account.ViewerTwitchUserId
+                        ),
+                        r.Value
+                    )
+            ),
+        ];
     }
 
     public async Task<Result> OptOutAsync(

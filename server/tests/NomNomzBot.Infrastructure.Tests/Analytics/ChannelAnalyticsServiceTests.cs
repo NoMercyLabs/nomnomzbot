@@ -578,9 +578,7 @@ public sealed class ChannelAnalyticsServiceTests
         );
         await db.SaveChangesAsync();
 
-        PagedList<StreamListItemDto> page = (
-            await sut.ListStreamsAsync(Channel, new(1, 25, null, null))
-        ).Value;
+        PagedList<StreamListItemDto> page = (await sut.ListStreamsAsync(Channel, new())).Value;
 
         page.TotalCount.Should().Be(3);
         page.Items.Select(s => s.StreamId).Should().Equal("s-live", "s-new", "s-old");
@@ -602,9 +600,7 @@ public sealed class ChannelAnalyticsServiceTests
         );
         await db.SaveChangesAsync();
 
-        PagedList<StreamListItemDto> page = (
-            await sut.ListStreamsAsync(Channel, new(1, 25, null, null))
-        ).Value;
+        PagedList<StreamListItemDto> page = (await sut.ListStreamsAsync(Channel, new())).Value;
 
         page.Items.Single(s => s.StreamId == "s-stale")
             .DurationSeconds.Should()
@@ -642,9 +638,7 @@ public sealed class ChannelAnalyticsServiceTests
         );
         await db.SaveChangesAsync();
 
-        PagedList<StreamListItemDto> page = (
-            await sut.ListStreamsAsync(Channel, new(1, 25, null, null))
-        ).Value;
+        PagedList<StreamListItemDto> page = (await sut.ListStreamsAsync(Channel, new())).Value;
 
         StreamListItemDto current = page.Items.Single(s => s.StreamId == "s-new");
         (current.TotalMessages, current.UniqueChatters, current.NewFollowers)

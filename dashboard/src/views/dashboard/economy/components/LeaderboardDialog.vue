@@ -74,8 +74,8 @@ async function submit(): Promise<void> {
     <LeaderboardFields v-model:form="form" />
     <SettingRow
       v-model="isPublic"
-      :title="$t('dashboard.economy.leaderboards.dialog.public')"
-      :description="$t('dashboard.economy.leaderboards.dialog.publicHelp')"
+      :title="$t('dashboard.economy.leaderboards.public')"
+      :description="$t('dashboard.economy.leaderboards.publicHelp')"
     />
   </FormDialog>
 </template>

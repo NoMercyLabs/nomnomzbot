@@ -40,6 +40,22 @@ public static class PlatformUserQueries
         );
     }
 
+    /// <summary>The display names of many people in one read. A person without a user row is absent.</summary>
+    public static async Task<Dictionary<Guid, string>> DisplayNamesAsync(
+        this IApplicationDbContext db,
+        IEnumerable<Guid?> userIds,
+        CancellationToken ct = default
+    )
+    {
+        List<Guid> ids = [.. userIds.OfType<Guid>().Distinct()];
+        if (ids.Count == 0)
+            return [];
+
+        return await db
+            .Users.Where(user => ids.Contains(user.Id))
+            .ToDictionaryAsync(user => user.Id, user => user.DisplayName, ct);
+    }
+
     /// <summary>The holders of many accounts on several platforms, keyed by platform and id.</summary>
     public static async Task<Dictionary<(string Platform, string Id), User>> HoldersOfAccountsAsync(
         this IApplicationDbContext db,

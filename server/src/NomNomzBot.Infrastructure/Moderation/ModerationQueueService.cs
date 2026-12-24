@@ -23,6 +23,7 @@ using NomNomzBot.Domain.Moderation.Entities;
 using NomNomzBot.Domain.Moderation.Enums;
 using NomNomzBot.Domain.Moderation.Events;
 using NomNomzBot.Domain.Platform.Interfaces;
+using NomNomzBot.Infrastructure.Identity;
 
 namespace NomNomzBot.Infrastructure.Moderation;
 
@@ -288,7 +289,7 @@ public sealed class ModerationQueueService : IModerationQueueService
             .OrderByDescending(i => i.CreatedAt)
             .ToListAsync(cancellationToken);
 
-        Dictionary<Guid, string> names = await ResolveNamesAsync(
+        Dictionary<Guid, string> names = await _db.DisplayNamesAsync(
             items.Select(i => i.ResolvedByUserId),
             cancellationToken
         );
@@ -468,7 +469,7 @@ public sealed class ModerationQueueService : IModerationQueueService
             }
         }
 
-        Dictionary<Guid, string> names = await ResolveNamesAsync(
+        Dictionary<Guid, string> names = await _db.DisplayNamesAsync(
             [item.ResolvedByUserId],
             cancellationToken
         );
@@ -562,20 +563,6 @@ public sealed class ModerationQueueService : IModerationQueueService
             },
             cancellationToken
         );
-    }
-
-    private async Task<Dictionary<Guid, string>> ResolveNamesAsync(
-        IEnumerable<Guid?> ids,
-        CancellationToken cancellationToken
-    )
-    {
-        List<Guid> distinct = [.. ids.Where(id => id.HasValue).Select(id => id!.Value).Distinct()];
-        if (distinct.Count == 0)
-            return new();
-
-        return await _db
-            .Users.Where(u => distinct.Contains(u.Id))
-            .ToDictionaryAsync(u => u.Id, u => u.DisplayName, cancellationToken);
     }
 
     private static string? Truncate(string? value, int maxLength) =>

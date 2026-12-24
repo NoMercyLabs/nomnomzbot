@@ -23,6 +23,7 @@ using NomNomzBot.Application.Common.Consequences;
 using NomNomzBot.Application.Common.Models;
 using NomNomzBot.Application.Rewards.Dtos;
 using NomNomzBot.Application.Rewards.Services;
+using NomNomzBot.Domain.Identity.Entities;
 using NomNomzBot.Infrastructure.Identity;
 
 namespace NomNomzBot.Api.Controllers.V1;
@@ -422,30 +423,23 @@ public class RewardsController : BaseController
                 .Take(50),
         ];
 
-        // ChatMessage.UserId holds the Twitch user string id — join on User.TwitchUserId to resolve both the
-        // display name and the internal User.Id (the analytics viewer endpoint's key).
-        List<string> userIds = [.. topChatters.Select(t => t.UserId)];
-        var users = await _db
-            .Users.Where(u => userIds.Contains(u.TwitchUserId!))
-            .Select(u => new
-            {
-                u.TwitchUserId,
-                u.Id,
-                u.DisplayName,
-            })
-            .ToDictionaryAsync(u => u.TwitchUserId!, ct);
+        Dictionary<(string Platform, string Id), User> users = await _db.HoldersOfAccountsAsync(
+            _db.Users,
+            topChatters.Select(t => (t.Provider, t.UserId)),
+            ct
+        );
 
         List<RewardsLeaderboardEntryDto> entries =
         [
             .. topChatters.Select(
                 (tally, index) =>
                 {
-                    users.TryGetValue(tally.UserId, out var user);
+                    User? user = users.GetValueOrDefault((tally.Provider, tally.UserId));
                     return new RewardsLeaderboardEntryDto(
                         index + 1,
                         tally.UserId,
                         user?.Id,
-                        user?.DisplayName ?? "",
+                        user?.DisplayName ?? tally.UserId,
                         tally.Count
                     );
                 }

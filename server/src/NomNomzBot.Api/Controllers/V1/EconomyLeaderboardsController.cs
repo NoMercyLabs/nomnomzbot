@@ -40,9 +40,12 @@ public class EconomyLeaderboardsController(
     /// <summary>The Gate-2 action a caller must hold to opt another viewer in or out.</summary>
     public const string ManageOthersConsentAction = "economy:leaderboards:config:write";
 
+    /// <summary>The Gate-2 action a caller must hold to read a private leaderboard.</summary>
+    public const string ReadConfigsAction = "economy:leaderboards:config:read";
+
     /// <summary>List the channel's leaderboard configurations.</summary>
     [HttpGet("configs")]
-    [RequireAction("economy:leaderboards:config:read")]
+    [RequireAction(ReadConfigsAction)]
     [ProducesResponseType<StatusResponseDto<IReadOnlyList<LeaderboardConfigDto>>>(
         StatusCodes.Status200OK
     )]
@@ -119,6 +122,17 @@ public class EconomyLeaderboardsController(
     {
         if (!Guid.TryParse(channelId, out Guid broadcasterId))
             return BadRequestResponse("Invalid channel id.");
+
+        Result<IReadOnlyList<LeaderboardConfigDto>> configs = await leaderboards.ListConfigsAsync(
+            broadcasterId,
+            ct
+        );
+        if (configs.IsFailure)
+            return ResultResponse(configs);
+        bool isPrivate = configs.Value.Any(c => c.Id == configId && !c.IsPublic);
+        if (isPrivate && !await HoldsAsync(broadcasterId, ReadConfigsAction, ct))
+            return ResultResponse(Result.Failure("Config not found.", "NOT_FOUND"));
+
         return ResultResponse(await leaderboards.GetRankingAsync(broadcasterId, configId, top, ct));
     }
 
@@ -174,14 +188,19 @@ public class EconomyLeaderboardsController(
         CancellationToken ct
     )
     {
+        if (Guid.TryParse(currentUser.UserId, out Guid caller) && caller == viewerUserId)
+            return true;
+        return await HoldsAsync(broadcasterId, ManageOthersConsentAction, ct);
+    }
+
+    private async Task<bool> HoldsAsync(Guid broadcasterId, string action, CancellationToken ct)
+    {
         if (!Guid.TryParse(currentUser.UserId, out Guid caller))
             return false;
-        if (caller == viewerUserId)
-            return true;
         Result<bool> authorized = await authorization.AuthorizeActionAsync(
             caller,
             broadcasterId,
-            ManageOthersConsentAction,
+            action,
             ct
         );
         return authorized is { IsSuccess: true, Value: true };

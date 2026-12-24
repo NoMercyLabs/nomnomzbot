@@ -68,7 +68,7 @@ internal sealed class ViewerData
 
     public Task<CurrencyConfigDto?> CurrencyAsync() => _currency.Value;
 
-    /// <summary>The channel's balance ranking, best first; empty when the channel has no such board.</summary>
+    /// <summary>The channel's public balance ranking, best first; empty when the channel has no such board.</summary>
     public Task<IReadOnlyList<LeaderboardEntryDto>> RankingAsync() => _ranking.Value;
 
     public Task<int?> QuoteCountAsync() => _quotes.Value;
@@ -152,7 +152,7 @@ internal sealed class ViewerData
         LeaderboardConfigDto? balanceBoard = configs.IsSuccess switch
         {
             true => configs.Value.FirstOrDefault(c =>
-                string.Equals(c.Metric, "balance", StringComparison.OrdinalIgnoreCase)
+                c.IsPublic && string.Equals(c.Metric, "balance", StringComparison.OrdinalIgnoreCase)
             ),
             false => null,
         };
