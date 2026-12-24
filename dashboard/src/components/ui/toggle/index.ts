@@ -10,9 +10,10 @@ export const toggleVariants = cva(
       variant: {
         default: 'bg-transparent',
         outline: 'rounded-[12px] border border-(--kit-quiet-edge) bg-(--kit-quiet-bg) font-semibold text-(--kit-quiet-text) hover:bg-(--kit-quiet-bg-hover) hover:text-(--kit-quiet-text-hover) aria-pressed:bg-(--kit-quiet-bg-pressed) aria-pressed:text-(--kit-quiet-text-hover) focus-visible:ring-2 focus-visible:ring-(--kit-focus-soft)',
-        // A switch with a channel-wide effect (Shield mode): green words and edge when off, the destructive fill
-        // of the chat alarm when on (lilac on kit-danger measured 3.94:1, under AA).
-        danger: 'rounded-[12px] border border-success bg-(--kit-surface) font-semibold text-success hover:bg-success/15 hover:text-success aria-pressed:border-destructive aria-pressed:bg-destructive aria-pressed:text-destructive-foreground aria-pressed:hover:bg-destructive aria-pressed:hover:text-destructive-foreground focus-visible:ring-2 focus-visible:ring-success/40 aria-pressed:focus-visible:ring-destructive/40',
+        // A switch with a channel-wide effect (Shield mode): a quiet button with a green icon when off, since off
+        // asks nothing of anyone, and the destructive fill of the chat alarm when on (lilac on kit-danger
+        // measured 3.94:1, under AA).
+        danger: 'rounded-[12px] border border-(--kit-quiet-edge) bg-(--kit-quiet-bg) font-semibold text-(--kit-quiet-text) [&_svg]:text-success hover:bg-(--kit-quiet-bg-hover) hover:text-(--kit-quiet-text-hover) aria-pressed:[&_svg]:text-current aria-pressed:border-destructive aria-pressed:bg-destructive aria-pressed:text-destructive-foreground aria-pressed:hover:bg-destructive aria-pressed:hover:text-destructive-foreground focus-visible:ring-2 focus-visible:ring-success/40 aria-pressed:focus-visible:ring-destructive/40',
       },
       size: {
         default: 'h-9 min-w-9 px-2.5 has-data-[icon=inline-end]:pr-2 has-data-[icon=inline-start]:pl-2',

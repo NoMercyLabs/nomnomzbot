@@ -67,19 +67,24 @@ describe('the Shield Mode toggle', () => {
   });
 
   // Stoney 2026-12-06: "make the panic button green for off and red for on".
-  it('is green when off and red when on', () => {
+  // Stoney 2026-12-24: the notifications are "hidden in the corner next to a bright green shield button". Off asks
+  // nothing of anyone, so only its icon is green; on fills the whole button red.
+  it('has a green icon on a quiet button when off and is filled red when on', () => {
     const classes: string = mount(ShieldToggle, { global: { plugins: [i18n] } })
       .get('[data-slot="shield-toggle"]')
       .classes()
       .join(' ');
 
     expect(classes.split(' ')).toEqual(expect.arrayContaining([
-      'text-success',
-      'border-success',
+      '[&_svg]:text-success',
+      'aria-pressed:[&_svg]:text-current',
       'aria-pressed:border-destructive',
       'aria-pressed:bg-destructive',
       'aria-pressed:text-destructive-foreground',
     ]));
+
+    expect(classes.split(' ')).not.toContain('text-success');
+    expect(classes.split(' ')).not.toContain('border-success');
 
     expect(classes.split(' ')).not.toContain('text-(--kit-danger)');
     expect(classes).not.toContain('text-(--kit-action-text)');
