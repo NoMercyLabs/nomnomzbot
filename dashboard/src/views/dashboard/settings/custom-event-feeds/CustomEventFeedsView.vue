@@ -127,6 +127,14 @@ function removeFeed(feed: EventFeed, close: () => void): void {
     >
       <template #end="{ row }">
         <StatusBadge
+          v-if="row.stoppedAt || row.lastError"
+          data-feed-check-failed
+          tone="bad"
+          :label="$t(row.stoppedAt
+            ? 'dashboard.settings.customEventFeeds.stopped'
+            : 'dashboard.settings.customEventFeeds.checkFailed')"
+        />
+        <StatusBadge
           v-if="Object.keys(row.fieldErrors).length > 0"
           data-feed-failed
           tone="bad"

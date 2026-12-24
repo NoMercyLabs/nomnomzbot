@@ -91,7 +91,7 @@ internal sealed class CustomDataEgressFetcher : ICustomDataEgressFetcher
         {
             return CustomDataEgressFetchResult.Fail(
                 CustomDataEgressFetchOutcome.HttpError,
-                ex.Message
+                CustomDataFeedFailure.FromException(ex)
             );
         }
 
@@ -100,14 +100,14 @@ internal sealed class CustomDataEgressFetcher : ICustomDataEgressFetcher
             if (!response.IsSuccessStatusCode)
                 return CustomDataEgressFetchResult.Fail(
                     CustomDataEgressFetchOutcome.HttpError,
-                    $"HTTP {(int)response.StatusCode} from the endpoint."
+                    CustomDataFeedFailure.FromStatus(response.StatusCode)
                 );
 
             (bool oversize, string body) = await ReadBoundedAsync(response, ct);
             if (oversize)
                 return CustomDataEgressFetchResult.Fail(
                     CustomDataEgressFetchOutcome.Oversize,
-                    $"Response body exceeded the {MaxResponseBytes} byte cap."
+                    CustomDataFeedFailure.TooLarge(MaxResponseBytes)
                 );
 
             return CustomDataEgressFetchResult.Ok(body);

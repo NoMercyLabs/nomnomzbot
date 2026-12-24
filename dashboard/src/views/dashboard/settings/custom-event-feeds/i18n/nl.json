@@ -14,6 +14,18 @@
         "sortReceived": "Laatste data",
         "toggle": "{name} aan- of uitzetten",
         "failed": "Velden mislukt",
+        "stopped": "Gestopt",
+        "checkFailed": "Laatste controle mislukt",
+        "stoppedWhy": "Deze feed is vanzelf gestopt na te veel mislukte pogingen. Los het probleem op en zet de feed weer aan.",
+        "lastError": {
+          "http_status": "Het adres antwoordde met fout {status}.",
+          "not_allowed": "Het adres staat niet op je toegestane lijst.",
+          "no_address": "De feed heeft geen bruikbaar adres.",
+          "unreachable": "Het adres was niet te bereiken.",
+          "timeout": "Het adres antwoordde niet op tijd.",
+          "too_large": "Het antwoord was te groot.",
+          "other": "De controle mislukte door iets anders. Druk op Testen om het adres te proberen."
+        },
         "nameRequired": "Vul de naam en de eventnaam in.",
         "enabled": "Aan",
         "enabledHelp": "Een feed die uit staat neemt niets binnen.",

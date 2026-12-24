@@ -23,6 +23,9 @@ namespace NomNomzBot.Infrastructure.Sandbox;
 /// </summary>
 public static class EgressHostAllowlist
 {
+    /// <summary>How every refusal ends, so a stored one can be recognized.</summary>
+    public const string RefusalEnd = "is not switched on in the approved hosts list.";
+
     /// <summary>The rows that count: switched on and not deleted, across every channel.</summary>
     public static IQueryable<HttpEgressAllowlist> Listed(IApplicationDbContext db) =>
         db
@@ -51,10 +54,7 @@ public static class EgressHostAllowlist
         return rowId switch
         {
             { } id => Result.Success(id),
-            null => Result.Failure<Guid>(
-                $"The host '{host}' is not switched on in the approved hosts list.",
-                "EGRESS_NOT_ALLOWED"
-            ),
+            null => Result.Failure<Guid>($"The host '{host}' {RefusalEnd}", "EGRESS_NOT_ALLOWED"),
         };
     }
 

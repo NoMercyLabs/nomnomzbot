@@ -47,6 +47,20 @@ const testing = ref(false);
 const failedFields = computed<string>(() => Object.keys(props.feed.fieldErrors).join(', '));
 const lastReceived = useFormattedTime(() => props.feed.lastReceivedAt, 'dateTime');
 
+// Why the last check failed. A kind this page does not know yet still says that it failed.
+const reason = computed<string>(() => {
+  const error = props.feed.lastError;
+
+  if (!error)
+    return '';
+
+  const path = `dashboard.settings.customEventFeeds.lastError.${error.kind}`;
+
+  return te(path)
+    ? t(path, { status: error.httpStatus ?? '' })
+    : t('dashboard.settings.customEventFeeds.lastError.other');
+});
+
 async function send(draft: EventFeedForm, isEnabled: boolean): Promise<void> {
   await save.mutateAsync({ id: props.feed.id, draft: feedDraft(draft, isEnabled) });
 }
@@ -130,6 +144,17 @@ async function countConsequences(): Promise<string[]> {
             :label="$t('dashboard.settings.customEventFeeds.copyLink')"
           />
         </div>
+        <InlineNotice v-if="reason || feed.stoppedAt"
+                      tone="error"
+                      compact
+                      role="status"
+                      data-feed-error
+        >
+          <template v-if="feed.stoppedAt">
+            {{ $t('dashboard.settings.customEventFeeds.stoppedWhy') }}
+          </template>
+          {{ reason }}
+        </InlineNotice>
         <InlineNotice v-if="failedFields"
                       tone="error"
                       compact

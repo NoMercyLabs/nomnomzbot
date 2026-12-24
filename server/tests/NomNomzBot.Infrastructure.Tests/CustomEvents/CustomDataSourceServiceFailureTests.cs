@@ -13,7 +13,6 @@ using FluentAssertions;
 using NomNomzBot.Application.Common.Models;
 using NomNomzBot.Application.CustomEvents.Services;
 using NomNomzBot.Domain.CustomEvents.Entities;
-using NomNomzBot.Infrastructure.CustomEvents;
 
 namespace NomNomzBot.Infrastructure.Tests.CustomEvents;
 
@@ -72,6 +71,58 @@ public sealed class CustomDataSourceServiceFailureTests
         source.DisabledAt.Should().BeNull();
         source.DisabledReason.Should().BeNull();
         source.NextRetryAt.Should().BeNull();
+    }
+
+    [Theory]
+    [InlineData("HTTP 503 from the endpoint.", "http_status", 503)]
+    [InlineData("Response body exceeded the 65536 byte cap.", "too_large", null)]
+    [InlineData("The address did not answer in time.", "timeout", null)]
+    [InlineData("The address could not be reached.", "unreachable", null)]
+    [InlineData("The feed has no usable address.", "no_address", null)]
+    [InlineData(
+        "The host 'api.example.com' is not switched on in the approved hosts list.",
+        "not_allowed",
+        null
+    )]
+    [InlineData("HTTP from the endpoint.", "other", null)]
+    [InlineData("https://api.example.com/heart?token=s3cret refused", "other", null)]
+    public async Task The_answer_names_the_kind_of_error_and_never_the_stored_text(
+        string stored,
+        string kind,
+        int? httpStatus
+    )
+    {
+        await using CustomDataSourceServiceTestDbContext db =
+            CustomDataSourceServiceTestDbContext.New();
+        CustomDataSource source = SeedStopped(db);
+        source.LastError = stored;
+        await db.SaveChangesAsync();
+
+        Result<CustomDataSourceDto> result = await CustomDataSourceServiceSearchTests
+            .Build(db)
+            .GetAsync(Broadcaster, source.Id);
+
+        result.Value.LastError.Should().Be(new CustomDataSourceErrorDto(kind, httpStatus));
+        result.Value.StoppedAt.Should().Be(StoppedAt);
+        result.Value.ToString().Should().NotContain("s3cret");
+    }
+
+    [Fact]
+    public async Task A_feed_that_works_has_no_error_and_did_not_stop()
+    {
+        await using CustomDataSourceServiceTestDbContext db =
+            CustomDataSourceServiceTestDbContext.New();
+        CustomDataSource source = SeedStopped(db);
+        source.IsEnabled = true;
+        source.LastError = null;
+        await db.SaveChangesAsync();
+
+        Result<CustomDataSourceDto> result = await CustomDataSourceServiceSearchTests
+            .Build(db)
+            .GetAsync(Broadcaster, source.Id);
+
+        result.Value.LastError.Should().BeNull();
+        result.Value.StoppedAt.Should().BeNull();
     }
 
     [Fact]
