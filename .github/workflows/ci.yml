@@ -101,6 +101,7 @@ jobs:
     needs: changes
     if: needs.changes.outputs.server == 'true'
     runs-on: ubuntu-latest
+    timeout-minutes: 30
     permissions:
       contents: read
       actions: write
@@ -161,7 +162,10 @@ jobs:
 
       - name: Test
         working-directory: server
-        run: dotnet test ${{ matrix.target }} -c Debug --no-build --filter "${{ matrix.filter }}"
+        # A test that never ends hung a job for 50 minutes without a name (2026-12-24): this stops it and names it.
+        run: >-
+          dotnet test ${{ matrix.target }} -c Debug --no-build --filter "${{ matrix.filter }}"
+          --blame-hang-timeout 3m --blame-hang-dump-type none
 
       # A red here means the run can never deploy: cancel the sibling job instead of letting it burn minutes.
       # A ci/<lane> branch is a remote check that never deploys: it runs to the end, so one round shows every red.
