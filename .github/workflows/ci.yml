@@ -4,7 +4,7 @@ on:
   push:
     # ci/** is a worktree's own gate run (Stoney, 2026-11-25: "Workspaces can do a separate CI right"):
     # tests, cleanup and dashboard checks only; no image is built or published from it.
-    branches: [master, 'ci/**']
+    branches: [master]
   pull_request:
     branches: [master]
 

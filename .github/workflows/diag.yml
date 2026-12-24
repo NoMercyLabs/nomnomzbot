@@ -1,0 +1,41 @@
+name: Hang diagnosis
+
+on:
+  push:
+    branches: ['ci/doc002-diag']
+
+permissions:
+  contents: read
+
+jobs:
+  hang:
+    name: Hang (${{ matrix.part }})
+    runs-on: ubuntu-latest
+    timeout-minutes: 25
+    strategy:
+      fail-fast: false
+      matrix:
+        include:
+          - part: one class
+            filter: FullyQualifiedName~TakeBackAllAccessTests
+          - part: infrastructure 3
+            filter: FullyQualifiedName!~Infrastructure.Tests.Platform.&FullyQualifiedName!~Infrastructure.Tests.Identity.&FullyQualifiedName!~Infrastructure.Tests.Widgets.&FullyQualifiedName!~Infrastructure.Tests.Music.&FullyQualifiedName!~Infrastructure.Tests.Chat.&FullyQualifiedName!~Infrastructure.Tests.Commands.&FullyQualifiedName!~Infrastructure.Tests.Moderation.
+    steps:
+      - uses: actions/checkout@v4
+      - uses: actions/setup-dotnet@v4
+        with:
+          dotnet-version: '10.0.x'
+      - name: Build
+        working-directory: server
+        run: dotnet build tests/NomNomzBot.Infrastructure.Tests -c Debug
+      - name: Test
+        working-directory: server
+        run: dotnet test tests/NomNomzBot.Infrastructure.Tests -c Debug --no-build --filter "${{ matrix.filter }}" --blame-hang-timeout 2m --blame-hang-dump-type full --results-directory "$RUNNER_TEMP/results"
+      - name: Read the waiting calls
+        if: failure()
+        run: |
+          dotnet tool install --tool-path "$RUNNER_TEMP/tools" dotnet-dump
+          find "$RUNNER_TEMP/results" -name '*.dmp' -print | while read -r dump; do
+            echo "=== $dump"
+            "$RUNNER_TEMP/tools/dotnet-dump" analyze "$dump" -c "dumpasync --coalesce" -c "clrstack -all" -c exit < /dev/null
+          done
