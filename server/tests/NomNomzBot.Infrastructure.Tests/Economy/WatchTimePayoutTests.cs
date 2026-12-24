@@ -148,10 +148,12 @@ public sealed class WatchTimePayoutTests
         Guid serviceBot = money.AddViewer("9002", "StreamElements");
         Guid ownBot = money.AddViewer("9003", "ourhelper");
         await money.AddBotAccountAsync("9003");
-        foreach (string bot in new[] { "9002", "9003" })
+        foreach (
+            (string id, string name) in new[] { ("9002", "StreamElements"), ("9003", "ourhelper") }
+        )
         {
-            money.JournalChat(bot, start);
-            money.JournalChat(bot, start.AddMinutes(20));
+            money.JournalChat(id, start, displayName: name);
+            money.JournalChat(id, start.AddMinutes(20), displayName: name);
         }
         await money.FoldWatchSessionsAsync();
 
