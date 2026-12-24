@@ -22,6 +22,7 @@ using NomNomzBot.Infrastructure.Chat;
 using NomNomzBot.Infrastructure.Platform.Eventing.Translators;
 using NomNomzBot.Infrastructure.Tests.Identity;
 using NomNomzBot.Infrastructure.Tests.Platform.Eventing.Translators;
+using NomNomzBot.Infrastructure.Tests.Platform.Transport.Helix;
 using NSubstitute;
 
 namespace NomNomzBot.Infrastructure.Tests.Chat;
