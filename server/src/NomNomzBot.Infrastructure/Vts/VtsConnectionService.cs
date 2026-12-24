@@ -16,6 +16,8 @@ using NomNomzBot.Application.Common.Models;
 using NomNomzBot.Application.Vts.Dtos;
 using NomNomzBot.Application.Vts.Services;
 using NomNomzBot.Domain.Vts.Entities;
+using NomNomzBot.Infrastructure.Obs.Transport;
+using NomNomzBot.Infrastructure.Platform.Deployment;
 using NomNomzBot.Infrastructure.Platform.Security;
 using NomNomzBot.Infrastructure.Vts.Transport;
 
@@ -36,18 +38,21 @@ public class VtsConnectionService : IVtsConnectionService
     private readonly IApplicationDbContext _db;
     private readonly ITokenProtector _tokenProtector;
     private readonly TimeProvider _clock;
+    private readonly DeploymentContext _deployment;
     private readonly DirectVtsTransport? _transport;
 
     public VtsConnectionService(
         IApplicationDbContext db,
         ITokenProtector tokenProtector,
         TimeProvider clock,
+        DeploymentContext deployment,
         DirectVtsTransport? transport = null
     )
     {
         _db = db;
         _tokenProtector = tokenProtector;
         _clock = clock;
+        _deployment = deployment;
         _transport = transport;
     }
 
@@ -66,6 +71,20 @@ public class VtsConnectionService : IVtsConnectionService
         CancellationToken ct = default
     )
     {
+        string endpoint = string.IsNullOrWhiteSpace(request.Endpoint) switch
+        {
+            true => VtsConnectionDefaults.Endpoint,
+            false => request.Endpoint.Trim(),
+        };
+        if (
+            request is { Mode: "direct", IsEnabled: true }
+            && await DirectLinkAddress.IsRefusedAsync(_deployment, endpoint, ct)
+        )
+            return Result.Failure<VtsConnectionDto>(
+                DirectLinkAddress.Reason("VTube Studio"),
+                DirectLinkAddress.VtsRefusedCode
+            );
+
         VtsConnection? connection = await FindAsync(broadcasterId, ct);
         if (connection is null)
         {
@@ -74,12 +93,15 @@ public class VtsConnectionService : IVtsConnectionService
         }
 
         connection.Mode = request.Mode;
-        connection.Endpoint = string.IsNullOrWhiteSpace(request.Endpoint) switch
-        {
-            true => VtsConnectionDefaults.Endpoint,
-            false => request.Endpoint.Trim(),
-        };
+        connection.Endpoint = endpoint;
         connection.IsEnabled = request.IsEnabled;
+        // This save fits, so an old refusal is over: back to what the stored approval says.
+        if (connection.Status == DirectLinkAddress.RefusedStatus)
+            connection.Status = connection.PluginTokenCipher switch
+            {
+                null => VtsConnectionDefaults.Status,
+                _ => "authorized",
+            };
         if (request.EventSubscriptionsMask is { } mask)
             connection.EventSubscriptionsMask = mask;
 

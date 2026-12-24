@@ -166,9 +166,14 @@ The same source can carry requests to [VTube Studio](/reference/integrations/vtu
 ### When you already saved a direct link
 
 A saved direct link stays direct.
-Copying the OBS control address does not change it, and the dashboard has no way to switch it to the bridge.
+Copying the OBS control address does not change it.
 
-You can still make the direct link work if the bot can get to the OBS computer.
+A bot that is hosted for you connects only to public addresses.
+When your saved address is on your home network, the page says "The bot cannot reach OBS" and shows **Use the bridge**.
+Choose it to switch the link to the bridge. Your other settings stay the same.
+Then add the bridge to OBS with steps 2 to 4 of [Control OBS through the bridge](#control-obs-through-the-bridge), if it is not there yet.
+
+On a bot you run yourself, you can still make the direct link work if the bot can get to the OBS computer.
 Put both on the same network, or join them with a VPN.
 Then choose **Edit connection**, type the address of the OBS computer in **Host**, and allow the port in that computer's firewall.
 

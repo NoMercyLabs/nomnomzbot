@@ -14,6 +14,7 @@ using FluentAssertions;
 using Microsoft.EntityFrameworkCore;
 using NomNomzBot.Application.Common.Interfaces.Crypto;
 using NomNomzBot.Application.Obs.Dtos;
+using NomNomzBot.Domain.Enums.Deployment;
 using NomNomzBot.Domain.Obs.Entities;
 using NomNomzBot.Infrastructure.Obs;
 using NSubstitute;
@@ -30,7 +31,12 @@ public sealed class ObsConnectionDefaultsTests
     private static readonly Guid Channel = Guid.Parse("0192a000-0000-7000-8000-00000000f6d1");
 
     private static ObsConnectionService Build(ObsTestDbContext db) =>
-        new(db, Substitute.For<ITokenProtector>(), TimeProvider.System);
+        new(
+            db,
+            Substitute.For<ITokenProtector>(),
+            TimeProvider.System,
+            new(DeploymentMode.SelfHostFull)
+        );
 
     [Fact]
     public async Task A_channel_with_no_saved_row_reads_every_default_and_writes_nothing()

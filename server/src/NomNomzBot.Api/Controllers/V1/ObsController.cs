@@ -274,6 +274,7 @@ public class ObsController(
         "OBS_NOT_CONNECTED",
         "OBS_BRIDGE_OFFLINE",
         "OBS_WRONG_MODE",
+        "OBS_ADDRESS_NOT_PUBLIC",
     ];
 
     private IActionResult ObsReadResponse<T>(Result<T> result, T disconnectedFallback)

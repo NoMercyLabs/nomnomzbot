@@ -14,7 +14,8 @@
         "unauthorized": "Waiting for your approval in VTube Studio",
         "authorized": "Approved, not connected yet",
         "connected": "Connected",
-        "error": "The link to VTube Studio failed"
+        "error": "The link to VTube Studio failed",
+        "addressRefused": "The bot cannot reach this address"
       },
       "connection": {
         "title": "Connection",

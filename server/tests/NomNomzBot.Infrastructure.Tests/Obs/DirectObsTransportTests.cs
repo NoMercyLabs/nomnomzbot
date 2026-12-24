@@ -20,10 +20,12 @@ using NomNomzBot.Application.Common.Interfaces.Crypto;
 using NomNomzBot.Application.Common.Models;
 using NomNomzBot.Application.Obs.Dtos;
 using NomNomzBot.Application.Obs.Services;
+using NomNomzBot.Domain.Enums.Deployment;
 using NomNomzBot.Domain.Obs.Events;
 using NomNomzBot.Domain.Platform.Interfaces;
 using NomNomzBot.Infrastructure.Obs;
 using NomNomzBot.Infrastructure.Obs.Transport;
+using NomNomzBot.Infrastructure.Platform.Deployment;
 using NomNomzBot.Infrastructure.Tests.Identity;
 using NSubstitute;
 
@@ -129,6 +131,7 @@ public sealed class DirectObsTransportTests
         services.AddSingleton<IApplicationDbContext>(db);
         services.AddSingleton(protector);
         services.AddSingleton<TimeProvider>(new FakeTimeProvider());
+        services.AddSingleton(new DeploymentContext(DeploymentMode.SelfHostFull));
         services.AddScoped<IObsConnectionService, ObsConnectionService>();
         IServiceScopeFactory scopeFactory = services
             .BuildServiceProvider()

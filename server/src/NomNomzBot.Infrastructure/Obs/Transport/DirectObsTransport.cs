@@ -380,8 +380,18 @@ public sealed class DirectObsTransport : IObsTransport, IAsyncDisposable, IDispo
                     "OBS direct connect failed for channel {Channel}.",
                     broadcasterId
                 );
-                config.LastError = Truncate(ex.Message, 300);
+                bool refused = DirectLinkAddress.IsRefusal(ex);
+                config.LastError = refused switch
+                {
+                    true => DirectLinkAddress.Reason("OBS"),
+                    false => Truncate(ex.Message, 300),
+                };
                 await db.SaveChangesAsync(CancellationToken.None);
+                if (refused)
+                    return Result.Failure<ObsSession>(
+                        config.LastError,
+                        DirectLinkAddress.ObsRefusedCode
+                    );
                 return Result.Failure<ObsSession>(
                     "Could not connect to OBS at the configured endpoint.",
                     "OBS_NOT_CONNECTED"
@@ -441,6 +451,10 @@ public sealed class DirectObsTransport : IObsTransport, IAsyncDisposable, IDispo
     private static bool GetBool(ObsResponse? response, string key) =>
         response?.ResponseData?.GetValueOrDefault(key) is bool and true;
 
+    /// <summary>The address a direct link dials; the save checks this same text.</summary>
+    internal static string Endpoint(string? host, int? port) =>
+        $"ws://{host ?? ObsConnectionDefaults.Host}:{port ?? ObsConnectionDefaults.Port}";
+
     private async Task<ObsSession> ConnectAndIdentifyAsync(
         Guid broadcasterId,
         ObsConnection config,
@@ -448,9 +462,7 @@ public sealed class DirectObsTransport : IObsTransport, IAsyncDisposable, IDispo
         CancellationToken ct
     )
     {
-        Uri uri = new(
-            $"ws://{config.Host ?? ObsConnectionDefaults.Host}:{config.Port ?? ObsConnectionDefaults.Port}"
-        );
+        Uri uri = new(Endpoint(config.Host, config.Port));
         IObsSocket socket = await _socketFactory.ConnectAsync(uri, ct);
 
         string? helloFrame = await socket.ReceiveTextAsync(ct);

@@ -15,6 +15,7 @@ using Microsoft.Extensions.Time.Testing;
 using NomNomzBot.Application.Common.Interfaces.Crypto;
 using NomNomzBot.Application.Common.Models;
 using NomNomzBot.Application.Vts.Dtos;
+using NomNomzBot.Domain.Enums.Deployment;
 using NomNomzBot.Domain.Vts.Entities;
 using NomNomzBot.Infrastructure.Vts;
 using NSubstitute;
@@ -61,7 +62,7 @@ public sealed class VtsConnectionServiceTests
                     false => null,
                 };
             });
-        return (new(db, protector, clock), db);
+        return (new(db, protector, clock, new(DeploymentMode.SelfHostFull)), db);
     }
 
     [Fact]

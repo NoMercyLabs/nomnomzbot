@@ -11,6 +11,8 @@
 
 using System.Net.WebSockets;
 using System.Text;
+using NomNomzBot.Infrastructure.Platform.Deployment;
+using NomNomzBot.Infrastructure.Sandbox;
 
 namespace NomNomzBot.Infrastructure.Obs.Transport;
 
@@ -33,15 +35,32 @@ public interface IObsSocketFactory
     Task<IObsSocket> ConnectAsync(Uri uri, CancellationToken ct);
 }
 
-/// <summary>Production factory over <see cref="ClientWebSocket"/> with per-connection send serialization.</summary>
-public sealed class ClientObsSocketFactory : IObsSocketFactory
+/// <summary>
+/// Production factory over <see cref="ClientWebSocket"/> with per-connection send serialization. On the hosted
+/// bot the dial goes through the shared egress guard, which checks the address it connects to after the lookup.
+/// </summary>
+public sealed class ClientObsSocketFactory(DeploymentContext deployment) : IObsSocketFactory
 {
+    // One guarded pool for the process; the invoker holds no per-connection state.
+    private static readonly HttpMessageInvoker PublicOnly = new(EgressHttpClient.CreateHandler());
+
     public async Task<IObsSocket> ConnectAsync(Uri uri, CancellationToken ct)
     {
         ClientWebSocket socket = new();
         // obs-websocket offers msgpack too; we always speak JSON.
         socket.Options.AddSubProtocol("obswebsocket.json");
-        await socket.ConnectAsync(uri, ct);
+        try
+        {
+            if (DirectLinkAddress.PublicOnly(deployment))
+                await socket.ConnectAsync(uri, PublicOnly, ct);
+            else
+                await socket.ConnectAsync(uri, ct);
+        }
+        catch
+        {
+            socket.Dispose();
+            throw;
+        }
         return new ClientObsSocket(socket);
     }
 

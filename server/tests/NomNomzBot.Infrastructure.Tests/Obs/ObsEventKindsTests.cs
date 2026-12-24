@@ -13,6 +13,7 @@ using FluentAssertions;
 using NomNomzBot.Application.Common.Interfaces.Crypto;
 using NomNomzBot.Application.Common.Models;
 using NomNomzBot.Application.Obs.Dtos;
+using NomNomzBot.Domain.Enums.Deployment;
 using NomNomzBot.Domain.Obs.Entities;
 using NomNomzBot.Infrastructure.Obs;
 using NSubstitute;
@@ -31,7 +32,8 @@ public sealed class ObsEventKindsTests
             await new ObsConnectionService(
                 ObsTestDbContext.New(),
                 Substitute.For<ITokenProtector>(),
-                TimeProvider.System
+                TimeProvider.System,
+                new(DeploymentMode.SelfHostFull)
             ).GetAsync(Channel)
         ).Value;
 

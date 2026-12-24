@@ -14,7 +14,8 @@
         "unauthorized": "Wacht op je goedkeuring in VTube Studio",
         "authorized": "Goedgekeurd, nog niet verbonden",
         "connected": "Verbonden",
-        "error": "De koppeling met VTube Studio is mislukt"
+        "error": "De koppeling met VTube Studio is mislukt",
+        "addressRefused": "De bot kan dit adres niet bereiken"
       },
       "connection": {
         "title": "Verbinding",

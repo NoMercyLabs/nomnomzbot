@@ -22,6 +22,11 @@
         "edit": "Edit connection",
         "link": "Link OBS"
       },
+      "addressRefused": {
+        "title": "The bot cannot reach {app} at {address}",
+        "body": "This bot runs on the internet and connects only to public addresses. The bridge connects from your own computer, so {app} can stay at home.",
+        "useBridge": "Use the bridge"
+      },
       "guide": {
         "title": "Set up the OBS WebSocket server",
         "done": "Done",

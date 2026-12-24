@@ -294,9 +294,19 @@ public sealed class DirectVtsTransport : IVtsTransport, IAsyncDisposable, IDispo
                     "VTS direct connect failed for channel {Channel}.",
                     broadcasterId
                 );
-                config.Status = "error";
+                bool refused = DirectLinkAddress.IsRefusal(ex);
+                config.Status = refused switch
+                {
+                    true => DirectLinkAddress.RefusedStatus,
+                    false => "error",
+                };
                 await db.SaveChangesAsync(CancellationToken.None);
                 await PublishStatusAsync(broadcasterId, config.Status);
+                if (refused)
+                    return Result.Failure<VtsSession>(
+                        DirectLinkAddress.Reason("VTube Studio"),
+                        DirectLinkAddress.VtsRefusedCode
+                    );
                 return Result.Failure<VtsSession>(
                     "Could not connect to VTube Studio at the configured endpoint.",
                     "VTS_NOT_CONNECTED"

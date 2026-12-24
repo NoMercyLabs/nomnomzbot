@@ -13,6 +13,7 @@ using FluentAssertions;
 using NomNomzBot.Application.Common.Interfaces.Crypto;
 using NomNomzBot.Application.Common.Models;
 using NomNomzBot.Application.Vts.Dtos;
+using NomNomzBot.Domain.Enums.Deployment;
 using NomNomzBot.Infrastructure.Vts;
 using NomNomzBot.Infrastructure.Vts.Transport;
 using NSubstitute;
@@ -31,7 +32,8 @@ public sealed class VtsEventKindsTests
             await new VtsConnectionService(
                 VtsTestDbContext.New(),
                 Substitute.For<ITokenProtector>(),
-                TimeProvider.System
+                TimeProvider.System,
+                new(DeploymentMode.SelfHostFull)
             ).GetAsync(Channel)
         ).Value;
 
