@@ -226,6 +226,27 @@ public sealed class MissingScopeRecordingHandlerTests
             .OnlyContain(row => row.ChatNotifiedAt != null);
     }
 
+    [Fact]
+    public async Task A_missing_permission_is_recorded_and_nothing_is_sent_to_chat()
+    {
+        (
+            MissingScopeRecordingHandler handler,
+            AuthDbContext db,
+            SpyChatProvider chat,
+            FakeTimeProvider timeProvider,
+            CapturingDebouncer debouncer,
+            _
+        ) = Build(httpContext: null);
+        await SeedTwitchConnectionAsync(db);
+
+        await handler.HandleAsync(MissingScopeEvent());
+        timeProvider.Advance(ScopeNotificationDebouncer.CoalesceWindow);
+        await debouncer.LastFlush!;
+
+        (await db.ChannelMissingScopes.SingleAsync()).Scope.Should().Be(MissingScope);
+        chat.Sent.Should().BeEmpty();
+    }
+
     /// <summary>A settable <see cref="IHttpContextAccessor"/> so a test can pose as a dashboard request or an autonomous job.</summary>
     private sealed class StubHttpContextAccessor(HttpContext? context) : IHttpContextAccessor
     {

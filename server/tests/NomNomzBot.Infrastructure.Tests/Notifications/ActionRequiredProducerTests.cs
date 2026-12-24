@@ -204,6 +204,66 @@ public sealed class ActionRequiredProducerTests
         item.Parameters.Should().Contain("topics", "channel.ban").And.Contain("count", "1");
     }
 
+    [Fact]
+    public async Task SeveralMissingPermissions_AreOneEntry_WhoseButtonOpensTheGrantStep()
+    {
+        await using ActionRequiredInboxServiceTestDbContext db = await NewDbAsync();
+        db.EventSubSubscriptions.Add(
+            Refused(ChannelId, "channel.cheer", "Missing required scope bits:read")
+        );
+        db.EventSubSubscriptions.Add(
+            Refused(ChannelId, "channel.follow", "Missing required scope moderator:read:followers")
+        );
+        db.EventSubSubscriptions.Add(
+            Refused(
+                ChannelId,
+                "channel.ban",
+                "subscription missing proper authorization [grants:a,b]"
+            )
+        );
+        await db.SaveChangesAsync();
+
+        ActionRequiredItemDto item = (await ItemsAsync(db)).Should().ContainSingle().Subject;
+
+        item.Kind.Should().Be("twitch_permissions_missing");
+        item.TitleKey.Should().Be("attention_permissions_missing_title");
+        item.Parameters["features"].Split(',').Should().Contain(["bits", "followers", "other"]);
+        item.DeepLinkRoute.Should().Be("integrations?grant=permissions");
+    }
+
+    [Fact]
+    public async Task TheEntryGoesAway_WhenTheConnectionHoldsTheMissingPermission()
+    {
+        await using ActionRequiredInboxServiceTestDbContext db = await NewDbAsync();
+        db.ChannelMissingScopes.Add(
+            new ChannelMissingScope
+            {
+                BroadcasterId = ChannelId,
+                Scope = "bits:read",
+                Feature = "bits",
+                DetectedAt = T0,
+            }
+        );
+        db.EventSubSubscriptions.Add(
+            Refused(ChannelId, "channel.cheer", "Missing required scope bits:read")
+        );
+        IntegrationConnection connection = new()
+        {
+            BroadcasterId = ChannelId,
+            Provider = AuthEnums.IntegrationProvider.Twitch,
+            Status = AuthEnums.IntegrationStatus.Connected,
+            Scopes = [],
+        };
+        db.IntegrationConnections.Add(connection);
+        await db.SaveChangesAsync();
+        (await ItemsAsync(db)).Should().ContainSingle();
+
+        connection.Scopes = ["bits:read"];
+        await db.SaveChangesAsync();
+
+        (await ItemsAsync(db)).Should().BeEmpty();
+    }
+
     // ─── Widget build failures ───────────────────────────────────────────────
 
     [Fact]
