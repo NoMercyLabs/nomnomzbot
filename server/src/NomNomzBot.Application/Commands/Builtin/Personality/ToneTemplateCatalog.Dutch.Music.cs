@@ -693,23 +693,23 @@ public static partial class ToneTemplateCatalog
             BuiltinResponseSlots.SongRequest.AddedWithPlace,
             informative:
             [
-                "{track.name} van {track.artist} toegevoegd. Plek {position} in de wachtrij, speelt over ongeveer {wait}. {track.link}",
+                "{track.name} van {track.artist} toegevoegd. Plek {position} in de wachtrij, speelt over ongeveer {wait}.",
             ],
             friendly:
             [
-                "{track.name} van {track.artist} toegevoegd! Je bent nummer {position}, aan de beurt over ongeveer {wait}. {track.link}",
+                "{track.name} van {track.artist} toegevoegd! Je bent nummer {position}, aan de beurt over ongeveer {wait}.",
             ],
             sassy:
             [
-                "Vooruit, {track.name} van {track.artist} staat erin. Plek {position}, over ongeveer {wait}. {track.link}",
+                "Vooruit, {track.name} van {track.artist} staat erin. Plek {position}, over ongeveer {wait}.",
             ],
             hype:
             [
-                "{track.name} VAN {track.artist} STAAT ERIN! PLEK {position}, SPEELT OVER ONGEVEER {wait}! {track.link}",
+                "{track.name} VAN {track.artist} STAAT ERIN! PLEK {position}, SPEELT OVER ONGEVEER {wait}!",
             ],
             chill:
             [
-                "{track.name} van {track.artist} staat erin. #{position}, over ongeveer {wait}. {track.link}",
+                "{track.name} van {track.artist} staat erin. #{position}, over ongeveer {wait}.",
             ]
         );
 

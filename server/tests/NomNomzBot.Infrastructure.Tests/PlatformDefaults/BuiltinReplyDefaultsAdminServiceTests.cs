@@ -22,7 +22,9 @@ using NomNomzBot.Application.Common.Models;
 using NomNomzBot.Application.PlatformDefaults.Dtos;
 using NomNomzBot.Domain.Identity.Entities;
 using NomNomzBot.Domain.Identity.Enums;
+using NomNomzBot.Domain.PlatformContent.Entities;
 using NomNomzBot.Infrastructure.Commands.Builtins;
+using NomNomzBot.Infrastructure.Commands.EventHandlers;
 using NomNomzBot.Infrastructure.Platform.Caching;
 using NomNomzBot.Infrastructure.PlatformDefaults;
 using NomNomzBot.Infrastructure.Tests.Commands.Builtins;
@@ -142,6 +144,73 @@ public sealed class BuiltinReplyDefaultsAdminServiceTests
         (await ComposeAsync(h, Live, "bravo has been live {uptime}"))
             .Should()
             .Be("bravo has been live {uptime}");
+    }
+
+    /// <summary>
+    /// Stoney, 2026-12-24: he published his own wording for a command, reset it on his channel, and his bot
+    /// spoke the shipped text again. A channel without its own text speaks the published one, at once.
+    /// </summary>
+    [Fact]
+    public async Task A_channel_without_its_own_text_speaks_the_published_version_of_the_command()
+    {
+        Harness h = await BuildAsync();
+        await ComposeAsync(h, Live, null); // the shipped wording is cached now
+
+        Guid definitionId = await PublishAsync(h.Db, "Published: {uptime}");
+        await new PublishedReplyCacheHandler(h.Reader).HandleAsync(
+            new() { Action = "published", DefinitionId = definitionId }
+        );
+
+        (await ComposeAsync(h, Live, null)).Should().Be("Published: {uptime}");
+        (await ComposeAsync(h, Live, "my own {uptime}")).Should().Be("my own {uptime}");
+    }
+
+    [Fact]
+    public async Task The_newest_of_the_reply_editor_and_the_published_version_wins()
+    {
+        Harness h = await BuildAsync();
+        await PublishAsync(h.Db, "Published: {uptime}");
+        h.Db.PlatformBuiltinReplyDefaults.Add(
+            new()
+            {
+                BuiltinKey = Key,
+                Slot = Live,
+                Template = "Edited later: {uptime}",
+                UpdatedAt = PublishedAt.AddDays(1),
+            }
+        );
+        await h.Db.SaveChangesAsync();
+
+        (await ComposeAsync(h, Live, null)).Should().Be("Edited later: {uptime}");
+    }
+
+    private static readonly DateTime PublishedAt = new(2026, 12, 20, 17, 40, 0, DateTimeKind.Utc);
+
+    private static async Task<Guid> PublishAsync(AuthDbContext db, string live)
+    {
+        PlatformContentDefinition definition = new()
+        {
+            Kind = PlatformContentKinds.Command,
+            Key = Key,
+            DisplayName = Key,
+            CreatedAt = PublishedAt,
+            CreatedByPrincipalId = Admin,
+        };
+        PlatformContentVersion version = new()
+        {
+            DefinitionId = definition.Id,
+            Version = 1,
+            ContentHash = "hash",
+            PayloadJson = $$$"""{"responses":{"{{{Live}}}":"{{{live}}}"}}""",
+            DraftedAt = PublishedAt,
+            DraftedByPrincipalId = Admin,
+            PublishedAt = PublishedAt,
+        };
+        definition.CurrentVersionId = version.Id;
+        db.PlatformContentDefinitions.Add(definition);
+        db.PlatformContentVersions.Add(version);
+        await db.SaveChangesAsync();
+        return definition.Id;
     }
 
     [Fact]

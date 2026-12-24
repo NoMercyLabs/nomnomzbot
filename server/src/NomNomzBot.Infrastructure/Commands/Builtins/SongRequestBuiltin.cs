@@ -121,9 +121,8 @@ public sealed class SongRequestBuiltin : IBuiltinCommand
 
         MusicTrack track = requested.Value;
 
-        // A real, clickable web link (not the provider's internal URI scheme) so chat's own link-preview
-        // resolution — the same OG-preview pipeline any pasted link already gets — turns this confirmation
-        // into a real preview card (art, title, artist) instead of plain text.
+        // A real web link (not the provider's internal URI scheme), for the song card and for a channel whose
+        // own reply text asks for it.
         string trackLink = TrackWebLink(track);
 
         // Replace the caller's own "!sr <url-or-query>" line in the overlay with the track's card. A QUERY
@@ -181,7 +180,7 @@ public sealed class SongRequestBuiltin : IBuiltinCommand
                 await ComposeAsync(
                     context,
                     BuiltinResponseSlots.SongRequest.Added,
-                    "Added {track.name} by {track.artist} to the queue. {track.link}",
+                    "Added {track.name} by {track.artist} to the queue.",
                     variables,
                     ct
                 )
@@ -193,7 +192,7 @@ public sealed class SongRequestBuiltin : IBuiltinCommand
             await ComposeAsync(
                 context,
                 BuiltinResponseSlots.SongRequest.AddedWithPlace,
-                "Added {track.name} by {track.artist}. Queue position {position}, plays in about {wait}. {track.link}",
+                "Added {track.name} by {track.artist}. Queue position {position}, plays in about {wait}.",
                 variables,
                 ct
             )

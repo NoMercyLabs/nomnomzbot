@@ -14,6 +14,8 @@ using Microsoft.Extensions.DependencyInjection;
 using NomNomzBot.Application.Abstractions.Caching;
 using NomNomzBot.Application.Abstractions.Persistence;
 using NomNomzBot.Application.Commands.Builtin;
+using NomNomzBot.Domain.Commands.Entities;
+using NomNomzBot.Domain.PlatformContent.Entities;
 
 namespace NomNomzBot.Infrastructure.Commands.Builtins;
 
@@ -55,12 +57,57 @@ public sealed class PlatformBuiltinReplyDefaultsReader(
         await using AsyncServiceScope scope = scopeFactory.CreateAsyncScope();
         IApplicationDbContext db =
             scope.ServiceProvider.GetRequiredService<IApplicationDbContext>();
-        Dictionary<string, string> texts = await db
-            .PlatformBuiltinReplyDefaults.AsNoTracking()
-            .ToDictionaryAsync(d => Key(d.BuiltinKey, d.Slot), d => d.Template, ct);
+        Dictionary<string, string> texts = await ReadAsync(db, ct);
         await cache.SetAsync(CacheKey, texts, CacheLifetime, ct);
         return texts;
     }
+
+    /// <summary>
+    /// The operator has two places to set a reply: the reply editor and a published version of the command. The
+    /// newest of the two wins per slot, so a channel without its own text always speaks the last one set.
+    /// </summary>
+    private static async Task<Dictionary<string, string>> ReadAsync(
+        IApplicationDbContext db,
+        CancellationToken ct
+    )
+    {
+        List<PlatformBuiltinReplyDefault> edited = await db
+            .PlatformBuiltinReplyDefaults.AsNoTracking()
+            .ToListAsync(ct);
+        List<PublishedCommand> published = await (
+            from definition in db.PlatformContentDefinitions.AsNoTracking()
+            join version in db.PlatformContentVersions.AsNoTracking()
+                on definition.CurrentVersionId equals version.Id
+            where definition.Kind == PlatformContentKinds.Command && definition.RetiredAt == null
+            select new PublishedCommand(definition.Key, version.PayloadJson, version.PublishedAt)
+        ).ToListAsync(ct);
+
+        IEnumerable<DatedReply> replies =
+        [
+            .. edited.Select(d => new DatedReply(
+                Key(d.BuiltinKey, d.Slot),
+                d.Template,
+                d.UpdatedAt
+            )),
+            .. published.SelectMany(command =>
+                BuiltinOverridesJson
+                    .EffectiveResponses(command.Key, command.PayloadJson)
+                    .Select(reply => new DatedReply(
+                        Key(command.Key, reply.Key),
+                        reply.Value,
+                        command.PublishedAt ?? DateTime.MinValue
+                    ))
+            ),
+        ];
+
+        return replies
+            .GroupBy(reply => reply.Key, StringComparer.Ordinal)
+            .ToDictionary(slot => slot.Key, slot => slot.MaxBy(reply => reply.SetAt).Template);
+    }
+
+    private readonly record struct DatedReply(string Key, string Template, DateTime SetAt);
+
+    private sealed record PublishedCommand(string Key, string PayloadJson, DateTime? PublishedAt);
 
     private static string Key(string builtinKey, string slot) => builtinKey + "|" + slot;
 }

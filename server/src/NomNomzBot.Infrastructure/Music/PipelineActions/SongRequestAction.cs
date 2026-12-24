@@ -142,7 +142,7 @@ public sealed class SongRequestAction : ICommandAction
             confirmation = await ComposeAsync(
                 replyContext,
                 BuiltinResponseSlots.SongRequest.Added,
-                "Added {track.name} by {track.artist} to the queue. {track.link}",
+                "Added {track.name} by {track.artist} to the queue.",
                 variables,
                 ctx.CancellationToken
             );

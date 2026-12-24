@@ -286,9 +286,11 @@ public sealed class BuiltinReplyService : IBuiltinReplyService
         };
         string defaultTemplate = platform ?? toneLines.FirstOrDefault() ?? string.Empty;
 
+        // A publish copies the platform text onto every channel's row; such a copy is not the channel's own text.
         string? own =
             channelTexts.TryGetValue(replyGroup, out IReadOnlyDictionary<string, string>? texts)
             && texts.TryGetValue(slot, out string? text)
+            && text != platform
                 ? text
                 : null;
 

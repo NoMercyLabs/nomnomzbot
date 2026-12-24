@@ -29,6 +29,7 @@ using NomNomzBot.Domain.Integrations.Entities;
 using NomNomzBot.Domain.Platform;
 using NomNomzBot.Domain.Platform.Interfaces;
 using NomNomzBot.Infrastructure.Commands.Persistence;
+using NomNomzBot.Infrastructure.Content.PlatformContent.Persistence;
 using NomNomzBot.Infrastructure.Identity;
 using NomNomzBot.Infrastructure.Platform.Auth;
 using NomNomzBot.Infrastructure.Platform.Configuration;
@@ -498,6 +499,10 @@ internal sealed class AuthDbContext : DbContext, IApplicationDbContext
             new NomNomzBot.Infrastructure.Platform.Persistence.Configurations.TwitchWebCapabilityStateConfiguration()
         );
 
+        // Published command versions carry default replies, which the reply reader looks up.
+        b.ApplyConfiguration(new PlatformContentDefinitionConfiguration());
+        b.ApplyConfiguration(new PlatformContentVersionConfiguration());
+
         // Mapped standalone (navs ignored, Channel.Moderators is mapped above) so the
         // ChannelAccessService tests can exercise the moderator-grant branch of tenant resolution.
         b.Entity<ChannelModerator>().HasKey(e => new { e.ChannelId, e.UserId });
@@ -946,9 +951,9 @@ internal sealed class AuthDbContext : DbContext, IApplicationDbContext
     public DbSet<NomNomzBot.Domain.Marketplace.Entities.InstalledBundle> InstalledBundles =>
         Set<NomNomzBot.Domain.Marketplace.Entities.InstalledBundle>();
     public DbSet<Domain.PlatformContent.Entities.PlatformContentDefinition> PlatformContentDefinitions =>
-        throw new NotSupportedException();
+        Set<Domain.PlatformContent.Entities.PlatformContentDefinition>();
     public DbSet<Domain.PlatformContent.Entities.PlatformContentVersion> PlatformContentVersions =>
-        throw new NotSupportedException();
+        Set<Domain.PlatformContent.Entities.PlatformContentVersion>();
     public DbSet<Domain.PlatformContent.Entities.PlatformContentPublishJob> PlatformContentPublishJobs =>
         throw new NotSupportedException();
     public DbSet<Domain.PlatformContent.Entities.PlatformAudioAsset> PlatformAudioAssets =>

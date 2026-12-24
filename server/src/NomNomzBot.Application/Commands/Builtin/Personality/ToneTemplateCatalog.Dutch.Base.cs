@@ -254,34 +254,34 @@ public static partial class ToneTemplateCatalog
             BuiltinResponseSlots.SongRequest.Added,
             informative:
             [
-                "{track.name} van {track.artist} is aan de wachtrij toegevoegd. {track.link}",
-                "In de wachtrij: {track.name} van {track.artist}. {track.link}",
-                "{track.name} van {track.artist} staat in de wachtrij. {track.link}",
+                "{track.name} van {track.artist} is aan de wachtrij toegevoegd.",
+                "In de wachtrij: {track.name} van {track.artist}.",
+                "{track.name} van {track.artist} staat in de wachtrij.",
             ],
             friendly:
             [
-                "{track.name} van {track.artist} toegevoegd, goede keuze! {track.link}",
-                "Gelukt! {track.name} van {track.artist} staat in de wachtrij. {track.link}",
-                "{track.name} van {track.artist} komt eraan, bedankt! {track.link}",
+                "{track.name} van {track.artist} toegevoegd, goede keuze!",
+                "Gelukt! {track.name} van {track.artist} staat in de wachtrij.",
+                "{track.name} van {track.artist} komt eraan, bedankt!",
             ],
             sassy:
             [
-                "Vooruit. {track.name} van {track.artist} staat in de wachtrij. Ik heb ergere dingen gedraaid. Nauwelijks. {track.link}",
-                "{track.name} van {track.artist} toegevoegd. Gedurfd. Genoteerd. Voor eeuwig vastgelegd. {track.link}",
-                "{track.name} van {track.artist}? Prima. Het staat erin. De wachtrij oordeelt niet. Ik wel, maar de wachtrij niet. {track.link}",
-                "{track.name} van {track.artist} staat erin. Je smaak is toegevoegd aan het dossier. {track.link}",
+                "Vooruit. {track.name} van {track.artist} staat in de wachtrij. Ik heb ergere dingen gedraaid. Nauwelijks.",
+                "{track.name} van {track.artist} toegevoegd. Gedurfd. Genoteerd. Voor eeuwig vastgelegd.",
+                "{track.name} van {track.artist}? Prima. Het staat erin. De wachtrij oordeelt niet. Ik wel, maar de wachtrij niet.",
+                "{track.name} van {track.artist} staat erin. Je smaak is toegevoegd aan het dossier.",
             ],
             hype:
             [
-                "{track.name} VAN {track.artist} STAAT VAST. LET'S GO. {track.link}",
-                "{track.name} VAN {track.artist} TOEGEVOEGD. DE WACHTRIJ IS NET BETER GEWORDEN. {track.link}",
-                "{track.name} VAN {track.artist} KOMT ERAAN. HOUD JE VAST. {track.link}",
+                "{track.name} VAN {track.artist} STAAT VAST. LET'S GO.",
+                "{track.name} VAN {track.artist} TOEGEVOEGD. DE WACHTRIJ IS NET BETER GEWORDEN.",
+                "{track.name} VAN {track.artist} KOMT ERAAN. HOUD JE VAST.",
             ],
             chill:
             [
-                "{track.name} van {track.artist} toegevoegd. {track.link}",
-                "{track.name} staat erin. mooi. {track.link}",
-                "{track.name} van {track.artist}, staat erin. {track.link}",
+                "{track.name} van {track.artist} toegevoegd.",
+                "{track.name} staat erin. mooi.",
+                "{track.name} van {track.artist}, staat erin.",
             ]
         );
 

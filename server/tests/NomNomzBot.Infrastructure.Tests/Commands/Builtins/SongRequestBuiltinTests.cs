@@ -439,11 +439,7 @@ public sealed class SongRequestBuiltinTests
                 BuiltinResponseSlots.SongRequest.Key,
                 BuiltinResponseSlots.SongRequest.Added
             )
-            .Select(t =>
-                t.Replace("{track.name}", "Song Q")
-                    .Replace("{track.artist}", "Artist")
-                    .Replace("{track.link}", "https://open.spotify.com/track/q1")
-            )
+            .Select(t => t.Replace("{track.name}", "Song Q").Replace("{track.artist}", "Artist"))
             .Should()
             .Contain(accepted.Value);
     }
@@ -617,11 +613,34 @@ public sealed class SongRequestBuiltinTests
             .Contain(result.Value);
     }
 
+    // A channel that wants the link in its own reply text; no default text carries it.
+    private static FakeChannelBuiltinReplies ReplyWithLink() =>
+        new FakeChannelBuiltinReplies().Set(
+            Broadcaster,
+            BuiltinResponseSlots.SongRequest.Key,
+            BuiltinResponseSlots.SongRequest.Added,
+            "{track.name} by {track.artist}: {track.link}"
+        );
+
     /// <summary>
-    /// A successful add carries a real, clickable web link (not Spotify's internal <c>spotify:track:</c> URI
-    /// scheme) so chat's own OG-preview resolution turns the confirmation into a real card — matching what
-    /// the owner's original chat overlay showed for song requests.
+    /// Stoney, 2026-12-24: "why is the url back in the confirmation reply from the bot on !sr? we removed it".
+    /// No default text of a song reply carries the link, in any tone and language.
     /// </summary>
+    [Fact]
+    public void No_default_song_request_reply_carries_the_link()
+    {
+        IEnumerable<string> texts =
+            from tone in PersonalityTone.All
+            from slot in ToneTemplateCatalog.AllSlots()
+            where slot.BuiltinKey == BuiltinResponseSlots.SongRequest.Key
+            from language in new[] { "en", "nl" }
+            from text in ToneTemplateCatalog.Get(tone, slot.BuiltinKey, slot.Slot, language)
+            select text;
+
+        texts.Should().NotBeEmpty().And.NotContain(text => text.Contains("track.link"));
+    }
+
+    /// <summary>The link a channel puts in its own text is a real web link, not Spotify's internal URI.</summary>
     [Fact]
     public async Task Spotify_track_link_is_a_real_open_spotify_com_url_not_the_internal_uri_scheme()
     {
@@ -636,15 +655,17 @@ public sealed class SongRequestBuiltinTests
                     231000,
                     "spotify"
                 )
-            )
+            ),
+            channelReplies: ReplyWithLink()
         );
 
         Result<string> result = await sut.ExecuteAsync(Context("summer of 69", roleLevel: 0));
 
-        result.Value.Should().Contain("https://open.spotify.com/track/4uLU6hMCjMI75M1A2tKUQC");
-        result.Value.Should().NotContain("spotify:track:");
-        result.Value.Should().Contain("Summer Of 69");
-        result.Value.Should().Contain("Bryan Adams");
+        result
+            .Value.Should()
+            .Be(
+                "Summer Of 69 by Bryan Adams: https://open.spotify.com/track/4uLU6hMCjMI75M1A2tKUQC"
+            );
     }
 
     /// <summary>YouTube's track URI is already a real watch URL — passed through unchanged, never rewritten.</summary>
@@ -662,7 +683,8 @@ public sealed class SongRequestBuiltinTests
                     213000,
                     "youtube"
                 )
-            )
+            ),
+            channelReplies: ReplyWithLink()
         );
 
         Result<string> result = await sut.ExecuteAsync(
@@ -718,11 +740,7 @@ public sealed class SongRequestBuiltinTests
             Context("song q", roleLevel: 0, personality: PersonalityTone.Informative)
         );
 
-        result
-            .Value.Should()
-            .Be(
-                "Added Song Q by Artist. Queue position 2, plays in about 3:30. https://open.spotify.com/track/q1"
-            );
+        result.Value.Should().Be("Added Song Q by Artist. Queue position 2, plays in about 3:30.");
     }
 
     /// <summary>An empty player and nothing ahead means position 1 and a wait of 0:00.</summary>

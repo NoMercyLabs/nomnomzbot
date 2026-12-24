@@ -578,24 +578,18 @@ public static partial class ToneTemplateCatalog
             variables: ["position", "track.artist", "track.link", "track.name", "user", "wait"],
             informative:
             [
-                "Added {track.name} by {track.artist}. Queue position {position}, plays in about {wait}. {track.link}",
+                "Added {track.name} by {track.artist}. Queue position {position}, plays in about {wait}.",
             ],
             friendly:
             [
-                "Added {track.name} by {track.artist}! You are number {position}, up in about {wait}. {track.link}",
+                "Added {track.name} by {track.artist}! You are number {position}, up in about {wait}.",
             ],
             sassy:
             [
-                "Fine, {track.name} by {track.artist} is in. Spot {position}, about {wait} from now. {track.link}",
+                "Fine, {track.name} by {track.artist} is in. Spot {position}, about {wait} from now.",
             ],
-            hype:
-            [
-                "{track.name} BY {track.artist} IS IN! SPOT {position}, PLAYS IN ABOUT {wait}! {track.link}",
-            ],
-            chill:
-            [
-                "queued {track.name} by {track.artist}. #{position}, about {wait}. {track.link}",
-            ]
+            hype: ["{track.name} BY {track.artist} IS IN! SPOT {position}, PLAYS IN ABOUT {wait}!"],
+            chill: ["queued {track.name} by {track.artist}. #{position}, about {wait}."]
         );
 
         Add(
