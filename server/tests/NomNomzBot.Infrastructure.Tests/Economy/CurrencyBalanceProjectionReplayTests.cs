@@ -127,6 +127,27 @@ public sealed class CurrencyBalanceProjectionReplayTests : IDisposable
         wallet.LastAppliedStreamPosition.Should().Be(2);
     }
 
+    [Fact]
+    public async Task A_late_event_keeps_the_points_that_reached_the_ledger_after_it()
+    {
+        await SeedAccountAsync(100, 50);
+        EventRecord firstCredit = Event(
+            "CurrencyCreditedEvent",
+            position: 1,
+            amount: 100,
+            balanceAfter: 100
+        );
+
+        await using (EventStoreTestDbContext db = _database.NewContext())
+            (await new CurrencyBalanceProjection(db).ApplyAsync(firstCredit))
+                .IsSuccess.Should()
+                .BeTrue();
+
+        CurrencyAccount wallet = await ReadWalletAsync();
+        wallet.Balance.Should().Be(150, "the ledger already holds the second credit");
+        wallet.LifetimeEarned.Should().Be(150);
+    }
+
     /// <summary>Opens the wallet and writes its ledger (signed amounts, in position order).</summary>
     private async Task SeedAccountAsync(params long[] ledgerAmounts)
     {

@@ -148,4 +148,47 @@ public sealed class CurrencyEarningDedupeConcurrencyTests
                     + "redelivery of the SAME event down to exactly one persisted ledger row"
             );
     }
+
+    [Fact]
+    public async Task Two_long_lived_writers_that_take_turns_never_reuse_a_ledger_position()
+    {
+        using SqliteTestDatabase database = SqliteTestDatabase.Open();
+        CurrencyAccountService first = AccountsOf(database.NewContext());
+        CurrencyAccountService second = AccountsOf(database.NewContext());
+
+        await PostTenAsync(first);
+        await PostTenAsync(second);
+        await PostTenAsync(first);
+
+        using EventStoreTestDbContext verify = database.NewContext();
+        List<CurrencyLedgerEntry> entries = [.. verify.CurrencyLedgerEntries];
+        entries.Where(entry => entry.EventId is not null).Should().HaveCount(3);
+        entries.Select(entry => entry.TenantPosition).Should().OnlyHaveUniqueItems();
+        verify.CurrencyAccounts.Single().Balance.Should().Be(30);
+    }
+
+    private static CurrencyAccountService AccountsOf(EventStoreTestDbContext db) =>
+        new(
+            db,
+            new TenantSequenceAllocator(db),
+            new EventStoreTestUnitOfWork(db),
+            new RecordingEventBus(),
+            Clock
+        );
+
+    private static Task PostTenAsync(CurrencyAccountService accounts) =>
+        accounts.PostLedgerEntryAsync(
+            Channel,
+            new(
+                Viewer,
+                Amount: 10,
+                nameof(CurrencyEntryType.EarnChat),
+                nameof(CurrencyLedgerSourceType.EarningRule),
+                SourceId: null,
+                EventId: Guid.CreateVersion7(),
+                Reason: null,
+                ActorUserId: null,
+                IdempotencyKey: null
+            )
+        );
 }
