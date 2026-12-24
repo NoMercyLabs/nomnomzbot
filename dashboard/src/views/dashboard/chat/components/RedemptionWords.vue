@@ -15,12 +15,17 @@ import { useI18n } from 'vue-i18n';
 
 import type { ChatLine } from '@/api/chat';
 
+import type { ChatDisplay } from '../chatDisplay';
 import { lineMutedText } from '../lineTone';
 import EventPerson from './EventPerson.vue';
 
 type Redemption = NonNullable<ChatLine['redemption']>;
 
-const props = defineProps<{ line: ChatLine; redemption: Redemption }>();
+const props = defineProps<{
+  line: ChatLine;
+  redemption: Redemption;
+  display: ChatDisplay;
+}>();
 
 const { t, te, locale } = useI18n();
 
@@ -51,7 +56,7 @@ const cost = computed<string>(() => {
     :class="lineMutedText"
   >
     <template #name>
-      <EventPerson :line="line" class="text-foreground" />
+      <EventPerson :line="line" :display="display" class="text-foreground" />
     </template>
     <template #reward>
       <strong data-event-title data-redemption-title class="font-medium text-foreground">{{ title }}</strong>

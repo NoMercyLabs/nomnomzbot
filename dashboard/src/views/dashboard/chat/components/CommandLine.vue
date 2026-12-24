@@ -9,24 +9,22 @@
   SPDX-License-Identifier: PolyForm-Noncommercial-1.0.0
 -->
 <script setup lang="ts">
-// A command message as one compact line: who, the command as a small chip, its arguments, and under it what
-// the run did. It shows "running" until the outcome arrives, then updates in place. Bot replies that answer the
-// command sit inside the line. A quiet muted row with a rail, so it never competes with the chat around it.
+// A command message as one compact line: who, the command as a small chip, its arguments and what the run did
+// (Stoney 2026-12-24: "it can be placed in one line"). It shows "running" until the outcome arrives, then updates
+// in place. A queued song's card and the bot replies that answer the command sit under it.
 import { useIntervalFn, useNow } from '@vueuse/core';
 import { computed } from 'vue';
 import { useI18n } from 'vue-i18n';
 import ChatBot from '~icons/nnz/chat-bot';
 import Smile from '~icons/nnz/smile';
-import Terminal from '~icons/nnz/terminal';
 
 import type { ChatLine } from '@/api/chat';
 import UserName from '@/components/layout/UserName.vue';
-import { splitLinks } from '@/lib/text';
 
-import type { ChatDisplay } from '../chatDisplay';
+import { shownNameColor, type ChatDisplay } from '../chatDisplay';
 import { isWebAddress, linkHost, type ShownPreview } from '../chatLinks';
 import { botReplyKinds } from '../commandLines';
-import type { LineTone } from '../lineTone';
+import { lineMutedText, type LineTone } from '../lineTone';
 import ChatLineFrame from './ChatLineFrame.vue';
 import LinkPreviewCard from './LinkPreviewCard.vue';
 import MessageWords from './MessageWords.vue';
@@ -66,19 +64,11 @@ const commandText = computed<string>(() => {
 const song = computed(() =>
   outcome.value?.songRequest ?? null);
 
-// A queued song is named under the line, so the link that asked for it says nothing more. Other words stay.
-const argumentsText = computed<string>(() => {
-  const typed = outcome.value?.arguments ?? props.line.message.split(' ').slice(1).join(' ');
-
-  if (!song.value?.queued)
-    return typed;
-
-  return splitLinks(typed)
-    .filter((part) => part.kind === 'text')
-    .map((part) => part.value)
-    .join('')
-    .trim();
-});
+// A queued song is named under the line, so the link or the words that asked for it say nothing more.
+const argumentsText = computed<string>(() =>
+  song.value?.queued
+    ? ''
+    : outcome.value?.arguments ?? props.line.message.split(' ').slice(1).join(' '));
 
 // The queued track as a link card, or null when link cards are off or an older run has no address.
 const songCard = computed<ShownPreview | null>(() => {
@@ -125,17 +115,16 @@ const tone = computed<LineTone>(() =>
     ? 'neutral'
     : 'warning');
 
-// The header says what the run did. A song request says it either way; any other outcome is named by the
-// first of these effects it has; without one there is no header row.
-const titledEffects = ['sound', 'overlay'] as const;
+const nameColor = computed<string | undefined>(() =>
+  shownNameColor(props.line.color, props.display.nameColors));
 
-const title = computed<string | null>(() => {
-  if (song.value)
-    return song.value.queued
-      ? 'songQueued'
-      : 'songRefused';
+// Where the queued song stands. An older run has no place, and says only that the song is in the queue.
+const place = computed<string>(() => {
+  const position = song.value?.position;
 
-  return titledEffects.find((effect) => outcome.value?.effects.includes(effect)) ?? null;
+  return position
+    ? t('dashboard.chat.command.place', { position })
+    : t('dashboard.chat.command.queued');
 });
 
 // A song outcome already says what the bot's text reply says, so the reply is not drawn twice.
@@ -160,45 +149,40 @@ const isFun = (reply: ChatLine): boolean =>
     :tone="tone"
     :compact="compact"
   >
-    <template #icon>
-      <Terminal class="size-4" />
+    <template #head="{ stamp }">
+      <p data-command-head class="wrap-anywhere">
+        <!-- Real spaces, so the line also reads and copies as separate words. -->
+        <UserName :user-id="line.userId" :name="line.displayName" :style="{ color: nameColor }" />{{ ' ' }}
+        <time
+          v-if="stamp"
+          class="text-xs tabular-nums"
+          :class="lineMutedText"
+          :datetime="line.timestamp"
+        >{{ stamp }}</time>{{ ' ' }}
+        <code data-command-name class="rounded-sm bg-muted px-1 font-mono text-xs">{{
+          commandText
+        }}</code>{{ ' ' }}
+        <span v-if="argumentsText" data-command-arguments><MessageWords :text="argumentsText" /></span>{{ ' ' }}
+        <span v-if="running" data-command-running class="text-muted-foreground">{{
+          $t('dashboard.chat.command.running')
+        }}</span>
+        <span v-else-if="refusal" data-command-refusal class="font-medium">{{ refusal }}</span>
+        <span v-else-if="effects.length > 0" data-command-effects class="text-muted-foreground">{{
+          effects.join(' · ')
+        }}</span>
+      </p>
     </template>
-    <template v-if="title" #label>
-      {{ $t(`dashboard.chat.command.title.${title}`) }}
-    </template>
-    <p class="wrap-anywhere">
-      <!-- Real spaces, so the line also reads and copies as separate words. -->
-      <UserName :user-id="line.userId" :name="line.displayName" />{{ ' ' }}
-      <code data-command-name class="rounded-sm bg-muted px-1 font-mono text-xs">{{
-        commandText
-      }}</code>{{ ' ' }}
-      <span data-command-arguments><MessageWords :text="argumentsText" /></span>
-    </p>
-    <p v-if="running" data-command-running class="text-muted-foreground">
-      {{ $t('dashboard.chat.command.running') }}
-    </p>
-    <div v-else-if="song?.queued && songCard" data-command-track class="mt-1">
+    <div v-if="song?.queued && songCard" data-command-track class="mt-1">
       <LinkPreviewCard :shown="songCard" :images="display.previewImages">
         <template #note>
           <span class="truncate">{{ song.artist }}</span>
-          <span v-if="song.position" class="flex-none whitespace-pre tabular-nums">{{
-            ' · ' + $t('dashboard.chat.command.place', { position: song.position })
-          }}</span>
+          <span class="flex-none whitespace-pre tabular-nums">{{ ' · ' + place }}</span>
         </template>
       </LinkPreviewCard>
     </div>
     <p v-else-if="song?.queued" data-command-track>
       <strong class="font-medium">{{ song.title }}</strong>
-      <span class="text-muted-foreground">{{ ' · ' + song.artist }}</span>
-      <span v-if="song.position" class="text-muted-foreground tabular-nums">{{
-        ' · ' + $t('dashboard.chat.command.place', { position: song.position })
-      }}</span>
-    </p>
-    <p v-else-if="refusal" data-command-refusal class="font-medium">
-      {{ refusal }}
-    </p>
-    <p v-else-if="effects.length > 0" data-command-effects class="text-muted-foreground">
-      {{ effects.join(' · ') }}
+      <span class="text-muted-foreground tabular-nums">{{ ' · ' + song.artist + ' · ' + place }}</span>
     </p>
     <p
       v-for="reply in shownReplies"

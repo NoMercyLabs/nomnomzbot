@@ -374,10 +374,20 @@ describe('the shape of an event line', () => {
   it.each([
     ['a raid', raid],
     ['a redemption', redemption],
-  ])('%s balances its words, so none stands alone on a second row', (_name, line) => {
+  ])('%s fills its rows and leaves no word alone on the last one', (_name, line) => {
     const words = mounted(line).get('[data-event-words]');
 
-    expect(words.classes()).toEqual(expect.arrayContaining(['block', 'text-balance']));
+    expect(words.classes()).toEqual(expect.arrayContaining(['block', 'text-pretty']));
+  });
+
+  // Stoney 2026-12-24: "it's not using the users color".
+  it.each([
+    ['a raid', raid],
+    ['a redemption', redemption],
+  ])('%s draws the name in the color of the person', (_name, line) => {
+    const name = mounted({ ...line, color: '#9ACD32' }).get('[data-event-words] [data-slot="user-name"]');
+
+    expect(name.attributes('style')).toContain('color');
   });
 
   it.each([

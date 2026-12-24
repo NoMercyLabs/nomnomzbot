@@ -47,8 +47,8 @@ extraReplies.push({
   }),
 });
 
-// Puts one message with this one fragment in the chat.
-function showOnly<T extends { text: string }>(fragment: T): void {
+// Puts one message with this one fragment in the chat; `more` replaces or adds fields of the message.
+function showOnly<T extends { text: string }, M extends object>(fragment: T, more?: M): void {
   extraReplies.push({
     method: 'GET',
     path: '/api/v1/channels/*/chat/messages',
@@ -71,6 +71,7 @@ function showOnly<T extends { text: string }>(fragment: T): void {
           timestamp: new Date().toISOString(),
           provider: 'twitch',
           kind: 'message',
+          ...more,
         },
       ],
     }),
@@ -120,6 +121,40 @@ if (emoteOf !== null) {
         id: '2',
         login: emoteOf.toLowerCase(),
         displayName: emoteOf,
+      },
+    },
+  });
+}
+
+// ?say= shows one message with those words.
+const say = query.get('say');
+
+if (say !== null) {
+  showOnly({ type: 'text', text: say }, { displayName: 'TruNoob_Meeper', color: '#F5E642' });
+}
+
+// ?song shows a song request that went into the queue.
+if (query.has('song')) {
+  showOnly({ type: 'text', text: '!sr i hope you have a christmas' }, {
+    displayName: 'TruNoob_Meeper',
+    color: '#F5E642',
+    isCommand: true,
+    commandOutcome: {
+      commandName: 'sr',
+      arguments: 'i hope you have a christmas',
+      succeeded: true,
+      effects: ['song_request'],
+      failure: null,
+      pipelineName: null,
+      songRequest: {
+        queued: true,
+        refusalCode: null,
+        title: 'I Hope You Have A Christmas',
+        artist: 'Landon Tewers',
+        provider: 'spotify',
+        position: 1,
+        url: 'https://open.spotify.com/track/abc',
+        imageUrl: null,
       },
     },
   });

@@ -183,8 +183,26 @@ describe('a command line', () => {
     const line = asked('https://open.spotify.com/track/abc?si=x please', track);
 
     expect(line.get('[data-command-track] img').attributes('src')).toBe(track.imageUrl);
-    expect(line.get('[data-command-arguments]').text()).toBe('please');
+    expect(line.find('[data-command-arguments]').exists()).toBe(false);
     expect(line.text()).not.toContain('https://');
+  });
+
+  // Stoney 2026-12-24: "it's not using the users color".
+  it('draws the name in the color of the person, or in none with name colors off', () => {
+    const colorOf = (shown: ChatDisplay) =>
+      mount(CommandLine, {
+        props: { line: { ...ask, color: '#00ff00' }, display: shown },
+        global: { plugins: [i18n], stubs: { UserName: true } },
+      }).get('user-name-stub').attributes('style');
+
+    expect(colorOf({ ...display, nameColors: 'sent' })).toBe('color: rgb(0, 255, 0);');
+    expect(colorOf({ ...display, nameColors: 'off' })).toBeUndefined();
+  });
+
+  it('says a queued song without a known place is in the queue', () => {
+    const line = asked('tune', { ...track, position: null });
+
+    expect(line.get('[data-command-track]').text()).toContain('Artist · In the queue');
   });
 
   it('keeps the command as it was typed once the outcome arrives', () => {
@@ -261,7 +279,7 @@ describe('a command line', () => {
   });
 });
 
-describe('a command line is a normal line with a header and a highlight', () => {
+describe('a command line is a normal line with a highlight', () => {
   function framed(outcome: CommandOutcome | null, replies: ChatLine[]) {
     return mount(CommandLine, {
       props: { line: { ...ask, command: { outcome, replies } }, display },
@@ -279,18 +297,21 @@ describe('a command line is a normal line with a header and a highlight', () => 
     expect(framed(queued, []).find('[data-line-frame]').exists()).toBe(true);
   });
 
-  it('names in the header what the command did', () => {
-    const titles = [queued, refused, soundPlayed].map((outcome) =>
-      framed(outcome, []).get('[data-line-header]').text());
+  // Stoney 2026-12-24: "its adding a new line with the username and command when it can be placed in one line".
+  it('says who, what and how it went in one row, with no header row above it', () => {
+    const rows = [queued, refused, soundPlayed].map((outcome) =>
+      framed(outcome, []));
 
-    expect(titles).toEqual(['Song queued', 'Song request refused', 'Sound played']);
+    expect(rows.map((row) => row.find('[data-line-header]').exists())).toEqual([false, false, false]);
+
+    expect(rows.map((row) => row.get('[data-command-head]').text().replace(/\s+/g, ' '))).toEqual([
+      '!sr',
+      '!sr tune No track was found',
+      '!sr tune Played a sound',
+    ]);
   });
 
-  it('draws no empty header row while there is no outcome to name', () => {
-    expect(framed(null, []).find('[data-line-header]').exists()).toBe(false);
-  });
-
-  it('keeps the time in the header of a two-row line without a title', () => {
+  it('keeps the time in the one row of a two-row chat', () => {
     const line = mount(CommandLine, {
       props: {
         line: { ...ask, command: { outcome: null, replies: [] } },
@@ -303,7 +324,8 @@ describe('a command line is a normal line with a header and a highlight', () => 
       global: { plugins: [i18n], stubs: { UserName: true } },
     });
 
-    expect(line.get('[data-line-header]').find('time').exists()).toBe(true);
+    expect(line.get('[data-command-head]').findAll('time')).toHaveLength(1);
+    expect(line.findAll('time')).toHaveLength(1);
   });
 
   it('takes the warning tone for a refused request and stays neutral for a queued one', () => {

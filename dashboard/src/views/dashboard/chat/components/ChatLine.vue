@@ -445,25 +445,18 @@ const menuListeners = {
 
 const short = computed<boolean>(() => props.actions === 'short');
 
-// Tight rows are lower than the full-size buttons, and a narrow feed has little room to give.
-const smallButtons = computed<boolean>(() =>
-  short.value || props.display.spacing === 'tight');
-const buttonSize = computed(() =>
-  smallButtons.value
-    ? 'icon-xs'
-    : 'icon');
-
+// The tray lies on one text line and is no taller than it: beside the name in two rows, at the end of the last line
+// in one row. So the message itself takes the full width (Stoney 2026-12-24: "the wrapping is not good").
 const trayClass = computed<string>(() => {
-  const place = props.compact
-    ? 'right-1'
-    : 'right-3';
+  const place = props.display.rows === 'two'
+    ? 'top-[calc(var(--line-h)/2)] -translate-y-1/2'
+    : 'bottom-[calc(var(--line-h)/2)] translate-y-1/2';
 
-  return `${place} absolute top-1/2 flex -translate-y-1/2 invisible opacity-0 will-change-[opacity] group-hover/line:visible group-hover/line:opacity-100 group-focus-within/line:visible group-focus-within/line:opacity-100 has-aria-expanded:visible has-aria-expanded:opacity-100`;
+  return `${place} absolute right-0 flex invisible opacity-0 will-change-[opacity] group-hover/line:visible group-hover/line:opacity-100 group-focus-within/line:visible group-focus-within/line:opacity-100 has-aria-expanded:visible has-aria-expanded:opacity-100`;
 });
 
-// The strip the text leaves for the tray: as wide as the most buttons this person sees, so every line ends at
-// the same edge, also a line with fewer buttons.
-const textRoom = computed(() => {
+// The room that one line keeps for the tray: as wide as the most buttons this person sees.
+const trayRoom = computed<string | undefined>(() => {
   const moderates = !props.viewer && access.can('moderation:ban');
   const deletes = !props.viewer && access.can('moderation:delete_message');
   const others = [moderates, moderates, deletes, canOpenProfile.value];
@@ -476,12 +469,14 @@ const textRoom = computed(() => {
     ? [true]
     : others;
   const buttons = [canReply.value, ...beside].filter(Boolean).length;
-  const width = smallButtons.value
-    ? 1.5
-    : 2.25;
 
-  return { paddingInlineEnd: `${buttons * width + 0.75}rem` };
+  return `${buttons * 1.5 + 0.75}rem`;
 });
+
+const headRoom = computed(() =>
+  props.display.rows === 'two'
+    ? { paddingInlineEnd: trayRoom.value }
+    : undefined);
 </script>
 
 <template>
@@ -536,7 +531,7 @@ const textRoom = computed(() => {
         :class="display.rows === 'two' ? 'size-9' : 'size-6'"
       >{{ line.displayName.charAt(0).toUpperCase() }}</span>
     </span>
-    <div class="min-w-0 flex-1" :style="textRoom">
+    <div class="min-w-0 flex-1">
       <button
         v-if="replyParent"
         data-reply-parent
@@ -568,195 +563,205 @@ const textRoom = computed(() => {
       <ChatLineHeader v-if="powerUp" data-power-up>
         <template #label>{{ powerUp }}</template>
       </ChatLineHeader>
-      <p
-        class="wrap-anywhere"
-        :class="{ 'text-muted-foreground': line.removed || line.sending, 'line-through': struck }"
-        :data-sending="line.sending?.state"
-      >
-        <span v-if="line.sending?.state === 'pending'" class="sr-only">{{ $t('dashboard.chat.composer.pending.sending') }}</span>
-        <!-- The name's focus ring reaches 6px past its letters, so it keeps 8px from the marks and the message. -->
-        <span
-          data-line-head
-          :class="lineHeadClass[display.rows]"
+      <div class="relative">
+        <p
+          class="wrap-anywhere"
+          :class="{ 'text-muted-foreground': line.removed || line.sending, 'line-through': struck }"
+          :data-sending="line.sending?.state"
         >
+          <span v-if="line.sending?.state === 'pending'" class="sr-only">{{ $t('dashboard.chat.composer.pending.sending') }}</span>
+          <!-- The name's focus ring reaches 6px past its letters, so it keeps 8px from the marks and the message. -->
           <span
-            v-if="showMarks"
-            class="flex items-center gap-1"
+            data-line-head
+            :class="lineHeadClass[display.rows]"
+            :style="headRoom"
           >
-            <PlatformLogo
-              v-if="display.platform"
-              data-platform
-              :platform="line.provider"
-              class="size-4 flex-none"
-            />
-            <ChatSourceAvatar
-              v-if="line.sourceChannelName"
-              :name="line.sourceChannelName"
-              :avatar-url="line.sourceChannelAvatarUrl"
-            />
-            <span v-if="isBotLine" data-bot-line class="flex-none text-muted-foreground">
-              <ChatBot class="size-4" aria-hidden="true" />
-              <span class="sr-only">{{ $t('dashboard.chat.line.bot') }}</span>
-            </span>
-            <template v-if="display.badges">
-              <AssetCardPopover
-                v-for="badge in badges"
-                :key="badge.key"
-                :label="$t('asset.badgeLabel', { name: badge.card.title })"
-                :title="badge.card.title"
-                :image="badge.card.image"
-                :facts="badge.card.facts"
-                :link="badge.card.link"
-              >
-                <img data-badge :src="badge.src" alt="" class="size-4 flex-none" />
-              </AssetCardPopover>
-            </template>
-          </span>
-          <UserName
-            :user-id="line.userId"
-            :name="line.displayName"
-            :style="{ color: nameColor }"
-          />
-          <span
-            v-if="display.pronouns && line.pronouns"
-            data-pronouns
-            class="flex-none text-xs text-muted-foreground"
-          >{{ line.pronouns }}</span>
-          <time
-            v-if="display.timestamps !== 'off' && display.rows === 'two'"
-            class="flex-none text-xs tabular-nums"
-            :class="lineMutedText"
-            :datetime="line.timestamp"
-          >{{ time }}</time>
-        </span>
-        <ChatFragments
-          :fragments="line.fragments"
-          :display="display"
-          :me="me"
-          :removed="Boolean(line.removed)"
-          @image="openImage"
-        />
-        <span v-if="shownDeleted" data-deleted-tag class="ml-1 text-muted-foreground">{{
-          $t('dashboard.chat.display.deletedTag')
-        }}</span>
-      </p>
-      <ChatLinkPreviews v-if="!line.removed" :fragments="line.fragments" :display="display" />
-      <ChatSendStatus v-if="line.sending && line.sending.state !== 'pending'" :line="line" :sending="line.sending" />
-      <!-- In the free strip the text leaves at the end of the row, so it covers no word of any line and moves none
-           (Stoney 2026-12-23: it covered text at 1280). Its own layer and `invisible` when hidden: a fast sweep
-           left half-painted trays behind (owner 2026-10-14). -->
-      <div
-        v-if="offersActions && actions !== 'menu'"
-        :class="trayClass"
-        class="z-10 items-center border"
-        data-tray
-        role="group"
-        :aria-label="$t('dashboard.chat.line.actions', { name: line.displayName })"
-      >
-        <Tooltip v-if="canReply">
-          <TooltipTrigger as-child>
-            <Button
-              data-line-action="reply"
-              variant="ghost"
-              :size="buttonSize"
-              :aria-label="$t('dashboard.chat.reply.label', { name: line.displayName })"
-              @click="emit('reply', line)"
+            <span
+              v-if="showMarks"
+              class="flex items-center gap-1"
             >
-              <EmailReply class="size-5" aria-hidden="true" />
-            </Button>
-          </TooltipTrigger>
-          <TooltipContent>{{ $t('dashboard.chat.reply.tip') }}</TooltipContent>
-        </Tooltip>
-        <ChatLineMenu v-if="short" v-bind="menuProps" v-on="menuListeners">
-          <template #trigger>
+              <PlatformLogo
+                v-if="display.platform"
+                data-platform
+                :platform="line.provider"
+                class="size-4 flex-none"
+              />
+              <ChatSourceAvatar
+                v-if="line.sourceChannelName"
+                :name="line.sourceChannelName"
+                :avatar-url="line.sourceChannelAvatarUrl"
+              />
+              <span v-if="isBotLine" data-bot-line class="flex-none text-muted-foreground">
+                <ChatBot class="size-4" aria-hidden="true" />
+                <span class="sr-only">{{ $t('dashboard.chat.line.bot') }}</span>
+              </span>
+              <template v-if="display.badges">
+                <AssetCardPopover
+                  v-for="badge in badges"
+                  :key="badge.key"
+                  :label="$t('asset.badgeLabel', { name: badge.card.title })"
+                  :title="badge.card.title"
+                  :image="badge.card.image"
+                  :facts="badge.card.facts"
+                  :link="badge.card.link"
+                >
+                  <img data-badge :src="badge.src" alt="" class="size-4 flex-none" />
+                </AssetCardPopover>
+              </template>
+            </span>
+            <UserName
+              :user-id="line.userId"
+              :name="line.displayName"
+              :style="{ color: nameColor }"
+            />
+            <span
+              v-if="display.pronouns && line.pronouns"
+              data-pronouns
+              class="flex-none text-xs text-muted-foreground"
+            >{{ line.pronouns }}</span>
+            <time
+              v-if="display.timestamps !== 'off' && display.rows === 'two'"
+              class="flex-none text-xs tabular-nums"
+              :class="lineMutedText"
+              :datetime="line.timestamp"
+            >{{ time }}</time>
+          </span>
+          <ChatFragments
+            :fragments="line.fragments"
+            :display="display"
+            :me="me"
+            :removed="Boolean(line.removed)"
+            @image="openImage"
+          />
+          <span v-if="shownDeleted" data-deleted-tag class="ml-1 text-muted-foreground">{{
+            $t('dashboard.chat.display.deletedTag')
+          }}</span>
+          <!-- One row has no name row to lie on, so only the last line of the text leaves room. -->
+          <span
+            v-if="display.rows === 'one' && trayRoom"
+            data-tray-room
+            aria-hidden="true"
+            class="inline-block"
+            :style="{ width: trayRoom }"
+          />
+        </p>
+        <!-- It covers no word of any line and moves none (Stoney 2026-12-23: it covered text at 1280). Its own layer
+           and `invisible` when hidden: a fast sweep left half-painted trays behind (owner 2026-10-14). -->
+        <div
+          v-if="offersActions && actions !== 'menu'"
+          :class="trayClass"
+          class="z-10 items-center border"
+          data-tray
+          role="group"
+          :aria-label="$t('dashboard.chat.line.actions', { name: line.displayName })"
+        >
+          <Tooltip v-if="canReply">
+            <TooltipTrigger as-child>
+              <Button
+                data-line-action="reply"
+                variant="ghost"
+                size="icon-xs"
+                :aria-label="$t('dashboard.chat.reply.label', { name: line.displayName })"
+                @click="emit('reply', line)"
+              >
+                <EmailReply class="size-5" aria-hidden="true" />
+              </Button>
+            </TooltipTrigger>
+            <TooltipContent>{{ $t('dashboard.chat.reply.tip') }}</TooltipContent>
+          </Tooltip>
+          <ChatLineMenu v-if="short" v-bind="menuProps" v-on="menuListeners">
+            <template #trigger>
+              <Tooltip>
+                <TooltipTrigger as-child>
+                  <DropdownMenuTrigger as-child>
+                    <Button
+                      data-line-more
+                      variant="ghost"
+                      size="icon-xs"
+                      :aria-label="$t('dashboard.chat.line.actions', { name: line.displayName })"
+                    >
+                      <MenuDots class="size-5" aria-hidden="true" />
+                    </Button>
+                  </DropdownMenuTrigger>
+                </TooltipTrigger>
+                <TooltipContent>{{ $t('dashboard.chat.line.more') }}</TooltipContent>
+              </Tooltip>
+            </template>
+          </ChatLineMenu>
+          <DropdownMenu v-if="canTimeout && !short">
             <Tooltip>
               <TooltipTrigger as-child>
                 <DropdownMenuTrigger as-child>
                   <Button
-                    data-line-more
+                    data-line-action="timeout"
                     variant="ghost"
-                    :size="buttonSize"
-                    :aria-label="$t('dashboard.chat.line.actions', { name: line.displayName })"
+                    size="icon-xs"
+                    :aria-label="$t('dashboard.chat.timeout.label', { name: line.displayName })"
                   >
-                    <MenuDots class="size-5" aria-hidden="true" />
+                    <Clock class="size-5" aria-hidden="true" />
                   </Button>
                 </DropdownMenuTrigger>
               </TooltipTrigger>
-              <TooltipContent>{{ $t('dashboard.chat.line.more') }}</TooltipContent>
+              <TooltipContent>{{ $t('dashboard.chat.timeout.tip') }}</TooltipContent>
             </Tooltip>
-          </template>
-        </ChatLineMenu>
-        <DropdownMenu v-if="canTimeout && !short">
-          <Tooltip>
+            <DropdownMenuContent align="end">
+              <DropdownMenuLabel>{{ $t('dashboard.chat.timeout.menu') }}</DropdownMenuLabel>
+              <DropdownMenuItem
+                v-for="seconds in TIMEOUT_LENGTHS"
+                :key="seconds"
+                :data-timeout-length="seconds"
+                @select="timeout(seconds)"
+              >
+                {{ $t(`dashboard.chat.lengths.${seconds}`) }}
+              </DropdownMenuItem>
+            </DropdownMenuContent>
+          </DropdownMenu>
+          <Tooltip v-if="canDelete && !short">
             <TooltipTrigger as-child>
-              <DropdownMenuTrigger as-child>
-                <Button
-                  data-line-action="timeout"
-                  variant="ghost"
-                  :size="buttonSize"
-                  :aria-label="$t('dashboard.chat.timeout.label', { name: line.displayName })"
-                >
-                  <Clock class="size-5" aria-hidden="true" />
-                </Button>
-              </DropdownMenuTrigger>
+              <Button
+                data-line-action="delete"
+                variant="ghost"
+                size="icon-xs"
+                :aria-label="$t('dashboard.chat.delete.label')"
+                @click="remove"
+              >
+                <Trash class="size-5" aria-hidden="true" />
+              </Button>
             </TooltipTrigger>
-            <TooltipContent>{{ $t('dashboard.chat.timeout.tip') }}</TooltipContent>
+            <TooltipContent>{{ $t('dashboard.chat.delete.label') }}</TooltipContent>
           </Tooltip>
-          <DropdownMenuContent align="end">
-            <DropdownMenuLabel>{{ $t('dashboard.chat.timeout.menu') }}</DropdownMenuLabel>
-            <DropdownMenuItem
-              v-for="seconds in TIMEOUT_LENGTHS"
-              :key="seconds"
-              :data-timeout-length="seconds"
-              @select="timeout(seconds)"
-            >
-              {{ $t(`dashboard.chat.lengths.${seconds}`) }}
-            </DropdownMenuItem>
-          </DropdownMenuContent>
-        </DropdownMenu>
-        <Tooltip v-if="canDelete && !short">
-          <TooltipTrigger as-child>
-            <Button
-              data-line-action="delete"
-              variant="ghost"
-              :size="buttonSize"
-              :aria-label="$t('dashboard.chat.delete.label')"
-              @click="remove"
-            >
-              <Trash class="size-5" aria-hidden="true" />
-            </Button>
-          </TooltipTrigger>
-          <TooltipContent>{{ $t('dashboard.chat.delete.label') }}</TooltipContent>
-        </Tooltip>
-        <Tooltip v-if="canTimeout && !short">
-          <TooltipTrigger as-child>
-            <Button
-              data-line-action="ban"
-              variant="ghost"
-              :size="buttonSize"
-              :aria-label="$t('dashboard.chat.ban.label', { name: line.displayName })"
-              @click="emit('ban', line)"
-            >
-              <StopSign class="size-5" aria-hidden="true" />
-            </Button>
-          </TooltipTrigger>
-          <TooltipContent>{{ $t('dashboard.chat.ban.tip') }}</TooltipContent>
-        </Tooltip>
-        <Tooltip v-if="canOpenProfile && !short">
-          <TooltipTrigger as-child>
-            <Button
-              data-line-action="profile"
-              variant="ghost"
-              :size="buttonSize"
-              :aria-label="$t('dashboard.chat.line.profile', { name: line.displayName })"
-              @click="openProfile"
-            >
-              <UserCircle class="size-5" aria-hidden="true" />
-            </Button>
-          </TooltipTrigger>
-          <TooltipContent>{{ $t('dashboard.chat.line.profileTip') }}</TooltipContent>
-        </Tooltip>
+          <Tooltip v-if="canTimeout && !short">
+            <TooltipTrigger as-child>
+              <Button
+                data-line-action="ban"
+                variant="ghost"
+                size="icon-xs"
+                :aria-label="$t('dashboard.chat.ban.label', { name: line.displayName })"
+                @click="emit('ban', line)"
+              >
+                <StopSign class="size-5" aria-hidden="true" />
+              </Button>
+            </TooltipTrigger>
+            <TooltipContent>{{ $t('dashboard.chat.ban.tip') }}</TooltipContent>
+          </Tooltip>
+          <Tooltip v-if="canOpenProfile && !short">
+            <TooltipTrigger as-child>
+              <Button
+                data-line-action="profile"
+                variant="ghost"
+                size="icon-xs"
+                :aria-label="$t('dashboard.chat.line.profile', { name: line.displayName })"
+                @click="openProfile"
+              >
+                <UserCircle class="size-5" aria-hidden="true" />
+              </Button>
+            </TooltipTrigger>
+            <TooltipContent>{{ $t('dashboard.chat.line.profileTip') }}</TooltipContent>
+          </Tooltip>
+        </div>
       </div>
+      <ChatLinkPreviews v-if="!line.removed" :fragments="line.fragments" :display="display" />
+      <ChatSendStatus v-if="line.sending && line.sending.state !== 'pending'" :line="line" :sending="line.sending" />
     </div>
     <ChatLineMenu v-if="opensMenu" v-bind="menuProps" v-on="menuListeners" />
     <span v-if="removal" data-removal class="flex-none text-muted-foreground">{{ removal }}</span>

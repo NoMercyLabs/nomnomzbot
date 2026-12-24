@@ -118,10 +118,15 @@ const messageStyle = computed(() =>
       {{ $t(`dashboard.chat.event.kind.${event.kind}`) }}
     </template>
     <p class="wrap-anywhere">
-      <span data-event-words class="block text-balance">
-        <RedemptionWords v-if="line.redemption" :line="line" :redemption="line.redemption" />
+      <span data-event-words class="block text-pretty">
+        <RedemptionWords
+          v-if="line.redemption"
+          :line="line"
+          :redemption="line.redemption"
+          :display="display"
+        />
         <template v-else>
-          <EventPerson v-if="named" :line="line" />
+          <EventPerson v-if="named" :line="line" :display="display" />
           <!-- The spaces are real text: a line may only break where it has one. -->
           {{ ' ' }}<span v-if="te(verbKey)" data-event-verb :class="lineMutedText">{{ $t(verbKey) }}</span>
           {{ ' ' }}<strong v-if="event.recipient" data-event-recipient class="font-medium">{{ event.recipient }}</strong>

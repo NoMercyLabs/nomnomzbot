@@ -48,8 +48,13 @@ const inputStyle = computed(() =>
       {{ $t('dashboard.chat.redemption.label') }}
     </template>
     <p class="wrap-anywhere">
-      <span class="block text-balance">
-        <RedemptionWords v-if="line.redemption" :line="line" :redemption="line.redemption" />
+      <span class="block text-pretty">
+        <RedemptionWords
+          v-if="line.redemption"
+          :line="line"
+          :redemption="line.redemption"
+          :display="display"
+        />
       </span>
       <span
         v-if="line.message"

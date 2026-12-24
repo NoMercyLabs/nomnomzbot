@@ -10,14 +10,21 @@
 -->
 <script setup lang="ts">
 // Who did it, at the start of an event line. An anonymous or erased person has no profile to open.
+import { computed } from 'vue';
+
 import type { ChatLine } from '@/api/chat';
 import UserName from '@/components/layout/UserName.vue';
 import { isAnonymous } from '@/realtime/eventTwins';
 
-defineProps<{ line: ChatLine }>();
+import { shownNameColor, type ChatDisplay } from '../chatDisplay';
+
+const props = defineProps<{ line: ChatLine; display: ChatDisplay }>();
+
+const nameColor = computed<string | undefined>(() =>
+  shownNameColor(props.line.color, props.display.nameColors));
 </script>
 
 <template>
   <UserName v-if="isAnonymous(line)" :name="$t('dashboard.chat.event.anonymous')" />
-  <UserName v-else :user-id="line.userId" :name="line.displayName" />
+  <UserName v-else :user-id="line.userId" :name="line.displayName" :style="{ color: nameColor }" />
 </template>

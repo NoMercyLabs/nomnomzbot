@@ -604,24 +604,21 @@ describe('ChatView', () => {
 
     const row = rows()[0]!;
     const tray: HTMLElement = row.querySelector('[data-tray]')!;
-    const SIZE_ICON_PX = 36;
+    const SIZE_ICON_PX = 24;
     const WINDOW_PX = 320;
     const buttons: number = tray.querySelectorAll('[data-line-action]').length;
 
     expect(row.className).toContain('px-2');
     expect(row.className).not.toContain('px-3');
-    expect(tray.className).toContain('right-1');
-    expect(tray.className).not.toContain('right-3');
     expect(buttons * SIZE_ICON_PX).toBeLessThan(WINDOW_PX);
   });
 
-  it('keeps the roomy rows and tray in the full chat page', async () => {
+  it('keeps the roomy rows in the full chat page', async () => {
     await open();
 
     const row = rows()[0]!;
 
     expect(row.className).toContain('px-3');
-    expect(row.querySelector('[data-tray]')!.className).toContain('right-3');
   });
 
   // A count before the lines are there is a claim the page cannot make: it read "0 messages" while loading.
@@ -848,7 +845,7 @@ describe('ChatView', () => {
       const button = action('m2', name);
 
       expect(button.dataset.variant).toBe('ghost');
-      expect(button.dataset.size).toBe('icon');
+      expect(button.dataset.size).toBe('icon-xs');
       expect(button.querySelector('svg')!.classList.contains('size-5')).toBe(true);
     }
   });
@@ -1760,25 +1757,20 @@ describe('ChatView display drawer', () => {
     });
 
     // Stoney 2026-10-13: the tray covered the end of a long message (right, centered). Stoney 2026-10-14:
-    // "what is this weird hover placement" — above the row it covered the line above. The row keeps a free strip at
-    // its right end, and the tray lies in it: over no word of this line or of the line above.
-    it('keeps a free strip at the right end of the row for the line actions', async () => {
+    // "what is this weird hover placement" — above the row it covered the line above. Stoney 2026-12-24: "the
+    // wrapping is not good" — a free strip beside every line made the text wrap early. One line keeps the room.
+    it.each([
+      ['two', '[data-line-head]', 'paddingInlineEnd'],
+      ['one', '[data-tray-room]', 'width'],
+    ] as const)('keeps room for the line actions on one line only, in %s row layout', async (rowLayout, part, side) => {
+      localStorage.setItem('nnz.chat.display', JSON.stringify({ rows: rowLayout }));
       await open();
       const row = rowOf('m1');
-      const tray: HTMLElement = row.querySelector('[data-tray]')!;
+      const buttons = row.querySelectorAll('[data-tray] button').length;
 
-      // The row is the box the tray is placed against: no positioned wrapper sits between them.
-      expect(tray.parentElement!.closest('.relative')).toBe(row);
-      expect(tray.classList).toContain('right-3');
-      expect(tray.classList).toContain('top-1/2');
-      expect(tray.classList).toContain('-translate-y-1/2');
-      expect(tray.classList).not.toContain('bottom-full');
-
-      const words: HTMLElement = row.querySelector('[style*="padding-inline-end"]')!;
-
-      // One 36px button per action and 12px between the words and the tray.
-      expect(words.contains(row.querySelector('p'))).toBe(true);
-      expect(words.style.paddingInlineEnd).toBe(`${tray.querySelectorAll('button').length * 2.25 + 0.75}rem`);
+      // One 24px button per action and 12px between the words and the tray.
+      expect(row.querySelector<HTMLElement>(part)!.style[side]).toBe(`${buttons * 1.5 + 0.75}rem`);
+      expect(row.querySelector('p')!.closest('[style*="padding-inline-end"]')).toBeNull();
     });
 
     // Stoney 2026-10-14: "what is this weird behavior for the quick actions?" Trays stayed up on rows the mouse

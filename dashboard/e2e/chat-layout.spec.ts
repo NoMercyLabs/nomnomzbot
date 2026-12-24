@@ -516,6 +516,82 @@ for (const [shape, [pictureWidth, pictureHeight]] of Object.entries(PICTURES)) {
   }
 }
 
+// The free room behind every line of the message but the last, in whole pixels, next to the width of the word that
+// follows it. A line with room for the next word wrapped too early.
+function earlyWraps(): string[] {
+  const words = document.querySelector<HTMLElement>('[data-line-id="only-line"] p')!;
+  const right = words.closest('[data-line-id]')!.getBoundingClientRect().right -
+    Number.parseFloat(getComputedStyle(words.closest('[data-line-id]')!).paddingRight);
+  const walker = document.createTreeWalker(words, NodeFilter.SHOW_TEXT);
+  const boxes: { word: string; box: DOMRect }[] = [];
+
+  while (walker.nextNode()) {
+    const text = walker.currentNode;
+
+    if (text.parentElement?.closest('[data-line-head]')) continue;
+
+    for (const match of text.textContent!.matchAll(/\S+/g)) {
+      const range = document.createRange();
+
+      range.setStart(text, match.index);
+      range.setEnd(text, match.index + match[0].length);
+
+      boxes.push({ word: match[0], box: range.getBoundingClientRect() });
+    }
+  }
+
+  return boxes.flatMap(({ word, box }, index) => {
+    const before = boxes[index - 1]?.box;
+
+    if (!before || box.top <= before.bottom - 4)
+      return [];
+
+    const space = 6;
+    const room = right - before.right - space;
+
+    return box.width < room
+      ? [`"${word}": ${box.width}px wide, ${room}px free on the line above`]
+      : [];
+  });
+}
+
+const LONG_WORDS = 'Ok :3 if you ever wanna start back lmk on discord. I love/hate that game';
+
+// Stoney 2026-12-24, on this message in his dock: "the wrapping is not good".
+for (const rows of ['one', 'two']) {
+  for (const width of [390, 427]) {
+    test(`chat ${width}px with a mouse, ${rows} row layout: a message uses its full width`, async ({ page }) => {
+      await page.addInitScript((layout) => {
+        localStorage.setItem('nnz.chat.display', JSON.stringify({ rows: layout }));
+      }, rows);
+
+      const query = `?say=${encodeURIComponent(LONG_WORDS)}`;
+
+      await openChat(page, 'en', width, HEIGHT, query);
+      await page.locator('[data-line-id="only-line"]').hover();
+      await expect(page.locator('[data-tray]')).toBeVisible();
+
+      expect(await page.evaluate(earlyWraps)).toEqual([]);
+      expect(await page.evaluate(trayFaults, [LONG_WORDS, 2] as const)).toEqual([]);
+    });
+  }
+}
+
+// Stoney 2026-12-24: "its adding a new line with the username and command when it can be placed in one line".
+for (const locale of LOCALES) {
+  for (const width of [390, 1280]) {
+    test(`chat ${locale} ${width}px: a song request is one line of words over its card`, async ({ page }) => {
+      await openChat(page, locale, width, HEIGHT, '?song');
+      const head = page.locator('[data-command-head]');
+      const card = page.locator('[data-command-track] button');
+
+      await expect(card).toBeInViewport({ ratio: 1 });
+      await expect(page.locator('[data-command-line] [data-line-header]')).toHaveCount(0);
+      expect((await head.boundingBox())!.height).toBe(24);
+    });
+  }
+}
+
 // The facts of the open emote card that take more than one line, as "words: height".
 function brokenFacts(): string[] {
   const facts = document.querySelectorAll<HTMLElement>('[data-asset-card] dt, [data-asset-card] dd');

@@ -243,6 +243,7 @@ export const peopleReplies: FakeReply[] = [
   get(`${channelPath}/moderation/users/*/notes`, list([note])),
   get(`${channelPath}/moderation/users/*/context`, one(calmContext)),
   get(`${channelPath}/moderation/history/*`, list([])),
+  get(`${channelPath}/moderation/suspicious/*`, one({ userId: 'sample-viewer', status: 'none' })),
   get(`${channelPath}/tts/users/*/voice`, one({ userId: 'sample-viewer', voiceId: 'en-NG-AbeoNeural' })),
   get(`${channelPath}/community`, (url) =>
     list(viewersOfRole(url).map((viewer) => communityRow(viewer)))),
