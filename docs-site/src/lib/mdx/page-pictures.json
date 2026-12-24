@@ -23,7 +23,7 @@
     { "picture": "voices", "crop": [30, 160, 1150, 533], "phone": [324, 620], "under": "Pick the channel voice", "alt": "The voice picker with a list of voices and a Play sample button.", "caption": "The voice picker. Play a sample before you choose." }
   ],
   "audio/voice-triggers": [
-    { "picture": "voiceTriggers", "crop": [30, 165, 1988, 452], "phone": false, "alt": "The Voice triggers page with a list of triggers and one trigger open.", "caption": "The Voice triggers page with the trigger “oops” open." }
+    { "picture": "voiceTriggers", "crop": [30, 165, 1988, 452], "phone": [218, 472], "alt": "The Voice triggers page with a list of triggers and one trigger open.", "caption": "The Voice triggers page with the trigger “oops” open." }
   ],
   "automation/event-responses": [
     { "picture": "eventReplies", "crop": [490, 165, 1510, 555], "phone": [226, 650], "alt": "The New follower response, open on the Event responses page.", "caption": "The response to a new follower: what the bot posts, and where." }
