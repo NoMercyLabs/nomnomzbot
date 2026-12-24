@@ -58,10 +58,16 @@ public sealed record AdminEventSubTopicHealthDto(
     DateTime LastConfirmedAt
 );
 
-/// <summary>One tenant's EventSub registry rows, grouped for the 2am operator console (S-ADMIN-6a).</summary>
+/// <summary>
+/// One tenant's EventSub registry rows, grouped for the 2am operator console (S-ADMIN-6a).
+/// <see cref="IsDisconnected"/> means the streamer must sign in again; <see cref="BannedBotUsername"/> names the
+/// bot account the channel banned, or is null. Both can be true at once.
+/// </summary>
 public sealed record AdminEventSubTenantHealthDto(
     Guid BroadcasterId,
     string ChannelDisplayName,
+    bool IsDisconnected,
+    string? BannedBotUsername,
     IReadOnlyList<AdminEventSubTopicHealthDto> Topics
 );
 

@@ -15,6 +15,7 @@ using NomNomzBot.Application.Abstractions.Persistence;
 using NomNomzBot.Application.Chat.Services;
 using NomNomzBot.Application.Common.Models;
 using NomNomzBot.Application.Contracts.Chat;
+using NomNomzBot.Application.Identity.Dtos;
 using NomNomzBot.Domain.Chat.Interfaces;
 using NomNomzBot.Domain.Identity.Enums;
 using NomNomzBot.Infrastructure.Moderation;
@@ -238,14 +239,34 @@ public sealed class ChatPlatformRouter
     /// <summary>
     /// Second guard behind the event bus: the bot never speaks in a closed channel (broadcaster not onboarded;
     /// see <see cref="ChannelOpenness"/>), timer, pipeline or dashboard send included. Every bot message and reply funnels through the two
-    /// <c>Send*ViaAsync</c> methods, so this is the one place that enforces it on the send side.
+    /// <c>Send*ViaAsync</c> methods, so this is the one place that enforces it on the send side. The same place
+    /// keeps the bot quiet on Twitch while the channel banned or disconnected it: Twitch refuses every line.
     /// </summary>
-    private async Task<bool> IsSilencedAsync(Guid broadcasterId, CancellationToken ct)
+    private async Task<bool> IsSilencedAsync(
+        string provider,
+        Guid broadcasterId,
+        bool asBroadcaster,
+        CancellationToken ct
+    )
     {
-        bool silenced = await ChannelOpenness.IsClosedAsync(_db, broadcasterId, ct);
-        if (silenced)
+        if (await ChannelOpenness.IsClosedAsync(_db, broadcasterId, ct))
+        {
             _logger.LogWarning(
                 "Channel {BroadcasterId} is not onboarded - the bot's chat send was refused",
+                broadcasterId
+            );
+            return true;
+        }
+
+        if (provider != AuthEnums.Platform.Twitch)
+            return false;
+
+        BotChannelAccess access = await BotChannelAccessRules.ReadAsync(_db, broadcasterId, ct);
+        // A ban of the bot does not stop a line that goes out as the streamer.
+        bool silenced = asBroadcaster ? access.IsDisconnected : access.IsBotSilenced;
+        if (silenced)
+            _logger.LogDebug(
+                "Channel {BroadcasterId} banned or disconnected the bot - no chat send was tried",
                 broadcasterId
             );
         return silenced;
@@ -259,10 +280,10 @@ public sealed class ChatPlatformRouter
         CancellationToken cancellationToken
     )
     {
-        if (await IsSilencedAsync(broadcasterId, cancellationToken))
+        string provider = platform.Provider;
+        if (await IsSilencedAsync(provider, broadcasterId, asBroadcaster, cancellationToken))
             return false;
 
-        string provider = platform.Provider;
         string queueKey = $"{broadcasterId:D}:{provider}";
         string coalesceKey = $"{queueKey}|msg|{message}";
         // The bot-line prefix distinguishes the bot's voice from the streamer's own — a message sent AS
@@ -320,10 +341,10 @@ public sealed class ChatPlatformRouter
         CancellationToken cancellationToken
     )
     {
-        if (await IsSilencedAsync(broadcasterId, cancellationToken))
+        string provider = platform.Provider;
+        if (await IsSilencedAsync(provider, broadcasterId, asBroadcaster: false, cancellationToken))
             return false;
 
-        string provider = platform.Provider;
         string queueKey = $"{broadcasterId:D}:{provider}";
         string coalesceKey = $"{queueKey}|reply|{replyToMessageId}|{message}";
         string? botLinePrefix = await ResolveBotLinePrefixAsync(broadcasterId, cancellationToken);

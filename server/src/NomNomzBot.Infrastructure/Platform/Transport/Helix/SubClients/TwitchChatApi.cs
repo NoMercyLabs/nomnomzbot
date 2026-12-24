@@ -12,6 +12,8 @@
 using NomNomzBot.Application.Abstractions.Transport;
 using NomNomzBot.Application.Common.Models;
 using NomNomzBot.Application.Contracts.Twitch;
+using NomNomzBot.Application.Identity.Dtos;
+using NomNomzBot.Application.Identity.Services;
 
 namespace NomNomzBot.Infrastructure.Platform.Transport.Helix.SubClients;
 
@@ -32,7 +34,8 @@ public sealed class TwitchChatApi(
     ITwitchHelixTransport transport,
     ITwitchIdentityResolver identity,
     ITwitchTokenResolver tokens,
-    ITwitchBotIdentity botIdentity
+    ITwitchBotIdentity botIdentity,
+    IBotChannelAccessReader channelAccess
 ) : ITwitchChatApi
 {
     /// <summary>Twitch accepts at most 100 <c>user_id</c> values on Get User Chat Color.</summary>
@@ -46,6 +49,10 @@ public sealed class TwitchChatApi(
         CancellationToken ct = default
     )
     {
+        Result welcome = await RequireWelcomeAsync(broadcasterId, ct);
+        if (welcome.IsFailure)
+            return welcome;
+
         Result<ModeratorSigner> signer = await ResolveSignerAsync(
             broadcasterId,
             TwitchScopes.ModeratorManageAnnouncements,
@@ -82,6 +89,10 @@ public sealed class TwitchChatApi(
         CancellationToken ct = default
     )
     {
+        Result welcome = await RequireWelcomeAsync(broadcasterId, ct);
+        if (welcome.IsFailure)
+            return welcome;
+
         Result<ModeratorSigner> signer = await ResolveSignerAsync(
             broadcasterId,
             TwitchScopes.ModeratorManageShoutouts,
@@ -109,6 +120,23 @@ public sealed class TwitchChatApi(
         );
 
         return await transport.SendAsync(request, ct);
+    }
+
+    /// <summary>
+    /// Announcements and shoutouts do not cross the chat router, so they stop here in a channel that banned or
+    /// disconnected the bot: Twitch can only refuse them.
+    /// </summary>
+    private async Task<Result> RequireWelcomeAsync(Guid broadcasterId, CancellationToken ct)
+    {
+        BotChannelAccess access = await channelAccess.ReadAsync(broadcasterId, ct);
+        return access.IsBotSilenced switch
+        {
+            true => Result.Failure(
+                "The channel banned or disconnected the bot.",
+                TwitchErrorCodes.Forbidden
+            ),
+            false => Result.Success(),
+        };
     }
 
     public async Task<Result<TwitchChatSettings>> GetChatSettingsAsync(

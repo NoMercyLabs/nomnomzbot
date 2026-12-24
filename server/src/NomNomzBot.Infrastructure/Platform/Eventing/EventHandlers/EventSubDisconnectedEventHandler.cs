@@ -12,6 +12,7 @@
 using Microsoft.EntityFrameworkCore;
 using Microsoft.Extensions.Logging;
 using NomNomzBot.Application.Abstractions.Persistence;
+using NomNomzBot.Domain.Identity.Enums;
 using NomNomzBot.Domain.Integrations.Entities;
 using NomNomzBot.Domain.Platform.Interfaces;
 using NomNomzBot.Domain.Twitch.Events;
@@ -53,7 +54,11 @@ public sealed class EventSubDisconnectedEventHandler(
                 c => c.Provider == "twitch" && c.BroadcasterId == @event.BroadcasterId,
                 cancellationToken
             );
-            if (connection is null)
+            // A dead sign-in keeps the moment it died: the inbox entry is keyed by it.
+            if (
+                connection is null
+                || AuthEnums.IntegrationStatus.RequiresReconnect(connection.Status)
+            )
                 return;
 
             connection.LastErrorAt = @event.OccurredAt.UtcDateTime;

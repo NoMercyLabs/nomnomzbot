@@ -1371,6 +1371,11 @@ public static class DependencyInjection
             Application.Identity.Services.IBotModeratorStatusReader,
             Identity.BotModeratorStatusReader
         >();
+        // The one answer to "did this channel ban or disconnect the bot?" for callers without a database.
+        services.AddScoped<
+            Application.Identity.Services.IBotChannelAccessReader,
+            Identity.BotChannelAccessReader
+        >();
 
         // Base health-check service — AdminService reports the REAL registered probes. The Api host's
         // AddHealthChecks() call layers the per-profile checks (postgres/redis/lite) onto this same service.
@@ -2028,6 +2033,8 @@ public static class DependencyInjection
         services.AddScoped<IPlatformBotReadinessGate, PlatformBotReadinessGate>();
 
         // The DTO-agnostic Helix send pipeline every codegen-fed per-endpoint method rides on (scoped).
+        // Which rejected sign-ins were reported is process-wide state, so the ledger is a singleton.
+        services.AddSingleton<TwitchReauthLedger>();
         services.AddScoped<ITwitchHelixTransport, TwitchHelixTransport>();
 
         // ── Helix sub-clients (twitch-helix.md §3) — thin, uniform per-category wrappers over the

@@ -159,6 +159,7 @@ public sealed class HelixChatProviderCustomBotTests
             NullSystemCredentialsProvider.Instance,
             new CapturingEventBus(),
             sanctions,
+            new TwitchReauthLedger(),
             NullLogger<TwitchHelixTransport>.Instance
         );
 

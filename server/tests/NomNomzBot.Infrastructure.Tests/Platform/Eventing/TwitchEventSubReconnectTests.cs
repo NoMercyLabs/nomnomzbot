@@ -75,6 +75,33 @@ public sealed class TwitchEventSubReconnectTests
             false => EventSubTestDbContext.New(),
         };
 
+        // By default the context is a single shared instance (singleton): the hosted service opens a fresh DI
+        // scope per call, so a per-scope private in-memory context would lose the registry between calls.
+        ServiceCollection services = new();
+        if (scopedContexts)
+            services.AddScoped<IApplicationDbContext>(_ => EventSubTestDbContext.Shared(database));
+        else
+            services.AddSingleton<IApplicationDbContext>(db);
+
+        return (CreateService(services, transport, eventBus, clock, dispatcher), db);
+    }
+
+    /// <summary>The live service over any database that maps the EventSub registry and the connections.</summary>
+    internal static TwitchEventSubHostedService CreateService(
+        IApplicationDbContext db,
+        IEventSubTransport transport,
+        IEventBus eventBus,
+        TimeProvider clock
+    ) => CreateService(new ServiceCollection().AddSingleton(db), transport, eventBus, clock);
+
+    private static TwitchEventSubHostedService CreateService(
+        IServiceCollection services,
+        IEventSubTransport transport,
+        IEventBus? eventBus,
+        TimeProvider? clock,
+        INotificationDispatcher? dispatcher = null
+    )
+    {
         ITwitchIdentityResolver resolver = Substitute.For<ITwitchIdentityResolver>();
         resolver
             .GetTwitchChannelIdAsync(Arg.Any<Guid>(), Arg.Any<CancellationToken>())
@@ -93,13 +120,6 @@ public sealed class TwitchEventSubReconnectTests
             )
             .Returns(Result.Success(0));
 
-        // By default the context is a single shared instance (singleton): the hosted service opens a fresh DI
-        // scope per call, so a per-scope private in-memory context would lose the registry between calls.
-        ServiceCollection services = new();
-        if (scopedContexts)
-            services.AddScoped<IApplicationDbContext>(_ => EventSubTestDbContext.Shared(database));
-        else
-            services.AddSingleton<IApplicationDbContext>(db);
         ServiceProvider provider = services
             .AddScoped<ITwitchIdentityResolver>(_ => resolver)
             .AddScoped<IPlatformBotReadinessGate>(_ => gate)
@@ -120,8 +140,7 @@ public sealed class TwitchEventSubReconnectTests
         // These tests drive the registry directly as the live instance; the lease decision is covered by
         // the dormancy and conduit-handover tests.
         service.AssumeLeaseHolderForTests();
-
-        return (service, db);
+        return service;
     }
 
     [Fact]

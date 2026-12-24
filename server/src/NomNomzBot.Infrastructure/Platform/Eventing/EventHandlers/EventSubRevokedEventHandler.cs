@@ -12,9 +12,10 @@
 using Microsoft.EntityFrameworkCore;
 using Microsoft.Extensions.Logging;
 using NomNomzBot.Application.Abstractions.Persistence;
-using NomNomzBot.Domain.Chat.Interfaces;
 using NomNomzBot.Domain.Identity.Enums;
 using NomNomzBot.Domain.Integrations.Entities;
+using NomNomzBot.Domain.Integrations.Events;
+using NomNomzBot.Domain.Platform.Entities;
 using NomNomzBot.Domain.Platform.Interfaces;
 using NomNomzBot.Domain.Twitch.Events;
 
@@ -26,11 +27,13 @@ namespace NomNomzBot.Infrastructure.Platform.Eventing.EventHandlers;
 /// classified from a dead auth signal" gap S003 closed for Spotify, now closed here for EventSub. Only the two
 /// statuses that mean the AUTHORIZATION itself is gone (<c>authorization_revoked</c>, <c>user_removed</c>) flip
 /// the connection; <c>version_removed</c> is an API-version housekeeping revocation, not an auth loss, and is
-/// left alone (a future reconcile simply re-subscribes on the current version).
+/// left alone (a future reconcile simply re-subscribes on the current version). A ban of the bot is left alone
+/// too: the streamer's own sign-in still works. Nothing is said in chat, because the channel just took the bot's
+/// permission to speak away; the inbox tells the streamer.
 /// </summary>
 public sealed class EventSubRevokedEventHandler(
     IApplicationDbContext db,
-    IChatProvider chatProvider,
+    IEventBus eventBus,
     TimeProvider clock,
     ILogger<EventSubRevokedEventHandler> logger
 ) : IEventHandler<EventSubRevokedEvent>
@@ -62,8 +65,8 @@ public sealed class EventSubRevokedEventHandler(
                 return;
 
             connection.Status = AuthEnums.IntegrationStatus.NeedsReauth;
-            connection.ConsecutiveFailureCount = Math.Max(connection.ConsecutiveFailureCount, 1);
             connection.LastErrorAt = clock.GetUtcNow().UtcDateTime;
+            await RetireOwnTopicsAsync(@event.BroadcasterId, cancellationToken);
             await db.SaveChangesAsync(cancellationToken);
 
             logger.LogWarning(
@@ -73,11 +76,14 @@ public sealed class EventSubRevokedEventHandler(
                 @event.BroadcasterId
             );
 
-            // Best-effort: the bot's own token is independent of the just-revoked broadcaster grant, so the
-            // notice can still land even though the very feature it announces the loss of just went dark.
-            await chatProvider.SendMessageAsync(
-                @event.BroadcasterId,
-                "⚠️ NomNomzBot lost access to your Twitch account (authorization was revoked) — chat and event features will stop updating until you reconnect from the dashboard.",
+            await eventBus.PublishAsync(
+                new IntegrationNeedsReauthEvent
+                {
+                    BroadcasterId = @event.BroadcasterId,
+                    ConnectionId = connection.Id,
+                    Provider = connection.Provider,
+                    ConsecutiveFailureCount = connection.ConsecutiveFailureCount,
+                },
                 cancellationToken
             );
         }
@@ -88,6 +94,24 @@ public sealed class EventSubRevokedEventHandler(
                 "Failed to handle EventSub revocation for {BroadcasterId}",
                 @event.BroadcasterId
             );
+        }
+    }
+
+    // Twitch dropped every topic the streamer's sign-in paid for. The chat topics run on the bot's own sign-in.
+    private async Task RetireOwnTopicsAsync(Guid broadcasterId, CancellationToken cancellationToken)
+    {
+        List<EventSubSubscription> topics = await db
+            .EventSubSubscriptions.Where(s => s.BroadcasterId == broadcasterId)
+            .ToListAsync(cancellationToken);
+        foreach (
+            EventSubSubscription topic in topics.Where(t =>
+                !EventSubConditionBuilder.IsCost0Topic(t.EventType)
+            )
+        )
+        {
+            topic.Status = "revoked";
+            topic.Enabled = false;
+            topic.LastError = BotChannelAccessRules.DisconnectedReason;
         }
     }
 }

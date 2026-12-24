@@ -17,6 +17,7 @@ using System.Text.Json.Serialization;
 using Microsoft.Extensions.Logging;
 using NomNomzBot.Application.Common.Interfaces;
 using NomNomzBot.Application.Common.Models;
+using NomNomzBot.Application.Contracts.Security;
 using NomNomzBot.Application.Contracts.Twitch;
 using NomNomzBot.Domain.Identity.Enums;
 using NomNomzBot.Domain.Platform.Interfaces;
@@ -43,11 +44,13 @@ public sealed class TwitchHelixTransport(
     ITwitchTokenResolver tokenResolver,
     ISystemCredentialsProvider credentials,
     IEventBus eventBus,
-    NomNomzBot.Application.Contracts.Security.IOutboundSanctionAccessor sanctions,
+    IOutboundSanctionAccessor sanctions,
+    TwitchReauthLedger reauthLedger,
     ILogger<TwitchHelixTransport> logger
 ) : ITwitchHelixTransport
 {
     private const string HelixBase = "https://api.twitch.tv/helix";
+    private const string WholeSignIn = "";
 
     /// <summary>
     /// Every outbound call funnels through <c>SendCoreAsync</c>, so this is the one place that can make
@@ -320,7 +323,7 @@ public sealed class TwitchHelixTransport(
                 );
                 if (refreshed.IsFailure)
                 {
-                    await PublishReauthAsync(context, "unauthorized", null, ct);
+                    await PublishReauthAsync(context, ct);
                     return Result.Failure<HttpResponseMessage>(
                         "Twitch rejected the token.",
                         TwitchErrorCodes.Unauthorized
@@ -331,11 +334,13 @@ public sealed class TwitchHelixTransport(
                 continue;
             }
 
+            if (response.IsSuccessStatusCode)
+                ForgetReportedReauth(request, context);
             return Result.Success(response);
         }
 
         // Both attempts returned 401 — the refreshed token was still rejected.
-        await PublishReauthAsync(context, "unauthorized", null, ct);
+        await PublishReauthAsync(context, ct);
         return Result.Failure<HttpResponseMessage>(
             "Twitch rejected the token after refresh.",
             TwitchErrorCodes.Unauthorized
@@ -402,7 +407,7 @@ public sealed class TwitchHelixTransport(
 
         string? detail = await SafeReadBodyAsync(response, ct);
         if (response.StatusCode == HttpStatusCode.Unauthorized)
-            await PublishReauthAsync(request, "unauthorized", null, ct);
+            await PublishReauthAsync(request, ct);
 
         logger.Log(
             LogLevelFor(response.StatusCode),
@@ -449,58 +454,67 @@ public sealed class TwitchHelixTransport(
         }
     }
 
-    private Task PublishReauthAsync(
-        TwitchAccessContext context,
-        string reason,
-        string? missingScope,
-        CancellationToken ct
-    ) =>
+    // The whole sign-in is dead: the refresh itself failed.
+    private async Task PublishReauthAsync(TwitchAccessContext context, CancellationToken ct)
+    {
         // The app access token has no user connection to reauth — a 401 on it is a config/permission gap the
         // chat send simply falls back over, not a stale grant. Never nag.
-        context.ServiceName == TwitchTokenResolver.AppServiceName
-            ? Task.CompletedTask
-            : PublishReauthCoreAsync(
+        if (context.ServiceName != TwitchTokenResolver.AppServiceName)
+            await PublishReauthOnceAsync(
                 context.BroadcasterId,
                 context.ServiceName,
-                reason,
-                missingScope,
+                WholeSignIn,
                 ct
             );
+    }
 
-    private Task PublishReauthAsync(
-        TwitchHelixRequest request,
-        string reason,
-        string? missingScope,
-        CancellationToken ct
-    ) =>
-        request.Auth == TwitchHelixAuth.BotApp
-            ? Task.CompletedTask
-            : PublishReauthCoreAsync(
+    // One endpoint refuses a sign-in that just refreshed fine.
+    private async Task PublishReauthAsync(TwitchHelixRequest request, CancellationToken ct)
+    {
+        if (request.Auth != TwitchHelixAuth.BotApp)
+            await PublishReauthOnceAsync(
                 request.BroadcasterId,
-                request.Auth is TwitchHelixAuth.App or TwitchHelixAuth.ChannelBot
-                    ? "twitch_bot"
-                    : "twitch",
-                reason,
-                missingScope,
+                ServiceNameOf(request),
+                CallKeyOf(request),
                 ct
             );
+    }
 
-    private Task PublishReauthCoreAsync(
+    private async Task PublishReauthOnceAsync(
         Guid? broadcasterId,
         string serviceName,
-        string reason,
-        string? missingScope,
+        string call,
         CancellationToken ct
-    ) =>
-        eventBus.PublishAsync(
+    )
+    {
+        if (!reauthLedger.TryReport(broadcasterId, serviceName, call))
+            return;
+
+        await eventBus.PublishAsync(
             new TwitchHelixReauthRequiredEvent
             {
                 BroadcasterId = broadcasterId ?? Guid.Empty,
-                Provider = "twitch",
+                Provider = AuthEnums.IntegrationProvider.Twitch,
                 ServiceName = serviceName,
-                Reason = reason,
-                MissingScope = missingScope,
+                Reason = "unauthorized",
             },
             ct
         );
+    }
+
+    private void ForgetReportedReauth(TwitchHelixRequest request, TwitchAccessContext context)
+    {
+        reauthLedger.Clear(context.BroadcasterId, context.ServiceName, WholeSignIn);
+        reauthLedger.Clear(request.BroadcasterId, ServiceNameOf(request), CallKeyOf(request));
+    }
+
+    private static string ServiceNameOf(TwitchHelixRequest request) =>
+        request.Auth switch
+        {
+            TwitchHelixAuth.App or TwitchHelixAuth.ChannelBot => "twitch_bot",
+            _ => AuthEnums.IntegrationProvider.Twitch,
+        };
+
+    private static string CallKeyOf(TwitchHelixRequest request) =>
+        $"{request.Method} {request.Path}";
 }

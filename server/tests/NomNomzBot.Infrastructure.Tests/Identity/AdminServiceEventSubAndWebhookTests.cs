@@ -12,6 +12,7 @@
 using FluentAssertions;
 using Microsoft.Extensions.DependencyInjection;
 using Microsoft.Extensions.Diagnostics.HealthChecks;
+using Microsoft.Extensions.Logging.Abstractions;
 using Microsoft.Extensions.Time.Testing;
 using NomNomzBot.Application.Abstractions.Platform;
 using NomNomzBot.Application.Commands.Services;
@@ -20,12 +21,16 @@ using NomNomzBot.Application.Contracts.Twitch;
 using NomNomzBot.Application.Contracts.Webhooks;
 using NomNomzBot.Application.Identity.Dtos;
 using NomNomzBot.Domain.Identity.Entities;
+using NomNomzBot.Domain.Identity.Enums;
 using NomNomzBot.Domain.Platform.Entities;
 using NomNomzBot.Domain.Platform.Interfaces;
 using NomNomzBot.Domain.Webhooks.Entities;
 using NomNomzBot.Domain.Webhooks.Enums;
 using NomNomzBot.Infrastructure.EventStore;
 using NomNomzBot.Infrastructure.Identity;
+using NomNomzBot.Infrastructure.Platform.Eventing.EventHandlers;
+using NomNomzBot.Infrastructure.Tests.Platform.Eventing;
+using NomNomzBot.Infrastructure.Tests.Platform.Transport.Helix;
 using NSubstitute;
 
 namespace NomNomzBot.Infrastructure.Tests.Identity;
@@ -170,6 +175,79 @@ public sealed class AdminServiceEventSubAndWebhookTests
 
         after.Value.Items.Single().Topics.Single().Status.Should().Be("revoked");
         after.Value.Items.Single().Topics.Single().Enabled.Should().BeFalse();
+    }
+
+    [Theory]
+    [InlineData(true)]
+    [InlineData(false)]
+    public async Task GetEventSubHealth_names_the_channel_that_banned_and_disconnected_the_bot(
+        bool banFirst
+    )
+    {
+        (AdminService sut, AuthDbContext db, _) = Build();
+        Channel lost = SeedChannel(db, "lost_streamer");
+        Channel healthy = SeedChannel(db, "healthy_streamer");
+        SeedSubscription(db, healthy.Id, "enabled");
+        SeedSignIn(db, healthy.Id, "tw-healthy");
+        SeedSignIn(db, lost.Id, "tw-lost");
+        SeedPlatformBot(db);
+        await db.SaveChangesAsync();
+        FakeTimeProvider clock = new(Now);
+        EventSubRevokedEventHandler handler = new(
+            db,
+            new CapturingEventBus(),
+            clock,
+            NullLogger<EventSubRevokedEventHandler>.Instance
+        );
+
+        await RevocationReplay.SendAsync(db, lost.Id, PlatformBotId, handler, clock, banFirst);
+
+        Result<PagedList<AdminEventSubTenantHealthDto>> result = await sut.GetEventSubHealthAsync(
+            new PaginationParams()
+        );
+        result
+            .Value.Items.Select(c => (c.BroadcasterId, c.IsDisconnected, c.BannedBotUsername))
+            .Should()
+            .BeEquivalentTo([
+                (lost.Id, true, (string?)PlatformBotLogin),
+                (healthy.Id, false, null),
+            ]);
+    }
+
+    private const string PlatformBotId = "900";
+    private const string PlatformBotLogin = "the_platform_bot";
+
+    private static void SeedSignIn(AuthDbContext db, Guid channelId, string twitchId) =>
+        db.IntegrationConnections.Add(
+            new()
+            {
+                BroadcasterId = channelId,
+                Provider = AuthEnums.IntegrationProvider.Twitch,
+                ProviderAccountId = twitchId,
+                Status = AuthEnums.IntegrationStatus.Connected,
+            }
+        );
+
+    private static void SeedPlatformBot(AuthDbContext db)
+    {
+        db.IntegrationConnections.Add(
+            new()
+            {
+                Provider = "twitch_bot",
+                ProviderAccountId = PlatformBotId,
+                Status = AuthEnums.IntegrationStatus.Connected,
+            }
+        );
+        db.BotAccounts.Add(
+            new()
+            {
+                IdentityType = AuthEnums.BotIdentityType.Shared,
+                Platform = AuthEnums.Platform.Twitch,
+                BotUserId = PlatformBotId,
+                BotUsername = PlatformBotLogin,
+                ConnectionId = Guid.NewGuid(),
+            }
+        );
     }
 
     private static (

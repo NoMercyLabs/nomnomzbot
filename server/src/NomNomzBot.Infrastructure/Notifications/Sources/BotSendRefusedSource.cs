@@ -14,10 +14,12 @@ using Newtonsoft.Json;
 using Newtonsoft.Json.Linq;
 using NomNomzBot.Application.Abstractions.Persistence;
 using NomNomzBot.Application.Common.Models;
+using NomNomzBot.Application.Identity.Dtos;
 using NomNomzBot.Application.Notifications.Dtos;
 using NomNomzBot.Application.Notifications.Services;
 using NomNomzBot.Domain.Chat.Events;
 using NomNomzBot.Domain.EventStore.Entities;
+using NomNomzBot.Infrastructure.Platform.Eventing;
 
 namespace NomNomzBot.Infrastructure.Notifications.Sources;
 
@@ -27,7 +29,8 @@ namespace NomNomzBot.Infrastructure.Notifications.Sources;
 /// silent and nobody would know why. The refusals are read back from the journal over the last
 /// <see cref="Window"/>. All refusals since the last <see cref="BotChatSendRecoveredEvent"/> are ONE item per
 /// channel, keyed by the first of them, so a repeat refusal adds no duplicate; a later send that worked
-/// (the recovery) ends it, and a refusal after that starts a new item.
+/// (the recovery) ends it, and a refusal after that starts a new item. While the channel banned or disconnected
+/// the bot, that state has its own entry with the right step, so this one stays out.
 /// </summary>
 public sealed class BotSendRefusedSource(IApplicationDbContext db, TimeProvider clock)
     : IActionRequiredSource
@@ -79,6 +82,14 @@ public sealed class BotSendRefusedSource(IApplicationDbContext db, TimeProvider 
 
         string key = $"{KeyPrefix}{channelId}:{refusals[0].OccurredAt.Ticks}";
         if (dismissedKeys.Contains(key))
+            return Result.Success<List<ActionRequiredItemDto>>([]);
+
+        BotChannelAccess access = await BotChannelAccessRules.ReadAsync(
+            db,
+            channelId,
+            cancellationToken
+        );
+        if (access.IsBotSilenced)
             return Result.Success<List<ActionRequiredItemDto>>([]);
 
         string? channelName = await db

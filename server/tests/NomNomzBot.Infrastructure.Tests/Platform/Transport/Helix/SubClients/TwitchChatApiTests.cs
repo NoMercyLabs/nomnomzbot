@@ -35,7 +35,8 @@ public class TwitchChatApiTests
             transport,
             new StubIdentityResolver(Tenant, TwitchId),
             new StubScopeTokenResolver(scopes),
-            new StubBotIdentity(null)
+            new StubBotIdentity(null),
+            new StubBotChannelAccessReader()
         );
 
     private static TwitchChatApi BuildWithBot(
@@ -48,8 +49,34 @@ public class TwitchChatApiTests
             transport,
             new StubIdentityResolver(Tenant, TwitchId),
             new StubScopeTokenResolver(broadcasterScopes) { BotScopes = botScopes },
-            new StubBotIdentity(botTwitchId)
+            new StubBotIdentity(botTwitchId),
+            new StubBotChannelAccessReader()
         );
+
+    // ── A channel that banned or disconnected the bot ──
+
+    [Fact]
+    public async Task A_silenced_channel_gets_no_announcement_and_no_shoutout()
+    {
+        CapturingHelixTransport transport = new();
+        TwitchChatApi api = new(
+            transport,
+            new StubIdentityResolver(Tenant, TwitchId),
+            new StubScopeTokenResolver(
+                TwitchScopes.ModeratorManageAnnouncements,
+                TwitchScopes.ModeratorManageShoutouts
+            ),
+            new StubBotIdentity(null),
+            new StubBotChannelAccessReader(silenced: true)
+        );
+
+        Result announced = await api.SendAnnouncementAsync(Tenant, "hello", "blue");
+        Result shouted = await api.SendShoutoutAsync(Tenant, "98765");
+
+        announced.ErrorCode.Should().Be(TwitchErrorCodes.Forbidden);
+        shouted.ErrorCode.Should().Be(TwitchErrorCodes.Forbidden);
+        transport.CallCount.Should().Be(0);
+    }
 
     // ── Sent as the bot moderator ──
 
@@ -180,7 +207,8 @@ public class TwitchChatApiTests
             transport,
             new StubIdentityResolver(Guid.NewGuid(), "other"),
             new StubScopeTokenResolver(TwitchScopes.ModeratorManageAnnouncements),
-            new StubBotIdentity(null)
+            new StubBotIdentity(null),
+            new StubBotChannelAccessReader()
         );
 
         Result result = await api.SendAnnouncementAsync(Tenant, "hi", null);

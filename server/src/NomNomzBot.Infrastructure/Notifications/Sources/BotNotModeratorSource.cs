@@ -22,9 +22,12 @@ namespace NomNomzBot.Infrastructure.Notifications.Sources;
 /// (<c>Channel.BotIsModerator</c>, kept true by <see cref="IBotModeratorStatusService"/>). Reported only for the
 /// bot that currently speaks in the channel: a status observed for a replaced bot is stale and says nothing. The
 /// key embeds when the status last changed, so a bot that is de-modded again after a dismissal surfaces again.
+/// A banned bot is not reported here: the ban entry (<see cref="BotBannedSource"/>) names both steps.
 /// </summary>
-public sealed class BotNotModeratorSource(IBotModeratorStatusReader statusReader)
-    : IActionRequiredSource
+public sealed class BotNotModeratorSource(
+    IBotModeratorStatusReader statusReader,
+    IBotChannelAccessReader accessReader
+) : IActionRequiredSource
 {
     private const string KeyPrefix = "bot-not-moderator:";
 
@@ -53,6 +56,10 @@ public sealed class BotNotModeratorSource(IBotModeratorStatusReader statusReader
             return Result.Success<List<ActionRequiredItemDto>>([]);
 
         ChannelTwitchBot bot = reading.Bot;
+        BotChannelAccess access = await accessReader.ReadAsync(channelId, cancellationToken);
+        if (access.Ban?.BotTwitchUserId == bot.TwitchUserId)
+            return Result.Success<List<ActionRequiredItemDto>>([]);
+
         DateTime changedAt = reading.ChangedAt.Value;
         string key = $"{KeyPrefix}{channelId}:{changedAt.Ticks}";
         if (dismissedKeys.Contains(key))

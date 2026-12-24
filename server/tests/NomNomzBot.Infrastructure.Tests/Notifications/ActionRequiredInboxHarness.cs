@@ -49,8 +49,10 @@ internal static class ActionRequiredInboxHarness
             new ChatFilterActionFailureSource(db, clock),
             new SecurityNoticeSource(db),
             new BotNotModeratorSource(
-                new BotModeratorStatusReader(db, new ChannelTwitchBotResolver(db))
+                new BotModeratorStatusReader(db, new ChannelTwitchBotResolver(db)),
+                new BotChannelAccessReader(db)
             ),
+            new BotBannedSource(new BotChannelAccessReader(db)),
             new MassBanFailureSource(db),
             new BotSendRefusedSource(db, clock),
             new SpamNotRemovedSource(db, clock),

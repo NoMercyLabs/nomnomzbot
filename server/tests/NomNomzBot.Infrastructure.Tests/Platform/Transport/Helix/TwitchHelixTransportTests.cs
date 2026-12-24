@@ -11,6 +11,7 @@
 
 using System.Net;
 using System.Text.Json;
+using System.Text.Json.Serialization;
 using FluentAssertions;
 using Microsoft.Extensions.Logging;
 using Microsoft.Extensions.Logging.Abstractions;
@@ -37,8 +38,8 @@ public class TwitchHelixTransportTests
     private static readonly Guid Tenant = Guid.Parse("0195e0d2-1111-7111-8111-000000000001");
 
     private sealed record Followers(
-        [property: System.Text.Json.Serialization.JsonPropertyName("user_id")] string UserId,
-        [property: System.Text.Json.Serialization.JsonPropertyName("user_name")] string UserName
+        [property: JsonPropertyName("user_id")] string UserId,
+        [property: JsonPropertyName("user_name")] string UserName
     );
 
     /// <summary>Wires the transport over an auth-handler→wire chain so the wire records the bearer actually sent.</summary>
@@ -76,6 +77,7 @@ public class TwitchHelixTransportTests
             new StubCredentialsProvider(dbClientId),
             bus,
             sanctions,
+            new TwitchReauthLedger(),
             logger ?? NullLogger<TwitchHelixTransport>.Instance
         );
         return (transport, wire, resolver, bus);

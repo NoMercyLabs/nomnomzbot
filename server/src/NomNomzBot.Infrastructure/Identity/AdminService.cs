@@ -37,6 +37,7 @@ using NomNomzBot.Domain.Webhooks.Entities;
 using NomNomzBot.Domain.Webhooks.Enums;
 using NomNomzBot.Infrastructure.Billing;
 using NomNomzBot.Infrastructure.EventStore;
+using NomNomzBot.Infrastructure.Platform.Eventing;
 
 namespace NomNomzBot.Infrastructure.Identity;
 
@@ -255,11 +256,17 @@ public sealed class AdminService : IAdminService
             .Select(c => new { c.Id, c.User.DisplayName })
             .ToDictionaryAsync(c => c.Id, c => c.DisplayName, ct);
 
+        Dictionary<Guid, BotChannelAccess> access = [];
+        foreach (Guid id in pageIds)
+            access[id] = await BotChannelAccessRules.ReadAsync(_db, id, ct);
+
         List<AdminEventSubTenantHealthDto> items =
         [
             .. pageIds.Select(id => new AdminEventSubTenantHealthDto(
                 id,
                 channelNames.GetValueOrDefault(id, id.ToString()),
+                access[id].IsDisconnected,
+                access[id].Ban?.BotUsername,
                 [
                     .. rows.Where(r => r.BroadcasterId == id)
                         .Select(r => new AdminEventSubTopicHealthDto(

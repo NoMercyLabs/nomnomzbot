@@ -18,8 +18,10 @@ using NomNomzBot.Application.Chat.Services;
 using NomNomzBot.Application.Common.Models;
 using NomNomzBot.Application.Contracts.Security;
 using NomNomzBot.Application.Contracts.Twitch;
+using NomNomzBot.Application.Identity.Dtos;
 using NomNomzBot.Domain.Chat.Interfaces;
 using NomNomzBot.Domain.Identity.Enums;
+using NomNomzBot.Infrastructure.Identity;
 using NomNomzBot.Infrastructure.Platform;
 
 namespace NomNomzBot.Infrastructure.Chat;
@@ -283,9 +285,10 @@ public sealed class HelixChatProvider : IChatPlatform
     }
 
     /// <summary>
-    /// The send is done: a refusal by Twitch (403, on every token the bot can send with) goes to the channel's
+    /// The send is done: a refusal by Twitch (on every token the bot can send with) goes to the channel's
     /// action-required inbox, a success clears an earlier refusal, and any other failure (network, rate limit,
-    /// a server error) is left alone, because it says nothing about the bot's standing in the channel.
+    /// a server error, an expired token) is left alone, because it says nothing about the bot's standing in the
+    /// channel.
     /// </summary>
     private async Task<bool> ReportOutcomeAsync(
         Guid broadcasterId,
@@ -295,11 +298,33 @@ public sealed class HelixChatProvider : IChatPlatform
     {
         if (sent.IsSuccess)
             await _refusals.ReportDeliveredAsync(broadcasterId, ct);
-        else if (sent.ErrorCode == TwitchErrorCodes.Forbidden)
-            await _refusals.ReportRefusedAsync(broadcasterId, _options.BotUsername, ct);
+        else if (IsRefusal(sent))
+        {
+            ChannelTwitchBot? bot = await new ChannelTwitchBotResolver(_db).ResolveAsync(
+                broadcasterId,
+                ct
+            );
+            await _refusals.ReportRefusedAsync(
+                broadcasterId,
+                bot?.Username ?? _options.BotUsername,
+                ct
+            );
+        }
 
         return sent.IsSuccess;
     }
+
+    // Twitch answers 401, not 403, when the bot may not talk in the channel. Only the text tells that apart from
+    // a dead token.
+    private static bool IsRefusal(Result sent) =>
+        sent.ErrorCode == TwitchErrorCodes.Forbidden
+        || (
+            sent.ErrorCode == TwitchErrorCodes.Unauthorized
+            && sent.ErrorDetail?.Contains(
+                "required permission in the broadcaster's channel",
+                StringComparison.OrdinalIgnoreCase
+            ) == true
+        );
 
     /// <summary>
     /// Posts a chat message as the STREAMER'S OWN account — <see cref="OwnerSenderAsync"/> directly,

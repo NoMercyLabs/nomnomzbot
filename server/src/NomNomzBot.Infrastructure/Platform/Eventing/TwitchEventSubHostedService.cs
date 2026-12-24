@@ -57,6 +57,17 @@ public sealed class TwitchEventSubHostedService
     // heal by themselves, but Twitch can open a beta topic or change a rule, so it is not remembered forever.
     private static readonly TimeSpan RefusalBackOff = TimeSpan.FromHours(12);
 
+    // How long the message topic must stay live after a ban before the ban counts as lifted.
+    private static readonly TimeSpan BanProbation = TimeSpan.FromMinutes(1);
+
+    private const string BanCheckTopic = "channel.chat.message";
+
+    private const string BannedMessage =
+        "The channel banned the bot, so Twitch sends the bot no chat events for it.";
+
+    private const string DisconnectedMessage =
+        "The streamer disconnected the bot from their Twitch account; they must sign in again.";
+
     private readonly IServiceScopeFactory _scopeFactory;
     private readonly IEventSubTransport _transport;
     private readonly IEventSubConditionBuilder _conditionBuilder;
@@ -973,6 +984,16 @@ public sealed class TwitchEventSubHostedService
         IApplicationDbContext db =
             scope.ServiceProvider.GetRequiredService<IApplicationDbContext>();
 
+        if (await IsDisconnectedOwnerAsync(db, ownerKey, ct))
+        {
+            ParkOwner(ownerKey);
+            _logger.LogInformation(
+                "EventSub: {Owner} disconnected the bot — session closed, no reconnect until the streamer signs in again",
+                ownerKey
+            );
+            return false;
+        }
+
         List<EventSubSubscription> rows = await db
             .EventSubSubscriptions.Where(s => s.Enabled && s.DeletedAt == null)
             .ToListAsync(ct);
@@ -1003,13 +1024,7 @@ public sealed class TwitchEventSubHostedService
                 return true;
         }
 
-        // Parked. The next welcome for this owner comes from a subscribe that passed the grant gate, and that
-        // caller registers its topics itself — treating the welcome as a reconnect would double-POST them.
-        lock (_welcomedLock)
-            _welcomedOwners.Remove(ownerKey);
-        _subscriptionCountByOwner[ownerKey] = 0;
-        _activeSubscriptionCount = _subscriptionCountByOwner.Values.Sum();
-
+        ParkOwner(ownerKey);
         _logger.LogWarning(
             "EventSub: all {Count} topic(s) for owner {Owner} are refused until its grant changes — session closed, no reconnect until then",
             owned.Count,
@@ -1017,6 +1032,25 @@ public sealed class TwitchEventSubHostedService
         );
         return false;
     }
+
+    // The next welcome of a parked owner comes from a subscribe that passed the grant gate, and that caller
+    // registers its topics itself — treating the welcome as a reconnect would double-POST them.
+    private void ParkOwner(string ownerKey)
+    {
+        lock (_welcomedLock)
+            _welcomedOwners.Remove(ownerKey);
+        _subscriptionCountByOwner[ownerKey] = 0;
+        _activeSubscriptionCount = _subscriptionCountByOwner.Values.Sum();
+    }
+
+    // Only a broadcaster's own session can lose its sign-in this way; the bot's key is not a channel id.
+    private static async Task<bool> IsDisconnectedOwnerAsync(
+        IApplicationDbContext db,
+        string ownerKey,
+        CancellationToken ct
+    ) =>
+        Guid.TryParse(ownerKey, out Guid broadcasterId)
+        && await BotChannelAccessRules.IsDisconnectedAsync(db, broadcasterId, ct);
 
     public async Task OnNotificationAsync(
         string messageId,
@@ -1563,6 +1597,33 @@ public sealed class TwitchEventSubHostedService
         if (row is { DeletedAt: not null })
             ReviveRetiredRow(row);
 
+        // Before the grant gate: a new sign-in must resume at once, whatever refusal the row still carries.
+        if (
+            acting is null
+            && tokenOwner == EventSubTokenOwnerKind.Broadcaster
+            && await BotChannelAccessRules.IsDisconnectedAsync(db, broadcasterId, ct)
+        )
+        {
+            await ParkRefusedRowAsync(db, row, ct);
+            return Result.Failure<EventSubSubscriptionDto>(
+                DisconnectedMessage,
+                TwitchErrorCodes.NoToken
+            );
+        }
+
+        if (
+            EventSubConditionBuilder.IsCost0Topic(eventType)
+            && await HoldsBanAsync(db, broadcasterId, eventType, ct)
+        )
+        {
+            // Saves a row that was just revived; it stays revoked for as long as the ban lasts.
+            await db.SaveChangesAsync(ct);
+            return Result.Failure<EventSubSubscriptionDto>(
+                BannedMessage,
+                TwitchErrorCodes.Forbidden
+            );
+        }
+
         // Checked BEFORE the session is ensured: a held topic must neither re-POST nor (re)open its owner's
         // session. A session opened only for refused topics carries nothing, Twitch closes it (4003), and a
         // parked owner would be pulled straight back into that loop by every reconcile.
@@ -1740,7 +1801,7 @@ public sealed class TwitchEventSubHostedService
         row.Transport = EventSubTransportKind.WebSocket.ToString().ToLowerInvariant();
         row.Cost = created.Value.Cost;
         row.Status = created.Value.Status == "enabled" ? "enabled" : created.Value.Status;
-        row.LastError = null;
+        ClearErrorUnlessBanned(row);
         await db.SaveChangesAsync(ct);
 
         // A re-home onto a fresh session keeps the status "enabled" — that is not a status change; only a
@@ -1765,6 +1826,19 @@ public sealed class TwitchEventSubHostedService
         CancellationToken ct
     )
     {
+        // The slow check for a lifted ban was refused: the ban lasts, and nobody needs to sign in again for it.
+        if (row.LastError == BotChannelAccessRules.BannedReason)
+        {
+            row.Status = "revoked";
+            row.Enabled = false;
+            await db.SaveChangesAsync(ct);
+            return Result.Failure<EventSubSubscriptionDto>(
+                created.ErrorMessage!,
+                created.ErrorCode,
+                created.ErrorDetail
+            );
+        }
+
         // Map the failure to a retryable / terminal status instead of a permanent "failed":
         //  - Conflict (409): an identical sub still lingers from a dead session inside Twitch's ~1-min GC
         //    window → "pending" so the next reconcile retries once it clears (expected, transient).
@@ -2086,7 +2160,7 @@ public sealed class TwitchEventSubHostedService
         row.Transport = EventSubTransportKind.Conduit.ToString().ToLowerInvariant();
         row.Cost = created.Value.Cost;
         row.Status = created.Value.Status == "enabled" ? "enabled" : created.Value.Status;
-        row.LastError = null;
+        ClearErrorUnlessBanned(row);
         await db.SaveChangesAsync(ct);
 
         if (oldStatus != row.Status)
@@ -2270,13 +2344,66 @@ public sealed class TwitchEventSubHostedService
     private static Task<string?> LoadBotTwitchUserIdAsync(
         IApplicationDbContext db,
         CancellationToken ct
-    ) =>
-        db
-            .IntegrationConnections.Where(c =>
-                c.Provider == "twitch_bot" && c.BroadcasterId == null
-            )
-            .Select(c => c.ProviderAccountId)
-            .FirstOrDefaultAsync(ct);
+    ) => BotChannelAccessRules.PlatformBotTwitchUserIdAsync(db, ct);
+
+    /// <summary>
+    /// True while a ban keeps this chat topic off the wire. Only the message topic is still asked for, once per
+    /// sweep: that is the check for a lifted ban, and it posts nothing in chat. Once it has stayed live for
+    /// <see cref="BanProbation"/> the ban is over and every chat topic comes back.
+    /// </summary>
+    private async Task<bool> HoldsBanAsync(
+        IApplicationDbContext db,
+        Guid broadcasterId,
+        string eventType,
+        CancellationToken ct
+    )
+    {
+        List<EventSubSubscription> banRows = await BotChannelAccessRules
+            .BanRows(db, broadcasterId)
+            .ToListAsync(ct);
+        if (banRows.Count == 0)
+            return false;
+
+        string? botTwitchUserId = await LoadBotTwitchUserIdAsync(db, ct);
+        DateTime provenBefore = _clock.GetUtcNow().UtcDateTime - BanProbation;
+        bool isOver =
+            !banRows.Exists(r => BotChannelAccessRules.IsBanOf(r, botTwitchUserId))
+            || banRows.Exists(r =>
+                r is { EventType: BanCheckTopic, Status: "enabled" } && r.UpdatedAt <= provenBefore
+            );
+        if (!isOver)
+            return eventType != BanCheckTopic;
+
+        BotChannelAccessRules.LiftBan(banRows);
+        await db.SaveChangesAsync(ct);
+        return false;
+    }
+
+    // Twitch may accept a topic and revoke it right after, so an accepted check is no proof yet.
+    private static void ClearErrorUnlessBanned(EventSubSubscription row)
+    {
+        if (row.LastError != BotChannelAccessRules.BannedReason)
+            row.LastError = null;
+    }
+
+    /// <summary>
+    /// Takes a topic that Twitch refused for a disconnected channel out of the grant gate, which would hold it
+    /// after a new sign-in that grants the same permissions again.
+    /// </summary>
+    private static async Task ParkRefusedRowAsync(
+        IApplicationDbContext db,
+        EventSubSubscription? row,
+        CancellationToken ct
+    )
+    {
+        if (row?.Status == "failed" && IsMissingAuthorizationMessage(row.LastError))
+        {
+            row.Status = "revoked";
+            row.Enabled = false;
+            row.LastError = BotChannelAccessRules.DisconnectedReason;
+        }
+        await db.SaveChangesAsync(ct);
+    }
 
     private static Result<EventSubSubscriptionDto> NoPlatformBotIdentity() =>
         Result.Failure<EventSubSubscriptionDto>(
@@ -2290,15 +2417,17 @@ public sealed class TwitchEventSubHostedService
     /// </summary>
     private static void ReviveRetiredRow(EventSubSubscription row)
     {
+        // A ban outlives a suspended channel: the row comes back as the revoked topic it was.
+        bool banned = row.LastError == BotChannelAccessRules.BannedReason;
         row.DeletedAt = null;
         row.DeletedBy = null;
-        row.Status = "pending";
-        row.Enabled = true;
+        row.Status = banned ? "revoked" : "pending";
+        row.Enabled = !banned;
         row.TwitchSubscriptionId = null;
         row.SessionId = null;
         row.ConduitId = null;
         row.ShardId = null;
-        row.LastError = null;
+        ClearErrorUnlessBanned(row);
     }
 
     /// <summary>Idempotent upsert of the registry row on (BroadcasterId, Provider, EventType, Version).</summary>
@@ -2409,6 +2538,17 @@ public sealed class TwitchEventSubHostedService
         if (!MayOwnSubscriptions)
             return StandbyRefusal<EventSubReconcileReportDto>();
 
+        await using AsyncServiceScope scope = _scopeFactory.CreateAsyncScope();
+        IApplicationDbContext db =
+            scope.ServiceProvider.GetRequiredService<IApplicationDbContext>();
+
+        // The listing runs on the streamer's own token, which is dead: asking can only fail.
+        if (await BotChannelAccessRules.IsDisconnectedAsync(db, broadcasterId, ct))
+            return Result.Failure<EventSubReconcileReportDto>(
+                DisconnectedMessage,
+                TwitchErrorCodes.NoToken
+            );
+
         Result<IReadOnlyList<TwitchSubscriptionResult>> listed =
             await _transport.ListSubscriptionsAsync(broadcasterId, ct);
         if (listed.IsFailure)
@@ -2417,10 +2557,6 @@ public sealed class TwitchEventSubHostedService
                 listed.ErrorCode,
                 listed.ErrorDetail
             );
-
-        await using AsyncServiceScope scope = _scopeFactory.CreateAsyncScope();
-        IApplicationDbContext db =
-            scope.ServiceProvider.GetRequiredService<IApplicationDbContext>();
 
         List<EventSubSubscription> registry = await db
             .EventSubSubscriptions.Where(s => s.BroadcasterId == broadcasterId)
@@ -2682,7 +2818,7 @@ public sealed class TwitchEventSubHostedService
         row.Transport = kind.ToString().ToLowerInvariant();
         row.Cost = live.Cost;
         row.Status = "enabled";
-        row.LastError = null;
+        ClearErrorUnlessBanned(row);
         await db.SaveChangesAsync(ct);
 
         if (oldStatus != row.Status)
@@ -2751,6 +2887,7 @@ public sealed class TwitchEventSubHostedService
         HashSet<string> ownerKeys = [EventSubOwnerKeys.Bot, .. _transport.KnownOwnerKeys];
         lock (_welcomedLock)
             ownerKeys.UnionWith(_welcomedOwners);
+        await DropDisconnectedOwnersAsync(ownerKeys, ct);
 
         await _transport.StopAsync(ct);
 
@@ -2777,6 +2914,21 @@ public sealed class TwitchEventSubHostedService
     }
 
     // ── Internals ───────────────────────────────────────────────────────────
+
+    // A session for a dead sign-in carries no topic; Twitch closes it after 10 s and the loop starts again.
+    private async Task DropDisconnectedOwnersAsync(HashSet<string> ownerKeys, CancellationToken ct)
+    {
+        await using AsyncServiceScope scope = _scopeFactory.CreateAsyncScope();
+        IApplicationDbContext db =
+            scope.ServiceProvider.GetRequiredService<IApplicationDbContext>();
+        foreach (string ownerKey in ownerKeys.ToList())
+        {
+            if (!await IsDisconnectedOwnerAsync(db, ownerKey, ct))
+                continue;
+            ownerKeys.Remove(ownerKey);
+            ParkOwner(ownerKey);
+        }
+    }
 
     private EventSubTokenOwnerKind TokenOwnerFor(string eventType) =>
         _conditionBuilder.RequiresBroadcasterToken(eventType) switch

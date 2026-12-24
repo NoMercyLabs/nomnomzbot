@@ -294,6 +294,7 @@ public sealed class OperatorCallUsesConnectionWithScopeTests
                 Substitute.For<ISystemCredentialsProvider>(),
                 new RecordingEventBus(),
                 sanctions,
+                new TwitchReauthLedger(),
                 NullLogger<TwitchHelixTransport>.Instance
             );
             TwitchModerationApi api = new(

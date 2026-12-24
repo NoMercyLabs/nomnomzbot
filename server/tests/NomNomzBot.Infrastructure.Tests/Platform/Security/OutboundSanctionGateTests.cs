@@ -9,11 +9,17 @@
 //  SPDX-License-Identifier: PolyForm-Noncommercial-1.0.0
 // -----------------------------------------------------------------------------
 
+using System.Net;
+using System.Text;
 using FluentAssertions;
+using Microsoft.Extensions.Logging.Abstractions;
 using NomNomzBot.Application.Common.Models;
 using NomNomzBot.Application.Contracts.Security;
 using NomNomzBot.Application.Contracts.Twitch;
 using NomNomzBot.Infrastructure.Platform.Security;
+using NomNomzBot.Infrastructure.Platform.Transport.Helix;
+using NomNomzBot.Infrastructure.Tests.Music;
+using NomNomzBot.Infrastructure.Tests.Platform.Transport.Helix;
 
 namespace NomNomzBot.Infrastructure.Tests.Platform.Security;
 
@@ -133,10 +139,7 @@ public sealed class OutboundSanctionGateTests
         // rule rides their HttpClient. That also covers calls nobody has written yet, which is the point.
         CountingHandler inner = new();
         OutboundSanctionAccessor sanctions = new();
-        OutboundSanctionHandler gate = new(
-            sanctions,
-            Microsoft.Extensions.Logging.Abstractions.NullLogger<OutboundSanctionHandler>.Instance
-        )
+        OutboundSanctionHandler gate = new(sanctions, NullLogger<OutboundSanctionHandler>.Instance)
         {
             InnerHandler = inner,
         };
@@ -156,10 +159,7 @@ public sealed class OutboundSanctionGateTests
     {
         CountingHandler inner = new();
         OutboundSanctionAccessor sanctions = new();
-        OutboundSanctionHandler gate = new(
-            sanctions,
-            Microsoft.Extensions.Logging.Abstractions.NullLogger<OutboundSanctionHandler>.Instance
-        )
+        OutboundSanctionHandler gate = new(sanctions, NullLogger<OutboundSanctionHandler>.Instance)
         {
             InnerHandler = inner,
         };
@@ -185,18 +185,14 @@ public sealed class OutboundSanctionGateTests
     {
         CountingHandler handler = new();
         OutboundSanctionAccessor sanctions = new();
-        NomNomzBot.Infrastructure.Platform.Transport.Helix.TwitchHelixTransport transport = new(
-            new SingleClientFactory(new HttpClient(handler)),
-            new NomNomzBot.Infrastructure.Tests.Platform.Transport.Helix.FakeTwitchTokenResolver(),
-            NomNomzBot.Infrastructure.Tests.Music.NullSystemCredentialsProvider.Instance,
-            new NomNomzBot.Infrastructure.Tests.Platform.Transport.Helix.CapturingEventBus(),
+        TwitchHelixTransport transport = new(
+            new SingleClientFactory(new(handler)),
+            new FakeTwitchTokenResolver(),
+            NullSystemCredentialsProvider.Instance,
+            new CapturingEventBus(),
             sanctions,
-            Microsoft
-                .Extensions
-                .Logging
-                .Abstractions
-                .NullLogger<NomNomzBot.Infrastructure.Platform.Transport.Helix.TwitchHelixTransport>
-                .Instance
+            new TwitchReauthLedger(),
+            NullLogger<TwitchHelixTransport>.Instance
         );
         return (transport, handler, sanctions);
     }
@@ -217,11 +213,11 @@ public sealed class OutboundSanctionGateTests
         {
             Calls++;
             return Task.FromResult(
-                new HttpResponseMessage(System.Net.HttpStatusCode.OK)
+                new HttpResponseMessage(HttpStatusCode.OK)
                 {
                     Content = new StringContent(
                         """{"data":[]}""",
-                        System.Text.Encoding.UTF8,
+                        Encoding.UTF8,
                         "application/json"
                     ),
                 }

@@ -17,6 +17,7 @@ using NomNomzBot.Application.Identity.Dtos;
 using NomNomzBot.Application.Identity.Services;
 using NomNomzBot.Application.Notifications.Services;
 using NomNomzBot.Domain.Identity.Entities;
+using NomNomzBot.Infrastructure.Platform.Eventing;
 
 namespace NomNomzBot.Infrastructure.Identity;
 
@@ -86,9 +87,13 @@ public sealed class BotModeratorStatusService(
         bool isModerator = read.Value.Items.Any(m =>
             string.Equals(m.UserId, bot.TwitchUserId, StringComparison.Ordinal)
         );
-        // A streamer who removed the bot on purpose is respected: no grant until the bot is added back or
-        // onboarding runs again.
-        if (!isModerator && channel.BotModeratorRemovedAt is null)
+        // A streamer who removed or banned the bot on purpose is respected: no grant until the bot is added
+        // back, onboarding runs again or the ban is lifted.
+        if (
+            !isModerator
+            && channel.BotModeratorRemovedAt is null
+            && !await IsBannedAsync(broadcasterId, bot, cancellationToken)
+        )
         {
             Result<bool> regranted = await grants.TryGrantAsync(
                 broadcasterId,
@@ -99,6 +104,20 @@ public sealed class BotModeratorStatusService(
         }
 
         return await RecordAsync(channel, bot.TwitchUserId, isModerator, cancellationToken);
+    }
+
+    private async Task<bool> IsBannedAsync(
+        Guid broadcasterId,
+        ChannelTwitchBot bot,
+        CancellationToken cancellationToken
+    )
+    {
+        BotChannelAccess access = await BotChannelAccessRules.ReadAsync(
+            db,
+            broadcasterId,
+            cancellationToken
+        );
+        return access.Ban?.BotTwitchUserId == bot.TwitchUserId;
     }
 
     private async Task<Result> RecordAsync(

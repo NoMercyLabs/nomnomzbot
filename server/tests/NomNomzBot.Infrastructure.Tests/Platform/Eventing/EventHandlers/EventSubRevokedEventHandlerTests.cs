@@ -12,20 +12,20 @@
 using FluentAssertions;
 using Microsoft.Extensions.Logging.Abstractions;
 using Microsoft.Extensions.Time.Testing;
-using NomNomzBot.Domain.Chat.Interfaces;
 using NomNomzBot.Domain.Identity.Enums;
 using NomNomzBot.Domain.Integrations.Entities;
+using NomNomzBot.Domain.Integrations.Events;
 using NomNomzBot.Domain.Platform.Entities;
 using NomNomzBot.Domain.Twitch.Events;
 using NomNomzBot.Infrastructure.Platform.Eventing.EventHandlers;
-using NSubstitute;
+using NomNomzBot.Infrastructure.Tests.Platform.Transport.Helix;
 
 namespace NomNomzBot.Infrastructure.Tests.Platform.Eventing.EventHandlers;
 
 /// <summary>
 /// S034: proves the reactive half of EventSub revocation — the exact gap the finding described ("a revoked
 /// authorization leaves the tenant looking fine while receiving nothing"). Every assertion is on a persisted
-/// state change or a real side effect, never a log line.
+/// state change or a published event, never a log line.
 /// </summary>
 public sealed class EventSubRevokedEventHandlerTests
 {
@@ -34,21 +34,19 @@ public sealed class EventSubRevokedEventHandlerTests
     private static (
         EventSubRevokedEventHandler Handler,
         EventSubTestDbContext Db,
-        IChatProvider Chat
+        CapturingEventBus Bus
     ) Build()
     {
         EventSubTestDbContext db = EventSubTestDbContext.New();
-        IChatProvider chat = Substitute.For<IChatProvider>();
-        chat.SendMessageAsync(Arg.Any<Guid>(), Arg.Any<string>(), Arg.Any<CancellationToken>())
-            .Returns(true);
+        CapturingEventBus bus = new();
         FakeTimeProvider clock = new(new(2026, 8, 23, 12, 0, 0, TimeSpan.Zero));
         EventSubRevokedEventHandler handler = new(
             db,
-            chat,
+            bus,
             clock,
             NullLogger<EventSubRevokedEventHandler>.Instance
         );
-        return (handler, db, chat);
+        return (handler, db, bus);
     }
 
     private static void SeedConnection(EventSubTestDbContext db, Guid broadcaster, string status)
@@ -78,7 +76,7 @@ public sealed class EventSubRevokedEventHandlerTests
     [Fact]
     public async Task Authorization_revoked_flips_the_connection_to_needs_reauth_without_a_chat_line()
     {
-        (EventSubRevokedEventHandler handler, EventSubTestDbContext db, IChatProvider chat) =
+        (EventSubRevokedEventHandler handler, EventSubTestDbContext db, CapturingEventBus bus) =
             Build();
         SeedConnection(db, Broadcaster, AuthEnums.IntegrationStatus.Connected);
 
@@ -93,8 +91,16 @@ public sealed class EventSubRevokedEventHandlerTests
             .Be(0, "no refresh failed: the streamer took the access away");
         connection.LastErrorAt.Should().NotBeNull();
 
-        await chat.DidNotReceive()
-            .SendMessageAsync(Arg.Any<Guid>(), Arg.Any<string>(), Arg.Any<CancellationToken>());
+        IntegrationNeedsReauthEvent told = bus
+            .Published.Should()
+            .ContainSingle()
+            .Which.Should()
+            .BeOfType<IntegrationNeedsReauthEvent>()
+            .Subject;
+        told.BroadcasterId.Should().Be(Broadcaster);
+        told.ConnectionId.Should().Be(connection.Id);
+        told.Provider.Should().Be("twitch");
+        told.ConsecutiveFailureCount.Should().Be(0);
     }
 
     [Fact]
@@ -134,7 +140,7 @@ public sealed class EventSubRevokedEventHandlerTests
     [Fact]
     public async Task A_ban_never_marks_the_streamers_own_sign_in_as_broken()
     {
-        (EventSubRevokedEventHandler handler, EventSubTestDbContext db, IChatProvider chat) =
+        (EventSubRevokedEventHandler handler, EventSubTestDbContext db, CapturingEventBus bus) =
             Build();
         SeedConnection(db, Broadcaster, AuthEnums.IntegrationStatus.Connected);
 
@@ -143,8 +149,7 @@ public sealed class EventSubRevokedEventHandlerTests
         IntegrationConnection connection = db.IntegrationConnections.Single();
         connection.Status.Should().Be(AuthEnums.IntegrationStatus.Connected);
         connection.LastErrorAt.Should().BeNull();
-        await chat.DidNotReceive()
-            .SendMessageAsync(Arg.Any<Guid>(), Arg.Any<string>(), Arg.Any<CancellationToken>());
+        bus.Published.Should().BeEmpty();
     }
 
     [Fact]
@@ -165,7 +170,7 @@ public sealed class EventSubRevokedEventHandlerTests
     {
         // version_removed is API-version housekeeping, not a lost authorization — flipping the connection here
         // would falsely tell the streamer to reconnect when the token is still perfectly valid.
-        (EventSubRevokedEventHandler handler, EventSubTestDbContext db, IChatProvider chat) =
+        (EventSubRevokedEventHandler handler, EventSubTestDbContext db, CapturingEventBus bus) =
             Build();
         SeedConnection(db, Broadcaster, AuthEnums.IntegrationStatus.Connected);
 
@@ -174,35 +179,30 @@ public sealed class EventSubRevokedEventHandlerTests
         db.IntegrationConnections.Single(c => c.BroadcasterId == Broadcaster)
             .Status.Should()
             .Be(AuthEnums.IntegrationStatus.Connected);
-        await chat.DidNotReceive()
-            .SendMessageAsync(Arg.Any<Guid>(), Arg.Any<string>(), Arg.Any<CancellationToken>());
+        bus.Published.Should().BeEmpty();
     }
 
     [Fact]
     public async Task An_already_needs_reauth_connection_is_not_re_notified()
     {
-        // Idempotent: a second revocation frame for an already-flagged connection must not spam a second chat
-        // notice or bump the failure counter again.
-        (EventSubRevokedEventHandler handler, EventSubTestDbContext db, IChatProvider chat) =
+        (EventSubRevokedEventHandler handler, EventSubTestDbContext db, CapturingEventBus bus) =
             Build();
         SeedConnection(db, Broadcaster, AuthEnums.IntegrationStatus.NeedsReauth);
 
         await handler.HandleAsync(RevokedEvent(Broadcaster, "authorization_revoked"));
 
-        await chat.DidNotReceive()
-            .SendMessageAsync(Arg.Any<Guid>(), Arg.Any<string>(), Arg.Any<CancellationToken>());
+        bus.Published.Should().BeEmpty();
     }
 
     [Fact]
     public async Task The_platform_sentinel_broadcaster_is_ignored()
     {
-        (EventSubRevokedEventHandler handler, EventSubTestDbContext db, IChatProvider chat) =
+        (EventSubRevokedEventHandler handler, EventSubTestDbContext db, CapturingEventBus bus) =
             Build();
 
         await handler.HandleAsync(RevokedEvent(Guid.Empty, "authorization_revoked"));
 
         db.IntegrationConnections.Should().BeEmpty();
-        await chat.DidNotReceive()
-            .SendMessageAsync(Arg.Any<Guid>(), Arg.Any<string>(), Arg.Any<CancellationToken>());
+        bus.Published.Should().BeEmpty();
     }
 }
