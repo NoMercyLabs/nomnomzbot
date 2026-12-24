@@ -18,6 +18,7 @@ using NomNomzBot.Application.Common.Models;
 using NomNomzBot.Application.Contracts.Discord;
 using NomNomzBot.Application.Integrations.Dtos;
 using NomNomzBot.Domain.Identity.Enums;
+using NomNomzBot.Domain.Integrations.Events;
 using NomNomzBot.Domain.Obs.Entities;
 using NomNomzBot.Domain.Platform.Entities;
 using NomNomzBot.Domain.Tts.Entities;
@@ -251,11 +252,11 @@ public sealed class TakeBackAllAccessTests
         await harness.AddAutomationKeyAsync(streamer, "api-key-secret");
         if (throws)
             discord
-                .DisconnectAsync(default, default, default)
+                .DisconnectAsync(default, default)
                 .ThrowsAsyncForAnyArgs(new InvalidOperationException("database is locked"));
         else
             discord
-                .DisconnectAsync(default, default, default)
+                .DisconnectAsync(default, default)
                 .ReturnsForAnyArgs(Result.Failure("not now", "UNAVAILABLE"));
 
         ChannelTokenRevocationDto result = await harness.TakeBackAllAccessAsync(streamer);
@@ -263,6 +264,34 @@ public sealed class TakeBackAllAccessTests
         result.NotEnded.Should().BeEquivalentTo(["discord"]);
         (await LinksThatAreOnAsync(harness, streamer)).Should().BeEmpty();
         (await ApiKeyWorksAsync(harness, "api-key-secret")).Should().BeFalse();
+    }
+
+    /// <summary>The history writes on its own connection, so an open transaction on SQLite would lock it out.</summary>
+    [Fact]
+    public async Task Disconnecting_a_Discord_server_is_kept_in_the_history()
+    {
+        await using ChannelAccessHarness harness = await ChannelAccessHarness.StartAsync();
+        Guid streamer = await harness.AddChannelAsync("streamer");
+        await harness.AddDiscordServerAsync(streamer);
+
+        await harness.InScopeAsync<IServiceProvider>(async services =>
+        {
+            Guid linkId = await services
+                .GetRequiredService<IApplicationDbContext>()
+                .DiscordGuildConnections.Select(link => link.Id)
+                .SingleAsync();
+            Result left = await services
+                .GetRequiredService<IDiscordGuildService>()
+                .DisconnectAsync(streamer, linkId);
+            left.IsSuccess.Should().BeTrue(left.ErrorMessage);
+        });
+
+        int kept = await harness.InScopeAsync<IApplicationDbContext, int>(database =>
+            database.EventJournals.CountAsync(row =>
+                row.EventType == nameof(IntegrationDisconnectedEvent)
+            )
+        );
+        kept.Should().Be(1);
     }
 
     private static async Task<string> ConnectWebhookSourceAsync(
