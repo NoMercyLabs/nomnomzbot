@@ -255,8 +255,16 @@ internal sealed class MoneyHistoryFixture : IDisposable
             @event.OccurredAt.UtcDateTime
         );
 
-    /// <summary>Writes one chat message to the journal.</summary>
-    public EventJournal JournalChat(string platformUserId, DateTime at, Guid? channel = null) =>
+    /// <summary>
+    /// Writes one chat message to the journal. The projection stores the name in the message as the name of
+    /// the user, so a test that depends on a name passes it here too; without one it is an old name.
+    /// </summary>
+    public EventJournal JournalChat(
+        string platformUserId,
+        DateTime at,
+        Guid? channel = null,
+        string? displayName = null
+    ) =>
         AppendRow(
             "ChatMessageReceivedEvent",
             "domain",
@@ -265,8 +273,8 @@ internal sealed class MoneyHistoryFixture : IDisposable
                 {
                     Provider = "twitch",
                     UserId = platformUserId,
-                    UserLogin = $"old{platformUserId}",
-                    UserDisplayName = $"Old{platformUserId}",
+                    UserLogin = displayName?.ToLowerInvariant() ?? $"old{platformUserId}",
+                    UserDisplayName = displayName ?? $"Old{platformUserId}",
                 }
             ),
             Guid.CreateVersion7(),

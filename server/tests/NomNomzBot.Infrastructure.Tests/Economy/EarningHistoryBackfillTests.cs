@@ -678,10 +678,17 @@ public sealed class EarningHistoryBackfillTests
         Guid ownBot = money.AddViewer("2", "ourhelper");
         Guid person = money.AddViewer("3", "notabot");
         await money.AddBotAccountAsync("2");
-        foreach (string platformUserId in new[] { "1", "2", "3" })
+        foreach (
+            (string id, string name) in new[]
+            {
+                ("1", "Nightbot"),
+                ("2", "ourhelper"),
+                ("3", "notabot"),
+            }
+        )
         {
-            money.JournalChat(platformUserId, Past);
-            money.JournalChat(platformUserId, Past.AddMinutes(20));
+            money.JournalChat(id, Past, displayName: name);
+            money.JournalChat(id, Past.AddMinutes(20), displayName: name);
         }
 
         (await money.RunHistoryAsync()).Should().BeTrue();
