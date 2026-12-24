@@ -25,6 +25,8 @@ using NomNomzBot.Domain.Chat.Interfaces;
 using NomNomzBot.Domain.Commands.Entities;
 using NomNomzBot.Domain.Commands.Enums;
 using NomNomzBot.Domain.Commands.ValueObjects;
+using NomNomzBot.Domain.Identity.Entities;
+using NomNomzBot.Domain.Identity.Enums;
 using NomNomzBot.Infrastructure.Commands;
 using NomNomzBot.Infrastructure.Platform.Security;
 using NomNomzBot.Infrastructure.Tests.AutomationApi;
@@ -177,6 +179,41 @@ public sealed class CommandInvokerTests
         sent.InitialVariables["target"].Should().Be("kitte");
         await h.Bots.DidNotReceiveWithAnyArgs().ResolveAsync(default);
     }
+
+    [Fact]
+    public async Task Pipeline_of_the_twitch_channel_runs_in_the_streamers_youtube_chat()
+    {
+        Harness h = Build();
+        Guid youTube = Guid.Parse("0192a000-0000-7000-8000-00000000f3c2");
+        Guid streamer = Guid.Parse("0192a000-0000-7000-8000-00000000f3c0");
+        h.Db.Channels.AddRange(
+            LinkedChannel(Channel, streamer, AuthEnums.Platform.Twitch),
+            LinkedChannel(youTube, streamer, AuthEnums.Platform.YouTube)
+        );
+        await h.Db.SaveChangesAsync();
+
+        Result<InvocationOutcome> result = await h.Invoker.InvokeAsync(
+            youTube,
+            PipelineTarget(),
+            new InvocationContext("UC-1", "Viewer One", "", "chat_filter", "viewer")
+        );
+
+        result.IsSuccess.Should().BeTrue();
+        PipelineRequest sent = SentToEngine(h);
+        sent.PipelineId.Should().Be(PipelineId);
+        sent.BroadcasterId.Should().Be(youTube);
+    }
+
+    private static Channel LinkedChannel(Guid id, Guid ownerUserId, string provider) =>
+        new()
+        {
+            Id = id,
+            OwnerUserId = ownerUserId,
+            Provider = provider,
+            Name = provider,
+            NameNormalized = provider,
+            OverlayToken = id.ToString("N"),
+        };
 
     [Fact]
     public async Task Pipeline_target_with_no_human_runs_as_the_bot_identity_with_the_broadcaster_role()

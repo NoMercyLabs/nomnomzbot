@@ -10,6 +10,7 @@
 // -----------------------------------------------------------------------------
 
 using NomNomzBot.Application.Common.Models;
+using NomNomzBot.Application.Widgets.Dtos;
 using NomNomzBot.Application.Widgets.Services;
 using NSubstitute;
 
@@ -27,6 +28,44 @@ internal static class WidgetServiceStubs
             .ReturnsForAnyArgs(
                 Result.Failure<Dictionary<string, object>>("not under test", "NOT_UNDER_TEST")
             );
+        return widgets;
+    }
+
+    /// <summary>Each listed channel already has its built-in "alerts" widget, with these subscriptions.</summary>
+    public static IWidgetService AlertsSurfaces(
+        IReadOnlyDictionary<Guid, Guid> alertsWidgetByChannel,
+        List<string> subscriptions,
+        bool isAttached = true
+    )
+    {
+        IWidgetService widgets = Substitute.For<IWidgetService>();
+        foreach ((Guid channel, Guid alertsWidget) in alertsWidgetByChannel)
+            widgets
+                .EnsureSystemWidgetAsync(channel.ToString(), "alerts", Arg.Any<CancellationToken>())
+                .Returns(
+                    Result.Success(
+                        new WidgetDetail(
+                            alertsWidget,
+                            Name: "Alerts",
+                            Description: null,
+                            Framework: "vue",
+                            Source: "first_party",
+                            IsEnabled: true,
+                            OverlayUrl: null,
+                            ActiveVersionId: null,
+                            GalleryItemId: null,
+                            Settings: new(),
+                            subscriptions,
+                            LastRuntimeError: null,
+                            LastRanAt: null,
+                            DateTime.UtcNow,
+                            DateTime.UtcNow,
+                            GalleryUpdateAvailable: false,
+                            isAttached,
+                            IsCustomized: false
+                        )
+                    )
+                );
         return widgets;
     }
 }

@@ -15,6 +15,7 @@ using NomNomzBot.Application.Alerts.Services;
 using NomNomzBot.Application.Common.Models;
 using NomNomzBot.Application.Widgets.Dtos;
 using NomNomzBot.Application.Widgets.Services;
+using NomNomzBot.Domain.Identity.Enums;
 using NomNomzBot.Domain.Supporters.Events;
 using NomNomzBot.Domain.Widgets.Entities;
 using NomNomzBot.Infrastructure.Widgets.EventHandlers;
@@ -68,14 +69,20 @@ public sealed class SupporterWidgetEventHandlerTests
             EventSubscriptions = [.. subscriptions],
         };
 
-    private static async Task SeedChannelAsync(WidgetSqliteTestDatabase database, Guid channelId)
+    private static async Task SeedChannelAsync(
+        WidgetSqliteTestDatabase database,
+        Guid channelId,
+        Guid? ownerUserId = null,
+        string provider = AuthEnums.Platform.Twitch
+    )
     {
         await using WidgetTestDbContext db = database.NewContext();
         db.Channels.Add(
             new()
             {
                 Id = channelId,
-                OwnerUserId = Guid.CreateVersion7(),
+                Provider = provider,
+                OwnerUserId = ownerUserId ?? Guid.CreateVersion7(),
                 TwitchChannelId = channelId.ToString("N")[..12],
                 Name = "teststreamer",
                 NameNormalized = "teststreamer",
@@ -167,6 +174,33 @@ public sealed class SupporterWidgetEventHandlerTests
                 Arg.Any<object?>(),
                 Arg.Any<CancellationToken>()
             );
+    }
+
+    [Fact]
+    public async Task Tip_event_of_the_youtube_channel_shows_on_the_twitch_channels_widgets_only()
+    {
+        using WidgetSqliteTestDatabase db = WidgetSqliteTestDatabase.Open();
+        Guid streamer = Guid.CreateVersion7();
+        await SeedChannelAsync(db, Broadcaster, streamer);
+        await SeedChannelAsync(db, OtherBroadcaster, streamer, AuthEnums.Platform.YouTube);
+        Widget twitchWidget = NewWidget(Broadcaster, true, "supporter.tip");
+        await using WidgetTestDbContext context = db.NewContext();
+        context.Widgets.AddRange(twitchWidget, NewWidget(OtherBroadcaster, true, "supporter.tip"));
+        await context.SaveChangesAsync();
+        List<(Guid Channel, Guid Widget)> pushes = [];
+        _overlay
+            .SendWidgetEventAsync(default, default, default!, default)
+            .ReturnsForAnyArgs(Task.CompletedTask)
+            .AndDoes(call => pushes.Add((call.ArgAt<Guid>(0), call.ArgAt<Guid>(1))));
+
+        await new SupporterWidgetEventHandler(
+            context,
+            _overlay,
+            _alertQueue,
+            _widgetService
+        ).HandleAsync(TipEvent(OtherBroadcaster));
+
+        pushes.Should().Equal((Broadcaster, twitchWidget.Id));
     }
 
     [Theory]

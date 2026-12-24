@@ -9,11 +9,13 @@
 //  SPDX-License-Identifier: PolyForm-Noncommercial-1.0.0
 // -----------------------------------------------------------------------------
 
+using System.Text.Json;
 using FluentAssertions;
 using Microsoft.EntityFrameworkCore;
 using Microsoft.Extensions.Logging.Abstractions;
 using Microsoft.Extensions.Time.Testing;
 using NomNomzBot.Application.Chat.Services;
+using NomNomzBot.Application.Commands.Services;
 using NomNomzBot.Application.Common.Models;
 using NomNomzBot.Application.Contracts.Twitch;
 using NomNomzBot.Application.Identity.Services;
@@ -22,6 +24,7 @@ using NomNomzBot.Domain.Chat.Events;
 using NomNomzBot.Domain.Identity.Enums;
 using NomNomzBot.Domain.Moderation.Enums;
 using NomNomzBot.Domain.Moderation.Events;
+using NomNomzBot.Domain.Platform.Interfaces;
 using NomNomzBot.Infrastructure.Moderation;
 using NomNomzBot.Infrastructure.Moderation.EventHandlers;
 using NomNomzBot.Infrastructure.Tests.EventStore;
@@ -116,7 +119,7 @@ public sealed class ChatFilterOriginPlatformTests
             users,
             helix,
             Substitute.For<IModerationService>(),
-            Substitute.For<NomNomzBot.Domain.Platform.Interfaces.IEventBus>(),
+            Substitute.For<IEventBus>(),
             new FakeTimeProvider(T0),
             NullLogger<ModerationQueueService>.Instance
         );
@@ -130,17 +133,21 @@ public sealed class ChatFilterOriginPlatformTests
             users,
             TestSanction.Held(),
             bus,
-            Substitute.For<NomNomzBot.Application.Commands.Services.ICommandInvoker>(),
+            Substitute.For<ICommandInvoker>(),
             NullLogger<ChatFilterExecutionHandler>.Instance
         );
         return new(handler, db, helix, origin, users, escalation, database, bus);
     }
 
-    private static ChatMessageReceivedEvent Message(string provider, string text) =>
+    private static ChatMessageReceivedEvent Message(
+        string provider,
+        string text,
+        Guid? channelId = null
+    ) =>
         new()
         {
             MessageId = "msg-1",
-            BroadcasterId = Channel,
+            BroadcasterId = channelId ?? Channel,
             TwitchBroadcasterId = "tw-chan",
             Provider = provider,
             UserId = ViewerId,
@@ -168,10 +175,33 @@ public sealed class ChatFilterOriginPlatformTests
                 FilterType = ChatFilterType.Blocklist,
                 Name = "test-filter",
                 Action = action,
-                TermsJson = System.Text.Json.JsonSerializer.Serialize(new List<string> { "spam" }),
+                TermsJson = JsonSerializer.Serialize(new List<string> { "spam" }),
                 TimeoutSeconds = timeoutSeconds,
                 ExemptMinRoleLevel = 10,
                 IsEnabled = true,
+            }
+        );
+        await db.SaveChangesAsync();
+    }
+
+    private static async Task SeedChannel(
+        EventStoreTestDbContext db,
+        Guid channelId,
+        Guid ownerUserId,
+        string provider
+    )
+    {
+        string name = $"{provider}-{channelId:N}";
+        db.Channels.Add(
+            new()
+            {
+                Id = channelId,
+                OwnerUserId = ownerUserId,
+                Provider = provider,
+                ExternalChannelId = name,
+                Name = name,
+                NameNormalized = name,
+                OverlayToken = name,
             }
         );
         await db.SaveChangesAsync();
@@ -205,6 +235,53 @@ public sealed class ChatFilterOriginPlatformTests
             .Which.Should()
             .BeOfType<ChatMessageDeletedEvent>();
         (await h.Verify().ChatFilters.SingleAsync()).MatchCount.Should().Be(1);
+    }
+
+    [Theory]
+    [InlineData(AuthEnums.Platform.YouTube)]
+    [InlineData(AuthEnums.Platform.Kick)]
+    public async Task A_word_blocked_on_the_twitch_channel_is_deleted_in_the_streamers_other_chat(
+        string provider
+    )
+    {
+        Harness h = Build();
+        Guid streamer = Guid.CreateVersion7();
+        Guid otherChat = Guid.CreateVersion7();
+        await SeedChannel(h.Db, Channel, streamer, AuthEnums.Platform.Twitch);
+        await SeedChannel(h.Db, otherChat, streamer, provider);
+        await SeedFilter(h.Db, ChatFilterAction.Delete);
+
+        await h.Handler.HandleAsync(Message(provider, "buy cheap spam now", otherChat));
+
+        await h
+            .Origin.Received(1)
+            .DeleteMessageAsync(otherChat, provider, "msg-1", Arg.Any<CancellationToken>());
+        await AssertHelixUntouched(h);
+        h.Bus.Published.Should()
+            .ContainSingle()
+            .Which.Should()
+            .BeOfType<ChatMessageDeletedEvent>()
+            .Which.BroadcasterId.Should()
+            .Be(otherChat);
+        (await h.Verify().ChatFilters.SingleAsync()).MatchCount.Should().Be(1);
+    }
+
+    [Fact]
+    public async Task A_chat_of_another_streamer_does_not_use_these_filters()
+    {
+        Harness h = Build();
+        Guid strangersChat = Guid.CreateVersion7();
+        await SeedChannel(h.Db, Channel, Guid.CreateVersion7(), AuthEnums.Platform.Twitch);
+        await SeedChannel(h.Db, strangersChat, Guid.CreateVersion7(), AuthEnums.Platform.YouTube);
+        await SeedFilter(h.Db, ChatFilterAction.Delete);
+
+        await h.Handler.HandleAsync(
+            Message(AuthEnums.Platform.YouTube, "buy cheap spam now", strangersChat)
+        );
+
+        h.Origin.ReceivedCalls().Should().BeEmpty();
+        await AssertHelixUntouched(h);
+        (await h.Verify().ChatFilters.SingleAsync()).MatchCount.Should().Be(0);
     }
 
     [Fact]

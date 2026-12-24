@@ -29,6 +29,7 @@ using NomNomzBot.Domain.Identity.Enums;
 using NomNomzBot.Domain.Moderation.Entities;
 using NomNomzBot.Domain.Moderation.SpamDefense;
 using NomNomzBot.Infrastructure.Moderation;
+using NomNomzBot.Infrastructure.Moderation.ChatSafety;
 using NomNomzBot.Infrastructure.Moderation.EventHandlers;
 using NomNomzBot.Infrastructure.Platform.Auth;
 using NomNomzBot.Infrastructure.Platform.Persistence;
@@ -51,8 +52,15 @@ public class SpamDefenseChatPathStandingTests : IDisposable
     private const string BroadcasterTwitchId = "700300";
     private const string SpamPhrase = "Best viewers with streamboo .com";
 
+    /// <summary>The same streamer's YouTube chat: it runs the Twitch channel's settings.</summary>
+    private static readonly Guid LinkedYouTube = Guid.Parse("0199c000-0000-7000-8000-0000000000e3");
+    private static readonly Guid UnlinkedYouTube = Guid.Parse(
+        "0199c000-0000-7000-8000-0000000000e4"
+    );
+
     private readonly SqliteConnection _connection;
     private readonly FakeTimeProvider _time = new(T0);
+    private readonly IInboundOriginModerator _origin = Substitute.For<IInboundOriginModerator>();
     private readonly IModerationService _moderation = Substitute.For<IModerationService>();
     private readonly ITwitchModerationApi _twitch = Substitute.For<ITwitchModerationApi>();
     private readonly IMemoryCache _moderatedCache = new MemoryCache(new MemoryCacheOptions());
@@ -81,8 +89,28 @@ public class SpamDefenseChatPathStandingTests : IDisposable
                     NameNormalized = "chan",
                 }
             );
+            db.Channels.Add(YouTubeChannel(LinkedYouTube, Owner));
+            db.Channels.Add(YouTubeChannel(UnlinkedYouTube, Guid.CreateVersion7()));
             db.SaveChanges();
         }
+
+        _origin
+            .DeleteMessageAsync(
+                Arg.Any<Guid>(),
+                Arg.Any<string>(),
+                Arg.Any<string>(),
+                Arg.Any<CancellationToken>()
+            )
+            .Returns(InboundModerationOutcome.Done());
+        _origin
+            .BanUserAsync(
+                Arg.Any<Guid>(),
+                Arg.Any<string>(),
+                Arg.Any<string>(),
+                Arg.Any<string?>(),
+                Arg.Any<CancellationToken>()
+            )
+            .Returns(InboundModerationOutcome.Done());
 
         IModeratorChatReaders readers = Substitute.For<IModeratorChatReaders>();
         readers.Snapshot().Returns(_ => []);
@@ -137,12 +165,12 @@ public class SpamDefenseChatPathStandingTests : IDisposable
         services.AddSingleton<TimeProvider>(_time);
         services.AddSingleton(_moderation);
         services.AddSingleton(_twitch);
-        services.AddSingleton(Substitute.For<IInboundOriginModerator>());
+        services.AddSingleton(_origin);
         services.AddSingleton(ViolationEscalationDoubles.NotHandled());
         services.AddSingleton(readers);
         services.AddSingleton<IOutboundSanctionAccessor>(new OutboundSanctionAccessor());
-        services.AddSingleton<Infrastructure.Moderation.ChatSafety.ChatSafetyMeter>();
-        services.AddDbContext<AppDbContext>(o => o.UseSqlite(_connection));
+        services.AddSingleton<ChatSafetyMeter>();
+        services.AddDbContext<AppDbContext>(options => options.UseSqlite(_connection));
         services.AddScoped<IApplicationDbContext>(sp => sp.GetRequiredService<AppDbContext>());
         services.AddScoped<IActingModeratorResolverService, ActingModeratorResolverService>();
         services.AddScoped<SpamDefenseService>(sp =>
@@ -182,20 +210,42 @@ public class SpamDefenseChatPathStandingTests : IDisposable
             new ActingModeratorResolverService(db, Substitute.For<IModeratorChatReaders>())
         );
 
-    private async Task TurnEnforcementOnAsync()
+    private static Channel YouTubeChannel(Guid id, Guid ownerUserId) =>
+        new()
+        {
+            Id = id,
+            OwnerUserId = ownerUserId,
+            Provider = AuthEnums.Platform.YouTube,
+            ExternalChannelId = $"UC-{id:N}",
+            IsOnboarded = true,
+            Name = $"yt-{id:N}",
+            NameNormalized = $"yt-{id:N}",
+        };
+
+    private Task TurnEnforcementOnAsync() =>
+        SaveTwitchSettingsAsync(new SpamDefenseSettings { DryRun = false });
+
+    private async Task SaveTwitchSettingsAsync(SpamDefenseSettings settings)
     {
         using IServiceScope scope = _services.CreateScope();
         Result<SpamDefenseSettings> saved = await scope
             .ServiceProvider.GetRequiredService<SpamDefenseService>()
-            .UpdateSettingsAsync(Channel, new SpamDefenseSettings { DryRun = false });
+            .UpdateSettingsAsync(Channel, settings);
         saved.IsSuccess.Should().BeTrue();
     }
 
     private Task ChatAsync(string userId, bool isSubscriber) =>
+        ChatAsync(Channel, AuthEnums.Platform.Twitch, userId, isSubscriber);
+
+    private Task YouTubeChatAsync(Guid channelId, string userId) =>
+        ChatAsync(channelId, AuthEnums.Platform.YouTube, userId, isSubscriber: false);
+
+    private Task ChatAsync(Guid channelId, string provider, string userId, bool isSubscriber) =>
         _handler.HandleAsync(
             new ChatMessageReceivedEvent
             {
-                BroadcasterId = Channel,
+                BroadcasterId = channelId,
+                Provider = provider,
                 MessageId = $"msg-{userId}",
                 TwitchBroadcasterId = "chan-ext",
                 UserId = userId,
@@ -291,6 +341,59 @@ public class SpamDefenseChatPathStandingTests : IDisposable
                 Arg.Any<string?>(),
                 Arg.Any<CancellationToken>()
             );
+    }
+
+    [Fact]
+    public async Task ASettingChangedOnTwitch_CountsAtTheNextMessageInTheStreamersYouTubeChat()
+    {
+        await YouTubeChatAsync(LinkedYouTube, "yt-before");
+        (await StoredDetectionAsync()).WasDryRun.Should().BeTrue();
+        _origin.ReceivedCalls().Should().BeEmpty();
+
+        await TurnEnforcementOnAsync();
+        await YouTubeChatAsync(LinkedYouTube, "yt-after");
+
+        // The action goes to YouTube and the YouTube channel, and Twitch hears nothing of it.
+        await _origin
+            .Received(1)
+            .DeleteMessageAsync(
+                LinkedYouTube,
+                AuthEnums.Platform.YouTube,
+                "msg-yt-after",
+                Arg.Any<CancellationToken>()
+            );
+        await _origin
+            .Received(1)
+            .BanUserAsync(
+                LinkedYouTube,
+                AuthEnums.Platform.YouTube,
+                "yt-after",
+                Arg.Any<string?>(),
+                Arg.Any<CancellationToken>()
+            );
+        _twitch.ReceivedCalls().Should().BeEmpty();
+
+        await SaveTwitchSettingsAsync(
+            new SpamDefenseSettings { IsEnabled = false, DryRun = false }
+        );
+        await YouTubeChatAsync(LinkedYouTube, "yt-off");
+
+        // The detections stay with the chat they were seen in, and the switched-off engine adds none.
+        await using AppDbContext db = NewDbContext();
+        List<SpamDetection> stored = await db.SpamDetections.ToListAsync();
+        stored.Should().HaveCount(2).And.OnlyContain(row => row.BroadcasterId == LinkedYouTube);
+        stored.Should().ContainSingle(row => !row.WasDryRun);
+    }
+
+    [Fact]
+    public async Task AYouTubeChannelWithoutALinkedOwner_KeepsItsOwnSettings()
+    {
+        await TurnEnforcementOnAsync();
+
+        await YouTubeChatAsync(UnlinkedYouTube, "yt-other");
+
+        (await StoredDetectionAsync()).WasDryRun.Should().BeTrue();
+        _origin.ReceivedCalls().Should().BeEmpty();
     }
 
     public void Dispose()
