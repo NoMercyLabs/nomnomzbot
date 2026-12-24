@@ -1482,10 +1482,10 @@ public sealed class AuthService : IAuthService
         authorization.DeletedAt = _timeProvider.GetUtcNow().UtcDateTime;
     }
 
-    /// <summary>Records who speaks in this channel; the caller saves.</summary>
+    /// <summary>Records who speaks in this channel, or null for nobody; the caller saves.</summary>
     private async Task StoreBotChoiceAsync(
         Guid broadcasterId,
-        string choice,
+        string? choice,
         CancellationToken cancellationToken
     )
     {
@@ -1515,21 +1515,23 @@ public sealed class AuthService : IAuthService
             .Where(x => x.Bot.IdentityType == AuthEnums.BotIdentityType.Custom)
             .Select(x => x.Authorization)
             .FirstOrDefaultAsync(cancellationToken);
-        // No own bot: the shared system bot speaks here, but only in a channel it actually serves.
+        // No own bot: the shared bot speaks here only where the streamer picked it and the channel is served.
         bool usesSharedBot = authorization is null;
         if (usesSharedBot)
         {
-            bool served = await ChannelOpenness
-                .OpenChannels(_db)
-                .IgnoreQueryFilters()
-                .AnyAsync(
-                    c =>
-                        c.Id == broadcasterId
-                        && c.DeletedAt == null
-                        && c.Enabled
-                        && c.Status == AuthEnums.ChannelStatus.Active,
-                    cancellationToken
-                );
+            bool served =
+                await ChannelVoices.IsSharedBotAsync(_db, broadcasterId, cancellationToken)
+                && await ChannelOpenness
+                    .OpenChannels(_db)
+                    .IgnoreQueryFilters()
+                    .AnyAsync(
+                        c =>
+                            c.Id == broadcasterId
+                            && c.DeletedAt == null
+                            && c.Enabled
+                            && c.Status == AuthEnums.ChannelStatus.Active,
+                        cancellationToken
+                    );
             if (!served)
                 return Result.Success(
                     new BotStatusDto(false, null, null, null, UsesSharedBot: true)
@@ -1589,7 +1591,8 @@ public sealed class AuthService : IAuthService
         foreach (ChannelBotAuthorization authorization in authorizations)
             End(authorization);
 
-        await StoreBotChoiceAsync(broadcasterId, AuthEnums.BotChoice.Shared, cancellationToken);
+        // Losing the own bot is no consent to the shared one, so the streamer is asked again.
+        await StoreBotChoiceAsync(broadcasterId, null, cancellationToken);
         if (authorizations.Count == 0)
         {
             await _db.SaveChangesAsync(cancellationToken);

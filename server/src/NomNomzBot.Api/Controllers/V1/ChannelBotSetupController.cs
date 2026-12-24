@@ -22,7 +22,7 @@ using NomNomzBot.Application.Identity.Services;
 
 namespace NomNomzBot.Api.Controllers.V1;
 
-/// <summary>The guide in which a streamer picks who speaks in chat: their own bot or the shared one.</summary>
+/// <summary>The guide in which a streamer picks who speaks in chat: their own bot, the shared one, or their own account.</summary>
 [ApiVersion("1.0")]
 [Route("api/v{version:apiVersion}/channels/{channelId}/bot")]
 [Authorize]
@@ -42,6 +42,24 @@ public class ChannelBotSetupController(
             return BadRequestResponse("Invalid channel id.");
 
         Result<ChannelBotSetupDto> result = await setup.GetAsync(broadcasterId, ct);
+        return ResultResponse(result);
+    }
+
+    /// <summary>Picks the shared bot or the streamer's own account, or takes the bot out of chat.</summary>
+    [HttpPut("choice")]
+    [RequireAction("channelbot:connect")]
+    [EnableRateLimiting("auth")]
+    [ProducesResponseType(StatusCodes.Status204NoContent)]
+    public async Task<IActionResult> Choose(
+        string channelId,
+        [FromBody] ChooseBotDto request,
+        CancellationToken ct
+    )
+    {
+        if (!Guid.TryParse(channelId, out Guid broadcasterId))
+            return BadRequestResponse("Invalid channel id.");
+
+        Result result = await setup.ChooseAsync(broadcasterId, request.Choice, ct);
         return ResultResponse(result);
     }
 

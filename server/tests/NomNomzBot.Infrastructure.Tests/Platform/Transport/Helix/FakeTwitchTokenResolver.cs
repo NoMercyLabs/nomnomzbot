@@ -105,6 +105,6 @@ public sealed class FakeTwitchTokenResolver : ITwitchTokenResolver
         CancellationToken ct = default
     ) => Task.FromResult(true);
 
-    public Task<bool> HasOwnBotAsync(Guid channelId, CancellationToken ct = default) =>
-        Task.FromResult(false);
+    public Task<bool> SharedBotSpeaksAsync(Guid channelId, CancellationToken ct = default) =>
+        Task.FromResult(true);
 }

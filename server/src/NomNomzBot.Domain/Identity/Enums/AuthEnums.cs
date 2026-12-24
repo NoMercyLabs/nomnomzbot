@@ -145,5 +145,8 @@ public static class AuthEnums
     {
         public const string Own = "own";
         public const string Shared = "shared";
+
+        /// <summary>No bot account: every line goes out under the streamer's own name.</summary>
+        public const string Streamer = "streamer";
     }
 }

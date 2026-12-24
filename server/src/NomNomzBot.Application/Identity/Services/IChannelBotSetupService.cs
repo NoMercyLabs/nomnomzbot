@@ -27,6 +27,16 @@ public interface IChannelBotSetupService
     );
 
     /// <summary>
+    /// Stores who speaks and lets it take effect at once: the shared bot joins, or the bot that was there
+    /// leaves. A connected own bot is signed out first. Null means nobody speaks until the next choice.
+    /// </summary>
+    Task<Result> ChooseAsync(
+        Guid broadcasterId,
+        string? choice,
+        CancellationToken cancellationToken = default
+    );
+
+    /// <summary>
     /// Sends one fixed line as the channel's own bot. <c>IChatSenderPolicy</c> decides who may, so the shared
     /// bot never says a line on request.
     /// </summary>

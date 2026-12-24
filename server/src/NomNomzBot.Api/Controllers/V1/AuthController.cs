@@ -114,7 +114,11 @@ public class AuthController : BaseController
     private RedirectResult RelayFailure(Result failure)
     {
         string reason = Uri.EscapeDataString(failure.ErrorMessage ?? "bot_auth_failed");
-        return Redirect($"{GetPublicBaseUrl()}/oauth-relay?error={reason}");
+        string relay = $"{GetPublicBaseUrl()}/oauth-relay?error={reason}";
+        if (failure.ErrorCode is not null)
+            relay += $"&error_code={Uri.EscapeDataString(failure.ErrorCode)}";
+
+        return Redirect(relay);
     }
 
     private static bool IsWebClient(string? client) =>

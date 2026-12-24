@@ -204,8 +204,8 @@ public interface IAuthService
     );
 
     /// <summary>
-    /// The shared bot speaks in this channel: ends every bot of its own and records the choice, also for a
-    /// channel that never had one.
+    /// Ends every bot of the channel's own and forgets who speaks: nobody does until the streamer chooses
+    /// again.
     /// </summary>
     Task<Result> DisconnectChannelBotAsync(
         Guid broadcasterId,

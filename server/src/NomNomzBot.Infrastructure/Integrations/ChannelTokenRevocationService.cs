@@ -21,9 +21,9 @@ using NomNomzBot.Application.Integrations.Dtos;
 using NomNomzBot.Application.Integrations.Services;
 using NomNomzBot.Domain.Automation.Entities;
 using NomNomzBot.Domain.Discord.Entities;
-using NomNomzBot.Domain.Identity.Entities;
 using NomNomzBot.Domain.Identity.Enums;
 using NomNomzBot.Domain.Platform.Entities;
+using NomNomzBot.Infrastructure.Identity;
 using NomNomzBot.Infrastructure.Integrations.ChannelAccess;
 
 namespace NomNomzBot.Infrastructure.Integrations;
@@ -238,36 +238,12 @@ public sealed class ChannelTokenRevocationService(
             ChannelAccessParts.OwnBot,
             async () =>
             {
-                hadOwnBot = await db
-                    .ChannelBotAuthorizations.IgnoreQueryFilters()
-                    .AnyAsync(
-                        authorization =>
-                            authorization.BroadcasterId == broadcasterId
-                            && authorization.DeletedAt == null
-                            && authorization.BotAccount.IdentityType
-                                == AuthEnums.BotIdentityType.Custom,
-                        ct
-                    );
-                Result left = await auth.DisconnectChannelBotAsync(broadcasterId, ct);
-                await ForgetBotChoiceAsync(broadcasterId, ct);
-                return left;
+                hadOwnBot = await ChannelOwnBots.Of(db, broadcasterId).AnyAsync(ct);
+                return await auth.DisconnectChannelBotAsync(broadcasterId, ct);
             }
         );
         if (ended && hadOwnBot)
             ending.Disconnected(ChannelAccessParts.OwnBot);
-    }
-
-    /// <summary>Losing the bot here is not the streamer choosing the shared one, so a return asks again.</summary>
-    private async Task ForgetBotChoiceAsync(Guid broadcasterId, CancellationToken ct)
-    {
-        Channel? channel = await db
-            .Channels.IgnoreQueryFilters()
-            .FirstOrDefaultAsync(c => c.Id == broadcasterId, ct);
-        if (channel?.BotChoice is null)
-            return;
-
-        channel.BotChoice = null;
-        await db.SaveChangesAsync(ct);
     }
 
     private async Task<Result> RevokeAutomationApiTokensAsync(

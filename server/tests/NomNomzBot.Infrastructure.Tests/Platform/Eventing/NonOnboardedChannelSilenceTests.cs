@@ -105,6 +105,7 @@ public sealed class NonOnboardedChannelSilenceTests
             IsOnboarded = onboarded,
             DeploymentMode = AuthEnums.DeploymentMode.Saas,
             BillingTierKey = "free",
+            BotChoice = AuthEnums.BotChoice.Shared,
         };
 
     private static async Task<AuthDbContext> TwoChannelsAsync(params object[] extra)

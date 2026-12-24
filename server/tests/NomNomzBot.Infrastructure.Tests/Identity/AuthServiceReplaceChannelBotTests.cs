@@ -153,7 +153,7 @@ public sealed class AuthServiceReplaceChannelBotTests
     }
 
     [Fact]
-    public async Task The_choice_is_stored_with_the_bot_and_again_with_the_shared_one()
+    public async Task The_choice_is_stored_with_the_bot_and_gone_without_it()
     {
         await SeedChannelAsync();
         AuthService service = Service();
@@ -164,19 +164,7 @@ public sealed class AuthServiceReplaceChannelBotTests
         string? afterDisconnect = await ChoiceAsync();
 
         afterConnect.Should().Be("own");
-        afterDisconnect.Should().Be("shared");
-    }
-
-    [Fact]
-    public async Task A_channel_without_an_own_bot_can_choose_the_shared_one()
-    {
-        await SeedChannelAsync();
-
-        Result result = await Service().DisconnectChannelBotAsync(Channel);
-
-        result.IsSuccess.Should().BeTrue(result.ErrorMessage);
-        (await ChoiceAsync()).Should().Be("shared");
-        _bus.Published.OfType<BotAccountDisconnectedEvent>().Should().BeEmpty();
+        afterDisconnect.Should().BeNull("losing the own bot is no consent to the shared one");
     }
 
     private async Task SeedChannelAsync()

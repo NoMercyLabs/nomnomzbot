@@ -27,6 +27,7 @@ namespace NomNomzBot.Infrastructure.Identity;
 /// Moderator self-heal for the shared platform bot. Mirrors the onboarding grant: the same configured-bot gate,
 /// the same <see cref="OutboundSanction.PlatformConfiguration"/> basis, the broadcaster's own token. A refused
 /// grant for a missing scope becomes a recorded scope gap, which the streamer sees in the action-required inbox.
+/// Only a channel whose streamer picked the shared bot gives it the role.
 /// </summary>
 public sealed class BotModeratorGrantService(
     IApplicationDbContext db,
@@ -60,8 +61,7 @@ public sealed class BotModeratorGrantService(
         )
             return Result.Success(false);
 
-        // A channel with its own bot never hears the shared one, so the shared one gets no role there.
-        if (await ChannelOwnBots.Of(db, broadcasterId).AnyAsync(cancellationToken))
+        if (!await ChannelVoices.IsSharedBotAsync(db, broadcasterId, cancellationToken))
             return Result.Success(false);
 
         if (

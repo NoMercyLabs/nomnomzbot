@@ -30,6 +30,7 @@ using NomNomzBot.Domain.Platform.Entities;
 using NomNomzBot.Domain.Platform.Enums;
 using NomNomzBot.Domain.Platform.Interfaces;
 using NomNomzBot.Domain.Twitch.Events;
+using NomNomzBot.Infrastructure.Identity;
 
 namespace NomNomzBot.Infrastructure.Platform.Eventing;
 
@@ -976,10 +977,7 @@ public sealed class TwitchEventSubHostedService
         List<EventSubSubscription> rows = await db
             .EventSubSubscriptions.Where(s => s.Enabled && s.DeletedAt == null)
             .ToListAsync(ct);
-        List<EventSubSubscription> owned =
-        [
-            .. rows.Where(r => OwnerKeyFor(r.BroadcasterId, r.EventType) == ownerKey),
-        ];
+        List<EventSubSubscription> owned = [.. rows.Where(r => OwnerKeyFor(r) == ownerKey)];
 
         // In conduit mode an owner session only carries the topics that fell back from the conduit. With
         // none left it would sit empty and Twitch would close it every 10 s — so it stays closed.
@@ -995,7 +993,11 @@ public sealed class TwitchEventSubHostedService
 
         foreach (EventSubSubscription row in owned)
         {
-            EventSubTokenOwnerKind tokenOwner = TokenOwnerFor(row.EventType);
+            EventSubTokenOwnerKind tokenOwner = TokenOwnerFor(
+                row.BroadcasterId,
+                row.EventType,
+                row.Condition
+            );
             if (
                 await GrantGateHoldAsync(db, row, tokenOwner, ct) is null
                 && !await LacksBroadcasterTokenAsync(db, row.BroadcasterId, tokenOwner, ct)
@@ -1530,8 +1532,24 @@ public sealed class TwitchEventSubHostedService
                 "NOT_FOUND"
             );
 
+        // The shared bot's Twitch user id fills the user_id slot of its topics (chat-read + the bot's whispers).
+        // Null where the streamer reads their own chat; broadcaster-owned topics ignore it.
+        string? botTwitchUserId = await LoadBotTwitchUserIdAsync(db, broadcasterId, ct);
+
+        // A platform-plane subscription IS the bot identity's: without a platform bot there is nothing to
+        // subscribe as (the broadcaster-id fallback is a per-channel concept).
+        if (isPlatformTenant && botTwitchUserId is null)
+            return NoPlatformBotIdentity();
+
+        // For the platform tenant the broadcaster slot is the bot's own id (guarded non-null above): its
+        // topics are UserOnly-shaped, so the value only ever lands in the user_id slot anyway.
+        IReadOnlyDictionary<string, string> condition = _conditionBuilder.BuildCondition(
+            eventType,
+            twitchId ?? botTwitchUserId!,
+            botTwitchUserId
+        );
         string version = _conditionBuilder.GetVersion(eventType);
-        EventSubTokenOwnerKind tokenOwner = TokenOwnerFor(eventType);
+        EventSubTokenOwnerKind tokenOwner = TokenOwnerFor(broadcasterId, eventType, condition);
 
         // A moderator-plane topic on a channel with no broadcaster token is authorized by the highest-ranked
         // moderator who holds their own Twitch grant. The system uses the highest authority it has; what each
@@ -1580,6 +1598,7 @@ public sealed class TwitchEventSubHostedService
                 eventType,
                 version,
                 twitchId,
+                botTwitchUserId,
                 tokenOwner,
                 conduitId,
                 acting?.TwitchUserId,
@@ -1613,7 +1632,10 @@ public sealed class TwitchEventSubHostedService
                 TwitchErrorCodes.NoToken
             );
 
-        string ownerKey = OwnerKeyFor(broadcasterId, eventType);
+        string ownerKey = EventSubOwnerKeys.For(
+            broadcasterId,
+            tokenOwner == EventSubTokenOwnerKind.Broadcaster
+        );
         Result<EventSubTransportHandle> session = await _transport.EnsureSessionAsync(ownerKey, ct);
         if (session.IsFailure)
             return Result.Failure<EventSubSubscriptionDto>(
@@ -1622,26 +1644,8 @@ public sealed class TwitchEventSubHostedService
             );
         EventSubTransportHandle handle = session.Value;
 
-        // Resolve the bot's Twitch user id to fill the user_id / moderator_user_id slot for BOT-OWNED topics
-        // (chat-read + the bot's whispers). Broadcaster-owned topics ignore it (they key on the broadcaster).
-        // When no dedicated bot account is configured (streamer IS the bot), it is null and the broadcaster id
-        // fills the slot as a single-account-self-host fallback.
-        string? botTwitchUserId = await LoadBotTwitchUserIdAsync(db, ct);
-
-        // A platform-plane subscription IS the bot identity's — without a platform bot there is nothing to
-        // subscribe as (and no fallback: the broadcaster-id fallback below is a per-channel concept).
-        if (isPlatformTenant && botTwitchUserId is null)
-            return NoPlatformBotIdentity();
-
         // Idempotent upsert on (BroadcasterId, Provider, EventType, Version).
         bool isNew = row is null;
-        // For the platform tenant the broadcaster slot is the bot's own id (guarded non-null above) — its
-        // topics are UserOnly-shaped, so the value only ever lands in the user_id slot anyway.
-        IReadOnlyDictionary<string, string> condition = _conditionBuilder.BuildCondition(
-            eventType,
-            twitchId ?? botTwitchUserId!,
-            botTwitchUserId
-        );
         row = await UpsertRowAsync(db, row, broadcasterId, eventType, version, condition, ct);
         string oldStatus = isNew ? "none" : row.Status;
 
@@ -1939,22 +1943,22 @@ public sealed class TwitchEventSubHostedService
         string eventType,
         string version,
         string? twitchId,
+        string? botTwitchUserId,
         EventSubTokenOwnerKind tokenOwner,
         string conduitId,
         string? actingModeratorTwitchUserId,
         CancellationToken ct
     )
     {
-        string? botTwitchUserId = await LoadBotTwitchUserIdAsync(db, ct);
         if (twitchId is null && botTwitchUserId is null)
             return (NoPlatformBotIdentity(), row);
 
         // A topic the conduit already refused under this very grant set stays on its WebSocket session: no POST,
         // and no retire of the live WebSocket subscription (that delete + re-create is a gap in which chat is lost).
-        // The acting moderator is part of the grant: a different moderator is a new grant set.
+        // The acting moderator and the reader are part of the grant: a different account is a new grant set.
         string grantFingerprint =
             await ConduitGrantFingerprintAsync(db, broadcasterId, ct)
-            + $"|moderator:{actingModeratorTwitchUserId}";
+            + $"|moderator:{actingModeratorTwitchUserId}|reader:{botTwitchUserId}";
         if (
             row is { ConduitId: null }
             && _conduitRefusals.TryGetValue(
@@ -2020,7 +2024,7 @@ public sealed class TwitchEventSubHostedService
             if (winner is not null)
                 return (Result.Success(ToDto(winner)), row);
 
-            Guid? creator = DeleteOwnerFor(eventType, broadcasterId);
+            Guid? creator = DeleteOwnerFor(row);
             TwitchSubscriptionResult? existing = await FindConflictingSubscriptionAsync(
                 created.ErrorDetail,
                 request,
@@ -2264,19 +2268,29 @@ public sealed class TwitchEventSubHostedService
     }
 
     /// <summary>
-    /// The platform bot's Twitch user id: fills the user_id / moderator_user_id slot of BOT-OWNED topics
-    /// (chat-read + the bot's whispers). Null when the streamer IS the bot (single-account self-host).
+    /// The shared bot's Twitch user id: fills the user_id slot of BOT-OWNED topics (chat-read + the bot's
+    /// whispers). Null where the streamer did not pick the shared bot: a reader is a member of the chat, so
+    /// there the streamer's own account reads it.
     /// </summary>
-    private static Task<string?> LoadBotTwitchUserIdAsync(
+    private static async Task<string?> LoadBotTwitchUserIdAsync(
         IApplicationDbContext db,
+        Guid broadcasterId,
         CancellationToken ct
-    ) =>
-        db
+    )
+    {
+        if (
+            broadcasterId != Guid.Empty
+            && !await ChannelVoices.IsSharedBotAsync(db, broadcasterId, ct)
+        )
+            return null;
+
+        return await db
             .IntegrationConnections.Where(c =>
                 c.Provider == "twitch_bot" && c.BroadcasterId == null
             )
             .Select(c => c.ProviderAccountId)
             .FirstOrDefaultAsync(ct);
+    }
 
     private static Result<EventSubSubscriptionDto> NoPlatformBotIdentity() =>
         Result.Failure<EventSubSubscriptionDto>(
@@ -2329,6 +2343,14 @@ public sealed class TwitchEventSubHostedService
         }
         else
         {
+            // Another account reads this chat now: the old subscription goes first, signed by its own owner,
+            // or both accounts would deliver every line.
+            if (
+                row.Condition.TryGetValue("user_id", out string? reader)
+                && reader != condition.GetValueOrDefault("user_id")
+            )
+                await RetireStaleSubscriptionAsync(db, row, ct);
+
             row.Enabled = true;
             row.Condition = new(condition);
         }
@@ -2467,9 +2489,7 @@ public sealed class TwitchEventSubHostedService
             )
                 continue;
 
-            string? currentSession = _transport.CurrentSessionId(
-                OwnerKeyFor(owned.BroadcasterId, owned.EventType)
-            );
+            string? currentSession = _transport.CurrentSessionId(OwnerKeyFor(owned));
             bool staleSession =
                 !string.IsNullOrEmpty(live.SessionId)
                 && currentSession is not null
@@ -2492,7 +2512,7 @@ public sealed class TwitchEventSubHostedService
                 ),
                 false => await _transport.DeleteSubscriptionAsync(
                     live.TwitchSubscriptionId,
-                    DeleteOwnerFor(owned.EventType, owned.BroadcasterId),
+                    DeleteOwnerFor(owned),
                     ct
                 ),
             };
@@ -2533,7 +2553,7 @@ public sealed class TwitchEventSubHostedService
         // subscription may still be live on the current session, and a create would only 409.
         ITwitchIdentityResolver resolver =
             scope.ServiceProvider.GetRequiredService<ITwitchIdentityResolver>();
-        string? botTwitchUserId = await LoadBotTwitchUserIdAsync(db, ct);
+        string? botTwitchUserId = await LoadBotTwitchUserIdAsync(db, broadcasterId, ct);
         string? conditionSubject =
             (
                 (broadcasterId == Guid.Empty) switch
@@ -2574,7 +2594,7 @@ public sealed class TwitchEventSubHostedService
                         conditionSubject,
                         botTwitchUserId
                     ),
-                    _transport.CurrentSessionId(OwnerKeyFor(row.BroadcasterId, row.EventType))
+                    _transport.CurrentSessionId(OwnerKeyFor(row))
                 );
                 if (adoptable is not null)
                 {
@@ -2778,12 +2798,33 @@ public sealed class TwitchEventSubHostedService
 
     // ── Internals ───────────────────────────────────────────────────────────
 
-    private EventSubTokenOwnerKind TokenOwnerFor(string eventType) =>
-        _conditionBuilder.RequiresBroadcasterToken(eventType) switch
+    private EventSubTokenOwnerKind TokenOwnerFor(
+        Guid broadcasterId,
+        string eventType,
+        IReadOnlyDictionary<string, string> condition
+    ) =>
+        BroadcasterOwns(broadcasterId, eventType, condition) switch
         {
             true => EventSubTokenOwnerKind.Broadcaster,
             false => EventSubTokenOwnerKind.Bot,
         };
+
+    /// <summary>
+    /// Whether the streamer's own token carries this topic: every authorized channel topic, and the chat-read
+    /// set where the streamer reads their own chat.
+    /// </summary>
+    private bool BroadcasterOwns(
+        Guid broadcasterId,
+        string eventType,
+        IReadOnlyDictionary<string, string> condition
+    ) =>
+        _conditionBuilder.RequiresBroadcasterToken(eventType)
+        || (
+            broadcasterId != Guid.Empty
+            && condition.TryGetValue("user_id", out string? reader)
+            && condition.TryGetValue("broadcaster_user_id", out string? channel)
+            && reader == channel
+        );
 
     /// <summary>
     /// The error code a failed topic is held under until its owner's grant set changes, or null when it may be
@@ -2906,20 +2947,23 @@ public sealed class TwitchEventSubHostedService
 
     /// <summary>
     /// The WebSocket session bucket a topic rides: the broadcaster's own session for its authorized topics,
-    /// the bot's shared session for the bot-owned (chat-read) set. Mirrors the token that creates the sub.
+    /// the bot's shared session for the chats the shared bot reads. Mirrors the token that creates the sub.
     /// </summary>
-    private string OwnerKeyFor(Guid broadcasterId, string eventType) =>
-        EventSubOwnerKeys.For(broadcasterId, _conditionBuilder.RequiresBroadcasterToken(eventType));
+    private string OwnerKeyFor(EventSubSubscription row) =>
+        EventSubOwnerKeys.For(
+            row.BroadcasterId,
+            BroadcasterOwns(row.BroadcasterId, row.EventType, row.Condition)
+        );
 
     /// <summary>
     /// The identity that must sign a DELETE for this subscription: the broadcaster for its own topics, the
-    /// bot (<c>null</c>) for the bot-owned chat-read set. Twitch scopes the delete to the calling token's
+    /// bot (<c>null</c>) for the chats the shared bot reads. Twitch scopes the delete to the calling token's
     /// user, so a broadcaster-owned subscription deleted with the bot token answers 404 "not yours" — which
     /// the transport's idempotent 404 rule then reports as success while the subscription survives. Mirrors
     /// <see cref="OwnerKeyFor"/> deliberately: the token that deletes must be the token that created.
     /// </summary>
-    private Guid? DeleteOwnerFor(string eventType, Guid broadcasterId) =>
-        _conditionBuilder.RequiresBroadcasterToken(eventType) ? broadcasterId : null;
+    private Guid? DeleteOwnerFor(EventSubSubscription row) =>
+        BroadcasterOwns(row.BroadcasterId, row.EventType, row.Condition) ? row.BroadcasterId : null;
 
     /// <summary>
     /// Deletes a registry row's live subscription with the identity that owns it: the app for a conduit
@@ -2935,7 +2979,7 @@ public sealed class TwitchEventSubHostedService
             true => _transport.DeleteConduitSubscriptionAsync(twitchSubscriptionId, ct),
             false => _transport.DeleteSubscriptionAsync(
                 twitchSubscriptionId,
-                DeleteOwnerFor(row.EventType, row.BroadcasterId),
+                DeleteOwnerFor(row),
                 ct
             ),
         };
@@ -2976,13 +3020,13 @@ public sealed class TwitchEventSubHostedService
         int deleted = 0;
         foreach (EventSubSubscription row in rows)
         {
-            if (OwnerKeyFor(row.BroadcasterId, row.EventType) != ownerKey)
+            if (OwnerKeyFor(row) != ownerKey)
                 continue;
 
             string deadSessionId = row.SessionId!;
             await _transport.DeleteSubscriptionAsync(
                 row.TwitchSubscriptionId!,
-                DeleteOwnerFor(row.EventType, row.BroadcasterId),
+                DeleteOwnerFor(row),
                 ct
             );
 
@@ -3039,7 +3083,7 @@ public sealed class TwitchEventSubHostedService
         int moved = 0;
         foreach (EventSubSubscription row in rows)
         {
-            if (OwnerKeyFor(row.BroadcasterId, row.EventType) != ownerKey)
+            if (OwnerKeyFor(row) != ownerKey)
                 continue;
             row.SessionId = currentSessionId;
             moved++;
@@ -3066,13 +3110,14 @@ public sealed class TwitchEventSubHostedService
             {
                 BroadcasterId = s.BroadcasterId,
                 EventType = s.EventType,
+                Condition = s.Condition,
             })
             .ToListAsync(ct);
 
         // Keep only this owner's slice, cost-0 (chat-read) first so chat lands ahead of the cost-1 burn.
         List<(Guid Tenant, string EventType)> owned =
         [
-            .. rows.Where(r => OwnerKeyFor(r.BroadcasterId, r.EventType) == ownerKey)
+            .. rows.Where(r => OwnerKeyFor(r) == ownerKey)
                 .OrderByDescending(r => EventSubConditionBuilder.IsCost0Topic(r.EventType))
                 .Select(r => (r.BroadcasterId, r.EventType)),
         ];
@@ -3106,14 +3151,13 @@ public sealed class TwitchEventSubHostedService
             {
                 BroadcasterId = s.BroadcasterId,
                 EventType = s.EventType,
+                Condition = s.Condition,
             })
             .ToListAsync(ct);
 
         List<Guid> tenants =
         [
-            .. rows.Where(r => OwnerKeyFor(r.BroadcasterId, r.EventType) == ownerKey)
-                .Select(r => r.BroadcasterId)
-                .Distinct(),
+            .. rows.Where(r => OwnerKeyFor(r) == ownerKey).Select(r => r.BroadcasterId).Distinct(),
         ];
 
         IEventSubGapBackfillService backfill =

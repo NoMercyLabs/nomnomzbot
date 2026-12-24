@@ -25,8 +25,9 @@ namespace NomNomzBot.Infrastructure.Identity.EventHandlers;
 
 /// <summary>
 /// Onboarding seed job (Identity / bot domain): when a channel finishes onboarding, grants the shared platform
-/// bot moderator status on the new channel via Helix Add Channel Moderator, so the SaaS shared-bot identity can
-/// moderate (timeout/ban/delete) from the moment it joins. A no-op when no shared <see cref="BotAccount"/> is
+/// bot moderator status on the channel via Helix Add Channel Moderator, so the SaaS shared-bot identity can
+/// moderate (timeout/ban/delete) from the moment it joins. Only where the streamer picked the shared bot: a
+/// first sign-in never brings it into a chat. A no-op when no shared <see cref="BotAccount"/> is
 /// registered yet — the self-host default, where the streamer's own account IS the bot identity until a
 /// dedicated bot is connected. Requires <c>channel:manage:moderators</c>, scope-gated inside
 /// <see cref="ITwitchModeratorsApi.AddModeratorAsync"/>; a missing scope or an already-moderator bot both
@@ -134,8 +135,7 @@ public sealed class BotJoinOnOnboardingHandler(
         {
             await ClearRemovalMarkerAsync(@event.BroadcasterId, ct);
 
-            // A channel with its own bot never hears the shared one, so the shared one gets no role there.
-            if (await ChannelOwnBots.Of(db, @event.BroadcasterId).AnyAsync(ct))
+            if (!await ChannelVoices.IsSharedBotAsync(db, @event.BroadcasterId, ct))
                 return;
 
             BotAccount? sharedBot = await db

@@ -72,6 +72,25 @@ public sealed class TakeBackAllAccessTests
     }
 
     [Fact]
+    public async Task Nobody_speaks_in_the_channel_afterwards_until_the_streamer_picks_again()
+    {
+        await using ChannelAccessHarness harness = await ChannelAccessHarness.StartAsync();
+        Guid streamer = await harness.AddChannelAsync("streamer");
+        Guid other = await harness.AddChannelAsync("other");
+
+        await harness.TakeBackAllAccessAsync(streamer);
+
+        await harness.InScopeAsync<IApplicationDbContext>(async database =>
+        {
+            Dictionary<Guid, string?> choices = await database
+                .Channels.IgnoreQueryFilters()
+                .ToDictionaryAsync(channel => channel.Id, channel => channel.BotChoice);
+            choices[streamer].Should().BeNull();
+            choices[other].Should().Be(AuthEnums.BotChoice.Shared);
+        });
+    }
+
+    [Fact]
     public async Task The_stored_secrets_of_OBS_and_VTube_Studio_are_gone()
     {
         await using ChannelAccessHarness harness = await ChannelAccessHarness.StartAsync();

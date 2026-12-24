@@ -26,15 +26,39 @@ namespace NomNomzBot.Infrastructure.Platform.Persistence.Migrations
                 table: "Channels",
                 type: "character varying(20)",
                 maxLength: 20,
-                nullable: true);
+                nullable: true
+            );
+
+            // A running channel keeps the voice it had. A channel that never started picks one itself.
+            migrationBuilder.Sql(
+                """
+                UPDATE "Channels" AS c
+                SET "BotChoice" = CASE
+                    WHEN EXISTS (
+                        SELECT 1
+                        FROM "ChannelBotAuthorizations" a
+                        JOIN "BotAccounts" b ON b."Id" = a."BotAccountId"
+                        WHERE a."BroadcasterId" = c."Id" AND a."IsActive" AND a."DeletedAt" IS NULL
+                            AND b."IsActive" AND b."DeletedAt" IS NULL
+                            AND b."Platform" = 'twitch' AND b."IdentityType" = 'custom'
+                    ) THEN 'own'
+                    WHEN EXISTS (
+                        SELECT 1
+                        FROM "BotAccounts" s
+                        WHERE s."IdentityType" = 'shared' AND s."Platform" = 'twitch' AND s."IsActive"
+                            AND s."DeletedAt" IS NULL AND s."ConnectionId" IS NOT NULL
+                    ) THEN 'shared'
+                    ELSE 'streamer'
+                END
+                WHERE c."IsOnboarded" AND c."DeletedAt" IS NULL AND c."Provider" = 'twitch';
+                """
+            );
         }
 
         /// <inheritdoc />
         protected override void Down(MigrationBuilder migrationBuilder)
         {
-            migrationBuilder.DropColumn(
-                name: "BotChoice",
-                table: "Channels");
+            migrationBuilder.DropColumn(name: "BotChoice", table: "Channels");
         }
     }
 }

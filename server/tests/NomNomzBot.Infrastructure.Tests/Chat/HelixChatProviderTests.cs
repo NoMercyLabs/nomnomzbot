@@ -801,6 +801,7 @@ public sealed class HelixChatProviderTests
                 IsOnboarded = true,
                 DeploymentMode = AuthEnums.DeploymentMode.Saas,
                 BillingTierKey = "free",
+                BotChoice = AuthEnums.BotChoice.Streamer,
             }
         );
         await db.SaveChangesAsync();

@@ -110,8 +110,8 @@ public interface ITwitchTokenResolver
     Task<bool> HasBotScopeAsync(Guid channelId, string scope, CancellationToken ct = default);
 
     /// <summary>
-    /// True if the channel connected its own bot, also when the sign-in of that bot stopped working. The shared
-    /// bot then signs nothing that chat can see in this channel.
+    /// True if the streamer picked the shared bot for this channel. Everywhere else it signs nothing that chat
+    /// can see, also when an own bot's sign-in stopped working.
     /// </summary>
-    Task<bool> HasOwnBotAsync(Guid channelId, CancellationToken ct = default);
+    Task<bool> SharedBotSpeaksAsync(Guid channelId, CancellationToken ct = default);
 }

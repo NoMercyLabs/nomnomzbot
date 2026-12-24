@@ -15,14 +15,15 @@ namespace NomNomzBot.Application.Contracts.Twitch;
 /// Identifies which Twitch user's token owns a WebSocket EventSub session (twitch-eventsub §3.3). Twitch rejects
 /// subscriptions created by different users on one WebSocket session ("websocket transport cannot have
 /// subscriptions created by different users"), so the transport keeps ONE session per token owner: the bot's
-/// session carries the chat-read topics for every channel (created with the bot token), and each broadcaster
-/// gets their OWN session carrying their authorized topics (created with that broadcaster's token). The owner
+/// session carries the chat-read topics of the channels that picked the shared bot (created with the bot token),
+/// and each broadcaster gets their OWN session carrying their authorized topics, and their chat-read topics when
+/// the shared bot is not picked (created with that broadcaster's token). The owner
 /// key is the session bucket: <see cref="Bot"/> for the bot-owned set, or the broadcaster's tenant Guid string
 /// for a broadcaster-owned set.
 /// </summary>
 public static class EventSubOwnerKeys
 {
-    /// <summary>The session that carries every channel's bot-owned topics (chat-read + the bot's whispers).</summary>
+    /// <summary>The shared bot's session: the chats it was picked for and its own whispers.</summary>
     public const string Bot = "bot";
 
     /// <summary>

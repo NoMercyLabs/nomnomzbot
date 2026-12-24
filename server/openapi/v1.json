@@ -21473,6 +21473,120 @@
         }
       }
     },
+    "/api/v{version}/channels/{channelId}/bot/choice": {
+      "put": {
+        "tags": [
+          "Channel Bot"
+        ],
+        "summary": "Picks the shared bot or the streamer's own account, or takes the bot out of chat.",
+        "parameters": [
+          {
+            "name": "channelId",
+            "in": "path",
+            "required": true,
+            "schema": {
+              "type": "string"
+            }
+          },
+          {
+            "name": "version",
+            "in": "path",
+            "required": true,
+            "schema": {
+              "type": "string"
+            }
+          }
+        ],
+        "requestBody": {
+          "content": {
+            "application/json": {
+              "schema": {
+                "$ref": "#/components/schemas/ChooseBot"
+              }
+            },
+            "text/json": {
+              "schema": {
+                "$ref": "#/components/schemas/ChooseBot"
+              }
+            },
+            "application/*+json": {
+              "schema": {
+                "$ref": "#/components/schemas/ChooseBot"
+              }
+            }
+          },
+          "required": true
+        },
+        "responses": {
+          "400": {
+            "description": "Bad Request",
+            "content": {
+              "application/json": {
+                "schema": {
+                  "$ref": "#/components/schemas/StatusResponseOfObject"
+                }
+              }
+            }
+          },
+          "401": {
+            "description": "Unauthorized",
+            "content": {
+              "application/json": {
+                "schema": {
+                  "$ref": "#/components/schemas/StatusResponseOfObject"
+                }
+              }
+            }
+          },
+          "403": {
+            "description": "Forbidden",
+            "content": {
+              "application/json": {
+                "schema": {
+                  "$ref": "#/components/schemas/StatusResponseOfObject"
+                }
+              }
+            }
+          },
+          "404": {
+            "description": "Not Found",
+            "content": {
+              "application/json": {
+                "schema": {
+                  "$ref": "#/components/schemas/StatusResponseOfObject"
+                }
+              }
+            }
+          },
+          "429": {
+            "description": "Too Many Requests",
+            "content": {
+              "application/json": {
+                "schema": {
+                  "$ref": "#/components/schemas/StatusResponseOfObject"
+                }
+              }
+            }
+          },
+          "500": {
+            "description": "Internal Server Error",
+            "content": {
+              "application/json": {
+                "schema": {
+                  "$ref": "#/components/schemas/StatusResponseOfObject"
+                }
+              }
+            }
+          },
+          "204": {
+            "description": "No Content",
+            "content": {
+              "application/json": { }
+            }
+          }
+        }
+      }
+    },
     "/api/v{version}/channels/{channelId}/bot/hello": {
       "post": {
         "tags": [
@@ -119779,7 +119893,9 @@
         "required": [
           "ownBotAllowed",
           "sharedBot",
-          "speakingBot"
+          "speakingBot",
+          "ownAccount",
+          "ownAccountCanChat"
         ],
         "type": "object",
         "properties": {
@@ -119788,7 +119904,7 @@
               "null",
               "string"
             ],
-            "description": "\"own\", \"shared\", or null while the streamer has not chosen."
+            "description": "\"own\", \"shared\", \"streamer\" (the streamer's own account), or null while the streamer has not chosen."
           },
           "ownBotAllowed": {
             "type": "boolean",
@@ -119822,6 +119938,21 @@
               "boolean"
             ],
             "description": "Whether the speaking bot is a moderator here; null while that is not known."
+          },
+          "ownAccount": {
+            "oneOf": [
+              {
+                "type": "null"
+              },
+              {
+                "description": "The streamer's Twitch account, or null when the channel has none.",
+                "$ref": "#/components/schemas/BotAccountName"
+              }
+            ]
+          },
+          "ownAccountCanChat": {
+            "type": "boolean",
+            "description": "Whether the streamer's Twitch sign-in may write in chat."
           }
         },
         "description": "Everything the \"who speaks in chat\" guide shows for one channel."
@@ -122232,6 +122363,19 @@
           }
         },
         "description": "A Stripe Checkout session redirect."
+      },
+      "ChooseBot": {
+        "type": "object",
+        "properties": {
+          "choice": {
+            "type": [
+              "null",
+              "string"
+            ],
+            "description": "\"shared\" for the shared bot, \"streamer\" for the streamer's own account, or null to take the bot out of\nchat. An own bot is chosen by signing it in."
+          }
+        },
+        "description": "Who speaks in chat from now on."
       },
       "ClientFlag": {
         "required": [

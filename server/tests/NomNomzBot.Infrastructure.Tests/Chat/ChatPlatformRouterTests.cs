@@ -466,6 +466,7 @@ public sealed class ChatPlatformRouterTests
             DeploymentMode = AuthEnums.DeploymentMode.Saas,
             BillingTierKey = "free",
             BotLinePrefix = botLinePrefix,
+            BotChoice = AuthEnums.BotChoice.Shared,
         };
 }
 
@@ -501,6 +502,7 @@ public sealed class ChatPlatformRouterBotLinePrefixTests
                 DeploymentMode = AuthEnums.DeploymentMode.Saas,
                 BillingTierKey = "free",
                 BotLinePrefix = botLinePrefix,
+                BotChoice = withDedicatedBot ? "shared" : "streamer",
             }
         );
 
@@ -526,6 +528,13 @@ public sealed class ChatPlatformRouterBotLinePrefixTests
         twitch
             .SendMessageAsync(tenantId, Arg.Any<string>(), Arg.Any<CancellationToken>())
             .Returns(true);
+        twitch
+            .SendMessageAsBroadcasterAsync(
+                tenantId,
+                Arg.Any<string>(),
+                Arg.Any<CancellationToken>()
+            )
+            .Returns(true);
 
         ChatPlatformRouter router = new(
             [twitch],
@@ -548,7 +557,7 @@ public sealed class ChatPlatformRouterBotLinePrefixTests
 
         await twitch
             .Received(1)
-            .SendMessageAsync(
+            .SendMessageAsBroadcasterAsync(
                 tenant,
                 BotEmittedLine.Marker + "*hello chat",
                 Arg.Any<CancellationToken>()
@@ -565,7 +574,7 @@ public sealed class ChatPlatformRouterBotLinePrefixTests
 
         await twitch
             .Received(1)
-            .SendMessageAsync(
+            .SendMessageAsBroadcasterAsync(
                 tenant,
                 BotEmittedLine.Marker + "hello chat",
                 Arg.Any<CancellationToken>()
@@ -579,7 +588,7 @@ public sealed class ChatPlatformRouterBotLinePrefixTests
         (ChatPlatformRouter router, IChatPlatform twitch, _) = await BuildAsync(tenant, "*");
         List<string> captured = [];
         twitch
-            .SendMessageAsync(tenant, Arg.Any<string>(), Arg.Any<CancellationToken>())
+            .SendMessageAsBroadcasterAsync(tenant, Arg.Any<string>(), Arg.Any<CancellationToken>())
             .Returns(true)
             .AndDoes(call => captured.Add(call.ArgAt<string>(1)));
 
@@ -630,7 +639,7 @@ public sealed class ChatPlatformRouterBotLinePrefixTests
         (ChatPlatformRouter router, IChatPlatform twitch, _) = await BuildAsync(tenant, "#");
         string? sentLine = null;
         twitch
-            .SendMessageAsync(tenant, Arg.Any<string>(), Arg.Any<CancellationToken>())
+            .SendMessageAsBroadcasterAsync(tenant, Arg.Any<string>(), Arg.Any<CancellationToken>())
             .Returns(true)
             .AndDoes(call => sentLine = call.ArgAt<string>(1));
 

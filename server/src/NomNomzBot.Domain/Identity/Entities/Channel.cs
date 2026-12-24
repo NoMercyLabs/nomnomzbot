@@ -177,8 +177,8 @@ public class Channel : SoftDeletableEntity, IBindingTargetHolder
     public DateTime? BotModeratorRemovedAt { get; set; }
 
     /// <summary>
-    /// Who the streamer chose to speak in chat (<c>AuthEnums.BotChoice</c>). Null = not asked yet, so the
-    /// dashboard still offers the guide.
+    /// Who the streamer chose to speak in chat (<c>AuthEnums.BotChoice</c>). Null = not chosen: nothing is sent
+    /// in the Twitch chat and the dashboard offers the guide.
     /// </summary>
     [MaxLength(20)]
     public string? BotChoice { get; set; }

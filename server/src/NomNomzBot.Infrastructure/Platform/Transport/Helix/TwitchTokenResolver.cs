@@ -332,8 +332,8 @@ public sealed class TwitchTokenResolver(
         return await CheckAndReportAsync(connection, channelId, scope, ct);
     }
 
-    public Task<bool> HasOwnBotAsync(Guid channelId, CancellationToken ct = default) =>
-        ChannelOwnBots.Of(db, channelId).AnyAsync(ct);
+    public Task<bool> SharedBotSpeaksAsync(Guid channelId, CancellationToken ct = default) =>
+        ChannelVoices.IsSharedBotAsync(db, channelId, ct);
 
     // The single chokepoint every sub-client's per-method scope pre-check calls — so emitting here makes the
     // proactive precheck path feed the same reactive missing-scope surface as a runtime 403, for ALL clients,

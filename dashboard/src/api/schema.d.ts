@@ -18314,6 +18314,105 @@ export interface paths {
         patch?: never;
         trace?: never;
     };
+    "/api/v{version}/channels/{channelId}/bot/choice": {
+        parameters: {
+            query?: never;
+            header?: never;
+            path?: never;
+            cookie?: never;
+        };
+        get?: never;
+        /** Picks the shared bot or the streamer's own account, or takes the bot out of chat. */
+        put: {
+            parameters: {
+                query?: never;
+                header?: never;
+                path: {
+                    channelId: string;
+                    version: string;
+                };
+                cookie?: never;
+            };
+            requestBody: {
+                content: {
+                    "application/json": components["schemas"]["ChooseBot"];
+                    "text/json": components["schemas"]["ChooseBot"];
+                    "application/*+json": components["schemas"]["ChooseBot"];
+                };
+            };
+            responses: {
+                /** @description No Content */
+                204: {
+                    headers: {
+                        [name: string]: unknown;
+                    };
+                    content: {
+                        "application/json": unknown;
+                    };
+                };
+                /** @description Bad Request */
+                400: {
+                    headers: {
+                        [name: string]: unknown;
+                    };
+                    content: {
+                        "application/json": components["schemas"]["StatusResponseOfObject"];
+                    };
+                };
+                /** @description Unauthorized */
+                401: {
+                    headers: {
+                        [name: string]: unknown;
+                    };
+                    content: {
+                        "application/json": components["schemas"]["StatusResponseOfObject"];
+                    };
+                };
+                /** @description Forbidden */
+                403: {
+                    headers: {
+                        [name: string]: unknown;
+                    };
+                    content: {
+                        "application/json": components["schemas"]["StatusResponseOfObject"];
+                    };
+                };
+                /** @description Not Found */
+                404: {
+                    headers: {
+                        [name: string]: unknown;
+                    };
+                    content: {
+                        "application/json": components["schemas"]["StatusResponseOfObject"];
+                    };
+                };
+                /** @description Too Many Requests */
+                429: {
+                    headers: {
+                        [name: string]: unknown;
+                    };
+                    content: {
+                        "application/json": components["schemas"]["StatusResponseOfObject"];
+                    };
+                };
+                /** @description Internal Server Error */
+                500: {
+                    headers: {
+                        [name: string]: unknown;
+                    };
+                    content: {
+                        "application/json": components["schemas"]["StatusResponseOfObject"];
+                    };
+                };
+            };
+        };
+        post?: never;
+        delete?: never;
+        options?: never;
+        head?: never;
+        patch?: never;
+        trace?: never;
+    };
     "/api/v{version}/channels/{channelId}/bot/hello": {
         parameters: {
             query?: never;
@@ -97572,7 +97671,7 @@ export interface components {
         };
         /** @description Everything the "who speaks in chat" guide shows for one channel. */
         ChannelBotSetup: {
-            /** @description "own", "shared", or null while the streamer has not chosen. */
+            /** @description "own", "shared", "streamer" (the streamer's own account), or null while the streamer has not chosen. */
             choice?: null | string;
             /** @description Whether the plan of this channel includes its own bot. */
             ownBotAllowed: boolean;
@@ -97580,6 +97679,9 @@ export interface components {
             speakingBot: null | components["schemas"]["BotAccountName"];
             /** @description Whether the speaking bot is a moderator here; null while that is not known. */
             isModerator?: null | boolean;
+            ownAccount: null | components["schemas"]["BotAccountName"];
+            /** @description Whether the streamer's Twitch sign-in may write in chat. */
+            ownAccountCanChat: boolean;
         };
         /**
          * @description The "when chat is busy" grid for a date range. string ChannelChatHoursDto.TimeZone is the zone the cells are bucketed
@@ -98399,6 +98501,14 @@ export interface components {
         CheckoutSession: {
             checkoutUrl: string;
             stripeSessionId: string;
+        };
+        /** @description Who speaks in chat from now on. */
+        ChooseBot: {
+            /**
+             * @description "shared" for the shared bot, "streamer" for the streamer's own account, or null to take the bot out of
+             *     chat. An own bot is chosen by signing it in.
+             */
+            choice?: null | string;
         };
         /** @description One client-visible flag and whether it is on for the channel. */
         ClientFlag: {
