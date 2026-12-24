@@ -26,6 +26,7 @@ public static class DeepLinkRoutes
     public const string Music = "music/now-playing";
     public const string SongRequests = "music/song-requests";
     public const string Tts = "tts";
+    public const string TtsKeys = "tts?view=keys";
     public const string Economy = "economy";
     public const string ChannelPoints = "channel-points";
     public const string Integrations = "integrations";

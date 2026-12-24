@@ -54,6 +54,26 @@ public sealed class DeepLinkRouteValuesTests
         assignments.Where(assignment => assignment.Contains('"')).Should().BeEmpty();
     }
 
+    // A positional address would slip past the check above, so every producer names the argument.
+    [Fact]
+    public void EveryProducerNamesItsDeepLink()
+    {
+        string[] sources = Directory.GetFiles(
+            Path.Combine(NotificationsDirectory(), "Sources"),
+            "*Source.cs"
+        );
+
+        List<string?> unnamed =
+        [
+            .. sources
+                .Where(file => !File.ReadAllText(file).Contains("DeepLinkRoute:"))
+                .Select(Path.GetFileName),
+        ];
+
+        sources.Should().NotBeEmpty("the producers must be found for this check to mean anything");
+        unnamed.Should().BeEmpty();
+    }
+
     private static string NotificationsDirectory()
     {
         DirectoryInfo? directory = new(AppContext.BaseDirectory);

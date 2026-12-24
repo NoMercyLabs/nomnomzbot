@@ -138,7 +138,7 @@ public sealed class TtsBudgetWarningSource(IApplicationDbContext db, TimeProvide
                     ["limit"] = limit.ToString(System.Globalization.CultureInfo.InvariantCulture),
                 },
                 now,
-                "tts?view=keys",
+                DeepLinkRoute: DeepLinkRoutes.TtsKeys,
                 null,
                 null,
                 1,

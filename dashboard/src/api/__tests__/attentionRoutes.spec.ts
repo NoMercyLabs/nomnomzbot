@@ -24,7 +24,7 @@ const serverRoutes = readFileSync(
 );
 
 const serverAddresses = Array.from(
-  serverRoutes.matchAll(/"([a-z][a-z/-]*)(?:\?\w+=\{\w+\})?"/g),
+  serverRoutes.matchAll(/"([a-z][a-z/-]*)(?:\?\w+=[{}\w]+)?"/g),
   (match) => match[1] ?? '',
 );
 
