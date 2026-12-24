@@ -21,6 +21,7 @@ using NomNomzBot.Domain.Giveaways.Entities;
 using NomNomzBot.Domain.Identity.Entities;
 using NomNomzBot.Domain.Identity.Enums;
 using NomNomzBot.Infrastructure.Giveaways;
+using NomNomzBot.Infrastructure.Platform.Security;
 using NomNomzBot.Infrastructure.Tests.Identity;
 using NSubstitute;
 
@@ -45,6 +46,7 @@ public sealed class GiveawayAnnouncePrizeTests
             chat,
             Substitute.For<ITokenProtector>(),
             TimeProvider.System,
+            new OutboundSanctionAccessor(),
             NullLogger<GiveawayFulfillment>.Instance
         );
 

@@ -24,6 +24,7 @@ using NomNomzBot.Application.Giveaways.Dtos;
 using NomNomzBot.Domain.Giveaways.Entities;
 using NomNomzBot.Infrastructure.Giveaways;
 using NomNomzBot.Infrastructure.Platform.Messaging;
+using NomNomzBot.Infrastructure.Platform.Security;
 using NomNomzBot.Infrastructure.Tests.Identity;
 using NSubstitute;
 
@@ -184,6 +185,7 @@ public sealed class GiveawayCodeCustodyTests
             Substitute.For<IInboundOriginChatSender>(),
             new FakeProtector(),
             TimeProvider.System,
+            new OutboundSanctionAccessor(),
             NullLogger<GiveawayFulfillment>.Instance
         );
         return (fulfillment, db, whispers);
@@ -370,6 +372,7 @@ public sealed class GiveawayCodeCustodyTests
             Substitute.For<IInboundOriginChatSender>(),
             new FakeProtector(),
             TimeProvider.System,
+            new OutboundSanctionAccessor(),
             NullLogger<GiveawayFulfillment>.Instance
         );
 

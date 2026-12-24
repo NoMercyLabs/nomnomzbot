@@ -19,6 +19,7 @@ using NomNomzBot.Application.Common.Interfaces.Crypto;
 using NomNomzBot.Domain.Giveaways.Entities;
 using NomNomzBot.Infrastructure.Economy;
 using NomNomzBot.Infrastructure.Giveaways;
+using NomNomzBot.Infrastructure.Platform.Security;
 using NomNomzBot.Infrastructure.Tests.EventStore;
 using NomNomzBot.Infrastructure.Tests.Identity;
 using NomNomzBot.Infrastructure.Tests.Persistence;
@@ -73,6 +74,7 @@ public sealed class GiveawayPotPayoutTests
             Substitute.For<IInboundOriginChatSender>(),
             Substitute.For<ITokenProtector>(),
             Clock,
+            new OutboundSanctionAccessor(),
             NullLogger<GiveawayFulfillment>.Instance
         );
         return new(fulfillment, accounts, db);
