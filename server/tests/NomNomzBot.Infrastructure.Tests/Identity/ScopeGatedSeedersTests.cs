@@ -662,6 +662,7 @@ public sealed class ScopeGatedSeedersTests
                 Name = "stoney",
                 NameNormalized = "stoney",
                 IsOnboarded = true,
+                BotChoice = AuthEnums.BotChoice.Shared,
             }
         );
         await _db.SaveChangesAsync();

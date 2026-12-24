@@ -144,7 +144,7 @@ public sealed class ProtectionStatusService(
             ),
             _ => (
                 ProtectionCheckStates.Ok,
-                "Your own account speaks in this channel, so no moderator role is needed."
+                "No bot account speaks in this channel, so no moderator role is needed."
             ),
         };
 

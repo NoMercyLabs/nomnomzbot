@@ -13,9 +13,14 @@ using System.Net;
 using System.Net.Http.Headers;
 using System.Net.Http.Json;
 using FluentAssertions;
+using Microsoft.Extensions.DependencyInjection;
+using NomNomzBot.Application.Common.Models;
+using NomNomzBot.Application.Identity.Dtos;
+using NomNomzBot.Application.Identity.Services;
 using NomNomzBot.Domain.Identity.Entities;
 using NomNomzBot.Domain.Identity.Enums;
 using NomNomzBot.Infrastructure.Platform.Persistence;
+using NSubstitute;
 
 namespace NomNomzBot.Api.Tests.Authentication;
 
@@ -34,7 +39,24 @@ public sealed class ChannelBotSignInGateTests : IAsyncLifetime
 
     public async Task InitializeAsync()
     {
-        _host = await ActAsTestHost.StartAsync(Admin);
+        // Only the gate is under test here; ChannelBotSetupServiceTests covers the answer itself.
+        IChannelBotSetupService setup = Substitute.For<IChannelBotSetupService>();
+        setup
+            .GetAsync(OwnChannel, Arg.Any<CancellationToken>())
+            .Returns(
+                Result.Success(
+                    new ChannelBotSetupDto(
+                        Choice: null,
+                        OwnBotAllowed: true,
+                        SharedBot: null,
+                        SpeakingBot: null,
+                        IsModerator: null,
+                        OwnAccount: null,
+                        OwnAccountCanChat: true
+                    )
+                )
+            );
+        _host = await ActAsTestHost.StartAsync(Admin, services => services.AddSingleton(setup));
         await _host.SeedAsync(SeedAsync);
     }
 

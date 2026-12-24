@@ -171,6 +171,16 @@ public sealed class HelixChatProviderCustomBotTests
             CustomBotToken
         );
         await AuthorizeCustomBotAsync(db, CustomChannel, customConnection);
+        db.Channels.Add(
+            new()
+            {
+                Id = SharedChannel,
+                Name = "channel-c2",
+                NameNormalized = "channel-c2",
+                BotChoice = AuthEnums.BotChoice.Shared,
+            }
+        );
+        await db.SaveChangesAsync();
 
         (_, TwitchChatApi announcer, RecordingHelixHandler wire) = Build(
             db,

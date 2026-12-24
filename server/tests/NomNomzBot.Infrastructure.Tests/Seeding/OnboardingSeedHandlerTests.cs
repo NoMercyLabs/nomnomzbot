@@ -419,7 +419,7 @@ public sealed class OnboardingSeedHandlerTests
     public async Task BotJoin_handler_grants_moderator_status_to_the_registered_shared_bot()
     {
         AuthDbContext db = AuthTestBuilder.NewContext();
-        db.BotAccounts.Add(SharedBot());
+        AddPickedSharedBot(db);
         await db.SaveChangesAsync();
 
         ITwitchModeratorsApi moderators = Substitute.For<ITwitchModeratorsApi>();
@@ -471,7 +471,7 @@ public sealed class OnboardingSeedHandlerTests
     public async Task BotJoin_handler_logs_a_warning_when_the_helix_mod_grant_fails()
     {
         AuthDbContext db = AuthTestBuilder.NewContext();
-        db.BotAccounts.Add(SharedBot());
+        AddPickedSharedBot(db);
         await db.SaveChangesAsync();
 
         ITwitchModeratorsApi moderators = Substitute.For<ITwitchModeratorsApi>();
@@ -499,7 +499,7 @@ public sealed class OnboardingSeedHandlerTests
     public async Task BotJoin_handler_catches_and_logs_an_unexpected_failure_without_throwing()
     {
         AuthDbContext db = AuthTestBuilder.NewContext();
-        db.BotAccounts.Add(SharedBot());
+        AddPickedSharedBot(db);
         await db.SaveChangesAsync();
 
         ITwitchModeratorsApi moderators = Substitute.For<ITwitchModeratorsApi>();
@@ -1057,7 +1057,7 @@ public sealed class OnboardingSeedHandlerTests
         // broadcaster's call, so the ONE identity this deployment may auto-grant is pinned in config and
         // everything else is refused — even while it is genuinely registered as the shared bot.
         AuthDbContext db = AuthTestBuilder.NewContext();
-        db.BotAccounts.Add(SharedBot());
+        AddPickedSharedBot(db);
         await db.SaveChangesAsync();
 
         ITwitchModeratorsApi moderators = Substitute.For<ITwitchModeratorsApi>();
@@ -1093,7 +1093,7 @@ public sealed class OnboardingSeedHandlerTests
         // deployment still pinned the old name. Refusing is right, but it is config drift, not an incident:
         // the log must show the stale pin, the real name, and the id pin that survives a rename.
         AuthDbContext db = AuthTestBuilder.NewContext();
-        db.BotAccounts.Add(SharedBot());
+        AddPickedSharedBot(db);
         await db.SaveChangesAsync();
 
         ITwitchModeratorsApi moderators = Substitute.For<ITwitchModeratorsApi>();
@@ -1127,7 +1127,7 @@ public sealed class OnboardingSeedHandlerTests
     {
         // The id pin wins over a stale username: a Twitch rename keeps the user id, so the grant survives it.
         AuthDbContext db = AuthTestBuilder.NewContext();
-        db.BotAccounts.Add(SharedBot());
+        AddPickedSharedBot(db);
         await db.SaveChangesAsync();
 
         ITwitchModeratorsApi moderators = Substitute.For<ITwitchModeratorsApi>();
@@ -1157,7 +1157,7 @@ public sealed class OnboardingSeedHandlerTests
         // A deployment that never named its bot has not consented to hand anyone moderator. Defaulting to
         // "grant whatever happens to be registered" is precisely the behaviour that caused the incident.
         AuthDbContext db = AuthTestBuilder.NewContext();
-        db.BotAccounts.Add(SharedBot());
+        AddPickedSharedBot(db);
         await db.SaveChangesAsync();
 
         ITwitchModeratorsApi moderators = Substitute.For<ITwitchModeratorsApi>();
@@ -1184,7 +1184,7 @@ public sealed class OnboardingSeedHandlerTests
         // Deployments that pinned a name rather than an id keep working. Matched case-insensitively because
         // Twitch display names and logins differ in case.
         AuthDbContext db = AuthTestBuilder.NewContext();
-        db.BotAccounts.Add(SharedBot());
+        AddPickedSharedBot(db);
         await db.SaveChangesAsync();
 
         ITwitchModeratorsApi moderators = Substitute.For<ITwitchModeratorsApi>();
@@ -1206,6 +1206,15 @@ public sealed class OnboardingSeedHandlerTests
         await moderators
             .Received(1)
             .AddModeratorAsync(Broadcaster, "tw-bot-1", Arg.Any<CancellationToken>());
+    }
+
+    /// <summary>The registered shared bot, and the event's channel whose streamer picked it.</summary>
+    private static void AddPickedSharedBot(AuthDbContext db)
+    {
+        Channel channel = Channel(Broadcaster, "tw-123", "stoney_eagle", isOnboarded: true);
+        channel.BotChoice = AuthEnums.BotChoice.Shared;
+        db.Channels.Add(channel);
+        db.BotAccounts.Add(SharedBot());
     }
 
     private static BotAccount SharedBot() =>

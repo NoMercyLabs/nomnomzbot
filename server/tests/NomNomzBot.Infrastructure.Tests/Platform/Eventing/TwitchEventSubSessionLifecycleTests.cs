@@ -172,6 +172,7 @@ public sealed class TwitchEventSubSessionLifecycleTests
         Harness h = Harness.Build(
             new ScriptedChannel([Welcome("s1"), ChatNotificationFrame], holdOpen: true)
         );
+        h.SeedSharedBotChannel();
         h.SeedRow("channel.chat.message", "1", "pending");
         h.Helix.BlockCreates();
 
@@ -337,6 +338,33 @@ public sealed class TwitchEventSubSessionLifecycleTests
                     Provider = "twitch",
                     Status = "connected",
                     Scopes = [.. scopes],
+                }
+            );
+            Db.SaveChanges();
+            Db.ChangeTracker.Clear();
+        }
+
+        /// <summary>The streamer picked the shared bot, so the bot's session reads this chat.</summary>
+        public void SeedSharedBotChannel()
+        {
+            Db.Channels.Add(
+                new()
+                {
+                    Id = Tenant,
+                    Name = "streamer",
+                    NameNormalized = "streamer",
+                    TwitchChannelId = TwitchChannelId,
+                    BotChoice = "shared",
+                }
+            );
+            Db.IntegrationConnections.Add(
+                new()
+                {
+                    BroadcasterId = null,
+                    Provider = "twitch_bot",
+                    ProviderAccountId = "900",
+                    Status = "connected",
+                    Scopes = ["user:read:chat", "user:bot"],
                 }
             );
             Db.SaveChanges();

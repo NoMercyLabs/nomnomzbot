@@ -198,6 +198,7 @@ public sealed class AuthServiceSystemBotIsNeverACustomBotTests
             Enabled = true,
             IsOnboarded = true,
             Status = AuthEnums.ChannelStatus.Active,
+            BotChoice = AuthEnums.BotChoice.Shared,
             CreatedAt = now,
             UpdatedAt = now,
         };

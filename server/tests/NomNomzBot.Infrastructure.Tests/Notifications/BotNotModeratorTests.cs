@@ -294,6 +294,7 @@ public sealed class BotNotModeratorTests
                     NameNormalized = "streamer",
                     TwitchChannelId = BroadcasterTwitchId,
                     IsOnboarded = true,
+                    BotChoice = AuthEnums.BotChoice.Shared,
                     BotIsModerator = botIsModerator,
                     BotModeratorStatusBotUserId = botIsModerator is null ? null : BotTwitchId,
                     BotModeratorStatusChangedAt = botIsModerator is null ? null : SeededChangedAt,
