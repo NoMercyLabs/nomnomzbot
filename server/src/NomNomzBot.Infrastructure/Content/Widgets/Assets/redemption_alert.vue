@@ -264,6 +264,10 @@ onUnmounted(() => {
   translate: 0 0;
   animation: redeem-land 700ms var(--nnz-ease) both;
 }
+/* The picture is smaller than the face (44 to 52), so half the difference keeps both on one middle line. */
+.card .nnz-avatar {
+  margin-top: calc(4 * var(--nnz-u));
+}
 .card.show .nnz-avatar {
   animation: redeem-pop 520ms 160ms cubic-bezier(0.34, 1.56, 0.64, 1) both;
 }
