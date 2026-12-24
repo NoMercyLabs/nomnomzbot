@@ -196,7 +196,7 @@ public sealed class MusicLineKindTests
                 Arg.Any<int?>(),
                 Arg.Any<CancellationToken>(),
                 Arg.Any<string?>(),
-                Arg.Any<string?>()
+                Arg.Any<string>()
             )
             .Returns(
                 Result.Success(
