@@ -288,7 +288,7 @@ export function useDeleteSavingsJar(
 
 export type CatalogItem = components['schemas']['CatalogItem'];
 export type NewCatalogItem = components['schemas']['CreateCatalogItemRequest'];
-export type CatalogItemChange = components['schemas']['UpdateCatalogItemRequest'];
+export type CatalogItemChange = Partial<components['schemas']['UpdateCatalogItemRequest']>;
 export type LeaderboardConfig = components['schemas']['LeaderboardConfig'];
 export type LeaderboardConfigChange = components['schemas']['UpsertLeaderboardConfigRequest'];
 export type JarInvite = components['schemas']['InviteChannelRequest'];
@@ -366,7 +366,11 @@ export function useUpdateCatalogItem(
               itemId,
             },
           },
-          body: change,
+          body: {
+            clearStockLimit: false,
+            clearMaxPerViewerPerStream: false,
+            ...change,
+          },
         },
       );
 

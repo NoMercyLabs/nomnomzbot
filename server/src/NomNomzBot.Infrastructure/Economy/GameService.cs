@@ -247,6 +247,16 @@ public sealed class GameService(
                 "VALIDATION_FAILED"
             );
 
+        string permission = string.IsNullOrWhiteSpace(request.Permission) switch
+        {
+            true => GameConfigDefaults.Permission,
+            false => request.Permission,
+        };
+        if (PermissionLevelNames.ToLevelValue(permission) is null)
+            return Errors
+                .ValidationFailed(PermissionLevelNames.UnknownMessage(permission))
+                .ToTyped<GameConfigDto>();
+
         GameConfig? game = await db.GameConfigs.FirstOrDefaultAsync(
             g =>
                 g.BroadcasterId == broadcasterId
@@ -271,11 +281,7 @@ public sealed class GameService(
         game.PayoutMultiplier = request.PayoutMultiplier;
         game.CooldownSeconds = request.CooldownSeconds;
         game.MaxPlaysPerStream = request.MaxPlaysPerStream;
-        game.Permission = string.IsNullOrWhiteSpace(request.Permission) switch
-        {
-            true => GameConfigDefaults.Permission,
-            false => request.Permission,
-        };
+        game.Permission = permission;
         game.ConfigJson = (request.Config is null) switch
         {
             true => null,
@@ -321,16 +327,9 @@ public sealed class GameService(
                 );
         }
 
-        int requiredLevel = Enum.TryParse(
-            game.Permission,
-            ignoreCase: true,
-            out CommunityStanding standing
-        ) switch
-        {
-            true => standing.ToLevel(),
-            false => 0,
-        };
-        if (request.RoleLevel < requiredLevel)
+        // A role the bot does not know refuses everyone: guessing "Everyone" would open the game to all.
+        int? requiredLevel = PermissionLevelNames.ToLevelValue(game.Permission);
+        if (requiredLevel is null || request.RoleLevel < requiredLevel)
             return Result.Failure<GamePlayResultDto>(
                 "Insufficient role to play this game.",
                 "FORBIDDEN"

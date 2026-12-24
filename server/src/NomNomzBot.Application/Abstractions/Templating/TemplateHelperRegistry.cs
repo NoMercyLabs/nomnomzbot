@@ -59,9 +59,10 @@ public static class TemplateHelperRegistry
         TemplateHelperContext.Pipeline,
     ];
 
-    /// <summary>Seeded by a store purchase for the pipeline that the bought item starts.</summary>
+    /// <summary>Seeded by a store purchase for the command or pipeline that the bought item starts.</summary>
     private static readonly TemplateHelperContext[] CatalogPurchaseOnly =
     [
+        TemplateHelperContext.Command,
         TemplateHelperContext.Pipeline,
     ];
 
