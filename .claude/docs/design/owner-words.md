@@ -431,3 +431,4 @@ i want to be able to navigate to any channel and the ui reacting to my role and 
 2026-12-24 | what is up with people just banning the bot they just installed urggg | on gerep's channel the bot posted three permission requests in public chat right after install, and nothing told the operator about the ban; lanes WP-DOC-178 and WP-DOC-179
 2026-12-24 | what is going on with the bot in his channel? | gerep's chat was full of "Lost connection to Twitch events" lines; hotfix in the outage announcer, root cause in lane WP-DOC-178
 2026-12-24 | we need to work on the onboarding! gerep does not want to use our bot name, he has his own bot and the current onboarding does not guide the user into setting it up properly | lane WP-DOC-181
+2026-12-24 | give gerep the base tier as a perma sub | done live the same day over the admin route: Base, active, no end date. Base does not include an own bot account
