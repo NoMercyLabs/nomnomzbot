@@ -153,6 +153,18 @@ public sealed class CurrencyEarningDedupeConcurrencyTests
     public async Task Two_long_lived_writers_that_take_turns_never_reuse_a_ledger_position()
     {
         using SqliteTestDatabase database = SqliteTestDatabase.Open();
+        using (EventStoreTestDbContext seed = database.NewContext())
+        {
+            seed.CurrencyConfigs.Add(
+                new()
+                {
+                    BroadcasterId = Channel,
+                    CurrencyName = "points",
+                    IsEnabled = true,
+                }
+            );
+            await seed.SaveChangesAsync();
+        }
         CurrencyAccountService first = AccountsOf(database.NewContext());
         CurrencyAccountService second = AccountsOf(database.NewContext());
 
