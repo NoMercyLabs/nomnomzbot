@@ -35,7 +35,7 @@
           "reason": {
             "raid": "Er kwam {count} minuut geleden een raid binnen. | Er kwam {count} minuten geleden een raid binnen.",
             "hypeTrain": "Er liep {count} minuut geleden een hype train. | Er liep {count} minuten geleden een hype train.",
-            "subBurst": "Er kwam {count} minuut geleden een golf gifted subs binnen. | Er kwam {count} minuten geleden een golf gifted subs binnen.",
+            "subBurst": "Er kwam {count} minuut geleden een golf cadeau-lidmaatschappen binnen. | Er kwam {count} minuten geleden een golf cadeau-lidmaatschappen binnen.",
             "goal": "Er is {count} minuut geleden een doel bereikt. | Er is {count} minuten geleden een doel bereikt.",
             "busyChat": "De chat was druk: {count} bericht per minuut. | De chat was druk: {count} berichten per minuut.",
             "quietChat": "De chat was rustig: {count} bericht per minuut. | De chat was rustig: {count} berichten per minuut.",
@@ -68,7 +68,7 @@
           "title": "Nooit een advertentie na",
           "holdOffOnRaid": "Een raid",
           "holdOffOnHypeTrain": "Een hype train",
-          "holdOffOnSubBurst": "Een golf gifted subs",
+          "holdOffOnSubBurst": "Een golf cadeau-lidmaatschappen",
           "holdOffOnGoal": "Een bereikt doel"
         }
       }
