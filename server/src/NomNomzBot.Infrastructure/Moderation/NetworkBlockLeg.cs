@@ -10,6 +10,8 @@
 // -----------------------------------------------------------------------------
 
 using System.Text.Json;
+using Microsoft.EntityFrameworkCore;
+using NomNomzBot.Application.Abstractions.Persistence;
 using NomNomzBot.Domain.Identity.Enums;
 using NomNomzBot.Domain.Moderation.Entities;
 using RecordEntity = NomNomzBot.Domain.Platform.Entities.Record;
@@ -23,7 +25,20 @@ namespace NomNomzBot.Infrastructure.Moderation;
 /// </summary>
 internal static class NetworkBlockLeg
 {
-    public const string RecordType = "moderation_action";
+    public const string RecordType = ModerationActionRecord.RecordType;
+
+    /// <summary>The legs that carry the id of this block, in every channel.</summary>
+    public static IQueryable<RecordEntity> Of(IApplicationDbContext db, NetworkBlock block)
+    {
+        string blockMarker = block.Id.ToString();
+        return db
+            .Records.IgnoreQueryFilters()
+            .Where(record =>
+                record.RecordType == RecordType
+                && record.DeletedAt == null
+                && record.Data.Contains(blockMarker)
+            );
+    }
 
     public static RecordEntity Create(Guid channelId, Guid actorPrincipalId, NetworkBlock block) =>
         new()

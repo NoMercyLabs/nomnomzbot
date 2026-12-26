@@ -97,8 +97,9 @@ public sealed class NetworkBlockEnforcementService(
     )
     {
         int added = 0;
-        foreach (NetworkBlock block in blocks)
+        foreach (NetworkBlock block in blocks.DistinctBy(NetworkBlockRuling.Of))
         {
+            List<NetworkBlock> copies = await NetworkBlockRuling.Of(block).CopiesAsync(db, ct);
             (Guid, Guid) key = (broadcasterId, block.Id);
             if (
                 Backoffs.TryGetValue(key, out LegBackoff backoff)
@@ -106,7 +107,7 @@ public sealed class NetworkBlockEnforcementService(
             )
                 continue;
 
-            if (await HasLegAsync(broadcasterId, block, ct))
+            if (await HasLegAsync(broadcasterId, copies, ct))
                 continue;
 
             Result<TwitchBanResult> banned = await twitchModeration.BanUnlessProtectedAsync(
@@ -119,7 +120,7 @@ public sealed class NetworkBlockEnforcementService(
             if (banned.IsFailure)
             {
                 // Recorded as partial, never as a clean block: this tenant still lets the actor chat.
-                block.Status = NetworkBlockStatus.Partial;
+                copies.ForEach(copy => copy.Status = NetworkBlockStatus.Partial);
                 RecordFailure(key);
                 logger.LogWarning(
                     "Network block {BlockId}: late leg failed in {ChannelId}: {Error}",
@@ -134,7 +135,7 @@ public sealed class NetworkBlockEnforcementService(
             db.Records.Add(
                 NetworkBlockLeg.Create(broadcasterId, block.AppliedByPrincipalId, block)
             );
-            block.ChannelCount++;
+            copies.ForEach(copy => copy.ChannelCount++);
             added++;
         }
 
@@ -156,18 +157,19 @@ public sealed class NetworkBlockEnforcementService(
         Backoffs[key] = new LegBackoff(clock.GetUtcNow().AddMinutes(minutes), failures);
     }
 
-    private Task<bool> HasLegAsync(Guid broadcasterId, NetworkBlock block, CancellationToken ct)
+    private async Task<bool> HasLegAsync(
+        Guid broadcasterId,
+        List<NetworkBlock> copies,
+        CancellationToken ct
+    )
     {
-        string blockMarker = block.Id.ToString();
-        return db
-            .Records.IgnoreQueryFilters()
-            .AnyAsync(
-                r =>
-                    r.BroadcasterId == broadcasterId
-                    && r.RecordType == NetworkBlockLeg.RecordType
-                    && r.DeletedAt == null
-                    && r.Data.Contains(blockMarker),
-                ct
-            );
+        foreach (NetworkBlock copy in copies)
+            if (
+                await NetworkBlockLeg
+                    .Of(db, copy)
+                    .AnyAsync(leg => leg.BroadcasterId == broadcasterId, ct)
+            )
+                return true;
+        return false;
     }
 }

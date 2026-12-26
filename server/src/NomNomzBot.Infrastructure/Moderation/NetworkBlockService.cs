@@ -23,7 +23,6 @@ using NomNomzBot.Domain.Identity;
 using NomNomzBot.Domain.Identity.Entities;
 using NomNomzBot.Domain.Identity.Enums;
 using NomNomzBot.Domain.Moderation.Entities;
-using RecordEntity = NomNomzBot.Domain.Platform.Entities.Record;
 
 namespace NomNomzBot.Infrastructure.Moderation;
 
@@ -238,17 +237,15 @@ public sealed class NetworkBlockService(
                 "VALIDATION_FAILED"
             );
 
-        // The legs ARE the records carrying this block id — cross-tenant by nature, so the tenant filter
+        // The legs ARE the records carrying the id of a copy — cross-tenant by nature, so the tenant filter
         // is lifted and the soft-delete guard re-applied explicitly.
-        string blockMarker = block.Id.ToString();
-        List<RecordEntity> legs = await db
-            .Records.IgnoreQueryFilters()
-            .Where(r =>
-                r.RecordType == NetworkBlockLeg.RecordType
-                && r.DeletedAt == null
-                && r.Data.Contains(blockMarker)
-            )
-            .ToListAsync(ct);
+        List<NetworkBlock> copies = await NetworkBlockRuling.Of(block).CopiesAsync(db, ct);
+        List<Guid> legs = [];
+        foreach (NetworkBlock copy in copies)
+            legs.AddRange(
+                await NetworkBlockLeg.Of(db, copy).Select(leg => leg.BroadcasterId).ToListAsync(ct)
+            );
+        legs = [.. legs.Distinct()];
 
         // The reversal law (as established for the spam-campaign restore): the REAL undo is attempted
         // BEFORE anything is stamped, and the row is only marked fully lifted when every leg actually
@@ -258,51 +255,55 @@ public sealed class NetworkBlockService(
         // (a token revoked since would flip a restored leg back to failed and the lift would never finish).
         HashSet<Guid> pending = PendingLegs(block);
         if (pending.Count > 0)
-            legs = legs.Where(leg => pending.Contains(leg.BroadcasterId)).ToList();
+            legs = [.. legs.Where(pending.Contains)];
 
-        List<Guid> restored = [];
+        int restored = 0;
         List<Guid> failed = [];
-        foreach (RecordEntity leg in legs)
+        foreach (Guid channelId in legs)
         {
             Result unbanned = await twitchModeration.UnbanUserAsync(
-                leg.BroadcasterId,
+                channelId,
                 block.TargetTwitchUserId,
                 ct
             );
             if (unbanned.IsSuccess)
             {
-                restored.Add(leg.BroadcasterId);
+                restored++;
             }
             else
             {
-                failed.Add(leg.BroadcasterId);
+                failed.Add(channelId);
                 logger.LogWarning(
                     "Network un-block {BlockId}: leg failed in {ChannelId}: {Error}",
                     block.Id,
-                    leg.BroadcasterId,
+                    channelId,
                     unbanned.ErrorMessage
                 );
             }
         }
 
-        block.LiftedByPrincipalId = actingPrincipalId;
-        block.LiftJustification = justification;
-        block.LiftAttemptedAt = clock.GetUtcNow().UtcDateTime;
-        block.RestoredChannelCount += restored.Count;
-        block.LiftFailedChannelIds = string.Join(',', failed);
+        DateTime attemptedAt = clock.GetUtcNow().UtcDateTime;
+        foreach (NetworkBlock copy in copies)
+        {
+            copy.LiftedByPrincipalId = actingPrincipalId;
+            copy.LiftJustification = justification;
+            copy.LiftAttemptedAt = attemptedAt;
+            copy.RestoredChannelCount += restored;
+            copy.LiftFailedChannelIds = string.Join(',', failed);
 
-        // Stamped ONLY when every leg actually restored — a partial lift stays enforced, because this is
-        // the network-wide deny gate: it must never say "cleared" while some tenant still shows the
-        // actor as actioned and the platform cannot back that claim up.
-        if (failed.Count == 0)
-        {
-            block.LiftedAt = block.LiftAttemptedAt;
-            block.Status = NetworkBlockStatus.Lifted;
-        }
-        else
-        {
-            // Stamped too, so the console shows which legs are still owed instead of an untouched "active".
-            block.Status = NetworkBlockStatus.Partial;
+            // Stamped ONLY when every leg actually restored — a partial lift stays enforced, because this is
+            // the network-wide deny gate: it must never say "cleared" while some tenant still shows the
+            // actor as actioned and the platform cannot back that claim up.
+            if (failed.Count == 0)
+            {
+                copy.LiftedAt = attemptedAt;
+                copy.Status = NetworkBlockStatus.Lifted;
+            }
+            else
+            {
+                // Stamped too, so the console shows which legs are still owed instead of an untouched "active".
+                copy.Status = NetworkBlockStatus.Partial;
+            }
         }
 
         await db.SaveChangesAsync(ct);
@@ -328,8 +329,11 @@ public sealed class NetworkBlockService(
 
         List<NetworkBlock> rows = await db
             .NetworkBlocks.OrderByDescending(b => b.AppliedAt)
+            .ThenBy(b => b.Id)
             .ToListAsync(ct);
-        return Result.Success<IReadOnlyList<NetworkBlockDto>>([.. rows.Select(ToDto)]);
+        return Result.Success<IReadOnlyList<NetworkBlockDto>>([
+            .. rows.DistinctBy(NetworkBlockRuling.Of).Select(ToDto),
+        ]);
     }
 
     /// <summary>
