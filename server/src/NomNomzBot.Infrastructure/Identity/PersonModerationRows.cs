@@ -46,6 +46,7 @@ internal sealed class PersonModerationRows(
         "moderation_rule",
         "moderation_rule_action",
         "command_action",
+        NoteRecordType,
     ];
 
     /// <summary>How many rows of each table <see cref="EraseAsync"/> would delete or empty.</summary>
@@ -167,11 +168,12 @@ internal sealed class PersonModerationRows(
             Gone(
                 All<Record>().Where(record => own.Contains(record.Id) || notes.Contains(record.Id))
             ),
-            Named<Record>(
+            Named(
                 (
                     All<Record>()
                         .Where(record =>
                             StaffRecordTypes.Contains(record.RecordType)
+                            && !notes.Contains(record.Id)
                             && (record.UserId == actor || asStaff.Contains(record.Id))
                         ),
                     record => record.UserId
@@ -284,11 +286,11 @@ internal sealed class PersonModerationRows(
         );
         return
         [
-            Named<ModerationHistoryEntry>(
+            Named(
                 (judged, entry => entry.ModeratorDisplayName),
                 (judgedForOthers, entry => entry.ModeratorTwitchUserId)
             ),
-            Named<MassBanBatch>(
+            Named(
                 (
                     All<MassBanBatch>().Where(batch => batch.OperatorUserId == userId),
                     batch => batch.OperatorDisplayName
@@ -298,13 +300,13 @@ internal sealed class PersonModerationRows(
                     batch => batch.DecidedByDisplayName
                 )
             ),
-            Named<RaidWave>(
+            Named(
                 (
                     All<RaidWave>().Where(wave => names.Contains(wave.DecidedBy!)),
                     wave => wave.DecidedBy
                 )
             ),
-            Named<RaidWaveMember>(
+            Named(
                 (
                     All<RaidWaveMember>().Where(member => names.Contains(member.ReleasedBy!)),
                     member => member.ReleasedBy
