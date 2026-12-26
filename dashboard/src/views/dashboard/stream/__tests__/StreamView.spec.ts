@@ -16,6 +16,7 @@ import { afterEach, beforeEach, describe, expect, it, vi } from 'vitest';
 import { ref } from 'vue';
 import { createMemoryHistory, createRouter, type Router } from 'vue-router';
 
+import { queryClient } from '@/api/queryClient';
 import { i18n } from '@/i18n';
 import { useSaveErrorsStore } from '@/stores/saveErrors';
 
@@ -250,7 +251,10 @@ afterEach(() => {
   vi.unstubAllGlobals();
 });
 
-async function open(view?: string): Promise<void> {
+async function open(
+  view?: string,
+  queries: QueryClient = new QueryClient({ defaultOptions: { queries: { retry: false } } }),
+): Promise<void> {
   // The frame's sticky footer, where a phone-width page moves its Save and Discard.
   document.body.insertAdjacentHTML('beforeend', '<div data-slot="frame-action-footer"></div>');
 
@@ -277,10 +281,7 @@ async function open(view?: string): Promise<void> {
         i18n,
         pinia,
         router,
-        [
-          VueQueryPlugin,
-          { queryClient: new QueryClient({ defaultOptions: { queries: { retry: false } } }) },
-        ],
+        [VueQueryPlugin, { queryClient: queries }],
       ],
     },
   });
@@ -738,7 +739,9 @@ describe('where it goes', () => {
     document.body.querySelector<HTMLButtonElement>('[data-disconnect="kick"]')?.click();
     await settle();
 
-    expect(text()).toContain(en.dashboard.stream.platforms.disconnectStops.chat);
+    expect(text()).toContain(
+      i18n.global.t('dashboard.stream.platforms.disconnectStops.chat', { platform: 'Kick' }),
+    );
     expect(disconnects()).toHaveLength(0);
 
     document.body.querySelector<HTMLButtonElement>('[data-confirm-action]')?.click();
@@ -756,7 +759,9 @@ describe('where it goes', () => {
       response: { status: 409, ok: false },
     });
 
-    await open();
+    // The confirm dialog watches the app's own query client for the failure it shows.
+    queryClient.clear();
+    await open(undefined, queryClient);
 
     document.body.querySelector<HTMLButtonElement>('[data-disconnect="kick"]')?.click();
     await settle();

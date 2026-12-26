@@ -165,7 +165,7 @@ export function useDisconnectPlatform(
       );
 
       if (error !== undefined)
-        throw refusal('disconnect platform', error, response.status);
+        throw refusal('disconnect integration', error, response.status);
     },
     onSuccess: async (): Promise<void> => {
       await queries.invalidateQueries({ queryKey: integrationsKey(toValue(channelId)) });
