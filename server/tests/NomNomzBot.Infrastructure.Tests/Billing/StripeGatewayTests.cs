@@ -26,7 +26,8 @@ namespace NomNomzBot.Infrastructure.Tests.Billing;
 /// </summary>
 public sealed class StripeGatewayTests
 {
-    private static StripeGateway Unconfigured() => new(Substitute.For<IConfiguration>());
+    private static StripeGateway Unconfigured() =>
+        new(Substitute.For<IConfiguration>(), new HttpClient());
 
     [Fact]
     public async Task Checkout_without_a_secret_key_fails_closed()

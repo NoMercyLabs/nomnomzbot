@@ -58,6 +58,23 @@ public interface IStripeGateway
     );
 
     /// <summary>
+    /// Sets the subscription to end after the paid period (<paramref name="cancel"/> true), or to go on after it.
+    /// A subscription that already is in that state, or that is over, is not written again: the answer says how it
+    /// stands. A failure means that nothing is confirmed.
+    /// </summary>
+    Task<Result<StripePlanStateDto>> SetCancelAtPeriodEndAsync(
+        string stripeSubscriptionId,
+        bool cancel,
+        CancellationToken cancellationToken = default
+    );
+
+    /// <summary>Ends the subscription now. One that is already over counts as a success.</summary>
+    Task<Result<StripePlanStateDto>> CancelNowAsync(
+        string stripeSubscriptionId,
+        CancellationToken cancellationToken = default
+    );
+
+    /// <summary>
     /// Refunds the payment behind <paramref name="stripeInvoiceId"/> in full (platform-admin <c>billing:refund</c>,
     /// monetization-billing.md §5.3). Resolves the invoice's payment intent host-side and issues the Stripe refund;
     /// the local <c>Invoice</c> row is marked <c>Refunded</c> by the caller once this succeeds.

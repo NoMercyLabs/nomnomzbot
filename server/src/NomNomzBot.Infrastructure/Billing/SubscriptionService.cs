@@ -190,33 +190,54 @@ public sealed class SubscriptionService(
         if (sub is null)
             return Result.Failure<SubscriptionDto>("No active subscription.", "NOT_FOUND");
 
-        DateTime now = clock.GetUtcNow().UtcDateTime;
-        if (request.AtPeriodEnd)
-        {
-            sub.CancelAtPeriodEnd = true;
-        }
-        else
-        {
-            sub.Status = SubscriptionStatus.Canceled;
-            sub.CanceledAt = now;
-        }
+        // Stripe first: our row says that the plan stops only after Stripe stops charging for it.
+        Result<StripePlanStateDto> stopped = await StopChargingAsync(sub, request.AtPeriodEnd, ct);
+        if (stopped.IsFailure)
+            return stopped.WithValue<SubscriptionDto>(null!);
+
+        (SubscriptionStatus Status, bool CancelAtPeriodEnd) before = (
+            sub.Status,
+            sub.CancelAtPeriodEnd
+        );
+        sub.Follow(stopped.Value, clock.GetUtcNow().UtcDateTime);
         await db.SaveChangesAsync(ct);
 
-        await eventBus.PublishAsync(
-            new SubscriptionCanceledEvent
-            {
-                BroadcasterId = broadcasterId,
-                SubscriptionId = sub.Id,
-                AtPeriodEnd = request.AtPeriodEnd,
-                EffectiveAt = request.AtPeriodEnd switch
+        if (before != (sub.Status, sub.CancelAtPeriodEnd))
+            await eventBus.PublishAsync(
+                new SubscriptionCanceledEvent
                 {
-                    true => ToOffset(sub.CurrentPeriodEnd),
-                    false => new DateTimeOffset(now, TimeSpan.Zero),
+                    BroadcasterId = broadcasterId,
+                    SubscriptionId = sub.Id,
+                    AtPeriodEnd = sub.CancelAtPeriodEnd,
+                    EffectiveAt = ToOffset(
+                        sub.CancelAtPeriodEnd ? sub.CurrentPeriodEnd : sub.CanceledAt
+                    ),
                 },
-            },
-            ct
-        );
+                ct
+            );
         return Result.Success(await ToDtoAsync(broadcasterId, sub, ct));
+    }
+
+    private async Task<Result<StripePlanStateDto>> StopChargingAsync(
+        Subscription sub,
+        bool atPeriodEnd,
+        CancellationToken ct
+    )
+    {
+        // A gift, an invite or a self-host plan has nothing at Stripe.
+        if (string.IsNullOrWhiteSpace(sub.StripeSubscriptionId))
+            return Result.Success(
+                new StripePlanStateDto(!atPeriodEnd, atPeriodEnd, ToOffset(sub.CurrentPeriodEnd))
+            );
+
+        if (atPeriodEnd)
+            return await stripe.SetCancelAtPeriodEndAsync(
+                sub.StripeSubscriptionId,
+                cancel: true,
+                ct
+            );
+
+        return await stripe.CancelNowAsync(sub.StripeSubscriptionId, ct);
     }
 
     public async Task<Result<SubscriptionDto>> ResumeAsync(
@@ -233,8 +254,27 @@ public sealed class SubscriptionService(
                 "VALIDATION_FAILED"
             );
 
-        sub.CancelAtPeriodEnd = false;
+        if (string.IsNullOrWhiteSpace(sub.StripeSubscriptionId))
+        {
+            sub.CancelAtPeriodEnd = false;
+        }
+        else
+        {
+            Result<StripePlanStateDto> kept = await stripe.SetCancelAtPeriodEndAsync(
+                sub.StripeSubscriptionId,
+                cancel: false,
+                ct
+            );
+            if (kept.IsFailure)
+                return kept.WithValue<SubscriptionDto>(null!);
+            sub.Follow(kept.Value, clock.GetUtcNow().UtcDateTime);
+        }
         await db.SaveChangesAsync(ct);
+        if (sub.Status == SubscriptionStatus.Canceled)
+            return Result.Failure<SubscriptionDto>(
+                "This plan is already over. Choose a plan to start again.",
+                "VALIDATION_FAILED"
+            );
 
         await eventBus.PublishAsync(
             new ChannelConfigChangedEvent
@@ -286,11 +326,14 @@ public sealed class SubscriptionService(
             return Result.Success(); // checkout-created sub not present yet — nothing to converge
 
         SubscriptionStatus from = sub.Status;
-        sub.Status = ParseStatus(stripeEvent.Status);
         sub.CurrentPeriodStart = stripeEvent.CurrentPeriodStart?.UtcDateTime;
         sub.CurrentPeriodEnd = stripeEvent.CurrentPeriodEnd?.UtcDateTime;
         sub.TrialEndsAt = stripeEvent.TrialEnd?.UtcDateTime;
         sub.CancelAtPeriodEnd = stripeEvent.CancelAtPeriodEnd;
+        if (StripePlanStatus.HasEnded(stripeEvent.Status))
+            sub.End(clock.GetUtcNow().UtcDateTime);
+        else
+            sub.Status = StripePlanStatus.Parse(stripeEvent.Status);
         await db.SaveChangesAsync(ct);
 
         if (from != sub.Status)
@@ -602,16 +645,6 @@ public sealed class SubscriptionService(
 
     private static DateTimeOffset? ToOffset(DateTime? value) =>
         value is { } d ? new DateTimeOffset(d, TimeSpan.Zero) : null;
-
-    private static SubscriptionStatus ParseStatus(string status) =>
-        status.ToLowerInvariant() switch
-        {
-            "active" => SubscriptionStatus.Active,
-            "trialing" => SubscriptionStatus.Trialing,
-            "past_due" => SubscriptionStatus.PastDue,
-            "canceled" => SubscriptionStatus.Canceled,
-            _ => SubscriptionStatus.Incomplete,
-        };
 
     private static string StatusString(SubscriptionStatus status) =>
         status switch

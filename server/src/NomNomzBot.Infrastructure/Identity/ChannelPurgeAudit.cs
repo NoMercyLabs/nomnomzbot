@@ -31,6 +31,27 @@ internal static class ChannelPurgeAudit
             SHA256.HashData(Encoding.UTF8.GetBytes($"{provider}:{externalChannelId}"))
         );
 
+    public static ComplianceAuditLog NewRow(
+        Guid channelId,
+        string provider,
+        string externalChannelId,
+        string outcome,
+        Dictionary<string, int> rowsPerTable,
+        DateTime now
+    ) =>
+        new()
+        {
+            RequestType = RequestType,
+            SubjectIdHash = HashOf(provider, externalChannelId),
+            BroadcasterId = channelId,
+            RequestedBy = "system",
+            TablesAffected = [.. rowsPerTable.Select(entry => $"{entry.Key}: {entry.Value}")],
+            RowsAffected = rowsPerTable.Values.Sum(),
+            Outcome = outcome,
+            CompletedAt = now,
+            CreatedAt = now,
+        };
+
     public static IQueryable<ComplianceAuditLog> CompletedPurges(this IApplicationDbContext db) =>
         db
             .ComplianceAuditLogs.AsNoTracking()

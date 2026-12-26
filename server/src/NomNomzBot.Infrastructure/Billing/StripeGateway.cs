@@ -25,13 +25,117 @@ namespace NomNomzBot.Infrastructure.Billing;
 /// </summary>
 public sealed class StripeGateway : IStripeGateway
 {
+    // A person waits for the answer, so a silent Stripe is given up on after two tries of ten seconds.
+    internal static readonly TimeSpan AnswerTimeout = TimeSpan.FromSeconds(10);
+    private const int Retries = 1;
+
     private readonly IStripeClient? _client;
 
-    public StripeGateway(IConfiguration configuration)
+    public StripeGateway(IConfiguration configuration, HttpClient http)
     {
         string? secretKey = configuration["Stripe:SecretKey"];
-        _client = string.IsNullOrWhiteSpace(secretKey) ? null : new StripeClient(secretKey);
+        if (!string.IsNullOrWhiteSpace(secretKey))
+            _client = new StripeClient(
+                secretKey,
+                httpClient: new SystemNetHttpClient(http, Retries)
+            );
     }
+
+    public Task<Result<StripePlanStateDto>> SetCancelAtPeriodEndAsync(
+        string stripeSubscriptionId,
+        bool cancel,
+        CancellationToken cancellationToken = default
+    ) =>
+        ChangeEndAsync(
+            stripeSubscriptionId,
+            current => current.CancelAtPeriodEnd == cancel,
+            subscriptions =>
+                subscriptions.UpdateAsync(
+                    stripeSubscriptionId,
+                    new() { CancelAtPeriodEnd = cancel },
+                    NewWrite(),
+                    cancellationToken
+                ),
+            cancellationToken
+        );
+
+    public Task<Result<StripePlanStateDto>> CancelNowAsync(
+        string stripeSubscriptionId,
+        CancellationToken cancellationToken = default
+    ) =>
+        ChangeEndAsync(
+            stripeSubscriptionId,
+            HasEnded,
+            subscriptions =>
+                subscriptions.CancelAsync(
+                    stripeSubscriptionId,
+                    new(),
+                    NewWrite(),
+                    cancellationToken
+                ),
+            cancellationToken
+        );
+
+    // Stripe refuses a write on a subscription that is over, so the state is read first. A subscription that
+    // Stripe cannot find is a failure, not an end: the key can be of another account.
+    private async Task<Result<StripePlanStateDto>> ChangeEndAsync(
+        string stripeSubscriptionId,
+        Func<Subscription, bool> isDone,
+        Func<Stripe.SubscriptionService, Task<Subscription>> write,
+        CancellationToken ct
+    )
+    {
+        if (_client is null)
+            return Result.Failure<StripePlanStateDto>(
+                "Stripe billing is not configured, so the plan did not change.",
+                "SERVICE_UNAVAILABLE"
+            );
+
+        try
+        {
+            Stripe.SubscriptionService subscriptions = new(_client);
+            Subscription plan = await subscriptions.GetAsync(
+                stripeSubscriptionId,
+                cancellationToken: ct
+            );
+            if (!HasEnded(plan) && !isDone(plan))
+                plan = await write(subscriptions);
+            return Result.Success(
+                new StripePlanStateDto(HasEnded(plan), plan.CancelAtPeriodEnd, EndOf(plan))
+            );
+        }
+        catch (StripeException ex)
+        {
+            return Result.Failure<StripePlanStateDto>(
+                $"Stripe refused the change, so the plan did not change: {ex.Message}",
+                "SERVICE_UNAVAILABLE"
+            );
+        }
+        catch (Exception ex) when (IsNoAnswer(ex, ct))
+        {
+            return Result.Failure<StripePlanStateDto>(
+                "Stripe did not answer, so the change is not confirmed. Try again in a few minutes.",
+                "SERVICE_UNAVAILABLE"
+            );
+        }
+    }
+
+    private static bool HasEnded(Subscription plan) => StripePlanStatus.HasEnded(plan.Status);
+
+    private static DateTimeOffset? EndOf(Subscription plan)
+    {
+        DateTime? end = plan.CancelAt ?? plan.Items?.Data?.FirstOrDefault()?.CurrentPeriodEnd;
+        return end is { } utc ? new DateTimeOffset(utc, TimeSpan.Zero) : null;
+    }
+
+    // Stripe replays the first answer of a key for a day, so a fixed key would turn cancel, keep, cancel into
+    // nothing. A key per write still protects the retry inside that write.
+    private static RequestOptions NewWrite() =>
+        new() { IdempotencyKey = Guid.NewGuid().ToString() };
+
+    private static bool IsNoAnswer(Exception ex, CancellationToken ct) =>
+        ex is HttpRequestException
+        || (ex is OperationCanceledException && !ct.IsCancellationRequested);
 
     public async Task<Result<CheckoutSessionDto>> CreateCheckoutSessionAsync(
         string priceId,

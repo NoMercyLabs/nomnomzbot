@@ -152,21 +152,14 @@ internal sealed class ChannelPurgeService(
     )
     {
         db.ComplianceAuditLogs.Add(
-            new()
-            {
-                RequestType = ChannelPurgeAudit.RequestType,
-                SubjectIdHash = ChannelPurgeAudit.HashOf(
-                    channel.Provider,
-                    channel.ExternalChannelId
-                ),
-                BroadcasterId = channel.Id,
-                RequestedBy = "system",
-                TablesAffected = [.. rowsPerTable.Select(entry => $"{entry.Key}: {entry.Value}")],
-                RowsAffected = rowsPerTable.Values.Sum(),
-                Outcome = outcome,
-                CompletedAt = Now,
-                CreatedAt = Now,
-            }
+            ChannelPurgeAudit.NewRow(
+                channel.Id,
+                channel.Provider,
+                channel.ExternalChannelId,
+                outcome,
+                rowsPerTable,
+                Now
+            )
         );
         await db.SaveChangesAsync(ct);
     }

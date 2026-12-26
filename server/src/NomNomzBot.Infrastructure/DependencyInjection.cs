@@ -997,7 +997,9 @@ public static class DependencyInjection
         // Finds the triggers that run a script, for the editor's typed getVar (non-"*Service", so registered here).
         services.AddScoped<ICodeScriptTriggerResolver, CustomCode.CodeScriptTriggerResolver>();
         services.AddScoped<IScriptExecutionMeter, CustomCode.ScriptExecutionMeter>();
-        services.AddScoped<Application.Contracts.Billing.IStripeGateway, Billing.StripeGateway>();
+        services.AddHttpClient<Application.Contracts.Billing.IStripeGateway, Billing.StripeGateway>(
+            client => client.Timeout = Billing.StripeGateway.AnswerTimeout
+        );
         // The plan of a channel with no subscription, and the sign-up trial, are settings (Billing).
         services.Configure<Billing.BillingOptions>(
             configuration.GetSection(Billing.BillingOptions.SectionName)
