@@ -286,13 +286,39 @@ describe('the Analytics overview', () => {
     expect(tile('Streams')).toContain('2');
     expect(tile('Streams')).toContain('4 hr live');
     expect(tile('Chat lines')).toContain('1,200');
-    expect(tile('Chat lines')).toContain('300 per live hour');
+    // The two streams hold 1,440 lines in 4 hours live.
+    expect(tile('Chat lines')).toContain('360 per live hour');
     expect(tile('New follows')).toContain('14');
     // The server counts new subs, resubs and gifts together, so the tile says so.
     expect(tile('Twitch subs')).toContain('3');
     expect(tile('Twitch subs')).toContain('New, renewed and gifted');
     expect(tile('Bits cheered')).toContain('500');
     expect(tile('Peak viewers')).toContain('31');
+  });
+
+  it('counts only the chat of the streams per live hour, never the chat while offline', async () => {
+    const original = summary.totalMessages;
+
+    summary.totalMessages = 9000;
+
+    try {
+      await open();
+
+      expect(tile('Chat lines')).toContain('9,000');
+      expect(tile('Chat lines')).toContain('360 per live hour');
+    } finally {
+      summary.totalMessages = original;
+    }
+  });
+
+  it('names the busiest single day on the year range, not the total of its month', async () => {
+    localStorage.setItem('nnz.analytics.range', 'r365');
+
+    await open();
+
+    const chatters = document.body.querySelector('[data-analytics-chatters]')?.textContent ?? '';
+
+    expect(chatters).toContain('At most 30 people chatted on one day.');
   });
 
   // Review 2026-11-14 (D17): auto-fit put five tiles on the first row at 1280 and left one alone.
