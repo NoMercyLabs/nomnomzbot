@@ -166,6 +166,7 @@ public sealed class ErasureExportEveryTableTests : IDisposable
             vault,
             keys,
             consents,
+            NSubstitute.Substitute.For<ISessionRevocationService>(),
             new RecordingEventBus(),
             TimeProvider.System,
             NullLogger<ErasureService>.Instance

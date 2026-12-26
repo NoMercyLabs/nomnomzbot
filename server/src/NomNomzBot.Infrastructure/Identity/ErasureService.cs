@@ -13,6 +13,7 @@ using Microsoft.EntityFrameworkCore;
 using Microsoft.Extensions.Logging;
 using Newtonsoft.Json;
 using Newtonsoft.Json.Linq;
+using NomNomzBot.Application.Abstractions.Auth;
 using NomNomzBot.Application.Abstractions.Persistence;
 using NomNomzBot.Application.Common.Models;
 using NomNomzBot.Application.Contracts.Gdpr;
@@ -95,6 +96,7 @@ public sealed class ErasureService : IErasureService
     private readonly IIntegrationTokenVault _vault;
     private readonly ISubjectKeyService _subjectKeys;
     private readonly IConsentService _consents;
+    private readonly ISessionRevocationService _sessionRevocation;
     private readonly IEventBus _eventBus;
     private readonly TimeProvider _timeProvider;
     private readonly ILogger<ErasureService> _logger;
@@ -105,6 +107,7 @@ public sealed class ErasureService : IErasureService
         IIntegrationTokenVault vault,
         ISubjectKeyService subjectKeys,
         IConsentService consents,
+        ISessionRevocationService sessionRevocation,
         IEventBus eventBus,
         TimeProvider timeProvider,
         ILogger<ErasureService> logger
@@ -115,6 +118,7 @@ public sealed class ErasureService : IErasureService
         _vault = vault;
         _subjectKeys = subjectKeys;
         _consents = consents;
+        _sessionRevocation = sessionRevocation;
         _eventBus = eventBus;
         _timeProvider = timeProvider;
         _logger = logger;
@@ -205,7 +209,7 @@ public sealed class ErasureService : IErasureService
             return resolvedKeys.ToTyped<ErasurePreviewDto>();
 
         List<ErasurePreviewCategoryDto> categories = [];
-        AddCategory(categories, ProfileCategoryKey, user.IsAnonymized ? 0 : 1);
+        AddCategory(categories, ProfileCategoryKey, HoldsProfile(user) ? 1 : 0);
         AddCategory(categories, IdentitiesCategoryKey, identities);
         AddCategory(categories, ChatMessagesCategoryKey, chatMessages);
         AddCategory(categories, SpokenPhrasesCategoryKey, spokenPhrases);
@@ -220,7 +224,7 @@ public sealed class ErasureService : IErasureService
         AddCategory(categories, KeysCategoryKey, resolvedKeys.Value.Count);
 
         return Result.Success(
-            new ErasurePreviewDto(user.IsAnonymized, categories.Sum(c => c.RowCount), categories)
+            new ErasurePreviewDto(!HoldsProfile(user), categories.Sum(c => c.RowCount), categories)
         );
     }
 
@@ -264,6 +268,9 @@ public sealed class ErasureService : IErasureService
                 $"Unknown erasure scope '{scope}'.",
                 "VALIDATION_FAILED"
             );
+        Result honored = ScopeRefusal(scope);
+        if (honored.IsFailure)
+            return honored.ToTyped<ErasureRequestDto>();
 
         User? user = await _db.Users.FirstOrDefaultAsync(
             u => u.Id == request.SubjectUserId,
@@ -305,6 +312,9 @@ public sealed class ErasureService : IErasureService
         Result retryable = RetryRefusal(existing.RequestType, existing.Status);
         if (retryable.IsFailure)
             return retryable.ToTyped<ErasureRequestDto>();
+        Result honored = ScopeRefusal(existing.Scope);
+        if (honored.IsFailure)
+            return honored.ToTyped<ErasureRequestDto>();
 
         User? user = await _db.Users.FirstOrDefaultAsync(
             u => u.Id == existing.SubjectUserId,
@@ -350,6 +360,34 @@ public sealed class ErasureService : IErasureService
             cancellationToken
         );
     }
+
+    /// <summary>The erasure always covers every channel, so a request for one channel is refused, not widened.</summary>
+    private static Result ScopeRefusal(string scope) =>
+        scope switch
+        {
+            "channel" => Result.Failure(
+                "An erasure covers every channel. It cannot be limited to one channel.",
+                "VALIDATION_FAILED"
+            ),
+            _ => Result.Success(),
+        };
+
+    private static string ErasedUsernameOf(User user) => $"deleted_{user.Id:N}";
+
+    /// <summary>False only for a cleared profile; chatting or signing in after an erasure fills it again.</summary>
+    private static bool HoldsProfile(User user) =>
+        !user.IsAnonymized
+        || user.Username != ErasedUsernameOf(user)
+        || user.DisplayName != ErasedDisplayNamePlaceholder
+        || user
+            is { NickName: not null }
+                or { ProfileImageUrl: not null }
+                or { OfflineImageUrl: not null }
+                or { Description: not null }
+                or { Color: not null }
+                or { EmailCipher: not null }
+                or { PronounId: not null }
+                or { AltPronounId: not null };
 
     /// <summary>Only a failed erasure may be re-run; every other state is refused with its own code.</summary>
     private static Result RetryRefusal(string requestType, string status) =>
@@ -476,10 +514,10 @@ public sealed class ErasureService : IErasureService
         int rowsAffected = 0;
 
         // 1. Anonymize the profile in place (preserves referential integrity — FKs all point at Users.Id).
-        //    Idempotent: an already-anonymized subject is left as-is and counts zero rows.
-        if (!user.IsAnonymized)
+        //    Idempotent: an already cleared profile is left as-is and counts zero rows.
+        if (HoldsProfile(user))
         {
-            string deletedName = $"deleted_{user.Id:N}";
+            string deletedName = ErasedUsernameOf(user);
             user.Username = deletedName;
             user.UsernameNormalized = deletedName; // indexed lookup column — must not leak the original login
             user.DisplayName = "Deleted User";
@@ -658,6 +696,7 @@ public sealed class ErasureService : IErasureService
         {
             session.RevokedAt ??= now;
             session.IpAddressCipher = null;
+            session.UserAgent = null;
         }
         CountStep(tablesAffected, ref rowsAffected, "AuthSessions", sessions.Count);
 
@@ -728,6 +767,11 @@ public sealed class ErasureService : IErasureService
         );
 
         await _db.SaveChangesAsync(cancellationToken);
+
+        // Before the commit: when this fails, the erasure fails and can run again. Ended sessions are included,
+        // because an access token of an ended session can still be valid.
+        foreach (AuthSession session in sessions)
+            await _sessionRevocation.RevokeAsync(session.Id, cancellationToken);
         return Result.Success(new ErasurePipelineOutcome(report, keysShredded));
     }
 

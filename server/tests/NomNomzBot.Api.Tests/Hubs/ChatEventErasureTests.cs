@@ -121,6 +121,7 @@ public sealed class ChatEventErasureTests : IAsyncLifetime
             Substitute.For<IIntegrationTokenVault>(),
             keys,
             Substitute.For<IConsentService>(),
+            Substitute.For<NomNomzBot.Application.Abstractions.Auth.ISessionRevocationService>(),
             Substitute.For<IEventBus>(),
             TimeProvider.System,
             NullLogger<ErasureService>.Instance

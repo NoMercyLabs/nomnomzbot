@@ -13,6 +13,8 @@ using System.Security.Cryptography;
 using System.Text;
 using FluentAssertions;
 using Microsoft.EntityFrameworkCore;
+using Microsoft.Extensions.Caching.Memory;
+using Microsoft.Extensions.Configuration;
 using Microsoft.Extensions.Logging.Abstractions;
 using Newtonsoft.Json.Linq;
 using NomNomzBot.Application.Common.Interfaces.Crypto;
@@ -27,6 +29,8 @@ using NomNomzBot.Domain.Identity.Enums;
 using NomNomzBot.Domain.Identity.Events;
 using NomNomzBot.Domain.Integrations.Entities;
 using NomNomzBot.Infrastructure.Identity;
+using NomNomzBot.Infrastructure.Platform.Auth;
+using NomNomzBot.Infrastructure.Platform.Caching;
 using NomNomzBot.Infrastructure.Tests.Gdpr;
 
 namespace NomNomzBot.Infrastructure.Tests.Identity;
@@ -59,7 +63,8 @@ public sealed class ErasureServiceTests
         ISubjectKeyService SubjectKeys,
         GdprTestDbContext Db,
         RecordingEventBus Bus,
-        GdprSqliteDatabase Database
+        GdprSqliteDatabase Database,
+        SessionRevocationService SessionRevocation
     );
 
     /// <summary>The same deterministic subject hash the services compute — verified independently here.</summary>
@@ -301,17 +306,24 @@ public sealed class ErasureServiceTests
             TimeProvider.System,
             NullLogger<ConsentService>.Instance
         );
+        MemoryCache cache = new(new MemoryCacheOptions());
+        SessionRevocationService sessionRevocation = new(
+            new MemoryCacheService(cache, NullLogger<MemoryCacheService>.Instance),
+            cache,
+            new ConfigurationBuilder().Build()
+        );
         ErasureService sut = new(
             db,
             new GdprTestUnitOfWork(db),
             decorateVault is null ? vault : decorateVault(vault),
             subjectKeys,
             decorateConsents is null ? consents : decorateConsents(consents),
+            sessionRevocation,
             bus,
             TimeProvider.System,
             NullLogger<ErasureService>.Instance
         );
-        return new(sut, vault, subjectKeys, db, bus, database);
+        return new(sut, vault, subjectKeys, db, bus, database, sessionRevocation);
     }
 
     private static async Task SeedUsersAsync(GdprTestDbContext db)
@@ -1652,6 +1664,112 @@ public sealed class ErasureServiceTests
             .Which.ErasureRequestId.Should()
             .Be(requestId);
     }
+
+    [Fact]
+    public async Task An_erasure_ends_every_sign_in_of_the_person_and_nobody_elses()
+    {
+        Harness harness = Build();
+        using GdprSqliteDatabase _ = harness.Database;
+        await SeedUsersAsync(harness.Db);
+        AuthSession open = SessionOf(SubjectUser, revokedAt: null);
+        AuthSession endedBefore = SessionOf(SubjectUser, DateTime.UtcNow.AddMinutes(-1));
+        AuthSession someoneElses = SessionOf(OtherUser, revokedAt: null);
+        harness.Db.AuthSessions.AddRange(open, endedBefore, someoneElses);
+        await harness.Db.SaveChangesAsync();
+
+        (await harness.Sut.RequestErasureAsync(SelfErasure(SubjectUser)))
+            .IsSuccess.Should()
+            .BeTrue();
+
+        (await harness.SessionRevocation.IsRevokedAsync(open.Id)).Should().BeTrue();
+        (await harness.SessionRevocation.IsRevokedAsync(endedBefore.Id)).Should().BeTrue();
+        (await harness.SessionRevocation.IsRevokedAsync(someoneElses.Id)).Should().BeFalse();
+        await using GdprTestDbContext reader = harness.Database.NewContext();
+        List<AuthSession> stored = await reader.AuthSessions.IgnoreQueryFilters().ToListAsync();
+        stored
+            .Where(session => session.UserId == SubjectUser)
+            .Should()
+            .HaveCount(2)
+            .And.OnlyContain(session => session.RevokedAt != null && session.UserAgent == null);
+        stored
+            .Single(session => session.UserId == OtherUser)
+            .Should()
+            .Match<AuthSession>(session =>
+                session.RevokedAt == null && session.UserAgent == "browser"
+            );
+    }
+
+    [Fact]
+    public async Task A_second_erasure_clears_a_name_that_came_back()
+    {
+        Harness harness = Build();
+        using GdprSqliteDatabase _ = harness.Database;
+        await SeedUsersAsync(harness.Db);
+        await harness.Sut.RequestErasureAsync(SelfErasure(SubjectUser));
+        User returned = await harness.Db.Users.SingleAsync(user => user.Id == SubjectUser);
+        returned.Username = "subject";
+        returned.UsernameNormalized = "subject";
+        returned.DisplayName = "Subject";
+        returned.ProfileImageUrl = "https://example.com/subject.png";
+        await harness.Db.SaveChangesAsync();
+
+        ErasurePreviewDto preview = (
+            await harness.Sut.PreviewErasureAsync(new(SubjectUser, BroadcasterId: null))
+        ).Value;
+        ErasureRequestDto second = (
+            await harness.Sut.RequestErasureAsync(SelfErasure(SubjectUser))
+        ).Value;
+
+        preview
+            .Categories.Should()
+            .ContainSingle(category => category.CategoryKey == "gdpr_erasure_category_profile")
+            .Which.RowCount.Should()
+            .Be(1);
+        preview.SubjectAlreadyAnonymized.Should().BeFalse();
+        second.RowsAffected.Should().Be(1);
+        await using GdprTestDbContext reader = harness.Database.NewContext();
+        User erased = await reader.Users.SingleAsync(user => user.Id == SubjectUser);
+        erased.Username.Should().Be($"deleted_{SubjectUser:N}");
+        erased.UsernameNormalized.Should().Be($"deleted_{SubjectUser:N}");
+        erased.DisplayName.Should().Be("Deleted User");
+        erased.ProfileImageUrl.Should().BeNull();
+    }
+
+    [Theory]
+    [InlineData("deployment", true)]
+    [InlineData("instance", true)]
+    [InlineData("channel", false)]
+    public async Task An_erasure_runs_only_in_a_scope_it_can_honor(string scope, bool runs)
+    {
+        Harness harness = Build();
+        using GdprSqliteDatabase _ = harness.Database;
+        await SeedUsersAsync(harness.Db);
+        SeedChatMessages(harness.Db, SubjectUser, 2);
+        await harness.Db.SaveChangesAsync();
+
+        Result<ErasureRequestDto> result = await harness.Sut.RequestErasureAsync(
+            new(SubjectUser, SubjectChannel, "platform_iam", scope)
+        );
+
+        result.IsSuccess.Should().Be(runs);
+        await using GdprTestDbContext reader = harness.Database.NewContext();
+        (await reader.ChatMessages.IgnoreQueryFilters().CountAsync()).Should().Be(runs ? 0 : 2);
+        (await reader.ErasureRequests.CountAsync()).Should().Be(runs ? 1 : 0);
+        (await reader.Users.SingleAsync(user => user.Id == SubjectUser))
+            .IsAnonymized.Should()
+            .Be(runs);
+    }
+
+    private static AuthSession SessionOf(Guid userId, DateTime? revokedAt) =>
+        new()
+        {
+            UserId = userId,
+            ClientType = "web",
+            UserAgent = "browser",
+            LastSeenAt = DateTime.UtcNow,
+            ExpiresAt = DateTime.UtcNow.AddDays(1),
+            RevokedAt = revokedAt,
+        };
 
     [Fact]
     public async Task RetryErasureAsync_on_a_completed_request_is_refused_and_erases_nothing_again()
