@@ -495,6 +495,30 @@ describe('QuickActionsPanel', () => {
     expect(row('poll').textContent).not.toContain('No poll or prediction running');
   });
 
+  it('keeps a running prediction reachable while a poll runs', async () => {
+    answers['/live-ops/polls'] = () => ok([runningPoll('p1', [3, 1])]);
+
+    answers['/live-ops/predictions'] = () =>
+      ok([
+        {
+          id: 'x1',
+          title: 'Will it build?',
+          status: 'LOCKED',
+          predictionWindow: 120,
+          createdAt: new Date().toISOString(),
+          endedAt: null,
+          lockedAt: new Date().toISOString(),
+          outcomes: [],
+        },
+      ]);
+
+    await open();
+
+    expect(row('poll').textContent).toContain('Which game next?');
+    expect(row('poll').textContent).toContain('Will it build?');
+    expect(row('poll').querySelectorAll('button')).toHaveLength(2);
+  });
+
   it('shows a locked prediction as locked, with no clock', async () => {
     answers['/live-ops/predictions'] = () =>
       ok([

@@ -36,6 +36,7 @@ import { useCurrentChannel } from '@/composables/useCurrentChannel';
 import { useCan } from '@/composables/useCan';
 import { useListSortControl } from '@/composables/useListSort';
 import { usePanelState } from '@/composables/usePanelState';
+import { useShownPoll } from '@/composables/useShownPoll';
 import PollDialog from '@/views/dashboard/home/components/PollDialog.vue';
 import PredictionDialog from '@/views/dashboard/home/components/PredictionDialog.vue';
 
@@ -69,6 +70,9 @@ const runningPoll = computed<Poll | null>(
 const runningPrediction = computed<Prediction | null>(
   () => (predictionsQuery.data.value ?? []).find(isPredictionRunning) ?? null,
 );
+
+const dialogPoll = useShownPoll(runningPoll, () => pollsQuery.data.value ?? [], pollOpen);
+const shownPoll = dialogPoll.shown;
 
 // The lead panel shows what runs, or offers a start; with nothing running and no start allowed it is empty.
 const showLead = computed(
@@ -186,7 +190,7 @@ const state = usePanelState(history, () =>
         </div>
       </div>
     </PanelCard>
-    <PollDialog v-model:open="pollOpen" :poll="runningPoll" />
+    <PollDialog v-model:open="pollOpen" :poll="shownPoll" @new-poll="dialogPoll.forget" />
     <PredictionDialog v-model:open="predictionOpen" :prediction="runningPrediction" />
   </PageBody>
 </template>
