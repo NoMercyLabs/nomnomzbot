@@ -10,17 +10,19 @@
 // -----------------------------------------------------------------------------
 
 import {
+  useInfiniteQuery,
   useMutation,
   useQueryClient,
+  type InfiniteData,
+  type UseInfiniteQueryReturnType,
   type UseMutationReturnType,
-  type UseQueryReturnType,
 } from '@tanstack/vue-query';
-import { toValue, type MaybeRefOrGetter } from 'vue';
+import { computed, toValue, type MaybeRefOrGetter } from 'vue';
 
 import type { ListSortState } from '@/composables/useListSort';
-import type { KeyParts } from '@/lib/array';
+import { merge, type KeyParts } from '@/lib/array';
 
-import { channelQuery, failed } from './channelQuery';
+import { failed } from './channelQuery';
 import { client } from './client';
 import type { components } from './schema';
 
@@ -50,17 +52,20 @@ export const quotesKey = (channelId: string | null): KeyParts => ['channels', ch
 // The keys the server orders quotes by: the number (created) or who said it (name).
 export type QuoteSort = 'created' | 'name';
 
+// One page of the list. The server gives at most 100 on a page, so more rows come as more pages.
+const quotePageSize = 50;
+
 async function readQuotes(
   search: string,
-  limit: number,
+  page: number,
   sort: ListSortState<QuoteSort>,
 ): Promise<QuotePage> {
   const { data, error, response } = await client.GET('/api/v{version}/quotes', {
     params: {
       path: { version },
       query: {
-        Page: 1,
-        PageSize: limit,
+        Page: page,
+        PageSize: quotePageSize,
         Sort: sort.key,
         Order: sort.direction,
         Search: search === ''
@@ -82,24 +87,28 @@ async function readQuotes(
   };
 }
 
-// The channel's quotes in the given order, the first `limit` that match the search text.
+// The channel's quotes that match the search text, in the given order; pages are appended on request.
 export function useQuotes(
   channelId: MaybeRefOrGetter<string | null>,
   search: MaybeRefOrGetter<string>,
-  limit: MaybeRefOrGetter<number>,
   sort: MaybeRefOrGetter<ListSortState<QuoteSort>>,
-): UseQueryReturnType<QuotePage, Error> {
-  return channelQuery(
-    channelId,
-    (id) => [
-      ...quotesKey(id),
-      toValue(search),
-      toValue(limit),
-      toValue(sort).key,
-      toValue(sort).direction,
-    ],
-    () => readQuotes(toValue(search), toValue(limit), toValue(sort)),
-  );
+): UseInfiniteQueryReturnType<InfiniteData<QuotePage, number>, Error> {
+  return useInfiniteQuery({
+    queryKey: computed(() =>
+      merge(quotesKey(toValue(channelId)), [
+        toValue(search),
+        toValue(sort).key,
+        toValue(sort).direction,
+      ])),
+    queryFn: ({ pageParam }: { pageParam: number }): Promise<QuotePage> =>
+      readQuotes(toValue(search), pageParam, toValue(sort)),
+    initialPageParam: 1,
+    getNextPageParam: (last: QuotePage, all: QuotePage[]): number | undefined =>
+      last.hasMore
+        ? all.length + 1
+        : undefined,
+    enabled: computed(() => toValue(channelId) !== null),
+  });
 }
 
 // One random quote of the channel. The server answers QUOTES_EMPTY when the library has none.

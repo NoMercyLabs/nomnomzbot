@@ -49,20 +49,30 @@ const searches: (string | undefined)[] = [];
 vi.mock('@/api/client', () => ({
   client: {
     use: () => undefined,
-    GET: async (path: string, init?: { params?: { query?: { Search?: string } } }) => {
+    GET: async (
+      path: string,
+      init?: { params?: { query?: { Search?: string; Page?: number; PageSize?: number } } },
+    ) => {
       if (path.endsWith('/random'))
-        return { data: { data: quotes[0] }, response: { status: 200, ok: true } };
+        return { data: { data: quotes.at(-1) }, response: { status: 200, ok: true } };
+
+      // The category search of the game picker finds nothing.
+      if (!path.endsWith('/quotes'))
+        return { data: { data: [] }, response: { status: 200, ok: true } };
 
       searches.push(init?.params?.query?.Search);
 
       const search = init?.params?.query?.Search?.toLowerCase();
       const matching = quotes.filter((row) => !search || row.text.toLowerCase().includes(search));
+      const page = init?.params?.query?.Page ?? 1;
+      // The server never gives more than 100 on a page.
+      const size = Math.min(init?.params?.query?.PageSize ?? 25, 100);
 
       return {
         data: {
-          data: matching,
+          data: matching.slice((page - 1) * size, page * size),
           total: matching.length,
-          hasMore: false,
+          hasMore: page * size < matching.length,
         },
         response: { status: 200, ok: true },
       };
@@ -374,6 +384,77 @@ describe('QuotesView', () => {
       expect(askOpen()).toBe(false);
       expect(router.currentRoute.value.query.quote).toBeUndefined();
     });
+  });
+
+  describe('the game of a quote', () => {
+    const editorSearch = '[data-quote-editor] [data-field="category-search"]';
+
+    async function openQuote(): Promise<void> {
+      quotes = [quote(7, 'Old line', 'Kitte')];
+      await open();
+      document.querySelector<HTMLElement>('[data-quote-row]')?.click();
+      await settle();
+    }
+
+    async function save(): Promise<void> {
+      document.querySelector<HTMLElement>('[data-editor-save]')?.click();
+      await settle();
+    }
+
+    // Only the quotes words are loaded by the route: the picker brings the words it needs.
+    it('shows words in the game picker, not text keys', async () => {
+      await openQuote();
+
+      const input = document.querySelector<HTMLInputElement>(editorSearch);
+
+      expect(input?.placeholder).toBe('Search for a category');
+    });
+
+    it('removes the game and saves it as null', async () => {
+      await openQuote();
+      document.querySelector<HTMLElement>('[data-quote-editor] [data-category-clear]')?.click();
+      await settle();
+      await save();
+
+      expect(bodies[0]).toMatchObject({ contextGame: null });
+    });
+
+    it('counts typed game text as unsaved and sends it on save', async () => {
+      await openQuote();
+      await fill(editorSearch, 'Hollow Knight');
+
+      expect(document.querySelector('[data-unsaved]')?.textContent).not.toBe('');
+
+      await save();
+
+      expect(bodies[0]).toMatchObject({ contextGame: 'Hollow Knight' });
+    });
+  });
+
+  it('shows all 150 quotes after two presses of Show more', async () => {
+    quotes = Array.from({ length: 150 }, (_, index) => quote(150 - index, `Line ${index}`, null));
+    await open();
+
+    for (let press = 0; press < 2; press += 1) {
+      document.querySelector<HTMLElement>('[data-slot="show-more"]')?.click();
+      await settle();
+    }
+
+    expect(rows()).toHaveLength(150);
+    expect(document.querySelector('[data-slot="show-more"]')).toBeNull();
+  });
+
+  it('leaves no unsaved mark after saving a random quote outside the loaded rows', async () => {
+    quotes = Array.from({ length: 60 }, (_, index) => quote(60 - index, `Line ${index}`, null));
+    await open();
+    document.querySelector<HTMLElement>('[data-quote-random]')?.click();
+    await settle();
+    await fill('[data-quote-editor] [data-quote-text]', 'Changed line ');
+    document.querySelector<HTMLElement>('[data-editor-save]')?.click();
+    await settle();
+
+    expect(calls).toEqual(['PUT /api/v{version}/quotes/{number}']);
+    expect(document.querySelector('[data-unsaved]')?.textContent).toBe('');
   });
 
   it('refuses an empty quote and says why, without saving', async () => {
