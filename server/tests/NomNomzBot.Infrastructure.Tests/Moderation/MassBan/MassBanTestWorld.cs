@@ -372,7 +372,8 @@ internal sealed class MassBanTestWorld
         Guid channelId,
         string twitchUserId,
         string actionType,
-        int minutesAgo
+        int minutesAgo,
+        string? platform = AuthEnums.Platform.Twitch
     )
     {
         Db.ModerationHistoryEntries.Add(
@@ -381,7 +382,7 @@ internal sealed class MassBanTestWorld
                 BroadcasterId = channelId,
                 SubjectUserId = Guid.NewGuid(),
                 SubjectTwitchUserId = twitchUserId,
-                Provider = AuthEnums.Platform.Twitch,
+                Provider = platform,
                 ActionType = actionType,
                 OccurredAt = Clock.GetUtcNow().UtcDateTime.AddMinutes(-minutesAgo),
             }

@@ -270,6 +270,106 @@ public sealed class SubscriptionCheerRaidBroadcastTests
         );
 
     [Fact]
+    public async Task Each_viewer_alert_from_Kick_names_Kick_on_the_overlay()
+    {
+        (IDashboardNotifier notifier, IWidgetNotifier widgets, WidgetTestDbContext db) = Build();
+        await using WidgetTestDbContext _ = db;
+        IAlertQueueService queue = Substitute.For<IAlertQueueService>();
+        IWidgetService service = Substitute.For<IWidgetService>();
+        IHubUserEnricher enricher = Substitute.For<IHubUserEnricher>();
+        Guid channel = Guid.CreateVersion7();
+
+        await new FollowBroadcastHandler(
+            notifier,
+            enricher,
+            db,
+            widgets,
+            queue,
+            service
+        ).HandleAsync(
+            new()
+            {
+                BroadcasterId = channel,
+                Provider = "kick",
+                UserId = "222",
+                UserDisplayName = "Viewer",
+                UserLogin = "viewer",
+                FollowedAt = DateTimeOffset.UtcNow,
+            }
+        );
+        await new NewSubscriptionBroadcastHandler(
+            notifier,
+            db,
+            widgets,
+            queue,
+            service
+        ).HandleAsync(
+            new()
+            {
+                BroadcasterId = channel,
+                Provider = "kick",
+                UserId = "222",
+                UserDisplayName = "Viewer",
+                Tier = "1000",
+            }
+        );
+        await new ResubscriptionBroadcastHandler(notifier, db, widgets, queue, service).HandleAsync(
+            new()
+            {
+                BroadcasterId = channel,
+                Provider = "kick",
+                UserId = "222",
+                UserDisplayName = "Viewer",
+                Tier = "1000",
+                CumulativeMonths = 2,
+                StreakMonths = 2,
+            }
+        );
+        await new GiftSubscriptionBroadcastHandler(
+            notifier,
+            db,
+            widgets,
+            queue,
+            service
+        ).HandleAsync(
+            new()
+            {
+                BroadcasterId = channel,
+                Provider = "kick",
+                GifterUserId = "222",
+                GifterDisplayName = "Viewer",
+                Tier = "1000",
+                GiftCount = 1,
+                IsAnonymous = false,
+                Recipients = [],
+            }
+        );
+        await new CheerBroadcastHandler(notifier, db, widgets, queue, service).HandleAsync(
+            new()
+            {
+                BroadcasterId = channel,
+                Provider = "kick",
+                UserId = "222",
+                UserDisplayName = "Viewer",
+                Bits = 100,
+                Message = string.Empty,
+                IsAnonymous = false,
+            }
+        );
+
+        foreach (string alert in new[] { "follow", "subscription", "resub", "gift", "cheer" })
+            await widgets
+                .Received(1)
+                .BroadcastOverlayEventAsync(
+                    channel.ToString(),
+                    Arg.Is<OverlayEventDto>(overlay =>
+                        overlay.Type == alert && overlay.Payload.Contains("\"provider\":\"kick\"")
+                    ),
+                    Arg.Any<CancellationToken>()
+                );
+    }
+
+    [Fact]
     public async Task NewSubscription_reaches_the_dashboard_and_the_overlay_feed()
     {
         (IDashboardNotifier notifier, IWidgetNotifier widgets, WidgetTestDbContext db) = Build();

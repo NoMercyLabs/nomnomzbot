@@ -430,6 +430,30 @@ public sealed class MassBanConsentServiceTests
             .Contain("all_done");
     }
 
+    [Theory]
+    [InlineData("kick")]
+    [InlineData(null)]
+    public async Task A_ban_of_another_or_unknown_platform_never_counts_as_a_ban_of_the_Twitch_account(
+        string? platform
+    )
+    {
+        MassBanTestWorld world = new();
+        world.OwnChannel("own1", "stoney");
+        Guid served = world.ServedChannel("h1", "served", live: true);
+        foreach (string id in new[] { "1001", "1002" })
+            world.AddBanHistory(served, id, ModerationHistoryEntryKinds.Ban, 30, platform);
+
+        Result<MassBanSweepResult> result = await world
+            .Consent()
+            .RequestAsync(MassBanTestWorld.Operator, "Stoney", Targets, Scope());
+
+        result.IsSuccess.Should().BeTrue(result.ErrorMessage);
+        result
+            .Value.Channels.Single(channel => channel.BroadcasterLogin == "served")
+            .Status.Should()
+            .Be(MassBanChannelStatus.AwaitingApproval);
+    }
+
     [Fact]
     public async Task People_banned_another_way_count_as_banned_no_batch_hold_or_notice_until_unbanned()
     {

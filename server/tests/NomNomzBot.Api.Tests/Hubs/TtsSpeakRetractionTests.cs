@@ -56,6 +56,7 @@ public sealed class TtsSpeakRetractionTests
             CharacterCount = 8,
             DurationMs = 1500,
             RequestedByTwitchUserId = "viewer-1",
+            RequesterPlatform = "kick",
             DispatchMode = "self_host",
             AudioUrl = "data:audio/mpeg;base64,AQIDBA==",
             SourceMessageId = messageId,
@@ -91,7 +92,9 @@ public sealed class TtsSpeakRetractionTests
             .TtsSpeakAsync(
                 channel.ToString(),
                 Arg.Is<TtsSpeakPayload>(p =>
-                    p.SourceMessageId == "msg-1" && p.AuthorUserId == "viewer-1"
+                    p.SourceMessageId == "msg-1"
+                    && p.AuthorUserId == "viewer-1"
+                    && p.AuthorPlatform == "kick"
                 ),
                 Arg.Any<CancellationToken>()
             );

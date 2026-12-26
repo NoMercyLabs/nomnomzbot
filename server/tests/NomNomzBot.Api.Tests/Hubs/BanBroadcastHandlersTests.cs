@@ -83,6 +83,65 @@ public sealed class BanBroadcastHandlersTests
     }
 
     [Fact]
+    public async Task A_Kick_ban_and_timeout_name_Kick_as_the_platform_of_the_viewer()
+    {
+        IDashboardNotifier notifier = Substitute.For<IDashboardNotifier>();
+        await using WidgetTestDbContext db = WidgetTestDbContext.New();
+        Guid channel = Guid.CreateVersion7();
+        UserBannedBroadcastHandler ban = new(
+            notifier,
+            Substitute.For<IHubUserEnricher>(),
+            db,
+            Substitute.For<IWidgetNotifier>(),
+            Substitute.For<IAlertQueueService>(),
+            Substitute.For<IWidgetService>()
+        );
+        UserTimedOutBroadcastHandler timeout = new(
+            notifier,
+            Substitute.For<IHubUserEnricher>(),
+            db,
+            Substitute.For<IWidgetNotifier>(),
+            Substitute.For<IAlertQueueService>(),
+            Substitute.For<IWidgetService>()
+        );
+
+        await ban.HandleAsync(
+            new()
+            {
+                BroadcasterId = channel,
+                Provider = "kick",
+                TargetUserId = "222",
+                TargetDisplayName = "Naughty",
+                ModeratorUserId = "mod1",
+            }
+        );
+        await timeout.HandleAsync(
+            new()
+            {
+                BroadcasterId = channel,
+                Provider = "kick",
+                TargetUserId = "222",
+                TargetDisplayName = "Naughty",
+                ModeratorUserId = "mod1",
+                DurationSeconds = 600,
+            }
+        );
+
+        foreach (string action in new[] { "ban", "timeout" })
+            await notifier
+                .Received(1)
+                .SendModActionAsync(
+                    channel.ToString(),
+                    Arg.Is<ModActionDto>(dto =>
+                        dto.Action == action
+                        && dto.TargetUserId == "222"
+                        && dto.TargetPlatform == "kick"
+                    ),
+                    Arg.Any<CancellationToken>()
+                );
+    }
+
+    [Fact]
     public async Task Timeout_with_unknown_target_carries_null_enrichment_not_a_crash()
     {
         IDashboardNotifier notifier = Substitute.For<IDashboardNotifier>();
