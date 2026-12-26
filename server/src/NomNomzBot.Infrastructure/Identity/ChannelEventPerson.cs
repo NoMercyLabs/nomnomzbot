@@ -27,9 +27,8 @@ internal sealed class ChannelEventPerson(Guid userId, IReadOnlyList<PersonAccoun
         CancellationToken cancellationToken
     )
     {
-        List<ChannelEvent> rows = await db
-            .ChannelEvents.IgnoreQueryFilters()
-            .Where(row => row.UserId == userId)
+        List<ChannelEvent> rows = await PersonRows
+            .Of(db.ChannelEvents, userId, accounts)
             .ToListAsync(cancellationToken);
         foreach (string id in accounts.Select(account => account.Id).Distinct())
         {
@@ -98,7 +97,7 @@ internal sealed class ChannelEventPerson(Guid userId, IReadOnlyList<PersonAccoun
             .. accounts
                 .Where(account =>
                     account.Provider.Equals(provider, StringComparison.OrdinalIgnoreCase)
-                    && (account.Until is null || moment <= account.Until)
+                    && account.HeldAt(moment)
                 )
                 .Select(account => account.Id),
         ];

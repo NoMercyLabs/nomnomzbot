@@ -31,6 +31,8 @@ public sealed class UnbanAppealProjectionTests : IDisposable
 {
     private static readonly Guid Channel = Guid.Parse("0199c000-0000-7000-8000-0000000000e2");
 
+    private static readonly DateTime AskedAt = new(2026, 11, 2, 9, 30, 0, DateTimeKind.Utc);
+
     private readonly SqliteConnection _connection;
 
     public UnbanAppealProjectionTests()
@@ -67,7 +69,7 @@ public sealed class UnbanAppealProjectionTests : IDisposable
             ActorExternalUserId: null,
             ActorProvider: null,
             MetadataJson: "{}",
-            OccurredAt: DateTime.UtcNow,
+            OccurredAt: AskedAt,
             RecordedAt: DateTime.UtcNow
         );
 
@@ -89,6 +91,7 @@ public sealed class UnbanAppealProjectionTests : IDisposable
         row.RequesterTwitchId.Should().Be("7002");
         row.RequesterLogin.Should().Be("bannedbea");
         row.Text.Should().Be("please unban me");
+        row.CreatedAt.Should().Be(AskedAt, "the time decides who held the account");
         row.Verdict.Should().Be(UnbanAppealVerdict.None);
     }
 

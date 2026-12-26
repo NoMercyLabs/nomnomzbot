@@ -55,13 +55,20 @@ It holds:
 - your 10,000 newest chat messages and your song requests, from every account under [Linked accounts](/reference/community/viewer-pages#linked-accounts), and from an account you unlinked up to the moment you unlinked it
 - if you own a channel, the 10,000 newest phrases the bot heard you say there, with the time of each one
 - your channel-point redemptions, and the moderation actions taken on you
-- the services you connected, with their names, status and permissions
+- your linked and unlinked accounts, with their names and account IDs
+- your messages that the spam check recorded, your unban requests, and what the bot noted when you raided a channel
+- the pipeline runs you started, with their time and result
+- the services you connected, also the ones you disconnected, with their names, status and permissions
 - your consents, with when you gave or withdrew them
 - the values the channels' pipelines saved about you
 - your currency balances and transactions, and your places on past leaderboards
 - your viewer statistics per channel, such as watch time, message count and first and last seen
 - your sign-in sessions, with the browser and the last time each was used
 - other records saved under your account, such as your giveaway entries
+
+If an account of yours belonged to another person on this bot before, the file holds only what was written after they unlinked it.
+
+When someone else erases their data on this bot, the bot can no longer tell whether they used your account before you. From then on, moderation records from before you linked that account are not in the file.
 
 The bot's event history, its running log of what happened in each channel, is not in the file, except for your spoken phrases.
 

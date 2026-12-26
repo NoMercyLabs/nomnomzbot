@@ -156,45 +156,42 @@ public sealed class ErasureService : IErasureService
         if (user is null)
             return Result.Failure<ErasurePreviewDto>("The subject was not found.", "NOT_FOUND");
 
-        int chatMessages = await MessagesOf(_db.ChatMessages.IgnoreQueryFilters(), user)
+        IReadOnlyList<PersonAccount> accounts = await PersonAccount.AllOfAsync(
+            _db,
+            user,
+            cancellationToken
+        );
+        int chatMessages = await PersonRows
+            .Of(_db.ChatMessages, user.Id, accounts)
             .CountAsync(cancellationToken);
         OwnerSpeechRows speech = new(_db, user.Id);
         int spokenPhrases = await speech.CountAsync(cancellationToken);
-        IReadOnlyList<PersonAccount> accounts = await AccountsOfAsync(user, cancellationToken);
         ChannelEventPerson eventPerson = new(user.Id, accounts);
         List<ChannelEvent> channelEvents = await eventPerson.FindRowsAsync(_db, cancellationToken);
-        int records = await RecordsOf(_db.Records.IgnoreQueryFilters(), user)
+        int records = await PersonRows
+            .Of(_db.Records, user.Id, accounts)
             .CountAsync(cancellationToken);
         PersonActivityRows activity = new(_db, user.Id, accounts);
         records += await activity.CountAsync(ErasedDisplayNamePlaceholder, cancellationToken);
-        int identities = await _db
-            .UserIdentities.IgnoreQueryFilters()
-            .CountAsync(identity => identity.UserId == user.Id, cancellationToken);
-        int viewerData = await _db
-            .ViewerData.IgnoreQueryFilters()
-            .CountAsync(d => d.ViewerUserId == user.Id, cancellationToken);
-        int services = await _db.Services.CountAsync(
-            s => user.TwitchUserId != null && s.UserId == user.TwitchUserId,
-            cancellationToken
-        );
-        int connections = await _db
-            .IntegrationConnections.IgnoreQueryFilters()
-            .CountAsync(
-                c => c.ConnectedByUserId == user.Id && c.DeletedAt == null,
-                cancellationToken
-            );
-        int refreshTokens = await _db.RefreshTokens.CountAsync(
-            t => t.UserId == user.Id && t.RevokedAt == null,
-            cancellationToken
-        );
-        int sessions = await _db.AuthSessions.CountAsync(
-            s => s.UserId == user.Id,
-            cancellationToken
-        );
-        int consents = await _db.ConsentRecords.CountAsync(
-            r => r.SubjectUserId == user.Id && r.Status == "granted" && r.WithdrawnAt == null,
-            cancellationToken
-        );
+        int identities = await PersonRows
+            .Of(_db.UserIdentities, user.Id, accounts)
+            .CountAsync(cancellationToken);
+        int viewerData = await PersonRows
+            .Of(_db.ViewerData, user.Id, accounts)
+            .CountAsync(cancellationToken);
+        int services = await PersonRows
+            .Of(_db.Services, user.Id, accounts)
+            .CountAsync(cancellationToken);
+        int connections = await PersonRows
+            .Of(_db.IntegrationConnections, user.Id, accounts)
+            .CountAsync(connection => connection.DeletedAt == null, cancellationToken);
+        int refreshTokens = await PersonRows
+            .Of(_db.RefreshTokens, user.Id, accounts)
+            .CountAsync(token => token.RevokedAt == null, cancellationToken);
+        int sessions = await PersonRows
+            .Of(_db.AuthSessions, user.Id, accounts)
+            .CountAsync(cancellationToken);
+        int consents = await ActiveConsentsOf(user, accounts).CountAsync(cancellationToken);
 
         // The DEK count is resolved by the same §3.4 planner the pipeline shreds with — a read, never a
         // destroy. A resolver failure fails the WHOLE preview: a partial count rendered as the blast radius
@@ -227,89 +224,17 @@ public sealed class ErasureService : IErasureService
         );
     }
 
-    /// <summary>
-    /// The chat lines <paramref name="user"/> wrote. <c>ChatMessage.UserId</c> is the id on the line's own platform,
-    /// so it is matched together with that platform: another person can hold the same number elsewhere. An unlinked
-    /// account counts up to the moment of the unlink, because someone else can link it afterwards.
-    /// </summary>
-    private IQueryable<ChatMessage> MessagesOf(IQueryable<ChatMessage> messages, User user)
-    {
-        IQueryable<UserIdentity> nextTwitchHolders = NextTwitchHoldersOf(user);
-        return messages.Where(message =>
-            (
-                message.Provider == AuthEnums.Platform.Twitch
-                && message.UserId == user.TwitchUserId
-                && !nextTwitchHolders.Any()
-            )
-            || _db.UserIdentities.Any(identity =>
-                identity.UserId == user.Id
-                && identity.Provider == message.Provider
-                && identity.ProviderUserId == message.UserId
-                && (identity.DeletedAt == null || message.CreatedAt <= identity.DeletedAt)
-            )
-        );
-    }
-
-    /// <summary>
-    /// The history rows of <paramref name="user"/>, matched on platform and id like <see cref="MessagesOf"/>.
-    /// </summary>
-    private IQueryable<Record> RecordsOf(IQueryable<Record> records, User user)
-    {
-        IQueryable<UserIdentity> nextTwitchHolders = NextTwitchHoldersOf(user);
-        return records.Where(record =>
-            (
-                record.Provider == AuthEnums.Platform.Twitch
-                && user.TwitchUserId != null
-                && record.UserId == user.TwitchUserId
-                && !nextTwitchHolders.Any()
-            )
-            || _db.UserIdentities.Any(identity =>
-                identity.UserId == user.Id
-                && identity.Provider == record.Provider
-                && identity.ProviderUserId == record.UserId
-                && (identity.DeletedAt == null || record.CreatedAt <= identity.DeletedAt)
-            )
-        );
-    }
-
-    /// <summary>
-    /// Whoever linked the Twitch account after <paramref name="user"/> unlinked it. <c>User.TwitchUserId</c> keeps
-    /// the old id, so on its own it no longer proves that a row belongs to this person.
-    /// </summary>
-    private IQueryable<UserIdentity> NextTwitchHoldersOf(User user) =>
-        _db.UserIdentities.Where(other =>
-            other.UserId != user.Id
-            && other.DeletedAt == null
-            && other.Provider == AuthEnums.Platform.Twitch
-            && other.ProviderUserId == user.TwitchUserId
-        );
-
-    /// <summary>
-    /// Every platform account of <paramref name="user"/>, with the same limits for an unlinked one as
-    /// <see cref="MessagesOf"/>.
-    /// </summary>
-    private async Task<IReadOnlyList<PersonAccount>> AccountsOfAsync(
+    private IQueryable<ConsentRecord> ActiveConsentsOf(
         User user,
-        CancellationToken cancellationToken
-    )
-    {
-        List<PersonAccount> accounts = await _db
-            .UserIdentities.IgnoreQueryFilters()
-            .Where(identity => identity.UserId == user.Id)
-            .Select(identity => new PersonAccount(
-                identity.Provider,
-                identity.ProviderUserId,
-                identity.DeletedAt
-            ))
-            .ToListAsync(cancellationToken);
-        if (
-            !string.IsNullOrEmpty(user.TwitchUserId)
-            && !await NextTwitchHoldersOf(user).AnyAsync(cancellationToken)
-        )
-            accounts.Add(new(AuthEnums.Platform.Twitch, user.TwitchUserId, Until: null));
-
-        return accounts;
-    }
+        IReadOnlyList<PersonAccount> accounts
+    ) =>
+        PersonRows
+            .Of(_db.ConsentRecords, user.Id, accounts)
+            .Where(consent =>
+                consent.DeletedAt == null
+                && consent.Status == "granted"
+                && consent.WithdrawnAt == null
+            );
 
     // Zero-count categories are omitted entirely: the client renders the explicit "nothing would be
     // destroyed" sentence off an empty list, and never a misleading "0 chat messages" line.
@@ -575,7 +500,13 @@ public sealed class ErasureService : IErasureService
         // 2. Hard delete: chat messages (erasure is a hard delete, not a soft delete).
         //    ExecuteDeleteAsync bypasses SoftDeleteInterceptor, which would turn a RemoveRange into a soft
         //    delete and leave the text in the table.
-        int messageCount = await MessagesOf(_db.ChatMessages.IgnoreQueryFilters(), user)
+        IReadOnlyList<PersonAccount> accounts = await PersonAccount.AllOfAsync(
+            _db,
+            user,
+            cancellationToken
+        );
+        int messageCount = await PersonRows
+            .Of(_db.ChatMessages, user.Id, accounts)
             .ExecuteDeleteAsync(cancellationToken);
         CountStep(tablesAffected, ref rowsAffected, "ChatMessages", messageCount);
 
@@ -585,13 +516,13 @@ public sealed class ErasureService : IErasureService
             CountStep(tablesAffected, ref rowsAffected, table, rows);
 
         // 2b. Scrub: the channel event log, which the chat history tells as event lines.
-        IReadOnlyList<PersonAccount> accounts = await AccountsOfAsync(user, cancellationToken);
         ChannelEventPerson eventPerson = new(user.Id, accounts);
         int eventCount = await eventPerson.EraseAsync(_db, cancellationToken);
         CountStep(tablesAffected, ref rowsAffected, "ChannelEvents", eventCount);
 
         // 3. Hard delete: records (redemption/moderation history rows keyed by the platform id).
-        int recordCount = await RecordsOf(_db.Records.IgnoreQueryFilters(), user)
+        int recordCount = await PersonRows
+            .Of(_db.Records, user.Id, accounts)
             .ExecuteDeleteAsync(cancellationToken);
         CountStep(tablesAffected, ref rowsAffected, "Records", recordCount);
 
@@ -608,17 +539,15 @@ public sealed class ErasureService : IErasureService
 
         // 3b. Hard delete: the platform accounts (id, login, name, picture). After steps 2 and 3, which find
         //     the person's rows through them.
-        int identityCount = await _db
-            .UserIdentities.IgnoreQueryFilters()
-            .Where(identity => identity.UserId == user.Id)
+        int identityCount = await PersonRows
+            .Of(_db.UserIdentities, user.Id, accounts)
             .ExecuteDeleteAsync(cancellationToken);
         CountStep(tablesAffected, ref rowsAffected, "UserIdentities", identityCount);
 
         // 4. Hard delete: per-viewer custom data (G.14) across EVERY channel — erasure ignores the
         //    soft-delete filter so already-soft-deleted rows are scrubbed too.
-        int viewerDataCount = await _db
-            .ViewerData.IgnoreQueryFilters()
-            .Where(d => d.ViewerUserId == user.Id)
+        int viewerDataCount = await PersonRows
+            .Of(_db.ViewerData, user.Id, accounts)
             .ExecuteDeleteAsync(cancellationToken);
         CountStep(tablesAffected, ref rowsAffected, "ViewerData", viewerDataCount);
 
@@ -629,40 +558,36 @@ public sealed class ErasureService : IErasureService
         //     denormalized Twitch id (and the leaderboard snapshot's display name) is redacted in place,
         //     cross-channel, soft-deleted rows included. ViewerProfile's own doc comment already promised
         //     this ("GDPR erasure scrubs the PII snapshots here") but nothing here ever did it.
-        List<Domain.Economy.Entities.CurrencyAccount> currencyAccounts = await _db
-            .CurrencyAccounts.IgnoreQueryFilters()
-            .Where(a => a.ViewerUserId == user.Id)
+        List<Domain.Economy.Entities.CurrencyAccount> currencyAccounts = await PersonRows
+            .Of(_db.CurrencyAccounts, user.Id, accounts)
             .ToListAsync(cancellationToken);
         foreach (Domain.Economy.Entities.CurrencyAccount account in currencyAccounts)
             account.ViewerTwitchUserId = ErasedTwitchUserIdPlaceholder;
         CountStep(tablesAffected, ref rowsAffected, "CurrencyAccounts", currencyAccounts.Count);
 
-        List<Domain.Economy.Entities.CurrencyLedgerEntry> ledgerEntries = await _db
-            .CurrencyLedgerEntries.IgnoreQueryFilters()
-            .Where(e => e.ViewerUserId == user.Id)
+        List<Domain.Economy.Entities.CurrencyLedgerEntry> ledgerEntries = await PersonRows
+            .Of(_db.CurrencyLedgerEntries, user.Id, accounts)
             .ToListAsync(cancellationToken);
         foreach (Domain.Economy.Entities.CurrencyLedgerEntry entry in ledgerEntries)
             entry.ViewerTwitchUserId = ErasedTwitchUserIdPlaceholder;
         CountStep(tablesAffected, ref rowsAffected, "CurrencyLedgerEntries", ledgerEntries.Count);
 
-        List<Domain.Economy.Entities.LeaderboardOptOut> leaderboardOptOuts = await _db
-            .LeaderboardOptOuts.IgnoreQueryFilters()
-            .Where(o => o.ViewerUserId == user.Id)
+        List<Domain.Economy.Entities.LeaderboardOptOut> leaderboardOptOuts = await PersonRows
+            .Of(_db.LeaderboardOptOuts, user.Id, accounts)
             .ToListAsync(cancellationToken);
         foreach (Domain.Economy.Entities.LeaderboardOptOut optOut in leaderboardOptOuts)
             optOut.ViewerTwitchUserId = ErasedTwitchUserIdPlaceholder;
         CountStep(tablesAffected, ref rowsAffected, "LeaderboardOptOuts", leaderboardOptOuts.Count);
 
-        List<Domain.Economy.Entities.ViewerAgeConsent> ageConsents = await _db
-            .ViewerAgeConsents.IgnoreQueryFilters()
-            .Where(c => c.ViewerUserId == user.Id)
+        List<Domain.Economy.Entities.ViewerAgeConsent> ageConsents = await PersonRows
+            .Of(_db.ViewerAgeConsents, user.Id, accounts)
             .ToListAsync(cancellationToken);
         foreach (Domain.Economy.Entities.ViewerAgeConsent consent in ageConsents)
             consent.ViewerTwitchUserId = ErasedTwitchUserIdPlaceholder;
         CountStep(tablesAffected, ref rowsAffected, "ViewerAgeConsents", ageConsents.Count);
 
-        List<Domain.Economy.Entities.LeaderboardSnapshot> leaderboardSnapshots = await _db
-            .LeaderboardSnapshots.Where(s => s.SubjectUserId == user.Id)
+        List<Domain.Economy.Entities.LeaderboardSnapshot> leaderboardSnapshots = await PersonRows
+            .Of(_db.LeaderboardSnapshots, user.Id, accounts)
             .ToListAsync(cancellationToken);
         foreach (Domain.Economy.Entities.LeaderboardSnapshot snapshot in leaderboardSnapshots)
         {
@@ -676,9 +601,8 @@ public sealed class ErasureService : IErasureService
             leaderboardSnapshots.Count
         );
 
-        List<Domain.Analytics.Entities.ViewerProfile> viewerProfiles = await _db
-            .ViewerProfiles.IgnoreQueryFilters()
-            .Where(p => p.ViewerUserId == user.Id)
+        List<Domain.Analytics.Entities.ViewerProfile> viewerProfiles = await PersonRows
+            .Of(_db.ViewerProfiles, user.Id, accounts)
             .ToListAsync(cancellationToken);
         foreach (Domain.Analytics.Entities.ViewerProfile profile in viewerProfiles)
         {
@@ -690,21 +614,17 @@ public sealed class ErasureService : IErasureService
         CountStep(tablesAffected, ref rowsAffected, "ViewerProfiles", viewerProfiles.Count);
 
         // 5. Hard delete: legacy service tokens (Service.UserId stores the external Twitch user id).
-        List<Service> services = (user.TwitchUserId is null) switch
-        {
-            true => [],
-            false => await _db
-                .Services.Where(s => s.UserId == user.TwitchUserId)
-                .ToListAsync(cancellationToken),
-        };
+        List<Service> services = await PersonRows
+            .Of(_db.Services, user.Id, accounts)
+            .ToListAsync(cancellationToken);
         _db.Services.RemoveRange(services);
         CountStep(tablesAffected, ref rowsAffected, "Services", services.Count);
 
         // 6. Revoke the subject's vaulted OAuth connections — the REAL token store. RevokeConnectionAsync
         //    soft-deletes the IntegrationToken ciphertext and flips the connection to revoked.
-        List<Guid> connectionIds = await _db
-            .IntegrationConnections.IgnoreQueryFilters()
-            .Where(c => c.ConnectedByUserId == user.Id && c.DeletedAt == null)
+        List<Guid> connectionIds = await PersonRows
+            .Of(_db.IntegrationConnections, user.Id, accounts)
+            .Where(c => c.DeletedAt == null)
             .Select(c => c.Id)
             .ToListAsync(cancellationToken);
         foreach (Guid connectionId in connectionIds)
@@ -720,8 +640,9 @@ public sealed class ErasureService : IErasureService
         CountStep(tablesAffected, ref rowsAffected, "IntegrationConnections", connectionIds.Count);
 
         // 7. Revoke auth: refresh tokens + sessions by UserId, and scrub the residual sealed IP (§5 step 4).
-        List<RefreshToken> refreshTokens = await _db
-            .RefreshTokens.Where(t => t.UserId == user.Id && t.RevokedAt == null)
+        List<RefreshToken> refreshTokens = await PersonRows
+            .Of(_db.RefreshTokens, user.Id, accounts)
+            .Where(t => t.RevokedAt == null)
             .ToListAsync(cancellationToken);
         foreach (RefreshToken token in refreshTokens)
         {
@@ -730,8 +651,8 @@ public sealed class ErasureService : IErasureService
         }
         CountStep(tablesAffected, ref rowsAffected, "RefreshTokens", refreshTokens.Count);
 
-        List<AuthSession> sessions = await _db
-            .AuthSessions.Where(s => s.UserId == user.Id)
+        List<AuthSession> sessions = await PersonRows
+            .Of(_db.AuthSessions, user.Id, accounts)
             .ToListAsync(cancellationToken);
         foreach (AuthSession session in sessions)
         {
@@ -741,10 +662,7 @@ public sealed class ErasureService : IErasureService
         CountStep(tablesAffected, ref rowsAffected, "AuthSessions", sessions.Count);
 
         // 8. Withdraw every active consent (erasure step 5, via the §3.6 ledger so ConsentChanged fires).
-        List<ConsentRecord> activeConsents = await _db
-            .ConsentRecords.Where(r =>
-                r.SubjectUserId == user.Id && r.Status == "granted" && r.WithdrawnAt == null
-            )
+        List<ConsentRecord> activeConsents = await ActiveConsentsOf(user, accounts)
             .ToListAsync(cancellationToken);
         foreach (ConsentRecord consent in activeConsents)
         {
@@ -831,6 +749,7 @@ public sealed class ErasureService : IErasureService
 
         User? user = await _db
             .Users.Include(u => u.Pronoun)
+            .Include(u => u.AltPronoun)
             .FirstOrDefaultAsync(u => u.Id == request.SubjectUserId, cancellationToken);
         if (user is null)
             return Result.Failure<DataExportDto>("The subject was not found.", "NOT_FOUND");
@@ -849,10 +768,12 @@ public sealed class ErasureService : IErasureService
         DateTime now = _timeProvider.GetUtcNow().UtcDateTime;
 
         // Past the channel filter, like the preview: the person asks for every channel, not the selected one.
-        IQueryable<ChatMessage> ownMessages = MessagesOf(
-            _db.ChatMessages.IgnoreQueryFilters(),
-            user
+        IReadOnlyList<PersonAccount> accounts = await PersonAccount.AllOfAsync(
+            _db,
+            user,
+            cancellationToken
         );
+        IQueryable<ChatMessage> ownMessages = PersonRows.Of(_db.ChatMessages, user.Id, accounts);
         int chatMessagesTotal = await ownMessages.CountAsync(cancellationToken);
         var chatMessages = await ownMessages
             .OrderByDescending(m => m.CreatedAt)
@@ -874,7 +795,6 @@ public sealed class ErasureService : IErasureService
             cancellationToken
         );
 
-        IReadOnlyList<PersonAccount> accounts = await AccountsOfAsync(user, cancellationToken);
         ChannelEventPerson eventPerson = new(user.Id, accounts);
         List<ChannelEvent> eventRows = await eventPerson.FindRowsAsync(_db, cancellationToken);
         var channelEvents = eventRows
@@ -889,7 +809,8 @@ public sealed class ErasureService : IErasureService
             })
             .ToList();
 
-        var records = await RecordsOf(_db.Records.IgnoreQueryFilters(), user)
+        var records = await PersonRows
+            .Of(_db.Records, user.Id, accounts)
             .Select(r => new
             {
                 r.BroadcasterId,
@@ -900,21 +821,22 @@ public sealed class ErasureService : IErasureService
             .ToListAsync(cancellationToken);
 
         // Service.UserId stores the external Twitch user id (not the internal key).
-        var services = await _db
-            .Services.Where(s => user.TwitchUserId != null && s.UserId == user.TwitchUserId)
+        var services = await PersonRows
+            .Of(_db.Services, user.Id, accounts)
             .Select(s => new
             {
                 s.Name,
+                s.UserName,
                 s.BroadcasterId,
                 s.Scopes,
                 s.TokenExpiry,
             })
             .ToListAsync(cancellationToken);
 
-        // The vaulted OAuth connections the subject established — provider/status/scopes only, never ciphertext.
-        var connections = await _db
-            .IntegrationConnections.IgnoreQueryFilters()
-            .Where(c => c.ConnectedByUserId == user.Id && c.DeletedAt == null)
+        // The vaulted OAuth connections the subject established, disconnected ones too: they keep the account
+        // name. Never ciphertext.
+        var connections = await PersonRows
+            .Of(_db.IntegrationConnections, user.Id, accounts)
             .Select(c => new
             {
                 c.Provider,
@@ -925,9 +847,9 @@ public sealed class ErasureService : IErasureService
             })
             .ToListAsync(cancellationToken);
 
-        var consents = await _db
-            .ConsentRecords.AsNoTracking()
-            .Where(r => r.SubjectUserId == user.Id)
+        var consents = await PersonRows
+            .Of(_db.ConsentRecords, user.Id, accounts)
+            .AsNoTracking()
             .Select(r => new
             {
                 r.BroadcasterId,
@@ -939,7 +861,11 @@ public sealed class ErasureService : IErasureService
             })
             .ToListAsync(cancellationToken);
 
-        PersonDataSections sections = await LoadPersonDataSectionsAsync(user.Id, cancellationToken);
+        PersonDataSections sections = await LoadPersonDataSectionsAsync(
+            user.Id,
+            accounts,
+            cancellationToken
+        );
         IReadOnlyList<ExportedTable> modelTables = await ExportModelTablesAsync(
             user,
             accounts,
@@ -953,11 +879,17 @@ public sealed class ErasureService : IErasureService
             Profile = new
             {
                 user.Id,
+                user.TwitchUserId,
                 user.Username,
                 user.DisplayName,
+                user.NickName,
+                user.Description,
+                user.Color,
                 user.ProfileImageUrl,
+                user.OfflineImageUrl,
                 user.BroadcasterType,
                 Pronoun = user.Pronoun?.Name,
+                AltPronoun = user.AltPronoun?.Name,
                 user.CreatedAt,
                 user.UpdatedAt,
             },
@@ -1024,23 +956,9 @@ public sealed class ErasureService : IErasureService
                 request.RequestedBy,
                 tablesAffected:
                 [
-                    "Users",
-                    "ChatMessages",
-                    "VoiceTranscriptSegments",
-                    "EventJournals",
-                    "ChannelEvents",
-                    "Records",
-                    "Services",
-                    "IntegrationConnections",
-                    "ConsentRecords",
-                    "ViewerData",
-                    "CurrencyAccounts",
-                    "CurrencyLedgerEntries",
-                    "LeaderboardOptOuts",
-                    "ViewerAgeConsents",
-                    "LeaderboardSnapshots",
-                    "ViewerProfiles",
-                    "AuthSessions",
+                    .. PersonDataTables
+                        .All.Where(entry => entry.Section is not null)
+                        .Select(entry => entry.Table),
                     .. modelTables.Select(table => table.Section),
                 ],
                 rowsAffected,
@@ -1126,13 +1044,13 @@ public sealed class ErasureService : IErasureService
     /// </summary>
     private async Task<PersonDataSections> LoadPersonDataSectionsAsync(
         Guid userId,
+        IReadOnlyList<PersonAccount> accounts,
         CancellationToken cancellationToken
     )
     {
-        var viewerData = await _db
-            .ViewerData.IgnoreQueryFilters()
+        var viewerData = await PersonRows
+            .Of(_db.ViewerData, userId, accounts)
             .AsNoTracking()
-            .Where(d => d.ViewerUserId == userId)
             .Select(d => new
             {
                 d.BroadcasterId,
@@ -1141,10 +1059,9 @@ public sealed class ErasureService : IErasureService
             })
             .ToListAsync(cancellationToken);
 
-        var accounts = await _db
-            .CurrencyAccounts.IgnoreQueryFilters()
+        var currencyAccounts = await PersonRows
+            .Of(_db.CurrencyAccounts, userId, accounts)
             .AsNoTracking()
-            .Where(a => a.ViewerUserId == userId)
             .Select(a => new
             {
                 a.BroadcasterId,
@@ -1156,10 +1073,9 @@ public sealed class ErasureService : IErasureService
             })
             .ToListAsync(cancellationToken);
 
-        var ledgerEntries = await _db
-            .CurrencyLedgerEntries.IgnoreQueryFilters()
+        var ledgerEntries = await PersonRows
+            .Of(_db.CurrencyLedgerEntries, userId, accounts)
             .AsNoTracking()
-            .Where(e => e.ViewerUserId == userId)
             .OrderBy(e => e.CreatedAt)
             .Select(e => new
             {
@@ -1172,17 +1088,15 @@ public sealed class ErasureService : IErasureService
             })
             .ToListAsync(cancellationToken);
 
-        var optOuts = await _db
-            .LeaderboardOptOuts.IgnoreQueryFilters()
+        var optOuts = await PersonRows
+            .Of(_db.LeaderboardOptOuts, userId, accounts)
             .AsNoTracking()
-            .Where(o => o.ViewerUserId == userId)
             .Select(o => new { o.BroadcasterId, o.OptedOutAt })
             .ToListAsync(cancellationToken);
 
-        var ageConsents = await _db
-            .ViewerAgeConsents.IgnoreQueryFilters()
+        var ageConsents = await PersonRows
+            .Of(_db.ViewerAgeConsents, userId, accounts)
             .AsNoTracking()
-            .Where(c => c.ViewerUserId == userId)
             .Select(c => new
             {
                 c.BroadcasterId,
@@ -1193,10 +1107,9 @@ public sealed class ErasureService : IErasureService
             })
             .ToListAsync(cancellationToken);
 
-        var snapshots = await _db
-            .LeaderboardSnapshots.IgnoreQueryFilters()
+        var snapshots = await PersonRows
+            .Of(_db.LeaderboardSnapshots, userId, accounts)
             .AsNoTracking()
-            .Where(s => s.SubjectUserId == userId)
             .Select(s => new
             {
                 s.BroadcasterId,
@@ -1208,10 +1121,9 @@ public sealed class ErasureService : IErasureService
             })
             .ToListAsync(cancellationToken);
 
-        var profiles = await _db
-            .ViewerProfiles.IgnoreQueryFilters()
+        var profiles = await PersonRows
+            .Of(_db.ViewerProfiles, userId, accounts)
             .AsNoTracking()
-            .Where(p => p.ViewerUserId == userId)
             .Select(p => new
             {
                 p.BroadcasterId,
@@ -1232,9 +1144,9 @@ public sealed class ErasureService : IErasureService
             })
             .ToListAsync(cancellationToken);
 
-        var sessions = await _db
-            .AuthSessions.AsNoTracking()
-            .Where(s => s.UserId == userId)
+        var sessions = await PersonRows
+            .Of(_db.AuthSessions, userId, accounts)
+            .AsNoTracking()
             .Select(s => new
             {
                 s.BroadcasterId,
@@ -1248,7 +1160,7 @@ public sealed class ErasureService : IErasureService
 
         return new PersonDataSections(
             viewerData,
-            accounts,
+            currencyAccounts,
             ledgerEntries,
             optOuts,
             ageConsents,

@@ -13,18 +13,16 @@ using System.Linq.Expressions;
 using System.Reflection;
 using Microsoft.EntityFrameworkCore;
 using Microsoft.EntityFrameworkCore.Metadata;
-using NomNomzBot.Domain.Identity.Enums;
 
 namespace NomNomzBot.Infrastructure.Identity;
 
 /// <summary>
 /// The rows of one table that belong to a person: by their user row, or by the id of one of their accounts on the
-/// row's own platform. Export and erasure both read through this, so they always cover the same rows.
+/// row's own platform, as the entry in <see cref="PersonDataTables"/> says. Export and erasure both read through
+/// this, so they always cover the same rows.
 /// </summary>
 internal static class PersonRows
 {
-    private const string CreatedAtColumn = "CreatedAt";
-
     private static readonly MethodInfo PropertyMethod = typeof(EF).GetMethod(
         nameof(EF.Property),
         BindingFlags.Public | BindingFlags.Static
@@ -39,13 +37,13 @@ internal static class PersonRows
         where TRow : class
     {
         IEntityType entityType = table.EntityType;
+        PersonTable entry = PersonDataTables.Of(entityType);
         ParameterExpression row = Expression.Parameter(typeof(TRow), "row");
         List<Expression> matches =
         [
-            .. entityType
-                .GetProperties()
-                .Where(PersonDataTables.IsSubjectKey)
-                .SelectMany(key => MatchesOf(row, entityType, key, userId, accounts)),
+            .. entry.Keys.SelectMany(key =>
+                MatchesOf(row, entityType, entry, entityType.GetProperty(key), userId, accounts)
+            ),
         ];
         Expression body = matches.Aggregate(
             (Expression)Expression.Constant(false),
@@ -58,44 +56,84 @@ internal static class PersonRows
     private static IEnumerable<Expression> MatchesOf(
         ParameterExpression row,
         IEntityType entityType,
+        PersonTable entry,
         IProperty key,
         Guid userId,
         IReadOnlyList<PersonAccount> accounts
     )
     {
-        Type type = Nullable.GetUnderlyingType(key.ClrType) ?? key.ClrType;
-        if (type == typeof(Guid))
+        if (key.ClrType != typeof(string))
             return [EqualTo(row, key, userId)];
-        if (type != typeof(string))
-            return [];
 
-        IProperty? platform = PersonDataTables.PlatformColumnOf(entityType);
-        IProperty? createdAt = entityType.FindProperty(CreatedAtColumn);
-        // A table without a platform column only ever holds Twitch ids. Without a creation time, a row cannot be
-        // proven to date from before an unlink, so the unlinked account does not claim it.
+        Expression? platform = PlatformOf(row, entityType, entry);
+        IProperty? writtenAt = entry.WrittenAt switch
+        {
+            { } column => entityType.GetProperty(column),
+            null => null,
+        };
+        // Without a time, a row cannot be proven to date from when this person held the account.
         return accounts
-            .Where(account => platform is not null || account.Provider == AuthEnums.Platform.Twitch)
-            .Where(account => createdAt is not null || account.Until is null)
-            .Select(account => MatchesAccount(row, key, platform, createdAt, account));
+            .Where(account => platform is not null || account.Provider == entry.OnlyPlatform)
+            .Select(account =>
+                entry.IsErased switch
+                {
+                    true => account,
+                    false => account with { After = account.KeptRowsAfter },
+                }
+            )
+            .Where(account => writtenAt is not null || account is { After: null, Until: null })
+            .Select(account => MatchesAccount(row, key, platform, writtenAt, account));
+    }
+
+    private static MethodCallExpression? PlatformOf(
+        ParameterExpression row,
+        IEntityType entityType,
+        PersonTable entry
+    )
+    {
+        if (entry.Platform is not { } platform)
+            return null;
+        if (entry.PlatformParent is not { } parentName)
+            return Column(row, entityType.GetProperty(platform));
+
+        INavigation parent = entityType.GetNavigations().Single(link => link.Name == parentName);
+        return Column(
+            Read(row, parent.ClrType, parentName),
+            parent.TargetEntityType.GetProperty(platform)
+        );
     }
 
     private static Expression MatchesAccount(
         ParameterExpression row,
         IProperty key,
-        IProperty? platform,
-        IProperty? createdAt,
+        Expression? platform,
+        IProperty? writtenAt,
         PersonAccount account
     )
     {
         Expression match = EqualTo(row, key, account.Id);
         if (platform is not null)
-            match = Expression.AndAlso(match, EqualTo(row, platform, account.Provider));
-        if (account.Until is { } until && createdAt is not null)
+            match = Expression.AndAlso(
+                match,
+                Expression.Equal(platform, Expression.Constant(account.Provider))
+            );
+        if (writtenAt is null)
+            return match;
+
+        if (account.After is { } after)
+            match = Expression.AndAlso(
+                match,
+                Expression.GreaterThan(
+                    Column(row, writtenAt),
+                    Expression.Constant(after, writtenAt.ClrType)
+                )
+            );
+        if (account.Until is { } until)
             match = Expression.AndAlso(
                 match,
                 Expression.LessThanOrEqual(
-                    Column(row, createdAt),
-                    Expression.Constant(until, createdAt.ClrType)
+                    Column(row, writtenAt),
+                    Expression.Constant(until, writtenAt.ClrType)
                 )
             );
         return match;
@@ -107,10 +145,9 @@ internal static class PersonRows
         object value
     ) => Expression.Equal(Column(row, column), Expression.Constant(value, column.ClrType));
 
-    private static MethodCallExpression Column(ParameterExpression row, IProperty column) =>
-        Expression.Call(
-            PropertyMethod.MakeGenericMethod(column.ClrType),
-            row,
-            Expression.Constant(column.Name)
-        );
+    private static MethodCallExpression Column(Expression row, IProperty column) =>
+        Read(row, column.ClrType, column.Name);
+
+    private static MethodCallExpression Read(Expression row, Type type, string name) =>
+        Expression.Call(PropertyMethod.MakeGenericMethod(type), row, Expression.Constant(name));
 }

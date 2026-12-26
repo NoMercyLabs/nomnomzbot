@@ -22,9 +22,9 @@ internal sealed record ExportedTable(
 );
 
 /// <summary>
-/// Reads the subject's rows from every person-keyed table that has no hand-written export section,
+/// Reads the subject's rows from every exported table on the list that has no hand-written section,
 /// across every channel and soft-deleted rows included, as erasure does. Columns that name another
-/// person or hold a secret are left out (see <see cref="PersonDataTables.IsExportedColumn"/>).
+/// person or hold a secret are left out (see <see cref="PersonTable.Exports"/>).
 /// </summary>
 internal static class ModelPersonDataExporter
 {
@@ -41,17 +41,14 @@ internal static class ModelPersonDataExporter
     )
     {
         List<ExportedTable> tables = [];
-        foreach (IEntityType entityType in PersonDataTables.PersonKeyedTables(db.Model))
+        foreach (IEntityType entityType in PersonDataTables.PlainSections(db.Model))
         {
-            string table = entityType.GetTableName()!;
-            if (PersonDataTables.HandWrittenSections.ContainsKey(table))
-                continue;
             Task<List<Dictionary<string, object?>>> rows =
                 (Task<List<Dictionary<string, object?>>>)
                     ReadRowsMethod
                         .MakeGenericMethod(entityType.ClrType)
                         .Invoke(null, [db, entityType, userId, accounts, cancellationToken])!;
-            tables.Add(new(PersonDataTables.SectionOf(table), await rows));
+            tables.Add(new(entityType.GetTableName()!, await rows));
         }
         return tables;
     }
@@ -70,12 +67,10 @@ internal static class ModelPersonDataExporter
             .AsNoTracking()
             .ToListAsync(cancellationToken);
 
+        PersonTable entry = PersonDataTables.Of(entityType);
         List<IProperty> columns = entityType
             .GetProperties()
-            .Where(property =>
-                property.PropertyInfo is not null
-                && PersonDataTables.IsExportedColumn(property.Name)
-            )
+            .Where(property => property.PropertyInfo is not null && entry.Exports(property.Name))
             .ToList();
         return entities
             .Select(entity =>

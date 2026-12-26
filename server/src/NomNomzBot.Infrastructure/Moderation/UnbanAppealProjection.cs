@@ -65,6 +65,7 @@ public sealed class UnbanAppealProjection(AppDbContext db) : IProjection
                 RequesterTwitchId = payload["UserId"]?.Value<string>() ?? string.Empty,
                 RequesterLogin = payload["UserLogin"]?.Value<string>() ?? string.Empty,
                 Text = payload["Text"]?.Value<string>() ?? string.Empty,
+                CreatedAt = @event.OccurredAt,
             }
         );
         await db.SaveChangesAsync(cancellationToken);
