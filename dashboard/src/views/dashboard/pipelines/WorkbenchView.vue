@@ -81,6 +81,7 @@ import TestRunInput from './components/TestRunInput.vue';
 import {
   buildStepTree,
   findNode,
+  isLaneHead,
   FOLD_ALL,
   findStepNode,
   keyboardSpot,
@@ -234,13 +235,18 @@ function duplicate(): void {
 function copy(): void {
   const step = selected.value?.step;
 
-  if (step?.id) {
+  if (step?.id && !isLaneHead(step)) {
     draft.copy(step.id);
   }
 }
 
+// The shortcuts reach an open case or path too: a paste there would put a step beside the lanes.
 function paste(): void {
-  const pasted = draft.paste(selected.value?.step.id);
+  const step = selected.value?.step;
+
+  if (step && isLaneHead(step)) return;
+
+  const pasted = draft.paste(step?.id);
 
   if (pasted) {
     pane.select(pasted);

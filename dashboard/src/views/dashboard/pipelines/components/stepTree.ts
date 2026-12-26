@@ -15,6 +15,7 @@
 import type { InjectionKey, Ref } from 'vue';
 
 import type { BlockKind, PipelineStep } from '@/api/pipelines';
+import { merge } from '@/lib/array';
 
 import type { Spot } from './stepEdits';
 
@@ -204,12 +205,38 @@ export function buildStepTree(steps: PipelineStep[]): StepNode[] {
   return nodesOf(groups.get(null) ?? [], groups, { number: '', key: '' });
 }
 
+// The key the case step of a switch or random lane opens under.
+export function headKey(blockKey: string, lane: number): string {
+  return `${blockKey}:${lane}`;
+}
+
+// The case step of a switch or random lane: its settings open in the details, but it is no step of a lane.
+export function isLaneHead(step: PipelineStep): boolean {
+  return step.block_kind === 'switch_case' || step.block_kind === 'random_case';
+}
+
+// What a search visits inside a node: each lane's case step, when it has one, and the steps of the lane.
+function innerNodes(node: StepNode): StepNode[] {
+  return node.lanes.flatMap((lane, index) => {
+    const head = lane.head
+      ? [{
+          step: lane.head,
+          number: node.number,
+          key: headKey(node.key, index),
+          lanes: [],
+        }]
+      : [];
+
+    return merge(head, lane.nodes);
+  });
+}
+
 function findWhere(nodes: StepNode[], test: (node: StepNode) => boolean): StepNode | undefined {
   for (const node of nodes) {
     if (test(node))
       return node;
 
-    const inner = findWhere(node.lanes.flatMap((lane) => lane.nodes), test);
+    const inner = findWhere(innerNodes(node), test);
 
     if (inner)
       return inner;

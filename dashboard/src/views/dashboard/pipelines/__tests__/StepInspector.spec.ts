@@ -88,7 +88,7 @@ describe('StepInspector block help', () => {
     expect(mounted.find('[data-block-help]').exists()).toBe(false);
   });
 
-  it('edits the check of a new If and lets "stop here" on once the check has a rule', async () => {
+  it('edits the check of a new If and offers it neither step switch', async () => {
     const step: PipelineStep = newBlock('if', () => 'if1')[0]!;
 
     mounted = mount(StepInspector, {
@@ -118,7 +118,8 @@ describe('StepInspector block help', () => {
     await mounted.setProps({ step: { ...step, condition: patches.at(-1)![0].condition } });
 
     expect(mounted.find('[data-check-empty]').exists()).toBe(false);
-    expect(mounted.get('[data-step-field="stop_on_match"] button').attributes('disabled')).toBeUndefined();
+    expect(mounted.find('[data-step-field="stop_on_match"]').exists()).toBe(false);
+    expect(mounted.find('[data-step-field="continue_on_error"]').exists()).toBe(false);
   });
 
   it('adds a check to a plain step that has none', async () => {
