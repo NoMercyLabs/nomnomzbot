@@ -52,22 +52,23 @@ public sealed class BotIdentityCacheInvalidationHandler(IBotIdentityCacheInvalid
     public Task HandleAsync(
         IntegrationConnectedEvent @event,
         CancellationToken cancellationToken = default
-    ) => OnConnectionChangedAsync(@event.BroadcasterId, @event.Provider);
+    ) => OnConnectionChangedAsync(@event.Provider);
 
     public Task HandleAsync(
         IntegrationDisconnectedEvent @event,
         CancellationToken cancellationToken = default
-    ) => OnConnectionChangedAsync(@event.BroadcasterId, @event.Provider);
+    ) => OnConnectionChangedAsync(@event.Provider);
 
     public Task HandleAsync(
         IntegrationTokenRefreshedEvent @event,
         CancellationToken cancellationToken = default
-    ) => OnConnectionChangedAsync(@event.BroadcasterId, @event.Provider);
+    ) => OnConnectionChangedAsync(@event.Provider);
 
-    private Task OnConnectionChangedAsync(Guid broadcasterId, string provider)
+    // The connection can sit on the streamer's main channel, while the cache is keyed by their Kick channel.
+    private Task OnConnectionChangedAsync(string provider)
     {
         if (provider == AuthEnums.IntegrationProvider.KickBot)
-            Invalidate(broadcasterId);
+            cache.InvalidateAll();
 
         return Task.CompletedTask;
     }

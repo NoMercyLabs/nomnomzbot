@@ -15,6 +15,8 @@ using Microsoft.Extensions.DependencyInjection;
 using NomNomzBot.Application.Abstractions.Persistence;
 using NomNomzBot.Application.Contracts.Chat;
 using NomNomzBot.Domain.Identity.Enums;
+using NomNomzBot.Domain.Integrations.Entities;
+using NomNomzBot.Infrastructure.Identity;
 
 namespace NomNomzBot.Infrastructure.Chat;
 
@@ -128,24 +130,11 @@ public sealed class BotSelfEchoGuard : IBotSelfEchoGuard, IBotIdentityCacheInval
             .Select(x => new { x.Platform, x.BotUserId })
             .ToListAsync(ct);
 
-        List<string?> kickBots = await db
-            .IntegrationConnections.IgnoreQueryFilters()
-            .Where(c =>
-                c.BroadcasterId == tenantId
-                && c.Provider == AuthEnums.IntegrationProvider.KickBot
-                && c.Status != AuthEnums.IntegrationStatus.Revoked
-                && c.DeletedAt == null
-            )
-            .Select(c => c.ProviderAccountId)
-            .ToListAsync(ct);
-
-        return
-        [
-            .. bots.Select(bot => Account.Of(bot.Platform, bot.BotUserId)),
-            .. kickBots
-                .OfType<string>()
-                .Select(accountId => Account.Of(AuthEnums.Platform.Kick, accountId)),
-        ];
+        List<Account> accounts = [.. bots.Select(bot => Account.Of(bot.Platform, bot.BotUserId))];
+        IntegrationConnection? kickBot = await KickConnections.OwnBotAsync(db, tenantId, ct);
+        if (kickBot is { ProviderAccountId: { } kickBotId })
+            accounts.Add(Account.Of(AuthEnums.Platform.Kick, kickBotId));
+        return accounts;
     }
 
     private static async Task<List<Account>> SharedBotsAsync(

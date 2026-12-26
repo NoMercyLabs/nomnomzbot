@@ -38,7 +38,10 @@ public sealed class KickChatPlatformTests
         IKickAccessTokenProvider tokens = Substitute.For<IKickAccessTokenProvider>();
         tokens
             .GetAsync(Tenant, Arg.Any<CancellationToken>())
-            .Returns(withToken ? new KickAccess("kick-bearer-1", KickId, isBotAccount) : null);
+            .Returns(withToken ? new KickAccess("kick-bearer-1", KickId) : null);
+        tokens
+            .GetOwnBotAsync(Tenant, Arg.Any<CancellationToken>())
+            .Returns(isBotAccount ? new KickAccess("kick-bearer-1", KickId) : null);
         IKickApiClient client = Substitute.For<IKickApiClient>();
         client
             .SendMessageAsync(

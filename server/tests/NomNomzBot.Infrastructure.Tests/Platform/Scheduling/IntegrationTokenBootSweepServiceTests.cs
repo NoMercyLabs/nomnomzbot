@@ -101,6 +101,7 @@ public sealed class IntegrationTokenBootSweepServiceTests
 
         await twitchAuth.Received(1).RefreshExpiringTokensAsync(Arg.Any<CancellationToken>());
         await kick.Received(1).GetAsync(KickBroadcaster, Arg.Any<CancellationToken>());
+        await kick.Received(1).GetOwnBotAsync(KickBroadcaster, Arg.Any<CancellationToken>());
         await youTube
             .Received(1)
             .GetAccessTokenAsync(YouTubeBroadcaster, Arg.Any<CancellationToken>());

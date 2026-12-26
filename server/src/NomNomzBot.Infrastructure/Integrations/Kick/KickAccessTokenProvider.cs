@@ -21,17 +21,14 @@ using NomNomzBot.Application.Contracts.Kick;
 using NomNomzBot.Application.Identity.Dtos;
 using NomNomzBot.Application.Identity.Services;
 using NomNomzBot.Domain.Identity.Enums;
+using NomNomzBot.Domain.Integrations.Entities;
+using NomNomzBot.Infrastructure.Identity;
 
 namespace NomNomzBot.Infrastructure.Integrations.Kick;
 
 /// <summary>
-/// <see cref="IKickAccessTokenProvider"/> over the vaulted Kick connection. Prefers a dedicated,
-/// tenant-scoped bot account (<c>Provider=kick_bot</c>, <c>BroadcasterId=broadcasterId</c>) when one is
-/// registered — <see cref="KickAccess.IsBotAccount"/> is then <c>true</c> and the caller sends
-/// <c>type:"bot"</c> under the bot's own token. Otherwise falls back to the streamer's own account: the
-/// tenant channel's <c>ExternalChannelId</c> IS the streamer's numeric Kick account id (the platform
-/// channel is provisioned from the same identity the login vaulted), so that connection is found by
-/// <c>(Provider=kick, ProviderAccountId=externalId)</c>. An expiring token refreshes against
+/// <see cref="IKickAccessTokenProvider"/> over the vaulted connections <see cref="KickConnections"/> finds.
+/// The channel's <c>ExternalChannelId</c> is the streamer's numeric Kick account id. An expiring token refreshes against
 /// id.kick.com with the shared app credentials — Kick is OAuth 2.1 and ROTATES the refresh token on
 /// every grant, so the NEW pair is re-vaulted (losing it would strand the connection); a failed refresh
 /// is marked on the connection so the reauth surface fires.
@@ -71,9 +68,31 @@ public sealed class KickAccessTokenProvider : IKickAccessTokenProvider
         _refreshGate = refreshGate;
     }
 
-    public async Task<KickAccess?> GetAsync(
+    public Task<KickAccess?> GetAsync(
         Guid broadcasterId,
         CancellationToken cancellationToken = default
+    ) =>
+        ResolveAsync(
+            broadcasterId,
+            accountId =>
+                KickConnections.StreamerAsync(_db, broadcasterId, accountId, cancellationToken),
+            cancellationToken
+        );
+
+    public Task<KickAccess?> GetOwnBotAsync(
+        Guid broadcasterId,
+        CancellationToken cancellationToken = default
+    ) =>
+        ResolveAsync(
+            broadcasterId,
+            _ => KickConnections.OwnBotAsync(_db, broadcasterId, cancellationToken),
+            cancellationToken
+        );
+
+    private async Task<KickAccess?> ResolveAsync(
+        Guid broadcasterId,
+        Func<string, Task<IntegrationConnection?>> findConnectionAsync,
+        CancellationToken cancellationToken
     )
     {
         string? externalId = await _db
@@ -97,54 +116,31 @@ public sealed class KickAccessTokenProvider : IKickAccessTokenProvider
             return null;
         }
 
-        // Resolution order for the Kick chat identity (mirrors TwitchTokenResolver.GetBotTokenAsync):
-        //   1. A registered dedicated bot account — the tenant-scoped `kick_bot` connection.
-        //   2. Self-host fallback: until a bot account is registered, the bot speaks as the streamer's
-        //      OWN account. Two possible custody rows for that same Kick account, both keyed by the
-        //      numeric account id: the streamer-plane integration connect (tenant-scoped, carries the
-        //      chat/moderation/events scopes) and the identity-plane login connection (BroadcasterId
-        //      null, user:read only) — prefer the scoped one, it is the grant the chat surface needs.
-        //      Tenant isolation: only THIS channel's row or the login row qualifies — the same account
-        //      vaulted under another channel is that channel's grant, never this one's.
-        var botConnectionRow = await _db
-            .IntegrationConnections.Where(c =>
-                c.Provider == AuthEnums.IntegrationProvider.KickBot
-                && c.BroadcasterId == broadcasterId
-                && c.Status != "revoked"
-            )
-            .Select(c => new { c.Id })
-            .FirstOrDefaultAsync(cancellationToken);
-
-        bool isBotAccount = botConnectionRow is not null;
-        Guid connectionId;
-        if (botConnectionRow is not null)
+        IntegrationConnection? connection = await findConnectionAsync(externalId);
+        if (connection is null)
         {
-            connectionId = botConnectionRow.Id;
-        }
-        else
-        {
-            var connectionRow = await _db
-                .IntegrationConnections.Where(c =>
-                    c.Provider == AuthEnums.IntegrationProvider.Kick
-                    && c.ProviderAccountId == externalId
-                    && (c.BroadcasterId == broadcasterId || c.BroadcasterId == null)
-                    && c.Status != "revoked"
-                )
-                .OrderByDescending(c => c.BroadcasterId != null)
-                .Select(c => new { c.Id })
-                .FirstOrDefaultAsync(cancellationToken);
-            if (connectionRow is null)
-            {
-                _logger.LogDebug(
-                    "No Kick connection vaulted for account {KickUserId} (broadcaster {BroadcasterId})",
-                    kickUserId,
-                    broadcasterId
-                );
-                return null;
-            }
-            connectionId = connectionRow.Id;
+            _logger.LogDebug(
+                "No such Kick connection for account {KickUserId} (broadcaster {BroadcasterId})",
+                kickUserId,
+                broadcasterId
+            );
+            return null;
         }
 
+        string? token = await UsableTokenAsync(connection.Id, cancellationToken);
+        return token switch
+        {
+            null => null,
+            _ => new(token, kickUserId),
+        };
+    }
+
+    /// <summary>The stored access token, refreshed first when it is about to expire.</summary>
+    private async Task<string?> UsableTokenAsync(
+        Guid connectionId,
+        CancellationToken cancellationToken
+    )
+    {
         Result<DecryptedTokenDto> access = await _vault.GetAccessTokenAsync(
             connectionId,
             cancellationToken
@@ -160,7 +156,7 @@ public sealed class KickAccessTokenProvider : IKickAccessTokenProvider
                 && expiresAt <= _clock.GetUtcNow().UtcDateTime.Add(RefreshMargin)
             );
         if (!expiring)
-            return new(access.Value.Value, kickUserId, isBotAccount);
+            return access.Value.Value;
 
         if (!await ShouldAttemptRefreshAsync(connectionId, cancellationToken))
         {
@@ -176,7 +172,7 @@ public sealed class KickAccessTokenProvider : IKickAccessTokenProvider
             return null;
 
         _rejections.Remember(refreshed, connectionId);
-        return new KickAccess(refreshed, kickUserId, isBotAccount);
+        return refreshed;
     }
 
     /// <summary>

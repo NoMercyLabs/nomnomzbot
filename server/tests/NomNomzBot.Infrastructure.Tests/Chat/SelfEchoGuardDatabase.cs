@@ -50,13 +50,18 @@ internal sealed class SelfEchoGuardDatabase : IDisposable
         new(new DbContextOptionsBuilder<AppDbContext>().UseSqlite(_connection).Options);
 
     /// <summary>A tenant channel; <paramref name="accountId"/> is the channel's own account on that platform.</summary>
-    public void AddChannel(Guid tenantId, string provider, string accountId) =>
+    public void AddChannel(
+        Guid tenantId,
+        string provider,
+        string accountId,
+        Guid? ownerId = null
+    ) =>
         Save(db =>
             db.Channels.Add(
                 new()
                 {
                     Id = tenantId,
-                    OwnerUserId = Guid.NewGuid(),
+                    OwnerUserId = ownerId ?? Guid.NewGuid(),
                     Provider = provider,
                     ExternalChannelId = accountId,
                     Name = accountId,

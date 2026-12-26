@@ -93,6 +93,7 @@ public sealed class IntegrationTokenBootSweepService : BackgroundService
             try
             {
                 await kick.GetAsync(broadcasterId, ct);
+                await kick.GetOwnBotAsync(broadcasterId, ct);
             }
             catch (Exception ex) when (!ct.IsCancellationRequested)
             {

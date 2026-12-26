@@ -204,7 +204,8 @@ public sealed class KickChatPlatform : IChatPlatform
         CancellationToken ct
     )
     {
-        KickAccess? access = await _tokens.GetAsync(broadcasterId, ct);
+        KickAccess? ownBot = await _tokens.GetOwnBotAsync(broadcasterId, ct);
+        KickAccess? access = ownBot ?? await _tokens.GetAsync(broadcasterId, ct);
         if (access is null)
         {
             LogNoToken("send", broadcasterId);
@@ -216,7 +217,7 @@ public sealed class KickChatPlatform : IChatPlatform
             access.BroadcasterUserId,
             message,
             replyToMessageId,
-            access.IsBotAccount,
+            ownBot is not null,
             ct
         );
         if (sent.IsFailure)
