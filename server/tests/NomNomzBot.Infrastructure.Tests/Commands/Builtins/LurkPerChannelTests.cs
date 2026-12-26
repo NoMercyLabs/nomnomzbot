@@ -13,6 +13,7 @@ using FluentAssertions;
 using Microsoft.EntityFrameworkCore;
 using Microsoft.Extensions.DependencyInjection;
 using Microsoft.Extensions.Logging.Abstractions;
+using NomNomzBot.Application.Abstractions.Auth;
 using NomNomzBot.Application.Abstractions.Persistence;
 using NomNomzBot.Application.Commands.Builtin;
 using NomNomzBot.Application.Common.Consequences;
@@ -241,7 +242,7 @@ public sealed class LurkPerChannelTests
             vault,
             subjectKeys,
             consents,
-            NSubstitute.Substitute.For<NomNomzBot.Application.Abstractions.Auth.ISessionRevocationService>(),
+            Substitute.For<ISessionRevocationService>(),
             bus,
             TimeProvider.System,
             NullLogger<ErasureService>.Instance

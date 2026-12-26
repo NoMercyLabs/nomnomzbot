@@ -13,6 +13,7 @@ using System.Text.Json;
 using FluentAssertions;
 using Microsoft.EntityFrameworkCore;
 using Microsoft.Extensions.Logging.Abstractions;
+using NomNomzBot.Application.Abstractions.Auth;
 using NomNomzBot.Application.Abstractions.Pipeline;
 using NomNomzBot.Application.Chat.Services;
 using NomNomzBot.Application.Common.Interfaces.Crypto;
@@ -964,7 +965,7 @@ public sealed class ChatterPlatformLookupTests
                 TimeProvider.System,
                 NullLogger<ConsentService>.Instance
             ),
-            Substitute.For<NomNomzBot.Application.Abstractions.Auth.ISessionRevocationService>(),
+            Substitute.For<ISessionRevocationService>(),
             people.Bus,
             TimeProvider.System,
             NullLogger<ErasureService>.Instance
