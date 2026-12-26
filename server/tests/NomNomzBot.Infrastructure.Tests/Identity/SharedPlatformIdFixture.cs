@@ -13,6 +13,7 @@ using FluentAssertions;
 using Microsoft.Data.Sqlite;
 using Microsoft.EntityFrameworkCore;
 using Microsoft.Extensions.DependencyInjection;
+using Microsoft.Extensions.Logging.Abstractions;
 using NomNomzBot.Application.Abstractions.Auth;
 using NomNomzBot.Application.Abstractions.Persistence;
 using NomNomzBot.Application.Abstractions.Pipeline;
@@ -21,10 +22,12 @@ using NomNomzBot.Application.Common.Models;
 using NomNomzBot.Application.Contracts.Authorization;
 using NomNomzBot.Application.Identity.Dtos;
 using NomNomzBot.Application.Identity.Services;
+using NomNomzBot.Application.Services;
 using NomNomzBot.Domain.Identity.Entities;
 using NomNomzBot.Domain.Identity.Enums;
 using NomNomzBot.Infrastructure.Economy;
 using NomNomzBot.Infrastructure.EventStore;
+using NomNomzBot.Infrastructure.Identity;
 using NomNomzBot.Infrastructure.Platform.Persistence;
 using NSubstitute;
 
@@ -101,6 +104,23 @@ internal sealed class SharedPlatformIdFixture : IDisposable
         );
         fixture.TwitchPerson = Guid.Parse(twitchPerson.Value.Id);
         return fixture;
+    }
+
+    /// <summary>The real erasure service on this database.</summary>
+    public ErasureService Erasure(TimeProvider clock)
+    {
+        AuthTestBuilder.RealTokenProtector(Db, out ISubjectKeyService keys);
+        return new(
+            Db,
+            new UnitOfWork(Db),
+            Substitute.For<IIntegrationTokenVault>(),
+            keys,
+            new ConsentService(Db, Bus, clock, NullLogger<ConsentService>.Instance),
+            Substitute.For<ISessionRevocationService>(),
+            Bus,
+            clock,
+            NullLogger<ErasureService>.Instance
+        );
     }
 
     /// <summary>A chat command the Kick chatter with the shared id typed.</summary>

@@ -163,9 +163,12 @@ public sealed class ErasureService : IErasureService
             user,
             cancellationToken
         );
-        Dictionary<string, int> plain = new(
-            await EraserFor(user, accounts).CountAsync(cancellationToken)
-        );
+        PersonTableEraser eraser = EraserFor(user, accounts);
+        PersonModerationRows moderation = new((DbContext)_db, user.Id, accounts, eraser);
+        Dictionary<string, int> plain = new([
+            .. await moderation.CountAsync(cancellationToken),
+            .. await eraser.CountAsync(cancellationToken),
+        ]);
         plain.Remove("ChatMessages", out int chatMessages);
         plain.Remove("UserIdentities", out int identities);
         plain.Remove("ViewerData", out int viewerData);
@@ -526,14 +529,20 @@ public sealed class ErasureService : IErasureService
             rowsAffected += 1;
         }
 
-        // 2. Every table whose outcome on the list says enough. It deletes past the soft delete, which would
-        //    leave the text in the table.
         IReadOnlyList<PersonAccount> accounts = await PersonAccount.AllOfAsync(
             _db,
             user,
             cancellationToken
         );
         PersonTableEraser eraser = EraserFor(user, accounts);
+
+        // 1a. The moderation rows, first: they are matched by the stored names, which step 2 deletes.
+        PersonModerationRows moderation = new((DbContext)_db, user.Id, accounts, eraser);
+        foreach ((string table, int rows) in await moderation.EraseAsync(cancellationToken))
+            CountStep(tablesAffected, ref rowsAffected, table, rows);
+
+        // 2. Every table whose outcome on the list says enough. It deletes past the soft delete, which would
+        //    leave the text in the table.
         foreach ((string table, int rows) in await eraser.EraseAsync(cancellationToken))
             CountStep(tablesAffected, ref rowsAffected, table, rows);
 
