@@ -27,4 +27,5 @@ public interface IAdminClient
     Task ReceiveEventReplayChanged(object change);
     Task ReceiveScheduledJobsChanged(object change);
     Task ReceivePlatformDefaultsChanged(object change);
+    Task ReceiveOperatorNoticesChanged(object change);
 }

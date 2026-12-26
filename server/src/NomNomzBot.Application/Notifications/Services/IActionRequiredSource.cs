@@ -71,4 +71,14 @@ public interface IActionRequiredSource
         string itemId,
         CancellationToken cancellationToken = default
     );
+
+    /// <summary>
+    /// Runs after the dismissal of <paramref name="itemId"/> is stored, for a source that records who closed it.
+    /// </summary>
+    Task OnDismissedAsync(
+        Guid channelId,
+        string itemId,
+        Guid dismissedByUserId,
+        CancellationToken cancellationToken = default
+    ) => Task.CompletedTask;
 }

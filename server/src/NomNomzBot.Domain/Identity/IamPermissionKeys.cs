@@ -23,6 +23,10 @@ public static class IamPermissionKeys
     public const string TenantRead = "tenant:read";
     public const string TenantAccess = "tenant:access";
     public const string TenantSuspend = "tenant:suspend";
+
+    // A message in the platform's name on one streamer's dashboard: speaking for the platform is neither a
+    // support visit (tenant:access) nor a lifecycle change (tenant:suspend), so it is its own key.
+    public const string TenantNotice = "tenant:notice";
     public const string IamManage = "iam:manage";
     public const string IamPrincipalCreate = "iam:principal:create";
     public const string AuditRead = "audit:read";
@@ -118,6 +122,7 @@ public static class IamPermissionKeys
         TenantRead,
         TenantAccess,
         TenantSuspend,
+        TenantNotice,
         IamManage,
         IamPrincipalCreate,
         AuditRead,

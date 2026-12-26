@@ -63,6 +63,12 @@ public sealed class IamCatalogSeeder : ISeeder
             "Suspend a channel, lift that again and set the support contact."
         ),
         (
+            IamPermissionKeys.TenantNotice,
+            IamCategory.Tenant,
+            true,
+            "Send a notice to the dashboard of one channel."
+        ),
+        (
             IamPermissionKeys.IamManage,
             IamCategory.Iam,
             true,
@@ -231,6 +237,7 @@ public sealed class IamCatalogSeeder : ISeeder
                 IamPermissionKeys.TenantRead,
                 IamPermissionKeys.TenantAccess,
                 IamPermissionKeys.TenantSuspend,
+                IamPermissionKeys.TenantNotice,
                 IamPermissionKeys.IamManage,
                 IamPermissionKeys.IamPrincipalCreate,
                 IamPermissionKeys.AuditRead,
@@ -270,6 +277,7 @@ public sealed class IamCatalogSeeder : ISeeder
             [
                 IamPermissionKeys.TenantRead,
                 IamPermissionKeys.TenantAccess,
+                IamPermissionKeys.TenantNotice,
                 IamPermissionKeys.AuditRead,
                 IamPermissionKeys.PlatformAnalyticsRead,
                 // The support desk's own reason to exist: find the person a ticket is about and read their
@@ -283,6 +291,7 @@ public sealed class IamCatalogSeeder : ISeeder
                 IamPermissionKeys.TenantRead,
                 IamPermissionKeys.TenantSuspend,
                 IamPermissionKeys.TenantAccess,
+                IamPermissionKeys.TenantNotice,
                 IamPermissionKeys.AuditRead,
                 IamPermissionKeys.GalleryReview,
                 IamPermissionKeys.ComplianceErasure,

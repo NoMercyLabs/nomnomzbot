@@ -117,6 +117,7 @@ public sealed class ActionRequiredInboxService(
             return Result.Failure<int>("No item ids given.", "VALIDATION_FAILED");
 
         List<string> itemKeys = [];
+        List<(IActionRequiredSource Source, string ItemId)> dismissed = [];
         foreach (string id in requestedIds)
         {
             if (id.StartsWith(SourceUnavailableKeyPrefix, StringComparison.Ordinal))
@@ -142,14 +143,19 @@ public sealed class ActionRequiredInboxService(
             if (keys.IsFailure)
                 return keys.ToTyped<int>();
             itemKeys.AddRange(keys.Value);
+            dismissed.Add((owner, id));
         }
 
-        return await PersistDismissalsAsync(
+        Result<int> persisted = await PersistDismissalsAsync(
             channelId,
             dismissedByUserId,
             [.. itemKeys.Distinct(StringComparer.Ordinal)],
             cancellationToken
         );
+        foreach ((IActionRequiredSource source, string itemId) in dismissed)
+            await source.OnDismissedAsync(channelId, itemId, dismissedByUserId, cancellationToken);
+
+        return persisted;
     }
 
     private async Task<Result<int>> PersistDismissalsAsync(

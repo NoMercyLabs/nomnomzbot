@@ -19,6 +19,8 @@ namespace NomNomzBot.Infrastructure.Notifications;
 /// </summary>
 public static class DeepLinkRoutes
 {
+    /// <summary>For a notice that opens nothing: the dashboard then shows no Open button.</summary>
+    public const string NoPage = "";
     public const string Home = "home";
     public const string Overlays = "overlays";
     public const string Scripts = "scripts";

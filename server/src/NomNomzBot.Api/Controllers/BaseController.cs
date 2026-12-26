@@ -372,7 +372,9 @@ public abstract class BaseController : ControllerBase
             // A dashboard replay that found its event but re-performed nothing (no response, no capture).
             or "NOTHING_REPLAYED"
             // A command that a binding surface still runs: the rows that bind it ride in the data.
-            or "COMMAND_IN_USE" => ConflictResponse(
+            or "COMMAND_IN_USE"
+            // An operator took back a notice that somebody on the channel had already closed.
+            or "NOTICE_ALREADY_READ" => ConflictResponse(
                 WithDetail(result.ErrorMessage, result.ErrorDetail),
                 result.ErrorCode,
                 result.ErrorData as NomNomzBot.Application.Common.Models.IResponseErrorData
