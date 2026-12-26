@@ -687,6 +687,20 @@ describe('what the person may see', () => {
 });
 
 describe('what the person may change', () => {
+  it('opens the content labels for a person who may only read', async () => {
+    access.held = ['stream:read'];
+    await open();
+
+    const show = button(en.dashboard.stream.info.labelsShow)!;
+
+    expect(show.closest('[inert]')).toBeNull();
+
+    show.click();
+    await settle();
+
+    expect(show.getAttribute('aria-expanded')).toBe('true');
+  });
+
   it('shows the title but no Save or Discard without the title write key', async () => {
     access.held = ['stream:read'];
     await open();
