@@ -252,61 +252,46 @@ internal sealed class GdprTestDbContext : DbContext, IApplicationDbContext
         throw new NotSupportedException();
     public DbSet<NomNomzBot.Domain.Commands.Entities.VoiceTranscriptSegment> VoiceTranscriptSegments =>
         Set<NomNomzBot.Domain.Commands.Entities.VoiceTranscriptSegment>();
-    public DbSet<NomNomzBot.Domain.Moderation.Entities.ChannelModerationStanding> ChannelModerationStandings =>
+    public DbSet<ChannelModerationStanding> ChannelModerationStandings =>
         throw new NotSupportedException();
-    public DbSet<NomNomzBot.Domain.Moderation.Entities.ChannelLowTrustStatus> ChannelLowTrustStatuses =>
+    public DbSet<ChannelLowTrustStatus> ChannelLowTrustStatuses =>
         throw new NotSupportedException();
-    public DbSet<NomNomzBot.Domain.Moderation.Entities.SharedBanSettings> SharedBanSettings =>
+    public DbSet<SharedBanSettings> SharedBanSettings => throw new NotSupportedException();
+    public DbSet<SharedBanTrustedChannel> SharedBanTrustedChannels =>
         throw new NotSupportedException();
-    public DbSet<NomNomzBot.Domain.Moderation.Entities.SharedBanTrustedChannel> SharedBanTrustedChannels =>
+    public DbSet<NetworkNukeBatch> NetworkNukeBatches => throw new NotSupportedException();
+    public DbSet<MassBanBatch> MassBanBatches => throw new NotSupportedException();
+    public DbSet<ModeratorMassBanOptIn> ModeratorMassBanOptIns => throw new NotSupportedException();
+    public DbSet<NetworkBlock> NetworkBlocks => throw new NotSupportedException();
+    public DbSet<UserModerationHistory> UserModerationHistories =>
         throw new NotSupportedException();
-    public DbSet<NomNomzBot.Domain.Moderation.Entities.NetworkNukeBatch> NetworkNukeBatches =>
+    public DbSet<ModerationHistoryEntry> ModerationHistoryEntries =>
         throw new NotSupportedException();
-    public DbSet<NomNomzBot.Domain.Moderation.Entities.MassBanBatch> MassBanBatches =>
+    public DbSet<UserTrustScore> UserTrustScores => throw new NotSupportedException();
+    public DbSet<ModerationEscalationPolicy> ModerationEscalationPolicies =>
         throw new NotSupportedException();
-    public DbSet<NomNomzBot.Domain.Moderation.Entities.ModeratorMassBanOptIn> ModeratorMassBanOptIns =>
+    public DbSet<ModerationEscalationState> ModerationEscalationStates =>
         throw new NotSupportedException();
-    public DbSet<NomNomzBot.Domain.Moderation.Entities.NetworkBlock> NetworkBlocks =>
-        throw new NotSupportedException();
-    public DbSet<NomNomzBot.Domain.Moderation.Entities.UserModerationHistory> UserModerationHistories =>
-        throw new NotSupportedException();
-    public DbSet<NomNomzBot.Domain.Moderation.Entities.ModerationHistoryEntry> ModerationHistoryEntries =>
-        throw new NotSupportedException();
-    public DbSet<NomNomzBot.Domain.Moderation.Entities.UserTrustScore> UserTrustScores =>
-        throw new NotSupportedException();
-    public DbSet<NomNomzBot.Domain.Moderation.Entities.ModerationEscalationPolicy> ModerationEscalationPolicies =>
-        throw new NotSupportedException();
-    public DbSet<NomNomzBot.Domain.Moderation.Entities.ModerationEscalationState> ModerationEscalationStates =>
-        throw new NotSupportedException();
-    public DbSet<NomNomzBot.Domain.Moderation.Entities.ChatFilter> ChatFilters =>
-        throw new NotSupportedException();
-    public DbSet<NomNomzBot.Domain.Moderation.Entities.ModerationQueueItem> ModerationQueueItems =>
-        Set<NomNomzBot.Domain.Moderation.Entities.ModerationQueueItem>();
+    public DbSet<ChatFilter> ChatFilters => throw new NotSupportedException();
+    public DbSet<ModerationQueueItem> ModerationQueueItems => Set<ModerationQueueItem>();
     public DbSet<NomNomzBot.Domain.Notifications.Entities.ActionRequiredDismissal> ActionRequiredDismissals =>
         throw new NotSupportedException();
     public DbSet<NomNomzBot.Domain.Trust.Entities.TrustPolicy> TrustPolicies =>
         throw new NotSupportedException();
 
-    public DbSet<NomNomzBot.Domain.Moderation.Entities.SpamDefensePolicy> SpamDefensePolicies =>
-        throw new NotSupportedException();
+    public DbSet<SpamDefensePolicy> SpamDefensePolicies => throw new NotSupportedException();
 
-    public DbSet<NomNomzBot.Domain.Moderation.Entities.SpamDetection> SpamDetections =>
-        throw new NotSupportedException();
+    public DbSet<SpamDetection> SpamDetections => throw new NotSupportedException();
 
-    public DbSet<NomNomzBot.Domain.Moderation.Entities.SpamCampaignRecord> SpamCampaigns =>
-        throw new NotSupportedException();
+    public DbSet<SpamCampaignRecord> SpamCampaigns => throw new NotSupportedException();
 
-    public DbSet<NomNomzBot.Domain.Moderation.Entities.FollowBotBlock> FollowBotBlocks =>
-        throw new NotSupportedException();
+    public DbSet<FollowBotBlock> FollowBotBlocks => throw new NotSupportedException();
 
-    public DbSet<NomNomzBot.Domain.Moderation.Entities.RaidAssessment> RaidAssessments =>
-        throw new NotSupportedException();
+    public DbSet<RaidAssessment> RaidAssessments => throw new NotSupportedException();
 
-    public DbSet<NomNomzBot.Domain.Moderation.Entities.LockdownWindowRecord> LockdownWindows =>
-        throw new NotSupportedException();
+    public DbSet<LockdownWindowRecord> LockdownWindows => throw new NotSupportedException();
 
-    public DbSet<NomNomzBot.Domain.Moderation.Entities.SpamSignature> SpamSignatures =>
-        throw new NotSupportedException();
+    public DbSet<SpamSignature> SpamSignatures => throw new NotSupportedException();
     public DbSet<NomNomzBot.Domain.Community.Entities.ChatPoll> ChatPolls =>
         throw new NotSupportedException();
     public DbSet<NomNomzBot.Domain.Community.Entities.ChatPollVote> ChatPollVotes =>
@@ -428,8 +413,7 @@ internal sealed class GdprTestDbContext : DbContext, IApplicationDbContext
         throw new NotSupportedException();
     public DbSet<NomNomzBot.Domain.Engagement.Entities.ViewerEngagementState> ViewerEngagementStates =>
         throw new NotSupportedException();
-    public DbSet<NomNomzBot.Domain.Moderation.Entities.ViewerReport> ViewerReports =>
-        throw new NotSupportedException();
+    public DbSet<ViewerReport> ViewerReports => throw new NotSupportedException();
     public DbSet<NomNomzBot.Domain.MediaShare.Entities.MediaShareConfig> MediaShareConfigs =>
         throw new NotSupportedException();
     public DbSet<NomNomzBot.Domain.MediaShare.Entities.MediaShareRequest> MediaShareRequests =>
