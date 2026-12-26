@@ -33,7 +33,8 @@ export interface LineLook {
 export interface ChatLine {
   id: string
   sourceId: string
-  userId: string
+  // The chatter as platform and id ("kick:123"): two people can have the same id on two platforms.
+  person: string
   name: string
   color: string
   pronouns: string

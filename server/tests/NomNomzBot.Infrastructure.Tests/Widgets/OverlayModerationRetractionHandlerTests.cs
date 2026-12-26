@@ -13,6 +13,7 @@ using FluentAssertions;
 using NomNomzBot.Application.Widgets.Services;
 using NomNomzBot.Domain.Chat.Events;
 using NomNomzBot.Domain.Identity.Entities;
+using NomNomzBot.Domain.Identity.Enums;
 using NomNomzBot.Domain.Moderation.Events;
 using NomNomzBot.Domain.Platform.Interfaces;
 using NomNomzBot.Domain.Widgets.Events;
@@ -99,6 +100,7 @@ public sealed class OverlayModerationRetractionHandlerTests
             .RetractAsync(
                 Broadcaster,
                 "msg-42",
+                AuthEnums.Platform.Twitch,
                 AuthorTwitchId,
                 "message_deleted",
                 Arg.Any<CancellationToken>()
@@ -142,6 +144,46 @@ public sealed class OverlayModerationRetractionHandlerTests
             .RetractAsync(
                 Broadcaster,
                 null,
+                AuthEnums.Platform.Twitch,
+                AuthorTwitchId,
+                "user_ban",
+                Arg.Any<CancellationToken>()
+            );
+    }
+
+    [Fact]
+    public async Task A_kick_ban_names_kick_and_never_the_twitch_person_with_the_same_number()
+    {
+        using WidgetSqliteTestDatabase database = WidgetSqliteTestDatabase.Open();
+        await SeedUserAsync(database, AuthorTwitchId, Guid.CreateVersion7());
+        using WidgetTestDbContext db = database.NewContext();
+        OverlayModerationRetractionHandler handler = new(db, _overlay, _eventBus);
+
+        await handler.HandleAsync(
+            new UserBannedEvent
+            {
+                BroadcasterId = Broadcaster,
+                Provider = AuthEnums.Platform.Kick,
+                TargetUserId = AuthorTwitchId,
+                TargetDisplayName = "BadActor",
+                ModeratorUserId = ModeratorTwitchId,
+            }
+        );
+
+        await _eventBus
+            .Received(1)
+            .PublishAsync(
+                Arg.Is<OverlayContentRetractedEvent>(e =>
+                    e.AuthorUserId == null && e.AuthorPlatform == AuthEnums.Platform.Kick
+                ),
+                Arg.Any<CancellationToken>()
+            );
+        await _overlay
+            .Received(1)
+            .RetractAsync(
+                Broadcaster,
+                null,
+                AuthEnums.Platform.Kick,
                 AuthorTwitchId,
                 "user_ban",
                 Arg.Any<CancellationToken>()
@@ -180,6 +222,7 @@ public sealed class OverlayModerationRetractionHandlerTests
             .RetractAsync(
                 Broadcaster,
                 null,
+                AuthEnums.Platform.Twitch,
                 AuthorTwitchId,
                 "user_timeout",
                 Arg.Any<CancellationToken>()
@@ -222,6 +265,7 @@ public sealed class OverlayModerationRetractionHandlerTests
             .RetractAsync(
                 Broadcaster,
                 null,
+                AuthEnums.Platform.Twitch,
                 AuthorTwitchId,
                 "mod_retract",
                 Arg.Any<CancellationToken>()
@@ -264,6 +308,7 @@ public sealed class OverlayModerationRetractionHandlerTests
             .RetractAsync(
                 Broadcaster,
                 "msg-gone",
+                AuthEnums.Platform.Twitch,
                 AuthorTwitchId,
                 "message_deleted",
                 Arg.Any<CancellationToken>()
@@ -294,6 +339,7 @@ public sealed class OverlayModerationRetractionHandlerTests
             .DidNotReceive()
             .RetractAsync(
                 Arg.Any<Guid>(),
+                Arg.Any<string?>(),
                 Arg.Any<string?>(),
                 Arg.Any<string?>(),
                 Arg.Any<string>(),

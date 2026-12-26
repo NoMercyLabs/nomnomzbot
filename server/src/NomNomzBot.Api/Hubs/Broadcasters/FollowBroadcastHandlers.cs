@@ -74,7 +74,8 @@ public sealed class FollowBroadcastHandler : IEventHandler<FollowEvent>
             @event.FollowedAt,
             enrichment?.AvatarUrl,
             enrichment?.Pronouns,
-            enrichment?.CommunityStanding
+            enrichment?.CommunityStanding,
+            @event.Provider
         );
 
         await _notifier.NotifyChannelAsync(

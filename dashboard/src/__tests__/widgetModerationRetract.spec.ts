@@ -131,6 +131,61 @@ describe('the chat box drops what a moderation retract names', () => {
 
     expect(wrapper.findAll('.line')).toHaveLength(0);
   });
+
+  it.each([
+    ['retract', {
+      authorUserId: '222',
+      authorPlatform: 'kick',
+      reason: 'ban',
+    }],
+    ['UserMessagesCleared', { targetUserId: '222', targetPlatform: 'kick' }],
+  ])('%s of a Kick viewer keeps the Twitch viewer with the same id', async (event, payload) => {
+    const wrapper = mount(ChatBox);
+
+    wrappers.push(wrapper);
+    handlers.ChatMessage!(chatLine('m1', '222', 'from twitch'), 'ChatMessage');
+    handlers.ChatMessage!({ ...chatLine('m2', '222', 'from kick'), provider: 'kick' }, 'ChatMessage');
+    await settle();
+    handlers[event]!(payload, event);
+    handlers.ChatMessage!(chatLine('m3', '222', 'twitch again'), 'ChatMessage');
+    await settle();
+
+    expect(wrapper.text()).toContain('from twitch');
+    expect(wrapper.text()).toContain('twitch again');
+    expect(wrapper.text()).not.toContain('from kick');
+  });
+});
+
+describe('the alerts widget tells two platforms apart', () => {
+  it('keeps the card of the Twitch viewer when the Kick viewer with the same id is banned', async () => {
+    const wrapper = mount(Alerts);
+
+    wrappers.push(wrapper);
+    follow('222', 'TwitchViewer');
+
+    handlers.cheer!({
+      userId: '222',
+      displayName: 'KickViewer',
+      bits: 500,
+      provider: 'kick',
+    }, 'cheer');
+
+    await settle();
+
+    handlers.retract!({
+      authorUserId: '222',
+      authorPlatform: 'kick',
+      reason: 'ban',
+    }, 'retract');
+
+    await settle();
+
+    expect(wrapper.find('.nnz-title').text()).toContain('TwitchViewer');
+
+    await vi.advanceTimersByTimeAsync(20_000);
+
+    expect(wrapper.find('.nnz-title').exists()).toBe(false);
+  });
 });
 
 describe('the alerts widget drops the cards of a retracted viewer', () => {

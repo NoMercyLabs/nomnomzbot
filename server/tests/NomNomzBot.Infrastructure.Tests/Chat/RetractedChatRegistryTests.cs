@@ -35,8 +35,14 @@ public sealed class RetractedChatRegistryTests
 
         registry.RetractMessage(ChannelA, "msg-1");
 
-        registry.IsRetracted(ChannelA, "msg-1", "user-9", clock.GetUtcNow()).Should().BeTrue();
-        registry.IsRetracted(ChannelA, "msg-2", "user-9", clock.GetUtcNow()).Should().BeFalse();
+        registry
+            .IsRetracted(ChannelA, "msg-1", "twitch", "user-9", clock.GetUtcNow())
+            .Should()
+            .BeTrue();
+        registry
+            .IsRetracted(ChannelA, "msg-2", "twitch", "user-9", clock.GetUtcNow())
+            .Should()
+            .BeFalse();
     }
 
     [Fact]
@@ -47,10 +53,25 @@ public sealed class RetractedChatRegistryTests
         registry.RetractMessage(ChannelA, "msg-1");
 
         clock.Advance(RetractedChatRegistry.Window - TimeSpan.FromSeconds(1));
-        registry.IsRetracted(ChannelA, "msg-1", "u", clock.GetUtcNow()).Should().BeTrue();
+        registry.IsRetracted(ChannelA, "msg-1", "twitch", "u", clock.GetUtcNow()).Should().BeTrue();
 
         clock.Advance(TimeSpan.FromSeconds(2));
-        registry.IsRetracted(ChannelA, "msg-1", "u", clock.GetUtcNow()).Should().BeFalse();
+        registry
+            .IsRetracted(ChannelA, "msg-1", "twitch", "u", clock.GetUtcNow())
+            .Should()
+            .BeFalse();
+    }
+
+    [Fact]
+    public void A_removed_kick_person_never_hides_the_twitch_person_with_the_same_id()
+    {
+        FakeTimeProvider clock = new();
+        RetractedChatRegistry registry = new(clock);
+
+        registry.RetractUser(ChannelA, "kick", "222");
+
+        registry.IsRetracted(ChannelA, "a", "kick", "222", default).Should().BeTrue();
+        registry.IsRetracted(ChannelA, "b", "twitch", "222", default).Should().BeFalse();
     }
 
     [Fact]
@@ -62,11 +83,11 @@ public sealed class RetractedChatRegistryTests
         clock.Advance(TimeSpan.FromSeconds(1));
 
         registry.RetractMessage(ChannelA, "msg-1");
-        registry.RetractUser(ChannelA, "user-1");
+        registry.RetractUser(ChannelA, "twitch", "user-1");
         registry.RetractAll(ChannelA);
 
-        registry.IsRetracted(ChannelB, "msg-1", "user-1", earlier).Should().BeFalse();
-        registry.IsRetracted(ChannelA, "msg-1", "user-1", earlier).Should().BeTrue();
+        registry.IsRetracted(ChannelB, "msg-1", "twitch", "user-1", earlier).Should().BeFalse();
+        registry.IsRetracted(ChannelA, "msg-1", "twitch", "user-1", earlier).Should().BeTrue();
     }
 
     [Fact]
@@ -77,13 +98,13 @@ public sealed class RetractedChatRegistryTests
         DateTimeOffset before = clock.GetUtcNow();
         clock.Advance(TimeSpan.FromSeconds(1));
 
-        registry.RetractUser(ChannelA, "user-1");
+        registry.RetractUser(ChannelA, "twitch", "user-1");
         clock.Advance(TimeSpan.FromSeconds(1));
         DateTimeOffset after = clock.GetUtcNow();
 
-        registry.IsRetracted(ChannelA, "m", "user-1", before).Should().BeTrue();
-        registry.IsRetracted(ChannelA, "m", "user-1", after).Should().BeFalse();
-        registry.IsRetracted(ChannelA, "m", "user-2", before).Should().BeFalse();
+        registry.IsRetracted(ChannelA, "m", "twitch", "user-1", before).Should().BeTrue();
+        registry.IsRetracted(ChannelA, "m", "twitch", "user-1", after).Should().BeFalse();
+        registry.IsRetracted(ChannelA, "m", "twitch", "user-2", before).Should().BeFalse();
     }
 
     [Fact]
@@ -96,14 +117,14 @@ public sealed class RetractedChatRegistryTests
 
         registry.RetractAll(ChannelA);
 
-        registry.IsRetracted(ChannelA, "m", "anyone", before).Should().BeTrue();
+        registry.IsRetracted(ChannelA, "m", "twitch", "anyone", before).Should().BeTrue();
         registry
-            .IsRetracted(ChannelA, "m", "anyone", clock.GetUtcNow().AddSeconds(1))
+            .IsRetracted(ChannelA, "m", "twitch", "anyone", clock.GetUtcNow().AddSeconds(1))
             .Should()
             .BeFalse();
 
         clock.Advance(RetractedChatRegistry.Window + TimeSpan.FromSeconds(1));
-        registry.IsRetracted(ChannelA, "m", "anyone", before).Should().BeFalse();
+        registry.IsRetracted(ChannelA, "m", "twitch", "anyone", before).Should().BeFalse();
     }
 
     [Fact]
@@ -119,11 +140,17 @@ public sealed class RetractedChatRegistryTests
         }
 
         DateTimeOffset now = clock.GetUtcNow();
-        registry.IsRetracted(ChannelA, "msg-0", "u", now).Should().BeFalse();
-        registry.IsRetracted(ChannelA, "msg-4", "u", now).Should().BeFalse();
-        registry.IsRetracted(ChannelA, "msg-5", "u", now).Should().BeTrue();
+        registry.IsRetracted(ChannelA, "msg-0", "twitch", "u", now).Should().BeFalse();
+        registry.IsRetracted(ChannelA, "msg-4", "twitch", "u", now).Should().BeFalse();
+        registry.IsRetracted(ChannelA, "msg-5", "twitch", "u", now).Should().BeTrue();
         registry
-            .IsRetracted(ChannelA, $"msg-{RetractedChatRegistry.MaxEntriesPerKind + 4}", "u", now)
+            .IsRetracted(
+                ChannelA,
+                $"msg-{RetractedChatRegistry.MaxEntriesPerKind + 4}",
+                "twitch",
+                "u",
+                now
+            )
             .Should()
             .BeTrue();
     }
@@ -175,15 +202,15 @@ public sealed class RetractedChatRegistryTests
             }
         );
 
-        registry.IsRetracted(ChannelA, "msg-del", "x", before).Should().BeTrue();
-        registry.IsRetracted(ChannelA, "m", "user-purged", before).Should().BeTrue();
-        registry.IsRetracted(ChannelA, "m", "user-banned", before).Should().BeTrue();
-        registry.IsRetracted(ChannelA, "m", "user-timed", before).Should().BeTrue();
-        registry.IsRetracted(ChannelA, "m", "bystander", before).Should().BeFalse();
+        registry.IsRetracted(ChannelA, "msg-del", "twitch", "x", before).Should().BeTrue();
+        registry.IsRetracted(ChannelA, "m", "twitch", "user-purged", before).Should().BeTrue();
+        registry.IsRetracted(ChannelA, "m", "twitch", "user-banned", before).Should().BeTrue();
+        registry.IsRetracted(ChannelA, "m", "twitch", "user-timed", before).Should().BeTrue();
+        registry.IsRetracted(ChannelA, "m", "twitch", "bystander", before).Should().BeFalse();
 
         await feed.HandleAsync(
             new ChatClearedEvent { BroadcasterId = ChannelA, ClearedByUserId = "mod-1" }
         );
-        registry.IsRetracted(ChannelA, "m", "bystander", before).Should().BeTrue();
+        registry.IsRetracted(ChannelA, "m", "twitch", "bystander", before).Should().BeTrue();
     }
 }

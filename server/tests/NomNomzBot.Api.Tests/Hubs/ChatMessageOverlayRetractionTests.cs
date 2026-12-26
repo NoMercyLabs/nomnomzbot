@@ -109,7 +109,7 @@ public sealed class ChatMessageOverlayRetractionTests
         await using WidgetTestDbContext db = WidgetTestDbContext.New();
         Rig rig = Build(db);
         ChatMessageReceivedEvent line = Line("spam-msg-2", "spammer-2");
-        rig.Registry.RetractUser(Channel, "spammer-2");
+        rig.Registry.RetractUser(Channel, "twitch", "spammer-2");
 
         await rig.Handler.HandleAsync(line);
 
@@ -142,7 +142,8 @@ public sealed class ChatMessageOverlayRetractionTests
         await using WidgetTestDbContext db = WidgetTestDbContext.New();
         Rig rig = Build(db);
         rig.Registry.RetractMessage(Channel, "some-other-msg");
-        rig.Registry.RetractUser(Channel, "some-other-user");
+        rig.Registry.RetractUser(Channel, "twitch", "some-other-user");
+        rig.Registry.RetractUser(Channel, "kick", "fine-user");
 
         await rig.Handler.HandleAsync(Line("fine-msg", "fine-user"));
 

@@ -461,7 +461,7 @@ public sealed class ChatPlatformRouter
         if (refusal is not null)
             return false;
 
-        _retracted?.RetractUser(broadcasterId, userId);
+        _retracted?.RetractUser(broadcasterId, platform.Provider, userId);
         return await platform.TimeoutUserAsync(
             broadcasterId,
             userId,
@@ -496,7 +496,7 @@ public sealed class ChatPlatformRouter
         if (refusal is not null)
             return false;
 
-        _retracted?.RetractUser(broadcasterId, userId);
+        _retracted?.RetractUser(broadcasterId, platform.Provider, userId);
         return await platform.BanUserAsync(broadcasterId, userId, reason, cancellationToken);
     }
 
@@ -696,7 +696,7 @@ public sealed class ChatPlatformRouter
         if (messageId is not null)
             _retracted?.RetractMessage(broadcasterId, messageId);
         else if (targetUserId is not null)
-            _retracted?.RetractUser(broadcasterId, targetUserId);
+            _retracted?.RetractUser(broadcasterId, provider, targetUserId);
 
         bool accepted = await action(platform);
         return accepted switch

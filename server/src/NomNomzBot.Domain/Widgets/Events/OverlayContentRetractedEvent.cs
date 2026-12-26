@@ -29,6 +29,9 @@ public sealed class OverlayContentRetractedEvent : DomainEventBase
     /// <summary>Set for a timeout/ban/nuke — retract everything from this author.</summary>
     public Guid? AuthorUserId { get; init; }
 
+    /// <summary>The platform the author wrote on; null when the source named no author.</summary>
+    public string? AuthorPlatform { get; init; }
+
     /// <summary>message_deleted | user_timeout | user_ban | mod_retract.</summary>
     public required string Reason { get; init; }
 

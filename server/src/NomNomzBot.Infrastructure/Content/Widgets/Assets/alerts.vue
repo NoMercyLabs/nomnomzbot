@@ -161,8 +161,8 @@ interface Card {
 /** What every alert has in common, read from the fields its own event uses. */
 interface Alert {
   user: string;
-  /** The platform id of the viewer; empty when the event has none. */
-  userId: string;
+  /** The viewer as platform and id (see personKey); empty when the event has no id. */
+  person: string;
   /** The bits, the gifted subs or the money, for the lowest amount and the {amount} in a text. */
   amount: number;
   money: string;
@@ -228,10 +228,10 @@ const CARDS = {
 
 const ALERT_TYPES = Object.keys(CARDS);
 
-/** One viewer behind a waiting card: the platform id lets a moderation retract drop it. */
+/** One viewer behind a waiting card: the platform and id let a moderation retract drop it. */
 interface Member {
   user: string;
-  userId: string;
+  person: string;
 }
 
 /** A waiting card. A group card has more than one member and reads "A and 3 others". */
@@ -249,7 +249,7 @@ const MAX_WAITING = 8;
 
 const queue: Queued[] = [];
 const current = ref<Card>();
-let currentUserIds: string[] = [];
+let currentPersons: string[] = [];
 const visible = ref(false);
 const cardKey = ref(0);
 const spot = ref({ left: '50%', top: '12%' });
@@ -298,6 +298,11 @@ function amountOf(type: AlertType, event: Payload): number {
     : numberOf(event.amountMinor) / 100;
 }
 
+/** Two people can have the same id on two platforms, so a person is the pair. No platform means Twitch. */
+function personKey(platform: string, userId: string): string {
+  return userId && `${platform || 'twitch'}:${userId}`;
+}
+
 function alertFrom(type: AlertType, event: Payload): Alert {
   const amount = amountOf(type, event);
 
@@ -309,7 +314,7 @@ function alertFrom(type: AlertType, event: Payload): Alert {
 
   return {
     user: textOf(user) || 'Someone',
-    userId: textOf(event.userId ?? event.fromUserId ?? event.gifterId),
+    person: personKey(textOf(event.provider), textOf(event.userId ?? event.fromUserId ?? event.gifterId)),
     amount,
     money: `${amount.toFixed(2)} ${textOf(event.currency)}`.trim(),
     tier: tierText(textOf(event.tier)),
@@ -366,7 +371,7 @@ function cardOfQueued(queued: Queued): Card {
 
 /** A waiting card of the same kind takes the new viewer in; otherwise the oldest waiting card goes when the queue is full. */
 function enqueue(type: AlertType, alert: Alert): void {
-  const member: Member = { user: alert.user, userId: alert.userId };
+  const member: Member = { user: alert.user, person: alert.person };
   const group = GROUPED_TYPES.includes(type)
     ? queue.find((waiting) => waiting.type === type)
     : undefined;
@@ -411,7 +416,7 @@ function showNext(): void {
   const next = queue.shift();
 
   current.value = next?.card;
-  currentUserIds = next?.members.map((member) => member.userId) ?? [];
+  currentPersons = next?.members.map((member) => member.person) ?? [];
 
   if (!current.value) return;
 
@@ -469,12 +474,12 @@ function onAlert(data: NnzJsonValue, type: string): void {
 
 /** Moderation removed a viewer: their waiting cards are dropped and the card on screen leaves at once. */
 function onRetract(data: NnzWidgetEventMap['retract']): void {
-  const author = data?.authorUserId;
+  const author = personKey(data?.authorPlatform ?? '', data?.authorUserId ?? '');
 
   if (!author) return;
 
   queue.forEach((waiting) => {
-    waiting.members = waiting.members.filter((member) => member.userId !== author);
+    waiting.members = waiting.members.filter((member) => member.person !== author);
 
     waiting.card = waiting.members.length > 0
       ? cardOfQueued(waiting)
@@ -483,7 +488,7 @@ function onRetract(data: NnzWidgetEventMap['retract']): void {
 
   queue.splice(0, queue.length, ...queue.filter((waiting) => waiting.members.length > 0));
 
-  if (current.value && currentUserIds.includes(author)) {
+  if (current.value && currentPersons.includes(author)) {
     window.clearTimeout(timer);
     leave();
   }

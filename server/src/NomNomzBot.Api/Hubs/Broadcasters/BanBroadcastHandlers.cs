@@ -70,7 +70,8 @@ public sealed class UserBannedBroadcastHandler : IEventHandler<UserBannedEvent>
             enrichment?.CommunityStanding,
             @event.ModeratorDisplayName,
             @event.OccurredAt,
-            @event.BroadcasterId.ToString()
+            @event.BroadcasterId.ToString(),
+            @event.Provider
         );
 
         await _notifier.SendModActionAsync(@event.BroadcasterId.ToString(), dto, ct);
@@ -141,7 +142,8 @@ public sealed class UserTimedOutBroadcastHandler : IEventHandler<UserTimedOutEve
             enrichment?.CommunityStanding,
             @event.ModeratorDisplayName,
             @event.OccurredAt,
-            @event.BroadcasterId.ToString()
+            @event.BroadcasterId.ToString(),
+            @event.Provider
         );
 
         await _notifier.SendModActionAsync(@event.BroadcasterId.ToString(), dto, ct);

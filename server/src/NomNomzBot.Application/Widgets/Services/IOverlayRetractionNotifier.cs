@@ -22,11 +22,13 @@ public interface IOverlayRetractionNotifier
     /// <summary>
     /// Pushes a retraction on the SAME overlay connection/group as the content it cancels, so it can
     /// never overtake it. <paramref name="authorUserId"/> is the platform-native author id — the same
-    /// id a widget already attached to what it rendered — not the resolved local user id.
+    /// id a widget already attached to what it rendered — not the resolved local user id — and
+    /// <paramref name="authorPlatform"/> is the platform that id belongs to.
     /// </summary>
     Task RetractAsync(
         Guid broadcasterId,
         string? sourceMessageId,
+        string? authorPlatform,
         string? authorUserId,
         string reason,
         CancellationToken ct = default

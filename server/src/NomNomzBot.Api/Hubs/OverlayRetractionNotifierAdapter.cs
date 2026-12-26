@@ -30,13 +30,14 @@ internal sealed class OverlayRetractionNotifierAdapter : IOverlayRetractionNotif
     public Task RetractAsync(
         Guid broadcasterId,
         string? sourceMessageId,
+        string? authorPlatform,
         string? authorUserId,
         string reason,
         CancellationToken ct = default
     ) =>
         _notifier.RetractAsync(
             broadcasterId.ToString(),
-            new(broadcasterId, sourceMessageId, authorUserId, reason),
+            new(broadcasterId, sourceMessageId, authorUserId, reason, authorPlatform),
             ct
         );
 }

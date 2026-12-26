@@ -206,6 +206,27 @@ public sealed class ChatDeletionStoreHandlerTests
         rows.Single(r => r.Id == "b-1").DeletedAt.Should().BeNull();
     }
 
+    [Fact]
+    public async Task A_kick_purge_keeps_the_messages_of_the_twitch_person_with_the_same_id()
+    {
+        AuthDbContext db = await SeedAsync();
+        ChatDeletionStoreHandler handler = new(db, Clock);
+
+        await handler.HandleAsync(
+            new ChatUserMessagesClearedEvent
+            {
+                BroadcasterId = ChannelA,
+                Provider = "kick",
+                TargetUserId = "u-1",
+                TargetUserDisplayName = "u-1",
+                TargetUserLogin = "u-1",
+                OccurredAt = Clock.GetUtcNow(),
+            }
+        );
+
+        (await AllAsync(db)).Single(r => r.Id == "a-1").DeletedAt.Should().BeNull();
+    }
+
     [Theory]
     [InlineData(false, 5, false)] // end-of-stream cleanup: the history stays
     [InlineData(false, 11, true)] // long after the stream: a real clear

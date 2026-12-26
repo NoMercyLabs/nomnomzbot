@@ -457,7 +457,9 @@ public sealed class OverlaySdkController : ControllerBase
           function isRetracted(el, payload) {
             if (el.isClip) return false;
             if (payload.sourceMessageId) return el.sourceMessageId === payload.sourceMessageId;
-            return !!payload.authorUserId && el.authorUserId === payload.authorUserId;
+            // Two people can have the same id on two platforms. No platform means Twitch.
+            return !!payload.authorUserId && el.authorUserId === payload.authorUserId
+              && el.authorPlatform === (payload.authorPlatform || "twitch");
           }
 
           function retractTts(payload) {
@@ -487,6 +489,7 @@ public sealed class OverlaySdkController : ControllerBase
               // The chat message and the viewer the line came from, so a moderation retraction can stop it.
               tts.sourceMessageId = payload.sourceMessageId || null;
               tts.authorUserId = payload.authorUserId || null;
+              tts.authorPlatform = payload.authorPlatform || "twitch";
               if (payload.synced) {
                 syncedTts.push(tts);
                 tts.addEventListener("ended", function () { syncedTts = syncedTts.filter(function (el) { return el !== tts; }); });

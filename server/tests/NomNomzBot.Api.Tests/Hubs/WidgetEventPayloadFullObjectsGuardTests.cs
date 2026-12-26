@@ -26,17 +26,17 @@ public sealed class WidgetEventPayloadFullObjectsGuardTests
         AdUpcomingWidgetPayload: DurationSeconds, NextAdAt, SecondsUntilAd, ThresholdSeconds
         ChatClearedDto: ClearedByUserId, KeepsMessages
         ChatMessageEnrichedWidgetPayload: Description, ImageUrl, LinkUrl, MessageId, Provider, Title, UserDisplayName, UserLogin
-        CheerAlertDto: Amount, Anonymous, Bits, DisplayName, ImageUrl, Message, User, UserId
+        CheerAlertDto: Amount, Anonymous, Bits, DisplayName, ImageUrl, Message, Provider, User, UserId
         CountWidgetEventPayload: Metric, Value
         CustomDataWidgetPayload: Fields
         DashboardChatMessageDto: AnimationId, AnnouncementColor, AvatarUrl, Badges, BitsAmount, ChannelId, Color, CumulativeMonths, DisplayName, Fragments, GiftCount, HeldStatus, Hints, Id, IsArtist, IsBroadcaster, IsCheer, IsCommand, IsModerator, IsSubscriber, IsVip, Kind, Message, MessageType, NoticeType, OverlayLine, Paint, Pronouns, Provider, RaidViewerCount, RecipientDisplayName, RecipientUserId, Removed, ReplyParentMessageBody, ReplyParentUserName, ReplyThreadParentMessageId, ReplyToMessageId, SourceBadges, SourceChannelAvatarUrl, SourceChannelId, SourceChannelName, SubTier, SystemText, Timestamp, UserId, UserType, Username
-        FollowAlertDto: AvatarUrl, CommunityStanding, DisplayName, FollowedAt, Login, Pronouns, User, UserId
+        FollowAlertDto: AvatarUrl, CommunityStanding, DisplayName, FollowedAt, Login, Pronouns, Provider, User, UserId
         GameCancelledFrame: Cancelled, Kind, Reason
         GameDropFrame: Bumped, Distance, DropId, FlightMs, Hit, Image, Kind, Landed, LandingX, Path, Player, RawLandingX, Score, Seed, SpawnX
         GameJoinFrame: Entrants, Kind, Player, Pot, Stake
         GameResultsFrame: Kind, Payout, Pot, Radius, Results, Target, Winner
         GameRoundOpenFrame: GameType, Kind, LobbySeconds, Radius, Target
-        GiftSubAlertDto: Amount, Anonymous, Count, GifterDisplayName, GifterId, Tier, User
+        GiftSubAlertDto: Amount, Anonymous, Count, GifterDisplayName, GifterId, Provider, Tier, User
         GoalWidgetEventPayload: Description, GoalId, Metric, Target, Value
         HypeTrainBeganAlertDto: ExpiresAt, Goal, HypeTrainId, Level, Progress, TopContributions, Total
         HypeTrainEndedAlertDto: EndedAt, HypeTrainId, Level, TopContributions, Total
@@ -44,7 +44,7 @@ public sealed class WidgetEventPayloadFullObjectsGuardTests
         MediaPopPayload: Animation, DurationMs, Fit, Height, Kind, Url, Volume, Width, X, Y
         MediaShareCommandWidgetPayload: Command, DurationSeconds, MediaRef, PositionSeconds, RequestId, SourceType, SourceUrl, Title, Volume
         MessageDeletedDto: DeletedByDisplayName, DeletedByUserId, MessageId, TargetUserId
-        ModActionDto: Action, BroadcasterId, DurationSeconds, ModeratorDisplayName, ModeratorId, Reason, TargetAvatarUrl, TargetCommunityStanding, TargetDisplayName, TargetPronouns, TargetUserId, Timestamp
+        ModActionDto: Action, BroadcasterId, DurationSeconds, ModeratorDisplayName, ModeratorId, Reason, TargetAvatarUrl, TargetCommunityStanding, TargetDisplayName, TargetPlatform, TargetPronouns, TargetUserId, Timestamp
         NowPlayingShapeDto: AlbumArtUrl, Artists, BlockedReason, DurationMs, Engine, IsPlaying, ItemId, Muted, ProgressMs, RequestedBy, State, Title, Volume
         NowPlayingWidgetPayload: ArtUrl, Artist, DurationMs, IsPlaying, ObservedAt, ProgressMs, Provider, RequestedBy, RequestedByColor, Track, TrackUri
         PlaySoundPayload: Handle, PlaybackUrl, Synced, Volume
@@ -56,8 +56,8 @@ public sealed class WidgetEventPayloadFullObjectsGuardTests
         PredictionLockedAlertDto: Outcomes, PredictionId, Title
         PredictionProgressAlertDto: LocksAt, Outcomes, PredictionId, Title
         RaidAlertDto: FromDisplayName, FromLogin, FromUserId, User, ViewerCount, Viewers
-        ResubAlertDto: DisplayName, Message, Months, Streak, Tier, User, UserId
-        RetractPayload: AuthorUserId, BroadcasterId, Reason, SourceMessageId
+        ResubAlertDto: DisplayName, Message, Months, Provider, Streak, Tier, User, UserId
+        RetractPayload: AuthorPlatform, AuthorUserId, BroadcasterId, Reason, SourceMessageId
         RewardRedeemedDto: AvatarUrl, BroadcasterId, CommunityStanding, Cost, EventId, Pronouns, RedemptionId, RewardId, RewardTitle, Timestamp, UserColor, UserDisplayName, UserId, UserInput
         RoleChangedAlertDto: AvatarUrl, CommunityStanding, Pronouns, UserDisplayName, UserId, UserLogin
         ShoutoutClipPayload: BroadcasterName, ClipId, CreatorName, DurationSeconds, EmbedUrl, Title
@@ -67,11 +67,11 @@ public sealed class WidgetEventPayloadFullObjectsGuardTests
         StageEffectPayload: Color, DurationMs, Intensity, Preset, Text
         StopSoundPayload: All, Handle
         StreamStatsDto: Bits, Channel, Chat, CommandsRun, Duration, Followers, Gifters, HypeTrain, NewFollowers, PeakViewers, RaidsIn, Redemptions, SelfSubs, SongRequesters, Stream, Subs, TopChatters
-        SubscriptionAlertDto: DisplayName, Tier, User, UserId
+        SubscriptionAlertDto: DisplayName, Provider, Tier, User, UserId
         SupporterAlertPayload: Amount, AmountMinor, Currency, IsRecurring, Kind, MessageText, Quantity, SupporterDisplayName, Tier, User
         TrackSavedWidgetPayload: Artist, IsSaved, Track, TrackUri
         TtsSpeakWidgetPayload: AudioUrl, DurationMs, Text, User, Voice
-        UserMessagesClearedDto: TargetUserDisplayName, TargetUserId, TargetUserLogin
+        UserMessagesClearedDto: TargetPlatform, TargetUserDisplayName, TargetUserId, TargetUserLogin
         VoiceTriggerWidgetEventPayload: Count, StickerImageUrl, VoiceTriggerId, Word
         YouTubePlayWidgetPayload: EndSeconds, StartSeconds, TrackUri, VideoId
         YouTubeSeekWidgetPayload: PositionMs

@@ -90,7 +90,7 @@ interface NnzChannelOnline {
   startedAt: string;
 }
 
-/** AvatarUrl/Pronouns/CommunityStanding are additive hub-broadcast-layer enrichment (IHubUserEnricher) — null when the viewer has no internal User row yet, no avatar/pronouns on file, or no recorded standing in this channel. */
+/** AvatarUrl/Pronouns/CommunityStanding are additive hub-broadcast-layer enrichment (IHubUserEnricher) — null when the viewer has no internal User row yet, no avatar/pronouns on file, or no recorded standing in this channel. Provider, here and on the alerts below, is the platform the viewer id belongs to: two people can have the same id on two platforms. Null means Twitch. */
 interface NnzFollowAlertDto {
   userId: string;
   displayName: string;
@@ -99,6 +99,7 @@ interface NnzFollowAlertDto {
   avatarUrl?: string | null;
   pronouns?: string | null;
   communityStanding?: string | null;
+  provider?: string | null;
   /** The name of the viewer, as shown in chat. */
   user: string;
 }
@@ -107,6 +108,7 @@ interface NnzSubscriptionAlertDto {
   userId: string;
   displayName: string;
   tier: string;
+  provider?: string | null;
   /** The name of the viewer, as shown in chat. */
   user: string;
 }
@@ -118,6 +120,7 @@ interface NnzResubAlertDto {
   months: number;
   streak: number;
   message?: string | null;
+  provider?: string | null;
   /** The name of the viewer, as shown in chat. */
   user: string;
 }
@@ -128,6 +131,7 @@ interface NnzGiftSubAlertDto {
   tier: string;
   count: number;
   anonymous: boolean;
+  provider?: string | null;
   /** The name of the viewer who gave the Twitch subs. */
   user: string;
   /** How many Twitch subs were given. */
@@ -141,6 +145,7 @@ interface NnzCheerAlertDto {
   message: string;
   anonymous: boolean;
   imageUrl?: string | null;
+  provider?: string | null;
   /** The name of the viewer, as shown in chat. */
   user: string;
   /** How many bits were cheered. */
@@ -206,7 +211,7 @@ interface NnzShoutoutClipPayload {
   durationSeconds: number;
 }
 
-/** TargetDisplayName/TargetAvatarUrl/TargetPronouns/ TargetCommunityStanding are additive hub-broadcast-layer enrichment (IHubUserEnricher) for the moderated viewer — null when unavailable. ModeratorDisplayName comes straight off the originating domain event's own ModeratorDisplayName field (moderator_user_name on Twitch ingests) — no extra lookup. Timestamp is the originating event's OccurredAt. BroadcasterId is the channel the action happened in, so a client that watches several channels marks only that channel's lines; blank on payloads built without a channel (widget test samples). */
+/** TargetDisplayName/TargetAvatarUrl/TargetPronouns/ TargetCommunityStanding are additive hub-broadcast-layer enrichment (IHubUserEnricher) for the moderated viewer — null when unavailable. ModeratorDisplayName comes straight off the originating domain event's own ModeratorDisplayName field (moderator_user_name on Twitch ingests) — no extra lookup. Timestamp is the originating event's OccurredAt. BroadcasterId is the channel the action happened in, so a client that watches several channels marks only that channel's lines; blank on payloads built without a channel (widget test samples). TargetPlatform is the platform TargetUserId belongs to; null means Twitch. */
 interface NnzModActionDto {
   action: string;
   moderatorId: string;
@@ -220,6 +225,7 @@ interface NnzModActionDto {
   moderatorDisplayName?: string | null;
   timestamp: string;
   broadcasterId: string;
+  targetPlatform?: string | null;
 }
 
 /** Rich chat message DTO sent to dashboard/overlay clients via SignalR. Includes structured fragments for inline emote, mention, and cheermote rendering; field names match the frontend ChatMessagePayload type exactly. Message is the raw plain-text fallback for clients that don't render fragments; Fragments are the structured text/emote/cheermote/mention pieces; UserType is the derived role (broadcaster | moderator | vip | subscriber | viewer); Color is the user's chat color (#RRGGBB); MessageType is text | channel_points_highlighted | channel_points_sub_only | user_intro; AvatarUrl and Pronouns are additive hub-broadcast-layer enrichment (IHubUserEnricher), null when unavailable. */
@@ -290,18 +296,21 @@ interface NnzMessageDeletedDto {
   deletedByDisplayName: string;
 }
 
+/** Every message of one viewer was removed. TargetPlatform is the platform TargetUserId belongs to; null means Twitch. */
 interface NnzUserMessagesClearedDto {
   targetUserId: string;
   targetUserDisplayName: string;
   targetUserLogin: string;
+  targetPlatform?: string | null;
 }
 
-/** Pushed to every overlay connection for the channel when moderation removes the content's source — a deleted message (SourceMessageId) or everything from one author (AuthorUserId, timeout/ban/nuke). AuthorUserId is the platform-native author id — the same id a widget already attached to what it rendered — not a resolved local user id. */
+/** Pushed to every overlay connection for the channel when moderation removes the content's source — a deleted message (SourceMessageId) or everything from one author (AuthorUserId, timeout/ban/nuke). AuthorUserId is the platform-native author id — the same id a widget already attached to what it rendered — not a resolved local user id. AuthorPlatform is the platform that id belongs to: two people can have the same id on two platforms. Null means Twitch. */
 interface NnzRetractPayload {
   broadcasterId: string;
   sourceMessageId?: string | null;
   authorUserId?: string | null;
   reason: string;
+  authorPlatform?: string | null;
 }
 
 /** ChatMessageEnriched: the link preview resolved for a chat message after it was shown. */

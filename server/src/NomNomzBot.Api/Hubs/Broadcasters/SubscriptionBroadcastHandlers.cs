@@ -49,7 +49,12 @@ public sealed class NewSubscriptionBroadcastHandler : IEventHandler<NewSubscript
         if (@event.BroadcasterId == Guid.Empty || @event.IsGift)
             return;
 
-        SubscriptionAlertDto dto = new(@event.UserId, @event.UserDisplayName, @event.Tier);
+        SubscriptionAlertDto dto = new(
+            @event.UserId,
+            @event.UserDisplayName,
+            @event.Tier,
+            @event.Provider
+        );
 
         await _notifier.NotifyChannelAsync(
             @event.BroadcasterId.ToString(),
@@ -126,7 +131,8 @@ public sealed class ResubscriptionBroadcastHandler : IEventHandler<Resubscriptio
             @event.Tier,
             @event.CumulativeMonths,
             @event.StreakMonths,
-            messageHeld ? null : @event.Message
+            messageHeld ? null : @event.Message,
+            @event.Provider
         );
 
         await _notifier.NotifyChannelAsync(
@@ -188,7 +194,8 @@ public sealed class GiftSubscriptionBroadcastHandler : IEventHandler<GiftSubscri
             @event.IsAnonymous ? "Anonymous" : @event.GifterDisplayName,
             @event.Tier,
             @event.GiftCount,
-            @event.IsAnonymous
+            @event.IsAnonymous,
+            @event.Provider
         );
 
         await _notifier.NotifyChannelAsync(

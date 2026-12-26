@@ -88,6 +88,28 @@ public sealed class OverlaySdkTtsRetractTests
         Playing(page, 2).Should().Be("true");
     }
 
+    [Theory]
+    [InlineData("kick", "true")] // the Kick person with the same id is someone else
+    [InlineData("twitch", "false")]
+    [InlineData(null, "false")] // no platform means Twitch
+    public void A_ban_stops_only_the_person_of_that_platform(string? platform, string playing)
+    {
+        OverlaySdkRuntime page = OverlaySdkRuntime.Connected();
+
+        Line(page, "twitch-line", author: "222");
+        page.Deliver(
+            "Retract",
+            new
+            {
+                authorUserId = "222",
+                authorPlatform = platform,
+                reason = "user_ban",
+            }
+        );
+
+        Playing(page, 0).Should().Be(playing);
+    }
+
     [Fact]
     public void A_line_from_another_message_keeps_playing()
     {

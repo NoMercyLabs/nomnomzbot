@@ -23,6 +23,7 @@ internal sealed class NullOverlayRetractionNotifier : IOverlayRetractionNotifier
     public Task RetractAsync(
         Guid broadcasterId,
         string? sourceMessageId,
+        string? authorPlatform,
         string? authorUserId,
         string reason,
         CancellationToken ct = default

@@ -370,7 +370,9 @@ interface NnzChatUserMessageUpdated {
 
 /** Published for EventSub channel.chat.clear_user_messages: a moderator purged every message from a single chatter (a targeted clear, distinct from ChatClearedEvent which wipes the whole channel). */
 interface NnzChatUserMessagesCleared {
-  /** The Twitch user id (a number as text) of the viewer whose messages were cleared. */
+  /** The platform the viewer's id belongs to. */
+  provider: string;
+  /** The platform user id (a number as text on Twitch) of the viewer whose messages were cleared. */
   targetUserId: string;
   /** The name of that viewer as shown in chat. */
   targetUserDisplayName: string;
@@ -3431,6 +3433,8 @@ interface NnzOverlayContentRetracted {
   sourceMessageId?: string | null;
   /** Set for a timeout/ban/nuke — retract everything from this author. */
   authorUserId?: string | null;
+  /** The platform the author wrote on; null when the source named no author. */
+  authorPlatform?: string | null;
   /** message_deleted | user_timeout | user_ban | mod_retract. */
   reason: string;
   /** The moderator/operator who caused the retraction; null when automated. */

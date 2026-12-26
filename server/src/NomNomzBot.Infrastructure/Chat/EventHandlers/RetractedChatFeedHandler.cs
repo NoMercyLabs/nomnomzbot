@@ -42,19 +42,19 @@ public sealed class RetractedChatFeedHandler(IRetractedChatRegistry registry)
         CancellationToken cancellationToken = default
     )
     {
-        registry.RetractUser(@event.BroadcasterId, @event.TargetUserId);
+        registry.RetractUser(@event.BroadcasterId, @event.Provider, @event.TargetUserId);
         return Task.CompletedTask;
     }
 
     public Task HandleAsync(UserBannedEvent @event, CancellationToken cancellationToken = default)
     {
-        registry.RetractUser(@event.BroadcasterId, @event.TargetUserId);
+        registry.RetractUser(@event.BroadcasterId, @event.Provider, @event.TargetUserId);
         return Task.CompletedTask;
     }
 
     public Task HandleAsync(UserTimedOutEvent @event, CancellationToken cancellationToken = default)
     {
-        registry.RetractUser(@event.BroadcasterId, @event.TargetUserId);
+        registry.RetractUser(@event.BroadcasterId, @event.Provider, @event.TargetUserId);
         return Task.CompletedTask;
     }
 

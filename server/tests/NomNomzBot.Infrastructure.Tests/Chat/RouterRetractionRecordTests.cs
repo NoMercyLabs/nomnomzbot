@@ -80,7 +80,7 @@ public sealed class RouterRetractionRecordTests
             .DeleteMessageAsync(Tenant, "spam-1", Arg.Any<CancellationToken>())
             .Returns(_ =>
             {
-                recordedDuringCall = registry.IsRetracted(Tenant, "spam-1", "u", seenAt);
+                recordedDuringCall = registry.IsRetracted(Tenant, "spam-1", "twitch", "u", seenAt);
                 return Task.FromResult(true);
             });
 
@@ -88,7 +88,7 @@ public sealed class RouterRetractionRecordTests
 
         deleted.Should().BeTrue();
         recordedDuringCall.Should().BeTrue();
-        registry.IsRetracted(Tenant, "other-msg", "u", seenAt).Should().BeFalse();
+        registry.IsRetracted(Tenant, "other-msg", "twitch", "u", seenAt).Should().BeFalse();
     }
 
     [Fact]
@@ -102,7 +102,13 @@ public sealed class RouterRetractionRecordTests
             .BanUserAsync(Tenant, "spammer-1", Arg.Any<string?>(), Arg.Any<CancellationToken>())
             .Returns(_ =>
             {
-                recordedDuringCall = registry.IsRetracted(Tenant, "m", "spammer-1", seenAt);
+                recordedDuringCall = registry.IsRetracted(
+                    Tenant,
+                    "m",
+                    "twitch",
+                    "spammer-1",
+                    seenAt
+                );
                 return Task.FromResult(true);
             });
 
@@ -110,6 +116,6 @@ public sealed class RouterRetractionRecordTests
 
         banned.Should().BeTrue();
         recordedDuringCall.Should().BeTrue();
-        registry.IsRetracted(Tenant, "m", "bystander", seenAt).Should().BeFalse();
+        registry.IsRetracted(Tenant, "m", "twitch", "bystander", seenAt).Should().BeFalse();
     }
 }

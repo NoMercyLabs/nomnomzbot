@@ -21,8 +21,11 @@ public interface IRetractedChatRegistry
     /// <summary>One message was removed.</summary>
     void RetractMessage(Guid broadcasterId, string messageId);
 
-    /// <summary>Every line the chatter wrote up to now was removed (purge, timeout, ban).</summary>
-    void RetractUser(Guid broadcasterId, string userId);
+    /// <summary>
+    /// Every line the chatter wrote up to now was removed (purge, timeout, ban). The chatter is the pair
+    /// <paramref name="platform"/> and <paramref name="userId"/>: the same id on another platform is someone else.
+    /// </summary>
+    void RetractUser(Guid broadcasterId, string platform, string userId);
 
     /// <summary>Every line in the channel up to now was removed (chat clear).</summary>
     void RetractAll(Guid broadcasterId);
@@ -32,5 +35,11 @@ public interface IRetractedChatRegistry
     /// lines up to <paramref name="messageAt"/>, were removed inside the window. A line written after the removal
     /// (a chatter back from a short timeout) is not hidden.
     /// </summary>
-    bool IsRetracted(Guid broadcasterId, string messageId, string userId, DateTimeOffset messageAt);
+    bool IsRetracted(
+        Guid broadcasterId,
+        string messageId,
+        string platform,
+        string userId,
+        DateTimeOffset messageAt
+    );
 }

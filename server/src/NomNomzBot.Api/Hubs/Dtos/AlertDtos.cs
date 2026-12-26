@@ -44,6 +44,8 @@ public record AlertDto(string Type, string? Message, object? Data);
 /// <paramref name="AvatarUrl"/>/<paramref name="Pronouns"/>/<paramref name="CommunityStanding"/> are additive
 /// hub-broadcast-layer enrichment (<c>IHubUserEnricher</c>) — null when the viewer has no internal <c>User</c>
 /// row yet, no avatar/pronouns on file, or no recorded standing in this channel.
+/// <paramref name="Provider"/>, here and on the alerts below, is the platform the viewer id belongs to: two
+/// people can have the same id on two platforms. Null means Twitch.
 /// </summary>
 public record FollowAlertDto(
     string UserId,
@@ -52,14 +54,20 @@ public record FollowAlertDto(
     DateTimeOffset? FollowedAt,
     string? AvatarUrl = null,
     string? Pronouns = null,
-    string? CommunityStanding = null
+    string? CommunityStanding = null,
+    string? Provider = null
 )
 {
     /// <summary>The name of the viewer, as shown in chat.</summary>
     public string User => DisplayName;
 }
 
-public record SubscriptionAlertDto(string UserId, string DisplayName, string Tier)
+public record SubscriptionAlertDto(
+    string UserId,
+    string DisplayName,
+    string Tier,
+    string? Provider = null
+)
 {
     /// <summary>The name of the viewer, as shown in chat.</summary>
     public string User => DisplayName;
@@ -71,7 +79,8 @@ public record ResubAlertDto(
     string Tier,
     int Months,
     int Streak,
-    string? Message
+    string? Message,
+    string? Provider = null
 )
 {
     /// <summary>The name of the viewer, as shown in chat.</summary>
@@ -83,7 +92,8 @@ public record GiftSubAlertDto(
     string GifterDisplayName,
     string Tier,
     int Count,
-    bool Anonymous
+    bool Anonymous,
+    string? Provider = null
 )
 {
     /// <summary>The name of the viewer who gave the Twitch subs.</summary>
@@ -99,7 +109,8 @@ public record CheerAlertDto(
     int Bits,
     string Message,
     bool Anonymous,
-    string? ImageUrl = null
+    string? ImageUrl = null,
+    string? Provider = null
 )
 {
     /// <summary>The name of the viewer, as shown in chat.</summary>
@@ -132,10 +143,15 @@ public record MessageDeletedDto(
     string DeletedByDisplayName = ""
 );
 
+/// <summary>
+/// Every message of one viewer was removed. <paramref name="TargetPlatform"/> is the platform
+/// <paramref name="TargetUserId"/> belongs to; null means Twitch.
+/// </summary>
 public record UserMessagesClearedDto(
     string TargetUserId,
     string TargetUserDisplayName,
-    string TargetUserLogin
+    string TargetUserLogin,
+    string? TargetPlatform = null
 );
 
 public record IntegrationEventDto(string Integration);

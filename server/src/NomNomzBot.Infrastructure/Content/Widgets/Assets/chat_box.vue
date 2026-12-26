@@ -891,10 +891,15 @@ function bury(graves: Map<string, number>, key: string, keepMs: number): void {
   graves.set(key, now + keepMs);
 }
 
+/** Two people can have the same id on two platforms, so a person is the pair. No platform means Twitch. */
+function personKey(platform: string | null | undefined, userId: string): string {
+  return `${platform?.toLowerCase() || 'twitch'}:${userId}`;
+}
+
 function isBuried(message: NnzDashboardChatMessageDto): boolean {
   const now: number = Date.now();
   const messageUntil: number = goneMessages.get(String(message.id || '')) ?? 0;
-  const userUntil: number = goneUsers.get(message.userId || '') ?? 0;
+  const userUntil: number = goneUsers.get(personKey(message.provider, message.userId || '')) ?? 0;
 
   return messageUntil > now || userUntil > now;
 }
@@ -1057,16 +1062,19 @@ function onChatCleared(): void {
 
 // A targeted per-chatter purge (channel.chat.clear_user_messages) — every line from that ONE person goes;
 // everyone else's messages stay exactly as they were.
-function onUserMessagesCleared(
-  data: Pick<NnzWidgetEventMap['UserMessagesCleared'], 'targetUserId'>,
-): void {
-  const targetUserId: string = data?.targetUserId;
+function onUserMessagesCleared(data: NnzWidgetEventMap['UserMessagesCleared']): void {
+  clearPerson(data?.targetPlatform, data?.targetUserId);
+}
 
-  if (!targetUserId) return;
+function clearPerson(platform: string | null | undefined, userId: string | undefined): void {
+  if (!userId) return;
 
-  bury(goneUsers, targetUserId, TOMBSTONE_USER_MS);
-  held = held.filter((line: ChatLine) => line.userId !== targetUserId);
-  lines.value = lines.value.filter((line: ChatLine) => line.userId !== targetUserId);
+  const gone: string = personKey(platform, userId);
+  const isKept = (line: ChatLine): boolean => personKey(line.provider, line.userId) !== gone;
+
+  bury(goneUsers, gone, TOMBSTONE_USER_MS);
+  held = held.filter(isKept);
+  lines.value = lines.value.filter(isKept);
 }
 
 // Moderation removed a message (its id) or a viewer (a ban, timeout or nuke: the author id only). The ids are
@@ -1079,7 +1087,7 @@ function onRetract(data: NnzWidgetEventMap['retract']): void {
   }
 
   if (data?.authorUserId) {
-    onUserMessagesCleared({ targetUserId: data.authorUserId });
+    clearPerson(data.authorPlatform, data.authorUserId);
   }
 }
 

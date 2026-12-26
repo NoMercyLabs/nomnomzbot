@@ -1528,6 +1528,7 @@ interface NnzFollowAlertDto {
   avatarUrl?: string | null;
   pronouns?: string | null;
   communityStanding?: string | null;
+  provider?: string | null;
   user: string;
 }
 ```
@@ -1542,6 +1543,7 @@ interface NnzSubscriptionAlertDto {
   userId: string;
   displayName: string;
   tier: string;
+  provider?: string | null;
   user: string;
 }
 ```
@@ -1559,6 +1561,7 @@ interface NnzResubAlertDto {
   months: number;
   streak: number;
   message?: string | null;
+  provider?: string | null;
   user: string;
 }
 ```
@@ -1575,6 +1578,7 @@ interface NnzGiftSubAlertDto {
   tier: string;
   count: number;
   anonymous: boolean;
+  provider?: string | null;
   user: string;
   amount: number;
 }
@@ -1593,6 +1597,7 @@ interface NnzCheerAlertDto {
   message: string;
   anonymous: boolean;
   imageUrl?: string | null;
+  provider?: string | null;
   user: string;
   amount: number;
 }
@@ -1649,6 +1654,7 @@ interface NnzModActionDto {
   moderatorDisplayName?: string | null;
   timestamp: string;
   broadcasterId: string;
+  targetPlatform?: string | null;
 }
 ```
 
@@ -1748,6 +1754,7 @@ interface NnzUserMessagesClearedDto {
   targetUserId: string;
   targetUserDisplayName: string;
   targetUserLogin: string;
+  targetPlatform?: string | null;
 }
 ```
 
@@ -1762,6 +1769,7 @@ interface NnzRetractPayload {
   sourceMessageId?: string | null;
   authorUserId?: string | null;
   reason: string;
+  authorPlatform?: string | null;
 }
 ```
 

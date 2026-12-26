@@ -156,11 +156,9 @@ public sealed class OverlayModerationRetractionHandler
         CancellationToken ct
     )
     {
-        Guid? authorUserId = string.IsNullOrEmpty(authorPlatformUserId) switch
-        {
-            true => null,
-            false => await ResolveUserIdAsync(platform, authorPlatformUserId, ct),
-        };
+        bool hasAuthor = !string.IsNullOrEmpty(authorPlatformUserId);
+        string? authorPlatform = hasAuthor ? platform : null;
+        Guid? authorUserId = await ResolveUserIdAsync(platform, authorPlatformUserId, ct);
 
         await _eventBus.PublishAsync(
             new OverlayContentRetractedEvent
@@ -168,6 +166,7 @@ public sealed class OverlayModerationRetractionHandler
                 BroadcasterId = broadcasterId,
                 SourceMessageId = sourceMessageId,
                 AuthorUserId = authorUserId,
+                AuthorPlatform = authorPlatform,
                 Reason = reason,
                 RetractedByUserId = retractedByUserId,
             },
@@ -180,6 +179,7 @@ public sealed class OverlayModerationRetractionHandler
         await _overlay.RetractAsync(
             broadcasterId,
             sourceMessageId,
+            authorPlatform,
             authorPlatformUserId,
             reason,
             ct
@@ -188,7 +188,7 @@ public sealed class OverlayModerationRetractionHandler
 
     private async Task<Guid?> ResolveUserIdAsync(
         string platform,
-        string platformUserId,
+        string? platformUserId,
         CancellationToken ct
     )
     {

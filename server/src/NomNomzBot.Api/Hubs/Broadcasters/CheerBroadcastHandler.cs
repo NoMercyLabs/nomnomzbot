@@ -70,7 +70,8 @@ public sealed class CheerBroadcastHandler : IEventHandler<CheerEvent>
             @event.Bits,
             messageHeld ? string.Empty : @event.Message,
             @event.IsAnonymous,
-            @event.ImageUrl
+            @event.ImageUrl,
+            @event.Provider
         );
 
         await _notifier.NotifyChannelAsync(

@@ -65,6 +65,7 @@ public record MusicTrackDto(
 /// <paramref name="Timestamp"/> is the originating event's <c>OccurredAt</c>.
 /// <paramref name="BroadcasterId"/> is the channel the action happened in, so a client that watches several
 /// channels marks only that channel's lines; blank on payloads built without a channel (widget test samples).
+/// <paramref name="TargetPlatform"/> is the platform <paramref name="TargetUserId"/> belongs to; null means Twitch.
 /// </summary>
 public record ModActionDto(
     string Action,
@@ -78,7 +79,8 @@ public record ModActionDto(
     string? TargetCommunityStanding = null,
     string? ModeratorDisplayName = null,
     DateTimeOffset Timestamp = default,
-    string BroadcasterId = ""
+    string BroadcasterId = "",
+    string? TargetPlatform = null
 );
 
 /// <summary>
@@ -371,7 +373,8 @@ public record TtsSpeakPayload(
     string? AudioUrl = null,
     bool Synced = false,
     string? SourceMessageId = null,
-    string? AuthorUserId = null
+    string? AuthorUserId = null,
+    string? AuthorPlatform = null
 );
 
 /// <summary>Pushed to the audio page to skip, clear, pause or resume the TTS queue.</summary>
@@ -386,11 +389,13 @@ public record TtsSpeakOptions(double? Rate, double? Pitch, double? Volume);
 /// Pushed to every overlay connection for the channel when moderation removes the content's source —
 /// a deleted message (<see cref="SourceMessageId"/>) or everything from one author (<see cref="AuthorUserId"/>,
 /// timeout/ban/nuke). <see cref="AuthorUserId"/> is the platform-native author id — the same id a widget
-/// already attached to what it rendered — not a resolved local user id.
+/// already attached to what it rendered — not a resolved local user id. <see cref="AuthorPlatform"/> is the
+/// platform that id belongs to: two people can have the same id on two platforms. Null means Twitch.
 /// </summary>
 public record RetractPayload(
     Guid BroadcasterId,
     string? SourceMessageId,
     string? AuthorUserId,
-    string Reason
+    string Reason,
+    string? AuthorPlatform = null
 );

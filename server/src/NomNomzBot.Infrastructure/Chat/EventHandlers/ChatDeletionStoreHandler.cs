@@ -72,6 +72,7 @@ public sealed class ChatDeletionStoreHandler(IApplicationDbContext db, TimeProvi
         return MarkDeletedAsync(
             m =>
                 m.BroadcasterId == @event.BroadcasterId
+                && m.Provider == @event.Provider
                 && m.UserId == @event.TargetUserId
                 && m.CreatedAt >= windowStart,
             cancellationToken

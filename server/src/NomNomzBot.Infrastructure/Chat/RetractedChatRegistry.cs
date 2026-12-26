@@ -34,12 +34,15 @@ public sealed class RetractedChatRegistry(TimeProvider time) : IRetractedChatReg
         Write(broadcasterId, channel => Add(channel.Messages, messageId, time.GetUtcNow()));
     }
 
-    public void RetractUser(Guid broadcasterId, string userId)
+    public void RetractUser(Guid broadcasterId, string platform, string userId)
     {
         if (string.IsNullOrEmpty(userId))
             return;
 
-        Write(broadcasterId, channel => Add(channel.Users, userId, time.GetUtcNow()));
+        Write(
+            broadcasterId,
+            channel => Add(channel.Users, UserKey(platform, userId), time.GetUtcNow())
+        );
     }
 
     public void RetractAll(Guid broadcasterId) =>
@@ -48,6 +51,7 @@ public sealed class RetractedChatRegistry(TimeProvider time) : IRetractedChatReg
     public bool IsRetracted(
         Guid broadcasterId,
         string messageId,
+        string platform,
         string userId,
         DateTimeOffset messageAt
     )
@@ -61,10 +65,12 @@ public sealed class RetractedChatRegistry(TimeProvider time) : IRetractedChatReg
                 return false;
 
             return Live(channel.Messages, messageId, now) is not null
-                || Live(channel.Users, userId, now) >= at
+                || Live(channel.Users, UserKey(platform, userId), now) >= at
                 || (channel.ClearedAt is { } cleared && now - cleared <= Window && cleared >= at);
         }
     }
+
+    private static string UserKey(string platform, string userId) => $"{platform}:{userId}";
 
     private void Write(Guid broadcasterId, Action<ChannelRetractions> change)
     {

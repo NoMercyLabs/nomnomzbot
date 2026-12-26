@@ -201,7 +201,8 @@ public sealed class ChatUserMessagesClearedBroadcastHandler
         UserMessagesClearedDto dto = new(
             @event.TargetUserId,
             @event.TargetUserDisplayName,
-            @event.TargetUserLogin
+            @event.TargetUserLogin,
+            @event.Provider
         );
 
         await _notifier.NotifyChannelAsync(

@@ -114,10 +114,19 @@ interface Identity {
   avatarUrl: string
   badgeUrls: string[]
   paint: NnzChatPaintDto | null
-  userId: string
+  person: string
 }
 
 const identities = new Map<string, Identity>()
+
+// No platform means Twitch.
+function personKey(platform: string | null | undefined, userId: string): string {
+  return `${platform ? platform.toLowerCase() : 'twitch'}:${userId}`
+}
+
+function personOf(m: NnzDashboardChatMessageDto): string {
+  return personKey(m.provider, typeof m.userId === 'string' ? m.userId : '')
+}
 
 function paintOf(m: NnzDashboardChatMessageDto): NnzChatPaintDto | null {
   return m.paint && typeof m.paint === 'object' ? m.paint : null
@@ -139,7 +148,7 @@ function rememberIdentity(m: NnzDashboardChatMessageDto): void {
     avatarUrl: m.avatarUrl || '',
     badgeUrls: badgeUrls(m.badges),
     paint: paintOf(m),
-    userId: typeof m.userId === 'string' ? m.userId : '',
+    person: personOf(m),
   })
 }
 
@@ -191,7 +200,7 @@ function bury(graves: Map<string, number>, key: string, keepMs: number): void {
 function isBuried(m: NnzDashboardChatMessageDto): boolean {
   const now: number = Date.now()
   const messageUntil: number = goneMessages.get(String(m.id || '')) ?? 0
-  const userUntil: number = goneUsers.get(typeof m.userId === 'string' ? m.userId : '') ?? 0
+  const userUntil: number = goneUsers.get(personOf(m)) ?? 0
   return messageUntil > now || userUntil > now
 }
 
@@ -205,7 +214,7 @@ function onChat(m: NnzDashboardChatMessageDto): void {
   const line: ChatLine = {
     id: (m.id || '') + '-' + (++seq),
     sourceId: String(m.id || ''),
-    userId: typeof m.userId === 'string' ? m.userId : '',
+    person: personOf(m),
     name: m.displayName || m.username || 'Someone',
     color: hexColor(m.color),
     pronouns: m.pronouns || '',
@@ -268,7 +277,7 @@ function onEnriched(e: NnzChatMessageEnrichedWidgetPayload): void {
   pushLine({
     id: (e.messageId || 'card') + '-' + (++seq),
     sourceId: String(e.messageId || ''),
-    userId: who?.userId ?? '',
+    person: who?.person ?? '',
     name: e.userDisplayName || e.userLogin || 'Someone',
     color: who?.color ?? '',
     pronouns: who?.pronouns ?? '',
@@ -345,8 +354,9 @@ function onChatCleared(): void {
 function onUserMessagesCleared(d: NnzUserMessagesClearedDto): void {
   const uid: string = d && d.targetUserId ? String(d.targetUserId) : ''
   if (!uid) return
-  bury(goneUsers, uid, TOMBSTONE_USER_MS)
-  lines.value = lines.value.filter((l: ChatLine) => l.userId !== uid)
+  const gone: string = personKey(d.targetPlatform, uid)
+  bury(goneUsers, gone, TOMBSTONE_USER_MS)
+  lines.value = lines.value.filter((l: ChatLine) => l.person !== gone)
 }
 
 onMounted(() => {

@@ -193,20 +193,20 @@ The [SDK type reference](/reference/code/sdk-contracts#widget-event-names) gives
 
 | Event | Payload fields |
 | --- | --- |
-| `follow` | `userId`, `displayName`, `login`, `followedAt?`, `avatarUrl?`, `pronouns?`, `communityStanding?`, `user` |
-| `subscription` | `userId`, `displayName`, `tier`, `user` |
-| `resub` | `userId`, `displayName`, `tier`, `months`, `streak`, `message?`, `user` |
-| `gift` | `gifterId?`, `gifterDisplayName`, `tier`, `count`, `anonymous`, `user`, `amount` |
-| `cheer` | `userId?`, `displayName`, `bits`, `message`, `anonymous`, `imageUrl?`, `user`, `amount` |
+| `follow` | `userId`, `displayName`, `login`, `followedAt?`, `avatarUrl?`, `pronouns?`, `communityStanding?`, `provider?`, `user`. `provider` is the platform of the viewer. No `provider` means Twitch. |
+| `subscription` | `userId`, `displayName`, `tier`, `provider?`, `user` |
+| `resub` | `userId`, `displayName`, `tier`, `months`, `streak`, `message?`, `provider?`, `user` |
+| `gift` | `gifterId?`, `gifterDisplayName`, `tier`, `count`, `anonymous`, `provider?`, `user`, `amount` |
+| `cheer` | `userId?`, `displayName`, `bits`, `message`, `anonymous`, `imageUrl?`, `provider?`, `user`, `amount` |
 | `raid` | `fromUserId`, `fromDisplayName`, `fromLogin`, `viewerCount`, `user`, `viewers` |
 | `shoutout_clip_play` | `clipId`, `title`, `creatorName`, `broadcasterName`, `embedUrl`, `durationSeconds` |
 | `raid_recap.show` | `stream`, `channel?`, `duration?`, `peakViewers?`, `followers?`, `newFollowers?`, `subs?`, `gifters?`, `selfSubs?`, `bits?`, `raidsIn?`, `hypeTrain?`, `redemptions?`, `songRequesters?`, `chat?`, `topChatters?`, `commandsRun?` |
-| `ban`, `timeout`, `unban` | `action`, `moderatorId`, `targetUserId`, `reason?`, `durationSeconds?`, `targetDisplayName?`, `targetAvatarUrl?`, `targetPronouns?`, `targetCommunityStanding?`, `moderatorDisplayName?`, `timestamp`, `broadcasterId` |
+| `ban`, `timeout`, `unban` | `action`, `moderatorId`, `targetUserId`, `reason?`, `durationSeconds?`, `targetDisplayName?`, `targetAvatarUrl?`, `targetPronouns?`, `targetCommunityStanding?`, `moderatorDisplayName?`, `timestamp`, `broadcasterId`, `targetPlatform?` |
 | `ChatMessage` | `id`, `channelId`, `userId`, `displayName`, `username`, `message`, `fragments`, `userType`, `isSubscriber`, `isVip`, `isModerator`, `isBroadcaster`, `isCheer`, `isCommand`, `badges`, `bitsAmount`, `color?`, `messageType`, `replyToMessageId?`, `replyParentMessageBody?`, `replyParentUserName?`, `timestamp`, `replyThreadParentMessageId?`, `avatarUrl?`, `pronouns?`, `provider`, `paint?`, `isArtist`, `overlayLine?`, `hints?`, `kind`, `noticeType?`, `systemText?`, `announcementColor?`, `sourceChannelId?`, `sourceChannelName?`, `subTier?`, `cumulativeMonths?`, `giftCount?`, `raidViewerCount?`, `recipientUserId?`, `recipientDisplayName?`, `heldStatus?`, `removed?`, `sourceBadges?`, `sourceChannelAvatarUrl?`, `animationId?`, `botReplyKind?`, `answersMessageId?`, `commandOutcome?`. A live line never has `commandOutcome`; only a line from the chat history can. |
 | `ChatCleared` | `clearedByUserId`, `keepsMessages` |
 | `MessageDeleted` | `messageId`, `deletedByUserId`, `targetUserId`, `deletedByDisplayName` |
-| `UserMessagesCleared` | `targetUserId`, `targetUserDisplayName`, `targetUserLogin` |
-| `retract` | `broadcasterId`, `sourceMessageId?`, `authorUserId?`, `reason`. Sent when moderation removes what a line came from: one deleted message, or everything from one viewer after a ban or timeout. |
+| `UserMessagesCleared` | `targetUserId`, `targetUserDisplayName`, `targetUserLogin`, `targetPlatform?`. No `targetPlatform` means Twitch. |
+| `retract` | `broadcasterId`, `sourceMessageId?`, `authorUserId?`, `reason`, `authorPlatform?`. Sent when moderation removes what a line came from: one deleted message, or everything from one viewer after a ban or timeout. Two viewers can have the same id on two platforms, so compare `authorPlatform` too. No `authorPlatform` means Twitch. |
 | `ChatMessageEnriched` | `messageId`, `linkUrl?`, `title?`, `description?`, `imageUrl?`, `provider?`, `userDisplayName?`, `userLogin?` |
 | `hype_train_begin`, `hype_train_progress` | `hypeTrainId`, `level`, `total`, `progress`, `goal`, `topContributions`, `expiresAt` |
 | `hype_train_end` | `hypeTrainId`, `level`, `total`, `topContributions`, `endedAt` |

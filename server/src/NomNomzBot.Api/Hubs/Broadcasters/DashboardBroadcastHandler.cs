@@ -220,8 +220,13 @@ public sealed class ChatMessageBroadcastHandler
         // decorated or while a moderation handler ran ahead of this one: its removal notice already reached the
         // overlay, so pushing the line now would leave it on screen for good. Moderators still got it above.
         if (
-            _retracted?.IsRetracted(evt.BroadcasterId, evt.MessageId, evt.UserId, evt.OccurredAt)
-            == true
+            _retracted?.IsRetracted(
+                evt.BroadcasterId,
+                evt.MessageId,
+                evt.Provider,
+                evt.UserId,
+                evt.OccurredAt
+            ) == true
         )
             return;
 
