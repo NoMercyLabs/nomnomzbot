@@ -127,6 +127,7 @@ internal sealed class PipelineTestRunDbContext : DbContext, IApplicationDbContex
         typeof(PipelineStepCondition),
         typeof(PipelineTrigger),
         typeof(PipelineExecution),
+        typeof(ErasureRequest),
     ];
 
     private static readonly IReadOnlyList<Type> UnmappedEntities =
@@ -145,7 +146,7 @@ internal sealed class PipelineTestRunDbContext : DbContext, IApplicationDbContex
     public DbSet<User> Users => throw new NotSupportedException();
     public DbSet<UserIdentity> UserIdentities => throw new NotSupportedException();
     public DbSet<ConsentRecord> ConsentRecords => throw new NotSupportedException();
-    public DbSet<ErasureRequest> ErasureRequests => throw new NotSupportedException();
+    public DbSet<ErasureRequest> ErasureRequests => Set<ErasureRequest>();
     public DbSet<Channel> Channels => throw new NotSupportedException();
     public DbSet<TenantLimitOverride> TenantLimitOverrides => throw new NotSupportedException();
     public DbSet<EntitlementGrant> EntitlementGrants => throw new NotSupportedException();

@@ -20,6 +20,7 @@ using NomNomzBot.Application.Contracts.Gdpr;
 using NomNomzBot.Application.Identity.Services;
 using NomNomzBot.Application.Services;
 using NomNomzBot.Domain.Chat.Entities;
+using NomNomzBot.Domain.Commands.Entities;
 using NomNomzBot.Domain.Identity.Entities;
 using NomNomzBot.Domain.Identity.Enums;
 using NomNomzBot.Domain.Identity.Events;
@@ -602,6 +603,18 @@ public sealed class ErasureService : IErasureService
         CountStep(tablesAffected, ref rowsAffected, "UserIdentities", accountCount);
         if (accountRows.ClearsTwitchId && !tablesAffected.Contains("Users"))
             CountStep(tablesAffected, ref rowsAffected, "Users", 1);
+
+        // 1c. A waiting pipeline run of the person never wakes up; step 2 empties and counts the row.
+        await eraser
+            .RowsOf<PipelineRunState>()
+            .Where(run => run.Status == "suspended")
+            .ExecuteUpdateAsync(
+                update =>
+                    update
+                        .SetProperty(run => run.Status, "cancelled")
+                        .SetProperty(run => run.CompletedAt, new DateTimeOffset(now)),
+                cancellationToken
+            );
 
         // 2. Every table whose outcome on the list says enough. It deletes past the soft delete, which would
         //    leave the text in the table.

@@ -56,6 +56,7 @@ internal sealed class GdprTestDbContext : DbContext, IApplicationDbContext
         typeof(NomNomzBot.Domain.EventStore.Entities.EventSubjectKey),
         typeof(ConsentRecord),
         typeof(ErasureRequest),
+        typeof(NomNomzBot.Domain.Commands.Entities.PipelineRunState),
         typeof(ComplianceAuditLog),
         typeof(RefreshToken),
         typeof(AuthSession),
@@ -202,6 +203,8 @@ internal sealed class GdprTestDbContext : DbContext, IApplicationDbContext
         b.Entity<NomNomzBot.Domain.EventStore.Entities.EventSubjectKey>().HasKey(e => e.Id);
         b.Entity<ConsentRecord>().HasKey(e => e.Id);
         b.Entity<ErasureRequest>().HasKey(e => e.Id);
+        b.Entity<NomNomzBot.Domain.Commands.Entities.PipelineRunState>()
+            .Ignore(run => run.Pipeline);
         b.Entity<ComplianceAuditLog>().HasKey(e => e.Id);
         b.Entity<RefreshToken>().HasKey(e => e.Id);
         b.Entity<AuthSession>().HasKey(e => e.Id);

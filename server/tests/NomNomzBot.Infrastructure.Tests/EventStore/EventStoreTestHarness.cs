@@ -389,7 +389,7 @@ internal sealed class EventStoreTestDbContext : DbContext, IApplicationDbContext
     public DbSet<NomNomzBot.Domain.Identity.Entities.ConsentRecord> ConsentRecords =>
         throw new NotSupportedException();
     public DbSet<NomNomzBot.Domain.Identity.Entities.ErasureRequest> ErasureRequests =>
-        throw new NotSupportedException();
+        Set<NomNomzBot.Domain.Identity.Entities.ErasureRequest>();
     public DbSet<NomNomzBot.Domain.Identity.Entities.Channel> Channels =>
         Set<NomNomzBot.Domain.Identity.Entities.Channel>();
     public DbSet<NomNomzBot.Domain.Billing.Entities.TenantLimitOverride> TenantLimitOverrides =>

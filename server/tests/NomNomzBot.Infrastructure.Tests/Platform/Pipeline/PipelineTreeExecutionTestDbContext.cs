@@ -135,6 +135,7 @@ internal sealed class PipelineTreeExecutionTestDbContext : DbContext, IApplicati
         typeof(PipelineTrigger),
         typeof(PipelineExecution),
         typeof(User),
+        typeof(ErasureRequest),
         typeof(PipelineRunState),
         typeof(CodeScript),
         typeof(CodeScriptVersion),
@@ -156,7 +157,7 @@ internal sealed class PipelineTreeExecutionTestDbContext : DbContext, IApplicati
     public DbSet<User> Users => Set<User>();
     public DbSet<UserIdentity> UserIdentities => throw new NotSupportedException();
     public DbSet<ConsentRecord> ConsentRecords => throw new NotSupportedException();
-    public DbSet<ErasureRequest> ErasureRequests => throw new NotSupportedException();
+    public DbSet<ErasureRequest> ErasureRequests => Set<ErasureRequest>();
     public DbSet<Channel> Channels => throw new NotSupportedException();
     public DbSet<TenantLimitOverride> TenantLimitOverrides => throw new NotSupportedException();
     public DbSet<EntitlementGrant> EntitlementGrants => throw new NotSupportedException();

@@ -23,6 +23,7 @@ using NomNomzBot.Application.Rewards.Dtos;
 using NomNomzBot.Application.Rewards.Services;
 using NomNomzBot.Domain.Commands.Enums;
 using NomNomzBot.Domain.Commands.ValueObjects;
+using NomNomzBot.Domain.Identity.Enums;
 using NomNomzBot.Domain.Platform.Interfaces;
 using NomNomzBot.Domain.Rewards.Entities;
 using NomNomzBot.Domain.Rewards.Events;
@@ -187,7 +188,9 @@ public sealed class RewardDirectBindingTests
         await engine
             .Received(1)
             .ExecuteAsync(
-                Arg.Is<PipelineRequest>(r => r.PipelineId == PipelineId),
+                Arg.Is<PipelineRequest>(r =>
+                    r.PipelineId == PipelineId && r.TriggeredByPlatform == AuthEnums.Platform.Twitch
+                ),
                 Arg.Any<CancellationToken>()
             );
         await invoker.DidNotReceiveWithAnyArgs().InvokeAsync(default, default!, default!);

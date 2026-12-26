@@ -797,6 +797,7 @@ public sealed class RewardRedeemedHandler
                     PipelineId = pipelineId,
                     PipelineJson = pipelineJson,
                     TriggeredByUserId = redemption.UserId,
+                    TriggeredByPlatform = AuthEnums.Platform.Twitch,
                     TriggeredByDisplayName = redemption.UserDisplayName,
                     RedemptionId = redemption.RedemptionId,
                     RewardId = redemption.RewardId,
