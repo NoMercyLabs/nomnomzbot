@@ -25,6 +25,11 @@ export function capitalized(words: string): string {
   return words.charAt(0).toUpperCase() + words.slice(1);
 }
 
+// The same words with no-break spaces, so they always stay together on one line.
+export function unbroken(words: string): string {
+  return words.replaceAll(' ', '\u00A0');
+}
+
 // "Name: value" lines to a name/value map. A blank line is skipped; a line with no colon or no name is
 // returned in `invalid` so the caller can say so instead of dropping it.
 export function parseHeaderLines(text: string) {

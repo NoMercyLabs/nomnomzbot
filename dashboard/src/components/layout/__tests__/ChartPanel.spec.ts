@@ -142,7 +142,7 @@ describe('the chart panel', () => {
 
     expect(heads).toEqual(['Period', 'Seen', 'New']);
     expect(cells).toEqual(['1,234', '56', '2,500.5', '78', '3,100', '90']);
-    expect(chart('line').find('div.sr-only > table tbody th').text()).toBe('Jan 5, 2026');
+    expect(chart('line').find('div.sr-only > table tbody th').text()).toBe('Jan\u00A05,\u00A02026');
   });
 
   it('formats the table for the Dutch locale and translates the series names', () => {

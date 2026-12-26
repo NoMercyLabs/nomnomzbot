@@ -261,7 +261,7 @@ describe('the notices of a channel', () => {
     expect(rows()[0]).toContain('Newest');
     expect(rows()[0]).toContain('Not closed yet');
     expect(rows()[0]).not.toContain(' by ');
-    expect(rows()[1]).toContain('Closed in the dashboard Dec 25, 2026');
+    expect(rows()[1]).toContain('Closed in the dashboard Dec\u00A025,\u00A02026');
     expect(document.body.querySelectorAll('[data-take-back]')).toHaveLength(1);
   });
 
@@ -299,7 +299,7 @@ describe('the notices of a channel', () => {
       'Somebody on the channel already closed this notice, so it cannot be taken back.',
     );
 
-    expect(rows()[0]).toContain('Closed in the dashboard Dec 26, 2026');
+    expect(rows()[0]).toContain('Closed in the dashboard Dec\u00A026,\u00A02026');
     expect(find('[data-take-back]')).toBeNull();
   });
 

@@ -312,7 +312,7 @@ describe('BillingInvitesPanel', () => {
     expect(rowText('v1')).toContain('6 months');
     expect(rowText('v1')).toContain('2 of 5 used');
     expect(rowText('v1')).toContain('3 left');
-    expect(rowText('v1')).toContain('Expires Jun 1, 2027');
+    expect(rowText('v1')).toContain('Expires Jun\u00A01,\u00A02027');
     expect(rowText('v1')).not.toContain('Forever');
     expect(rowText('v2')).toContain('Friends');
     expect(rowText('v2')).toContain('Forever');

@@ -314,7 +314,7 @@ describe('Runs tab list', () => {
     expect(read.options.params?.path?.broadcasterId).toBe('t1');
     expect(read.options.params?.query?.sections).toBe('runs');
     expect(rows()).toHaveLength(2);
-    expect(failed.textContent).toContain('Oct 30, 2026');
+    expect(failed.textContent).toContain('Oct\u00A030,\u00A02026');
     expect(failed.textContent).toContain('command');
     expect(failed.textContent).toContain('Greet command');
     expect(failed.textContent).toContain('Made_Up_Viewer');

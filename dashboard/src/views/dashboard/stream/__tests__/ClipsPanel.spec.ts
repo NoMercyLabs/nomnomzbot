@@ -189,7 +189,7 @@ describe('ClipsPanel', () => {
     expect(rows()).toHaveLength(2);
     expect(rows()[0]!.textContent).toContain('The funny moment');
     expect(rows()[0]!.textContent).toContain('By SampleViewer');
-    expect(rows()[0]!.textContent).toContain('Nov 9, 2026');
+    expect(rows()[0]!.textContent).toContain('Nov\u00A09,\u00A02026');
     expect(rows()[0]!.textContent).toContain('1,234 views');
     expect(text()).toContain('97 YouTube uploads left today');
   });

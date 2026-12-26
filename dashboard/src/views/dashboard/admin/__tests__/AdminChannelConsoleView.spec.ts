@@ -392,7 +392,7 @@ describe('AdminChannelConsoleView tabs', () => {
     expect(runs.textContent).toContain('120');
     expect(failed.textContent).toContain('3');
     expect(last.textContent).toContain('Host call timed out');
-    expect(last.textContent).toContain('Oct 29, 2026');
+    expect(last.textContent).toContain('Oct\u00A029,\u00A02026');
     expect(text()).toContain('Stoney_Eagle');
     expect(text()).toContain('Hosted service (restricted)');
     expect(text()).not.toContain('saas');

@@ -271,10 +271,10 @@ describe('attentionWords', () => {
     );
 
     expect(attentionWords(spotify(nextDay), translator('en'), now).title).toBe(
-      'Spotify paused your music until Oct 14, 01:05',
+      'Spotify paused your music until Oct\u00A014, 01:05',
     );
 
-    expect(attentionWords(spotify(nextDay), translator('nl'), now).title).toContain('14 okt');
+    expect(attentionWords(spotify(nextDay), translator('nl'), now).title).toContain('14\u00A0okt');
   });
 
   it('tells the streamer to lift the ban first and make the bot a moderator after that', () => {

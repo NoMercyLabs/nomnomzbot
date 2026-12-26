@@ -615,7 +615,7 @@ describe('PeopleView', () => {
     expect(detail.textContent).toMatch(/Best watch streak\s*11 streams in a row/);
 
     expect(detail.querySelector('[data-profile-actions]')!.textContent).toMatch(
-      /Last warning\s*Sep 4, 2026/,
+      /Last warning\s*Sep\u00A04,\u00A02026/,
     );
 
     expect(points).toMatch(/Balance\s*4,321/);

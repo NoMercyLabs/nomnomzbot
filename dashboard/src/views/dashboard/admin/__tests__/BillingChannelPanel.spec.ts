@@ -228,12 +228,12 @@ describe('BillingChannelPanel gifts', () => {
     type('[data-length-months]', '3');
     await settle();
 
-    expect(hook('[data-gift-summary]').textContent?.trim()).toBe('Gives Friends until Jan 29, 2027');
+    expect(hook('[data-gift-summary]').textContent?.trim()).toBe('Gives Friends until Jan\u00A029,\u00A02027');
 
     hook('[data-form-action]').click();
     await settle();
 
-    expect(text()).toContain('Gives Friends until Jan 29, 2027');
+    expect(text()).toContain('Gives Friends until Jan\u00A029,\u00A02027');
     expect(text()).toContain('2 limits change.');
     expect(issued()).toHaveLength(0);
 
@@ -282,7 +282,7 @@ describe('BillingChannelPanel gifts', () => {
     expect(forever).toContain('Old friend');
     expect(forever).toContain('Forever');
     expect(dated).toContain('Pro');
-    expect(dated).toContain('Until Mar 1, 2027');
+    expect(dated).toContain('Until Mar\u00A01,\u00A02027');
     expect(dated).not.toContain('Forever');
   });
 

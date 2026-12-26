@@ -331,7 +331,7 @@ describe('the Analytics overview', () => {
     const growth = document.body.querySelector('[data-analytics-growth]')?.textContent ?? '';
 
     expect(growth).toContain('You gained 14 follows in the last 30 days.');
-    expect(growth).toContain('Oct 10');
+    expect(growth).toContain('Oct\u00A010');
   });
 
   it('says the follow count is not known when the summary has none, never 0', async () => {
@@ -387,7 +387,7 @@ describe('the Streams tab', () => {
     const panel = document.body.querySelector('[data-analytics-streams]')?.textContent ?? '';
 
     expect(panel).toContain('2 streams');
-    expect(panel).toContain('Your average stream ran 2 hr. The busiest chat was on Sat, Oct 10, with 900 lines.');
+    expect(panel).toContain('Your average stream ran 2 hr. The busiest chat was on Sat,\u00A0Oct\u00A010, with 900 lines.');
 
     const rows = textOf('[data-stream-row]');
 

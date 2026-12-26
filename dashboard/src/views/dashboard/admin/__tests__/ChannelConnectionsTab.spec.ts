@@ -333,7 +333,7 @@ describe('Connections tab rows', () => {
     expect(row.textContent).toContain('needs_reauth');
     expect(row.textContent).toContain('invalid_grant: refresh token revoked');
     expect(row.textContent).toContain('3 failures in a row');
-    expect(row.textContent).toContain('Nov 10, 2026');
+    expect(row.textContent).toContain('Nov\u00A010,\u00A02026');
   });
 
   it('names each missing scope of a connection that lacks permissions', async () => {

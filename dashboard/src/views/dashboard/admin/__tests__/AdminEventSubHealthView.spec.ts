@@ -253,7 +253,7 @@ describe('AdminEventSubHealthView', () => {
     expect(topicRows()[0]!.textContent).toContain('Authorization revoked');
     expect(topicRows()[0]!.textContent).toContain('token gone');
     expect(topicRows()[1]!.textContent).toContain('Channel follow');
-    expect(topicRows()[1]!.textContent).toContain('Oct 1, 2026');
+    expect(topicRows()[1]!.textContent).toContain('Oct\u00A01,\u00A02026');
   });
 
   it('lists the topics as SummaryRows inside a RowGroup, the topic as title and its state at the end', async () => {

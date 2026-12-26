@@ -35,7 +35,7 @@ describe('DateTime', () => {
 
     expect(time.text()).toBe('2:05 PM');
     expect(time.attributes('datetime')).toBe('2026-10-18T14:05:03.000Z');
-    expect(time.attributes('title')).toBe('October 18, 2026 at 2:05:03 PM');
+    expect(time.attributes('title')).toBe('October\u00A018,\u00A02026 at 2:05:03 PM');
   });
 
   it('re-renders in the new language when the locale switches', async () => {
@@ -45,7 +45,7 @@ describe('DateTime', () => {
     await nextTick();
 
     expect(wrapper.get('time').text()).toBe('14:05');
-    expect(wrapper.get('time').attributes('title')).toBe('18 oktober 2026 om 14:05:03');
+    expect(wrapper.get('time').attributes('title')).toBe('18\u00A0oktober\u00A02026 om 14:05:03');
   });
 
   it('keeps the exact moment on a relative label', () => {

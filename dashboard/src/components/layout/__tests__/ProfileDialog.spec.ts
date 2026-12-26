@@ -1142,7 +1142,7 @@ describe('the profile dialog', () => {
     );
 
     expect(permits).toEqual([
-      'Lead moderator role, until Oct 20, 2026Raid night',
+      'Lead moderator role, until Oct\u00A020,\u00A02026Raid night',
       'May use moderation:timeout',
     ]);
   });
@@ -1245,7 +1245,7 @@ describe('the profile dialog', () => {
       line.textContent?.trim(),
     );
 
-    expect(lifted).toEqual(['Lifted on Aug 3, 2026']);
+    expect(lifted).toEqual(['Lifted on Aug\u00A03,\u00A02026']);
   });
 
   it('asks before it bans and calls the ban endpoint only after the confirm', async () => {
@@ -2246,7 +2246,7 @@ describe('the Overview tab', () => {
     expect(text).toContain('90210');
     // memberSinceUtc is when the channel role was given (ChannelMembership.GrantedAt), not the account date.
     expect(text).toContain('Role since');
-    expect(text).toContain('Mar 4, 2020');
+    expect(text).toContain('Mar\u00A04,\u00A02020');
     expect(text).toContain('Tier 1');
   });
 
@@ -2298,7 +2298,7 @@ describe('the Overview tab', () => {
 
     expect(text).toContain('Countess');
     expect(text).toContain('Europe/London');
-    expect(text).toContain('Kick: AdaK, linked May 6, 2026');
+    expect(text).toContain('Kick: AdaK, linked May\u00A06,\u00A02026');
     expect(text).toContain('Lurking');
     expect(text).toContain('Bits cheered');
     expect(text).toContain('500');

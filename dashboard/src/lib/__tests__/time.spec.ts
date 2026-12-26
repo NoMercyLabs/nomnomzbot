@@ -11,7 +11,7 @@
 
 import { describe, expect, it } from 'vitest';
 
-import { addMonths, clockLength, formatTime } from '@/lib/time';
+import { addMonths, clockLength, clockTime, formatTime } from '@/lib/time';
 
 process.env.TZ = 'UTC';
 
@@ -25,15 +25,19 @@ describe('formatTime in the reader locale', () => {
   });
 
   it('orders day and month and names them per locale', () => {
-    expect(formatTime(MOMENT, 'dateShort', 'en')).toBe('Oct 18');
-    expect(formatTime(MOMENT, 'dateShort', 'nl')).toBe('18 okt');
-    expect(formatTime(MOMENT, 'date', 'en')).toBe('Oct 18, 2026');
+    expect(formatTime(MOMENT, 'dateShort', 'en')).toBe('Oct\u00A018');
+    expect(formatTime(MOMENT, 'dateShort', 'nl')).toBe('18\u00A0okt');
+    expect(formatTime(MOMENT, 'date', 'en')).toBe('Oct\u00A018,\u00A02026');
     expect(formatTime(MOMENT, 'weekday', 'nl')).toBe('zondag');
-    expect(formatTime(MOMENT, 'monthYear', 'nl')).toBe('oktober 2026');
+    expect(formatTime(MOMENT, 'monthYear', 'nl')).toBe('oktober\u00A02026');
   });
 
-  it('joins date and time', () => {
-    expect(formatTime(MOMENT, 'dateTime', 'nl')).toBe('18 okt 2026, 14:05');
+  it('keeps a date on one line, and lets a line break before the time', () => {
+    expect(formatTime(MOMENT, 'date', 'en')).toBe('Oct\u00A018,\u00A02026');
+    expect(formatTime(MOMENT, 'dateTime', 'nl')).toBe('18\u00A0okt\u00A02026, 14:05');
+    expect(formatTime(MOMENT, 'weekdayDate', 'en')).toBe('Sun,\u00A0Oct\u00A018');
+    expect(clockTime('2026-10-14T01:05:00Z', MOMENT, 'en')).toBe('Oct\u00A014, 01:05');
+    expect(clockTime('2025-10-14T01:05:00Z', MOMENT, 'en')).toBe('Oct\u00A014,\u00A02025, 01:05');
   });
 
   it('gives the machine value for iso, whatever the locale', () => {
@@ -63,7 +67,7 @@ describe('forced clocks and short month', () => {
 
   it('writes a weekday with a 24 hour time and a short month with its year', () => {
     expect(formatTime(MOMENT, 'weekdayTime', 'en')).toBe('Sun 14:05');
-    expect(formatTime(MOMENT, 'monthYearShort', 'en')).toBe('Oct 2026');
+    expect(formatTime(MOMENT, 'monthYearShort', 'en')).toBe('Oct\u00A02026');
   });
 });
 

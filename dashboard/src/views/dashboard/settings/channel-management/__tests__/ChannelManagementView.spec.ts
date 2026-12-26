@@ -322,7 +322,7 @@ describe('Channel management', () => {
         state: 'running',
         endsAt,
       },
-      'The Pro plan stops on Jan 15, 2027. Nothing is charged after that.',
+      'The Pro plan stops on Jan\u00A015,\u00A02027. Nothing is charged after that.',
     ],
     [
       'stops on a day that is not known',
@@ -336,7 +336,7 @@ describe('Channel management', () => {
         state: 'ending',
         endsAt,
       },
-      'The Pro plan was already set to stop on Jan 15, 2027.',
+      'The Pro plan was already set to stop on Jan\u00A015,\u00A02027.',
     ],
     [
       'was set to stop before, on a day that is not known',

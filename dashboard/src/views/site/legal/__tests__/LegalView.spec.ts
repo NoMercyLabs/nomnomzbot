@@ -129,7 +129,7 @@ describe('the legal pages', () => {
         expect(view.text()).toContain(legalFacts.company);
         expect(view.text()).not.toMatch(/\{\w+\}/);
         expect(view.text()).not.toContain('the Netherlands');
-        expect(view.text()).toContain('9 nov 2026');
+        expect(view.text()).toContain('9\u00A0nov\u00A02026');
         expect(view.text()).toContain('geldt de Engelse tekst');
       } finally {
         i18n.global.locale.value = 'en';

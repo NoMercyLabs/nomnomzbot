@@ -10,6 +10,7 @@
 // -----------------------------------------------------------------------------
 
 import { keysOf, merge } from '@/lib/array';
+import { unbroken } from '@/lib/text';
 
 const UNITS = [
   ['day', 86_400],
@@ -95,15 +96,11 @@ export function clockTime(iso: string | undefined, now: Date, locale: string): s
   if (localDate(moment) === localDate(now))
     return clock;
 
-  const day = moment.toLocaleDateString(locale, {
-    year: moment.getFullYear() === now.getFullYear()
-      ? undefined
-      : 'numeric',
-    month: 'short',
-    day: 'numeric',
-  });
+  const variant = moment.getFullYear() === now.getFullYear()
+    ? 'dateShort'
+    : 'date';
 
-  return `${day}, ${clock}`;
+  return `${formatTime(moment, variant, locale)}, ${clock}`;
 }
 
 const AGO_UNITS = [
@@ -265,6 +262,21 @@ function dateFormat(locale: string, variant: keyof typeof DATE_VARIANTS): Intl.D
   return made;
 }
 
+const DAY_PARTS = ['weekday', 'day', 'month', 'year'] as const satisfies readonly string[];
+
+function isDayPart(part: Intl.DateTimeFormatPart): boolean {
+  return DAY_PARTS.includes(part.type);
+}
+
+// A date stays together on one line; a line may still break between the date and the time.
+function dateText(format: Intl.DateTimeFormat, moment: Date): string {
+  const parts = format.formatToParts(moment);
+  const dateParts = parts.slice(parts.findIndex(isDayPart), parts.findLastIndex(isDayPart) + 1);
+  const date = dateParts.map((part) => part.value).join('');
+
+  return format.format(moment).replace(date, unbroken(date));
+}
+
 function relativeFormat(locale: string): Intl.RelativeTimeFormat {
   const cached = relativeFormats.get(locale);
 
@@ -341,7 +353,7 @@ export function formatTime(
   if (variant === 'relative')
     return relativeText(moment, now, locale);
 
-  return dateFormat(locale, variant).format(moment);
+  return dateText(dateFormat(locale, variant), moment);
 }
 
 const SPAN_STEPS = [

@@ -45,7 +45,7 @@ describe('the row of a deleted channel', () => {
         state: 'ending',
         endsAt,
       },
-      'The Pro plan ends on Jan 15, 2027. Nothing is charged after that.',
+      'The Pro plan ends on Jan\u00A015,\u00A02027. Nothing is charged after that.',
     ],
     [
       'the end of the paid period when the day is not known',

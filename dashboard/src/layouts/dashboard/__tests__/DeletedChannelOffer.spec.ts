@@ -171,7 +171,7 @@ describe('the restore offer after a sign-in', () => {
     bot.rows = [{ ...mine, paidPlan: endingPlan }];
     await open();
 
-    expect(frame.get('[data-paid-plan]').text()).toContain('The Pro plan ends on Jan 15, 2027.');
+    expect(frame.get('[data-paid-plan]').text()).toContain('The Pro plan ends on Jan\u00A015,\u00A02027.');
 
     await frame.get('[data-restore]').trigger('click');
     await flushPromises();

@@ -93,7 +93,7 @@ describe('the notice of the frame', () => {
         state: 'ending',
         endsAt,
       },
-      'The Pro plan ends on Jan 15, 2027. ' +
+      'The Pro plan ends on Jan\u00A015,\u00A02027. ' +
       'To keep it, open Billing for that channel and choose Keep my plan.',
     ],
     [
@@ -118,7 +118,7 @@ describe('the notice of the frame', () => {
         state: 'running',
         endsAt,
       },
-      'The Pro plan still runs and renews on Jan 15, 2027.',
+      'The Pro plan still runs and renews on Jan\u00A015,\u00A02027.',
     ],
     [
       'still runs until a day that is not known',

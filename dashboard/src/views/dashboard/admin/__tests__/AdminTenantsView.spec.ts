@@ -323,8 +323,8 @@ describe('AdminTenantsView', () => {
     expect(detail.textContent).toContain('Quiet_One');
     expect(detail.textContent).toContain('Viewer');
     expect(detail.textContent).toContain('Twitch, YouTube');
-    expect(detail.textContent).toContain('Oct 1, 2026');
-    expect(detail.textContent).toContain('May 1, 2026');
+    expect(detail.textContent).toContain('Oct\u00A01,\u00A02026');
+    expect(detail.textContent).toContain('May\u00A01,\u00A02026');
   });
 
   it('opens the detail of the viewer named in the address', async () => {
