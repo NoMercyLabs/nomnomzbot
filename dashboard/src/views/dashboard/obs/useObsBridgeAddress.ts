@@ -9,9 +9,10 @@
 //  SPDX-License-Identifier: PolyForm-Noncommercial-1.0.0
 // -----------------------------------------------------------------------------
 
+import { useQueryClient } from '@tanstack/vue-query';
 import { ref, type Ref } from 'vue';
 
-import { readObsBridgeSetup, useObsRotateBridgeAddress } from '@/api/obs';
+import { obsConnectionKey, readObsBridgeSetup, useObsRotateBridgeAddress } from '@/api/obs';
 
 import { toastObsError } from './obsToast';
 
@@ -22,6 +23,7 @@ export function useObsBridgeAddress(channelId: Ref<string | null>) {
   const hidden = ref<boolean>(false);
   const confirming = ref<boolean>(false);
   const rotation = useObsRotateBridgeAddress(channelId);
+  const queries = useQueryClient();
 
   // The address to copy, or null when the bot only has the masked one.
   async function resolve(): Promise<string | null> {
@@ -29,6 +31,10 @@ export function useObsBridgeAddress(channelId: Ref<string | null>) {
       return null;
 
     const setup = await readObsBridgeSetup(channelId.value);
+
+    // The first read makes the bridge link, so the saved connection may have changed its route. Not
+    // awaited: the copy must stay inside the person's click.
+    void queries.invalidateQueries({ queryKey: obsConnectionKey(channelId.value) });
 
     hidden.value = !setup.isRevealed;
 
