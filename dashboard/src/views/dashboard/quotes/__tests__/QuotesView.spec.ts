@@ -51,7 +51,15 @@ vi.mock('@/api/client', () => ({
     use: () => undefined,
     GET: async (
       path: string,
-      init?: { params?: { query?: { Search?: string; Page?: number; PageSize?: number } } },
+      init?: {
+        params?: {
+          query?: {
+            Search?: string;
+            Page?: number;
+            PageSize?: number;
+          };
+        };
+      },
     ) => {
       if (path.endsWith('/random'))
         return { data: { data: quotes.at(-1) }, response: { status: 200, ok: true } };
@@ -432,7 +440,9 @@ describe('QuotesView', () => {
   });
 
   it('shows all 150 quotes after two presses of Show more', async () => {
-    quotes = Array.from({ length: 150 }, (_, index) => quote(150 - index, `Line ${index}`, null));
+    quotes = Array.from({ length: 150 }, (_, index) =>
+      quote(150 - index, `Line ${index}`, null));
+
     await open();
 
     for (let press = 0; press < 2; press += 1) {
@@ -445,7 +455,9 @@ describe('QuotesView', () => {
   });
 
   it('leaves no unsaved mark after saving a random quote outside the loaded rows', async () => {
-    quotes = Array.from({ length: 60 }, (_, index) => quote(60 - index, `Line ${index}`, null));
+    quotes = Array.from({ length: 60 }, (_, index) =>
+      quote(60 - index, `Line ${index}`, null));
+
     await open();
     document.querySelector<HTMLElement>('[data-quote-random]')?.click();
     await settle();

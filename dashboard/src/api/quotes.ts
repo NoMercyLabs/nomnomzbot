@@ -93,13 +93,18 @@ export function useQuotes(
   search: MaybeRefOrGetter<string>,
   sort: MaybeRefOrGetter<ListSortState<QuoteSort>>,
 ): UseInfiniteQueryReturnType<InfiniteData<QuotePage, number>, Error> {
+  const queryKey = computed(() => {
+    const channelKey = quotesKey(toValue(channelId));
+
+    return merge(channelKey, [
+      toValue(search),
+      toValue(sort).key,
+      toValue(sort).direction,
+    ]);
+  });
+
   return useInfiniteQuery({
-    queryKey: computed(() =>
-      merge(quotesKey(toValue(channelId)), [
-        toValue(search),
-        toValue(sort).key,
-        toValue(sort).direction,
-      ])),
+    queryKey,
     queryFn: ({ pageParam }: { pageParam: number }): Promise<QuotePage> =>
       readQuotes(toValue(search), pageParam, toValue(sort)),
     initialPageParam: 1,

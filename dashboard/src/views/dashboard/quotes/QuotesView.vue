@@ -111,8 +111,9 @@ function removeQuote(item: Quote): void {
 
 // The pane keeps the random quote itself, so a save has to reach it here.
 function keepSaved(saved: Quote): void {
-  if (random.value?.id === saved.id)
+  if (random.value?.id === saved.id) {
     random.value = saved;
+  }
 }
 </script>
 
