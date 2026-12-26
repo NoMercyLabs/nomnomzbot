@@ -363,6 +363,30 @@ public sealed class ErasureModerationTests
         records.Should().OnlyContain(record => record.UserId == Owner);
     }
 
+    [Theory]
+    [InlineData("chat")]
+    [InlineData("dashboard")]
+    public async Task A_note_the_person_wrote_about_a_viewer_stays_without_its_author(string from)
+    {
+        using SharedPlatformIdFixture people = await PeopleAsync();
+        string author = (from == "chat") switch
+        {
+            true => Person,
+            false => people.TwitchPerson.ToString(),
+        };
+        people.Db.AddRange(
+            Logged("user_note", author, new { SubjectTwitchUserId = Viewer, Content = Words }),
+            Logged("user_note", author, new { SubjectTwitchUserId = Person, Content = Words })
+        );
+
+        await EraseAsync(people);
+
+        (await people.Db.Records.IgnoreQueryFilters().ToListAsync())
+            .Select(record => (record.UserId, record.Data))
+            .Should()
+            .Equal((Erased, $$"""{"SubjectTwitchUserId":"{{Viewer}}","Content":"{{Words}}"}"""));
+    }
+
     [Fact]
     public async Task Moderation_rows_that_protect_nobody_any_more_go_and_the_others_stay_nameless()
     {
