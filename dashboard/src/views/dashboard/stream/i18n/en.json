@@ -113,6 +113,7 @@
         "segmentHint": "A segment is one planned stream.",
         "saveSegment": "Save segment",
         "startTime": "Start time",
+        "weeklyStartFixed": "Twitch cannot move a weekly segment. To change its time, delete it and add a new one.",
         "duration": "Length in minutes",
         "durationRange": "Use a length from {min} to {max} minutes.",
         "segmentTitle": "Title",

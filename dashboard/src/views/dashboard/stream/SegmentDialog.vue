@@ -56,6 +56,8 @@ const categoryId = ref<string | null>(null);
 const isRecurring = ref(false);
 
 const editing = computed(() => props.segment !== null);
+// Twitch moves the start of a one-time segment only.
+const startFixed = computed<boolean>(() => props.segment?.isRecurring === true);
 const pending = computed(() => create.isPending.value || update.isPending.value);
 const valid = computed(() => {
   const minutes = Number(duration.value);
@@ -108,8 +110,11 @@ function submit(): void {
     return;
   }
 
+  const moved = !startFixed.value && startTime.value !== toLocalInput(props.segment.startTime);
   const change: SegmentChange = {
-    startTime: fromLocalInput(startTime.value),
+    startTime: moved
+      ? fromLocalInput(startTime.value)
+      : undefined,
     duration: duration.value,
     categoryId: categoryId.value,
     title: title.value.trim(),
@@ -132,7 +137,15 @@ function submit(): void {
   >
     <Field>
       <FieldLabel for="segment-start">{{ t('dashboard.stream.schedule.startTime') }}</FieldLabel>
-      <Input id="segment-start" v-model="startTime" type="datetime-local" />
+      <Input
+        id="segment-start"
+        v-model="startTime"
+        type="datetime-local"
+        :disabled="startFixed"
+      />
+      <FieldDescription v-if="startFixed">
+        {{ t('dashboard.stream.schedule.weeklyStartFixed') }}
+      </FieldDescription>
     </Field>
     <Field>
       <FieldLabel for="segment-duration">{{ t('dashboard.stream.schedule.duration') }}</FieldLabel>
