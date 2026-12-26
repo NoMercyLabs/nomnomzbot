@@ -212,8 +212,8 @@ describe('API and devices', () => {
     const allowed = [...document.body.querySelectorAll('[data-token-scopes]')].map((cell) => cell.textContent?.trim());
 
     expect(allowed).toEqual([
-      'Start pipelines, chat commands and actions · Read data · Listen to events',
-      'Read data · Speak as the bot',
+      'Start pipelines, chat commands and actions\u00a0· Read data\u00a0· Listen to events',
+      'Read data\u00a0· Speak as the bot',
     ]);
   });
 

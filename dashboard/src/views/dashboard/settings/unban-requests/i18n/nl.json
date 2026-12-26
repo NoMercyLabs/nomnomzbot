@@ -10,7 +10,7 @@
         "approve": "Goedkeuren",
         "confirm": "Ja, unban",
         "deny": "Weigeren",
-        "reason": "Reden (mag leeg blijven)",
+        "reason": "Reden (niet verplicht)",
         "reasonFor": "Reden voor {name}",
         "error": "Het verzoek van {name} kon niet worden afgehandeld."
       }

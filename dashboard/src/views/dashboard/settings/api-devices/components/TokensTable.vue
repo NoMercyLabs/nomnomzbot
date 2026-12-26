@@ -44,8 +44,9 @@ const time = useTime();
 const day = (value: string | null | undefined): string =>
   time.date(value);
 
+// The space before the dot does not break, so a wrapped line never starts with the dot.
 const actionsOf = (token: AutomationToken): string =>
-  token.scopes.map((scope) => t(`dashboard.settings.apiDevices.scopes.${scope}`)).join(' · ');
+  token.scopes.map((scope) => t(`dashboard.settings.apiDevices.scopes.${scope}`)).join('\u00a0· ');
 
 function toneOf(token: AutomationToken): StatusTone {
   if (token.revokedAt !== null && token.revokedAt !== undefined)

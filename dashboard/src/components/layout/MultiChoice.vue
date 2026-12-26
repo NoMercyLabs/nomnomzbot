@@ -40,7 +40,7 @@ function choose(next: AcceptableValue | AcceptableValue[]): void {
       v-for="option in options"
       :key="option.value"
       :value="option.value"
-      class="h-(--btn-h-sm) min-w-0 gap-1.5 rounded-sm border border-input px-3 font-medium text-muted-foreground hover:border-foreground/65 hover:bg-muted data-[state=on]:bg-muted data-[state=on]:text-foreground"
+      class="h-auto min-h-(--btn-h-sm) max-w-full min-w-0 gap-1.5 py-1 text-left whitespace-normalrounded-sm border border-input px-3 font-medium text-muted-foreground hover:border-foreground/65 hover:bg-muted data-[state=on]:bg-muted data-[state=on]:text-foreground"
     >
       <!-- A fill alone is too faint to tell pressed from not; the check carries the state too. -->
       <Check v-if="chosen.includes(option.value)" aria-hidden="true" />
