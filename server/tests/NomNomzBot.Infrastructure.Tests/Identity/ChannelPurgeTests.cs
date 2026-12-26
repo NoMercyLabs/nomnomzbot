@@ -500,9 +500,7 @@ public sealed partial class ChannelPurgeTests : IClassFixture<MigratedSqlite>, I
         await using AppDbContext db = NewDb();
         await db
             .Channels.Where(channel => channel.Id == ChannelIdOf(Gone))
-            .ExecuteUpdateAsync(row =>
-                row.SetProperty(channel => channel.DeletedAt, (DateTime?)DeletedAt)
-            );
+            .ExecuteUpdateAsync(row => row.SetProperty(channel => channel.DeletedAt, DeletedAt));
         await SetPlanAsync(SubscriptionStatus.Canceled);
     }
 
