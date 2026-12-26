@@ -13,6 +13,7 @@ import streamDeck, {
   SingletonAction,
   type KeyDownEvent,
   type WillAppearEvent,
+  type WillDisappearEvent,
   type DidReceiveSettingsEvent,
   type SendToPluginEvent,
 } from "@elgato/streamdeck";
@@ -20,11 +21,11 @@ import type { JsonObject, JsonValue } from "@elgato/utils";
 import {
   automationClient,
   AutomationApiError,
-  getPairingState,
   getHost,
   setHost,
-  getDeviceFlowStatus,
-  onDeviceFlowStatusChange,
+  showPairingStatus,
+  LiveKeys,
+  type KeyFace,
 } from "@nomnomzbot/streamdeck-shared";
 import { renderIconKey, DEFAULT_BACKGROUND } from "../keyRenderer.js";
 
@@ -73,16 +74,31 @@ export abstract class ObsAction<TSettings extends JsonObject = JsonObject> exten
     return {};
   }
 
-  protected async render(action: WillAppearEvent<TSettings>["action"], settings: TSettings): Promise<void> {
-    await action.setImage(renderIconKey(this.iconName, backgroundColorOf(settings), false));
+  private readonly keys = new LiveKeys<TSettings>({
+    face: (settings) => this.face(settings),
+    watch: (redraw) => this.watch(redraw),
+  });
+
+  /** What this key shows right now. */
+  protected face(settings: TSettings): KeyFace {
+    return { image: renderIconKey(this.iconName, backgroundColorOf(settings), false) };
+  }
+
+  /** Override for a key that changes while it is visible; returns the function that stops watching. */
+  protected watch(_redraw: () => void): () => void {
+    return () => undefined;
   }
 
   override async onWillAppear(ev: WillAppearEvent<TSettings>): Promise<void> {
-    await this.render(ev.action, ev.payload.settings);
+    await this.keys.appear(ev.action, ev.payload.settings);
   }
 
   override async onDidReceiveSettings(ev: DidReceiveSettingsEvent<TSettings>): Promise<void> {
-    await this.render(ev.action, ev.payload.settings);
+    await this.keys.changeSettings(ev.action.id, ev.payload.settings);
+  }
+
+  override onWillDisappear(ev: WillDisappearEvent<TSettings>): void {
+    this.keys.disappear(ev.action.id);
   }
 
   override async onKeyDown(ev: KeyDownEvent<TSettings>): Promise<void> {
@@ -107,23 +123,7 @@ export abstract class ObsAction<TSettings extends JsonObject = JsonObject> exten
   override async onSendToPlugin(ev: SendToPluginEvent<JsonValue, TSettings>): Promise<void> {
     const request = ev.payload as PiRequest;
     if (request.type === "getPairingStatus") {
-      const [state, flow] = await Promise.all([getPairingState(), Promise.resolve(getDeviceFlowStatus())]);
-      await streamDeck.ui.sendToPropertyInspector({
-        type: "pairingStatus",
-        paired: state !== null,
-        tokenExpiresAt: state?.tokenExpiresAt ?? null,
-        verificationUri: flow.verificationUri,
-        lastError: flow.lastError,
-      });
-      onDeviceFlowStatusChange((status) =>
-        void streamDeck.ui.sendToPropertyInspector({
-          type: "pairingStatus",
-          paired: status.paired,
-          tokenExpiresAt: status.tokenExpiresAt,
-          verificationUri: status.verificationUri,
-          lastError: status.lastError,
-        }),
-      );
+      await showPairingStatus();
     } else if (request.type === "getHost") {
       await streamDeck.ui.sendToPropertyInspector({ type: "host", host: await getHost() });
     } else if (request.type === "setHost" && request.host) {

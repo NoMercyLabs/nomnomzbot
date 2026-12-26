@@ -13,6 +13,7 @@ import streamDeck, {
   SingletonAction,
   type KeyDownEvent,
   type WillAppearEvent,
+  type WillDisappearEvent,
   type DidReceiveSettingsEvent,
   type SendToPluginEvent,
 } from "@elgato/streamdeck";
@@ -20,11 +21,11 @@ import type { JsonObject, JsonValue } from "@elgato/utils";
 import {
   automationClient,
   AutomationApiError,
-  getPairingState,
   getHost,
   setHost,
-  getDeviceFlowStatus,
-  onDeviceFlowStatusChange,
+  showPairingStatus,
+  LiveKeys,
+  type KeyFace,
 } from "@nomnomzbot/streamdeck-shared";
 import { renderIconKey, DEFAULT_BACKGROUND } from "../nowPlaying/keyRenderer.js";
 import { nowPlayingState } from "../nowPlaying/state.js";
@@ -35,7 +36,7 @@ interface PiRequest extends JsonObject {
 }
 
 /** Every action's Settings may carry a per-key background color, picked in its property inspector. */
-function backgroundColorOf(settings: JsonObject): string {
+export function backgroundColorOf(settings: JsonObject): string {
   const value = (settings as { backgroundColor?: unknown }).backgroundColor;
   return typeof value === "string" && value.length > 0 ? value : DEFAULT_BACKGROUND;
 }
@@ -69,22 +70,40 @@ export abstract class MusicAction<TSettings extends JsonObject = JsonObject> ext
     return {};
   }
 
-  // Subscribes once per key here rather than in every subclass: any key whose icon or blocked-state
-  // depends on live now-playing data (getIconName/isBlockedByProvider overrides) redraws itself on
-  // every song.changed push automatically instead of each action re-wiring the same listener.
+  /** Override for a key that also changes with time (elapsed time, a scrolling title). */
+  protected readonly redrawEveryMs: number | null = null;
+
+  private readonly keys = new LiveKeys<TSettings>({
+    face: (settings) => this.face(settings),
+    watch: (redraw) => this.watch(redraw),
+  });
+
+  /** What this key shows right now; it is asked again on every song.changed while the key is visible. */
+  protected face(settings: TSettings): KeyFace | Promise<KeyFace> {
+    return {
+      image: renderIconKey(this.getIconName(settings), backgroundColorOf(settings), this.isBlockedByProvider(settings)),
+    };
+  }
+
+  private watch(redraw: () => void): () => void {
+    const unsubscribe = nowPlayingState.onChange(redraw);
+    const timer = this.redrawEveryMs === null ? undefined : setInterval(redraw, this.redrawEveryMs);
+    return () => {
+      unsubscribe();
+      clearInterval(timer);
+    };
+  }
+
   override async onWillAppear(ev: WillAppearEvent<TSettings>): Promise<void> {
-    await this.render(ev.action, ev.payload.settings);
-    nowPlayingState.onChange(() => void this.render(ev.action, ev.payload.settings));
+    await this.keys.appear(ev.action, ev.payload.settings);
   }
 
   override async onDidReceiveSettings(ev: DidReceiveSettingsEvent<TSettings>): Promise<void> {
-    await this.render(ev.action, ev.payload.settings);
+    await this.keys.changeSettings(ev.action.id, ev.payload.settings);
   }
 
-  protected async render(action: WillAppearEvent<TSettings>["action"], settings: TSettings): Promise<void> {
-    await action.setImage(
-      renderIconKey(this.getIconName(settings), backgroundColorOf(settings), this.isBlockedByProvider(settings)),
-    );
+  override onWillDisappear(ev: WillDisappearEvent<TSettings>): void {
+    this.keys.disappear(ev.action.id);
   }
 
   override async onKeyDown(ev: KeyDownEvent<TSettings>): Promise<void> {
@@ -109,23 +128,7 @@ export abstract class MusicAction<TSettings extends JsonObject = JsonObject> ext
   override async onSendToPlugin(ev: SendToPluginEvent<JsonValue, TSettings>): Promise<void> {
     const request = ev.payload as PiRequest;
     if (request.type === "getPairingStatus") {
-      const [state, flow] = await Promise.all([getPairingState(), Promise.resolve(getDeviceFlowStatus())]);
-      await streamDeck.ui.sendToPropertyInspector({
-        type: "pairingStatus",
-        paired: state !== null,
-        tokenExpiresAt: state?.tokenExpiresAt ?? null,
-        verificationUri: flow.verificationUri,
-        lastError: flow.lastError,
-      });
-      onDeviceFlowStatusChange((status) =>
-        void streamDeck.ui.sendToPropertyInspector({
-          type: "pairingStatus",
-          paired: status.paired,
-          tokenExpiresAt: status.tokenExpiresAt,
-          verificationUri: status.verificationUri,
-          lastError: status.lastError,
-        }),
-      );
+      await showPairingStatus();
     } else if (request.type === "getHost") {
       await streamDeck.ui.sendToPropertyInspector({ type: "host", host: await getHost() });
     } else if (request.type === "setHost" && request.host) {

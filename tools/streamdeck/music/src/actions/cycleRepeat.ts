@@ -9,8 +9,9 @@
 //  SPDX-License-Identifier: PolyForm-Noncommercial-1.0.0
 // -----------------------------------------------------------------------------
 
-import { action, type WillAppearEvent} from "@elgato/streamdeck";
+import { action } from "@elgato/streamdeck";
 import type { JsonObject } from "@elgato/utils";
+import type { KeyFace } from "@nomnomzbot/streamdeck-shared";
 import { MusicAction } from "./musicAction.js";
 import { nowPlayingState } from "../nowPlaying/state.js";
 
@@ -26,10 +27,8 @@ export class CycleRepeatAction extends MusicAction {
     return nowPlayingState.current?.canSetRepeat === false;
   }
 
-  override async onWillAppear(ev: WillAppearEvent<JsonObject>): Promise<void> {
-    await super.onWillAppear(ev);
-    const paint = () => void ev.action.setTitle(TITLES[nowPlayingState.current?.repeatMode ?? "off"] ?? "Repeat");
-    nowPlayingState.onChange(paint);
-    paint();
+  protected override async face(settings: JsonObject): Promise<KeyFace> {
+    const icon = await super.face(settings);
+    return { ...icon, title: TITLES[nowPlayingState.current?.repeatMode ?? "off"] ?? "Repeat" };
   }
 }

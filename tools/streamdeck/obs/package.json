@@ -1,6 +1,6 @@
 {
   "name": "bot.nomnomzbot.streamdeck.obs",
-  "version": "1.0.1",
+  "version": "1.0.2",
   "private": true,
   "description": "NomNomzBot Stream Deck plugin — OBS Studio control over the bot's own Automation API",
   "license": "SEE LICENSE IN LICENSE",

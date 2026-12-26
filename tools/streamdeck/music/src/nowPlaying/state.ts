@@ -23,8 +23,10 @@ export class NowPlayingState {
     for (const listener of this.listeners) listener();
   }
 
-  onChange(listener: () => void): void {
+  /** Returns the function that removes the listener again. */
+  onChange(listener: () => void): () => void {
     this.listeners.add(listener);
+    return () => void this.listeners.delete(listener);
   }
 
   get current(): NowPlayingPayload | null {

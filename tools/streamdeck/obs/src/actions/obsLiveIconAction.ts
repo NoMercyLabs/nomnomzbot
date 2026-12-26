@@ -9,8 +9,8 @@
 //  SPDX-License-Identifier: PolyForm-Noncommercial-1.0.0
 // -----------------------------------------------------------------------------
 
-import type { WillAppearEvent } from "@elgato/streamdeck";
 import type { JsonObject } from "@elgato/utils";
+import type { KeyFace } from "@nomnomzbot/streamdeck-shared";
 import { ObsAction, backgroundColorOf } from "./obsAction.js";
 import { renderIconKey } from "../keyRenderer.js";
 import { obsLiveState } from "../state.js";
@@ -29,7 +29,7 @@ import { obsLiveState } from "../state.js";
 export abstract class ObsLiveIconAction<
   TSettings extends JsonObject = JsonObject,
 > extends ObsAction<TSettings> {
-  /** {@link ObsAction.iconName} is unused here — every live-icon action overrides {@link render}
+  /** {@link ObsAction.iconName} is unused here — every live-icon action overrides {@link face}
    * instead, since its icon depends on live state rather than being fixed per action. Implemented
    * once here so the 7 concrete subclasses (mute/stream/record) don't each need a throwaway value. */
   protected override readonly iconName: string = "";
@@ -39,19 +39,12 @@ export abstract class ObsLiveIconAction<
    * pressing it again would be a no-op). */
   protected abstract liveIcon(settings: TSettings): { iconName: string; dimmed: boolean };
 
-  protected override async render(
-    action: WillAppearEvent<TSettings>["action"],
-    settings: TSettings,
-  ): Promise<void> {
+  protected override face(settings: TSettings): KeyFace {
     const { iconName, dimmed } = this.liveIcon(settings);
-    await action.setImage(renderIconKey(iconName, backgroundColorOf(settings), dimmed));
+    return { image: renderIconKey(iconName, backgroundColorOf(settings), dimmed) };
   }
 
-  override async onWillAppear(ev: WillAppearEvent<TSettings>): Promise<void> {
-    await super.onWillAppear(ev);
-    // Same simplification the music plugin's PlayPauseAction already accepts (nowPlaying/state.ts):
-    // ObsLiveState exposes no `off`, so a listener is registered per appearance rather than torn down
-    // on willDisappear — an accepted, pre-existing tradeoff in this codebase, not new here.
-    obsLiveState.onChange(() => void this.render(ev.action, ev.payload.settings));
+  protected override watch(redraw: () => void): () => void {
+    return obsLiveState.onChange(redraw);
   }
 }

@@ -17,3 +17,5 @@ export * from "./deviceFlow.js";
 export * from "./deviceFlowState.js";
 export * from "./authWindow.js";
 export * from "./pairing.js";
+export * from "./pairingStatus.js";
+export * from "./liveKeys.js";

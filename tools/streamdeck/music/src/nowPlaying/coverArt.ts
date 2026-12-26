@@ -17,7 +17,8 @@
  * invalidation — only a cap on growth for a long-running desktop process.
  */
 const cache = new Map<string, string | null>();
-const MAX_ENTRIES = 200;
+const MAX_ENTRIES = 20;
+const FETCH_TIMEOUT_MS = 5_000;
 
 export async function getCoverArtDataUri(url: string | null): Promise<string | null> {
   if (!url) return null;
@@ -32,7 +33,7 @@ export async function getCoverArtDataUri(url: string | null): Promise<string | n
 
 async function fetchAsDataUri(url: string): Promise<string | null> {
   try {
-    const res = await fetch(url);
+    const res = await fetch(url, { signal: AbortSignal.timeout(FETCH_TIMEOUT_MS) });
     if (!res.ok) return null;
     const contentType = res.headers.get("content-type") ?? "image/jpeg";
     const bytes = Buffer.from(await res.arrayBuffer());

@@ -10,7 +10,7 @@
 // -----------------------------------------------------------------------------
 
 import { describe, it, expect, vi } from "vitest";
-import type { WillAppearEvent } from "@elgato/streamdeck";
+import streamDeck, { type WillAppearEvent } from "@elgato/streamdeck";
 import type { JsonObject } from "@elgato/utils";
 
 // S-STREAMDECK-OBS-REMAINDER: proves the live icon actually SWAPS when OBS's real state changes —
@@ -25,13 +25,20 @@ vi.mock("../src/keyRenderer.js", () => ({
   DEFAULT_BACKGROUND: "#1a1a1a",
 }));
 
+// A Stream Deck app that answers at once, so every change is drawn.
+vi.spyOn(streamDeck.settings, "getGlobalSettings").mockResolvedValue({});
+
+const settle = () => new Promise<void>((resolve) => setTimeout(resolve, 0));
+
+let keyCount = 0;
+
 function fakeWillAppear(settings: JsonObject = {}): {
   event: WillAppearEvent<JsonObject>;
   setImage: ReturnType<typeof vi.fn>;
 } {
   const setImage = vi.fn(() => Promise.resolve());
   const event = {
-    action: { setImage },
+    action: { id: `key-${keyCount++}`, setImage },
     payload: { settings },
   } as unknown as WillAppearEvent<JsonObject>;
   return { event, setImage };
@@ -60,7 +67,7 @@ describe("ToggleStreamingAction (src/actions/obsToggleStreaming.ts) — live ico
     // The real signal this slice adds: an `obs.streaming.changed` push (routed through
     // ObsLiveState.applyStreaming) redraws every appeared key with NO further action from the key.
     obsLiveState.applyStreaming({ active: true });
-    await Promise.resolve();
+    await settle();
 
     expect(setImage).toHaveBeenCalledTimes(2);
     expect(lastIconCall()).toEqual({ iconName: "stream-stop", dimmed: false });
@@ -81,11 +88,11 @@ describe("StartStreamingAction (src/actions/obsStartStreaming.ts) — live icon 
     expect(lastIconCall()).toEqual({ iconName: "stream-start", dimmed: false });
 
     obsLiveState.applyStreaming({ active: true });
-    await Promise.resolve();
+    await settle();
     expect(lastIconCall()).toEqual({ iconName: "stream-start", dimmed: true });
 
     obsLiveState.applyStreaming({ active: false });
-    await Promise.resolve();
+    await settle();
     expect(lastIconCall()).toEqual({ iconName: "stream-start", dimmed: false });
   });
 });
@@ -104,7 +111,7 @@ describe("StopStreamingAction (src/actions/obsStopStreaming.ts) — live icon sw
     expect(lastIconCall()).toEqual({ iconName: "stream-stop", dimmed: false });
 
     obsLiveState.applyStreaming({ active: false });
-    await Promise.resolve();
+    await settle();
     expect(lastIconCall()).toEqual({ iconName: "stream-stop", dimmed: true });
   });
 });
@@ -123,7 +130,7 @@ describe("ToggleRecordingAction (src/actions/obsToggleRecording.ts) — live ico
     expect(lastIconCall()).toEqual({ iconName: "record-start", dimmed: false });
 
     obsLiveState.applyRecording({ active: true, paused: false });
-    await Promise.resolve();
+    await settle();
     expect(lastIconCall()).toEqual({ iconName: "record-stop", dimmed: false });
   });
 });
@@ -141,7 +148,7 @@ describe("StartRecordingAction / StopRecordingAction — live icon swap", () => 
     expect(lastIconCall()).toEqual({ iconName: "record-start", dimmed: false });
 
     obsLiveState.applyRecording({ active: true, paused: false });
-    await Promise.resolve();
+    await settle();
     expect(lastIconCall()).toEqual({ iconName: "record-start", dimmed: true });
   });
 
@@ -157,7 +164,7 @@ describe("StartRecordingAction / StopRecordingAction — live icon swap", () => 
     expect(lastIconCall()).toEqual({ iconName: "record-stop", dimmed: false });
 
     obsLiveState.applyRecording({ active: false, paused: false });
-    await Promise.resolve();
+    await settle();
     expect(lastIconCall()).toEqual({ iconName: "record-stop", dimmed: true });
   });
 });
@@ -176,7 +183,7 @@ describe("ToggleMuteAction (src/actions/obsToggleMute.ts) — live icon swap", (
     expect(lastIconCall()).toEqual({ iconName: "mic-mute", dimmed: false });
 
     obsLiveState.applyMute({ inputName: "Mic/Aux", muted: false });
-    await Promise.resolve();
+    await settle();
     expect(lastIconCall()).toEqual({ iconName: "mic-mute", dimmed: true });
   });
 
@@ -192,7 +199,7 @@ describe("ToggleMuteAction (src/actions/obsToggleMute.ts) — live icon swap", (
     expect(lastIconCall()).toEqual({ iconName: "mic-mute", dimmed: true });
 
     obsLiveState.applyMute({ inputName: "Mic/Aux", muted: true });
-    await Promise.resolve();
+    await settle();
     // Redrawn (ObsLiveState notifies on every change, not just this input's), but the icon state
     // for THIS key's input ("Desktop Audio") is unchanged.
     expect(lastIconCall()).toEqual({ iconName: "mic-mute", dimmed: true });

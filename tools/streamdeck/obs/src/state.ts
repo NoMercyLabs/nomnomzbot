@@ -46,8 +46,10 @@ export class ObsLiveState {
     this.notify();
   }
 
-  onChange(listener: () => void): void {
+  /** Returns the function that removes the listener again. */
+  onChange(listener: () => void): () => void {
     this.listeners.add(listener);
+    return () => void this.listeners.delete(listener);
   }
 
   /** Whether OBS is currently streaming. `null` means "unknown yet" (no seed read has landed) —

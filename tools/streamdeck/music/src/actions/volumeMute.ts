@@ -9,8 +9,9 @@
 //  SPDX-License-Identifier: PolyForm-Noncommercial-1.0.0
 // -----------------------------------------------------------------------------
 
-import { action, type WillAppearEvent, type KeyAction } from "@elgato/streamdeck";
+import { action } from "@elgato/streamdeck";
 import type { JsonObject } from "@elgato/utils";
+import type { KeyFace } from "@nomnomzbot/streamdeck-shared";
 import { MusicAction } from "./musicAction.js";
 import { nowPlayingState } from "../nowPlaying/state.js";
 
@@ -34,15 +35,9 @@ export class VolumeMuteAction extends MusicAction<VolumeMuteSettings> {
     return isMuted(nowPlayingState.current?.volumePercent) ? "volume-mute" : "volume";
   }
 
-  override async onWillAppear(ev: WillAppearEvent<VolumeMuteSettings>): Promise<void> {
-    await super.onWillAppear(ev);
-    const key = ev.action as KeyAction<VolumeMuteSettings>;
-    const paint = () => {
-      void this.render(key, ev.payload.settings);
-      void key.setTitle(volumeTitle(nowPlayingState.current?.volumePercent));
-    };
-    nowPlayingState.onChange(paint);
-    paint();
+  protected override async face(settings: VolumeMuteSettings): Promise<KeyFace> {
+    const icon = await super.face(settings);
+    return { ...icon, title: volumeTitle(nowPlayingState.current?.volumePercent) };
   }
 }
 
