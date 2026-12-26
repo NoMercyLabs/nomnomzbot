@@ -92,6 +92,35 @@ public sealed class SongRequestQueuePersistenceTests
     }
 
     [Fact]
+    public async Task A_restart_keeps_who_asked_and_what_they_paid()
+    {
+        using SongRequestQueuePersistenceTestDbContext fixture =
+            SongRequestQueuePersistenceTestDbContext.Create();
+        Guid person = Guid.Parse("0192a000-0000-7000-8000-0000000f20aa");
+        FairQueue<SongRequestEntry> live = new();
+        live.Enqueue(
+            "viewer1",
+            new("track-1", "Track 1", "Artist", null, 200000, "viewer1", 150, person, "K7QM")
+        );
+        await new SongRequestQueuePersistence(fixture.Db).SyncAsync(
+            ChannelA,
+            live.GetSnapshot(),
+            CancellationToken.None
+        );
+
+        using AppDbContext restartedDb = fixture.OpenNewScope();
+        SongRequestQueueRestoreResult result = await new SongRequestQueuePersistence(
+            restartedDb
+        ).LoadForRestoreAsync(
+            SongRequestQueueRestoreHostedService.FreshnessWindow,
+            CancellationToken.None
+        );
+
+        SongRequestEntry restored = result.Channels.Single().OrderedEntries.Single().Entry;
+        (restored.RequesterUserId, restored.Cost).Should().Be((person, 150));
+    }
+
+    [Fact]
     public async Task Restoring_one_channel_never_touches_a_second_channels_queue()
     {
         using SongRequestQueuePersistenceTestDbContext fixture =

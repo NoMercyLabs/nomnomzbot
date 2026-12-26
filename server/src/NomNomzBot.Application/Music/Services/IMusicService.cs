@@ -202,6 +202,17 @@ public interface IMusicService
         CancellationToken cancellationToken = default
     );
 
+    /// <summary>
+    /// Removes every waiting request of one person in every channel, with the same refund, provider retraction
+    /// and queue-changed push as <see cref="RemoveFromQueueAsync"/>. Matches on our own person id, never on a
+    /// name. A request that plays right now leaves the queue but plays to its end, so it is not refunded.
+    /// Returns the number removed.
+    /// </summary>
+    Task<int> RemoveAllFromPersonAsync(
+        Guid personId,
+        CancellationToken cancellationToken = default
+    );
+
     /// <summary>Remove a specific item from the queue by its zero-based position.</summary>
     Task<bool> RemoveFromQueueAsync(
         string broadcasterId,

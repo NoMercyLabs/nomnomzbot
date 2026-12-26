@@ -10,6 +10,7 @@
 // -----------------------------------------------------------------------------
 
 using System.Text.RegularExpressions;
+using Microsoft.EntityFrameworkCore;
 using Microsoft.Extensions.Logging;
 using NomNomzBot.Application.Abstractions.Persistence;
 using NomNomzBot.Application.Common.Models;
@@ -27,6 +28,7 @@ using NomNomzBot.Domain.Music.Exceptions;
 using NomNomzBot.Domain.Music.Interfaces;
 using NomNomzBot.Domain.Music.ValueObjects;
 using NomNomzBot.Domain.Platform.Interfaces;
+using NomNomzBot.Infrastructure.Identity;
 using NomNomzBot.Infrastructure.Music.Playback;
 using NomNomzBot.Infrastructure.Music.YouTubeKeyless;
 
@@ -1352,6 +1354,13 @@ public sealed class MusicService : IMusicService
         if (duplicate is not null)
             return duplicate;
 
+        Guid? requester = requesterUserId switch
+        {
+            null => null,
+            _ => await _db.UsersOnPlatform(requesterPlatform, requesterUserId)
+                .Select(user => (Guid?)user.Id)
+                .FirstOrDefaultAsync(cancellationToken),
+        };
         SongRequestEntry entry = new(
             trackUri,
             trackInfo.TrackName,
@@ -1361,7 +1370,7 @@ public sealed class MusicService : IMusicService
             requestedBy ?? "anonymous",
             // No admission path charges for a song request yet (S067b) — every live request is free.
             Cost: 0,
-            RequesterUserId: null,
+            RequesterUserId: requester,
             Code: NextSongCode(broadcasterId),
             Album: trackInfo.Album,
             Provider: provider.Provider
@@ -2335,43 +2344,63 @@ public sealed class MusicService : IMusicService
         await RetractRequestAsync(broadcasterId, position, cancellationToken)
         != RequestRetraction.NotRemoved;
 
-    public async Task<int> RemoveAllFromRequesterAsync(
-        string broadcasterId,
-        string requestedBy,
+    public async Task<int> RemoveAllFromPersonAsync(
+        Guid personId,
         CancellationToken cancellationToken = default
     )
     {
         int removedCount = 0;
+        foreach (string broadcasterId in _queueStore.ChannelsWithWaitingRequests())
+            removedCount += await RemoveMatchingAsync(
+                broadcasterId,
+                entry => entry.RequesterUserId == personId,
+                letPlayingFinish: true,
+                cancellationToken
+            );
+
+        return removedCount;
+    }
+
+    public Task<int> RemoveAllFromRequesterAsync(
+        string broadcasterId,
+        string requestedBy,
+        CancellationToken cancellationToken = default
+    ) =>
+        RemoveMatchingAsync(
+            broadcasterId,
+            entry =>
+                string.Equals(entry.RequestedBy, requestedBy, StringComparison.OrdinalIgnoreCase),
+            letPlayingFinish: false,
+            cancellationToken
+        );
+
+    private async Task<int> RemoveMatchingAsync(
+        string broadcasterId,
+        Func<SongRequestEntry, bool> isMatch,
+        bool letPlayingFinish,
+        CancellationToken cancellationToken
+    )
+    {
         FairQueue<SongRequestEntry>? queue = _queueStore.TryGet(broadcasterId);
-        int guard = queue?.GetSnapshot().Count ?? 0;
+        if (queue is null)
+            return 0;
 
-        for (int attempt = 0; attempt < guard; attempt++)
+        int removedCount = 0;
+        List<SongRequestEntry> matches =
+        [
+            .. queue.GetSnapshot().Select(row => row.Item).Where(isMatch),
+        ];
+        foreach (SongRequestEntry entry in matches)
         {
-            IReadOnlyList<(SongRequestEntry Item, int Rank, string OwnerKey)> snapshot =
-                queue!.GetSnapshot();
-            int position = -1;
-            for (int index = 0; index < snapshot.Count; index++)
-            {
-                if (
-                    string.Equals(
-                        snapshot[index].Item.RequestedBy,
-                        requestedBy,
-                        StringComparison.OrdinalIgnoreCase
-                    )
-                )
-                {
-                    position = index;
-                    break;
-                }
-            }
-
-            if (
-                position < 0
-                || !await RemoveFromQueueAsync(broadcasterId, position, cancellationToken)
-            )
-                break;
-
-            removedCount++;
+            RequestRetraction outcome = await RetractEntryAsync(
+                broadcasterId,
+                queue,
+                entry,
+                letPlayingFinish,
+                cancellationToken
+            );
+            if (outcome != RequestRetraction.NotRemoved)
+                removedCount++;
         }
 
         return removedCount;
@@ -2384,67 +2413,71 @@ public sealed class MusicService : IMusicService
     )
     {
         FairQueue<SongRequestEntry>? queue = _queueStore.TryGet(broadcasterId);
-        IReadOnlyList<(SongRequestEntry Item, int Rank, string OwnerKey)> snapshotBeforeRemove =
+        IReadOnlyList<(SongRequestEntry Item, int Rank, string OwnerKey)> snapshot =
             queue?.GetSnapshot() ?? [];
-        SongRequestEntry? removedEntry =
-            position >= 0 && position < snapshotBeforeRemove.Count
-                ? snapshotBeforeRemove[position].Item
-                : null;
-        bool removed = queue is not null && queue.RemoveAt(position);
-        bool willSkip = false;
-        bool skipNow = false;
-
-        if (removed)
-        {
-            // Removing the in-flight entry must free the in-flight slot too — otherwise a moderator
-            // clearing a stuck request leaves in-flight pointed at an entry that no longer exists
-            // anywhere (SongRequestQueueReconciler only clears it by matching this exact track against
-            // a real playback change, which never arrives for one removed here).
-            bool wasInFlight =
-                removedEntry is not null
-                && ReferenceEquals(_queueStore.GetInFlight(broadcasterId), removedEntry);
-            if (wasInFlight)
-            {
-                _queueStore.SetInFlight(broadcasterId, null);
-            }
-
-            // Spotify cannot delete from its own queue, so a removed track it still holds would play.
-            // Our in-flight pointer is only a belief about that (it is cleared by a restart, a false
-            // drop, a hand-over race), so Spotify's LIVE queue decides: arm a marker and
-            // SongRetractionSkipHandler skips exactly this track when it starts. Songs the streamer
-            // queued by hand are never touched.
-            if (removedEntry is not null)
-            {
-                // A song the provider already started never fires the "when it starts" marker: the in-flight
-                // pointer lags the real playback, so the live now-playing read decides, and a playing track
-                // is skipped at once.
-                skipNow = await IsPlayingNowAsync(broadcasterId, removedEntry, cancellationToken);
-                if (!skipNow)
-                {
-                    willSkip = await IsHeldByProviderAsync(
-                        broadcasterId,
-                        removedEntry,
-                        wasInFlight,
-                        cancellationToken
-                    );
-                    if (willSkip)
-                        _queueStore.ArmRetraction(broadcasterId, removedEntry.TrackUri);
-                }
-            }
-
-            await SyncPersistedQueueAsync(broadcasterId, queue!, cancellationToken);
-            if (Guid.TryParse(broadcasterId, out Guid tenantId))
-            {
-                if (removedEntry is not null)
-                    await RefundIfPaidAsync(tenantId, removedEntry, cancellationToken);
-                await PublishQueueChangedAsync(tenantId, broadcasterId, cancellationToken);
-            }
-        }
-
-        if (!removed)
+        if (queue is null || position < 0 || position >= snapshot.Count)
             return RequestRetraction.NotRemoved;
 
-        if (skipNow)
+        return await RetractEntryAsync(
+            broadcasterId,
+            queue,
+            snapshot[position].Item,
+            letPlayingFinish: false,
+            cancellationToken
+        );
+    }
+
+    private async Task<RequestRetraction> RetractEntryAsync(
+        string broadcasterId,
+        FairQueue<SongRequestEntry> queue,
+        SongRequestEntry removedEntry,
+        bool letPlayingFinish,
+        CancellationToken cancellationToken
+    )
+    {
+        // By reference, not by position: of two removals at the same moment only one gets true, so only one refunds.
+        if (!queue.RemoveFirst(entry => ReferenceEquals(entry, removedEntry)))
+            return RequestRetraction.NotRemoved;
+
+        // Removing the in-flight entry must free the in-flight slot too — otherwise a moderator
+        // clearing a stuck request leaves in-flight pointed at an entry that no longer exists
+        // anywhere (SongRequestQueueReconciler only clears it by matching this exact track against
+        // a real playback change, which never arrives for one removed here).
+        bool wasInFlight = ReferenceEquals(_queueStore.GetInFlight(broadcasterId), removedEntry);
+        if (wasInFlight)
+            _queueStore.SetInFlight(broadcasterId, null);
+
+        // A song the provider already started never fires the "when it starts" marker: the in-flight
+        // pointer lags the real playback, so the live now-playing read decides, and a playing track
+        // is skipped at once.
+        bool isPlaying = await IsPlayingNowAsync(broadcasterId, removedEntry, cancellationToken);
+
+        // Spotify cannot delete from its own queue, so a removed track it still holds would play.
+        // Our in-flight pointer is only a belief about that (it is cleared by a restart, a false
+        // drop, a hand-over race), so Spotify's LIVE queue decides: arm a marker and
+        // SongRetractionSkipHandler skips exactly this track when it starts. Songs the streamer
+        // queued by hand are never touched.
+        bool willSkip =
+            !isPlaying
+            && await IsHeldByProviderAsync(
+                broadcasterId,
+                removedEntry,
+                wasInFlight,
+                cancellationToken
+            );
+        if (willSkip)
+            _queueStore.ArmRetraction(broadcasterId, removedEntry.TrackUri);
+
+        bool playsToItsEnd = isPlaying && letPlayingFinish;
+        await SyncPersistedQueueAsync(broadcasterId, queue, cancellationToken);
+        if (Guid.TryParse(broadcasterId, out Guid tenantId))
+        {
+            if (!playsToItsEnd)
+                await RefundIfPaidAsync(tenantId, removedEntry, cancellationToken);
+            await PublishQueueChangedAsync(tenantId, broadcasterId, cancellationToken);
+        }
+
+        if (isPlaying && !letPlayingFinish)
         {
             Result skipped = await SkipAsync(
                 broadcasterId,
@@ -2457,7 +2490,7 @@ public sealed class MusicService : IMusicService
             // The player refused: the song keeps playing, so say so the honest way and arm nothing.
             _logger.LogWarning(
                 "Retracted request {TrackUri} is playing for {BroadcasterId} but the skip failed: {Error}",
-                removedEntry?.TrackUri,
+                removedEntry.TrackUri,
                 broadcasterId,
                 skipped.ErrorMessage
             );
@@ -2629,9 +2662,10 @@ public sealed class MusicService : IMusicService
 
         // Now-blocked entries have no business staying queued — remove it before it's ever handed to
         // the provider.
-        queue!.RemoveAt(position);
+        bool removed = queue!.RemoveFirst(entry => ReferenceEquals(entry, target));
         await SyncPersistedQueueAsync(broadcasterId, queue, cancellationToken);
-        await RefundIfPaidAsync(tenantId, target, cancellationToken);
+        if (removed)
+            await RefundIfPaidAsync(tenantId, target, cancellationToken);
         await PublishQueueChangedAsync(tenantId, broadcasterId, cancellationToken);
 
         return blocked;

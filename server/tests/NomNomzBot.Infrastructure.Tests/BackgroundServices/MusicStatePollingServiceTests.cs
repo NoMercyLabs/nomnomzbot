@@ -1750,6 +1750,11 @@ public sealed partial class MusicStatePollingServiceTests
             CancellationToken cancellationToken = default
         ) => throw new NotSupportedException();
 
+        public Task<int> RemoveAllFromPersonAsync(
+            Guid personId,
+            CancellationToken cancellationToken = default
+        ) => throw new NotSupportedException();
+
         public Task<int> RemoveAllFromRequesterAsync(
             string broadcasterId,
             string requestedBy,

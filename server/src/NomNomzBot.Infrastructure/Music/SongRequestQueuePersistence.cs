@@ -125,6 +125,8 @@ public sealed class SongRequestQueuePersistence : ISongRequestQueuePersistence
                             ImageUrl = entry.Item.ImageUrl,
                             DurationMs = entry.Item.DurationMs,
                             CreatedAt = now,
+                            Cost = entry.Item.Cost,
+                            RequesterUserId = entry.Item.RequesterUserId,
                             IsInFlight =
                                 inFlight is not null && ReferenceEquals(inFlight, entry.Item),
                             Code = entry.Item.Code,
