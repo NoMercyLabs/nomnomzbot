@@ -33,10 +33,10 @@ namespace NomNomzBot.Infrastructure.Moderation;
 
 public class ModerationService : IModerationService
 {
-    private const string RuleRecordType = "moderation_rule";
+    private const string RuleRecordType = StaffRecordTypes.Rule;
     private const string ActionRecordType = ModerationActionRecord.RecordType;
-    private const string RuleAuditRecordType = "moderation_rule_action";
-    private const string NoteRecordType = "user_note";
+    private const string RuleAuditRecordType = StaffRecordTypes.RuleAction;
+    private const string NoteRecordType = StaffRecordTypes.Note;
     private const int NoteMaxLength = 2000;
 
     private readonly IApplicationDbContext _db;

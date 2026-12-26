@@ -24,6 +24,7 @@ using NomNomzBot.Domain.Commands.ValueObjects;
 using NomNomzBot.Domain.Identity.Enums;
 using NomNomzBot.Domain.Platform.Events;
 using NomNomzBot.Domain.Platform.Interfaces;
+using NomNomzBot.Infrastructure.Moderation;
 
 namespace NomNomzBot.Infrastructure.Commands;
 
@@ -32,7 +33,7 @@ public class CommandService : ICommandService
     // Mirrors ModerationService's own moderation_action row, but for a destructive command-authoring event
     // rather than a Twitch-facing viewer action — kept as its own record type so the moderation action log's
     // Twitch-target assumptions (TargetUserId resolved as a Twitch id) are never mixed with command names.
-    private const string AuditRecordType = "command_action";
+    private const string AuditRecordType = StaffRecordTypes.CommandAction;
 
     private readonly IApplicationDbContext _db;
     private readonly IChannelRegistry _registry;

@@ -9,6 +9,7 @@
 //  SPDX-License-Identifier: PolyForm-Noncommercial-1.0.0
 // -----------------------------------------------------------------------------
 
+using System.Linq.Expressions;
 using System.Text.Json;
 using Microsoft.EntityFrameworkCore;
 using NomNomzBot.Application.Abstractions.Persistence;
@@ -29,6 +30,14 @@ internal static class UpheldStrikes
 {
     // Only the value: the spacing of the stored JSON differs where Postgres rewrote it.
     private const string UnbanMarker = "\"unban\"";
+
+    /// <summary>A removal by the spam defence that counts. An account-age limit is nothing the person did.</summary>
+    public static readonly Expression<Func<SpamDetection, bool>> IsSpamStrike = detection =>
+        !detection.WasDryRun
+        && detection.Outcome >= SpamOutcome.DeleteAndQueue
+        && detection.OverturnedAt == null
+        && detection.DeletedAt == null
+        && !detection.Signals.Contains(nameof(ContentSignal.AccountAgeGate));
 
     /// <summary>Days since the person's last strike; <see cref="double.MaxValue"/> when there is none.</summary>
     public static double DaysSince(
@@ -249,15 +258,11 @@ internal static class UpheldStrikes
                 detection.BroadcasterId == broadcasterId
                 && platformUserIds.Contains(detection.SubjectPlatformUserId)
                 && detection.Provider == provider
-                && !detection.WasDryRun
-                && detection.Outcome >= SpamOutcome.DeleteAndQueue
-                && detection.OverturnedAt == null
-                && detection.DeletedAt == null
             )
+            .Where(IsSpamStrike)
             .Select(detection => new
             {
                 detection.SubjectPlatformUserId,
-                detection.Signals,
                 detection.Outcome,
                 detection.DetectedAt,
             })
@@ -266,9 +271,7 @@ internal static class UpheldStrikes
         return
         [
             .. rows.Where(row =>
-                    // A channel's account-age limit is not something the person did.
-                    !row.Signals.Contains(nameof(ContentSignal.AccountAgeGate))
-                    && !(
+                    !(
                         row.Outcome == SpamOutcome.DeleteAndEscalate
                         && acts.Any(act =>
                             act.Person == row.SubjectPlatformUserId

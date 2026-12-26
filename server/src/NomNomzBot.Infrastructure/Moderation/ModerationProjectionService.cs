@@ -234,7 +234,8 @@ public sealed class ModerationProjectionService(
 
         List<Domain.Platform.Entities.Record> records = await db
             .Records.Where(r =>
-                r.BroadcasterId == broadcasterId && r.RecordType == "moderation_action"
+                r.BroadcasterId == broadcasterId
+                && r.RecordType == ModerationActionRecord.RecordType
             )
             .OrderBy(r => r.CreatedAt)
             .ToListAsync(ct);
