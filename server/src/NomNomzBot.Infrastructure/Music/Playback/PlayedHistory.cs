@@ -45,4 +45,12 @@ public sealed class PlayedHistory
         _items.RemoveAt(_items.Count - 1);
         return last;
     }
+
+    /// <summary>Keeps this person's songs in the history, without the name.</summary>
+    public void ForgetRequester(Guid personId)
+    {
+        for (int index = 0; index < _items.Count; index++)
+            if (_items[index].RequesterUserId == personId)
+                _items[index] = _items[index].WithoutRequester();
+    }
 }

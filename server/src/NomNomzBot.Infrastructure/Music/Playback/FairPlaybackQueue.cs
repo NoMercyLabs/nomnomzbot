@@ -45,4 +45,7 @@ public sealed class FairPlaybackQueue(IFairQueue<PlaybackItem> queue) : IPlaybac
         queue.Enqueue(item.OwnerKey, item);
         queue.MoveToFront(queue.Count - 1);
     }
+
+    /// <summary>Nothing to forget: this queue does not keep the rows it removed.</summary>
+    public void ForgetRequester(Guid personId) { }
 }

@@ -27,6 +27,7 @@ using NomNomzBot.Domain.Identity.Entities;
 using NomNomzBot.Domain.Identity.Enums;
 using NomNomzBot.Domain.Moderation.Entities;
 using NomNomzBot.Domain.Moderation.SpamDefense;
+using NomNomzBot.Domain.Music.Interfaces;
 using NomNomzBot.Domain.Supporters.Entities;
 using NomNomzBot.Infrastructure.Identity;
 using NomNomzBot.Infrastructure.Moderation;
@@ -195,7 +196,15 @@ public sealed class ErasureExportEveryTableTests : IDisposable
             consents,
             Substitute.For<ISessionRevocationService>(),
             new RecordingEventBus(),
-            [new PersonLiveSongs(Substitute.For<IMusicService>(), db)],
+            [
+                new PersonLiveSongs(
+                    Substitute.For<IMusicService>(),
+                    db,
+                    new SongRequestQueueStore(),
+                    Substitute.For<IPlaybackRequesterEraser>(),
+                    new RefusedSongRequestStore()
+                ),
+            ],
             TimeProvider.System,
             NullLogger<ErasureService>.Instance
         );

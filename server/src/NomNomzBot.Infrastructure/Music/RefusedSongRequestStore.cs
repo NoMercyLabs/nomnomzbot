@@ -11,6 +11,7 @@
 
 using System.Collections.Concurrent;
 using NomNomzBot.Domain.Music.Interfaces;
+using NomNomzBot.Infrastructure.Identity;
 
 namespace NomNomzBot.Infrastructure.Music;
 
@@ -63,6 +64,29 @@ public sealed class RefusedSongRequestStore
             return null;
 
         return held.ExpiresAt > _clock.GetUtcNow() ? held.Request : null;
+    }
+
+    /// <summary>Drops the held requests that came from one of these accounts while the person held it.</summary>
+    internal void Forget(IReadOnlyList<PersonAccount> accounts)
+    {
+        foreach (
+            KeyValuePair<
+                (string BroadcasterId, string Viewer),
+                (RefusedSongRequest Request, DateTimeOffset ExpiresAt)
+            > held in _held
+        )
+        {
+            DateTime refusedAt = (held.Value.ExpiresAt - Lifetime).UtcDateTime;
+            RefusedSongRequest request = held.Value.Request;
+            if (
+                accounts.Any(account =>
+                    account.Provider == request.RequesterPlatform
+                    && account.Id == request.RequesterUserId
+                    && account.HeldAt(refusedAt)
+                )
+            )
+                _held.TryRemove(held);
+        }
     }
 
     private static (string, string) Key(string broadcasterId, string viewer) =>

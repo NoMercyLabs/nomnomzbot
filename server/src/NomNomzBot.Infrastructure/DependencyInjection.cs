@@ -474,6 +474,9 @@ public static class DependencyInjection
             sp.GetRequiredService<PlaybackDirectorRegistry>()
         );
         services.AddSingleton<IEngineFeed>(sp => sp.GetRequiredService<PlaybackDirectorRegistry>());
+        services.AddSingleton<IPlaybackRequesterEraser>(sp =>
+            sp.GetRequiredService<PlaybackDirectorRegistry>()
+        );
         // Bot audio (TTS) ducks the music while it speaks; the director applies the level.
         services.AddSingleton<IMusicDuckScheduler, MusicDuckScheduler>();
         services.AddSingleton<

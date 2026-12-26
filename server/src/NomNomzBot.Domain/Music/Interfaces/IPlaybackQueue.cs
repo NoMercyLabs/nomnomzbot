@@ -36,4 +36,7 @@ public interface IPlaybackQueue
 
     /// <summary>Puts the item at the head and leaves the order below it unchanged.</summary>
     void RequeueAtHead(PlaybackItem item);
+
+    /// <summary>Takes this person's name off the rows it removed and could put back.</summary>
+    void ForgetRequester(Guid personId);
 }

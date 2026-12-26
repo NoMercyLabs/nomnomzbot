@@ -1401,9 +1401,9 @@ public sealed class MusicService : IMusicService
             // ErrorDetail carries the ORIGINAL requester as a structured value, so the chat layer can
             // name them in a toned message without parsing it back out of the sentence above.
             return Result.Failure(
-                $"\"{trackInfo.TrackName}\" is already in the queue (requested by {alreadyQueued.Item?.RequestedBy ?? "someone"}).",
+                $"\"{trackInfo.TrackName}\" is already in the queue (requested by {RequesterNameOf(alreadyQueued.Item)}).",
                 "DUPLICATE_TRACK",
-                alreadyQueued.Item?.RequestedBy ?? "someone",
+                RequesterNameOf(alreadyQueued.Item),
                 new MusicRequestRefusal(
                     trackInfo.TrackName,
                     trackInfo.Artist,
@@ -2017,6 +2017,13 @@ public sealed class MusicService : IMusicService
         StoredRequesters[tenantId] = (playingTrackUri, name);
         return name;
     }
+
+    /// <summary>The next read of who asked for the playing song goes to the database again.</summary>
+    internal static void ForgetStoredRequesters() => StoredRequesters.Clear();
+
+    /// <summary>The name for a reply; a waiting song of an erased person has none.</summary>
+    private static string RequesterNameOf(SongRequestEntry? entry) =>
+        string.IsNullOrEmpty(entry?.RequestedBy) ? "someone" : entry.RequestedBy;
 
     public async Task<bool?> TryGetCachedIsPlayingAsync(
         string broadcasterId,
@@ -3180,9 +3187,9 @@ public sealed class MusicService : IMusicService
             );
         if (pending.Item is not null)
             return Result.Failure(
-                $"\"{trackInfo.TrackName}\" is already in the queue (requested by {pending.Item.RequestedBy}).",
+                $"\"{trackInfo.TrackName}\" is already in the queue (requested by {RequesterNameOf(pending.Item)}).",
                 "DUPLICATE_TRACK",
-                pending.Item.RequestedBy,
+                RequesterNameOf(pending.Item),
                 new MusicRequestRefusal(
                     trackInfo.TrackName,
                     trackInfo.Artist,

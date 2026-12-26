@@ -180,7 +180,8 @@ public sealed class MusicServiceDirectorIntakeTests
         TimeProvider? time = null,
         SongRequestQueueStore? queueStore = null,
         VolumeEaseHolder? volumeEases = null,
-        MusicTestDbContext? database = null
+        MusicTestDbContext? database = null,
+        IMusicHistoryReader? history = null
     )
     {
         MusicTestDbContext db = database ?? MusicTestDbContext.New();
@@ -235,7 +236,8 @@ public sealed class MusicServiceDirectorIntakeTests
             inputSink?.Invoke(rig) ?? rig.Registry,
             rig.Registry,
             timeProvider: time,
-            volumeEases: volumeEases
+            volumeEases: volumeEases,
+            history: history
         );
         return (sut, handler, rig);
     }
