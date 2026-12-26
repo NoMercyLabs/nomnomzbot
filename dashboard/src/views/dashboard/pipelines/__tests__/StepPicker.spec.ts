@@ -27,6 +27,8 @@ const lists = vi.hoisted(() => ({
   byKind: {} as Record<string, unknown>,
   // The context each list was asked with, newest last.
   asked: [] as Record<string, string>[],
+  // How often a list was asked for again.
+  again: 0,
 }));
 
 vi.mock('@/api/pipelines', async (importOriginal) => ({
@@ -44,6 +46,9 @@ vi.mock('@/api/pipelines', async (importOriginal) => ({
     }),
     isPending: ref(false),
     isFetching: ref(false),
+    refetch: (): void => {
+      lists.again += 1;
+    },
   }),
   usePipelineOption: () => ({ data: computed(() =>
     null) }),
@@ -260,6 +265,40 @@ describe('the script and playlist pickers', () => {
 
     expect(document.body.querySelector('[data-picker-unavailable]')?.textContent?.trim()).toBe('No music provider is connected.');
     expect(document.body.querySelector('[data-picker-option]')).toBeNull();
+  });
+
+  it('asks again each time it opens while the last answer was unavailable', async () => {
+    lists.byKind.music_playlist = {
+      sourceAvailable: false,
+      unavailableReason: 'No music provider is connected.',
+      items: [],
+      totalCount: 0,
+    } as const satisfies PipelineOptionList;
+
+    lists.again = 0;
+    await openPicker('music_playlist');
+
+    expect(lists.again).toBe(1);
+
+    const trigger = document.body.querySelector<HTMLButtonElement>('#picker')!;
+
+    trigger.click();
+    await flushPromises();
+
+    expect(lists.again).toBe(1);
+
+    trigger.click();
+    await flushPromises();
+
+    expect(lists.again).toBe(2);
+  });
+
+  it('keeps the list it has when the last answer was available', async () => {
+    lists.byKind.music_playlist = playlists;
+    lists.again = 0;
+    await openPicker('music_playlist');
+
+    expect(lists.again).toBe(0);
   });
 });
 
