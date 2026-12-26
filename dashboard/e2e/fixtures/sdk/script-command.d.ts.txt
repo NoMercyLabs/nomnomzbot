@@ -1378,6 +1378,14 @@ interface NnzManagementRoleChanged {
   changedByUserId?: string | null;
 }
 
+/** A notice from a platform operator was sent, read or taken back. The inherited BroadcasterId is the channel it is for. The operator hub pushes it, so every open page of that channel shows the new state. */
+interface NnzOperatorNoticesChanged {
+  /** sent | read | taken_back. */
+  change: string;
+  /** The id of the notice. */
+  noticeId: string;
+}
+
 /** When a permission value changes for a user or a role. */
 interface NnzPermissionChanged {
   /** What kind of subject got the change. */

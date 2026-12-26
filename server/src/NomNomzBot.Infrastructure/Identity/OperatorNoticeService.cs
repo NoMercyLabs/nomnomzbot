@@ -45,7 +45,7 @@ public sealed class OperatorNoticeService(
         CancellationToken ct = default
     )
     {
-        string message = (text ?? "").Trim();
+        string message = text.Trim();
         if (message.Length == 0)
             return Result.Failure<OperatorNoticeDto>(
                 "Write the notice first. It cannot be empty.",

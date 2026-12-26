@@ -433,6 +433,7 @@ describe('Connections tab in the console', () => {
       'Dispatch',
       'Billing',
       'People',
+      'Notices',
       'Limits',
       'Audit',
       'Data',
