@@ -23,6 +23,7 @@ import type { ChatModeChange, ChatSettings } from '@/api/modTools';
 import type { ShoutoutInput } from '@/api/people';
 import type { Commercial } from '@/api/schedule';
 import type { CommandArgument } from '@/api/viewer';
+import { personOn } from '@/lib/person';
 
 // The calls the commands make, one per dashboard hook; the send box hands in the mutations it holds. Each one
 // reaches Twitch through the server, with the same permission check as its own dashboard page.
@@ -301,28 +302,28 @@ const commands = [
     takes: [needsListed('user')],
     run: (context) =>
       onPerson(context, (person) =>
-        context.actions.moderator({ userId: person.userId, moderator: true })),
+        context.actions.moderator({ person: personOn('twitch', person.userId), moderator: true })),
   },
   {
     name: 'unmod',
     takes: [needsListed('user')],
     run: (context) =>
       onPerson(context, (person) =>
-        context.actions.moderator({ userId: person.userId, moderator: false })),
+        context.actions.moderator({ person: personOn('twitch', person.userId), moderator: false })),
   },
   {
     name: 'vip',
     takes: [needsListed('user')],
     run: (context) =>
       onPerson(context, (person) =>
-        context.actions.vip({ userId: person.userId, vip: true })),
+        context.actions.vip({ person: personOn('twitch', person.userId), vip: true })),
   },
   {
     name: 'unvip',
     takes: [needsListed('user')],
     run: (context) =>
       onPerson(context, (person) =>
-        context.actions.vip({ userId: person.userId, vip: false })),
+        context.actions.vip({ person: personOn('twitch', person.userId), vip: false })),
   },
   {
     name: 'shoutout',

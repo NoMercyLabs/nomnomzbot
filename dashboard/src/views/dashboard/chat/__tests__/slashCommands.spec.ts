@@ -15,6 +15,7 @@ import type { ChatLine } from '@/api/chat';
 import { TwitchUserNotFoundError } from '@/api/community';
 import { ApiError } from '@/api/errors';
 import type { ChatSettings } from '@/api/modTools';
+import { personOn } from '@/lib/person';
 
 import { tokenAt } from '../composerSuggest';
 import en from '../i18n/en.json';
@@ -147,10 +148,10 @@ describe('runSlash: every Twitch command reaches the platform', () => {
     ['/raid far_away', 'raid', 'tw-77'],
     ['/unraid', 'unraid', undefined],
     ['/shoutout viewer_one', 'shoutout', { targetTwitchUserId: 'u1' }],
-    ['/mod far_away', 'moderator', { userId: 'tw-77', moderator: true }],
-    ['/unmod viewer_one', 'moderator', { userId: 'u1', moderator: false }],
-    ['/vip viewer_one', 'vip', { userId: 'u1', vip: true }],
-    ['/unvip far_away', 'vip', { userId: 'tw-77', vip: false }],
+    ['/mod far_away', 'moderator', { person: personOn('twitch', 'tw-77'), moderator: true }],
+    ['/unmod viewer_one', 'moderator', { person: personOn('twitch', 'u1'), moderator: false }],
+    ['/vip viewer_one', 'vip', { person: personOn('twitch', 'u1'), vip: true }],
+    ['/unvip far_away', 'vip', { person: personOn('twitch', 'tw-77'), vip: false }],
     ['/commercial', 'commercial', 30],
     ['/commercial 90', 'commercial', 90],
     ['/marker', 'marker', null],

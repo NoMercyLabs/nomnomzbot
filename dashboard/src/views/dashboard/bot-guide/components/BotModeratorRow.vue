@@ -28,6 +28,7 @@ import { Button } from '@/components/ui/button';
 import { Spinner } from '@/components/ui/spinner';
 import { useCan } from '@/composables/useCan';
 import { useCurrentChannel } from '@/composables/useCurrentChannel';
+import { personOn } from '@/lib/person';
 
 import SignInAgain from './SignInAgain.vue';
 
@@ -94,7 +95,7 @@ function give(): void {
   failure.value = '';
 
   change.mutate(
-    { userId: props.bot.twitchUserId, moderator: true },
+    { person: personOn('twitch', props.bot.twitchUserId), moderator: true },
     {
       onSuccess: onGiven,
       onError: onFailed,

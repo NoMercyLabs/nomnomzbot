@@ -43,6 +43,7 @@ import { Tooltip, TooltipContent, TooltipTrigger } from '@/components/ui/tooltip
 import { useCopy } from '@/composables/useCopy';
 import { useHold } from '@/composables/useHold';
 import { useTime } from '@/composables/useTime';
+import { personOn } from '@/lib/person';
 import { formatLength, TIMEOUT_LENGTHS } from '@/lib/time';
 import { useProfileDialogStore } from '@/stores/profileDialog';
 
@@ -104,6 +105,7 @@ const { t, te, locale } = useI18n();
 const timeouts = useTimeoutUser(() => props.channelId);
 const deletes = useDeleteChatMessage(() => props.channelId);
 const profile = useProfileDialogStore();
+const chatter = computed(() => personOn(props.line.provider, props.line.userId));
 const amountWords = useEventAmountWords();
 const access = useChannelAccess(() => props.channelId);
 
@@ -334,7 +336,7 @@ async function remove(): Promise<void> {
 
 function openProfile(event: MouseEvent): void {
   profile.open(
-    props.line.userId,
+    chatter.value,
     event.currentTarget instanceof HTMLElement
       ? event.currentTarget
       : null,
@@ -454,7 +456,7 @@ const menuListeners = {
   timeout,
   remove,
   ban: () => emit('ban', props.line),
-  profile: () => profile.open(props.line.userId, null),
+  profile: () => profile.open(chatter.value, null),
 };
 
 const short = computed<boolean>(() => props.actions === 'short');
@@ -626,7 +628,8 @@ const headRoom = computed(() =>
               </template>
             </span>
             <UserName
-              :user-id="line.userId"
+              :user-id="chatter.id"
+              :platform="chatter.platform"
               :name="line.displayName"
               :style="{ color: nameColor }"
             />

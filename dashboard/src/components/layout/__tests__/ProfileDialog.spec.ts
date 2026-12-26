@@ -22,6 +22,7 @@ import ProfileDialog from '@/components/layout/ProfileDialog.vue';
 import UserName from '@/components/layout/UserName.vue';
 import { i18n } from '@/i18n';
 import { lookup, merge } from '@/lib/array';
+import { personOn } from '@/lib/person';
 import { useProfileDialogStore } from '@/stores/profileDialog';
 import { useSaveErrorsStore } from '@/stores/saveErrors';
 
@@ -515,8 +516,14 @@ function record(path: string, options: Options | undefined): void {
   });
 }
 
+// The records of this fake server: a Twitch person by the bare id, a Kick person as "kick:<id>".
 function userIdOf(options: Options | undefined): string {
-  return String((options?.params?.path as Record<string, unknown> | undefined)?.userId);
+  const id = String((options?.params?.path as Record<string, unknown> | undefined)?.userId);
+  const query = options?.params?.query as Record<string, unknown> | undefined;
+
+  return query?.platform === 'kick'
+    ? `kick:${id}`
+    : id;
 }
 
 function noteIdOf(options: Options | undefined): number {
@@ -868,8 +875,8 @@ const Page = defineComponent({
   template: `<div><UserName user-id="u1" name="Ada" /><UserName user-id="u2" name="Bo" /><ProfileDialog /></div>`,
 });
 
-async function openPage(): Promise<void> {
-  mounted = mount(Page, {
+async function openPage(page = Page): Promise<void> {
+  mounted = mount(page, {
     attachTo: document.body,
     global: {
       plugins: [
@@ -946,6 +953,7 @@ describe('the profile dialog', () => {
         channelId: 'c1',
         userId: 'u1',
       },
+      query: { platform: 'twitch' },
     });
   });
 
@@ -953,7 +961,7 @@ describe('the profile dialog', () => {
     await openPage();
     await openUser('u1');
 
-    useProfileDialogStore().open('u2', name('u2'));
+    useProfileDialogStore().open(personOn('twitch', 'u2'), name('u2'));
     await settle();
 
     expect(dialogs().length).toBe(1);
@@ -1917,7 +1925,7 @@ describe('the profile dialog', () => {
     await settle();
 
     expect(dialogs().length).toBe(0);
-    expect(useProfileDialogStore().userId).toBeNull();
+    expect(useProfileDialogStore().person).toBeNull();
     expect(document.activeElement).toBe(name('u1'));
   });
 
@@ -1929,15 +1937,15 @@ describe('the profile dialog', () => {
     const link = (): HTMLAnchorElement =>
       document.body.querySelector<HTMLAnchorElement>('[data-profile-full-page]')!;
 
-    expect(link().getAttribute('href')).toBe('/people?u=ada');
+    expect(link().getAttribute('href')).toBe('/people?u=twitch:u1');
 
     await openTab('Moderation');
-    expect(link().getAttribute('href')).toBe('/people?u=ada&tab=moderation');
+    expect(link().getAttribute('href')).toBe('/people?u=twitch:u1&tab=moderation');
 
     link().click();
     await settle();
 
-    expect(router.currentRoute.value.fullPath).toBe('/people?u=ada&tab=moderation');
+    expect(router.currentRoute.value.fullPath).toBe('/people?u=twitch:u1&tab=moderation');
     expect(dialogs().length).toBe(0);
   });
 
@@ -1953,7 +1961,7 @@ describe('the profile dialog', () => {
     const active = dialogs()[0]!.querySelector('[role="tab"][data-state="active"]');
 
     expect(active?.textContent?.trim()).toBe('Overview');
-    expect(button('[data-profile-full-page]').getAttribute('href')).toBe('/people?u=ada');
+    expect(button('[data-profile-full-page]').getAttribute('href')).toBe('/people?u=twitch:u1');
   });
 });
 
@@ -2687,6 +2695,95 @@ describe('the Emotes tab', () => {
 
     expect(groups()).toEqual([]);
     expect(active?.textContent).toContain('No channel emotes found for this person.');
+  });
+});
+
+describe('two people who share the number 55, one on Twitch and one on Kick', () => {
+  const SharedNumberPage = defineComponent({
+    components: { ProfileDialog, UserName },
+    template: `<div><UserName user-id="55" platform="twitch" name="Tia" /><UserName user-id="55" platform="kick" name="Kai" /><ProfileDialog /></div>`,
+  });
+
+  const profileName = (): string | undefined =>
+    dialogs()[0]!.querySelector('[data-slot="profile-header"] h2')?.textContent?.trim();
+
+  async function openNamed(label: string): Promise<void> {
+    const names = Array.from(
+      document.body.querySelectorAll<HTMLElement>('[data-slot="user-name"]'),
+    );
+
+    names.find((element) => element.textContent?.trim() === label)!.click();
+    await settle();
+  }
+
+  beforeEach(() => {
+    held = [...merge(held, ['tts:voice:read', 'tts:uservoice:write'])];
+
+    people['55'] = {
+      ...people.u1,
+      id: '55',
+      platform: 'twitch',
+      displayName: 'Tia',
+    };
+
+    people['kick:55'] = {
+      ...people.u1,
+      id: '55',
+      platform: 'kick',
+      displayName: 'Kai',
+    };
+  });
+
+  it('opens each on their own profile, and the one read first never shows for the other', async () => {
+    await openPage(SharedNumberPage);
+    await openNamed('Tia');
+    expect(profileName()).toBe('Tia');
+
+    await openNamed('Kai');
+    expect(profileName()).toBe('Kai');
+
+    await openNamed('Tia');
+    expect(profileName()).toBe('Tia');
+  });
+
+  it('shows and saves the notes of the Kick person, not those of the Twitch person', async () => {
+    notes['55'] = [{ ...notes.u1![0], content: 'About Tia.' }];
+    notes['kick:55'] = [{ ...notes.u1![0], content: 'About Kai.' }];
+
+    await openPage(SharedNumberPage);
+    await openNamed('Kai');
+    await openTab('Moderation');
+
+    expect(dialogs()[0]!.textContent).toContain('About Kai.');
+    expect(dialogs()[0]!.textContent).not.toContain('About Tia.');
+
+    const input = document.body.querySelector<HTMLTextAreaElement>('[data-profile-note-input]')!;
+
+    input.value = 'Streams on Kick too.';
+    input.dispatchEvent(new Event('input'));
+    await settle();
+    button('[data-profile-note-add]').click();
+    await settle();
+
+    const added = calls.filter((c) => c.path.endsWith('/notes') && c.body !== undefined);
+
+    expect(added.map((c) => userIdOf(c))).toEqual(['kick:55']);
+  });
+
+  it('saves the voice of the Kick person and leaves the Twitch person on theirs', async () => {
+    personVoices = { 55: 'en-US-AvaNeural' };
+
+    await openPage(SharedNumberPage);
+    await openNamed('Kai');
+
+    button('[data-profile-voice-change]').click();
+    await settle();
+    button('[data-profile-voice-option="en-US-EmmaNeural"]').click();
+    await settle();
+    button('[data-form-action]').click();
+    await settle();
+
+    expect(personVoices).toEqual({ 55: 'en-US-AvaNeural', 'kick:55': 'en-US-EmmaNeural' });
   });
 });
 

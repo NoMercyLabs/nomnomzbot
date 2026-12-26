@@ -20,11 +20,12 @@ import { Button } from '@/components/ui/button';
 import { Skeleton } from '@/components/ui/skeleton';
 import { useCurrentChannel } from '@/composables/useCurrentChannel';
 import { usePanelState } from '@/composables/usePanelState';
+import type { PersonRef } from '@/lib/person';
 import { shortDate } from '@/lib/time';
 
 import ProfileStandingEdit from './ProfileStandingEdit.vue';
 
-const props = defineProps<{ userId: string; name: string }>();
+const props = defineProps<{ who: PersonRef; name: string }>();
 
 const { locale } = useI18n();
 const { channelId } = useCurrentChannel();
@@ -35,7 +36,7 @@ const canWrite = computed(() => access.can('moderation:suspicioususer:write'));
 
 const standing = useStanding(channelId, () =>
   canRead.value
-    ? props.userId
+    ? props.who
     : null);
 const readState = usePanelState(standing, () => false);
 const state = computed(() =>
@@ -103,7 +104,7 @@ const editOpen = ref(false);
   </div>
   <ProfileStandingEdit
     v-model:open="editOpen"
-    :user-id="userId"
+    :who="who"
     :name="name"
     :level="level"
     :saved-reason="standing.data.value?.reason ?? null"

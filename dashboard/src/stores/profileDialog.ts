@@ -12,14 +12,16 @@
 import { defineStore } from 'pinia';
 import { ref } from 'vue';
 
+import type { PersonRef } from '@/lib/person';
+
 // Which person the one profile dialog shows. A name anywhere in the dashboard calls open();
 // a second call swaps the person, it never makes a second dialog. The opener gets the focus back on close.
 export const useProfileDialogStore = defineStore('profileDialog', () => {
-  const userId = ref<string | null>(null);
+  const person = ref<PersonRef | null>(null);
   const opener = ref<HTMLElement | null>(null);
 
-  function open(id: string, from: HTMLElement | null = null): void {
-    userId.value = id;
+  function open(next: PersonRef, from: HTMLElement | null = null): void {
+    person.value = next;
 
     if (from) {
       opener.value = from;
@@ -27,11 +29,11 @@ export const useProfileDialogStore = defineStore('profileDialog', () => {
   }
 
   function close(): void {
-    userId.value = null;
+    person.value = null;
   }
 
   return {
-    userId,
+    person,
     opener,
     open,
     close,

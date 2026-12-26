@@ -20,8 +20,9 @@ import { Checkbox } from '@/components/ui/checkbox';
 import { Field, FieldError, FieldLabel } from '@/components/ui/field';
 import { Textarea } from '@/components/ui/textarea';
 import { useCurrentChannel } from '@/composables/useCurrentChannel';
+import type { PersonRef } from '@/lib/person';
 
-const props = defineProps<{ userId: string; note: UserNote | null }>();
+const props = defineProps<{ who: PersonRef; note: UserNote | null }>();
 const open = defineModel<boolean>('open', { required: true });
 
 const { t } = useI18n();
@@ -54,7 +55,7 @@ function save(): void {
   if (!props.note || trimmed.value.length === 0) return;
 
   edit.mutate({
-    userId: props.userId,
+    person: props.who,
     noteId: Number(props.note.id),
     content: trimmed.value,
     pinned: pinned.value,

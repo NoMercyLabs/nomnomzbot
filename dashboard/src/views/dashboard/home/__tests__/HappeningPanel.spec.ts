@@ -129,7 +129,7 @@ describe('activity row actions', () => {
   it('opens the clicked person profile', async () => {
     await rowsFor([event]);
     document.body.querySelector<HTMLButtonElement>('[data-user="twitch-42"]')?.click();
-    expect(useProfileDialogStore().userId).toBe('twitch-42');
+    expect(useProfileDialogStore().person).toEqual({ platform: 'twitch', id: 'twitch-42' });
   });
 
   it('shows the name in the person chat color', async () => {

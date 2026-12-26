@@ -13,6 +13,7 @@ import { noop } from '@tanstack/vue-query';
 import type { QueryClient, QueryExecuteOptions } from '@tanstack/vue-query';
 
 import { lookup } from '@/lib/array';
+import type { PersonRef } from '@/lib/person';
 
 import { ANALYTICS_RANGES, analyticsOverviewOptions, type AnalyticsRange } from './analytics';
 import { chatEmotesOptions, chatHistoryOptions, userChatOptions } from './chat';
@@ -197,22 +198,21 @@ async function warmByInternalId(
   await Promise.all([profile, chat]);
 }
 
-// Fill the cache for the profile dialog of one person (the Twitch user id a name carries in data-user):
+// Fill the cache for the profile dialog of one person (the platform and id a name carries in its data attributes):
 // the member, the notes, the Emotes tab, then what follows from the member's internal id.
 export async function prefetchProfile(
   queries: QueryClient,
   channelId: string,
-  userId: string,
+  person: PersonRef,
 ): Promise<void> {
-  const notes = warm(queries, userNotesOptions(channelId, userId));
-  const member = communityMemberOptions(channelId, userId);
+  const notes = warm(queries, userNotesOptions(channelId, person));
+  const member = communityMemberOptions(channelId, person);
 
   await warm(queries, member);
 
-  const person = queries.getQueryData<CommunityMember | null>(member.queryKey);
-  const internalId = person?.internalUserId;
+  const internalId = queries.getQueryData<CommunityMember | null>(member.queryKey)?.internalUserId;
 
-  // The Emotes tab reads by the internal id, like the route it calls; the Twitch id would miss it.
+  // The Emotes tab reads by the internal id, like the route it calls; the platform id would miss it.
   if (internalId) {
     const emotes = personEmotesOptions(channelId, internalId);
 

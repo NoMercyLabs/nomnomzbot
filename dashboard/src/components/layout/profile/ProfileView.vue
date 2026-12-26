@@ -65,12 +65,13 @@ import { usePageView } from '@/composables/usePageView';
 import { useScrollFade } from '@/composables/useScrollFade';
 import { useWheelSideways } from '@/composables/useWheelSideways';
 import { merge } from '@/lib/array';
+import { personKey, type PersonRef } from '@/lib/person';
 
 import { ALL_TABS, BASE_TABS, type ProfileTab, SETTINGS_TABS } from './profileTabs';
 import { formatLength, shortDate, TIMEOUT_LENGTHS } from '@/lib/time';
 
 // preview: the name, login and avatar a list row or search hit already has, shown while the person loads.
-const props = defineProps<{ userId: string; preview?: ProfilePreview | null }>();
+const props = defineProps<{ who: PersonRef; preview?: ProfilePreview | null }>();
 
 // The header already shows every count, so no tab repeats them. Points and Data come from the bot's stored
 // profile, so they show once it loaded.
@@ -114,7 +115,7 @@ useWheelSideways(tabStrip);
 const confirmBan = ref(false);
 const warnOpen = ref(false);
 
-const member = useCommunityMember(channelId, () => props.userId);
+const member = useCommunityMember(channelId, () => props.who);
 const person = computed<CommunityMember | null>(() => member.data.value ?? null);
 const viewer = useViewerProfile(channelId, () =>
   person.value?.internalUserId ?? null);
@@ -233,7 +234,7 @@ watch(tab, async () => {
 
 // Every person opens on Overview, also when the dialog opens again: its tab outlives the view.
 watch(
-  () => props.userId,
+  () => personKey(props.who),
   () => {
     dialogTab.value = 'overview';
     confirmBan.value = false;
@@ -257,7 +258,7 @@ function toggleModerator(): void {
   const moderator = !isModerator.value;
 
   moderatorChange.mutate(
-    { userId: props.userId, moderator },
+    { person: props.who, moderator },
     {
       onSuccess: () => toast.success(t(moderator
         ? 'profile.moderator.made'
@@ -270,14 +271,14 @@ function toggleModerator(): void {
 function toggleVip(): void {
   if (isVip.value === null) return;
 
-  vipChange.mutate({ userId: props.userId, vip: !isVip.value });
+  vipChange.mutate({ person: props.who, vip: !isVip.value });
 }
 
 async function timeoutFor(seconds: number): Promise<void> {
   const length = formatLength(seconds, locale.value);
 
   try {
-    await timeouts.mutateAsync({ userId: props.userId, durationSeconds: seconds });
+    await timeouts.mutateAsync({ person: props.who, durationSeconds: seconds });
     toast.success(t('profile.timeout.done', { name: title.value, length }));
   } catch {
     // The default failure toast gives the reason.
@@ -286,7 +287,7 @@ async function timeoutFor(seconds: number): Promise<void> {
 
 async function liftBan(): Promise<void> {
   try {
-    await unban.mutateAsync({ userId: props.userId });
+    await unban.mutateAsync({ person: props.who });
     toast.success(t('profile.unban.done', { name: title.value }));
   } catch {
     // The default failure toast gives the reason.
@@ -295,7 +296,7 @@ async function liftBan(): Promise<void> {
 
 async function shoutOut(): Promise<void> {
   try {
-    await shoutout.mutateAsync({ targetTwitchUserId: props.userId });
+    await shoutout.mutateAsync({ targetTwitchUserId: props.who.id });
     toast.success(t('profile.shoutout.done', { name: title.value }));
   } catch {
     // The default failure toast gives the reason.
@@ -304,7 +305,7 @@ async function shoutOut(): Promise<void> {
 
 async function banNow(): Promise<void> {
   try {
-    await ban.mutateAsync({ userId: props.userId, reason: t('profile.ban.reason') });
+    await ban.mutateAsync({ person: props.who, reason: t('profile.ban.reason') });
   } catch {
     // The default failure toast gives the server's reason once the dialog closes.
   }
@@ -376,13 +377,13 @@ async function banNow(): Promise<void> {
             force-mount
             :class="[PANEL_CLASS, 'grid content-start gap-8']"
           >
-            <ProfileNotes :user-id="userId" />
+            <ProfileNotes :who="who" />
             <ProfileHistory :internal-user-id="person.internalUserId ?? null" />
             <section v-if="actions.length > 0" data-profile-actions class="grid gap-3">
               <h3 class="text-sm font-semibold">{{ $t("profile.moderation.counts") }}</h3>
               <KeyValueList :items="actions" />
             </section>
-            <ProfileSuspicious v-if="!isOwner" :user-id="userId" />
+            <ProfileSuspicious v-if="!isOwner && who.platform === 'twitch'" :user-id="who.id" />
             <section data-profile-bans class="grid gap-3">
               <h3 class="text-sm font-semibold">{{ $t("profile.moderation.title") }}</h3>
               <p v-if="person.banHistory.length === 0" class="text-sm text-muted-foreground">
@@ -419,7 +420,7 @@ async function banNow(): Promise<void> {
             <TabsContent value="data" force-mount :class="PANEL_CLASS">
               <ProfileData
                 :profile="viewerProfile"
-                :twitch-user-id="userId"
+                :who="who"
                 :name="title"
                 :commands-used="Number(person?.commandsUsed ?? 0)"
               />
@@ -435,7 +436,7 @@ async function banNow(): Promise<void> {
               <template v-if="!isOwner">
                 <dt class="text-muted-foreground">{{ $t("profile.botStanding.title") }}</dt>
                 <dd class="m-0 min-w-0">
-                  <ProfileStanding :user-id="userId" :name="title" />
+                  <ProfileStanding :who="who" :name="title" />
                 </dd>
                 <template v-if="tier">
                   <dt class="text-muted-foreground">{{ $t("profile.behavior.tier") }}</dt>
@@ -452,7 +453,7 @@ async function banNow(): Promise<void> {
               </template>
               <dt class="text-muted-foreground">{{ $t("profile.voice.title") }}</dt>
               <dd class="m-0 min-w-0">
-                <ProfileVoice :user-id="userId" :name="title" />
+                <ProfileVoice :who="who" :name="title" />
               </dd>
             </dl>
           </TabsContent>
@@ -495,7 +496,7 @@ async function banNow(): Promise<void> {
       >
         {{ moderatorLabel }}
       </Button>
-      <ProfileWarn v-model:open="warnOpen" :user-id="userId" :name="title" />
+      <ProfileWarn v-model:open="warnOpen" :who="who" :name="title" />
 
       <!-- The mod actions stay together, one look each, with Ban the one strong button (owner 2026-10-15:
              "ban timeout and warn are mod actions so why is one of them a link button?"). On a phone they wrap

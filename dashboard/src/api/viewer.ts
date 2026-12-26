@@ -13,6 +13,7 @@ import { useQuery, type UseQueryReturnType } from '@tanstack/vue-query';
 import { computed, toValue, type MaybeRefOrGetter } from 'vue';
 
 import type { KeyParts } from '@/lib/array';
+import { personKey, type PersonRef } from '@/lib/person';
 
 import { channelQuery, failed } from './channelQuery';
 import { client } from './client';
@@ -160,22 +161,27 @@ export function useWatchedChannels(): UseQueryReturnType<WatchedChannel[], Error
 
 export type PublicProfile = components['schemas']['PublicProfile'];
 
-export const publicProfileKey = (channelId: string | null, userId: string | null): KeyParts => [
+export const publicProfileKey = (channelId: string | null, person: PersonRef | null): KeyParts => [
   'channels',
   channelId,
   'viewer',
   'profile',
-  userId,
+  personKey(person),
 ];
 
-async function readPublicProfile(channelId: string, userId: string): Promise<PublicProfile> {
+async function readPublicProfile(channelId: string, person: PersonRef): Promise<PublicProfile> {
   const { data, error, response } = await client.GET(
     '/api/v{version}/channels/{channelId}/chat/viewer/users/{userId}/profile',
-    { params: { path: {
-      version,
-      channelId,
-      userId,
-    } } },
+    {
+      params: {
+        path: {
+          version,
+          channelId,
+          userId: person.id,
+        },
+        query: { platform: person.platform },
+      },
+    },
   );
 
   if (error !== undefined || !data?.data)
@@ -185,8 +191,8 @@ async function readPublicProfile(channelId: string, userId: string): Promise<Pub
 }
 
 // A search finds a person by their platform id; the bot stores a role or a permit under its own id.
-export async function internalUserId(channelId: string, platformUserId: string): Promise<string> {
-  const profile = await readPublicProfile(channelId, platformUserId);
+export async function internalUserId(channelId: string, person: PersonRef): Promise<string> {
+  const profile = await readPublicProfile(channelId, person);
 
   return profile.internalUserId;
 }
@@ -194,11 +200,11 @@ export async function internalUserId(channelId: string, platformUserId: string):
 // What any signed-in person may see of another person in a channel: no notes, no moderation, no bot standing.
 export function usePublicProfile(
   channelId: MaybeRefOrGetter<string | null>,
-  userId: MaybeRefOrGetter<string | null>,
+  person: MaybeRefOrGetter<PersonRef | null>,
 ): UseQueryReturnType<PublicProfile, Error> {
   return useQuery({
-    queryKey: computed(() => publicProfileKey(toValue(channelId), toValue(userId))),
-    queryFn: () => readPublicProfile(toValue(channelId)!, toValue(userId)!),
-    enabled: computed(() => toValue(channelId) !== null && toValue(userId) !== null),
+    queryKey: computed(() => publicProfileKey(toValue(channelId), toValue(person))),
+    queryFn: () => readPublicProfile(toValue(channelId)!, toValue(person)!),
+    enabled: computed(() => toValue(channelId) !== null && toValue(person) !== null),
   });
 }

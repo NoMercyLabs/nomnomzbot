@@ -27,6 +27,7 @@ const held = vi.hoisted(() => ({ keys: [] as string[], banned: false }));
 const member = () =>
   ({
     id: 't-dave',
+    platform: 'twitch',
     internalUserId: 'u-dave',
     username: 'dave',
     displayName: 'Dave',
@@ -114,7 +115,7 @@ async function open(keys: string[]): Promise<VueWrapper> {
 
   mounted = mount(ProfileView, {
     attachTo: document.body,
-    props: { userId: 't-dave' },
+    props: { who: { platform: 'twitch', id: 't-dave' } },
     global: { plugins: [i18n, router, [VueQueryPlugin, { queryClient }]] },
   });
 

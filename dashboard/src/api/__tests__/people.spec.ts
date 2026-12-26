@@ -14,6 +14,7 @@ import { createPinia, setActivePinia } from 'pinia';
 import { createApp, ref, type App } from 'vue';
 import { beforeEach, describe, expect, it, vi } from 'vitest';
 
+import { personOn } from '@/lib/person';
 import { useSaveErrorsStore } from '@/stores/saveErrors';
 
 import {
@@ -56,6 +57,7 @@ vi.mock('../client', () => ({ client: http }));
 
 const ok = { ok: true, status: 200 } as const satisfies Answer['response'];
 const channel = 'c1';
+const viewer = personOn('twitch', 't1');
 const settle = (): Promise<void> => new Promise((done) => setTimeout(done, 0));
 
 const person = (id: string) =>
@@ -312,12 +314,17 @@ describe('notes', () => {
     updatedAt: '2026-01-01T00:00:00Z',
   } as const satisfies UserNote;
 
-  it('lists the notes for the Twitch id', async () => {
+  it('lists the notes for the id and the platform it belongs to', async () => {
     http.GET.mockResolvedValue({ data: { data: [note] }, response: ok });
-    const { hook } = mount(() => useUserNotes(channel, 't1'));
+    const { hook } = mount(() => useUserNotes(channel, viewer));
 
     await settle();
-    expect((http.GET.mock.calls[0] as Call)[1].params?.path?.userId).toBe('t1');
+
+    expect((http.GET.mock.calls[0] as Call)[1].params).toMatchObject({
+      path: { userId: 't1' },
+      query: { platform: 'twitch' },
+    });
+
     expect(hook.data.value).toEqual([note]);
   });
 
@@ -340,25 +347,25 @@ describe('notes', () => {
     );
 
     const { queries, hook } = mount(() => ({
-      list: useUserNotes(channel, 't1'),
+      list: useUserNotes(channel, viewer),
       add: useAddNote(channel),
     }));
 
     await settle();
 
     const done: Promise<unknown> = hook.add.mutateAsync({
-      userId: 't1',
+      person: viewer,
       content: 'new note',
       pinned: true,
     });
 
     await vi.waitFor(() =>
-      expect((queries.getQueryData(userNotesKey(channel, 't1')) as UserNote[])[0]?.content).toBe(
+      expect((queries.getQueryData(userNotesKey(channel, viewer)) as UserNote[])[0]?.content).toBe(
         'new note',
       ),
     );
 
-    expect((queries.getQueryData(userNotesKey(channel, 't1')) as UserNote[])[0]?.id).toBeLessThan(
+    expect((queries.getQueryData(userNotesKey(channel, viewer)) as UserNote[])[0]?.id).toBeLessThan(
       0,
     );
 
@@ -372,7 +379,7 @@ describe('notes', () => {
     expect(call[1].body).toEqual({ content: 'new note', pinned: true });
 
     expect(
-      (queries.getQueryData(userNotesKey(channel, 't1')) as UserNote[]).map((n) => n.id),
+      (queries.getQueryData(userNotesKey(channel, viewer)) as UserNote[]).map((n) => n.id),
     ).toEqual([2, 1]);
   });
 
@@ -380,7 +387,7 @@ describe('notes', () => {
     http.GET.mockResolvedValue({ data: { data: [note] }, response: ok });
     http.POST.mockResolvedValue({ error: {}, response: { ok: false, status: 403 } });
     const { queries, hook, inbox } = mount(() => ({
-      list: useUserNotes(channel, 't1'),
+      list: useUserNotes(channel, viewer),
       add: useAddNote(channel),
     }));
 
@@ -388,13 +395,13 @@ describe('notes', () => {
 
     await expect(
       hook.add.mutateAsync({
-        userId: 't1',
+        person: viewer,
         content: 'x',
         pinned: false,
       }),
     ).rejects.toThrow('add note 403');
 
-    expect(queries.getQueryData(userNotesKey(channel, 't1'))).toEqual([note]);
+    expect(queries.getQueryData(userNotesKey(channel, viewer))).toEqual([note]);
     expect(inbox.items).toHaveLength(1);
     expect(inbox.items[0]?.what).toEqual({ key: 'addUserNote', params: { userId: 't1' } });
   });
@@ -419,7 +426,7 @@ describe('actions', () => {
     http.POST.mockResolvedValue({ data: { data: { success: true, message: null } }, response: ok });
     const { hook } = mount(() => useTimeout(channel));
 
-    await hook.mutateAsync({ userId: 't1', durationSeconds: 600 });
+    await hook.mutateAsync({ person: viewer, durationSeconds: 600 });
     expect((http.POST.mock.calls[0] as Call)[0]).toContain('/moderation/actions');
 
     expect((http.POST.mock.calls[0] as Call)[1].body).toEqual({
@@ -437,7 +444,7 @@ describe('actions', () => {
 
     const { hook } = mount(() => useTimeout(channel));
 
-    await expect(hook.mutateAsync({ userId: 't1', durationSeconds: 60 })).rejects.toThrow(
+    await expect(hook.mutateAsync({ person: viewer, durationSeconds: 60 })).rejects.toThrow(
       'not a moderator',
     );
   });
@@ -446,7 +453,7 @@ describe('actions', () => {
     http.POST.mockResolvedValue({ data: { data: {} }, response: ok });
     const { hook } = mount(() => useUnban(channel));
 
-    await hook.mutateAsync({ userId: 't1' });
+    await hook.mutateAsync({ person: viewer });
     expect((http.POST.mock.calls[0] as Call)[0]).toContain('/moderation/actions/unban');
 
     expect((http.POST.mock.calls[0] as Call)[1].body).toEqual({
@@ -459,14 +466,14 @@ describe('actions', () => {
     http.DELETE.mockResolvedValueOnce({ response: { ok: true, status: 204 } });
     const { hook } = mount(() => useLiftBan(channel));
 
-    await hook.mutateAsync({ userId: 't1' });
+    await hook.mutateAsync({ person: viewer });
     const call = http.DELETE.mock.calls[0] as Call;
 
     expect(call[0]).toContain('/community/{userId}/ban');
     expect(call[1].params?.path?.userId).toBe('t1');
 
     http.DELETE.mockResolvedValueOnce({ error: {}, response: { ok: false, status: 403 } });
-    await expect(hook.mutateAsync({ userId: 't1' })).rejects.toThrow('lift ban 403');
+    await expect(hook.mutateAsync({ person: viewer })).rejects.toThrow('lift ban 403');
   });
 
   it('a moderation action marks the member, the profiles and the lists stale', async () => {
@@ -475,7 +482,7 @@ describe('actions', () => {
 
     queries.setQueryData(communityListKey(channel, 'all', ''), { pages: [], pageParams: [] });
     queries.setQueryData(viewerProfileKey(channel, 'g1'), {});
-    await hook.mutateAsync({ userId: 't1', durationSeconds: 60 });
+    await hook.mutateAsync({ person: viewer, durationSeconds: 60 });
     expect(queries.getQueryState(communityListKey(channel, 'all', ''))?.isInvalidated).toBe(true);
     expect(queries.getQueryState(viewerProfileKey(channel, 'g1'))?.isInvalidated).toBe(true);
   });

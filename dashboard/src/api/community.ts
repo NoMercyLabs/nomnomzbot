@@ -19,6 +19,7 @@ import {
 import { computed, toValue, type MaybeRefOrGetter } from 'vue';
 
 import { useOptimisticSave } from '@/composables/useOptimisticSave';
+import { personKey, type PersonRef } from '@/lib/person';
 
 import { client } from './client';
 import { failed, problemError } from './errors';
@@ -33,11 +34,11 @@ export type TwitchViewer = components['schemas']['PlatformViewer'];
 
 const version = '1';
 
-export const memberKey = (channelId: string | null, userId: string | null): KeyParts => [
+export const memberKey = (channelId: string | null, person: PersonRef | null): KeyParts => [
   'community',
   channelId,
   'member',
-  userId,
+  personKey(person),
 ];
 
 export const communityFirstPageKey = (channelId: string | null): KeyParts => [
@@ -46,8 +47,8 @@ export const communityFirstPageKey = (channelId: string | null): KeyParts => [
   'first-page',
 ];
 
-// The id in the route is the Twitch user id (CommunityUserDto.id, UserDetailDto.id).
-async function fetchMember(channelId: string, userId: string): Promise<CommunityMember | null> {
+// The id in the route is the id on the person's own platform (CommunityUserDto.id, UserDetailDto.id).
+async function fetchMember(channelId: string, person: PersonRef): Promise<CommunityMember | null> {
   const { data, error, response } = await client.GET(
     '/api/v{version}/channels/{channelId}/community/{userId}',
     {
@@ -55,8 +56,9 @@ async function fetchMember(channelId: string, userId: string): Promise<Community
         path: {
           version,
           channelId,
-          userId,
+          userId: person.id,
         },
+        query: { platform: person.platform },
       },
     },
   );
@@ -69,22 +71,22 @@ async function fetchMember(channelId: string, userId: string): Promise<Community
 
 export function communityMemberOptions(
   channelId: string,
-  userId: string,
+  person: PersonRef,
 ) {
   return {
-    queryKey: memberKey(channelId, userId),
-    queryFn: () => fetchMember(channelId, userId),
+    queryKey: memberKey(channelId, person),
+    queryFn: () => fetchMember(channelId, person),
   } as const satisfies { queryKey: KeyParts; queryFn: () => Promise<CommunityMember | null> };
 }
 
 export function useCommunityMember(
   channelId: MaybeRefOrGetter<string | null>,
-  userId: MaybeRefOrGetter<string | null>,
+  person: MaybeRefOrGetter<PersonRef | null>,
 ): UseQueryReturnType<CommunityMember | null, Error> {
   return useQuery({
-    queryKey: computed(() => memberKey(toValue(channelId), toValue(userId))),
-    queryFn: () => fetchMember(toValue(channelId)!, toValue(userId)!),
-    enabled: computed(() => toValue(channelId) !== null && toValue(userId) !== null),
+    queryKey: computed(() => memberKey(toValue(channelId), toValue(person))),
+    queryFn: () => fetchMember(toValue(channelId)!, toValue(person)!),
+    enabled: computed(() => toValue(channelId) !== null && toValue(person) !== null),
   });
 }
 
@@ -105,9 +107,12 @@ export function usePersonEmotes(
 
 const personEmotesStaleMs = 5 * 60_000;
 
-export const personEmotesKey = (channelId: string | null, userId: string | null) => [
-  ...memberKey(channelId, userId),
+// The id is the internal one (CommunityRow.internalUserId), as in the route.
+export const personEmotesKey = (channelId: string | null, userId: string | null): KeyParts => [
+  'community',
+  channelId,
   'emotes',
+  userId,
 ];
 
 async function readPersonEmotes(channelId: string, userId: string): Promise<PersonEmote[]> {
@@ -158,25 +163,25 @@ export function useCommunityFirstPage(
   });
 }
 
-export type VipChange = { userId: string; vip: boolean };
+export type VipChange = { person: PersonRef; vip: boolean };
 
 // Grant or revoke VIP. That member's record changes at once; a failed save rolls it back and reaches the error inbox.
 export function useVipChange(
   channelId: MaybeRefOrGetter<string | null>,
 ): UseMutationReturnType<CommunityMember | null, Error, VipChange, number> {
   return useOptimisticSave<CommunityMember | null, VipChange>({
-    describe: ({ userId, vip }) => ({ key: vip
+    describe: ({ person, vip }) => ({ key: vip
       ? 'addVip'
-      : 'removeVip', params: { userId } }),
-    queryKey: ({ userId }: VipChange) => memberKey(toValue(channelId), userId),
-    mutationFn: async ({ userId, vip }: VipChange): Promise<CommunityMember | null> => {
+      : 'removeVip', params: { userId: person.id } }),
+    queryKey: ({ person }: VipChange) => memberKey(toValue(channelId), person),
+    mutationFn: async ({ person, vip }: VipChange): Promise<CommunityMember | null> => {
       const id = toValue(channelId) as string;
       const params = {
         params: {
           path: {
             version,
             channelId: id,
-            userId,
+            userId: person.id,
           },
         },
       };
@@ -190,7 +195,7 @@ export function useVipChange(
       if (error)
         throw problemError('vip change', response.status, error);
 
-      return fetchMember(id, userId);
+      return fetchMember(id, person);
     },
     apply: (
       current: CommunityMember | null | undefined,
@@ -202,33 +207,33 @@ export function useVipChange(
   });
 }
 
-export type ModeratorChange = { userId: string; moderator: boolean };
+export type ModeratorChange = { person: PersonRef; moderator: boolean };
 
 // Grant or revoke Twitch moderator. Twitch holds the roster, so the member is read again once Twitch has answered.
 export function useModeratorChange(channelId: MaybeRefOrGetter<string | null>) {
   const queries = useQueryClient();
 
   return useMutation({
-    mutationFn: async ({ userId, moderator }: ModeratorChange): Promise<void> => {
+    mutationFn: async ({ person, moderator }: ModeratorChange): Promise<void> => {
       const path = { version, channelId: toValue(channelId) as string };
       const { error, response } = moderator
         ? await client.POST('/api/v{version}/channels/{channelId}/moderation/moderators', {
             params: { path },
-            body: { targetTwitchUserId: userId },
+            body: { targetTwitchUserId: person.id },
           })
         : await client.DELETE('/api/v{version}/channels/{channelId}/moderation/moderators/{userId}', {
-            params: { path: { ...path, userId } },
+            params: { path: { ...path, userId: person.id } },
           });
 
       if (error)
         throw problemError('moderator change', response.status, error);
     },
-    onSuccess: (_: void, { userId }: ModeratorChange) =>
-      queries.invalidateQueries({ queryKey: memberKey(toValue(channelId), userId) }),
+    onSuccess: (_: void, { person }: ModeratorChange) =>
+      queries.invalidateQueries({ queryKey: memberKey(toValue(channelId), person) }),
   });
 }
 
-export type BanInput = { userId: string; reason: string };
+export type BanInput = { person: PersonRef; reason: string };
 
 export function useBanMember(
   channelId: string,
@@ -236,7 +241,7 @@ export function useBanMember(
   const queries = useQueryClient();
 
   return useMutation({
-    mutationFn: async ({ userId, reason }: BanInput): Promise<void> => {
+    mutationFn: async ({ person, reason }: BanInput): Promise<void> => {
       const { error, response } = await client.POST(
         '/api/v{version}/channels/{channelId}/community/{userId}/ban',
         {
@@ -244,7 +249,7 @@ export function useBanMember(
             path: {
               version,
               channelId,
-              userId,
+              userId: person.id,
             },
           },
           body: { reason },
@@ -254,8 +259,8 @@ export function useBanMember(
       if (error)
         throw problemError('community ban', response.status, error);
     },
-    onSuccess: (_data: void, { userId }: BanInput) =>
-      queries.invalidateQueries({ queryKey: memberKey(channelId, userId) }),
+    onSuccess: (_data: void, { person }: BanInput) =>
+      queries.invalidateQueries({ queryKey: memberKey(channelId, person) }),
   });
 }
 

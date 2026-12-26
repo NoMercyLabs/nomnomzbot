@@ -27,11 +27,12 @@ import { Field, FieldLabel } from '@/components/ui/field';
 import { Textarea } from '@/components/ui/textarea';
 import { useCurrentChannel } from '@/composables/useCurrentChannel';
 import { usePanelState } from '@/composables/usePanelState';
+import type { PersonRef } from '@/lib/person';
 import { shortDate } from '@/lib/time';
 
 import ProfileNoteEdit from './ProfileNoteEdit.vue';
 
-const props = defineProps<{ userId: string }>();
+const props = defineProps<{ who: PersonRef }>();
 
 const { t, locale } = useI18n();
 const { channelId } = useCurrentChannel();
@@ -42,7 +43,7 @@ const canWrite = computed(() => access.can('moderation:note:write'));
 
 const notes = useUserNotes(channelId, () =>
   canRead.value
-    ? props.userId
+    ? props.who
     : null);
 const listState = usePanelState(notes, (list: UserNote[]) =>
   list.length === 0);
@@ -75,7 +76,7 @@ function add(): void {
   if (!content.value) return;
 
   addNote.mutate({
-    userId: props.userId,
+    person: props.who,
     content: content.value,
     pinned: pinned.value,
   });
@@ -102,7 +103,7 @@ function askDelete(note: UserNote): void {
 
 function confirmDelete(): void {
   if (chosen.value) {
-    deleteNote.mutate({ userId: props.userId, noteId: Number(chosen.value.id) });
+    deleteNote.mutate({ person: props.who, noteId: Number(chosen.value.id) });
   }
 
   deleteOpen.value = false;
@@ -163,7 +164,7 @@ function confirmDelete(): void {
         </span>
       </li>
     </ul>
-    <ProfileNoteEdit v-model:open="editOpen" :user-id="userId" :note="chosen" />
+    <ProfileNoteEdit v-model:open="editOpen" :who="who" :note="chosen" />
     <ConfirmDialog
       v-model:open="deleteOpen"
       :title="$t('profile.notes.deleteTitle')"

@@ -26,6 +26,7 @@ import { RadioGroup, RadioGroupItem } from '@/components/ui/radio-group';
 import { Textarea } from '@/components/ui/textarea';
 import { useCurrentChannel } from '@/composables/useCurrentChannel';
 import { merge } from '@/lib/array';
+import type { PersonRef } from '@/lib/person';
 
 const REASON_MAX = 500;
 const CHOICES = merge(['normal'] as const, STANDING_LEVELS);
@@ -33,7 +34,7 @@ const CHOICES = merge(['normal'] as const, STANDING_LEVELS);
 type Choice = (typeof CHOICES)[number];
 
 const props = defineProps<{
-  userId: string;
+  who: PersonRef;
   name: string;
   level: StandingLevel | null;
   savedReason: string | null;
@@ -60,7 +61,7 @@ function save(): void {
   const trimmed = reason.value.trim();
 
   setStanding.mutate({
-    userId: props.userId,
+    person: props.who,
     level,
     reason: trimmed.length > 0
       ? trimmed

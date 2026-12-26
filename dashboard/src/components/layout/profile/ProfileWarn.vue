@@ -21,10 +21,11 @@ import FormDialog from '@/components/layout/FormDialog.vue';
 import { Field, FieldCount, FieldError, FieldLabel } from '@/components/ui/field';
 import { Textarea } from '@/components/ui/textarea';
 import { useCurrentChannel } from '@/composables/useCurrentChannel';
+import type { PersonRef } from '@/lib/person';
 
 const REASON_MAX = 500;
 
-const props = defineProps<{ userId: string; name: string }>();
+const props = defineProps<{ who: PersonRef; name: string }>();
 const open = defineModel<boolean>('open', { required: true });
 
 const { t } = useI18n();
@@ -59,7 +60,7 @@ async function send(): Promise<void> {
   serverError.value = undefined;
 
   try {
-    await warn.mutateAsync({ userId: props.userId, reason: trimmed.value });
+    await warn.mutateAsync({ person: props.who, reason: trimmed.value });
     toast.success(t('profile.warn.done', { name: props.name }));
     open.value = false;
   } catch (error: unknown) {

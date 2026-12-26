@@ -24,6 +24,7 @@ import type { KeyValueItem } from '@/components/layout/keyValueItem';
 import ProfileShoutoutLine from '@/components/layout/profile/ProfileShoutoutLine.vue';
 import { Button } from '@/components/ui/button';
 import { useCurrentChannel } from '@/composables/useCurrentChannel';
+import type { PersonRef } from '@/lib/person';
 import { shortDate } from '@/lib/time';
 
 type Quote = PersonProfile['recentQuotes'][number];
@@ -34,7 +35,7 @@ const ROLE_GRANT = 0;
 
 const props = defineProps<{
   profile: PersonProfile;
-  twitchUserId: string;
+  who: PersonRef;
   name: string;
   // The header counter: Overview and Data show this one number, not a second count of the usage rows.
   commandsUsed: number;
@@ -105,7 +106,7 @@ function revokeOne(permit: Permit): void {
     {
       userId: permit.userId,
       grants: grantOf(permit),
-      twitchUserId: props.twitchUserId,
+      person: props.who,
     },
     {
       onSuccess: () => toast.success(t('profile.data.permitRevoked', { name: props.name })),
@@ -180,7 +181,7 @@ const moreQuotes = computed<number>(
       <h3 class="text-sm font-semibold">{{ $t("profile.data.lines") }}</h3>
       <h4 class="text-sm text-muted-foreground">{{ $t("profile.data.shoutout") }}</h4>
       <ProfileShoutoutLine
-        :twitch-user-id="twitchUserId"
+        :twitch-user-id="who.id"
         :name="name"
         :line="profile.overrides.shoutoutMessageTemplate ?? null"
       />

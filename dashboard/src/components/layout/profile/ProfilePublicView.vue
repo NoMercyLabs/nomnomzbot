@@ -35,8 +35,9 @@ import { Tabs, TabsContent, TabsList, TabsTrigger } from '@/components/ui/tabs';
 import { useCurrentChannel } from '@/composables/useCurrentChannel';
 import { useTime } from '@/composables/useTime';
 import { badgeTitle } from '@/lib/assetCards';
+import type { PersonRef } from '@/lib/person';
 
-const props = defineProps<{ userId: string }>();
+const props = defineProps<{ who: PersonRef }>();
 
 const tab = defineModel<ProfileTab>('tab', { default: 'overview' });
 
@@ -45,7 +46,7 @@ const time = useTime();
 const { channelId } = useCurrentChannel();
 const inDialog = injectDialogRootContext(null) !== null;
 
-const profile = usePublicProfile(channelId, () => props.userId);
+const profile = usePublicProfile(channelId, () => props.who);
 
 const title = computed<string>(() =>
   profile.data.value?.displayName ?? t('profile.title'));

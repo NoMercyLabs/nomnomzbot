@@ -11,6 +11,7 @@
 
 import { communityFirstPageKey, memberKey } from '@/api/community';
 import { communityListsKey, viewerProfilesKey } from '@/api/people';
+import { personOn } from '@/lib/person';
 
 import type { HubEventHandler } from './hubEvent';
 import type { ModActionPayload } from './payloads';
@@ -20,9 +21,11 @@ export const communityHandlers: [HubEventHandler<ModActionPayload>] = [
   {
     event: 'ModAction',
     handle: ({ queries, channelId }, action) => {
-      void queries.invalidateQueries({ queryKey: memberKey(channelId, action.targetUserId) });
+      const person = personOn(action.targetPlatform, action.targetUserId);
+
+      void queries.invalidateQueries({ queryKey: memberKey(channelId, person) });
       void queries.invalidateQueries({ queryKey: communityFirstPageKey(channelId) });
-      // The payload names the Twitch id; profiles are keyed by the internal id, so every profile of the channel is marked.
+      // The payload names the platform's id; profiles are keyed by the internal id, so every profile of the channel is marked.
       void queries.invalidateQueries({ queryKey: viewerProfilesKey(channelId) });
       void queries.invalidateQueries({ queryKey: communityListsKey(channelId) });
     },

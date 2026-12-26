@@ -22,6 +22,7 @@ import { computed, toValue, type MaybeRefOrGetter } from 'vue';
 
 import { useOptimisticSave } from '@/composables/useOptimisticSave';
 import { numberOrNull } from '@/lib/number';
+import { personKey, type PersonRef } from '@/lib/person';
 
 import { failed } from './channelQuery';
 import { client } from './client';
@@ -102,17 +103,17 @@ export function useModerationHistory(
   });
 }
 
-// Standings are kept per platform identity; the profile shows the person's Twitch one.
-const provider = 'twitch';
-
-export const standingKey = (channelId: string | null, userId: string | null): KeyParts => [
+export const standingKey = (channelId: string | null, person: PersonRef | null): KeyParts => [
   'moderation',
   channelId,
   'standing',
-  userId,
+  personKey(person),
 ];
 
-async function readStanding(channelId: string, userId: string): Promise<ModerationStanding | null> {
+async function readStanding(
+  channelId: string,
+  person: PersonRef,
+): Promise<ModerationStanding | null> {
   const { data, error, response } = await client.GET(
     '/api/v{version}/channels/{channelId}/moderation/users/{userId}/context',
     {
@@ -120,8 +121,9 @@ async function readStanding(channelId: string, userId: string): Promise<Moderati
         path: {
           version,
           channelId,
-          userId,
+          userId: person.id,
         },
+        query: { platform: person.platform },
       },
     },
   );
@@ -132,24 +134,24 @@ async function readStanding(channelId: string, userId: string): Promise<Moderati
   const standings = data?.data?.standings ?? [];
 
   return standings.find((standing) =>
-    standing.provider === provider) ?? null;
+    standing.provider === person.platform) ?? null;
 }
 
-// The id is the Twitch user id; null (a caller without the read right) reads nothing.
+// Null (a caller without the read right) reads nothing.
 export function useStanding(
   channelId: MaybeRefOrGetter<string | null>,
-  userId: MaybeRefOrGetter<string | null>,
+  person: MaybeRefOrGetter<PersonRef | null>,
 ): UseQueryReturnType<ModerationStanding | null, Error> {
   return useQuery({
-    queryKey: computed(() => standingKey(toValue(channelId), toValue(userId))),
-    queryFn: () => readStanding(toValue(channelId) as string, toValue(userId) as string),
-    enabled: computed(() => toValue(channelId) !== null && toValue(userId) !== null),
+    queryKey: computed(() => standingKey(toValue(channelId), toValue(person))),
+    queryFn: () => readStanding(toValue(channelId)!, toValue(person)!),
+    enabled: computed(() => toValue(channelId) !== null && toValue(person) !== null),
   });
 }
 
 // level null puts the person back to normal.
 export type StandingChange = {
-  userId: string;
+  person: PersonRef;
   level: StandingLevel | null;
   reason: string | null;
 };
@@ -158,16 +160,16 @@ async function writeStanding(channelId: string, change: StandingChange): Promise
   const path = {
     version,
     channelId,
-    userId: change.userId,
+    userId: change.person.id,
   };
   const { error, response } = change.level === null
     ? await client.DELETE('/api/v{version}/channels/{channelId}/moderation/users/{userId}/standing', {
-        params: { path, query: { provider } },
+        params: { path, query: { provider: change.person.platform } },
       })
     : await client.POST('/api/v{version}/channels/{channelId}/moderation/users/{userId}/standing', {
         params: { path },
         body: {
-          provider,
+          provider: change.person.platform,
           standing: change.level,
           reason: change.reason,
         },
@@ -184,28 +186,28 @@ export function useSetStanding(
   const queries = useQueryClient();
 
   return useOptimisticSave<ModerationStanding | null, StandingChange>({
-    describe: ({ userId, level }) => ({ key: level === null
+    describe: ({ person, level }) => ({ key: level === null
       ? 'clearStanding'
-      : 'setStanding', params: { userId } }),
-    queryKey: ({ userId }: StandingChange) => standingKey(toValue(channelId), userId),
+      : 'setStanding', params: { userId: person.id } }),
+    queryKey: ({ person }: StandingChange) => standingKey(toValue(channelId), person),
     mutationFn: async (change: StandingChange): Promise<ModerationStanding | null> => {
       const id = toValue(channelId) as string;
 
       await writeStanding(id, change);
-      void queries.invalidateQueries({ queryKey: userNotesKey(id, change.userId) });
+      void queries.invalidateQueries({ queryKey: userNotesKey(id, change.person) });
 
-      return readStanding(id, change.userId);
+      return readStanding(id, change.person);
     },
     apply: (
       _current: ModerationStanding | null | undefined,
-      { userId, level, reason }: StandingChange,
+      { person, level, reason }: StandingChange,
     ) => {
       if (level === null)
         return null;
 
       return {
-        userId,
-        provider,
+        userId: person.id,
+        provider: person.platform,
         standing: level,
         reason,
         updatedAt: new Date().toISOString(),

@@ -21,6 +21,7 @@ import {
 import { computed, toValue, type MaybeRefOrGetter } from 'vue';
 
 import { useOptimisticSave } from '@/composables/useOptimisticSave';
+import { personKey, type PersonRef } from '@/lib/person';
 
 import { channelOptions, channelQuery, failed, refusal } from './channelQuery';
 import { client } from './client';
@@ -242,14 +243,14 @@ export function useSetTtsVoice(
 // A person's own voice, with the catalog entry that names it. null means they use the channel voice.
 export type PersonVoice = { voiceId: string; voice: TtsVoice | null };
 
-export const personVoiceKey = (channelId: string | null, userId: string | null): KeyParts => [
+export const personVoiceKey = (channelId: string | null, person: PersonRef | null): KeyParts => [
   'channels',
   channelId,
   'tts-person-voice',
-  userId,
+  personKey(person),
 ];
 
-async function readPersonVoice(channelId: string, userId: string): Promise<PersonVoice | null> {
+async function readPersonVoice(channelId: string, person: PersonRef): Promise<PersonVoice | null> {
   const { data, error, response } = await client.GET(
     '/api/v{version}/channels/{channelId}/tts/users/{userId}/voice',
     {
@@ -257,8 +258,9 @@ async function readPersonVoice(channelId: string, userId: string): Promise<Perso
         path: {
           version,
           channelId,
-          userId,
+          userId: person.id,
         },
+        query: { platform: person.platform },
       },
     },
   );
@@ -277,37 +279,38 @@ async function readPersonVoice(channelId: string, userId: string): Promise<Perso
   return { voiceId, voice };
 }
 
-// The id is the Twitch user id; null (a caller without the read right) reads nothing.
+// Null (a caller without the read right) reads nothing.
 export function usePersonVoice(
   channelId: MaybeRefOrGetter<string | null>,
-  userId: MaybeRefOrGetter<string | null>,
+  person: MaybeRefOrGetter<PersonRef | null>,
 ): UseQueryReturnType<PersonVoice | null, Error> {
   return useQuery({
-    queryKey: computed(() => personVoiceKey(toValue(channelId), toValue(userId))),
-    queryFn: () => readPersonVoice(toValue(channelId) as string, toValue(userId) as string),
-    enabled: computed(() => toValue(channelId) !== null && toValue(userId) !== null),
+    queryKey: computed(() => personVoiceKey(toValue(channelId), toValue(person))),
+    queryFn: () => readPersonVoice(toValue(channelId)!, toValue(person)!),
+    enabled: computed(() => toValue(channelId) !== null && toValue(person) !== null),
   });
 }
 
 // voice null puts the person back on the channel voice.
-export type PersonVoiceChange = { userId: string; voice: TtsVoice | null };
+export type PersonVoiceChange = { person: PersonRef; voice: TtsVoice | null };
 
 async function writePersonVoice(
   channelId: string,
-  { userId, voice }: PersonVoiceChange,
+  { person, voice }: PersonVoiceChange,
 ): Promise<void> {
-  const path = {
-    version,
-    channelId,
-    userId,
+  const params = {
+    path: {
+      version,
+      channelId,
+      userId: person.id,
+    },
+    query: { platform: person.platform },
   };
   const { error, response } =
     voice === null
-      ? await client.DELETE('/api/v{version}/channels/{channelId}/tts/users/{userId}/voice', {
-          params: { path },
-        })
+      ? await client.DELETE('/api/v{version}/channels/{channelId}/tts/users/{userId}/voice', { params })
       : await client.PUT('/api/v{version}/channels/{channelId}/tts/users/{userId}/voice', {
-          params: { path },
+          params,
           body: { voiceId: voice.id },
         });
 
@@ -319,13 +322,13 @@ export function useSetPersonVoice(
   channelId: MaybeRefOrGetter<string | null>,
 ): UseMutationReturnType<PersonVoice | null, Error, PersonVoiceChange, number> {
   return useOptimisticSave<PersonVoice | null, PersonVoiceChange>({
-    describe: ({ userId, voice }) => ({
+    describe: ({ person, voice }) => ({
       key: voice
         ? 'setPersonVoice'
         : 'clearPersonVoice',
-      params: { userId },
+      params: { userId: person.id },
     }),
-    queryKey: ({ userId }: PersonVoiceChange) => personVoiceKey(toValue(channelId), userId),
+    queryKey: ({ person }: PersonVoiceChange) => personVoiceKey(toValue(channelId), person),
     mutationFn: async (change: PersonVoiceChange): Promise<PersonVoice | null> => {
       await writePersonVoice(toValue(channelId) as string, change);
 

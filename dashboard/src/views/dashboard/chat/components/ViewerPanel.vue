@@ -40,6 +40,7 @@ import { Button } from '@/components/ui/button';
 import { useTime } from '@/composables/useTime';
 import { emoteFrames, smallestUrl, type EmoteImages } from '@/lib/assetCards';
 import { claimError } from '@/lib/errors';
+import { personOn } from '@/lib/person';
 import { useProfileDialogStore } from '@/stores/profileDialog';
 
 type Step = 'idle' | 'pick' | 'ban' | 'done';
@@ -78,8 +79,8 @@ const mayBan = computed<boolean>(() => access.can('moderation:ban'));
 const canUnban = computed<boolean>(() => access.can('moderation:unban'));
 
 const member = useCommunityMember(() => props.channelId, () =>
-  canReadMember.value
-    ? props.userId
+  canReadMember.value && props.userId !== null
+    ? personOn('twitch', props.userId)
     : null);
 const wallet = useViewerProfile(() => props.channelId, () =>
   member.data.value?.internalUserId ?? null);
@@ -202,7 +203,7 @@ function openProfile(event: MouseEvent): void {
   if (props.userId === null) return;
 
   profile.open(
-    props.userId,
+    personOn('twitch', props.userId),
     event.currentTarget instanceof HTMLElement
       ? event.currentTarget
       : null,

@@ -922,7 +922,7 @@ describe('ChatView', () => {
 
     action('m2', 'profile').click();
     await settle();
-    expect(store.userId).toBe('u2');
+    expect(store.person).toEqual({ platform: 'twitch', id: 'u2' });
   });
 
   it('opens a length menu on Timeout and sends nothing until a length is picked', async () => {
@@ -1350,7 +1350,7 @@ describe('ChatView', () => {
 
     rowOf('m2').querySelector<HTMLElement>('[data-slot="user-name"]')!.click();
     await settle();
-    expect(store.userId).toBe('u2');
+    expect(store.person).toEqual({ platform: 'twitch', id: 'u2' });
   });
 });
 
@@ -1863,7 +1863,7 @@ describe('ChatView display drawer', () => {
       await settle();
 
       expect(viewer()).toBeNull();
-      expect(useProfileDialogStore().userId).toBe('u1');
+      expect(useProfileDialogStore().person).toEqual({ platform: 'twitch', id: 'u1' });
     });
 
     // A picked chatter opens the panel and its close button shuts it, so a header button adds nothing.
@@ -2006,7 +2006,7 @@ describe('ChatView emote and badge cards', () => {
     owner.click();
     await settle();
 
-    expect(useProfileDialogStore().userId).toBe('12826');
+    expect(useProfileDialogStore().person).toEqual({ platform: 'twitch', id: '12826' });
     delete twitch.owner;
   });
 

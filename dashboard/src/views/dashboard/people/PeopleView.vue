@@ -11,7 +11,7 @@
 <script setup lang="ts">
 // The People page: a list of everyone the bot has seen, tabs by role, and one person beside it.
 // Subscribers come from Twitch (a gifted one names the gifter); Regulars from the bot's own stream counts.
-// The person in view is the login in ?u=, so a link opens them.
+// The person in view is the platform and id in ?u=, so a link opens them; an old link holds a login.
 // Typing asks the bot for every known user in any channel and shows name and avatar only. Enter or a
 // click opens the person in the same profile view the dialog shows.
 // A button looks a name up live on Twitch for someone the bot has never seen.
@@ -55,6 +55,13 @@ import { usePanelState } from '@/composables/usePanelState';
 import { useQueryPane } from '@/composables/useQueryPane';
 import { useTabbedPage, type TabSpec } from '@/composables/useTabbedPage';
 import { merge } from '@/lib/array';
+import {
+  isSamePerson,
+  parsePersonKey,
+  personKey,
+  personOn,
+  type PersonRef,
+} from '@/lib/person';
 
 import Cross from '~icons/nnz/cross';
 
@@ -322,17 +329,24 @@ const count = computed<string | undefined>(() => {
 // The person in ?u= can sit in any loaded list (a moderator is also in All), so look in every loaded one.
 const pane = useQueryPane('u', ['tab']);
 const asked = computed<string>(() => pane.id.value ?? '');
-const loadedRow = computed<CommunityRow | null>(() => {
-  const login = asked.value.toLowerCase();
+const askedPerson = computed(() => parsePersonKey(asked.value));
 
-  if (login === '')
+// An old link holds a login, and it meant the Twitch person with that login.
+function isAsked(row: CommunityRow): boolean {
+  return askedPerson.value
+    ? isSamePerson(row, askedPerson.value)
+    : row.platform === 'twitch' && row.username.toLowerCase() === asked.value.toLowerCase();
+}
+
+const loadedRow = computed<CommunityRow | null>(() => {
+  if (asked.value === '')
     return null;
 
   const loaded: CommunityRow[] = [everyone, moderators, vips, subscribers, regulars].flatMap(
     (query) => rowsOf(query) ?? [],
   );
 
-  return loaded.find((row) => row.username.toLowerCase() === login) ?? null;
+  return loaded.find(isAsked) ?? null;
 });
 
 // A login in ?u= is "not found" only after every list has finished loading; until then the pane is loading.
@@ -345,15 +359,13 @@ const detailState = computed<PanelState>(() =>
 
 // A seeded person that is not in a loaded list: the full record is asked for only now, never while typing.
 const seedInView = computed<Seed | null>(() =>
-  loadedRow.value === null && seed.value?.login.toLowerCase() === asked.value.toLowerCase()
+  loadedRow.value === null && seed.value && personKey(personOn('twitch', seed.value.id)) === asked.value
     ? seed.value
     : null,
 );
-// The person in view: the profile beside the list is the same ProfileView the dialog shows, and it loads them
-// by id.
-const selectedId = computed<string | null>(
-  () => loadedRow.value?.id ?? seedInView.value?.id ?? null,
-);
+// The person in view: a key in ?u= names them at once, a login only once a list holds its row.
+const selected = computed<PersonRef | null>(() => askedPerson.value ?? loadedRow.value);
+const selectedKey = computed(() => personKey(selected.value));
 const preview = computed<ProfilePreview | null>(() => {
   const from = seedInView.value;
 
@@ -369,12 +381,16 @@ const preview = computed<ProfilePreview | null>(() => {
 
 // Another person opens on their Overview: the tab of the last one belongs to them.
 function pick(row: CommunityRow): void {
-  pane.open(row.username);
+  pane.open(personKey(row));
 }
 
+// The search and the live lookup both find Twitch people only.
 function open(from: Seed): void {
   seed.value = from;
-  pane.open(from.login);
+
+  const person = personOn('twitch', from.id);
+
+  pane.open(personKey(person));
 }
 
 function openOption(option: ViewerOption): void {
@@ -459,7 +475,7 @@ async function lookUp(): Promise<void> {
             v-for="option in hits ?? []"
             :key="option.id"
             :option="option"
-            :selected="option.subLabel.replace(/^@/, '').toLowerCase() === asked.toLowerCase()"
+            :selected="personKey(personOn('twitch', option.id)) === selectedKey"
             @pick="openOption(option)"
           />
         </div>
@@ -467,7 +483,7 @@ async function lookUp(): Promise<void> {
           v-else
           class="h-full"
           :items="visible ?? []"
-          :item-key="(row: CommunityRow) => row.id"
+          :item-key="(row: CommunityRow) => personKey(row)"
           :estimate-size="ROW_HEIGHT"
           :label="$t('dashboard.people.list.label')"
           @end="loadMore"
@@ -475,7 +491,7 @@ async function lookUp(): Promise<void> {
           <template #default="{ item }">
             <PersonRow
               :person="item"
-              :selected="item.username.toLowerCase() === asked.toLowerCase()"
+              :selected="personKey(item) === selectedKey"
               @pick="pick(item)"
             />
           </template>
@@ -498,7 +514,7 @@ async function lookUp(): Promise<void> {
            its card. -->
       <!-- A login in ?u= is "loading" until every list has answered, so it is never called missing too early. -->
       <PanelCard
-        v-if="selectedId === null && detailState === 'loading'"
+        v-if="selected === null && detailState === 'loading'"
         class="flex-1"
         :title="$t('dashboard.people.detail.title')"
         state="loading"
@@ -506,7 +522,7 @@ async function lookUp(): Promise<void> {
       <DetailEditorPane
         v-else
         :open="asked !== ''"
-        :missing="selectedId === null"
+        :missing="selected === null"
         :idle-title="$t('dashboard.people.detail.idleTitle')"
         :idle-text="$t('dashboard.people.detail.pick')"
         :missing-text="$t('dashboard.people.detail.notFound', { login: asked })"
@@ -516,7 +532,7 @@ async function lookUp(): Promise<void> {
         <!-- On a phone the profile grows with its content and the page scrolls once; beside the list it scrolls
              inside its card. -->
         <div
-          v-if="selectedId"
+          v-if="selected"
           data-person-detail
           class="relative flex flex-1 flex-col border-y bg-card md:min-h-0 md:overflow-hidden md:rounded-xl md:border"
         >
@@ -531,7 +547,7 @@ async function lookUp(): Promise<void> {
           >
             <Cross class="size-5" aria-hidden="true" />
           </Button>
-          <ProfileView :user-id="selectedId" :preview="preview" />
+          <ProfileView :who="selected" :preview="preview" />
         </div>
       </DetailEditorPane>
     </template>

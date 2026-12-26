@@ -23,13 +23,14 @@ import SummaryRow from '@/components/layout/SummaryRow.vue';
 import { Button } from '@/components/ui/button';
 import { Input } from '@/components/ui/input';
 import { useCurrentChannel } from '@/composables/useCurrentChannel';
+import type { PersonRef } from '@/lib/person';
 import PlaySampleButton from '@/views/dashboard/tts/PlaySampleButton.vue';
 import { localeLabel } from '@/views/dashboard/tts/voiceGroups';
 
 const SEARCH_DELAY_MS = 250;
 
 const props = defineProps<{
-  userId: string;
+  who: PersonRef;
   name: string;
   voiceId: string | null;
 }>();
@@ -71,7 +72,7 @@ function pick(voice: TtsVoice | null): void {
 
 function save(): void {
   if (chosenId.value !== props.voiceId) {
-    setVoice.mutate({ userId: props.userId, voice: chosen.value });
+    setVoice.mutate({ person: props.who, voice: chosen.value });
   }
 
   open.value = false;

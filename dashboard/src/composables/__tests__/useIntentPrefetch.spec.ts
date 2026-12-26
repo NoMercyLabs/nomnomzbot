@@ -21,6 +21,7 @@ import { activityKey, homeStatsKey } from '@/api/home';
 import { communityListKey, userNotesKey, viewerProfileKey } from '@/api/people';
 import { prefetchRouteData } from '@/api/prefetch';
 import { lookup } from '@/lib/array';
+import { personOn } from '@/lib/person';
 
 import { useIntentPrefetch } from '../useIntentPrefetch';
 
@@ -97,6 +98,7 @@ async function mountFrame(): Promise<void> {
         h(RouterLink, { to: { name: 'dashboard-chat' } }, () => 'Chat'),
         h(RouterLink, { to: { name: 'dashboard-people' } }, () => 'People'),
         h('button', { 'data-user': '42' }, 'viewer'),
+        h('button', { 'data-user': '42', 'data-user-platform': 'kick' }, 'viewer'),
         h('a', { href: 'https://example.com/x' }, 'outside'),
       ]);
     },
@@ -166,9 +168,25 @@ describe('useIntentPrefetch', () => {
     point('button[data-user="42"]');
     await settle();
 
-    expect(queries.getQueryData<{ username: string }>(memberKey('c1', '42'))?.username).toBe('viewer');
+    const person = personOn('twitch', '42');
+    const member = queries.getQueryData<{ username: string }>(memberKey('c1', person));
+
+    expect(member?.username).toBe('viewer');
     expect(queries.getQueryData(viewerProfileKey('c1', 'g-42'))).toEqual({ id: 'g-42' });
-    expect(queries.getQueryData(userNotesKey('c1', '42'))).toEqual([{ id: 1 }]);
+    expect(queries.getQueryData(userNotesKey('c1', person))).toEqual([{ id: 1 }]);
+  });
+
+  it('asks for the Kick person when the name is a Kick name, and leaves the Twitch person alone', async () => {
+    point('button[data-user-platform="kick"]');
+    await settle();
+
+    const kickPerson = personOn('kick', '42');
+    const twitchPerson = personOn('twitch', '42');
+    const member = queries.getQueryData<{ username: string }>(memberKey('c1', kickPerson));
+
+    expect(member?.username).toBe('viewer');
+    expect(queries.getQueryData(memberKey('c1', twitchPerson))).toBeUndefined();
+    expect(queries.getQueryData(userNotesKey('c1', twitchPerson))).toBeUndefined();
   });
 
   it('does not ask again for an entry that is still fresh', async () => {

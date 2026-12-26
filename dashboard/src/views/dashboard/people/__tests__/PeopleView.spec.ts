@@ -63,6 +63,7 @@ const page = (rows: Record<string, unknown>[], total: number = rows.length): Ans
 const person = (login: string, over: Record<string, unknown> = {}) =>
   ({
     id: `t-${login}`,
+    platform: 'twitch',
     internalUserId: `u-${login}`,
     username: login,
     displayName: login.toUpperCase(),
@@ -193,7 +194,11 @@ vi.mock('@/api/client', () => ({
       if (path.endsWith('/community/{userId}')) {
         await memberGate;
 
-        const listed = everyone.find((row) => row.id === options?.params?.path?.userId);
+        // Without a platform the bot means Twitch.
+        const platform = options?.params?.query?.platform ?? 'twitch';
+        const listed = everyone.find(
+          (row) => row.id === options?.params?.path?.userId && row.platform === platform,
+        );
 
         return ok({
           banHistory: [],
@@ -657,13 +662,61 @@ describe('PeopleView', () => {
     expect(headings).toContain('No person open');
   });
 
-  it('selects a person on a click and writes the login to the address', async () => {
+  it('selects a person on a click and writes their platform and id to the address', async () => {
     await open();
     rows()[1]!.querySelector<HTMLButtonElement>('button')!.click();
     await settle();
 
-    expect(router.currentRoute.value.query.u).toBe('bob');
+    expect(router.currentRoute.value.query.u).toBe('twitch:t-bob');
     expect(document.body.querySelector('[data-person-detail] h2')?.textContent).toBe('BOB');
+  });
+
+  it('lists two people who share the number 55 on Twitch and Kick, and opens each on their own page', async () => {
+    everyone.push(
+      person('tia', { id: '55' }),
+      person('kai', { id: '55', platform: 'kick' }),
+    );
+
+    onTestFinished(() => {
+      everyone.splice(-2);
+    });
+
+    const pressed = (): (string | null | undefined)[] =>
+      rows().map((row) => row.querySelector('button')?.getAttribute('aria-pressed'));
+
+    const heading = (): string | null | undefined =>
+      document.body.querySelector('[data-person-detail] h2')?.textContent;
+
+    await open();
+    expect(rows()).toHaveLength(5);
+
+    rows()[4]!.querySelector('button')!.click();
+    await settle();
+    expect(router.currentRoute.value.query.u).toBe('kick:55');
+    expect(heading()).toBe('KAI');
+    expect(pressed()).toEqual(['false', 'false', 'false', 'false', 'true']);
+
+    rows()[3]!.querySelector('button')!.click();
+    await settle();
+    expect(router.currentRoute.value.query.u).toBe('twitch:55');
+    expect(heading()).toBe('TIA');
+    expect(pressed()).toEqual(['false', 'false', 'false', 'true', 'false']);
+  });
+
+  it('opens the Twitch person for an old link with a login that a Kick person has too', async () => {
+    everyone.unshift(person('alice', {
+      id: '55',
+      platform: 'kick',
+      displayName: 'Kick Alice',
+    }));
+
+    onTestFinished(() => {
+      everyone.shift();
+    });
+
+    await open('/app/people?u=alice');
+
+    expect(document.body.querySelector('[data-person-detail] h2')?.textContent).toBe('ALICE');
   });
 
   it('closes the open profile on Escape and keeps the rest of the address', async () => {
@@ -817,7 +870,7 @@ describe('PeopleView', () => {
     enter();
     await settle();
 
-    expect(router.currentRoute.value.query.u).toBe('dave');
+    expect(router.currentRoute.value.query.u).toBe('twitch:t-dave');
     expect(memberCalls()).toHaveLength(1);
     const detail = document.body.querySelector('[data-person-detail]') as HTMLElement;
 
@@ -842,7 +895,7 @@ describe('PeopleView', () => {
     results()[0]!.querySelector<HTMLButtonElement>('button')!.click();
     await settle();
 
-    expect(router.currentRoute.value.query.u).toBe('dave');
+    expect(router.currentRoute.value.query.u).toBe('twitch:t-dave');
     expect(memberCalls()).toHaveLength(1);
   });
 
@@ -867,7 +920,7 @@ describe('PeopleView', () => {
 
     expect(lookupCalls()).toHaveLength(1);
     expect(lookupCalls()[0]!.query).toMatchObject({ login: 'newbie' });
-    expect(router.currentRoute.value.query.u).toBe('newbie');
+    expect(router.currentRoute.value.query.u).toBe('twitch:t-newbie');
     expect(document.body.querySelector('[data-person-detail]')!.textContent).toContain('Newbie');
   });
 

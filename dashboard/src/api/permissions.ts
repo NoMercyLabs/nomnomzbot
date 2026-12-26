@@ -18,6 +18,7 @@ import {
 import { toValue, type MaybeRefOrGetter } from 'vue';
 
 import type { KeyParts } from '@/lib/array';
+import { personOn } from '@/lib/person';
 
 import { channelQuery, failed, refusal } from './channelQuery';
 import { client } from './client';
@@ -183,7 +184,7 @@ export function useSetMemberRole(
   });
 }
 
-// A person picked from the search, so known here by their platform id.
+// A person picked from the search, which finds Twitch people only, so known here by their Twitch id.
 export type AddMember = { platformUserId: string; role: TeamRole };
 
 export function useAddMember(
@@ -194,7 +195,7 @@ export function useAddMember(
   return useMutation<void, Error, AddMember, undefined>({
     mutationFn: async ({ platformUserId, role }: AddMember): Promise<void> => {
       const channel = toValue(channelId) as string;
-      const userId = await internalUserId(channel, platformUserId);
+      const userId = await internalUserId(channel, personOn('twitch', platformUserId));
 
       await putRole(channel, { userId, role });
     },
@@ -305,7 +306,7 @@ export const namedGrants = {
 export const namedGrantSlug = (key: string): string | undefined =>
   (namedGrants as Record<string, string | undefined>)[key];
 
-// A person picked from the search, so known here by their platform id. No end: the grant never ends.
+// A person picked from the search, which finds Twitch people only, so known here by their Twitch id. No end: the grant never ends.
 export type GrantCapability = {
   platformUserId: string;
   actionKey: string;
@@ -324,7 +325,7 @@ export function useGrantCapability(
       expiresAt,
     }: GrantCapability): Promise<void> => {
       const channel = toValue(channelId) as string;
-      const userId = await internalUserId(channel, platformUserId);
+      const userId = await internalUserId(channel, personOn('twitch', platformUserId));
 
       const { error, response } = await client.POST(
         '/api/v{version}/channels/{channelId}/permits/capability',

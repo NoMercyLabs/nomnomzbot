@@ -12,6 +12,8 @@
 import { useMutation, useQueryClient } from '@tanstack/vue-query';
 import { toValue, type MaybeRefOrGetter } from 'vue';
 
+import type { PersonRef } from '@/lib/person';
+
 import { client } from './client';
 import { failed } from './errors';
 import { personChanged } from './people';
@@ -47,7 +49,7 @@ export async function revokePermit(
 export type RevokePermitInput = {
   userId: string;
   grants: string;
-  twitchUserId: string;
+  person: PersonRef;
 };
 
 // A revoked permit is re-issuable, so there is no confirm.
@@ -57,7 +59,7 @@ export function useRevokePermit(channelId: MaybeRefOrGetter<string | null>) {
   return useMutation({
     mutationFn: ({ userId, grants }: RevokePermitInput) =>
       revokePermit(toValue(channelId) as string, userId, grants),
-    onSuccess: (_data: void, { twitchUserId }: RevokePermitInput) =>
-      personChanged(queries, toValue(channelId) as string, twitchUserId),
+    onSuccess: (_data: void, { person }: RevokePermitInput) =>
+      personChanged(queries, toValue(channelId) as string, person),
   });
 }

@@ -16,6 +16,7 @@ import { useRouter, type RouteLocationResolved, type RouteLocationRaw } from 'vu
 
 import { prefetchProfile, prefetchRouteData } from '@/api/prefetch';
 import { useCurrentChannel } from '@/composables/useCurrentChannel';
+import { personOn } from '@/lib/person';
 
 // The pages a person most likely opens next from anywhere; they load while the browser is quiet.
 const likelyNext = [
@@ -66,10 +67,12 @@ export function useIntentPrefetch(): void {
   function warmTarget(event: Event): void {
     if (!(event.target instanceof Element)) return;
 
-    const person = event.target.closest<HTMLElement>('[data-user]');
+    const name = event.target.closest<HTMLElement>('[data-user]');
 
-    if (person?.dataset.user && channelId.value !== null) {
-      void prefetchProfile(queries, channelId.value, person.dataset.user);
+    if (name?.dataset.user && channelId.value !== null) {
+      const person = personOn(name.dataset.userPlatform, name.dataset.user);
+
+      void prefetchProfile(queries, channelId.value, person);
 
       return;
     }

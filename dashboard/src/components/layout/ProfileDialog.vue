@@ -13,7 +13,6 @@
 // the profileDialog store; a second name swaps the person. The profile itself is ProfileView, the same view
 // the People page shows. Its bar (mockup profile.js pf-bar) links to that page, on the tab open here.
 import { computed, ref } from 'vue';
-import type { RouteLocationRaw } from 'vue-router';
 import ArrowRight from '~icons/nnz/arrow-right';
 import Cross from '~icons/nnz/cross';
 
@@ -25,38 +24,31 @@ import ProfileView from '@/components/layout/profile/ProfileView.vue';
 import { Button } from '@/components/ui/button';
 import { Dialog, DialogClose, DialogContent } from '@/components/ui/dialog';
 import { useCurrentChannel } from '@/composables/useCurrentChannel';
+import { personLink } from '@/lib/person';
 import { useProfileDialogStore } from '@/stores/profileDialog';
 
 const profile = useProfileDialogStore();
 const { channelId } = useCurrentChannel();
 
-const isOpen = computed(() => profile.userId !== null);
+const isOpen = computed(() => profile.person !== null);
 const tab = ref<ProfileTab>('overview');
 
-// The same query the view runs, so this costs no second request; the page opens a person by login.
+// The same query the view runs, so this costs no second request; a person the bot does not know has no page.
 // A caller who may not read the community sees the public profile: no moderator page to link to, no request that 403s.
 const access = useChannelAccess(channelId);
 const isPublic = computed(() =>
   access.known.value && !access.can('community:read'));
 const member = useCommunityMember(channelId, () =>
   access.known.value && !isPublic.value
-    ? profile.userId
+    ? profile.person
     : null);
-const fullPage = computed<RouteLocationRaw | null>(() => {
-  const login = member.data.value?.username;
-
-  if (!login)
+const fullPage = computed(() => {
+  if (!profile.person || !member.data.value)
     return null;
 
-  return {
-    name: 'dashboard-people',
-    query: {
-      u: login,
-      tab: tab.value === 'overview'
-        ? undefined
-        : tab.value,
-    },
-  };
+  return tab.value === 'overview'
+    ? personLink(profile.person)
+    : personLink(profile.person, tab.value);
 });
 
 function setOpen(open: boolean): void {
@@ -105,9 +97,9 @@ function giveFocusBack(event: Event): void {
           </Button>
         </DialogClose>
       </div>
-      <template v-if="profile.userId && access.known.value">
-        <ProfilePublicView v-if="isPublic" v-model:tab="tab" :user-id="profile.userId" />
-        <ProfileView v-else v-model:tab="tab" :user-id="profile.userId" />
+      <template v-if="profile.person && access.known.value">
+        <ProfilePublicView v-if="isPublic" v-model:tab="tab" :who="profile.person" />
+        <ProfileView v-else v-model:tab="tab" :who="profile.person" />
       </template>
     </DialogContent>
   </Dialog>

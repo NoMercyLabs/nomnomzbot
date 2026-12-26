@@ -25,6 +25,7 @@ import { computed, toValue, type MaybeRefOrGetter } from 'vue';
 import { useOptimisticSave } from '@/composables/useOptimisticSave';
 import type { SortDirection } from '@/composables/useTableSort';
 import { numberOrNull } from '@/lib/number';
+import { personKey, type PersonRef } from '@/lib/person';
 
 import { memberKey, type CommunityRow } from './community';
 import { client } from './client';
@@ -83,11 +84,11 @@ export const viewerProfileKey = (channelId: string | null, userId: string | null
   userId,
 ];
 
-export const userNotesKey = (channelId: string | null, userId: string | null): KeyParts => [
+export const userNotesKey = (channelId: string | null, person: PersonRef | null): KeyParts => [
   'community',
   channelId,
   'notes',
-  userId,
+  personKey(person),
 ];
 
 async function readPage(
@@ -243,7 +244,7 @@ export function useViewerProfile(
   });
 }
 
-async function readNotes(channelId: string, userId: string): Promise<UserNote[]> {
+async function readNotes(channelId: string, person: PersonRef): Promise<UserNote[]> {
   const { data, error, response } = await client.GET(
     '/api/v{version}/channels/{channelId}/moderation/users/{userId}/notes',
     {
@@ -251,8 +252,9 @@ async function readNotes(channelId: string, userId: string): Promise<UserNote[]>
         path: {
           version,
           channelId,
-          userId,
+          userId: person.id,
         },
+        query: { platform: person.platform },
       },
     },
   );
@@ -263,27 +265,26 @@ async function readNotes(channelId: string, userId: string): Promise<UserNote[]>
   return data?.data ?? [];
 }
 
-export function userNotesOptions(channelId: string, userId: string) {
+export function userNotesOptions(channelId: string, person: PersonRef) {
   return {
-    queryKey: userNotesKey(channelId, userId),
-    queryFn: () => readNotes(channelId, userId),
+    queryKey: userNotesKey(channelId, person),
+    queryFn: () => readNotes(channelId, person),
   } as const satisfies { queryKey: KeyParts; queryFn: () => Promise<UserNote[]> };
 }
 
-// The id is the Twitch user id.
 export function useUserNotes(
   channelId: MaybeRefOrGetter<string | null>,
-  userId: MaybeRefOrGetter<string | null>,
+  person: MaybeRefOrGetter<PersonRef | null>,
 ): UseQueryReturnType<UserNote[], Error> {
   return useQuery({
-    queryKey: computed(() => userNotesKey(toValue(channelId), toValue(userId))),
-    queryFn: () => readNotes(toValue(channelId) as string, toValue(userId) as string),
-    enabled: computed(() => toValue(channelId) !== null && toValue(userId) !== null),
+    queryKey: computed(() => userNotesKey(toValue(channelId), toValue(person))),
+    queryFn: () => readNotes(toValue(channelId)!, toValue(person)!),
+    enabled: computed(() => toValue(channelId) !== null && toValue(person) !== null),
   });
 }
 
 export type NoteInput = {
-  userId: string;
+  person: PersonRef;
   content: string;
   pinned: boolean;
 };
@@ -293,9 +294,9 @@ export function useAddNote(
   channelId: MaybeRefOrGetter<string | null>,
 ): UseMutationReturnType<UserNote[], Error, NoteInput, number> {
   return useOptimisticSave<UserNote[], NoteInput>({
-    describe: ({ userId }) => ({ key: 'addUserNote', params: { userId } }),
-    queryKey: ({ userId }: NoteInput) => userNotesKey(toValue(channelId), userId),
-    mutationFn: async ({ userId, content, pinned }: NoteInput): Promise<UserNote[]> => {
+    describe: ({ person }) => ({ key: 'addUserNote', params: { userId: person.id } }),
+    queryKey: ({ person }: NoteInput) => userNotesKey(toValue(channelId), person),
+    mutationFn: async ({ person, content, pinned }: NoteInput): Promise<UserNote[]> => {
       const id = toValue(channelId) as string;
       const { error, response } = await client.POST(
         '/api/v{version}/channels/{channelId}/moderation/users/{userId}/notes',
@@ -304,8 +305,9 @@ export function useAddNote(
             path: {
               version,
               channelId: id,
-              userId,
+              userId: person.id,
             },
+            query: { platform: person.platform },
           },
           body: { content, pinned },
         },
@@ -314,16 +316,17 @@ export function useAddNote(
       if (error !== undefined)
         throw failed('add note', response.status, error);
 
-      return readNotes(id, userId);
+      return readNotes(id, person);
     },
     apply: (
       current: UserNote[] | undefined,
-      { userId, content, pinned }: NoteInput,
+      { person, content, pinned }: NoteInput,
     ): UserNote[] => {
       const now = new Date().toISOString();
       const pending = {
         id: -Date.now(),
-        subjectUserId: userId,
+        subjectUserId: person.id,
+        platform: person.platform,
         content,
         pinned,
         authorName: null,
@@ -343,9 +346,9 @@ export function useEditNote(
   channelId: MaybeRefOrGetter<string | null>,
 ): UseMutationReturnType<UserNote[], Error, NoteChange, number> {
   return useOptimisticSave<UserNote[], NoteChange>({
-    describe: ({ userId }) => ({ key: 'editUserNote', params: { userId } }),
-    queryKey: ({ userId }: NoteChange) => userNotesKey(toValue(channelId), userId),
-    mutationFn: async ({ userId, noteId, content, pinned }: NoteChange): Promise<UserNote[]> => {
+    describe: ({ person }) => ({ key: 'editUserNote', params: { userId: person.id } }),
+    queryKey: ({ person }: NoteChange) => userNotesKey(toValue(channelId), person),
+    mutationFn: async ({ person, noteId, content, pinned }: NoteChange): Promise<UserNote[]> => {
       const id = toValue(channelId) as string;
       const { error, response } = await client.PUT(
         '/api/v{version}/channels/{channelId}/moderation/notes/{noteId}',
@@ -364,7 +367,7 @@ export function useEditNote(
       if (error !== undefined)
         throw failed('edit note', response.status, error);
 
-      return readNotes(id, userId);
+      return readNotes(id, person);
     },
     apply: (current: UserNote[] | undefined, { noteId, content, pinned }: NoteChange): UserNote[] =>
       (current ?? []).map((note) =>
@@ -379,15 +382,15 @@ export function useEditNote(
   });
 }
 
-export type NoteRemoval = { userId: string; noteId: number };
+export type NoteRemoval = { person: PersonRef; noteId: number };
 
 export function useDeleteNote(
   channelId: MaybeRefOrGetter<string | null>,
 ): UseMutationReturnType<UserNote[], Error, NoteRemoval, number> {
   return useOptimisticSave<UserNote[], NoteRemoval>({
-    describe: ({ userId }) => ({ key: 'deleteUserNote', params: { userId } }),
-    queryKey: ({ userId }: NoteRemoval) => userNotesKey(toValue(channelId), userId),
-    mutationFn: async ({ userId, noteId }: NoteRemoval): Promise<UserNote[]> => {
+    describe: ({ person }) => ({ key: 'deleteUserNote', params: { userId: person.id } }),
+    queryKey: ({ person }: NoteRemoval) => userNotesKey(toValue(channelId), person),
+    mutationFn: async ({ person, noteId }: NoteRemoval): Promise<UserNote[]> => {
       const id = toValue(channelId) as string;
       const { error, response } = await client.DELETE(
         '/api/v{version}/channels/{channelId}/moderation/notes/{noteId}',
@@ -405,7 +408,7 @@ export function useDeleteNote(
       if (error !== undefined)
         throw failed('delete note', response.status, error);
 
-      return readNotes(id, userId);
+      return readNotes(id, person);
     },
     apply: (current: UserNote[] | undefined, { noteId }: NoteRemoval): UserNote[] =>
       (current ?? []).filter((note) => Number(note.id) !== noteId),
@@ -413,8 +416,8 @@ export function useDeleteNote(
 }
 
 // A moderation action changes the person's record, profile and place in every list.
-export function personChanged(queries: QueryClient, channelId: string, userId: string): void {
-  void queries.invalidateQueries({ queryKey: memberKey(channelId, userId) });
+export function personChanged(queries: QueryClient, channelId: string, person: PersonRef): void {
+  void queries.invalidateQueries({ queryKey: memberKey(channelId, person) });
   void queries.invalidateQueries({ queryKey: viewerProfilesKey(channelId) });
   void queries.invalidateQueries({ queryKey: communityListsKey(channelId) });
 }
@@ -442,7 +445,7 @@ export function useShoutout(channelId: MaybeRefOrGetter<string | null>) {
 }
 
 export type TimeoutInput = {
-  userId: string;
+  person: PersonRef;
   durationSeconds: number;
   reason?: string;
 };
@@ -451,14 +454,14 @@ export function useTimeout(channelId: MaybeRefOrGetter<string | null>) {
   const queries = useQueryClient();
 
   return useMutation({
-    mutationFn: async ({ userId, durationSeconds, reason }: TimeoutInput): Promise<void> => {
+    mutationFn: async ({ person, durationSeconds, reason }: TimeoutInput): Promise<void> => {
       const { data, error, response } = await client.POST(
         '/api/v{version}/channels/{channelId}/moderation/actions',
         {
           params: { path: { version, channelId: toValue(channelId) as string } },
           body: {
             action: 'timeout',
-            targetUserId: userId,
+            targetUserId: person.id,
             durationSeconds,
             ...(reason === undefined
               ? {}
@@ -474,24 +477,24 @@ export function useTimeout(channelId: MaybeRefOrGetter<string | null>) {
       if (data?.data?.success === false)
         throw refused('timeout refused', data.data.message);
     },
-    onSuccess: (_data: void, { userId }: TimeoutInput) =>
-      personChanged(queries, toValue(channelId) as string, userId),
+    onSuccess: (_data: void, { person }: TimeoutInput) =>
+      personChanged(queries, toValue(channelId) as string, person),
   });
 }
 
-export type WarnInput = { userId: string; reason: string };
+export type WarnInput = { person: PersonRef; reason: string };
 
 // Twitch Warn Chat User, signed by the caller; the person must accept it before they chat again.
 export function useWarn(channelId: MaybeRefOrGetter<string | null>) {
   const queries = useQueryClient();
 
   return useMutation({
-    mutationFn: async ({ userId, reason }: WarnInput): Promise<void> => {
+    mutationFn: async ({ person, reason }: WarnInput): Promise<void> => {
       const { data, error, response } = await client.POST(
         '/api/v{version}/channels/{channelId}/moderation/warn',
         {
           params: { path: { version, channelId: toValue(channelId) as string } },
-          body: { targetUserId: userId, reason },
+          body: { targetUserId: person.id, reason },
         },
       );
 
@@ -501,37 +504,37 @@ export function useWarn(channelId: MaybeRefOrGetter<string | null>) {
       if (data?.data?.success === false)
         throw refused('warn refused', data.data.message);
     },
-    onSuccess: (_data: void, { userId }: WarnInput) => {
+    onSuccess: (_data: void, { person }: WarnInput) => {
       const channel = toValue(channelId) as string;
 
-      personChanged(queries, channel, userId);
+      personChanged(queries, channel, person);
       // The history is keyed by the internal id, which this call does not know.
       void queries.invalidateQueries({ queryKey: ['moderation', channel, 'history'] });
     },
   });
 }
 
-export type PersonInput = { userId: string };
+export type PersonInput = { person: PersonRef };
 
 // Lifts a timeout (or a ban) in this channel.
 export function useUnban(channelId: MaybeRefOrGetter<string | null>) {
   const queries = useQueryClient();
 
   return useMutation({
-    mutationFn: async ({ userId }: PersonInput): Promise<void> => {
+    mutationFn: async ({ person }: PersonInput): Promise<void> => {
       const { error, response } = await client.POST(
         '/api/v{version}/channels/{channelId}/moderation/actions/unban',
         {
           params: { path: { version, channelId: toValue(channelId) as string } },
-          body: { targetTwitchUserId: userId, scope: 'this_channel' },
+          body: { targetTwitchUserId: person.id, scope: 'this_channel' },
         },
       );
 
       if (error !== undefined)
         throw failed('unban', response.status, error);
     },
-    onSuccess: (_data: void, { userId }: PersonInput) =>
-      personChanged(queries, toValue(channelId) as string, userId),
+    onSuccess: (_data: void, { person }: PersonInput) =>
+      personChanged(queries, toValue(channelId) as string, person),
   });
 }
 
@@ -540,7 +543,7 @@ export function useLiftBan(channelId: MaybeRefOrGetter<string | null>) {
   const queries = useQueryClient();
 
   return useMutation({
-    mutationFn: async ({ userId }: PersonInput): Promise<void> => {
+    mutationFn: async ({ person }: PersonInput): Promise<void> => {
       const { error, response } = await client.DELETE(
         '/api/v{version}/channels/{channelId}/community/{userId}/ban',
         {
@@ -548,7 +551,7 @@ export function useLiftBan(channelId: MaybeRefOrGetter<string | null>) {
             path: {
               version,
               channelId: toValue(channelId) as string,
-              userId,
+              userId: person.id,
             },
           },
         },
@@ -557,7 +560,7 @@ export function useLiftBan(channelId: MaybeRefOrGetter<string | null>) {
       if (error !== undefined)
         throw failed('lift ban', response.status, error);
     },
-    onSuccess: (_data: void, { userId }: PersonInput) =>
-      personChanged(queries, toValue(channelId) as string, userId),
+    onSuccess: (_data: void, { person }: PersonInput) =>
+      personChanged(queries, toValue(channelId) as string, person),
   });
 }
