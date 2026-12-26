@@ -15,6 +15,7 @@ import { createPinia, setActivePinia, type Pinia } from 'pinia';
 import { afterEach, beforeEach, describe, expect, it, vi } from 'vitest';
 import { ref, type Component } from 'vue';
 
+import CopyLinkButton from '@/components/layout/CopyLinkButton.vue';
 import { i18n } from '@/i18n';
 import { toLocalInput } from '@/lib/time';
 
@@ -36,6 +37,7 @@ type Call = {
 const calls: Call[] = [];
 const refusal = { body: null as object | null };
 const heldVacation = { window: null as { startTime: string; endTime: string } | null };
+const twitch = { isLive: true, broadcasterType: 'affiliate', isRecurring: true };
 let queries: QueryClient;
 
 const segment = {
@@ -85,10 +87,22 @@ function answer(method: string, path: string, options?: Options) {
 
   if (method === 'GET' && path.endsWith('/live-ops/schedule'))
     return ok({
-      segments: [segment],
+      segments: [{ ...segment, isRecurring: twitch.isRecurring }],
       vacation: heldVacation.window,
       broadcasterId: 'b',
     });
+
+  if (method === 'GET' && path.endsWith('/channels/{channelId}/stream'))
+    return ok({ isLive: twitch.isLive });
+
+  if (method === 'GET' && path.endsWith('/rewards/availability'))
+    return ok({
+      channelPointsAvailable: twitch.broadcasterType !== '',
+      broadcasterType: twitch.broadcasterType,
+    });
+
+  if (method === 'GET' && path.endsWith('/overlay-token'))
+    return ok('key with space');
 
   if (method === 'GET' && path.endsWith('/scoring-rules'))
     return ok(rules);
@@ -150,6 +164,9 @@ beforeEach(() => {
   calls.length = 0;
   refusal.body = null;
   heldVacation.window = null;
+  twitch.isLive = true;
+  twitch.broadcasterType = 'affiliate';
+  twitch.isRecurring = true;
   pinia = createPinia();
   setActivePinia(pinia);
   i18n.global.mergeLocaleMessage('en', en);
@@ -201,6 +218,86 @@ async function typeInto(selector: string, value: string): Promise<void> {
 }
 
 const sent = (method: string): Call[] => calls.filter((call) => call.method === method);
+
+async function submitDialog(): Promise<void> {
+  pick<HTMLFormElement>('form').dispatchEvent(new Event('submit', { cancelable: true }));
+  await settle();
+}
+
+describe('the segment dialog', () => {
+  it('sends no segment of 1400 minutes: Twitch allows 1380 at most', async () => {
+    await show(SchedulePanel);
+    await press('[data-segment-add]');
+    await typeInto('#segment-start', '2026-11-01T10:00');
+    await typeInto('#segment-duration', '1400');
+
+    expect(pick<HTMLInputElement>('#segment-duration').max).toBe('1380');
+
+    await submitDialog();
+
+    expect(sent('POST')).toHaveLength(0);
+  });
+
+  it('saves a new title of a weekly segment with no startTime', async () => {
+    await show(SchedulePanel);
+    await press('[data-segment-edit]');
+
+    expect(pick<HTMLInputElement>('#segment-start').disabled).toBe(true);
+
+    await typeInto('#segment-title', 'A new title');
+    await submitDialog();
+
+    expect(sent('PATCH')[0]?.body).toMatchObject({ title: 'A new title' });
+    expect(sent('PATCH')[0]?.body).not.toHaveProperty('startTime');
+  });
+
+  it('sends the startTime of a one-time segment only when it moved', async () => {
+    twitch.isRecurring = false;
+    await show(SchedulePanel);
+    await press('[data-segment-edit]');
+    await submitDialog();
+
+    expect(sent('PATCH')[0]?.body).not.toHaveProperty('startTime');
+
+    await press('[data-segment-edit]');
+    await typeInto('#segment-start', '2026-11-01T10:00');
+    await submitDialog();
+
+    expect(sent('PATCH')[1]?.body).toHaveProperty('startTime');
+  });
+
+  it('keeps a new segment weekly for a channel that is not Affiliate or Partner', async () => {
+    twitch.broadcasterType = '';
+    await show(SchedulePanel);
+    await press('[data-segment-add]');
+
+    const weekly = pick<HTMLButtonElement>('[data-labeled-switch] button[role="switch"]');
+
+    expect(weekly.getAttribute('aria-checked')).toBe('true');
+    expect(weekly.disabled).toBe(true);
+    expect(document.body.textContent).toContain('Only Affiliates and Partners can plan a one-time stream.');
+  });
+});
+
+describe('the calendar link', () => {
+  it('gives the feed address of this channel, with its key, to copy into a calendar app', async () => {
+    access.held = ['widget:read'];
+    await show(SchedulePanel);
+
+    const host = window.location.host;
+
+    expect(mounted?.findComponent(CopyLinkButton).props('url')).toBe(
+      `webcal://${host}/api/v1/channels/c1/live-ops/schedule/icalendar/subscribe?token=key%20with%20space`,
+    );
+  });
+
+  it('asks for no key and shows no link without the widget read key', async () => {
+    await show(SchedulePanel);
+
+    expect(document.body.querySelector('[data-calendar-link]')).toBeNull();
+    expect(calls.some((call) => call.path.endsWith('/overlay-token'))).toBe(false);
+  });
+});
 
 describe('the schedule panel', () => {
   it('cancels a segment with a PATCH that names the segment and sets isCanceled', async () => {
@@ -417,6 +514,22 @@ describe('the commercial panel', () => {
 
     expect(sent('POST')[0]?.path).toBe('/api/v{version}/channels/{channelId}/live-ops/ads/commercial');
     expect(sent('POST')[0]?.body).toEqual({ lengthSeconds: 90 });
+  });
+
+  it('holds Run ad off while the channel is offline, and says why', async () => {
+    twitch.isLive = false;
+    await show(CommercialPanel);
+
+    expect(pick<HTMLButtonElement>('[data-commercial-run]').disabled).toBe(true);
+    expect(document.body.textContent).toContain('You can run an ad only while you are live.');
+  });
+
+  it('holds Run ad off for a channel that is not Affiliate or Partner, and says why', async () => {
+    twitch.broadcasterType = '';
+    await show(CommercialPanel);
+
+    expect(pick<HTMLButtonElement>('[data-commercial-run]').disabled).toBe(true);
+    expect(document.body.textContent).toContain('Only Affiliates and Partners can run ads.');
   });
 });
 
