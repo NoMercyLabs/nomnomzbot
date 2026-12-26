@@ -190,8 +190,10 @@ describe('the alerts widget tells two platforms apart', () => {
       reason: 'ban',
     }, 'retract');
 
-    await settle();
+    // A dropped card fades out first, so look after the fade.
+    await vi.advanceTimersByTimeAsync(1000);
 
+    expect(wrapper.find('.nnz-title').exists()).toBe(true);
     expect(wrapper.find('.nnz-title').text()).toContain('TwitchViewer');
 
     await vi.advanceTimersByTimeAsync(20_000);
