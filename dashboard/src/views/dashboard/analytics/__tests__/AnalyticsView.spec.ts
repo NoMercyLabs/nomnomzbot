@@ -513,6 +513,26 @@ describe('the YouTube tab', () => {
       expect(document.body.querySelector('[data-youtube-day]')).toBeNull();
     },
   );
+
+  // Connect asks only to manage the channel; the analytics permission comes with Reconnect.
+  it.each([
+    ['not_connected', 'Connect YouTube, then choose Reconnect on its row'],
+    ['not_allowed', 'Choose Reconnect on the YouTube row'],
+  ] as const)('names the steps on the connected services rows when access is %s', async (access, steps) => {
+    youtube.answer = {
+      access,
+      revenueAvailable: false,
+      days: [],
+    };
+
+    await open('/app/analytics?view=youtube');
+
+    const blocked = document.body.querySelector('[data-youtube-blocked]')?.textContent ?? '';
+
+    expect(blocked).toContain(steps);
+    expect(blocked).toContain('allow "See your YouTube analytics"');
+    expect(blocked).not.toContain('Details');
+  });
 });
 
 describe('the Chat tab', () => {
@@ -528,6 +548,16 @@ describe('the Chat tab', () => {
     expect(heat).toContain('Times are in Europe/Amsterdam.');
     expect(heat).toContain('Chat is busiest on Tuesday from 4:00 PM to 5:00 PM.');
     expect(document.body.querySelectorAll('[data-heat-cell]')).toHaveLength(7 * 24);
+  });
+
+  // The server counts every stored line in the range, live or not.
+  it('never says chat only happens while the channel is live', async () => {
+    await open('/app/analytics?view=chat');
+
+    const busy = document.body.querySelector('[data-analytics-busy]')?.textContent ?? '';
+
+    expect(busy).toContain('All stored chat in this range, also from when you were offline.');
+    expect(busy).not.toContain('only happens while you are live');
   });
 
   it('ranks the weekdays from Monday and the busiest hours by their part of all chat', async () => {

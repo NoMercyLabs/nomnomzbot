@@ -820,7 +820,7 @@
       "bits": "Bits cheered",
       "raidedUs": "Raided this channel",
       "weRaided": "This channel raided them",
-      "setByChannel": "{value} (set by the channel)",
+      "setByChannel": "{value} (chosen by hand)",
       "linkedOn": "{provider}: {name}, linked {date}"
     },
     "twitchStatus": {

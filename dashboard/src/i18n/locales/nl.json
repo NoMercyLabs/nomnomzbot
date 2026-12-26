@@ -820,7 +820,7 @@
       "bits": "Bits gegeven",
       "raidedUs": "Heeft dit kanaal geraid",
       "weRaided": "Dit kanaal heeft hen geraid",
-      "setByChannel": "{value} (ingesteld door het kanaal)",
+      "setByChannel": "{value} (met de hand gekozen)",
       "linkedOn": "{provider}: {name}, gekoppeld op {date}"
     },
     "twitchStatus": {
