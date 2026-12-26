@@ -239,8 +239,7 @@ public sealed class ModerationStandingTests
 
         Result<UserModerationContextDto> context = await service.GetUserContextAsync(
             Tenant.ToString(),
-            ViewerTwitchId,
-            CancellationToken.None
+            ViewerTwitchId
         );
 
         context.Value.Standings.Should().ContainSingle();

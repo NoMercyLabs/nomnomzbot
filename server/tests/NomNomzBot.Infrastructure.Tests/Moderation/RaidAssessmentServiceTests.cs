@@ -262,7 +262,27 @@ public sealed class RaidAssessmentServiceTests : IDisposable
         return await db.RaidAssessments.AsNoTracking().SingleAsync();
     }
 
-    private async Task SeedHistoryAsync(string kind, DateTimeOffset at)
+    [Theory]
+    [InlineData(AuthEnums.Platform.Kick)]
+    [InlineData(null)]
+    public async Task A_ban_of_a_number_that_is_not_proven_to_be_the_raider_makes_no_raider_hostile(
+        string? platform
+    )
+    {
+        await SeedHistoryAsync(ModerationHistoryEntryKinds.Ban, Now.AddDays(-1), platform);
+
+        await NewService().AssessAsync(Raid());
+
+        RaidAssessment row = await SingleRowAsync();
+        row.IsBanned.Should().BeFalse();
+        row.Verdict.Should().Be(RaidVerdicts.Unknown);
+    }
+
+    private async Task SeedHistoryAsync(
+        string kind,
+        DateTimeOffset at,
+        string? platform = AuthEnums.Platform.Twitch
+    )
     {
         await using AppDbContext db = NewDbContext();
         db.ModerationHistoryEntries.Add(
@@ -271,6 +291,7 @@ public sealed class RaidAssessmentServiceTests : IDisposable
                 BroadcasterId = Tenant,
                 SubjectUserId = Guid.NewGuid(),
                 SubjectTwitchUserId = RaiderId,
+                Provider = platform,
                 ActionType = kind,
                 OccurredAt = at.UtcDateTime,
             }

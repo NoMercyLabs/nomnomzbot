@@ -16,6 +16,7 @@ using NomNomzBot.Application.Contracts.Twitch;
 using NomNomzBot.Application.Moderation.Dtos;
 using NomNomzBot.Application.Moderation.Services;
 using NomNomzBot.Application.Raids;
+using NomNomzBot.Domain.Identity.Enums;
 using NomNomzBot.Domain.Moderation.Entities;
 using NomNomzBot.Domain.Platform.Events;
 using NomNomzBot.Domain.Platform.Interfaces;
@@ -132,6 +133,7 @@ public sealed class RaidAssessmentService(
             .ModerationHistoryEntries.AsNoTracking()
             .Where(e =>
                 e.BroadcasterId == raid.BroadcasterId
+                && e.Provider == AuthEnums.Platform.Twitch
                 && e.SubjectTwitchUserId == raid.FromUserId
                 && (
                     e.ActionType == ModerationHistoryEntryKinds.Ban

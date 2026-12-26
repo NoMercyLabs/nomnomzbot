@@ -22,7 +22,9 @@ public sealed record ModerationHistoryEntryDto(
     string? Reason,
     int? DurationSeconds,
     DateTime OccurredAt,
-    DateTime? AcknowledgedAt = null
+    DateTime? AcknowledgedAt = null,
+    // The platform of SubjectTwitchUserId; null on an old entry whose platform is not known.
+    string? Platform = null
 );
 
 /// <summary>

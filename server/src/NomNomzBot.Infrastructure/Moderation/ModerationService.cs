@@ -617,7 +617,8 @@ public class ModerationService : IModerationService
                     data.TargetUsername,
                     data.Reason,
                     data.DurationSeconds,
-                    r.CreatedAt
+                    r.CreatedAt,
+                    data.Provider
                 );
             }),
         ];
@@ -1679,11 +1680,11 @@ public class ModerationService : IModerationService
                     )
                 )
                 .Where(entry =>
-                    entry.Data.Provider == platform
-                    && string.Equals(
+                    MayBeAbout(
+                        entry.Data.Provider,
                         entry.Data.TargetUserId,
-                        targetTwitchUserId,
-                        StringComparison.OrdinalIgnoreCase
+                        platform,
+                        targetTwitchUserId
                     )
                 ),
         ];
@@ -1715,7 +1716,8 @@ public class ModerationService : IModerationService
                     entry.Data.TargetUsername,
                     entry.Data.Reason,
                     entry.Data.DurationSeconds,
-                    entry.Record.CreatedAt
+                    entry.Record.CreatedAt,
+                    entry.Data.Provider
                 )),
         ];
 
@@ -1987,11 +1989,11 @@ public class ModerationService : IModerationService
                     )
                 )
                 .Where(entry =>
-                    entry.Data.SubjectPlatform == platform
-                    && string.Equals(
+                    MayBeAbout(
+                        entry.Data.SubjectPlatform,
                         entry.Data.SubjectTwitchUserId,
-                        subjectTwitchUserId,
-                        StringComparison.OrdinalIgnoreCase
+                        platform,
+                        subjectTwitchUserId
                     )
                 ),
         ];
@@ -2296,6 +2298,16 @@ public class ModerationService : IModerationService
         return Result.Success(trimmed);
     }
 
+    // A row without a platform is never hidden: it shows for every person with its number, marked as unknown.
+    private static bool MayBeAbout(
+        string? storedPlatform,
+        string? storedUserId,
+        string platform,
+        string userId
+    ) =>
+        (storedPlatform is null || storedPlatform == platform)
+        && string.Equals(storedUserId, userId, StringComparison.OrdinalIgnoreCase);
+
     private static UserNoteDto ToDto(
         Record record,
         UserNoteData data,
@@ -2308,7 +2320,8 @@ public class ModerationService : IModerationService
             data.Pinned,
             authorNames.GetValueOrDefault(record.UserId),
             record.CreatedAt,
-            record.UpdatedAt
+            record.UpdatedAt,
+            data.SubjectPlatform
         );
 
     /// <summary>
@@ -2450,7 +2463,7 @@ public class ModerationService : IModerationService
     {
         public string SubjectTwitchUserId { get; set; } = string.Empty;
 
-        // Null on an old note whose platform is not proven: it then shows for nobody.
+        // Null on an old note whose platform is not known.
         public string? SubjectPlatform { get; set; }
         public string Content { get; set; } = string.Empty;
         public bool Pinned { get; set; }

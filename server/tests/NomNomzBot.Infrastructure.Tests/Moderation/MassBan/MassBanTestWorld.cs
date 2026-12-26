@@ -381,6 +381,7 @@ internal sealed class MassBanTestWorld
                 BroadcasterId = channelId,
                 SubjectUserId = Guid.NewGuid(),
                 SubjectTwitchUserId = twitchUserId,
+                Provider = AuthEnums.Platform.Twitch,
                 ActionType = actionType,
                 OccurredAt = Clock.GetUtcNow().UtcDateTime.AddMinutes(-minutesAgo),
             }

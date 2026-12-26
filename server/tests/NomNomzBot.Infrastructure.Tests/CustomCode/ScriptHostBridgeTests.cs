@@ -127,14 +127,15 @@ public sealed class ScriptHostBridgeTests
         IStreamStatsService? streamStats = null,
         IUserService? users = null,
         ITwitchBotIdentity? botIdentity = null,
-        string? triggeringUserId = null
+        string? triggeringUserId = null,
+        string triggeringPlatform = "twitch"
     )
     {
         IApplicationDbContext bridgeDb = db ?? ListingDb(channel, "example.com", "e.co");
         return new(
             channel,
             triggeringUserId ?? Viewer.ToString(),
-            "twitch",
+            triggeringPlatform,
             replyTo,
             chat ?? Substitute.For<IChatProvider>(),
             currency ?? Substitute.For<ICurrencyAccountService>(),
@@ -1819,6 +1820,7 @@ public sealed class ScriptHostBridgeTests
                 Viewer.ToString(),
                 string.Empty,
                 "voice-swap-revert:555",
+                "twitch",
                 Arg.Any<CancellationToken>()
             )
             .Returns(Result.Success(ScheduledDto()));
@@ -1849,8 +1851,37 @@ public sealed class ScriptHostBridgeTests
                 Viewer.ToString(),
                 string.Empty,
                 "voice-swap-revert:555",
+                "twitch",
                 Arg.Any<CancellationToken>()
             );
+    }
+
+    [Fact]
+    public void Schedule_pipeline_by_a_script_a_kick_person_started_names_the_kick_person()
+    {
+        IScheduledPipelineService scheduler = Substitute.For<IScheduledPipelineService>();
+        (string Id, string? Platform)? scheduledFor = null;
+        scheduler
+            .ScheduleByNameAsync(default, default!, default, default!, default!, default!)
+            .ReturnsForAnyArgs(call =>
+            {
+                scheduledFor = (call.ArgAt<string>(4), call.ArgAt<string?>(7));
+                return Result.Success(ScheduledDto());
+            });
+
+        BuildFor(
+                Channel,
+                scheduler: scheduler,
+                triggeringUserId: "4242",
+                triggeringPlatform: "kick"
+            )
+            .Resolve("schedule.pipeline")(
+                "schedule.pipeline",
+                ["Voice Swap Revert", "300"],
+                CancellationToken.None
+            );
+
+        scheduledFor.Should().Be(("4242", "kick"));
     }
 
     [Fact]
@@ -1883,6 +1914,7 @@ public sealed class ScriptHostBridgeTests
                 Arg.Any<IReadOnlyDictionary<string, string>>(),
                 Arg.Any<string>(),
                 Arg.Any<string>(),
+                Arg.Any<string?>(),
                 Arg.Any<string?>(),
                 Arg.Any<CancellationToken>()
             )

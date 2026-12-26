@@ -33,6 +33,7 @@ using NomNomzBot.Domain.Moderation.Entities;
 using NomNomzBot.Domain.Platform.Interfaces;
 using NomNomzBot.Infrastructure.Analytics;
 using NomNomzBot.Infrastructure.Commands;
+using NomNomzBot.Infrastructure.Identity;
 using NomNomzBot.Infrastructure.Identity.Jobs;
 using NomNomzBot.Infrastructure.Platform;
 
@@ -313,22 +314,16 @@ public sealed class GiveawayService : IGiveawayService
         CancellationToken ct = default
     )
     {
-        // Twitch first, then the account the viewer first came with.
-        string? twitchId = await TwitchIdOfAsync(viewerUserId, ct);
-        EntrantAccount? account = twitchId switch
-        {
-            not null => new(AuthEnums.Platform.Twitch, twitchId),
-            null => await _db
-                .UserIdentities.Where(identity => identity.UserId == viewerUserId)
-                .OrderByDescending(identity => identity.IsPrimary)
-                .ThenBy(identity => identity.LinkedAt)
-                .Select(identity => new EntrantAccount(identity.Provider, identity.ProviderUserId))
-                .FirstOrDefaultAsync(ct),
-        };
-        if (account is null)
+        if (await _db.MainAccountOfAsync(viewerUserId, ct) is not { } account)
             return Result.Failure<GiveawayEntryDto>("The viewer is not known here.", "NOT_FOUND");
 
-        return await EnterAsync(broadcasterId, giveawayId, viewerUserId, account, ct);
+        return await EnterAsync(
+            broadcasterId,
+            giveawayId,
+            viewerUserId,
+            new(account.Platform, account.Id),
+            ct
+        );
     }
 
     public async Task<Result<GiveawayEntryDto>> EnterAsync(

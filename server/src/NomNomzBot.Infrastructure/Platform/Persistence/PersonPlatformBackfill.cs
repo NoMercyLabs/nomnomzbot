@@ -51,7 +51,7 @@ public static class PersonPlatformBackfill
 
     /// <summary>
     /// The rows of the <c>AddPlatformToHistoryAndScheduledRuns</c> migration. Their platform starts as null, and
-    /// stays null when it is not proven, so such a row matches nobody.
+    /// stays null when it is not proven, so such a row never counts against anybody.
     /// </summary>
     public static void RunForHistoryAndScheduledRuns(MigrationBuilder migrationBuilder)
     {

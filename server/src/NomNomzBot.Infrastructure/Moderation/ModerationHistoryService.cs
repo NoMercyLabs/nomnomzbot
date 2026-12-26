@@ -14,9 +14,8 @@ using NomNomzBot.Application.Abstractions.Persistence;
 using NomNomzBot.Application.Common.Models;
 using NomNomzBot.Application.Moderation.Dtos;
 using NomNomzBot.Application.Moderation.Services;
-using NomNomzBot.Domain.Identity.Entities;
-using NomNomzBot.Domain.Identity.Enums;
 using NomNomzBot.Domain.Moderation.Entities;
+using NomNomzBot.Infrastructure.Identity;
 
 namespace NomNomzBot.Infrastructure.Moderation;
 
@@ -69,7 +68,8 @@ public sealed class ModerationHistoryService(
                 e.Reason,
                 e.DurationSeconds,
                 e.OccurredAt,
-                e.AcknowledgedAt
+                e.AcknowledgedAt,
+                e.Provider
             ))
             .ToListAsync(ct);
 
@@ -94,16 +94,15 @@ public sealed class ModerationHistoryService(
         if (string.IsNullOrWhiteSpace(note))
             return Errors.ValidationFailed("A moderation note needs text.").ToTyped<UserNoteDto>();
 
-        User? subject = await db.Users.FirstOrDefaultAsync(u => u.Id == subjectUserId, ct);
-        if (subject?.TwitchUserId is null)
+        if (await db.MainAccountOfAsync(subjectUserId, ct) is not { } subject)
             return Errors.NotFound<UserNoteDto>("User", subjectUserId.ToString());
 
         return await moderation.AddUserNoteAsync(
             broadcasterId.ToString(),
-            subject.TwitchUserId,
+            subject.Id,
             new CreateUserNoteRequest { Content = note },
             moderatorUserId.ToString(),
-            AuthEnums.Platform.Twitch,
+            subject.Platform,
             ct
         );
     }

@@ -40,6 +40,28 @@ public static class PlatformUserQueries
         );
     }
 
+    /// <summary>The account that stands for a person: Twitch first, then the account they first came with.</summary>
+    public static async Task<(string Platform, string Id)?> MainAccountOfAsync(
+        this IApplicationDbContext db,
+        Guid personId,
+        CancellationToken ct = default
+    )
+    {
+        string? twitchId = await db
+            .Users.Where(user => user.Id == personId)
+            .Select(user => user.TwitchUserId)
+            .FirstOrDefaultAsync(ct);
+        if (twitchId is not null)
+            return (AuthEnums.Platform.Twitch, twitchId);
+
+        UserIdentity? account = await db
+            .UserIdentities.Where(identity => identity.UserId == personId)
+            .OrderByDescending(identity => identity.IsPrimary)
+            .ThenBy(identity => identity.LinkedAt)
+            .FirstOrDefaultAsync(ct);
+        return account is null ? null : (account.Provider, account.ProviderUserId);
+    }
+
     /// <summary>The display names of many people in one read. A person without a user row is absent.</summary>
     public static async Task<Dictionary<Guid, string>> DisplayNamesAsync(
         this IApplicationDbContext db,

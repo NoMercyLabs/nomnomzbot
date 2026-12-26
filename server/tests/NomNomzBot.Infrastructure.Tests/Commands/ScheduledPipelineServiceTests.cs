@@ -160,6 +160,39 @@ public sealed class ScheduledPipelineServiceTests
     // ─── ScheduleByNameAsync ──────────────────────────────────────────────────
 
     [Fact]
+    public async Task A_run_a_kick_person_scheduled_starts_as_that_kick_person()
+    {
+        AuthDbContext db = await SeedPipelineAsync(ChannelA, PipelineId, "Voice Swap Revert");
+        FakeTimeProvider clock = new(Start);
+        IPipelineEngine engine = Substitute.For<IPipelineEngine>();
+        PipelineRequest? dispatched = null;
+        engine
+            .ExecuteAsync(
+                Arg.Do<PipelineRequest>(request => dispatched = request),
+                Arg.Any<CancellationToken>()
+            )
+            .Returns(Completed());
+        ScheduledPipelineService sut = Build(db, clock, engine);
+
+        await sut.ScheduleByNameAsync(
+            ChannelA,
+            "Voice Swap Revert",
+            10,
+            Vars(),
+            "4242",
+            "Kick Person",
+            triggeredByPlatform: "kick"
+        );
+        clock.Advance(TimeSpan.FromSeconds(11));
+        await FireDueAndDrainAsync(sut);
+
+        dispatched.Should().NotBeNull();
+        dispatched.TriggeredByUserId.Should().Be("4242");
+        dispatched.TriggeredByPlatform.Should().Be("kick");
+        dispatched.InitialVariables["user.provider"].Should().Be("kick");
+    }
+
+    [Fact]
     public async Task ScheduleByNameAsync_resolves_the_name_case_insensitively_to_its_id()
     {
         AuthDbContext db = await SeedPipelineAsync(ChannelA, PipelineId, "Voice Swap Revert");

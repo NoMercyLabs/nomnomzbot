@@ -252,10 +252,13 @@ public sealed class ModerationProjectionService(
             {
                 continue; // a non-action or malformed row never poisons the rebuild
             }
-            if (action is null || string.IsNullOrEmpty(action.TargetUserId))
+            // Without a platform nobody knows whose action it is, so it never counts against a person.
+            if (
+                string.IsNullOrEmpty(action?.TargetUserId)
+                || action.Provider is not { } actionProvider
+            )
                 continue;
 
-            string actionProvider = ProviderOrDefault(action.Provider);
             Guid? subjectUserId = await ResolveUserIdAsync(actionProvider, action.TargetUserId, ct);
             if (subjectUserId is null)
                 continue;
@@ -489,7 +492,7 @@ public sealed class ModerationProjectionService(
         public string? Action { get; set; }
         public string? TargetUserId { get; set; }
 
-        /// <summary>The platform the target lives on; absent on older rows, which are Twitch.</summary>
+        /// <summary>The platform the target lives on; absent on an old row where it is not known.</summary>
         public string? Provider { get; set; }
     }
 }

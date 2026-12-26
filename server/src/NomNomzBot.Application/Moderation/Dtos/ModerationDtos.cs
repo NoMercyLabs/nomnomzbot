@@ -44,7 +44,9 @@ public sealed record ModerationActionLog(
     string? TargetUsername,
     string? Reason,
     int? DurationSeconds,
-    DateTime Timestamp
+    DateTime Timestamp,
+    // The platform of TargetUserId; null on an old action whose platform is not known.
+    string? Platform = null
 );
 
 /// <summary>
@@ -147,7 +149,9 @@ public sealed record UserNoteDto(
     bool Pinned,
     string? AuthorName,
     DateTime CreatedAt,
-    DateTime UpdatedAt
+    DateTime UpdatedAt,
+    // The platform of SubjectUserId; null on an old note whose platform is not known.
+    string? Platform = null
 );
 
 /// <summary>Add a note about a viewer.</summary>

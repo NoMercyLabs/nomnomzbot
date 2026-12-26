@@ -26,7 +26,8 @@ namespace NomNomzBot.Infrastructure.Moderation;
 /// </summary>
 internal static class UpheldStrikes
 {
-    private const string UnbanMarker = "\"Action\":\"unban\"";
+    // Only the value: the spacing of the stored JSON differs where Postgres rewrote it.
+    private const string UnbanMarker = "\"unban\"";
 
     /// <summary>Days since the person's last strike; <see cref="double.MaxValue"/> when there is none.</summary>
     public static double DaysSince(
@@ -51,7 +52,9 @@ internal static class UpheldStrikes
     {
         List<Act> acts = await HistoryAsync(db, broadcasterId, provider, platformUserIds, ct);
         if (provider != AuthEnums.Platform.Twitch)
-            acts.AddRange(await DashboardUnbansAsync(db, broadcasterId, platformUserIds, ct));
+            acts.AddRange(
+                await DashboardUnbansAsync(db, broadcasterId, provider, platformUserIds, ct)
+            );
 
         Dictionary<string, DateTime> last = new(StringComparer.Ordinal);
         foreach ((string person, DateTime at) in Standing(acts))
@@ -145,6 +148,7 @@ internal static class UpheldStrikes
             .AsNoTracking()
             .Where(entry =>
                 entry.BroadcasterId == broadcasterId
+                && entry.Provider == provider
                 && people.Contains(entry.SubjectUserId)
                 && platformUserIds.Contains(entry.SubjectTwitchUserId)
                 && kinds.Contains(entry.ActionType)
@@ -187,6 +191,7 @@ internal static class UpheldStrikes
     private static async Task<List<Act>> DashboardUnbansAsync(
         IApplicationDbContext db,
         Guid broadcasterId,
+        string provider,
         IReadOnlyList<string> platformUserIds,
         CancellationToken ct
     )
@@ -206,10 +211,15 @@ internal static class UpheldStrikes
         List<Act> unbans = [];
         foreach (var row in rows)
         {
-            string? target = JsonSerializer
-                .Deserialize<ModerationActionData>(row.Data)
-                ?.TargetUserId;
-            if (target is not null && platformUserIds.Contains(target))
+            ModerationActionData? action = JsonSerializer.Deserialize<ModerationActionData>(
+                row.Data
+            );
+            if (
+                action?.Action == ModerationHistoryEntryKinds.Unban
+                && action.Provider == provider
+                && action.TargetUserId is { } target
+                && platformUserIds.Contains(target)
+            )
                 unbans.Add(
                     new Act(target, ModerationHistoryEntryKinds.Unban, row.CreatedAt, false)
                 );

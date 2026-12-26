@@ -97,7 +97,8 @@ public partial class SpamDefenseServiceTests
         TimeSpan age,
         string moderator = "mod-twitch",
         Guid? broadcasterId = null,
-        string platformUserId = Regular
+        string platformUserId = Regular,
+        string? provider = AuthEnums.Platform.Twitch
     )
     {
         using AppDbContext db = NewDbContext();
@@ -107,6 +108,7 @@ public partial class SpamDefenseServiceTests
                 BroadcasterId = broadcasterId ?? Channel,
                 SubjectUserId = subject,
                 SubjectTwitchUserId = platformUserId,
+                Provider = provider,
                 ActionType = actionType,
                 ModeratorTwitchUserId = moderator,
                 OccurredAt = Now.UtcDateTime - age,
@@ -283,10 +285,31 @@ public partial class SpamDefenseServiceTests
     }
 
     [Fact]
-    public async Task AKickBanLiftedOnTheDashboard_IsNoStrike_ButOneStillStandingIs()
+    public async Task APunishmentWithoutAKnownPlatform_IsNoStrike()
+    {
+        Guid subject = SeedRegular();
+        SeedAction(subject, "ban", TimeSpan.FromDays(1), provider: null);
+
+        (await TierOfAsync()).Should().Be(SpamTrustTier.Established);
+    }
+
+    [Theory]
+    [InlineData(AuthEnums.Platform.Kick, true)]
+    [InlineData(AuthEnums.Platform.Twitch, false)]
+    [InlineData(null, false)]
+    public async Task AKickBan_IsLiftedOnlyByADashboardUnbanOfTheKickPerson(
+        string? unbanPlatform,
+        bool isLifted
+    )
     {
         Guid subject = SeedRegular("4242", AuthEnums.Platform.Kick);
-        SeedAction(subject, "ban", TimeSpan.FromDays(2), platformUserId: "4242");
+        SeedAction(
+            subject,
+            "ban",
+            TimeSpan.FromDays(2),
+            platformUserId: "4242",
+            provider: AuthEnums.Platform.Kick
+        );
 
         (await TierOfAsync("4242", AuthEnums.Platform.Kick)).Should().BeOneOf(BelowRegular);
 
@@ -302,8 +325,10 @@ public partial class SpamDefenseServiceTests
                         {
                             Action = "unban",
                             TargetUserId = "4242",
-                            Provider = AuthEnums.Platform.Kick,
-                        }
+                            Provider = unbanPlatform,
+                        },
+                        // Spaced as Postgres writes a row that its migration changed.
+                        new JsonSerializerOptions { WriteIndented = true }
                     ),
                     UserId = Channel.ToString(),
                     CreatedAt = Now.UtcDateTime.AddDays(-1),
@@ -312,7 +337,9 @@ public partial class SpamDefenseServiceTests
             await db.SaveChangesAsync();
         }
 
-        (await TierOfAsync("4242", AuthEnums.Platform.Kick)).Should().Be(SpamTrustTier.Established);
+        ((await TierOfAsync("4242", AuthEnums.Platform.Kick)) == SpamTrustTier.Established)
+            .Should()
+            .Be(isLifted);
     }
 
     // ---- Standing for text outside chat ---------------------------------------------------------

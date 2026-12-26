@@ -208,6 +208,7 @@ public sealed class MassBanChannelPlanner
             .AsNoTracking()
             .Where(e =>
                 ids.Contains(e.BroadcasterId)
+                && e.Provider == AuthEnums.Platform.Twitch
                 && targetUserIds.Contains(e.SubjectTwitchUserId)
                 && (
                     e.ActionType == ModerationHistoryEntryKinds.Ban

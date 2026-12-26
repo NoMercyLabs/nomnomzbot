@@ -370,15 +370,27 @@ public sealed class ModerationProjectionServiceTests
         await SeedSubjectAsync(db);
         // Live state accrued heat...
         await sut.ApplyActionAsync(Channel, SubjectTwitchId, "ban", T0);
-        // ...and the durable record rows exist (one ban + one timeout).
-        foreach (string action in new[] { "ban", "timeout" })
+        // ...and the durable record rows exist (one ban + one timeout), next to a ban whose platform is not known.
+        foreach (
+            (string action, string? platform) in new[]
+            {
+                ("ban", AuthEnums.Platform.Twitch),
+                ("timeout", AuthEnums.Platform.Twitch),
+                ("ban", null),
+            }
+        )
             db.Records.Add(
                 new()
                 {
                     BroadcasterId = Channel,
                     RecordType = "moderation_action",
                     Data = JsonSerializer.Serialize(
-                        new { Action = action, TargetUserId = SubjectTwitchId }
+                        new
+                        {
+                            Action = action,
+                            TargetUserId = SubjectTwitchId,
+                            Provider = platform,
+                        }
                     ),
                     UserId = "mod-1",
                     CreatedAt = T0,

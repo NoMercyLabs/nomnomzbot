@@ -268,8 +268,7 @@ public sealed class SuspiciousUserTests
 
         Result<UserModerationContextDto> context = await moderation.GetUserContextAsync(
             Tenant.ToString(),
-            ViewerTwitchId,
-            CancellationToken.None
+            ViewerTwitchId
         );
 
         context.Value.LowTrustStatus.Should().Be(status);
