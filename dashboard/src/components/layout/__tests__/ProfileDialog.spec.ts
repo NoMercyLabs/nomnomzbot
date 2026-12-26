@@ -2250,6 +2250,13 @@ describe('the Overview tab', () => {
     expect(text).toContain('Tier 1');
   });
 
+  it('balances a fact value, so a streak never ends on one loose word', async () => {
+    await openPage();
+    await openUser('u1');
+
+    expect(overview().querySelector('dd')!.classList).toContain('text-balance');
+  });
+
   it('repeats nothing the header already shows', async () => {
     await openPage();
     await openUser('u1');
@@ -2469,6 +2476,19 @@ describe('the TTS voice panel', () => {
     await openUser('u1');
 
     expect(panel().querySelector('[data-profile-voice-name]')!.textContent).toBe('Ava');
+  });
+
+  it('keeps the sample button beside a long voice name, so the text wraps instead', async () => {
+    await openPage();
+    await openUser('u1');
+
+    button('[data-profile-voice-change]').click();
+    await settle();
+
+    const room = button('[data-profile-voice-option="en-US-EmmaNeural"]')
+      .querySelector('[data-slot="summary-row-room"]')!;
+
+    expect(room.classList).toContain('max-w-24');
   });
 
   it('saves the picked voice for the person and shows it at once', async () => {

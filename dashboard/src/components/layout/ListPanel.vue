@@ -77,7 +77,7 @@ const search = defineModel<string>({ default: '' });
       <SearchField
         v-if="placeholder !== undefined"
         v-model="search"
-        class="-mr-2 w-52 rounded-xl max-md:w-auto max-md:min-w-0 max-md:flex-[1_1_9rem]"
+        class="w-52 rounded-xl max-md:w-auto max-md:min-w-0 max-md:flex-[1_1_9rem] md:-mr-2"
         :placeholder="placeholder"
         @keydown.enter="$emit('enter')"
       />

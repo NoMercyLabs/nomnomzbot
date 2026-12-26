@@ -68,6 +68,16 @@ describe('the list panel', () => {
     expect(children[1]!.className).toContain('rounded-xl');
   });
 
+  // On a phone the search has its own row: pulled 8px out there, it sticks past everything below it.
+  it('pulls the search into the panel corner from the tablet width only', () => {
+    mounted = mount(Page, { attachTo: document.body, global: { plugins: [i18n] } });
+
+    const classes = [...mounted.get('[data-slot="search-field"]').element.classList];
+
+    expect(classes).toContain('md:-mr-2');
+    expect(classes).not.toContain('-mr-2');
+  });
+
   it('offers the first one in an empty list, only to a person who may make it and not after a search', async () => {
     mounted = mount(ListPanel, {
       props: {

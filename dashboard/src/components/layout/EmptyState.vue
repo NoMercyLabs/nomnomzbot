@@ -52,7 +52,7 @@ const props = withDefaults(
   <div
     data-slot="panel-empty"
     :data-empty-kind="kind"
-    class="text-sm text-muted-foreground"
+    class="text-sm text-balance text-muted-foreground"
     :class="bare ? '' : 'flex h-full flex-col items-center justify-center gap-3 p-4 text-center'"
   >
     <component
